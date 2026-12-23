@@ -21,7 +21,11 @@ import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { MemberHeroCta } from "@/components/member-hero-cta";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { PageBody } from "@/components/app-shell/page-body";
-import { DecisionValuesNotice } from "@/components/decision-values-notice";
+import {
+  DecisionValuesNotice,
+  decisionValuesSentence,
+} from "@/components/decision-values-notice";
+import { DecisionValuesAnnouncement } from "@/components/decision-values-announcement";
 
 export const dynamic = "force-dynamic";
 
@@ -233,14 +237,16 @@ export default async function SignalCheckPage({
               </p>
             ) : (
               <>
-              <p className="mb-6 text-sm leading-relaxed text-ink-muted">
-                Every trade here is priced on {beaconValuesName} values.
-              </p>
-              <DecisionValuesNotice
-                decisionSourceName={beaconValuesName}
-                readerSourceName={readerSourceName}
-                className="mb-6"
-              />
+              {/* A reader on another source gets the fuller notice under the
+                  builder instead, so it is said once. */}
+              {readerSourceName ? null : (
+                <p className="mb-6 text-sm leading-relaxed text-ink-muted">
+                  Every trade here is priced on {beaconValuesName} values.
+                </p>
+              )}
+              <DecisionValuesAnnouncement
+                sentence={decisionValuesSentence(beaconValuesName, readerSourceName)}
+              >
               {/* With the switch off the league address parameters are ignored. */}
               {oneBuilder === true ? (
                 <Suspense
@@ -260,6 +266,12 @@ export default async function SignalCheckPage({
               ) : (
                 <Workspace {...workspaceProps} />
               )}
+              </DecisionValuesAnnouncement>
+              <DecisionValuesNotice
+                decisionSourceName={beaconValuesName}
+                readerSourceName={readerSourceName}
+                className="mt-6"
+              />
               </>
             )}
           </div>

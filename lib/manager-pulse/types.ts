@@ -475,6 +475,8 @@ export type ManagerReportLimits = {
    * not carry it; absent reads as zero.
    */
   leagueSeasonsFailed?: number;
+  /** League-seasons whose trades could not be loaded. Absent means zero. */
+  leagueSeasonsTradesFailed?: number;
   /** League-seasons with no league_manager_ledger_cache row, so lineup efficiency excludes them. */
   leagueSeasonsWithoutLedger: number;
   /** Seasons with zero draft_pick_observations rows, so per-pick timing has nothing to show. */
@@ -497,6 +499,12 @@ export type ManagerReport = {
   generatedAt: string;
   modelVersion: string;
   limits: ManagerReportLimits;
+  /**
+   * Set on a stored complete report when a newer run could not load every
+   * trade: the figures are still this report's own, and the next run waits out
+   * the short retry window from this time.
+   */
+  refreshFailedAt?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -612,7 +620,8 @@ export type ManagerFootprintResult =
       budgetTotal?: number;
     }
   | { status: "empty"; reason: "no_leagues" | "window_empty" }
-  | { status: "error"; detail: string };
+  /** retryAt: a build failed recently and will not be restarted before then. */
+  | { status: "error"; detail: string; retryAt?: string };
 
 export type GetManagerTendenciesRequest = {
   /** Batched: a league has eleven of these. */

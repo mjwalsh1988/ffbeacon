@@ -23,6 +23,10 @@
  * with any failure writes the report but NOT the tendency row: Trade Ideas
  * reads tendencies with no reader there to see a caveat.
  *
+ * A PARTIAL REPORT NEVER REPLACES A COMPLETE ONE. When a run could not load
+ * some trades and the stored report has them all, the stored report stays and
+ * is only marked (refreshFailedAt).
+ *
  * THE HANDLE IS RESOLVED ONCE, AT CAPTURE TIME. This module never calls
  * Sleeper: `avatarUrl` comes from the newest cached report's identity when
  * one exists, else null, rather than a second resolve.
@@ -143,6 +147,39 @@ async function writeReport(
   } catch (err) {
     console.error(
       "[manager-pulse/finalize] report write failed:",
+      err instanceof Error ? err.message : err,
+    );
+  }
+}
+
+/**
+ * Keep the stored complete report and note that a newer run could not finish.
+ * Only the report document changes: generated_at and the fingerprint still
+ * describe the figures. Never throws.
+ */
+async function markRefreshFailed(
+  admin: Admin,
+  key: { sleeperUserId: string; seasonFrom: number; seasonTo: number; modelVersion: string },
+  report: ManagerReport,
+  failedAt: string,
+): Promise<void> {
+  try {
+    const { error } = await admin
+      .from("manager_pulse_cache")
+      .update({
+        report: {
+          ...report,
+          refreshFailedAt: failedAt,
+        } as unknown as Database["public"]["Tables"]["manager_pulse_cache"]["Update"]["report"],
+      })
+      .eq("sleeper_user_id", key.sleeperUserId)
+      .eq("season_from", key.seasonFrom)
+      .eq("season_to", key.seasonTo)
+      .eq("model_version", key.modelVersion);
+    if (error) throw new Error(error.message);
+  } catch (err) {
+    console.error(
+      "[manager-pulse/finalize] report mark failed:",
       err instanceof Error ? err.message : err,
     );
   }
@@ -436,7 +473,8 @@ export async function finalizeManagerPulseRun(
     const generatedAt = new Date().toISOString();
     const report = computeFootprint(input, generatedAt);
 
-    const fingerprint = managerPulseFingerprint({
+    const tradesFailed = input.leagueSeasonsTradesFailed ?? 0;
+    const baseFingerprint = managerPulseFingerprint({
       seasonFrom,
       seasonTo,
       leagueSeasons: input.leagueSeasons.map((s) => ({
@@ -454,10 +492,22 @@ export async function finalizeManagerPulseRun(
       // and the sliced result is what gets baked into manager_pulse_cache.
       settings: { samples: settings.samples, draft: settings.draft, display: settings.display },
     });
+    // Marked, so a later rebuild that reads every trade is never mistaken for
+    // this one and skipped.
+    const fingerprint = tradesFailed > 0 ? `${baseFingerprint}:trades-missing` : baseFingerprint;
 
     // A fingerprint that matches the cached one means nothing that can
     // change the report has changed, so there is no reason to rewrite it.
-    if (cached && cached.fingerprint === fingerprint) {
+    // A marked report is rewritten even when it matches, to take the mark off.
+    if (tradesFailed === 0 && cached && cached.fingerprint === fingerprint && !cached.report.refreshFailedAt) {
+      await closeRun(admin, runId, "complete", null);
+      await deleteLiveReport(admin, cacheKey);
+      return;
+    }
+
+    // One timeout must not replace good figures with partial ones.
+    if (tradesFailed > 0 && cached && !cached.report.limits?.leagueSeasonsTradesFailed) {
+      await markRefreshFailed(admin, cacheKey, cached.report, generatedAt);
       await closeRun(admin, runId, "complete", null);
       await deleteLiveReport(admin, cacheKey);
       return;
@@ -469,7 +519,8 @@ export async function finalizeManagerPulseRun(
     // reader in the loop to see a caveat, so a run that could not read every
     // league-season it set out to leaves the previous tendency row (if any)
     // exactly as it was.
-    const tendency = leagueSeasonsFailed === 0 ? buildTendency(input, report) : null;
+    const tendency =
+      leagueSeasonsFailed === 0 && tradesFailed === 0 ? buildTendency(input, report) : null;
     await writeReport(admin, {
       sleeperUserId,
       handle,

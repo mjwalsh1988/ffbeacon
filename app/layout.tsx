@@ -25,6 +25,7 @@ import { SignalGuideMount } from "@/components/signal-guide/signal-guide-mount";
 import { RouteScrollReset } from "@/components/route-scroll-reset";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { PageFrame } from "@/components/app-shell/page-frame";
+import { FragmentFocus } from "@/components/fragment-focus";
 import { SectionSubnavSlot } from "@/components/app-shell/section-subnav-slot";
 import { SectionSubnavFallback } from "@/components/app-shell/section-subnav";
 import { RailSectionsProvider } from "@/components/app-shell/rail-sections";
@@ -270,6 +271,7 @@ export default async function RootLayout({
                 }
               >
                 {children}
+                <FragmentFocus />
               </AppShell>
               {/* The Tools column follows the admin-edited menu order. Its own
                   boundary, so the settings read never holds up the page above

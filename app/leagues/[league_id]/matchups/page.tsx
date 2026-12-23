@@ -1203,6 +1203,5 @@ function buildSeasonRows(
     matchup:
       week.matchups.find((m) => sidesFor(m, sleeperRosterId).self !== null) ??
       null,
-    chopped: board.chopped,
   }));
 }

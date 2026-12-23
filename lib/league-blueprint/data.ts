@@ -346,7 +346,10 @@ async function rebuildBlueprint(
     formatDisplay: context.formatDisplay,
     sourceSlug: context.sourceSlug,
     sourceDisplay: context.sourceDisplay,
-    pickSourceDisplay: context.pickSource?.display ?? null,
+    pickSourceDisplay:
+      finder.pickSourceDisplay && finder.pickSourcePartial
+        ? `${finder.pickSourceDisplay} for the picks ${finder.sourceDisplay} does not price`
+        : finder.pickSourceDisplay,
     cards,
     finderTeams: finder.teams,
     startingSlots: finder.startingSlots,

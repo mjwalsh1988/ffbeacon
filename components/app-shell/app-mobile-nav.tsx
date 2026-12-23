@@ -24,6 +24,7 @@ import type { FormatLike } from "@/lib/format-fallback";
 import { FormatToggle, type FormatOption } from "@/components/format-toggle";
 import { SourceToggle, type SourceOption } from "@/components/source-toggle";
 import { EditionSwitch } from "@/components/edition/edition-switch";
+import { useValueChoices } from "@/components/use-value-choices";
 import {
   InfoTooltip,
   SOURCE_INFO_TOOLTIP,
@@ -64,6 +65,14 @@ export function AppMobileNav({
 
   const { extra, openId, active } = useRailSections();
   const tree = mergeRailSections(extra, sections);
+  // Held here, not in the toggles: they are gone each time the drawer closes.
+  const choices = useValueChoices({
+    formats,
+    initialFormatSlug,
+    sources,
+    initialSourceSlug,
+    supportedFormatSlugs,
+  });
   const trail = findActiveTrail(tree, pathname);
 
   // SSR-safe portal: there is no `document` until hydration.
@@ -207,9 +216,10 @@ export function AppMobileNav({
             </p>
             <SourceToggle
               options={sources}
-              initialSlug={initialSourceSlug}
-              currentFormatSlug={initialFormatSlug}
+              initialSlug={choices.savedSourceSlug}
+              currentFormatSlug={choices.formatSlug}
               allFormats={allFormats}
+              onSaved={choices.keepSource}
               placement="inline"
             />
           </div>
@@ -220,8 +230,9 @@ export function AppMobileNav({
             </p>
             <FormatToggle
               options={formats}
-              initialSlug={initialFormatSlug}
-              supportedFormatSlugs={supportedFormatSlugs}
+              initialSlug={choices.savedFormatSlug}
+              supportedFormatSlugs={choices.sourceFormats}
+              onSaved={choices.keepFormat}
               placement="inline"
             />
           </div>

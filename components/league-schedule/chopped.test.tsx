@@ -63,7 +63,7 @@ describe("a chopped team on the matchup pages", () => {
       <TeamSeason
         team={team}
         own
-        rows={[{ week: 13, isFinal: false, isCurrent: true, isPlayoffWeek: false, matchup, chopped: true }]}
+        rows={[{ week: 13, isFinal: false, isCurrent: true, isPlayoffWeek: false, matchup }]}
         sleeperLeagueId="1"
         linkUsername={null}
         playoffWeekStart={15}

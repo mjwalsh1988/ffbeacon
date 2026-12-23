@@ -224,9 +224,11 @@ export async function loadStartupPickIndex(
     picks: StartupPickQuery[];
     /** Loads the ranked board. Called only when a live seat must be simulated. */
     loadBoard?: BoardLoader;
+    /** A grading or pricing caller: a failed read throws, never an empty index. */
+    throwOnError?: boolean;
   },
 ): Promise<StartupPickIndex> {
-  const { leagueRowId, formatSlug, picks, loadBoard } = params;
+  const { leagueRowId, formatSlug, picks, loadBoard, throwOnError } = params;
 
   if (!(formatSlug ?? "").toLowerCase().startsWith("dynasty")) {
     return EMPTY_STARTUP_PICK_INDEX;
@@ -339,6 +341,7 @@ export async function loadStartupPickIndex(
   } catch (err) {
     // A startup index is an improvement on the existing valuation, never a
     // precondition for it. A failure here leaves every pick on the old path.
+    if (throwOnError) throw err;
     console.error("[startup-picks] index build failed", leagueRowId, err);
     return EMPTY_STARTUP_PICK_INDEX;
   }

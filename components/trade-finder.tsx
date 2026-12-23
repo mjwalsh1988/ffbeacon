@@ -19,6 +19,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { TradeFinderCard } from "@/components/trade-finder-card";
+import { dropPitchSeasonSentences } from "@/components/trade-ideas/season-text";
+import { PickSourceNotice } from "@/components/trade-ideas/pick-source-notice";
+import { usesPickFrom } from "@/lib/pick-price";
 import { type PlayerOption } from "@/components/player-picker";
 import { PlayerPackagePicker } from "@/components/trade-ideas/player-package-picker";
 import { formatEastern } from "@/lib/datetime";
@@ -243,8 +246,13 @@ export function TradeFinder(props: {
    * is no choice to seed, the toggle is not rendered, and this stays on
    * "contender" for the whole visit.
    */
+  const seasonOver = props.seasonComplete === true;
   const [strategy, setStrategy] = useState<TradeStrategy>(
-    props.isDynasty === false ? "contender" : (props.defaultStrategy ?? "contender"),
+    props.isDynasty === false
+      ? "contender"
+      : seasonOver
+        ? "value"
+        : (props.defaultStrategy ?? "contender"),
   );
   /**
    * The mode the suggestions on screen were ranked under. The toggle moves
@@ -435,6 +443,22 @@ export function TradeFinder(props: {
   const shownSuggestion: AnySuggestion | null =
     current ?? currentSaved?.suggestion ?? null;
   const shownGrade = currentGrade ?? currentSaved?.grade ?? null;
+  /**
+   * Who priced the picks on this card. A portfolio deal carries its own league's
+   * answer. A bookmark keeps the values of the day it was saved, so none.
+   */
+  const pickPricedBy = !current
+    ? null
+    : "league" in current
+      ? (current as CrossLeagueSuggestion).league
+      : usesPickFrom([...current.incoming, ...current.outgoing], meta?.substitutedPickKeys)
+        ? meta
+        : null;
+  /** Each deal in the all-leagues walk carries its own league's season. */
+  const shownSeasonOver =
+    shownSuggestion && "league" in shownSuggestion
+      ? (shownSuggestion as CrossLeagueSuggestion).league.seasonComplete === true
+      : seasonOver;
   const leagueIdOf = useCallback(
     (s: AnySuggestion | null, fallbackLeagueId?: string) =>
       s && "league" in s
@@ -651,7 +675,9 @@ export function TradeFinder(props: {
   const copyPitch = useCallback(async () => {
     if (!shownSuggestion) return;
     try {
-      await navigator.clipboard.writeText(shownSuggestion.pitch);
+      await navigator.clipboard.writeText(
+        shownSeasonOver ? dropPitchSeasonSentences(shownSuggestion.pitch) : shownSuggestion.pitch,
+      );
       setCopied(true);
       setStatus("Pitch copied. Paste it into your league chat.");
     } catch {
@@ -659,7 +685,7 @@ export function TradeFinder(props: {
         "Your browser blocked the copy. Open the message preview on the card and select it instead.",
       );
     }
-  }, [shownSuggestion]);
+  }, [shownSeasonOver, shownSuggestion]);
 
   const list = tab === "saved" ? (saved ?? []) : suggestions;
   const at = tab === "saved" ? savedIndex : index;
@@ -766,6 +792,9 @@ export function TradeFinder(props: {
           </div>
 
           <div className="divide-y divide-line-soft">
+            {/* Both answers are about the season ahead, so neither is asked
+                once it is over. */}
+            {!seasonOver && (
             <div className="px-4 py-4">
               {/* WHAT THE RANKING MEASURES.
 
@@ -884,6 +913,7 @@ export function TradeFinder(props: {
                 </>
               )}
             </div>
+            )}
 
             {/* POSITIONS. Two rows rather than one control, because they are two
                 independent asks and a reader routinely sets only one of them. */}
@@ -1141,9 +1171,20 @@ export function TradeFinder(props: {
               simulated={simulatedByKey[shownSuggestion.key] ?? null}
               // Rebuild leads on value; every other mode and league kind on
               // the season figure.
-              mode={props.isDynasty !== false && appliedStrategy === "value" ? "rebuild" : "win-now"}
+              mode={
+                shownSeasonOver || (props.isDynasty !== false && appliedStrategy === "value")
+                  ? "rebuild"
+                  : "win-now"
+              }
+              seasonOver={shownSeasonOver}
             />
           </div>
+
+          <PickSourceNotice
+            pickSourceDisplay={pickPricedBy?.pickSourceDisplay}
+            sourceDisplay={pickPricedBy?.sourceDisplay}
+            partial={pickPricedBy?.pickSourcePartial}
+          />
 
           {currentSaved && (
             <p className="text-xs text-ink-muted">
@@ -1246,7 +1287,7 @@ export function TradeFinder(props: {
           {shownProposal && (
             <section aria-labelledby={evaluationId} className="pt-2">
               <h3 id={evaluationId} className="sr-only">
-                What this trade does to your season
+                {seasonOver ? "Trade evaluation" : "What this trade does to your season"}
               </h3>
               <SuggestionEvaluation
                 suggestionKey={shownSuggestion.key}
@@ -1263,6 +1304,7 @@ export function TradeFinder(props: {
                 positionalWarByPlayer={props.positionalWarByPlayer}
                 strategy={props.isDynasty === false ? null : appliedStrategy}
                 onImpact={recordImpact}
+                seasonOver={seasonOver}
               />
             </section>
           )}
@@ -1285,7 +1327,7 @@ export function TradeFinder(props: {
         <EmptyState
           mode={props.mode}
           meta={meta}
-          seasonComplete={props.seasonComplete === true}
+          seasonComplete={seasonOver}
           strategy={strategy}
           leaguesLeft={leaguesLeft}
           declinedAll={sessionExcluded.length > 0}
@@ -1465,11 +1507,10 @@ function EmptyState({
               : "Every league we can read has been searched."}
         </p>
       )}
-      {meta?.lineupUnavailable && (
+      {/* A finished season is explained once, at the top of the page. */}
+      {meta?.lineupUnavailable && !seasonComplete && (
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-          {seasonComplete
-            ? "The season is over, so there is no projection. Trades here are measured on value alone."
-            : "No projections loaded yet, so trades here are measured on value alone."}
+          No projections loaded yet, so trades here are measured on value alone.
         </p>
       )}
     </div>

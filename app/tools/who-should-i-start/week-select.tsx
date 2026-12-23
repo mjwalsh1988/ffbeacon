@@ -1,35 +1,35 @@
 "use client";
 
 /**
- * The Who Should I Start week picker: a native select that pushes ?week=N.
+ * The Who Should I Start week picker: a native select and a "Show week" button.
  *
- * CLIENT, because it changes the URL, but it is deliberately tiny: the list
- * of selectable weeks and the live week are computed server side and handed
- * in as props, so this file owns nothing but reading the current value out of
- * the URL and writing the new one back.
+ * The select alone loads nothing (WCAG 3.2.2): arrow keys change a closed
+ * select on every press. The button loads the page again with ?week=N, a full
+ * page load, because a client navigation to the same path fetched the new page
+ * and did not show it. Focus returns to the button.
  *
- * WORKS WITHOUT JAVASCRIPT. The select sits inside a plain GET form whose
- * hidden inputs carry every other current query parameter (p, start, league,
- * roster, and anything else the page is holding). With JavaScript, choosing
- * an option calls router.push directly and the form is never submitted. Its
- * submit button lives inside a <noscript>, so a scripted browser never shows
- * it (a select alone does not reliably submit a form on Enter, and there is
- * nothing else in the form for a mouse to click), while a browser with
- * scripting off renders it and the native GET submission does the rest.
+ * WORKS WITHOUT JAVASCRIPT. The form is a plain GET form whose hidden inputs
+ * carry every other current query parameter.
  *
- * Choosing the live week removes ?week entirely rather than writing it
- * explicitly, matching how the rest of the site treats "the default" as the
- * absence of the param rather than a stated value.
+ * Choosing the live week removes ?week, since the default is the absence of
+ * the param.
  */
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { LeagueViewStatus } from "@/components/league-shell/league-view-status";
+import { LeagueViewSubmit } from "@/components/league-shell/league-view-submit";
+import {
+  useLeagueViewChoice,
+  useLeagueViewLoad,
+} from "@/components/league-shell/load-league-view";
 
 const SELECT_ID = "start-sit-week-select";
 
 const CONTROL = "ss-field min-w-[9.5rem]";
 
-const SUBMIT = "ss-btn ss-btn-sm";
+const BUTTON_ID = "start-sit-week-show";
+
+const FOCUS_TARGETS = { [BUTTON_ID]: SELECT_ID };
 
 /** "Week 3 (this week)" for the live week, "Week 4" for every other one. */
 function weekOptionLabel(week: number, currentWeek: number): string {
@@ -47,23 +47,29 @@ export function WeekSelect({
    *  including currentWeek. */
   weeks: number[];
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
 
   const weekParam = searchParams.get("week");
   const parsedWeek = weekParam ? Number(weekParam) : NaN;
-  const selectedWeek = weeks.includes(parsedWeek) ? parsedWeek : currentWeek;
+  const shownWeek = weeks.includes(parsedWeek) ? parsedWeek : currentWeek;
+  const [choice, setChoice] = useLeagueViewChoice<number>(shownWeek, SELECT_ID);
+  const { working, pending, load } = useLeagueViewLoad<number>(FOCUS_TARGETS);
+  const selectedWeek = pending ? pending.value : choice;
 
-  const pushWeek = (nextWeek: number) => {
+  const showWeek = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (selectedWeek === shownWeek) return;
     const params = new URLSearchParams(searchParams.toString());
-    if (nextWeek === currentWeek) params.delete("week");
-    else params.set("week", String(nextWeek));
+    if (selectedWeek === currentWeek) params.delete("week");
+    else params.set("week", String(selectedWeek));
     const qs = params.toString();
-    startTransition(() => {
-      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    });
+    load(
+      qs ? `${pathname}?${qs}` : pathname,
+      BUTTON_ID,
+      selectedWeek,
+      `Loading week ${selectedWeek}`,
+    );
   };
 
   // Every current query parameter except week, carried as hidden inputs so
@@ -77,6 +83,7 @@ export function WeekSelect({
     <form
       method="get"
       action={pathname}
+      onSubmit={showWeek}
       className="flex flex-wrap items-end gap-2"
     >
       <div className="flex flex-col gap-1">
@@ -87,8 +94,7 @@ export function WeekSelect({
           id={SELECT_ID}
           name="week"
           value={selectedWeek}
-          disabled={pending}
-          onChange={(event) => pushWeek(Number(event.target.value))}
+          onChange={(event) => setChoice(Number(event.target.value))}
           className={CONTROL}
         >
           {weeks.map((week) => (
@@ -101,14 +107,13 @@ export function WeekSelect({
       {hiddenParams.map(([key, value]) => (
         <input key={`${key}:${value}`} type="hidden" name={key} value={value} />
       ))}
-      {/* Only rendered by a browser with scripting off. A scripted browser
-          handles the change through pushWeek above and never needs a submit
-          control. */}
-      <noscript>
-        <button type="submit" className={SUBMIT}>
-          Update week
-        </button>
-      </noscript>
+      <LeagueViewSubmit
+        id={BUTTON_ID}
+        label="Show week"
+        busy={working}
+        reason={selectedWeek === shownWeek ? "Choose a different week first" : null}
+      />
+      <LeagueViewStatus sentence={pending?.sentence ?? null} />
     </form>
   );
 }

@@ -134,3 +134,16 @@ export function formatCompactValue(v: number | null): string {
   if (magnitude >= 1_000) return `${(magnitude / 1_000).toFixed(1)}k`;
   return formatCount(magnitude);
 }
+
+/** Said in place of a trade figure when nothing could be loaded to make one. */
+export const TRADES_UNLOADED = "Trades could not load this time.";
+
+/**
+ * What the trade figures cover when some league-seasons' trades did not load.
+ * Null when they all did. The counts are across both league types, because the
+ * report does not record which type failed.
+ */
+export function tradeCoverageLine(total: number, failed: number | undefined): string | null {
+  if (!failed || failed <= 0) return null;
+  return `From ${formatCount(Math.max(0, total - failed))} of ${formatCount(total)} league-seasons.`;
+}

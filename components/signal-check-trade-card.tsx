@@ -28,6 +28,9 @@ import {
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { ValueAdjustmentRow } from "@/components/value-adjustment-row";
 import { CopyLinkButton } from "@/components/copy-link-button";
+import { PickOutcomeBlock } from "@/components/pick-outcome-block";
+import { UsedPickNotice } from "@/components/used-pick-notice";
+import { pickOutcomeKey, type TradePickOutcomes } from "@/lib/pick-outcomes";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
 import { leaguePath } from "@/lib/league-links";
 
@@ -49,6 +52,8 @@ export function SignalCheckTradeCard({
   status,
   sourceSlug = null,
   startup = null,
+  pickOutcomes,
+  noOutcomeLinks = false,
 }: {
   view: BuilderView;
   assetMeta: Record<SideKey, LeagueTradeAssetMeta[]>;
@@ -62,7 +67,25 @@ export function SignalCheckTradeCard({
   sourceSlug?: string | null;
   /** Set when this trade moved dynasty startup draft picks. */
   startup?: LeagueTradeStartupInfo | null;
+  /** What this trade's used picks became (lib/pick-outcomes.ts). */
+  pickOutcomes?: TradePickOutcomes;
+  /** The public player page shows used picks without links to the league. */
+  noOutcomeLinks?: boolean;
 }) {
+  const outcomeFor = (m: LeagueTradeAssetMeta | undefined) =>
+    m?.kind === "pick" && m.season != null && m.round != null && m.originalRosterId != null
+      ? pickOutcomes?.get(
+          pickOutcomeKey(m.season, m.round, m.originalRosterId, m.ownerRosterId ?? 0),
+        )
+      : undefined;
+  const usedPicksGraded =
+    view.graded === false
+      ? 0
+      : view.sides.reduce(
+          (n, s) =>
+            n + s.assets.filter((a, i) => !a.noValue && outcomeFor(assetMeta[s.side]?.[i])).length,
+          0,
+        );
   const totalA = view.sides.find((s) => s.side === "a")?.total ?? null;
   const totalB = view.sides.find((s) => s.side === "b")?.total ?? null;
   const isComplete = (status ?? "").toLowerCase() === "complete";
@@ -246,8 +269,9 @@ export function SignalCheckTradeCard({
                           .filter(Boolean)
                           .join(", ")
                       : a.detail;
+                    const outcome = outcomeFor(m);
                     return (
-                      <li key={i} className="flex items-center gap-3">
+                      <li key={i} className="flex flex-wrap items-center gap-3">
                         <AssetGlyph
                           kind={kind}
                           sleeperId={m?.sleeperId ?? null}
@@ -282,6 +306,11 @@ export function SignalCheckTradeCard({
                               {a.value.toLocaleString()}
                             </span>
                           )
+                        )}
+                        {outcome && (
+                          <div className="w-full pl-11">
+                            <PickOutcomeBlock outcome={outcome} noLinks={noOutcomeLinks} />
+                          </div>
                         )}
                       </li>
                     );
@@ -329,6 +358,8 @@ export function SignalCheckTradeCard({
             {startupNote(startup)}
           </p>
         )}
+
+        <UsedPickNotice count={usedPicksGraded} />
 
         {view.graded !== false && (
           <p className="text-xs text-ink-subtle">

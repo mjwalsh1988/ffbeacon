@@ -15,6 +15,10 @@ import {
 } from "lucide-react";
 import { PLAYER_PHOTO_RADIUS, PlayerHeadshot } from "@/components/player-headshot";
 import { SignalCheckNote } from "@/components/trade-ideas/signal-check-note";
+import {
+  dropPitchSeasonSentences,
+  dropSeasonSentences,
+} from "@/components/trade-ideas/season-text";
 import { ordinal } from "@/components/league-schedule/format";
 import { leagueHrefWithParams } from "@/lib/league-links";
 import { managerPulseHref } from "@/lib/manager-pulse-href";
@@ -163,7 +167,13 @@ export function TradeFinderCard({
   builderHref,
   mode = "win-now",
   simulated = null,
+  seasonOver = false,
 }: {
+  /**
+   * The season is over: nothing built from its projections or schedule is
+   * shown. Callers pass mode "rebuild" with it, so the hero is value.
+   */
+  seasonOver?: boolean;
   /**
    * Which figure leads: "win-now" (redraft, chopped, dynasty Compete) or
    * "rebuild" (dynasty Rebuild). Decides the hero, nothing else.
@@ -198,6 +208,14 @@ export function TradeFinderCard({
    */
   builderHref?: string | null;
 }) {
+  const said = (text: string) => (seasonOver ? dropSeasonSentences(text) : text);
+  const rationale = suggestion.rationale ? said(suggestion.rationale) : "";
+  const whyYou = said(suggestion.whyYou);
+  const whyThem = said(suggestion.whyThem);
+  const caveats = seasonOver
+    ? suggestion.caveats.map(dropSeasonSentences).filter(Boolean)
+    : suggestion.caveats;
+
   const teamHref = (() => {
     const qs = new URLSearchParams();
     if (linkUsername) qs.set("username", linkUsername);
@@ -224,7 +242,7 @@ export function TradeFinderCard({
             accessible name saying it in full. "They are a Rebuilder" was five
             words in a row of chips, and the sentence version is the one that
             matters, which is the one a screen reader now gets. */}
-        {suggestion.counterparty.statusLabel && (
+        {!seasonOver && suggestion.counterparty.statusLabel && (
           // Real text, not an aria-label on a span (which screen readers may
           // ignore): the words "Them:" are visible, so they name the chip for
           // everyone.
@@ -291,7 +309,7 @@ export function TradeFinderCard({
           it; with a rule over it, it is plainly a note ABOUT the deal. The icon
           replaces the "Why this one:" lead-in, which was three words spent
           saying what the rule already says. */}
-      {suggestion.rationale && (
+      {rationale && (
         <div className="mt-3 flex gap-3 border-t border-line-soft pt-3">
           <ScanSearch
             aria-hidden="true"
@@ -299,7 +317,7 @@ export function TradeFinderCard({
           />
           <p className="text-sm leading-relaxed text-ink-muted">
             <span className="sr-only">Why this one: </span>
-            {suggestion.rationale}
+            {rationale}
           </p>
         </div>
       )}
@@ -310,12 +328,14 @@ export function TradeFinderCard({
           tone="in"
           assets={suggestion.incoming}
           total={suggestion.incoming.reduce((s, a) => s + a.value, 0)}
+          seasonOver={seasonOver}
         />
         <AssetColumn
           title="You send"
           tone="out"
           assets={suggestion.outgoing}
           total={suggestion.outgoing.reduce((s, a) => s + a.value, 0)}
+          seasonOver={seasonOver}
         />
       </div>
 
@@ -370,6 +390,9 @@ export function TradeFinderCard({
               </p>
               <p className="mt-2 text-xs text-ink-muted">{hero.caption}</p>
             </div>
+            {/* Every secondary figure is a lineup or season one, or the hero
+                again, so the list is left out once the season is over. */}
+            {!seasonOver && (
             <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {hero.kind !== "lineup" && (
                 <Readout
@@ -404,12 +427,13 @@ export function TradeFinderCard({
                 positive={lineupChangeLabel(suggestion.theirs.lineupDelta).startsWith("+")}
               />
             </dl>
+            )}
           </>
         );
       })()}
 
-      <p className="mt-4 text-sm leading-relaxed text-ink">{suggestion.whyYou}</p>
-      <p className="mt-2 text-sm leading-relaxed text-ink-muted">{suggestion.whyThem}</p>
+      {whyYou && <p className="mt-4 text-sm leading-relaxed text-ink">{whyYou}</p>}
+      {whyThem && <p className="mt-2 text-sm leading-relaxed text-ink-muted">{whyThem}</p>}
 
       {/* Dropped when a full evaluation is going to render under this card,
           because its Value tab owns the grade there and printing the same
@@ -423,14 +447,14 @@ export function TradeFinderCard({
         </div>
       )}
 
-      {suggestion.caveats.length > 0 && (
+      {caveats.length > 0 && (
         <div className="ss-section mt-4">
           <h4 className="ss-kicker flex items-center gap-1.5">
             <Info aria-hidden="true" className="h-3.5 w-3.5" />
             Worth knowing
           </h4>
           <ul className="mt-2 space-y-1">
-            {suggestion.caveats.map((caveat) => (
+            {caveats.map((caveat) => (
               <li key={caveat} className="text-sm leading-relaxed text-ink-muted">
                 {caveat}
               </li>
@@ -448,7 +472,7 @@ export function TradeFinderCard({
           The message
         </summary>
         <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
-          {suggestion.pitch}
+          {seasonOver ? dropPitchSeasonSentences(suggestion.pitch) : suggestion.pitch}
         </p>
       </details>
     </article>
@@ -491,11 +515,13 @@ function AssetColumn({
   tone,
   assets,
   total,
+  seasonOver,
 }: {
   title: string;
   tone: "in" | "out";
   assets: SuggestionAsset[];
   total: number;
+  seasonOver: boolean;
 }) {
   const Icon = tone === "in" ? ArrowDownLeft : ArrowUpRight;
   const incoming = tone === "in";
@@ -517,7 +543,7 @@ function AssetColumn({
       <ul className="mt-3 space-y-2">
         {assets.map((asset) => (
           <li key={asset.kind === "player" ? asset.playerId : asset.key}>
-            <AssetRow asset={asset} />
+            <AssetRow asset={asset} seasonOver={seasonOver} />
           </li>
         ))}
       </ul>
@@ -539,7 +565,7 @@ function AssetColumn({
  * value, the weekly projection when there is one, and the age when there is one.
  * On a phone these wrap onto a second line rather than being dropped.
  */
-function AssetRow({ asset }: { asset: SuggestionAsset }) {
+function AssetRow({ asset, seasonOver }: { asset: SuggestionAsset; seasonOver: boolean }) {
   const shell =
     "flex items-center gap-3 border-b border-line-soft py-3";
 
@@ -569,7 +595,7 @@ function AssetRow({ asset }: { asset: SuggestionAsset }) {
   const spokenPosition = position ? TRADE_POSITION_LABEL[position] : asset.position;
   const figures = [
     `value ${fmtValue(asset.value)}`,
-    asset.projPoints !== null ? projPointsLabel(asset.projPoints) : null,
+    !seasonOver && asset.projPoints !== null ? projPointsLabel(asset.projPoints) : null,
     asset.age !== null ? `age ${asset.age.toFixed(1)}` : null,
   ].filter(Boolean) as string[];
 

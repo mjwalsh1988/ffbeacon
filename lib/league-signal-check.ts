@@ -88,6 +88,9 @@ export interface LeagueTradeAssetMeta {
    * 30-day value movement on its reveal.
    */
   playerId?: string | null;
+  /** For a pick: the roster whose slot it is, and the roster receiving it. */
+  originalRosterId?: number | null;
+  ownerRosterId?: number;
   /**
    * Set when this asset is a startup draft pick that was resolved into the
    * player at that seat. The card shows the seat alongside the player so a
@@ -194,7 +197,9 @@ async function mapSleeperPlayers(
   for (let i = 0; i < numeric.length; i += 200) {
     const chunk = numeric.slice(i, i + 200);
     const ors = chunk.map((id) => `external_ids->>sleeper.eq.${id}`).join(",");
-    const { data } = await admin.from("players").select("id, external_ids").or(ors);
+    const { data, error } = await admin.from("players").select("id, external_ids").or(ors);
+    // Read as "unmatched", a failed map would drop the trade to the ungraded row.
+    if (error) throw new Error(`players read: ${error.message}`);
     for (const row of data ?? []) {
       const ext = row.external_ids as Record<string, unknown> | null;
       const sid = ext?.sleeper;
@@ -255,7 +260,7 @@ export async function analyzeLeagueTrades(
     mapSleeperPlayers(admin, Array.from(allSleeperIds)),
     // Draft order + projected standings once for the whole page, so every pick
     // on it is placed against the same ranking.
-    buildPickPositionResolver(admin, params.leagueRowId),
+    buildPickPositionResolver(admin, params.leagueRowId, { throwOnError: true }),
     // Startup-pick resolution, once for the whole page. Every pick descriptor on
     // the page goes in up front so the ranked board is fetched at most once, and
     // only when a live startup draft genuinely has an open seat being traded.
@@ -266,6 +271,8 @@ export async function analyzeLeagueTrades(
       ? loadStartupPickIndex(admin, {
           leagueRowId: params.leagueRowId,
           formatSlug: exactSlug ?? resolvedFormat.slug,
+          // A failed index would price startup picks off the rookie table.
+          throwOnError: true,
           picks: params.trades.flatMap((t) =>
             collectStartupPickQueries(t.draftPicks, t.createdAtSleeper ?? null),
           ),
@@ -430,6 +437,8 @@ export async function analyzeLeagueTrades(
           playerId: null,
           season,
           pickPosition: placed?.position ?? null,
+          originalRosterId: origin,
+          ownerRosterId: owner,
         });
         unionAssets.push(asset);
       }

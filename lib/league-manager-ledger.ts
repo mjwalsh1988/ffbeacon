@@ -585,7 +585,7 @@ export async function refreshManagerLedger(
   options: { force?: boolean } = {},
 ): Promise<void> {
   // COALESCED PER LEAGUE, like every other stage of the derived sync. Two
-  // concurrent requests for the same league (the Decisions page and a warm-up
+  // concurrent requests for the same league (the Decisions page and a sync
   // that lands mid-render, say) would otherwise each run the full season read,
   // race each other's upsert on the same rows, and both write `attempted_at`.
   // The key deliberately carries `force`, so an admin's forced recompute is

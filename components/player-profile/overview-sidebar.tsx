@@ -21,6 +21,7 @@ import type {
 } from "@/lib/player-profile";
 import type { ReactNode } from "react";
 import type { PlayerTrade } from "@/lib/player-trades";
+import type { TradePickOutcomes } from "@/lib/pick-outcomes";
 
 export function OverviewSidebar({
   valuePoints,
@@ -39,6 +40,7 @@ export function OverviewSidebar({
   projectionSourceLabel = "Sleeper",
   tePremiumBonus = 0,
   trades,
+  pickOutcomes,
   focusSleeperId,
   nowMs,
 }: {
@@ -69,6 +71,8 @@ export function OverviewSidebar({
   projectionSourceLabel?: string;
   tePremiumBonus?: number;
   trades: PlayerTrade[];
+  /** What each shown trade's used picks became, by transaction id. */
+  pickOutcomes?: Map<string, TradePickOutcomes>;
   focusSleeperId: string;
   nowMs: number;
 }) {
@@ -149,7 +153,13 @@ export function OverviewSidebar({
         {trades.length > 0 ? (
           <div className="space-y-6">
             {trades.map((t) => (
-              <MiniTrade key={`${t.leagueRowId}-${t.transactionId}`} trade={t} focusSleeperId={focusSleeperId} nowMs={nowMs} />
+              <MiniTrade
+                key={`${t.leagueRowId}-${t.transactionId}`}
+                trade={t}
+                focusSleeperId={focusSleeperId}
+                nowMs={nowMs}
+                pickOutcomes={pickOutcomes?.get(t.transactionId)}
+              />
             ))}
           </div>
         ) : (

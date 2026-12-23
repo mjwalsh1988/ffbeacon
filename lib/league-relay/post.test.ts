@@ -9,7 +9,8 @@ vi.mock("./render", () => ({
 }));
 
 import { postWebhookMessage } from "@/lib/discord";
-import { claimAndSend, releaseStaleClaims, STALE_CLAIM_MS } from "./post";
+import { claimAndSend, readRetryAllowed, releaseStaleClaims, STALE_CLAIM_MS } from "./post";
+import { SignalCheckError } from "@/lib/signal-check/errors";
 import { renderWriteup } from "./render";
 
 type Op = { op: string; payload?: unknown; filters: Array<[string, unknown[]]> };
@@ -149,6 +150,73 @@ describe("claimAndSend poll order", () => {
       (o) => o.op === "league_relay_posts.update" && (o.payload as { status?: string }).status === "posted",
     )!;
     expect((record.payload as { error?: string }).error).toContain("poll did not");
+  });
+});
+
+describe("claimAndSend after a failed read", () => {
+  /** A ledger that holds the dedupe key until the row is deleted. */
+  function ledger() {
+    let row: { status: string } | null = null;
+    const fake = fakeAdmin((op) => {
+      if (op.op === "league_relay_posts.insert") {
+        if (row) return { data: null, error: { message: "dup", code: "23505" } };
+        row = { status: "claimed" };
+        return { data: { id: "row-1" }, error: null };
+      }
+      if (op.op === "league_relay_posts.delete") row = null;
+      const status = (op.payload as { status?: string } | undefined)?.status;
+      if (op.op === "league_relay_posts.update" && status && row) row.status = status;
+      return baseRespond(1)(op);
+    });
+    return { ...fake, row: () => row };
+  }
+  const failing = async () => {
+    throw new Error("players read: timeout");
+  };
+
+  it("gives the claim back, then posts once on the next run and never twice", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { admin, row } = ledger();
+    const first = await claimAndSend(admin, { ...params, retryReadFailure: true, build: failing });
+    expect(first.status).toBe("retry");
+    expect(row()).toBeNull();
+    expect((await claimAndSend(admin, { ...params, retryReadFailure: true })).status).toBe("posted");
+    expect((await claimAndSend(admin, { ...params, retryReadFailure: true })).status).toBe("duplicate");
+    expect(postWebhookMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks it error once past the cap", async () => {
+    const { admin, row } = ledger();
+    const out = await claimAndSend(admin, { ...params, retryReadFailure: false, build: failing });
+    expect(out.status).toBe("error");
+    expect(row()).toEqual({ status: "error" });
+  });
+
+  it("does not retry a Signal Check guardrail or a Discord rejection", async () => {
+    const a = ledger();
+    const guard = await claimAndSend(a.admin, {
+      ...params,
+      retryReadFailure: true,
+      build: async () => {
+        throw new SignalCheckError("empty_trade", "Empty.");
+      },
+    });
+    expect(guard.status).toBe("error");
+    vi.mocked(postWebhookMessage).mockResolvedValueOnce({ ok: false, error: "Discord post 400" } as never);
+    const b = ledger();
+    const rejected = await claimAndSend(b.admin, { ...params, retryReadFailure: true });
+    expect(rejected.status).toBe("error");
+    expect(b.row()).toEqual({ status: "error" });
+  });
+
+  it("caps retries by the trade age, inside the relay window", () => {
+    const now = new Date("2026-09-29T12:00:00Z");
+    const ago = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString();
+    expect(readRetryAllowed(ago(22), 24, now)).toBe(true);
+    expect(readRetryAllowed(ago(23.5), 24, now)).toBe(false);
+    expect(readRetryAllowed(ago(30), 168, now)).toBe(false);
+    expect(readRetryAllowed(ago(4), 4, now)).toBe(false);
+    expect(readRetryAllowed(null, 24, now)).toBe(false);
   });
 });
 

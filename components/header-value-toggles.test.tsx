@@ -6,19 +6,15 @@
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const push = vi.fn();
+const assign = vi.fn();
 const frames = vi.fn();
-/** Navigations held back, as a pending transition holds them. */
-let held: Array<() => void> = [];
 
-vi.mock("react", async (importOriginal) => {
-  const harness = await import("@/components/trade-ideas/league-builder-harness");
-  const mocked = harness.reactMock(await importOriginal());
-  const useTransition = () => [false, (run: () => void) => held.push(run)];
-  return { ...mocked, useTransition, default: { ...mocked.default, useTransition } };
-});
+vi.mock("react", async (importOriginal) =>
+  (await import("@/components/trade-ideas/league-builder-harness")).reactMock(
+    await importOriginal(),
+  ),
+);
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
   usePathname: () => "/rankings",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -52,8 +48,17 @@ const menu = (n: TestNode) => n.props.role === "menu";
 const item = (n: TestNode) => n.props.role === "menuitemradio";
 
 beforeEach(() => {
-  held = [];
-  vi.stubGlobal("window", { localStorage: { setItem: vi.fn() } });
+  vi.stubGlobal("window", {
+    localStorage: { setItem: vi.fn() },
+    location: {
+      href: "https://example.test/rankings",
+      pathname: "/rankings",
+      search: "",
+      assign,
+    },
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  });
   vi.stubGlobal("document", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
   vi.stubGlobal("requestAnimationFrame", frames);
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
@@ -82,15 +87,16 @@ const cases: Array<[string, ReactElement]> = [
 ];
 
 describe.each(cases)("%s menu focus", (_name, element) => {
-  it("closes the menu before the navigation runs, then navigates", () => {
+  it("closes the menu at once, then loads the page naming the opener", async () => {
     const view = renderInteractive(element);
     view.click(view.one(trigger, "trigger"));
     view.click(view.all(item)[1]);
 
     expect(view.all(menu)).toHaveLength(0);
-    expect(push).not.toHaveBeenCalled();
-    held.forEach((run) => run());
-    expect(push).toHaveBeenCalledTimes(1);
+    // The preference is saved before the page is replaced.
+    expect(assign).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(assign.mock.calls[0][0]).toMatch(/^\/rankings\?(format=two|source=beta)#value-settings$/);
   });
 
   it("does not take focus back to the selected option after an arrow key", () => {

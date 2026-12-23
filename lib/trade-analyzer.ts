@@ -1,13 +1,15 @@
+import { pickPrice, pricesAnyPick, type PickPricing, type PickSource } from "@/lib/pick-price";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isDefender } from "@/lib/site";
 import { assessPartialGrade } from "@/lib/trade-grading/partial";
 import type { Database } from "@/lib/database.types";
 import type { LeagueDraftSlotIndex } from "@/lib/league-pick-slots";
+import { positionFromDraftSlot, type PickPositionResolver } from "@/lib/league-pick-position";
+import { placePick } from "@/lib/pick-pricing";
 import type { StartupPickIndex } from "@/lib/league-startup-picks";
 import { describeUnresolved } from "@/lib/startup-draft";
 import { resolveSleeperPlayers } from "@/lib/sleeper-player-lookup";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import { largerShareToMarginPct, valueMarginPct } from "@/lib/trade-finder/value-margin";
 
 type AnySupabase =
   | SupabaseClient<Database>
@@ -17,13 +19,16 @@ type AnySupabase =
  * Trade analyzer.
  *
  * Given a Sleeper-style trade transaction and a league context (resolved
- * format + source), compute what each team received and a value-weighted
- * verdict.
+ * format + source), compute what each team received and its value total. It
+ * never names a winner: only Signal Check grades a trade (FF Beacon values), and
+ * this runs for the trades it did not take, on the reader's source.
  *
  * Player values come from player_value_trends for the (format, source).
- * Draft pick values come from draft_pick_values for the (format, KTC),
- * picks are ALWAYS valued via KTC because FantasyCalc doesn't publish them.
- * The UI surfaces this via the LeagueContext.pickSource footnote.
+ * Draft pick values come from draft_pick_values, pick by pick: the reader's
+ * source when it prices that pick, else the backup source, which the screen
+ * says (lib/pick-pricing.ts). A pick neither prices has no market value.
+ * Sleeper never says where in a round a traded pick lands, so it is placed from
+ * the original owner's draft slot or projected finish.
  *
  * A DYNASTY STARTUP PICK IS NOT PRICED FROM THAT TABLE.
  * `draft_pick_values` holds ROOKIE pick values and only rounds 1 to 4, so a
@@ -32,13 +37,6 @@ type AnySupabase =
  * When the caller supplies a startup index, a startup pick is instead valued as
  * the player who was actually taken at that seat. One that cannot be resolved is
  * marked noValue with a reason, never handed back to the rookie table.
- *
- * The verdict thresholds are based on what feels intuitively fair without
- * being too aggressive. On the larger side they are 5% ("Even trade") and 15%
- * ("Slight edge"), anything larger "Won the trade". They are applied on the
- * shared value percent, |A - B| / (A + B), converted exactly, so the labels
- * are unchanged; see computeVerdict. A trade among three or more teams gets
- * "No verdict".
  */
 
 export type TradePlayer = {
@@ -70,9 +68,11 @@ export type TradePlayer = {
 export type TradePick = {
   season: number;
   round: number;
-  /** "early" | "mid" | "late" | "unknown". Defaults to "mid" when Sleeper
-   * doesn't supply a slot. */
+  /** "early" | "mid" | "late" | "unknown". Placed from the original owner when
+   * Sleeper doesn't supply it; "unknown" only on a startup pick. */
   pickPosition: "early" | "mid" | "late" | "unknown";
+  /** True when pickPosition is an estimate, so no label states it as fact. */
+  positionEstimated?: boolean;
   /** Sleeper roster_id of the team that owns the original draft slot
    * (used for "via Team X" labels). */
   originalRosterId: number | null;
@@ -117,8 +117,8 @@ export type TradeAnalysis = {
   sides: TradeSide[];
   /** Sum of every side's totalValue. Useful for context. */
   combinedValue: number;
-  /** Verdict label + winning roster (if any). */
-  verdict: TradeVerdict;
+  /** A side with no priced piece and a defender on it. */
+  noPricedSide: boolean;
   /** True when at least one player or pick lacked a value row. Tells the
    * UI to render a "Some values missing, analysis may be incomplete" note. */
   hasMissingValues: boolean;
@@ -134,27 +134,13 @@ export type TradeAnalysis = {
     formatDisplay: string;
     sourceSlug: string;
     sourceDisplay: string;
+    /** Set only when a pick here was priced by another source than the values. */
     pickSourceSlug: string | null;
     pickSourceDisplay: string | null;
+    /** The reader's source prices some picks, just not every one. */
+    pickSourcePartial?: boolean;
   };
 };
-
-export type TradeVerdict =
-  | { label: "Even trade"; winnerRosterId: null; differential: 0; differentialPct: 0 }
-  /** A side with no priced piece and a defender on it: nothing to compare. */
-  | { label: "No verdict"; winnerRosterId: null; differential: 0; differentialPct: 0 }
-  | {
-      label: "Slight edge";
-      winnerRosterId: number;
-      differential: number;
-      differentialPct: number;
-    }
-  | {
-      label: "Won the trade";
-      winnerRosterId: number;
-      differential: number;
-      differentialPct: number;
-    };
 
 type SleeperAdds = Record<string, number | string> | null | undefined;
 type SleeperPickRaw = {
@@ -184,6 +170,11 @@ export type TradeAnalyzerInputs = {
    * concrete slot/pickLabel for scheduled drafts; otherwise both stay null. */
   slotIndex?: LeagueDraftSlotIndex | null;
   /**
+   * Places a pick from its original owner (lib/league-pick-position.ts).
+   * Without it a pick with no known slot is priced mid, marked as an estimate.
+   */
+  pickPositions?: PickPositionResolver | null;
+  /**
    * Optional startup-pick index. When supplied, a pick belonging to a dynasty
    * startup draft is valued as the player at that seat instead of from the
    * rookie pick table. Without it every pick keeps the old behavior, so callers
@@ -203,6 +194,7 @@ export type TradeAnalyzerInputs = {
     formatDisplay: string;
     sourceSlug: string;
     sourceDisplay: string;
+    /** Who prices a pick the value source has no value for, else null. */
     pickSourceSlug: string | null;
     pickSourceDisplay: string | null;
   };
@@ -217,6 +209,7 @@ export async function analyzeTrade(
     draftPicks,
     rosterIdentities,
     slotIndex = null,
+    pickPositions = null,
     startupIndex = null,
     tradedAtSleeper = null,
     context,
@@ -254,21 +247,29 @@ export async function analyzeTrade(
     });
   }
 
-  // Pick values keyed by `${season}|${round}|${pickPosition}`. We honor the
-  // pickSourceSlug from context (always KTC today). When no pick source is
-  // configured (every active source publishes picks), default to the main
-  // sourceSlug.
-  const pickSourceForValues = context.pickSourceSlug ?? context.sourceSlug;
-
-  // Wave one: three reads that depend on nothing but the inputs.
+  // Wave one: reads that depend on nothing but the inputs.
   const sleeperIds = Array.from(new Set(addEntries.map((e) => e.sleeperId)));
-  const [playerMeta, startupMeta, pickValues] = await Promise.all([
+  const backupSlug =
+    context.pickSourceSlug !== context.sourceSlug ? context.pickSourceSlug : null;
+  const [playerMeta, startupMeta, ownPicks, backupPicks] = await Promise.all([
     // sleeper_id -> (player_id, name, position, team)
     loadPlayerMeta(supabase, sleeperIds),
     // player_id -> meta, for the players startup picks resolved into.
     loadPlayerMetaByIds(supabase, Array.from(startupPlayerIds)),
-    loadPickValues(supabase, context.formatConfigId, pickSourceForValues),
+    loadPickValues(supabase, context.formatConfigId, context.sourceSlug),
+    backupSlug
+      ? loadPickValues(supabase, context.formatConfigId, backupSlug)
+      : new Map<string, number>(),
   ]);
+  // Pick by pick (lib/pick-pricing.ts): the value source, else the backup.
+  const pricing: PickPricing = {
+    own: Object.fromEntries(ownPicks),
+    backup: Object.fromEntries(backupPicks),
+    backupSource: backupSlug
+      ? { slug: backupSlug, display: context.pickSourceDisplay ?? "" }
+      : null,
+  };
+  let substitute: PickSource | null = null;
 
   // Wave two: values, which need the player ids wave one resolved.
   const playerIds = Array.from(
@@ -352,6 +353,8 @@ export async function analyzeTrade(
     let value: number;
     let noValue: boolean;
     let startupDetail: TradePick["startup"];
+    let pickPosition: TradePick["pickPosition"] = pickEntry.storedPosition ?? "unknown";
+    let positionEstimated = false;
 
     if (startup) {
       // A startup pick is worth the player at its seat. It is never priced from
@@ -394,8 +397,23 @@ export async function analyzeTrade(
         };
       }
     } else {
-      const key = pickKey(pickEntry.season, pickEntry.round, pickEntry.pickPosition);
-      value = pickValues.get(key) ?? 0;
+      // A published slot is a fact; anything else is placed from the original
+      // owner, the same way the finder and the calculator do it.
+      const teamCount = slotIndex?.rosterToSlotBySeason.get(pickEntry.season)?.size ?? 0;
+      const exact = slot != null ? positionFromDraftSlot(slot, teamCount) : null;
+      const placement = exact
+        ? { pickPosition: exact, positionEstimated: false }
+        : placePick(
+            pickEntry.storedPosition,
+            pickEntry.originalRosterId != null
+              ? (pickPositions?.resolve(pickEntry.originalRosterId, pickEntry.season) ?? null)
+              : null,
+          );
+      pickPosition = placement.pickPosition;
+      positionEstimated = placement.positionEstimated;
+      const price = pickPrice(pricing, pickEntry.season, pickEntry.round, pickPosition);
+      value = price?.value ?? 0;
+      if (price?.substitute) substitute = price.substitute;
       noValue = value === 0;
       startupDetail = undefined;
     }
@@ -405,7 +423,8 @@ export async function analyzeTrade(
     const pick: TradePick = {
       season: pickEntry.season,
       round: pickEntry.round,
-      pickPosition: pickEntry.pickPosition,
+      pickPosition,
+      positionEstimated,
       originalRosterId: pickEntry.originalRosterId,
       slot,
       pickLabel,
@@ -443,9 +462,7 @@ export async function analyzeTrade(
   return {
     sides,
     combinedValue,
-    verdict: grade.graded
-      ? computeVerdict(sides)
-      : { label: "No verdict", winnerRosterId: null, differential: 0, differentialPct: 0 },
+    noPricedSide: !grade.graded,
     hasMissingValues,
     partial: grade.partial,
     unpricedCount: grade.unpricedCount,
@@ -455,8 +472,9 @@ export async function analyzeTrade(
       formatDisplay: context.formatDisplay,
       sourceSlug: context.sourceSlug,
       sourceDisplay: context.sourceDisplay,
-      pickSourceSlug: context.pickSourceSlug,
-      pickSourceDisplay: context.pickSourceDisplay,
+      pickSourceSlug: substitute?.slug ?? null,
+      pickSourceDisplay: substitute?.display ?? null,
+      ...(substitute ? { pickSourcePartial: pricesAnyPick(pricing) } : {}),
     },
   };
 }
@@ -481,41 +499,6 @@ function ensureSide(
   return side;
 }
 
-/**
- * The verdict thresholds, on the shared value percent (|A - B| / (A + B), the
- * one definition in lib/trade-finder/value-margin.ts). They are the old
- * larger-side cut points of 5% and 15% converted exactly, so every trade keeps
- * the label it had; only the printed percent changes to the shared measure.
- */
-const EVEN_PCT = largerShareToMarginPct(0.05);
-const SLIGHT_EDGE_PCT = largerShareToMarginPct(0.15);
-
-export function computeVerdict(sides: TradeSide[]): TradeVerdict {
-  if (sides.length < 2) {
-    return { label: "Even trade", winnerRosterId: null, differential: 0, differentialPct: 0 };
-  }
-  // A three-team trade cannot be read off what each side received: one team's
-  // haul is paid for by two others, and comparing the top two receivers says
-  // nothing about who won. Without each roster's in AND out netted (Sleeper's
-  // drops do not say which team each piece went to), the honest answer is no
-  // verdict rather than a wrong one.
-  if (sides.length > 2) {
-    return { label: "No verdict", winnerRosterId: null, differential: 0, differentialPct: 0 };
-  }
-  const top = sides[0];
-  const next = sides[1];
-  const differential = round2(top.totalValue - next.totalValue);
-  const differentialPct = round2(valueMarginPct(top.totalValue, next.totalValue));
-
-  if (differential <= 0 || differentialPct <= EVEN_PCT) {
-    return { label: "Even trade", winnerRosterId: null, differential: 0, differentialPct: 0 };
-  }
-  if (differentialPct <= SLIGHT_EDGE_PCT) {
-    return { label: "Slight edge", winnerRosterId: top.rosterId, differential, differentialPct };
-  }
-  return { label: "Won the trade", winnerRosterId: top.rosterId, differential, differentialPct };
-}
-
 function parseAdds(adds: SleeperAdds): Array<{ sleeperId: string; rosterId: number }> {
   if (!adds || typeof adds !== "object") return [];
   const out: Array<{ sleeperId: string; rosterId: number }> = [];
@@ -536,7 +519,7 @@ function parseAdds(adds: SleeperAdds): Array<{ sleeperId: string; rosterId: numb
 function parsePicks(input: unknown): Array<{
   season: number;
   round: number;
-  pickPosition: "early" | "mid" | "late" | "unknown";
+  storedPosition: "early" | "mid" | "late" | null;
   ownerId: number | null;
   originalRosterId: number | null;
 }> {
@@ -544,7 +527,7 @@ function parsePicks(input: unknown): Array<{
   const out: Array<{
     season: number;
     round: number;
-    pickPosition: "early" | "mid" | "late" | "unknown";
+    storedPosition: "early" | "mid" | "late" | null;
     ownerId: number | null;
     originalRosterId: number | null;
   }> = [];
@@ -554,7 +537,7 @@ function parsePicks(input: unknown): Array<{
     const season = typeof p.season === "number" ? p.season : Number.parseInt(String(p.season ?? ""), 10);
     const round = typeof p.round === "number" ? p.round : NaN;
     if (!Number.isFinite(season) || !Number.isFinite(round)) continue;
-    const pickPosition = parsePickPosition(p.pick_position);
+    const storedPosition = parsePickPosition(p.pick_position);
     const ownerId = typeof p.owner_id === "number" ? p.owner_id : null;
     const originalRosterId =
       typeof p.roster_id === "number"
@@ -562,7 +545,7 @@ function parsePicks(input: unknown): Array<{
         : typeof p.previous_owner_id === "number"
           ? p.previous_owner_id
           : null;
-    out.push({ season, round, pickPosition, ownerId, originalRosterId });
+    out.push({ season, round, storedPosition, ownerId, originalRosterId });
   }
   return out;
 }
@@ -582,9 +565,10 @@ function normalizePickArray(input: unknown): unknown[] {
   return [];
 }
 
-function parsePickPosition(raw: string | undefined): "early" | "mid" | "late" | "unknown" {
+/** Null when Sleeper did not say, which is every stored traded pick. */
+function parsePickPosition(raw: string | undefined): "early" | "mid" | "late" | null {
   if (raw === "early" || raw === "mid" || raw === "late") return raw;
-  return "mid";
+  return null;
 }
 
 function pickKey(season: number, round: number, pos: string): string {
@@ -617,7 +601,7 @@ async function loadPlayerMeta(
   // unindexable and scans `players` end to end, once per set of transaction
   // rows (site-speed-audit-and-plan.md, 4.1). The helper also carries the
   // numeric-id filter this function used to do for itself.
-  const lookup = await resolveSleeperPlayers(supabase, sleeperIds);
+  const lookup = await resolveSleeperPlayers(supabase, sleeperIds, { throwOnError: true });
   for (const [sid, p] of Object.entries(lookup)) {
     out.set(sid, {
       playerId: p.id,
@@ -663,10 +647,11 @@ async function loadPlayerMetaByIds(
   const CHUNK = 200;
   for (let i = 0; i < playerIds.length; i += CHUNK) {
     const chunk = playerIds.slice(i, i + CHUNK);
-    const { data } = await (supabase as SupabaseClient<Database>)
+    const { data, error } = await (supabase as SupabaseClient<Database>)
       .from("players")
       .select("id, full_name, first_name, last_name, position, team, external_ids")
       .in("id", chunk);
+    if (error) throw new Error(`players read: ${error.message}`);
     for (const row of data ?? []) {
       const ext = (row.external_ids as Record<string, unknown>) ?? {};
       const rawSleeper = ext.sleeper;
@@ -696,12 +681,14 @@ async function loadPlayerValues(
   const CHUNK = 300;
   for (let i = 0; i < playerIds.length; i += CHUNK) {
     const chunk = playerIds.slice(i, i + CHUNK);
-    const { data } = await (supabase as SupabaseClient<Database>)
+    const { data, error } = await (supabase as SupabaseClient<Database>)
       .from("player_value_trends")
       .select("player_id, current_value")
       .eq("format_config_id", formatConfigId)
       .eq("source", source)
       .in("player_id", chunk);
+    // A failed read is not "no market value".
+    if (error) throw new Error(`player_value_trends read: ${error.message}`);
     for (const row of data ?? []) {
       map.set(row.player_id, Number(row.current_value));
     }
@@ -715,17 +702,12 @@ async function loadPickValues(
   source: string,
 ): Promise<Map<string, number>> {
   const map = new Map<string, number>();
-  let rows: PickSnapshotRow[];
-  try {
-    rows = await loadLatestPickSnapshots(supabase as SupabaseClient<Database>, {
-      formatConfigId,
-      source,
-    });
-  } catch (err) {
-    // Unchanged posture: picks price at zero rather than failing the analysis.
-    console.error("[trade-analyzer] pick values read failed", err);
-    return map;
-  }
+  // A failed read throws. An empty map would read as "this source prices no
+  // picks", and the backup would price them all under a false notice.
+  const rows = await loadLatestPickSnapshots(supabase as SupabaseClient<Database>, {
+    formatConfigId,
+    source,
+  });
   for (const row of rows) {
     const key = pickKey(Number(row.season), Number(row.round), String(row.pick_position));
     if (!map.has(key)) map.set(key, Number(row.value));

@@ -441,6 +441,7 @@ async function PlayerPageBody({
           )}
           {activeTab === "trades" && (
             <TradesTab
+              source={source}
               player={player}
               sleeperId={sleeperId}
               context={context}

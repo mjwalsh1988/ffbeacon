@@ -57,6 +57,13 @@ export function WaiversPanel({
   const [pricing, setPricing] = useState(false);
   const [list, setList] = useState<WaiversFreeAgentList | null>(null);
   const [listError, setListError] = useState<string | null>(null);
+  // Each Try again is a new attempt. The last error stays held while it runs,
+  // so the button under it stays mounted and keeps focus.
+  const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const focusFieldRef = useRef(false);
   const [query, setQuery] = useState("");
   const [player, setPlayer] = useState<FaabPlayer | null>(null);
   const [report, setReport] = useState<LeagueFaabReport | null>(null);
@@ -71,18 +78,28 @@ export function WaiversPanel({
   const [failedId, setFailedId] = useState<string | null>(null);
 
   // One list per page view. The free agent action claims its own rate-limit
-  // slot, so this runs once on mount and never on a re-render.
+  // slot, so this runs on mount and on Try again, never on a re-render.
   useEffect(() => {
     let current = true;
     startLoadingAgents(async () => {
-      const result = await loadWaiverFreeAgents(
-        waiverFreeAgentRequest({ sleeperLeagueId, formatSlug, sourceSlug }),
-      );
+      let result: Awaited<ReturnType<typeof loadWaiverFreeAgents>>;
+      try {
+        result = await loadWaiverFreeAgents(
+          waiverFreeAgentRequest({ sleeperLeagueId, formatSlug, sourceSlug }),
+        );
+      } catch {
+        result = { ok: false, error: "We could not load the free agents. Try again." };
+      }
       if (!current) return;
+      setRetrying(false);
       if (!result.ok) {
         setListError(result.error);
         return;
       }
+      // The button is about to go. A reader still on it moves to the field.
+      focusFieldRef.current =
+        retryRef.current !== null && document.activeElement === retryRef.current;
+      setListError(null);
       setList({
         players: result.players,
         rostered: result.rostered,
@@ -95,7 +112,23 @@ export function WaiversPanel({
     return () => {
       current = false;
     };
-  }, [sleeperLeagueId, formatSlug, sourceSlug]);
+  }, [sleeperLeagueId, formatSlug, sourceSlug, attempt]);
+
+  // No dependency list: the field can mount a render after the list arrives,
+  // once the transition has ended.
+  useEffect(() => {
+    if (!focusFieldRef.current) return;
+    const field = formRef.current?.querySelector<HTMLInputElement>('input[role="combobox"]');
+    if (!field) return;
+    focusFieldRef.current = false;
+    field.focus();
+  });
+
+  const retryList = () => {
+    if (retrying) return;
+    setRetrying(true);
+    setAttempt((n) => n + 1);
+  };
 
   // The player the reader last picked or priced, and the lookups still running.
   const currentIdRef = useRef<string | null>(null);
@@ -216,6 +249,7 @@ export function WaiversPanel({
   return (
     <div className="mt-6 space-y-6">
       <form
+        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
           priceOne();
@@ -224,7 +258,7 @@ export function WaiversPanel({
       >
         <WaiversFreeAgentField
           // Loading until the first answer lands, so the first paint says so.
-          loading={loadingAgents || (!list && !listError)}
+          loading={loadingAgents || retrying || (!list && !listError)}
           error={listError}
           list={list}
           query={query}
@@ -233,6 +267,18 @@ export function WaiversPanel({
           onSelect={pickPlayer}
           formatName={formatName}
         />
+        {listError && (
+          // aria-disabled, not disabled, so the button keeps focus.
+          <button
+            ref={retryRef}
+            type="button"
+            onClick={retryList}
+            aria-disabled={retrying}
+            className="ss-btn ss-btn-outline min-h-11"
+          >
+            Try again
+          </button>
+        )}
         {list && (
           <div>
             {/* aria-disabled, not disabled, so the button keeps focus while it

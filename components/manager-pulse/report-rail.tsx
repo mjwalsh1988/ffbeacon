@@ -24,6 +24,8 @@ import {
   formatRate,
   formatRecord,
   formatSigned,
+  tradeCoverageLine,
+  TRADES_UNLOADED,
 } from "./format";
 import { underLens, perTypeSlice, lensLabel } from "@/components/manager-shell/lens";
 import { formatEastern } from "@/lib/datetime";
@@ -63,6 +65,7 @@ function AtAGlance({ report, lens }: { report: ManagerReport; lens: LeagueLens }
   // about, and says so in the label rather than quietly averaging two scales.
   const marginType = lens === "redraft" ? "redraft" : "dynasty";
   const margin = perTypeSlice(report.trading.avgValueMargin, marginType);
+  const tradeNote = tradeCoverageLine(report.counts.leagueSeasons, report.limits.leagueSeasonsTradesFailed);
 
   return (
     <RailCard
@@ -104,11 +107,15 @@ function AtAGlance({ report, lens }: { report: ManagerReport; lens: LeagueLens }
           label="Trades"
           value={tradeCount === null ? null : formatCount(tradeCount)}
           emptyReason="No trades in this window"
+          note={tradeNote}
+          unloaded={tradeNote && !tradeCount ? TRADES_UNLOADED : null}
         />
         <RailFigure
           label={`Trade margin, ${lensLabel(marginType).toLowerCase()}`}
           value={margin === null ? null : formatSigned(margin, "%")}
           emptyReason="Not enough graded trades"
+          note={tradeNote}
+          unloaded={tradeNote && !underLens(report.trading.tradeCount, marginType) ? TRADES_UNLOADED : null}
         />
         <RailFigure
           label="Moves per week"
@@ -170,9 +177,11 @@ function PartnersRail({ report, lens }: { report: ManagerReport; lens: LeagueLen
   const type = lens === "redraft" ? "redraft" : "dynasty";
   const partners = perTypeSlice(report.trading.mostTradedWith, type) ?? [];
   if (partners.length === 0) return null;
+  const tradeNote = tradeCoverageLine(report.counts.leagueSeasons, report.limits.leagueSeasonsTradesFailed);
 
   return (
     <RailCard title="Trades most with" badge={lensLabel(type)} defaultOpen={false}>
+      {tradeNote && <p className="text-xs text-ink-muted">{tradeNote}</p>}
       <ul className="space-y-1">
         {partners.slice(0, 6).map((entry) => (
           <li
@@ -227,6 +236,12 @@ function CoverageRail({
   if (failed > 0) {
     notes.push(
       `${formatCount(failed)} league-season${failed === 1 ? " was" : "s were"} left out because ${failed === 1 ? "it" : "they"} could not be read this time.`,
+    );
+  }
+  const tradesFailed = limits.leagueSeasonsTradesFailed ?? 0;
+  if (tradesFailed > 0) {
+    notes.push(
+      `Trades for ${formatCount(tradesFailed)} league-season${tradesFailed === 1 ? "" : "s"} could not load this time.`,
     );
   }
   if (limits.leagueSeasonsWithoutLedger > 0) {

@@ -14,6 +14,7 @@ import { Panel } from "@/components/dashboard-panel";
 import { ClosestMatchNote } from "@/components/faab/closest-match-note";
 import { trackEvent } from "@/lib/analytics";
 import type { CalculatorLeague } from "@/lib/trade-builder/load-calculator-league";
+import { useDecisionValuesSuffix } from "@/components/decision-values-announcement";
 import { BuilderLiveRegion } from "./builder-live-region";
 import { requestFocusHandoff, takeFocusHandoff } from "./focus-handoff";
 import { LeagueAnalysisNotice } from "./league-analysis-notice";
@@ -56,6 +57,7 @@ export function LeagueCheckBuilder({
   /** The reader's choice of this league could not refresh it from Sleeper. */
   staleRosters?: boolean;
 }) {
+  const noticeSuffix = useDecisionValuesSuffix();
   const baseId = useId();
   const [result, setResult] = useState<Checked | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -234,7 +236,13 @@ export function LeagueCheckBuilder({
 
       {/* A short summary of the result, since focus moves to the full one. */}
       <BuilderLiveRegion
-        message={checking ? "Checking the trade." : result ? resultSentence(result.view) : ""}
+        message={
+          checking
+            ? "Checking the trade."
+            : result
+              ? resultSentence(result.view) + noticeSuffix
+              : ""
+        }
       />
 
       <ResultFrame label="Signal Check result" ref={resultRef}>

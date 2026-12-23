@@ -2488,6 +2488,26 @@ what was done, and whether the owner has seen it.
 - Not fixed: the copied grading format rule and pick pricing (no-touch files and the owner's choice of board), the defender players query (not measured), the masthead strip ignoring ?source= (already open with the owner).
 - Left for the owner: the items above marked for approval, and the list in docs/cockpit/reviews/full-review.md, which has every finding.
 
+### 2026-12-22, Stage 5 round 2: the owner's decisions, and no-touch files changed
+
+- Owner: member home league links never sync on focus or hover, only on opening a league or a manual sync.
+- Owner: keep the strength of schedule change, approve the lib/league-view-gate.test.ts guard edit, keep the Show week button.
+- Owner: chopped leagues lose the opponent and win chance columns, with nothing looking empty.
+- Owner: dynasty and keeper leagues keep Trade Ideas and the builder all year with only the dead figures hidden after the season; finished one-year leagues hide Trade Ideas.
+- Owner: the Supabase auth settings are read only. Read: Confirm email on, anonymous sign-ins off, new signups on, manual linking on.
+- Owner: merge the grading format and pick pricing rules now.
+- Owner: picks come from the reader's source where it prices them, else from FF Beacon with a notice.
+- Owner: everything that grades a trade or move stays on FF Beacon values, with a plain notice.
+- Owner: used picks in trade history keep the pick and its value, with a notice and a card showing what the pick became.
+- No-touch (4.1), pick pricing and grading: lib/trade-analyzer.ts (picks placed and priced pick by pick, failed reads throw, computeVerdict removed), lib/signal-check/values.ts, format.ts, types.ts (KTC pick fallback removed, failed reads throw), lib/league-power-rankings.ts (FF Beacon is the only backup for pick values), lib/manager-pulse/load.ts (a failed trade analysis fails the run so it is not cached as ungraded).
+- No-touch, finished season: lib/league-blueprint/cache.ts (season over is in the fingerprint), types.ts (model version 7 to 8), data.ts (which picks another source priced), lib/trade-impact/load.ts (no weeks remain), reasons.ts (the pick source caveat moved to the screen notice).
+- No-touch, comments only: lib/league-pulse.ts and lib/league-manager-ledger.ts (they named the removed warm-up).
+- No-touch tests changed with them: lib/league-pulse.test.ts, lib/league-blueprint/cache.test.ts, lib/trade-impact/reasons.test.ts. New: lib/signal-check/grading-format.test.ts, values.test.ts, lib/trade-impact/load.season-complete.test.ts.
+- Changed but not on the no-touch list: lib/trade-finder-data.ts, lib/trade-finder-grade.ts, lib/trade-finder-cross-league.ts, lib/league-signal-check.ts, lib/league-relay post.ts and relay.ts (a failed read is retried on a later run). No cron route under app/api/cron and no existing migration changed.
+- Deleted: lib/use-league-warmup.ts, app/api/leagues/[league_id]/warm/route.ts and route.test.ts (no focus or hover sync); lib/league-endpoint-limits.test.ts (it tested only the warm budgets); lib/trade-analyzer-verdict.test.ts (computeVerdict is gone, only Signal Check names a winner); the warm case in lib/account-tracking/suspended-routes.test.ts.
+- New shared modules: lib/pick-pricing.ts, lib/pick-price.ts, lib/signal-check/grading-format.ts (on the no-touch list by path), lib/pick-outcomes.ts.
+- New migration: 0394_leagues_previous_league_id_index.sql, applied to production. An index only; no table or policy changed.
+
 ## Part 17. The prompt that starts each stage
 
 One fresh session per prompt. Paste the prompt as the first message. Every

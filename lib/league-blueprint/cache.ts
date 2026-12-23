@@ -7,8 +7,9 @@
  * (players, starters, reserve, taxi, picks), the generated_at of every cache the build
  * reads (power rankings for this format and source, Power Pulse, Positional
  * WAR, the Manager Ledger), the newest market signal for this format and
- * source, the Power Pulse week, the settings version, the model version and,
- * once trades are closed for this roster, the season gate's sentence.
+ * source, the Power Pulse week, the settings version, the model version,
+ * once trades are closed for this roster, the season gate's sentence, and
+ * whether the season is over.
  *
  * THE WARM PATH IS SEVEN SMALL QUERIES AND NO ENGINE. Every read here is a
  * single-row select or a limit-1 ordered read on an indexed column, the same
@@ -52,6 +53,11 @@ export type FingerprintInput = {
    * clock alone (a trade deadline passing), which no other input does.
    */
   tradeGate: string;
+  /**
+   * The league's season is over. A dynasty or keeper gate stays "open" then, so
+   * without this a view built on in-season projections would match for good.
+   */
+  seasonComplete: boolean;
 };
 
 /** Pure: sha1 of the inputs in a fixed order, player ids sorted. */
@@ -69,6 +75,8 @@ export function buildFingerprint(input: FingerprintInput): string {
     input.modelVersion,
     // Left out while open, so a stored view of an open league still matches.
     ...(input.tradeGate === "open" ? [] : [input.tradeGate]),
+    // Likewise added only once true, so in-season fingerprints do not move.
+    ...(input.seasonComplete ? ["season-complete"] : []),
   ]);
   return createHash("sha1").update(payload).digest("hex");
 }
@@ -213,7 +221,7 @@ export async function loadFingerprintInput(
   const p = first(pulse.data);
   // An unknown week is not week 0, which would read every deadline as open.
   if (week === null) throw new WeekUnknownError();
-  const { gate } = leagueTradeGate({
+  const { gate, seasonComplete } = leagueTradeGate({
     sleeperLeague,
     status: args.league.status,
     isDynasty: args.isDynasty,
@@ -233,6 +241,7 @@ export async function loadFingerprintInput(
     settingsVersion: args.settingsVersion,
     modelVersion: BLUEPRINT_MODEL_VERSION,
     tradeGate: tradeGateCopy(gate)?.body ?? "open",
+    seasonComplete,
   };
 }
 

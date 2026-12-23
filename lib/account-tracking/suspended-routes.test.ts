@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as syncLeague } from "@/app/api/leagues/[league_id]/sync/route";
-import { POST as warmLeague } from "@/app/api/leagues/[league_id]/warm/route";
 import { POST as submitQuestion } from "@/app/api/guide/submit/route";
 import { POST as vote } from "@/app/api/games/would-you-rather/vote/route";
 import { POST as startRound } from "@/app/api/games/signal-scout/round/route";
@@ -43,9 +42,8 @@ beforeEach(() => {
 });
 
 describe("a suspended account at the route handlers", () => {
-  it("cannot sync or warm a league, and nothing is read", async () => {
+  it("cannot sync a league, and nothing is read", async () => {
     expect((await syncLeague(post(), league)).status).toBe(403);
-    expect((await warmLeague(post(), league)).status).toBe(403);
     expect(m.sync).not.toHaveBeenCalled();
     expect(m.admin).not.toHaveBeenCalled();
   });

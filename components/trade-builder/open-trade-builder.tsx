@@ -22,6 +22,7 @@ import { currentSection, trackEvent } from "@/lib/analytics";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
 import { AssetRow } from "./asset-row";
+import { useDecisionValuesSuffix } from "@/components/decision-values-announcement";
 import { BuilderLiveRegion } from "./builder-live-region";
 import { OpenResultEmpty } from "./open-result-empty";
 import { OpenResultLoading } from "./open-result-loading";
@@ -48,6 +49,7 @@ export function OpenTradeBuilder({
   signedIn = false,
   reviewOffer = null,
 }: ComponentProps<typeof SignalCheckBuilder>) {
+  const noticeSuffix = useDecisionValuesSuffix();
   // Format drives every value, so it is never guessed. It starts on whatever
   // the page resolved from the reader's own header preference.
   const [formatSlug, setFormatSlug] = useState(initialFormatSlug);
@@ -424,7 +426,9 @@ export function OpenTradeBuilder({
 
       {/* A short summary of the result, since focus moves to the full one. */}
       <BuilderLiveRegion
-        message={isPending ? "Checking the trade." : result ? resultSentence(result) : ""}
+        message={
+          isPending ? "Checking the trade." : result ? resultSentence(result) + noticeSuffix : ""
+        }
       />
 
       <ResultFrame label="Signal Check result" ref={resultRef}>

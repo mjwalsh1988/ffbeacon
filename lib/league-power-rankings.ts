@@ -3,6 +3,7 @@ import type { Database, Json } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { resolveSleeperPlayers } from "@/lib/sleeper-player-lookup";
 import { loadLatestPickSnapshot } from "@/lib/draft-pick-snapshot";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { mapWithConcurrency } from "@/lib/supabase/fetch-all";
 import { categorizeLeague } from "@/lib/league-category";
 import {
@@ -528,8 +529,8 @@ export async function deleteUnusedBoards(
  *
  * Pick prices follow the league view's own rule (lib/league-format-resolution.ts
  * pickSourceForDraftPicks): a source that publishes pick values prices its own
- * picks; one that does not (FantasyCalc, DynastyProcess) borrows the
- * highest-priority source that does. Before this every FantasyCalc and
+ * picks; one that does not (FantasyCalc, DynastyProcess) borrows FF
+ * Beacon's. Before this every FantasyCalc and
  * DynastyProcess row carried a pick value of zero, because their own pick
  * snapshot does not exist.
  *
@@ -541,7 +542,8 @@ export function buildCombos(
 ): Combo[] {
   const publishesPicks = (s: { data_type: string[] | null }) =>
     (s.data_type ?? []).includes("draft_pick_values");
-  const fallbackPickSource = sources.find(publishesPicks)?.slug ?? null;
+  const fallbackPickSource =
+    sources.find((s) => s.slug === FFBEACON_SOURCE_SLUG && publishesPicks(s))?.slug ?? null;
 
   const combos: Combo[] = [];
   for (const source of sources) {

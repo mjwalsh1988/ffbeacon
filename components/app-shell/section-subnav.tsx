@@ -121,6 +121,9 @@ export function SectionSubnav({
   // carry aria-current.
   const stated = active && groups.some((g) => g.id === active.sectionId) ? active : null;
 
+  // A plain anchor names itself in the fragment, so focus lands back on it.
+  const withFocus = (href: string, id: string) => (href.includes("#") ? href : `${href}#${id}`);
+
   const childCurrent = (
     section: NavNode,
     child: NavNode,
@@ -155,7 +158,8 @@ export function SectionSubnav({
               <li>
                 {samePath(section.href) ? (
                   <a
-                    href={section.href}
+                    id={`subnav-link-${section.id}`}
+                    href={withFocus(section.href, `subnav-link-${section.id}`)}
                     aria-current={indexCurrent(section)}
                     className="ss-subnav-link"
                   >
@@ -177,7 +181,12 @@ export function SectionSubnav({
               return (
                 <li key={child.id}>
                   {child.href && samePath(child.href) ? (
-                    <a href={child.href} aria-current={current} className="ss-subnav-link">
+                    <a
+                      id={`subnav-link-${section.id}-${child.id}`}
+                      href={withFocus(child.href, `subnav-link-${section.id}-${child.id}`)}
+                      aria-current={current}
+                      className="ss-subnav-link"
+                    >
                       {child.label}
                     </a>
                   ) : child.href ? (

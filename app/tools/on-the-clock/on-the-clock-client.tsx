@@ -190,6 +190,11 @@ import {
 } from "./signed-out-notice";
 import { StepRail } from "./step-rail";
 import { CommandHeader } from "./command-header";
+import {
+  DecisionValuesNotice,
+  decisionValuesSentence,
+} from "@/components/decision-values-notice";
+import { DecisionValuesAnnouncement } from "@/components/decision-values-announcement";
 import { PlayerSpotlight, type SpotlightExtras } from "./player-spotlight";
 import { SidebarSheet } from "./sidebar-sheet";
 import { Panel } from "./panel";
@@ -3204,8 +3209,6 @@ export function OnTheClockClient({
             draft={draftCache.draft}
             formatLabel={formatLabel}
             formatIsClosest={formatIsClosest}
-            readerSourceName={readerSourceName}
-            decisionSourceName={decisionSourceName}
             pool={pool}
             onTheClockTeam={onTheClockTeam}
             onTheClockPickLabel={onTheClockPickLabel}
@@ -3828,6 +3831,12 @@ export function OnTheClockClient({
                   throw away a half-built trade every time someone checked the
                   board for who is still available, which is the most natural
                   thing to do in the middle of building one. */}
+              <DecisionValuesAnnouncement
+                sentence={decisionValuesSentence(
+                  decisionSourceName ?? "FF Beacon",
+                  readerSourceName,
+                )}
+              >
               <TradeAnalyzer
                 title={viewLabels.trade}
                 key={`${league?.draftId ?? "none"}-${pool}`}
@@ -3848,6 +3857,7 @@ export function OnTheClockClient({
                 adpThreshold={adpThreshold}
                 onSignedOut={noteSignedOut}
               />
+              </DecisionValuesAnnouncement>
             </div>
 
             {/* View: Rankings & Awards (live awards + condensed power rankings table) */}
@@ -3947,6 +3957,15 @@ export function OnTheClockClient({
                 </div>
               )}
             </div>
+
+            {/* Once, under whichever view's grades are showing. */}
+            {decisionSourceName ? (
+              <DecisionValuesNotice
+                decisionSourceName={decisionSourceName}
+                readerSourceName={readerSourceName}
+                className="mt-6"
+              />
+            ) : null}
           </div>
 
           {/* ---- Persistent right rail (hidden on the full-width Rosters tab and on

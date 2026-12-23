@@ -41,7 +41,11 @@ export async function loadLeagueDraftSlots(
   supabase: AnySupabase,
   leagueRowId: string,
 ): Promise<LeagueDraftSlotIndex> {
-  const drafts = await loadLeagueDrafts(supabase, leagueRowId);
+  // Labels are an addition: without the drafts a pick is shown with no slot.
+  const drafts = await loadLeagueDrafts(supabase, leagueRowId).catch((err) => {
+    console.error("[pick-slots] drafts read failed", leagueRowId, err);
+    return [];
+  });
   const chosen = chooseDraftPerSeason(drafts);
 
   const rosterToSlotBySeason = new Map<number, Map<number, number>>();

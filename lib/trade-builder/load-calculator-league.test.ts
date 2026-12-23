@@ -283,10 +283,10 @@ describe("loadCalculatorLeague", () => {
     expect(firsts.every((p) => p.positionEstimated)).toBe(true);
   });
 
-  it("falls back to KTC pick prices when FF Beacon has none, as Signal Check does", async () => {
+  it("borrows no other source's pick prices when FF Beacon has none", async () => {
     db.tables.draft_pick_values = [pickRow("k", "mid", 1800, "ktc")];
     const [team] = (await loadCalculatorLeague("900"))!.teams;
-    expect(team.picks[0].value).toBe(1800);
+    expect(team.picks.map((p) => [p.round, p.noValue])).toEqual([[5, true]]);
   });
 
   it("offers an unpriced defender only when the league accepts defenders", async () => {
@@ -311,7 +311,7 @@ describe("loadCalculatorLeague", () => {
     });
   });
 
-  // lib/trade-finder-grade.ts: the exact board, else the closest one not disabled.
+  // lib/signal-check/grading-format.ts: the exact board, else the closest one not disabled.
   it("skips a disabled board when the league's own is not priced", async () => {
     (db.tables.format_configs as Row[])[0].is_active = false;
     (db.tables.format_configs as Row[]).push(

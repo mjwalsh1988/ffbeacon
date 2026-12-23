@@ -170,8 +170,8 @@ describe("powerRankingsAreStale", () => {
 
 /**
  * Concurrent derived passes for one league share one run of the shared half,
- * whatever optional flags each caller passes: the hover warm-up and the page it
- * warms used to start two.
+ * whatever optional flags each caller passes: two overlapping requests with
+ * different flags used to start two.
  */
 describe("joinSharedDerivedPass", () => {
   function deferred() {

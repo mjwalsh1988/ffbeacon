@@ -261,7 +261,6 @@ export function LeagueDetailSheet({
               : "Opens the deep view and calculates this league for the first time."}
           </p>
           <LeagueOpenLink
-            sleeperLeagueId={league.league_id}
             href={href}
             ariaLabel={
               draftRoom

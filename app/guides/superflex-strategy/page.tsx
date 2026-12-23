@@ -66,7 +66,7 @@ import {
  * reads the league's own slots, fills every lineup once and takes the best
  * benched player as the replacement (lib/positional-war/replacement.ts), so
  * a superflex league's replacement quarterback is found rather than assumed.
- * The pick source fallback to KTC is lib/signal-check/values.ts.
+ * How a traded pick is priced is lib/pick-pricing.ts.
  *
  * ONE FIGURE IS LIVE and says so: PricePairsFigure reads the same cached
  * rankings boards the /rankings pages render, through

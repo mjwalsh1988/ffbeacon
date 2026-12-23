@@ -303,11 +303,6 @@ export default async function LeagueBlueprintPage({
               </div>
             ) : (
             <>
-            <DecisionValuesNotice
-              decisionSourceName={describeSource(registry, decisionSource)}
-              readerSourceName={readerSourceName}
-              className="mt-6"
-            />
             <Suspense
               key={`${rosterId}-${context.sourceSlug}`}
               fallback={
@@ -334,6 +329,11 @@ export default async function LeagueBlueprintPage({
                 offer={showOffer ? offer : null}
               />
             </Suspense>
+            <DecisionValuesNotice
+              decisionSourceName={describeSource(registry, decisionSource)}
+              readerSourceName={readerSourceName}
+              className="mt-6"
+            />
             </>
             )}
           </div>

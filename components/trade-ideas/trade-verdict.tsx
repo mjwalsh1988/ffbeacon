@@ -13,6 +13,7 @@ import { ImpactWeeks } from "@/components/trade-ideas/impact-weeks";
 import { VerdictTabs } from "@/components/trade-ideas/verdict-tabs";
 import { PickTag } from "@/components/trade-ideas/pick-tag";
 import { TradeOutcomePanel } from "@/components/trade-ideas/trade-outcome";
+import { dropSeasonSentences } from "@/components/trade-ideas/season-text";
 import {
   lineupChangeLabel,
   projPointsLabel,
@@ -26,6 +27,7 @@ import type {
   ResolvedAsset,
   TeamImpact,
   TradeImpact,
+  TradeReasonKind,
 } from "@/lib/trade-impact/types";
 
 /**
@@ -109,6 +111,37 @@ function stripVerdictPrefix(explanation: string, verdict: string): string {
   return trimmed.slice(verdict.trim().length).replace(/^[\s.:,-]+/, "");
 }
 
+/** Reasons that only mean something while there are weeks left to play. */
+const SEASON_REASONS = new Set<TradeReasonKind>([
+  "lineup-gain",
+  "lineup-loss",
+  "lineup-flat",
+  "starts-often",
+  "starts-rarely",
+  "swings-weeks",
+  "schedule-timing",
+  "odds",
+  "depth-cost",
+  "fills-hole",
+  "direction-fit",
+  "direction-clash",
+  "defender-caveat",
+]);
+
+/** The call on value alone, whatever season figures arrived with the impact. */
+function offseasonOutcome(impact: TradeImpact) {
+  const outcome = buildTradeOutcome(
+    { ...impact.mine, survivalBefore: null, survivalAfter: null },
+    { ...impact.gaps, lineup: true, simulation: true },
+    { value: impact.value },
+  );
+  return {
+    ...outcome,
+    // The page says once, at the top, why there is no season to measure.
+    summary: outcome.summary.replace(", and there is no season left to measure.", "."),
+  };
+}
+
 function sumValue(assets: ResolvedAsset[]): number {
   return assets.reduce((total, asset) => total + asset.value, 0);
 }
@@ -121,7 +154,13 @@ export function TradeVerdict({
   positionalWarByPlayer,
   emphasis,
   showStrategyReason = true,
+  seasonOver = false,
 }: {
+  /**
+   * The season is over: the call is made on value and nothing built from the
+   * finished season's projections or schedule is shown.
+   */
+  seasonOver?: boolean;
   /**
    * Print the one line saying which mode judged the call and why. False on the
    * suggestion tab, where the same line already sits beside the mode toggle.
@@ -141,11 +180,24 @@ export function TradeVerdict({
   emphasis?: LeagueEmphasis;
 }) {
   const mine = impact.mine;
-  const outcome = buildTradeOutcome(mine, impact.gaps, {
-    leagueKind: impact.leagueKind,
-    strategy: impact.strategy,
-    value: impact.value,
-  });
+  const outcome = seasonOver
+    ? offseasonOutcome(impact)
+    : buildTradeOutcome(mine, impact.gaps, {
+        leagueKind: impact.leagueKind,
+        strategy: impact.strategy,
+        value: impact.value,
+      });
+  const reasons = seasonOver
+    ? impact.reasons.filter(
+        (r) =>
+          !SEASON_REASONS.has(r.kind) &&
+          // Their side reads on value alone unless a lineup figure is in it.
+          !(r.kind === "their-side" && impact.theirs.lineupDelta !== null),
+      )
+    : impact.reasons;
+  const caveats = seasonOver
+    ? impact.caveats.map(dropSeasonSentences).filter(Boolean)
+    : impact.caveats;
 
   const impactTab = (
     <div className="space-y-4">
@@ -158,13 +210,14 @@ export function TradeVerdict({
         headingLevel={3}
       >
         <ReasonList
-          reasons={impact.reasons}
-          caveats={impact.caveats}
+          reasons={reasons}
+          caveats={caveats}
           headingId="trade-verdict-reasons-title"
         />
       </Panel>
 
       {/* 2. PERFORMANCE. */}
+      {!seasonOver && (
       <Panel
         eyebrow="Wins"
         title="Before and after"
@@ -173,6 +226,7 @@ export function TradeVerdict({
       >
         <PerformanceBody impact={impact} teamName={myTeamLabel} />
       </Panel>
+      )}
 
       {/* 3. FOR THEM. */}
       <Panel
@@ -201,14 +255,15 @@ export function TradeVerdict({
             Show their side
           </summary>
           <div className="mt-3">
-            <TheirSide team={impact.theirs} gaps={impact.gaps} />
+            <TheirSide team={impact.theirs} gaps={impact.gaps} seasonOver={seasonOver} />
           </div>
         </details>
         <div className="hidden md:block">
-          <TheirSide team={impact.theirs} gaps={impact.gaps} />
+          <TheirSide team={impact.theirs} gaps={impact.gaps} seasonOver={seasonOver} />
         </div>
       </Panel>
 
+      {!seasonOver && (
       <p className="text-xs leading-relaxed text-ink-subtle">
         {impact.weeksConsidered === 0 ? (
           "No regular season games are left, so there are no win or playoff odds to change."
@@ -227,6 +282,7 @@ export function TradeVerdict({
           </>
         )}
       </p>
+      )}
     </div>
   );
 
@@ -238,15 +294,11 @@ export function TradeVerdict({
         helper={`${impact.formatDisplay} values from ${impact.sourceDisplay}.`}
         headingLevel={3}
       >
-        <ValueBody impact={impact} />
+        <ValueBody impact={impact} seasonOver={seasonOver} />
       </Panel>
 
       <p className="text-xs leading-relaxed text-ink-subtle">
-        {impact.formatDisplay} values from {impact.sourceDisplay}
-        {impact.pickSourceDisplay
-          ? `, pick values from ${impact.pickSourceDisplay}`
-          : ""}
-        .
+        {impact.formatDisplay} values from {impact.sourceDisplay}.
       </p>
     </div>
   );
@@ -259,21 +311,31 @@ export function TradeVerdict({
           would mean a reader on the other tab never sees it. It also settles
           what the tabs are FOR, which is checking the call rather than
           assembling it. */}
-      {showStrategyReason && impact.strategyReason && (
+      {!seasonOver && showStrategyReason && impact.strategyReason && (
         <p className="text-xs leading-relaxed text-ink-muted">{impact.strategyReason}</p>
       )}
       <TradeOutcomePanel
         outcome={outcome}
         mine={mine}
-        gaps={impact.gaps}
+        // No lineup model once the season is over, so no asset note reads one.
+        gaps={seasonOver ? { ...impact.gaps, lineup: true } : impact.gaps}
         weeksConsidered={impact.weeksConsidered}
         isDynasty={impact.isDynasty}
         myTeamLabel={myTeamLabel}
         theirTeamLabel={theirTeamLabel}
         sleeperLeagueId={sleeperLeagueId}
-        positionalWarByPlayer={positionalWarByPlayer}
+        positionalWarByPlayer={seasonOver ? undefined : positionalWarByPlayer}
+        seasonOver={seasonOver}
       />
-      <VerdictTabs impact={impactTab} value={valueTab} emphasis={emphasis} />
+      {/* "Your season" has no season left to be a tab about. */}
+      {seasonOver ? (
+        <>
+          {impactTab}
+          {valueTab}
+        </>
+      ) : (
+        <VerdictTabs impact={impactTab} value={valueTab} emphasis={emphasis} />
+      )}
     </div>
   );
 }
@@ -507,7 +569,7 @@ function GapTile({ label, reason }: { label: string; reason: string }) {
 /* Value                                                               */
 /* ------------------------------------------------------------------ */
 
-function ValueBody({ impact }: { impact: TradeImpact }) {
+function ValueBody({ impact, seasonOver }: { impact: TradeImpact; seasonOver: boolean }) {
   const t = impact.mine;
   const valueIn = sumValue(t.incoming);
   const valueOut = sumValue(t.outgoing);
@@ -523,12 +585,14 @@ function ValueBody({ impact }: { impact: TradeImpact }) {
           tone="in"
           assets={t.incoming}
           total={valueIn}
+          seasonOver={seasonOver}
         />
         <AssetColumn
           title="You send"
           tone="out"
           assets={t.outgoing}
           total={valueOut}
+          seasonOver={seasonOver}
         />
       </div>
 
@@ -668,11 +732,13 @@ function AssetColumn({
   tone,
   assets,
   total,
+  seasonOver,
 }: {
   title: string;
   tone: "in" | "out";
   assets: ResolvedAsset[];
   total: number;
+  seasonOver: boolean;
 }) {
   const Icon = tone === "in" ? ArrowDownLeft : ArrowUpRight;
   const incoming = tone === "in";
@@ -699,7 +765,7 @@ function AssetColumn({
         <ul className="mt-2.5">
           {assets.map((asset) => (
             <li key={asset.kind === "player" ? asset.playerId : asset.key}>
-              <AssetRow asset={asset} />
+              <AssetRow asset={asset} seasonOver={seasonOver} />
             </li>
           ))}
         </ul>
@@ -721,7 +787,7 @@ function AssetColumn({
  * the numbers ARE the argument and the reader on a phone is the one most likely
  * to be making the decision in the moment.
  */
-function AssetRow({ asset }: { asset: ResolvedAsset }) {
+function AssetRow({ asset, seasonOver }: { asset: ResolvedAsset; seasonOver: boolean }) {
   const shell = "flex items-center gap-3 border-b border-line-soft py-3";
 
   if (asset.kind === "pick") {
@@ -750,7 +816,7 @@ function AssetRow({ asset }: { asset: ResolvedAsset }) {
   const detail = [asset.position, asset.team].filter(Boolean).join(", ");
   const figures = [
     isDefender(asset.position) && asset.value === 0 ? "No market value" : `value ${fmtValue(asset.value)}`,
-    projPointsLabel(asset.projPoints),
+    seasonOver ? null : projPointsLabel(asset.projPoints),
     asset.age !== null ? `age ${asset.age.toFixed(1)}` : null,
     asset.isInactive ? "cannot start, on IR or taxi" : null,
   ].filter(Boolean) as string[];
@@ -785,10 +851,18 @@ function AssetRow({ asset }: { asset: ResolvedAsset }) {
  * yes. Compressed, never omitted: an acceptance band with no visible reasoning
  * behind it is a number the reader has to take on trust.
  */
-function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
+function TheirSide({
+  team,
+  gaps,
+  seasonOver,
+}: {
+  team: TeamImpact;
+  gaps: ImpactGaps;
+  seasonOver: boolean;
+}) {
   return (
     <div>
-      {team.statusLabel && (
+      {!seasonOver && team.statusLabel && (
         <p className="ss-tag ss-tag-dashed mb-3">
           They read as a {team.statusLabel}
         </p>
@@ -806,7 +880,7 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
           }
           accent="violet"
         />
-        {gaps.lineup ? (
+        {seasonOver ? null : gaps.lineup ? (
           <GapTile label="Their lineup" reason={GAP_COPY.lineup} />
         ) : (
           <PlainTile
@@ -822,7 +896,7 @@ function TheirSide({ team, gaps }: { team: TeamImpact; gaps: ImpactGaps }) {
             accent="accent"
           />
         )}
-        {gaps.simulation ? (
+        {seasonOver ? null : gaps.simulation ? (
           <GapTile label="Their playoff odds" reason={GAP_COPY.simulation} />
         ) : (
           <div className="border-t border-line-soft py-3">

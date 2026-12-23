@@ -26,12 +26,14 @@ import { Suspense } from "react";
 import type { LeagueLens, ManagerReport } from "@/lib/manager-pulse/types";
 import { LensSwitch } from "@/components/manager-shell";
 import { ManagerMasthead } from "./manager-masthead";
+import { UnfinishedRefreshNote } from "./unfinished-refresh-note";
 import { ReportColumns } from "./report-columns";
 import { ReportRail } from "./report-rail";
 import { ResultsSection } from "./results-section";
 import { DraftingSection } from "./drafting-section";
 import { AffinitySection } from "./affinity-section";
 import { TradingSection } from "./trading-section";
+import type { DecisionValuesNames } from "@/lib/decision-values-names";
 import { RosterOpsSection } from "./roster-ops-section";
 import { NarrativeSection } from "./narrative-section";
 import { LeaguesSection } from "./leagues-section";
@@ -43,6 +45,7 @@ export type LiveReportBodyProps = {
   /** 1 once the report is final (the page's sole h1); 2 while it is still
    *  live and ReportHeading carries the h1 instead. */
   headingLevel?: 1 | 2;
+  decisionNames?: DecisionValuesNames;
 };
 
 /**
@@ -56,6 +59,7 @@ export function LiveReportBody({
   lens,
   generatedAt,
   headingLevel = 1,
+  decisionNames,
 }: LiveReportBodyProps) {
   const counts = {
     leagueSeasons: report.counts.leagueSeasons,
@@ -69,6 +73,9 @@ export function LiveReportBody({
         identity={report.identity}
         window={report.window}
         headingLevel={headingLevel}
+        note={
+          report.refreshFailedAt ? <UnfinishedRefreshNote generatedAt={generatedAt} /> : null
+        }
         controls={
           <Suspense
             fallback={<div className="h-11 w-64 bg-wash" aria-hidden="true" />}
@@ -88,7 +95,13 @@ export function LiveReportBody({
           <ResultsSection results={report.results} lens={lens} />
           <DraftingSection drafting={report.drafting} lens={lens} />
           <AffinitySection affinity={report.affinity} />
-          <TradingSection trading={report.trading} counts={counts} lens={lens} />
+          <TradingSection
+            trading={report.trading}
+            counts={counts}
+            lens={lens}
+            tradesFailed={report.limits.leagueSeasonsTradesFailed}
+            decisionNames={decisionNames}
+          />
           <RosterOpsSection rosterOps={report.rosterOps} totalLeagueSeasons={counts} lens={lens} />
           <LeaguesSection leagues={report.leagues} totalLeagueSeasons={report.counts.leagueSeasons} />
         </div>

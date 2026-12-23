@@ -54,11 +54,13 @@ import { LiveManagerReport } from "@/components/manager-pulse/live-manager-repor
 // "roster-ops"), which is why nav-items.ts's managerSectionElementId is a
 // lookup against the real ids rather than a blind pass-through.
 import { ManagerMasthead } from "@/components/manager-pulse/manager-masthead";
+import { UnfinishedRefreshNote } from "@/components/manager-pulse/unfinished-refresh-note";
 import { ReportColumns } from "@/components/manager-pulse/report-columns";
 import { ReportRail } from "@/components/manager-pulse/report-rail";
 import { ResultsSection } from "@/components/manager-pulse/results-section";
 import { DraftingSection } from "@/components/manager-pulse/drafting-section";
 import { AffinitySection } from "@/components/manager-pulse/affinity-section";
+import { loadDecisionValuesNames, type DecisionValuesNames } from "@/lib/decision-values-names";
 import { TradingSection } from "@/components/manager-pulse/trading-section";
 import { RosterOpsSection } from "@/components/manager-pulse/roster-ops-section";
 import { NarrativeSection } from "@/components/manager-pulse/narrative-section";
@@ -198,8 +200,10 @@ async function ManagerReportBoundary({
     return <EmptyState handle={handle} reason={result.reason} />;
   }
   if (result.status === "error") {
-    return <ErrorState handle={handle} />;
+    return <ErrorState handle={handle} retryAt={result.retryAt} />;
   }
+
+  const decisionNames = await loadDecisionValuesNames();
 
   if (result.status === "building") {
     const requestedLens = isLens(lensParam) ? lensParam : "all";
@@ -214,6 +218,7 @@ async function ManagerReportBoundary({
           initialProgress={result.progress}
           polling={pollingFromSettings}
           lens={requestedLens}
+          decisionNames={decisionNames}
         />
       </ManagerShell>
     );
@@ -225,7 +230,9 @@ async function ManagerReportBoundary({
   // Said above the fold, in words, whenever the run missed anything. The rail
   // lists the same gaps further down; this is the line nobody has to scroll to.
   const coverage = describeReportCoverage(report.limits, report.counts.leagueSeasons);
-  const staleNote = result.stale ? (
+  const staleNote = report.refreshFailedAt ? (
+    <UnfinishedRefreshNote generatedAt={result.generatedAt} />
+  ) : result.stale ? (
     <p role="status" className="text-xs text-ink-subtle">
       Showing the report generated {formatEastern(result.generatedAt)}. A fresh
       capture will be possible once your hourly budget refills.
@@ -281,7 +288,7 @@ async function ManagerReportBoundary({
             />
           }
         >
-          <ReportSections report={report} lens={requestedLens} />
+          <ReportSections report={report} lens={requestedLens} decisionNames={decisionNames} />
         </ReportColumns>
       </div>
     </ManagerShell>
@@ -303,7 +310,15 @@ function isLens(value: string | undefined): value is LeagueLens {
  * real boundary is the one around `ManagerReportBoundary` itself, since the
  * service returns one atomic report rather than eight independent streams.
  */
-function ReportSections({ report, lens }: { report: ManagerReport; lens: LeagueLens }) {
+function ReportSections({
+  report,
+  lens,
+  decisionNames,
+}: {
+  report: ManagerReport;
+  lens: LeagueLens;
+  decisionNames: DecisionValuesNames;
+}) {
   const counts = { leagueSeasons: report.counts.leagueSeasons, dynasty: report.counts.dynasty, redraft: report.counts.redraft };
   return (
     <div className="space-y-6">
@@ -314,7 +329,13 @@ function ReportSections({ report, lens }: { report: ManagerReport; lens: LeagueL
       <ResultsSection results={report.results} lens={lens} />
       <DraftingSection drafting={report.drafting} lens={lens} />
       <AffinitySection affinity={report.affinity} />
-      <TradingSection trading={report.trading} counts={counts} lens={lens} />
+      <TradingSection
+        trading={report.trading}
+        counts={counts}
+        lens={lens}
+        tradesFailed={report.limits.leagueSeasonsTradesFailed}
+        decisionNames={decisionNames}
+      />
       <RosterOpsSection rosterOps={report.rosterOps} totalLeagueSeasons={counts} lens={lens} />
       <LeaguesSection
         leagues={report.leagues}
@@ -396,22 +417,28 @@ function EmptyState({ handle, reason }: { handle: string; reason: "no_leagues" |
 
 /* ---------- Error ---------- */
 
-function ErrorState({ handle }: { handle: string }) {
+function ErrorState({ handle, retryAt }: { handle: string; retryAt?: string }) {
   return (
     <StatePage
       icon={AlertTriangle}
       eyebrow="Manager Pulse"
       title="We couldn't build this report."
-      body="Something went wrong while reading Sleeper. Try again, or head back to search."
+      body={
+        retryAt
+          ? `The report could not be built. You can try again after ${formatEastern(retryAt)}.`
+          : "Something went wrong while reading Sleeper. Try again, or head back to search."
+      }
       isError
     >
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Link
-          href={`/tools/manager-pulse/${encodeURIComponent(handle)}`}
-          className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          Retry
-        </Link>
+        {!retryAt && (
+          <Link
+            href={`/tools/manager-pulse/${encodeURIComponent(handle)}`}
+            className="inline-flex min-h-11 items-center gap-1.5 bg-violet px-5 py-2.5 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            Retry
+          </Link>
+        )}
         <Link
           href="/tools/manager-pulse"
           className="inline-flex min-h-11 items-center gap-1.5 border-t border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"

@@ -100,7 +100,7 @@ export function YourTeamPanel({
   projectedWins: number | null;
   projectedLosses: number | null;
   playoffOdds: number | null;
-  /** A finished season has no odds left, so the tile is left out. */
+  /** Only value rank still means anything once the season is over. */
   seasonComplete?: boolean;
   valueRank: number | null;
   weakestSlot: { label: string; points: number } | null;
@@ -109,6 +109,24 @@ export function YourTeamPanel({
     projectedWins === null || projectedLosses === null
       ? UNAVAILABLE
       : `${projectedWins.toFixed(1)}-${projectedLosses.toFixed(1)}`;
+
+  const valueTile = (
+    <Tile
+      label="Value rank"
+      value={valueRank === null ? UNAVAILABLE : ordinal(valueRank)}
+      sub={valueRank === null ? "No rankings yet" : `of ${teamCount} teams`}
+      accent="violet"
+    />
+  );
+
+  if (seasonComplete) {
+    if (valueRank === null) return null;
+    return (
+      <Panel eyebrow="Your team" title={teamName}>
+        <dl>{valueTile}</dl>
+      </Panel>
+    );
+  }
 
   return (
     <Panel
@@ -127,21 +145,14 @@ export function YourTeamPanel({
           }
           accent="accent"
         />
-        <Tile
-          label="Value rank"
-          value={valueRank === null ? UNAVAILABLE : ordinal(valueRank)}
-          sub={valueRank === null ? "No rankings yet" : `of ${teamCount} teams`}
-          accent="violet"
-        />
+        {valueTile}
         <Tile label="Projected record" value={record} sub="Wins and losses" />
-        {!seasonComplete && (
-          <Tile
-            label="Playoff odds"
-            value={playoffOdds === null ? UNAVAILABLE : `${Math.round(playoffOdds * 100)}%`}
-            sub="From here on"
-            accent="accent"
-          />
-        )}
+        <Tile
+          label="Playoff odds"
+          value={playoffOdds === null ? UNAVAILABLE : `${Math.round(playoffOdds * 100)}%`}
+          sub="From here on"
+          accent="accent"
+        />
         <div className="col-span-2 border-t border-line-soft py-3">
           <dt className="ss-label text-ink-subtle">
             Weakest starting slot

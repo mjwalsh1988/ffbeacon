@@ -29,6 +29,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { usesPickFrom } from "@/lib/pick-price";
 import {
   DEFAULT_TRADE_QUALITY_CONFIG,
   type TradeQualityConfig,
@@ -73,7 +74,11 @@ export type CrossLeagueSuggestion = TradeSuggestion & {
     name: string;
     formatDisplay: string;
     sourceDisplay: string;
+    /** Set only when this deal has a pick another source priced. */
     pickSourceDisplay: string | null;
+    pickSourcePartial?: boolean;
+    /** The league's season is over, so this deal is measured on value. */
+    seasonComplete?: boolean;
   };
 };
 
@@ -236,8 +241,12 @@ export async function findCrossLeagueTrade(
       allowPicks: league.allowPicks,
       // With no choice made, a dynasty team whose games are done is ranked on
       // value, the same opening mode its own league page uses.
+      // A finished season leaves a dynasty league nothing to compete for, so it
+      // ranks on value whatever the toggle says.
       strategy:
-        params.strategy ?? (league.isDynasty && league.seasonDone ? "value" : undefined),
+        league.isDynasty && league.seasonComplete
+          ? "value"
+          : (params.strategy ?? (league.isDynasty && league.seasonDone ? "value" : undefined)),
       targetPlayerIds: [],
       offerPlayerIds: [],
       excludeKeys: [...stored, ...sessionExcluded],
@@ -262,7 +271,13 @@ export async function findCrossLeagueTrade(
           name: league.leagueName,
           formatDisplay: league.formatDisplay,
           sourceDisplay: league.sourceDisplay,
-          pickSourceDisplay: league.pickSourceDisplay,
+          ...(usesPickFrom([...s.incoming, ...s.outgoing], league.substitutedPickKeys)
+            ? {
+                pickSourceDisplay: league.pickSourceDisplay,
+                pickSourcePartial: league.pickSourcePartial,
+              }
+            : { pickSourceDisplay: null }),
+          ...(league.seasonComplete ? { seasonComplete: true } : {}),
         },
       })),
     );

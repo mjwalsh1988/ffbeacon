@@ -89,7 +89,9 @@ export const loadLeagueDrafts = cache(
       .select("sleeper_draft_id, season, status, type, start_time, settings, slot_to_roster_id, metadata")
       .eq("league_id", leagueRowId);
 
-    if (error || !rows) return [];
+    // A failed read is not "this league has no drafts".
+    if (error) throw new Error(`league_drafts read failed: ${error.message}`);
+    if (!rows) return [];
 
     const out: LeagueDraftRow[] = [];
     for (const row of rows) {

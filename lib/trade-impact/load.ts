@@ -408,10 +408,13 @@ export async function loadTradeImpactWorld(
     projections.set(`${row.playerId}|${row.week}`, row);
   }
 
-  const remainingWeeks = schedule.weeks
-    .filter((w) => !w.isFinal && w.week >= currentWeek && w.week < league.playoffWeekStart)
-    .map((w) => w.week)
-    .sort((a, b) => a - b);
+  // A finished season has nothing left to play, whatever the stored weeks say.
+  const remainingWeeks = finder.seasonComplete
+    ? []
+    : schedule.weeks
+        .filter((w) => !w.isFinal && w.week >= currentWeek && w.week < league.playoffWeekStart)
+        .map((w) => w.week)
+        .sort((a, b) => a - b);
 
   return {
     ok: true,

@@ -29,12 +29,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { SleeperLeague } from "@/lib/sleeper";
-import {
-  deriveLeagueFormat,
-  mapToFormatSlug,
-  pickClosestSupportedFormat,
-} from "@/lib/sleeper-to-format";
-import { resolveFormat, supportedFormatCandidates } from "@/lib/signal-check/format";
+import { resolveGradingFormat } from "@/lib/signal-check/grading-format";
 import { buildValueResolver } from "@/lib/signal-check/values";
 import {
   loadActiveRuleset,
@@ -229,17 +224,7 @@ export async function gradeAssetPairsWithReport(
     const settings = await loadSignalCheckSettings(admin);
     if (!settings.enabled) return empty;
 
-    // Same format resolution the transactions feed uses: the league's exact
-    // derived format when FF Beacon publishes values for it, otherwise the
-    // closest supported one, never crossing redraft and dynasty.
-    const derived = deriveLeagueFormat(sleeperLeague);
-    const exactSlug = mapToFormatSlug(derived);
-    let format = exactSlug ? await resolveFormat(admin, exactSlug) : null;
-    if (!format) {
-      const candidates = await supportedFormatCandidates(admin, settings);
-      const closest = pickClosestSupportedFormat(derived, candidates);
-      format = closest ? await resolveFormat(admin, closest.slug) : null;
-    }
+    const format = await resolveGradingFormat(admin, sleeperLeague, async () => settings);
     if (!format) return empty;
 
     const allowsPicks = format.allowsPicks;

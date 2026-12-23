@@ -4,6 +4,7 @@ import {
   ArrowUp,
   CalendarDays,
   ChevronRight,
+  Flag,
   Flame,
   Gauge,
   Leaf,
@@ -70,6 +71,12 @@ import { leagueHref } from "@/lib/league-links";
  *   support: the caller hands over one team's rows, so a league-wide baseline
  *   would have to be invented. The caption says which comparison is being made,
  *   because "hard" with no stated baseline is a number nobody can check.
+ *
+ * A CHOPPED LEAGUE GETS ITS OWN TABLE
+ *   It has no head to head games, so the opponent, win chance and difficulty
+ *   columns and the schedule tiles all describe nothing. Its table says what is
+ *   true each week for this one team: the score or projection and the outcome.
+ *   Three columns fit a phone, so it needs no second row below sm.
  */
 
 const HARD_EDGE = 1.05;
@@ -150,8 +157,6 @@ export type SeasonRow = {
   isCurrent: boolean;
   isPlayoffWeek: boolean;
   matchup: ScheduleMatchup | null;
-  /** A chopped league: no head-to-head result, so no Won, Lost or Tied. */
-  chopped?: boolean;
 };
 
 type Difficulty = "hard" | "even" | "easy" | "unknown";
@@ -183,12 +188,8 @@ const DIFFICULTY_WORD: Record<Difficulty, string> = {
 /** The words for the remaining schedule, including every way there is none. */
 function remainingScheduleTile(
   sosState: SosState,
-  chopped: boolean,
   summary: { remainingSosRank: number | null; remainingSosPoints: number | null },
 ): { value: string; sub: string } {
-  if (chopped) {
-    return { value: "No opponents", sub: "A chopped league has no head to head schedule." };
-  }
   const { remainingSosRank, remainingSosPoints } = summary;
   // Asked before the figure: a row from an older model still holds points here.
   // The other empty states only arise when no team has a figure.
@@ -252,6 +253,33 @@ export function TeamSeason({
   /** The page already says this team was chopped, so it is not said again. */
   choppedShownAbove?: boolean;
 }) {
+  const outWeek = team.eliminatedWeek ?? null;
+
+  if (chopped) {
+    const panel = (
+      <Panel
+        id="schedule-team-season"
+        eyebrow="The season"
+        title={`${team.teamName}, week by week`}
+        helper={`${rows.length} weeks on the slate. Each week the lowest score in the league is chopped.`}
+      >
+        <ChoppedSeasonTable
+          team={team}
+          rows={rows}
+          sleeperLeagueId={sleeperLeagueId}
+          linkUsername={linkUsername}
+        />
+      </Panel>
+    );
+    if (outWeek === null || choppedShownAbove) return panel;
+    return (
+      <>
+        <ChoppedState week={outWeek} teamName={team.teamName} own={own} />
+        {panel}
+      </>
+    );
+  }
+
   const opponentPoints = rows
     .map((row) =>
       row.matchup ? sidesFor(row.matchup, team.sleeperRosterId).opponent : null,
@@ -265,22 +293,11 @@ export function TeamSeason({
   const firstPlayoffWeek = rows.find((row) => row.week >= playoffWeekStart)?.week ?? null;
 
   const repeats = summary.h2h.filter((entry) => entry.meetings.length > 1);
-  const remaining = remainingScheduleTile(sosState, chopped, summary);
-  const outWeek = team.eliminatedWeek ?? null;
-  // A team that is out has no run of opponents still to come, and a chopped
-  // league's pairings decide nothing.
-  const hasStretches = outWeek === null && !chopped;
-  const hardest = hasStretches ? summary.hardest : null;
-  const easiest = hasStretches ? summary.easiest : null;
-  const noStretchValue = chopped && outWeek === null ? "No opponents" : "Not available";
-  const noStretch =
-    outWeek !== null
-      ? "This team is out of the league."
-      : chopped
-        ? "A chopped league has no head to head schedule."
-        : "Not enough projected opponents to pick a run out.";
+  const remaining = remainingScheduleTile(sosState, summary);
+  const { hardest, easiest } = summary;
+  const noStretch = "Not enough projected opponents to pick a run out.";
 
-  const panel = (
+  return (
     <Panel
       id="schedule-team-season"
       eyebrow="The season"
@@ -298,24 +315,20 @@ export function TeamSeason({
           Icon={Trophy}
           label="Projected wins"
           value={
-            chopped
-              ? "No win total"
-              : summary.projectedWins === null
-                ? "Not available"
-                : fmtPoints(summary.projectedWins)
+            summary.projectedWins === null
+              ? "Not available"
+              : fmtPoints(summary.projectedWins)
           }
           sub={
-            chopped
-              ? "A chopped league is won by outlasting everyone."
-              : summary.projectedWins === null
-                ? "Projected wins come from Power Pulse, which has not scored this league yet."
-                : "Across the full season, wins already banked included."
+            summary.projectedWins === null
+              ? "Projected wins come from Power Pulse, which has not scored this league yet."
+              : "Across the full season, wins already banked included."
           }
         />
         <StatTile
           Icon={Flame}
           label="Hardest stretch"
-          value={hardest === null ? noStretchValue : stretchLabel(hardest)}
+          value={hardest === null ? "Not available" : stretchLabel(hardest)}
           sub={
             hardest === null
               ? noStretch
@@ -325,7 +338,7 @@ export function TeamSeason({
         <StatTile
           Icon={Leaf}
           label="Easiest stretch"
-          value={easiest === null ? noStretchValue : stretchLabel(easiest)}
+          value={easiest === null ? "Not available" : stretchLabel(easiest)}
           sub={
             easiest === null
               ? noStretch
@@ -334,18 +347,16 @@ export function TeamSeason({
         />
       </dl>
 
-      {!chopped && (
-        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-          {repeats.length === 0
-            ? "This team plays every opponent once."
-            : `Plays twice or more: ${repeats
-                .map(
-                  (entry) =>
-                    `${entry.opponentName} in ${listWords(entry.meetings.map((w) => `week ${w}`))}`,
-                )
-                .join("; ")}.`}
-        </p>
-      )}
+      <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+        {repeats.length === 0
+          ? "This team plays every opponent once."
+          : `Plays twice or more: ${repeats
+              .map(
+                (entry) =>
+                  `${entry.opponentName} in ${listWords(entry.meetings.map((w) => `week ${w}`))}`,
+              )
+              .join("; ")}.`}
+      </p>
 
       {/* The table can never push the page sideways, whatever a team name does
           to the opponent column. */}
@@ -394,13 +405,140 @@ export function TeamSeason({
       </div>
     </Panel>
   );
+}
 
-  if (outWeek === null || choppedShownAbove) return panel;
+/**
+ * The chopped league's week by week.
+ *
+ * The week cell carries the link to that week's page. A week after the team
+ * went out has no score and no page to open, so it says so across both columns.
+ */
+function ChoppedSeasonTable({
+  team,
+  rows,
+  sleeperLeagueId,
+  linkUsername,
+}: {
+  team: ScheduleTeam;
+  rows: SeasonRow[];
+  sleeperLeagueId: string;
+  linkUsername: string | null;
+}) {
+  const outWeek = team.eliminatedWeek ?? null;
+  const cell = `relative ${CELL_PAD} max-sm:pb-4`;
+
   return (
-    <>
-      <ChoppedState week={outWeek} teamName={team.teamName} own={own} />
-      {panel}
-    </>
+    <div className="ss-scroll overflow-x-auto">
+      <table className="ss-table">
+        <caption className="sr-only">
+          {team.teamName} week by week. Columns: week, score or projection, and
+          outcome.
+        </caption>
+        <thead className="text-ink-subtle">
+          <tr>
+            <HeadCell Icon={CalendarDays} label="Week" />
+            <HeadCell Icon={Gauge} label="Score or projection" />
+            <HeadCell Icon={Flag} label="Outcome" last />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            if (isOutForWeek(outWeek, row.week)) {
+              return (
+                <tr key={row.week} className="align-top">
+                  <th scope="row" className={`${cell} text-left font-medium text-ink`}>
+                    <span className="whitespace-nowrap">Week {row.week}</span>
+                  </th>
+                  <td colSpan={2} className={`${cell} text-ink-muted`}>
+                    Chopped in week {outWeek}
+                  </td>
+                </tr>
+              );
+            }
+
+            const self = row.matchup
+              ? sidesFor(row.matchup, team.sleeperRosterId).self
+              : null;
+            const chopWeek = row.week === outWeek;
+            const scored = chopWeek || row.isFinal || row.awaitingFinal === true;
+            const usesSet =
+              self?.projectedSet !== null && self?.projectedSet !== undefined;
+            const figure = scored
+              ? (self?.actual ?? null)
+              : usesSet
+                ? (self?.projectedSet ?? null)
+                : (self?.projectedOptimal ?? null);
+            const outcome = chopWeek
+              ? "Chopped"
+              : row.awaitingFinal
+                ? "Final pending"
+                : row.isFinal
+                  ? self === null
+                    ? "No result"
+                    : "Survived"
+                  : self?.liveScore !== null && self?.liveScore !== undefined
+                    ? "Not final yet"
+                    : "Not played yet";
+            const href =
+              row.matchup === null
+                ? null
+                : leagueHref(
+                    sleeperLeagueId,
+                    `/matchups/${row.week}/${team.sleeperRosterId}`,
+                    linkUsername,
+                  );
+
+            return (
+              <tr key={row.week} className="group/row align-top">
+                <th scope="row" className={`${cell} text-left font-medium text-ink`}>
+                  {href === null ? (
+                    <span className="whitespace-nowrap">Week {row.week}</span>
+                  ) : (
+                    <Link
+                      href={href}
+                      className="whitespace-nowrap after:absolute after:inset-0 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    >
+                      Week {row.week}
+                      <span className="sr-only">, open the lineups</span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="ml-1 inline h-3.5 w-3.5 text-accent"
+                      />
+                    </Link>
+                  )}
+                  {row.isCurrent && (
+                    <span className="mt-0.5 block text-xs font-normal text-ink-subtle">
+                      This week
+                    </span>
+                  )}
+                </th>
+                <td className={cell}>
+                  {href !== null && <CellOverlayLink href={href} />}
+                  {figure === null ? (
+                    <span className="text-ink-subtle">
+                      {scored ? "No score" : "No projection"}
+                    </span>
+                  ) : (
+                    <>
+                      <span className="block font-mono text-sm font-bold tabular-nums text-ink">
+                        {fmtPoints(figure)}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-ink-subtle">
+                        {scored ? "Score" : usesSet ? "Projected" : "Best lineup"}
+                      </span>
+                    </>
+                  )}
+                </td>
+                <td className={`${cell} font-semibold text-ink`}>
+                  {href !== null && <CellOverlayLink href={href} />}
+                  {outcome}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -484,11 +622,6 @@ function SeasonTableRow({
   const opponent = pair?.opponent ?? null;
   const winProb = row.matchup ? winProbFor(row.matchup, team.sleeperRosterId) : null;
   const difficulty = classifyDifficulty(opponent?.projectedOptimal ?? null, baseline);
-  // A week after this team went out has no game to show, whatever Sleeper's
-  // slate still pairs it with.
-  const teamOutWeek = team.eliminatedWeek ?? null;
-  const choppedRow = isOutForWeek(teamOutWeek, row.week);
-
   // The bye is checked FIRST, and it has to be.
   //
   // `won` is false for three different things: a loss, a tie, and a roster with
@@ -498,8 +631,7 @@ function SeasonTableRow({
   // (`ScheduleMatchup.away` is nullable and `sidesFor` returns null for the
   // opponent), so the answer is to ask that question before the other two.
   //
-  // A chopped league has no head-to-head, so a settled week is "Final" and
-  // nothing more. Leg 1 of a two-week playoff round decides nothing yet. An
+  // Leg 1 of a two-week playoff round decides nothing yet. An
   // unpaired roster in a playoff week has a bye or is out, not an odd count.
   // "Projected" is the set lineup (the week in play); any later week has no
   // lineup set yet and shows the best lineup, named as such.
@@ -512,9 +644,7 @@ function SeasonTableRow({
     ? usesSet
       ? "Projected"
       : "Best lineup"
-    : row.chopped
-      ? "Final"
-      : opponent === null
+    : opponent === null
         ? row.isPlayoffWeek
           ? "No game"
           : "Bye"
@@ -563,17 +693,6 @@ function SeasonTableRow({
           </th>
         </tr>
       )}
-      {choppedRow ? (
-        <tr className="align-top">
-          <th scope="row" className={`${CELL_PAD} text-left font-medium text-ink`}>
-            <span className="whitespace-nowrap">Week {row.week}</span>
-          </th>
-          <td colSpan={4} className={`${CELL_PAD} text-ink-muted`}>
-            Chopped in week {teamOutWeek}
-          </td>
-        </tr>
-      ) : (
-        <>
           {/* State is said in words: the week cell carries "This week", "Final",
               "Playoffs" or "Upcoming" underneath the week number, and stateEdgeClass
               adds no class. */}
@@ -721,8 +840,6 @@ function SeasonTableRow({
               )}
             </td>
           </tr>
-        </>
-      )}
     </>
   );
 }

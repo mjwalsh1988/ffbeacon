@@ -33,6 +33,7 @@
  * itself; the client never sends a value or a format.
  */
 
+import { useDecisionValuesSuffix } from "@/components/decision-values-announcement";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { ArrowLeftRight, LayoutGrid, List, Plus, Scale, Sparkles, X, type LucideIcon } from "lucide-react";
 import type { PlayerPool, ShapedDraftCache } from "@/lib/on-the-clock/types";
@@ -128,6 +129,7 @@ export function TradeAnalyzer({
   /** The view's name, which differs inside a league page. */
   title?: string;
 }) {
+  const noticeSuffix = useDecisionValuesSuffix();
   const { modeLabel, modeIcon: ModeIcon, addLabel, blurb } = modeFor(pool);
 
   const [sideA, setSideA] = useState<PlacedItem[]>([]);
@@ -365,7 +367,7 @@ export function TradeAnalyzer({
     : reportError
       ? reportError
       : report
-        ? `${report.verdictLabel}. ${report.explanation}`
+        ? `${report.verdictLabel}. ${report.explanation}${noticeSuffix}`
         : "";
 
   return (

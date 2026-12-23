@@ -925,19 +925,15 @@ describe("buildTradeCaveats", () => {
     );
   });
 
-  it("names the pick source only when picks are in the deal", () => {
-    const without = buildTradeCaveats(caveatInput({ pickSourceDisplay: "KTC" }));
-    expect(without).toEqual([]);
-
+  // One notice per result: PickSourceNotice says it, beside the evaluation.
+  it("leaves the pick source to the notice on the screen", () => {
     const withPicks = buildTradeCaveats(
       caveatInput({
         pickSourceDisplay: "KTC",
         mine: team({ incoming: [pickAsset(2027, 1, "2027 1st")] }),
       }),
     );
-    expect(withPicks).toContain(
-      "Pick values come from KTC. Your chosen source does not publish them.",
-    );
+    expect(withPicks).toEqual([]);
   });
 
   it("says when picks in the deal have no published values", () => {

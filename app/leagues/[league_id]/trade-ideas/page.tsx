@@ -35,9 +35,14 @@ import {
   ModeTabs,
   type TradeIdeasMode,
 } from "@/components/trade-ideas/mode-tabs";
-import { EvaluationState } from "@/components/trade-ideas/evaluation-states";
+import {
+  EvaluationState,
+  OFFSEASON_LOADING,
+} from "@/components/trade-ideas/evaluation-states";
 import { TradeVerdict } from "@/components/trade-ideas/trade-verdict";
+import { AnnouncedLoadLink } from "@/components/announced-load-link";
 import { YourTeamPanel } from "@/components/trade-ideas/your-team-panel";
+import { PickSourceNotice } from "@/components/trade-ideas/pick-source-notice";
 import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
 import { leagueBuilderFor } from "@/components/trade-builder/choose-league-builder";
 import { LeagueSignalReport } from "@/components/trade-builder/league-signal-report";
@@ -88,7 +93,13 @@ import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { matchViewerRoster } from "@/lib/league-viewer";
-import { carriesOver, isOwnTeam, showsPostSeasonNotice } from "./season-view";
+import {
+  carriesOver,
+  isOwnTeam,
+  OFFSEASON_SENTENCE,
+  showsPostSeasonNotice,
+  withoutFinishedSeason,
+} from "./season-view";
 import type { SleeperLeague } from "@/lib/sleeper";
 
 /**
@@ -165,6 +176,8 @@ const loadBuilderLeague = cache(
     searchedUsername: string | null,
     viewerSleeperUserId: string | null,
     rosterParam: number | null,
+    /** The season is over in a league that carries on. See withoutFinishedSeason. */
+    offseason: boolean,
   ) => {
     const supabase = await createClient();
     const adminClient = createAdminClient();
@@ -183,7 +196,9 @@ const loadBuilderLeague = cache(
         username: searchedUsername,
         rosterId: rosterParam,
       },
-    }).catch((err: unknown) => {
+    })
+      .then((league) => (offseason && league ? withoutFinishedSeason(league) : league))
+      .catch((err: unknown) => {
       console.error("[trade-ideas] league read failed", err);
       return "failed" as const;
     });
@@ -371,24 +386,14 @@ export default async function LeagueTradeFinderPage({
       {postSeason ? (
         <PostSeasonNotice
           title="This league's season is over"
-          explanation="Trade Ideas measures an offer by what it does to the rest of your season: the wins it adds, the weeks it changes, the playoff run it buys. There are no weeks left to change, so every offer would come back worth nothing, and that is a fact about the calendar rather than about the trade. It comes back when the next season's schedule does."
-          champion={seasonView?.champion ?? null}
+          explanation="There is nothing to trade for in this league now."
+          champion={null}
           season={league.season != null ? Number(league.season) : null}
           links={[
             {
-              href: buildLeagueHref(sleeperLeagueId, "/decisions", linkUsername),
-              label: "Decisions",
-              hint: "What every trade, claim and lineup was actually worth",
-            },
-            {
-              href: buildLeagueHref(sleeperLeagueId, "/transactions", linkUsername),
-              label: "Trades & Transactions",
-              hint: "Every move the league made, with the trades graded",
-            },
-            {
-              href: buildLeagueHref(sleeperLeagueId, "/matchups", linkUsername),
-              label: "Matchups",
-              hint: "How the season fell, week by week",
+              href: leagueHref,
+              label: "League overview",
+              hint: "Every team in this league",
             },
           ]}
         />
@@ -414,11 +419,11 @@ export default async function LeagueTradeFinderPage({
           </p>
         </section>
 
-        <DecisionValuesNotice
-          decisionSourceName={describeSource(registry, decisionSource)}
-          readerSourceName={readerName}
-          className="mt-4"
-        />
+        {seasonComplete && (
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink">
+            {OFFSEASON_SENTENCE}
+          </p>
+        )}
 
         {/* Both modes are addresses, so the tabs sit above whichever one is
             showing rather than inside it. */}
@@ -456,6 +461,7 @@ export default async function LeagueTradeFinderPage({
                   rosterParam={rosterParam}
                   proposalParams={{ with: sp.with, in: sp.in, out: sp.out }}
                   strategyParam={readTradeStrategy(sp.strategy)}
+                  seasonComplete={seasonComplete}
                 />
               </Suspense>
             ) : (
@@ -488,6 +494,13 @@ export default async function LeagueTradeFinderPage({
                 </Suspense>
               </>
             )}
+
+            {/* Once, under whichever mode's result is showing. */}
+            <DecisionValuesNotice
+              decisionSourceName={describeSource(registry, decisionSource)}
+              readerSourceName={readerName}
+              className="mt-6"
+            />
           </div>
 
           <aside
@@ -521,21 +534,21 @@ export default async function LeagueTradeFinderPage({
                 reader passes every time they open the tab. */}
             <Panel eyebrow="How this works" title="Where the numbers come from">
               <dl className="space-y-2 text-sm text-ink-muted">
-                <SourceLine
-                  term="Standings"
-                  detail="Power Pulse, same as the rankings table"
-                />
-                <SourceLine
-                  term="Lineup impact"
-                  detail="your optimal lineup under this league's scoring"
-                />
+                {!seasonComplete && (
+                  <>
+                    <SourceLine
+                      term="Standings"
+                      detail="Power Pulse, same as the rankings table"
+                    />
+                    <SourceLine
+                      term="Lineup impact"
+                      detail="your optimal lineup under this league's scoring"
+                    />
+                  </>
+                )}
                 <SourceLine
                   term="Values"
-                  detail={`${mastheadProps.formatDisplay} via ${mastheadProps.sourceDisplay}${
-                    mastheadProps.pickSourceDisplay
-                      ? `, picks via ${mastheadProps.pickSourceDisplay}`
-                      : ""
-                  }`}
+                  detail={`${mastheadProps.formatDisplay} via ${mastheadProps.sourceDisplay}`}
                 />
               </dl>
               <p className="mt-3 border-t border-line-soft pt-3 text-xs leading-relaxed text-ink-muted">
@@ -696,6 +709,7 @@ async function TradeFinderSection({
     searchedUsername,
     viewerSleeperUserId,
     rosterParam,
+    seasonComplete,
   );
 
   if (finderLeague === "failed") return <LeagueReadFailed />;
@@ -1006,7 +1020,9 @@ async function BuildSection({
   proposalParams,
   emphasis,
   strategyParam,
+  seasonComplete,
 }: {
+  seasonComplete: boolean;
   sleeperLeagueId: string;
   leagueRowId: string;
   resynced: boolean;
@@ -1049,6 +1065,7 @@ async function BuildSection({
       searchedUsername,
       viewerSleeperUserId,
       rosterParam,
+      seasonComplete,
     ),
     builderAcceptsDefenders(leagueRowId),
   ]);
@@ -1078,6 +1095,17 @@ async function BuildSection({
         linkUsername={linkUsername}
         mode="build"
       />
+    );
+  }
+
+  // A one-year league past its last week has nothing left to trade for. A
+  // league that carries over never gets this gate.
+  if (finderLeague.seasonGate?.state === "season-over") {
+    const closed = tradeGateCopy(finderLeague.seasonGate);
+    return (
+      <Panel eyebrow="Trade Ideas" title={closed?.title ?? "This season is over"}>
+        <p className="text-sm leading-relaxed text-ink-muted">{closed?.body}</p>
+      </Panel>
     );
   }
 
@@ -1178,7 +1206,7 @@ async function BuildSection({
   );
   const isDynastyKind = finderLeague.leagueKind === "dynasty";
   const activeStrategy: TradeStrategy =
-    (isDynastyKind ? strategyParam : null) ?? inferredMode.strategy;
+    (isDynastyKind && !seasonComplete ? strategyParam : null) ?? inferredMode.strategy;
   const strategyQuery = (strategy: TradeStrategy | null) =>
     isDynastyKind && strategy && strategy !== inferredMode.strategy
       ? `&strategy=${strategy}`
@@ -1239,6 +1267,13 @@ async function BuildSection({
         initialProposal={decoded.proposal}
       />
 
+      {/* Null unless a pick listed above was priced by another source. */}
+      <PickSourceNotice
+        pickSourceDisplay={finderLeague.pickSourceDisplay}
+        sourceDisplay={finderLeague.sourceDisplay}
+        partial={finderLeague.pickSourcePartial}
+      />
+
       {/* Always rendered, and the shell of it renders OUTSIDE the Suspense
           boundary on purpose. `#trade-evaluation` has to be a real element at
           first paint: put inside the boundary it would not exist when the
@@ -1266,14 +1301,16 @@ async function BuildSection({
             was shared with you.
           </p>
         )}
-        {decoded.proposal !== null && isDynastyKind && (
+        {decoded.proposal !== null && isDynastyKind && !seasonComplete && (
           // Links, not a form: each mode is an address, so the choice survives
           // a reload and a shared link opens judged the same way.
           <nav aria-label="Judge this trade as" className="mb-3 flex flex-wrap items-center gap-2">
             {TRADE_STRATEGIES.map((option) => {
               const active = option.key === activeStrategy;
               return (
-                <Link
+                // A plain anchor: a client navigation to this same path was
+                // fetched and not shown.
+                <a
                   key={option.key}
                   href={modeHref(option.key)}
                   aria-current={active ? "true" : undefined}
@@ -1284,7 +1321,7 @@ async function BuildSection({
                   }`}
                 >
                   {option.label}
-                </Link>
+                </a>
               );
             })}
           </nav>
@@ -1292,7 +1329,15 @@ async function BuildSection({
         {decoded.proposal === null ? (
           <EvaluationState kind="empty" />
         ) : (
-          <Suspense fallback={<EvaluationState kind="loading" />}>
+          <Suspense
+            fallback={
+              seasonComplete ? (
+                <EvaluationState kind="loading" {...OFFSEASON_LOADING} />
+              ) : (
+                <EvaluationState kind="loading" />
+              )
+            }
+          >
             <ProposalEvaluation
               sleeperLeagueId={sleeperLeagueId}
               leagueRowId={leagueRowId}
@@ -1308,7 +1353,8 @@ async function BuildSection({
               retryHref={retryHref}
               builderHref={emptyBuilderHref}
               emphasis={emphasis}
-              strategy={isDynastyKind ? strategyParam : null}
+              strategy={isDynastyKind && !seasonComplete ? strategyParam : null}
+              seasonComplete={seasonComplete}
             />
           </Suspense>
         )}
@@ -1383,7 +1429,9 @@ async function ProposalEvaluation({
   builderHref,
   emphasis,
   strategy,
+  seasonComplete,
 }: {
+  seasonComplete: boolean;
   /** The reader's Compete or Rebuild choice, or null to infer it. */
   strategy: TradeStrategy | null;
   sleeperLeagueId: string;
@@ -1420,6 +1468,7 @@ async function ProposalEvaluation({
     searchedUsername,
     viewerSleeperUserId,
     rosterParam,
+    seasonComplete,
   );
   if (finder === "failed") return <LeagueReadFailed />;
 
@@ -1500,6 +1549,7 @@ async function ProposalEvaluation({
       theirTeamLabel={theirTeamLabel}
       sleeperLeagueId={sleeperLeagueId}
       positionalWarByPlayer={positionalWarByPlayer}
+      seasonOver={seasonComplete}
     />
   );
 
@@ -1554,6 +1604,7 @@ async function YourTeamRail({
     searchedUsername,
     viewerSleeperUserId,
     rosterParam,
+    seasonComplete,
   );
   // The builder section beside this already says the read failed.
   if (finderLeague === "failed" || !finderLeague || finderLeague.myRosterId === null) {
@@ -1570,8 +1621,9 @@ async function YourTeamRail({
   const supabase = await createClient();
   // A failed Power Pulse read drops the rail rather than drawing it with every
   // figure missing, which would read as a team with no standing.
+  // A finished season has no standing to read; the panel shows value alone.
   const view =
-    season === null
+    season === null || seasonComplete
       ? null
       : await loadPowerPulseView(
           supabase,
@@ -1695,14 +1747,18 @@ async function TeamChooser({
           const scoutingHref = showScouting ? managerPulseHref(team.ownerHandle) : null;
           return (
             <li key={team.rosterId} className={scoutingHref ? "flex flex-wrap items-center gap-x-4" : undefined}>
-              <Link
+              {/* Same page, another query, so a full load. Focus goes to the
+                  tab this answer opens: the chooser is gone by then. */}
+              <AnnouncedLoadLink
                 href={leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs)}
+                focusId={`trade-mode-${mode ?? "suggested"}`}
+                message={`Loading trades for ${team.teamName}`}
                 className="flex min-h-11 items-center border-b border-line-soft py-2 text-sm font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {/* teamName already pairs the name with the handle, so this
                     is one line rather than two. */}
                 <span>{team.teamName}</span>
-              </Link>
+              </AnnouncedLoadLink>
               {scoutingHref && (
                 <Link href={scoutingHref} className="ss-link inline-flex min-h-11 min-w-11 items-center text-sm">
                   Scouting report for {team.teamName}

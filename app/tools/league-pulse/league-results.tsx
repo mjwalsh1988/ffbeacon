@@ -1050,7 +1050,6 @@ function DesktopPublicList({
                   padding lives on the li, not here, because padding on a subgrid
                   item would shift its tracks out of step with the parent's. */}
               <LeagueOpenLink
-                sleeperLeagueId={league.league_id}
                 href={leagueHref(league, sleeperUsername, phaseLinks)}
                 ariaLabel={`Open ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters)}`}
                 className="col-span-4 grid grid-cols-subgrid items-center py-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
@@ -1360,7 +1359,6 @@ function DesktopDashboardTable({
                       }
                     />
                     <LeagueOpenLink
-                      sleeperLeagueId={league.league_id}
                       href={draftRowHref(
                         league,
                         sleeperUsername,

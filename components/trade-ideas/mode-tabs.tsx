@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Lightbulb, Wrench } from "lucide-react";
+import { AnnouncedLoadLink } from "@/components/announced-load-link";
 import { leagueHrefWithParams } from "@/lib/league-links";
 
 /**
@@ -19,7 +19,8 @@ import { leagueHrefWithParams } from "@/lib/league-links";
  * yours?" or quietly change the value source underneath the reader, and a
  * navigation that resets your context is worse than no navigation.
  *
- * Server component: nothing here holds state or listens for an event.
+ * Server component. Each tab changes only the query of this page, so it is a
+ * full page load through AnnouncedLoadLink rather than a client navigation.
  */
 
 export type TradeIdeasMode = "suggested" | "build";
@@ -65,7 +66,10 @@ export function ModeTabs({
           const isActive = mode === active;
           return (
             <li key={mode}>
-              <Link
+              <AnnouncedLoadLink
+                id={`trade-mode-${mode}`}
+                focusId={`trade-mode-${mode}`}
+                message={`Loading ${label}`}
                 href={href(mode)}
                 aria-current={isActive ? "page" : undefined}
                 className={`ss-seg h-auto flex-col items-start justify-center py-2 text-left ${
@@ -79,7 +83,7 @@ export function ModeTabs({
                 <span className="ss-label mt-0.5 font-normal normal-case">
                   {sub}
                 </span>
-              </Link>
+              </AnnouncedLoadLink>
             </li>
           );
         })}

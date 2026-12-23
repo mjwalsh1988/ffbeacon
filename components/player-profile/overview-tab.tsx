@@ -50,6 +50,7 @@ import {
 } from "@/lib/player-profile-cache";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { createClient } from "@/lib/supabase/server";
+import { loadPlayerTradePickOutcomes } from "@/lib/player-trade-pick-outcomes";
 import { buildPlayerSummary } from "@/lib/player-profile/summary";
 
 /**
@@ -164,7 +165,12 @@ export async function OverviewTab({
   const signalSource = context.valueSourceSlug;
   // The settings row is service-role only; the window, minimum and stale
   // cutoff it holds are what the badge, the band and the stale check must use.
-  const marketSettings = await loadMarketSignalSettings(createAdminClient());
+  const admin = createAdminClient();
+  const [marketSettings, pickOutcomes] = await Promise.all([
+    loadMarketSignalSettings(admin),
+    // Only the trades the rail shows. draft_selections is service role only.
+    loadPlayerTradePickOutcomes(admin, trades),
+  ]);
   const [marketSignal, marketSignalChanges] =
     signalFormat && signalSource && !isDefender(player.position)
       ? await Promise.all([
@@ -279,6 +285,7 @@ export async function OverviewTab({
             projectionSourceLabel={projectionSourceDisplay(projectionSource)}
             tePremiumBonus={tePremiumBonus}
             trades={trades}
+            pickOutcomes={pickOutcomes}
             focusSleeperId={sleeperId ?? ""}
             nowMs={nowMs}
           />

@@ -92,7 +92,10 @@ export function TradeOutcomePanel({
   theirTeamLabel,
   sleeperLeagueId,
   positionalWarByPlayer,
+  seasonOver = false,
 }: {
+  /** The season is over: the season strip and every season note are left out. */
+  seasonOver?: boolean;
   outcome: TradeOutcome;
   mine: TeamImpact;
   gaps: ImpactGaps;
@@ -120,16 +123,18 @@ export function TradeOutcomePanel({
         <Headline outcome={outcome} stampClass={stampClass} />
 
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
-          <div className="min-w-0 lg:col-span-3">
+          <div className={`min-w-0 ${seasonOver ? "lg:col-span-5" : "lg:col-span-3"}`}>
             <BalanceBar
               outcome={outcome}
               myTeamLabel={myTeamLabel}
               theirTeamLabel={theirTeamLabel}
             />
           </div>
-          <div className="min-w-0 lg:col-span-2">
-            <SeasonStrip outcome={outcome} gaps={gaps} />
-          </div>
+          {!seasonOver && (
+            <div className="min-w-0 lg:col-span-2">
+              <SeasonStrip outcome={outcome} gaps={gaps} />
+            </div>
+          )}
         </div>
 
         <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -144,6 +149,7 @@ export function TradeOutcomePanel({
             isDynasty={isDynasty}
             sleeperLeagueId={sleeperLeagueId}
             positionalWarByPlayer={positionalWarByPlayer}
+            seasonOver={seasonOver}
           />
           <AssetColumn
             direction="outgoing"
@@ -156,6 +162,7 @@ export function TradeOutcomePanel({
             isDynasty={isDynasty}
             sleeperLeagueId={sleeperLeagueId}
             positionalWarByPlayer={positionalWarByPlayer}
+            seasonOver={seasonOver}
           />
         </div>
       </div>
@@ -479,7 +486,9 @@ function AssetColumn({
   isDynasty,
   sleeperLeagueId,
   positionalWarByPlayer,
+  seasonOver,
 }: {
+  seasonOver: boolean;
   direction: "incoming" | "outgoing";
   heading: string;
   teamLabel: string;
@@ -528,6 +537,7 @@ function AssetColumn({
             <li key={asset.kind === "player" ? asset.playerId : asset.key}>
               <AssetCard
                 asset={asset}
+                seasonOver={seasonOver}
                 verdict={readAsset(asset, {
                   direction,
                   sideTotal,
@@ -569,13 +579,27 @@ function AssetCard({
   verdict,
   incoming,
   sleeperLeagueId,
+  seasonOver,
 }: {
+  seasonOver: boolean;
   asset: ResolvedAsset;
   verdict: AssetVerdict;
   incoming: boolean;
   sleeperLeagueId: string;
 }) {
   const centerpiece = verdict.role === "centerpiece";
+  // Pick notes are all about this season or a projected finish, and the
+  // "cannot start" note is about this week.
+  const notes = !seasonOver
+    ? verdict.notes
+    : asset.kind === "pick"
+      ? []
+      : verdict.notes.filter((n) => n.label !== "Cannot start");
+  const figures = seasonOver
+    ? assetFigures(asset.kind === "player" ? { ...asset, projPoints: null } : asset).filter(
+        (f) => f !== "No projection",
+      )
+    : assetFigures(asset);
   return (
     <div
       className={`border-b border-line-soft py-3 ${
@@ -618,14 +642,14 @@ function AssetCard({
               skips it depending on the engine, and neither is the pause a
               reader wants between three figures. CLAUDE.md bans it outright. */}
           <p className="ss-fig mt-1 text-xs text-ink-subtle">
-            {assetFigures(asset).join(", ")}
+            {figures.join(", ")}
           </p>
         </div>
       </div>
 
-      {verdict.notes.length > 0 && (
+      {notes.length > 0 && (
         <ul role="list" className="mt-3 space-y-1.5">
-          {verdict.notes.map((note) => (
+          {notes.map((note) => (
             <li key={note.label} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className={`shrink-0 uppercase ${TONE_CHIP[note.tone]}`}>
                 {note.label}

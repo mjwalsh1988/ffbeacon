@@ -1,9 +1,19 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useId, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { LeagueViewStatus } from "@/components/league-shell/league-view-status";
+import { LeagueViewSubmit } from "@/components/league-shell/league-view-submit";
+import { useLeagueViewLoad } from "@/components/league-shell/load-league-view";
 import { leagueHrefWithParams } from "@/lib/league-links";
+
+const SHOW_ID = "transaction-filters-show";
+const RESET_ID = "transaction-filters-reset";
+// Reset is gone once there is nothing to clear, so focus falls to Show.
+const FOCUS_TARGETS = { [SHOW_ID]: null, [RESET_ID]: SHOW_ID };
+
+type Draft = { from: string; types: string[]; teams: number[]; week: string | null };
 
 type TeamOption = { rosterId: number; label: string };
 
@@ -25,10 +35,9 @@ type TransactionFiltersProps = {
 };
 
 /**
- * Client-side filter bar for the transactions feed. Edits push to the URL
- * via router.replace so the server-rendered feed re-runs with the new
- * search params. We use replace (not push) so the back button doesn't get
- * polluted with each filter tweak.
+ * Client-side filter bar for the transactions feed. Choices are held here and
+ * loaded together by the "Show" button, as a full page load: a client
+ * navigation to the same path fetched the new feed and did not show it.
  *
  * Layout: compact, single-panel bar. Type and Week sit inline on one row with
  * their labels; Team wraps to a full-width scroll strip below. The whole body
@@ -40,8 +49,8 @@ type TransactionFiltersProps = {
  * - The collapse toggle carries aria-expanded + aria-controls to the body
  * - The team multi-select uses checkboxes (multi-select needs a multi-select
  *   primitive; native <select multiple> has terrible mobile UX)
- * - Filter changes are announced via the aria-live=polite region at the
- *   bottom so screen readers know the table re-loaded
+ * - No control loads on change (WCAG 3.2.2); "Loading transactions" is
+ *   announced when the button is pressed
  */
 export function TransactionFilters({
   sleeperLeagueId,
@@ -52,9 +61,18 @@ export function TransactionFilters({
   allTypesValue,
   resultLabel,
 }: TransactionFiltersProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const { working, load } = useLeagueViewLoad<null>(FOCUS_TARGETS);
+  const [draft, setDraft] = useState<Draft | null>(null);
+
+  // A page restored by Back shows its own filters, not an abandoned draft.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setDraft(null);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
   const bodyId = useId();
 
@@ -63,39 +81,36 @@ export function TransactionFilters({
   // describing the feed underneath them.
   const rawType = searchParams.get("type");
   const showingAllTypes = rawType === allTypesValue;
-  const selectedTypes = showingAllTypes
+  const shownTypes = showingAllTypes
     ? []
     : rawType
       ? parseMulti(rawType)
       : [defaultType];
   const usingDefaultType = !rawType;
-  const selectedTeams = parseMulti(searchParams.get("team"))
+  const shownTeams = parseMulti(searchParams.get("team"))
     .map((v) => Number.parseInt(v, 10))
     .filter((n) => Number.isFinite(n));
-  const selectedWeek = searchParams.get("week");
+  const shownWeek = searchParams.get("week");
+
+  const from = searchParams.toString();
+  const current: Draft =
+    draft && draft.from === from
+      ? draft
+      : { from, types: shownTypes, teams: shownTeams, week: shownWeek };
+  const selectedTypes = current.types;
+  const selectedTeams = current.teams;
+  const selectedWeek = current.week;
+
+  const sameSet = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((v) => b.includes(v));
+  const typesChanged = !sameSet(selectedTypes, shownTypes);
+  const changed =
+    typesChanged || !sameSet(selectedTeams, shownTeams) || selectedWeek !== shownWeek;
 
   const buildHref = (next: URLSearchParams): string =>
     leagueHrefWithParams(sleeperLeagueId, "/transactions", next);
 
-  const setParam = (key: string, value: string | null) => {
-    const next = new URLSearchParams(searchParams.toString());
-    if (value === null || value === "") next.delete(key);
-    else next.set(key, value);
-    next.delete("offset");
-    startTransition(() => router.replace(buildHref(next), { scroll: false }));
-  };
-
-  const toggleMulti = (key: string, value: string) => {
-    const next = new URLSearchParams(searchParams.toString());
-    const current = parseMulti(next.get(key));
-    const set = new Set(current);
-    if (set.has(value)) set.delete(value);
-    else set.add(value);
-    if (set.size === 0) next.delete(key);
-    else next.set(key, Array.from(set).join(","));
-    next.delete("offset");
-    startTransition(() => router.replace(buildHref(next), { scroll: false }));
-  };
+  const toggle = <T,>(list: T[], value: T): T[] =>
+    list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
   /**
    * Type toggles start from the EFFECTIVE selection, not from the raw param,
@@ -103,14 +118,19 @@ export function TransactionFilters({
    * second one. Emptying the set writes the all-types sentinel: deleting the
    * param would just re-apply the default and the chip would spring back.
    */
-  const toggleType = (value: string) => {
-    const next = new URLSearchParams(searchParams.toString());
-    const set = new Set(selectedTypes);
-    if (set.has(value)) set.delete(value);
-    else set.add(value);
-    next.set("type", set.size === 0 ? allTypesValue : Array.from(set).join(","));
+  const show = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!changed) return;
+    const next = new URLSearchParams(from);
+    if (typesChanged) {
+      next.set("type", selectedTypes.length === 0 ? allTypesValue : selectedTypes.join(","));
+    }
+    if (selectedTeams.length === 0) next.delete("team");
+    else next.set("team", selectedTeams.join(","));
+    if (selectedWeek) next.set("week", selectedWeek);
+    else next.delete("week");
     next.delete("offset");
-    startTransition(() => router.replace(buildHref(next), { scroll: false }));
+    load(buildHref(next), SHOW_ID, null, "Loading transactions");
   };
 
   const clearAll = () => {
@@ -119,21 +139,22 @@ export function TransactionFilters({
     const next = new URLSearchParams();
     const username = searchParams.get("username");
     if (username) next.set("username", username);
-    startTransition(() => router.replace(buildHref(next), { scroll: false }));
+    load(buildHref(next), RESET_ID, null, "Loading transactions");
   };
 
+  // Counts what the feed shows, not what is ticked and not yet loaded.
   const activeCount =
-    selectedTypes.length + selectedTeams.length + (selectedWeek !== null ? 1 : 0);
+    shownTypes.length + shownTeams.length + (shownWeek !== null ? 1 : 0);
   // The badge counts the default, because the feed really is filtered by it.
   // "Clear all" appears only when the URL holds something to clear, so it is
   // never a control that does nothing.
   const hasAnyFilter = activeCount > 0;
-  const canClear = Boolean(rawType || searchParams.get("team") || selectedWeek);
+  const canClear = Boolean(rawType || searchParams.get("team") || shownWeek);
 
   return (
     <div
       className="border-t border-line-soft py-3"
-      aria-busy={pending}
+      aria-busy={working}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-3">
@@ -152,7 +173,9 @@ export function TransactionFilters({
         <div className="flex items-center gap-3">
           {canClear && (
             <button
+              id={RESET_ID}
               type="button"
+              aria-disabled={working || undefined}
               onClick={clearAll}
               className="ss-btn ss-btn-outline ss-btn-sm"
             >
@@ -176,7 +199,7 @@ export function TransactionFilters({
         </div>
       </div>
 
-      <div id={bodyId} className={collapsed ? "hidden" : "mt-3"}>
+      <form id={bodyId} onSubmit={show} className={collapsed ? "hidden" : "mt-3"}>
         <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
           {/* Type + Week share one inline row; each label sits beside its
               controls to keep the bar short. */}
@@ -204,7 +227,10 @@ export function TransactionFilters({
                   <input
                     type="checkbox"
                     checked={checked}
-                    onChange={() => toggleType(t.value)}
+                    autoComplete="off"
+                    onChange={() =>
+                      setDraft({ ...current, types: toggle(selectedTypes, t.value) })
+                    }
                     className="sr-only"
                     aria-label={`${t.label}, ${t.count} ${t.count === 1 ? "transaction" : "transactions"}${
                       checked && isDefault && usingDefaultType ? ", shown by default" : ""
@@ -237,7 +263,8 @@ export function TransactionFilters({
             </span>
             <select
               value={selectedWeek ?? ""}
-              onChange={(e) => setParam("week", e.target.value || null)}
+              autoComplete="off"
+              onChange={(e) => setDraft({ ...current, week: e.target.value || null })}
               aria-label="Filter by week"
               className="ss-field w-auto"
             >
@@ -282,7 +309,10 @@ export function TransactionFilters({
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={() => toggleMulti("team", String(team.rosterId))}
+                        autoComplete="off"
+                        onChange={() =>
+                          setDraft({ ...current, teams: toggle(selectedTeams, team.rosterId) })
+                        }
                         className="sr-only"
                         aria-label={team.label}
                       />
@@ -294,10 +324,20 @@ export function TransactionFilters({
             </ul>
           </div>
         </div>
-      </div>
+        <div className="mt-3">
+          <LeagueViewSubmit
+            id={SHOW_ID}
+            label="Show transactions"
+            busy={working}
+            reason={changed ? null : "Change a filter first"}
+          />
+        </div>
+      </form>
+
+      <LeagueViewStatus sentence={working ? "Loading transactions" : null} />
 
       <p className="sr-only" aria-live="polite">
-        {pending ? "Loading transactions" : (resultLabel ?? "")}
+        {resultLabel ?? ""}
       </p>
     </div>
   );

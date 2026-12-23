@@ -70,11 +70,13 @@ function makeQueryBuilder(sourceRows: Row[]) {
     // The OR-clause player lookup is not parsed; tests that exercise it keep
     // the fixture scoped to exactly the rows that should match.
     or: () => builder,
-    range: (from: number, to: number) => Promise.resolve({ data: result.slice(from, to + 1), error: null }),
+    // PostgREST returns at most 1000 rows, whatever range is asked for.
+    range: (from: number, to: number) =>
+      Promise.resolve({ data: result.slice(from, Math.min(to + 1, from + 1000)), error: null }),
     then: (
       onfulfilled?: ((v: { data: Row[]; error: null }) => unknown) | null,
     ) =>
-      Promise.resolve({ data: cap === null ? result : result.slice(0, cap), error: null }).then(
+      Promise.resolve({ data: result.slice(0, Math.min(cap ?? 1000, 1000)), error: null }).then(
         onfulfilled ?? undefined,
       ),
   };
@@ -206,6 +208,98 @@ describe("in() chunking at 200", () => {
     // 250 ids only resolve fully if both the first 200-id chunk and the
     // trailing 50-id chunk were requested and merged.
     expect(result.leagueSeasons).toHaveLength(count);
+  });
+});
+
+describe("draft picks past the 1000-row cap, across several chunks", () => {
+  it("loses and repeats none", async () => {
+    // 25 drafts is three chunks of ten; a full chunk holds 1,200 picks.
+    const drafts = Array.from({ length: 25 }, (_, d) => `draft-${String(d).padStart(2, "0")}`);
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ sleeper_roster_id: 1, owner_user_id: "user-1" })],
+      league_drafts: drafts.map((id) => ({
+        league_id: "league-row-1",
+        sleeper_draft_id: id,
+        season: 2026,
+        type: "snake",
+        start_time: null,
+        settings: {},
+        metadata: {},
+      })),
+      draft_selections: drafts.flatMap((id) =>
+        Array.from({ length: 120 }, (_, i) => ({
+          sleeper_draft_id: id,
+          pick_no: i + 1,
+          round: 1,
+          roster_id: 1,
+          player_id: null,
+          sleeper_player_id: null,
+          is_keeper: false,
+          player_pool: null,
+          format_slug: null,
+        })),
+      ),
+    });
+
+    const result = await loadManagerPulseInput(
+      client,
+      baseParams({
+        leagueSeasons: [
+          { sleeperLeagueId: "sleeper-league-1", season: 2026, category: "redraft", leagueName: null },
+        ],
+      }),
+    );
+
+    expect(result.picks).toHaveLength(3000);
+    expect(new Set(result.picks.map((p) => `${p.sleeperDraftId}|${p.pickNo}`)).size).toBe(3000);
+    expect(result.drafts.map((d) => d.totalPicks)).toEqual(drafts.map(() => 120));
+  });
+});
+
+describe("one league whose trades cannot be read", () => {
+  it("keeps the other leagues' trades and counts the one that failed", async () => {
+    const numbers = [1, 2, 3];
+    const client = fakeClient({
+      leagues: numbers.map((n) => leagueRow({ id: `row-${n}`, sleeper_league_id: `lg-${n}` })),
+      rosters: numbers.map((n) =>
+        rosterRow({ id: `roster-${n}`, league_id: `row-${n}`, sleeper_roster_id: 1, owner_user_id: "user-1" }),
+      ),
+      league_transactions: numbers.map((n) => ({
+        league_id: `row-${n}`,
+        sleeper_transaction_id: `txn-${n}`,
+        season: 2026,
+        week: 3,
+        type: "trade",
+        status: "complete",
+        adds: { "9001": 1, "9002": 2 },
+        drops: {},
+        draft_picks: [],
+        roster_ids: [1, 2],
+        metadata: {},
+        created_at_sleeper: "2026-10-01T00:00:00.000Z",
+      })),
+    });
+    analyzeLeagueTrades.mockImplementation(async (_admin: unknown, args: { leagueRowId: string }) => {
+      if (args.leagueRowId === "row-2") throw new Error("canceling statement due to statement timeout");
+      return { enabled: false, results: new Map() };
+    });
+
+    const result = await loadManagerPulseInput(
+      client,
+      baseParams({
+        leagueSeasons: numbers.map((n) => ({
+          sleeperLeagueId: `lg-${n}`,
+          season: 2026,
+          category: "dynasty" as const,
+          leagueName: null,
+        })),
+      }),
+    );
+
+    expect(result.leagueSeasonsTradesFailed).toBe(1);
+    expect(result.trades.map((t) => t.sleeperLeagueId).sort()).toEqual(["lg-1", "lg-3"]);
+    expect(result.moves).toHaveLength(3);
   });
 });
 
@@ -651,12 +745,12 @@ describe("a failed read", () => {
       from: (table: string) => {
         const builder = (base as unknown as { from: (t: string) => Record<string, unknown> }).from(table);
         if (table !== "rosters") return builder;
-        // The second page of rosters fails: it is the only request that
-        // carries a keyset cursor.
-        builder.gt = () => ({
-          then: (onfulfilled?: (v: unknown) => unknown) =>
-            Promise.resolve({ data: null, error: { message: "statement timeout" } }).then(onfulfilled),
-        });
+        // The second page of rosters fails.
+        const range = builder.range as (from: number, to: number) => unknown;
+        builder.range = (from: number, to: number) =>
+          from === 0
+            ? range(from, to)
+            : Promise.resolve({ data: null, error: { message: "statement timeout" } });
         return builder;
       },
     } as unknown as SupabaseClient<Database>;

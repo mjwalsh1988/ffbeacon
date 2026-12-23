@@ -33,6 +33,7 @@ import { sumDiscordVotes } from "@/lib/would-you-rather/discord";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import type { WyrErrorCode, WyrRound } from "@/lib/would-you-rather/types";
 import { WouldYouRatherClient } from "./would-you-rather-client";
+import { loadDecisionValuesNames } from "@/lib/decision-values-names";
 import { WrittenSections } from "./written-sections";
 
 const META_TITLE = "Would You Rather? Vote on Real Fantasy Trades";
@@ -172,6 +173,9 @@ export default async function WouldYouRatherPage() {
   }
   votesCast = (voteCount ?? 0) + discordVotes;
 
+  // Names only, for the grading notice. Says nothing about any trade.
+  const decisionNames = await loadDecisionValuesNames();
+
   const webApplicationLd = webApplicationJsonLd({
     name: META_TITLE,
     description: META_DESCRIPTION,
@@ -301,6 +305,7 @@ export default async function WouldYouRatherPage() {
           initialGuestVotesRemaining={remaining}
           guestVotesUsed={used}
           isAuthenticated={isAuthenticated}
+          decisionNames={decisionNames}
         />
       </PageColumns>
       {/* Beneath both columns. Generic on purpose: it carries no round and no

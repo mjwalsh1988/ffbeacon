@@ -174,7 +174,7 @@ describe("analyzeTrade, the bug", () => {
     // however far apart the real players are. This is the behavior being fixed.
     const values = analysis.sides.map((s) => s.picks[0].value);
     expect(values).toEqual([5354, 5354]);
-    expect(analysis.verdict.label).toBe("Even trade");
+    expect(analysis.sides).toHaveLength(2);
   });
 
   it("with a startup index, each first is worth the player actually drafted", async () => {
@@ -199,9 +199,9 @@ describe("analyzeTrade, the bug", () => {
     expect(byTeam[5].value).toBe(6757);
     expect(byTeam[5].startup?.playerName).toBe("Jonathan Taylor");
 
-    // 2,590 points apart on a 9,347 ceiling is 27.7%, comfortably a win.
-    expect(analysis.verdict.label).toBe("Won the trade");
-    expect(analysis.verdict.winnerRosterId).toBe(7);
+    // The bigger haul is listed first. No winner is named here: only Signal
+    // Check grades a trade.
+    expect(analysis.sides[0].rosterId).toBe(7);
   });
 
   it("prices a round the rookie table does not publish at all", async () => {
@@ -351,5 +351,64 @@ describe("analyzeTrade, startup edge cases", () => {
     }))!;
     expect(analysis.sides[0].picks[0].slot).toBe(1);
     expect(analysis.sides[0].picks[0].pickLabel).toBe("1.01");
+  });
+});
+
+describe("analyzeTrade, picks the value source lacks", () => {
+  /** KTC prices 2027 only; FF Beacon prices 2026 and 2027. */
+  function pickStub() {
+    const rows = {
+      ktc: [{ season: 2027, round: 1, pick_position: "mid", value: 5000 }],
+      ffbeacon: [
+        { season: 2026, round: 1, pick_position: "mid", value: 3000 },
+        { season: 2027, round: 1, pick_position: "mid", value: 4000 },
+      ],
+    };
+    return {
+      from: () => {
+        let source: keyof typeof rows = "ktc";
+        const chain: Record<string, unknown> = {
+          then: (resolve: (v: unknown) => unknown) =>
+            Promise.resolve(
+              resolve({
+                data: rows[source].map((r) => ({ ...r, captured_at: "2026-09-24T09:30:00.000Z" })),
+                error: null,
+              }),
+            ),
+        };
+        for (const op of ["select", "in", "gte", "order", "limit", "range"]) chain[op] = () => chain;
+        chain.eq = (column: string, value: string) => {
+          if (column === "source") source = value as keyof typeof rows;
+          return chain;
+        };
+        return chain;
+      },
+    } as unknown as Parameters<typeof analyzeTrade>[0];
+  }
+  const run = (seasons: number[]) =>
+    analyzeTrade(pickStub(), {
+      leagueRowId: "L",
+      adds: null,
+      draftPicks: seasons.map((season, i) => ({ season, round: 1, owner_id: i ? 5 : 7, roster_id: 5 })),
+      rosterIdentities: IDENTITIES,
+      context: {
+        ...CONTEXT,
+        sourceSlug: "ktc",
+        sourceDisplay: "KTC",
+        pickSourceSlug: "ffbeacon",
+        pickSourceDisplay: "FF Beacon",
+      },
+    });
+
+  it("borrows only the missing pick and says some were borrowed", async () => {
+    const analysis = (await run([2027, 2026]))!;
+    expect(analysis.sides.map((s) => s.picks[0].value)).toEqual([5000, 3000]);
+    expect(analysis.context.pickSourceDisplay).toBe("FF Beacon");
+    expect(analysis.context.pickSourcePartial).toBe(true);
+  });
+
+  it("names no other source when every pick in the trade is the source's own", async () => {
+    const analysis = (await run([2027, 2027]))!;
+    expect(analysis.context.pickSourceDisplay).toBeNull();
   });
 });

@@ -91,6 +91,9 @@ export function PerTypePair<T>({
   render,
   emptyReason,
   stackSides = false,
+  note = null,
+  blocked = [],
+  blockedReason,
 }: {
   lens: LeagueLens;
   label: string;
@@ -115,6 +118,11 @@ export function PerTypePair<T>({
    * situation it is in; this component cannot.
    */
   stackSides?: boolean;
+  /** What the figures cover, shown under the heading. */
+  note?: string | null;
+  /** Sides whose data could not be loaded: they say so instead of a figure. */
+  blocked?: ReadonlyArray<"dynasty" | "redraft">;
+  blockedReason?: string;
 }) {
   const sides = resolvePerTypePairSides({ lens, stat, sampleStat, typeCounts });
 
@@ -125,6 +133,7 @@ export function PerTypePair<T>({
   return (
     <div className="border-t border-line-soft py-4">
       <h3 className="text-sm font-semibold text-ink">{label}</h3>
+      {note && <p className="mt-0.5 text-xs text-ink-muted">{note}</p>}
       <div
         className={
           stacked ? `mt-2 grid gap-3 ${stackSides ? "" : "sm:grid-cols-2"}` : "mt-2"
@@ -148,6 +157,8 @@ export function PerTypePair<T>({
                 <p className="mt-1 text-xs text-ink-muted">
                   Never played {lensLabel(side.type).toLowerCase()} in this window.
                 </p>
+              ) : blocked.includes(side.type) ? (
+                <p className="mt-1 text-xs text-ink-muted">{blockedReason}</p>
               ) : side.state === "empty" ? (
                 <p className="mt-1 text-xs text-ink-muted">{emptyReason}</p>
               ) : (

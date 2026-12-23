@@ -234,7 +234,10 @@ function MetaFooter({
         {coverage !== "none" && (
           <span>
             values via <span className="text-ink-muted">{sourceDisplay}</span>,{" "}
-            <span className="text-ink-muted">{formatDisplay}</span>
+            {/* The header's value menu names this one while on a league page. */}
+            <span data-league-format={formatDisplay} className="text-ink-muted">
+              {formatDisplay}
+            </span>
             {pickSourceDisplay ? "," : ""}
           </span>
         )}

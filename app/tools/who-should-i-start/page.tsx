@@ -119,9 +119,7 @@ import { LeagueBar } from "@/components/cockpit/league-bar";
 import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
 import { gateViewer } from "@/lib/sleeper-handle/types";
 import { matchViewerRoster } from "@/lib/league-viewer";
-import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { loadStartSitLeagueInputs } from "./league-inputs";
-import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { ClosestMatchNote } from "@/components/faab/closest-match-note";
 import { LeagueScoringNote } from "./league-scoring-note";
 
@@ -421,10 +419,6 @@ export default async function WhoShouldIStartPage({
   const shareLeague = found || failed ? league : null;
   const leagueForced = valueInputs.leagueForced;
   const pricingSourceSlug = valueInputs.sourceSlug;
-  const readerSourceName =
-    leagueForced && sourceResolution.slug && sourceResolution.slug !== FFBEACON_SOURCE_SLUG
-      ? describeSource(registry, sourceResolution.slug)
-      : null;
 
   const reconciled = reconcileFormatWithSource(
     registry,
@@ -573,10 +567,6 @@ export default async function WhoShouldIStartPage({
 
         {leagueForced && leagueContext ? (
           <div className="mt-6 space-y-3">
-            <DecisionValuesNotice
-              decisionSourceName={describeSource(registry, FFBEACON_SOURCE_SLUG)}
-              readerSourceName={readerSourceName}
-            />
             {leagueContext.coverage === "fallback" && (
               <ClosestMatchNote
                 className="text-base leading-normal text-ink-muted"
@@ -660,7 +650,6 @@ export default async function WhoShouldIStartPage({
                 </Suspense>
               </div>
             )}
-
             {/* Outside the hasPlayers branch so the indexed empty state links
                 the weather page too. */}
             <p className="mt-6 text-sm leading-relaxed text-ink-muted">

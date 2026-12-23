@@ -64,20 +64,28 @@ export function RailFigure({
   label,
   value,
   emptyReason = "Not enough data",
+  note,
+  unloaded,
 }: {
   label: string;
   value: string | null;
   emptyReason?: string;
+  /** What the figure covers, shown under it. */
+  note?: string | null;
+  /** The data could not be loaded: this sentence replaces the figure. */
+  unloaded?: string | null;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line-soft py-3 last:border-b-0">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line-soft py-3 last:border-b-0">
       <dt className="min-w-0 text-xs text-ink-muted">{label}</dt>
       <dd
         className={`shrink-0 font-mono text-sm font-bold tabular-nums ${
           value === null ? "text-ink-subtle" : "text-ink"
         }`}
       >
-        {value === null ? (
+        {unloaded ? (
+          unloaded
+        ) : value === null ? (
           <>
             {"--"}
             <span className="sr-only"> {emptyReason}</span>
@@ -86,6 +94,7 @@ export function RailFigure({
           value
         )}
       </dd>
+      {note && !unloaded && <dd className="w-full text-xs text-ink-muted">{note}</dd>}
     </div>
   );
 }

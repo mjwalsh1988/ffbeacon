@@ -65,6 +65,14 @@ type Client = SupabaseClient<Database>;
 const CHUNK = 200;
 
 /**
+ * Ids per read of the large tables (the two per-week tables, rosters, league
+ * users, draft picks). Two hundred at once, ordered by id, made Postgres walk
+ * the whole primary key and time out. A small chunk ordered by the table's own
+ * unique index, led by the filtered column, does not.
+ */
+const LARGE_TABLE_CHUNK = 10;
+
+/**
  * League-seasons graded at once by `analyzeLeagueTrades`.
  *
  * Four rather than one because the calls are independent and mostly latency;
@@ -256,22 +264,20 @@ async function fetchLeagueRows(
 
 async function fetchRosters(admin: Client, leagueRowIds: string[]): Promise<Map<string, RosterRow[]>> {
   const out = new Map<string, RosterRow[]>();
-  const rows = await fetchAllRowsInChunksByKeyset(
+  const rows = await fetchAllRowsInChunks(
     "manager-pulse rosters",
     leagueRowIds,
-    (idChunk, after, limit) => {
-      let q = admin
+    (idChunk, from, to) =>
+      admin
         .from("rosters")
         .select(
           "id, league_id, sleeper_roster_id, owner_user_id, co_owners, wins, losses, ties, points_for, points_against",
         )
         .in("league_id", idChunk)
-        .order("id", { ascending: true })
-        .limit(limit);
-      if (after !== null) q = q.gt("id", after);
-      return q;
-    },
-    (row) => row.id,
+        .order("league_id", { ascending: true })
+        .order("sleeper_roster_id", { ascending: true })
+        .range(from, to),
+    LARGE_TABLE_CHUNK,
   );
   for (const row of rows as RosterRow[]) {
     const list = out.get(row.league_id) ?? [];
@@ -432,20 +438,18 @@ async function fetchLeagueUsers(
 ): Promise<Map<string, Map<string, string>>> {
   // leagueRowId -> (sleeper_user_id -> display_name)
   const out = new Map<string, Map<string, string>>();
-  const rows = await fetchAllRowsInChunksByKeyset(
+  const rows = await fetchAllRowsInChunks(
     "manager-pulse league_users",
     leagueRowIds,
-    (idChunk, after, limit) => {
-      let q = admin
+    (idChunk, from, to) =>
+      admin
         .from("league_users")
         .select("id, league_id, sleeper_user_id, display_name")
         .in("league_id", idChunk)
-        .order("id", { ascending: true })
-        .limit(limit);
-      if (after !== null) q = q.gt("id", after);
-      return q;
-    },
-    (row) => row.id,
+        .order("league_id", { ascending: true })
+        .order("sleeper_user_id", { ascending: true })
+        .range(from, to),
+    LARGE_TABLE_CHUNK,
   );
   for (const row of rows) {
     const map = out.get(row.league_id) ?? new Map<string, string>();
@@ -507,26 +511,23 @@ type SelectionRow = {
 };
 
 async function fetchSelections(admin: Client, draftIds: string[]): Promise<SelectionRow[]> {
-  const out: SelectionRow[] = [];
-  const rows = await fetchAllRowsInChunksByKeyset(
+  // (sleeper_draft_id, pick_no) is unique, so offset pages cannot overlap.
+  const rows = await fetchAllRowsInChunks(
     "manager-pulse draft_selections",
     draftIds,
-    (idChunk, after, limit) => {
-      let q = admin
+    (idChunk, from, to) =>
+      admin
         .from("draft_selections")
         .select(
-          "id, sleeper_draft_id, pick_no, round, roster_id, player_id, sleeper_player_id, is_keeper, player_pool, format_slug",
+          "sleeper_draft_id, pick_no, round, roster_id, player_id, sleeper_player_id, is_keeper, player_pool, format_slug",
         )
         .in("sleeper_draft_id", idChunk)
-        .order("id", { ascending: true })
-        .limit(limit);
-      if (after !== null) q = q.gt("id", after);
-      return q;
-    },
-    (row) => row.id,
+        .order("sleeper_draft_id", { ascending: true })
+        .order("pick_no", { ascending: true })
+        .range(from, to),
+    LARGE_TABLE_CHUNK,
   );
-  out.push(...(rows as SelectionRow[]));
-  return out;
+  return rows as SelectionRow[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -619,23 +620,21 @@ type TransactionRow = {
 
 async function fetchTransactions(admin: Client, leagueRowIds: string[]): Promise<TransactionRow[]> {
   const out: TransactionRow[] = [];
-  const rows = await fetchAllRowsInChunksByKeyset(
+  const rows = await fetchAllRowsInChunks(
     "manager-pulse league_transactions",
     leagueRowIds,
-    (idChunk, after, limit) => {
-      let q = admin
+    (idChunk, from, to) =>
+      admin
         .from("league_transactions")
         .select(
           "id, league_id, sleeper_transaction_id, season, week, type, status, adds, drops, draft_picks, roster_ids, metadata, created_at_sleeper",
         )
         .in("league_id", idChunk)
         .eq("status", "complete")
-        .order("id", { ascending: true })
-        .limit(limit);
-      if (after !== null) q = q.gt("id", after);
-      return q;
-    },
-    (row) => row.id,
+        .order("league_id", { ascending: true })
+        .order("sleeper_transaction_id", { ascending: true })
+        .range(from, to),
+    LARGE_TABLE_CHUNK,
   );
   out.push(...(rows as TransactionRow[]));
   return out;
@@ -896,20 +895,19 @@ async function fetchMatchupsForManager(
 ): Promise<Map<string, MatchupRow[]>> {
   const out = new Map<string, MatchupRow[]>();
   if (leagueRowIds.length === 0) return out;
-  const rows = await fetchAllRowsInChunksByKeyset(
+  const rows = await fetchAllRowsInChunks(
     "manager-pulse league_matchups",
     leagueRowIds,
-    (idChunk, after, limit) => {
-      let q = admin
+    (idChunk, from, to) =>
+      admin
         .from("league_matchups")
         .select("id, league_id, sleeper_roster_id, week, is_final, starter_ids")
         .in("league_id", idChunk)
-        .order("id", { ascending: true })
-        .limit(limit);
-      if (after !== null) q = q.gt("id", after);
-      return q;
-    },
-    (row) => row.id,
+        .order("league_id", { ascending: true })
+        .order("week", { ascending: true })
+        .order("sleeper_roster_id", { ascending: true })
+        .range(from, to),
+    LARGE_TABLE_CHUNK,
   );
   for (const row of rows as MatchupRow[]) {
     const list = out.get(row.league_id) ?? [];
@@ -1171,6 +1169,9 @@ export async function loadManagerPulseInput(
     };
     const noLeagueResult: LeagueGradeResult = { moves: [], trades: [], handles: {}, unmapped: 0 };
 
+    /** League-seasons whose trades could not be read or graded this time. */
+    let tradeLoadFailures = 0;
+
     const gradedByLeague = await mapLimit(
       Array.from(relevantTransactionsByLeagueRowId),
       TRADE_GRADE_CONCURRENCY,
@@ -1242,7 +1243,10 @@ export async function loadManagerPulseInput(
           rosterLabels[r.sleeper_roster_id] = owner ?? `Roster ${r.sleeper_roster_id}`;
         }
 
-        let analysis;
+        // A failed read is not "no value": this league's trades are left out
+        // and counted, so the report says so and is rebuilt soon. One league
+        // must not sink the whole run.
+        let analysis: Awaited<ReturnType<typeof analyzeLeagueTrades>>;
         try {
           analysis = await analyzeLeagueTrades(admin, {
             sleeperLeague,
@@ -1256,8 +1260,9 @@ export async function loadManagerPulseInput(
             })),
           });
         } catch (err) {
-          warn(`analyzeLeagueTrades league ${season.sleeperLeagueId} season ${season.season}`, err);
-          analysis = null;
+          warn(`trade grading for league ${season.sleeperLeagueId}`, err);
+          tradeLoadFailures += 1;
+          return done();
         }
 
         for (const row of tradeRows) {
@@ -1539,6 +1544,7 @@ export async function loadManagerPulseInput(
       ledgers,
       weeklyMoves,
       leagueSeasonsSkipped: params.leagueSeasonsSkipped,
+      leagueSeasonsTradesFailed: tradeLoadFailures,
     };
   } catch (err) {
     // A report built from partial rows would be cached as complete. Throw so

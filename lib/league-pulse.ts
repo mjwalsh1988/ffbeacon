@@ -980,11 +980,11 @@ export function joinSharedDerivedPass(
  * pull transactions again. Within the cache window we leave the stored history
  * alone, matching what the single-pass version did.
  *
- * CONCURRENT CALLERS FOR ONE LEAGUE SHARE THE WORK. The hover warm-up and the
- * page it warms routinely overlap, and they pass different option flags (the
- * warm-up runs with the defaults, a page turns Positional WAR off). Keying the
- * whole pass on those flags gave each its own key, so both ran the capture set,
- * the rankings and Power Pulse side by side. Now the pass is split:
+ * CONCURRENT CALLERS FOR ONE LEAGUE SHARE THE WORK. Two requests for one league
+ * can overlap and pass different option flags (the sync control's endpoint runs
+ * with the defaults, a page turns Positional WAR off). Keying the whole pass on
+ * those flags gave each its own key, so both ran the capture set, the rankings
+ * and Power Pulse side by side. Now the pass is split:
  *
  * - The SHARED half (capture set, activity projection, trade-value rankings,
  *   Power Pulse) is keyed on the league alone, through joinSharedDerivedPass,
@@ -1013,7 +1013,7 @@ export async function pulseLeagueDerived(
     // DELIBERATE. Exactly one surface renders a ledger, and it awaits the
     // compute in its own Suspense boundary. Defaulting this on put a full
     // season of reads on the critical path of eight other pages plus the
-    // hover warm-up endpoint and the relay cron, none of which display it.
+    // relay cron, none of which display it.
     // Opting in is one flag on one page; opting out was eleven call sites and
     // every new one would have had to remember.
     includeManagerLedger = false,

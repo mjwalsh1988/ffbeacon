@@ -73,7 +73,7 @@ export function buildTradeCalculatorFaq(
     {
       question: "Can I include picks?",
       answer:
-        "Yes, but only in dynasty formats, since a redraft league has no picks to trade. Picks are priced from FF Beacon Values when FF Beacon has published a value for that pick; on a format FF Beacon has not priced a pick for yet, the calculator falls back automatically to KTC's published dynasty pick values instead of leaving it unpriced.",
+        "Yes, but only in dynasty formats, since a redraft league has no picks to trade. Picks are priced from FF Beacon Values, the same as players. A pick FF Beacon has not priced shows No market value.",
     },
     {
       question: "Does it work for my league's scoring?",

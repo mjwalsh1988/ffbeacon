@@ -1,7 +1,9 @@
 "use client";
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { loadLeagueView } from "@/components/league-shell/load-league-view";
+import { useFullPageLoad } from "@/components/use-full-page-load";
 import { saveSourcePreference, saveFormatPreference } from "@/app/actions/preferences";
 import { pickFallbackFormat, type FormatLike } from "@/lib/format-fallback";
 import { BeaconValueIcon, BEACON_SOURCE_SLUG } from "@/components/beacon-value-icon";
@@ -23,9 +25,12 @@ export function SourceToggle({
   currentFormatSlug,
   allFormats,
   placement = "below",
+  onSaved,
 }: {
   options: SourceOption[];
   initialSlug: string | null;
+  // Told of a choice saved without loading the page, so it outlives this toggle.
+  onSaved?: (slug: string) => void;
   // The user's currently-resolved format. Used to (a) annotate sources that
   // don't support this format with a pre-click warning + tooltip, and
   // (b) trigger a fall-through when the user selects a source that doesn't
@@ -43,10 +48,11 @@ export function SourceToggle({
   // in-flow list cannot be clipped, it just makes its container scroll.
   placement?: "below" | "inline";
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useFullPageLoad();
+  // Where focus belongs on the new page (see components/fragment-focus.tsx).
+  const focusId = placement === "inline" ? "value-settings-drawer" : "value-settings";
 
   // Show every active source. Sources that don't support the current format
   // render with a pre-click warning indicator + aria-label expansion + visible
@@ -82,7 +88,7 @@ export function SourceToggle({
     if (!announcement) return;
     // Hold long fallback announcements long enough for a typical screen
     // reader rate (~3 words/sec). 20+ word sentences need ~7 seconds.
-    const ms = announcement.includes("Switched to") ? 7000 : 1500;
+    const ms = announcement.includes("will switch") ? 7000 : 1500;
     const t = setTimeout(() => setAnnouncement(""), ms);
     return () => clearTimeout(t);
   }, [announcement]);
@@ -119,9 +125,25 @@ export function SourceToggle({
     };
   }, [open, selectedIndex, placement]);
 
-  const selectSource = (slug: string) => {
+  const selectSource = async (slug: string) => {
+    setOpen(false);
+    triggerRef.current?.focus();
+    if (pending) return;
     if (typeof window !== "undefined") {
       window.localStorage.setItem(LOCAL_STORAGE_KEY, slug);
+    }
+    // The page already shows this choice (a shared link's ?source=, say), so
+    // there is nothing to load, but picking it still keeps it as the reader's.
+    if (slug === effectiveSlug) {
+      const name = options.find((o) => o.slug === slug)?.display_name ?? slug;
+      try {
+        await saveSourcePreference(slug);
+        onSaved?.(slug);
+        setAnnouncement(`Saved ${name} as your source.`);
+      } catch {
+        setAnnouncement("That choice could not be saved. Try again.");
+      }
+      return;
     }
     // Look up the full option (visible OR not) to inspect supported_format_slugs.
     const targetSource = options.find((o) => o.slug === slug);
@@ -155,22 +177,23 @@ export function SourceToggle({
     }
     const next = `${pathname}?${params.toString()}`;
     const label = targetSource?.display_name ?? slug;
+    // A league page keeps the league's own format, so a swap only reaches
+    // other pages.
+    const switches = /^\/leagues\/[^/]+/.test(pathname ?? "")
+      ? "This league keeps its own format. On other pages the format will switch"
+      : "The format will switch";
     setAnnouncement(
       fallbackFormatSlug
-        ? `Data source set to ${label}. Switched to ${fallbackFormatLabel} because ${label} doesn't provide values for ${oldFormatLabel}.`
-        : `Data source set to ${label}`,
+        ? `Loading ${label} values. ${switches} to ${fallbackFormatLabel} because ${label} doesn't provide values for ${oldFormatLabel}.`
+        : `Loading ${label} values`,
     );
-    void saveSourcePreference(slug).catch(() => {});
-    if (fallbackFormatSlug) {
-      void saveFormatPreference(fallbackFormatSlug).catch(() => {});
-    }
-    // Close and refocus now, not inside the transition: held there, the menu
-    // stayed open while the page loaded, and focus left with it when it closed.
-    setOpen(false);
-    triggerRef.current?.focus();
-    startTransition(() => {
-      router.push(next);
-    });
+    setPending(true);
+    // Saved before the page is replaced, or the load would cancel the save.
+    await Promise.all([
+      saveSourcePreference(slug).catch(() => {}),
+      fallbackFormatSlug ? saveFormatPreference(fallbackFormatSlug).catch(() => {}) : null,
+    ]);
+    loadLeagueView(next, focusId);
   };
 
   const onMenuKeyDown = (event: React.KeyboardEvent<HTMLUListElement>) => {
@@ -356,7 +379,7 @@ export function SourceToggle({
                   role="menuitemradio"
                   aria-checked={isSelected}
                   tabIndex={index === activeIndex ? 0 : -1}
-                  onClick={() => selectSource(option.slug)}
+                  onClick={() => void selectSource(option.slug)}
                   aria-label={ariaLabel}
                   aria-describedby={tooltipText ? tooltipId : undefined}
                   className={`${itemClass} ${isSelected ? "bg-ink text-ground" : "text-ink"}`}

@@ -56,6 +56,11 @@ import type {
 import { TradeBoard, SIDE_LABEL } from "./trade-board";
 import { VoteResults } from "./vote-results";
 import { VerdictPanel } from "./verdict-panel";
+import {
+  DecisionValuesNotice,
+  decisionValuesSentence,
+} from "@/components/decision-values-notice";
+import type { DecisionValuesNames } from "@/lib/decision-values-names";
 import { DeepRead } from "./deep-read";
 import { SignInGate } from "./sign-in-gate";
 
@@ -86,6 +91,8 @@ export interface WouldYouRatherClientProps {
   /** How many votes this guest has already spent, for the wall's copy. */
   guestVotesUsed: number;
   isAuthenticated: boolean;
+  /** Display names for the grading notice under the verdict. */
+  decisionNames?: DecisionValuesNames;
 }
 
 export function WouldYouRatherClient({
@@ -94,7 +101,12 @@ export function WouldYouRatherClient({
   initialGuestVotesRemaining,
   guestVotesUsed,
   isAuthenticated,
+  decisionNames,
 }: WouldYouRatherClientProps) {
+  // Said once with the verdict when it is revealed.
+  const notice = decisionNames
+    ? decisionValuesSentence(decisionNames.decisionSourceName, decisionNames.readerSourceName)
+    : "";
   const [round, setRound] = useState<WyrRound | null>(initialRound);
   const [review, setReview] = useState<WyrReview | null>(null);
   const [phase, setPhase] = useState<Phase>(() => initialPhase(initialRound, initialError));
@@ -226,7 +238,8 @@ export function WouldYouRatherClient({
             trackEvent("tool_use", { tool: "would_you_rather" });
           }
           setPhase("revealed");
-          setAnnouncement(outcomeSentence(result.review));
+          const said = outcomeSentence(result.review);
+          setAnnouncement(result.review.verdict && notice ? `${said} ${notice}` : said);
           focusPanel.current = firstRevealPanel(result.review);
         } else {
           setRemaining(result.guestVotesRemaining ?? remainingRef.current);
@@ -239,7 +252,7 @@ export function WouldYouRatherClient({
         setPendingSide(null);
       }
     },
-    [round, pendingSide, applyError],
+    [round, pendingSide, applyError, notice],
   );
 
   const showBoard =
@@ -417,6 +430,9 @@ export function WouldYouRatherClient({
                   assetsBySide={round.sides}
                   notes={review.notes}
                 />
+                {decisionNames ? (
+                  <DecisionValuesNotice {...decisionNames} className="mt-6" />
+                ) : null}
               </Panel>
             </div>
           )}

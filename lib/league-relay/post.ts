@@ -7,6 +7,7 @@ import { postWebhookMessage } from "@/lib/discord";
 import { renderPlainText, renderWriteup } from "./render";
 import type { RelayChannelSettings, RelayMessageType } from "./default-settings";
 import type { Writeup } from "./types";
+import { SignalCheckError } from "@/lib/signal-check/errors";
 
 type Admin = SupabaseClient<Database>;
 
@@ -34,6 +35,11 @@ type Admin = SupabaseClient<Database>;
  * one whose send started but never confirmed as 'error' rather than risk a
  * second post. See that function.
  *
+ * A FAILED READ IS NOT A FAILED SEND. When a caller asks for it
+ * (retryReadFailure), a claim whose build could not read the database is
+ * given back, so a later tick takes the trade again. See readRetryAllowed for
+ * the cap.
+ *
  * A FAILED SEND KEEPS ITS ROW, marked 'error'. Keeping it is what stops the
  * next tick from hammering a Discord that is already rejecting us, and it
  * leaves the failure visible in the admin panel instead of silent. An admin who
@@ -54,11 +60,13 @@ type Admin = SupabaseClient<Database>;
 const WEBHOOK_URL = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\//;
 
 export async function loadWebhookUrl(admin: Admin, webhookId: string): Promise<string | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("discord_webhooks")
     .select("url, is_active")
     .eq("id", webhookId)
     .maybeSingle();
+  // A failed read is not a webhook that is missing or off.
+  if (error) throw new Error(`discord_webhooks read: ${error.message}`);
   if (!data || !data.is_active) return null;
   const url = data.url.trim();
   if (!WEBHOOK_URL.test(url)) {
@@ -72,7 +80,9 @@ export type SendOutcome =
   | { status: "posted"; dedupeKey: string; messageId: string | null; title: string }
   | { status: "duplicate"; dedupeKey: string }
   | { status: "skipped"; dedupeKey: string; reason: string }
-  | { status: "error"; dedupeKey: string; reason: string };
+  | { status: "error"; dedupeKey: string; reason: string }
+  /** A read failed and the claim was given back for a later run. */
+  | { status: "retry"; dedupeKey: string; reason: string };
 
 export interface SendParams {
   leagueId: string;
@@ -96,6 +106,30 @@ export interface SendParams {
    * to split its own logic in two.
    */
   build: () => Promise<Writeup | null>;
+  /** Give the claim back, instead of closing it, when a read fails. */
+  retryReadFailure?: boolean;
+}
+
+/** How old a trade may be and still be retried after a failed read. */
+const READ_RETRY_MAX_HOURS = 24;
+
+/**
+ * Whether a failed read on this trade may be tried again.
+ *
+ * The ledger has no attempt counter, so the trade's age is the cap. It never
+ * exceeds the relay's own age window, and it stops short of the end of that
+ * window: a trade given back too late would age out with no record at all.
+ */
+export function readRetryAllowed(
+  createdAtSleeper: string | null,
+  maxAgeHours: number,
+  now: Date,
+): boolean {
+  const created = createdAtSleeper ? Date.parse(createdAtSleeper) : NaN;
+  if (!Number.isFinite(created)) return false;
+  const cap = Math.min(READ_RETRY_MAX_HOURS, maxAgeHours) * 3_600_000;
+  const margin = Math.min(3_600_000, cap / 4);
+  return now.getTime() - created < cap - margin;
 }
 
 /**
@@ -136,12 +170,29 @@ export async function claimAndSend(admin: Admin, params: SendParams): Promise<Se
     return { status, dedupeKey, reason };
   };
 
+  // A read that failed says nothing about the trade, unlike a Signal Check
+  // guardrail, which would fail the same way every time.
+  const buildFailed = async (err: unknown): Promise<SendOutcome> => {
+    const reason = err instanceof Error ? err.message : "The writeup failed to build.";
+    if (!params.retryReadFailure || err instanceof SignalCheckError) return fail("error", reason);
+    console.warn(`[league-relay] read failed for ${dedupeKey}, will retry: ${reason}`);
+    // Guarded to a claim that never started a send. If this delete fails too,
+    // releaseStaleClaims frees the row on a later run.
+    await admin
+      .from("league_relay_posts")
+      .delete()
+      .eq("id", claimed.id)
+      .eq("status", "claimed")
+      .is("payload", null);
+    return { status: "retry", dedupeKey, reason };
+  };
+
   // 2. BUILD and RENDER.
   let writeup: Writeup | null;
   try {
     writeup = await params.build();
   } catch (err) {
-    return fail("error", err instanceof Error ? err.message : "The writeup failed to build.");
+    return buildFailed(err);
   }
   if (!writeup) return fail("skipped", "There was nothing worth writing about this one.");
 
@@ -155,9 +206,14 @@ export async function claimAndSend(admin: Admin, params: SendParams): Promise<Se
     return fail("skipped", "The writeup could not be fitted inside Discord's limits.");
   }
 
-  const webhookUrl = params.channel.webhook_id
-    ? await loadWebhookUrl(admin, params.channel.webhook_id)
-    : null;
+  let webhookUrl: string | null;
+  try {
+    webhookUrl = params.channel.webhook_id
+      ? await loadWebhookUrl(admin, params.channel.webhook_id)
+      : null;
+  } catch (err) {
+    return buildFailed(err);
+  }
   if (!webhookUrl) return fail("error", "The webhook for this message type is missing or off.");
 
   // Record the exact text alongside the claim BEFORE sending, so a send that

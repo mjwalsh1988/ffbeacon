@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   findCalculatorLeagues,
   syncCalculatorLeague,
@@ -37,7 +36,6 @@ export function CalculatorLeaguePicker({
   headingLevel?: 2 | 3;
 }) {
   const ids = useId();
-  const router = useRouter();
   const [username, setUsername] = useState(initialUsername ?? "");
   const [finding, startFinding] = useTransition();
   const [syncing, startSyncing] = useTransition();
@@ -96,7 +94,9 @@ export function CalculatorLeaguePicker({
         // The same as a refused sync.
       }
       requestFocusHandoff("league");
-      router.push(
+      // A full load: only the query changes, and a client navigation for that
+      // was fetched and not shown. The focus handoff is in session storage.
+      window.location.assign(
         `/tools/trade-calculator?league=${encodeURIComponent(selected.sleeperLeagueId)}&username=${encodeURIComponent(found.username)}&user=${encodeURIComponent(found.sleeperUserId)}`,
       );
     });

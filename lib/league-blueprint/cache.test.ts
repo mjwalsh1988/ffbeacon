@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   buildFingerprint,
@@ -22,6 +23,7 @@ const base: FingerprintInput = {
   settingsVersion: 1,
   modelVersion: BLUEPRINT_MODEL_VERSION,
   tradeGate: "open",
+  seasonComplete: false,
 };
 
 describe("buildFingerprint", () => {
@@ -43,6 +45,28 @@ describe("buildFingerprint", () => {
     ["tradeGate", "Trades closed after week 11."],
   ] as const)("changes when %s changes", (key, value) => {
     expect(buildFingerprint({ ...base, [key]: value })).not.toBe(buildFingerprint(base));
+  });
+
+  it("changes once the season is over, and is unchanged while it is not", () => {
+    // The payload as it was before the season-complete marker existed.
+    const before = createHash("sha1")
+      .update(
+        JSON.stringify([
+          [...base.playerIds].sort(),
+          base.rostersHash,
+          base.powerRankingsAt,
+          base.pulseAt,
+          base.warAt,
+          base.ledgerAt,
+          base.signalsAt,
+          base.throughWeek,
+          base.settingsVersion,
+          base.modelVersion,
+        ]),
+      )
+      .digest("hex");
+    expect(buildFingerprint(base)).toBe(before);
+    expect(buildFingerprint({ ...base, seasonComplete: true })).not.toBe(before);
   });
 });
 

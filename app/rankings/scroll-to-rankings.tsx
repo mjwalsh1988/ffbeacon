@@ -12,6 +12,14 @@ import { useEffect } from "react";
  * prefers-reduced-motion and moves focus to the board heading for keyboard and
  * screen-reader users.
  */
+/**
+ * The fragment is still there when the shared focus has not landed yet, and
+ * the button already has focus when it has.
+ */
+export function cameFromHeaderMenu(hash: string, openerFocused: boolean): boolean {
+  return openerFocused || hash.startsWith("#value-settings");
+}
+
 export function ScrollToRankings({
   targetId,
   headingId,
@@ -24,6 +32,17 @@ export function ScrollToRankings({
     // we measure and scroll. On a soft navigation the DOM is committed but
     // layout for the new content can lag a tick.
     const raf = requestAnimationFrame(() => {
+      // A change from the header menu goes back to the menu's button, as on
+      // every other page, so this leaves focus and scroll alone.
+      if (
+        cameFromHeaderMenu(
+          window.location.hash,
+          document.activeElement?.hasAttribute("data-settings-opener") ?? false,
+        )
+      ) {
+        return;
+      }
+
       const target = document.getElementById(targetId);
       if (!target) return;
 

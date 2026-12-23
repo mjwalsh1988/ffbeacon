@@ -40,6 +40,7 @@ import {
   type ManagerSection,
 } from "@/components/manager-shell";
 import { useCaptureProgress, type CaptureProgressPollingOptions } from "./use-capture-progress";
+import type { DecisionValuesNames } from "@/lib/decision-values-names";
 import { CaptureProgressPanel } from "./capture-progress";
 
 /**
@@ -123,7 +124,9 @@ export function LiveManagerReport({
   initialProgress,
   polling,
   lens,
+  decisionNames,
 }: {
+  decisionNames?: DecisionValuesNames;
   handle: string;
   initialProgress: CaptureProgress;
   polling: CaptureProgressPollingOptions;
@@ -254,9 +257,10 @@ export function LiveManagerReport({
           lens={lens}
           generatedAt={state.computedAt ?? state.report.generatedAt}
           headingLevel={state.final ? 1 : 2}
+          decisionNames={decisionNames}
         />
       ) : (
-        <PendingSections />
+        <PendingSections failed={progress.status === "error"} />
       )}
     </div>
   );
@@ -292,11 +296,17 @@ function ReportHeading({ handle }: { handle: string }) {
  * and a waiting notice each (moved here from app/tools/manager-pulse/[handle]/page.tsx,
  * MPS-T043/T044). No `lens` prop: there is no data yet to filter.
  */
-function PendingSections() {
+function PendingSections({ failed }: { failed: boolean }) {
   return (
     <div className="space-y-3">
+      {/* The panel above already says it failed; this adds only what to do. */}
+      {failed && (
+        <p className="text-sm text-ink-muted">
+          Reload this page in 10 minutes to try again.
+        </p>
+      )}
       {MANAGER_NAV_ITEMS.map((item) => (
-        <PendingSection key={item.id} id={item.id} label={item.label} />
+        <PendingSection key={item.id} id={item.id} label={item.label} failed={failed} />
       ))}
     </div>
   );
@@ -317,7 +327,15 @@ function PendingSections() {
  * No `role="status"`: the capture progress panel above is the one live region
  * on this page, and eight static strings are not status updates.
  */
-function PendingSection({ id, label }: { id: ManagerSection; label: string }) {
+function PendingSection({
+  id,
+  label,
+  failed,
+}: {
+  id: ManagerSection;
+  label: string;
+  failed: boolean;
+}) {
   const headingId = `${managerSectionElementId(id)}-heading`;
   return (
     <section
@@ -328,7 +346,7 @@ function PendingSection({ id, label }: { id: ManagerSection; label: string }) {
       <h2 id={headingId} className="text-sm font-semibold text-ink-muted">
         {label}
       </h2>
-      <span className="text-xs text-ink-subtle">Still reading leagues</span>
+      {!failed && <span className="text-xs text-ink-subtle">Still reading leagues</span>}
     </section>
   );
 }

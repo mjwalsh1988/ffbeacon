@@ -44,7 +44,7 @@ export interface ActivityFilterState {
   basePath: string;
   /** Every param that must survive a filter change (username, source, days). */
   carry: Record<string, string>;
-  /** The fragment focus lands on after the navigation. */
+  /** The fragment the load-more links end in. */
   anchor: string;
   category: ActivityCategory | null;
   available: ActivityCategory[];
@@ -68,14 +68,15 @@ export interface ActivityFilterState {
 }
 
 export function ActivityFilters({ state }: { state: ActivityFilterState }) {
-  const href = (params: Record<string, string | null>) => {
+  const href = (params: Record<string, string | null>, id: string) => {
     const qs = new URLSearchParams(state.carry);
     for (const [key, value] of Object.entries(params)) {
       if (value === null) qs.delete(key);
       else qs.set(key, value);
     }
     const s = qs.toString();
-    return `${state.basePath}${s ? `?${s}` : ""}${state.anchor}`;
+    // The fragment names the chip, so focus returns to it on the new page.
+    return `${state.basePath}${s ? `?${s}` : ""}#${id}`;
   };
 
   return (
@@ -84,7 +85,8 @@ export function ActivityFilters({ state }: { state: ActivityFilterState }) {
         <ul className="flex flex-wrap gap-1.5">
           <li>
             <Chip
-              href={href({ acat: null })}
+              id="activity-filter-kind-all"
+              href={href({ acat: null }, "activity-filter-kind-all")}
               active={state.category === null}
               label="Everything"
               ariaLabel="Everything, show every kind of activity"
@@ -95,7 +97,8 @@ export function ActivityFilters({ state }: { state: ActivityFilterState }) {
             return (
               <li key={cat}>
                 <Chip
-                  href={href({ acat: cat })}
+                  id={`activity-filter-kind-${cat}`}
+                  href={href({ acat: cat }, `activity-filter-kind-${cat}`)}
                   active={state.category === cat}
                   disabled={empty && state.category !== cat}
                   label={ACTIVITY_CATEGORY_CHIP[cat]}
@@ -129,7 +132,7 @@ function TeamChips({
   href,
 }: {
   state: ActivityFilterState;
-  href: (params: Record<string, string | null>) => string;
+  href: (params: Record<string, string | null>, id: string) => string;
 }) {
   const active = state.teams.find((t) => t.rosterId === state.rosterId) ?? null;
 
@@ -138,7 +141,8 @@ function TeamChips({
       <ul className="flex flex-wrap gap-1.5">
         <li>
           <Chip
-            href={href({ ateam: null })}
+            id="activity-filter-team-all"
+            href={href({ ateam: null }, "activity-filter-team-all")}
             active={state.rosterId === null}
             label="All teams"
             ariaLabel="All teams, show activity for every team"
@@ -148,7 +152,11 @@ function TeamChips({
         {state.teams.map((team) => (
           <li key={team.rosterId}>
             <Chip
-              href={href({ ateam: String(team.rosterId) })}
+              id={`activity-filter-team-${team.rosterId}`}
+              href={href(
+                { ateam: String(team.rosterId) },
+                `activity-filter-team-${team.rosterId}`,
+              )}
               active={state.rosterId === team.rosterId}
               label={team.label}
               ariaLabel={`${team.label}, show only activity involving this team`}
@@ -183,6 +191,7 @@ function TeamChips({
 }
 
 function Chip({
+  id,
   href,
   active,
   label,
@@ -190,6 +199,7 @@ function Chip({
   disabled = false,
   subtle = false,
 }: {
+  id: string;
   href: string;
   active: boolean;
   label: string;
@@ -221,6 +231,7 @@ function Chip({
 
   return (
     <a
+      id={id}
       href={href}
       aria-label={ariaLabel}
       aria-current={active ? "page" : undefined}

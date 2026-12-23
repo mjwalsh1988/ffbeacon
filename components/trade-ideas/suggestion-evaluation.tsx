@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { EvaluationState } from "@/components/trade-ideas/evaluation-states";
+import {
+  EvaluationState,
+  OFFSEASON_LOADING,
+} from "@/components/trade-ideas/evaluation-states";
 import { SignalCheckNote } from "@/components/trade-ideas/signal-check-note";
 import { TradeVerdict } from "@/components/trade-ideas/trade-verdict";
 import { evaluateProposedTrade } from "@/app/actions/trade-impact";
@@ -76,7 +79,10 @@ export function SuggestionEvaluation({
   positionalWarByPlayer,
   strategy,
   onImpact,
+  seasonOver = false,
 }: {
+  /** The season is over, so only value is shown. */
+  seasonOver?: boolean;
   /**
    * Compete or Rebuild, as the toggle above reads now. Part of the cache key,
    * because the same deal is judged differently in the two modes.
@@ -239,6 +245,7 @@ export function SuggestionEvaluation({
         theirTeamLabel={theirTeamLabel}
         sleeperLeagueId={sleeperLeagueId}
         positionalWarByPlayer={positionalWarByPlayer}
+        seasonOver={seasonOver}
       />
     );
   }
@@ -256,7 +263,7 @@ export function SuggestionEvaluation({
         // Idle and loading render the same panel on purpose. The settle timer is
         // under a second, and flashing an empty placeholder before a "working"
         // one would be two layout changes to say one thing.
-        <EvaluationState kind="loading" />
+        <EvaluationState kind="loading" {...(seasonOver ? OFFSEASON_LOADING : {})} />
       )}
 
       {(state.kind === "rate-limited" || state.kind === "error") && (

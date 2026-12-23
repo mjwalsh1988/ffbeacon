@@ -8,8 +8,8 @@
  * to the minimal what-for-what card so nothing is dropped.
  *
  * Note: each trade is graded in ITS OWN league's format (that is the format the
- * trade actually happened in), not the profile's global header format. Only the
- * value source follows the user. This mirrors how in-league transactions grade.
+ * trade actually happened in), not the profile's global header format. Values are
+ * always FF Beacon, as for in-league transactions.
  * Async server component.
  */
 
@@ -23,7 +23,10 @@ import { type PlayerTrade } from "@/lib/player-trades";
 import { findPlayerTradesCached } from "@/lib/player-profile-cache";
 import { analyzeLeagueTrades, type LeagueTradeSignalCheck } from "@/lib/league-signal-check";
 import type { SleeperLeague } from "@/lib/sleeper";
+import { loadPickOutcomes, type TradePickOutcomes } from "@/lib/pick-outcomes";
 import { formatEastern } from "@/lib/datetime";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
+import { loadDecisionValuesNames } from "@/lib/decision-values-names";
 import type { PlayerContext, PlayerRow } from "@/lib/player-profile";
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -34,7 +37,10 @@ export async function TradesTab({
   player,
   sleeperId,
   context,
+  source,
 }: {
+  /** The `source` address parameter, for the grading notice. */
+  source?: string;
   player: PlayerRow;
   sleeperId: string | null;
   context: PlayerContext;
@@ -77,14 +83,17 @@ export async function TradesTab({
     }
 
     // Raw Sleeper league objects (leagues.metadata) drive format derivation.
-    const { data: leagueRows } = await admin
+    const { data: leagueRows, error: leagueError } = await admin
       .from("leagues")
       .select("id, metadata")
       .in("id", Array.from(byLeague.keys()));
+    if (leagueError) throw new Error(`leagues read failed: ${leagueError.message}`);
     const metaById = new Map((leagueRows ?? []).map((l) => [l.id, l.metadata]));
 
     // Grade every league group. A single failing league never blocks the others.
     const graded = new Map<string, LeagueTradeSignalCheck>();
+    const pickOutcomes = new Map<string, TradePickOutcomes>();
+    const failedLeagues = new Set<string>();
     await Promise.all(
       Array.from(byLeague.entries()).map(async ([leagueRowId, group]) => {
         const meta = metaById.get(leagueRowId);
@@ -110,12 +119,25 @@ export async function TradesTab({
           });
           for (const [txId, view] of analysis.results) graded.set(txId, view);
         } catch (err) {
+          failedLeagues.add(leagueRowId);
           console.error("[player trades] league grade failed", leagueRowId, err);
         }
+        // Graded or not, a used pick says what it became. It reports its own
+        // failed reads in words and never throws.
+        const outcomes = await loadPickOutcomes(admin, {
+          leagueRowId,
+          trades: group.map((t) => ({
+            sleeperTransactionId: t.transactionId,
+            createdAtSleeper: t.createdAtSleeper,
+            draftPicks: t.raw.draftPicks,
+          })),
+        });
+        for (const [txId, map] of outcomes) pickOutcomes.set(txId, map);
       }),
     );
 
     const gradedCount = trades.filter((t) => graded.has(t.transactionId)).length;
+    const decisionNames = gradedCount > 0 ? await loadDecisionValuesNames(source) : null;
 
     return (
       <Shell>
@@ -152,21 +174,31 @@ export async function TradesTab({
                       createdAtSleeper={t.createdAtSleeper}
                       status={null}
                       startup={view.startup}
+                      pickOutcomes={pickOutcomes.get(t.transactionId)}
+                      noOutcomeLinks
                     />
                   ) : (
                     <div>
                       <p className="mb-2 flex items-center gap-2 text-xs font-medium text-ink-subtle">
                         <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
-                        Full grade unavailable for this trade{t.isTwoTeam ? "" : " (not a two-team trade)"}
+                        {failedLeagues.has(t.leagueRowId)
+                          ? "We could not load the grade for this trade"
+                          : `Full grade unavailable for this trade${t.isTwoTeam ? "" : " (not a two-team trade)"}`}
                         {t.createdAtSleeper ? `, ${formatEastern(t.createdAtSleeper)}` : ""}
                       </p>
-                      <MiniTrade trade={t} focusSleeperId={sleeperId} nowMs={Date.now()} />
+                      <MiniTrade
+                        trade={t}
+                        focusSleeperId={sleeperId}
+                        nowMs={Date.now()}
+                        pickOutcomes={pickOutcomes.get(t.transactionId)}
+                      />
                     </div>
                   )}
                 </li>
               );
             })}
           </ol>
+          {decisionNames ? <DecisionValuesNotice {...decisionNames} className="mt-6" /> : null}
         </Panel>
       </Shell>
     );

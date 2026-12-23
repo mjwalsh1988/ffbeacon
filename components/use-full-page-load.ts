@@ -20,6 +20,8 @@ export function useFullPageLoad(): [boolean, (working: boolean) => void] {
   const [working, setWorking] = useState(false);
 
   useEffect(() => {
+    // The test renderer runs effects with no window.
+    if (typeof window === "undefined") return;
     const onShow = (event: PageTransitionEvent) => {
       if (event.persisted) setWorking(false);
     };

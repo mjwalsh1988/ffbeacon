@@ -115,6 +115,7 @@ export function MobileTabBar({
           onClick={() => setMobileOpen(true)}
           aria-expanded={mobileOpen}
           aria-haspopup="dialog"
+          data-settings-opener="drawer"
           className={`${jobMode ? JOB_TAB : TAB} ${
             mobileOpen ? "border-accent text-accent" : "border-transparent text-ink"
           }`}

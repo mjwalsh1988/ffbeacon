@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { RunPayload } from "@/lib/ranking-boards/run-payload";
 import { Wizard } from "./wizard";
 import { Runner } from "./runner";
 import { claimGuestBoardAction } from "./actions";
 import type { WizardBoard, WizardFormat, WizardLimits, WizardSource } from "./types";
+
+const CLAIMED_STORAGE_KEY = "ffbeacon.ranker.claimed";
+/** A held message older than this belongs to a load that never happened. */
+const CLAIMED_MAX_AGE_MS = 60_000;
 
 /**
  * Beacon Ranker's two screens: the setup wizard, and the run. A run in
@@ -45,14 +48,32 @@ export function RankerApp({
   /** Formats whose community board is published, for the finished run's link. */
   publishedFormatSlugs: string[];
 }) {
-  const router = useRouter();
   const [payload, setPayload] = useState<RunPayload | null>(initialPayload);
   const [claimMessage, setClaimMessage] = useState("");
   const startRef = useRef<HTMLDivElement>(null);
   const claimed = useRef(false);
 
+  // The message held over the page load below, said once on the page it loads.
+  useEffect(() => {
+    try {
+      const held = window.sessionStorage.getItem(CLAIMED_STORAGE_KEY);
+      if (!held) return;
+      window.sessionStorage.removeItem(CLAIMED_STORAGE_KEY);
+      // A load that was stopped leaves the message behind, so it is said only
+      // on its own board and only soon after.
+      const { boardId, at, message } = JSON.parse(held);
+      if (boardId !== presetBoardId || !(Date.now() - at < CLAIMED_MAX_AGE_MS)) return;
+      setClaimMessage(message);
+    } catch {
+      // Storage can be blocked. There is then no held message to show.
+    }
+    // Once, on mount: the message was held for the page as it loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // The sign-in hand-off: carry the guest board into the account once, then
-  // drop ?claim=1 from the address and reload the page on the claimed board.
+  // drop ?claim=1 from the address and load the page on the claimed board. A
+  // full load: a client navigation to the same path was fetched and not shown.
   useEffect(() => {
     if (!claim || claimed.current) return;
     claimed.current = true;
@@ -63,14 +84,24 @@ export function RankerApp({
         return;
       }
       if (result.boardId) {
-        setClaimMessage("Your guest board is now saved to your account.");
-        router.replace(`/tools/custom-rankings?board=${result.boardId}`);
-        router.refresh();
+        try {
+          window.sessionStorage.setItem(
+            CLAIMED_STORAGE_KEY,
+            JSON.stringify({
+              boardId: result.boardId,
+              at: Date.now(),
+              message: "Your guest board is now saved to your account.",
+            }),
+          );
+        } catch {
+          // Storage can be blocked. The board still opens.
+        }
+        window.location.replace(`/tools/custom-rankings?board=${result.boardId}`);
       } else {
-        router.replace("/tools/custom-rankings");
+        window.location.replace("/tools/custom-rankings");
       }
     })();
-  }, [claim, router]);
+  }, [claim]);
 
   // Only on a CHANGE of screen, never on first load: a page should not move
   // focus on its own before the reader has done anything.

@@ -11,15 +11,20 @@
 import { ArrowDown } from "lucide-react";
 import { formatRelative } from "@/lib/datetime";
 import type { PlayerTrade } from "@/lib/player-trades";
+import { PickOutcomeBlock } from "@/components/pick-outcome-block";
+import { pickOutcomeKey, type TradePickOutcomes } from "@/lib/pick-outcomes";
 
 export function MiniTrade({
   trade,
   focusSleeperId,
   nowMs,
+  pickOutcomes,
 }: {
   trade: PlayerTrade;
   focusSleeperId: string;
   nowMs: number;
+  /** What this trade's used picks became. */
+  pickOutcomes?: TradePickOutcomes;
 }) {
   return (
     <article>
@@ -57,14 +62,26 @@ export function MiniTrade({
                     </li>
                   );
                 })}
-                {side.picks.map((pick, i) => (
-                  <li
-                    key={`k-${i}`}
-                    className="ss-tag ss-tag-dashed whitespace-normal"
-                  >
-                    {pick.label}
-                  </li>
-                ))}
+                {side.picks.map((pick, i) => {
+                  const outcome =
+                    pick.originalRosterId == null
+                      ? undefined
+                      : pickOutcomes?.get(
+                          pickOutcomeKey(pick.season, pick.round, pick.originalRosterId, side.rosterId),
+                        );
+                  return outcome ? (
+                    <li key={`k-${i}`} className="w-full space-y-1.5">
+                      <span className="ss-tag ss-tag-dashed inline-block whitespace-normal">
+                        {pick.label}
+                      </span>
+                      <PickOutcomeBlock outcome={outcome} noLinks />
+                    </li>
+                  ) : (
+                    <li key={`k-${i}`} className="ss-tag ss-tag-dashed whitespace-normal">
+                      {pick.label}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </li>

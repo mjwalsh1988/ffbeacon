@@ -4,8 +4,8 @@
  * Batches the player meta + value lookups and the pick value lookup for one
  * analysis, then exposes them through the pure ValueResolver interface the
  * value engine consumes. Player and pick values come from FF Beacon ("ffbeacon")
- * for the resolved format; if FF Beacon has no pick rows for a dynasty format,
- * pick values fall back to KTC and the resolved pick source reflects that.
+ * for the resolved format. FF Beacon is also the only backup for pick values
+ * (lib/pick-pricing.ts), so a pick it does not price has no market value.
  *
  * Player ids are uuids validated upstream by Zod, and PostgREST .in() is
  * parameterized, so there is no string interpolation of identifiers here.
@@ -22,8 +22,6 @@ import type {
 import {
   FFBEACON_SOURCE_SLUG,
   FFBEACON_SOURCE_DISPLAY,
-  PICK_FALLBACK_SOURCE_SLUG,
-  PICK_FALLBACK_SOURCE_DISPLAY,
 } from "./format";
 import { readSleeperId } from "@/lib/ranking-boards";
 import { loadLatestPickSnapshots } from "@/lib/trade-analyzer";
@@ -80,7 +78,7 @@ async function loadPoolMax(
   supabase: Client,
   formatConfigId: string,
 ): Promise<number | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("player_value_trends")
     .select("current_value")
     .eq("format_config_id", formatConfigId)
@@ -88,6 +86,8 @@ async function loadPoolMax(
     .order("current_value", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // A failed read throws, here and below: a grade on part of the data is wrong.
+  if (error) throw new Error(`player_value_trends pool read: ${error.message}`);
   const value = data?.current_value;
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
@@ -110,10 +110,11 @@ export async function buildValueResolver(
 
   // Player meta.
   for (const ids of chunk(playerIds, 200)) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("players")
       .select("id, full_name, first_name, last_name, position, team, external_ids")
       .in("id", ids);
+    if (error) throw new Error(`players read: ${error.message}`);
     for (const row of data ?? []) {
       players.set(row.id, {
         name: playerName(row),
@@ -128,12 +129,13 @@ export async function buildValueResolver(
 
   // Player values (FF Beacon, this format).
   for (const ids of chunk(playerIds, 300)) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("player_value_trends")
       .select("player_id, current_value, updated_at")
       .eq("format_config_id", format.configId)
       .eq("source", FFBEACON_SOURCE_SLUG)
       .in("player_id", ids);
+    if (error) throw new Error(`player_value_trends read: ${error.message}`);
     for (const row of data ?? []) {
       const entry = players.get(row.player_id);
       if (entry) {
@@ -147,8 +149,6 @@ export async function buildValueResolver(
   const hasPicks = [...input.sides.a, ...input.sides.b].some((a) => a.kind === "pick");
   const pickByKey = new Map<string, { value: number; capturedAt: string | null }>();
   const genericByRound = new Map<string, { sum: number; count: number; capturedAt: string | null }>();
-  let pickSlug = FFBEACON_SOURCE_SLUG;
-  let pickDisplay = FFBEACON_SOURCE_DISPLAY;
 
   if (hasPicks && format.allowsPicks) {
     // Only the seasons and rounds this trade references. The old query pulled
@@ -175,29 +175,12 @@ export async function buildValueResolver(
     // multi-day sync outage still prices every pick. That replaced an
     // unwindowed fallback read of the whole diary, which the 1000-row cap cut
     // to the newest 1000 rows.
-    const loadPicks = async (sourceSlug: string) => {
-      try {
-        return await loadLatestPickSnapshots(supabase, {
-          formatConfigId: format.configId,
-          source: sourceSlug,
-          seasons,
-          rounds,
-        });
-      } catch (err) {
-        // Unchanged posture: a failed read is treated as no price here.
-        console.error("[signal-check] pick values read failed", err);
-        return [];
-      }
-    };
-
-    let rows = await loadPicks(FFBEACON_SOURCE_SLUG);
-    if (rows.length === 0) {
-      rows = await loadPicks(PICK_FALLBACK_SOURCE_SLUG);
-      if (rows.length > 0) {
-        pickSlug = PICK_FALLBACK_SOURCE_SLUG;
-        pickDisplay = PICK_FALLBACK_SOURCE_DISPLAY;
-      }
-    }
+    const rows = await loadLatestPickSnapshots(supabase, {
+      formatConfigId: format.configId,
+      source: FFBEACON_SOURCE_SLUG,
+      seasons,
+      rounds,
+    });
 
     for (const row of rows) {
       if (typeof row.value !== "number") continue;
@@ -261,8 +244,8 @@ export async function buildValueResolver(
   const source: ResolvedSource = {
     slug: FFBEACON_SOURCE_SLUG,
     display: FFBEACON_SOURCE_DISPLAY,
-    pickSlug,
-    pickDisplay,
+    pickSlug: FFBEACON_SOURCE_SLUG,
+    pickDisplay: FFBEACON_SOURCE_DISPLAY,
   };
 
   return { resolver, source, poolMax };

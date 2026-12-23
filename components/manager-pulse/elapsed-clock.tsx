@@ -43,7 +43,8 @@ export function ElapsedClock({
 
   return (
     <span className="inline-flex items-baseline gap-1 text-xs text-ink-muted">
-      <time id={id} dateTime={`PT${seconds}S`}>
+      {/* The server's clock and the browser's are never the same second. */}
+      <time id={id} dateTime={`PT${seconds}S`} suppressHydrationWarning>
         {formatElapsed(ms)}
       </time>
       <span>elapsed</span>

@@ -172,6 +172,7 @@ function computeLimits(input: ManagerPulseInput): ManagerReportLimits {
   return {
     leagueSeasonsSkipped: input.leagueSeasonsSkipped,
     leagueSeasonsFailed: input.leagueSeasonsFailed ?? 0,
+    leagueSeasonsTradesFailed: input.leagueSeasonsTradesFailed ?? 0,
     leagueSeasonsWithoutLedger: countLeagueSeasonsWithoutLedger(input),
     seasonsWithoutDraftObservations: countSeasonsWithoutDraftObservations(input),
   };

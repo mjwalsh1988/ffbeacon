@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { describeReportCoverage } from "./coverage";
 
+describe("trades that could not load", () => {
+  it("is said in words and marks the report incomplete", () => {
+    const c = describeReportCoverage({ leagueSeasonsSkipped: 0, leagueSeasonsTradesFailed: 1 }, 12);
+    expect(c.complete).toBe(false);
+    expect(c.sentence).toContain("Trades for 1 league-season could not load");
+  });
+});
+
 describe("describeReportCoverage", () => {
   it("says nothing when nothing was missed", () => {
     const c = describeReportCoverage({ leagueSeasonsSkipped: 0, leagueSeasonsFailed: 0 }, 12);

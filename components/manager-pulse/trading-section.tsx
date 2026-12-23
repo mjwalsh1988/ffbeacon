@@ -38,6 +38,8 @@ import {
   formatRate,
   formatSample,
   formatSigned,
+  tradeCoverageLine,
+  TRADES_UNLOADED,
 } from "./format";
 import { underLens } from "@/components/manager-shell/lens";
 import type { LensCounts } from "@/components/manager-shell/lens";
@@ -59,12 +61,20 @@ import {
   type TradeVerdictBucket,
   type TradeVerdictCounts,
 } from "@/lib/manager-pulse/types";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
+import type { DecisionValuesNames } from "@/lib/decision-values-names";
 
 export function TradingSection({
   trading,
   counts,
   lens,
+  decisionNames,
+  tradesFailed,
 }: {
+  /** League-seasons whose trades could not be loaded. */
+  tradesFailed?: number;
+  /** Names for the grading notice; absent on the sample report. */
+  decisionNames?: DecisionValuesNames;
   trading: ManagerTrading;
   /**
    * League-seasons of each type this manager has, full stop, independent of
@@ -91,13 +101,33 @@ export function TradingSection({
       : lens === "redraft"
         ? counts.redraft
         : counts.leagueSeasons;
+  const coverageLine = tradeCoverageLine(counts.leagueSeasons, tradesFailed);
+  const partial = coverageLine !== null;
+  // With failures, the all lens divides by the league-seasons that loaded. One
+  // type alone has no such figure: which type failed is not recorded.
+  const divisor =
+    partial && lens === "all" ? leagueSeasonsForLens - (tradesFailed ?? 0) : leagueSeasonsForLens;
   const perLeagueSeason =
-    tradeCount === null || leagueSeasonsForLens <= 0
-      ? null
-      : tradeCount / leagueSeasonsForLens;
+    tradeCount === null || divisor <= 0 ? null : tradeCount / divisor;
+
+  // Nothing loaded to count is not "no trades", so no figure is drawn at all.
+  if (partial && !tradeCount && leagueSeasonsForLens > 0) {
+    return (
+      <SectionFrame id="trading" title="Trading" accent="purple">
+        <p className="text-sm text-ink">{TRADES_UNLOADED}</p>
+      </SectionFrame>
+    );
+  }
+
+  // A league type with no loaded trade while some failed says so, never zero.
+  const blocked = partial
+    ? (["dynasty", "redraft"] as const).filter((type) => !underLens(trading.tradeCount, type))
+    : [];
+  const pair = { note: coverageLine, blocked, blockedReason: TRADES_UNLOADED };
 
   return (
     <SectionFrame id="trading" title="Trading" accent="purple">
+      {coverageLine && <p className="text-sm text-ink">{coverageLine}</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatTile
           label="Trades"
@@ -106,12 +136,18 @@ export function TradingSection({
           sub="Every trade in this window, graded or not."
           emptyReason="No trades in this window"
         />
-        <StatTile
-          label="Per league-season"
-          value={perLeagueSeason === null ? null : formatRate(perLeagueSeason)}
-          sub="The figure that compares between managers."
-          emptyReason="No league-seasons in this window"
-        />
+        {partial && lens !== "all" ? (
+          <p className="text-sm text-ink-muted">
+            No per league-season figure: some trades could not load this time.
+          </p>
+        ) : (
+          <StatTile
+            label="Per league-season"
+            value={perLeagueSeason === null ? null : formatRate(perLeagueSeason)}
+            sub="The figure that compares between managers."
+            emptyReason="No league-seasons in this window"
+          />
+        )}
         <StatTile
           label="Per season"
           value={tradesPerSeason === null ? null : formatRate(tradesPerSeason)}
@@ -125,6 +161,7 @@ export function TradingSection({
           stretching to match and leaving a pane of empty surface. */}
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
         <PerTypePair
+          {...pair}
           lens={lens}
           label="Average trade margin"
           stat={trading.avgValueMargin}
@@ -150,6 +187,7 @@ export function TradingSection({
         />
 
         <PerTypePair
+          {...pair}
           lens={lens}
           label="Verdict distribution"
           stat={trading.verdictDistribution}
@@ -164,6 +202,7 @@ export function TradingSection({
           flow counts picks. Two halves of the same question. */}
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
         <PerTypePair
+          {...pair}
           lens={lens}
           label="Position appetite"
           stat={trading.positionAppetite}
@@ -174,6 +213,7 @@ export function TradingSection({
         />
 
         <PerTypePair
+          {...pair}
           lens={lens}
           label="Draft picks traded"
           stat={trading.pickFlow}
@@ -186,6 +226,7 @@ export function TradingSection({
 
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
         <PerTypePair
+          {...pair}
           lens={lens}
           label="Most traded with"
           stat={trading.mostTradedWith}
@@ -196,9 +237,15 @@ export function TradingSection({
         />
 
         <div className="space-y-3">
-          <AgeLean trading={trading} lens={lens} />
+          <AgeLean
+            trading={trading}
+            lens={lens}
+            note={coverageLine}
+            unloaded={blocked.includes("dynasty")}
+          />
           <div>
             <PerTypePair
+              {...pair}
               lens={lens}
               label="Trades with unpriced picks"
               stat={trading.tradesWithUnpricedPicks}
@@ -224,6 +271,7 @@ export function TradingSection({
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
         <div>
           <PerTypePair
+            {...pair}
             lens={lens}
             label="What they pay up for"
             stat={trading.overpays}
@@ -239,6 +287,7 @@ export function TradingSection({
 
         <div>
           <PerTypePair
+            {...pair}
             lens={lens}
             label="What they get value on"
             stat={trading.bargains}
@@ -253,13 +302,25 @@ export function TradingSection({
           </p>
         </div>
       </div>
+
+      {decisionNames ? <DecisionValuesNotice {...decisionNames} /> : null}
     </SectionFrame>
   );
 }
 
 /* ---------------------------------------------------------------- age lean */
 
-function AgeLean({ trading, lens }: { trading: ManagerTrading; lens: LeagueLens }) {
+function AgeLean({
+  trading,
+  lens,
+  note,
+  unloaded,
+}: {
+  trading: ManagerTrading;
+  lens: LeagueLens;
+  note: string | null;
+  unloaded: boolean;
+}) {
   const applies = lens !== "redraft";
   const sampleNote = formatSample(trading.ageLeanSampleSize, "trade");
 
@@ -269,8 +330,11 @@ function AgeLean({ trading, lens }: { trading: ManagerTrading; lens: LeagueLens 
         Age lean, in years
         <span className="ml-2 text-xs font-normal text-ink-subtle">(Dynasty only)</span>
       </h3>
+      {note && applies && <p className="mt-0.5 text-xs text-ink-muted">{note}</p>}
       {!applies ? (
         <p className="mt-1 text-xs text-ink-muted">Does not apply to redraft leagues.</p>
+      ) : unloaded ? (
+        <p className="mt-1 text-xs text-ink-muted">{TRADES_UNLOADED}</p>
       ) : trading.ageLean === null ? (
         <p className="mt-1 text-xs text-ink-muted">Not enough dynasty trades in this window.</p>
       ) : (

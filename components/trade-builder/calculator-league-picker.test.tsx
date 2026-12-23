@@ -70,6 +70,7 @@ describe("CalculatorLeaguePicker", () => {
     vi.useFakeTimers();
     vi.stubGlobal("FormData", class {});
     vi.stubGlobal("self", globalThis);
+    Object.assign(fakeWindow, { location: { assign: useRouter().push } });
     vi.stubGlobal("cancelAnimationFrame", clearTimeout);
     vi.resetAllMocks();
     await mount(

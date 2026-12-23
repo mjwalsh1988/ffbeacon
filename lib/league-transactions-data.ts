@@ -4,6 +4,7 @@ import { analyzeTrade, type TradeAnalysis } from "@/lib/trade-analyzer";
 import type { LeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueDraftSlots, type LeagueDraftSlotIndex } from "@/lib/league-pick-slots";
 import type { StartupPickIndex } from "@/lib/league-startup-picks";
+import { buildPickPositionResolver } from "@/lib/league-pick-position";
 import type { TransactionRowData } from "@/components/transaction-row";
 import { resolveSleeperPlayers } from "@/lib/sleeper-player-lookup";
 
@@ -250,6 +251,8 @@ export async function loadTradeAnalyses(
   rows: TransactionRowData[],
   loaded: Pick<LoadedTransactions, "rosterIdentities" | "slotIndex">,
   startupIndex: StartupPickIndex | null = null,
+  /** Filled with the trades whose values could not be read. */
+  failed: Set<string> = new Set(),
 ): Promise<Map<string, TradeAnalysis>> {
   const out = new Map<string, TradeAnalysis>();
   if (!context?.formatConfigId || !context.sourceSlug) return out;
@@ -262,9 +265,25 @@ export async function loadTradeAnalyses(
     formatDisplay: context.formatDisplay,
     sourceSlug: context.sourceSlug,
     sourceDisplay: context.sourceDisplay,
-    pickSourceSlug: context.pickSource?.slug ?? null,
-    pickSourceDisplay: context.pickSource?.display ?? null,
+    pickSourceSlug: context.pickBackup?.slug ?? null,
+    pickSourceDisplay: context.pickBackup?.display ?? null,
   };
+
+  // Once for the page, and only when a pick moved.
+  let pickPositions: Awaited<ReturnType<typeof buildPickPositionResolver>> | null = null;
+  try {
+    if (trades.some((r) => r.draftPicks.length > 0)) {
+      pickPositions = await buildPickPositionResolver(
+        supabase as SupabaseClient<Database>,
+        leagueRowId,
+        { throwOnError: true },
+      );
+    }
+  } catch (err) {
+    console.error("[transactions] pick positions failed", leagueRowId, err);
+    for (const r of trades) failed.add(r.sleeperTransactionId);
+    return out;
+  }
 
   await Promise.all(
     trades.map(async (r) => {
@@ -275,6 +294,7 @@ export async function loadTradeAnalyses(
           draftPicks: r.draftPicks,
           rosterIdentities: loaded.rosterIdentities,
           slotIndex: loaded.slotIndex,
+          pickPositions,
           startupIndex,
           tradedAtSleeper: r.createdAtSleeper,
           context: analyzerContext,
@@ -282,6 +302,7 @@ export async function loadTradeAnalyses(
         if (analysis) out.set(r.sleeperTransactionId, analysis);
       } catch (err) {
         console.error("[transactions] trade analysis failed", r.sleeperTransactionId, err);
+        failed.add(r.sleeperTransactionId);
       }
     }),
   );

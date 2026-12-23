@@ -79,8 +79,9 @@ export function PositionRail({
       <nav aria-label="Filter the board by position">
         <ul role="list" className="space-y-0.5">
           <li>
-            <Link
-              href={basePath}
+            <a
+              id="pos-filter-all"
+              href={`${basePath}#pos-filter-all`}
               aria-current={active == null ? "page" : undefined}
               className={`${rowBase} ${active == null ? on : off}`}
             >
@@ -92,12 +93,13 @@ export function PositionRail({
                 {total}
                 <span className="sr-only"> players worth a claim</span>
               </span>
-            </Link>
+            </a>
           </li>
           {BOARD_POSITIONS.filter((p) => (counts.get(p) ?? 0) > 0).map((position) => (
             <li key={position}>
-              <Link
-                href={`${basePath}?pos=${position}`}
+              <a
+                id={`pos-filter-${position}`}
+                href={`${basePath}?pos=${position}#pos-filter-${position}`}
                 aria-current={active === position ? "page" : undefined}
                 className={`${rowBase} ${active === position ? on : off}`}
               >
@@ -111,7 +113,7 @@ export function PositionRail({
                   {counts.get(position)}
                   <span className="sr-only"> available</span>
                 </span>
-              </Link>
+              </a>
             </li>
           ))}
         </ul>

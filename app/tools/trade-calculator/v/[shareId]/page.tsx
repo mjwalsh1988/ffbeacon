@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Trophy } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatEastern } from "@/lib/datetime";
+import { DecisionValuesNotice } from "@/components/decision-values-notice";
+import { loadDecisionValuesNames } from "@/lib/decision-values-names";
 import { SITE } from "@/lib/site";
 import type { PublicSharePayload, SideKey } from "@/lib/signal-check/types";
 import { TradeMarginGraph } from "../../trade-margin-graph";
@@ -71,6 +73,7 @@ export default async function SignalCheckSharePage({
   const { shareId } = await params;
   const payload = await loadPayload(shareId);
   if (!payload) notFound();
+  const decisionNames = await loadDecisionValuesNames();
 
   const labelFor = (side: SideKey) =>
     payload.sides.find((s) => s.side === side)?.teamLabel || `Side ${side.toUpperCase()}`;
@@ -209,6 +212,8 @@ export default async function SignalCheckSharePage({
                 );
               })}
             </div>
+
+            <DecisionValuesNotice {...decisionNames} className="mt-6" />
 
             <p className="mt-6 text-xs text-ink-subtle">
               {payload.valueSnapshotLabel ? `${payload.valueSnapshotLabel}. ` : ""}

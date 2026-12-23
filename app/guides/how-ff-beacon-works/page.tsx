@@ -442,10 +442,10 @@ function ValuesSection({
       </p>
       {pickSource && (
         <p className="mt-4 leading-relaxed text-ink-muted">
-          {pickSource.display_name} is currently the only source we hold dynasty draft pick
-          values from, so any trade or roster that includes a pick prices it from{" "}
-          {pickSource.display_name}, even on a page where your player values come from a
-          different source. Pages that show a pick value say so.
+          A draft pick is priced by your value source when that source has a value for it.
+          Where it does not, the pick is priced by {pickSource.display_name}, and trade tools
+          say so. Tools that give a verdict, such as Trade Ideas, use{" "}
+          {pickSource.display_name} for players and picks.
         </p>
       )}
     </section>

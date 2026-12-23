@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormatLike } from "@/lib/format-fallback";
+import { useValueChoices } from "@/components/use-value-choices";
 import { FormatToggle, type FormatOption } from "@/components/format-toggle";
 import { SourceToggle, type SourceOption } from "@/components/source-toggle";
 import {
@@ -24,6 +25,39 @@ import {
  * screen-reader announcements are unchanged; they are just relocated. The
  * navigation drawer carries the same two controls as well.
  */
+/** Read after hydration: the server never renders a different name. */
+function useLeagueFormat(): { inLeague: boolean; leagueFormat: string | null } {
+  const [state, setState] = useState<{ inLeague: boolean; leagueFormat: string | null }>({
+    inLeague: false,
+    leagueFormat: null,
+  });
+
+  // No dependencies: a client navigation keeps this mounted, and an unchanged
+  // answer is not stored again.
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
+    const read = () => {
+      const inLeague = /^\/leagues\/[^/]+/.test(window.location.pathname);
+      const leagueFormat = inLeague
+        ? (document.querySelector("[data-league-format]")?.getAttribute("data-league-format") ??
+          null)
+        : null;
+      setState((prev) =>
+        prev.inLeague === inLeague && prev.leagueFormat === leagueFormat
+          ? prev
+          : { inLeague, leagueFormat },
+      );
+    };
+    read();
+    // The league's masthead can stream in after the header.
+    const observer = new MutationObserver(read);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
+
+  return state;
+}
+
 export function PreferencesMenu({
   formats,
   initialFormatSlug,
@@ -46,13 +80,33 @@ export function PreferencesMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
 
-  const formatName =
-    formats.find((f) => f.slug === initialFormatSlug)?.display_name ??
+  const {
+    savedFormatSlug,
+    savedSourceSlug,
+    formatSlug,
+    sourceSlug,
+    sourceFormats,
+    keepFormat,
+    keepSource,
+  } = useValueChoices({
+    formats,
+    initialFormatSlug,
+    sources,
+    initialSourceSlug,
+    supportedFormatSlugs,
+  });
+
+  // A league page keeps the league's own format whatever is saved, so the
+  // button names that one and the panel says where the saved choice applies.
+  const { inLeague, leagueFormat } = useLeagueFormat();
+  const savedFormatName =
+    formats.find((f) => f.slug === formatSlug)?.display_name ??
     formats.find((f) => f.is_default)?.display_name ??
     formats[0]?.display_name ??
     "";
+  const formatName = inLeague ? (leagueFormat ?? "This league's own") : savedFormatName;
   const sourceName =
-    sources.find((s) => s.slug === initialSourceSlug)?.display_name ??
+    sources.find((s) => s.slug === sourceSlug)?.display_name ??
     sources[0]?.display_name ??
     "";
 
@@ -100,6 +154,7 @@ export function PreferencesMenu({
         ref={triggerRef}
         type="button"
         aria-haspopup="dialog"
+        data-settings-opener="panel"
         aria-expanded={open}
         aria-label={
           isPhone
@@ -133,6 +188,7 @@ export function PreferencesMenu({
           ref={panelRef}
           role="dialog"
           aria-labelledby={headingId}
+          aria-describedby={inLeague ? `${headingId}-league` : undefined}
           className={`absolute z-50 border border-line bg-ground p-6 text-ink ${
             isPhone ? "inset-x-0 top-full mt-1" : "left-0 top-full mt-1 w-72"
           }`}
@@ -153,9 +209,10 @@ export function PreferencesMenu({
               </div>
               <SourceToggle
                 options={sources}
-                initialSlug={initialSourceSlug}
-                currentFormatSlug={initialFormatSlug}
+                initialSlug={savedSourceSlug}
+                currentFormatSlug={formatSlug}
                 allFormats={allFormats}
+                onSaved={keepSource}
               />
             </div>
 
@@ -168,10 +225,17 @@ export function PreferencesMenu({
                   align="start"
                 />
               </div>
+              {inLeague ? (
+                <p id={`${headingId}-league`} className="mb-1.5 text-xs text-ink-muted">
+                  This league uses its own format, {formatName}. Your choice here,{" "}
+                  {savedFormatName}, is for the rest of the site.
+                </p>
+              ) : null}
               <FormatToggle
                 options={formats}
-                initialSlug={initialFormatSlug}
-                supportedFormatSlugs={supportedFormatSlugs}
+                initialSlug={savedFormatSlug}
+                supportedFormatSlugs={sourceFormats}
+                onSaved={keepFormat}
               />
             </div>
           </div>

@@ -40,9 +40,10 @@ import {
   useId,
   useRef,
   useState,
-  useTransition,
 } from "react";
-import { useRouter } from "next/navigation";
+import { loadLeagueView } from "@/components/league-shell/load-league-view";
+import { LeagueViewStatus } from "@/components/league-shell/league-view-status";
+import { useFullPageLoad } from "@/components/use-full-page-load";
 import { Loader2, Users, X } from "lucide-react";
 import {
   LeagueChoiceList,
@@ -94,7 +95,6 @@ export function LeaguePanel({
   /** The URL with league mode removed. */
   clearHref: string;
 }) {
-  const router = useRouter();
   const baseId = useId();
   const plan = gateRenderPlan(handleGate);
   /** True for the two states that carry a saved handle: card, no visible form. */
@@ -131,7 +131,9 @@ export function LeaguePanel({
   const [connectRetryable, setConnectRetryable] = useState(false);
   /** Applying a league failed. Never a reason to reopen the username form. */
   const [pickError, setPickError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  // Applying or clearing a league changes only the query, so it is a full
+  // page load. The card that replaces this one takes focus by its id.
+  const [pending, setPending] = useFullPageLoad();
   const [connecting, setConnecting] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
   /**
@@ -237,9 +239,8 @@ export function LeaguePanel({
     const href = `${applyHrefBase}${join}league=${encodeURIComponent(
       league.sleeperLeagueId,
     )}&roster=${rosterId}`;
-    startTransition(() => {
-      router.push(href);
-    });
+    setPending(true);
+    loadLeagueView(href, "start-sit-league");
   }
 
   /**
@@ -318,6 +319,8 @@ export function LeaguePanel({
     return (
       <section
         aria-label="Connected league"
+        id="start-sit-league"
+        tabIndex={-1}
         className="border-t border-line pt-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -343,7 +346,12 @@ export function LeaguePanel({
           </div>
           <button
             type="button"
-            onClick={() => startTransition(() => router.push(clearHref))}
+            aria-disabled={pending || undefined}
+            onClick={() => {
+              if (pending) return;
+              setPending(true);
+              loadLeagueView(clearHref, "start-sit-league");
+            }}
             className="ss-btn ss-btn-outline ss-btn-sm"
           >
             {pending ? (
@@ -357,6 +365,7 @@ export function LeaguePanel({
             Use the general comparison
           </button>
         </div>
+        <LeagueViewStatus sentence={pending ? "Loading the general comparison" : null} />
       </section>
     );
   }
@@ -463,6 +472,7 @@ export function LeaguePanel({
 
   const results = (
     <>
+      <LeagueViewStatus sentence={pending ? "Loading the comparison for your team" : null} />
       {pickError && (
         <p
           role="alert"
@@ -491,9 +501,10 @@ export function LeaguePanel({
           />
           <button
             type="button"
-            disabled={!pickedLeague || busy}
+            // aria-disabled, so focus stays here while the league is applied.
+            aria-disabled={!pickedLeague || busy || undefined}
             onClick={() => {
-              if (pickedLeague) void applyLeague(pickedLeague);
+              if (pickedLeague && !busy) void applyLeague(pickedLeague);
             }}
             className="ss-btn ss-btn-violet mt-3"
           >
@@ -536,12 +547,18 @@ export function LeaguePanel({
       // leagues instead all end at the same box.
       status = "failed";
       statusMessage = connectError;
-    } else if (leagues) {
+    } else if (leagues && !pending) {
+      // Quiet while the page loads, so this is not announced a second time.
       statusMessage = `Loaded ${leagues.length} ${leagues.length === 1 ? "league" : "leagues"}.`;
     }
 
     return (
-      <div className="space-y-2">
+      <section
+        aria-label="Connected league"
+        id="start-sit-league"
+        tabIndex={-1}
+        className="space-y-2"
+      >
         <SleeperHandleGate
           state={handleGate}
           toolName="the Beacon Breakdown"
@@ -554,13 +571,15 @@ export function LeaguePanel({
           renderForm={() => connectForm}
         />
         {results}
-      </div>
+      </section>
     );
   }
 
   return (
     <section
       aria-labelledby={`${baseId}-heading`}
+      id="start-sit-league"
+      tabIndex={-1}
       className="border-t border-line pt-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -608,7 +627,7 @@ export function LeaguePanel({
 
             <p aria-live="polite" className="sr-only">
               {connecting ? "Looking up your leagues." : ""}
-              {leagues && !connecting ? `Found ${leagues.length} leagues.` : ""}
+              {leagues && !connecting && !pending ? `Found ${leagues.length} leagues.` : ""}
               {syncingLeagueId
                 ? syncingHeld
                   ? " Checking that league for roster changes."

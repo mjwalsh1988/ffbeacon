@@ -25,8 +25,8 @@ export const maxDuration = 300;
  *   POST  queue every league this user has, once per 12 hours
  *   GET   how far the newest request got
  *
- * SIGNED IN ONLY, unlike every other league endpoint in this folder. /warm,
- * /refresh, and /[id]/sync are all public because each one can only cause the
+ * SIGNED IN ONLY, unlike every other league endpoint in this folder.
+ * /refresh and /[id]/sync are public because each one can only cause the
  * work that opening a single league would cause. This one multiplies by however
  * many leagues the caller has, which is not a thing to hand to an anonymous
  * visitor. The public League Pulse tool keeps its one-at-a-time button and does

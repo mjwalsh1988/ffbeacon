@@ -121,11 +121,6 @@ export default async function GuillotineFaabPage({
             {format?.display_name ?? "this format"}. Showing {fallbackBanner.actual} data instead.
           </p>
         )}
-        <DecisionValuesNotice
-          decisionSourceName={data.decisionSourceName}
-          readerSourceName={data.readerSourceName}
-          className="mb-4"
-        />
         <FaabForm
           masthead={
           <PageMasthead
@@ -149,6 +144,11 @@ export default async function GuillotineFaabPage({
           seed={seed}
           pagePath="/tools/faab/guillotine"
           onGuillotinePage
+        />
+        <DecisionValuesNotice
+          decisionSourceName={data.decisionSourceName}
+          readerSourceName={data.readerSourceName}
+          className="mt-6"
         />
         <div className="ss-stack mt-12 md:mt-16">
           <div className="flex flex-wrap gap-3">

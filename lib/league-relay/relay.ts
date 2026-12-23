@@ -26,7 +26,13 @@ import {
   resolveRelayContext,
 } from "./load";
 import { fitForMove, type WireFitContext } from "./waiver-fit";
-import { claimAndSend, claimHour, releaseStaleClaims, type SendOutcome } from "./post";
+import {
+  claimAndSend,
+  claimHour,
+  readRetryAllowed,
+  releaseStaleClaims,
+  type SendOutcome,
+} from "./post";
 import { buildTradeWriteup } from "./trade-writeup";
 import {
   buildWaiverDigest,
@@ -363,7 +369,9 @@ async function relayOneLeague(
   }
 
   const posted = outcomes.filter((o) => o.status === "posted").length;
-  return `${league.name}: synced, ${posted} posted, ${outcomes.length - posted} not.`;
+  const retrying = outcomes.filter((o) => o.status === "retry").length;
+  const retryNote = retrying > 0 ? ` ${retrying} to retry after a failed read.` : "";
+  return `${league.name}: synced, ${posted} posted, ${outcomes.length - posted} not.${retryNote}`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -574,6 +582,11 @@ async function relayTransactions(admin: Admin, p: TxParams): Promise<SendOutcome
         week: tx.week,
         channel: p.settings.channels.trade,
         build: () => buildTradeFor(admin, p, tx, dedupeKey),
+        retryReadFailure: readRetryAllowed(
+          tx.created_at_sleeper,
+          p.settings.sync.max_transaction_age_hours,
+          p.now,
+        ),
       }),
     );
     budget -= 1;

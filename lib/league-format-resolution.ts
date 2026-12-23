@@ -15,6 +15,7 @@ import {
   sourceSupportsFormat,
   type SourceRegistryRow,
 } from "@/lib/source";
+import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 
 /**
  * League-contextual format resolution.
@@ -44,13 +45,12 @@ import {
  *      deliberately do NOT cross to the other league_type: a redraft value
  *      is meaningless for a dynasty roster and vice versa.
  *
- * Draft pick values are a separate axis. FantasyCalc and DynastyProcess do not
- * publish them, so for those sources we look them up via the highest-priority
- * source whose source_registry.data_type contains 'draft_pick_values' (FF
- * Beacon at the time of writing; the registry decides, not this comment). The
- * UI then shows a "Draft pick values powered by {name}" footnote, and the
- * power rankings price picks from the same source (lib/league-power-rankings.ts
- * buildCombos).
+ * Draft pick values are a separate axis, priced pick by pick: the reader's
+ * source when it has a value for the pick, else FF Beacon (lib/pick-pricing.ts).
+ * `pickSource` is set for a source that publishes no pick values at all, and is
+ * what a league-wide screen names; the power rankings price the same way
+ * (lib/league-power-rankings.ts buildCombos). `pickBackup` is who prices a
+ * single pick the reader's source lacks, and a screen names it only when it did.
  *
  * This module is the single source of truth for "what format slug should
  * back values inside this league view". Pages, OG image routes, and the
@@ -84,12 +84,12 @@ export type LeagueContext = {
    * format tags ("Dynasty, Superflex, TEP") that describe the LEAGUE's
    * actual rules, not whatever format we ended up resolving to. */
   derived: DerivedFormat;
-  /** When the selected source doesn't publish draft pick values, this is
-   * the source we use for picks (the highest-priority source that publishes
-   * them). Null when the chosen
-   * source already publishes picks. UI uses this to render the "Draft
-   * pick values powered by {name}" footnote. */
+  /** FF Beacon, when the selected source publishes no draft pick values at all.
+   * Null when it publishes picks. */
   pickSource: { slug: string; display: string } | null;
+  /** FF Beacon, when the selected source is another one: it prices any single
+   * pick that source has no value for. */
+  pickBackup?: { slug: string; display: string } | null;
 };
 
 export type LeagueContextEmpty = {
@@ -129,7 +129,15 @@ export async function resolveLeagueContext(
   const idealSlug = mapToFormatSlug(derived);
 
   const resolvedSource = pickSourceForLeagueValues(registry, sourceSlug);
-  const pickSource = pickSourceForDraftPicks(registry);
+  const backup = pickSourceForDraftPicks(registry);
+
+  const pickBackup =
+    backup && backup.slug !== resolvedSource?.slug
+      ? { slug: backup.slug, display: backup.display_name }
+      : null;
+  const pickSource = resolvedSource?.data_type.includes("draft_pick_values")
+    ? null
+    : pickBackup;
 
   if (!resolvedSource) {
     return {
@@ -185,9 +193,8 @@ export async function resolveLeagueContext(
         derivedDisplay: describeDerived(derived),
       },
       derived,
-      pickSource: pickSource && pickSource.slug !== resolvedSource.slug
-        ? { slug: pickSource.slug, display: pickSource.display_name }
-        : null,
+      pickSource,
+      pickBackup,
     };
   }
 
@@ -230,9 +237,8 @@ export async function resolveLeagueContext(
         ? null
         : { derivedSlug: idealSlug, derivedDisplay: describeDerived(derived) },
       derived,
-      pickSource: pickSource && pickSource.slug !== resolvedSource.slug
-        ? { slug: pickSource.slug, display: pickSource.display_name }
-        : null,
+      pickSource,
+      pickBackup,
     };
   }
 
@@ -283,9 +289,8 @@ export async function resolveLeagueContext(
           : describeDerived(derived),
     },
     derived,
-    pickSource: pickSource && pickSource.slug !== resolvedSource.slug
-      ? { slug: pickSource.slug, display: pickSource.display_name }
-      : null,
+    pickSource,
+    pickBackup,
   };
 }
 
@@ -304,12 +309,15 @@ export function pickSourceForLeagueValues(
   return registry.find((r) => r.data_type.includes("rankings")) ?? null;
 }
 
-/** Pick the source we use for draft pick values. By contract this is the
- * highest-priority source whose data_type includes 'draft_pick_values'. */
+/** Who prices a draft pick the reader's source cannot: FF Beacon. */
 export function pickSourceForDraftPicks(
   registry: SourceRegistryRow[],
 ): SourceRegistryRow | null {
-  return registry.find((r) => r.data_type.includes("draft_pick_values")) ?? null;
+  return (
+    registry.find(
+      (r) => r.slug === FFBEACON_SOURCE_SLUG && r.data_type.includes("draft_pick_values"),
+    ) ?? null
+  );
 }
 
 /**

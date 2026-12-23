@@ -49,7 +49,7 @@ import type { BlueprintPosition } from "./default-settings";
 export type { BlueprintPosition };
 
 /** Bumped on any formula change; a stale version rebuilds on next view. */
-export const BLUEPRINT_MODEL_VERSION = 7;
+export const BLUEPRINT_MODEL_VERSION = 8;
 
 /**
  * The kind of league, as the Blueprint reads it (Sleeper settings.type: 0

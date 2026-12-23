@@ -1,7 +1,9 @@
 "use client";
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { loadLeagueView } from "@/components/league-shell/load-league-view";
+import { useFullPageLoad } from "@/components/use-full-page-load";
 import { DEFAULT_FORMAT_SLUG } from "@/lib/site";
 import { saveFormatPreference } from "@/app/actions/preferences";
 import { FormatNameText } from "@/components/format-name-text";
@@ -20,9 +22,12 @@ export function FormatToggle({
   initialSlug,
   supportedFormatSlugs,
   placement = "below",
+  onSaved,
 }: {
   options: FormatOption[];
   initialSlug: string | null;
+  // Told of a choice saved without loading the page, so it outlives this toggle.
+  onSaved?: (slug: string) => void;
   // When provided, the dropdown is restricted to formats whose slug appears
   // in this array. null/undefined means "no restriction" (the source supports
   // every active format). An empty array means "the current source supports
@@ -36,10 +41,11 @@ export function FormatToggle({
   // in-flow list cannot be clipped, it just makes its container scroll.
   placement?: "below" | "inline";
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useFullPageLoad();
+  // Where focus belongs on the new page (see components/fragment-focus.tsx).
+  const focusId = placement === "inline" ? "value-settings-drawer" : "value-settings";
 
   const filteredOptions =
     supportedFormatSlugs == null
@@ -47,9 +53,16 @@ export function FormatToggle({
       : options.filter((o) => supportedFormatSlugs.includes(o.slug));
   const visibleOptions = filteredOptions.length > 0 ? filteredOptions : options;
 
+  // A league page is always valued in the league's own format, whatever is
+  // chosen here, so the menu says so rather than promising a change.
+  const inLeague = /^\/leagues\/[^/]+/.test(pathname ?? "");
+
   const urlSlug = searchParams.get("format");
+  // A choice saved without loading the page (inside a league).
+  const [saved, setSaved] = useState<string | null>(null);
   const effectiveSlug =
-    urlSlug ?? initialSlug ?? DEFAULT_FORMAT_SLUG;
+    urlSlug ?? saved ?? initialSlug ?? DEFAULT_FORMAT_SLUG;
+  const noteId = useId();
 
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -96,7 +109,10 @@ export function FormatToggle({
     };
   }, [open, selectedIndex, placement]);
 
-  const selectFormat = (slug: string) => {
+  const selectFormat = async (slug: string) => {
+    setOpen(false);
+    triggerRef.current?.focus();
+    if (pending) return;
     if (typeof window !== "undefined") {
       window.localStorage.setItem(LOCAL_STORAGE_KEY, slug);
     }
@@ -104,15 +120,31 @@ export function FormatToggle({
     params.set("format", slug);
     const next = `${pathname}?${params.toString()}`;
     const label = visibleOptions.find((o) => o.slug === slug)?.display_name ?? slug;
-    setAnnouncement(`Scoring format set to ${label}`);
-    void saveFormatPreference(slug).catch(() => {});
-    // Close and refocus now, not inside the transition: held there, the menu
-    // stayed open while the page loaded, and focus left with it when it closed.
-    setOpen(false);
-    triggerRef.current?.focus();
-    startTransition(() => {
-      router.push(next);
-    });
+    // Nothing on a league page depends on this choice, and a page that already
+    // shows it has nothing to load. Both only keep it.
+    if (inLeague || slug === effectiveSlug) {
+      try {
+        await saveFormatPreference(slug);
+      } catch {
+        setAnnouncement("That choice could not be saved. Try again.");
+        return;
+      }
+      setSaved(slug);
+      onSaved?.(slug);
+      // Or a reload would put the old ?format= back over the saved choice.
+      if (urlSlug && urlSlug !== slug) window.history.replaceState(null, "", next);
+      setAnnouncement(
+        inLeague
+          ? "Saved. This league keeps its own format."
+          : `Saved ${label} as your format.`,
+      );
+      return;
+    }
+    setAnnouncement(`Loading ${label} scoring`);
+    setPending(true);
+    // Saved before the page is replaced, or the load would cancel the save.
+    await saveFormatPreference(slug).catch(() => {});
+    loadLeagueView(next, focusId);
   };
 
   const onMenuKeyDown = (event: React.KeyboardEvent<HTMLUListElement>) => {
@@ -203,6 +235,7 @@ export function FormatToggle({
         // focus here while the navigation is pending, and a disabled button
         // cannot take focus, so the reader was dropped on the page body.
         aria-disabled={pending || undefined}
+        aria-describedby={inLeague ? noteId : undefined}
         onClick={() => {
           if (pending) return;
           setOpen((prev) => !prev);
@@ -222,11 +255,18 @@ export function FormatToggle({
       <span aria-live="polite" className="sr-only">
         {announcement}
       </span>
+      {/* In the DOM while closed too, so the button's description exists. */}
+      {inLeague && (
+        <p id={noteId} className={open ? "mt-2 text-xs text-ink-muted" : "sr-only"}>
+          League pages use the league's own format. Your choice applies to other pages.
+        </p>
+      )}
       {open && (
         <ul
           ref={menuRef}
           role="menu"
           aria-label="Choose scoring format"
+          aria-describedby={inLeague ? noteId : undefined}
           onKeyDown={onMenuKeyDown}
           className={menuClass}
         >
@@ -248,7 +288,7 @@ export function FormatToggle({
                   role="menuitemradio"
                   aria-checked={isSelected}
                   tabIndex={index === activeIndex ? 0 : -1}
-                  onClick={() => selectFormat(option.slug)}
+                  onClick={() => void selectFormat(option.slug)}
                   className={`${itemClass} ${isSelected ? "bg-ink text-ground" : "text-ink"}`}
                 >
                   <span>

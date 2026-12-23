@@ -354,4 +354,6 @@ export type ManagerPulseInput = {
    * Absent means zero.
    */
   leagueSeasonsFailed?: number;
+  /** League-seasons whose trades could not be loaded. Absent means zero. */
+  leagueSeasonsTradesFailed?: number;
 };

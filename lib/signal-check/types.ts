@@ -258,7 +258,7 @@ export interface ResolvedSource {
   /** Player-value source slug. Always "ffbeacon" in V1. */
   slug: string;
   display: string;
-  /** Pick-value source slug (ffbeacon, falling back to ktc if needed). */
+  /** Pick-value source slug. Always "ffbeacon", as player values are. */
   pickSlug: string;
   pickDisplay: string;
 }

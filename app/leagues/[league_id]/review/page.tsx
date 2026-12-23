@@ -7,11 +7,8 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore } from "@/lib/league-pulse";
-import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
-import { describeSource, getAvailableSources } from "@/lib/source";
-import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
@@ -139,8 +136,6 @@ export default async function LeagueReviewPage({
 
   const [
     { otherLeagues },
-    resolvedSource,
-    registry,
     teams,
     candidates,
     offer,
@@ -155,8 +150,6 @@ export default async function LeagueReviewPage({
       viewer,
       league.season != null ? String(league.season) : null,
     ),
-    resolveSourceSlug(supabase, sp.source),
-    getAvailableSources(supabase),
     loadTeams(league.id),
     loadViewerCandidates(supabase, league.id),
     loadOfferState(admin),
@@ -164,12 +157,8 @@ export default async function LeagueReviewPage({
   ]);
   if (teams.length === 0) notFound();
   // Owner rule 2026-12-21: a tool that returns a decision always prices on FF
-  // Beacon values. The reader's source is used only for the notice.
+  // Beacon values.
   const decisionSource = FFBEACON_SOURCE_SLUG;
-  const readerSourceName =
-    resolvedSource.slug && resolvedSource.slug !== decisionSource
-      ? describeSource(registry, resolvedSource.slug)
-      : null;
 
   const requested = rosterParam(sp.roster);
   if (sp.roster !== undefined && (requested === null || !teams.some((t) => t.sleeperRosterId === requested))) {
@@ -272,12 +261,6 @@ export default async function LeagueReviewPage({
           </Panel>
         </div>
       ) : (
-        <>
-        <DecisionValuesNotice
-          decisionSourceName={describeSource(registry, decisionSource)}
-          readerSourceName={readerSourceName}
-          className="mb-6"
-        />
         <Sheet labelledBy={TITLE_ID}>
           <SheetHead blurb={`Written by hand, for one team in ${league.name}. The Blueprint stays free; the review is the paid read on top of it, from us to you.`} />
           <CheckoutForm
@@ -294,7 +277,6 @@ export default async function LeagueReviewPage({
             sourceSlug={decisionSource}
           />
         </Sheet>
-        </>
       )}
     </LeagueShell>
   );

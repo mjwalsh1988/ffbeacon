@@ -19315,3 +19315,84 @@ S5-19 | completed | Stage 5 gate on the finished tree (2026-12-22)
      | 10899 tests passed; build passed; verify:idp-invariant: every sampled
      | ordinary league is identical. Committed, not pushed. No production
      | switch changed. CK-T501 and CK-T502 not started.
+
+S5-20 | completed | Member home links no longer sync on focus or hover
+     | components/league-open-link.tsx, lib/league-endpoint-limits.ts, lib/use-league-warmup.ts and the warm route deleted. A league syncs on opening it or on a manual sync. Stale warm-up comments fixed.
+
+S5-21 | completed | Waivers free agent load offers a retry
+     | components/faab/waivers-panel.tsx. A thrown load says so, with Try again.
+
+S5-22 | completed | Chopped schedule table without opponent columns
+     | components/league-schedule/team-season.tsx. Week, Score or projection, Outcome; the unread chopped row flag removed.
+
+S5-23 | completed | Trade Ideas after the season, screen
+     | app/leagues/[league_id]/trade-ideas page.tsx and season-view.ts, components/trade-ideas. Carry-over leagues judge trades on value alone; finished one-year leagues are closed. Positional WAR is hidden there too.
+
+S5-24 | completed | Trade Ideas after the season, finder
+     | lib/trade-finder-data.ts, lib/trade-impact/load.ts, lib/trade-finder-cross-league.ts, lib/league-blueprint/cache.ts. No projections or remaining weeks; a finished dynasty league ranks on value; Blueprint model version 8.
+
+S5-25 | completed | One grading format rule
+     | lib/signal-check/grading-format.ts, used by Trade Ideas and calculator league mode.
+
+S5-26 | completed | One pick pricing rule and its notice
+     | lib/pick-pricing.ts, lib/pick-price.ts, pick-source-notice.tsx. The reader source prices a pick where it can, else FF Beacon, with a notice; unknown slots are placed from standings; the KTC fallback is gone.
+
+S5-27 | completed | Grading notice
+     | components/decision-values-notice.tsx, decision-values-announcement.tsx, lib/decision-values-names.ts. Results that grade a trade or move say they use FF Beacon values and why.
+
+S5-28 | completed | Trade history fixes
+     | components/transaction-row.tsx, trade share image, lib/trade-analyzer.ts, lib/league-transactions-data.ts. Ungraded trades name no winner; unpriced assets and failed reads are not shown as figures.
+
+S5-29 | completed | Used pick notice and outcome block
+     | lib/pick-outcomes.ts, components/pick-outcome-block.tsx, used-pick-notice.tsx. Shows the player a used pick became or what was received for it. Redraft graded cards list no picks.
+
+S5-30 | completed | Review fixes from the three Opus checks
+     | R4 (season over wording, Blueprint fingerprint, warm route), R5 (pick placement, share image, public copy, failed reads), R6 (startup vs rookie drafts, no false winner, Who Should I Start notice, player tab links, three-team image, checkout notice). No blocker in any check.
+
+S5-31 | completed | Migration 0394
+     | supabase/migrations/0394_leagues_previous_league_id_index.sql, applied to production. Index on the previous league id; no policy change.
+
+S5-32 | completed | Discord relay retry
+     | lib/league-relay post.ts and relay.ts. A failed read is retried on a later run; the trade age cap is under 23 hours.
+
+S5-33 | completed | Supabase auth settings read
+     | Dashboard, read only. Confirm email on, anonymous sign-ins off, manual linking on and judged harmless. Nothing changed.
+
+S5-34 | completed | Browser pass A on the round 2 build
+     | Same-page controls, no sync from league lists, Waivers retry and suspended titles. Seven findings: F1 to F6 sent to G15; F7 is ordinary page navigation, not a fault.
+
+S5-35 | completed | G15: fixes from browser pass A
+     | Who Should I Start week select, header source and format menus, transaction filters, Activity filters and other same-page controls; components/fragment-focus.tsx mounted in app/layout.tsx.
+
+S5-36 | completed | Opus check R7 and fix group G16
+     | One blocker (Trade Ideas Try again did nothing) and eight others, all fixed; components/trade-ideas/retry-evaluation.tsx added.
+
+S5-37 | completed | Browser pass B
+     | Used picks, trade notices, season-over Trade Ideas, chopped pages and signed-out checks. Four failures, PB1 to PB4, sent to G17.
+
+S5-38 | completed | G17: fixes from browser pass B
+     | Season-over wording, used picks on the player page, share image headline, header values label; lib/player-trade-pick-outcomes.ts, components/announced-load-link.tsx, preferences-menu.tsx. The transactions page og:image was not changed.
+
+S5-39 | completed | Opus check R8 and fix group G18
+     | Blocker: the focus hand-off in components/fragment-focus.tsx could freeze the browser tab; fixed. Three others fixed (shared saved source and format, run link, ranker message); use-value-choices.ts and run-bar-link.tsx added.
+
+S5-40 | completed | Browser recheck C
+     | No freeze, menus, week picker, filters, tabs, used pick blocks and share image headline passed. Six findings, C1 to C6; C6 (hidden "Rebuild mode" wording) not fixed. Owner preferences restored.
+
+S5-41 | completed | G19: fixes from browser recheck C
+     | lib/manager-pulse reads take 10 leagues at a time after statement timeouts on a 119 league account; /rankings and lens switch focus, league header format name and the empty transactions week sentence fixed.
+
+S5-42 | completed | Opus check R9 and fix group G20
+     | Blocker: the draft_selections read; fixed. Also fixed: a partial run overwriting a complete report and "No trades" after a failed load; components/manager-pulse/unfinished-refresh-note.tsx added.
+
+S5-43 | completed | Browser check D
+     | Focus, league format menu and empty week passed. Four failures: the Manager Pulse report still failing, a failed build restarting on reload, a broken "Show all weeks" link and console errors on Transactions.
+
+S5-44 | completed | G21: Manager Pulse finding and fixes
+     | Runs are finalized by the deployed worker, so local tests ran the old code; the report has failed since 2026-12-13 and the fix is not verified until deploy. Failed builds wait 10 minutes and say when they retry; "Show all weeks" link fixed. Neither rechecked in a browser. Transactions console errors unexplained.
+S5-45 | completed | Stage 5 round 2 gate on the finished tree (2026-12-22)
+     | typecheck clean; lint zero errors and zero warnings; test 871 files and
+     | 11075 tests passed; build passed; verify:idp-invariant: every sampled
+     | ordinary league is identical. Committed, not pushed. No production
+     | switch changed. Production changes: migration 0394 (index on leagues).
+     | CK-T501 and CK-T502 not started.

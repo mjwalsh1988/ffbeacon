@@ -149,6 +149,8 @@ export type TradeFinderMeta = {
   formatDisplay: string;
   sourceDisplay: string;
   pickSourceDisplay: string | null;
+  pickSourcePartial?: boolean;
+  substitutedPickKeys?: string[];
   /** Counterparties the engine could evaluate. */
   consideredTeams: number;
   /** True when no projections exist, so lineup impact is unavailable. */
@@ -427,6 +429,8 @@ export async function findLeagueTrade(input: {
       formatDisplay: league.formatDisplay,
       sourceDisplay: league.sourceDisplay,
       pickSourceDisplay: league.pickSourceDisplay,
+      pickSourcePartial: league.pickSourcePartial,
+      substitutedPickKeys: league.substitutedPickKeys,
       consideredTeams: result.consideredTeams,
       lineupUnavailable: result.lineupUnavailable,
       beyondWindow: Math.max(0, result.suggestions.length - suggestions.length),

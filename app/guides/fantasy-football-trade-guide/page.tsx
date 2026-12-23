@@ -53,7 +53,7 @@ import { SameTradeTwoWays, SendChecklist } from "./trade-classroom";
  * page quoting an old number. The value-versus-wins split is
  * lib/trade-impact/types.ts. The team bands (Contender, Loaded, Bubble,
  * Rebuilder, Longshot in redraft) are lib/league-team-status.ts. Pick pricing
- * and the KTC fallback are lib/signal-check/values.ts. Where a figure is a
+ * is lib/signal-check/values.ts (FF Beacon only). Where a figure is a
  * default, the page says "by default".
  *
  * EVERY WORKED NUMBER IS INVENTED AND SAYS SO, in the figure captions and in
@@ -636,10 +636,9 @@ function CalculatorSection({
         It can also report a confidence level from low to high, built mostly
         from how far apart the sides land and whether any asset had to be priced
         without a firm value, which is most often a draft pick. Picks only count
-        in dynasty formats, since a redraft league has nothing to trade, and on
-        a format FF Beacon has not priced a pick for yet the calculator falls
-        back to KTC&apos;s dynasty pick values rather than leaving the picks
-        unpriced. All of that is a real, useful answer to a real question: on
+        in dynasty formats, since a redraft league has nothing to trade. The
+        calculator prices them from FF Beacon values, and a pick FF Beacon has
+        not priced shows No market value. All of that is a real, useful answer to a real question: on
         value, who won?
       </Para>
       <Para>

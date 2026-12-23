@@ -40,6 +40,7 @@ import {
   collectStartupPickQueries,
 } from "@/lib/league-startup-picks";
 import type { SleeperLeague } from "@/lib/sleeper";
+import { loadPickOutcomes, TRANSACTIONS_PAGE_SIZE } from "@/lib/pick-outcomes";
 import { TransactionRow } from "@/components/transaction-row";
 import { SignalCheckTradeCard } from "@/components/signal-check-trade-card";
 import { TransactionFilters } from "@/components/transaction-filters";
@@ -55,6 +56,8 @@ import {
   missingLeagueMetadata,
 } from "@/lib/league-reader";
 import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
+import { LeagueViewLink } from "@/components/league-shell/load-league-view";
+import { emptyFeedSentence } from "./empty-feed-sentence";
 
 export const dynamic = "force-dynamic";
 
@@ -118,7 +121,7 @@ export async function generateMetadata({
   };
 }
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = TRANSACTIONS_PAGE_SIZE;
 
 export default async function LeagueTransactionsPage({
   params,
@@ -373,6 +376,14 @@ async function TransactionsFeed({
   for (const [rid, identity] of Object.entries(loaded.rosterIdentities)) {
     rosterLabels[Number(rid)] = identity.teamName;
   }
+  // Trades whose grade or values could not be read: said in words on the row,
+  // never graded on part of the data.
+  const failedTrades = new Set<string>();
+  const failTrades = (which: string, ids: typeof tradeRows) => (err: unknown) => {
+    console.error(`[transactions] ${which} failed`, leagueRowId, err);
+    for (const r of ids) failedTrades.add(r.sleeperTransactionId);
+    return null;
+  };
   const tradeAnalysis =
     tradeRows.length > 0
       ? await analyzeLeagueTrades(adminClient, {
@@ -385,7 +396,7 @@ async function TransactionsFeed({
           })),
           rosterLabels,
           leagueRowId,
-        })
+        }).catch(failTrades("trade grades", tradeRows))
       : null;
   const gradedTrades: Map<string, LeagueTradeSignalCheck> =
     tradeAnalysis?.results ?? new Map();
@@ -393,7 +404,9 @@ async function TransactionsFeed({
   // Only the trades Signal Check could not take (a three-team deal, an
   // unmatched player) need the plain value analyzer, and they get it
   // concurrently. Normally this list is empty and no valuation runs at all.
-  const ungradedTrades = tradeRows.filter((r) => !gradedTrades.has(r.sleeperTransactionId));
+  const ungradedTrades = tradeRows.filter(
+    (r) => !gradedTrades.has(r.sleeperTransactionId) && !failedTrades.has(r.sleeperTransactionId),
+  );
 
   // The startup index, always with the ADMIN client, because draft_selections is
   // service-role only and the page's user client would read nothing and report
@@ -408,21 +421,30 @@ async function TransactionsFeed({
         (context.coverage === "none"
           ? null
           : await loadStartupPickIndex(adminClient, {
+              throwOnError: true,
               leagueRowId,
               formatSlug: (context as LeagueContext).formatSlug,
               picks: ungradedTrades.flatMap((r) =>
                 collectStartupPickQueries(r.draftPicks, r.createdAtSleeper),
               ),
-            })));
+            }).catch(failTrades("startup picks", ungradedTrades))));
 
   const fallbackAnalyses = await loadTradeAnalyses(
     supabase,
     leagueRowId,
     context.coverage === "none" ? null : (context as LeagueContext),
-    ungradedTrades,
+    ungradedTrades.filter((r) => !failedTrades.has(r.sleeperTransactionId)),
     loaded,
     startupIndex,
+    failedTrades,
   );
+
+  // What each used pick became. League record, so it does not wait on sign-in.
+  const pickOutcomes = await loadPickOutcomes(adminClient, {
+    leagueRowId,
+    trades: rows.filter((r) => r.type === "trade"),
+    onPageIds: new Set(rows.map((r) => r.sleeperTransactionId)),
+  });
 
   const coverageOk = signedIn && context.coverage !== "none";
   const sourceDisplay = coverageOk ? context.sourceDisplay : "N/A";
@@ -485,21 +507,23 @@ async function TransactionsFeed({
                 </p>
               )}
 
-              {gradedTrades.size > 0 ? (
-                <DecisionValuesNotice
-                  decisionSourceName={decisionSourceName}
-                  readerSourceName={readerSourceName}
-                  className="mb-6"
-                />
-              ) : null}
-
               {rows.length === 0 ? (
                 <div className="py-12">
                   <p className="text-sm text-ink-muted">
-                    {showingOnlyTrades
-                      ? "No trades in this league yet. Uncheck Trade in the filters to see waivers and free agent moves."
-                      : "No transactions match the current filters."}
+                    {emptyFeedSentence(showingOnlyTrades, filter.week ?? null, filter.rosterIds !== undefined)}
                   </p>
+                  {filter.week != null ? (
+                    <LeagueViewLink
+                      sleeperLeagueId={sleeperLeagueId}
+                      rest="/transactions"
+                      linkUsername={null}
+                      changes={{ week: null, offset: null }}
+                      focusId="transaction-filters-show"
+                      className="mt-2 inline-flex min-h-11 items-center text-sm text-accent underline"
+                    >
+                      Show all weeks
+                    </LeagueViewLink>
+                  ) : null}
                 </div>
               ) : (
                 // Wide gaps. Each entry opens on its own top rule, and the
@@ -527,14 +551,17 @@ async function TransactionsFeed({
                             status={row.status}
                             sourceSlug={coverageOk ? context.sourceSlug : null}
                             startup={graded.startup}
+                            pickOutcomes={pickOutcomes.get(row.sleeperTransactionId)}
                           />
                         ) : (
                           <TransactionRow
                             data={{
                               ...row,
                               analysis: fallbackAnalyses.get(row.sleeperTransactionId) ?? null,
+                              valuesFailed: failedTrades.has(row.sleeperTransactionId),
                             }}
                             sleeperLeagueId={sleeperLeagueId}
+                            pickOutcomes={pickOutcomes.get(row.sleeperTransactionId)}
                           />
                         )}
                       </li>
@@ -542,6 +569,14 @@ async function TransactionsFeed({
                   })}
                 </ol>
               )}
+
+              {gradedTrades.size > 0 ? (
+                <DecisionValuesNotice
+                  decisionSourceName={decisionSourceName}
+                  readerSourceName={readerSourceName}
+                  className="mt-6"
+                />
+              ) : null}
 
               {(hasPrev || hasNext) && (
                 <nav

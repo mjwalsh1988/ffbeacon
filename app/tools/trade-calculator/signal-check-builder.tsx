@@ -1,5 +1,6 @@
 "use client";
 
+import { useDecisionValuesSuffix } from "@/components/decision-values-announcement";
 import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -122,6 +123,7 @@ export function SignalCheckBuilder({
    * trade. The page puts the Sleeper import button here. */
   toolbarLeading?: ReactNode;
 }) {
+  const noticeSuffix = useDecisionValuesSuffix();
   // Format drives every value, so it is never guessed. It starts on whatever
   // the page resolved from the reader's own header preference.
   const [formatSlug, setFormatSlug] = useState(initialFormatSlug);
@@ -506,8 +508,8 @@ export function SignalCheckBuilder({
           ? "Checking the trade."
           : result
             ? result.graded === false
-              ? `Result ready. ${result.verdictLabel}. ${NO_VERDICT_REASON}`
-              : `Result ready. ${result.verdictLabel} Value ${result.isNeutral ? "spread" : "margin"} ${result.marginPct} percent.`
+              ? `Result ready. ${result.verdictLabel}. ${NO_VERDICT_REASON}${noticeSuffix}`
+              : `Result ready. ${result.verdictLabel} Value ${result.isNeutral ? "spread" : "margin"} ${result.marginPct} percent.${noticeSuffix}`
             : ""}
       </p>
 

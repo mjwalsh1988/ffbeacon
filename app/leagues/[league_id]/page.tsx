@@ -640,7 +640,8 @@ export default async function LeagueDeepViewPage({
               <ul className="space-y-2">
                 <li>
                   <ExploreLink
-                    href={teamsHref}
+                    href={`${teamsHref}#league-section-nav`}
+                    samePath
                     icon={Users}
                     label="Teams and rosters"
                     hint="Compare every roster side by side"
@@ -1099,6 +1100,7 @@ async function ActivitySection({
   if (picksParam) carry.picks = picksParam;
   if (days !== ACTIVITY_DEFAULT_DAYS) carry.adays = days === 0 ? "all" : String(days);
   if (rosterId != null) carry.ateam = String(rosterId);
+  if (category) carry.acat = category;
 
   return (
     <LeagueActivityPanel
@@ -1165,14 +1167,19 @@ function ExploreLink({
   icon: Icon,
   label,
   hint,
+  samePath = false,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
   hint: string;
+  /** Only the query changes: a next/link for that fetched the page and did
+   *  not show it, so this one is a plain anchor. */
+  samePath?: boolean;
 }) {
+  const Anchor = samePath ? "a" : Link;
   return (
-    <Link
+    <Anchor
       href={href}
       className="group flex min-h-11 items-center gap-3 border-b border-line-soft py-3 transition-colors hover:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
@@ -1190,7 +1197,7 @@ function ExploreLink({
         aria-hidden="true"
         className="h-4 w-4 shrink-0 text-ink-subtle transition-colors group-hover:text-ink"
       />
-    </Link>
+    </Anchor>
   );
 }
 

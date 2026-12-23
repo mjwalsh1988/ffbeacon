@@ -1,11 +1,14 @@
 import { Plus, Minus, ArrowRight, Coins, Layers } from "lucide-react";
-import { NO_VERDICT_LABEL, NO_VERDICT_REASON, partialGradeNote } from "@/lib/trade-grading/partial";
+import { NO_VERDICT_LABEL, partialGradeNote, ungradedReason } from "@/lib/trade-grading/partial";
+import { PickSourceNotice } from "@/components/trade-ideas/pick-source-notice";
 import type { TradeAnalysis, TradeSide } from "@/lib/trade-analyzer";
 import { ownerLine } from "@/lib/team-label";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { BeaconValue, BEACON_SOURCE_SLUG } from "@/components/beacon-value-icon";
+import { PickOutcomeBlock } from "@/components/pick-outcome-block";
+import { pickOutcomeKey, type TradePickOutcomes } from "@/lib/pick-outcomes";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
 import { leaguePath } from "@/lib/league-links";
 
@@ -39,6 +42,8 @@ export type TransactionRowData = {
   >;
   /** Trade-only analysis result. null for non-trade types. */
   analysis: TradeAnalysis | null;
+  /** A read failed, so this trade's grade and values are left off. */
+  valuesFailed?: boolean;
 };
 
 type TransactionRowProps = {
@@ -47,6 +52,8 @@ type TransactionRowProps = {
   /** When true, render the share/copy link button. False on the OG card / OG
    * preview where we don't want clipboard buttons. */
   showShareLink?: boolean;
+  /** What this trade's used picks became (lib/pick-outcomes.ts). */
+  pickOutcomes?: TradePickOutcomes;
 };
 
 /**
@@ -62,6 +69,7 @@ export function TransactionRow({
   data,
   sleeperLeagueId,
   showShareLink = true,
+  pickOutcomes,
 }: TransactionRowProps) {
   const typeLabel = formatTypeLabel(data.type);
   const isTrade = data.type === "trade";
@@ -129,8 +137,14 @@ export function TransactionRow({
       </header>
 
       {isTrade && data.analysis ? (
-        <TradeAnalyzerBody analysis={data.analysis} />
+        <TradeAnalyzerBody analysis={data.analysis} pickOutcomes={pickOutcomes} />
       ) : (
+        <>
+        {data.valuesFailed && (
+          <p className="mt-3 text-sm text-ink-muted">
+            We could not load the grade for this trade. Try again soon.
+          </p>
+        )}
         <MovesBody
           adds={data.adds}
           drops={data.drops}
@@ -138,7 +152,9 @@ export function TransactionRow({
           waiverBudget={data.waiverBudget}
           playerLookup={data.playerLookup}
           rosterIdentities={data.rosterIdentities}
+          pickOutcomes={pickOutcomes}
         />
+        </>
       )}
     </article>
   );
@@ -156,12 +172,17 @@ function TypePill({ type, label }: { type: string; label: string }) {
   );
 }
 
-function TradeAnalyzerBody({ analysis }: { analysis: TradeAnalysis }) {
-  const { sides, verdict, hasMissingValues, context, partial, unpricedCount } = analysis;
-  const verdictLabel = buildVerdictLabel(verdict, sides);
+function TradeAnalyzerBody({
+  analysis,
+  pickOutcomes,
+}: {
+  analysis: TradeAnalysis;
+  pickOutcomes?: TradePickOutcomes;
+}) {
+  const { sides, hasMissingValues, context, partial, unpricedCount, noPricedSide } = analysis;
   // Player values come from the user-selected value source; mark them when
-  // that source is FF Beacon. Draft pick values always come from KTC
-  // (context.pickSourceSlug), so pick rows never get the mark.
+  // that source is FF Beacon. Pick rows never get the mark; the notice below
+  // says when some were priced by another source.
   const valueIsBeacon = context.sourceSlug === BEACON_SOURCE_SLUG;
 
   return (
@@ -171,10 +192,8 @@ function TradeAnalyzerBody({ analysis }: { analysis: TradeAnalysis }) {
           <TradeSideCard
             key={side.rosterId}
             side={side}
-            isWinner={
-              verdict.winnerRosterId != null && side.rosterId === verdict.winnerRosterId
-            }
             valueIsBeacon={valueIsBeacon}
+            pickOutcomes={pickOutcomes}
           />
         ))}
       </div>
@@ -182,24 +201,24 @@ function TradeAnalyzerBody({ analysis }: { analysis: TradeAnalysis }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-3 text-sm">
         <p className="font-semibold text-ink">
           <span className="text-ink-muted">Verdict: </span>
-          {verdictLabel}
+          {NO_VERDICT_LABEL}
         </p>
         <p className="text-xs text-ink-muted">
           Values via {context.sourceDisplay}, {context.formatDisplay}
         </p>
       </div>
 
-      {context.pickSourceSlug && context.pickSourceSlug !== context.sourceSlug && (
-        <p className="text-xs text-ink-muted">
-          Draft pick values powered by {context.pickSourceDisplay} (
-          {context.sourceDisplay} doesn't publish pick values).
-        </p>
-      )}
+      <p className="text-xs text-ink-muted">{ungradedReason(sides.length, noPricedSide)}</p>
+
+      <PickSourceNotice
+        pickSourceDisplay={context.pickSourceDisplay}
+        sourceDisplay={context.sourceDisplay}
+        partial={context.pickSourcePartial}
+      />
 
       {partial && (
         <p className="text-xs text-ink-muted">
           {partialGradeNote(unpricedCount)}
-          {verdict.label === "No verdict" ? ` ${NO_VERDICT_REASON}` : ""}
         </p>
       )}
 
@@ -207,28 +226,38 @@ function TradeAnalyzerBody({ analysis }: { analysis: TradeAnalysis }) {
           defender is not that, and the partial line above already says so. */}
       {hasMissingValues && sides.some((s) => [...s.players, ...s.picks].some((a) => a.noValue && !("unpriced" in a && a.unpriced))) && (
         <p className="text-xs text-signal-warning" role="status">
-          Some assets in this trade lack value data; differential may be incomplete.
+          Some assets in this trade lack value data; totals may be incomplete.
         </p>
       )}
     </div>
   );
 }
 
+function sidePickOutcome(
+  outcomes: TradePickOutcomes | undefined,
+  rosterId: number,
+  pick: TradeSide["picks"][number],
+) {
+  return pick.originalRosterId == null
+    ? undefined
+    : outcomes?.get(
+        pickOutcomeKey(pick.season, pick.round, pick.originalRosterId, rosterId),
+      );
+}
+
 function TradeSideCard({
   side,
-  isWinner,
   valueIsBeacon,
+  pickOutcomes,
 }: {
   side: TradeSide;
-  isWinner: boolean;
   valueIsBeacon: boolean;
+  pickOutcomes?: TradePickOutcomes;
 }) {
   return (
     <section
       aria-labelledby={`side-${side.rosterId}-name`}
-      className={`pt-3 ${
-        isWinner ? "border-t border-line" : "border-t border-line-soft"
-      }`}
+      className="border-t border-line-soft pt-3"
     >
       <header className="flex items-baseline justify-between gap-2">
         <div className="min-w-0">
@@ -285,20 +314,11 @@ function TradeSideCard({
               <span className="min-w-0 truncate text-ink">{p.name}</span>
               <PlayerMetaTag position={p.position} team={p.team} />
             </div>
-            <span
-              className={`shrink-0 font-mono text-sm tabular-nums ${
-                p.noValue ? "text-ink-muted italic" : "text-ink-muted"
-              }`}
-            >
-              {p.unpriced ? (
-                // A defender: no value source prices him (plan R-19). Words,
-                // one text node, the same for sight and screen reader.
+            <span className="shrink-0 font-mono text-sm tabular-nums text-ink-muted">
+              {p.noValue ? (
+                // Words, never a dash or a zero (plan R-19): one text node, the
+                // same for sight and screen reader.
                 <span className="font-sans text-xs not-italic text-ink-subtle">No market value</span>
-              ) : p.noValue ? (
-                <>
-                  <span className="sr-only">value not available</span>
-                  <span aria-hidden="true">-</span>
-                </>
               ) : (
                 <>
                   <span className="sr-only">value, </span>
@@ -312,9 +332,11 @@ function TradeSideCard({
           const labelText = p.pickLabel
             ? `${p.season} R${p.pickLabel}`
             : `${p.season} ${ordinal(p.round)} round`;
+          // An estimated slot says so, in the row and in what is read out.
+          const pool = p.positionEstimated ? `projected ${p.pickPosition}` : p.pickPosition;
           const slotAria = p.pickLabel
             ? `${p.season} round ${p.round}, slot ${p.slot}`
-            : `${p.season} ${ordinal(p.round)} round pick (${p.pickPosition})`;
+            : `${p.season} ${ordinal(p.round)} round pick (${pool})`;
 
           // A startup pick was priced as the player at its seat, so the row says
           // which player. The second line is shown at EVERY width: it is the
@@ -331,12 +353,17 @@ function TradeSideCard({
                 .join(", ")
             : null;
 
+          // A startup pick already names its player on its own line.
+          const outcome = p.startup
+            ? undefined
+            : sidePickOutcome(pickOutcomes, side.rosterId, p);
+
           return (
             <li
               key={`${side.rosterId}-pick-${i}`}
-              className="flex items-start justify-between gap-2 text-sm"
+              className="flex flex-wrap items-start justify-between gap-2 text-sm"
             >
-              <div className="flex min-w-0 items-start gap-2">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
                 <PickToken />
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -349,7 +376,7 @@ function TradeSideCard({
                     </span>
                     {!p.pickLabel && (
                       <span aria-hidden="true" className="shrink-0 text-xs text-ink-muted">
-                        {p.pickPosition}
+                        {pool}
                       </span>
                     )}
                     {/*
@@ -374,16 +401,9 @@ function TradeSideCard({
                   )}
                 </span>
               </div>
-              <span
-                className={`shrink-0 font-mono text-sm tabular-nums ${
-                  p.noValue ? "text-ink-muted italic" : "text-ink-muted"
-                }`}
-              >
+              <span className="shrink-0 font-mono text-sm tabular-nums text-ink-muted">
                 {p.noValue ? (
-                  <>
-                    <span className="sr-only">value not available</span>
-                    <span aria-hidden="true">-</span>
-                  </>
+                  <span className="font-sans text-xs not-italic text-ink-subtle">No market value</span>
                 ) : (
                   <>
                     <span className="sr-only">value, </span>
@@ -391,6 +411,11 @@ function TradeSideCard({
                   </>
                 )}
               </span>
+              {outcome && (
+                <div className="w-full pl-7">
+                  <PickOutcomeBlock outcome={outcome} />
+                </div>
+              )}
             </li>
           );
         })}
@@ -416,7 +441,9 @@ function MovesBody({
   waiverBudget,
   playerLookup,
   rosterIdentities,
+  pickOutcomes,
 }: {
+  pickOutcomes?: TradePickOutcomes;
   adds: Record<string, number> | null;
   drops: Record<string, number> | null;
   draftPicks: unknown[];
@@ -522,12 +549,25 @@ function MovesBody({
                 typeof p.pick_label === "string" && p.pick_label
                   ? p.pick_label
                   : null;
-              return (
-                <li
-                  key={`pick-${i}`}
-                  className="ss-tag"
-                >
-                  {label ? `${season} R${label}` : `${season} ${ordinal(round)} round`}
+              const text = label
+                ? `${season} R${label}`
+                : `${season} ${ordinal(round)} round`;
+              const outcome = pickOutcomes?.get(
+                pickOutcomeKey(
+                  Number(p.season),
+                  round,
+                  Number(p.roster_id ?? p.previous_owner_id),
+                  Number(p.owner_id),
+                ),
+              );
+              return outcome ? (
+                <li key={`pick-${i}`} className="w-full space-y-1.5">
+                  <span className="ss-tag inline-block">{text}</span>
+                  <PickOutcomeBlock outcome={outcome} />
+                </li>
+              ) : (
+                <li key={`pick-${i}`} className="ss-tag">
+                  {text}
                 </li>
               );
             })}
@@ -715,29 +755,6 @@ function labelFor(
   if (!identity) return `Team ${rosterId}`;
   const owner = ownerLine(identity.teamName, identity.ownerHandle);
   return owner ? `${identity.teamName} (${owner})` : identity.teamName;
-}
-
-function buildVerdictLabel(
-  verdict: TradeAnalysis["verdict"],
-  sides: TradeAnalysis["sides"],
-): string {
-  if (verdict.label === "Even trade") return "Even trade";
-  if (verdict.label === "No verdict") return NO_VERDICT_LABEL;
-  const winner = sides.find((s) => s.rosterId === verdict.winnerRosterId);
-  // Both halves, because team names rotate through a season and handles do
-  // not, and a reader coming back to an old trade needs the durable one without
-  // losing the name they actually see in the app.
-  if (!winner) return verdictSentence("-", verdict);
-  const owner = ownerLine(winner.teamName, winner.ownerHandle);
-  const name = owner ? `${winner.teamName} (${owner})` : winner.teamName;
-  return verdictSentence(name, verdict);
-}
-
-function verdictSentence(name: string, verdict: TradeAnalysis["verdict"]): string {
-  const margin = `+${formatValue(verdict.differential)}, ${verdict.differentialPct.toFixed(1)}%`;
-  return verdict.label === "Slight edge"
-    ? `Slight edge to ${name} (${margin})`
-    : `${name} won the trade (${margin})`;
 }
 
 function formatTypeLabel(type: string): string {

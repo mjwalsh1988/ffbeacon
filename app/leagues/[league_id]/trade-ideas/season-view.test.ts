@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { leagueTradeGate } from "@/lib/trade-finder/league-gate";
-import { carriesOver, isOwnTeam, showsPostSeasonNotice } from "./season-view";
+import type { TradeFinderLeague } from "@/lib/trade-finder-data";
+import {
+  carriesOver,
+  isOwnTeam,
+  showsPostSeasonNotice,
+  withoutFinishedSeason,
+} from "./season-view";
 
 const league = (type: number) =>
   ({ settings: { type } }) as unknown as SleeperLeague;
@@ -70,5 +76,35 @@ describe("isOwnTeam", () => {
     ["?roster= naming no team", 3, 99, 3, true],
   ])("%s", (_label, viewedRosterId, rosterParam, identityRosterId, expected) => {
     expect(isOwnTeam({ viewedRosterId, rosterParam, identityRosterId })).toBe(expected);
+  });
+});
+
+describe("withoutFinishedSeason", () => {
+  it("takes off projections and standing and keeps value, value rank, picks and age", () => {
+    const player = { playerId: "p", value: 900, age: 24, projPoints: 12 };
+    const out = withoutFinishedSeason({
+      seasonDone: false,
+      teams: [
+        {
+          statusKey: "competitor",
+          statusLabel: "Contender",
+          pulseRank: 2,
+          valueRank: 3,
+          pulse: { projectedWins: 9 },
+          picks: [{ key: "k" }],
+          players: [player],
+        },
+      ],
+    } as unknown as TradeFinderLeague);
+    expect(out.seasonDone).toBe(true);
+    expect(out.teams[0]).toMatchObject({
+      statusKey: null,
+      statusLabel: null,
+      pulseRank: null,
+      pulse: null,
+      valueRank: 3,
+      picks: [{ key: "k" }],
+      players: [{ ...player, projPoints: null }],
+    });
   });
 });

@@ -60,6 +60,55 @@ import type {
 
 type Admin = SupabaseClient<Database>;
 
+/** How long a report that is missing some trades counts as fresh. */
+const INCOMPLETE_REPORT_TTL_MS = 10 * 60_000;
+
+/**
+ * Short, so the next visit retries; not zero, so a league that keeps failing
+ * cannot make every render start another run. A complete report kept because a
+ * newer run failed (refreshFailedAt) waits the same window from that failure.
+ */
+function isFresh(cached: CachedReport, maxAge: number): boolean {
+  const { refreshFailedAt, limits } = cached.report;
+  const since = refreshFailedAt ?? cached.generatedAt;
+  const window =
+    refreshFailedAt || limits?.leagueSeasonsTradesFailed
+      ? Math.min(maxAge, INCOMPLETE_REPORT_TTL_MS)
+      : maxAge;
+  return Date.now() - Date.parse(since) <= window;
+}
+
+/** The sentence finalize.ts closes a failed build with. */
+const BUILD_FAILED_DETAIL = "The report could not be built.";
+
+/**
+ * When this reader's newest run for this question failed to build inside the
+ * retry window, the time the window ends. Otherwise, or on any read failure,
+ * null.
+ */
+async function failedRetryAt(
+  admin: Admin,
+  key: { userId: string; sleeperUserId: string; seasonFrom: number; seasonTo: number },
+): Promise<string | null> {
+  try {
+    const { data, error } = await admin
+      .from("manager_pulse_runs")
+      .select("status, detail, completed_at")
+      .eq("user_id", key.userId)
+      .eq("sleeper_user_id", key.sleeperUserId)
+      .eq("season_from", key.seasonFrom)
+      .eq("season_to", key.seasonTo)
+      .order("requested_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || data?.status !== "error" || data.detail !== BUILD_FAILED_DETAIL) return null;
+    const retryAt = Date.parse(data.completed_at ?? "") + INCOMPLETE_REPORT_TTL_MS;
+    return retryAt > Date.now() ? new Date(retryAt).toISOString() : null;
+  } catch {
+    return null;
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* Cache reads and writes                                                     */
 /* -------------------------------------------------------------------------- */
@@ -294,15 +343,12 @@ export async function getManagerFootprint(
         seasonTo,
         modelVersion,
       });
-      const warmByHandleAgeMs = warmByHandle
-        ? Date.now() - Date.parse(warmByHandle.generatedAt)
-        : Infinity;
-      if (warmByHandle && warmByHandleAgeMs <= maxAge) {
+      if (warmByHandle && isFresh(warmByHandle, maxAge)) {
         return {
           status: "ready",
           report: warmByHandle.report,
           generatedAt: warmByHandle.generatedAt,
-          stale: false,
+          stale: Boolean(warmByHandle.report.refreshFailedAt),
         };
       }
 
@@ -327,13 +373,12 @@ export async function getManagerFootprint(
       seasonTo,
       modelVersion,
     });
-    const cachedAgeMs = cached ? Date.now() - Date.parse(cached.generatedAt) : Infinity;
-    if (cached && cachedAgeMs <= maxAge) {
+    if (cached && isFresh(cached, maxAge)) {
       return {
         status: "ready",
         report: cached.report,
         generatedAt: cached.generatedAt,
-        stale: false,
+        stale: Boolean(cached.report.refreshFailedAt),
       };
     }
 
@@ -352,6 +397,21 @@ export async function getManagerFootprint(
       seasonTo,
       settings,
     });
+
+    // A page view must not restart a build that has just failed.
+    if (!openRun) {
+      const retryAt = await failedRetryAt(admin, { userId, sleeperUserId, seasonFrom, seasonTo });
+      if (retryAt) {
+        return cached
+          ? {
+              status: "ready",
+              report: cached.report,
+              generatedAt: cached.generatedAt,
+              stale: true,
+            }
+          : { status: "error", detail: BUILD_FAILED_DETAIL, retryAt };
+      }
+    }
 
     // 3. Capture. Validates, meters, claims the cooldown, queues what is stale.
     // The subject is passed down so the handle is resolved ONCE per lookup.

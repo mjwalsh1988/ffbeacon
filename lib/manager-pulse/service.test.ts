@@ -43,7 +43,10 @@ const SETTINGS_NO_BYPASS = {
 
 type FakeResponse = { data: unknown; error: { message: string } | null };
 
-function makeFakeAdmin(cacheResponse: FakeResponse = { data: null, error: null }) {
+function makeFakeAdmin(
+  cacheResponse: FakeResponse = { data: null, error: null },
+  lastRun: FakeResponse = { data: null, error: null },
+) {
   class Chain implements PromiseLike<FakeResponse> {
     constructor(private readonly resolve: () => FakeResponse) {}
     select() {
@@ -85,6 +88,7 @@ function makeFakeAdmin(cacheResponse: FakeResponse = { data: null, error: null }
       }
       if (table === "manager_pulse_runs") {
         return {
+          select: () => new Chain(() => lastRun),
           update: (payload: unknown) => {
             updateCalls.push(payload);
             return new Chain(() => ({ data: null, error: null }));
@@ -174,6 +178,70 @@ describe("getManagerFootprint", () => {
 
     expect(result).toEqual({ status: "not_found", handle: "someone" });
     expect(admin.updateCalls).toHaveLength(0);
+  });
+});
+
+describe("a build that has just failed", () => {
+  const failedRun = (minutesAgo: number) => ({
+    data: {
+      status: "error",
+      detail: "The report could not be built.",
+      completed_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    },
+    error: null,
+  });
+  const request = { sleeperUserId: "u1", handle: "someone" };
+
+  it("is not restarted by a page view inside the retry window", async () => {
+    const admin = makeFakeAdmin(undefined, failedRun(2));
+
+    const result = await getManagerFootprint(admin, "user-1", request);
+
+    expect(result).toMatchObject({ status: "error", retryAt: expect.any(String) });
+    expect(mockStartCapture).not.toHaveBeenCalled();
+  });
+
+  it("is restarted once the window has passed", async () => {
+    mockStartCapture.mockResolvedValue({ status: "warm", runId: "run-2", progress: PROGRESS });
+    const admin = makeFakeAdmin(undefined, failedRun(11));
+
+    const result = await getManagerFootprint(admin, "user-1", request);
+
+    expect(result.status).toBe("building");
+  });
+});
+
+describe("a complete report kept because a newer run failed", () => {
+  const kept = (failedMinutesAgo: number) => ({
+    data: {
+      report: {
+        refreshFailedAt: new Date(Date.now() - failedMinutesAgo * 60_000).toISOString(),
+      },
+      fingerprint: "fp-1",
+      generated_at: "2026-01-01T00:00:00.000Z",
+    },
+    error: null,
+  });
+
+  it("is served as stale inside the retry window, starting no run", async () => {
+    const result = await getManagerFootprint(makeFakeAdmin(kept(2)), "user-1", {
+      sleeperUserId: "u1",
+      handle: "someone",
+    });
+
+    expect(result).toMatchObject({ status: "ready", stale: true, generatedAt: "2026-01-01T00:00:00.000Z" });
+    expect(mockStartCapture).not.toHaveBeenCalled();
+  });
+
+  it("lets the next request try again once the window has passed", async () => {
+    mockStartCapture.mockResolvedValue({ status: "warm", runId: "run-1", progress: PROGRESS });
+
+    const result = await getManagerFootprint(makeFakeAdmin(kept(11)), "user-1", {
+      sleeperUserId: "u1",
+      handle: "someone",
+    });
+
+    expect(result.status).toBe("building");
   });
 });
 

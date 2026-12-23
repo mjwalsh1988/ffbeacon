@@ -79,3 +79,13 @@ export const NO_VERDICT_LABEL = "No verdict";
 /** Why there is no verdict, in one sentence. */
 export const NO_VERDICT_REASON =
   "One side of this trade is only defensive players, and no value source prices defensive players, so there is nothing to compare.";
+
+/**
+ * Why a trade Signal Check did not grade has no winner. The trade row and its
+ * share image both say this, so they cannot disagree.
+ */
+export function ungradedReason(teamCount: number, noPricedSide: boolean): string {
+  if (teamCount < 2) return "Only one team received players or picks, so there is nothing to compare.";
+  if (teamCount > 2) return "Trades with three or more teams are not graded.";
+  return noPricedSide ? NO_VERDICT_REASON : "Signal Check could not grade this trade, so no winner is named.";
+}

@@ -340,8 +340,8 @@ export default async function LeagueLineupsPage({
  *   This page only READS the curve, so it has no reason to wait for one.
  *
  * Leaving either at its default also forked the in-process coalescer: its key
- * includes both flags, so a render with different flags to the warm-up
- * endpoint's started a second full derived run instead of joining the first.
+ * includes both flags, so a render with different flags to another caller's
+ * started a second full derived run instead of joining the first.
  */
 async function LineupBody({
   leagueRowId,

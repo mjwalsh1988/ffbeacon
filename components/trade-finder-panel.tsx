@@ -58,12 +58,6 @@ export function TradeFinderPanel({
       size="lg"
     >
       <div className="space-y-6">
-        {decisionSourceName && readerSourceName ? (
-          <DecisionValuesNotice
-            decisionSourceName={decisionSourceName}
-            readerSourceName={readerSourceName}
-          />
-        ) : null}
         {/* The subtitle already says "one trade at a time, across N leagues",
             so this only has to say the part it does not: that a press covers
             some of them and the button is how you reach the rest. */}
@@ -94,6 +88,13 @@ export function TradeFinderPanel({
             source={sourceSlug}
           />
         )}
+
+        {decisionSourceName ? (
+          <DecisionValuesNotice
+            decisionSourceName={decisionSourceName}
+            readerSourceName={readerSourceName}
+          />
+        ) : null}
       </div>
     </SidePanel>
   );

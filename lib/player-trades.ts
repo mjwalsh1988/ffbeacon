@@ -42,6 +42,8 @@ export type TradePick = {
   round: number;
   pickPosition: string | null;
   label: string;
+  /** The roster the pick first belonged to, which names what it became. */
+  originalRosterId: number | null;
 };
 
 export type TradeSide = {
@@ -218,6 +220,7 @@ export async function findPlayerTrades(
         round,
         pickPosition: position,
         label: pickLabel(season, round, position),
+        originalRosterId: toInt(p.roster_id ?? p.previous_owner_id),
       });
     }
 

@@ -65,6 +65,13 @@ function leagueTeams(seed: number): FinderTeam[] {
 }
 
 const loaded: string[] = [];
+/** Extra fields every mocked league carries, set by one test. */
+let season: { seasonComplete?: boolean } = {};
+
+vi.mock("@/lib/trade-finder/engine", async (original) => {
+  const real = await original<typeof import("./trade-finder/engine")>();
+  return { findTrades: vi.fn(real.findTrades) };
+});
 
 vi.mock("@/lib/trade-finder-data", () => ({
   loadTradeFinderLeague: vi.fn(
@@ -84,6 +91,7 @@ vi.mock("@/lib/trade-finder-data", () => ({
         allowPicks: true,
         poolMax: 9900,
         sleeperLeague: {},
+        ...season,
       };
     },
   ),
@@ -108,6 +116,7 @@ function walk(cursor: number, ids: string[] = IDS) {
 
 beforeEach(() => {
   loaded.length = 0;
+  season = {};
 });
 
 describe("findCrossLeagueTrade", () => {
@@ -205,5 +214,24 @@ describe("findCrossLeagueTrade", () => {
       // deal out of one room rather than another.
       expect(s.rationale.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("findCrossLeagueTrade, a finished dynasty season", () => {
+  it("ranks on value whatever the toggle says, and marks each deal", async () => {
+    season = { seasonComplete: true };
+    const { findTrades } = await import("./trade-finder/engine");
+    vi.mocked(findTrades).mockClear();
+    const { suggestions } = await findCrossLeagueTrade({} as never, {
+      sleeperLeagueIds: ["100"],
+      sleeperUserId: "u1",
+      sourceSlug: "ktc",
+      strategy: "contender",
+      cursor: 0,
+      excludeByLeague: new Map(),
+      sessionExcluded: [],
+    });
+    expect(vi.mocked(findTrades).mock.calls[0][0].strategy).toBe("value");
+    expect(suggestions[0].league.seasonComplete).toBe(true);
   });
 });

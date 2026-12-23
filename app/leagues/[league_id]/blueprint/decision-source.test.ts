@@ -45,8 +45,8 @@ describe("review page", () => {
     expect(src).toContain("sourceSlug={decisionSource}");
     expect(src).not.toContain("sourceSlug={resolvedSource.slug}");
   });
-  it("shows the notice", () => {
-    expect(src).toContain("<DecisionValuesNotice");
+  it("shows no grading notice, since no result is on the order form", () => {
+    expect(src).not.toContain("DecisionValuesNotice");
   });
 });
 

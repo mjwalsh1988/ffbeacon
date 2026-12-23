@@ -428,6 +428,64 @@ describe("finalizeManagerPulseRun coverage", () => {
   });
 });
 
+describe("a run that could not load every trade", () => {
+  function setup(storedReport: ManagerReport, fingerprint = "old") {
+    mockCompute.mockReturnValue(fakeReport());
+    mockFingerprint.mockReturnValue("new");
+    return makeFakeAdmin({
+      manager_pulse_runs: {
+        select: () => ({ data: RUN_ROW, error: null }),
+        update: () => ({ data: null, error: null }),
+      },
+      manager_pulse_cache: {
+        select: () => ({
+          data: { report: storedReport, fingerprint, generated_at: "2026-01-01T00:00:00.000Z" },
+          error: null,
+        }),
+      },
+      manager_pulse_tendencies: {},
+      manager_pulse_run_leagues: { select: () => runLeagueRows(["done"]) },
+      manager_pulse_live_reports: {},
+    });
+  }
+
+  it("keeps the stored complete report, only marking it", async () => {
+    mockLoad.mockResolvedValue({ ...FAKE_INPUT, leagueSeasonsTradesFailed: 2 });
+    const { admin, calls } = setup({ ...fakeReport("kept"), limits: {} } as unknown as ManagerReport);
+
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+
+    expect(calls.some((c) => c.op === "upsert")).toBe(false);
+    const mark = calls.find((c) => c.table === "manager_pulse_cache" && c.op === "update");
+    const payload = mark!.args[0] as { report: ManagerReport; generated_at?: string };
+    expect(payload.report.identity.avatarUrl).toBe("kept");
+    expect(payload.report.refreshFailedAt).toEqual(expect.any(String));
+    expect(payload.generated_at).toBeUndefined();
+  });
+
+  it("replaces a stored report that was itself partial", async () => {
+    mockLoad.mockResolvedValue({ ...FAKE_INPUT, leagueSeasonsTradesFailed: 2 });
+    const { admin, calls } = setup({
+      ...fakeReport(),
+      limits: { leagueSeasonsTradesFailed: 1 },
+    } as unknown as ManagerReport);
+
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+
+    expect(calls.some((c) => c.table === "manager_pulse_cache" && c.op === "upsert")).toBe(true);
+    expect(calls.some((c) => c.table === "manager_pulse_tendencies")).toBe(false);
+  });
+
+  it("rewrites a marked report once a run reads everything, even with the same fingerprint", async () => {
+    const marked = { ...fakeReport(), refreshFailedAt: "2026-01-02T00:00:00.000Z" };
+    const { admin, calls } = setup(marked, "new");
+
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+
+    expect(calls.some((c) => c.table === "manager_pulse_cache" && c.op === "upsert")).toBe(true);
+  });
+});
+
 describe("sweepAbandonedPendingRuns", () => {
   it("closes stale pending runs as error and refunds their budget", async () => {
     const { admin, calls } = makeFakeAdmin({

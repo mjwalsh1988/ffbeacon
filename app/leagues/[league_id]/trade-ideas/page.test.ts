@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
  * values, whatever source the reader chose. The page is a server component
  * with too many loaders to render here, so this pins the wiring in its text.
  */
-const page = readFileSync(join(__dirname, "page.tsx"), "utf8");
+const page = readFileSync(join(__dirname, "page.tsx"), "utf8").replace(/\r\n/g, "\n");
 
 describe("Trade Ideas page resync", () => {
   it("syncs a finished league only when it carries over", () => {
@@ -46,5 +46,28 @@ describe("Trade Ideas page value source", () => {
   it("keeps the reader's source only for the tab links and the notice", () => {
     expect(page).toMatch(/source=\{sp\.source \?\? null\}/);
     expect(page).toMatch(/<DecisionValuesNotice/);
+  });
+});
+
+// The four season cases, by league kind. season-view.test.ts holds which
+// leagues reach which branch.
+describe("Trade Ideas page after the season", () => {
+  const [notice, working] = page.split("{postSeason ? (")[1].split(") : (\n      <>");
+
+  it("gives a finished one-year league a short notice and no finder or builder", () => {
+    expect(notice).toContain("There is nothing to trade for in this league now.");
+    expect(notice).toContain("href: leagueHref");
+    expect(notice).not.toMatch(/TradeFinderSection|BuildSection|ModeTabs/);
+  });
+
+  it("keeps the finder and builder for every other league, in season or not", () => {
+    expect(working).toMatch(/<BuildSection/);
+    expect(working).toMatch(/<TradeFinderSection/);
+  });
+
+  it("says why once and drops the season sources for a league that carries over", () => {
+    expect(page.match(/\{OFFSEASON_SENTENCE\}/g)).toHaveLength(1);
+    expect(page).toMatch(/!seasonComplete && \(\s*<>\s*<SourceLine\s+term="Standings"/);
+    expect(page).toContain("withoutFinishedSeason(league)");
   });
 });

@@ -739,10 +739,6 @@ export function buildTradeCaveats(
     out.push(
       "No pick values are published for this league, so the picks in this deal count for nothing above.",
     );
-  } else if (hasPicks && input.pickSourceDisplay) {
-    out.push(
-      `Pick values come from ${input.pickSourceDisplay}. Your chosen source does not publish them.`,
-    );
   }
 
   return out;

@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Clock, Hammer, Info, Loader, TriangleAlert } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
+import { RetryEvaluation } from "@/components/trade-ideas/retry-evaluation";
 
 /**
  * Every state the evaluation can be in other than "here is the answer".
@@ -21,7 +21,8 @@ import { Panel } from "@/components/dashboard-panel";
  *   the rest of the season takes real time, and a reader who knows that waits
  *   for it. A reader who sees an unexplained pause reaches for the back button.
  *
- * Server component: every case is static markup.
+ * No "use client" here: every case is static markup, and only the retry button
+ * is a client component.
  */
 
 type StateKind = "loading" | "rate-limited" | "error" | "invalid-link" | "empty";
@@ -74,11 +75,20 @@ const COPY: Record<
   },
 };
 
+/** The loading copy once a season is over: no weeks are rebuilt or simulated. */
+export const OFFSEASON_LOADING = {
+  title: "Pricing this trade",
+  message: "Both sides are being measured on trade value.",
+};
+
 export function EvaluationState({
   kind,
+  title,
   message,
   retryHref,
 }: {
+  /** Replaces the default heading. */
+  title?: string;
   kind: StateKind;
   /** Replaces the default body when the caller knows something more specific. */
   message?: string;
@@ -90,7 +100,7 @@ export function EvaluationState({
   const linkLabel = kind === "invalid-link" ? "Open the trade builder" : "Try again";
 
   return (
-    <Panel eyebrow={copy.eyebrow} title={copy.title}>
+    <Panel eyebrow={copy.eyebrow} title={title ?? copy.title}>
       <p
         {...(copy.live ? { role: "status" as const } : {})}
         className="flex items-start gap-2 text-sm leading-relaxed text-ink-muted"
@@ -98,14 +108,14 @@ export function EvaluationState({
         <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <span>{message ?? copy.body}</span>
       </p>
-      {retryHref && (
-        <Link
-          href={retryHref}
-          className="ss-btn ss-btn-outline ss-btn-sm mt-3"
-        >
-          {linkLabel}
-        </Link>
-      )}
+      {retryHref &&
+        (kind === "invalid-link" ? (
+          <a href={retryHref} className="ss-btn ss-btn-outline ss-btn-sm mt-3">
+            {linkLabel}
+          </a>
+        ) : (
+          <RetryEvaluation href={retryHref} label={linkLabel} />
+        ))}
     </Panel>
   );
 }

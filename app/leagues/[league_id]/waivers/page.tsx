@@ -217,11 +217,6 @@ export default async function LeagueWaiversPage({
               Pick a free agent and we price a bid against your roster: what to bid, your chance to
               win him and when to walk away.
             </p>
-            <DecisionValuesNotice
-              decisionSourceName={describeSource(registry, sourceSlug)}
-              readerSourceName={readerSourceName}
-              className="mt-4"
-            />
           </>
         )}
 
@@ -254,6 +249,14 @@ export default async function LeagueWaiversPage({
             formatName={formatName}
             sourceSlug={sourceSlug}
             leagueModeNotice={faabSettings.copy.leagueModeNotice}
+          />
+        )}
+
+        {choppedOut === null && (
+          <DecisionValuesNotice
+            decisionSourceName={describeSource(registry, sourceSlug)}
+            readerSourceName={readerSourceName}
+            className="mt-6"
           />
         )}
 

@@ -13,8 +13,7 @@
  * FORMAT IS THE LEAGUE'S, NOT THE READER'S. This sits under a league view, so it
  * goes through resolveLeagueContext like every other surface there: the format
  * comes from the league's own Sleeper scoring and the global format toggle is
- * ignored. Source stays the reader's. Picks fall back to KTC when the chosen
- * source does not publish them.
+ * ignored. Source stays the reader's, and picks follow lib/pick-pricing.ts.
  *
  * WHY THE PROJECTION WINDOW IS SHORT
  *   Lineup impact is measured over the next few weeks rather than the whole
@@ -36,6 +35,7 @@ import type { TradeSeasonGate } from "@/lib/trade-finder/season-gate";
 import { leagueTradeGate } from "@/lib/trade-finder/league-gate";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { buildPickPositionResolver, NO_PICK_POSITIONS } from "@/lib/league-pick-position";
+import { loadPickPricing, pickPrice, placePick, pricesAnyPick } from "@/lib/pick-pricing";
 import { formatPickLabel } from "@/lib/trade-ideas/pick-label";
 import { loadLeagueTeamCards, type TeamCardData } from "@/lib/league-view-data";
 import { loadPowerPulseView } from "@/lib/league-power-pulse-data";
@@ -46,10 +46,6 @@ import { formatTeamLabel } from "@/lib/team-label";
 import { type ScoringSettings } from "@/lib/league-scoring";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { computeAgeDecimal } from "@/lib/player-age";
-import { unstable_cache } from "next/cache";
-import { createCachedReadClient } from "@/lib/supabase/server";
-import { loadLatestPickSnapshot } from "@/lib/draft-pick-snapshot";
-import { CACHE_TAGS, CACHE_TTL } from "@/lib/cache-tags";
 import {
   tradeLeagueKindOf,
   type FinderPick,
@@ -86,15 +82,26 @@ export type TradeFinderLeague = {
   /** The reader's team has no games left this season. See inferStrategy. */
   seasonDone?: boolean;
   /**
-   * The weeks every lineup figure for a deal is averaged over, on the card and
-   * in the evaluation alike.
+   * The league's season is over. No projection or Power Pulse figure is carried
+   * (team.pulse, status, pulse rank and projPoints are null), so deals are
+   * searched and ranked on value alone.
    */
-  lineupWindow: { fromWeek: number; toWeek: number };
+  seasonComplete?: boolean;
+  /**
+   * The weeks every lineup figure for a deal is averaged over, on the card and
+   * in the evaluation alike. Absent once the season is over.
+   */
+  lineupWindow?: { fromWeek: number; toWeek: number };
   allowPicks: boolean;
   formatDisplay: string;
   sourceDisplay: string;
   /** Set when picks are valued by a different source than the players. */
+  /** Set when some pick here is priced by another source than the reader's. */
   pickSourceDisplay: string | null;
+  /** The reader's source prices some picks here, just not every one. */
+  pickSourcePartial?: boolean;
+  /** Keys of the picks that source priced. */
+  substitutedPickKeys?: string[];
   /** Top player value in this format and source, for the consolidation curve. */
   poolMax: number | null;
   /** The Sleeper league object, for the Signal Check grade. */
@@ -224,35 +231,6 @@ async function loadPoolMax(
 }
 
 /**
- * Pick prices for one (format, source), keyed season|round|position.
- *
- * The newest capture, read whole (lib/draft-pick-snapshot.ts), instead of
- * every capture ever taken on every render. Public data, identical for every
- * reader, so it is cached across requests under the player-values tag, which
- * the nightly derived job busts after both pick-writing syncs have run (KTC at
- * 07:00 UTC and FF Beacon at 09:30, the derived job at 10:00). The hour
- * `revalidate` is the backstop when that job does not run.
- *
- * The cache holds a plain record rather than a Map, because unstable_cache
- * stores JSON. A failed read throws inside the cache function and is not
- * cached.
- */
-async function loadPickValues(formatConfigId: string, source: string): Promise<Map<string, number>> {
-  const record = await unstable_cache(
-    async (): Promise<Record<string, number>> => {
-      const { rows } = await loadLatestPickSnapshot(createCachedReadClient(), formatConfigId, source);
-      const out: Record<string, number> = {};
-      for (const row of rows) out[`${row.season}|${row.round}|${row.pick_position}`] = row.value;
-      return out;
-    },
-    ["trade-finder:pick-values", formatConfigId, source],
-    { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerValues] },
-  )();
-  return new Map(Object.entries(record));
-}
-
-
-/**
  * Which roster belongs to the reader, from whatever the caller knows.
  *
  * Delegates to `matchViewerRoster`, which is the one implementation of this
@@ -331,7 +309,7 @@ export async function loadTradeFinderLeague(
 
   // Pick prices need only the format, so they are fetched alongside the rosters
   // rather than waiting behind them with the reads that need player ids.
-  const [cards, pulseView, rosterRows, pickValues, poolMax, pickPositions] = await Promise.all([
+  const [cards, pulseView, rosterRows, pickPricing, poolMax, pickPositions] = await Promise.all([
     loadLeagueTeamCards(
       supabase,
       league.id,
@@ -354,9 +332,7 @@ export async function loadTradeFinderLeague(
         "sleeper_roster_id, owner_user_id, co_owners, reserve_ids, taxi_ids, eliminated:metadata->settings->eliminated",
       )
       .eq("league_id", league.id),
-    isDynasty
-      ? loadPickValues(context.formatConfigId, context.pickSource?.slug ?? context.sourceSlug)
-      : Promise.resolve(new Map<string, number>()),
+    isDynasty ? loadPickPricing(context.formatConfigId, context.sourceSlug) : null,
     loadPoolMax(supabase, context.formatConfigId, context.sourceSlug),
     isDynasty
       ? buildPickPositionResolver(supabase as SupabaseClient<Database>, league.id)
@@ -452,16 +428,21 @@ export async function loadTradeFinderLeague(
     myPlayoff === "missed" ||
     myPlayoff === "champion";
 
-  const projected = await loadProjectedPoints(
-    supabase,
-    playerIds,
-    season,
-    fromWeek,
-    (league.scoring_settings ?? {}) as ScoringSettings,
-    positionByPlayer,
-    currentWeek,
-    facts.injuries,
-  );
+  // A finished season has no weeks left to project, and its Power Pulse figures
+  // describe games already played (owner rule 2026-12-22). Dynasty and keeper
+  // leagues keep trading, on value alone.
+  const projected = seasonComplete
+    ? new Map<string, number>()
+    : await loadProjectedPoints(
+        supabase,
+        playerIds,
+        season,
+        fromWeek,
+        (league.scoring_settings ?? {}) as ScoringSettings,
+        positionByPlayer,
+        currentWeek,
+        facts.injuries,
+      );
 
   const pulseByRoster = new Map(
     (pulseView?.teams ?? []).map((t) => [t.sleeperRosterId, t]),
@@ -477,9 +458,14 @@ export async function loadTradeFinderLeague(
     weeklyByRoster.set(t.sleeperRosterId, byWeek);
   }
 
+  /** Picks the reader's source could not price, and who priced them instead. */
+  const substitutedPickKeys: string[] = [];
+  let substitute: string | null = null;
+
   const teams: FinderTeam[] = cards.map((card) => {
     const inactive = inactiveByRoster.get(card.sleeperRosterId) ?? new Set<string>();
-    const pulse = pulseByRoster.get(card.sleeperRosterId) ?? null;
+    const stored = pulseByRoster.get(card.sleeperRosterId) ?? null;
+    const pulse = seasonComplete ? null : stored;
 
     const players: FinderPlayer[] = card.players.map((p) => {
       const trend = card.trends[p.id];
@@ -503,17 +489,21 @@ export async function loadTradeFinderLeague(
       ? card.draftPicks.map((pick) => {
           const originalRosterId = Number(pick.original_roster_id);
           // A roster's own future picks carry no slot, and defaulting them all
-          // to "mid" priced a contender's 1st and a bottom team's 1st the same.
-          // The published draft order answers first, the projected finish of the
-          // pick's ORIGINAL team second, "mid" only when neither can.
-          const placed = pickPositions.resolve(originalRosterId, Number(pick.season));
-          const position = (pick.pick_position ??
-            placed?.position ??
-            "mid") as FinderPick["pickPosition"];
-          const value =
-            pickValues.get(`${pick.season}|${pick.round}|${position}`) ??
-            pickValues.get(`${pick.season}|${pick.round}|mid`) ??
-            0;
+          // to "mid" would price a contender's 1st and a bottom team's 1st the
+          // same, so the pick's ORIGINAL team is placed (lib/pick-pricing.ts).
+          const { pickPosition, positionEstimated } = placePick(
+            pick.pick_position,
+            pickPositions.resolve(originalRosterId, Number(pick.season)),
+          );
+          const price = pickPricing
+            ? pickPrice(pickPricing, Number(pick.season), Number(pick.round), pickPosition)
+            : null;
+          const value = price?.value ?? 0;
+          const key = `pick:${pick.season}:${pick.round}:${originalRosterId}`;
+          if (price?.substitute) {
+            substitute = price.substitute.display;
+            substitutedPickKeys.push(key);
+          }
           // Who it came from, in the same preference order the team card uses:
           // handle, then team name. Both read off the card, which already
           // carries the whole league's lookup for exactly this purpose.
@@ -521,7 +511,7 @@ export async function loadTradeFinderLeague(
           const shape = {
             season: Number(pick.season),
             round: Number(pick.round),
-            pickPosition: position,
+            pickPosition,
             originalRosterId,
             isOwnPick,
             originalOwnerHandle: isOwnPick
@@ -535,11 +525,11 @@ export async function loadTradeFinderLeague(
             // Keyed on the ORIGINAL roster, not on season and round. A roster in
             // a real league holds nine different 2027 1sts; without this they
             // are one asset with one value and eight of them cannot be traded.
-            key: `pick:${pick.season}:${pick.round}:${originalRosterId}`,
+            key,
             ...shape,
             // A published draft order is a fact. A projected finish is not, and
             // the label says which one answered.
-            positionEstimated: pick.pick_position ? false : (placed?.estimated ?? true),
+            positionEstimated,
             label: formatPickLabel(shape),
             value,
             hasValue: value > 0,
@@ -564,7 +554,8 @@ export async function loadTradeFinderLeague(
       // and "a Bubble team" is. The tag itself renders from `status` directly.
       statusLabel: pulse?.status?.phrase ?? null,
       pulseRank: pulse?.pulseRank ?? null,
-      valueRank: pulse?.valueRank ?? null,
+      // Value rank is about rosters and values, so it is still true afterwards.
+      valueRank: stored?.valueRank ?? null,
       // Null rather than a zeroed object on a league Power Pulse has not
       // scored. The engine leans on this to decide how much a deal is worth
       // to THIS team, and a fabricated zero would tell it every trade is
@@ -599,14 +590,17 @@ export async function loadTradeFinderLeague(
     leagueKind,
     seasonGate,
     seasonDone,
-    lineupWindow: { fromWeek, toWeek: fromWeek + WEEK_HORIZON - 1 },
+    seasonComplete,
+    lineupWindow: seasonComplete
+      ? undefined
+      : { fromWeek, toWeek: fromWeek + WEEK_HORIZON - 1 },
     allowPicks: isDynasty,
     formatDisplay: context.formatDisplay,
     sourceDisplay: context.sourceDisplay,
-    pickSourceDisplay:
-      context.pickSource && context.pickSource.slug !== context.sourceSlug
-        ? context.pickSource.display
-        : null,
+    pickSourceDisplay: substitute,
+    ...(substitute && pickPricing
+      ? { pickSourcePartial: pricesAnyPick(pickPricing), substitutedPickKeys }
+      : {}),
     poolMax,
     sleeperLeague,
   };

@@ -4,6 +4,7 @@
 
 import { categorizeLeague } from "@/lib/league-category";
 import type { SleeperLeague } from "@/lib/sleeper";
+import type { TradeFinderLeague } from "@/lib/trade-finder-data";
 import { tradeLeagueKindOf } from "@/lib/trade-finder/types";
 
 /**
@@ -33,6 +34,30 @@ export function showsPostSeasonNotice(input: {
   isDynasty: boolean;
 }): boolean {
   return input.complete && !carriesOver(input.sleeperLeague, input.isDynasty);
+}
+
+/** The one sentence that says why figures are missing after a season. */
+export const OFFSEASON_SENTENCE =
+  "The season is over, so there is no projection. Trades here are measured on value alone.";
+
+/**
+ * The league with everything the finished season's projections and schedule
+ * produced taken off it, so the engine, the builder and the evaluation work on
+ * value alone. Rosters, values, value rank, picks and ages are still true.
+ */
+export function withoutFinishedSeason(league: TradeFinderLeague): TradeFinderLeague {
+  return {
+    ...league,
+    seasonDone: true,
+    teams: league.teams.map((team) => ({
+      ...team,
+      statusKey: null,
+      statusLabel: null,
+      pulseRank: null,
+      pulse: null,
+      players: team.players.map((p) => ({ ...p, projPoints: null })),
+    })),
+  };
 }
 
 /**

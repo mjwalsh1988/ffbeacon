@@ -18,7 +18,7 @@ import { suspendedJson } from "@/lib/account-tracking/reader-access";
  * league somebody has opened. Until now the only way to fill in a "Not yet
  * synced" row was to open the league. This does the same work in place.
  *
- * PUBLIC, like /warm and /refresh beside it, and for the same reason: it can only
+ * PUBLIC, like /refresh beside it, and for the same reason: it can only
  * cause the work that opening the league would cause, and writes nothing a page
  * render would not write.
  *
@@ -46,7 +46,7 @@ export async function POST(
     return NextResponse.json({ error: "Invalid league id" }, { status: 400 });
   }
 
-  // Same-origin defense, matching /refresh and /warm: a custom header that a
+  // Same-origin defense, matching /refresh: a custom header that a
   // cross-origin form post cannot set without a CORS preflight we never grant.
   if (req.headers.get("x-requested-with") !== "ff-beacon") {
     return NextResponse.json({ error: "Invalid request" }, { status: 403 });

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Check, Plus, Scale, X } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import { SidePanel } from "@/components/side-panel";
@@ -451,13 +450,13 @@ export function TradeBuilder({
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {evaluateHref ? (
-          <Link
+          <a
             href={evaluateHref}
             className="ss-btn ss-btn-violet"
           >
             <Scale aria-hidden="true" className="h-4 w-4" />
             Evaluate trade
-          </Link>
+          </a>
         ) : (
           <>
             <button

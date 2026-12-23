@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import type { Route } from "next";
-import Link from "next/link";
 import { Loader2 } from "lucide-react";
+import { RunBarLink } from "./run-bar-link";
 
 export type RunBarAction =
   | {
@@ -41,14 +40,12 @@ export function RunBar({ action, hintId, hint, children }: RunBarProps) {
       </p>
       <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
         {action.kind === "link" ? (
-          <Link
-            href={action.href as Route}
-            aria-describedby={hintId}
-            className="ss-btn w-full sm:w-auto"
-          >
-            {action.icon}
-            {action.label}
-          </Link>
+          <RunBarLink
+            href={action.href}
+            hintId={hintId}
+            icon={action.icon}
+            label={action.label}
+          />
         ) : (
           <button
             type="button"

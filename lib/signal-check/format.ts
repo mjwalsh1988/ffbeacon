@@ -16,9 +16,6 @@ type Client = SupabaseClient<Database>;
 
 export const FFBEACON_SOURCE_SLUG = "ffbeacon";
 export const FFBEACON_SOURCE_DISPLAY = "FF Beacon";
-/** Pick-value fallback when FF Beacon lacks pick rows for a dynasty format. */
-export const PICK_FALLBACK_SOURCE_SLUG = "ktc";
-export const PICK_FALLBACK_SOURCE_DISPLAY = "KTC";
 
 export interface SupportedFormatOption {
   slug: string;

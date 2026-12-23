@@ -31,13 +31,18 @@ function plural(n: number, one: string, many: string): string {
  * (`report.counts.leagueSeasons`), so the sentence can say "40 of 45".
  */
 export function describeReportCoverage(
-  limits: Pick<ManagerReportLimits, "leagueSeasonsSkipped" | "leagueSeasonsFailed"> | null | undefined,
+  limits: Pick<ManagerReportLimits, "leagueSeasonsSkipped" | "leagueSeasonsFailed" | "leagueSeasonsTradesFailed"> | null | undefined,
   readCount: number,
 ): ReportCoverage {
   const failed = Math.max(0, Math.trunc(limits?.leagueSeasonsFailed ?? 0));
   const skipped = Math.max(0, Math.trunc(limits?.leagueSeasonsSkipped ?? 0));
+  const tradesFailed = Math.max(0, Math.trunc(limits?.leagueSeasonsTradesFailed ?? 0));
+  const tradesSentence =
+    tradesFailed > 0
+      ? `Trades for ${plural(tradesFailed, "league-season", "league-seasons")} could not load this time, so they are missing from the trading section. Open this report again in a few minutes to retry.`
+      : null;
   if (failed === 0 && skipped === 0) {
-    return { complete: true, failed, skipped, sentence: null };
+    return { complete: tradesFailed === 0, failed, skipped, sentence: tradesSentence };
   }
 
   const found = readCount + failed + skipped;
@@ -54,5 +59,5 @@ export function describeReportCoverage(
       `${plural(skipped, "league-season was", "league-seasons were")} left out because one lookup reads a limited number.`,
     );
   }
-  return { complete: false, failed, skipped, sentence: parts.join(" ") };
+  return { complete: false, failed, skipped, sentence: [...parts, ...(tradesSentence ? [tradesSentence] : [])].join(" ") };
 }
