@@ -11,6 +11,10 @@
  * page, so `/tools` is never stranded behind its own submenu, followed by the
  * children.
  *
+ * A row of level two can have rows of its own (a league job and its sections).
+ * It is then a button too, and pressing it slides in a third level the same
+ * way, with a Back row that returns to level two.
+ *
  * What keeps this honest for a screen reader:
  *   - The whole thing is a `<nav>` with a name, so it is findable from the
  *     landmark list. It is the site's primary navigation and there is nowhere
@@ -53,7 +57,11 @@ export type NavLevelsProps = {
    * room you are on the Grades view AND on `/tools/on-the-clock`. Replacing one
    * with the other loses an `aria-current` a reader was using.
    */
-  contributedActive?: { sectionId: string; childId: string | null } | null;
+  contributedActive?: {
+    sectionId: string;
+    childId: string | null;
+    grandchildId?: string | null;
+  } | null;
   /** The roomy mobile sheet. The compact desktop rail variant is gone. */
   variant: "drawer";
   /** Names the nav landmark. Both instances describe the same tree, so only one
@@ -86,7 +94,14 @@ export function NavLevels({
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const levelTwoId = `nav-level-2-${reactId}`;
   const levelTwoTitleId = `nav-level-2-title-${reactId}`;
+  const levelThreeId = `nav-level-3-${reactId}`;
+  const levelThreeTitleId = `nav-level-3-title-${reactId}`;
   const [openId, setOpenId] = useState<string | null>(defaultOpenId);
+  // The row of level two whose own rows are showing as level three (a league
+  // job and its sections). Only ever set by a press.
+  const [subOpenId, setSubOpenId] = useState<string | null>(null);
+  const subButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const subBackRef = useRef<HTMLButtonElement | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const backRef = useRef<HTMLButtonElement | null>(null);
@@ -112,15 +127,21 @@ export function NavLevels({
   useEffect(() => {
     openedByPress.current = false;
     setOpenId(defaultOpenId ?? (activeHasChildren ? activeSectionId : null));
+    setSubOpenId(null);
   }, [defaultOpenId, activeSectionId, activeHasChildren]);
 
   const openSection = openId ? (tree.find((s) => s.id === openId) ?? null) : null;
+  const subSection =
+    openSection && subOpenId
+      ? ((openSection.children ?? []).find((c) => c.id === subOpenId) ?? null)
+      : null;
 
   const openLevelTwo = useCallback(
     (section: NavNode) => {
       onRequestExpand?.();
       openedByPress.current = true;
       setOpenId(section.id);
+      setSubOpenId(null);
       // Rows in the level about to appear: Back, then the index row when the
       // section has a page of its own, then the children. The section name
       // itself rides on the Back button's accessible name, because a polite
@@ -136,6 +157,7 @@ export function NavLevels({
     const returnTo = openId ? buttonRefs.current[openId] : null;
     openedByPress.current = true;
     setOpenId(null);
+    setSubOpenId(null);
     setAnnouncement("Main menu.");
     // The parked level is inert, so focus has to move before the state lands.
     window.requestAnimationFrame(() => returnTo?.focus());
@@ -149,6 +171,27 @@ export function NavLevels({
     return () => window.cancelAnimationFrame(frame);
   }, [openId]);
 
+  const openLevelThree = useCallback((row: NavNode) => {
+    openedByPress.current = true;
+    setSubOpenId(row.id);
+    setAnnouncement(`${(row.children?.length ?? 0) + 1} items.`);
+  }, []);
+
+  const closeLevelThree = useCallback(() => {
+    const returnTo = subOpenId ? subButtonRefs.current[subOpenId] : null;
+    setSubOpenId(null);
+    setAnnouncement(openSection ? `${openSection.label}.` : "");
+    // Level two is inert until the state lands, so focus waits a frame.
+    window.requestAnimationFrame(() => returnTo?.focus());
+  }, [subOpenId, openSection]);
+
+  // Focus the Back row of level three when a press opens it.
+  useEffect(() => {
+    if (!subOpenId || !openedByPress.current) return;
+    const frame = window.requestAnimationFrame(() => subBackRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [subOpenId]);
+
   // Escape steps back a level, and it is bound to this nav rather than to the
   // document. A document listener would fire for every Escape anywhere on the
   // page: closing the search palette would also collapse the rail and drag
@@ -159,9 +202,10 @@ export function NavLevels({
       if (event.key !== "Escape" || !openId) return;
       event.preventDefault();
       event.stopPropagation();
-      closeLevelTwo();
+      if (subSection) closeLevelThree();
+      else closeLevelTwo();
     },
-    [openId, closeLevelTwo],
+    [openId, subSection, closeLevelTwo, closeLevelThree],
   );
 
   // Each row is a ruled line: a 1 px rule under it and a 4 px left edge that is
@@ -264,9 +308,9 @@ export function NavLevels({
       <div
         id={levelTwoId}
         data-level="2"
-        data-state={openSection ? "current" : "parked-right"}
-        inert={!openSection}
-        aria-hidden={openSection ? undefined : true}
+        data-state={subSection ? "parked-left" : openSection ? "current" : "parked-right"}
+        inert={!openSection || Boolean(subSection)}
+        aria-hidden={openSection && !subSection ? undefined : true}
         // A group, so the heading below can name it. A bare div takes no name.
         role="group"
         aria-labelledby={openSection ? levelTwoTitleId : undefined}
@@ -329,10 +373,93 @@ export function NavLevels({
               )}
               {(openSection.children ?? []).map((child) => {
                 const isActive = child.id === openChildId;
+                if ((child.children?.length ?? 0) > 0) {
+                  const isSubOpen = subOpenId === child.id;
+                  return (
+                    <li key={child.id}>
+                      <button
+                        type="button"
+                        ref={(node) => {
+                          subButtonRefs.current[child.id] = node;
+                        }}
+                        onClick={() => openLevelThree(child)}
+                        aria-expanded={isSubOpen}
+                        aria-controls={isSubOpen ? levelThreeId : undefined}
+                        aria-current={isActive ? "true" : undefined}
+                        title={child.label}
+                        className={`${rowBase} ${isActive ? activeRow : idleRow}`}
+                      >
+                        <RowIcon icon={child.icon} active={isActive} />
+                        <RowText label={child.label} hint={child.hint} />
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="ml-auto h-4 w-4 shrink-0 text-ink-muted"
+                        />
+                      </button>
+                    </li>
+                  );
+                }
                 return (
                   <li key={child.id}>
                     <NavRow
                       node={child}
+                      rowBase={rowBase}
+                      className={isActive ? activeRow : idleRow}
+                      active={isActive}
+                      current={current(isActive)}
+                      onNavigate={onNavigate}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {/* Level three: the rows of one row of level two (a league job and its
+          sections). Parked to the right until that row is pressed. */}
+      <div
+        id={levelThreeId}
+        data-level="3"
+        data-state={subSection ? "current" : "parked-right"}
+        inert={!subSection}
+        aria-hidden={subSection ? undefined : true}
+        role="group"
+        aria-labelledby={subSection ? levelThreeTitleId : undefined}
+        className="app-nav-level absolute inset-0 overflow-y-auto ss-scroll"
+      >
+        {subSection && openSection && (
+          <div className="p-3">
+            <button
+              type="button"
+              ref={subBackRef}
+              onClick={closeLevelThree}
+              title={`Back to ${openSection.label}`}
+              className={`${rowBase} ${idleRow}`}
+            >
+              <ChevronLeft
+                aria-hidden="true"
+                className="h-[18px] w-[18px] shrink-0 text-accent"
+              />
+              <span className="min-w-0 break-words">Back to {openSection.label}</span>
+              <span className="sr-only">, leaving {subSection.label}</span>
+            </button>
+
+            <h2 id={levelThreeTitleId} className="ss-kicker mt-3 px-2">
+              {subSection.label}
+            </h2>
+
+            <ul className="mt-2">
+              {(subSection.children ?? []).map((row) => {
+                const isActive =
+                  openSection.id === contributedActive?.sectionId &&
+                  subSection.id === contributedActive.childId &&
+                  row.id === contributedActive.grandchildId;
+                return (
+                  <li key={row.id}>
+                    <NavRow
+                      node={row}
                       rowBase={rowBase}
                       className={isActive ? activeRow : idleRow}
                       active={isActive}

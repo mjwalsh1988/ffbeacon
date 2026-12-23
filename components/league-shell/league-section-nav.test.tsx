@@ -43,7 +43,7 @@ describe("LeagueSectionNav", () => {
 
   it("lists each job's sections in order and labels the nav", () => {
     const week = render("matchups");
-    expect(week).toContain('aria-label="Sections in This week"');
+    expect(week).toContain('aria-label="Sections in This Week"');
     expect(labels(week)).toEqual(["Matchups", "Lineups"]);
     const trades = render("trade-ideas");
     expect(trades).toContain('aria-label="Sections in Trade Builder"');

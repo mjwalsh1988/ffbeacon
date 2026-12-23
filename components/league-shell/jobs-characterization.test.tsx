@@ -61,8 +61,8 @@ describe("the job table before the Draft job", () => {
     expect(LEAGUE_JOBS).toEqual([
       {
         id: "league",
-        label: "League",
-        hint: "Standings, every roster and how the league is playing",
+        label: "My League",
+        hint: "Standings, every team's roster, rankings, leaderboards and every trade and move",
         icon: "league",
         defaultSection: "overview",
         sections: [
@@ -77,16 +77,16 @@ describe("the job table before the Draft job", () => {
       },
       {
         id: "week",
-        label: "This week",
-        hint: "Your matchup and the lineup to set",
+        label: "This Week",
+        hint: "This week's matchups and the best lineup you can set",
         icon: "calendar",
         defaultSection: "matchups",
         sections: ["matchups", "lineups"],
       },
       {
         id: "waivers",
-        label: "Waivers",
-        hint: "Free agents in this league, with a bid for each",
+        label: "Waiver Wire",
+        hint: "Players you can add in this league, with a suggested bid for each",
         icon: "coins",
         defaultSection: "waivers",
         sections: ["waivers"],
@@ -94,15 +94,15 @@ describe("the job table before the Draft job", () => {
       {
         id: "trades",
         label: "Trade Builder",
-        hint: "Deals worth offering, and a builder for your own",
+        hint: "Trade ideas picked for your team, and a tool to build and grade your own",
         icon: "handshake",
         defaultSection: "trade-ideas",
         sections: ["trade-ideas", "trade"],
       },
       {
         id: "team",
-        label: "My Game Plan",
-        hint: "Your team's grades, calls and trade shapes",
+        label: "Game Plan",
+        hint: "Your team's grades, who to buy, sell or keep, and the trades to aim for",
         icon: "target",
         defaultSection: "blueprint",
         sections: ["blueprint"],
@@ -112,18 +112,18 @@ describe("the job table before the Draft job", () => {
 
   it("labels the jobs for a member and for a guest", () => {
     expect(LEAGUE_JOBS.map((job) => jobLinkLabel(job, false))).toEqual([
-      "League",
-      "This week",
-      "Waivers",
+      "My League",
+      "This Week",
+      "Waiver Wire",
       "Trade Builder",
-      "My Game Plan",
+      "Game Plan",
     ]);
     expect(LEAGUE_JOBS.map((job) => jobLinkLabel(job, true))).toEqual([
-      "League",
-      "This week, free account",
-      "Waivers, free account",
+      "My League",
+      "This Week, free account",
+      "Waiver Wire, free account",
       "Trade Builder, free account",
-      "My Game Plan, free account",
+      "Game Plan, free account",
     ]);
   });
 });
@@ -155,26 +155,26 @@ describe("the menu rows before the Draft job", () => {
 
   it("jobs switch on: the five jobs", () => {
     expect(rows(true)).toEqual([
-      ["league-job-league", "League", "/leagues/55?tab=overview"],
-      ["league-job-week", "This week", "/leagues/55/matchups"],
-      ["league-job-waivers", "Waivers", "/leagues/55/waivers"],
+      ["league-job-league", "My League", "/leagues/55?tab=overview"],
+      ["league-job-week", "This Week", "/leagues/55/matchups"],
+      ["league-job-waivers", "Waiver Wire", "/leagues/55/waivers"],
       ["league-job-trades", "Trade Builder", "/leagues/55/trade-ideas"],
-      ["league-job-team", "My Game Plan", "/leagues/55/game-plan"],
+      ["league-job-team", "Game Plan", "/leagues/55/game-plan"],
     ]);
   });
 
-  it("marks Overview, or the League job, for the overview tab the Draft page used", () => {
+  it("marks Overview, or the My League job, for the overview tab the Draft page used", () => {
     expect(leagueRailActiveChildId("overview", false)).toBe("league-overview");
     expect(leagueRailActiveChildId("overview", true)).toBe("league-job-league");
   });
 });
 
 describe("the section row before the Draft job", () => {
-  it("is the League job's seven links, the current one marked", () => {
+  it("is the My League job's seven links, the current one marked", () => {
     const html = renderToStaticMarkup(
       <LeagueSectionNav sleeperLeagueId="55" currentSection="decisions" viewer={null} />,
     );
-    expect(html).toContain('aria-label="Sections in League"');
+    expect(html).toContain('aria-label="Sections in My League"');
     expect(links(html).map((l) => [l.text, l.href, l.current])).toEqual([
       ["Overview", "/leagues/55?tab=overview", false],
       ["Teams", "/leagues/55?tab=teams", false],
@@ -188,16 +188,16 @@ describe("the section row before the Draft job", () => {
 });
 
 describe("the phone bar before the Draft job", () => {
-  it("on the Draft address: five jobs, League current", () => {
+  it("on the Draft address: five jobs, My League current", () => {
     nav.pathname = "/leagues/55/draft";
     const html = renderToStaticMarkup(<MobileTabBar leagueJobs />);
     expect(html).toContain('aria-label="League jobs"');
     expect(links(html)).toEqual([
-      { text: "League", href: "/leagues/55?tab=overview", current: true },
-      { text: "This week", href: "/leagues/55/matchups", current: false },
-      { text: "Waivers", href: "/leagues/55/waivers", current: false },
+      { text: "My League", href: "/leagues/55?tab=overview", current: true },
+      { text: "This Week", href: "/leagues/55/matchups", current: false },
+      { text: "Waiver Wire", href: "/leagues/55/waivers", current: false },
       { text: "Trade Builder", href: "/leagues/55/trade-ideas", current: false },
-      { text: "My Game Plan", href: "/leagues/55/game-plan", current: false },
+      { text: "Game Plan", href: "/leagues/55/game-plan", current: false },
     ]);
   });
 
@@ -215,7 +215,7 @@ describe("the phone bar before the Draft job", () => {
 });
 
 describe("the path and season readers before the Draft job", () => {
-  it("knows no Draft section, and puts its address under League", () => {
+  it("knows no Draft section, and puts its address under My League", () => {
     expect(sectionForLeaguePath("/leagues/1/draft")).toBeNull();
     expect(jobForLeaguePath("/leagues/1/draft")).toBe("league");
   });

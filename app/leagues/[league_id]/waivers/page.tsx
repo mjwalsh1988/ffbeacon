@@ -199,7 +199,7 @@ export default async function LeagueWaiversPage({
           ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
           : "/tools/league-pulse"
       }
-      crumbs={[{ label: league.name, href: leagueHref }, { label: "Waivers" }]}
+      crumbs={[{ label: league.name, href: leagueHref }, { label: "Waiver Wire" }]}
       copyHref={leaguePath(sleeperLeagueId, "/waivers")}
       copyAriaLabel="Copy link to this league's waivers"
       otherLeagues={otherLeagues}

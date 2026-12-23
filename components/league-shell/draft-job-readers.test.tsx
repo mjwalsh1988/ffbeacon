@@ -109,13 +109,13 @@ beforeEach(() => {
 });
 
 describe("the job table by draft state", () => {
-  it("none is the five jobs, job adds Draft last and leaves the others alone", () => {
+  it("none is the five jobs, job adds Draft Room last and leaves the others alone", () => {
     expect(leagueJobsFor("none")).toBe(LEAGUE_JOBS);
     expect(leagueJobsFor()).toBe(LEAGUE_JOBS);
     const job = leagueJobsFor("job");
     expect(job.slice(0, 5)).toEqual(LEAGUE_JOBS);
     expect(job.slice(5).map((j) => [j.id, j.label, j.sections])).toEqual([
-      ["draft", "Draft", ["draft"]],
+      ["draft", "Draft Room", ["draft"]],
     ]);
   });
 
@@ -126,22 +126,22 @@ describe("the job table by draft state", () => {
     expect(jobForLeaguePath("/leagues/1/draft", null, "none")).toBe("league");
   });
 
-  it("tells a guest that Draft needs a free account", () => {
-    expect(jobLinkLabel(leagueJobsFor("job")[5], true)).toBe("Draft, free account");
+  it("tells a guest that Draft Room needs a free account", () => {
+    expect(jobLinkLabel(leagueJobsFor("job")[5], true)).toBe("Draft Room, free account");
   });
 });
 
 describe("the menu", () => {
-  it("has a Draft row in the job state only", () => {
+  it("has a Draft Room row in the job state only", () => {
     expect(rows("job")[5]).toMatchObject({
       id: "league-job-draft",
-      label: "Draft",
+      label: "Draft Room",
       href: "/leagues/55/draft",
     });
     expect(rows("none")).toHaveLength(5);
   });
 
-  it("marks Draft, or League with the Draft job off", () => {
+  it("marks Draft Room, or My League with the Draft Room job off", () => {
     expect(leagueRailActiveChildId("draft", true, "job")).toBe("league-job-draft");
     expect(leagueRailActiveChildId("draft", true, "none")).toBe("league-job-league");
   });
@@ -190,19 +190,19 @@ describe("the phone bar", () => {
     expect(registeredDraftJob([], "55")).toBeNull();
   });
 
-  it("adds Draft last and marks it on the Draft page", () => {
+  it("adds Draft Room last and marks it on the Draft page", () => {
     state.pathname = "/leagues/55/draft";
     state.extra = registration("job");
     expect(bar()).toHaveLength(6);
-    expect(bar()[5]).toEqual({ text: "Draft", href: "/leagues/55/draft", current: true });
+    expect(bar()[5]).toEqual({ text: "Draft Room", href: "/leagues/55/draft", current: true });
     expect(bar().filter((l) => l.current)).toHaveLength(1);
   });
 
-  it("is the five jobs with the Draft job off, League marked on the Draft page", () => {
+  it("is the five jobs with the Draft Room job off, My League marked on the Draft page", () => {
     state.pathname = "/leagues/55/draft";
     state.extra = registration("none");
     expect(bar()).toHaveLength(5);
-    expect(bar().filter((l) => l.current).map((l) => l.text)).toEqual(["League"]);
+    expect(bar().filter((l) => l.current).map((l) => l.text)).toEqual(["My League"]);
   });
 });
 
@@ -234,7 +234,7 @@ describe("LeagueShell", () => {
     };
   }
 
-  it("a drafting league: Draft in the menu and marked, no section row, the bookmark named", async () => {
+  it("a drafting league: Draft Room in the menu and marked, no section row, the bookmark named", async () => {
     const page = await shell("draft", "drafting");
     expect(page.ids).toContain("league-job-draft");
     expect(page.active).toBe("league-job-draft");

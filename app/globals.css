@@ -886,6 +886,54 @@
     }
   }
 
+  /* A sidebar row with pages of its own: a button and a panel that pops out
+     to the right of the row (components/app-shell/subnav-flyout-item.tsx).
+     Neither is displayed in the row form below lg. */
+  .ss-subnav-more,
+  .ss-subnav-flyout {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .ss-subnav-list > li.ss-subnav-has-more {
+      display: flex;
+      align-items: stretch;
+    }
+    .ss-subnav .ss-subnav-has-more > .ss-subnav-link {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+    }
+    .ss-subnav-more {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .ss-subnav-more:focus-visible {
+      outline-offset: -3px;
+    }
+    .ss-subnav-flyout[data-open="true"] {
+      display: block;
+      position: fixed;
+      z-index: 40;
+      width: 18rem;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      padding: 12px 0 8px;
+    }
+    .ss-subnav-flyout .ss-subnav-group {
+      padding-bottom: 4px;
+    }
+    /* The sidebar is sticky, so it is its own layer. It goes above the page
+       while a panel is open, or the page would paint over the panel. */
+    .ss-subnav:has(.ss-subnav-flyout[data-open="true"]) {
+      z-index: 40;
+    }
+  }
+
   /* A link in the masthead's main row. The section you are in is underlined
      with a 3 px violet bar, drawn as a border so nothing here is a shadow. */
   .ss-mast-link {

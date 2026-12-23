@@ -16,6 +16,8 @@
  *     there while the page scrolls, scrolls sideways when the links do not
  *     fit, and brings the current item into view when the page opens;
  *   - from lg it is a sticky sidebar at the left of the page column.
+ * A row with pages of its own (a league job and its sections) also has a
+ * panel that pops out beside it in the sidebar: ./subnav-flyout-item.tsx.
  * Being one element, every link is in the HTML once and a keyboard or screen
  * reader meets one "Section pages" landmark, not two.
  *
@@ -24,13 +26,14 @@
  * this is on the page (WCAG 2.2, 2.4.11).
  */
 
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { findActiveTrail, type NavNode } from "@/lib/nav-types";
 import { likelyHasSubmenu, routeBringsOwnSubmenu } from "@/lib/page-width";
 import { useRailSections } from "./rail-sections";
+import { SubnavFlyoutItem } from "./subnav-flyout-item";
 
 /** An empty sub menu of the right size, so the page beside it does not move. */
 function Placeholder() {
@@ -60,6 +63,8 @@ export function SectionSubnav({
   const pathname = usePathname() ?? "/";
   const { extra, active, declined } = useRailSections();
   const listRef = useRef<HTMLUListElement>(null);
+  // The row whose pop-out panel is open. One at a time.
+  const [openPanel, setOpenPanel] = useState<string | null>(null);
 
   const siteTrail = findActiveTrail(sections, pathname);
   const siteSection = sections.find((s) => s.id === siteTrail.sectionId) ?? null;
@@ -178,6 +183,30 @@ export function SectionSubnav({
             )}
             {(section.children ?? []).map((child) => {
               const current = childCurrent(section, child);
+              if (child.href && (child.children?.length ?? 0) > 0) {
+                // The row is the page only when none of its own rows is.
+                const rowId =
+                  stated && stated.sectionId === section.id && stated.childId === child.id
+                    ? (stated.grandchildId ?? null)
+                    : null;
+                const row = (child.children ?? []).find((entry) => entry.id === rowId);
+                const rowKnown = Boolean(row);
+                const panelKey = `${section.id}-${child.id}`;
+                return (
+                  <SubnavFlyoutItem
+                    key={child.id}
+                    linkId={`subnav-link-${section.id}-${child.id}`}
+                    node={child}
+                    pathname={pathname}
+                    // The row is the page only when its own link is.
+                    current={current && row && row.href !== child.href ? "true" : current}
+                    currentRowId={rowKnown ? rowId : null}
+                    open={openPanel === panelKey}
+                    onOpen={() => setOpenPanel(panelKey)}
+                    onClose={() => setOpenPanel((was) => (was === panelKey ? null : was))}
+                  />
+                );
+              }
               return (
                 <li key={child.id}>
                   {child.href && samePath(child.href) ? (

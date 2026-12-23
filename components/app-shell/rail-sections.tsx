@@ -32,7 +32,13 @@ import type { NavNode } from "@/lib/nav-types";
 import { useHydrated } from "./use-hydrated";
 
 /** Which row inside a contributed section is the current page. */
-export type RailActive = { sectionId: string; childId: string | null } | null;
+export type RailActive = {
+  sectionId: string;
+  childId: string | null;
+  /** The current row one level down, when the current child has rows of its
+   *  own (a league job and its sections). */
+  grandchildId?: string | null;
+} | null;
 
 type RailSectionsState = {
   /** Sections contributed by the current route, prepended to the site tree. */
@@ -184,11 +190,18 @@ export function RegisterRailSections({
     .map(
       (s) =>
         `${s.id}:${s.href ?? ""}:${s.label}:${(s.children ?? [])
-          .map((c) => `${c.id}:${c.href ?? ""}:${c.label}`)
+          .map(
+            (c) =>
+              `${c.id}:${c.href ?? ""}:${c.label}:${(c.children ?? [])
+                .map((g) => `${g.id}:${g.href ?? ""}`)
+                .join("+")}`,
+          )
           .join(",")}`,
     )
     .join("|");
-  const activeKey = active ? `${active.sectionId}:${active.childId ?? ""}` : "";
+  const activeKey = active
+    ? `${active.sectionId}:${active.childId ?? ""}:${active.grandchildId ?? ""}`
+    : "";
 
   const latest = useRef({ sections, active });
   latest.current = { sections, active };

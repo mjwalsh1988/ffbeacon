@@ -41,8 +41,8 @@ export type LeagueJob = {
 export const LEAGUE_JOBS: readonly LeagueJob[] = [
   {
     id: "league",
-    label: "League",
-    hint: "Standings, every roster and how the league is playing",
+    label: "My League",
+    hint: "Standings, every team's roster, rankings, leaderboards and every trade and move",
     icon: "league",
     defaultSection: "overview",
     sections: [
@@ -57,16 +57,16 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   },
   {
     id: "week",
-    label: "This week",
-    hint: "Your matchup and the lineup to set",
+    label: "This Week",
+    hint: "This week's matchups and the best lineup you can set",
     icon: "calendar",
     defaultSection: "matchups",
     sections: ["matchups", "lineups"],
   },
   {
     id: "waivers",
-    label: "Waivers",
-    hint: "Free agents in this league, with a bid for each",
+    label: "Waiver Wire",
+    hint: "Players you can add in this league, with a suggested bid for each",
     icon: "coins",
     defaultSection: "waivers",
     sections: ["waivers"],
@@ -74,15 +74,15 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   {
     id: "trades",
     label: "Trade Builder",
-    hint: "Deals worth offering, and a builder for your own",
+    hint: "Trade ideas picked for your team, and a tool to build and grade your own",
     icon: "handshake",
     defaultSection: "trade-ideas",
     sections: ["trade-ideas", "trade"],
   },
   {
     id: "team",
-    label: "My Game Plan",
-    hint: "Your team's grades, calls and trade shapes",
+    label: "Game Plan",
+    hint: "Your team's grades, who to buy, sell or keep, and the trades to aim for",
     icon: "target",
     defaultSection: "blueprint",
     sections: ["blueprint"],
@@ -93,8 +93,8 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
  *  Draft page's own "Draft views" nav is the row for this job. */
 const DRAFT_JOB: LeagueJob = {
   id: "draft",
-  label: "Draft",
-  hint: "The draft room for this league",
+  label: "Draft Room",
+  hint: "The live draft board, then the results, grades and awards once it is over",
   icon: "timer",
   defaultSection: "draft",
   sections: ["draft"],

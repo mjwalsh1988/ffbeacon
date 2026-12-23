@@ -101,7 +101,7 @@ export function AppMobileNav({
         // all: the nav never saw the key and this handler stood aside. So the
         // step back is deferred to only when the key came from inside the nav.
         const levelTwo = dialogRef.current?.querySelector(
-          '[data-level="2"][data-state="current"]',
+          '[data-level="2"][data-state="current"], [data-level="3"][data-state="current"]',
         );
         const nav = levelTwo?.closest("nav");
         if (nav && event.target instanceof Node && nav.contains(event.target)) {

@@ -238,7 +238,7 @@ export default async function LeagueDraftPage({
           ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
           : "/tools/league-pulse"
       }
-      crumbs={[{ label: league.name, href: leagueHref }, { label: "Draft" }]}
+      crumbs={[{ label: league.name, href: leagueHref }, { label: "Draft Room" }]}
       copyHref={leaguePath(sleeperLeagueId, "/draft")}
       copyAriaLabel="Copy link to this league's draft"
       otherLeagues={otherLeagues}

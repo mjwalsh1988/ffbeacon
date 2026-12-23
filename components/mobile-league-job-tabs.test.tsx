@@ -52,21 +52,21 @@ beforeEach(() => {
 
 describe("MobileLeagueJobTabs current tab", () => {
   // Before the rows register the bar cannot know whether this league shows a
-  // Draft job, and for a league whose draft is a recap, or a reader who is
-  // refused the page, League is the right answer and nothing ever registers.
-  it("marks League on the Draft address before the rows register", () => {
+  // Draft Room job, and for a league whose draft is a recap, or a reader who is
+  // refused the page, My League is the right answer and nothing ever registers.
+  it("marks My League on the Draft address before the rows register", () => {
     state.pathname = "/leagues/55/draft";
-    expect(current()).toEqual(["League"]);
+    expect(current()).toEqual(["My League"]);
   });
 
-  it("marks Draft once the rows register", () => {
+  it("marks Draft Room once the rows register", () => {
     state.pathname = "/leagues/55/draft";
     state.extra = registration;
-    expect(current()).toEqual(["Draft"]);
+    expect(current()).toEqual(["Draft Room"]);
   });
 
   it("marks the job of any other league address before the rows register", () => {
     state.pathname = "/leagues/55";
-    expect(current()).toEqual(["League"]);
+    expect(current()).toEqual(["My League"]);
   });
 });

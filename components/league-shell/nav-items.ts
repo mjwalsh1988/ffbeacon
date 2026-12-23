@@ -80,26 +80,26 @@ export const LEAGUE_NAV_ITEMS: LeagueNavItem[] = [
   {
     id: "overview",
     label: "Overview",
-    hint: "Rankings and league snapshot",
+    hint: "Standings, power rankings and the latest moves",
     icon: "dashboard",
   },
   {
     // Directly after Overview (Team Blueprint plan 4.3, decision 18.13).
     id: "blueprint",
     label: "Game Plans",
-    hint: "Any team's grades, calls, trade shapes and partners",
+    hint: "Any team's grades, who to buy, sell or keep, and the trades to aim for",
     icon: "target",
   },
   {
     id: "teams",
     label: "Teams",
-    hint: "Every roster side by side",
+    hint: "Every team's roster, side by side",
     icon: "users",
   },
   {
     id: "matchups",
     label: "Matchups",
-    hint: "Every week, every matchup, both lineups",
+    hint: "Every matchup of every week, with both lineups",
     icon: "calendar",
   },
   {
@@ -111,7 +111,7 @@ export const LEAGUE_NAV_ITEMS: LeagueNavItem[] = [
   {
     id: "power-pulse",
     label: "Power Pulse",
-    hint: "What each roster should win from here",
+    hint: "How many games each team should win from here",
     icon: "activity",
   },
   {
@@ -123,25 +123,25 @@ export const LEAGUE_NAV_ITEMS: LeagueNavItem[] = [
   {
     id: "trade-ideas",
     label: "Trade Ideas",
-    hint: "Deals worth offering, and any deal you want checked",
+    hint: "Trades worth offering, picked for your team",
     icon: "handshake",
   },
   {
     id: "transactions",
     label: "Trades & Transactions",
-    hint: "Trades, waivers, and FAAB moves",
+    hint: "Every trade, waiver claim and free agent pickup",
     icon: "swap",
   },
   {
     id: "decisions",
     label: "Decisions",
-    hint: "How well each manager has played the roster they have",
+    hint: "How well each manager sets a lineup from the players they have",
     icon: "listChecks",
   },
   {
     id: "positional-war",
     label: "Positional WAR",
-    hint: "Which positions are scarce in this league",
+    hint: "Which positions are hardest to replace in this league",
     icon: "trendingDown",
   },
 ];
@@ -155,13 +155,13 @@ export const LEAGUE_COCKPIT_ITEMS: LeagueNavItem[] = [
   {
     id: "waivers",
     label: "Waivers",
-    hint: "Free agents in this league, with a bid for each",
+    hint: "Players you can add in this league, with a suggested bid for each",
     icon: "coins",
   },
   {
     id: "trade",
     label: "Build a trade",
-    hint: "Grade any deal with both rosters loaded",
+    hint: "Build any trade and see how it grades for both teams",
     icon: "scale",
   },
 ];
@@ -170,7 +170,7 @@ export const LEAGUE_COCKPIT_ITEMS: LeagueNavItem[] = [
 const LEAGUE_DRAFT_ITEM: LeagueNavItem = {
   id: "draft",
   label: "Draft",
-  hint: "The draft room for this league",
+  hint: "The live draft board, then the results, grades and awards once it is over",
   icon: "timer",
 };
 

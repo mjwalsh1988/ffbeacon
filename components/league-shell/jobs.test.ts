@@ -22,11 +22,11 @@ import { LOCKED_LEAGUE_ROUTES } from "@/lib/league-locked-pages";
 describe("the league job table", () => {
   it("has the five jobs with the exact labels, in order", () => {
     expect(LEAGUE_JOBS.map((job) => [job.id, job.label])).toEqual([
-      ["league", "League"],
-      ["week", "This week"],
-      ["waivers", "Waivers"],
+      ["league", "My League"],
+      ["week", "This Week"],
+      ["waivers", "Waiver Wire"],
       ["trades", "Trade Builder"],
-      ["team", "My Game Plan"],
+      ["team", "Game Plan"],
     ]);
   });
 
@@ -89,12 +89,12 @@ describe("the league job table", () => {
 });
 
 describe("defaultJobFor", () => {
-  it("lands a league waiting to draft or drafting on League without the Draft job", () => {
+  it("lands a league waiting to draft or drafting on My League without the Draft Room job", () => {
     expect(defaultJobFor({ status: "pre_draft" })).toBe("league");
     expect(defaultJobFor({ status: "drafting" })).toBe("league");
   });
 
-  it("lands every other league on League, in season, offseason or complete", () => {
+  it("lands every other league on My League, in season, offseason or complete", () => {
     for (const league of [
       { status: "in_season" },
       { status: "in_season", settings: { leg: 7 } },
@@ -167,7 +167,7 @@ describe("jobForLeaguePath", () => {
     expect(jobForLeaguePath("/leagues/1/matchups/15/2")).toBe("week");
   });
 
-  it("puts a route it does not know under League", () => {
+  it("puts a route it does not know under My League", () => {
     expect(jobForLeaguePath("/leagues/1/something-else")).toBe("league");
   });
 });
@@ -177,7 +177,7 @@ describe("jobs a signed-out reader needs an account for", () => {
     expect(jobNeedsAccount("week")).toBe(true);
     expect(jobNeedsAccount("trades")).toBe(true);
     expect(jobNeedsAccount("team")).toBe(true);
-    // Overview is public, so the League job never asks for an account.
+    // Overview is public, so the My League job never asks for an account.
     expect(jobNeedsAccount("league")).toBe(false);
     // Waivers follows its route: locked once the route is in the list.
     expect(jobNeedsAccount("waivers")).toBe(LOCKED_LEAGUE_ROUTES.includes("waivers"));
@@ -185,11 +185,11 @@ describe("jobs a signed-out reader needs an account for", () => {
 
   it("says free account in the link text for a guest, on locked jobs only", () => {
     const labels = (guest: boolean) => LEAGUE_JOBS.map((job) => jobLinkLabel(job, guest));
-    expect(labels(false)).toEqual(["League", "This week", "Waivers", "Trade Builder", "My Game Plan"]);
+    expect(labels(false)).toEqual(["My League", "This Week", "Waiver Wire", "Trade Builder", "Game Plan"]);
     const guest = labels(true);
-    expect(guest[0]).toBe("League");
-    expect(guest[1]).toBe("This week, free account");
+    expect(guest[0]).toBe("My League");
+    expect(guest[1]).toBe("This Week, free account");
     expect(guest[3]).toBe("Trade Builder, free account");
-    expect(guest[4]).toBe("My Game Plan, free account");
+    expect(guest[4]).toBe("Game Plan, free account");
   });
 });

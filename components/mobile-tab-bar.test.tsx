@@ -126,11 +126,11 @@ describe("MobileTabBar", () => {
       const html = render("/leagues/123/matchups");
       expect(html).toContain('aria-label="League jobs"');
       expect(tabs(html)).toEqual([
-        { href: "/leagues/123?tab=overview", text: "League" },
-        { href: "/leagues/123/matchups", text: "This week" },
-        { href: "/leagues/123/waivers", text: "Waivers" },
+        { href: "/leagues/123?tab=overview", text: "My League" },
+        { href: "/leagues/123/matchups", text: "This Week" },
+        { href: "/leagues/123/waivers", text: "Waiver Wire" },
         { href: "/leagues/123/trade-ideas", text: "Trade Builder" },
-        { href: "/leagues/123/game-plan", text: "My Game Plan" },
+        { href: "/leagues/123/game-plan", text: "Game Plan" },
       ]);
       expect(html).toMatch(/<button[^>]*>Menu<\/button>/);
     });
@@ -147,15 +147,15 @@ describe("MobileTabBar", () => {
     });
 
     it.each([
-      ["/leagues/123", "", "League"],
-      ["/leagues/123", "tab=teams", "League"],
-      ["/leagues/123/matchups", "", "This week"],
-      ["/leagues/123/matchups/4", "", "This week"],
+      ["/leagues/123", "", "My League"],
+      ["/leagues/123", "tab=teams", "My League"],
+      ["/leagues/123/matchups", "", "This Week"],
+      ["/leagues/123/matchups/4", "", "This Week"],
       ["/leagues/123/trade-ideas", "", "Trade Builder"],
       ["/leagues/123/trade-ideas", "mode=build", "Trade Builder"],
-      ["/leagues/123/game-plan", "", "My Game Plan"],
-      ["/leagues/123/review", "", "My Game Plan"],
-      ["/leagues/123/teams/3", "", "League"],
+      ["/leagues/123/game-plan", "", "Game Plan"],
+      ["/leagues/123/review", "", "Game Plan"],
+      ["/leagues/123/teams/3", "", "My League"],
     ])("marks the current job for %s ?%s as %s", (path, search, job) => {
       expect(currentText(render(path, search))).toEqual([job]);
     });
@@ -166,7 +166,7 @@ describe("MobileTabBar", () => {
       state.menuOpen = false;
     });
 
-    it("uses a plain anchor for the League job on the overview", () => {
+    it("uses a plain anchor for the My League job on the overview", () => {
       const html = render("/leagues/123");
       expect(html).toContain('href="/leagues/123?tab=overview"');
     });
@@ -175,8 +175,8 @@ describe("MobileTabBar", () => {
       const html = render("/leagues/123/matchups", "", { guest: true });
       // The full phrase is the link's text; only "account" is off screen.
       expect(html).toContain('<span>Trade Builder, free<span class="sr-only"> account</span></span>');
-      expect(html).toContain('<span>My Game Plan, free<span class="sr-only"> account</span></span>');
-      expect(html).not.toContain(">League, free");
+      expect(html).toContain('<span>Game Plan, free<span class="sr-only"> account</span></span>');
+      expect(html).not.toContain(">My League, free");
       expect(render("/leagues/123/matchups")).not.toContain(", free");
     });
 

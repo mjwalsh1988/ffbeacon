@@ -19457,3 +19457,12 @@ S5-56 | completed | Manager Pulse fix for large accounts confirmed live (2026-12
 S5-57 | completed | Game Plan header: summary sentence removed, larger type (2026-12-23)
      | The "Prepared for" sentence is gone; the manager handle is a Manager
      | detail. Team name up to 52 px, grade up to 76 px, detail values 16 px.
+
+S5-58 | completed | League menu: new link names, pop-out sub menus, phone sub menus (2026-12-23)
+     | Links are My League, This Week, Waiver Wire, Trade Builder, Game Plan,
+     | Draft Room, with plain descriptions. On a wide screen a row with pages
+     | of its own pops a panel out to its right (hover or its button). In the
+     | phone menu such a row slides to a third level with a Back row. One
+     | Opus review, findings fixed. Browser check on a local build: pop-out,
+     | keyboard open and Escape, phone bar at 390 px (seven equal tabs), and
+     | the phone sub menu with Back.

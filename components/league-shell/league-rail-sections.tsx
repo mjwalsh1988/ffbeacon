@@ -31,7 +31,7 @@ import type { NavIconName } from "@/components/app-shell/nav-icons";
 import { RegisterRailSections } from "@/components/app-shell/rail-sections";
 import { useLeagueRefresh } from "@/lib/use-league-refresh";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
-import { LEAGUE_NAV_ITEMS, leagueTabHref, type LeagueTabId } from "./nav-items";
+import { LEAGUE_NAV_ITEMS, leagueNavItem, leagueTabHref, type LeagueTabId } from "./nav-items";
 import type { DraftJobState } from "./draft-job";
 import {
   LEAGUE_RAIL_SECTION_ID,
@@ -40,6 +40,23 @@ import {
   leagueJobRowId,
   leagueJobsFor,
 } from "./jobs";
+
+/** One row of the league menu. A job with more than one section carries its
+ *  sections as `children`: the pop-out beside the row on a wide screen and the
+ *  third level of the phone menu. */
+export type LeagueRailRow = {
+  id: string;
+  label: string;
+  href: Route;
+  hint: string;
+  icon: NavIconName;
+  children?: { id: string; label: string; href: Route; hint: string; icon: NavIconName }[];
+};
+
+/** The menu row id of a section inside its job. */
+export function leagueSectionRowId(tabId: LeagueTabId): string {
+  return `league-section-${tabId}`;
+}
 
 /** The league's rows in the rail, before the Refresh row. With the league jobs
  *  switch off this is the flat list of sections the menu has always had. With
@@ -58,7 +75,7 @@ export function leagueRailRows({
   jobs: boolean;
   guest: boolean;
   draft?: DraftJobState;
-}): { id: string; label: string; href: Route; hint: string; icon: NavIconName }[] {
+}): LeagueRailRow[] {
   if (!jobs) {
     return LEAGUE_NAV_ITEMS.map((item) => ({
       id: `league-${item.id}`,
@@ -74,6 +91,20 @@ export function leagueRailRows({
     href: leagueTabHref(sleeperLeagueId, job.defaultSection, viewer) as Route,
     hint: job.hint,
     icon: job.icon,
+    ...(job.sections.length > 1
+      ? {
+          children: job.sections.map((id) => {
+            const item = leagueNavItem(id);
+            return {
+              id: leagueSectionRowId(id),
+              label: item.label,
+              href: leagueTabHref(sleeperLeagueId, id, viewer) as Route,
+              hint: item.hint,
+              icon: item.icon,
+            };
+          }),
+        }
+      : {}),
   }));
 }
 
@@ -157,6 +188,7 @@ export function LeagueRailSections({
         active={{
           sectionId: LEAGUE_RAIL_SECTION_ID,
           childId: leagueRailActiveChildId(activeTab, jobs, draft),
+          grandchildId: jobs ? leagueSectionRowId(activeTab) : null,
         }}
       />
       <p className="sr-only" aria-live="polite" role="status">

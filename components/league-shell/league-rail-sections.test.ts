@@ -38,21 +38,64 @@ describe("leagueRailRows with the switch on", () => {
     const rows = leagueRailRows({ sleeperLeagueId: "55", viewer: null, jobs: true, guest: false });
     expect(rows.map((r) => r.id)).toEqual(LEAGUE_JOBS.map((j) => `league-job-${j.id}`));
     expect(rows.map((r) => r.label)).toEqual([
-      "League",
-      "This week",
-      "Waivers",
+      "My League",
+      "This Week",
+      "Waiver Wire",
       "Trade Builder",
-      "My Game Plan",
+      "Game Plan",
     ]);
     expect(rows[3].href).toBe("/leagues/55/trade-ideas");
     expect(rows[0].href).toBe("/leagues/55?tab=overview");
+  });
+
+  it("gives a job with more than one section its sections as children, in order", () => {
+    const rows = leagueRailRows({ sleeperLeagueId: "55", viewer: null, jobs: true, guest: false });
+    const children = (id: string) =>
+      rows.find((r) => r.id === `league-job-${id}`)?.children?.map((c) => [c.id, c.href]);
+    expect(children("league")).toEqual([
+      ["league-section-overview", "/leagues/55?tab=overview"],
+      ["league-section-teams", "/leagues/55?tab=teams"],
+      ["league-section-power-pulse", "/leagues/55/power-pulse"],
+      ["league-section-leaderboards", "/leagues/55/leaderboards"],
+      ["league-section-positional-war", "/leagues/55/positional-war"],
+      ["league-section-decisions", "/leagues/55/decisions"],
+      ["league-section-transactions", "/leagues/55/transactions"],
+    ]);
+    expect(children("week")).toEqual([
+      ["league-section-matchups", "/leagues/55/matchups"],
+      ["league-section-lineups", "/leagues/55/lineups"],
+    ]);
+    expect(children("trades")).toEqual([
+      ["league-section-trade-ideas", "/leagues/55/trade-ideas"],
+      ["league-section-trade", "/leagues/55/trade-ideas?mode=build"],
+    ]);
+  });
+
+  it("gives Waiver Wire, Game Plan and Draft Room no children", () => {
+    const rows = leagueRailRows({
+      sleeperLeagueId: "55",
+      viewer: null,
+      jobs: true,
+      guest: false,
+      draft: "job",
+    });
+    for (const id of ["waivers", "team", "draft"]) {
+      const row = rows.find((r) => r.id === `league-job-${id}`);
+      expect(row, id).toBeDefined();
+      expect(row, id).not.toHaveProperty("children");
+    }
+  });
+
+  it("has no children on any row with the switch off", () => {
+    const rows = leagueRailRows({ sleeperLeagueId: "55", viewer: null, jobs: false, guest: false });
+    for (const row of rows) expect(row, row.id).not.toHaveProperty("children");
   });
 
   it("says free account to a guest on a locked job", () => {
     const rows = leagueRailRows({ sleeperLeagueId: "55", viewer: null, jobs: true, guest: true });
     const labels = rows.map((r) => r.label);
     expect(labels.some((l) => l.endsWith(", free account"))).toBe(true);
-    expect(labels).toContain("League");
+    expect(labels).toContain("My League");
   });
 
   it("marks the job of every section active", () => {
