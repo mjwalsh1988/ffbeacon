@@ -7,7 +7,6 @@ import {
   itemListJsonLd,
   organizationJsonLd,
   personAuthorJsonLd,
-  personJsonLd,
   serializeJsonLd,
   websiteJsonLd,
   webApplicationJsonLd,
@@ -90,56 +89,7 @@ describe("websiteJsonLd", () => {
 });
 
 /**
- * The Signal profile Person schema: minimal by construction, so the tests
- * check that optional fields are actually omitted (not emitted empty) when
- * the profile has none, and included when it does.
- */
-describe("personJsonLd", () => {
-  it("has the Person shape with only the required fields when optional data is absent", () => {
-    const person = personJsonLd({
-      name: "Riley",
-      url: `${SITE.url}/riley`,
-    });
-    expect(person["@context"]).toBe("https://schema.org");
-    expect(person["@type"]).toBe("Person");
-    expect(person.name).toBe("Riley");
-    expect(person.url).toBe(`${SITE.url}/riley`);
-    expect(person).not.toHaveProperty("image");
-    expect(person).not.toHaveProperty("sameAs");
-  });
-
-  it("includes image and sameAs when the profile carries them", () => {
-    const person = personJsonLd({
-      name: "Riley",
-      url: `${SITE.url}/riley`,
-      image: "https://example.com/avatar.png",
-      sameAs: ["https://example.com/riley"],
-    });
-    expect(person.image).toBe("https://example.com/avatar.png");
-    expect(person.sameAs).toEqual(["https://example.com/riley"]);
-  });
-
-  it("omits sameAs when the array is empty rather than emitting an empty list", () => {
-    const person = personJsonLd({
-      name: "Riley",
-      url: `${SITE.url}/riley`,
-      sameAs: [],
-    });
-    expect(person).not.toHaveProperty("sameAs");
-  });
-
-  it("omits image when it is null", () => {
-    const person = personJsonLd({
-      name: "Riley",
-      url: `${SITE.url}/riley`,
-      image: null,
-    });
-    expect(person).not.toHaveProperty("image");
-  });
-});
-
-/**
- * The ranking board ItemList schema: one ListItem per ranked player, in the
+ * The rankings ItemList schema: one ListItem per ranked player, in the
  * order given, carrying the caller's own 1-based position.
  */
 describe("itemListJsonLd", () => {

@@ -56,9 +56,8 @@ export default async function ProfilePage() {
           Make it yours.
         </h2>
         <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
-          Your name, photo, and bio. This is the identity that will power your
-          public FF Beacon profile once it ships, so set it up the way you want
-          people to see you.
+          Your name, photo, and bio. Change them here, along with the Sleeper
+          username your leagues sync from.
         </p>
 
         <div className="mt-6">

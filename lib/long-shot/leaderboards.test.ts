@@ -59,7 +59,6 @@ describe("mapRows", () => {
     ["u1", { displayName: "Ann", avatarUrl: null }],
     ["u2", { displayName: "Bo", avatarUrl: "https://x/a.png" }],
   ]);
-  const handles = new Map([["u2", "bo"]]);
   const rows = mapRows(
     [
       { user_id: "u1", figure: 300, secondary: 0 },
@@ -68,7 +67,6 @@ describe("mapRows", () => {
     2,
     "u1",
     identities,
-    handles,
   );
 
   it("assigns page-aware ranks and marks the reader", () => {
@@ -76,10 +74,6 @@ describe("mapRows", () => {
     expect(rows[0].isYou).toBe(true);
   });
 
-  it("links only live handles", () => {
-    expect(rows[0].profileHref).toBeNull();
-    expect(rows[1].profileHref).toBe("/u/bo");
-  });
 
   it("never carries a raw user id", () => {
     expect(JSON.stringify(rows)).not.toMatch(/u1|u2/);

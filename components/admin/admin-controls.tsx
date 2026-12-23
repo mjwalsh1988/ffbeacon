@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 
 /**
  * Shared, screen-reader-first primitives for the admin list managers
- * (sources-manager, reactions-manager, and any future sibling). Centralizing
+ * (sources-manager, guide-entries-manager, and any future sibling). Centralizing
  * these keeps every manager on one correct a11y pattern instead of each one
  * re-deriving (and re-diverging) its own switch and live region.
  */

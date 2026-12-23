@@ -7,7 +7,6 @@ import {
   ListOrdered,
   Newspaper,
   Radar,
-  Radio,
   Receipt,
   Scale,
   Timer,
@@ -29,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Dashboard",
     description:
-      "Your My Beacon dashboard: quick links to every FF Beacon tool, your own boards, and your Beacon Profile.",
+      "Your My Beacon dashboard: quick links to every FF Beacon tool and your own boards.",
   };
 }
 
@@ -71,12 +70,6 @@ const YOURS: Destination[] = [
     body: "Cross players off by hand for a draft in a room, or on a site we do not connect to.",
     icon: ListChecks,
     accent: "cyan",
-  },
-  {
-    href: "/my-beacon/beacon-profile",
-    title: "My Beacon Profile",
-    body: "Your public page: handle, showcase, links, and a Wall people can talk on.",
-    icon: Radio,
   },
 ];
 

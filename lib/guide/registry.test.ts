@@ -1,7 +1,7 @@
 /**
  * Guide page matching. The matcher list is order-sensitive (most specific
- * first) and ends in a single-segment creator-profile catch-all, so adding an
- * entry in the wrong place silently re-points another page's guide.
+ * first), so adding an entry in the wrong place silently re-points another
+ * page's guide.
  */
 
 import { describe, expect, it } from "vitest";
@@ -27,12 +27,10 @@ describe("resolveGuidePageKey", () => {
     expect(resolveGuidePageKey("/")).toBe("home");
   });
 
-  it("does not let a tool page fall through to the creator-profile catch-all", () => {
-    // /tools/* is two segments so it could never reach the catch-all, but a
-    // single-segment reserved route could, and that is the failure this guards.
+  it("resolves nothing for a path with no guide page", () => {
     expect(resolveGuidePageKey("/login")).toBeNull();
-    expect(resolveGuidePageKey("/somehandle")).toBe("creator-profile");
-    expect(resolveGuidePageKey("/u/somehandle")).toBe("creator-profile");
+    expect(resolveGuidePageKey("/somehandle")).toBeNull();
+    expect(resolveGuidePageKey("/u/somehandle")).toBeNull();
   });
 
   it("keeps a league section route off the league-overview catch", () => {

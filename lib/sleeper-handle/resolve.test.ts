@@ -306,7 +306,7 @@ describe("ensureSleeperUserId", () => {
     });
     const { client, updates } = stubClient({
       user: { id: "u1" },
-      settings: { username: "beacon", signal_league_ids: ["999"] },
+      settings: { username: "beacon" },
     });
     const result = await ensureSleeperUserId(client, legacy);
     expect(result.sleeperUserId).toBe("111");
@@ -315,11 +315,9 @@ describe("ensureSleeperUserId", () => {
     expect(updates).toHaveLength(0);
     expect(writes).toHaveLength(1);
     expect(writes[0].userId).toBe("u1");
-    // Only the identity keys are patched; the writer merges, so siblings such
-    // as signal_league_ids are left for it to keep.
+    // Only the identity keys are patched.
     expect(writes[0].patch.sleeper_user_id).toBe("111");
     expect(writes[0].patch.sleeper_display_name).toBe("Beacon Mike");
-    expect(writes[0].patch).not.toHaveProperty("signal_league_ids");
   });
 
   it("writes nothing and keeps the handle when Sleeper does not answer", async () => {

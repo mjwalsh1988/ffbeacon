@@ -3,16 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
 const signOut = vi.fn();
-const loadProfileBundle = vi.fn();
-const LIVE = { status: "published", visibility: "public", hidden: false };
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { signOut } }),
-}));
-
-vi.mock("@/lib/signal-profile", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/signal-profile")>()),
-  loadProfileBundle: (handle: string) => loadProfileBundle(handle),
 }));
 
 const ORIGIN = "https://ffbeacon.com";
@@ -21,15 +14,9 @@ function post(headers: Record<string, string>) {
   return POST(new NextRequest(`${ORIGIN}/auth/signout`, { method: "POST", headers }));
 }
 
-async function landingFrom(path: string) {
-  const response = await post({ origin: ORIGIN, referer: `${ORIGIN}${path}` });
-  return response.headers.get("location");
-}
-
 describe("POST /auth/signout", () => {
   beforeEach(() => {
     signOut.mockReset().mockResolvedValue({ error: null });
-    loadProfileBundle.mockReset().mockResolvedValue({ signal: LIVE });
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://ref.supabase.co");
   });
   afterEach(() => {
@@ -100,40 +87,5 @@ describe("POST /auth/signout", () => {
     });
     expect(response.status).toBe(403);
     expect(signOut).not.toHaveBeenCalled();
-  });
-
-  it("returns to a live Signal profile", async () => {
-    expect(await landingFrom("/some_handle")).toBe(`${ORIGIN}/some_handle`);
-    expect(loadProfileBundle).toHaveBeenCalledWith("some_handle");
-  });
-
-  it("goes home from a profile that only its owner can see", async () => {
-    for (const signal of [
-      { ...LIVE, status: "draft" },
-      { ...LIVE, visibility: "private" },
-      { ...LIVE, hidden: true },
-      null,
-    ]) {
-      loadProfileBundle.mockResolvedValueOnce({ signal });
-      expect(await landingFrom("/some_handle"), JSON.stringify(signal)).toBe(`${ORIGIN}/`);
-    }
-  });
-
-  it("goes home when the profile read fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    loadProfileBundle.mockRejectedValueOnce(new Error("down"));
-    expect(await landingFrom("/some_handle")).toBe(`${ORIGIN}/`);
-  });
-
-  it("reads no profile for a page that is not a handle", async () => {
-    for (const path of [
-      "/about",
-      "/rankings?pos=qb",
-      "/editorial-policy",
-      "/players/some_handle",
-    ]) {
-      expect(await landingFrom(path)).toBe(`${ORIGIN}${path}`);
-    }
-    expect(loadProfileBundle).not.toHaveBeenCalled();
   });
 });

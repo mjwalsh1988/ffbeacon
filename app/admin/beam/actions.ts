@@ -31,23 +31,29 @@ export async function saveBeamSettings(raw: unknown): Promise<ActionResult> {
   if (!validated.ok) return { ok: false, error: validated.error };
 
   const admin = createAdminClient();
-  const { error } = await admin
+  const { data: updated, error } = await admin
     .from("beam_settings")
     .update({
       settings: validated.settings as never,
       updated_at: new Date().toISOString(),
       updated_by: userId,
     })
-    .eq("id", BEAM_SETTINGS_ID);
+    .eq("id", BEAM_SETTINGS_ID)
+    .select("id");
 
-  if (error) {
-    console.error("[admin/beam] settings save failed", error);
+  // An update that matches no row is not an error to the database, but nothing
+  // was saved.
+  if (error || !updated?.length) {
+    console.error("[admin/beam] settings save failed", error ?? "no settings row");
     return { ok: false, error: "Could not save. Try again." };
   }
   // Drops this instance's memo of the row. Other instances age out on their
   // own TTL, so a save is live everywhere inside a minute.
   bustMemo("settings:beam");
   revalidatePath("/admin/beam");
+  // Both describe Ask BEAM differently depending on the master switch.
+  revalidatePath("/llms-full.txt");
+  revalidatePath("/privacy");
   return { ok: true };
 }
 

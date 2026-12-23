@@ -171,9 +171,9 @@ export function trackEvent<E extends AnalyticsEvent>(name: E["name"], params: E[
 }
 
 /**
- * The site's top-level sections. Anything else in the first path segment is a
- * public profile handle (app/[handle]), and a handle can be somebody's real
- * name, so it is reported as "profile" rather than passed through.
+ * The site's top-level sections. Anything else in the first path segment can be
+ * whatever a visitor typed, a name included, so it is reported as "other"
+ * rather than passed through.
  */
 const KNOWN_SECTIONS = new Set([
   "about",
@@ -203,7 +203,7 @@ const KNOWN_SECTIONS = new Set([
 export function sectionOf(pathname: string): string {
   const first = pathname.split("/").filter(Boolean)[0];
   if (!first) return "home";
-  return KNOWN_SECTIONS.has(first) ? first : "profile";
+  return KNOWN_SECTIONS.has(first) ? first : "other";
 }
 
 export function currentSection(): string {

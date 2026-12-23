@@ -64,8 +64,6 @@ export default async function SleeperLeaguesPage() {
     teamStatusesFailed,
     sourceSlug,
     bulkSync,
-    featuredLeagueId,
-    shownLeagueIds,
     exposure,
   } = await loadMemberLeagues(supabase, user!.id, { includeExposure: true });
 
@@ -163,10 +161,8 @@ export default async function SleeperLeaguesPage() {
               Your {season} season
             </h2>
             <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-ink-muted">
-              Every league in one place. Click a name to open its deep view, use
-              the star and eye on each row to control what your public profile
-              shows, and use the quick links below to look across all of them at
-              once.
+              Every league in one place. Click a name to open its deep view, and
+              use the quick links below to look across all of them at once.
             </p>
           </div>
           <div className="flex flex-col items-start gap-2 sm:items-end">
@@ -230,8 +226,6 @@ export default async function SleeperLeaguesPage() {
               leagues={leagues}
               season={season}
               sleeperUsername={null}
-              featuredLeagueId={featuredLeagueId}
-              shownLeagueIds={shownLeagueIds}
               teamStatuses={teamStatuses}
               teamStatusesFailed={teamStatusesFailed}
               sourceSlug={sourceSlug}

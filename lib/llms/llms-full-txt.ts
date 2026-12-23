@@ -28,7 +28,8 @@
  *   football question.
  *
  * Nothing per-reader appears anywhere: no league, no roster, no Sleeper handle,
- * no account. The reads behind this file all go through the publishable key.
+ * no account. The content reads behind this file all go through the publishable
+ * key. The Ask BEAM switch is passed in by the route.
  */
 
 import { SITE } from "@/lib/site";
@@ -65,7 +66,10 @@ import type { LlmsData } from "./data";
  */
 export const ARTICLE_INDEX_LIMIT = 150;
 
-export function buildLlmsFullTxt(data: LlmsData): string {
+export function buildLlmsFullTxt(
+  data: LlmsData,
+  { beamEnabled = false }: { beamEnabled?: boolean } = {},
+): string {
   const u = (path: string) => `${SITE.url}${path}`;
   const out: string[] = [];
   const h2 = (heading: string) => out.push(`## ${heading}`, "");
@@ -185,6 +189,8 @@ export function buildLlmsFullTxt(data: LlmsData): string {
     "These terms are specific to this product. Anything not listed here is ordinary fantasy football vocabulary and is defined in the glossary further down, whose closing section carries the site's own longer wording for several of them.",
   );
   for (const { term, definition } of BEACON_TERMS) {
+    // Ask BEAM is described only while it is switched on.
+    if (term === "BEAM" && !beamEnabled) continue;
     out.push(`- **${term}**: ${definition}`);
   }
   out.push("");

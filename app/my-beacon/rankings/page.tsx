@@ -1,7 +1,7 @@
 import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Layers, Star } from "lucide-react";
+import { ArrowRight, Layers } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import {
   isBoardScope,
@@ -11,10 +11,6 @@ import {
 } from "@/lib/ranking-boards";
 import { CreateBoardForm } from "./create-board-form";
 import { DeleteBoardButton } from "./delete-board-button";
-import {
-  ProfileBoardsManager,
-  type ProfileBoard,
-} from "./profile-boards-manager";
 
 export const metadata: Metadata = {
   title: "My Rankings",
@@ -30,10 +26,6 @@ type BoardSummary = {
   tiers_enabled: boolean;
   playerCount: number;
   updated_at: string;
-  profileVisible: boolean;
-  profileIsPrimary: boolean;
-  profileSort: number;
-  profileTopN: number | null;
 };
 
 export default async function MyRankingsPage() {
@@ -48,7 +40,7 @@ export default async function MyRankingsPage() {
   const { data } = await supabase
     .from("user_ranking_boards")
     .select(
-      "id, name, scope, includes_defenders, tiers_enabled, updated_at, profile_visible, profile_is_primary, profile_sort, profile_top_n, user_ranking_board_players(count)",
+      "id, name, scope, includes_defenders, tiers_enabled, updated_at, user_ranking_board_players(count)",
     )
     .eq("user_id", user!.id)
     .order("created_at", { ascending: true });
@@ -65,24 +57,8 @@ export default async function MyRankingsPage() {
       tiers_enabled: row.tiers_enabled,
       playerCount: countRel?.[0]?.count ?? 0,
       updated_at: row.updated_at,
-      profileVisible: row.profile_visible,
-      profileIsPrimary: row.profile_is_primary,
-      profileSort: row.profile_sort,
-      profileTopN: row.profile_top_n,
     };
   });
-
-  const profileBoards: ProfileBoard[] = boards.map((board) => ({
-    id: board.id,
-    name: board.name,
-    scope: board.scope,
-    includesDefenders: board.includesDefenders,
-    playerCount: board.playerCount,
-    profileVisible: board.profileVisible,
-    profileIsPrimary: board.profileIsPrimary,
-    profileSort: board.profileSort,
-    profileTopN: board.profileTopN,
-  }));
 
   return (
     <div className="space-y-12">
@@ -154,14 +130,6 @@ export default async function MyRankingsPage() {
                       <span className="ss-tag ss-tag-ink">
                         {scopeLabel(board.scope, board.includesDefenders)}
                       </span>
-                      {board.profileIsPrimary ? (
-                        <span className="ss-tag ss-tag-violet inline-flex items-center gap-1">
-                          <Star aria-hidden="true" className="h-3 w-3 fill-current" />
-                          Primary
-                        </span>
-                      ) : board.profileVisible ? (
-                        <span className="ss-tag">On profile</span>
-                      ) : null}
                     </span>
                     <h3 className="mt-3 truncate text-xl font-bold text-ink">
                       {board.name}
@@ -205,9 +173,6 @@ export default async function MyRankingsPage() {
         )}
       </section>
 
-      {boards.length > 0 && (
-        <ProfileBoardsManager initialBoards={profileBoards} />
-      )}
     </div>
   );
 }

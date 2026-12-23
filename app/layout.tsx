@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   // `robots` replaces this whole object: every noindex route (leagues, admin,
   // the Brief player archive, thin articles) keeps exactly the directives it
   // sets. A page must omit the key rather than set it to undefined, or it wipes
-  // this default (see components/signal/profile-view.tsx).
+  // this default.
   robots: {
     "max-image-preview": "large",
     "max-snippet": -1,

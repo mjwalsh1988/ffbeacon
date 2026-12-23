@@ -305,13 +305,6 @@ const ALL_SECTIONS: SiteNavNode[] = [
         icon: "listChecks",
       },
       {
-        id: "/my-beacon/beacon-profile",
-        label: "Beacon Profile",
-        href: "/my-beacon/beacon-profile",
-        hint: "Your public profile",
-        icon: "signal",
-      },
-      {
         id: "/my-beacon/profile",
         label: "Profile",
         href: "/my-beacon/profile",
@@ -494,13 +487,6 @@ const ALL_SECTIONS: SiteNavNode[] = [
         href: "/admin/system",
         hint: "Site-wide configuration",
         icon: "settings",
-      },
-      {
-        id: "/admin/signal",
-        label: "Beacon Profile Moderation",
-        href: "/admin/signal",
-        hint: "Creator profile moderation",
-        icon: "flag",
       },
       {
         id: "/admin/signal-guide",

@@ -173,7 +173,6 @@ export function ResetPasswordForm({ canReset }: { canReset: boolean }) {
         {/* A full page load, not a client transition: the site header was
             rendered before this browser was signed in and has to be fetched
             again to show the account. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/my-beacon" className={LINK_CLASS}>
           Continue to My Beacon
         </a>

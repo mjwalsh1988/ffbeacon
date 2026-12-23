@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import { config as middlewareConfig } from "@/middleware";
-import { RESERVED_ROUTE_SEGMENTS } from "@/lib/signal/reserved-routes";
 
 /**
  * Crawler access to the two machine-readable documents.
  *
  * These files only do their job if a crawler can actually fetch them, and every
  * way they could stop being fetchable is invisible from the routes themselves:
- * a Disallow rule added to robots.ts for something else, a middleware matcher
- * that starts running an auth refresh in front of them, or a handle claiming
- * the segment out from under the route. Each is checked here.
+ * a Disallow rule added to robots.ts for something else, or a middleware
+ * matcher that starts running an auth refresh in front of them. Each is checked
+ * here.
  *
  * There are deliberately no per-crawler Allow rules to test. robots.ts publishes
  * one `User-agent: *` group, so Googlebot, Bingbot, GPTBot, OAI-SearchBot,
@@ -111,15 +110,6 @@ describe("middleware", () => {
     "never runs the session refresh in front of %s",
     (path) => {
       expect(matcher.test(path)).toBe(false);
-    },
-  );
-});
-
-describe("route segments", () => {
-  it.each(MACHINE_READABLE)(
-    "reserves the top-level segment behind %s so no handle can shadow it",
-    (path) => {
-      expect(RESERVED_ROUTE_SEGMENTS).toContain(path.slice(1));
     },
   );
 });

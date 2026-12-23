@@ -13,11 +13,10 @@
  * there was no single place where anyone would notice that falling back to the
  * saved handle would silently highlight nobody's team.
  *
- * So: `parseSleeperLeagueSettings` is for the LEAGUE keys of that jsonb
- * (`featured_league_id`, `shown_league_ids`, `signal_league_ids`). The IDENTITY
- * keys (`username` and the four migration 0268 added beside it) are read only
- * through `lib/sleeper-handle/resolve.ts` and written only by
- * `app/actions/sleeper-handle.ts`.
+ * So: the IDENTITY keys of that jsonb (`username` and the four migration 0268
+ * added beside it) are read only through `lib/sleeper-handle/resolve.ts` and
+ * written only by `app/actions/sleeper-handle.ts`, and
+ * `parseSleeperLeagueSettings` is called only by the files allow-listed below.
  *
  * IF THIS TEST JUST FAILED ON YOUR CHANGE:
  *   1. You want "who is this reader" -> `loadSavedSleeperHandle(supabase)`.
@@ -68,8 +67,8 @@ const IDENTITY_KEYS = [
 /**
  * Files that legitimately parse the jsonb, with the reason each one does.
  *
- * Every entry below reads the LEAGUE keys only. None of them may read an
- * identity key; the second test in this file is what enforces that, so an
+ * None of the entries below may read an identity key, apart from the two
+ * modules that own the identity; a test in this file enforces that, so an
  * allow-list entry cannot quietly become a license to read a username.
  */
 const ALLOWLIST: Record<string, string> = {
@@ -85,28 +84,6 @@ const ALLOWLIST: Record<string, string> = {
   "lib/sleeper-league-settings-write.ts":
     "The service-role writer every action goes through since migration 0323 revoked the column grant. Parses only to merge; takes the patch from its caller and names no identity key itself.",
 
-  "app/my-beacon/actions.ts":
-    "Writes featured_league_id and shown_league_ids. Never touches the identity.",
-
-  "app/my-beacon/layout.tsx":
-    "Reads shown_league_ids and featured_league_id for the profile league union. Its username read moved to loadSavedSleeperHandle.",
-
-  "lib/cockpit/member-leagues.ts":
-    "Reads featured_league_id and shown_league_ids for the league table's star and eye controls, for /my-beacon/sleeper-leagues and the cockpit home. Its identity comes from loadSavedSleeperHandle.",
-
-  "app/my-beacon/beacon-profile/actions.ts":
-    "Reads and writes signal_league_ids, the ordered public-profile league list.",
-
-  "app/my-beacon/beacon-profile/layout/page.tsx":
-    "Reads signal_league_ids to narrow the league-block picker to the featured ids.",
-
-  "app/my-beacon/beacon-profile/showcase/page.tsx":
-    "Reads signal_league_ids for the featured-league manager's initial selection.",
-
-  "lib/signal/editor-data.ts": "Reads signal_league_ids for the Signal editor.",
-
-  "lib/signal-profile.ts":
-    "Reads signal_league_ids and featured_league_id for the public /u/[handle] page.",
 };
 
 function walk(dir: string): string[] {
@@ -159,7 +136,7 @@ function sourceFiles(): { rel: string; content: string }[] {
  * The variable names a file binds the parse result to, as regex fragments.
  *
  * `const settings = parseSleeperLeagueSettings(...)` binds one. A call used
- * inline (`parseSleeperLeagueSettings(x).signal_league_ids`) binds none, so
+ * inline (`parseSleeperLeagueSettings(x).sleeper_user_id`) binds none, so
  * the call expression itself stands in for the name.
  */
 export function parsedVariableNames(content: string): string[] {

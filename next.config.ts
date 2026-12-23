@@ -88,13 +88,6 @@ const nextConfig: NextConfig = {
     SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY,
   },
   typedRoutes: false,
-  // sharp is a native module used by the Signal image-upload routes
-  // (/api/signal/media, /api/signal/post-image, /api/admin/signal/reaction-emoji).
-  // Mark it external so Next traces and ships its native binary with the
-  // serverless function instead of bundling it; a bundled native binding fails
-  // to load on Vercel and crashes the function at import time with
-  // FUNCTION_INVOCATION_FAILED before any handler code (or its try/catch) runs.
-  serverExternalPackages: ["sharp"],
   // THE SHARE-IMAGE FONTS HAVE TO BE TRACED EXPLICITLY.
   //
   // lib/og/assets.ts reads the Schibsted Grotesk, Big Shoulders and Martian
@@ -146,24 +139,32 @@ const nextConfig: NextConfig = {
         destination: "/tools/league-pulse",
         permanent: true,
       },
-      // The public profile editor became Beacon Profile when "My Signal" moved
-      // to the signed-in home. /my-beacon/profile is the account editor, so it
-      // lives at /my-beacon/beacon-profile. Sent emails link the old address.
+      // The public profile editor was removed. Sent emails link both of its old
+      // addresses, so they land on the signed-in home.
       {
         source: "/my-beacon/signal",
-        destination: "/my-beacon/beacon-profile",
+        destination: "/my-beacon",
         permanent: true,
       },
       {
         source: "/my-beacon/signal/:path*",
-        destination: "/my-beacon/beacon-profile/:path*",
+        destination: "/my-beacon",
+        permanent: true,
+      },
+      {
+        source: "/my-beacon/beacon-profile",
+        destination: "/my-beacon",
+        permanent: true,
+      },
+      {
+        source: "/my-beacon/beacon-profile/:path*",
+        destination: "/my-beacon",
         permanent: true,
       },
       // /dashboard was removed when My Beacon replaced it (commit acaaafe). Its
       // content, the saved Sleeper username and the league list, moved to
-      // /my-beacon/sleeper-leagues. Without this an old bookmark fell into the
-      // /[handle] route and 404'd as a Signal profile named "dashboard". Kept
-      // as a permanent 308 forever.
+      // /my-beacon/sleeper-leagues. Kept as a permanent 308 forever so an old
+      // bookmark still lands.
       {
         source: "/dashboard",
         destination: "/my-beacon/sleeper-leagues",
@@ -243,24 +244,6 @@ const nextConfig: NextConfig = {
         destination: "/leagues/:league_id",
         permanent: true,
       },
-      // Signal profiles moved to the canonical root /{handle} (Phase 7). The
-      // legacy /u/{handle} paths are kept forever as permanent redirects so old
-      // shared links and OG cards keep working. These run in the routing layer
-      // before any page render, so they emit a real permanent 3xx (308) rather
-      // than the soft client-side redirect a streamed page component would
-      // produce. The root route then handles casing canonicalization and
-      // handle-history resolution. `:handle` matches a single segment, so the
-      // board redirect below is matched independently.
-      {
-        source: "/u/:handle/rankings/:boardId",
-        destination: "/:handle/rankings/:boardId",
-        permanent: true,
-      },
-      {
-        source: "/u/:handle",
-        destination: "/:handle",
-        permanent: true,
-      },
       // Four sets of Beacon Brief duplicates were merged into one canonical
       // article each (migration 0151). Each pair covered the identical news
       // event and published seconds apart, because the follow-up matcher in
@@ -269,9 +252,9 @@ const nextConfig: NextConfig = {
       //
       // The merged article carries every fact from both, so the retired slug is
       // a permanent move rather than a deletion. These belong in the routing
-      // layer for the same reason as the /u/:handle redirects above: they emit a
-      // real permanent 3xx before any render. Note that `permanent: true` sends
-      // 308, which Google treats the same as a 301.
+      // layer because they emit a real permanent 3xx before any render. Note
+      // that `permanent: true` sends 308, which Google treats the same as a
+      // 301.
       //
       // The retired rows are status 'archived', so they are already out of the
       // sitemap and the public feed. The redirect is what preserves any link
@@ -482,9 +465,8 @@ const nextConfig: NextConfig = {
       // Signal Scout's leaderboards moved off their own route and into a
       // sidebar on the game page itself, so the standalone page is gone. Old
       // bookmarks and any indexed links land on the game page, which now
-      // hosts the same three boards. Same reasoning as the /u/:handle
-      // redirects above: handled in the routing layer, so it emits a real 308
-      // rather than a soft client-side redirect.
+      // hosts the same three boards. Handled in the routing layer, so it emits
+      // a real 308 rather than a soft client-side redirect.
       {
         source: "/games/signal-scout/leaderboards",
         destination: "/games/signal-scout",

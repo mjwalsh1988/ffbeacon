@@ -28,7 +28,7 @@ export const SITE_SUMMARY =
 
 /** The paragraphs that follow the blockquote. Short, and each says one thing. */
 export const SITE_CONTEXT: string[] = [
-  "Everything on the site is free and nothing is paywalled. The On The Clock draft helper, Manager Pulse and some league analysis pages need a free account. An account also saves things: a Sleeper username, bookmarks, a public profile, and a vote in the trade game. Reading rankings, grading a trade, syncing a league, and every article need no account at all.",
+  "Everything on the site is free and nothing is paywalled. The On The Clock draft helper, Manager Pulse and some league analysis pages need a free account. An account also saves things: a Sleeper username, bookmarks, and a vote in the trade game. Reading rankings, grading a trade, syncing a league, and every article need no account at all.",
   "Player values are always scoped to two things: a value source and a league format. A value quoted without both is incomplete. The reader picks both in the site header and the whole site follows that choice. Inside a synced league the format is instead derived from that league's own Sleeper scoring settings, because a trade only ever meant anything in the league it happened in.",
   "All times shown anywhere on the site are US Eastern with the zone label attached.",
 ];
@@ -133,11 +133,6 @@ export const BEACON_TERMS: Array<{ term: string; definition: string }> = [
     term: "BEAM",
     definition:
       "The site's built-in question answering assistant, available on desktop only. It answers questions about players and values from the same data the pages render, and says so when a question is outside what it can see.",
-  },
-  {
-    term: "Beacon Profile",
-    definition:
-      "An optional public profile a signed-in reader can publish at their own handle, showing what they choose to show. Nothing about a reader is public unless they set it up.",
   },
 ];
 

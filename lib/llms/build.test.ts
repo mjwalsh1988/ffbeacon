@@ -321,4 +321,10 @@ describe("llms-full.txt content", () => {
   it("states that league pages are excluded rather than silently omitting them", () => {
     expect(doc).toMatch(/\/leagues\/ .*(excluded|not)/i);
   });
+
+  it("describes BEAM only while it is switched on", () => {
+    expect(doc).not.toContain("**BEAM**");
+    expect(buildLlmsFullTxt(DATA, { beamEnabled: false })).not.toContain("**BEAM**");
+    expect(buildLlmsFullTxt(DATA, { beamEnabled: true })).toContain("**BEAM**");
+  });
 });

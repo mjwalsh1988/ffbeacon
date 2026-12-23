@@ -144,7 +144,7 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
     bullets: [
       "Two players at a time, with team, age and last three finishes, and no ranks to lean on",
       "Every placement compared with FF Beacon's rankings today, in spots up or down",
-      "Tier lines, IDP boards, and a share link with its own social card",
+      "Tier lines and IDP boards",
       "Your boards feed the community rankings for each format",
     ],
     cta: "Build your rankings",

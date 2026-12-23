@@ -23,21 +23,7 @@ import {
   standingStateReason,
 } from "@/lib/league-standing-state";
 import { LeagueSyncButton } from "@/components/league-sync-button";
-import { LeagueProfileToggles } from "@/components/league-profile-toggles";
 import { BookmarkLeagueButton } from "@/components/bookmarks/bookmark-league-button";
-
-/**
- * The Featured / Shown pair, when the surface that opened this sheet has them.
- *
- * Dashboard only. The public tool has no profile to put a league on, so it
- * passes nothing and the section does not render.
- */
-export type LeagueProfileControls = {
-  isFeatured: boolean;
-  isShown: boolean;
-  onSetFeatured: (next: boolean) => void;
-  onToggleShown: (next: boolean) => void;
-};
 
 /**
  * Slide-up modal showing the deep details for a single Sleeper league,
@@ -56,7 +42,6 @@ export function LeagueDetailSheet({
   summary,
   standingsFailed = false,
   sourceSlug,
-  profile,
 }: {
   league: SleeperLeague;
   open: boolean;
@@ -81,8 +66,6 @@ export function LeagueDetailSheet({
   /** Active value source, so the FF Beacon mark only appears next to FF
    * Beacon's own values. */
   sourceSlug: string | null;
-  /** Dashboard only. Omitted on the public tool, where there is no profile. */
-  profile?: LeagueProfileControls;
 }) {
   const teamStatus = summary?.status ?? null;
   // Set for a league with no tag that is not simply unsynced.
@@ -152,32 +135,6 @@ export function LeagueDetailSheet({
         {/* Scrollable body, stays inside the sheet so the header and
             footer remain visible on small viewports. */}
         <div className="ss-scroll min-h-0 flex-1 overflow-y-auto p-6">
-          {/* First in the body, above the facts, because it is the only thing
-              here you can change. The facts below are read-only. This is also
-              the ONLY place these two controls exist on a phone: the desktop
-              table stacks them in the League cell, and a card small enough to
-              scan one-handed has no room for them. */}
-          {profile && (
-            <section aria-labelledby="profile-heading" className="mb-6">
-              <h3
-                id="profile-heading"
-                className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
-              >
-                On your profile
-              </h3>
-              <div className="mt-3 border border-line bg-ground/60 p-3">
-                <LeagueProfileToggles
-                  variant="list"
-                  leagueName={league.name}
-                  isFeatured={profile.isFeatured}
-                  isShown={profile.isShown}
-                  onSetFeatured={profile.onSetFeatured}
-                  onToggleShown={profile.onToggleShown}
-                />
-              </div>
-            </section>
-          )}
-
           <dl className="grid grid-cols-3 gap-3">
             <FactCard
               icon={Users}

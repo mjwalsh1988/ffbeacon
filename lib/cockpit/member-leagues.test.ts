@@ -8,8 +8,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const h = vi.hoisted(() => ({
-  prefsRow: null as { sleeper_league_settings: unknown } | null,
-  prefsUserIds: [] as string[],
   getSleeperLeaguesOrNull: vi.fn(),
   loadSavedSleeperHandle: vi.fn(),
   ensureSleeperUserId: vi.fn(),
@@ -51,18 +49,7 @@ import {
 
 type LoaderClient = Parameters<typeof loadMemberLeagues>[0];
 
-const supabase = {
-  from: () => ({
-    select: () => ({
-      eq: (_column: string, userId: string) => ({
-        maybeSingle: async () => {
-          h.prefsUserIds.push(userId);
-          return { data: h.prefsRow };
-        },
-      }),
-    }),
-  }),
-} as unknown as LoaderClient;
+const supabase = {} as unknown as LoaderClient;
 
 const BULK_SYNC = { requestId: null, active: false };
 const SAVED = {
@@ -79,8 +66,6 @@ const EXPOSURE = { totalLeagues: 1, unsyncedLeagues: 0, rows: [{ name: "P" }] };
 const EMPTY_EXPOSURE = { totalLeagues: 0, unsyncedLeagues: 0, rows: [] };
 
 beforeEach(() => {
-  h.prefsRow = null;
-  h.prefsUserIds.length = 0;
   h.getSleeperLeaguesOrNull.mockReset().mockResolvedValue(LEAGUES);
   h.loadSavedSleeperHandle.mockReset().mockResolvedValue(SAVED);
   h.ensureSleeperUserId
@@ -98,12 +83,6 @@ beforeEach(() => {
 
 describe("loadMemberLeagues", () => {
   it("returns the whole shape for a saved member with leagues", async () => {
-    h.prefsRow = {
-      sleeper_league_settings: {
-        featured_league_id: "L1",
-        shown_league_ids: ["L1"],
-      },
-    };
     const result = await loadMemberLeagues(supabase, "user-1");
     expect(result).toEqual({
       handle: SAVED,
@@ -116,11 +95,8 @@ describe("loadMemberLeagues", () => {
       teamStatusesFailed: false,
       sourceSlug: "beacon-source",
       bulkSync: BULK_SYNC,
-      featuredLeagueId: "L1",
-      shownLeagueIds: ["L1"],
       exposure: EMPTY_EXPOSURE,
     });
-    expect(h.prefsUserIds).toEqual(["user-1"]);
     expect(h.loadBulkSyncState.mock.calls[0][1]).toBe("user-1");
   });
 
@@ -170,8 +146,6 @@ describe("loadMemberLeagues", () => {
     expect(result.handleLookupFailed).toBe(false);
     expect(result.leaguesFailed).toBe(false);
     expect(result.bulkSync).toEqual(BULK_SYNC);
-    expect(result.featuredLeagueId).toBeNull();
-    expect(result.shownLeagueIds).toEqual([]);
   });
 
   it("reports a handle with no confirmed id as a handle failure, not a league failure", async () => {

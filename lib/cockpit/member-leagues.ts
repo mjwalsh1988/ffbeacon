@@ -7,7 +7,6 @@ import {
   getSleeperLeaguesOrNull,
   type SleeperLeague,
 } from "@/lib/sleeper";
-import { parseSleeperLeagueSettings } from "@/lib/sleeper-league-settings";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
@@ -46,11 +45,6 @@ import {
  *   mean the reader has no leagues. Every caller decides what to show:
  *   the cockpit home shows the failure, and /my-beacon/sleeper-leagues, which
  *   has always read a failure as "no active leagues", ignores the flag.
- *
- * THE LEAGUE KEYS ONLY
- *   This file parses the reader's league settings for featured_league_id and
- *   shown_league_ids. The reader's identity comes from loadSavedSleeperHandle;
- *   lib/sleeper-handle/guard.test.ts keeps it that way.
  *
  * Reads run through the caller's session client, so row level security scopes
  * every one of them to the reader. `userId` is the signed-in reader's own id
@@ -107,10 +101,6 @@ export type MemberLeagues = {
    * it to LeagueResults is what turns the Sync all button on.
    */
   bulkSync: BulkSyncState;
-  /** The league starred for the public profile, or null. */
-  featuredLeagueId: string | null;
-  /** The leagues the reader chose to show on the public profile. */
-  shownLeagueIds: string[];
   /** Player exposure, or EMPTY_PLAYER_EXPOSURE when the option is off. */
   exposure: PlayerExposure;
 };
@@ -123,12 +113,7 @@ export async function loadMemberLeagues(
   const includeExposure = options.includeExposure ?? false;
 
   // None of these needs another's answer, so they go together.
-  const [{ data: prefs }, saved, resolvedSource, bulkSync] = await Promise.all([
-    supabase
-      .from("user_preferences")
-      .select("sleeper_league_settings")
-      .eq("user_id", userId)
-      .maybeSingle(),
+  const [saved, resolvedSource, bulkSync] = await Promise.all([
     loadSavedSleeperHandle(supabase),
     resolveSourceSlug(supabase, undefined),
     // The reader's newest Sync all batch, read through their own session client
@@ -136,11 +121,6 @@ export async function loadMemberLeagues(
     loadBulkSyncState(supabase, userId),
   ]);
 
-  // The LEAGUE keys of the jsonb only. The reader's identity comes from the
-  // resolver below.
-  const settings = parseSleeperLeagueSettings(prefs?.sleeper_league_settings);
-  const featuredLeagueId = settings.featured_league_id ?? null;
-  const shownLeagueIds = settings.shown_league_ids ?? [];
   const season = currentNflSeason();
 
   // A row written before migration 0268 has no id yet. One lookup fills it in
@@ -203,8 +183,6 @@ export async function loadMemberLeagues(
     teamStatusesFailed,
     sourceSlug: resolvedSource.slug,
     bulkSync,
-    featuredLeagueId,
-    shownLeagueIds,
     exposure,
   };
 }

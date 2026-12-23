@@ -28,7 +28,7 @@ import {
 /**
  * Admin manager for one Signal Guide section (questions OR terms on a single
  * page). Screen-reader-first, reusing the shared admin primitives (AdminSwitch +
- * useAdminAnnouncer), mirroring components/admin/reactions-manager.tsx:
+ * useAdminAnnouncer):
  *   - one re-announcing aria-live region narrates every change,
  *   - is_published is an AdminSwitch (role="switch", 44px target),
  *   - reorder is keyboard up/down (no drag), disabled at the ends,

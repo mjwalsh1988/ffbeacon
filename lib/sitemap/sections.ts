@@ -1,5 +1,5 @@
 /**
- * The sitemap, split into four files that can be measured separately.
+ * The sitemap, split into three files that can be measured separately.
  *
  * WHY IT IS SPLIT
  *
@@ -9,7 +9,7 @@
  * and the honest answer to "is that the Brief or the player profiles?" was a guess.
  * Player profiles are 77% of the file and articles are 17%, so the guess mattered.
  *
- * Four files, each submitted through one index, turn that into a measurement: Search
+ * Three files, each submitted through one index, turn that into a measurement: Search
  * Console reports discovered and indexed per file. No more guessing which bucket is
  * being ignored.
  *
@@ -37,22 +37,17 @@
  * non-Google crawlers still read it.
  *
  * DELIBERATELY NOT LISTED, and why:
- *   /players            No route folder exists (only /players/[slug]). The path falls
- *                       through to app/[handle] and returns a noindex page.
+ *   /players            No route folder exists (only /players/[slug]). The path is
+ *                       a 404.
  *   /join               Sets robots index:false (it is a Discord hand-off page).
  *   /login /my-beacon   Disallowed in robots.ts; account surfaces.
  *   /admin /api /auth   Disallowed in robots.ts.
  *   /leagues/**         Per-user league data, unbounded in count.
  *   /tools/trade-calculator/v/[shareId]   User-generated share artifacts.
  *   /brief/player/[slug]              Sets robots noindex.
- *   /[handle]/rankings/[boardId]      Indexable when the board is published and its
- *                       owner's profile is live (only the not-found branch sets
- *                       noindex). Left out of this file because each board is linked
- *                       from its owner's profile, which is listed. Owner decision
- *                       2026-09-11: public Signal profiles stay indexed.
  *   /brief/tag/[tag]                  Hundreds of thin filter pages. They stay
  *                       crawlable through in-page links, but advertising them would
- *                       spend crawl budget that belongs to articles and profiles.
+ *                       spend crawl budget that belongs to articles and players.
  *   /brief/category/[slug] and /brief/team/[abbr]   Both render Relays, which are
  *                       noindex by design, and both routes now set noindex on
  *                       their own terms rather than following the Brief's master
@@ -90,7 +85,7 @@ export type SitemapUrl = {
 };
 
 /**
- * The four files. `id` is the URL segment and the name that shows up in Search
+ * The three files. `id` is the URL segment and the name that shows up in Search
  * Console, so it is a word rather than a number: reading "articles.xml: 148 discovered,
  * 12 indexed" in a table is the entire point of the split.
  */
@@ -98,7 +93,6 @@ export const SITEMAP_SECTIONS = [
   "core",
   "articles",
   "players",
-  "profiles",
 ] as const;
 
 export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
@@ -557,26 +551,6 @@ async function playersSection(supabase: Admin): Promise<SitemapUrl[]> {
   }));
 }
 
-/** Live Signal profiles. Drafts and private profiles are excluded by contract. */
-async function profilesSection(supabase: Admin): Promise<SitemapUrl[]> {
-  const rows = await fetchAllRows("[sitemap] signal profiles", (from, to) =>
-    supabase
-      .from("signals")
-      .select("handle, updated_at")
-      .eq("status", "published")
-      .eq("visibility", "public")
-      .eq("hidden", false)
-      .order("updated_at", { ascending: false })
-      .order("id", { ascending: true })
-      .range(from, to),
-  );
-  return rows.map((profile) => ({
-    loc: `${SITE.url}/${profile.handle}`,
-    lastModified: newest([profile.updated_at]),
-    priority: 0.6,
-  }));
-}
-
 export async function loadSitemapSection(
   section: SitemapSection,
 ): Promise<SitemapUrl[]> {
@@ -588,8 +562,6 @@ export async function loadSitemapSection(
       return articlesSection(supabase);
     case "players":
       return playersSection(supabase);
-    case "profiles":
-      return profilesSection(supabase);
   }
 }
 
@@ -622,17 +594,6 @@ export async function sectionLastModified(
       .order("generated_at", { ascending: false })
       .limit(1);
     return newest([data?.[0]?.generated_at]);
-  }
-  if (section === "profiles") {
-    const { data } = await supabase
-      .from("signals")
-      .select("updated_at")
-      .eq("status", "published")
-      .eq("visibility", "public")
-      .eq("hidden", false)
-      .order("updated_at", { ascending: false })
-      .limit(1);
-    return newest([data?.[0]?.updated_at]);
   }
   // Core moves when a Relay lands (the /brief hub and the homepage both render
   // the feed), when an edition is published or revised, and when the rankings

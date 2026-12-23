@@ -45,7 +45,6 @@ const PREFIX_ICONS: Record<string, NavIconName> = {
   "/my-beacon/draft-tracker": "listChecks",
   "/my-beacon/profile": "badgeCheck",
   "/my-beacon/rankings": "layers",
-  "/my-beacon/beacon-profile": "signal",
   "/my-beacon/sleeper-leagues": "users",
   "/players": "user",
   "/rankings": "listOrdered",
@@ -57,7 +56,6 @@ const PREFIX_ICONS: Record<string, NavIconName> = {
   "/tools/on-the-clock": "timer",
   "/tools/trade-calculator": "scale",
   "/tools/who-should-i-start": "swords",
-  "/u": "badgeCheck",
 };
 
 /** Prefixes longest-first, computed once, so the lookup is a plain scan. */

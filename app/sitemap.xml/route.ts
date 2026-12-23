@@ -13,7 +13,7 @@ import {
  *
  * This URL is what robots.txt advertises and what is submitted in Search Console, and
  * it stays that URL. What changed is what it contains: it used to be one urlset of
- * about a thousand mixed URLs, and it is now an index pointing at four files split by
+ * about a thousand mixed URLs, and it is now an index pointing at three files split by
  * kind of page. Search Console reports coverage per file, which is the whole reason
  * for the split (see lib/sitemap/sections.ts).
  *

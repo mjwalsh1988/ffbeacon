@@ -6,6 +6,7 @@ import { buildBeamContext } from "@/lib/beam/context";
 import { ask } from "@/lib/beam/engine";
 import { validateQuestion } from "@/lib/beam/validate";
 import { loadBeamSettings } from "@/lib/beam/settings";
+import { isBeamEnabled } from "@/lib/beam/enabled";
 import type { BeamOutcome } from "@/lib/beam/types";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
@@ -73,6 +74,15 @@ function logActorHash(actorKey: string): string {
 }
 
 export async function POST(req: Request) {
+  // The master switch comes first: a switched-off endpoint reads no body and
+  // claims no rate limit slot.
+  if (!(await isBeamEnabled())) {
+    return NextResponse.json(
+      { error: "Not found." },
+      { status: 404, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
   if (req.headers.get("x-requested-with") !== "ff-beacon") {
     return NextResponse.json({ error: "Invalid request" }, { status: 403 });
   }

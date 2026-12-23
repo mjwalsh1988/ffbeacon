@@ -28,8 +28,7 @@ const ACCEPTED: Record<string, string> = {
  * interaction (upload or remove) rather than at module load, because it
  * streams the file directly to Storage and there is no server-action
  * equivalent for that. Every other /my-beacon form moved off this client
- * entirely (PERF-T032); this one and the Signal media uploader keep it,
- * deferred, for exactly that reason.
+ * entirely (PERF-T032); this one keeps it, deferred, for exactly that reason.
  */
 export function AvatarUploader({
   initialAvatarUrl,

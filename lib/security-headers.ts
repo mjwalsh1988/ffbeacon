@@ -6,7 +6,7 @@
  *      MIME sniffing, referrer, permissions, cross-origin isolation).
  *   2. Content-Security-Policy - shipped in REPORT-ONLY mode first. A CSP that is
  *      wrong breaks the whole site (Next.js inline bootstrap scripts, Supabase Auth,
- *      OAuth, analytics, OG images, GIPHY). Report-Only collects violations without
+ *      OAuth, analytics, OG images). Report-Only collects violations without
  *      blocking so the policy can be validated against real traffic before flipping
  *      to enforcing. See the "Path to enforcement" note below.
  *
@@ -66,7 +66,7 @@ export const baselineSecurityHeaders: Header[] = [
  *     deliberately omitted (production Next does not require it).
  *   - style-src 'unsafe-inline' covers Next/Tailwind injected styles.
  *   - img-src allows data:/blob: (previews, inlined icons), Sleeper CDN, and Supabase
- *     Storage. GIPHY is server-proxied through our origin, so 'self' covers it.
+ *     Storage.
  *   - connect-src allows the Supabase REST/Realtime origins (https + wss), plus
  *     Plausible and Google Analytics. GA4 sends hits to regional hosts such as
  *     region1.google-analytics.com and to analytics.google.com, so those are

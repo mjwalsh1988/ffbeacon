@@ -50,11 +50,7 @@ vi.mock("@/lib/stripe/client", () => ({
 
 import { addBookmark, listBookmarks } from "@/app/actions/bookmarks";
 import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
-import { followProfile } from "@/app/u/[handle]/follow-actions";
-import { createComment } from "@/app/u/[handle]/comment-actions";
 import { saveProfile } from "@/app/my-beacon/profile/actions";
-import { saveAccent } from "@/app/my-beacon/beacon-profile/actions";
-import { createPost } from "@/app/my-beacon/beacon-profile/wall-actions";
 import { createBoard } from "@/app/my-beacon/rankings/actions";
 import { deleteTracker } from "@/app/my-beacon/draft-tracker/actions";
 import { claimGuestBoardAction } from "@/app/tools/custom-rankings/actions";
@@ -98,11 +94,7 @@ const CASES: [string, () => Promise<unknown>][] = [
   ["listBookmarks", () => listBookmarks()],
   ["addBookmark", () => addBookmark("/rankings", "Rankings")],
   ["saveSleeperHandle", () => saveSleeperHandle({ username: "someone" })],
-  ["followProfile", () => followProfile(ID)],
-  ["createComment", () => createComment(ID, "Hello")],
   ["saveProfile", () => saveProfile({ firstName: "", lastName: "", displayName: "A", bio: "" })],
-  ["saveAccent", () => saveAccent("violet")],
-  ["createPost", () => createPost("Hello")],
   ["createBoard", () => createBoard("Board", "overall")],
   ["deleteTracker", () => deleteTracker(ID)],
   ["claimGuestBoardAction", () => claimGuestBoardAction()],
@@ -150,8 +142,7 @@ describe("a suspended account", () => {
   it.each(CASES)("is refused by %s before any work", async (name, run) => {
     const result = (await run()) as { ok: boolean; error?: string; message?: string };
     expect(result.ok).toBe(false);
-    // An accent the palette refuses is turned away by validation first.
-    if (name !== "saveAccent") expect(result.error ?? result.message).toBe(MESSAGE);
+    expect(result.error ?? result.message).toBe(MESSAGE);
     expect(h.stripe).not.toHaveBeenCalled();
     expect(h.from).not.toHaveBeenCalled();
     expect(h.rpc).not.toHaveBeenCalled();

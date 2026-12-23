@@ -9,10 +9,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * when someone opens it or presses its own sync control.
  */
 
-vi.mock("@/app/my-beacon/actions", () => ({
-  setFeaturedLeague: vi.fn(),
-  setLeagueShownOnProfile: vi.fn(),
-}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),

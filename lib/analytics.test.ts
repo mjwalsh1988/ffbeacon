@@ -6,7 +6,7 @@ describe("sectionOf", () => {
     expect(sectionOf("/")).toBe("home");
     expect(sectionOf("/leagues/1234567890/teams/4")).toBe("leagues");
     expect(sectionOf("/tools/manager-pulse/somebody")).toBe("tools");
-    expect(sectionOf("/jane_smith")).toBe("profile");
+    expect(sectionOf("/jane_smith")).toBe("other");
   });
 });
 

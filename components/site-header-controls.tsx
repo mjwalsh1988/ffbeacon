@@ -24,7 +24,7 @@ import { AppMobileNav } from "@/components/app-shell/app-mobile-nav";
 import { buildNavTree } from "@/lib/nav-tree";
 import { getNavViewer } from "@/lib/nav-viewer";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
-import { BeamLauncher } from "@/components/beam/beam-launcher";
+import { BeamLauncherLazy } from "@/components/beam/lazy";
 import { BookmarksLauncherSlot } from "@/components/bookmarks/bookmark-slots";
 import { isHandheldRequest } from "@/lib/device";
 import { DonateLauncher } from "@/components/donate/donate-launcher";
@@ -50,9 +50,9 @@ async function loadHeaderData(): Promise<{
   preferredSourceSlug: string | null;
   defaultSourceSlug: string | null;
   /**
-   * Null on a handheld, where Ask BEAM is not offered at all, so its settings
-   * row is never read. Anything else would be a database round trip for a
-   * control that does not render.
+   * Null means no Ask BEAM button: the feature is switched off, its settings
+   * could not be read, or this is a handheld, where it is not offered at all and
+   * the settings row is never read.
    */
   beamStarters: string[] | null;
 }> {
@@ -128,7 +128,7 @@ async function loadHeaderData(): Promise<{
       preferredFormatSlug,
       preferredSourceSlug,
       defaultSourceSlug: pickDefaultSource(sources),
-      beamStarters: beamSettings
+      beamStarters: beamSettings?.feature.enabled
         ? starterExamples(beamSettings.capabilities.disabled, 4)
         : null,
     };
@@ -142,7 +142,7 @@ async function loadHeaderData(): Promise<{
       preferredFormatSlug: null,
       preferredSourceSlug: null,
       defaultSourceSlug: null,
-      beamStarters: starterExamples([], 4),
+      beamStarters: null,
     };
   }
 }
@@ -227,7 +227,7 @@ export async function SiteHeaderControls() {
             {/* Ask BEAM: DESKTOP ONLY. `isHandheld` is a user-agent guess and
                 decides whether the settings row is read at all; the masthead
                 row is lg and up, which decides what is painted. */}
-            {beamStarters !== null && <BeamLauncher starters={beamStarters} />}
+            {beamStarters !== null && <BeamLauncherLazy starters={beamStarters} />}
             <Suspense fallback={null}>
               <BookmarksLauncherSlot />
             </Suspense>

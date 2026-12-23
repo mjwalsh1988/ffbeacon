@@ -5,6 +5,11 @@ import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
+import { isBeamEnabledFresh } from "@/lib/beam/enabled";
+
+// The assistant paragraph follows an admin switch, so the page cannot be fixed
+// at build time. The admin save also revalidates it at once.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
@@ -20,8 +25,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "October 24, 2026";
-const EFFECTIVE_DATE_ISO = "2026-10-24";
+const EFFECTIVE_DATE = "December 23, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-23";
 const OPERATOR = SITE.author.legalName;
 const CONTACT = SITE.legalContactEmail;
 
@@ -75,7 +80,10 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
     </a>
   );
 }
-export default function PrivacyPage() {
+
+export default async function PrivacyPage() {
+  const beamEnabled = await isBeamEnabledFresh();
+
   return (
     <main id="main">
       <PageBody>
@@ -147,12 +155,10 @@ export default function PrivacyPage() {
               Content you post
             </h3>
             <p className="mt-2">
-              If you claim a Beacon Profile we store its handle, display name, avatar,
-              and anything you post to it, including uploaded images (held in Supabase
-              Storage). A Beacon Profile is public: its contents can be read by anyone
-              and indexed by search engines. We also store questions you send through
-              the guide and contact forms, along with any name or email address you
-              choose to include with them.
+              We store questions you send through the guide and contact forms, along
+              with any name or email address you choose to include with them. If you
+              upload an avatar to your account, we keep that image in Supabase
+              Storage.
             </p>
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
@@ -184,15 +190,27 @@ export default function PrivacyPage() {
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Assistant questions
             </h3>
-            <p className="mt-2">
-              When you ask BEAM a question, we log the question so we can see what the
-              assistant could not answer and improve it. The text is scrubbed of things
-              that look like contact details or long digit strings before it is stored,
-              and it is linked to your account only if you were signed in. BEAM answers
-              from our own data with our own code; your question is{" "}
-              <strong className="text-ink">not</strong> sent to an external language
-              model provider.
-            </p>
+            {beamEnabled ? (
+              <p className="mt-2">
+                When you ask BEAM a question, we log the question so we can see what the
+                assistant could not answer and improve it. The text is scrubbed of things
+                that look like contact details or long digit strings before it is stored,
+                and it is linked to your account only if you were signed in. BEAM answers
+                from our own data with our own code; your question is{" "}
+                <strong className="text-ink">not</strong> sent to an external language
+                model provider.
+              </p>
+            ) : (
+              <p className="mt-2">
+                The BEAM assistant is not currently offered. Questions asked while it
+                was available were logged, after scrubbing things that looked like
+                contact details or long digit strings, and were linked to an account
+                only if the person was signed in. We keep them for up to 180 days from
+                when they were asked and then delete them. They were{" "}
+                <strong className="text-ink">not</strong> sent to an external language
+                model provider.
+              </p>
+            )}
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Donations
@@ -319,8 +337,8 @@ export default function PrivacyPage() {
               two years after your last visit unless you clear them. With them, Google
               Analytics records the pages you view, including each page&apos;s address
               and title. Some of those contain identifiers: a league&apos;s name and
-              number on league pages, a public Sleeper username you looked up in
-              Manager Pulse, or the handle of a public profile you visited. It also records the page you arrived from, your
+              number on league pages, and a public Sleeper username you looked up in
+              Manager Pulse. It also records the page you arrived from, your
               device type, browser and operating system, and an approximate location
               worked out from your IP address. Google Analytics does not store the IP
               address itself.
@@ -485,8 +503,8 @@ export default function PrivacyPage() {
                 <strong className="text-ink">Sleeper</strong>,{" "}
                 <strong className="text-ink">KeepTradeCut</strong>,{" "}
                 <strong className="text-ink">FantasyCalc</strong>,{" "}
-                <strong className="text-ink">DynastyProcess</strong>, odds providers,
-                and <strong className="text-ink">GIPHY</strong>. We read from their
+                <strong className="text-ink">DynastyProcess</strong>, and odds
+                providers. We read from their
                 public interfaces from our own servers. We do not send them anything
                 about you, your browser does not contact them directly for this content,
                 and they do not know who is browsing our site.
@@ -545,10 +563,6 @@ export default function PrivacyPage() {
                 when you ask us to delete the account.
               </li>
               <li>
-                Public Beacon Profile content: until you delete it or the account,
-                allowing for backup copies to age out.
-              </li>
-              <li>
                 Synced public Sleeper league data: while the league remains in use, or
                 until you request removal of the leagues you brought in.
               </li>
@@ -601,7 +615,6 @@ export default function PrivacyPage() {
                 theme, email opt-in) from your dashboard.
               </li>
               <li>Disconnect Sleeper sync by clearing your Sleeper username.</li>
-              <li>Delete your Beacon Profile and anything posted to it.</li>
               <li>Unsubscribe from the email digest using the link in any message it sends.</li>
               <li>
                 Request a copy of the personal data we hold about you, ask us to correct

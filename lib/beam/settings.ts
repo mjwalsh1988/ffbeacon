@@ -26,6 +26,12 @@ const d = DEFAULT_BEAM_SETTINGS;
 const unitInterval = z.number().min(0).max(1);
 
 export const beamSettingsSchema = z.object({
+  feature: z
+    .object({
+      enabled: z.boolean().default(d.feature.enabled),
+    })
+    .default(d.feature),
+
   resolver: z
     .object({
       acceptConfidence: unitInterval.default(d.resolver.acceptConfidence),
@@ -140,31 +146,65 @@ export function validateBeamSettings(raw: unknown): ValidateBeamSettingsResult {
 }
 
 /**
+ * One uncached read of the row. THROWS on a failed read. A missing or invalid
+ * row is a successful read and resolves to the defaults.
+ */
+async function readRow(
+  admin: Client,
+): Promise<{ settings: BeamSettings; rowFound: boolean }> {
+  const { data, error } = await admin
+    .from("beam_settings")
+    .select("settings")
+    .eq("id", BEAM_SETTINGS_ID)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data?.settings) return { settings: { ...DEFAULT_BEAM_SETTINGS }, rowFound: false };
+
+  const parsed = beamSettingsSchema.safeParse(data.settings);
+  if (!parsed.success) {
+    console.error("[beam] stored settings invalid, using defaults", parsed.error.issues);
+    return { settings: { ...DEFAULT_BEAM_SETTINGS }, rowFound: true };
+  }
+  return { settings: parsed.data as BeamSettings, rowFound: true };
+}
+
+/**
  * Settings for one request. Always returns a complete, valid object: the stored
  * row is merged onto defaults by the schema, and any failure falls back whole.
+ *
+ * A failed read is thrown inside the memo, so it is never cached and the next
+ * call reads again. The fallback to the defaults happens outside it.
  */
 export async function loadBeamSettings(admin: Client): Promise<BeamSettings> {
   // Same row for every caller, admin-edited only: safe to memoise across
   // requests for a minute. See lib/memo-ttl.ts.
-  return memoTtl("settings:beam", 60_000, async () => {
-    try {
-      const { data, error } = await admin
-        .from("beam_settings")
-        .select("settings")
-        .eq("id", BEAM_SETTINGS_ID)
-        .maybeSingle();
+  try {
+    return await memoTtl(
+      "settings:beam",
+      60_000,
+      async () => (await readRow(admin)).settings,
+    );
+  } catch (err) {
+    console.error("[beam] settings load failed, using defaults", err);
+    return { ...DEFAULT_BEAM_SETTINGS };
+  }
+}
 
-      if (error || !data?.settings) return { ...DEFAULT_BEAM_SETTINGS };
+export type BeamSettingsRead =
+  | { ok: true; settings: BeamSettings; rowFound: boolean }
+  | { ok: false };
 
-      const parsed = beamSettingsSchema.safeParse(data.settings);
-      if (!parsed.success) {
-        console.error("[beam] stored settings invalid, using defaults", parsed.error.issues);
-        return { ...DEFAULT_BEAM_SETTINGS };
-      }
-      return parsed.data as BeamSettings;
-    } catch (err) {
-      console.error("[beam] settings load failed, using defaults", err);
-      return { ...DEFAULT_BEAM_SETTINGS };
-    }
-  });
+/**
+ * Uncached read for the admin editor, which must tell a failed read from a
+ * missing row: the defaults have the feature off, and a form filled with them
+ * after a failure would switch it off on the next save.
+ */
+export async function loadBeamSettingsFresh(admin: Client): Promise<BeamSettingsRead> {
+  try {
+    return { ok: true, ...(await readRow(admin)) };
+  } catch (err) {
+    console.error("[beam] settings read failed", err);
+    return { ok: false };
+  }
 }

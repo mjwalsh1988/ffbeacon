@@ -8,12 +8,8 @@
  *
  * The matcher maps a runtime `pathname` to a page_key. Order matters: entries are
  * tested most-specific-first so /leagues/x/teams/y resolves to 'league-team'
- * before /leagues/x would resolve to 'league-overview'. The single-segment
- * creator-profile catch-all is last and excludes real top-level routes so the
- * guide never mis-attaches to /login, /privacy, and the like.
+ * before /leagues/x would resolve to 'league-overview'.
  */
-
-import { isReservedRouteSegment } from "@/lib/signal/reserved-routes";
 
 export type GuidePageKey =
   | "home"
@@ -33,11 +29,9 @@ export type GuidePageKey =
   | "league-positional-war"
   | "dashboard"
   | "my-rankings"
-  | "my-signal"
   | "my-profile"
   | "sleeper-leagues"
   | "account"
-  | "creator-profile"
   | "about"
   | "contact"
   | "author";
@@ -56,8 +50,6 @@ export function normalizePathname(pathname: string): string {
   if (p.length > 1 && p.endsWith("/")) p = p.replace(/\/+$/, "");
   return p || "/";
 }
-
-const seg = (p: string) => p.split("/").filter(Boolean);
 
 export const GUIDE_PAGES: GuidePageDef[] = [
   // League sub-routes before the league overview catch.
@@ -121,35 +113,11 @@ export const GUIDE_PAGES: GuidePageDef[] = [
     title: "My Rankings",
     match: (p) => p === "/my-beacon/rankings" || p.startsWith("/my-beacon/rankings/"),
   },
-  {
-    key: "my-signal",
-    title: "My Beacon Profile",
-    match: (p) => p === "/my-beacon/beacon-profile" || p.startsWith("/my-beacon/beacon-profile/"),
-  },
   { key: "dashboard", title: "My Beacon Dashboard", match: (p) => p === "/my-beacon" },
   { key: "about", title: "About", match: (p) => p === "/about" },
   { key: "contact", title: "Contact", match: (p) => p === "/contact" },
   { key: "author", title: "Author", match: (p) => p.startsWith("/author/") },
   { key: "home", title: "Home", match: (p) => p === "/" },
-  // Public creator profile. Served at /{handle} (the alias) and at /u/{handle}
-  // (the canonical path before the 301 to the alias), plus a handle ranking board
-  // (/{handle}/rankings/{boardId}). Reserved top-level routes are excluded so a
-  // guide never mis-attaches to a real page. A single unknown segment (e.g. a typo
-  // that 404s) still resolves here, but that only triggers a cheap fetch that
-  // returns an empty payload, so nothing renders.
-  {
-    key: "creator-profile",
-    title: "Creator Profile",
-    match: (p) => {
-      const parts = seg(p);
-      if (parts.length === 0) return false;
-      // /u/{handle} canonical path (u is a reserved segment, handled explicitly).
-      if (parts[0] === "u") return parts.length === 2;
-      if (isReservedRouteSegment(parts[0])) return false;
-      if (parts.length === 1) return true;
-      return parts.length === 3 && parts[1] === "rankings";
-    },
-  },
 ];
 
 /** Resolve a pathname to its guide page_key, or null when no page maps. */

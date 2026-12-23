@@ -19466,3 +19466,35 @@ S5-58 | completed | League menu: new link names, pop-out sub menus, phone sub me
      | Opus review, findings fixed. Browser check on a local build: pop-out,
      | keyboard open and Escape, phone bar at 390 px (seven equal tabs), and
      | the phone sub menu with Back.
+
+## Beacon Profile removal, Ask BEAM switch, Beacon Plus (2026-12-23). Handoff: handoff.md
+
+BP-01 | completed | Research: three Opus audits (2026-12-23)
+     | Beacon Profile footprint, Ask BEAM footprint, and the orders, coupons,
+     | Game Plan, email and admin map that Beacon Plus is built on.
+
+BP-02 | completed | Ask BEAM master switch, stored off (2026-12-23)
+     | beam_settings.settings.feature.enabled, default off. Off removes the
+     | header button, answers 404 on the ask and learn endpoints, empties the
+     | ask-beam guide answer, drops the BEAM term from llms-full.txt and swaps
+     | the privacy paragraph for a past-tense one. The launcher loads through
+     | components/beam/lazy.tsx so its code is not downloaded when off.
+     | Migration 0397 (data only) applied.
+
+BP-03 | completed | Beacon Profile removed from the code (2026-12-23)
+     | Public profile pages, editor, admin screens, share images, the profiles
+     | sitemap, the featured and shown league controls, ranking board profile
+     | controls and Long Shot profile links are gone. Old editor links
+     | redirect to /my-beacon. Legal pages updated. The prebuild route guard
+     | is gone with the handles it protected.
+
+BP-04 | completed | Opus review of BP-02 and BP-03, findings fixed (2026-12-23)
+     | Fresh uncached switch read for the two hour-cached pages, admin save
+     | status region, a save that matches no row now fails, wrapping alerts.
+
+BP-05 | pending | Beacon Profile database cleanup, AFTER the code is live
+     | Must wait for a deploy: the live site still reads these tables. Drop
+     | the two profile policies on ranking boards, the eleven signal tables,
+     | their functions, four ranking board columns, the storage policies and
+     | both buckets, strip three keys from sleeper_league_settings, and
+     | delete or reword the guide entries listed in handoff.md.

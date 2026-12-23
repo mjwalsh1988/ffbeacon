@@ -4,6 +4,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { validateLearningRequest } from "@/lib/beam/validate";
 import { loadBeamSettings } from "@/lib/beam/settings";
+import { isBeamEnabled } from "@/lib/beam/enabled";
 import { readLoggedQuestion, scrubQuestion } from "@/lib/beam/log";
 import { sendEmail } from "@/lib/email/send";
 import { EMAIL_SITE_URL } from "@/lib/email/layout";
@@ -97,6 +98,14 @@ function sameOrigin(req: Request): boolean {
 }
 
 export async function POST(req: Request) {
+  // The master switch comes first: nothing is written and no email is sent.
+  if (!(await isBeamEnabled())) {
+    return NextResponse.json(
+      { ok: false, error: "Not found." },
+      { status: 404, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
   if (!sameOrigin(req)) {
     return NextResponse.json({ ok: false, error: "Request blocked." }, { status: 403 });
   }

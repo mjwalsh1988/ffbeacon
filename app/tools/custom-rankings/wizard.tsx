@@ -324,8 +324,7 @@ export function Wizard({
           <div className="mt-6 space-y-6">
             {cap !== null ? (
               <p className="text-sm text-ink-muted">
-                Guests can rank their top {cap}. Sign up or log in to go deeper, add tiers and share
-                your board.
+                Guests can rank their top {cap}. Sign up or log in to go deeper and add tiers.
               </p>
             ) : (
               <DepthPicker

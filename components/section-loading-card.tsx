@@ -6,10 +6,9 @@ import { PulseLoader } from "@/components/PulseLoader";
  * Same card as app/leagues/loading.tsx and app/tools/loading.tsx, but used
  * where a route-level loading.tsx would be wrong (PERF-T034): a loading.tsx
  * flushes a 200 before the page runs, so a later notFound() becomes a soft
- * 404. Player pages and Signal profiles are indexed content and call
- * notFound() on routine input, so they decide found or not found FIRST and
- * only then stream the slow part behind this card. The status code is
- * already right by the time it shows.
+ * 404. Player pages are indexed content and call notFound() on routine input,
+ * so they decide found or not found FIRST and only then stream the slow part
+ * behind this card. The status code is already right by the time it shows.
  *
  * One role="status" region holding the section name and the sentence, so a
  * screen reader hears it once. Not a heading: the page's own h1 arrives with

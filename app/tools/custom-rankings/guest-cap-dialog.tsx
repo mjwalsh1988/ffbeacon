@@ -45,14 +45,13 @@ export function GuestCapDialog({
           You&apos;ve ranked your top {cap}.
         </h2>
         <p className="text-sm text-ink-muted">
-          Sign up or log in to keep this board, rank past {cap}, add tiers and share it. Your board
-          so far comes with you.
+          Sign up or log in to keep this board, rank past {cap} and add tiers. Your board so far
+          comes with you.
         </p>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <StatReadout label="Your board so far" value={`Top ${cap}`} accent="ink" />
           <StatReadout label="With an account" value={`Up to ${maxDepth}`} accent="cyan" />
           <StatReadout label="Tiers" value="Yes" accent="purple" />
-          <StatReadout label="Share link" value="Yes" accent="purple" />
         </dl>
         <p className="text-xs text-ink-subtle">
           Without an account, this board is deleted {retentionHours} hours after your last change.

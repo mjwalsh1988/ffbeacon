@@ -96,7 +96,6 @@ data/ is in the ESLint ignore list, the same as docs/.
 | completed/beacon-brief | beacon-brief-relevance-plan.md | Beacon Brief relevance gate | None | docs/beacon-brief/beacon-brief-relevance-plan.md |
 | completed/beacon-brief | beacon-brief-removals-2026-07-30.md | The approved article removal list, passed to scripts/remove-brief-articles.ts with --file | None | docs/beacon-brief/beacon-brief-removals-2026-07-30.md |
 | completed/signal-check | signal-check.md | Signal Check trade analyzer engineering reference | Reference | docs/signal-check/signal-check.md |
-| completed/signal-profile | phase5-plan.md | Signal public profile, phase 5 block builder | None | docs/signal-profile/phase5-plan.md |
 | completed/donations | donations.md | One-time donations, hosted Stripe Checkout, our own receipt, the donation_receipts ledger | Stripe and Resend dashboard setup steps are manual | docs/donations/donations.md |
 | completed/security | FF_BEACON_END_TO_END_SECURITY_AUDIT.md | The end to end audit | See the findings ledger | docs/security/FF_BEACON_END_TO_END_SECURITY_AUDIT.md |
 | completed/security | FF_BEACON_SECURITY_FINDINGS.json | Findings ledger | FFB-SEC-011, 015 and 016 partial; 017 waits on a dashboard switch; 018 and 019 wait on a product decision | docs/security/FF_BEACON_SECURITY_FINDINGS.json |

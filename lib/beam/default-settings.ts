@@ -18,6 +18,10 @@
 import type { CapabilityId } from "./types";
 
 export type BeamSettings = {
+  feature: {
+    /** Master switch for Ask BEAM. Off removes the header button and its endpoints. */
+    enabled: boolean;
+  };
   resolver: {
     /** Minimum confidence for the top candidate to be used without asking. */
     acceptConfidence: number;
@@ -87,6 +91,9 @@ export type BeamSettings = {
 };
 
 export const DEFAULT_BEAM_SETTINGS: BeamSettings = {
+  feature: {
+    enabled: false,
+  },
   resolver: {
     acceptConfidence: 0.85,
     acceptMargin: 0.1,

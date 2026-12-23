@@ -21,7 +21,6 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { resolveUserIdentities, scoutFallbackLabel, type ResolvedUserIdentity } from "@/lib/user-identity";
-import { profileHrefFor, resolveLiveProfileHandles } from "./profile-links";
 import { dailyRank, inList, loadExclusionSet } from "./rank";
 import type { LongShotSettings } from "./types";
 
@@ -39,7 +38,6 @@ export interface BoardRow {
   name: string;
   avatarUrl: string | null;
   isYou: boolean;
-  profileHref: string | null;
   /** The board's headline figure: points for daily and all_time, the current streak for streak. */
   figure: number;
   /** A second figure: days played (all_time), best streak (streak), bonus points (daily). */
@@ -166,7 +164,6 @@ export function mapRows(
   page: number,
   meId: string | null,
   identities: ReadonlyMap<string, ResolvedUserIdentity>,
-  handles: ReadonlyMap<string, string>,
 ): BoardRow[] {
   const offset = (page - 1) * PAGE_SIZE;
   return raw.map((r, i) => {
@@ -176,7 +173,6 @@ export function mapRows(
       name: identity.displayName,
       avatarUrl: identity.avatarUrl,
       isYou: meId !== null && r.user_id === meId,
-      profileHref: profileHrefFor(handles, r.user_id),
       figure: r.figure,
       secondary: r.secondary,
     };
@@ -249,14 +245,13 @@ export async function loadLeaderboardView(
   const raw = await cachedBoard(page, excluded);
   const ids = raw.map((r) => r.user_id);
   if (meId) ids.push(meId);
-  const [identities, handles, mine, total] = await Promise.all([
+  const [identities, mine, total] = await Promise.all([
     cachedResolveIdentities(admin, ids),
-    resolveLiveProfileHandles(admin, ids),
     meId ? yourRow(admin, board, requestedDate, meId, excluded) : Promise.resolve(null),
     countBoardRows(admin, board, requestedDate, excluded),
   ]);
-  const rows = mapRows(raw, page, meId, identities, handles);
-  const yourRank = mine ? { ...mapRows([mine], 1, meId, identities, handles)[0], rank: mine.rank } : null;
+  const rows = mapRows(raw, page, meId, identities);
+  const yourRank = mine ? { ...mapRows([mine], 1, meId, identities)[0], rank: mine.rank } : null;
   return {
     board,
     page,

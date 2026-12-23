@@ -9,8 +9,8 @@ import { trackEvent } from "@/lib/analytics";
 /**
  * The Donate control in the site header, and the panel it opens.
  *
- * It sits to the RIGHT of search and Ask BEAM, at the far end of the control
- * cluster, because it is the one control there that is not part of using the
+ * It sits to the RIGHT of search (and of Ask BEAM when that is switched on),
+ * at the far end of the control cluster, because it is the one control there that is not part of using the
  * product. A reader reaching for search should hit search.
  *
  * THE LABEL IS VISIBLE FROM `sm` UP AND IS AN ICON BELOW IT. Every other

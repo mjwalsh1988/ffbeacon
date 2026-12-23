@@ -1,13 +1,10 @@
 /**
  * The rail that stands beside every My Beacon surface.
  *
- * The Signal card used to ride inside the masthead, where it squeezed the page
- * title on a laptop and pushed the actual page down on everything narrower. It
- * lives here now, at the top of a rail that follows you down the page, with the
- * account facts (ruled rows, no tiles) that used to sit on the dashboard.
- * Those facts were only ever true of the account rather than of the dashboard,
- * so a rail that shows on every page is where they belong, and the dashboard
- * gets its main column back.
+ * The account facts (ruled rows, no tiles) used to sit on the dashboard. They
+ * are true of the account and not of the dashboard, so they live in a rail
+ * that follows you down every page, and the dashboard gets its main column
+ * back.
  *
  * Presentational server component. Everything it renders is already loaded by
  * the layout.
@@ -18,10 +15,6 @@ import type { ReactNode } from "react";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
-import {
-  SignalStatusCard,
-  type SignalStatus,
-} from "@/components/signal/signal-status-card";
 
 export type BeaconRailFacts = {
   /** Short format name, e.g. "Dynasty PPR SF". */
@@ -29,8 +22,6 @@ export type BeaconRailFacts = {
   /** The unabbreviated name, for the accessible reading. */
   formatFull: string;
   sourceDisplay: string;
-  /** Leagues featured or shown on the public profile. */
-  profileLeagueCount: number;
   /** Custom ranking boards saved to the account. */
   boardCount: number;
   /** The saved Sleeper handle, or null when none is connected. */
@@ -42,17 +33,9 @@ export type BeaconRailFacts = {
   isAdmin: boolean;
 };
 
-export function BeaconRail({
-  signal,
-  facts,
-}: {
-  signal: SignalStatus;
-  facts: BeaconRailFacts;
-}) {
+export function BeaconRail({ facts }: { facts: BeaconRailFacts }) {
   return (
     <>
-      <SignalStatusCard signal={signal} />
-
       <Panel
         eyebrow="Your setup"
         title="Account at a glance"
@@ -67,20 +50,14 @@ export function BeaconRail({
             accent="purple"
           />
           <RailFact label="Source" value={facts.sourceDisplay} />
+        </dl>
+
+        <dl className="grid">
           <RailFact
             label="Boards"
             value={String(facts.boardCount)}
             hint={facts.boardCount === 1 ? "Custom board" : "Custom boards"}
           />
-          <RailFact
-            label="On profile"
-            value={String(facts.profileLeagueCount)}
-            hint={facts.profileLeagueCount === 1 ? "League shown" : "Leagues shown"}
-            accent="purple"
-          />
-        </dl>
-
-        <dl className="grid">
           <RailFact
             label="Sleeper"
             value={facts.sleeperUsername ? `@${facts.sleeperUsername}` : "Not connected"}

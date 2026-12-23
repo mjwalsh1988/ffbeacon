@@ -169,8 +169,7 @@ export async function saveSleeperHandle(input: {
     verifiedAt: new Date().toISOString(),
   };
 
-  // Read-merge-write inside the writer, so the sibling keys in this jsonb
-  // (featured_league_id, shown_league_ids, signal_league_ids) survive.
+  // Read-merge-write inside the writer.
   const saved = await writeSleeperLeagueSettings(authUser.id, {
     username: handle.username,
     sleeper_user_id: handle.sleeperUserId,

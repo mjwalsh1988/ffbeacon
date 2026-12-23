@@ -11,11 +11,6 @@ function items(pathname: string): ListItem[] {
 }
 
 describe("crumbs with no page of their own", () => {
-  it("do not link /{handle}/rankings, which has no page", () => {
-    const crumbs = buildBreadcrumbs("/somebody/rankings/abc123");
-    expect(crumbs.map((c) => c.href)).toEqual(["/somebody", undefined, undefined]);
-  });
-
   it("still link My Beacon's own rankings list, which is a real page", () => {
     const crumbs = buildBreadcrumbs("/my-beacon/rankings/abc123");
     expect(crumbs[1].href).toBe("/my-beacon/rankings");
@@ -27,10 +22,10 @@ describe("crumbs with no page of their own", () => {
   });
 
   it("leave the non-navigable step out of the structured data", () => {
-    expect(items("/somebody/rankings/abc123").map((i) => i.item)).toEqual([
+    expect(items("/brief/relay/some-report").map((i) => i.item)).toEqual([
       `${SITE}/`,
-      `${SITE}/somebody`,
-      `${SITE}/somebody/rankings/abc123`,
+      `${SITE}/brief`,
+      `${SITE}/brief/relay/some-report`,
     ]);
     // Every step names a URL, and no URL but the page's own is repeated.
     const urls = items("/tools/trade-calculator/v/xyz").map((i) => i.item);
@@ -38,7 +33,7 @@ describe("crumbs with no page of their own", () => {
   });
 
   it("number the remaining steps without gaps", () => {
-    const ld = breadcrumbJsonLd("/somebody/rankings/abc123", SITE) as {
+    const ld = breadcrumbJsonLd("/brief/relay/some-report", SITE) as {
       itemListElement: Array<{ position: number }>;
     };
     expect(ld.itemListElement.map((i) => i.position)).toEqual([1, 2, 3]);

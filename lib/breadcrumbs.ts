@@ -64,13 +64,6 @@ const ROUTE_LABELS: Record<string, string> = {
   "/my-beacon/draft-tracker/new": "Set up a draft",
   "/my-beacon/profile": "Profile",
   "/my-beacon/rankings": "Rankings Boards",
-  "/my-beacon/beacon-profile": "Beacon Profile",
-  "/my-beacon/beacon-profile/handle": "Handle",
-  "/my-beacon/beacon-profile/identity": "Identity",
-  "/my-beacon/beacon-profile/layout": "Layout",
-  "/my-beacon/beacon-profile/showcase": "Showcase",
-  "/my-beacon/beacon-profile/visibility": "Visibility",
-  "/my-beacon/beacon-profile/wall": "Wall",
   "/my-beacon/sleeper-leagues": "Sleeper Leagues",
   "/players": "Players",
   "/privacy": "Privacy Policy",
@@ -88,7 +81,6 @@ const ROUTE_LABELS: Record<string, string> = {
   "/tools/trade-calculator": "Signal Check Trade Calculator",
   "/tools/trade-calculator/v": "Shared Verdict",
   "/tools/who-should-i-start": "Start / Sit",
-  "/u": "Profiles",
   "/season": "Season Pulse",
   "/season/leaders": "Fantasy Leaders",
   "/season/stats": "Season Stat Leaders",
@@ -110,20 +102,7 @@ const NON_NAVIGABLE = new Set([
   "/brief/team",
   "/players",
   "/tools/trade-calculator/v",
-  "/u",
 ]);
-
-/**
- * `/{handle}/rankings` has no page: a shared board lives one level down at
- * `/{handle}/rankings/{boardId}`, and the profile itself is `/{handle}`. The
- * only real page with that shape is My Beacon's own boards list.
- */
-const REAL_NESTED_RANKINGS = new Set(["/my-beacon/rankings"]);
-
-function isNonNavigable(prefix: string, segments: string[], index: number): boolean {
-  if (NON_NAVIGABLE.has(prefix)) return true;
-  return index === 1 && segments[1] === "rankings" && !REAL_NESTED_RANKINGS.has(prefix);
-}
 
 /**
  * Route trees that draw their own breadcrumb inside their own chrome, so the
@@ -225,7 +204,7 @@ export function buildBreadcrumbs(pathname: string): Crumb[] {
       label,
       href: isLast
         ? undefined
-        : isNonNavigable(prefix, segments, index)
+        : NON_NAVIGABLE.has(prefix)
           ? undefined
           : (CRUMB_HREF_OVERRIDES[prefix] ?? prefix),
     });

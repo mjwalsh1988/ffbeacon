@@ -9,11 +9,6 @@ import { renderToStaticMarkup } from "react-dom/server";
  * phase prop the public and dashboard output is exactly what it was.
  */
 
-vi.mock("@/app/my-beacon/actions", () => ({
-  setFeaturedLeague: vi.fn(),
-  setLeagueShownOnProfile: vi.fn(),
-}));
-
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/",
@@ -96,8 +91,6 @@ describe("LeagueResults without a phase prop", () => {
         leagues={leagues}
         season="2026"
         sleeperUsername="beacon"
-        featuredLeagueId="101"
-        shownLeagueIds={["101", "102"]}
         bulkSync={IDLE_BULK_SYNC_STATE}
       />,
     );

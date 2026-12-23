@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadBeamSettings } from "@/lib/beam/settings";
+import { loadBeamSettingsFresh } from "@/lib/beam/settings";
 import { capabilitySummary } from "@/lib/beam/examples";
 import { BEAM_SUBPAGES } from "@/lib/beam-admin-nav";
 import { BeamSettingsManager } from "@/components/admin/beam-settings-manager";
@@ -22,8 +22,8 @@ export default async function AdminBeamPage() {
   const admin = createAdminClient();
   const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [settings, pendingRequests, recentUnanswered, recentAnswered] = await Promise.all([
-    loadBeamSettings(admin),
+  const [read, pendingRequests, recentUnanswered, recentAnswered] = await Promise.all([
+    loadBeamSettingsFresh(admin),
     admin
       .from("beam_learning_requests")
       .select("id", { count: "exact", head: true })
@@ -90,14 +90,21 @@ export default async function AdminBeamPage() {
       </nav>
 
       <div className="mt-8">
-        <BeamSettingsManager
-          initial={settings}
-          capabilities={capabilitySummary().map((c) => ({
-            id: c.id,
-            label: c.label,
-            description: c.description,
-          }))}
-        />
+        {read.ok ? (
+          <BeamSettingsManager
+            initial={read.settings}
+            capabilities={capabilitySummary().map((c) => ({
+              id: c.id,
+              label: c.label,
+              description: c.description,
+            }))}
+          />
+        ) : (
+          <p role="alert" className="ss-tag ss-tag-flare whitespace-normal border px-4 py-3 text-sm leading-relaxed">
+            The settings could not be read, so the form is hidden to keep a stale copy
+            from being saved. Reload the page to try again.
+          </p>
+        )}
       </div>
     </div>
   );

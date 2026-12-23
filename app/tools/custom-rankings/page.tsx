@@ -29,7 +29,7 @@ const PATH = "/tools/custom-rankings";
 const META_TITLE = "Custom Fantasy Football Rankings Builder | Beacon Ranker by FF Beacon";
 const SHARE_TITLE = "Custom Fantasy Football Rankings Builder";
 const META_DESCRIPTION =
-  "Make your own fantasy football rankings by ranking players head to head, two at a time. Custom rankings for any format, with tiers, IDP and a free share link.";
+  "Make your own fantasy football rankings by ranking players head to head, two at a time. Free custom rankings for any format, with tiers and IDP.";
 
 export const metadata: Metadata = {
   title: { absolute: META_TITLE },
@@ -100,7 +100,7 @@ export default async function CustomRankingsPage({
         </div>
         <div className="ss-section mt-12 max-w-3xl md:mt-16">
           <p className="text-[17px] leading-relaxed text-ink-muted">
-            Beacon Ranker asks you about two players at a time and builds your custom rankings from the answers. Start from FF Beacon&apos;s rankings or another source, draw tiers, and share the board.
+            Beacon Ranker asks you about two players at a time and builds your custom rankings from the answers. Start from FF Beacon&apos;s rankings or another source, draw tiers, and save the board.
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">
             {chips.map((chip) => (

@@ -28,7 +28,6 @@ vi.mock("@/components/league-sync-button", () => ({
 vi.mock("@/components/bookmarks/bookmark-league-button", () => ({
   BookmarkLeagueButton: () => null,
 }));
-vi.mock("@/components/league-profile-toggles", () => ({ LeagueProfileToggles: () => null }));
 
 import { LeagueDetailSheet } from "./league-detail-sheet";
 

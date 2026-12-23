@@ -24,8 +24,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "September 6, 2026";
-const EFFECTIVE_DATE_ISO = "2026-09-06";
+const EFFECTIVE_DATE = "December 23, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-23";
 
 /** Every section, in order, for the contents list. Ids match the headings below. */
 const SECTIONS: Array<{ id: string; label: string }> = [
@@ -213,8 +213,8 @@ export default function TermsPage() {
                 access or destroy other people&apos;s data.
               </li>
               <li>
-                Submit content, including Sleeper usernames, handles, team names, league
-                names, profile text, and uploaded images, that is unlawful, abusive,
+                Submit content, including Sleeper usernames, display names, team names,
+                league names, and uploaded images, that is unlawful, abusive,
                 harassing, hateful, sexually explicit, deceptive, or that infringes
                 anyone&apos;s rights.
               </li>
@@ -247,8 +247,8 @@ export default function TermsPage() {
               5. Your content
             </h2>
             <p className="mt-3">
-              Some parts of the Service let you post: a Beacon Profile and its handle,
-              posts and images on it, questions submitted through the guide and contact
+              Some parts of the Service let you post: an account display name and
+              avatar, ranking boards, questions submitted through the guide and contact
               forms, and votes and feedback inside the games. You keep ownership of
               everything you post.
             </p>
@@ -260,12 +260,6 @@ export default function TermsPage() {
               afterwards only to the extent that copies persist in backups or in caches
               we do not control. You confirm you have the rights to grant this for
               anything you post.
-            </p>
-            <p className="mt-3">
-              A Beacon Profile is <strong className="text-ink">public</strong>. Its
-              handle, display name, avatar, and posts can be read by anyone, indexed by
-              search engines, and quoted elsewhere. Do not put anything on one that you
-              would not want a stranger to read.
             </p>
             <p className="mt-3">
               If you send us feedback, a bug report, or a suggestion, we may use it
@@ -515,8 +509,8 @@ export default function TermsPage() {
               We may suspend or terminate your access to the Service if you breach these
               Terms, or where we reasonably need to in order to protect the Service or
               other users. You may stop using the Service and request account deletion
-              at any time by emailing {CONTACT}; deletion removes your preferences,
-              your Beacon Profile, and your voting history. Public Sleeper league data
+              at any time by emailing {CONTACT}; deletion removes your preferences
+              and your voting history. Public Sleeper league data
               synced for a league persists for the other members of that league. Sections{" "}
               <a href="#your-content" className={LINK}>
                 5

@@ -852,8 +852,8 @@ function PlayerSide({
 /**
  * One player's photo, or the position where the photo would have been.
  *
- * SQUARE-CORNERED, deliberately. Circles are reserved on this site for PEOPLE:
- * a Sleeper manager, a Signal profile. A player photo is a player photo, and the
+ * SQUARE-CORNERED, deliberately. Circles are reserved on this site for PEOPLE,
+ * such as a Sleeper manager. A player photo is a player photo, and the
  * two reading as different kinds of thing at a glance is the same rule
  * `components/player-headshot.tsx` enforces on the page.
  *

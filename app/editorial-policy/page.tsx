@@ -22,8 +22,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "November 13, 2026";
-const EFFECTIVE_DATE_ISO = "2026-11-13";
+const EFFECTIVE_DATE = "December 23, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-23";
 const CONTACT = SITE.legalContactEmail;
 
 /**
@@ -273,19 +273,7 @@ export default function EditorialPolicyPage() {
             </p>
           </Section>
 
-          <Section id="readers" title="8. What readers post">
-            <p>
-              Beacon Profiles, ranking boards and wall posts are written by the
-              readers who own them and are their views, not the site&apos;s. Wall
-              posts and comments carry a Report control for signed-in readers, and
-              reports are reviewed by a person. To report a profile or a ranking
-              board, <PageLink href="/contact">write to us</PageLink>. The{" "}
-              <PageLink href="/terms">Terms of Service</PageLink> set out what may be
-              posted.
-            </p>
-          </Section>
-
-          <Section id="changes" title="9. Changes to this policy">
+          <Section id="changes" title="8. Changes to this policy">
             <p>
               When how the site is written changes, this page changes with it and the
               date at the top moves. Questions about any of it go to{" "}

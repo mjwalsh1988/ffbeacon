@@ -51,7 +51,6 @@ describe("bookmarkIconFor", () => {
       "/brief/x",
       "/players/ja-marr-chase",
       "/my-beacon/bookmarks",
-      "/u/someone",
       "/nothing/here",
     ];
     for (const path of paths) {

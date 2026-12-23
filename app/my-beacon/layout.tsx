@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveFormats, getAvailableSources } from "@/lib/source";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
-import { parseSleeperLeagueSettings } from "@/lib/sleeper-league-settings";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
 import { shortFormatName } from "@/lib/format-display";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
@@ -12,7 +11,6 @@ import { pageShareMetadata } from "@/lib/page-og";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { PageRailProvider } from "@/components/app-shell/page-rail";
-import type { SignalStatus } from "@/components/signal/signal-status-card";
 import { BeaconRail, type BeaconRailFacts } from "./beacon-rail";
 import { DashboardColumns } from "./dashboard-columns";
 
@@ -82,7 +80,6 @@ export default async function MyBeaconLayout({
   // same values shares these Promises rather than running them again.
   const [
     { data: prefs },
-    { data: signalRow },
     { count: boardCount },
     formats,
     sources,
@@ -92,12 +89,7 @@ export default async function MyBeaconLayout({
   ] = await Promise.all([
     supabase
       .from("user_preferences")
-      .select("first_name, sleeper_league_settings, is_admin")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("signals")
-      .select("id, handle, status, visibility, follower_count, avatar_path")
+      .select("first_name, is_admin")
       .eq("user_id", user.id)
       .maybeSingle(),
     supabase
@@ -111,38 +103,9 @@ export default async function MyBeaconLayout({
     resolveFormatSlug(supabase, undefined),
     resolveSourceSlug(supabase, undefined),
     // The reader's Sleeper identity, through the one module allowed to read it
-    // (D1). The prefs row above is still parsed below, but for the LEAGUE keys
-    // only; the handle, its display name and its avatar come from here.
+    // (D1).
     loadSavedSleeperHandle(supabase),
   ]);
-
-  // Resolve the uploaded avatar (if any) to a public URL so the Signal card can
-  // show it in place of the default emblem.
-  const avatarUrl = signalRow?.avatar_path
-    ? supabase.storage.from("signal-media").getPublicUrl(signalRow.avatar_path).data
-        .publicUrl
-    : null;
-  // Count the posts that actually render on the public profile (hidden = admin
-  // takedown, so excluded). Only runs when a Signal exists.
-  let postCount = 0;
-  if (signalRow) {
-    const { count } = await supabase
-      .from("signal_posts")
-      .select("id", { count: "exact", head: true })
-      .eq("signal_id", signalRow.id)
-      .eq("hidden", false);
-    postCount = count ?? 0;
-  }
-  const signal: SignalStatus = signalRow
-    ? {
-        handle: signalRow.handle,
-        status: signalRow.status as "draft" | "published",
-        visibility: signalRow.visibility as "public" | "private",
-        followerCount: signalRow.follower_count ?? 0,
-        postCount,
-        avatarUrl,
-      }
-    : null;
 
   // Greeting name priority: the auth display name, then the saved first name,
   // then the email's local part, then a friendly fallback.
@@ -154,18 +117,6 @@ export default async function MyBeaconLayout({
   const emailLocalPart = user.email ? user.email.split("@")[0] : "";
   const displayName =
     metaDisplayName || firstName || emailLocalPart || "fantasy player";
-
-  // The LEAGUE keys of this jsonb only. The identity keys are read through
-  // loadSavedSleeperHandle above and nowhere else.
-  const settings = parseSleeperLeagueSettings(prefs?.sleeper_league_settings);
-
-  // Leagues on the public profile: the union of "featured" and "shown". A
-  // featured league counts even when it is not separately toggled to show,
-  // because pinning it to the profile is itself a kind of visibility.
-  const profileLeagueIds = new Set<string>(settings.shown_league_ids ?? []);
-  if (settings.featured_league_id) {
-    profileLeagueIds.add(settings.featured_league_id);
-  }
 
   const formatFull =
     formats.find((f) => f.slug === formatRes.slug)?.display_name ?? "Not set";
@@ -186,7 +137,6 @@ export default async function MyBeaconLayout({
     formatShort: shortFormatName(formatFull),
     formatFull,
     sourceDisplay,
-    profileLeagueCount: profileLeagueIds.size,
     boardCount: boardCount ?? 0,
     sleeperUsername: savedHandle?.username ?? null,
     sleeperAvatar: savedHandle?.avatar ?? null,
@@ -202,7 +152,7 @@ export default async function MyBeaconLayout({
           eyebrow="My Beacon"
           headingLevel="h1"
           title={`Welcome back, ${displayName}.`}
-          description="One place to run your leagues, your boards, your Beacon Profile, and every tool in the system. Same clarity, by eye or by ear."
+          description="One place to run your leagues, your boards, and every tool in the system. Same clarity, by eye or by ear."
         />
       </PageBody>
 
@@ -212,8 +162,8 @@ export default async function MyBeaconLayout({
           gets there. */}
       <PageRailProvider>
         <DashboardColumns
-          railLabel="My Beacon Profile and account summary"
-          rail={<BeaconRail signal={signal} facts={facts} />}
+          railLabel="My Beacon account summary"
+          rail={<BeaconRail facts={facts} />}
         >
           {children}
         </DashboardColumns>

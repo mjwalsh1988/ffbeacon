@@ -54,18 +54,6 @@ describe("parseSleeperLeagueSettings", () => {
     expect(parsed).toEqual({ username: "beacon" });
   });
 
-  it("still parses the league keys 0028 defined", () => {
-    const parsed = parseSleeperLeagueSettings({
-      username: "beacon",
-      featured_league_id: "111",
-      shown_league_ids: ["111", "", 7, "222"],
-      signal_league_ids: ["111", "111", "222"],
-    });
-    expect(parsed.featured_league_id).toBe("111");
-    expect(parsed.shown_league_ids).toEqual(["111", "222"]);
-    expect(parsed.signal_league_ids).toEqual(["111", "222"]);
-  });
-
   it("treats a non-object as empty", () => {
     expect(parseSleeperLeagueSettings(null)).toEqual({});
     expect(parseSleeperLeagueSettings("beacon")).toEqual({});
@@ -76,14 +64,14 @@ describe("parseSleeperLeagueSettings", () => {
 describe("mergeSleeperLeagueSettings", () => {
   it("leaves sibling keys alone while writing the identity", () => {
     const merged = mergeSleeperLeagueSettings(
-      { username: "old", signal_league_ids: ["111"] },
+      { username: "old", handle_verified_at: "2026-09-05T12:00:00.000Z" },
       { username: "new", sleeper_user_id: "9", sleeper_avatar: null },
     );
     expect(merged).toEqual({
       username: "new",
+      handle_verified_at: "2026-09-05T12:00:00.000Z",
       sleeper_user_id: "9",
       sleeper_avatar: null,
-      signal_league_ids: ["111"],
     });
   });
 

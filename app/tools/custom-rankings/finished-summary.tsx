@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Layers, Plus, Share2 } from "lucide-react";
+import { ArrowRight, Layers, Plus, Save } from "lucide-react";
 import { Panel, StatReadout } from "@/components/dashboard-panel";
 import { DisagreeFigure } from "@/components/ranking-boards/disagree-figure";
 import {
@@ -19,10 +19,9 @@ const cta = "ss-btn ss-btn-outline ss-btn-sm";
 
 /**
  * The finished run (plan section 13.6): what was built, how it compares with
- * FF Beacon, and what to do next. Keep going, Draw tiers, Share, and, once
+ * FF Beacon, and what to do next. Keep going, Draw tiers, Save, and, once
  * the format's community board is published, "See how everyone else ranks
- * them". A guest sees the sign-up invitation in the Share slot, because a
- * guest cannot share (decision 13).
+ * them". A guest sees the sign-up invitation in the Save slot.
  */
 export function FinishedSummary({
   board,
@@ -113,18 +112,18 @@ export function FinishedSummary({
         )}
         {isGuest ? (
           <a href={LOGIN_HREF} className={cta}>
-            <Share2 aria-hidden="true" className="h-4 w-4" />
+            <Save aria-hidden="true" className="h-4 w-4" />
             Sign up to keep this board
           </a>
         ) : finished && boardHref ? (
           <Link href={boardHref} className={cta}>
-            <Share2 aria-hidden="true" className="h-4 w-4" />
-            Open, share or feature your board
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            Open your board
           </Link>
         ) : (
           <button type="button" onClick={onDone} disabled={finishing} className={cta}>
-            <Share2 aria-hidden="true" className="h-4 w-4" />
-            {finishing ? "Saving..." : "Save and share"}
+            <Save aria-hidden="true" className="h-4 w-4" />
+            {finishing ? "Saving..." : "Save board"}
           </button>
         )}
         {communityHref && (

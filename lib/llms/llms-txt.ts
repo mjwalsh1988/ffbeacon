@@ -247,7 +247,7 @@ export function buildLlmsTxt(data: LlmsData): string {
     link(
       "Sitemap index",
       u("/sitemap.xml"),
-      "Every indexable URL, split into core pages, Beacon Brief editions, player profiles and public profiles; Relays are deliberately kept out of it",
+      "Every indexable URL, split into core pages, Beacon Brief editions and player profiles; Relays are deliberately kept out of it",
     ),
     link(
       "robots.txt",

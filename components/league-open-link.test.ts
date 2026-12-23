@@ -37,7 +37,6 @@ describe("opening a league", () => {
     "components/player-exposure-panel.tsx",
     "components/league-projections-panel.tsx",
     "components/manager-pulse/leagues-section.tsx",
-    "components/signal/signal-block.tsx",
     "components/free-agent-finder-panel.tsx",
     "components/trade-builder/league-check-builder.tsx",
     "components/commerce/post-draft-offer.tsx",

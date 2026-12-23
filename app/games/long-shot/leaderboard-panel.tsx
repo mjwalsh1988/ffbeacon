@@ -2,7 +2,7 @@
 
 /**
  * The boards (plan 13 and 18A.10), copied structurally from Signal Scout's
- * panel with the Signal profile link added. Page 1 of the daily board is
+ * panel. Page 1 of the daily board is
  * server-rendered; other boards and pages are fetched on demand. The daily
  * board's first page opens with the podium and continues from rank 4 as rows;
  * all-time and streak use rows alone. The reader's own rank is a strip under

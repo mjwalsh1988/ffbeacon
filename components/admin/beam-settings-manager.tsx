@@ -29,6 +29,7 @@ export function BeamSettingsManager({
 }) {
   const [settings, setSettings] = useState<BeamSettings>(initial);
   const [pending, startTransition] = useTransition();
+  const featureHintId = useId();
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const patch = <K extends keyof BeamSettings>(key: K, value: Partial<BeamSettings[K]>) => {
@@ -45,10 +46,18 @@ export function BeamSettingsManager({
   const save = () => {
     setMessage(null);
     startTransition(async () => {
-      const result = await saveBeamSettings(settings);
+      let result: Awaited<ReturnType<typeof saveBeamSettings>>;
+      try {
+        result = await saveBeamSettings(settings);
+      } catch {
+        result = { ok: false, error: "Could not save. Check your connection and try again." };
+      }
       setMessage(
         result.ok
-          ? { kind: "ok", text: "Saved. New questions use these values immediately." }
+          ? {
+              kind: "ok",
+              text: "Saved. Changes reach the whole site within about a minute.",
+            }
           : { kind: "error", text: result.error },
       );
     });
@@ -62,18 +71,27 @@ export function BeamSettingsManager({
       }}
       className="space-y-8"
     >
-      {message && (
-        <p
-          role={message.kind === "error" ? "alert" : "status"}
-          className={`border px-4 py-3 text-sm ${
-            message.kind === "error"
-              ? "ss-tag ss-tag-flare"
-              : "ss-tag"
-          }`}
-        >
-          {message.text}
-        </p>
-      )}
+      <Section
+        title="Feature status"
+        blurb="The master switch for Ask BEAM. These admin pages stay available when it is off."
+      >
+        <div className="sm:col-span-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
+            <input
+              type="checkbox"
+              checked={settings.feature.enabled}
+              onChange={(e) => patch("feature", { enabled: e.target.checked })}
+              aria-describedby={featureHintId}
+              className="h-5 w-5 shrink-0 cursor-pointer accent-violet focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            />
+            <span className="text-sm font-semibold text-ink">Ask BEAM is on</span>
+          </label>
+          <p id={featureHintId} className="text-xs leading-relaxed text-ink-muted">
+            Turning it off removes Ask BEAM from the header and stops its endpoints. The
+            change takes effect when you press Save settings.
+          </p>
+        </div>
+      </Section>
 
       <Section
         title="Name matching"
@@ -278,14 +296,27 @@ export function BeamSettingsManager({
         />
       </Section>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="ss-btn ss-btn-sm"
-      >
-        <Save aria-hidden="true" className="h-4 w-4" />
-        {pending ? "Saving..." : "Save settings"}
-      </button>
+      <div className="flex flex-wrap items-center gap-4">
+        {/* aria-disabled, so keyboard focus stays on the button during a save.
+            The form handler ignores a second press. */}
+        <button type="submit" aria-disabled={pending} className="ss-btn ss-btn-sm">
+          <Save aria-hidden="true" className="h-4 w-4" />
+          {pending ? "Saving..." : "Save settings"}
+        </button>
+        {/* Always in the page, because a live region added together with its
+            text is not reliably read out. */}
+        <div role="status">
+          {message && (
+            <p
+              className={`ss-tag whitespace-normal border px-4 py-3 text-sm leading-relaxed ${
+                message.kind === "error" ? "ss-tag-flare" : ""
+              }`}
+            >
+              {message.text}
+            </p>
+          )}
+        </div>
+      </div>
     </form>
   );
 }

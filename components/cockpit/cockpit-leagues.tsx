@@ -228,8 +228,6 @@ export async function CockpitLeagues({
         leagues={result.leagues}
         season={result.season}
         sleeperUsername={null}
-        featuredLeagueId={result.featuredLeagueId}
-        shownLeagueIds={result.shownLeagueIds}
         teamStatuses={result.teamStatuses}
         teamStatusesFailed={result.teamStatusesFailed}
         sourceSlug={result.sourceSlug}

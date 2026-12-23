@@ -194,7 +194,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineBottom: "rankings, two at a time",
     subhead:
       "Pick between two players at a time and your board builds itself. Start from our rankings, draw tiers, and see where you disagree.",
-    facts: ["Free", "Tiers and IDP", "Share link"],
+    facts: ["Free", "Tiers and IDP", "Saved boards"],
     path: "/tools/custom-rankings",
     badge: "Beacon Ranker",
   },

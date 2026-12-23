@@ -85,8 +85,6 @@ function result(over: Partial<MemberLeagues> = {}): MemberLeagues {
     teamStatusesFailed: false,
     sourceSlug: "source-a",
     bulkSync: { marker: "bulk" },
-    featuredLeagueId: "900",
-    shownLeagueIds: ["900"],
     exposure: {},
     ...over,
   } as unknown as MemberLeagues;
@@ -119,8 +117,6 @@ describe("CockpitLeagues", () => {
     expect(props.leagues).toEqual([league]);
     expect(props.season).toBe("2026");
     expect(props.bulkSync).toEqual({ marker: "bulk" });
-    expect(props.featuredLeagueId).toBe("900");
-    expect(props.shownLeagueIds).toEqual(["900"]);
     expect(props.sourceSlug).toBe("source-a");
     // in_season with no week has no phase label, so the map is empty.
     expect(props.phaseLabels).toEqual({});

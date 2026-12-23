@@ -22,8 +22,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const h = vi.hoisted(() => ({
   user: { id: "user-1" } as { id: string } | null,
-  prefsRow: null as { sleeper_league_settings: unknown } | null,
-  prefsCalls: [] as Array<{ table: string; columns: string; userId: string }>,
   leagueRequest: vi.fn(),
   loadSavedSleeperHandle: vi.fn(),
   ensureSleeperUserId: vi.fn(),
@@ -42,16 +40,6 @@ const h = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: h.user } }) },
-    from: (table: string) => ({
-      select: (columns: string) => ({
-        eq: (_column: string, userId: string) => ({
-          maybeSingle: async () => {
-            h.prefsCalls.push({ table, columns, userId });
-            return { data: h.prefsRow };
-          },
-        }),
-      }),
-    }),
   }),
 }));
 
@@ -206,8 +194,6 @@ async function render(): Promise<string> {
 
 beforeEach(() => {
   h.user = { id: "user-1" };
-  h.prefsRow = null;
-  h.prefsCalls.length = 0;
   h.rendered.results.length = 0;
   h.rendered.quickLinks.length = 0;
   h.rendered.card.length = 0;
@@ -246,19 +232,12 @@ describe("/my-beacon/sleeper-leagues, no saved handle", () => {
     expect(h.loadPlayerExposure).not.toHaveBeenCalled();
   });
 
-  it("still reads the source, the bulk sync state and the reader's own league settings", async () => {
+  it("still reads the source and the bulk sync state", async () => {
     await render();
     expect(h.resolveSourceSlug).toHaveBeenCalledTimes(1);
     expect(h.resolveSourceSlug.mock.calls[0][1]).toBeUndefined();
     expect(h.loadBulkSyncState).toHaveBeenCalledTimes(1);
     expect(h.loadBulkSyncState.mock.calls[0][1]).toBe("user-1");
-    expect(h.prefsCalls).toEqual([
-      {
-        table: "user_preferences",
-        columns: "sleeper_league_settings",
-        userId: "user-1",
-      },
-    ]);
   });
 });
 
@@ -363,15 +342,9 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
     h.loadSavedSleeperHandle.mockResolvedValue(SAVED);
     h.leagueRequest.mockResolvedValue(LEAGUES);
     h.loadSearchedTeamStatuses.mockResolvedValue(new Map([["L1", STATUS_L1]]));
-    h.prefsRow = {
-      sleeper_league_settings: {
-        featured_league_id: "L2",
-        shown_league_ids: ["L1", "L2"],
-      },
-    };
   });
 
-  it("hands the league table the leagues, statuses, featured and shown ids, source and bulk sync", async () => {
+  it("hands the league table the leagues, statuses, source and bulk sync", async () => {
     const html = await render();
     expect(html).not.toContain("No active leagues found");
     expect(html).not.toContain("No Sleeper username saved yet.");
@@ -381,8 +354,6 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
         leagues: LEAGUES,
         season: "2026",
         sleeperUsername: null,
-        featuredLeagueId: "L2",
-        shownLeagueIds: ["L1", "L2"],
         teamStatuses: { L1: STATUS_L1 },
         teamStatusesFailed: false,
         sourceSlug: "beacon-source",
@@ -448,13 +419,6 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
     await render();
     expect(h.rendered.results[0].sleeperUsername).toBeNull();
     expect(h.rendered.quickLinks[0].sleeperUsername).toBeNull();
-  });
-
-  it("defaults the featured and shown ids when nothing is stored", async () => {
-    h.prefsRow = null;
-    await render();
-    expect(h.rendered.results[0].featuredLeagueId).toBeNull();
-    expect(h.rendered.results[0].shownLeagueIds).toEqual([]);
   });
 
   it("shows the connected card in its idle state with the saved handle in the form", async () => {

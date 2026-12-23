@@ -12,7 +12,7 @@ import { SITE } from "@/lib/site";
  * The rule here is deliberately narrow. Only surfaces that can never rank are
  * disallowed: the admin panel, machine-only API routes, auth endpoints, and
  * user-account pages. Everything a reader can reach stays crawlable, including all
- * of /brief, /players, /rankings, /tools, and public Signal profiles.
+ * of /brief, /players, /rankings, and /tools.
  *
  * Two allowances sit inside the /api/ block on purpose:
  *   - /api/og/ generates the Open Graph and Twitter card images referenced from

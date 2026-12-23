@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getPublishedGuideContent } from "@/lib/guide/queries";
+import { isBeamEnabled } from "@/lib/beam/enabled";
 
 /**
  * GET /api/guide/[pageKey]
@@ -26,6 +27,15 @@ export async function GET(
     return NextResponse.json(
       { page: null, questions: [], terms: [] },
       { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" } },
+    );
+  }
+
+  // The Ask BEAM guide goes away with the feature. Not cached, so an empty
+  // answer does not outlive the switch being turned back on.
+  if (pageKey === "ask-beam" && !(await isBeamEnabled())) {
+    return NextResponse.json(
+      { page: null, questions: [], terms: [] },
+      { headers: { "Cache-Control": "private, no-store" } },
     );
   }
 

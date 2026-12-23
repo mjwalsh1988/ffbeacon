@@ -13,8 +13,8 @@ import {
   GitCompare,
   Layers,
   ListOrdered,
+  Save,
   Scale,
-  Share2,
   Shield,
   Users,
   Workflow,
@@ -58,7 +58,7 @@ export function buildRankerFaq(p: RankerWrittenProps): FaqAccordionItem[] {
     },
     {
       question: "Do I need an account?",
-      answer: `No. A guest can rank their top ${p.guestCapMulti} (top ${p.guestCapSingle} for one position). A guest board is deleted ${p.retentionHours} hours after its last change, and signing up or logging in keeps it, removes the limit, and adds tiers and a share link.`,
+      answer: `No. A guest can rank their top ${p.guestCapMulti} (top ${p.guestCapSingle} for one position). A guest board is deleted ${p.retentionHours} hours after its last change, and signing up or logging in keeps it, removes the limit, and adds tiers.`,
     },
     {
       question: "What does vs FF Beacon mean on my board?",
@@ -92,9 +92,9 @@ export function WrittenSections(props: RankerWrittenProps) {
           body: "Each question shows two players with their team, age and last three positional finishes. No rankings are shown while you choose, so the answer is yours.",
         },
         {
-          icon: Share2,
-          title: "Share it",
-          body: "Draw tiers, see where you disagree most with FF Beacon, and put the board on your profile with its own link and social card.",
+          icon: Save,
+          title: "Keep it",
+          body: "Draw tiers, see where you disagree most with FF Beacon, and save the board to your account.",
         },
       ]}
       notes={[

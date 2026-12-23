@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useTransition,
   type ReactNode,
 } from "react";
 import {
@@ -16,11 +15,7 @@ import {
   ArrowDownWideNarrow,
   ArrowRight,
   Users,
-  Eye,
-  EyeOff,
   Search,
-  SlidersHorizontal,
-  Trophy,
 } from "lucide-react";
 import { LeagueFilterBar } from "@/components/league-filter-bar";
 import {
@@ -41,10 +36,6 @@ import {
   type LeagueCategoryGroup,
   type StandingLookup,
 } from "@/lib/league-category";
-import {
-  setFeaturedLeague,
-  setLeagueShownOnProfile,
-} from "@/app/my-beacon/actions";
 import { humanizeLeagueStatus } from "@/lib/league-status";
 import type { LeagueTeamStatusSummary } from "@/lib/league-team-status-data";
 import type { TeamStatusKey } from "@/lib/league-team-status";
@@ -69,7 +60,6 @@ import {
 } from "@/components/league-sync-button";
 import { LeagueSyncAll } from "@/components/league-sync-all";
 import { LeagueCategoryTabs } from "@/components/league-category-tabs";
-import { LeagueProfileToggles } from "@/components/league-profile-toggles";
 import { LeagueSyncProvider, useLeagueSync } from "@/lib/league-sync-queue";
 import {
   IDLE_BULK_SYNC_STATE,
@@ -225,9 +215,7 @@ const MOBILE_LOGO_GRID = "grid-cols-[2.5rem_minmax(0,1fr)]";
  *   list that opens a slide-up modal on tap.
  * - `"dashboard"`: rendered inside /my-beacon/sleeper-leagues. This one IS a
  *   table, because its rows carry independently operable controls per cell:
- *   the league name navigates, and the last two columns hold the Featured and
- *   Show on profile toggles that persist into
- *   user_preferences.sleeper_league_settings.
+ *   the league name navigates, and the last column bookmarks the league.
  *
  * Two parallel renderers per variant (not one with `hidden md:table-cell`)
  * because the desktop rows wrap form elements that would be awkward to thread
@@ -252,8 +240,6 @@ export function LeagueResults({
   variant = "public",
   leagues,
   sleeperUsername,
-  featuredLeagueId = null,
-  shownLeagueIds = [],
   teamStatuses = {},
   teamStatusesFailed = false,
   sourceSlug = null,
@@ -271,11 +257,6 @@ export function LeagueResults({
   /** The Sleeper handle the user searched for. Forwarded into the deep
    * view's team-filter chip bar on "Open league". */
   sleeperUsername: string | null;
-  /** Dashboard variant only, currently pinned league id (Sleeper id). */
-  featuredLeagueId?: string | null;
-  /** Dashboard variant only, leagues currently visible on the user's
-   * profile. */
-  shownLeagueIds?: string[];
   /** Contender / Rebuilder standing for this user's own team, for the
    * leagues we have already pulsed. Missing entries render as pending. */
   teamStatuses?: TeamStatusMap;
@@ -352,21 +333,6 @@ export function LeagueResults({
     [leagues],
   );
 
-  // Lift the dashboard toggle state to this component so the Featured
-  // radio (mutually exclusive) and the Show toggle (independent per row)
-  // can update optimistically while a server action persists.
-  const [featuredId, setFeaturedId] = useState<string | null>(featuredLeagueId);
-  const [shownIds, setShownIds] = useState<Set<string>>(
-    () => new Set(shownLeagueIds),
-  );
-  // Dashboard view filter. Defaults to true so first-time users see
-  // every synced league, turning the toggle OFF narrows the table to
-  // just the leagues marked Featured or Shown on profile, for users
-  // who want their dashboard to mirror exactly what their profile
-  // surfaces.
-  const [showAll, setShowAll] = useState(true);
-  const [, startTransition] = useTransition();
-
   // Sync all progress, held here rather than inside the button, because the rows
   // need it too: a queued league shows "Queued" where its Sync button was, from
   // the moment the press returns rather than whenever the next server render
@@ -392,9 +358,7 @@ export function LeagueResults({
   const bulkStatuses: BulkStatusMap =
     variant === "dashboard" ? bulkState.jobStatuses : {};
 
-  // The quick filter runs FIRST and everything downstream reads its output, so
-  // the dashboard's Show-all switch narrows what the search left rather than
-  // the two fighting over the same array.
+  // The quick filter runs FIRST and everything downstream reads its output.
   // Type first, then text. The order is not arbitrary: the chips narrow to a
   // bucket the reader can name, and the text box then searches inside it,
   // which is how somebody with a dynasty and a redraft league of the same name
@@ -426,18 +390,6 @@ export function LeagueResults({
   const noMatches =
     showFilter && filterIsActive && filteredLeagues.length === 0;
 
-  // Filter the leagues array passed down to the dashboard renderers.
-  // When `showAll` is true we pass everything through. When false, we
-  // keep only the ones that are explicitly Featured or in the Shown
-  // set, leagues the user has signaled they care about for their
-  // public profile.
-  const visibleLeagues = useMemo(() => {
-    if (variant !== "dashboard" || showAll) return filteredLeagues;
-    return filteredLeagues.filter(
-      (l) => featuredId === l.league_id || shownIds.has(l.league_id),
-    );
-  }, [variant, showAll, filteredLeagues, featuredId, shownIds]);
-
   // The standing of the reader's own team per league, reduced to the one field
   // the sort needs. Built from the cached statuses this component was already
   // handed, so ordering the list costs nothing and starts nothing: a league
@@ -452,62 +404,11 @@ export function LeagueResults({
 
   // Group leagues into type buckets (Dynasty, Redraft, Best Ball Dynasty,
   // Best Ball Redraft), then order each bucket by how the reader's own team is
-  // doing so the leagues worth acting on are at the top of the section. Public
-  // groups the full list; dashboard groups whatever the Show-all filter left
-  // visible.
-  const publicGroups = useMemo(
+  // doing so the leagues worth acting on are at the top of the section.
+  const groups = useMemo(
     () => groupLeaguesByCategory(filteredLeagues, standings),
     [filteredLeagues, standings],
   );
-  const dashboardGroups = useMemo(
-    () => groupLeaguesByCategory(visibleLeagues, standings),
-    [visibleLeagues, standings],
-  );
-
-  // Public variant skips the filter UI and bypasses the count.
-  const profileLeagueCount = useMemo(() => {
-    const set = new Set(shownIds);
-    if (featuredId) set.add(featuredId);
-    return set.size;
-  }, [featuredId, shownIds]);
-
-  // Why a pin or a profile switch was not saved.
-  const [saveError, setSaveError] = useState<string | null>(null);
-
-  const handleSetFeatured = (leagueId: string | null) => {
-    const previous = featuredId;
-    setFeaturedId(leagueId);
-    setSaveError(null);
-    startTransition(async () => {
-      const result = await setFeaturedLeague(leagueId);
-      if (!result.ok) {
-        setFeaturedId(previous);
-        setSaveError(result.error);
-      }
-    });
-  };
-
-  const handleToggleShown = (leagueId: string, next: boolean) => {
-    setSaveError(null);
-    setShownIds((prev) => {
-      const copy = new Set(prev);
-      if (next) copy.add(leagueId);
-      else copy.delete(leagueId);
-      return copy;
-    });
-    startTransition(async () => {
-      const result = await setLeagueShownOnProfile(leagueId, next);
-      if (!result.ok) {
-        setShownIds((prev) => {
-          const copy = new Set(prev);
-          if (next) copy.delete(leagueId);
-          else copy.add(leagueId);
-          return copy;
-        });
-        setSaveError(result.error);
-      }
-    });
-  };
 
   // One category's worth of rows, at both breakpoints. Shared by the tabbed
   // layout and the single-category fallback so the two cannot drift: whichever
@@ -525,10 +426,6 @@ export function LeagueResults({
         playoffFlags={playoffFlags}
         bulkStatuses={bulkStatuses}
         sourceSlug={sourceSlug}
-        featuredId={featuredId}
-        shownIds={shownIds}
-        onSetFeatured={handleSetFeatured}
-        onToggleShown={handleToggleShown}
       />
       <MobileDashboardCards
         leagues={group.leagues}
@@ -538,8 +435,6 @@ export function LeagueResults({
         playoffFlags={playoffFlags}
         bulkStatuses={bulkStatuses}
         sourceSlug={sourceSlug}
-        featuredId={featuredId}
-        shownIds={shownIds}
         onOpen={(id) => setOpenLeagueId(id)}
       />
     </>
@@ -554,12 +449,6 @@ export function LeagueResults({
         <h2 id="leagues-heading" className="sr-only">
           Your Sleeper leagues
         </h2>
-
-        {saveError && (
-          <p role="alert" className="mb-3 text-sm text-signal-danger">
-            {saveError}
-          </p>
-        )}
 
         {/* Above the lists at EVERY width. A phone is where a long league list
             is hardest to scan, so it is the last place to drop the bar. The
@@ -601,63 +490,49 @@ export function LeagueResults({
                 onStateChange={setBulkState}
               />
             )}
-            <DashboardFilter
-              showAll={showAll}
-              onChange={setShowAll}
-              // What the quick filter left, not the whole account: this panel
-              // describes the Show-all switch, and the switch only ever acts
-              // on the rows that survived the search.
-              totalCount={filteredLeagues.length}
-              visibleCount={visibleLeagues.length}
-              profileLeagueCount={profileLeagueCount}
-            />
-            {visibleLeagues.length === 0 ? (
-              <FilterEmptyState onReset={() => setShowAll(true)} />
-            ) : (
-              // Two columns from xl up, one below it. Not lg: at 1024px the
-              // sidebar would leave the six-column table under 700px, and the
-              // table is the thing people came for. Source order is list then
-              // key, which is both the reading order and, with the key as the
-              // second grid track, the visual order.
-              <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-8">
-                <div className="min-w-0">
-                  <StandingOrderNote leagueCount={visibleLeagues.length} />
-                  {/* One category is not a choice, so it does not get a
-                      tablist. It keeps the plain headed section, which is the
-                      only thing that still names the category once the tabs
-                      are gone. */}
-                  {dashboardGroups.length > 1 ? (
-                    <LeagueCategoryTabs
-                      groups={dashboardGroups}
-                      label="League types"
-                      renderGroup={renderDashboardGroup}
-                    />
-                  ) : (
-                    dashboardGroups.map((group) => (
-                      <LeagueCategorySection key={group.key} group={group}>
-                        {renderDashboardGroup(group)}
-                      </LeagueCategorySection>
-                    ))
-                  )}
-                </div>
-                {/* Sticky so the key is still there thirty rows down, which is
-                    the point of moving it out of the flow. It only sticks where
-                    it has a column of its own; stacked below the list it is
-                    just the last thing on the page. */}
-                <aside
-                  aria-labelledby="league-key-heading"
-                  className="mt-8 xl:sticky xl:top-6 xl:mt-0"
-                >
-                  <LeagueKey layout="panel" />
-                </aside>
+            {/* Two columns from xl up, one below it. Not lg: at 1024px the
+                sidebar would leave the six-column table under 700px, and the
+                table is the thing people came for. Source order is list then
+                key, which is both the reading order and, with the key as the
+                second grid track, the visual order. */}
+            <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-8">
+              <div className="min-w-0">
+                <StandingOrderNote leagueCount={filteredLeagues.length} />
+                {/* One category is not a choice, so it does not get a
+                    tablist. It keeps the plain headed section, which is the
+                    only thing that still names the category once the tabs
+                    are gone. */}
+                {groups.length > 1 ? (
+                  <LeagueCategoryTabs
+                    groups={groups}
+                    label="League types"
+                    renderGroup={renderDashboardGroup}
+                  />
+                ) : (
+                  groups.map((group) => (
+                    <LeagueCategorySection key={group.key} group={group}>
+                      {renderDashboardGroup(group)}
+                    </LeagueCategorySection>
+                  ))
+                )}
               </div>
-            )}
+              {/* Sticky so the key is still there thirty rows down, which is
+                  the point of moving it out of the flow. It only sticks where
+                  it has a column of its own; stacked below the list it is
+                  just the last thing on the page. */}
+              <aside
+                aria-labelledby="league-key-heading"
+                className="mt-8 xl:sticky xl:top-6 xl:mt-0"
+              >
+                <LeagueKey layout="panel" />
+              </aside>
+            </div>
           </>
         ) : (
           <>
             <StandingOrderNote leagueCount={filteredLeagues.length} />
             <div className="space-y-8">
-              {publicGroups.map((group) => (
+              {groups.map((group) => (
                 <LeagueCategorySection key={group.key} group={group}>
                   <DesktopPublicList
                     leagues={group.leagues}
@@ -689,9 +564,7 @@ export function LeagueResults({
         )}
 
         {/* One sheet for both variants. It is the mobile disclosure on the
-            public tool and, now, on the dashboard too. The profile switches are
-            passed ONLY on the dashboard: the public tool has no profile to put
-            a league on, so the section does not render there. */}
+            public tool and on the dashboard. */}
         {openLeague && (
           <LeagueDetailSheet
             league={openLeague}
@@ -707,18 +580,6 @@ export function LeagueResults({
             summary={teamStatuses[openLeague.league_id] ?? null}
             standingsFailed={teamStatusesFailed}
             sourceSlug={sourceSlug}
-            profile={
-              variant === "dashboard"
-                ? {
-                    isFeatured: featuredId === openLeague.league_id,
-                    isShown: shownIds.has(openLeague.league_id),
-                    onSetFeatured: (next) =>
-                      handleSetFeatured(next ? openLeague.league_id : null),
-                    onToggleShown: (next) =>
-                      handleToggleShown(openLeague.league_id, next),
-                  }
-                : undefined
-            }
           />
         )}
       </section>
@@ -1256,10 +1117,6 @@ function DesktopDashboardTable({
   playoffFlags,
   bulkStatuses,
   sourceSlug,
-  featuredId,
-  shownIds,
-  onSetFeatured,
-  onToggleShown,
 }: {
   leagues: SleeperLeague[];
   sleeperUsername: string | null;
@@ -1271,10 +1128,6 @@ function DesktopDashboardTable({
   playoffFlags?: LeaguePlayoffFlags;
   bulkStatuses: BulkStatusMap;
   sourceSlug: string | null;
-  featuredId: string | null;
-  shownIds: Set<string>;
-  onSetFeatured: (id: string | null) => void;
-  onToggleShown: (id: string, next: boolean) => void;
 }) {
   return (
     <div className="ss-scroll hidden overflow-x-auto md:block">
@@ -1285,15 +1138,10 @@ function DesktopDashboardTable({
           leagues.some((l) => draftJobLeagueIds?.includes(l.league_id))
             ? "Choosing a league opens its pages, or its draft room when the league is waiting to draft."
             : "Click a league name to open its deep view."}{" "}
-          Each row starts with two switches, Featured and
-          Shown on profile, which control what appears on your public profile,
-          and ends with a button that bookmarks the league.
+          Each row ends with a button that bookmarks the league.
         </caption>
         {/* Real table cells throughout, so this one keeps normal table layout
-            (columns line up by construction) and its full table semantics.
-            Featured and Shown used to be columns five and six. They are switches
-            now, stacked inside the League cell, which gave the league names back
-            the width two labeled pill buttons were spending. */}
+            (columns line up by construction) and its full table semantics. */}
         <thead>
           <tr>
             {/* The logo cell holds a decorative image and nothing to announce,
@@ -1326,8 +1174,6 @@ function DesktopDashboardTable({
             const status = rowStatus(league, phaseLabels, playoffFlags);
             const summary = teamStatuses[league.league_id] ?? null;
             const bulkStatus = bulkStatuses[league.league_id] ?? null;
-            const isFeatured = featuredId === league.league_id;
-            const isShown = shownIds.has(league.league_id);
             // The link goes to the draft room (draftRowHref), so it is named for it.
             const draftRoom =
               phaseLinks && draftJobLeagueIds?.includes(league.league_id) === true;
@@ -1341,46 +1187,28 @@ function DesktopDashboardTable({
                   />
                 </td>
                 <td className="py-3.5 pr-5">
-                  {/* The switches sit OUTSIDE the link, not merely beside it: a
-                      button inside a link is invalid markup and a browser will
-                      not let you press it reliably. The link is still the only
-                      navigational action on the row; the switches act on it
-                      without leaving it. */}
-                  <div className="flex items-center gap-3">
-                    <LeagueProfileToggles
-                      leagueName={league.name}
-                      isFeatured={isFeatured}
-                      isShown={isShown}
-                      onSetFeatured={(next) =>
-                        onSetFeatured(next ? league.league_id : null)
-                      }
-                      onToggleShown={(next) =>
-                        onToggleShown(league.league_id, next)
-                      }
-                    />
-                    <LeagueOpenLink
-                      href={draftRowHref(
-                        league,
-                        sleeperUsername,
-                        phaseLinks,
-                        draftJobLeagueIds?.includes(league.league_id) === true,
-                      )}
-                      ariaLabel={`Open ${league.name} ${draftRoom ? "draft room" : "deep view"}${idpLabelPart(league)}`}
-                      className="group inline-flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                    >
-                      <span className="inline-flex max-w-full items-center gap-2 text-lg font-bold text-ink group-hover:underline">
-                        <span className="truncate">{league.name}</span>
-                        <ArrowRight
-                          aria-hidden="true"
-                          className="h-3.5 w-3.5 shrink-0 opacity-0 group-hover:opacity-100"
-                        />
-                      </span>
-                      <span className="ss-fig flex items-center gap-1.5 text-xs text-ink-subtle">
-                        {league.season} season
-                        {leagueHasIdp(league.roster_positions) && <IdpLeagueTag />}
-                      </span>
-                    </LeagueOpenLink>
-                  </div>
+                  <LeagueOpenLink
+                    href={draftRowHref(
+                      league,
+                      sleeperUsername,
+                      phaseLinks,
+                      draftJobLeagueIds?.includes(league.league_id) === true,
+                    )}
+                    ariaLabel={`Open ${league.name} ${draftRoom ? "draft room" : "deep view"}${idpLabelPart(league)}`}
+                    className="group inline-flex min-w-0 max-w-full flex-col items-start gap-0.5 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >
+                    <span className="inline-flex max-w-full items-center gap-2 text-lg font-bold text-ink group-hover:underline">
+                      <span className="truncate">{league.name}</span>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 shrink-0 opacity-0 group-hover:opacity-100"
+                      />
+                    </span>
+                    <span className="ss-fig flex items-center gap-1.5 text-xs text-ink-subtle">
+                      {league.season} season
+                      {leagueHasIdp(league.roster_positions) && <IdpLeagueTag />}
+                    </span>
+                  </LeagueOpenLink>
                 </td>
                 <td className="py-3.5 pr-5 text-center">
                   <StatusBadge
@@ -1426,23 +1254,8 @@ function DesktopDashboardTable({
 
 /**
  * Tapping a card opens the detail sheet, the same way the public mobile list
- * works, rather than navigating straight to the league.
- *
- * WHY THE SHEET
- *   Featured and Shown are two 44px circles. On a card that is already carrying
- *   a league name, a status badge, a team count, and two standing pills, they
- *   were a fourth row with a divider above it, which is most of a card spent on
- *   two settings nobody changes twice. They live in the sheet now, so the card
- *   is the scan and the sheet is where you act.
- *
- *   The cost is one extra tap to reach the league. The sheet's own "Open league"
- *   button is that tap, and it is the same button the public tool has had all
- *   along.
- *
- * NOTHING IS LOST AT THIS BREAKPOINT. Featured and Shown are not visible on the
- * card, so they stay in this button's accessible name, and the sheet the button
- * opens leads with them as operable switches. Same arrangement, and the same
- * reasoning, as the league status on the public mobile list.
+ * works, rather than navigating straight to the league. The sheet's own "Open
+ * league" button is the one extra tap to reach the league.
  */
 function MobileDashboardCards({
   leagues,
@@ -1452,8 +1265,6 @@ function MobileDashboardCards({
   playoffFlags,
   bulkStatuses,
   sourceSlug,
-  featuredId,
-  shownIds,
   onOpen,
 }: {
   leagues: SleeperLeague[];
@@ -1463,14 +1274,12 @@ function MobileDashboardCards({
   playoffFlags?: LeaguePlayoffFlags;
   bulkStatuses: BulkStatusMap;
   sourceSlug: string | null;
-  featuredId: string | null;
-  shownIds: Set<string>;
   onOpen: (id: string) => void;
 }) {
   return (
     <ul
       role="list"
-      aria-label="Your saved Sleeper leagues. Tap any card for that league's details, and to feature it or show it on your profile."
+      aria-label="Your saved Sleeper leagues. Tap any card for that league's details."
       className="ss-rule-section md:hidden"
     >
       {leagues.map((league) => {
@@ -1478,8 +1287,6 @@ function MobileDashboardCards({
         const label = spokenStatus(status);
         const summary = teamStatuses[league.league_id] ?? null;
         const bulkStatus = bulkStatuses[league.league_id] ?? null;
-        const isFeatured = featuredId === league.league_id;
-        const isShown = shownIds.has(league.league_id);
         return (
           <li
             key={league.league_id}
@@ -1501,7 +1308,7 @@ function MobileDashboardCards({
               type="button"
               onClick={() => onOpen(league.league_id)}
               aria-haspopup="dialog"
-              aria-label={`Open details for ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${isFeatured ? "Featured." : "Not featured."} ${isShown ? "Shown on profile." : "Hidden from profile."} ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters, bulkStatus)}`}
+              aria-label={`Open details for ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters, bulkStatus)}`}
               className="block w-full pt-4 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-4px] focus-visible:outline-focus"
             >
               <span className="flex flex-wrap items-start justify-between gap-2">
@@ -1536,70 +1343,6 @@ function MobileDashboardCards({
         );
       })}
     </ul>
-  );
-}
-
-/* ---------- Dashboard filter ---------- */
-
-/**
- * Filter panel rendered above the dashboard variant. The toggle starts
- * ON (every synced league visible) so first-time users aren't confused
- * by a partial table. Flipping it OFF narrows the table to leagues the
- * user has explicitly Featured or Shown on their profile.
- */
-function DashboardFilter({
-  showAll,
-  onChange,
-  totalCount,
-  visibleCount,
-  profileLeagueCount,
-}: {
-  showAll: boolean;
-  onChange: (next: boolean) => void;
-  totalCount: number;
-  visibleCount: number;
-  profileLeagueCount: number;
-}) {
-  return (
-    <div
-      role="region"
-      aria-label="League filters"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 border-t border-line py-3"
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-ink">Filter leagues</p>
-          <p className="text-xs text-ink-muted">
-            {showAll
-              ? `Showing all ${totalCount} ${totalCount === 1 ? "league" : "leagues"}.`
-              : profileLeagueCount === 0
-                ? "No featured or shown leagues yet. Toggle one below."
-                : `Showing ${visibleCount} of ${totalCount} (featured + shown).`}
-          </p>
-        </div>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={showAll}
-        aria-label={
-          showAll
-            ? "Show all leagues is on. Turn off to hide leagues not featured or shown on profile."
-            : "Show all leagues is off. Turn on to see every saved league."
-        }
-        onClick={() => onChange(!showAll)}
-        data-active={showAll ? "true" : "false"}
-        className="ss-seg gap-2 text-sm"
-      >
-        {showAll ? (
-          <Eye aria-hidden="true" className="h-3.5 w-3.5" />
-        ) : (
-          <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />
-        )}
-        <span>Show all leagues</span>
-      </button>
-    </div>
   );
 }
 
@@ -1646,30 +1389,6 @@ function QueryEmptyState({
         className="ss-btn ss-btn-outline ss-btn-sm"
       >
         Clear filters
-      </button>
-    </div>
-  );
-}
-
-function FilterEmptyState({ onReset }: { onReset: () => void }) {
-  return (
-    <div className="ss-rule-section flex flex-col items-start gap-4 py-6 sm:flex-row sm:items-center">
-      <Trophy aria-hidden="true" className="h-5 w-5 shrink-0" />
-      <div className="flex-1">
-        <p className="text-base font-semibold text-ink">
-          No leagues match this filter.
-        </p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-          Flip Show all leagues back on, or mark a league Featured or Shown on
-          profile below.
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onReset}
-        className="ss-btn ss-btn-outline ss-btn-sm"
-      >
-        Show all leagues
       </button>
     </div>
   );

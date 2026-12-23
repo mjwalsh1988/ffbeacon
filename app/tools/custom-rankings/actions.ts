@@ -13,11 +13,10 @@
  * expensive (the seed read, a write).
  */
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
-import { boardTag } from "@/lib/signal-profile";
 import { getActiveFormats } from "@/lib/source";
 import { positionHeading } from "@/lib/site";
 import {
@@ -424,7 +423,6 @@ async function checkpoint(
       .from("ranking_builder_runs")
       .update({ checkpoint_count: answers.length })
       .eq("id", run.runId);
-    revalidateTag(boardTag(run.boardId));
   }
   return flushed.removedTierBreaks;
 }
@@ -590,7 +588,6 @@ export async function finishAction(
   });
   if (!flushed.ok) return { ok: false, error: "Could not save the board. Try again." };
   await supabase.from("ranking_builder_runs").delete().eq("id", run.runId);
-  revalidateTag(boardTag(run.boardId));
   revalidatePath("/my-beacon/rankings");
   return { ok: true, boardId: run.boardId, removedTierBreaks: flushed.removedTierBreaks };
 }

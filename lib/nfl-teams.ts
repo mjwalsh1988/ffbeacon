@@ -1,8 +1,5 @@
-// Canonical NFL team list for Signal favorites. The `code` set MUST stay in
-// lockstep with the signals.favorite_team CHECK (migration 0059): these are the
-// 32 current franchises. Stored on signals.favorite_team; rendered as a labeled
-// chip on the public profile. FF Beacon-native naming: a plain code + display
-// pair, never a source-specific id.
+// Canonical NFL team list: the 32 current franchises. FF Beacon-native naming:
+// a plain code + display pair, never a source-specific id.
 
 export type NflTeam = { code: string; name: string };
 

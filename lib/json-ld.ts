@@ -191,44 +191,8 @@ export function publisherJsonLd(): {
 }
 
 /**
- * Person schema for a user-controlled profile page (Signal). Unlike
- * organizationJsonLd's fixed founder record, every field here is data a user
- * chose to publish, so the shape is minimal and every optional field is
- * omitted rather than emitted empty: an absent `image` or `sameAs` is not the
- * same claim as an empty string or array. Mirrors the shape used by
- * app/author/michael/page.tsx's inline Person schema without importing it,
- * since that page's schema carries fields (jobTitle, worksFor, knowsAbout)
- * that are specific to the site's own author bio, not to a Signal profile.
- */
-export type PersonJsonLd = {
-  "@context": "https://schema.org";
-  "@type": "Person";
-  name: string;
-  url: string;
-  image?: string;
-  sameAs?: string[];
-};
-
-export function personJsonLd(person: {
-  name: string;
-  url: string;
-  image?: string | null;
-  sameAs?: string[];
-}): PersonJsonLd {
-  const out: PersonJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: person.name,
-    url: person.url,
-  };
-  if (person.image) out.image = person.image;
-  if (person.sameAs && person.sameAs.length > 0) out.sameAs = person.sameAs;
-  return out;
-}
-
-/**
- * ItemList schema for an ordered list of linked entities (a Signal ranking
- * board's ranked players). `position` is 1-based per schema.org convention,
+ * ItemList schema for an ordered list of linked entities (a rankings table's
+ * ranked players). `position` is 1-based per schema.org convention,
  * which is already how a rank column reads, so callers pass their own rank
  * straight through rather than the array index.
  */
