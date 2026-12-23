@@ -140,3 +140,11 @@ month is the last day of February).
 - E. Admin: members, grants, settings, analytics.
 - F. Testing: Stripe test mode with test clocks, browser pass, three Opus
   reviews, the live webhook event list.
+
+## Owner decisions, 2026-12-23
+
+These are final and replace anything above that disagrees.
+
+1. A membership bought with a coupon includes no team review of any kind. Checkout states this clearly at purchase and offers an upgrade toggle to add a Basic Review or a Premium Review as an add-on at a discount. The discount is 10 percent by default and the percentage is editable in the admin membership settings. Add-on prices come from the products table. Literal reading taken: any coupon, not only one that makes the membership free.
+2. A season pass payment that arrives after its season has ended is applied to the next season automatically. The admin order page has a button that sends the customer an email saying the payment was applied late and that access covers the next season, with its dates. The email goes out only when the button is pressed, once per order, and is logged as a membership event.
+3. The Game Plan snapshot saved with a team review order is stored where only the admin can read it, not in the order data a customer can read. Existing orders are moved by a one-time backfill.

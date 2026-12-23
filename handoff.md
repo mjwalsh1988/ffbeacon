@@ -127,10 +127,29 @@ Working rules for this build, from the owner:
   critical at 6. If a sub-agent still reports a context warning early, the
   sub-agent detection in that file (agent_id, agent_type, transcript path)
   needs another look.
-- NEXT SESSION, in order: (1) owner's three answers (free yearly by coupon
-  gets no Premium Review; a season payment after the season is flagged for a
-  refund; move the Game Plan snapshot off the customer-readable order
-  column), all three are lead picks and unanswered; (2) Opus fix agent for
+- OWNER DECISIONS, ANSWERED 2026-12-23 (final, do not ask again; also in
+  docs/beacon-plus-plan.md under "Owner decisions, 2026-12-23"):
+  A. Coupons and the included review. A membership bought with a coupon
+     includes NO team review of any kind. Checkout says so clearly at the
+     time of purchase, and offers an "upgrade" toggle to add a Basic Review
+     or a Premium Review as an add-on at a discount. The discount is 10
+     percent by default and the percentage is editable in admin (membership
+     settings). Add-on prices come from the products table, never a literal.
+     Literal reading taken: ANY coupon, not only a 100 percent one. This
+     sits beside the earlier rule for mid-season reduced prices (no included
+     review, with a toggle to pay full price and get it).
+  B. A season pass payment that lands after its season ended moves to the
+     NEXT season automatically (no refund flag). Admin gets a button on that
+     order that sends the customer an email saying the payment was applied
+     late and that their access covers the next season, with its dates. The
+     email is sent only when the owner presses the button, once, and is
+     logged as a membership event.
+  C. The Game Plan snapshot saved with a team review order moves off the
+     customer-readable orders.context into a place only the admin (service
+     role) can read. Needs a migration plus a backfill of existing orders.
+- NEXT SESSION, in order: (1) build decisions A, B and C above (A touches
+  perks.ts, pricing.ts, checkout and the settings; B replaces must-fix item
+  2 of the review; C is a migration); (2) Opus fix agent for
   the three remaining must-fix items and the should-fix list in review-b1.md
   (copy that scratchpad file into the new session's brief early, the
   scratchpad can be cleared); (3) B2c housekeeping cron and the cancel,
