@@ -1483,10 +1483,16 @@
  *
  * The level that is off-screen is `inert` in the markup, so it is out of the
  * tab order and invisible to a screen reader for as long as it is parked.
+ *
+ * The box is `clip`, not `hidden`. A hidden box can still be scrolled by the
+ * browser when focus moves to something outside it, and level three is always
+ * parked to the right, so there is always somewhere to scroll to. Opening a
+ * section scrolled the box a full panel sideways and left the new level out of
+ * view. A clipped box cannot be scrolled at all.
  */
 .app-nav-levels {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .app-nav-level {

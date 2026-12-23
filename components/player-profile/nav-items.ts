@@ -32,25 +32,25 @@ export const PLAYER_NAV_ITEMS: PlayerNavItem[] = [
   {
     id: "overview",
     label: "Overview",
-    hint: "News, bio, depth chart, and market value",
+    hint: "Latest news and market value",
     icon: "dashboard",
   },
   {
     id: "statistics",
     label: "Statistics",
-    hint: "Projections, career totals, and the weekly game log",
+    hint: "Projections and past games",
     icon: "barChart",
   },
   {
     id: "trades",
     label: "Trades",
-    hint: "Every graded trade this player is in",
+    hint: "Graded trades with this player",
     icon: "swap",
   },
   {
     id: "beacon-brief",
     label: "Beacon Brief",
-    hint: "Coverage that mentions this player",
+    hint: "Articles about this player",
     icon: "newspaper",
   },
 ];

@@ -42,7 +42,7 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   {
     id: "league",
     label: "My League",
-    hint: "Standings, every team's roster, rankings, leaderboards and every trade and move",
+    hint: "Standings, rosters and more",
     icon: "league",
     defaultSection: "overview",
     sections: [
@@ -58,7 +58,7 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   {
     id: "week",
     label: "This Week",
-    hint: "This week's matchups and the best lineup you can set",
+    hint: "Matchups and your best lineup",
     icon: "calendar",
     defaultSection: "matchups",
     sections: ["matchups", "lineups"],
@@ -66,7 +66,7 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   {
     id: "waivers",
     label: "Waiver Wire",
-    hint: "Players you can add in this league, with a suggested bid for each",
+    hint: "Players to add and suggested bids",
     icon: "coins",
     defaultSection: "waivers",
     sections: ["waivers"],
@@ -74,7 +74,7 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   {
     id: "trades",
     label: "Trade Builder",
-    hint: "Trade ideas picked for your team, and a tool to build and grade your own",
+    hint: "Find a trade or build one",
     icon: "handshake",
     defaultSection: "trade-ideas",
     sections: ["trade-ideas", "trade"],
@@ -82,7 +82,7 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
   {
     id: "team",
     label: "Game Plan",
-    hint: "Your team's grades, who to buy, sell or keep, and the trades to aim for",
+    hint: "Grades and next steps for your team",
     icon: "target",
     defaultSection: "blueprint",
     sections: ["blueprint"],
@@ -94,7 +94,7 @@ export const LEAGUE_JOBS: readonly LeagueJob[] = [
 const DRAFT_JOB: LeagueJob = {
   id: "draft",
   label: "Draft Room",
-  hint: "The live draft board, then the results, grades and awards once it is over",
+  hint: "Your draft board and results",
   icon: "timer",
   defaultSection: "draft",
   sections: ["draft"],

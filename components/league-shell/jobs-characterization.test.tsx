@@ -62,7 +62,7 @@ describe("the job table before the Draft job", () => {
       {
         id: "league",
         label: "My League",
-        hint: "Standings, every team's roster, rankings, leaderboards and every trade and move",
+        hint: "Standings, rosters and more",
         icon: "league",
         defaultSection: "overview",
         sections: [
@@ -78,7 +78,7 @@ describe("the job table before the Draft job", () => {
       {
         id: "week",
         label: "This Week",
-        hint: "This week's matchups and the best lineup you can set",
+        hint: "Matchups and your best lineup",
         icon: "calendar",
         defaultSection: "matchups",
         sections: ["matchups", "lineups"],
@@ -86,7 +86,7 @@ describe("the job table before the Draft job", () => {
       {
         id: "waivers",
         label: "Waiver Wire",
-        hint: "Players you can add in this league, with a suggested bid for each",
+        hint: "Players to add and suggested bids",
         icon: "coins",
         defaultSection: "waivers",
         sections: ["waivers"],
@@ -94,7 +94,7 @@ describe("the job table before the Draft job", () => {
       {
         id: "trades",
         label: "Trade Builder",
-        hint: "Trade ideas picked for your team, and a tool to build and grade your own",
+        hint: "Find a trade or build one",
         icon: "handshake",
         defaultSection: "trade-ideas",
         sections: ["trade-ideas", "trade"],
@@ -102,7 +102,7 @@ describe("the job table before the Draft job", () => {
       {
         id: "team",
         label: "Game Plan",
-        hint: "Your team's grades, who to buy, sell or keep, and the trades to aim for",
+        hint: "Grades and next steps for your team",
         icon: "target",
         defaultSection: "blueprint",
         sections: ["blueprint"],

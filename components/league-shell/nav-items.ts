@@ -80,68 +80,68 @@ export const LEAGUE_NAV_ITEMS: LeagueNavItem[] = [
   {
     id: "overview",
     label: "Overview",
-    hint: "Standings, power rankings and the latest moves",
+    hint: "Standings and the latest moves",
     icon: "dashboard",
   },
   {
     // Directly after Overview (Team Blueprint plan 4.3, decision 18.13).
     id: "blueprint",
     label: "Game Plans",
-    hint: "Any team's grades, who to buy, sell or keep, and the trades to aim for",
+    hint: "Grades and next steps for any team",
     icon: "target",
   },
   {
     id: "teams",
     label: "Teams",
-    hint: "Every team's roster, side by side",
+    hint: "Every team's roster",
     icon: "users",
   },
   {
     id: "matchups",
     label: "Matchups",
-    hint: "Every matchup of every week, with both lineups",
+    hint: "Every game, week by week",
     icon: "calendar",
   },
   {
     id: "lineups",
     label: "Lineups",
-    hint: "Who you are starting this week, and what to change",
+    hint: "Your best lineup this week",
     icon: "layers",
   },
   {
     id: "power-pulse",
     label: "Power Pulse",
-    hint: "How many games each team should win from here",
+    hint: "How many games each team should win",
     icon: "activity",
   },
   {
     id: "leaderboards",
     label: "Leaderboards",
-    hint: "Top scorers, best weeks, biggest games",
+    hint: "Top scorers and biggest games",
     icon: "trophy",
   },
   {
     id: "trade-ideas",
     label: "Trade Ideas",
-    hint: "Trades worth offering, picked for your team",
+    hint: "Trades worth offering",
     icon: "handshake",
   },
   {
     id: "transactions",
     label: "Trades & Transactions",
-    hint: "Every trade, waiver claim and free agent pickup",
+    hint: "Every move in the league",
     icon: "swap",
   },
   {
     id: "decisions",
     label: "Decisions",
-    hint: "How well each manager sets a lineup from the players they have",
+    hint: "How well managers set lineups",
     icon: "listChecks",
   },
   {
     id: "positional-war",
     label: "Positional WAR",
-    hint: "Which positions are hardest to replace in this league",
+    hint: "Which positions matter most here",
     icon: "trendingDown",
   },
 ];
@@ -155,13 +155,13 @@ export const LEAGUE_COCKPIT_ITEMS: LeagueNavItem[] = [
   {
     id: "waivers",
     label: "Waivers",
-    hint: "Players you can add in this league, with a suggested bid for each",
+    hint: "Players to add and suggested bids",
     icon: "coins",
   },
   {
     id: "trade",
     label: "Build a trade",
-    hint: "Build any trade and see how it grades for both teams",
+    hint: "See how any trade grades",
     icon: "scale",
   },
 ];
@@ -170,7 +170,7 @@ export const LEAGUE_COCKPIT_ITEMS: LeagueNavItem[] = [
 const LEAGUE_DRAFT_ITEM: LeagueNavItem = {
   id: "draft",
   label: "Draft",
-  hint: "The live draft board, then the results, grades and awards once it is over",
+  hint: "Your draft board and results",
   icon: "timer",
 };
 

@@ -167,7 +167,11 @@ export function NavLevels({
   // inside the level that just opened rather than back at the top of the page.
   useEffect(() => {
     if (!openId || !openedByPress.current) return;
-    const frame = window.requestAnimationFrame(() => backRef.current?.focus());
+    // preventScroll: the level is still sliding in, and scrolling the nav
+    // sideways to reach it would leave the level off screen once it lands.
+    const frame = window.requestAnimationFrame(() =>
+      backRef.current?.focus({ preventScroll: true }),
+    );
     return () => window.cancelAnimationFrame(frame);
   }, [openId]);
 
@@ -188,7 +192,9 @@ export function NavLevels({
   // Focus the Back row of level three when a press opens it.
   useEffect(() => {
     if (!subOpenId || !openedByPress.current) return;
-    const frame = window.requestAnimationFrame(() => subBackRef.current?.focus());
+    const frame = window.requestAnimationFrame(() =>
+      subBackRef.current?.focus({ preventScroll: true }),
+    );
     return () => window.cancelAnimationFrame(frame);
   }, [subOpenId]);
 

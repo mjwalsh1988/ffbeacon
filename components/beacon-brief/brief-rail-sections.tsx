@@ -22,7 +22,7 @@ import type { Route } from "next";
 import type { NavNode } from "@/lib/nav-types";
 import { RegisterRailSections } from "@/components/app-shell/rail-sections";
 import type { SidebarCategory } from "@/lib/beacon-brief-feed";
-import { CATEGORY_ICONS } from "./category-icons";
+import { CATEGORY_ICONS, CATEGORY_PHRASES } from "./category-icons";
 
 /** Matches the `brief` section in lib/nav-tree.ts, which this replaces. */
 export const BRIEF_RAIL_SECTION_ID = "brief";
@@ -38,14 +38,14 @@ const NO_CURRENT_ROW = "brief-no-current-row";
 
 
 /**
- * The row's one-line hint: how many articles are in the category, then the first
- * sentence of its description. The count is there because the filter rail shows
- * one beside every category and this row is where that number lives now.
+ * The row's one-line hint: a few words on what the category holds, then how many
+ * articles are in it. The full description is on the category's own page; in the
+ * menu it made every row a paragraph.
  */
 function categoryHint(category: SidebarCategory): string {
   const count = `${category.count} ${category.count === 1 ? "article" : "articles"}`;
-  const first = (category.description ?? "").split(". ")[0]?.trim();
-  return first ? `${count}. ${first}.` : count;
+  const phrase = CATEGORY_PHRASES[category.slug];
+  return phrase ? `${phrase}, ${count}` : count;
 }
 
 export function BriefRailSections({
@@ -65,7 +65,7 @@ export function BriefRailSections({
         id: BRIEF_RAIL_SECTION_ID,
         label: "The Beacon Brief",
         href: "/brief" as Route,
-        hint: "News, injuries, and transactions",
+        hint: "The latest player news",
         icon: "newspaper",
         indexLabel: "All articles",
         children: categories.map((category) => ({

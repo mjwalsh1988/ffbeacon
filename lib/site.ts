@@ -67,7 +67,7 @@ export const TOOLS_NAV: NavChild[] = [
   {
     label: "Sleeper League Pulse",
     href: "/tools/league-pulse",
-    description: "Sync and analyze your Sleeper leagues",
+    description: "Rosters, rankings and trades for your leagues",
   },
   {
     // The menu label is the job, not the product name: nobody looking for a
@@ -75,17 +75,17 @@ export const TOOLS_NAV: NavChild[] = [
     // hint under it, and on the tool's own page.
     label: "Trade Calculator",
     href: "/tools/trade-calculator",
-    description: "Signal Check: grade any trade with the Beacon Verdict",
+    description: "Signal Check grades any trade",
   },
   {
     label: "Start / Sit",
     href: "/tools/who-should-i-start",
-    description: "Beacon Breakdown: who should I start this week",
+    description: "Lineup help from Beacon Breakdown",
   },
   {
     label: "FAAB Calculator",
     href: "/tools/faab",
-    description: "Recommended waiver bid ranges",
+    description: "How much to bid on waivers",
   },
   {
     label: "Manager Pulse",
@@ -101,12 +101,12 @@ export const TOOLS_NAV: NavChild[] = [
     // The job in the label, the brand in the hint, the Trade Calculator split.
     label: "Rankings Builder",
     href: "/tools/custom-rankings",
-    description: "Beacon Ranker: rank players two at a time",
+    description: "Make your own with Beacon Ranker",
   },
   {
     label: "Free Agent Finder",
     href: "/tools/free-agent-finder",
-    description: "Which of your leagues still have him free",
+    description: "See where a player is available",
   },
 ];
 
@@ -117,17 +117,17 @@ export const GAMES_NAV: NavChild[] = [
   {
     label: "Signal Scout",
     href: "/games/signal-scout",
-    description: "Decode the profile. Find the player.",
+    description: "Guess the mystery player",
   },
   {
     label: "Would You Rather?",
     href: "/games/would-you-rather",
-    description: "Two sides of a real trade. One vote.",
+    description: "Vote on real trades",
   },
   {
     label: "Long Shot",
     href: "/games/long-shot",
-    description: "Five prompts. Rare answers win.",
+    description: "Daily game where rare answers win",
   },
 ];
 

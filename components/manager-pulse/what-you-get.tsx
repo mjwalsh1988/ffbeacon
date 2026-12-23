@@ -38,7 +38,7 @@ export function WhatYouGet() {
               <span className="min-w-0">
                 <span className="block text-base font-bold text-ink">{item.label}</span>
                 <span className="block text-sm leading-relaxed text-ink-muted">
-                  {item.hint}
+                  {item.detail}
                 </span>
               </span>
             </li>

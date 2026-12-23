@@ -36,6 +36,9 @@ export type ManagerNavItem = {
   /** One line of plain description, carried in the rail row and the mobile
    *  sheet, and folded into the anchor link's accessible name. */
   hint: string;
+  /** What the section reports, in full. Printed on the Manager Pulse entry page
+   *  (components/manager-pulse/what-you-get.tsx), never in a menu. */
+  detail: string;
   /** Name of the icon, resolved by components/app-shell/nav-icons.ts. */
   icon: NavIconName;
 };
@@ -44,7 +47,8 @@ export const MANAGER_NAV_ITEMS: ManagerNavItem[] = [
   {
     id: "identity",
     label: "Overview",
-    hint: "Who this is, and how many league-seasons we found",
+    hint: "Who this manager is",
+    detail: "Who this is, and how many league-seasons we found",
     icon: "dashboard",
   },
   // HOW TO DEAL COMES SECOND, DIRECTLY AFTER THE OVERVIEW. It is the section
@@ -57,43 +61,50 @@ export const MANAGER_NAV_ITEMS: ManagerNavItem[] = [
   {
     id: "narrative",
     label: "How to deal",
-    hint: "What the numbers below mean for a trade offer",
+    hint: "How to approach a trade offer",
+    detail: "What the numbers below mean for a trade offer",
     icon: "signal",
   },
   {
     id: "results",
     label: "Results",
-    hint: "Record, championships, and playoff rate",
+    hint: "Record and playoff history",
+    detail: "Record, championships, and playoff rate",
     icon: "trophy",
   },
   {
     id: "drafting",
     label: "Drafting",
-    hint: "Reach, position shape, and draft pace",
+    hint: "How they tend to draft",
+    detail: "Reach, position shape, and draft pace",
     icon: "graduationCap",
   },
   {
     id: "affinity",
     label: "Who they like",
-    hint: "Favorite players, and the ones they avoid",
+    hint: "Players they favor or avoid",
+    detail: "Favorite players, and the ones they avoid",
     icon: "target",
   },
   {
     id: "trading",
     label: "Trading",
-    hint: "Every trade, graded, and who they overpay for",
+    hint: "Every trade they made, graded",
+    detail: "Every trade, graded, and who they overpay for",
     icon: "handshake",
   },
   {
     id: "rosterOps",
     label: "Roster moves",
-    hint: "Waivers, FAAB, and lineup efficiency",
+    hint: "Waiver and lineup habits",
+    detail: "Waivers, FAAB, and lineup efficiency",
     icon: "swap",
   },
   {
     id: "leagues",
     label: "Leagues",
     hint: "Every league-season we counted",
+    detail: "Every league-season we counted",
     icon: "history",
   },
 ];

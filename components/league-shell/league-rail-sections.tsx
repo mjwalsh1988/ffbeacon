@@ -153,7 +153,7 @@ export function LeagueRailSections({
       ? status.message
       : status.kind === "success"
         ? "Up to date"
-        : "Pull the latest rosters, trades, and waivers";
+        : "Get the latest rosters and moves";
 
   const sections = useMemo<NavNode[]>(
     () => [
