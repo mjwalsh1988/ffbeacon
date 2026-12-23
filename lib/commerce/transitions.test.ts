@@ -4,9 +4,12 @@ import {
   canTransitionPayment,
   disputeChip,
   FULFILLMENT_LABEL,
+  fulfillmentChip,
+  isMembershipRow,
   paymentChip,
   progressStep,
 } from "./transitions";
+import { membershipSummary } from "./describe";
 import type { FulfillmentStatus, PaymentStatus } from "./types";
 
 const PAYMENT: PaymentStatus[] = [
@@ -134,6 +137,21 @@ describe("chips", () => {
     expect(disputeChip("lost")?.word).toBe("Chargeback lost");
     expect(disputeChip("warning_closed")?.word).toBe("Inquiry closed");
     expect(disputeChip(null)).toBeNull();
+  });
+
+  it("has no work chip on a membership, so a paid one never reads Delivered", () => {
+    for (const s of FULFILLMENT) expect(fulfillmentChip(s, true)).toBeNull();
+    expect(fulfillmentChip("delivered", false)?.word).toBe("Delivered");
+  });
+
+  it("tells a membership row from a team or a trade", () => {
+    const window = ["2027-08-01T04:00:00Z", "2028-02-01T05:00:00Z"] as const;
+    for (const plan of ["monthly", "season", "yearly"] as const) {
+      expect(isMembershipRow({ team_name: null, summary: membershipSummary(plan, ...window) })).toBe(true);
+      expect(isMembershipRow({ team_name: null, summary: membershipSummary(plan, null, null) })).toBe(true);
+    }
+    expect(isMembershipRow({ team_name: null, summary: "Josh Allen for Bijan Robinson" })).toBe(false);
+    expect(isMembershipRow({ team_name: "Beacon Plus Monthly", summary: null })).toBe(false);
   });
 
   it("names every fulfillment state", () => {

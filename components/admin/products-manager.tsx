@@ -60,6 +60,9 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
   const id = useId();
   const [d, setD] = useState<Draft>(() => draftFrom(product));
   const { run, pending, status, failed } = useOrderAction();
+  // A plan keeps its family, tier, turnaround and placements: they are submitted
+  // as they are and have no field, because none of them means anything on it.
+  const membership = product?.membership_plan != null;
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setD((prev) => ({ ...prev, [key]: value }));
 
   const submit = (event: React.FormEvent) => {
@@ -68,7 +71,7 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
     run(() => (product ? saveProductAction(payload) : createProductAction(payload)), onDone);
   };
 
-  const text = (key: "name" | "tagline" | "badge" | "family" | "slug", label: string, max: number, readOnly = false) => (
+  const text = (key: "name" | "tagline" | "badge" | "family" | "slug", label: string, max: number, readOnly = false, hint?: string) => (
     <div>
       <label htmlFor={`${id}-${key}`} className={ADMIN_LABEL}>
         {label}
@@ -78,10 +81,16 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
         type="text"
         maxLength={max}
         readOnly={readOnly}
+        aria-describedby={hint ? `${id}-${key}-hint` : undefined}
         value={d[key]}
         onChange={(event) => set(key, event.target.value)}
         className={`${ADMIN_FIELD} min-h-11 ${readOnly ? "opacity-70" : ""}`}
       />
+      {hint && (
+        <p id={`${id}-${key}-hint`} className="mt-1 text-xs text-ink-muted">
+          {hint}
+        </p>
+      )}
     </div>
   );
 
@@ -103,10 +112,23 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
 
   return (
     <form onSubmit={submit} className="space-y-3 py-3">
+      {membership && (
+        <p className="text-sm leading-relaxed text-ink-muted">
+          This is a Beacon Plus membership plan. A new price applies to new memberships only. A card membership that is
+          already renewing keeps the price it started with.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {text("slug", "Slug", 60, Boolean(product))}
-        {text("family", "Family", 60)}
-        {number("tierRank", "Tier rank")}
+        {!membership &&
+          text(
+            "family",
+            "Family",
+            60,
+            false,
+            product ? undefined : "A beacon-plus product cannot be created here. Edit one of the plans in the list.",
+          )}
+        {!membership && number("tierRank", "Tier rank")}
         {text("name", "Name", 60)}
         {text("badge", "Badge", 24)}
         <div>
@@ -122,7 +144,7 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
             className={`${ADMIN_FIELD} min-h-11 font-mono`}
           />
         </div>
-        {number("turnaroundDays", "Turnaround days")}
+        {!membership && number("turnaroundDays", "Turnaround days")}
         {number("displayOrder", "Display order")}
       </div>
       {text("tagline", "Tagline", 140)}
@@ -151,29 +173,31 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
           className={ADMIN_FIELD}
         />
       </div>
-      <fieldset className="min-w-0">
-        <legend className={ADMIN_LABEL}>Placements</legend>
-        <div className="mt-1 grid gap-x-4 sm:grid-cols-3">
-          {PRODUCT_PLACEMENTS.map((placement) => (
-            <label key={placement} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink">
-              <input
-                type="checkbox"
-                checked={d.placements.includes(placement)}
-                onChange={(event) =>
-                  set(
-                    "placements",
-                    event.target.checked
-                      ? [...d.placements, placement]
-                      : d.placements.filter((p) => p !== placement),
-                  )
-                }
-                className="h-5 w-5 shrink-0 accent-accent"
-              />
-              {PLACEMENT_LABEL[placement]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {!membership && (
+        <fieldset className="min-w-0">
+          <legend className={ADMIN_LABEL}>Placements</legend>
+          <div className="mt-1 grid gap-x-4 sm:grid-cols-3">
+            {PRODUCT_PLACEMENTS.map((placement) => (
+              <label key={placement} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={d.placements.includes(placement)}
+                  onChange={(event) =>
+                    set(
+                      "placements",
+                      event.target.checked
+                        ? [...d.placements, placement]
+                        : d.placements.filter((p) => p !== placement),
+                    )
+                  }
+                  className="h-5 w-5 shrink-0 accent-accent"
+                />
+                {PLACEMENT_LABEL[placement]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
         <input
           type="checkbox"
@@ -207,6 +231,7 @@ export function ProductsManager({ products }: { products: Product[] }) {
                 <span className="font-mono text-sm font-bold tabular-nums text-ink">
                   {formatMoney(product.price_cents)}
                 </span>
+                {product.membership_plan && <StatusChip chip={{ word: "Membership", tone: "purple" }} />}
                 <StatusChip
                   chip={
                     product.is_active

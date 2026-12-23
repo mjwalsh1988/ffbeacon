@@ -33,6 +33,7 @@
 import type { Database } from "@/lib/database.types";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
 import type { PublicSharePayload } from "@/lib/signal-check/types";
+import type { MembershipContext, MembershipIntake, MembershipPlan } from "@/lib/membership/types";
 
 type Tables = Database["public"]["Tables"];
 
@@ -63,8 +64,8 @@ export type ProductPlacement =
   | "on-the-clock"
   | "trade-calculator";
 
-/** The two intake forms, which are also the two context shapes an order can store. */
-export type IntakeForm = "team-review" | "trade-review";
+/** The intake forms, which are also the context shapes an order can store. */
+export type IntakeForm = "team-review" | "trade-review" | "membership";
 
 export type EventKind =
   | "created"
@@ -148,7 +149,7 @@ export type TradeReviewContext = {
   links: { share: string | null; calculator: string };
 };
 
-export type OrderContext = TeamReviewContext | TradeReviewContext;
+export type OrderContext = TeamReviewContext | TradeReviewContext | MembershipContext;
 
 export type TeamReviewDirection = "contend" | "rebuild" | "unsure";
 
@@ -170,7 +171,11 @@ export type TradeReviewIntake = {
   providedBy?: "admin";
 };
 
-export type OrderIntake = TeamReviewIntake | TradeReviewIntake;
+export type OrderIntake = TeamReviewIntake | TradeReviewIntake | MembershipIntake;
+
+export function isMembershipContext(context: OrderContext): context is MembershipContext {
+  return context.kind === "membership";
+}
 
 export function isTradeReviewContext(context: OrderContext): context is TradeReviewContext {
   return context.kind === "trade-review";
@@ -224,11 +229,16 @@ export type OrderDeliverable = Omit<
   upload_state: "pending" | "ready";
 };
 
-export type Product = Omit<Tables["products"]["Row"], "features" | "placements"> & {
+export type Product = Omit<
+  Tables["products"]["Row"],
+  "features" | "placements" | "membership_plan"
+> & {
   features: string[];
   placements: ProductPlacement[];
+  membership_plan: MembershipPlan | null;
 };
 
-export type Coupon = Omit<Tables["coupons"]["Row"], "kind"> & {
+export type Coupon = Omit<Tables["coupons"]["Row"], "kind" | "applies_to"> & {
   kind: "percent" | "amount";
+  applies_to: "first" | "recurring";
 };

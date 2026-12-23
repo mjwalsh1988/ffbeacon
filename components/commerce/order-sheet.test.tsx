@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("server-only", () => ({}));
 vi.mock("./pay-panel", () => ({ PayPanel: () => <button type="button">Pay now</button> }));
 vi.mock("./intake-update-form", () => ({ IntakeUpdateForm: () => <form>Send your answers</form> }));
-vi.mock("./order-progress", () => ({ OrderProgress: () => null, CompactProgress: () => null }));
+vi.mock("./order-progress", () => ({ OrderProgress: () => <p>Four step tracker</p>, CompactProgress: () => null }));
 vi.mock("./order-timeline", () => ({ OrderTimeline: () => null }));
 
 const { OrderSheet } = await import("./order-sheet");
@@ -37,6 +37,88 @@ const detail = {
 
 const render = (readOnly: boolean) =>
   renderToStaticMarkup(<OrderSheet detail={detail} methods={["stripe"]} payNotice={null} readOnly={readOnly} />);
+
+type Perk = Parameters<typeof OrderSheet>[0]["perk"];
+
+function renderMembership(order: Record<string, unknown> = {}, context: Record<string, unknown> = {}, perk: Perk = null) {
+  const membership = {
+    ...detail,
+    order: {
+      ...detail.order,
+      payment_status: "paid",
+      fulfillment_status: "delivered",
+      paid_at: "2027-08-02T12:00:00Z",
+      delivered_at: "2027-08-02T12:00:00Z",
+      amount_cents: 4499,
+      product_snapshot: { name: "Beacon Plus Season Pass", family: "beacon-plus", tier_rank: 2, slug: "beacon-plus-season" },
+      intake: { kind: "membership", contact: "email" },
+      ...order,
+      context: {
+        kind: "membership",
+        plan: "season",
+        renewal: false,
+        autoRenew: true,
+        seasonYear: 2027,
+        windowStartsAt: "2027-08-02T12:00:00Z",
+        windowEndsAt: "2028-02-01T05:00:00Z",
+        listCents: 4499,
+        seasonReductionCents: 0,
+        reviewAddOnCents: 0,
+        couponDiscountCents: 0,
+        creditCents: 0,
+        includedReview: null,
+        upgradeFromPlan: null,
+        replacesPeriodIds: [],
+        renewsAt: "2028-08-01T04:00:00Z",
+        renewalCents: 4499,
+        summary: "Beacon Plus Season Pass",
+        ...context,
+      },
+    },
+  } as unknown as Parameters<typeof OrderSheet>[0]["detail"];
+  return renderToStaticMarkup(<OrderSheet detail={membership} methods={["stripe"]} payNotice={null} perk={perk} />);
+}
+
+describe("membership order sheet", () => {
+  it("shows the plan, access, price and renewal with no review part", () => {
+    const html = renderMembership();
+    expect(html).toContain("Beacon Plus Season Pass");
+    expect(html).toContain("through");
+    expect(html).toContain("It renews automatically on");
+    expect(html).toContain("$44.99");
+    for (const gone of ["Four step tracker", "Delivered", "Due by", "What you told us", "Send your answers"]) {
+      expect(html).not.toContain(gone);
+    }
+    expect(html).not.toMatch(/review/i);
+  });
+
+  it("shows the included code and where it was used", () => {
+    const code = {
+      code: "PLUS-ABCDE-FGHJK",
+      productName: "Basic Review",
+      expiresAt: "2028-08-02T12:00:00Z",
+      state: "available" as const,
+      usedOnOrderNumber: null,
+    };
+    const open = renderMembership({}, { includedReview: "basic" }, code);
+    expect(open).toContain("PLUS-ABCDE-FGHJK");
+    expect(open).toContain("Good for one Basic Review");
+    const used = renderMembership({}, { includedReview: "basic" }, { ...code, state: "used", usedOnOrderNumber: "FFB-100009" });
+    expect(used).toContain("Used on order FFB-100009.");
+  });
+
+  it("says a missing code is on its way and a failed read is a failed read", () => {
+    expect(renderMembership({}, { includedReview: "basic" })).toContain("arrives by email");
+    expect(renderMembership({}, { includedReview: "basic" }, "unavailable")).toContain("could not be loaded");
+  });
+
+  it("never says a PayPal or Venmo order renews", () => {
+    const html = renderMembership({ payment_method: "venmo", payment_status: "awaiting_confirmation", paid_at: null });
+    expect(html).toContain("It does not renew");
+    expect(html).not.toContain("renews automatically");
+    expect(html).toContain("Pay now");
+  });
+});
 
 describe("order sheet", () => {
   it("has the pay and intake controls", () => {

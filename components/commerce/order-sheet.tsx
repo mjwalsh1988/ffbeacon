@@ -11,6 +11,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { formatEastern, formatEasternDate, formatEasternShortDate } from "@/lib/datetime";
 import { REFUND_POLICY_SENTENCE, SELLER_EMAIL, formatMoney } from "@/lib/commerce/constants";
+import { membershipPlanName, membershipPriceLines } from "@/lib/commerce/describe";
 import { TEAM_REVIEW_QUESTIONS, TRADE_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import type { OrderDetail } from "@/lib/commerce/orders";
 import {
@@ -20,6 +21,7 @@ import {
   progressStep,
 } from "@/lib/commerce/transitions";
 import {
+  isMembershipContext,
   isTradeReviewContext,
   isTradeReviewIntake,
   type Order,
@@ -27,7 +29,13 @@ import {
   type PaymentMethod,
 } from "@/lib/commerce/types";
 import { Leader, RULED, Sheet, SheetSection } from "@/components/league-blueprint/sheet";
+import { IncludedReviewState, type OrderPerk } from "./included-review-state";
 import { IntakeUpdateForm } from "./intake-update-form";
+import {
+  membershipAccessWords,
+  membershipRenewalWords,
+  membershipStatusSentence,
+} from "./membership-order-details";
 import { OrderProgress } from "./order-progress";
 import { OrderTimeline } from "./order-timeline";
 import { PayPanel } from "./pay-panel";
@@ -157,6 +165,7 @@ function ReviewSection({ order, sections, attachments }: { order: Order; section
 
 function IntakeSection({ order, readOnly }: { order: Order; readOnly: boolean }) {
   const { intake } = order;
+  if (intake.kind === "membership") return null;
   if (isTradeReviewIntake(intake)) {
     return (
       <SheetSection id="what-you-told" number="04" title="What you told us">
@@ -223,12 +232,15 @@ export function OrderSheet({
   methods,
   payNotice,
   readOnly = false,
+  perk = null,
 }: {
   detail: OrderDetail;
   methods: PaymentMethod[];
   payNotice: string | null;
   /** A suspended account: the order and its files, with no pay or intake control. */
   readOnly?: boolean;
+  /** The review code a membership order issued. */
+  perk?: OrderPerk;
 }) {
   const { order, events, messages, deliverables } = detail;
   const { context, product_snapshot: product } = order;
@@ -236,10 +248,16 @@ export function OrderSheet({
     order.payment_status === "unpaid" ||
     order.payment_status === "awaiting_confirmation" ||
     order.payment_status === "expired";
+  const membership = isMembershipContext(context) ? context : null;
+  // A paid order draws no Pay section, so a membership numbers what it does draw.
+  const afterPay = payable && !readOnly ? 3 : 2;
+  const hasPerk = membership != null && (membership.includedReview != null || perk != null);
+  const numberAt = (offset: number) => String(afterPay + offset).padStart(2, "0");
   const paidOrder = order.payment_status === "paid" || order.payment_status === "refunded";
   const sections = deliverables.filter((d) => d.kind === "section");
   const attachments = deliverables.filter((d) => d.kind === "attachment");
   const showReview =
+    !membership &&
     (order.fulfillment_status === "delivered" || order.fulfillment_status === "in_progress") &&
     (sections.length > 0 || attachments.length > 0);
 
@@ -261,7 +279,12 @@ export function OrderSheet({
             </h2>
             <p className="mt-1 text-lg font-bold tracking-tight text-ink">{product.name}</p>
             <dl className="mt-4 grid gap-x-8 lg:grid-cols-2">
-              {isTradeReviewContext(context) ? (
+              {isMembershipContext(context) ? (
+                <>
+                  <Leader label="Plan">{membershipPlanName(context.plan)}</Leader>
+                  <Leader label="Access">{membershipAccessWords(context)}</Leader>
+                </>
+              ) : isTradeReviewContext(context) ? (
                 <>
                   <Leader label="Trade">{context.summary}</Leader>
                   <Leader label="Verdict">{context.trade.verdictLabel}</Leader>
@@ -279,13 +302,14 @@ export function OrderSheet({
               )}
               <Leader label="Ordered">{formatEastern(order.created_at)}</Leader>
               {order.paid_at && <Leader label="Paid">{formatEastern(order.paid_at)}</Leader>}
-              {order.delivered_at ? (
-                <Leader label="Delivered">{formatEastern(order.delivered_at)}</Leader>
-              ) : (
-                order.due_at && <Leader label="Due by">{formatEastern(order.due_at)}</Leader>
-              )}
+              {!membership &&
+                (order.delivered_at ? (
+                  <Leader label="Delivered">{formatEastern(order.delivered_at)}</Leader>
+                ) : (
+                  order.due_at && <Leader label="Due by">{formatEastern(order.due_at)}</Leader>
+                ))}
               <Leader label="Payment">{METHOD_WORD[order.payment_method]}</Leader>
-              {order.coupon_code && order.discount_cents > 0 && (
+              {!membership && order.coupon_code && order.discount_cents > 0 && (
                 <Leader label="Code">
                   {order.coupon_code}, {formatMoney(order.discount_cents)} off
                 </Leader>
@@ -302,23 +326,44 @@ export function OrderSheet({
         </div>
       </header>
 
-      <SheetSection id="progress" number="01" title="Progress">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <StatusChip chip={FULFILLMENT_LABEL[order.fulfillment_status]} />
-        </div>
-        <div className="mt-4">
-          <OrderProgress
-            steps={progressStep(order)}
-            times={{
-              ordered: formatEasternShortDate(order.created_at),
-              paid: order.paid_at ? formatEasternShortDate(order.paid_at) : null,
-              in_progress: order.started_at ? formatEasternShortDate(order.started_at) : null,
-              delivered: order.delivered_at ? formatEasternShortDate(order.delivered_at) : null,
-            }}
-          />
-        </div>
-        <p className="mt-4 text-sm leading-relaxed text-ink-muted">{statusSentence(order)}</p>
-      </SheetSection>
+      {membership ? (
+        <SheetSection id="membership" number="01" title="Membership">
+          <div className="max-w-2xl space-y-2 text-sm leading-relaxed text-ink-muted">
+            <p>{membershipStatusSentence(order, formatEastern(order.refunded_at))}</p>
+            {(payable || order.payment_status === "paid") && (
+              <>
+                <p>
+                  <span className="font-semibold text-ink">Renewal when ordered: </span>
+                  {membershipRenewalWords(membership, order.payment_method)}
+                </p>
+                <p>
+                  <Link href={"/my-beacon/membership" as Route} className={LINK}>
+                    See your membership as it stands today
+                  </Link>
+                </p>
+              </>
+            )}
+          </div>
+        </SheetSection>
+      ) : (
+        <SheetSection id="progress" number="01" title="Progress">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusChip chip={FULFILLMENT_LABEL[order.fulfillment_status]} />
+          </div>
+          <div className="mt-4">
+            <OrderProgress
+              steps={progressStep(order)}
+              times={{
+                ordered: formatEasternShortDate(order.created_at),
+                paid: order.paid_at ? formatEasternShortDate(order.paid_at) : null,
+                in_progress: order.started_at ? formatEasternShortDate(order.started_at) : null,
+                delivered: order.delivered_at ? formatEasternShortDate(order.delivered_at) : null,
+              }}
+            />
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-ink-muted">{statusSentence(order)}</p>
+        </SheetSection>
+      )}
 
       {payable && !readOnly && (
         <SheetSection id="pay" number="02" title="Pay">
@@ -331,6 +376,29 @@ export function OrderSheet({
             reportedAt={order.customer_reported_paid_at}
             methods={methods}
             notice={payNotice}
+            membershipPlan={membership?.plan ?? null}
+          />
+        </SheetSection>
+      )}
+
+      {membership && (
+        <SheetSection id="price" number={numberAt(0)} title="Price">
+          <dl className="max-w-2xl">
+            {membershipPriceLines({ ...order, context: membership }).map((line) => (
+              <Leader key={line.label} label={line.label}>
+                {line.value}
+              </Leader>
+            ))}
+          </dl>
+        </SheetSection>
+      )}
+
+      {membership && hasPerk && (
+        <SheetSection id="included-review" number={numberAt(1)} title="Included review">
+          <IncludedReviewState
+            included={membership.includedReview}
+            perk={perk}
+            paymentStatus={order.payment_status}
           />
         </SheetSection>
       )}
@@ -357,11 +425,11 @@ export function OrderSheet({
 
       <IntakeSection order={order} readOnly={readOnly} />
 
-      <SheetSection id="timeline" number="05" title="Timeline">
+      <SheetSection id="timeline" number={membership ? numberAt(hasPerk ? 2 : 1) : "05"} title="Timeline">
         <OrderTimeline events={events} messages={messages} />
       </SheetSection>
 
-      <SheetSection id="help" number="06" title="Help">
+      <SheetSection id="help" number={membership ? numberAt(hasPerk ? 3 : 2) : "06"} title="Help">
         <div className="space-y-2 text-sm leading-relaxed text-ink-muted">
           <p>
             Something wrong with this order? Reply to any email about it, or write to{" "}
@@ -373,7 +441,13 @@ export function OrderSheet({
             </a>{" "}
             and quote {order.order_number}.
           </p>
-          {paidOrder && <p>{REFUND_POLICY_SENTENCE}</p>}
+          {paidOrder && (
+            <p>
+              {membership
+                ? "All sales are final. We consider refund requests case by case."
+                : REFUND_POLICY_SENTENCE}
+            </p>
+          )}
           <p>
             <Link
               href={"/terms" as Route}

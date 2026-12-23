@@ -52,7 +52,12 @@ import {
   canTransitionPayment,
   FULFILLMENT_LABEL,
 } from "@/lib/commerce/transitions";
-import type { FulfillmentStatus, Order, OrderDeliverable } from "@/lib/commerce/types";
+import {
+  isMembershipContext,
+  type FulfillmentStatus,
+  type Order,
+  type OrderDeliverable,
+} from "@/lib/commerce/types";
 import type { OrderEmailExtra, OrderEmailTemplate } from "@/lib/email/order-emails";
 
 /**
@@ -99,6 +104,10 @@ export async function setFulfillmentStatusAction(
   const admin = createAdminClient();
   const order = await readOrder(admin, orderId);
   if (!order) return NOT_FOUND;
+  // A membership has no work to move through; it is complete the moment it is paid.
+  if (isMembershipContext(order.context)) {
+    return { ok: false, error: "A membership order has no status to change." };
+  }
   const target = to as FulfillmentStatus;
   if (!(target in FULFILLMENT_LABEL) || !canTransitionFulfillment(order.fulfillment_status, target)) {
     return { ok: false, error: "That status change is not allowed from here." };
@@ -590,6 +599,9 @@ export async function publishDeliveryAction(
   const admin = createAdminClient();
   const order = await readOrder(admin, orderId);
   if (!order) return NOT_FOUND;
+  if (isMembershipContext(order.context)) {
+    return { ok: false, error: "A membership order has nothing to deliver." };
+  }
   if (order.payment_status !== "paid") {
     return { ok: false, error: "Only a paid order can be delivered." };
   }
@@ -667,6 +679,9 @@ export async function resendDeliveryEmailAction(orderId: unknown): Promise<Actio
   const admin = createAdminClient();
   const order = await readOrder(admin, orderId);
   if (!order) return NOT_FOUND;
+  if (isMembershipContext(order.context)) {
+    return { ok: false, error: "A membership order has no delivery email." };
+  }
   if (order.fulfillment_status !== "delivered") {
     return { ok: false, error: "This order has not been delivered." };
   }
@@ -803,7 +818,20 @@ async function writeCoupon(raw: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the coupon." };
   }
-  const result = await saveCoupon(createAdminClient(), parsed.data, userId);
+  const admin = createAdminClient();
+  const email = parsed.data.lockedEmail;
+  let lockedUserId: string | null | undefined;
+  if (email !== undefined) {
+    if (!email) {
+      lockedUserId = null;
+    } else {
+      const matches = await searchCustomers(admin, email, 20);
+      const match = matches.find((m) => m.email.toLowerCase() === email.toLowerCase());
+      if (!match) return { ok: false, error: "No account has that email address." };
+      lockedUserId = match.userId;
+    }
+  }
+  const result = await saveCoupon(admin, parsed.data, userId, lockedUserId);
   if (!result.ok) return result;
   revalidatePath(`${BASE}/coupons`);
   return { ok: true, message: "Saved." };

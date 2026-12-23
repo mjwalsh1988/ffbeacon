@@ -17,7 +17,8 @@ import { listSubjectLine, type OrderListRow } from "@/lib/commerce/orders";
 import {
   disputeChip,
   FREE_CHIP,
-  FULFILLMENT_LABEL,
+  fulfillmentChip,
+  isMembershipRow,
   paymentChip,
   progressStep,
   TEST_CHIP,
@@ -37,6 +38,8 @@ const METHOD_WORD: Record<PaymentMethod, string> = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function dueLine(row: OrderListRow, now: Date): { text: string; late: boolean } | null {
+  // A membership is never due and never delivered.
+  if (isMembershipRow(row)) return null;
   if (row.fulfillment_status === "delivered") {
     return row.delivered_at
       ? { text: `Delivered ${formatEasternShortDate(row.delivered_at)}`, late: false }
@@ -57,7 +60,8 @@ const ROW_LINK =
 
 function CustomerRow({ row }: { row: OrderListRow }) {
   const chip = paymentChip(row, "customer");
-  const fulfillment = FULFILLMENT_LABEL[row.fulfillment_status];
+  const membership = isMembershipRow(row);
+  const fulfillment = fulfillmentChip(row.fulfillment_status, membership);
   return (
     <li>
       <Link href={`/my-beacon/orders/${row.id}` as Route} className={ROW_LINK}>
@@ -69,12 +73,14 @@ function CustomerRow({ row }: { row: OrderListRow }) {
         <span className="block break-words text-sm text-ink-muted">{listSubjectLine(row)}</span>
         <span className="mt-2 flex flex-wrap items-center gap-1.5">
           <StatusChip chip={chip} />
-          <StatusChip chip={fulfillment} />
+          {fulfillment && <StatusChip chip={fulfillment} />}
           {/* The chips beside it already say the state; the marks add only how far along it is. */}
-          <CompactProgress
-            steps={progressStep(row)}
-            label={`${progressStep(row).filter((s) => s.state === "complete").length} of 4 steps done`}
-          />
+          {!membership && (
+            <CompactProgress
+              steps={progressStep(row)}
+              label={`${progressStep(row).filter((s) => s.state === "complete").length} of 4 steps done`}
+            />
+          )}
         </span>
       </Link>
     </li>
@@ -84,6 +90,7 @@ function CustomerRow({ row }: { row: OrderListRow }) {
 function AdminRow({ row, customer, now }: { row: OrderListRow; customer: Customer | undefined; now: Date }) {
   const dispute = disputeChip(row.dispute_status ?? null);
   const due = dueLine(row, now);
+  const fulfillment = fulfillmentChip(row.fulfillment_status, isMembershipRow(row));
   return (
     <li>
       <Link
@@ -119,7 +126,7 @@ function AdminRow({ row, customer, now }: { row: OrderListRow; customer: Custome
         <span className="flex flex-wrap items-center gap-1.5">
           <StatusChip chip={paymentChip(row, "admin")} />
           {dispute && <StatusChip chip={dispute} />}
-          <StatusChip chip={FULFILLMENT_LABEL[row.fulfillment_status]} />
+          {fulfillment && <StatusChip chip={fulfillment} />}
         </span>
 
         <span className="text-xs">

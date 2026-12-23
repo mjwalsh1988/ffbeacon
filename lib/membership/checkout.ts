@@ -1,0 +1,169 @@
+/**
+ * What a membership order would be right now: the eligibility, the price and the
+ * context it stores. The create action, the preview and the reopen check all
+ * come through here, so they cannot price a plan three ways.
+ */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
+import {
+  accessWindowWords,
+  membershipPriceLines,
+  membershipSummary,
+  renewalSentence,
+} from "@/lib/commerce/describe";
+import { loadMembershipProducts } from "@/lib/commerce/products";
+import type { Coupon, Product } from "@/lib/commerce/types";
+import type { MembershipSettings } from "./default-settings";
+import { planPurchase, type PurchasePlan } from "./eligibility";
+import { quoteMembership, renewalAmount, type MembershipQuote } from "./pricing";
+import { seasonWindow } from "./seasons";
+import {
+  loadLiveSubscription,
+  loadPeriodPayments,
+  loadPeriods,
+  readBasicReviewPriceCents,
+} from "./store";
+import type { MembershipContext, MembershipPlan } from "./types";
+
+type Client = SupabaseClient<Database>;
+
+export const PLAN_NOT_SOLD = "That plan is not on sale right now.";
+
+export interface MembershipDraft {
+  product: Product;
+  purchase: Extract<PurchasePlan, { ok: true }>;
+  quote: MembershipQuote;
+}
+
+export async function draftMembership(
+  admin: Client,
+  args: {
+    userId: string;
+    plan: MembershipPlan;
+    includeReviewAddOn: boolean;
+    coupon: Coupon | null;
+    settings: MembershipSettings;
+    now: Date;
+  },
+): Promise<{ ok: true; draft: MembershipDraft } | { ok: false; message: string }> {
+  const { userId, plan, settings, now, coupon } = args;
+  const product = (await loadMembershipProducts(admin))[plan];
+  if (!product) return { ok: false, message: PLAN_NOT_SOLD };
+
+  const periods = await loadPeriods(admin, userId);
+  const [periodPayments, liveSubscription, basicPrice] = await Promise.all([
+    loadPeriodPayments(admin, periods),
+    loadLiveSubscription(admin, userId),
+    readBasicReviewPriceCents(admin, settings),
+  ]);
+  const purchase = planPurchase({
+    plan,
+    periods,
+    periodPayments,
+    liveSubscription,
+    now,
+    settings,
+  });
+  if (!purchase.ok) return { ok: false, message: purchase.message };
+
+  const quote = quoteMembership({
+    plan,
+    listCents: product.price_cents,
+    now,
+    seasonYear: purchase.seasonYear,
+    settings,
+    // With the review off sale there is nothing to add back.
+    includeReviewAddOn: args.includeReviewAddOn && basicPrice !== null,
+    basicReviewPriceCents: basicPrice ?? 0,
+    coupon,
+    creditCents: purchase.creditCents,
+  });
+  if (!quote) return { ok: false, message: PLAN_NOT_SOLD };
+  return { ok: true, draft: { product, purchase, quote } };
+}
+
+export function membershipContext(
+  draft: MembershipDraft,
+  args: {
+    plan: MembershipPlan;
+    autoRenew: boolean;
+    coupon: Coupon | null;
+    settings: MembershipSettings;
+  },
+): MembershipContext {
+  const { purchase, quote, product } = draft;
+  const { plan, autoRenew, coupon, settings } = args;
+  const startsAt = purchase.window.startsAt.toISOString();
+  const endsAt = purchase.window.endsAt.toISOString();
+  const renewsAt =
+    plan === "season" && purchase.seasonYear !== null
+      ? seasonWindow(purchase.seasonYear + 1, settings).startsAt.toISOString()
+      : endsAt;
+  return {
+    kind: "membership",
+    plan,
+    renewal: false,
+    autoRenew,
+    seasonYear: purchase.seasonYear,
+    windowStartsAt: startsAt,
+    windowEndsAt: endsAt,
+    listCents: quote.listCents,
+    seasonReductionCents: quote.seasonReductionCents,
+    reviewAddOnCents: quote.reviewAddOnCents,
+    couponDiscountCents: quote.couponDiscountCents,
+    creditCents: quote.creditCents,
+    includedReview: quote.includedReview,
+    upgradeFromPlan: purchase.upgradeFromPlan,
+    replacesPeriodIds: purchase.replacesPeriodIds,
+    renewsAt: autoRenew ? renewsAt : null,
+    renewalCents: autoRenew
+      ? renewalAmount({
+          listCents: product.price_cents,
+          coupon,
+          appliesTo: coupon?.applies_to ?? null,
+        }).amountCents
+      : null,
+    summary: membershipSummary(plan, startsAt, endsAt),
+  };
+}
+
+export interface MembershipPreview {
+  kind: "purchase" | "extend" | "upgrade";
+  lines: Array<{ label: string; value: string }>;
+  amountCents: number;
+  creditCents: number;
+  startsAt: string;
+  endsAt: string;
+  windowWords: string;
+  /** What a card payment would do at the end. */
+  cardRenewalSentence: string;
+  includedReview: MembershipContext["includedReview"];
+  seasonReductionCents: number;
+}
+
+export function membershipPreview(
+  draft: MembershipDraft,
+  args: { plan: MembershipPlan; coupon: Coupon | null; settings: MembershipSettings },
+): MembershipPreview {
+  const context = membershipContext(draft, { ...args, autoRenew: true });
+  const startsAt = context.windowStartsAt as string;
+  const endsAt = context.windowEndsAt as string;
+  return {
+    kind: draft.purchase.kind,
+    lines: membershipPriceLines({
+      context,
+      amount_cents: draft.quote.amountCents,
+      discount_cents: draft.quote.orderDiscountCents,
+      coupon_code: args.coupon?.code ?? null,
+    }),
+    amountCents: draft.quote.amountCents,
+    creditCents: draft.quote.creditCents,
+    startsAt,
+    endsAt,
+    windowWords: accessWindowWords(startsAt, endsAt),
+    cardRenewalSentence: renewalSentence(context),
+    includedReview: context.includedReview,
+    seasonReductionCents: context.seasonReductionCents,
+  };
+}

@@ -5,6 +5,9 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { loadOfferState } from "@/lib/commerce/offer";
 import { loadOrderForOwner } from "@/lib/commerce/orders";
 import { canReconcile, reconcileStripeOrder } from "@/lib/commerce/reconcile";
+import { isMembershipContext } from "@/lib/commerce/types";
+import { listPerkCodes } from "@/lib/membership/perk-codes";
+import type { OrderPerk } from "@/components/commerce/included-review-state";
 import { OrderPaidTracker } from "@/components/commerce/order-paid-tracker";
 import { OrderSheet } from "@/components/commerce/order-sheet";
 import { SuspendedOrderNote } from "@/components/commerce/suspended-order-note";
@@ -66,6 +69,20 @@ export default async function OrderPage({
 
   const { order } = detail;
   const paid = order.payment_status === "paid" && order.paid_at != null;
+  const membership = isMembershipContext(order.context);
+
+  // The session read above proved the order is this reader's, so its own user id
+  // is safe to read codes for with the service role.
+  let perk: OrderPerk = null;
+  if (membership && order.user_id) {
+    try {
+      const codes = await listPerkCodes(admin, order.user_id);
+      perk = codes.find((c) => c.sourceOrderId === order.id) ?? null;
+    } catch (err) {
+      console.error("[orders] review code read failed", order.id, err);
+      perk = "unavailable";
+    }
+  }
 
   return (
     <>
@@ -75,7 +92,8 @@ export default async function OrderPage({
           <SuspendedOrderNote>This account is suspended, so this order cannot be changed.</SuspendedOrderNote>
         </>
       )}
-      {paid && (
+      {/* The event counts reviews, so a membership is left out of it. */}
+      {paid && !membership && (
         <OrderPaidTracker
           orderId={order.id}
           paidAt={order.paid_at as string}
@@ -89,6 +107,7 @@ export default async function OrderPage({
         methods={offer.availability.methods}
         payNotice={payNotice}
         readOnly={suspended}
+        perk={perk}
       />
     </>
   );

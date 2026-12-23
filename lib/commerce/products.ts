@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { parseDonationAmount } from "@/lib/donate/amounts";
+import type { MembershipPlan } from "@/lib/membership/types";
 import type { IntakeForm, Product, ProductPlacement, ProductSnapshot } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -21,7 +22,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export { featuresFromLines, linesFromFeatures, PRODUCT_PLACEMENTS } from "./product-fields";
 
 const COLUMNS =
-  "id, slug, family, tier_rank, name, tagline, description, features, badge, price_cents, currency, turnaround_days, intake_form, requires_league_context, placements, is_active, display_order, created_at, updated_at";
+  "id, slug, family, tier_rank, name, tagline, description, features, badge, price_cents, currency, turnaround_days, intake_form, requires_league_context, placements, is_active, display_order, created_at, updated_at, membership_plan";
 
 function toProduct(row: Database["public"]["Tables"]["products"]["Row"]): Product {
   return {
@@ -30,6 +31,7 @@ function toProduct(row: Database["public"]["Tables"]["products"]["Row"]): Produc
       ? row.features.filter((f): f is string => typeof f === "string")
       : [],
     placements: row.placements as ProductPlacement[],
+    membership_plan: row.membership_plan as MembershipPlan | null,
   };
 }
 
@@ -43,6 +45,20 @@ export async function loadActiveProducts(client: Client, family?: string): Promi
     return [];
   }
   return (data ?? []).map(toProduct);
+}
+
+/** The family the membership plans live in. Its rows are made by migration only. */
+export const MEMBERSHIP_FAMILY = "beacon-plus";
+
+/** The active membership rows, keyed by plan. */
+export async function loadMembershipProducts(
+  client: Client,
+): Promise<Partial<Record<MembershipPlan, Product>>> {
+  const byPlan: Partial<Record<MembershipPlan, Product>> = {};
+  for (const product of await loadActiveProducts(client, MEMBERSHIP_FAMILY)) {
+    if (product.membership_plan) byPlan[product.membership_plan] = product;
+  }
+  return byPlan;
 }
 
 /** Every row, active or not. Admin pages only. */
@@ -99,6 +115,37 @@ export async function saveProduct(
   admin: Client,
   input: ProductInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  // A membership row keeps its form, its plan and its family: none of them is
+  // written here, so the admin form can only change what is sold and for how much.
+  const existing = await admin
+    .from("products")
+    .select("family, membership_plan")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (existing.error) return { ok: false, error: existing.error.message };
+  if (existing.data?.membership_plan) {
+    const { error } = await admin
+      .from("products")
+      .update({
+        name: input.name,
+        tagline: input.tagline || null,
+        description: input.description || null,
+        badge: input.badge || null,
+        features: input.features as unknown as JsonColumn,
+        price_cents: input.priceCents,
+        is_active: input.isActive,
+        display_order: input.displayOrder,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("slug", input.slug);
+    return error ? { ok: false, error: error.message } : { ok: true };
+  }
+  if (input.family === MEMBERSHIP_FAMILY) {
+    return {
+      ok: false,
+      error: "A Beacon Plus plan cannot be created here. Edit one of the three plans that exist.",
+    };
+  }
   const { error } = await admin.from("products").upsert(
     {
       slug: input.slug,

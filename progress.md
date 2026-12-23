@@ -19506,3 +19506,27 @@ WSIS-FIX-01 | completed | Who Should I Start: unplayed weeks no longer read as m
      | were. The loader now drops weeks still to come and calls a week missed
      | only when a stats row says the player sat out. Copy adjusted. One
      | Opus review, four findings fixed.
+
+BP-06 | completed | Beacon Plus: owner answers recorded, build plan, migration 0398 (2026-12-23)
+     | docs/beacon-plus-plan.md is the contract. Migration 0398 applied:
+     | membership_settings, membership_periods, membership_subscriptions,
+     | membership_events, stripe_customers, three membership products, order
+     | renewal columns, account-locked and recurring coupons, the coupon limit
+     | trigger, and a paid transition that keeps a membership out of the
+     | queue. Policies checked in pg_policies; anon reads nothing and a
+     | signed-in insert is refused. Types regenerated.
+
+NAV-01 | completed | Phone menu sub menus open again; shorter menu descriptions (2026-12-23)
+     | Cause: the third menu level from S5-58 stays parked to the right, and
+     | the level container (overflow hidden) was scrolled sideways when focus
+     | moved into an opening panel. Now overflow clip plus preventScroll, with
+     | a regression test. Checked in a browser at 390 px. Opus fix, Opus
+     | review, Opus follow-up: the Manager Pulse entry page keeps its full
+     | list and Beacon Brief category rows say what each holds. Own commit.
+
+BP-07 | completed | Beacon Plus pure rules in lib/membership (2026-12-23)
+     | Seasons, periods, pricing, credit, perks, features, settings. 142
+     | tests. Lead review added the program start rules for season passes
+     | and the waived remainder under 50 cents.
+
+BP-08 | completed | Beacon Plus design and copy: docs/beacon-plus-design.md (2026-12-23)

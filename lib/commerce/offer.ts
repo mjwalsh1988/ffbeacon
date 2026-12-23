@@ -32,10 +32,12 @@ export type OfferState = {
 
 export async function loadOfferState(admin: Client): Promise<OfferState> {
   return memoTtl(OFFER_MEMO_KEY, 60_000, async () => {
-    const [products, settings] = await Promise.all([
+    const [allProducts, settings] = await Promise.all([
       loadActiveProducts(admin),
       loadCommerceSettings(admin),
     ]);
+    // A membership plan is never a review offer.
+    const products = allProducts.filter((p) => p.intake_form !== "membership");
     // The offer sits on the league overview and the Blueprint. A failed count must
     // not take a whole league page down with it: the door reads closed for a minute
     // and the strip renders nothing.

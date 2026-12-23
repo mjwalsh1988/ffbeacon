@@ -8,12 +8,14 @@ import {
   buildAdminOrderPaid,
   buildAdminOrderPlaced,
   buildAdminPaymentReported,
+  buildAdminQuestionsAdded,
   renderOrderEmail,
   type OrderEmailTemplate,
 } from "./order-emails";
 import { REFUND_POLICY_SENTENCE } from "@/lib/commerce/constants";
 import { parseRichText } from "@/lib/commerce/rich-text";
 import type { Order } from "@/lib/commerce/types";
+import type { MembershipContext } from "@/lib/membership/types";
 
 const ORDER = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -257,5 +259,165 @@ describe("admin notices", () => {
         sessionId: "cs_1",
       }).text,
     ).toContain("The order was NOT marked paid.");
+  });
+});
+
+describe("membership orders", () => {
+  const CONTEXT: MembershipContext = {
+    kind: "membership",
+    plan: "season",
+    renewal: false,
+    autoRenew: true,
+    seasonYear: 2027,
+    windowStartsAt: "2027-10-05T16:00:00Z",
+    windowEndsAt: "2028-02-01T05:00:00Z",
+    listCents: 4499,
+    seasonReductionCents: 750,
+    reviewAddOnCents: 499,
+    couponDiscountCents: 0,
+    creditCents: 0,
+    includedReview: "basic",
+    upgradeFromPlan: null,
+    replacesPeriodIds: [],
+    renewsAt: "2028-08-01T04:00:00Z",
+    renewalCents: 4499,
+    summary: "Beacon Plus Season Pass, Oct 5, 2027 through Jan 31, 2028",
+  };
+  const member = (over: Partial<Order> = {}, context: Partial<MembershipContext> = {}) =>
+    ({
+      ...ORDER,
+      amount_cents: 4248,
+      list_price_cents: 4499,
+      due_at: null,
+      product_snapshot: { name: "Season Pass", turnaround_days: 1, tier_rank: 2, family: "beacon-plus" },
+      context: { ...CONTEXT, ...context },
+      intake: { kind: "membership", contact: "email" },
+      ...over,
+    }) as unknown as Order;
+  const oneTime = (method: "paypal" | "venmo") =>
+    member({ payment_method: method }, { autoRenew: false, renewsAt: null, renewalCents: null });
+  const CUSTOMER = { displayName: "Ace", email: "a@example.com" };
+
+  /** Review wording, once the one allowed price line is taken out. */
+  const reviewWords = (email: { subject: string; html: string; text: string }) =>
+    `${email.subject}\n${email.html}\n${email.text}`
+      .replaceAll("Basic Review add-on", "")
+      .match(/review|turnaround|due by|questions|game plan and your league|undefined|not started on/gi);
+
+  it("itemizes the card receipt with the plan, the window and the renewal", () => {
+    const email = renderOrderEmail("E1", member());
+    expect(email.subject).toBe("Order FFB-100001: your Beacon Plus Season Pass membership is paid for");
+    expect(email.text).toContain("Membership: Beacon Plus Season Pass\n");
+    expect(email.text).toContain("Access: Oct 5, 2027 through Jan 31, 2028");
+    expect(email.text).toContain("Price: $44.99");
+    expect(email.text).toContain("Mid-season price: $7.50 off");
+    expect(email.text).toContain("Basic Review add-on: $4.99");
+    expect(email.text).toContain("Total: $42.48");
+    expect(email.text).toContain("It renews automatically on Aug 1, 2028 for $44.99.");
+    expect(email.text).toContain("All sales are final.");
+    expect(email.html).toContain("Mid-season price");
+  });
+
+  it("says a renewal renewed", () => {
+    const email = renderOrderEmail("E1", member({}, { renewal: true }));
+    expect(email.subject).toBe("Order FFB-100001: your Beacon Plus Season Pass membership has renewed");
+  });
+
+  it("calls a PayPal or Venmo receipt one-time, with no renewal", () => {
+    const email = renderOrderEmail("E3", oneTime("venmo"));
+    expect(email.text).toContain("This was a one-time payment for one season of Beacon Plus. It does not renew");
+    expect(email.text).not.toContain("renews automatically");
+  });
+
+  it("leaves the access row out when the window is not set", () => {
+    const email = renderOrderEmail("E1", member({}, { windowStartsAt: null, windowEndsAt: null }));
+    expect(email.text).not.toContain("Access:");
+  });
+
+  it("sets up a complimentary membership with its dates and the note", () => {
+    const email = renderOrderEmail("E13", member({ amount_cents: 0 }, { autoRenew: false }), { note: "On me." });
+    expect(email.subject).toBe("Order FFB-100001: we set up a Beacon Plus Season Pass membership for you");
+    expect(email.text).toContain("Access: Oct 5, 2027 through Jan 31, 2028");
+    expect(email.text).toContain("$0.00, complimentary");
+    expect(email.text).toContain("On me.");
+  });
+
+  it("warns about one period and the 24 hour wait on every manual payment email", () => {
+    for (const template of ["E2", "E6", "E7"] as const) {
+      for (const method of ["paypal", "venmo"] as const) {
+        const email = renderOrderEmail(template, oneTime(method));
+        for (const body of [email.text, email.html]) {
+          expect(body, template).toContain("one-time payment for one season");
+          expect(body, template).toContain("up to 24 hours");
+        }
+      }
+      expect(renderOrderEmail(template, manual("venmo")).text).not.toContain("Beacon Plus");
+    }
+    expect(renderOrderEmail("E7", member(), { failure: "card" }).text).not.toContain("one-time");
+  });
+
+  it("sends an expired order back to the Beacon Plus page", () => {
+    expect(renderOrderEmail("E10", member()).text).toContain(
+      "If you still want the membership, start a new order from the Beacon Plus page any time.",
+    );
+  });
+
+  it("has no review wording in any customer email or admin notice", () => {
+    const templates = ["E1", "E2", "E3", "E4", "E6", "E7", "E8", "E9", "E10", "E13"] as const;
+    for (const template of templates) {
+      for (const order of [member(), oneTime("venmo"), member({ amount_cents: 0 })]) {
+        const email = renderOrderEmail(template, order, { note: "A note", toStatus: "in_progress" });
+        expect(reviewWords(email), template).toBeNull();
+      }
+    }
+    const notices = [
+      buildAdminOrderPlaced(oneTime("venmo")),
+      buildAdminOrderPaid(member(), CUSTOMER, 0),
+      buildAdminPaymentReported(oneTime("paypal")),
+      buildAdminQuestionsAdded(member()),
+      buildAdminDuplicatePayment(member(), { firstUrl: "u1", secondUrl: "u2", amountCents: 4248 }),
+      buildAdminAmountMismatch(member(), { reportedCents: 1, currency: "usd", paymentUrl: null, sessionId: "s" }),
+      buildAdminDisputeOpened(member(), {
+        amountCents: 4248,
+        reason: null,
+        dueByIso: null,
+        disputeUrl: null,
+        fulfillment: "delivered",
+      }),
+      buildAdminDisputeClosed(member(), { outcome: "won", recorded: "r" }),
+    ];
+    for (const notice of notices) {
+      expect(reviewWords(notice), notice.subject).toBeNull();
+      expect(notice.text, notice.subject).not.toContain("deliver");
+    }
+  });
+
+  it("gives the admin the plan, its access and its renewal on A2", () => {
+    const paid = buildAdminOrderPaid(member(), CUSTOMER, 0);
+    expect(paid.subject).toBe("[Orders] FFB-100001 paid: Beacon Plus Season Pass");
+    expect(paid.text).toContain("Access: Oct 5, 2027 through Jan 31, 2028.");
+    expect(paid.text).toContain("It renews automatically on Aug 1, 2028 for $44.99.");
+    expect(buildAdminOrderPaid(member({}, { renewal: true }), CUSTOMER, 0).subject).toContain("renewal paid");
+  });
+
+  it("sends the included review code with its rules and where to use it", () => {
+    const email = renderOrderEmail("E14", member(), {
+      code: "PLUS-ABC123",
+      codeExpiresAt: "2028-10-05T16:00:00Z",
+      reviewName: "Basic Review",
+    });
+    expect(email.subject).toBe("Order FFB-100001: your free Basic Review code");
+    expect(email.text).toContain("Your membership includes one free Basic Review");
+    expect(email.text).toContain("Code: PLUS-ABC123");
+    expect(email.text).toContain("Expires: Oct 5, 2028, 12:00 PM EDT");
+    expect(email.text).toContain("Only your account can use this code");
+    expect(email.text).toContain("open its Game Plan");
+    expect(email.text).toContain("enter the code at checkout");
+    expect(email.html).toContain("/my-beacon/sleeper-leagues");
+    expect(email.html).toContain("PLUS-ABC123");
+  });
+
+  it("refuses to build a code email with no code", () => {
+    expect(() => renderOrderEmail("E14", member())).toThrow("E14 needs a code");
   });
 });

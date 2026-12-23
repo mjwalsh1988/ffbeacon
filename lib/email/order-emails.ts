@@ -1,5 +1,5 @@
 /**
- * Every email about an order, E1 to E13 to the customer and A1 to A7 to the admin.
+ * Every email about an order, E1 to E14 to the customer and A1 to A7 to the admin.
  *
  * Each `buildX` is pure and returns { subject, html, text }, so the wording is
  * tested without a network call. `renderOrderEmail` is the dispatcher: an order and
@@ -35,14 +35,20 @@ import {
   formatMoney,
 } from "@/lib/commerce/constants";
 import {
+  accessWindowWords,
+  membershipPlanName,
+  membershipPriceLines,
   orderSubjectLabel,
   orderSubjectLine,
+  renewalSentence,
   reorderPlace,
   withinDays,
 } from "@/lib/commerce/describe";
 import { PAY_HANDLE_DISPLAY, manualPayUrl } from "@/lib/commerce/pay-links";
 import { blocksToText, parseRichText, type Block } from "@/lib/commerce/rich-text";
+import type { MembershipContext, MembershipPlan } from "@/lib/membership/types";
 import {
+  isMembershipContext,
   isTradeReviewContext,
   isTradeReviewIntake,
   type Order,
@@ -64,7 +70,8 @@ export type OrderEmailTemplate =
   | "E10"
   | "E11"
   | "E12"
-  | "E13";
+  | "E13"
+  | "E14";
 
 /** What a template needs beyond the order. Stored on the event, so plain values only. */
 export type OrderEmailExtra = {
@@ -77,9 +84,20 @@ export type OrderEmailExtra = {
   refundedAtIso?: string;
   subject?: string;
   body?: string;
+  /** E14: the included review code. */
+  code?: string;
+  codeExpiresAt?: string;
+  reviewName?: string;
 };
 
 const DELIVERY_CLIP = 1200;
+
+/**
+ * The shared refund sentence without its last clause, which is about work not
+ * started yet and has no meaning for a membership.
+ */
+const MEMBERSHIP_REFUND_SENTENCE =
+  "All sales are final. We consider refund requests case by case.";
 
 function orderUrl(orderId: string): string {
   return `${EMAIL_SITE_URL}/my-beacon/orders/${orderId}`;
@@ -113,8 +131,41 @@ function reviewOf(order: Order): string {
   return `${order.product_snapshot.name} ${joiner} ${teamLine(order)}`;
 }
 
-/** What the customer told us, in one line for an admin notice. */
-function intakeLine(order: Order): string {
+type MembershipOrder = Order & { context: MembershipContext };
+
+function isMembershipOrder(order: Order): order is MembershipOrder {
+  return isMembershipContext(order.context);
+}
+
+const PLAN_PERIOD: Record<MembershipPlan, string> = {
+  monthly: "one month",
+  season: "one season",
+  yearly: "one year",
+};
+
+/** What a PayPal or Venmo payment buys, said before the money is sent. */
+function manualMembershipNote(context: MembershipContext): string {
+  return `This is a one-time payment for ${PLAN_PERIOD[context.plan]} of Beacon Plus. It does not renew on its own. We confirm these payments by hand, so activation can take up to 24 hours.`;
+}
+
+/** The plan and the dates it covers, as rows. A window not set yet has no row. */
+function membershipRows(context: MembershipContext): Array<{ label: string; value: string }> {
+  const access = accessWindowWords(context.windowStartsAt, context.windowEndsAt);
+  return [
+    { label: "Membership", value: membershipPlanName(context.plan) },
+    ...(access ? [{ label: "Access", value: access }] : []),
+  ];
+}
+
+/** What was sold, for an admin notice. The plan alone: its dates move until it is paid. */
+function soldLine(order: Order): string {
+  if (isMembershipOrder(order)) return membershipPlanName(order.context.plan);
+  return `${order.product_snapshot.name}, ${teamLine(order)}`;
+}
+
+/** What the customer told us, in one line for an admin notice. A membership asks nothing. */
+function intakeLine(order: Order): string | null {
+  if (order.intake.kind === "membership") return null;
   if (isTradeReviewIntake(order.intake)) return `Notes: ${order.intake.notes || "None given."}`;
   return `Questions: ${order.intake.questions || "None given."}`;
 }
@@ -174,7 +225,55 @@ function amountRows(order: Order): Array<{ label: string; value: string }> {
   return rows;
 }
 
+/** The receipt of a membership: the plan, its price line by line, and its dates. */
+function buildMembershipReceipt(order: MembershipOrder, kind: "E1" | "E3"): BuiltEmail {
+  const context = order.context;
+  const plan = membershipPlanName(context.plan);
+  const free = order.amount_cents === 0;
+  const subject =
+    kind === "E3"
+      ? `Order ${order.order_number}: payment confirmed`
+      : context.renewal
+        ? `Order ${order.order_number}: your ${plan} membership has renewed`
+        : free
+          ? `Order ${order.order_number}: your ${plan} membership is confirmed`
+          : `Order ${order.order_number}: your ${plan} membership is paid for`;
+  const heading = context.renewal ? "Thank you. Your membership has renewed." : "Thank you. We have your order.";
+  const rows = [
+    { label: "Order", value: order.order_number },
+    ...membershipRows(context),
+    ...membershipPriceLines(order),
+    { label: "Paid", value: formatEastern(order.paid_at) },
+    { label: "Payment", value: methodWord(order.payment_method) },
+    { label: "Sold by", value: `${SELLER_NAME}, ${SELLER_EMAIL}` },
+  ];
+  const lines = [
+    kind === "E3"
+      ? `This was a one-time payment for ${PLAN_PERIOD[context.plan]} of Beacon Plus. ${renewalSentence(context)}`
+      : renewalSentence(context),
+    "Keep this email as your receipt.",
+    ...(free ? [] : [`${MEMBERSHIP_REFUND_SENTENCE} Reply to this email and quote the order number.`]),
+  ];
+  const cta = button(order);
+  const innerHtml = [
+    emailHeading(heading),
+    emailQuoteCard(rows),
+    ...lines.map((line) => emailParagraph(esc(line))),
+    cta.html,
+  ].join("");
+  const text = [
+    heading,
+    "",
+    ...rows.map((r) => `${r.label}: ${r.value}`),
+    "",
+    ...lines.flatMap((line) => [line, ""]),
+    cta.text,
+  ].join("\n");
+  return wrap(subject, `${plan}. ${renewalSentence(context)}`, innerHtml, text);
+}
+
 function buildReceipt(order: Order, kind: "E1" | "E3"): BuiltEmail {
+  if (isMembershipOrder(order)) return buildMembershipReceipt(order, kind);
   const free = order.amount_cents === 0;
   const name = order.product_snapshot.name;
   const subject =
@@ -269,6 +368,9 @@ function buildAwaitingManual(order: Order): BuiltEmail {
   const subject = `Order ${order.order_number}: how to finish paying with ${steps.word}`;
   const rows = [
     { label: "Order", value: order.order_number },
+    ...(isMembershipOrder(order)
+      ? [{ label: "Membership", value: membershipPlanName(order.context.plan) }]
+      : []),
     { label: "Amount", value: formatMoney(order.amount_cents) },
     { label: "Pay to", value: `${PAY_HANDLE_DISPLAY} on ${steps.word}` },
     { label: "Put in the note", value: order.order_number },
@@ -277,7 +379,9 @@ function buildAwaitingManual(order: Order): BuiltEmail {
   const held = order.expires_at
     ? `The order is held until ${formatEasternDate(order.expires_at)}.`
     : "The order is held for a limited time.";
-  const closing = `We confirm these by hand, usually within a day. ${held}`;
+  const closing = isMembershipOrder(order)
+    ? `${manualMembershipNote(order.context)} ${held}`
+    : `We confirm these by hand, usually within a day. ${held}`;
   const cta = button(order);
   const innerHtml = [
     emailHeading("One step left."),
@@ -301,14 +405,15 @@ function buildAwaitingManual(order: Order): BuiltEmail {
 }
 
 function buildStatusUpdate(order: Order, extra: OrderEmailExtra): BuiltEmail {
+  const noun = isMembershipOrder(order) ? "membership" : "review";
   const subject =
-    extra.toStatus === "in_progress"
+    extra.toStatus === "in_progress" && noun === "review"
       ? `Order ${order.order_number}: we have started on your review`
-      : `Order ${order.order_number}: an update on your review`;
+      : `Order ${order.order_number}: an update on your ${noun}`;
   const note = extra.note ?? "";
   const cta = button(order);
   const innerHtml = [
-    emailHeading("An update on your review."),
+    emailHeading(`An update on your ${noun}.`),
     emailQuoteCard([{ label: "From FF Beacon", value: note }]),
     cta.html,
   ].join("");
@@ -355,16 +460,21 @@ function buildDelivered(order: Order, extra: OrderEmailExtra): BuiltEmail {
 function buildPaymentReminder(order: Order): BuiltEmail {
   const steps = paySteps(order);
   const subject = `Order ${order.order_number} is waiting for your ${steps.word} payment`;
+  const note = isMembershipOrder(order) ? manualMembershipNote(order.context) : null;
   const closing = `If you have changed your mind, there is nothing to do: the order closes on its own on ${formatEasternDate(order.expires_at)}.`;
   const cta = button(order);
   const innerHtml = [
     emailHeading(`Your order is waiting for your ${steps.word} payment.`),
     steps.html,
+    note ? emailParagraph(esc(note)) : "",
     emailParagraph(esc(closing)),
     cta.html,
   ].join("");
-  const text = [...steps.lines, "", closing, "", cta.text].join("\n");
-  return wrap(subject, `Send ${formatMoney(order.amount_cents)} and the review goes in the queue.`, innerHtml, text);
+  const text = [...steps.lines, ...(note ? ["", note] : []), "", closing, "", cta.text].join("\n");
+  const preheader = note
+    ? `Send ${formatMoney(order.amount_cents)} to start your membership.`
+    : `Send ${formatMoney(order.amount_cents)} and the review goes in the queue.`;
+  return wrap(subject, preheader, innerHtml, text);
 }
 
 function buildPaymentProblem(order: Order, extra: OrderEmailExtra): BuiltEmail {
@@ -377,11 +487,13 @@ function buildPaymentProblem(order: Order, extra: OrderEmailExtra): BuiltEmail {
   const manual = order.payment_method === "paypal" || order.payment_method === "venmo";
   const steps = manual ? paySteps(order) : null;
   const again = card ? "You can try again from your order." : null;
+  const terms = manual && isMembershipOrder(order) ? manualMembershipNote(order.context) : null;
 
   const innerHtml = [
     emailHeading(heading),
     extra.note ? emailQuoteCard([{ label: "From FF Beacon", value: extra.note }]) : "",
     steps?.html ?? "",
+    terms ? emailParagraph(esc(terms)) : "",
     again ? emailParagraph(esc(again)) : "",
     cta.html,
   ].join("");
@@ -389,6 +501,7 @@ function buildPaymentProblem(order: Order, extra: OrderEmailExtra): BuiltEmail {
     heading,
     ...(extra.note ? ["", extra.note] : []),
     ...(steps ? ["", ...steps.lines] : []),
+    ...(terms ? ["", terms] : []),
     ...(again ? ["", again] : []),
     "",
     cta.text,
@@ -444,7 +557,8 @@ function buildCancelled(order: Order, extra: OrderEmailExtra): BuiltEmail {
 
 function buildExpired(order: Order): BuiltEmail {
   const subject = `Order ${order.order_number} has closed`;
-  const body = `We did not see a payment, so this order closed on its own. Nothing was charged. If you still want the review, start a new order from ${reorderPlace(order.context)} any time.`;
+  const noun = isMembershipOrder(order) ? "membership" : "review";
+  const body = `We did not see a payment, so this order closed on its own. Nothing was charged. If you still want the ${noun}, start a new order from ${reorderPlace(order.context)} any time.`;
   const cta = button(order);
   const innerHtml = [emailHeading("This order has closed."), emailParagraph(esc(body)), cta.html].join("");
   return wrap(subject, "Nothing was charged.", innerHtml, [body, "", cta.text].join("\n"));
@@ -471,7 +585,83 @@ function buildDeliveryUpdated(order: Order, extra: OrderEmailExtra): BuiltEmail 
   return wrap(subject, line, innerHtml, [line, ...(extra.note ? ["", extra.note] : []), "", cta.text].join("\n"));
 }
 
+/** E13 for a membership: no due date and nothing to answer. */
+function buildComplimentaryMembership(order: MembershipOrder, extra: OrderEmailExtra): BuiltEmail {
+  const context = order.context;
+  const plan = membershipPlanName(context.plan);
+  const free = order.amount_cents === 0;
+  const heading = free ? "A membership, on the house." : "Your membership is set up.";
+  const rows = [
+    { label: "Order", value: order.order_number },
+    ...membershipRows(context),
+    ...(free ? [{ label: "Amount", value: "$0.00, complimentary" }] : membershipPriceLines(order)),
+  ];
+  const lines = [...(extra.note ? [extra.note] : []), renewalSentence(context)];
+  const cta = button(order);
+  const innerHtml = [
+    emailHeading(heading),
+    emailQuoteCard(rows),
+    ...lines.map((line) => emailParagraph(esc(line))),
+    cta.html,
+  ].join("");
+  const text = [
+    heading,
+    "",
+    ...rows.map((r) => `${r.label}: ${r.value}`),
+    "",
+    ...lines.flatMap((line) => [line, ""]),
+    cta.text,
+  ].join("\n");
+  return wrap(
+    `Order ${order.order_number}: we set up a ${plan} membership for you`,
+    free ? `${plan}, with no payment needed.` : `${plan}. ${renewalSentence(context)}`,
+    innerHtml,
+    text,
+  );
+}
+
+/** E14: the review code that comes with a season pass or a year, sent after the receipt. */
+function buildReviewCode(order: Order, extra: OrderEmailExtra): BuiltEmail {
+  const code = extra.code;
+  // An email with no code in it is worse than no email, so a caller's mistake is loud.
+  if (!code) throw new Error("E14 needs a code");
+  const review = extra.reviewName ?? "team review";
+  const subject = `Order ${order.order_number}: your free ${review} code`;
+  const heading = "Your free team review.";
+  const intro = `Your membership includes one free ${review}, a team review written by hand. This code takes the full price off.`;
+  const rows = [
+    { label: "Code", value: code },
+    { label: "Good for", value: `One ${review}` },
+    ...(extra.codeExpiresAt ? [{ label: "Expires", value: formatEastern(extra.codeExpiresAt) }] : []),
+  ];
+  const lines = [
+    "Only your account can use this code, and it works once. Sign in to the account that has the membership.",
+    `To use it, open one of your leagues, then open its Game Plan. Choose the ${review} and enter the code at checkout.`,
+  ];
+  const label = "Open your leagues";
+  const url = `${EMAIL_SITE_URL}/my-beacon/sleeper-leagues`;
+  const innerHtml = [
+    emailHeading(heading),
+    emailParagraph(esc(intro)),
+    emailQuoteCard(rows),
+    ...lines.map((line) => emailParagraph(esc(line))),
+    emailButton(label, url),
+  ].join("");
+  const text = [
+    heading,
+    "",
+    intro,
+    "",
+    ...rows.map((r) => `${r.label}: ${r.value}`),
+    "",
+    ...lines.flatMap((line) => [line, ""]),
+    `${label}: ${url}`,
+  ].join("\n");
+  return wrap(subject, `Code ${code}, included with your membership.`, innerHtml, text);
+}
+
 function buildComplimentary(order: Order, extra: OrderEmailExtra): BuiltEmail {
+  if (isMembershipOrder(order)) return buildComplimentaryMembership(order, extra);
   const name = order.product_snapshot.name;
   const subject = `Order ${order.order_number}: we set up a ${name} for you`;
   const rows = [
@@ -536,6 +726,8 @@ export function renderOrderEmail(
       return buildDeliveryUpdated(order, extra);
     case "E13":
       return buildComplimentary(order, extra);
+    case "E14":
+      return buildReviewCode(order, extra);
   }
 }
 
@@ -562,8 +754,9 @@ export function buildAdminOrderPlaced(order: Order): BuiltEmail {
   return adminNotice(
     `[Orders] ${order.order_number} placed, awaiting ${manualWord(order.payment_method)}`,
     [
-      `${order.product_snapshot.name}, ${teamLine(order)}.`,
+      `${soldLine(order)}.`,
       `Amount expected: ${formatMoney(order.amount_cents)}.`,
+      ...(isMembershipOrder(order) ? ["Access starts when you confirm the payment."] : []),
     ],
     order.id,
   );
@@ -579,13 +772,19 @@ export function buildAdminOrderPaid(
     order.coupon_code && order.discount_cents > 0
       ? ` Code ${order.coupon_code}: ${formatMoney(order.discount_cents)} off.`
       : "";
+  const intake = intakeLine(order);
+  const access = isMembershipOrder(order)
+    ? accessWindowWords(order.context.windowStartsAt, order.context.windowEndsAt)
+    : "";
   return adminNotice(
-    `[Orders] ${order.order_number} paid: ${order.product_snapshot.name}, ${teamLine(order)}`,
+    `[Orders] ${order.order_number} ${isMembershipOrder(order) && order.context.renewal ? "renewal paid" : "paid"}: ${soldLine(order)}`,
     [
       `Customer: ${customer.displayName}, ${customer.email ?? "no address on the account"}.`,
       `Amount: ${formatMoney(order.amount_cents)}.${coupon}`,
-      `Due by ${formatEastern(order.due_at)}.`,
-      intakeLine(order),
+      ...(isMembershipOrder(order)
+        ? [...(access ? [`Access: ${access}.`] : []), renewalSentence(order.context)]
+        : [`Due by ${formatEastern(order.due_at)}.`]),
+      ...(intake ? [intake] : []),
       ...(openChargebacksElsewhere > 0
         ? [
             `${openChargebacksElsewhere} open chargeback${openChargebacksElsewhere === 1 ? "" : "s"} on another order.`,
@@ -603,6 +802,7 @@ export function buildAdminPaymentReported(order: Order): BuiltEmail {
     [
       `Reference: ${order.external_payment_reference || "None given."}`,
       `Amount expected: ${formatMoney(order.amount_cents)}.`,
+      ...(isMembershipOrder(order) ? [`${soldLine(order)}. Access starts when you confirm the payment.`] : []),
     ],
     order.id,
   );
@@ -610,9 +810,14 @@ export function buildAdminPaymentReported(order: Order): BuiltEmail {
 
 /** The short note when a customer adds questions to a complimentary order. */
 export function buildAdminQuestionsAdded(order: Order): BuiltEmail {
+  const intake = intakeLine(order);
+  // A membership has no questions, so nothing sends this for one.
+  if (order.intake.kind === "membership" || !intake) {
+    return adminNotice(`[Orders] ${order.order_number}: the order was updated`, [`${soldLine(order)}.`], order.id);
+  }
   const lines = isTradeReviewIntake(order.intake)
-    ? [intakeLine(order)]
-    : [intakeLine(order), `Off the table: ${order.intake.offLimits || "None given."}`];
+    ? [intake]
+    : [intake, `Off the table: ${order.intake.offLimits || "None given."}`];
   return adminNotice(
     `[Orders] ${order.order_number}: the customer added their questions`,
     lines,
@@ -666,8 +871,12 @@ export function buildAdminDisputeOpened(
       `Amount: ${formatMoney(args.amountCents)}.`,
       `Reason code: ${args.reason ?? "not given"}.`,
       ...(args.disputeUrl ? [`In Stripe: ${args.disputeUrl}`] : []),
-      `Fulfillment: ${args.fulfillment}.`,
-      "Do not deliver until this is resolved unless you choose to.",
+      ...(isMembershipOrder(order)
+        ? [`${soldLine(order)}. Losing this dispute ends the access the order paid for.`]
+        : [
+            `Fulfillment: ${args.fulfillment}.`,
+            "Do not deliver until this is resolved unless you choose to.",
+          ]),
     ],
     order.id,
   );

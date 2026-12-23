@@ -13,7 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { formatMoney } from "./constants";
 import type { CommerceSettings } from "./default-settings";
-import { insertEvent, recordRefund } from "./orders";
+import { CHARGEBACK_NOTE, insertEvent, recordRefund } from "./orders";
 import { notifyDisputeClosed, notifyDisputeOpened } from "./notify";
 import { stripeDisputeUrl } from "./stripe";
 import type { DisputeStatus, Order } from "./types";
@@ -158,7 +158,7 @@ export async function applyDisputeEvent(
   if (outcome.refundCents > 0) {
     const result = await recordRefund(admin, order, {
       deltaCents: outcome.refundCents,
-      note: "Chargeback lost",
+      note: CHARGEBACK_NOTE,
       refundedAtIso: eventIso,
       actor: "system",
       visibleToCustomer: false,

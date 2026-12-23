@@ -38,6 +38,8 @@ function reasonWords(reason: string | null): string {
 export type BannerData = {
   orderId: string;
   amountCents: number;
+  /** A membership has nothing to deliver, so its chargeback says what access does. */
+  membership: boolean;
   dispute: { open: boolean; reason: string | null; dueByIso: string | null; url: string | null };
   duplicate: { paymentIntentId: string; amountCents: number; url: string } | null;
   mismatch: { reportedCents: number; paymentIntentId: string | null } | null;
@@ -56,7 +58,11 @@ export function OrderBanners({ data }: { data: BannerData }) {
         <Banner
           sentence={`A chargeback is open on this payment (${reasonWords(data.dispute.reason)}${
             data.dispute.dueByIso ? `, evidence due ${formatEastern(data.dispute.dueByIso)}` : ""
-          }). Do not deliver until it is resolved unless you choose to.`}
+          }). ${
+            data.membership
+              ? "Access stays on while it is open and ends if it is lost."
+              : "Do not deliver until it is resolved unless you choose to."
+          }`}
         >
           {data.dispute.url && (
             <a href={data.dispute.url} target="_blank" rel="noopener noreferrer" className={ADMIN_BUTTON}>

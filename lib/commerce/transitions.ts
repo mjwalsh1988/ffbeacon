@@ -10,6 +10,8 @@
  * Pure, and safe in a client component.
  */
 
+import type { MembershipPlan } from "@/lib/membership/types";
+import { membershipPlanName } from "./describe";
 import type { DisputeStatus, FulfillmentStatus, PaymentStatus } from "./types";
 
 const PAYMENT_MOVES: Record<PaymentStatus, readonly PaymentStatus[]> = {
@@ -102,6 +104,29 @@ export const FULFILLMENT_LABEL: Record<FulfillmentStatus, Chip> = {
   delivered: { word: "Delivered", tone: "positive" },
   cancelled: { word: "Canceled", tone: "muted" },
 };
+
+/**
+ * The work chip, or null for a membership: it is stamped delivered the moment it
+ * is paid, and nothing is delivered, so its payment chip is its whole status.
+ */
+export function fulfillmentChip(status: FulfillmentStatus, membership: boolean): Chip | null {
+  return membership ? null : FULFILLMENT_LABEL[status];
+}
+
+const MEMBERSHIP_PLANS: readonly MembershipPlan[] = ["monthly", "season", "yearly"];
+
+/**
+ * Whether a list row is a membership. A list never reads the whole context, so
+ * this goes by the summary, which membershipSummary always opens with the plan.
+ */
+export function isMembershipRow(row: { team_name: string | null; summary?: string | null }): boolean {
+  if (row.team_name || !row.summary) return false;
+  const { summary } = row;
+  return MEMBERSHIP_PLANS.some((plan) => {
+    const name = membershipPlanName(plan);
+    return summary === name || summary.startsWith(`${name}, `);
+  });
+}
 
 type ChipInput = {
   payment_status: PaymentStatus;

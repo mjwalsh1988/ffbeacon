@@ -1,0 +1,304 @@
+"use server";
+
+import { after } from "next/server";
+import { z } from "zod";
+import { getIsAdmin } from "@/lib/admin-auth";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { stripeConfigured } from "@/lib/stripe/client";
+import { normalizeCode, resolveCoupon } from "@/lib/commerce/coupons";
+import {
+  checkPrice,
+  createOrderResult,
+  emailCustomer,
+  insertEvent,
+  markPaidIfWon,
+} from "@/lib/commerce/orders";
+import { notifyOrderPlaced } from "@/lib/commerce/notify";
+import { loadMembershipProducts, snapshotProduct } from "@/lib/commerce/products";
+import { loadCommerceSettings } from "@/lib/commerce/settings";
+import { startStripeCheckout } from "@/lib/commerce/stripe";
+import type { Coupon, Order } from "@/lib/commerce/types";
+import {
+  draftMembership,
+  membershipContext,
+  membershipPreview,
+  PLAN_NOT_SOLD,
+  type MembershipPreview,
+} from "@/lib/membership/checkout";
+import { loadMembershipSettings } from "@/lib/membership/settings";
+
+/**
+ * Buying Beacon Plus. The order of the checks is createOrderAction's: validation
+ * and the free checks first, the rate limit immediately before the insert, and
+ * the price is never taken from the browser. A membership is not work, so the
+ * review capacity and storefront switches do not apply to it.
+ */
+
+const planSchema = z.enum(["monthly", "season", "yearly"]);
+
+const inputSchema = z.object({
+  plan: planSchema,
+  paymentMethod: z.enum(["stripe", "paypal", "venmo", "none"]),
+  couponCode: z.string().max(40),
+  includeReviewAddOn: z.boolean(),
+  expectedCents: z.number().int().min(0).max(1_000_000),
+});
+
+export type CreateMembershipOrderResult =
+  | { ok: true; redirect: string }
+  | { ok: false; code: "signin"; next: string; message: string }
+  | { ok: false; code: "stale"; message: string }
+  | { ok: false; code: "refused"; message: string };
+
+const SALES_OFF = "Beacon Plus is not on sale yet.";
+const BAD_CODE = "That code is not valid.";
+const READ_FAILED = "We could not check your membership. Try again in a moment.";
+const SIGN_IN = `/login?next=${encodeURIComponent("/plus")}`;
+
+function refused(message: string): CreateMembershipOrderResult {
+  return { ok: false, code: "refused", message };
+}
+
+function orderPath(orderId: string, query = ""): string {
+  return `/my-beacon/orders/${orderId}${query}`;
+}
+
+export async function createMembershipOrderAction(
+  raw: unknown,
+): Promise<CreateMembershipOrderResult> {
+  const parsed = inputSchema.safeParse(raw);
+  if (!parsed.success) return refused("Check the form and try again.");
+  const input = parsed.data;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, code: "signin", message: "Sign in to join.", next: SIGN_IN };
+  const suspended = await suspendedRefusal();
+  if (suspended) return refused(suspended);
+
+  const admin = createAdminClient();
+  const [settings, membership] = await Promise.all([
+    loadCommerceSettings(admin),
+    loadMembershipSettings(admin),
+  ]);
+  const method = input.paymentMethod;
+  const methodOff =
+    (method === "stripe" && (!settings.payments.stripe || !stripeConfigured())) ||
+    (method === "paypal" && !settings.payments.paypal) ||
+    (method === "venmo" && !settings.payments.venmo);
+  if (methodOff) return refused("That payment method is switched off at the moment. Pick another.");
+  // The owner tests with sales off.
+  if (!membership.sales.enabled && !(await getIsAdmin(supabase))) return refused(SALES_OFF);
+
+  const product = (await loadMembershipProducts(admin))[input.plan];
+  if (!product) return refused(PLAN_NOT_SOLD);
+
+  // One open membership order per account: two would both be payable.
+  const open = await admin
+    .from("orders")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("context->>kind", "membership")
+    .in("payment_status", ["unpaid", "awaiting_confirmation"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (open.error) return refused(READ_FAILED);
+  if (open.data) return { ok: true, redirect: orderPath(open.data.id) };
+
+  let coupon: Coupon | null = null;
+  if (input.couponCode.trim() !== "") {
+    if (!settings.coupons.enabled) return refused(BAD_CODE);
+    const resolved = await resolveCoupon(admin, input.couponCode, product, user.id);
+    if (!resolved.ok) return refused(resolved.message);
+    coupon = resolved.coupon;
+  }
+
+  let drafted: Awaited<ReturnType<typeof draftMembership>>;
+  try {
+    drafted = await draftMembership(admin, {
+      userId: user.id,
+      plan: input.plan,
+      includeReviewAddOn: input.includeReviewAddOn,
+      coupon,
+      settings: membership,
+      now: new Date(),
+    });
+  } catch (err) {
+    console.error("[membership] draft failed", err instanceof Error ? err.message : err);
+    return refused(READ_FAILED);
+  }
+  if (!drafted.ok) return refused(drafted.message);
+  const { draft } = drafted;
+
+  const price = checkPrice({
+    listPriceCents: draft.quote.orderListPriceCents,
+    discountCents: draft.quote.orderDiscountCents,
+    expectedCents: input.expectedCents,
+    paymentMethod: method,
+  });
+  if (!price.ok) {
+    return {
+      ok: false,
+      code: "stale",
+      message: "The price changed while this page was open. Review it and order again.",
+    };
+  }
+
+  const allowed = await claimRateLimitSlot({
+    bucket: "order-checkout",
+    max: settings.rateLimits.checkoutPerMinute,
+    windowSeconds: 60,
+  });
+  if (!allowed) {
+    return refused("That is a lot of orders in one minute. Give it a moment and try again.");
+  }
+
+  const paymentMethod = price.complimentary ? "complimentary" : (method as Order["payment_method"]);
+  const manual = paymentMethod === "paypal" || paymentMethod === "venmo";
+  const expiresAt = price.complimentary
+    ? null
+    : new Date(
+        Date.now() +
+          (manual
+            ? settings.payments.manualExpiryDays * 24 * 60 * 60 * 1000
+            : settings.payments.stripeUnpaidExpiryHours * 60 * 60 * 1000),
+      ).toISOString();
+
+  const created = await createOrderResult(admin, {
+    userId: user.id,
+    product,
+    snapshot: snapshotProduct(product),
+    origin: "customer",
+    listPriceCents: draft.quote.orderListPriceCents,
+    discountCents: draft.quote.orderDiscountCents,
+    amountCents: price.amountCents,
+    paymentMethod,
+    paymentStatus: manual ? "awaiting_confirmation" : "unpaid",
+    expiresAt,
+    couponId: coupon?.id ?? null,
+    couponCode: coupon?.code ?? null,
+    context: membershipContext(draft, {
+      plan: input.plan,
+      autoRenew: paymentMethod === "stripe",
+      coupon,
+      settings: membership,
+    }),
+    intake: { kind: "membership", contact: "email" },
+    createdActor: "system",
+    createdTitle: "Order placed",
+  });
+  if (!created.ok) return refused(created.message);
+  const { order } = created;
+
+  if (price.complimentary) {
+    const marked = await markPaidIfWon(admin, order, settings, {
+      paidVia: coupon ? "coupon" : "complimentary",
+      reference: coupon?.code ?? null,
+      actor: "system",
+      title: "No payment needed",
+      via: coupon ? "coupon" : "complimentary",
+    });
+    if (marked.won) after(marked.followUp);
+    return { ok: true, redirect: orderPath(order.id) };
+  }
+
+  if (paymentMethod === "stripe") {
+    const started = await startStripeCheckout(admin, order, user.email ?? null, settings);
+    if (started.kind === "redirect") return { ok: true, redirect: started.url };
+    return { ok: true, redirect: orderPath(order.id, "?pay=failed") };
+  }
+
+  const word = paymentMethod === "paypal" ? "PayPal" : "Venmo";
+  await insertEvent(admin, {
+    orderId: order.id,
+    kind: "payment_pending",
+    actor: "system",
+    title: `Waiting for your ${word} payment`,
+  });
+  after(async () => {
+    await emailCustomer(admin, order, "E2");
+    await notifyOrderPlaced(admin, order, settings);
+  });
+  return { ok: true, redirect: orderPath(order.id) };
+}
+
+export type MembershipQuotePreview =
+  | ({ ok: true } & MembershipPreview)
+  | { ok: false; message: string };
+
+/**
+ * The lines the checkout page draws. Never trusted: the create action quotes
+ * again. Only a typed code is metered, which is what stops codes being guessed.
+ */
+export async function previewMembershipQuoteAction(
+  plan: unknown,
+  couponCode: unknown,
+  includeReviewAddOn: unknown,
+): Promise<MembershipQuotePreview> {
+  const parsedPlan = planSchema.safeParse(plan);
+  if (!parsedPlan.success || typeof couponCode !== "string") {
+    return { ok: false, message: "Check the form and try again." };
+  }
+  const typed = couponCode.trim() !== "";
+  const code = typed ? normalizeCode(couponCode) : null;
+  if (typed && !code) return { ok: false, message: BAD_CODE };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Sign in to see your price." };
+  const suspended = await suspendedRefusal();
+  if (suspended) return { ok: false, message: suspended };
+
+  const admin = createAdminClient();
+  const membership = await loadMembershipSettings(admin);
+  if (!membership.sales.enabled && !(await getIsAdmin(supabase))) {
+    return { ok: false, message: SALES_OFF };
+  }
+
+  let coupon: Coupon | null = null;
+  if (code) {
+    const settings = await loadCommerceSettings(admin);
+    if (!settings.coupons.enabled) return { ok: false, message: BAD_CODE };
+    const allowed = await claimRateLimitSlot({
+      bucket: "order-coupon-preview",
+      max: settings.rateLimits.couponPreviewPerMinute,
+      windowSeconds: 60,
+    });
+    if (!allowed) return { ok: false, message: "That is a lot of tries. Give it a minute." };
+    const product = (await loadMembershipProducts(admin))[parsedPlan.data];
+    if (!product) return { ok: false, message: PLAN_NOT_SOLD };
+    const resolved = await resolveCoupon(admin, code, product, user.id);
+    if (!resolved.ok) return { ok: false, message: resolved.message };
+    coupon = resolved.coupon;
+  }
+
+  try {
+    const drafted = await draftMembership(admin, {
+      userId: user.id,
+      plan: parsedPlan.data,
+      includeReviewAddOn: includeReviewAddOn === true,
+      coupon,
+      settings: membership,
+      now: new Date(),
+    });
+    if (!drafted.ok) return drafted;
+    return {
+      ok: true,
+      ...membershipPreview(drafted.draft, {
+        plan: parsedPlan.data,
+        coupon,
+        settings: membership,
+      }),
+    };
+  } catch (err) {
+    console.error("[membership] preview failed", err instanceof Error ? err.message : err);
+    return { ok: false, message: READ_FAILED };
+  }
+}

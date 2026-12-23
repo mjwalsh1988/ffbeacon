@@ -53,8 +53,13 @@ export function evaluateCoupon(
   product: Pick<Product, "id" | "family" | "price_cents">,
   counts: { total: number; byUser: number },
   now: Date,
+  userId?: string,
 ): CouponResult {
   if (!coupon || !coupon.is_active) return { ok: false, message: COUPON_NOT_VALID };
+  // The same sentence as an unknown code, so a locked code cannot be probed.
+  if (coupon.locked_user_id && coupon.locked_user_id !== userId) {
+    return { ok: false, message: COUPON_NOT_VALID };
+  }
   if (coupon.starts_at && new Date(coupon.starts_at) > now) {
     return { ok: false, message: "That code is not active yet." };
   }
@@ -121,7 +126,7 @@ export async function resolveCoupon(
     countCouponRedemptions(admin, coupon.id),
     countCouponRedemptions(admin, coupon.id, userId),
   ]);
-  return evaluateCoupon(coupon, product, { total, byUser }, now);
+  return evaluateCoupon(coupon, product, { total, byUser }, now, userId);
 }
 
 export const couponInputSchema = z
@@ -146,6 +151,9 @@ export const couponInputSchema = z
     expiresAt: z.string().datetime({ offset: true }).nullable(),
     isActive: z.boolean(),
     note: z.string().trim().max(500).nullable(),
+    /** The admin types an account's email; the action resolves it to lockedUserId. */
+    lockedEmail: z.string().trim().max(254).nullable().optional(),
+    appliesTo: z.enum(["first", "recurring"]).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.kind === "percent" && v.percentOff == null) {
@@ -170,8 +178,12 @@ export async function saveCoupon(
   admin: Client,
   input: CouponInput,
   createdBy: string,
+  /** Undefined leaves the lock as it is; null removes it. */
+  lockedUserId?: string | null,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const fields = {
+    ...(lockedUserId !== undefined ? { locked_user_id: lockedUserId } : {}),
+    ...(input.appliesTo ? { applies_to: input.appliesTo } : {}),
     kind: input.kind,
     percent_off: input.kind === "percent" ? input.percentOff : null,
     amount_off_cents: input.kind === "amount" ? input.amountOffCents : null,
@@ -203,16 +215,22 @@ export type CouponListRow = Coupon & { redemptions: number };
  * redeeming orders grouped here, not one query per coupon.
  */
 export async function loadAllCoupons(admin: Client): Promise<CouponListRow[]> {
-  const { data, error } = await admin
-    .from("coupons")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(error.message);
-  const coupons = (data ?? []) as Coupon[];
+  const PAGE = 1000;
+  const coupons: Coupon[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin
+      .from("coupons")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    coupons.push(...((data ?? []) as Coupon[]));
+    if ((data ?? []).length < PAGE) break;
+  }
   if (coupons.length === 0) return [];
 
   const counts = new Map<string, number>();
-  const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
     const { data: rows, error: readError } = await admin
       .from("orders")

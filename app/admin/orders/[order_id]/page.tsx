@@ -12,14 +12,17 @@ import { lookupCustomers } from "@/lib/commerce/customers";
 import { isoToEasternLocal } from "@/lib/commerce/eastern-input";
 import { TEAM_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import { loadCustomerHistory, loadOrderForAdmin } from "@/lib/commerce/orders";
-import { withinDays } from "@/lib/commerce/describe";
-import { isTradeReviewContext, isTradeReviewIntake } from "@/lib/commerce/types";
+import { membershipPlanName, membershipPriceLines, withinDays } from "@/lib/commerce/describe";
+import { isMembershipContext, isTradeReviewContext, isTradeReviewIntake } from "@/lib/commerce/types";
+import { listPerkCodes } from "@/lib/membership/perk-codes";
+import { IncludedReviewState, type OrderPerk } from "@/components/commerce/included-review-state";
+import { membershipAccessWords, membershipRenewalWords } from "@/components/commerce/membership-order-details";
 import { TradeSummary } from "@/components/commerce/trade-summary";
 import { stripeDashboardUrl, stripeDisputeUrl } from "@/lib/commerce/stripe";
 import {
   disputeChip,
   FREE_CHIP,
-  FULFILLMENT_LABEL,
+  fulfillmentChip,
   paymentChip,
   progressStep,
   TEST_CHIP,
@@ -67,6 +70,7 @@ function bannerData(order: Order, events: OrderEvent[], now: Date): BannerData {
   return {
     orderId: order.id,
     amountCents: order.amount_cents,
+    membership: isMembershipContext(order.context),
     dispute: {
       open: order.dispute_status === "open",
       reason: typeof opened?.reason === "string" ? opened.reason : null,
@@ -117,14 +121,26 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   const now = new Date();
   const dispute = disputeChip(order.dispute_status);
   const { context, intake, product_snapshot: product } = order;
-  const team = isTradeReviewContext(context) ? null : context;
+  const membership = isMembershipContext(context) ? context : null;
+  const team = isMembershipContext(context) || isTradeReviewContext(context) ? null : context;
+  const fulfillment = fulfillmentChip(order.fulfillment_status, membership != null);
+  let perk: OrderPerk = null;
+  if (membership && order.user_id) {
+    try {
+      const codes = await listPerkCodes(admin, order.user_id);
+      perk = codes.find((c) => c.sourceOrderId === order.id) ?? null;
+    } catch (err) {
+      console.error("[orders] review code read failed", order.id, err);
+      perk = "unavailable";
+    }
+  }
   const snapshot = team?.blueprint ?? null;
   const record = snapshot?.view.header.record;
   const notes = events
     .filter((e) => e.kind === "note" && !e.visible_to_customer)
     .reverse()
     .map((e) => ({ id: e.id, created_at: e.created_at, body: e.body, title: e.title }));
-  const direction = isTradeReviewIntake(intake)
+  const direction = intake.kind === "membership" || isTradeReviewIntake(intake)
     ? null
     : (TEAM_REVIEW_QUESTIONS.direction.options.find((o) => o.value === intake.direction)?.label ?? "Not sure");
 
@@ -136,7 +152,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <StatusChip chip={paymentChip(order, "admin")} />
-        <StatusChip chip={FULFILLMENT_LABEL[order.fulfillment_status]} />
+        {fulfillment && <StatusChip chip={fulfillment} />}
         {dispute && <StatusChip chip={dispute} />}
         {order.amount_cents === 0 && <StatusChip chip={FREE_CHIP} />}
         {order.livemode === false && <StatusChip chip={TEST_CHIP} />}
@@ -189,7 +205,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
 
           <Panel id="order" title="Order">
             <dl>
-              <Leader label="Product">{`${product.name}, tier ${product.tier_rank}`}</Leader>
+              <Leader label="Product">{membership ? product.name : `${product.name}, tier ${product.tier_rank}`}</Leader>
               <Leader label="List price">{formatMoney(order.list_price_cents)}</Leader>
               {order.origin === "admin" ? (
                 <Leader label="Discount">Complimentary, created by you</Leader>
@@ -229,10 +245,45 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
               {order.external_payment_reference && (
                 <Leader label="Reference">{order.external_payment_reference}</Leader>
               )}
-              {order.due_at && <Leader label="Due by">{formatEastern(order.due_at)}</Leader>}
-              <Leader label="Turnaround">{withinDays(product.turnaround_days)}</Leader>
+              {!membership && (
+                <>
+                  {order.due_at && <Leader label="Due by">{formatEastern(order.due_at)}</Leader>}
+                  <Leader label="Turnaround">{withinDays(product.turnaround_days)}</Leader>
+                </>
+              )}
             </dl>
           </Panel>
+
+          {membership && (
+            <Panel id="membership" title="Membership">
+              <dl>
+                <Leader label="Plan">{membershipPlanName(membership.plan)}</Leader>
+                <Leader label="Access">{membershipAccessWords(membership)}</Leader>
+                <Leader label="Kind">{membership.renewal ? "Renewal" : "New purchase"}</Leader>
+                {membership.upgradeFromPlan && (
+                  <Leader label="Upgraded from">{membershipPlanName(membership.upgradeFromPlan)}</Leader>
+                )}
+              </dl>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                <span className="font-semibold text-ink">Renewal when ordered: </span>
+                {membershipRenewalWords(membership, order.payment_method)}
+              </p>
+              <h3 className="mt-4 text-sm font-bold text-ink">Price</h3>
+              <dl className="mt-1">
+                {membershipPriceLines({ ...order, context: membership }).map((line) => (
+                  <Leader key={line.label} label={line.label}>
+                    {line.value}
+                  </Leader>
+                ))}
+              </dl>
+              <h3 className="mb-1 mt-4 text-sm font-bold text-ink">Included review</h3>
+              <IncludedReviewState
+                included={membership.includedReview}
+                perk={perk}
+                paymentStatus={order.payment_status}
+              />
+            </Panel>
+          )}
 
           {team ? (
             <Panel id="team" title="Team">
@@ -299,33 +350,35 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
             )
           )}
 
-          <Panel id="intake" title="Intake">
-            {isTradeReviewIntake(intake) ? (
-              <dl className="space-y-3 text-sm">
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Notes</dt>
-                  <dd className="mt-0.5 whitespace-pre-line break-words text-ink">
-                    {intake.notes || "None given. Review the trade on its own."}
-                  </dd>
-                </div>
-              </dl>
-            ) : (
-              <dl className="space-y-3 text-sm">
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Direction</dt>
-                  <dd className="mt-0.5 text-ink">{direction}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Questions</dt>
-                  <dd className="mt-0.5 whitespace-pre-line break-words text-ink">{intake.questions || "None given."}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Off limits</dt>
-                  <dd className="mt-0.5 whitespace-pre-line break-words text-ink">{intake.offLimits || "None given."}</dd>
-                </div>
-              </dl>
-            )}
-          </Panel>
+          {intake.kind !== "membership" && (
+            <Panel id="intake" title="Intake">
+              {isTradeReviewIntake(intake) ? (
+                <dl className="space-y-3 text-sm">
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Notes</dt>
+                    <dd className="mt-0.5 whitespace-pre-line break-words text-ink">
+                      {intake.notes || "None given. Review the trade on its own."}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <dl className="space-y-3 text-sm">
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Direction</dt>
+                    <dd className="mt-0.5 text-ink">{direction}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Questions</dt>
+                    <dd className="mt-0.5 whitespace-pre-line break-words text-ink">{intake.questions || "None given."}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Off limits</dt>
+                    <dd className="mt-0.5 whitespace-pre-line break-words text-ink">{intake.offLimits || "None given."}</dd>
+                  </div>
+                </dl>
+              )}
+            </Panel>
+          )}
 
           <Panel id="internal-notes" title="Internal notes">
             <InternalNotesPanel orderId={order.id} notes={notes} />
@@ -333,16 +386,18 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
         </div>
 
         <div className="min-w-0 space-y-6 lg:col-span-3">
-          <Panel id="workflow" title="Workflow">
-            <OrderProgress steps={progressStep(order)} />
-            <div className="mt-6 border-t border-line-soft pt-6">
-              <OrderWorkflowPanel
-                orderId={order.id}
-                status={order.fulfillment_status}
-                paid={order.payment_status === "paid"}
-              />
-            </div>
-          </Panel>
+          {!membership && (
+            <Panel id="workflow" title="Workflow">
+              <OrderProgress steps={progressStep(order)} />
+              <div className="mt-6 border-t border-line-soft pt-6">
+                <OrderWorkflowPanel
+                  orderId={order.id}
+                  status={order.fulfillment_status}
+                  paid={order.payment_status === "paid"}
+                />
+              </div>
+            </Panel>
+          )}
 
           <Panel id="payment" title="Payment">
             <OrderPaymentPanel
@@ -355,19 +410,22 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
               reportedAt={order.customer_reported_paid_at}
               reference={order.external_payment_reference}
               nowEastern={isoToEasternLocal(now.toISOString())}
+              membership={membership != null}
             />
           </Panel>
 
-          <Panel id="deliverable" title="Deliverable">
-            <DeliverableEditor
-              orderId={order.id}
-              deliverables={deliverables}
-              disputeOpen={order.dispute_status === "open"}
-              delivered={order.fulfillment_status === "delivered"}
-              everDelivered={order.delivered_at != null}
-              paid={order.payment_status === "paid"}
-            />
-          </Panel>
+          {!membership && (
+            <Panel id="deliverable" title="Deliverable">
+              <DeliverableEditor
+                orderId={order.id}
+                deliverables={deliverables}
+                disputeOpen={order.dispute_status === "open"}
+                delivered={order.fulfillment_status === "delivered"}
+                everDelivered={order.delivered_at != null}
+                paid={order.payment_status === "paid"}
+              />
+            </Panel>
+          )}
 
           <Panel id="email" title="Email the customer">
             <OrderEmailComposer orderId={order.id} />

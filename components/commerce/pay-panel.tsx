@@ -23,7 +23,9 @@ import { trackEvent } from "@/lib/analytics";
 import { formatMoney } from "@/lib/commerce/constants";
 import { manualPayUrl } from "@/lib/commerce/pay-links";
 import type { PaymentMethod, PaymentStatus } from "@/lib/commerce/types";
+import type { MembershipPlan } from "@/lib/membership/types";
 import { CancelOrderButton } from "./cancel-order-button";
+import { PERIOD_WORDS } from "./membership-order-details";
 
 const PRIMARY =
   "ss-btn ss-btn-violet w-full sm:w-auto";
@@ -71,6 +73,7 @@ export function PayPanel({
   reportedAt,
   methods,
   notice,
+  membershipPlan = null,
 }: {
   orderId: string;
   orderNumber: string;
@@ -82,6 +85,8 @@ export function PayPanel({
   methods: PaymentMethod[];
   /** "cancelled", "failed" or "confirming", from the page. */
   notice: string | null;
+  /** Set on a membership order, whose manual payment buys one period. */
+  membershipPlan?: MembershipPlan | null;
 }) {
   const router = useRouter();
   const [reference, setReference] = useState("");
@@ -111,6 +116,10 @@ export function PayPanel({
 
   const payUrl = manual
     ? manualPayUrl(paymentMethod === "venmo" ? "venmo" : "paypal", amountCents, orderNumber)
+    : null;
+
+  const manualTerms = membershipPlan
+    ? `A PayPal or Venmo payment is a one-time payment for ${PERIOD_WORDS[membershipPlan]} and does not renew. We confirm it by hand, so your membership can take up to 24 hours to activate.`
     : null;
 
   const switchTargets = (["paypal", "venmo"] as const).filter((m) => methods.includes(m));
@@ -155,6 +164,9 @@ export function PayPanel({
           {switchTargets.length > 0 && (
             <div className="mt-6">
               <p className="text-sm font-semibold text-ink">Or switch to PayPal or Venmo</p>
+              {manualTerms && (
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">{manualTerms}</p>
+              )}
               <div className="mt-2 flex flex-wrap gap-2">
                 {switchTargets.map((m) => (
                   <button
@@ -190,19 +202,23 @@ export function PayPanel({
             Put {orderNumber} in the payment note so we can match it to this order.
             {paymentMethod === "paypal" && " PayPal does not carry the note across, so type it there yourself."}
           </p>
+          {manualTerms && (
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">{manualTerms}</p>
+          )}
           {payUrl && (
             <a
               href={payUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Pay ${formatMoney(amountCents)} with ${word}, opens ${word} in a new tab`}
-              onClick={() =>
+              onClick={() => {
+                if (membershipPlan) return;
                 trackEvent("review_external_click", {
                   method: paymentMethod === "venmo" ? "venmo" : "paypal",
                   value: amountCents / 100,
                   currency: "USD",
-                })
-              }
+                });
+              }}
               className={`${PRIMARY} mt-4`}
             >
               Pay {formatMoney(amountCents)} with {word}
@@ -212,8 +228,9 @@ export function PayPanel({
 
           {reportedAt ? (
             <p role="status" className="mt-6 border-t border-line py-3 text-sm leading-relaxed text-ink">
-              Thanks. We confirm PayPal and Venmo payments by hand, usually within a day. This page updates as soon
-              as we do.
+              Thanks. We confirm PayPal and Venmo payments by hand,{" "}
+              {membershipPlan ? "which can take up to 24 hours" : "usually within a day"}. This page updates as soon as
+              we do.
             </p>
           ) : (
             <form onSubmit={report} className="mt-6 max-w-lg">

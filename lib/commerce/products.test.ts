@@ -112,6 +112,7 @@ describe("snapshotProduct", () => {
       currency: "usd",
       turnaround_days: 5,
       intake_form: "team-review",
+      membership_plan: null,
       requires_league_context: true,
       placements: ["blueprint"],
       is_active: true,

@@ -187,10 +187,12 @@ function RefundForm({
   orderId,
   leftCents,
   stripe,
+  membership,
 }: {
   orderId: string;
   leftCents: number;
   stripe: boolean;
+  membership: boolean;
 }) {
   const [amount, setAmount] = useState((leftCents / 100).toFixed(2));
   const [note, setNote] = useState("");
@@ -210,6 +212,11 @@ function RefundForm({
       <p className="text-sm leading-relaxed text-ink-muted">
         Refund the money in Stripe, PayPal or Venmo first. This records it; it does not move money.
       </p>
+      {membership && (
+        <p className="text-sm leading-relaxed text-ink-muted">
+          Refunding the full amount ends the access this order paid for. A partial refund leaves it on.
+        </p>
+      )}
       {stripe && (
         <p className="text-sm leading-relaxed text-ink-muted">
           The webhook normally records these on its own; use this if it did not.
@@ -268,6 +275,7 @@ export function OrderPaymentPanel({
   reportedAt,
   reference,
   nowEastern,
+  membership = false,
 }: {
   orderId: string;
   method: PaymentMethod;
@@ -278,8 +286,16 @@ export function OrderPaymentPanel({
   reportedAt: string | null;
   reference: string | null;
   nowEastern: string;
+  membership?: boolean;
 }) {
   const left = amountCents - refundedCents;
+  const manualMembership = membership && (method === "paypal" || method === "venmo");
+  const activation = manualMembership && (
+    <p className="mb-3 text-sm leading-relaxed text-ink-muted">
+      A one-time payment for one period, with no renewal. Confirming it activates the membership. The customer was told
+      this can take up to 24 hours.
+    </p>
+  );
 
   if (paymentStatus === "awaiting_confirmation") {
     return (
@@ -287,6 +303,7 @@ export function OrderPaymentPanel({
         <p className="mb-3 text-sm text-ink-muted">
           {reportedAt ? `Customer reported sent at ${formatEastern(reportedAt)}` : "Not reported yet"}
         </p>
+        {activation}
         <ConfirmForm orderId={orderId} initialReference={reference ?? ""} nowEastern={nowEastern}>
           <NotReceived orderId={orderId} />
         </ConfirmForm>
@@ -311,6 +328,7 @@ export function OrderPaymentPanel({
             This order expired. Confirm it when the money turned up after all.
           </p>
         )}
+        {activation}
         <ConfirmForm orderId={orderId} initialReference={reference ?? ""} nowEastern={nowEastern} />
         <CancelForm orderId={orderId} />
       </>
@@ -319,7 +337,7 @@ export function OrderPaymentPanel({
 
   if (paymentStatus === "paid" && amountCents > 0 && left > 0) {
     return (
-      <RefundForm orderId={orderId} leftCents={left} stripe={method === "stripe"} />
+      <RefundForm orderId={orderId} leftCents={left} stripe={method === "stripe"} membership={membership} />
     );
   }
   if (paymentStatus === "refunded") {

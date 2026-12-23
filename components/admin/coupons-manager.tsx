@@ -16,7 +16,11 @@ import { RULED } from "@/components/league-blueprint/sheet";
 import { StatusChip } from "@/components/commerce/status-chip";
 import { ActionStatus, ADMIN_BUTTON, ADMIN_FIELD, ADMIN_LABEL, ADMIN_PRIMARY, useOrderAction } from "./order-action";
 
-export type CouponRow = Coupon & { redemptions: number };
+export type CouponRow = Coupon & {
+  redemptions: number;
+  /** The locked account's address; null when there is no lock or it could not be read. */
+  lockedEmail: string | null;
+};
 type ProductChoice = Pick<Product, "id" | "name">;
 
 function discountWords(coupon: Coupon): string {
@@ -29,7 +33,14 @@ function discountWords(coupon: Coupon): string {
 function scopeWords(coupon: Coupon, products: ProductChoice[]): string {
   if (coupon.product_id) return products.find((p) => p.id === coupon.product_id)?.name ?? "One product";
   if (coupon.product_family) return `${coupon.product_family} family`;
-  return "Any review";
+  return "Any product";
+}
+
+function lockWords(coupon: CouponRow): string {
+  if (!coupon.locked_user_id) return "";
+  return coupon.lockedEmail
+    ? ` Locked to ${coupon.lockedEmail}.`
+    : " Locked to an account whose email could not be read.";
 }
 
 function windowWords(coupon: Coupon): string {
@@ -70,7 +81,7 @@ function CouponForm({
   products,
   onDone,
 }: {
-  coupon: Coupon | null;
+  coupon: CouponRow | null;
   products: ProductChoice[];
   onDone: () => void;
 }) {
@@ -87,6 +98,10 @@ function CouponForm({
   const [expiresAt, setExpiresAt] = useState(isoToEasternLocal(coupon?.expires_at));
   const [active, setActive] = useState(coupon?.is_active ?? true);
   const [note, setNote] = useState(coupon?.note ?? "");
+  const [lockedEmail, setLockedEmail] = useState(coupon?.lockedEmail ?? "");
+  const [appliesTo, setAppliesTo] = useState<"first" | "recurring">(coupon?.applies_to ?? "first");
+  // A lock whose address could not be read must not be cleared by an unrelated save.
+  const lockUnread = Boolean(coupon?.locked_user_id) && !coupon?.lockedEmail;
   const { run, pending, status, failed } = useOrderAction();
 
   const submit = (event: React.FormEvent) => {
@@ -105,6 +120,8 @@ function CouponForm({
       expiresAt: expiresAt ? easternLocalToIso(expiresAt) : null,
       isActive: active,
       note: note.trim() || null,
+      appliesTo,
+      ...(lockUnread && !lockedEmail.trim() ? {} : { lockedEmail: lockedEmail.trim() || null }),
     };
     run(() => (coupon ? saveCouponAction(payload) : createCouponAction(payload)), onDone);
   };
@@ -250,6 +267,47 @@ function CouponForm({
             className={`${ADMIN_FIELD} min-h-11`}
           />
         </div>
+        <div>
+          <label htmlFor={`${id}-locked`} className={ADMIN_LABEL}>
+            Lock to one account, optional
+          </label>
+          <input
+            id={`${id}-locked`}
+            type="text"
+            inputMode="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={254}
+            value={lockedEmail}
+            aria-describedby={`${id}-locked-hint`}
+            onChange={(event) => setLockedEmail(event.target.value)}
+            className={`${ADMIN_FIELD} min-h-11`}
+          />
+          <p id={`${id}-locked-hint`} className="mt-1 text-xs text-ink-muted">
+            {lockUnread
+              ? "This code is locked to an account whose email could not be read. Leave this empty to keep that lock."
+              : "The account's email address. Only that account can use the code."}
+          </p>
+        </div>
+        <div>
+          <label htmlFor={`${id}-applies`} className={ADMIN_LABEL}>
+            Applies to
+          </label>
+          <select
+            id={`${id}-applies`}
+            value={appliesTo}
+            aria-describedby={`${id}-applies-hint`}
+            onChange={(event) => setAppliesTo(event.target.value as "first" | "recurring")}
+            className={`${ADMIN_FIELD} min-h-11`}
+          >
+            <option value="first">First payment only</option>
+            <option value="recurring">Every renewal too</option>
+          </select>
+          <p id={`${id}-applies-hint`} className="mt-1 text-xs text-ink-muted">
+            Every renewal too only means something on a Beacon Plus membership.
+          </p>
+        </div>
       </div>
       <div>
         <label htmlFor={`${id}-note`} className={ADMIN_LABEL}>
@@ -306,14 +364,18 @@ export function CouponsManager({
                       : { word: "Inactive", tone: "muted" }
                   }
                 />
-                <span className="text-sm text-ink">{discountWords(coupon)}</span>
+                {coupon.source_order_id && <StatusChip chip={{ word: "Included review", tone: "purple" }} />}
+                <span className="text-sm text-ink">
+                  {discountWords(coupon)}
+                  {coupon.applies_to === "recurring" ? ", every renewal too" : ""}
+                </span>
               </div>
-              <p className="mt-1 text-sm text-ink-muted">
+              <p className="mt-1 break-words text-sm text-ink-muted">
                 {scopeWords(coupon, products)}.{" "}
                 {coupon.max_redemptions != null
                   ? `${coupon.redemptions} of ${coupon.max_redemptions}`
                   : `${coupon.redemptions}, no cap`}
-                . {windowWords(coupon)}.
+                . {windowWords(coupon)}.{lockWords(coupon)}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <CopyCode code={coupon.code} />

@@ -39,6 +39,9 @@ import {
   type RevenueRow,
   type WeekBucket,
 } from "./figures";
+import { fulfillMembershipOrder, type MembershipFulfillment } from "@/lib/membership/fulfill";
+import { revokePeriodForOrder } from "@/lib/membership/grants";
+import { COUPON_NOT_VALID } from "./coupons";
 import { lookupCustomers, searchCustomers } from "./customers";
 import { notifyOrderPaid } from "./notify";
 import type {
@@ -191,8 +194,36 @@ export type CreateOrderArgs = {
   createdTitle: string;
 };
 
+export type CreateOrderOutcome =
+  | { ok: true; order: Order }
+  | { ok: false; reason: "coupon" | "failed"; message: string };
+
+const ORDER_FAILED = "We could not place the order. Try again in a moment.";
+
+/** The sentences for the refusals raised by orders_enforce_coupon_limits. */
+const COUPON_TRIGGER_MESSAGES: Record<string, string> = {
+  coupon_locked: COUPON_NOT_VALID,
+  coupon_used_up: "That code has been used up.",
+  coupon_user_limit: "You have already used that code.",
+};
+
+/** The coupon sentence for a database error, or null when it is something else. */
+export function couponTriggerMessage(message: string | null | undefined): string | null {
+  const key = Object.keys(COUPON_TRIGGER_MESSAGES).find((k) => message?.includes(k));
+  return key ? COUPON_TRIGGER_MESSAGES[key] : null;
+}
+
 /** The insert and its first events. Returns null when the row could not be written. */
 export async function createOrder(admin: Client, args: CreateOrderArgs): Promise<Order | null> {
+  const result = await createOrderResult(admin, args);
+  return result.ok ? result.order : null;
+}
+
+/** createOrder, saying why when the row could not be written. */
+export async function createOrderResult(
+  admin: Client,
+  args: CreateOrderArgs,
+): Promise<CreateOrderOutcome> {
   const { data, error } = await admin
     .from("orders")
     .insert({
@@ -216,7 +247,10 @@ export async function createOrder(admin: Client, args: CreateOrderArgs): Promise
     .single();
   if (error || !data) {
     console.error("[orders] insert failed", error?.message);
-    return null;
+    const coupon = couponTriggerMessage(error?.message);
+    return coupon
+      ? { ok: false, reason: "coupon", message: coupon }
+      : { ok: false, reason: "failed", message: ORDER_FAILED };
   }
   const order = data as unknown as Order;
 
@@ -241,7 +275,7 @@ export async function createOrder(admin: Client, args: CreateOrderArgs): Promise
       body: `${formatMoney(args.discountCents)} off`,
     });
   }
-  return order;
+  return { ok: true, order };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -325,6 +359,13 @@ export async function listOrdersForOwner(session: Client, page: number): Promise
 
 export type OwnerFigures = { open: number; delivered: number; spentCents: number };
 
+/**
+ * Keeps membership orders out of a review figure. A null test is needed because a
+ * row with no intake_form would otherwise be dropped by the inequality.
+ */
+export const REVIEW_ORDERS_ONLY =
+  "product_snapshot->>intake_form.is.null,product_snapshot->>intake_form.neq.membership";
+
 /** The list page's three tiles. Counts use head requests; only Spent reads rows. */
 export async function loadOwnerFigures(session: Client): Promise<OwnerFigures> {
   const [open, delivered] = await Promise.all([
@@ -336,7 +377,8 @@ export async function loadOwnerFigures(session: Client): Promise<OwnerFigures> {
     session
       .from("orders")
       .select("id", { count: "exact", head: true })
-      .eq("fulfillment_status", "delivered"),
+      .eq("fulfillment_status", "delivered")
+      .or(REVIEW_ORDERS_ONLY),
   ]);
 
   let spentCents = 0;
@@ -395,6 +437,7 @@ export async function listOrdersForAdmin(
     case "delivered":
       query = query
         .eq("fulfillment_status", "delivered")
+        .or(REVIEW_ORDERS_ONLY)
         .order("delivered_at", { ascending: false, nullsFirst: false });
       break;
     case "closed":
@@ -524,6 +567,7 @@ export async function loadAdminFigures(admin: Client, now: Date): Promise<AdminF
       .from("orders")
       .select("paid_at, delivered_at")
       .gte("delivered_at", since30)
+      .or(REVIEW_ORDERS_ONLY)
       .limit(1000),
   ]);
 
@@ -567,6 +611,7 @@ export async function countOpenOrders(
     .from("orders")
     .select("id", { count: "exact", head: true })
     .in("payment_status", ["unpaid", "awaiting_confirmation"])
+    .or(REVIEW_ORDERS_ONLY)
     .gt("expires_at", now.toISOString());
   if (pending.error) throw new Error(pending.error.message);
   return (working.count ?? 0) + (pending.count ?? 0);
@@ -781,6 +826,21 @@ export async function sendReceipt(
   return result.status;
 }
 
+/** E14, after the receipt. */
+export async function sendPerkCodeEmail(
+  admin: Client,
+  orderId: string,
+  code: { code: string; expiresAt: string | null; reviewName: string },
+): Promise<void> {
+  const order = await readOrder(admin, orderId);
+  if (!order) return;
+  await emailCustomer(admin, order, "E14", {
+    code: code.code,
+    codeExpiresAt: code.expiresAt ?? undefined,
+    reviewName: code.reviewName,
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /* Paid                                                                        */
 /* -------------------------------------------------------------------------- */
@@ -847,10 +907,20 @@ export async function markPaidIfWon(
     data: { via: args.via },
   });
 
+  // The access is granted before this returns, so the page the buyer lands on
+  // shows it. A failure here must not turn a won payment into an error.
+  let membership: MembershipFulfillment | null = null;
+  try {
+    membership = await fulfillMembershipOrder(admin, order.id);
+  } catch (err) {
+    console.error("[orders] membership fulfillment failed", order.id, err);
+  }
+
   return {
     won: true,
     followUp: async () => {
       await sendReceipt(admin, order.id, args.receiptExtra);
+      if (membership?.perkCode) await sendPerkCodeEmail(admin, order.id, membership.perkCode);
       await notifyOrderPaid(admin, order.id, settings);
     },
   };
@@ -901,6 +971,9 @@ export function refundDecision(order: RefundFields, requestedDeltaCents: number)
       full && order.fulfillment_status !== "delivered" ? "cancelled" : order.fulfillment_status,
   };
 }
+
+/** The note a lost chargeback records, which also names the reason access ends. */
+export const CHARGEBACK_NOTE = "Chargeback lost";
 
 export type RecordRefundArgs = {
   deltaCents: number;
@@ -961,6 +1034,16 @@ export async function recordRefund(
     body: `${formatMoney(decision.deltaCents)} refunded to the original payment method`,
     data: { deltaCents: decision.deltaCents, totalCents: decision.totalCents },
   });
+  // Every full refund comes through here, the lost chargeback included, so this
+  // is the one place a membership's access is taken back.
+  if (decision.full && order.context?.kind === "membership") {
+    await revokePeriodForOrder(
+      admin,
+      order.id,
+      args.note === CHARGEBACK_NOTE ? "dispute" : "refund",
+      args.refundedAtIso,
+    );
+  }
   return {
     applied: true,
     deltaCents: decision.deltaCents,

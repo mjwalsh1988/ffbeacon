@@ -22,9 +22,45 @@ Working rules for this build, from the owner:
 | BP-03 | done | Beacon Profile removed from the code |
 | BP-04 | done | Opus review of BP-02 and BP-03, findings fixed |
 | BP-05 | pending | Beacon Profile database cleanup, only after the code is live |
-| BP-06 | blocked | Beacon Plus: waiting on the owner's nine decisions |
+| BP-06 | done | Beacon Plus: owner answers, docs/beacon-plus-plan.md, migration 0398 applied, types regenerated |
+| BP-07 | done, lead reviewed | Pure rule modules in lib/membership/ (142 tests). Lead added: a season ending before the program start is never sold, a season window never starts before the program start, a remainder under 50 cents is waived (waivedCents), renewal reminder default 21 days. Opus review still owed (fold into the Stage B review). |
+| BP-08 | done | docs/beacon-plus-design.md: the design and final copy for /plus, checkout, the locked Game Plan, ads, the menu mark and /my-beacon/membership. Section 8 lists old "no subscription" copy to change. Stages C and D build from it. |
+| NAV-01 | done, committed | Phone menu sub menus fixed, menu descriptions shortened, Opus reviewed and followed up. Own commit, not pushed. Not yet checked: Beacon Brief category lines wrapping on a phone. |
+| BP-09 | running | Stage B part 1 (Sonnet): membership orders through the store: types, products, locked and recurring coupons, settings, store reads, access, eligibility, grants, perk codes, fulfill (called from markPaidIfWon), emails, app/actions/membership.ts. lib/membership/renewal-start.ts is left as a marked stub for part 2. |
+| BP-10 | next | Stage B part 2 (Sonnet): Stripe subscriptions, webhook events, renewals, cron, emails |
+| BP-11+ | later | Stages C (customer pages), D (gate, preview, ads), E (admin), F (testing) |
 
-- Half-finished: none.
+- Stages A and the commits so far: 0398 and the plan are NOT committed yet;
+  commit them with Stage A once BP-07 passes review.
+- Agents share one working tree. Only the lead runs npm run build and commits.
+- TEST_STRIPE_SECRET_KEY was not in .env.local on 2026-12-23 (owner told).
+  Needed only for Stage F. Run the dev server with STRIPE_SECRET_KEY set from
+  it in the process environment; never edit .env.local for the test.
+- No publishable key is needed: checkout is Stripe's hosted page.
+- Open with the owner (asked 2026-12-23, not blocking, both are admin
+  settings): (1) from October the reduced season pass (37.49) costs more than
+  paying monthly for the months left (31.96); the design agent suggests 7.50
+  off per season month already gone (15.00 off in October). (2) renewal
+  reminder moved from 7 to 21 days for season and yearly because some states
+  want 15 to 45 days of notice on yearly renewals.
+- Stage B part 2 brief (not yet written into a prompt): lib/stripe/client.ts
+  gains DELETE; lib/membership/stripe.ts (ensure Stripe Customer in
+  stripe_customers, ensure Stripe Product by fixed id per plan, add customer
+  and payment_intent_data.setup_future_usage=off_session to a membership
+  order's Checkout session, createSubscriptionForOrder with trial_end = the
+  paid period's end (season: the August 1 after the covered season starts),
+  price_data from renewalAmount, default_payment_method from the paid
+  PaymentIntent, idempotency key by order id, metadata product
+  ffbeacon_membership); cancel at period end, resume, immediate cancel on
+  upgrade or full refund, downgrade as a price and interval change with no
+  proration; webhook events invoice.paid (renewal order unique on
+  stripe_invoice_id, markPaid path, grant, perk, receipt then code email),
+  invoice.payment_failed (past_due, email), customer.subscription.updated
+  and .deleted; cron steps in the hourly order-maintenance run: repair
+  fulfillment for paid membership orders missing a period, code or
+  subscription, expiry reminders, renewal reminders, end access after
+  graceDays; emails for each; tests. The existing webhook test asserts
+  invoice.paid is unhandled and must be updated legitimately.
 
 ## BP-05: database cleanup, only after the owner has pushed and the deploy is live
 
@@ -142,4 +178,28 @@ access; membership orders stay out of the review queue and open-order limit;
 reminders 14 and 3 days before a non-renewing end and 7 days before a yearly
 or season renewal.
 
-Answers: none yet. Do not build Beacon Plus until the owner answers.
+Answers from the owner, 2026-12-23 (these override the picks above):
+1. Paywall starts February 1, 2027, editable in admin.
+2. Any card purchase (monthly, season, yearly) starts an auto-renewing
+   subscription, with renewal reminder emails.
+3. Venmo and PayPal ARE offered on every plan, monthly included, but subtly
+   (not advertised; the card subscription is pushed). A manual payment buys
+   one period with no renewal. Show a note that it is a one-time payment for
+   one period and that activation can take up to 24 hours because the owner
+   marks it paid by hand. Reminders tell them to pay again to extend.
+4. A coupon can be created as first payment only or as a recurring discount.
+5. A new account-locked review code with every paid season or year, renewals
+   included. Each renewal sends the receipt plus a second email with the code.
+6. Mid-season season pass: full price August and September, then 7.50 off on
+   the first of each month from October. A reduced pass has no free review by
+   default; a toggle adds the free basic review back for
+   min(the discount, the basic review's live price from the products table).
+   Never hardcode the review price.
+7. Non-members see the real overall grade plus a detailed teaser built from
+   EXAMPLE content (an example trade idea and so on), never from their real
+   Game Plan, with a sales list of what is included.
+8. Season pass is 44.99.
+9. TEST_STRIPE_SECRET_KEY is in .env.local for testing. The lead may change
+   the Stripe webhook event list (dashboard through Chrome, account Mjwalsh
+   LLC, or the API). Ask the owner only if a publishable key is truly needed.
+The stated defaults stand (no objection).

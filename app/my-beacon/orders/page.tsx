@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   // Absolute: this page stays open to a suspended account, whose layout
   // otherwise renames every tab (app/my-beacon/layout.tsx).
   title: { absolute: "Orders | My Beacon" },
-  description: "Every review you have bought, its receipt, and where it is right now.",
+  description: "Every review and membership you have bought, its receipt, and where it is right now.",
   robots: { index: false, follow: false },
 };
 
@@ -42,7 +42,7 @@ export default async function OrdersPage({
           <SuspendedOrderNote>This account is suspended, so orders cannot be placed or changed.</SuspendedOrderNote>
         </>
       )}
-      <Panel eyebrow="Yours" title="Orders" helper="Every review you have bought, and where it is.">
+      <Panel eyebrow="Yours" title="Orders" helper="Every review and membership you have bought, and where it is.">
         {list.total === 0 ? (
           suspended ? (
             <p className="text-sm leading-relaxed text-ink-muted">No orders on this account.</p>
@@ -62,7 +62,7 @@ export default async function OrdersPage({
           <>
             <dl className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
               <FigureTile label="Open" value={figures.open} tone="cyan" srSuffix={figures.open === 1 ? "order" : "orders"} />
-              <FigureTile label="Delivered" value={figures.delivered} tone="positive" />
+              <FigureTile label="Reviews delivered" value={figures.delivered} tone="positive" />
               <FigureTile
                 label="Spent"
                 value={formatMoney(figures.spentCents)}

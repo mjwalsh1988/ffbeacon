@@ -90,7 +90,7 @@ export function isStripeHost(url: string): boolean {
 export function stripeLineName(order: Pick<Order, "product_snapshot" | "context">): string {
   const name = order.product_snapshot.name;
   const kind = productKindName(order);
-  return kind === name ? name : `${name} (${kind})`;
+  return name.startsWith(kind) ? name : `${name} (${kind})`;
 }
 
 export function buildSessionBody(

@@ -18,6 +18,7 @@ function product(slug: string, family: string, placements: Product["placements"]
     currency: "usd",
     turnaround_days: 2,
     intake_form: family,
+    membership_plan: null,
     requires_league_context: family === "team-review",
     placements,
     is_active: true,

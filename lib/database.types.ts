@@ -1502,6 +1502,7 @@ export type Database = {
       coupons: {
         Row: {
           amount_off_cents: number | null;
+          applies_to: string;
           code: string;
           created_at: string;
           created_by: string | null;
@@ -1509,18 +1510,21 @@ export type Database = {
           id: string;
           is_active: boolean;
           kind: string;
+          locked_user_id: string | null;
           max_redemptions: number | null;
           max_redemptions_per_user: number;
           note: string | null;
           percent_off: number | null;
           product_family: string | null;
           product_id: string | null;
+          source_order_id: string | null;
           starts_at: string | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           amount_off_cents?: number | null;
+          applies_to?: string;
           code: string;
           created_at?: string;
           created_by?: string | null;
@@ -1528,17 +1532,20 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           kind: string;
+          locked_user_id?: string | null;
           max_redemptions?: number | null;
           max_redemptions_per_user?: number;
           note?: string | null;
           percent_off?: number | null;
           product_family?: string | null;
           product_id?: string | null;
+          source_order_id?: string | null;
           starts_at?: string | null;
           updated_at?: string;
         };
         Update: {
           amount_off_cents?: number | null;
+          applies_to?: string;
           code?: string;
           created_at?: string;
           created_by?: string | null;
@@ -1546,12 +1553,14 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           kind?: string;
+          locked_user_id?: string | null;
           max_redemptions?: number | null;
           max_redemptions_per_user?: number;
           note?: string | null;
           percent_off?: number | null;
           product_family?: string | null;
           product_id?: string | null;
+          source_order_id?: string | null;
           starts_at?: string | null;
           updated_at?: string;
         };
@@ -1561,6 +1570,13 @@ export type Database = {
             columns: ["product_id"];
             isOneToOne: false;
             referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coupons_source_order_id_fkey";
+            columns: ["source_order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
             referencedColumns: ["id"];
           },
         ];
@@ -4754,6 +4770,257 @@ export type Database = {
         };
         Relationships: [];
       };
+      membership_events: {
+        Row: {
+          actor: string;
+          actor_user_id: string | null;
+          created_at: string;
+          data: Json | null;
+          id: string;
+          kind: string;
+          note: string | null;
+          order_id: string | null;
+          period_id: string | null;
+          subscription_id: string | null;
+          title: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor: string;
+          actor_user_id?: string | null;
+          created_at?: string;
+          data?: Json | null;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          order_id?: string | null;
+          period_id?: string | null;
+          subscription_id?: string | null;
+          title: string;
+          user_id?: string | null;
+        };
+        Update: {
+          actor?: string;
+          actor_user_id?: string | null;
+          created_at?: string;
+          data?: Json | null;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          order_id?: string | null;
+          period_id?: string | null;
+          subscription_id?: string | null;
+          title?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "membership_events_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "membership_events_period_id_fkey";
+            columns: ["period_id"];
+            isOneToOne: false;
+            referencedRelation: "membership_periods";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "membership_events_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "membership_subscriptions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      membership_periods: {
+        Row: {
+          created_at: string;
+          ends_at: string;
+          id: string;
+          order_id: string | null;
+          plan: string;
+          reminders_sent: string[];
+          revoked_at: string | null;
+          revoked_reason: string | null;
+          season_year: number | null;
+          source: string;
+          starts_at: string;
+          subscription_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          order_id?: string | null;
+          plan: string;
+          reminders_sent?: string[];
+          revoked_at?: string | null;
+          revoked_reason?: string | null;
+          season_year?: number | null;
+          source: string;
+          starts_at: string;
+          subscription_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          order_id?: string | null;
+          plan?: string;
+          reminders_sent?: string[];
+          revoked_at?: string | null;
+          revoked_reason?: string | null;
+          season_year?: number | null;
+          source?: string;
+          starts_at?: string;
+          subscription_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "membership_periods_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "membership_periods_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "membership_subscriptions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      membership_settings: {
+        Row: {
+          created_at: string;
+          id: string;
+          settings: NonNullable<Json>;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          settings: NonNullable<Json>;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          settings?: NonNullable<Json>;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      membership_subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean;
+          cancel_reason: string | null;
+          cancel_requested_at: string | null;
+          canceled_at: string | null;
+          coupon_code: string | null;
+          coupon_id: string | null;
+          created_at: string;
+          current_period_end: string | null;
+          id: string;
+          livemode: boolean | null;
+          metadata: Json | null;
+          origin_order_id: string | null;
+          past_due_since: string | null;
+          plan: string;
+          renewal_amount_cents: number;
+          renewal_list_cents: number;
+          renewal_reminder_sent_for: string | null;
+          status: string;
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_at_period_end?: boolean;
+          cancel_reason?: string | null;
+          cancel_requested_at?: string | null;
+          canceled_at?: string | null;
+          coupon_code?: string | null;
+          coupon_id?: string | null;
+          created_at?: string;
+          current_period_end?: string | null;
+          id?: string;
+          livemode?: boolean | null;
+          metadata?: Json | null;
+          origin_order_id?: string | null;
+          past_due_since?: string | null;
+          plan: string;
+          renewal_amount_cents: number;
+          renewal_list_cents: number;
+          renewal_reminder_sent_for?: string | null;
+          status?: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          cancel_at_period_end?: boolean;
+          cancel_reason?: string | null;
+          cancel_requested_at?: string | null;
+          canceled_at?: string | null;
+          coupon_code?: string | null;
+          coupon_id?: string | null;
+          created_at?: string;
+          current_period_end?: string | null;
+          id?: string;
+          livemode?: boolean | null;
+          metadata?: Json | null;
+          origin_order_id?: string | null;
+          past_due_since?: string | null;
+          plan?: string;
+          renewal_amount_cents?: number;
+          renewal_list_cents?: number;
+          renewal_reminder_sent_for?: string | null;
+          status?: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "membership_subscriptions_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: false;
+            referencedRelation: "coupons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "membership_subscriptions_origin_order_id_fkey";
+            columns: ["origin_order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       news_categories: {
         Row: {
           created_at: string;
@@ -6020,10 +6287,12 @@ export type Database = {
           refunded_cents: number;
           reminder_sent_at: string | null;
           started_at: string | null;
+          stripe_invoice_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_session_attempts: number;
           stripe_session_expires_at: string | null;
           stripe_session_id: string | null;
+          subscription_id: string | null;
           updated_at: string;
           user_id: string | null;
         };
@@ -6071,10 +6340,12 @@ export type Database = {
           refunded_cents?: number;
           reminder_sent_at?: string | null;
           started_at?: string | null;
+          stripe_invoice_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_session_attempts?: number;
           stripe_session_expires_at?: string | null;
           stripe_session_id?: string | null;
+          subscription_id?: string | null;
           updated_at?: string;
           user_id?: string | null;
         };
@@ -6121,10 +6392,12 @@ export type Database = {
           refunded_cents?: number;
           reminder_sent_at?: string | null;
           started_at?: string | null;
+          stripe_invoice_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_session_attempts?: number;
           stripe_session_expires_at?: string | null;
           stripe_session_id?: string | null;
+          subscription_id?: string | null;
           updated_at?: string;
           user_id?: string | null;
         };
@@ -6141,6 +6414,13 @@ export type Database = {
             columns: ["product_id"];
             isOneToOne: false;
             referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "membership_subscriptions";
             referencedColumns: ["id"];
           },
         ];
@@ -7522,6 +7802,7 @@ export type Database = {
           id: string;
           intake_form: string;
           is_active: boolean;
+          membership_plan: string | null;
           name: string;
           placements: string[];
           price_cents: number;
@@ -7544,6 +7825,7 @@ export type Database = {
           id?: string;
           intake_form?: string;
           is_active?: boolean;
+          membership_plan?: string | null;
           name: string;
           placements?: string[];
           price_cents: number;
@@ -7565,6 +7847,7 @@ export type Database = {
           id?: string;
           intake_form?: string;
           is_active?: boolean;
+          membership_plan?: string | null;
           name?: string;
           placements?: string[];
           price_cents?: number;
@@ -9181,6 +9464,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      stripe_customers: {
+        Row: {
+          created_at: string;
+          livemode: boolean;
+          stripe_customer_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          livemode: boolean;
+          stripe_customer_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          livemode?: boolean;
+          stripe_customer_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       trade_suggestion_declines: {
         Row: {
           declined_at: string;
@@ -10561,12 +10866,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10588,12 +10893,13 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10612,12 +10918,13 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10636,12 +10943,13 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10654,11 +10962,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

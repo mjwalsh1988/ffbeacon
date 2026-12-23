@@ -22,7 +22,7 @@ import type { LeagueCoreRow } from "@/lib/league-pulse";
 import {
   checkPrice,
   countOpenOrders,
-  createOrder,
+  createOrderResult,
   emailCustomer,
   findOpenDuplicate,
   insertEvent,
@@ -36,7 +36,15 @@ import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { closeOpenSession, startStripeCheckout } from "@/lib/commerce/stripe";
 import { canTransitionPayment } from "@/lib/commerce/transitions";
 import type { JsonColumn } from "@/lib/json-column";
-import type { Coupon, Order, OrderContext, OrderIntake, TradeReviewContext } from "@/lib/commerce/types";
+import {
+  isMembershipContext,
+  type Coupon,
+  type Order,
+  type OrderContext,
+  type OrderIntake,
+  type TradeReviewContext,
+} from "@/lib/commerce/types";
+import { membershipReopenRefusal } from "@/lib/membership/reopen";
 
 /**
  * Everything a customer can do to an order.
@@ -222,7 +230,7 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
             : settings.payments.stripeUnpaidExpiryHours * 60 * 60 * 1000),
       ).toISOString();
 
-  const order = await createOrder(admin, {
+  const created = await createOrderResult(admin, {
     userId: user.id,
     product,
     snapshot: snapshotProduct(product),
@@ -240,7 +248,8 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
     createdActor: "system",
     createdTitle: "Order placed",
   });
-  if (!order) return refused("We could not place the order. Try again in a moment.");
+  if (!created.ok) return refused(created.message);
+  const { order } = created;
 
   // 13. A code that covers the whole price: no payment step.
   if (price.complimentary) {
@@ -360,6 +369,8 @@ export type ActionResult = { ok: true; redirect?: string } | { ok: false; messag
  * place and its code when it expired, so the door and the code are checked again.
  */
 async function reopenRefusal(order: Order, userId: string): Promise<string | null> {
+  // A membership has its own check, in unpaidTeamRefusal.
+  if (isMembershipContext(order.context)) return null;
   if (order.payment_status !== "expired") return null;
   const admin = createAdminClient();
   const settings = await loadCommerceSettings(admin);
@@ -390,7 +401,10 @@ function claimStripeRetry(): Promise<boolean> {
  * A team review placed before its team was chopped can still be unpaid, so the
  * team is checked again before a payment is opened.
  */
-async function unpaidTeamRefusal(order: Order): Promise<string | null> {
+async function unpaidTeamRefusal(order: Order, userId: string): Promise<string | null> {
+  if (isMembershipContext(order.context)) {
+    return membershipReopenRefusal(createAdminClient(), order, order.context, userId);
+  }
   if (order.context.kind === "trade-review") return null;
   const admin = createAdminClient();
   const league = await readLeagueRow(admin, order.context.sleeperLeagueId);
@@ -442,7 +456,7 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
   const refusal =
-    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order));
+    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order, owned.userId));
   // A refused order may still have a session that is open or already paid.
   if (refusal) return (await answerFromSession(order)) ?? { ok: false, message: refusal };
 
@@ -489,7 +503,7 @@ export async function switchPaymentMethodAction(
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
   const refusal =
-    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order));
+    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order, owned.userId));
 
   const answer = await answerFromSession(order);
   if (answer) return answer;
@@ -500,7 +514,22 @@ export async function switchPaymentMethodAction(
   ).toISOString();
   const { data, error } = await admin
     .from("orders")
-    .update({ payment_method: method, payment_status: "awaiting_confirmation", expires_at: expiresAt })
+    .update({
+      payment_method: method,
+      payment_status: "awaiting_confirmation",
+      expires_at: expiresAt,
+      // PayPal and Venmo never renew, so the order stops saying it will.
+      ...(isMembershipContext(order.context)
+        ? {
+            context: {
+              ...order.context,
+              autoRenew: false,
+              renewsAt: null,
+              renewalCents: null,
+            } as unknown as JsonColumn,
+          }
+        : {}),
+    })
     .eq("id", order.id)
     .in("payment_status", ["unpaid", "expired"])
     .select("*")
@@ -641,7 +670,11 @@ export async function updateIntakeAction(orderId: unknown, raw: unknown): Promis
   const { order } = owned;
   // Only a team review the admin set up takes answers later; a trade review's one
   // note travels with the order.
-  if (order.intake.kind === "trade-review" || order.intake.providedBy !== "admin") {
+  if (
+    order.intake.kind === "trade-review" ||
+    order.intake.kind === "membership" ||
+    order.intake.providedBy !== "admin"
+  ) {
     return { ok: false, message: "The questions on this order are already set." };
   }
   if (order.fulfillment_status !== "queued") {
