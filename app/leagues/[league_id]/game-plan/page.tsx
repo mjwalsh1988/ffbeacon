@@ -308,7 +308,6 @@ export default async function LeagueBlueprintPage({
               fallback={
                 <SheetSkeleton
                   teamName={team.teamName}
-                  leagueName={league.name}
                   season={season}
                   own={rosterId === viewerRosterId}
                   showCapital={["dynasty", "keeper"].includes(leagueKindOf(league.metadata).kind)}
@@ -490,7 +489,7 @@ async function BlueprintBody({
         </p>
       )}
       <Sheet labelledBy={BLUEPRINT_TITLE_ID}>
-        <Letterhead view={view} leagueName={league.name} own={own}>
+        <Letterhead view={view} own={own}>
           <BlueprintShare view={view} canonical={canonical} sleeperLeagueId={leagueId} linkUsername={linkUsername} />
         </Letterhead>
         <StandingPanel view={view} number={num()} />

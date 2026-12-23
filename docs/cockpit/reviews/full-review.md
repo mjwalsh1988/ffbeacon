@@ -2,7 +2,7 @@
 
 Status: review and round 2 done, in two commits (2026-12-22). What is still
 unproven is listed under "Not verified"; the Manager Pulse fix for large
-accounts can only be checked after deploy. Reviewed range: 00a2b93 to 4db2600. Nothing was
+accounts was confirmed on the live site by the owner on 2026-12-23. Reviewed range: 00a2b93 to 4db2600. Nothing was
 pushed and no production switch was changed.
 
 ## Method
@@ -430,7 +430,7 @@ saved source and format were put back and confirmed.
 | --- | --- | --- |
 | C1 | A source change on /rankings put focus on the board heading, not the menu button. | FIXED (G19) |
 | C2 | After a Manager Pulse lens switch focus was on the body. | FIXED (G19) |
-| C3 | The Manager Pulse report for an account in 119 leagues failed twice with "The report could not be built". The console also showed React error #418 and a "parentNode" error. | Fixed in G19 to G21, not verified until deploy (see below) |
+| C3 | The Manager Pulse report for an account in 119 leagues failed twice with "The report could not be built". The console also showed React error #418 and a "parentNode" error. | Fixed in G19 to G21; the report was verified on the live site by the owner 2026-12-23 |
 | C4 | Inside a league the header named the newly saved format while the page used the league's own. | FIXED (G19) |
 | C5 | A transactions week with no trades said "No trades in this league yet" for a league with 36. | FIXED (G19) |
 | C6 | "Rebuild mode" wording is still in hidden page data. | NOT FIXED: a nit |
@@ -475,7 +475,7 @@ put back.
 
 | Id | Finding | Status |
 | --- | --- | --- |
-| D1 | The Manager Pulse report for the 119 league account still failed. | Cause found (G21), not verified until deploy |
+| D1 | The Manager Pulse report for the 119 league account still failed. | Cause found (G21); verified on the live site by the owner 2026-12-23 |
 | D2 | A failed build restarted on reload within 10 minutes, the sections said "Still reading leagues" and nothing said when to try again. | FIXED (G21), not rechecked in a browser |
 | D3 | The "Show all weeks" link on Transactions was missing a slash and led to "League not found". | FIXED (G21), with a test; not rechecked in a browser |
 | D4 | React error #418 and "parentNode" console errors on Transactions after the filter form loaded the page, seen once. | NOT FIXED: investigated and not explained |
@@ -514,14 +514,12 @@ leagues". The "Show all weeks" link is fixed
    season. There is nothing to decide unless you want those seasons filled in.
 6. The Manager Pulse report for very large accounts has been failing on the live
    site since December 13 and will keep failing until this work is deployed.
-   After deploying, open your own report once to confirm it builds. I recommend
-   doing that right after the deploy.
+   Done 2026-12-23: deployed, and the owner confirmed their report builds.
 
 ## Not verified
 
-- The Manager Pulse fix for large accounts cannot be verified until this work is
-  deployed. Then open the owner's report and check that the newest row in
-  manager_pulse_run_errors does not show a statement timeout.
+- VERIFIED 2026-12-23: the Manager Pulse fix for large accounts. After the
+  deploy the owner opened their own report on the live site and it built.
 - Not rechecked in a browser after G21: the "Show all weeks" link and the Manager
   Pulse failure state.
 - The React #418 and "parentNode" console errors on Transactions are

@@ -26,7 +26,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
-      <dd className="break-words text-sm font-medium leading-snug text-ink">{children}</dd>
+      <dd className="break-words text-base font-medium leading-snug text-ink">{children}</dd>
     </div>
   );
 }
@@ -36,7 +36,7 @@ function GradeLine({ overall }: { overall: number }) {
   return (
     <p className="whitespace-nowrap">
       <span className="ss-label">Overall grade: </span>
-      <span className="ss-display mx-1 text-[clamp(48px,5vw,64px)] text-ink">{overall.toFixed(1)}</span>
+      <span className="ss-display mx-1 text-[clamp(56px,6vw,76px)] text-ink">{overall.toFixed(1)}</span>
       <span className="ss-label"> out of 10</span>
     </p>
   );
@@ -44,12 +44,10 @@ function GradeLine({ overall }: { overall: number }) {
 
 export function Letterhead({
   view,
-  leagueName,
   own = false,
   children,
 }: {
   view: BlueprintView;
-  leagueName: string;
   /** The reader's own team. */
   own?: boolean;
   /** The share strip, placed under the details. */
@@ -73,7 +71,7 @@ export function Letterhead({
 
       {/* The name, the grade and its stamp share a row while they fit. */}
       <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-2">
-        <h2 id={BLUEPRINT_TITLE_ID} className="ss-display min-w-0 break-words text-[clamp(32px,4vw,44px)]">
+        <h2 id={BLUEPRINT_TITLE_ID} className="ss-display min-w-0 break-words text-[clamp(36px,4.5vw,52px)]">
           {h.teamName}
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -82,12 +80,9 @@ export function Letterhead({
         </div>
       </div>
 
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-        {h.ownerHandle ? `Prepared for @${h.ownerHandle} in ${leagueName}` : `Prepared for the manager of this team in ${leagueName}`}
-        : where the team stands, what it is built from, and the moves worth making, from the league&apos;s own numbers.
-      </p>
       {h.frozenSeasonNote && <p className="mt-2 text-sm font-medium text-ink">{h.frozenSeasonNote}</p>}
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-line-soft pt-3 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
+        {h.ownerHandle && <Detail label="Manager">{`@${h.ownerHandle}`}</Detail>}
         <Detail label="Record">{recordLabel(h.record)}</Detail>
         <Detail label="Points for">
           {h.record.pointsFor.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}

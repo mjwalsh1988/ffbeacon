@@ -24,7 +24,7 @@ const view = {
 const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
 
 describe("Blueprint letterhead grade", () => {
-  const html = renderToStaticMarkup(<Letterhead view={view} leagueName="My League" />);
+  const html = renderToStaticMarkup(<Letterhead view={view} />);
 
   it("draws the grade once, as one text node, in a phrase with its label", () => {
     expect(html.match(/>7\.4</g)).toHaveLength(1);
@@ -32,18 +32,19 @@ describe("Blueprint letterhead grade", () => {
     expect(text(phrase)).toBe("Overall grade: 7.4 out of 10");
   });
 
-  it("reads team name, then grade, then summary", () => {
+  it("reads team name, then grade, then the manager in the details", () => {
     const at = (s: string) => html.indexOf(s);
     expect(at(`id="${BLUEPRINT_TITLE_ID}"`)).toBeLessThan(at("Overall grade"));
     expect(at("Overall grade")).toBeLessThan(at("Contender"));
-    expect(at("Contender")).toBeLessThan(at("Prepared for @owner"));
+    expect(at("Contender")).toBeLessThan(at("@owner"));
+    expect(html).not.toContain("Prepared for");
   });
 
   it("sets every detail label over its value, with no squeezed label box", () => {
     const list = /<dl[\s\S]*?<\/dl>/.exec(html)![0];
     const labels = [...list.matchAll(/<dt class="([^"]*)">([^<]*)<\/dt><dd/g)];
     expect(labels.map((m) => m[2])).toEqual([
-      "Record", "Points for", "Standing", "League", "Format", "Values", "Prepared",
+      "Manager", "Record", "Points for", "Standing", "League", "Format", "Values", "Prepared",
     ]);
     for (const m of labels) expect(m[1]).not.toMatch(/\bflex|min-w-0|\bw-/);
   });

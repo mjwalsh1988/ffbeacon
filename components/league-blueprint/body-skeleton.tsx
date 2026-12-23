@@ -2,7 +2,7 @@
  * The sheet while it loads (plan 9.17, 10.3): the same letterhead shape and
  * the same ruled sections in the same order as the real sheet, each with a margin
  * column and a body column from lg, so nothing jumps when the report
- * arrives. The team name, league and season are already known, so the
+ * arrives. The team name and season are already known, so the
  * letterhead prints them; only the figures pulse. aria-busy with one status
  * sentence; the pulse stops under reduced motion.
  */
@@ -27,13 +27,11 @@ const CAPITAL_SECTION: [string, string] = ["220px", "Draft capital"];
 
 export function SheetSkeleton({
   teamName,
-  leagueName,
   season,
   own = false,
   showCapital = true,
 }: {
   teamName: string;
-  leagueName: string;
   season: string;
   /** The reader's own team. */
   own?: boolean;
@@ -57,20 +55,19 @@ export function SheetSkeleton({
           <p className="ss-label text-ink-subtle">{season} season report</p>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-2">
-          <p className="ss-display min-w-0 break-words text-[clamp(32px,4vw,44px)] text-ink">{teamName}</p>
+          <p className="ss-display min-w-0 break-words text-[clamp(36px,4.5vw,52px)] text-ink">{teamName}</p>
           {/* The grade line and the status stamp beside it, at their heights. */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div className={`h-16 w-64 max-w-full ${PULSE}`} />
+            <div className={`h-20 w-72 max-w-full ${PULSE}`} />
             <div className={`h-10 w-32 ${PULSE}`} />
           </div>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted">Prepared for this team in {leagueName}.</p>
-        <p role="status" className="text-sm leading-relaxed text-ink-muted">
+        <p role="status" className="mt-2 text-sm leading-relaxed text-ink-muted">
           Building the Game Plan: grades, calls and trade shapes from the league&apos;s own numbers.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-line-soft pt-3 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className={`h-9 ${PULSE}`} />
+            <div key={i} className={`h-10 ${PULSE}`} />
           ))}
         </div>
         {/* The tags, then the share block. */}

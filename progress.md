@@ -19449,3 +19449,11 @@ S5-55 | completed | Production switches and test row cleanup (2026-12-22)
      | Test rows from earlier browser passes deleted: 16 rate limit rows, 2 On
      | The Clock budget rows, 2 lookup attempt rows, 4 failed Manager Pulse
      | runs.
+
+S5-56 | completed | Manager Pulse fix for large accounts confirmed live (2026-12-23)
+     | The owner opened their own report on the live site after the deploy and
+     | it built. The review report is marked verified.
+
+S5-57 | completed | Game Plan header: summary sentence removed, larger type (2026-12-23)
+     | The "Prepared for" sentence is gone; the manager handle is a Manager
+     | detail. Team name up to 52 px, grade up to 76 px, detail values 16 px.
