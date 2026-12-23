@@ -57,6 +57,12 @@ import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-read
 import { ChoppedState } from "@/components/league-season/chopped-state";
 import { isChoppedLeague } from "@/lib/chopped/league";
 import { blueprintBlock } from "@/lib/commerce/team-eligibility";
+import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
+import { getMembershipAccess, hasFeatureAccess } from "@/lib/membership/access";
+import { loadGamePlanPaywall, loadMonthlyPrice } from "@/lib/membership/game-plan-gate";
+import { loadLockedNotice } from "@/lib/membership/locked-notice";
+import { LockedGamePlan, type LockedGrade } from "@/components/membership/locked-game-plan";
+import { premiumGamePlanLockedPage } from "@/components/membership/game-plan-locked-page";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +117,11 @@ const loadTeams = cache(async (leagueRowId: string): Promise<TeamRow[]> => {
     .sort((a, b) => a.sleeperRosterId - b.sleeperRosterId);
 });
 
+/** The sign-in notice's words: its own once the Game Plan is part of Beacon Plus. */
+async function gamePlanNotice(page: ReturnType<typeof lockedLeaguePage>, premium: boolean) {
+  return premium ? premiumGamePlanLockedPage(page, await loadMonthlyPrice()) : page;
+}
+
 export async function generateMetadata({
   params,
   searchParams,
@@ -125,9 +136,11 @@ export async function generateMetadata({
   // A link to one team keeps that team's card: the image route reads the
   // stored Blueprint only, so this costs nothing here.
   const lockedRoster = rosterParam(sp.roster);
+  // Once premium, nothing here may say more than the overall grade does.
+  const { premium } = await loadGamePlanPaywall();
   const lockedMetadata = await lockedLeagueMetadata(
     league_id,
-    lockedLeaguePage("game-plan"),
+    await gamePlanNotice(lockedLeaguePage("game-plan"), premium),
     lockedRoster !== null
       ? `/api/og/blueprint/${league_id}/${lockedRoster}`
       : `/api/og/league/${league_id}`,
@@ -138,9 +151,11 @@ export async function generateMetadata({
   const roster = rosterParam(sp.roster);
   const team = roster !== null ? (await loadTeams(league.id)).find((t) => t.sleeperRosterId === roster) : null;
   const title = team ? `${team.teamName} Game Plan, ${league.name}` : `${league.name} Game Plans`;
-  const description = team
-    ? `${team.teamName}'s plan in ${league.name}: grades by position, buy and sell calls, three trade shapes and the two best trade partners.`
-    : `A one-page plan for any team in ${league.name}: grades by position, buy and sell calls, three trade shapes and the two best trade partners.`;
+  const description = premium
+    ? `${team ? `${team.teamName}'s Game Plan` : "A Game Plan for any team"} in ${league.name}. The overall grade is free to see with an account; the full plan is part of Beacon Plus.`
+    : team
+      ? `${team.teamName}'s plan in ${league.name}: grades by position, buy and sell calls, three trade shapes and the two best trade partners.`
+      : `A one-page plan for any team in ${league.name}: grades by position, buy and sell calls, three trade shapes and the two best trade partners.`;
   const ogPath = team ? `/api/og/blueprint/${league_id}/${team.sleeperRosterId}` : null;
   return {
     title,
@@ -165,6 +180,7 @@ export default async function LeagueBlueprintPage({
     sleeperLeagueId,
     lockedLeaguePage("game-plan"),
     searchParams,
+    async (page) => gamePlanNotice(page, (await loadGamePlanPaywall()).premium),
   );
   if (refused) return refused;
   const sp = await searchParams;
@@ -229,6 +245,69 @@ export default async function LeagueBlueprintPage({
   );
   const choppedWeek = block?.kind === "chopped" ? block.week : null;
 
+  const homeHref = linkUsername
+    ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
+    : "/tools/league-pulse";
+  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
+  const canonical = leaguePath(sleeperLeagueId, `/game-plan?roster=${rosterId}`);
+  const shell = {
+    sleeperLeagueId,
+    activeTab: "blueprint" as const,
+    viewer,
+    homeHref,
+    crumbs: [{ label: league.name, href: leagueHref }, { label: rosterId === viewerRosterId ? "My Game Plan" : "Game Plan" }],
+    copyHref: canonical,
+    copyAriaLabel: `Copy link to ${team.teamName}'s Game Plan`,
+    otherLeagues,
+    masthead: { ...leagueMastheadProps(league, context, pulseCached), sourceIsFixed: true },
+  };
+
+  // Beacon Plus. A reader without access gets the locked page, and the full
+  // Game Plan is never read or built for them: only the stored overall grade.
+  if (!(await hasFeatureAccess("game-plan"))) {
+    if (choppedWeek !== null) {
+      return (
+        <LeagueShell {...shell}>
+          <div className="mt-6">
+            <ChoppedState week={choppedWeek} teamName={team.teamName} own={rosterId === viewerRosterId} />
+          </div>
+        </LeagueShell>
+      );
+    }
+    let grade: LockedGrade;
+    if (context.coverage === "none") {
+      grade = { kind: "no-coverage" };
+    } else if (chosenByDefault) {
+      grade = {
+        kind: "pick",
+        action: leaguePath(sleeperLeagueId, "/game-plan"),
+        username: linkUsername,
+        teams: teams.map((t) => ({ rosterId: t.sleeperRosterId, name: t.teamName })),
+      };
+    } else if (team.playerCount === 0) {
+      grade = { kind: "empty" };
+    } else {
+      const figure = await loadBlueprintCtaFigure(admin, league.id, rosterId, season, context.sourceSlug);
+      grade = figure ? { kind: "grade", overall: figure.overall } : { kind: "none" };
+    }
+    const [access, monthlyPrice] = await Promise.all([getMembershipAccess(), loadMonthlyPrice()]);
+    const kind = leagueKindOf(league.metadata).kind;
+    return (
+      <LeagueShell {...shell}>
+        <LockedGamePlan
+          teamName={team.teamName}
+          leagueName={league.name}
+          teamCount={teams.length}
+          own={rosterId === viewerRosterId}
+          grade={grade}
+          monthlyPrice={monthlyPrice}
+          notice={access.userId ? await loadLockedNotice(access.userId) : null}
+          draftLine={kind === "dynasty" || kind === "keeper"}
+        />
+      </LeagueShell>
+    );
+  }
+
   // A stored view already in hand lets loadBlueprint skip one read on its
   // warm path. One indexed row; no build.
   const cachedNow =
@@ -240,12 +319,6 @@ export default async function LeagueBlueprintPage({
           season,
           source: context.sourceSlug,
         });
-
-  const homeHref = linkUsername
-    ? `/tools/league-pulse?username=${encodeURIComponent(linkUsername)}`
-    : "/tools/league-pulse";
-  const leagueHref = buildLeagueHref(sleeperLeagueId, "", linkUsername);
-  const canonical = leaguePath(sleeperLeagueId, `/game-plan?roster=${rosterId}`);
 
   // The review is sold in three places on this page, by width: a strip under the
   // controls below xl, a sticky rail beside the sheet from xl, and section 13 at
@@ -260,17 +333,7 @@ export default async function LeagueBlueprintPage({
   const offerRosterId = chosenByDefault ? null : rosterId;
 
   return (
-    <LeagueShell
-      sleeperLeagueId={sleeperLeagueId}
-      activeTab="blueprint"
-      viewer={viewer}
-      homeHref={homeHref}
-      crumbs={[{ label: league.name, href: leagueHref }, { label: rosterId === viewerRosterId ? "My Game Plan" : "Game Plan" }]}
-      copyHref={canonical}
-      copyAriaLabel={`Copy link to ${team.teamName}'s Game Plan`}
-      otherLeagues={otherLeagues}
-      masthead={{ ...leagueMastheadProps(league, context, pulseCached), sourceIsFixed: true }}
-    >
+    <LeagueShell {...shell}>
       {/* The controls share a wrapper with the sheet so the sticky bar has the
           whole page to travel in; a wrapper of its own height pins it nowhere. */}
       <div className="mt-6">

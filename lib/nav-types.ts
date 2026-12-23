@@ -26,6 +26,9 @@ import type { NavIconName } from "@/components/app-shell/nav-icons";
 /** Who a section is for. Sections with no `requires` are for everyone. */
 export type NavAudience = "authenticated" | "admin";
 
+/** Which Beacon Plus mark a row carries. A string, so it can cross from the server. */
+export type NavPlusMark = "plus-feature" | "plus-included";
+
 type NavNodeBase = {
   /** Stable id, used for the rail's panel keys and the active-trail lookup. */
   id: string;
@@ -38,6 +41,8 @@ type NavNodeBase = {
   /** Label for the row that links to `href` itself, above the children. Nothing
    *  is rendered when the section has no `href`. */
   indexLabel?: string;
+  /** The Beacon Plus mark after the label. */
+  mark?: NavPlusMark;
   /** Other path prefixes this row is current under, for a section whose pages
    *  live under more than one URL prefix (the Beacon Desk's curation pages
    *  kept /admin/beacon-brief when the two admin areas merged). */

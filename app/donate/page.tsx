@@ -40,7 +40,7 @@ export default function DonatePage() {
         <PageMasthead
           eyebrow="Support"
           title="This is paid for by one person."
-          description="FF Beacon has no subscription, no paywall and no locked tier. It runs on a personal card, and it stays free either way. A donation just means it costs that card less."
+          description="FF Beacon runs on a personal card. Most of it is free, and a donation means it costs that card less."
         />
 
         <div className="ss-stack mt-8">

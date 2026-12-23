@@ -37,7 +37,131 @@ Working rules for this build, from the owner:
   Needed only for Stage F. Run the dev server with STRIPE_SECRET_KEY set from
   it in the process environment; never edit .env.local for the test.
 - No publishable key is needed: checkout is Stripe's hosted page.
-- Open with the owner (asked 2026-12-23, not blocking, both are admin
+- ANSWERED by the owner 2026-12-23: (1) approved, the mid-season season pass
+  takes 7.50 off for every season month already gone, starting in October
+  (September stays full; October 29.99, November 22.49, December 14.99,
+  January 7.49 on a 44.99 list). (2) approved, 21 days. (3) the owner says
+  TEST_STRIPE_SECRET_KEY is now in .env.local.
+- Stage A and Stage B part 1 are COMMITTED (not pushed), gate passed. BP-09
+  is done. Running after that commit: BP-10 (Sonnet, Stage B part 2 plus the
+  new season price rule), BP-11 (Sonnet, Stage D gate, preview, ads, menu
+  mark, copy), and an Opus review of the committed Stage A and B1 writing its
+  findings to the session scratchpad file review-b1.md. Then: a fix agent for
+  the review findings, Stage C (customer pages: /plus, checkout,
+  /my-beacon/membership), Stage E (admin members, settings, analytics),
+  Stage F (testing).
+- Opus review of the Stage A/B1 commit is DONE: 4 must fix, 10 should fix, 8
+  optional, in the session scratchpad review-b1.md
+  (C:\Users\mjwal\AppData\Local\Temp\claude\s\588894711782\scratchpad\review-b1.md).
+  Must fix 1 (the coupon trigger refused expired -> paid, live on prod) is
+  FIXED by migration 0399, applied 2026-12-23, file saved, uncommitted.
+  Still to fix by an agent once B2a is back: a season order paid after its
+  season ended; two upgrade orders using the same credit; the upgrade
+  revoke-then-insert with no retry; then the should-fix list. Asked the
+  owner: a yearly plan made free by a 100 percent coupon gets no Premium
+  Review (lead pick), and a season payment landing after the season is
+  flagged for the admin to refund (lead pick).
+- D3 (menu mark and copy) is DONE, uncommitted, not yet lead reviewed or Opus
+  reviewed: typecheck and lint clean, 935 tests. Mark shows whenever the
+  premium switch is on (outline version for members), also on the phone
+  bottom bar. Terms has a new "Beacon Plus memberships" section. Open items:
+  no browser check of the mark on the narrow bottom bar; legal wording needs
+  the owner's read; the Privacy page has no section on membership data yet
+  (Stripe customer id, subscription state) and needs one.
+- B2a (Stripe subscription module) is DONE, uncommitted, not yet reviewed:
+  lib/membership/stripe.ts exports createSubscriptionForOrder(admin, {id})
+  (created, existing, not-needed, no-card, past-renewal, superseded; throws
+  when retryable), cancelSubscriptionNow(admin, row, reason, by?),
+  cancelSubscriptionAtPeriodEnd, resumeSubscription, changeRenewalPlan(admin,
+  row, plan, by?), ensureStripeCustomer. A newer purchase cancels any earlier
+  live renewal. Webhook rules: fulfill invoice.paid only when billing_reason
+  is subscription_cycle; Stripe status trialing counts as active; read
+  current_period_end from the subscription items. Open: a failed cancel on
+  refund only logs subscription_cancel_failed; the cron should retry it.
+  B2b (webhook, Sonnet) launched next.
+- D1 (Game Plan gate and locked page) is DONE, uncommitted, not reviewed:
+  lib/membership/copy.ts, game-plan-gate.ts, locked-notice.ts,
+  components/membership/locked-game-plan*.tsx, example-game-plan.tsx,
+  game-plan-includes.tsx. Open: a non-member who orders a team review gets
+  the full Game Plan snapshot in orders.context, readable through the API
+  under their own RLS (decide: strip it from the owner-readable column or
+  accept); switching the feature on after the date can serve cached full
+  share images for about 25 hours; signed-out and between-season states are
+  untested. D2 (ads, Sonnet) launched next.
+- IMPORTANT: the context monitor hook reports the LEAD session's usage to
+  sub-agents, so once the lead is past about 77 percent every sub-agent is
+  told to stop after a few tool calls (one stopped at 5 calls and 87k
+  tokens). A fresh lead session fixes this. Until then every brief must say
+  the hook figure is the lead's and to keep working.
+- D2 ads split in two: D2a (Sonnet, running) builds lib/membership/offers.ts
+  and the ad components under components/membership from design lines 772 to
+  937, no page edits. D2b (not launched) wires them: one slot at the end of
+  LeagueShell keyed by league tab (design 4.8), BlueprintFeatureStrip on the
+  static home page plus a signed-in paragraph in CockpitHome (4.3),
+  blueprint-cta.tsx NEW_UNTIL removed (4.4), PostDraftOffer (4.10), the
+  member Game Plan page (4.9). With sales off every page must stay exactly
+  as today. No membership ad for a member or a reader with a pending
+  membership order.
+- D2a is DONE, uncommitted, not reviewed: lib/membership/offers.ts
+  (offerFor, LEAGUE_TAB_OFFERS), lib/datetime.ts formatEasternLongDate, and
+  components/membership/plus-home-strip.tsx, plus-overview-block.tsx,
+  plus-league-note.tsx, review-row.tsx, review-league-note.tsx (plain props,
+  nothing wired into a page yet). The home strip takes the old strip's
+  preview as a prop. D2b wiring is still to launch.
+- B2b (renewal webhook events) is DONE, not Opus reviewed:
+  lib/membership/renewals.ts, notify.ts, lib/email/membership-emails.ts, the
+  webhook route handles invoice.paid, invoice.payment_failed,
+  customer.subscription.updated and .deleted. Open: when Stripe's deleted
+  event beats our own row update during an upgrade or plan change the reason
+  reads "customer" and an ended email goes out (set cancel_reason on the row
+  BEFORE calling Stripe); the emails link to /my-beacon/membership, which
+  does not exist yet (Stage C); a paid renewal whose fulfillment failed needs
+  the repair cron (B2c); grace starts at past_due_since.
+- 2026-12-23 STOPPING POINT for a fresh session. Everything above was run
+  through the gate and committed as one commit (not pushed). The lead fixed
+  one guard failure after D1: refuseLeagueView in
+  components/league-view-refused.tsx takes a fourth argument, a rewrite of
+  the sign-in notice, which the Game Plan page uses for the membership words.
+- The context hook ~/.claude/hooks/gsd-context-monitor.js was changed at the
+  owner's request: silent for sub-agents, warning at 12 percent remaining,
+  critical at 6. If a sub-agent still reports a context warning early, the
+  sub-agent detection in that file (agent_id, agent_type, transcript path)
+  needs another look.
+- NEXT SESSION, in order: (1) owner's three answers (free yearly by coupon
+  gets no Premium Review; a season payment after the season is flagged for a
+  refund; move the Game Plan snapshot off the customer-readable order
+  column), all three are lead picks and unanswered; (2) Opus fix agent for
+  the three remaining must-fix items and the should-fix list in review-b1.md
+  (copy that scratchpad file into the new session's brief early, the
+  scratchpad can be cleared); (3) B2c housekeeping cron and the cancel,
+  resume, change-plan actions with their emails; (4) D2b ad wiring; (5) Opus
+  reviews (implementation, accessibility, security) of B2a, B2b, D1, D2a,
+  D3, none of which has been reviewed beyond the lead's gate; (6) Stage C
+  customer pages /plus and /my-beacon/membership; (7) Stage E admin under
+  /admin/membership; (8) Stage F testing with TEST_STRIPE_SECRET_KEY and
+  test clocks, the browser pass, then the live webhook event list; (9) a
+  Privacy page section on membership data; (10) BP-05 after a push.
+- LESSON: a context monitor hook stops sub-agents at about 77 percent, and
+  two big Sonnet briefs died after only reading. Keep every agent brief
+  narrow, name the exact files to read, and split stages into pieces.
+- State at the last update (all uncommitted on top of the Stage A/B1 commit):
+  new season price rule done in seasons.ts with tests; stripeRequest accepts
+  DELETE. Running: B2a (Sonnet) lib/membership/stripe.ts, the session body
+  change, renewal-start, refund cancel; D1 (Sonnet) Game Plan gate and locked
+  page; D3 (Sonnet) menu mark and copy; Opus review of the commit writing
+  review-b1.md in the scratchpad.
+- Still to launch, in this order: B2b webhook events invoice.paid,
+  invoice.payment_failed, customer.subscription.updated and .deleted in
+  lib/membership/renewals.ts with their emails (per-invoice dedupe on the
+  failed email; test-db needs unique stripe_invoice_id); B2c housekeeping
+  (repair, expiry and renewal reminders, grace end; IssuedPerkCode needs a
+  created flag so a code is emailed once; access.ts grace window reads the
+  own subscription row) plus the customer actions cancel, resume, change
+  plan and their emails; D2 ads (after D1; spec sections 4 of the design
+  doc, components/membership, sales.enabled off means no membership ads, the
+  home page is static so use settings and isFeaturePremium only); the fix
+  agent for review-b1.md; Stage C; Stage E; Stage F.
+- Earlier question text, kept for the record (asked 2026-12-23, both are admin
   settings): (1) from October the reduced season pass (37.49) costs more than
   paying monthly for the months left (31.96); the design agent suggests 7.50
   off per season month already gone (15.00 off in October). (2) renewal

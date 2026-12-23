@@ -272,7 +272,7 @@ export default async function PrivacyPage() {
               Advertising
             </h3>
             <p className="mt-2">
-              {SITE.name} is free to use, and advertising is how the hosting bill gets
+              Most of {SITE.name} is free to use, and advertising is how the hosting bill gets
               paid. Any ads on the site are served by Google AdSense. When an ad is shown,
               third-party vendors, including Google, use cookies to serve ads based on
               your prior visits to this website or to other websites. Google&apos;s use
@@ -421,7 +421,7 @@ export default async function PrivacyPage() {
                 your consent, which you can withdraw at any time.
               </li>
               <li>
-                To show advertising that keeps the site free. Basis: our legitimate
+                To show advertising that helps keep most of the site free. Basis: our legitimate
                 interest in paying for the service without a paywall, and, where local
                 law requires it for personalized ads, your consent, which you can
                 withdraw through the opt-out links in the Advertising block above.

@@ -86,7 +86,7 @@ export function DonateLauncher({
               Donate to FF Beacon
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Every tool here is free and stays free. The servers, the data feeds and
+              Most of what is here is free. The servers, the data feeds and
               the domain are paid for out of one pocket, and a donation puts something
               back in it.
             </p>

@@ -1,19 +1,25 @@
 /**
- * Starting the renewal for a paid order. This part only decides.
+ * Starting the renewal for a paid order. An order that does not renew can still
+ * replace an earlier renewal: an upgrade paid by PayPal or Venmo must not leave
+ * the smaller plan charging the card.
  */
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
+import type { Database } from "@/lib/database.types";
+import { createSubscriptionForOrder, replaceEarlierRenewal, type RenewalResult } from "./stripe";
 
-export type RenewalStart = "not-needed" | "pending";
+export type RenewalStart = RenewalResult;
 
 export async function startRenewalForOrder(
-  order: Pick<Order, "context" | "payment_method">,
+  admin: SupabaseClient<Database>,
+  order: Order,
 ): Promise<RenewalStart> {
   const context = order.context;
-  if (!isMembershipContext(context) || order.payment_method !== "stripe" || !context.autoRenew) {
+  if (!isMembershipContext(context)) return "not-needed";
+  if (order.payment_method !== "stripe" || !context.autoRenew) {
+    if (context.upgradeFromPlan) await replaceEarlierRenewal(admin, order);
     return "not-needed";
   }
-  // TODO part 2: create the Stripe Subscription (trial_end = context.renewsAt,
-  // price context.renewalCents) and its membership_subscriptions row, once.
-  return "pending";
+  return createSubscriptionForOrder(admin, order);
 }

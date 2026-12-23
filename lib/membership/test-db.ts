@@ -14,7 +14,15 @@ export type Op = "select" | "insert" | "update" | "upsert";
 const UNIQUE: Record<string, string[]> = {
   membership_periods: ["order_id"],
   coupons: ["code", "source_order_id"],
+  orders: ["stripe_invoice_id"],
+  membership_subscriptions: ["origin_order_id", "stripe_subscription_id"],
 };
+
+/** Unique only while the row's status is live, as the partial index has it. */
+const LIVE_UNIQUE: Record<string, string> = { membership_subscriptions: "user_id" };
+const LIVE = ["pending", "active", "past_due"];
+
+const COMPOSITE: Record<string, string[]> = { stripe_customers: ["user_id", "livemode"] };
 
 /** `a`, or `a->>b` into a json column. */
 function read(row: Row, column: string): unknown {
@@ -46,9 +54,16 @@ export function fakeDb(seed: Record<string, Row[]> = {}) {
         return { data: [], error, count: 0 };
       }
       if (op === "insert" || op === "upsert") {
-        const clash = (UNIQUE[table] ?? []).some(
-          (c) => value[c] != null && rows.some((r) => r[c] === value[c]),
-        );
+        const live = LIVE_UNIQUE[table];
+        const both = COMPOSITE[table];
+        const clash =
+          (UNIQUE[table] ?? []).some(
+            (c) => value[c] != null && rows.some((r) => r[c] === value[c]),
+          ) ||
+          (live !== undefined &&
+            LIVE.includes(value.status as string) &&
+            rows.some((r) => r[live] === value[live] && LIVE.includes(r.status as string))) ||
+          (both !== undefined && rows.some((r) => both.every((c) => r[c] === value[c])));
         if (clash) return { data: [], error: { code: "23505", message: "duplicate" }, count: 0 };
         const row = { id: `${table}-${(ids += 1)}`, revoked_at: null, ...value };
         rows.push(row);

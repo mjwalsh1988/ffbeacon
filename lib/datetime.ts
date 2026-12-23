@@ -180,3 +180,18 @@ export function formatDuration(ms: number | null | undefined): string {
   const s = Math.round(seconds % 60);
   return `${m}m ${s}s`;
 }
+
+const EASTERN_LONG_DATE = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  timeZone: SITE_TIME_ZONE,
+});
+
+/** "February 1, 2027" in America/New_York, or n/a. */
+export function formatEasternLongDate(iso: string | null | undefined): string {
+  if (!iso) return NA;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return NA;
+  return EASTERN_LONG_DATE.format(d);
+}

@@ -110,10 +110,13 @@ export async function refuseLeagueView(
   locked?: LockedLeaguePage,
   /** The page's own searchParams. Read only for the sign-in notice. */
   query?: Promise<Record<string, string | string[] | undefined>>,
+  /** Lets a page put its own words on the sign-in notice, such as a membership one. */
+  rewrite?: (page: LockedLeaguePage) => LockedLeaguePage | Promise<LockedLeaguePage>,
 ): Promise<ReactElement | null> {
   // Not a Sleeper league id: the layout has already answered 404 for it.
   if (!/^\d{1,32}$/.test(sleeperLeagueId)) return null;
   if (locked && !(await leagueReaderId())) {
+    if (rewrite) locked = await rewrite(locked);
     const stored = await storedLeagueFacts(sleeperLeagueId);
     return (
       <LeagueSignInNotice

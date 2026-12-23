@@ -87,7 +87,7 @@ export async function LeagueSignInNotice({
           aria-labelledby="league-sign-in-title"
           className="w-full max-w-[720px] border-2 border-ink px-5 py-6 sm:px-7"
         >
-          <p className="ss-kicker mb-2">Free account needed</p>
+          <p className="ss-kicker mb-2">{page.kicker ?? "Free account needed"}</p>
           <h1
             id="league-sign-in-title"
             className="ss-display text-[clamp(32px,5vw,52px)] text-ink"
@@ -113,7 +113,7 @@ export async function LeagueSignInNotice({
               Sign in
             </Link>
           </div>
-          <p className="mt-4 text-[15px] leading-relaxed text-ink-muted">{SIGN_IN_FREE_LINE}</p>
+          <p className="mt-4 text-[15px] leading-relaxed text-ink-muted">{page.footnote ?? SIGN_IN_FREE_LINE}</p>
           {shareImagePath ? (
             <Image
               src={shareImagePath}
@@ -149,6 +149,7 @@ export async function LeagueSignInNotice({
             to everyone.
           </p>
         </section>
+        {page.after ? <div className="w-full max-w-[720px]">{page.after}</div> : null}
       </div>
     </main>
   );

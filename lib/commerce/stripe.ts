@@ -23,10 +23,11 @@ import {
   stripeRequest,
   type CheckoutSession,
 } from "@/lib/stripe/client";
+import { ensureStripeCustomer } from "@/lib/membership/stripe";
 import type { CommerceSettings } from "./default-settings";
 import { orderSubjectDetail, productKindName } from "./describe";
 import { insertEvent } from "./orders";
-import type { Order } from "./types";
+import { isMembershipContext, type Order } from "./types";
 
 type Client = SupabaseClient<Database>;
 
@@ -97,6 +98,8 @@ export function buildSessionBody(
   order: Pick<Order, "id" | "order_number" | "amount_cents" | "product_snapshot" | "context">,
   email: string | null,
   expiresAt: number,
+  /** Set for a renewing membership: the card is saved on this Stripe Customer. */
+  customerId: string | null = null,
 ): Record<string, unknown> {
   const metadata = {
     product: "ffbeacon_order",
@@ -110,7 +113,8 @@ export function buildSessionBody(
     expires_at: expiresAt,
     success_url: `${SITE_ORIGIN}/my-beacon/orders/${order.id}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${SITE_ORIGIN}/my-beacon/orders/${order.id}?pay=cancelled`,
-    ...(email ? { customer_email: email } : {}),
+    // Stripe refuses a session that names both.
+    ...(customerId ? { customer: customerId } : email ? { customer_email: email } : {}),
     line_items: [
       {
         quantity: 1,
@@ -127,6 +131,7 @@ export function buildSessionBody(
     payment_intent_data: {
       description: `FF Beacon order ${order.order_number}`,
       metadata,
+      ...(customerId ? { setup_future_usage: "off_session" } : {}),
     },
     metadata,
   };
@@ -157,12 +162,23 @@ export async function startStripeCheckout(
   if (closed === "pending") return { kind: "pending" };
   if (closed === "failed") return { kind: "reset-failed" };
 
+  let customerId: string | null = null;
+  const context = order.context;
+  if (context && isMembershipContext(context) && context.autoRenew && order.user_id) {
+    try {
+      customerId = await ensureStripeCustomer(admin, order.user_id, email);
+    } catch (err) {
+      console.error("[orders] customer failed", order.order_number, err);
+      return { kind: "failed" };
+    }
+  }
+
   const attempt = order.stripe_session_attempts + 1;
   const expiresAt = sessionExpiresAt(settings.payments.stripeSessionMinutes, Date.now());
   const session = await stripeRequest<CheckoutSession>("/checkout/sessions", {
     method: "POST",
     idempotencyKey: `order:${order.id}:${attempt}`,
-    body: buildSessionBody(order, email, expiresAt),
+    body: buildSessionBody(order, email, expiresAt, customerId),
   });
   if (!session.ok || !session.data.url) return { kind: "failed" };
   if (!isStripeHost(session.data.url)) {

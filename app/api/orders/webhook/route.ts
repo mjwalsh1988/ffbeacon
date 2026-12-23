@@ -23,6 +23,7 @@ import {
   paymentIntentIdOf,
   recordMismatch,
 } from "@/lib/commerce/reconcile";
+import { handleRenewalEvent, RENEWAL_EVENTS } from "@/lib/membership/renewals";
 import { stripeDashboardUrl } from "@/lib/commerce/stripe";
 import type { Order } from "@/lib/commerce/types";
 
@@ -66,7 +67,10 @@ const HANDLED_EVENTS = new Set<string>([
   ...SESSION_EVENTS,
   "charge.refunded",
   ...DISPUTE_EVENTS,
+  ...RENEWAL_EVENTS,
 ]);
+
+const RENEWALS = new Set<string>(RENEWAL_EVENTS);
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -471,6 +475,15 @@ export async function POST(req: Request) {
       result = await handleSessionEvent(admin, known, settings);
     } else if (known.type === "charge.refunded") {
       result = await handleRefund(admin, known);
+    } else if (RENEWALS.has(known.type)) {
+      const { followUp, ...renewal } = await handleRenewalEvent(
+        admin,
+        known,
+        settings,
+        redactStripeEvent(known),
+      );
+      if (followUp) after(followUp);
+      result = renewal;
     } else {
       result = await handleDispute(admin, known, settings);
     }

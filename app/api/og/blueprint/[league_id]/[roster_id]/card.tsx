@@ -24,6 +24,8 @@ import { ordinal } from "@/lib/league-team-status";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { readCachedBlueprint } from "@/lib/league-blueprint/cache";
+import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
+import { fullPictureCache, GRADE_ONLY_CACHE, loadGamePlanPaywall } from "@/lib/membership/game-plan-gate";
 import { loadLeagueBlueprintSettings } from "@/lib/league-blueprint/settings";
 import { buildBlueprintShareCard, type BlueprintShareCard } from "@/lib/league-blueprint/share";
 import { SHARE_GAP, SHARE_WIDTH, shareLayout } from "@/lib/league-blueprint/share-layout";
@@ -53,7 +55,7 @@ export type GaugeBands = [number, number];
 
 export type BlueprintImageLoad =
   | { kind: "response"; response: Response }
-  | { kind: "card"; card: BlueprintShareCard; bands: GaugeBands };
+  | { kind: "card"; card: BlueprintShareCard; bands: GaugeBands; cache: string };
 
 /** What each grade code is called on the picture; "Bench" and "Draft capital" are spelled out. */
 const GRADE_NAME: Record<string, string> = { BN: "Bench", DC: "Draft capital" };
@@ -108,6 +110,29 @@ export async function loadBlueprintImage(
   // on FF Beacon values; ?source= is accepted (and kept canonical) but not used.
   const context = await resolveLeagueContext(admin, league.metadata as unknown as SleeperLeague, FFBEACON_SOURCE_SLUG);
   const season = String(league.season ?? new Date().getUTCFullYear());
+  // Beacon Plus. A picture has no reader, so once the Game Plan is premium it
+  // carries the overall grade and nothing else, for everyone. The full stored
+  // view is not even read.
+  const paywall = await loadGamePlanPaywall();
+  if (paywall.premium) {
+    const figure =
+      context.coverage === "none"
+        ? null
+        : await loadBlueprintCtaFigure(admin, league.id, rosterId, season, context.sourceSlug);
+    const teamName = await rosterTeamName(admin, league.id, rosterId);
+    const img = renderHeadlineCard(
+      {
+        eyebrow: "Game Plan",
+        headlineTop: clip(teamName, 30),
+        headlineBottom: figure ? `Grade ${figure.overall.toFixed(1)} of 10` : "Game Plan",
+        subhead: "The overall grade is free with an account. The full Game Plan is part of Beacon Plus.",
+        footerLeft: "ffbeacon.com/tools/league-pulse",
+        badge: "Game Plan",
+      },
+      figure ? GRADE_ONLY_CACHE : MISSING_ROW_CACHE,
+    );
+    return { kind: "response", response: img };
+  }
   const cached =
     context.coverage === "none"
       ? null
@@ -132,6 +157,7 @@ export async function loadBlueprintImage(
     kind: "card",
     card: buildBlueprintShareCard(cached.view, { leagueName: league.name }),
     bands: [settings.activity.lowBelow, settings.activity.highAbove],
+    cache: fullPictureCache(new Date(), paywall.startsAt),
   };
 }
 
@@ -384,7 +410,7 @@ function metaLine(card: BlueprintShareCard, max: number): string {
 // ---- 1200 x 630 link preview -----------------------------------------------
 
 /** 1200 x 630 link preview (plan 11.2). */
-export function renderPreview(card: BlueprintShareCard): ImageResponse {
+export function renderPreview(card: BlueprintShareCard, cacheControl = SUCCESS_CACHE): ImageResponse {
   const W = 1200 - 80;
   const leftW = 700;
   const name = fitText(card.teamName, { width: leftW, maxSize: 58, minSize: 34, maxLines: 2 });
@@ -442,7 +468,7 @@ export function renderPreview(card: BlueprintShareCard): ImageResponse {
         </div>
       </div>
     ),
-    ogResponseOptions(SUCCESS_CACHE),
+    ogResponseOptions(cacheControl),
   );
 }
 
@@ -464,7 +490,7 @@ function Section({ label, height, width, children }: { label: string; height: nu
 }
 
 /** Portrait share card, 1080 wide, as tall as its sections (plan 11.3). */
-export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBands): Promise<ImageResponse> {
+export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBands, cacheControl = SUCCESS_CACHE): Promise<ImageResponse> {
   const W = SHARE_WIDTH - PAD * 2;
   const CW = W - LABEL_W;
   const layout = shareLayout({
@@ -778,6 +804,6 @@ export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBand
         </div>
       </div>
     ),
-    { width: layout.width, height: cardHeight, fonts: OG_FONTS, headers: { "Cache-Control": SUCCESS_CACHE } },
+    { width: layout.width, height: cardHeight, fonts: OG_FONTS, headers: { "Cache-Control": cacheControl } },
   );
 }

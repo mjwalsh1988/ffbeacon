@@ -60,16 +60,16 @@ describe("quoteMembership: season pass", () => {
 
   it("has no review when reduced and the add-on is off", () => {
     const reduced = quote({ now: october });
-    expect(reduced?.seasonReductionCents).toBe(750);
-    expect(reduced?.amountCents).toBe(3749);
+    expect(reduced?.seasonReductionCents).toBe(1500);
+    expect(reduced?.amountCents).toBe(2999);
     expect(reduced?.includedReview).toBeNull();
   });
 
   it("adds the review price when it is under the reduction", () => {
     const withReview = quote({ now: october, includeReviewAddOn: true });
     expect(withReview?.reviewAddOnCents).toBe(499);
-    expect(withReview?.baseCents).toBe(4248);
-    expect(withReview?.amountCents).toBe(4248);
+    expect(withReview?.baseCents).toBe(3498);
+    expect(withReview?.amountCents).toBe(3498);
     expect(withReview?.includedReview).toBe("basic");
   });
 
@@ -77,23 +77,23 @@ describe("quoteMembership: season pass", () => {
     const withReview = quote({
       now: october,
       includeReviewAddOn: true,
-      basicReviewPriceCents: 1200,
+      basicReviewPriceCents: 2000,
     });
-    expect(withReview?.reviewAddOnCents).toBe(750);
+    expect(withReview?.reviewAddOnCents).toBe(1500);
     expect(withReview?.amountCents).toBe(4499);
   });
 
   it("follows the deeper reductions", () => {
-    expect(quote({ now: january })?.amountCents).toBe(1499);
-    expect(quote({ now: january, includeReviewAddOn: true })?.amountCents).toBe(1998);
+    expect(quote({ now: january })?.amountCents).toBe(749);
+    expect(quote({ now: january, includeReviewAddOn: true })?.amountCents).toBe(1248);
   });
 
   it("takes the coupon off the base, add-on included", () => {
     const q = quote({ now: october, includeReviewAddOn: true, coupon: tenPercent });
-    expect(q?.couponDiscountCents).toBe(425);
-    expect(q?.amountCents).toBe(3823);
-    expect(q?.orderListPriceCents).toBe(4248);
-    expect(q?.orderDiscountCents).toBe(425);
+    expect(q?.couponDiscountCents).toBe(350);
+    expect(q?.amountCents).toBe(3148);
+    expect(q?.orderListPriceCents).toBe(3498);
+    expect(q?.orderDiscountCents).toBe(350);
   });
 
   it("is not purchasable without a season or after it", () => {

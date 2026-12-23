@@ -29,7 +29,12 @@ vi.mock("@/lib/league-blueprint/cache", () => ({
     return state.cached;
   },
 }));
-vi.mock("@/lib/og/assets", async (orig) => ({
+// Before the paywall, whatever day the suite runs (card.gate.test.ts covers both).
+vi.mock("@/lib/membership/settings", async () => {
+  const { DEFAULT_MEMBERSHIP_SETTINGS } = await import("@/lib/membership/default-settings");
+  return { loadMembershipSettings: async () => ({ ...DEFAULT_MEMBERSHIP_SETTINGS, programStartsOn: "2099-02-01" }) };
+});
+vi.mock("@/lib/og/assets",async (orig) => ({
   ...(await orig<typeof import("@/lib/og/assets")>()),
   loadRemoteImages: async (urls: unknown[]) => urls.map(() => null),
 }));

@@ -192,6 +192,9 @@ export type CreateOrderArgs = {
   createdActor: EventActor;
   createdActorUserId?: string | null;
   createdTitle: string;
+  /** Set for a membership renewal; unique per invoice. */
+  stripeInvoiceId?: string;
+  subscriptionId?: string;
 };
 
 export type CreateOrderOutcome =
@@ -242,6 +245,8 @@ export async function createOrderResult(
       coupon_code: args.couponCode,
       context: args.context as unknown as JsonColumn,
       intake: args.intake as unknown as JsonColumn,
+      ...(args.stripeInvoiceId ? { stripe_invoice_id: args.stripeInvoiceId } : {}),
+      ...(args.subscriptionId ? { subscription_id: args.subscriptionId } : {}),
     })
     .select("*")
     .single();

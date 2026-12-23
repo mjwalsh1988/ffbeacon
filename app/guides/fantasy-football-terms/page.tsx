@@ -350,7 +350,7 @@ export default async function FantasyFootballTermsGuide() {
       <DiscordCtaSection
         eyebrow="Still stuck on a word?"
         heading="Ask a real person, free."
-        body="If something here still doesn't click, our Discord is full of fantasy players who will explain it without making you feel new. No paywall, no gatekeeping, no bad questions."
+        body="If something here still doesn't click, our Discord is full of fantasy players who will explain it without making you feel new. It is free to join, and there are no bad questions."
         isMember={isMember}
         memberHeading="You know the words. Go use them."
         memberBody="You're already in the crew, so you've got the community covered. Put the vocabulary to work: the rankings board, the trade analyzer, and the rest of the toolkit are free and live."

@@ -432,8 +432,7 @@ export function DonateForm({
 
       <p className="border-t border-line pt-4 text-xs leading-relaxed text-ink-subtle">
         A donation is a gift rather than a purchase, so it is final and is not
-        refunded. Nothing on FF Beacon is behind a paywall and giving does not unlock
-        anything, because there is nothing locked. The full wording is in the{" "}
+        refunded. A donation does not add any features or include a membership. The full wording is in the{" "}
         <Link
           href="/terms"
           className="text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"

@@ -373,8 +373,7 @@ export default function TermsPage() {
               <li>
                 <strong className="text-ink">A donation is a gift, not a purchase.</strong>{" "}
                 It buys no product, no service, no feature, and no support commitment.
-                Nothing on the Service is behind a paywall and donating does not unlock
-                anything, change your rankings, or give you any influence over the data.
+                Donating does not include a membership, add any features, change your rankings, or give you any influence over the data.
               </li>
               <li>
                 <strong className="text-ink">Donations are final.</strong> Because
@@ -405,8 +404,7 @@ export default function TermsPage() {
                 for what each one receives.
               </li>
               <li>
-                Donations are one-time. We do not set up recurring charges and we do not
-                store a payment method to reuse. We email you a receipt for a donation
+                Donations are one-time. We do not set up recurring charges for a donation and we do not store a donor's payment method to reuse. We email you a receipt for a donation
                 made by card or wallet; a donation sent through PayPal or Venmo is
                 receipted by that service instead. For a purchase we email a receipt
                 whichever way you paid.
@@ -465,6 +463,37 @@ export default function TermsPage() {
               <li>
                 <strong className="text-ink">Account.</strong> A purchase requires an FF
                 Beacon account, because the review and your receipt live there.
+              </li>
+            </ul>
+            <h3 id="memberships" className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">Beacon Plus memberships</h3>
+            <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line-soft [&>li]:py-3">
+              <li>
+                <strong className="text-ink">What it is.</strong>{" "}
+                Beacon Plus is a paid membership. The Game Plan is part of Beacon Plus from February 1, 2027.
+              </li>
+              <li>
+                <strong className="text-ink">Plans and prices.</strong>{" "}
+                The plans and their prices are shown at checkout, in US dollars, with what each one includes and the dates it covers.
+              </li>
+              <li>
+                <strong className="text-ink">Card memberships renew.</strong>{" "}
+                A membership paid by card renews automatically until you cancel it. A monthly plan renews each month, a season pass renews each August 1 and a yearly plan renews once a year. We email a reminder to season pass and yearly members before renewal.
+              </li>
+              <li>
+                <strong className="text-ink">Canceling.</strong>{" "}
+                You can cancel renewal from the Membership page in My Beacon. Nothing more is charged, and you keep access to the end of the period you paid for.
+              </li>
+              <li>
+                <strong className="text-ink">Refunds.</strong>{" "}
+                All sales are final except where the law requires otherwise. Canceling stops the next charge and does not refund the current one. If a membership payment is refunded in full or lost to a chargeback, the access it paid for ends.
+              </li>
+              <li>
+                <strong className="text-ink">PayPal and Venmo.</strong>{" "}
+                These are one-time payments for one period and do not renew. We confirm them by hand, so access can take up to 24 hours to start.
+              </li>
+              <li>
+                <strong className="text-ink">Failed renewals.</strong>{" "}
+                If a card renewal fails, you keep access for 7 days while the card is retried. After that, access ends.
               </li>
             </ul>
           </section>

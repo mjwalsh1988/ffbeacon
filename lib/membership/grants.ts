@@ -18,6 +18,7 @@ import { nextPeriodWindow } from "./periods";
 import { seasonWindow } from "./seasons";
 import { loadMembershipSettings } from "./settings";
 import { loadPeriods, toPeriod } from "./store";
+import { cancelRenewalForOrder } from "./stripe";
 import type { MembershipContext, MembershipPeriod } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -152,4 +153,5 @@ export async function revokePeriodForOrder(
   } catch (err) {
     console.error("[membership] revoke failed", orderId, err instanceof Error ? err.message : err);
   }
+  await cancelRenewalForOrder(admin, orderId);
 }

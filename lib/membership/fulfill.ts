@@ -63,7 +63,7 @@ export async function fulfillMembershipOrder(
     result.perkCode = await issuePerkCodeForOrder(admin, order, await loadMembershipSettings(admin));
   });
   await step("renewal", async () => {
-    result.renewal = await startRenewalForOrder(order);
+    result.renewal = await startRenewalForOrder(admin, order);
   });
   return result;
 }

@@ -65,7 +65,7 @@ export default function GamesPage() {
         <PageMasthead
           eyebrow="Games"
           title="Play the data you already trust."
-          description="Free games built on the same real player data that powers our rankings and tools. Every round works the same by eye or by ear, no paywall, ever."
+          description="Free games built on the same real player data that powers our rankings and tools. Every round works the same by eye or by ear, and every game is free."
           stats={[
             {
               label: "Playable now",

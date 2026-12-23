@@ -304,7 +304,7 @@ export default async function HomePage() {
 type HeroFeature = { icon: LucideIcon; label: string };
 
 const HERO_FEATURES: HeroFeature[] = [
-  { icon: Unlock, label: "No paywall" },
+  { icon: Unlock, label: "Free tools and rankings" },
   { icon: Users, label: "Real community help" },
   { icon: BarChart3, label: "League-specific insights" },
 ];
@@ -350,10 +350,8 @@ function Hero({
           )}
           <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-muted">
             We are a community first, and everything we build grows out of that.
-            Our mission is simple: keep sharp fantasy football help free for
-            everyone. The heart of it lives in our Discord, where real people
-            answer your lineup, trade, and draft questions, no matter how new
-            you are. No paywall, no gatekeeping.
+            Our mission is simple: keep sharp fantasy football help within reach of everyone. The heart of it lives in our Discord, where real people
+            answer your lineup, trade, and draft questions for free, no matter how new you are.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             {/* Short labels on purpose: the hero shows two of these three
@@ -1738,8 +1736,8 @@ async function CtaContent({
       </h2>
       <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
         {isMember
-          ? "Thanks for being part of the crew, so we'll skip the invite. Everything we build is free and ready to use, from live draft help to trade grades and waiver bids. Drafting tonight? Connect your live Sleeper draft and let On The Clock call out your team's needs pick by pick."
-          : "Jump into our Discord for free lineup, trade, and draft advice from real fantasy players, no matter how new you are. Drafting tonight? Connect your live Sleeper draft and let On The Clock call out your team's needs pick by pick. No paywall, ever."}
+          ? "Thanks for being part of the crew, so we'll skip the invite. Our tools are free and ready to use, from live draft help to trade grades and waiver bids. Drafting tonight? Connect your live Sleeper draft and let On The Clock call out your team's needs pick by pick."
+          : "Jump into our Discord for free lineup, trade, and draft advice from real fantasy players, no matter how new you are. Drafting tonight? Connect your live Sleeper draft and let On The Clock call out your team's needs pick by pick."}
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <MemberHeroCta

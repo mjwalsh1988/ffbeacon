@@ -37,6 +37,7 @@ import {
   leagueJobsFor,
 } from "@/components/league-shell/jobs";
 import { leagueSectionHref } from "@/lib/league-links";
+import { NavMark } from "@/components/app-shell/nav-mark";
 import type { NavNode } from "@/lib/nav-types";
 
 /**
@@ -49,6 +50,15 @@ export function registeredDraftJob(extra: readonly NavNode[], leagueId: string):
   const own = rows.filter((row) => row.href?.split(/[/?#]/)[2] === leagueId);
   if (own.length === 0) return null;
   return own.some((row) => row.id === leagueJobRowId("draft"));
+}
+
+/** The league's registered Game Plan row, which holds the mark and label the
+ *  menu resolved. */
+function registeredPlanRow(extra: readonly NavNode[], leagueId: string): NavNode | undefined {
+  const rows = extra.find((section) => section.id === LEAGUE_RAIL_SECTION_ID)?.children ?? [];
+  return rows.find(
+    (row) => row.id === leagueJobRowId("team") && row.href?.split(/[/?#]/)[2] === leagueId,
+  );
 }
 
 /** The class every tab in the bar shares. Up to seven targets share 360 px, so
@@ -69,7 +79,11 @@ export function MobileLeagueJobTabs({
   const searchParams = useSearchParams();
   const leagueId = /^\/leagues\/([^/?#]+)/.exec(pathname)?.[1] ?? "";
   const linkUsername = searchParams?.get("username") || null;
-  const registered = registeredDraftJob(useRailSections().extra, leagueId);
+  const { extra } = useRailSections();
+  const registered = registeredDraftJob(extra, leagueId);
+  // The league's own rows carry Game Plan's mark, so the bar needs no read.
+  const planRow = registeredPlanRow(extra, leagueId);
+  const mark = planRow?.mark;
   const [last, setLast] = useState<{ leagueId: string; draftJob: boolean } | null>(null);
   useEffect(() => {
     if (registered !== null) setLast({ leagueId, draftJob: registered });
@@ -89,7 +103,13 @@ export function MobileLeagueJobTabs({
         // Seven targets share 360 px, so the bar shows "free" and screen
         // readers hear "free account". The whole phrase wraps one line more.
         const label =
-          jobLinkLabel(job, guest) === job.label ? (
+          job.id === "team" && planRow && mark ? (
+            <span>
+              {job.label}
+              {planRow.label !== job.label && <span className="sr-only">, free account</span>}
+              <NavMark mark={mark} />
+            </span>
+          ) : jobLinkLabel(job, guest) === job.label ? (
             job.label
           ) : (
             <span>

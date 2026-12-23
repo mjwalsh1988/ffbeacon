@@ -21,6 +21,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ChevronRight } from "lucide-react";
 import type { NavNode } from "@/lib/nav-types";
+import { NavLabel } from "./nav-mark";
 
 export function SubnavFlyoutItem({
   linkId,
@@ -150,11 +151,11 @@ export function SubnavFlyoutItem({
     >
       {samePath(node.href) ? (
         <a id={linkId} href={withFocus(node.href)} aria-current={current} className="ss-subnav-link">
-          {node.label}
+          <NavLabel label={node.label} mark={node.mark} />
         </a>
       ) : (
         <Link id={linkId} href={node.href} aria-current={current} className="ss-subnav-link">
-          {node.label}
+          <NavLabel label={node.label} mark={node.mark} />
         </Link>
       )}
       <button

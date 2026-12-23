@@ -33,6 +33,7 @@ import { LeagueSectionNav } from "./league-section-nav";
 import type { DraftJobLeague, DraftJobState } from "./draft-job";
 import { leagueNavItem, type LeagueTabId } from "./nav-items";
 import { readDraftJobState } from "./read-draft-job";
+import { readPlusMark } from "./read-plus-mark";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 
@@ -90,12 +91,17 @@ export async function LeagueShell({
   alert?: ReactNode;
   children: ReactNode;
 }) {
-  const { jobs, guest, draft } = await readJobsState(masthead.draftLeague);
+  const [{ jobs, guest, draft }, plus] = await Promise.all([
+    readJobsState(masthead.draftLeague),
+    readPlusMark(),
+  ]);
   return (
     <main id="main" className="w-full">
       {/* The league's five sections go into the site rail, opened, rather than
           into a second rail of their own. */}
       <LeagueRailSections
+        plusMark={plus.mark}
+        paywallOn={plus.paywallOn}
         sleeperLeagueId={sleeperLeagueId}
         leagueName={masthead.leagueName}
         activeTab={activeTab}

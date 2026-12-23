@@ -35,7 +35,7 @@ export const SITE_CONTEXT: string[] = [
 
 /** How the site is funded and what that means for a reader. From /donate and /about. */
 export const FUNDING: string[] = [
-  "FF Beacon is self funded by one person. There is no subscription, no paywall, no locked tier and no company behind it.",
+  "FF Beacon is self funded by one person. Most of it is free. The Game Plan is part of Beacon Plus, a paid membership, from February 1, 2027. There is no company behind it.",
   "Donations are welcome and entirely optional. A donation is a gift rather than a purchase, so it buys no tier, no early access and no advantage anywhere on the site, and it is not refunded.",
 ];
 

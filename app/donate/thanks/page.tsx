@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   ...pageShareMetadata({
     key: "donate",
     title: "Support FF Beacon",
-    description: "FF Beacon is free for everyone. Donations keep it that way.",
+    description: "Most of FF Beacon is free. Donations help pay for it.",
     path: "/donate",
   }),
   // A receipt is nobody's landing page and has no business in an index.
@@ -152,8 +152,7 @@ export default async function DonateThanksPage({
                   <>
                     <p>
                       That goes straight against the hosting, the data feeds and the
-                      domain. It does not buy a feature, because there is no feature to
-                      buy: everything on FF Beacon was already free and stays that way.
+                      domain. A donation is a gift and does not add any features.
                     </p>
                     <p>
                       Your receipt is emailed to the address you gave Stripe, usually

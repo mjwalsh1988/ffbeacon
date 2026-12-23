@@ -62,18 +62,18 @@ describe("seasonPassPrice", () => {
     ["in August", "2027-08-15T12:00:00Z", 4499],
     ["in September", "2027-09-15T12:00:00Z", 4499],
     ["a second before October", "2027-10-01T03:59:59Z", 4499],
-    ["at October", "2027-10-01T04:00:00Z", 3749],
-    ["a second after October", "2027-10-01T04:00:01Z", 3749],
-    ["a second before November", "2027-11-01T03:59:59Z", 3749],
-    ["at November", "2027-11-01T04:00:00Z", 2999],
-    ["a second after November", "2027-11-01T04:00:01Z", 2999],
-    ["a second before December (EST)", "2027-12-01T04:59:59Z", 2999],
-    ["at December", "2027-12-01T05:00:00Z", 2249],
-    ["a second after December", "2027-12-01T05:00:01Z", 2249],
-    ["a second before January", "2028-01-01T04:59:59Z", 2249],
-    ["at January", "2028-01-01T05:00:00Z", 1499],
-    ["a second after January", "2028-01-01T05:00:01Z", 1499],
-    ["at the last second", "2028-02-01T04:59:59Z", 1499],
+    ["at October", "2027-10-01T04:00:00Z", 2999],
+    ["a second after October", "2027-10-01T04:00:01Z", 2999],
+    ["a second before November", "2027-11-01T03:59:59Z", 2999],
+    ["at November", "2027-11-01T04:00:00Z", 2249],
+    ["a second after November", "2027-11-01T04:00:01Z", 2249],
+    ["a second before December (EST)", "2027-12-01T04:59:59Z", 2249],
+    ["at December", "2027-12-01T05:00:00Z", 1499],
+    ["a second after December", "2027-12-01T05:00:01Z", 1499],
+    ["a second before January", "2028-01-01T04:59:59Z", 1499],
+    ["at January", "2028-01-01T05:00:00Z", 749],
+    ["a second after January", "2028-01-01T05:00:01Z", 749],
+    ["at the last second", "2028-02-01T04:59:59Z", 749],
   ])("%s", (_label, iso, cents) => {
     expect(price(iso)).toEqual({
       priceCents: cents,
@@ -110,7 +110,7 @@ describe("seasonPassPrice", () => {
   it("can start stepping in January", () => {
     const late = mergeMembershipSettings({ season: { stepFromMonth: 1 } });
     expect(seasonPassPrice(4499, at("2027-12-15T12:00:00Z"), 2027, late)?.priceCents).toBe(4499);
-    expect(seasonPassPrice(4499, at("2028-01-15T12:00:00Z"), 2027, late)?.priceCents).toBe(3749);
+    expect(seasonPassPrice(4499, at("2028-01-15T12:00:00Z"), 2027, late)?.priceCents).toBe(749);
   });
 });
 

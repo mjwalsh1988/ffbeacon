@@ -232,7 +232,7 @@ describe("issuePerkCodeForOrder", () => {
 describe("fulfillMembershipOrder", () => {
   it("grants, issues the code and reports the renewal", async () => {
     const result = await fulfillMembershipOrder(db().client, "order-1");
-    expect(result).toMatchObject({ renewal: "pending", failed: [] });
+    expect(result).toMatchObject({ renewal: "no-card", failed: [] });
     expect(result?.perkCode).not.toBeNull();
     expect(result?.periodId).not.toBeNull();
   });
@@ -241,9 +241,9 @@ describe("fulfillMembershipOrder", () => {
     const d = db();
     d.failNext("membership_periods", "insert");
     const result = await fulfillMembershipOrder(d.client, "order-1");
-    expect(result?.failed).toEqual(["grant"]);
+    // The renewal date comes from the period, so it waits for the retry.
+    expect(result?.failed).toEqual(["grant", "renewal"]);
     expect(result?.perkCode).not.toBeNull();
-    expect(result?.renewal).toBe("pending");
     expect(kinds(d)).toContain("fulfillment_failed");
   });
 
@@ -253,7 +253,7 @@ describe("fulfillMembershipOrder", () => {
     const result = await fulfillMembershipOrder(d.client, "order-1");
     expect(result?.failed).toEqual(["code"]);
     expect(result?.periodId).not.toBeNull();
-    expect(result?.renewal).toBe("pending");
+    expect(result?.renewal).toBe("no-card");
   });
 
   it("keeps the other steps when the renewal fails", async () => {
@@ -271,6 +271,6 @@ describe("fulfillMembershipOrder", () => {
 
   it("needs no renewal for PayPal", async () => {
     const paypal = { ...order(), payment_method: "paypal" } as Order;
-    expect(await startRenewalForOrder(paypal)).toBe("not-needed");
+    expect(await startRenewalForOrder(db(paypal).client, paypal)).toBe("not-needed");
   });
 });

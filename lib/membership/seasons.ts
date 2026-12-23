@@ -6,9 +6,10 @@
  * the defaults, 2027 is August 1, 2027 up to February 1, 2028.
  *
  * Price: full before the season starts and until midnight on the 1st of
- * stepFromMonth. From then each 1st of a month reached inside the season takes
- * another stepDownCents off (October 1 is one step, January 1 is four with the
- * defaults). A step never takes the price under minPriceCents, and never raises
+ * stepFromMonth. From then the price is down stepDownCents for every month
+ * boundary of the season already passed, including those before stepFromMonth
+ * (with the defaults October is two steps, because September 1 and October 1
+ * have both passed, and January is five). A step never takes the price under minPriceCents, and never raises
  * a list price that is already under it. A season that has ended is not sold.
  */
 
@@ -76,16 +77,16 @@ export function seasonPassPrice(
   seasonYear: number,
   settings: MembershipSettings,
 ): SeasonPassPrice | null {
-  const { startsAt, endsAt } = seasonWindow(seasonYear, settings);
+  const { endsAt } = seasonWindow(seasonYear, settings);
   if (now >= endsAt) return null;
 
   const { startMonth, stepFromMonth, stepDownCents, minPriceCents } = settings.season;
   let steps = 0;
-  if (now >= startsAt) {
-    const firstStepYear = stepFromMonth >= startMonth ? seasonYear : seasonYear + 1;
+  const firstStepYear = stepFromMonth >= startMonth ? seasonYear : seasonYear + 1;
+  if (now >= new Date(easternEpoch(firstStepYear, stepFromMonth, 1))) {
     // A month past December rolls into the next year.
-    for (let month = stepFromMonth; ; month += 1) {
-      const boundary = new Date(easternEpoch(firstStepYear, month, 1));
+    for (let month = startMonth + 1; ; month += 1) {
+      const boundary = new Date(easternEpoch(seasonYear, month, 1));
       if (boundary >= endsAt || boundary > now) break;
       steps += 1;
     }

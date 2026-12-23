@@ -432,7 +432,7 @@ export default async function AboutPage() {
         <Panel
           eyebrow="Support"
           title="Free to use, funded by one person"
-          helper="No subscription, no paywall, no locked tier, and no company behind it."
+          helper="One person builds it and pays for it. There is no company behind it."
         >
           <div className="space-y-4 text-[18px] leading-[1.6] text-ink-muted">
             <p>
@@ -442,11 +442,8 @@ export default async function AboutPage() {
               numbers say.
             </p>
             <p>
-              Everything stays free whatever you do. The tools, the rankings, the Brief,
-              the guides, and the help you get from real people in Discord are open to
-              anyone who turns up. There is no donor tier, no early access, and no
-              advantage on the board, because a site that reads the same for everybody
-              is the entire point of this one.
+              The rankings, the tools, the Brief, the guides, and the help you get in
+              Discord are free. The Game Plan is part of Beacon Plus, a paid membership that helps cover the bills, from February 1, 2027. A donation is a gift and does not add any features.
             </p>
             <p>
               If it has saved you from a bad trade, or made a draft easier to follow by
@@ -456,8 +453,7 @@ export default async function AboutPage() {
             </p>
             <p>
               One thing worth saying plainly rather than burying: a donation is a gift,
-              not a purchase, so it is final and is not refunded. Nothing is being sold
-              here, so there is nothing to send back. If a charge is clearly a mistake,
+              not a purchase, so it is final and is not refunded. A donation buys nothing, so there is nothing to send back. If a charge is clearly a mistake,
               a duplicate or an amount you did not mean to send, get in touch and we
               will try to put it right.
             </p>

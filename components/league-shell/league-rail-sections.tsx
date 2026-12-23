@@ -26,7 +26,7 @@
 
 import { useMemo } from "react";
 import type { Route } from "next";
-import type { NavNode } from "@/lib/nav-types";
+import type { NavNode, NavPlusMark } from "@/lib/nav-types";
 import type { NavIconName } from "@/components/app-shell/nav-icons";
 import { RegisterRailSections } from "@/components/app-shell/rail-sections";
 import { useLeagueRefresh } from "@/lib/use-league-refresh";
@@ -51,6 +51,7 @@ export type LeagueRailRow = {
   hint: string;
   icon: NavIconName;
   children?: { id: string; label: string; href: Route; hint: string; icon: NavIconName }[];
+  mark?: NavPlusMark;
 };
 
 /** The menu row id of a section inside its job. */
@@ -69,12 +70,16 @@ export function leagueRailRows({
   jobs,
   guest,
   draft = "none",
+  plusMark,
+  paywallOn = false,
 }: {
   sleeperLeagueId: string;
   viewer: SleeperViewer | null;
   jobs: boolean;
   guest: boolean;
   draft?: DraftJobState;
+  plusMark?: NavPlusMark;
+  paywallOn?: boolean;
 }): LeagueRailRow[] {
   if (!jobs) {
     return LEAGUE_NAV_ITEMS.map((item) => ({
@@ -83,11 +88,13 @@ export function leagueRailRows({
       href: leagueTabHref(sleeperLeagueId, item.id, viewer) as Route,
       hint: item.hint,
       icon: item.icon,
+      ...(item.id === "blueprint" && plusMark ? { mark: plusMark } : {}),
     }));
   }
   return leagueJobsFor(draft).map((job) => ({
     id: leagueJobRowId(job.id),
-    label: jobLinkLabel(job, guest),
+    label: jobLinkLabel(job, guest, paywallOn),
+    ...(job.id === "team" && plusMark ? { mark: plusMark } : {}),
     href: leagueTabHref(sleeperLeagueId, job.defaultSection, viewer) as Route,
     hint: job.hint,
     icon: job.icon,
@@ -127,6 +134,8 @@ export function LeagueRailSections({
   jobs = false,
   guest = false,
   draft = "none",
+  plusMark,
+  paywallOn = false,
 }: {
   sleeperLeagueId: string;
   leagueName: string;
@@ -141,6 +150,10 @@ export function LeagueRailSections({
   guest?: boolean;
   /** Where this league's Draft page is linked from. Read only with `jobs` on. */
   draft?: DraftJobState;
+  /** Game Plan's Beacon Plus mark, when it carries one. */
+  plusMark?: NavPlusMark;
+  /** The Game Plan paywall date has arrived. */
+  paywallOn?: boolean;
 }) {
   const { refresh, pending, status, announcement } = useLeagueRefresh(sleeperLeagueId);
 
@@ -166,7 +179,15 @@ export function LeagueRailSections({
         hint: "Everything about this league",
         icon: "radio",
         children: [
-          ...leagueRailRows({ sleeperLeagueId, viewer, jobs, guest, draft }),
+          ...leagueRailRows({
+            sleeperLeagueId,
+            viewer,
+            jobs,
+            guest,
+            draft,
+            plusMark,
+            paywallOn,
+          }),
           {
             id: "league-refresh",
             label: pending ? "Refreshing" : "Refresh from Sleeper",
@@ -177,7 +198,7 @@ export function LeagueRailSections({
         ],
       },
     ],
-    [sleeperLeagueId, leagueName, viewer, jobs, guest, draft, pending, refreshHint, refresh],
+    [sleeperLeagueId, leagueName, viewer, jobs, guest, draft, plusMark, paywallOn, pending, refreshHint, refresh],
   );
 
   return (

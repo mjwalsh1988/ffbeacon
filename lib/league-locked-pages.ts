@@ -1,4 +1,5 @@
-import type { LeagueTabId } from "@/components/league-shell/nav-items";
+import type { ReactNode } from "react";
+import type { LeagueTabId }from "@/components/league-shell/nav-items";
 
 /**
  * The league pages that need a free account.
@@ -52,6 +53,12 @@ export type LockedLeaguePage = {
   path: string;
   /** The page's own share image for a league, when it has one. */
   shareImagePath?: (sleeperLeagueId: string) => string;
+  /** The line over the title, when "Free account needed" is not the whole story. */
+  kicker?: string;
+  /** The line under the two buttons, in place of the shared one. */
+  footnote?: string;
+  /** Fixed content under the notice. Never anything read from the league. */
+  after?: ReactNode;
 };
 
 const PAGES: Record<Exclude<LockedLeaguePageId, "matchup">, LockedLeaguePage> = {

@@ -34,6 +34,7 @@ import { findActiveTrail, type NavNode } from "@/lib/nav-types";
 import { likelyHasSubmenu, routeBringsOwnSubmenu } from "@/lib/page-width";
 import { useRailSections } from "./rail-sections";
 import { SubnavFlyoutItem } from "./subnav-flyout-item";
+import { NavLabel } from "./nav-mark";
 
 /** An empty sub menu of the right size, so the page beside it does not move. */
 function Placeholder() {
@@ -216,7 +217,7 @@ export function SectionSubnav({
                       aria-current={current}
                       className="ss-subnav-link"
                     >
-                      {child.label}
+                      <NavLabel label={child.label} mark={child.mark} />
                     </a>
                   ) : child.href ? (
                     <Link
@@ -224,7 +225,7 @@ export function SectionSubnav({
                       aria-current={current}
                       className="ss-subnav-link"
                     >
-                      {child.label}
+                      <NavLabel label={child.label} mark={child.mark} />
                     </Link>
                   ) : (
                     <button
@@ -233,7 +234,7 @@ export function SectionSubnav({
                       aria-current={current}
                       className="ss-subnav-link"
                     >
-                      {child.label}
+                      <NavLabel label={child.label} mark={child.mark} />
                     </button>
                   )}
                 </li>

@@ -51,7 +51,10 @@ export function CheckoutForm({
   couponsEnabled,
   inProgress,
   sourceSlug,
+  gamePlanOpen = true,
 }: {
+  /** False when the Game Plan is part of Beacon Plus and the reader has no access. */
+  gamePlanOpen?: boolean;
   sleeperLeagueId: string;
   leagueName: string;
   linkUsername: string | null;
@@ -154,11 +157,13 @@ export function CheckoutForm({
           />
         </div>
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-          We review the team as it stands when we start, and we read the Game Plan you see now.
+          We review the team as it stands when we start, and we read {gamePlanOpen ? "the Game Plan you see now" : "this team's Game Plan"}.
         </p>
-        <Link href={blueprintHref as Route} className={`mt-1 ${INLINE_LINK}`}>
-          Open this team&apos;s Game Plan
-        </Link>
+        {gamePlanOpen && (
+          <Link href={blueprintHref as Route} className={`mt-1 ${INLINE_LINK}`}>
+            Open this team&apos;s Game Plan
+          </Link>
+        )}
       </Fieldset>
 
       <Fieldset number="03" title="Tell us about your situation">

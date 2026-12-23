@@ -162,7 +162,7 @@ const ANSWERS: Answer[] = [
   {
     question: "Is FF Beacon free?",
     answer:
-      "Yes. The rankings, the tools, the guides, the games and the Beacon Brief are free and there is no paid tier. The site is self funded and takes donations, which change nothing about what you can use.",
+      "Most of it is. The rankings, the tools, the guides, the games and the Beacon Brief are free. The Game Plan is part of Beacon Plus, a paid membership, from February 1, 2027. The site also takes donations, which are gifts and do not add any features.",
     link: { href: "/donate", label: "How donations work" },
   },
   {

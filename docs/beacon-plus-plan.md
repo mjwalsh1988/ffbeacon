@@ -23,8 +23,10 @@ Trust the code over this file once the code exists.
   includes one free Premium Review. That is a new coupon code, locked to the
   account, single use, valid 12 months, issued again on every renewal and
   sent in its own email after the receipt.
-- Season pass bought mid-season: full price in August and September, then
-  7.50 off on the first of each month from October. A reduced pass has no
+- Season pass bought mid-season: full price in August and September. From
+  October 1 the price is down 7.50 for every season month already gone
+  (October 29.99, November 22.49, December 14.99, January 7.49 on a 44.99
+  list). A reduced pass has no
   free review unless the buyer switches it on, which adds
   min(the reduction, the Basic Review's live product price).
 - A canceled membership keeps access to the end of the paid period.
@@ -46,7 +48,7 @@ Trust the code over this file once the code exists.
 - Membership orders never enter the review queue or count toward
   maxOpenOrders.
 - Reminders: 14 and 3 days before a non-renewing membership ends (3 days only
-  for a one-month period), 7 days before a season or yearly renewal.
+  for a one-month period), 21 days before a season or yearly renewal.
 - A subscription keeps the renewal price it started with when the product
   price changes later. The renewal reminder states the amount.
 - No access window starts before the paywall date: a membership bought early

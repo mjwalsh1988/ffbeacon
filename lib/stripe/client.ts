@@ -119,7 +119,7 @@ export function encodeForm(input: Record<string, unknown>, prefix = ""): string[
 export async function stripeRequest<T>(
   path: string,
   init: {
-    method: "GET" | "POST";
+    method: "GET" | "POST" | "DELETE";
     body?: Record<string, unknown>;
     idempotencyKey?: string;
   },
@@ -220,6 +220,38 @@ export async function expireCheckoutSession(
     return { ok: false, reason: "error", detail: "already-closed" };
   }
   return result;
+}
+
+export type PaymentIntent = {
+  id: string;
+  status: string;
+  customer: string | { id: string } | null;
+  payment_method: string | { id: string } | null;
+};
+
+export async function retrievePaymentIntent(id: string): Promise<StripeResult<PaymentIntent>> {
+  return stripeRequest<PaymentIntent>(`/payment_intents/${encodeURIComponent(id)}`, {
+    method: "GET",
+  });
+}
+
+/** The fields of a Subscription this codebase reads. */
+export type Subscription = {
+  id: string;
+  status: string;
+  cancel_at_period_end: boolean;
+  /** Unix seconds. */
+  trial_end: number | null;
+  livemode: boolean;
+  customer: string;
+  metadata: Record<string, string>;
+  items: { data: Array<{ id: string }> };
+};
+
+export async function retrieveSubscription(id: string): Promise<StripeResult<Subscription>> {
+  return stripeRequest<Subscription>(`/subscriptions/${encodeURIComponent(id)}`, {
+    method: "GET",
+  });
 }
 
 /** Stripe's own id shape. Checked before a lookup so junk never leaves our server. */

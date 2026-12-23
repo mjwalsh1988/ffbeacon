@@ -113,7 +113,7 @@ export function ReviewOfferSection({
                 {[
                   "Written by hand from your league's own numbers, never generated",
                   "Delivered to your My Beacon portal, and you keep it for good",
-                  ways ? `Pay by ${ways}, one time` : "One-time payment, no subscription",
+                  ways ? `Pay by ${ways}, one time` : "One payment. It does not renew",
                 ].map((point) => (
                   <li key={point} className="flex items-start gap-2 text-sm leading-snug text-ink-muted">
                     <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-ink" />

@@ -235,6 +235,8 @@ export function jobNeedsAccount(jobId: LeagueJobId): boolean {
  * "free account" on a job that opens on a locked page. It is ordinary visible
  * text and so part of the link's accessible name, never an icon alone.
  */
-export function jobLinkLabel(job: LeagueJob, guest: boolean): string {
-  return guest && jobNeedsAccount(job.id) ? `${job.label}, free account` : job.label;
+export function jobLinkLabel(job: LeagueJob, guest: boolean, gamePlanPaid = false): string {
+  // Once Game Plan is paid for, its mark speaks and "free account" would mislead.
+  const paid = gamePlanPaid && job.id === "team";
+  return guest && !paid && jobNeedsAccount(job.id) ? `${job.label}, free account` : job.label;
 }

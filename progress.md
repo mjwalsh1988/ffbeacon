@@ -19530,3 +19530,26 @@ BP-07 | completed | Beacon Plus pure rules in lib/membership (2026-12-23)
      | and the waived remainder under 50 cents.
 
 BP-08 | completed | Beacon Plus design and copy: docs/beacon-plus-design.md (2026-12-23)
+
+BP-09 | completed | Beacon Plus store side: orders, coupons, fulfillment, included review codes (2026-12-23)
+     | Committed in f8c91bdd with migration 0398.
+
+BP-10 | completed | Migration 0399: a coupon limit never blocks a payment already received (2026-12-23)
+     | From the Opus review of BP-09. Applied to production.
+
+BP-11 | completed | Mid-season season pass price steps down each month from October (2026-12-23)
+
+BP-12 | completed | Stripe subscription module lib/membership/stripe.ts (2026-12-23)
+     | Card saved at checkout, renewal created with a trial to the period
+     | end, cancel, resume, change plan, cancel on refund. Not Opus reviewed.
+
+BP-13 | completed | Renewal webhook events and their emails (2026-12-23)
+     | invoice.paid, invoice.payment_failed, subscription updated and
+     | deleted. Not Opus reviewed, not tried against Stripe.
+
+BP-14 | completed | Game Plan gate and locked preview page (2026-12-23)
+     | Not Opus reviewed, no browser pass.
+
+BP-15 | completed | Plus mark in the league menu; Terms and site copy (2026-12-23)
+
+BP-16 | completed | Membership ad components and the offer table, not wired into pages (2026-12-23)

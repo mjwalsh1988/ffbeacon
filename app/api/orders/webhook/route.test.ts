@@ -211,10 +211,17 @@ describe("verification", () => {
 
 describe("the event ledger", () => {
   it("answers an unknown event 200 unhandled, and records nothing", async () => {
-    const { status, body } = await deliver("invoice.paid", {});
+    const { status, body } = await deliver("invoice.created", {});
     expect(status).toBe(200);
     expect(body).toEqual({ received: true, handled: false });
     expect(db.payment_webhook_events).toHaveLength(0);
+  });
+
+  it("claims a renewal event once, so its redelivery does no work", async () => {
+    const first = await deliver("invoice.paid", {}, "evt_invoice");
+    expect(first.body).toMatchObject({ handled: false, reason: "not-membership" });
+    const again = await deliver("invoice.paid", {}, "evt_invoice");
+    expect(again.body).toMatchObject({ reason: "duplicate-event" });
   });
 
   it("answers a completed redelivery duplicate-event and touches nothing", async () => {

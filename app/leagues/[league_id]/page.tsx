@@ -21,6 +21,8 @@ import { reviewSectionHref } from "@/components/commerce/review-href";
 import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { BlueprintCta } from "@/components/league-blueprint/blueprint-cta";
+import { LockedGamePlanCta } from "@/components/membership/locked-game-plan-cta";
+import { hasFeatureAccess } from "@/lib/membership/access";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import {
   viewerLinkUsername,
@@ -1929,6 +1931,9 @@ async function BlueprintCtaSection({
     viewerRosterId != null && season && sourceSlug
       ? await loadBlueprintCtaFigure(admin, leagueRowId, viewerRosterId, season, sourceSlug)
       : null;
+  if (!(await hasFeatureAccess("game-plan"))) {
+    return <LockedGamePlanCta teamName={viewerTeamName} overall={figure?.overall ?? null} />;
+  }
   return (
     <BlueprintCta
       sleeperLeagueId={sleeperLeagueId}

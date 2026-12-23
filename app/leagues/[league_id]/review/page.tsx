@@ -28,6 +28,7 @@ import { refuseLeagueView } from "@/components/league-view-refused";
 import { missingLeagueMetadata } from "@/lib/league-reader";
 import { isChoppedLeague } from "@/lib/chopped/league";
 import { blueprintBlock } from "@/lib/commerce/team-eligibility";
+import { hasFeatureAccess } from "@/lib/membership/access";
 
 export const dynamic = "force-dynamic";
 
@@ -156,6 +157,7 @@ export default async function LeagueReviewPage({
     supabase.auth.getUser(),
   ]);
   if (teams.length === 0) notFound();
+  const gamePlanOpen = await hasFeatureAccess("game-plan");
   // Owner rule 2026-12-21: a tool that returns a decision always prices on FF
   // Beacon values.
   const decisionSource = FFBEACON_SOURCE_SLUG;
@@ -228,7 +230,7 @@ export default async function LeagueReviewPage({
         </Panel>
       ) : products.length === 0 || availability.reason === "closed" ? (
         <Panel eyebrow="Personal Team Review" title="Reviews are not on sale right now">
-          <p className="text-sm leading-relaxed text-ink-muted">Check back shortly. Game Plan stays free.</p>
+          <p className="text-sm leading-relaxed text-ink-muted">Check back shortly.</p>
         </Panel>
       ) : availability.reason === "fully_booked" ? (
         <div className="space-y-6">
@@ -262,7 +264,7 @@ export default async function LeagueReviewPage({
         </div>
       ) : (
         <Sheet labelledBy={TITLE_ID}>
-          <SheetHead blurb={`Written by hand, for one team in ${league.name}. Game Plan stays free; the review is the paid read on top of it, from us to you.`} />
+          <SheetHead blurb={`Written by hand, for one team in ${league.name}.`} />
           <CheckoutForm
             sleeperLeagueId={sleeperLeagueId}
             leagueName={league.name}
@@ -275,6 +277,7 @@ export default async function LeagueReviewPage({
             couponsEnabled={offer.settings.coupons.enabled}
             inProgress={inProgress}
             sourceSlug={decisionSource}
+            gamePlanOpen={gamePlanOpen}
           />
         </Sheet>
       )}

@@ -42,8 +42,9 @@ import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronRight, ChevronLeft } from "lucide-react";
-import type { NavNode } from "@/lib/nav-types";
+import type { NavNode, NavPlusMark } from "@/lib/nav-types";
 import { navIcon } from "./nav-icons";
+import { NavLabel } from "./nav-mark";
 
 export type NavLevelsProps = {
   tree: NavNode[];
@@ -297,6 +298,7 @@ export function NavLevels({
                   <RowIcon icon={section.icon} active={inSection} />
                   <RowText
                     label={section.label}
+                    mark={section.mark}
                     hint={section.hint}
                   />
                   <ChevronRight
@@ -396,7 +398,7 @@ export function NavLevels({
                         className={`${rowBase} ${isActive ? activeRow : idleRow}`}
                       >
                         <RowIcon icon={child.icon} active={isActive} />
-                        <RowText label={child.label} hint={child.hint} />
+                        <RowText label={child.label} hint={child.hint} mark={child.mark} />
                         <ChevronRight
                           aria-hidden="true"
                           className="ml-auto h-4 w-4 shrink-0 text-ink-muted"
@@ -518,7 +520,7 @@ function NavRow({
   const inner = (
     <>
       <RowIcon icon={node.icon} active={active} />
-      <RowText label={node.label} hint={node.hint} />
+      <RowText label={node.label} hint={node.hint} mark={node.mark} />
     </>
   );
 
@@ -590,10 +592,12 @@ function RowIcon({
   );
 }
 
-function RowText({ label, hint }: { label: string; hint: string }) {
+function RowText({ label, hint, mark }: { label: string; hint: string; mark?: NavPlusMark }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className="block text-sm font-semibold text-ink">{label}</span>
+      <span className="block text-sm font-semibold text-ink">
+        <NavLabel label={label} mark={mark} />
+      </span>
       <span className="block text-xs text-ink-muted">{hint}</span>
     </span>
   );
