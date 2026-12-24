@@ -28,7 +28,7 @@ export async function readMemberSubscription(
   const { data, error } = await session
     .from("membership_subscriptions")
     .select(
-      "id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, origin_order_id, cancel_reason, past_due_since, metadata",
+      "id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, origin_order_id, cancel_reason, past_due_since, renewal_held_at, metadata",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
@@ -48,7 +48,9 @@ export async function readMemberSubscription(
     originOrderId: row.origin_order_id,
     cancelReason: row.cancel_reason,
     pastDueSince: row.past_due_since,
-    stopsAt: scheduledEnd(row),
+    held: !!row.renewal_held_at,
+    // A held renewal charges nothing up to that day either.
+    stopsAt: row.renewal_held_at && row.cancel_at_period_end ? null : scheduledEnd(row),
   };
 }
 

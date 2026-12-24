@@ -160,6 +160,27 @@ describe("the summary", () => {
     ]);
   });
 
+  it("says a used included review is already off the credit", () => {
+    const up = quote({
+      kind: "upgrade",
+      listCents: 8999,
+      creditCents: 3799,
+      usedReviewCents: 700,
+      upgradeFromPlan: "season",
+    });
+    expect(summaryRows("yearly", up, "")[1]).toEqual({
+      label: "Credit for unused season pass time, after $7.00 for the included review you used",
+      value: "-$37.99",
+      off: true,
+    });
+    expect(upgradeDescription(up, "stripe")).toBe(
+      "Your new plan starts today. What is left of your season pass comes off the price. You have used the team review your season pass came with, so its value, $7.00, is already taken off your credit.",
+    );
+    expect(upgradeDescription({ ...up, creditCents: 0 }, "stripe")).toBe(
+      "Your new plan starts today. You have used the team review your season pass came with, and its value uses up the credit for your unused time.",
+    );
+  });
+
   it("says what renews after a first-payment code and warns when it is free", () => {
     expect(appliedMessage("HALF", quote({ couponDiscountCents: 400, amountCents: 399 }), "stripe")).toBe(
       "HALF applied: $4.00 off this payment. Renewals are $7.99.",
@@ -227,5 +248,78 @@ describe("the renewal the reader already has", () => {
       "Your monthly renewal stops when this order goes through, and your card is not charged for it again. You have no access on July 31, 2027. Your season pass starts August 1, 2027.",
     );
     expect(earlierRenewalSentence(ends, null, "venmo")).toContain("A charge due before then still happens.");
+  });
+});
+
+describe("monthly for a reader who already holds a coming season pass", () => {
+  const seasonStartsAt = "2027-08-01T04:00:00.000Z";
+  const at = (iso: string, amountCents: number, partial = false) => ({ at: iso, amountCents, partial });
+  const held = (over: Partial<MembershipPreview> = {}) =>
+    quote({
+      endsAt: "2027-06-10T16:00:00Z",
+      renewsAt: "2027-06-10T16:00:00Z",
+      seasonStop: {
+        seasonStartsAt,
+        stopsAt: seasonStartsAt,
+        charges: [at("2027-06-10T16:00:00Z", 799), at("2027-07-10T16:00:00Z", 554, true)],
+      },
+      ...over,
+    });
+  const once = (endsAt: string) =>
+    held({ endsAt, renewsAt: null, renewalCents: null, seasonStop: { seasonStartsAt, stopsAt: endsAt, charges: [] } });
+
+  it("says what is charged and when monthly stops", () => {
+    const text = renewalSentence("monthly", held(), "stripe");
+    expect(text).toBe(
+      "After the first month, your card is charged $7.99 on June 10, 2027, then about $5.54 on July 10, 2027. The last one covers only the days before the season, so it is less than a full month. Monthly stops August 1, 2027, the day your season pass starts, with no days without access. Cancel any time in My Beacon. You keep access through the last day you paid for.",
+    );
+    expect(planChoice("monthly", held(), { basic: null, premium: null }).access).toContain(
+      "You already have a season pass, which starts August 1, 2027.",
+    );
+  });
+
+  it("says a month that runs past the season start is one payment at its whole price", () => {
+    expect(renewalSentence("monthly", once("2027-08-10T16:00:00Z"), "stripe")).toBe(
+      "This is one payment. It does not renew. Your season pass starts August 1, 2027. This month runs past that day, and its price is not reduced for the days after it.",
+    );
+    expect(consentSentence("monthly", once("2027-08-10T16:00:00Z"))).toBeNull();
+  });
+
+  it("names no gap for a month paid by hand, whose dates are not known", () => {
+    expect(renewalSentence("monthly", held(), "paypal")).toBe(
+      "This is one payment. It does not renew. Your season pass starts August 1, 2027.",
+    );
+  });
+
+  it("promises no reminder to pay again for a month paid by hand", () => {
+    expect(manualNote("monthly", quote(), 24, "paypal")).toContain("We will email you before it ends");
+    expect(manualNote("monthly", held(), 24, "paypal")).not.toContain("We will email you before it ends");
+  });
+
+  it("agrees to less than a full month when only the part month is charged", () => {
+    // The estimate shrinks by the hour, and the agreement must not.
+    const only = (cents: number) =>
+      consentSentence(
+        "monthly",
+        held({ seasonStop: { seasonStartsAt, stopsAt: seasonStartsAt, charges: [at("2027-07-10T16:00:00Z", cents, true)] } }),
+      );
+    expect(only(554)).toContain("I agree that less than $7.99 will be charged to my card on July 10, 2027");
+    expect(only(553)).toBe(only(554));
+  });
+
+  it("says a pass renewal that is off cannot be turned back on, by method", () => {
+    const ending = held({ endsRenewalOf: "season", endsPassRenewal: true });
+    const card = earlierRenewalSentence(ending, null, "stripe");
+    expect(card).toContain("It ends for good when this order goes through, and you cannot turn it back on after that.");
+    expect(card).toContain("You keep the season pass you have already paid for.");
+    expect(earlierRenewalSentence(ending, null, "venmo")).toContain("when we confirm your payment");
+  });
+
+  it("never shows a price for renewals a code covers", () => {
+    const seasonStop = { seasonStartsAt, stopsAt: seasonStartsAt, charges: [at("2027-06-10T16:00:00Z", 0)] };
+    const free = held({ renewalCents: 0, seasonStop });
+    expect(renewalSentence("monthly", free, "stripe")).toContain("renews free with your code");
+    expect(consentSentence("monthly", free)).toContain("My card is not charged for these renewals.");
+    expect(`${renewalSentence("monthly", free, "stripe")}${consentSentence("monthly", free)}`).not.toContain("$0.00");
   });
 });

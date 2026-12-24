@@ -32,6 +32,18 @@ describe("membership emails", () => {
     expect(text).not.toContain("will not renew");
   });
 
+  it("offers the plans during a payment dispute only when one can be paid for", () => {
+    const now = new Date("2028-03-01T00:00:00Z");
+    const byHand = buildMembershipEndedEmail(ENDS, now, null, true, "PayPal or Venmo").text;
+    expect(byHand).toContain(
+      "You can start a plan by card once it closes. You can pay with PayPal or Venmo now.",
+    );
+    expect(byHand).toMatch(/See the plans: https?:\/\/[^\s]+\/plus$/m);
+    const none = buildMembershipEndedEmail(ENDS, now, null, true);
+    expect(none.text).toMatch(/once it closes\.$/m);
+    expect(none.text + none.html).not.toContain("See the plans");
+  });
+
   it("sends Join again to the plans", () => {
     const email = buildMembershipEndedEmail({ endsAt: null, next: null }, new Date());
     expect(email.text).toMatch(/Join again: https?:\/\/[^\s]+\/plus$/m);

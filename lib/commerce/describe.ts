@@ -10,6 +10,7 @@
 import type { PublicSharePayload } from "@/lib/signal-check/types";
 import { formatEasternDate } from "@/lib/datetime";
 import { easternParts } from "@/lib/relays/eastern-time";
+import { oneMonthBeforeSeasonText, seasonStopText } from "@/lib/membership/season-switch";
 import type { MembershipContext, MembershipPlan } from "@/lib/membership/types";
 import { formatMoney } from "./constants";
 import { isMembershipContext, isTradeReviewContext, type Order, type OrderContext } from "./types";
@@ -90,7 +91,13 @@ export function membershipSummary(
 
 /** The one sentence on whether a membership renews. */
 export function renewalSentence(context: MembershipContext): string {
+  // Whether it goes on is what the admin is settling, so nothing is promised.
+  if (context.insideSeasonPass) {
+    return "Your season pass already covers this time. We are checking this charge and will be in touch.";
+  }
+  const stop = context.seasonStop;
   if (context.autoRenew && context.renewsAt) {
+    if (stop && stop.charges.length > 0) return seasonStopText(stop);
     const date = formatEasternDate(context.renewsAt);
     if (context.renewalCents === 0) {
       return `It renews automatically on ${date}, free with your code. Your card is not charged for that renewal.`;
@@ -101,9 +108,12 @@ export function renewalSentence(context: MembershipContext): string {
       : `It renews automatically on ${date} for less than a full month's price, which covers the days until your season pass starts.`;
   }
   const end = context.windowEndsAt;
+  const pass = stop
+    ? ` ${oneMonthBeforeSeasonText(stop, context.freeByCoupon ? null : end)}`
+    : "";
   return end
-    ? `It does not renew, and ends on ${formatEasternDate(lastCoveredInstant(end))}.`
-    : "It does not renew.";
+    ? `It does not renew, and ends on ${formatEasternDate(lastCoveredInstant(end))}.${pass}`
+    : `It does not renew.${pass}`;
 }
 
 /** The price of a membership order, line by line, for a receipt and an order page. */
@@ -125,6 +135,15 @@ export function membershipPriceLines(
   }
   less(order.coupon_code ? `Code ${order.coupon_code}` : "Code", c.couponDiscountCents);
   less("Credit for unused time", c.creditCents);
+  if (c.usedReviewCents) {
+    lines.push({
+      label: "Included review was used",
+      value:
+        c.creditCents > 0
+          ? `${formatMoney(c.usedReviewCents)} already taken off the credit`
+          : "It used up the credit for unused time",
+    });
+  }
   // A remainder too small to charge a card is taken off with the rest.
   less("Small balance waived", order.discount_cents - c.couponDiscountCents - c.creditCents);
   lines.push({ label: "Total", value: formatMoney(order.amount_cents) });

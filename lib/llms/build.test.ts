@@ -275,6 +275,10 @@ describe("llms.txt structure", () => {
 });
 
 describe("llms-full.txt content", () => {
+  it("says the terms cover purchases and memberships, not only donations", () => {
+    expect(buildLlmsFullTxt(DATA)).toMatch(/Terms of service.*Beacon Plus memberships/);
+  });
+
   const doc = buildLlmsFullTxt(DATA);
 
   it("carries substantially more than the map does", () => {

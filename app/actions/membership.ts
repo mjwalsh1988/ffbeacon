@@ -16,6 +16,7 @@ import {
   markPaidIfWon,
 } from "@/lib/commerce/orders";
 import { notifyOrderPlaced } from "@/lib/commerce/notify";
+import { manualMethodWords } from "@/lib/commerce/manual-methods";
 import { loadMembershipProducts, snapshotProduct } from "@/lib/commerce/products";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { startStripeCheckout } from "@/lib/commerce/stripe";
@@ -28,6 +29,7 @@ import {
   PLAN_NOT_SOLD,
   type MembershipPreview,
 } from "@/lib/membership/checkout";
+import { cardPurchaseHeld, hasOpenChargeback } from "@/lib/membership/open-chargebacks";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 
 /**
@@ -51,9 +53,10 @@ const inputSchema = z.object({
   monthlyChoice: z.enum(["month-end", "until-season"]).nullable().default(null),
   /**
    * The sentence beside the box the buyer ticked, or null. It is only compared
-   * with the server's own, which is what the order keeps.
+   * with the server's own, which is what the order keeps. One that names every
+   * monthly charge before a season is the longest.
    */
-  renewalConsent: z.string().max(400).nullable().default(null),
+  renewalConsent: z.string().max(1500).nullable().default(null),
 });
 
 export type CreateMembershipOrderResult =
@@ -192,6 +195,17 @@ export async function createMembershipOrderAction(
       code: "stale",
       message: "The price changed while this page was open. Check the new total and try again.",
     };
+  }
+  // PayPal, Venmo and a free order charge no card later, so they are not held.
+  if (method === "stripe" && !price.complimentary) {
+    try {
+      if (await hasOpenChargeback(admin, user.id)) {
+        return refused(cardPurchaseHeld(manualMethodWords(settings.payments)));
+      }
+    } catch (err) {
+      console.error("[membership] purchase check failed", err instanceof Error ? err.message : err);
+      return refused(READ_FAILED);
+    }
   }
   // "stale", so a page drawn before there was a choice to make reloads and asks.
   if (draft.purchase.monthlySwitch && !input.monthlyChoice) {

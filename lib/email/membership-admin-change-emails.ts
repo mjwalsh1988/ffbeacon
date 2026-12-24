@@ -16,11 +16,13 @@ const MEMBERSHIP_URL = `${EMAIL_SITE_URL}/my-beacon/membership`;
 const LABEL = "View your membership";
 const HOW_TO_CANCEL = `You can cancel at any time. Open ${MEMBERSHIP_URL} and choose Cancel renewal.`;
 const QUESTIONS = `If you did not expect this, contact us at ${EMAIL_SITE_URL}/contact.`;
+/** After a dispute the member opened, the change is no surprise. */
+const DISPUTE_QUESTIONS = `If you have a question, contact us at ${EMAIL_SITE_URL}/contact.`;
 
 type Charge = Pick<WaitingRenewal, "renewsAt" | "amountCents">;
 
-function build(subject: string, sentences: string[]): BuiltEmail {
-  const paragraphs = [...sentences.filter(Boolean), QUESTIONS];
+function build(subject: string, sentences: string[], questions = QUESTIONS): BuiltEmail {
+  const paragraphs = [...sentences.filter(Boolean), questions];
   const { html, text } = buildBrandedEmail({
     title: subject,
     preheader: paragraphs[0],
@@ -83,12 +85,34 @@ export function buildAdminRenewalOffEmail(change: AdminRenewalOff, now: Date): B
   ]);
 }
 
-export function buildAdminRenewalOnEmail(charge: { renewsAt: string; amountCents: number }): BuiltEmail {
-  return build("We turned your Beacon Plus renewal back on", [
-    "FF Beacon turned your Beacon Plus renewal back on.",
-    `Your next charge is ${formatMoney(charge.amountCents)} on ${day(charge.renewsAt)}. Your membership then renews until you cancel.`,
-    HOW_TO_CANCEL,
-  ]);
+export function buildAdminRenewalOnEmail(charge: {
+  renewsAt: string;
+  amountCents: number;
+  /** Set for monthly that runs only until a season pass starts. */
+  stopsAt?: string | null;
+  /** It was stopped for a payment dispute that has closed, not by the admin. */
+  afterDispute?: boolean;
+}): BuiltEmail {
+  const { renewsAt, stopsAt } = charge;
+  const amount = formatMoney(charge.amountCents);
+  let next = `Your next charge is ${amount} on ${day(renewsAt)}. Your membership then renews until you cancel.`;
+  if (stopsAt) {
+    next =
+      Date.parse(renewsAt) < Date.parse(stopsAt)
+        ? `Your next charge is on ${day(renewsAt)}, for ${amount} or less. Monthly still stops on ${day(stopsAt)} for your season pass.`
+        : `Monthly still stops on ${day(stopsAt)} for your season pass. Nothing more is charged for it.`;
+  }
+  return build(
+    "We turned your Beacon Plus renewal back on",
+    [
+      charge.afterDispute
+        ? "The payment dispute with your bank has closed and your payment stands, so your Beacon Plus renewal is back on."
+        : "FF Beacon turned your Beacon Plus renewal back on.",
+      next,
+      HOW_TO_CANCEL,
+    ],
+    charge.afterDispute ? DISPUTE_QUESTIONS : QUESTIONS,
+  );
 }
 
 export function buildAdminPlanChangeEmail(change: {

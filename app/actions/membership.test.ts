@@ -474,3 +474,169 @@ describe("a season pass bought while monthly renews", () => {
     expect(h.createOrder.mock.calls[0][1].context.monthlyEnding).toBeNull();
   });
 });
+
+describe("monthly bought while a coming season pass is held", () => {
+  const STARTS = "2027-08-01T04:00:00.000Z";
+  const holder = (now: string) => {
+    seed({
+      membership_periods: [
+        {
+          id: "pass",
+          user_id: "u",
+          plan: "season",
+          season_year: 2027,
+          starts_at: STARTS,
+          ends_at: "2028-02-01T05:00:00.000Z",
+          order_id: null,
+          revoked_at: null,
+        },
+      ],
+    });
+    vi.setSystemTime(new Date(now));
+  };
+  const ordered = () => h.createOrder.mock.calls[0][1];
+  const TERMS =
+    "I agree that $7.99 will be charged to my card on each of these days: May 10, 2027 and June 10, 2027, and that a smaller amount will be charged to my card on July 10, 2027 for the days before the season. Monthly stops on August 1, 2027 and is not charged after that. My season pass starts on August 1, 2027.";
+
+  it("stops at the season start, with a cheaper last part month, and keeps those terms", async () => {
+    holder("2027-04-10T16:00:00Z");
+    expect(await run({ renewalConsent: TERMS })).toMatchObject({ ok: true });
+    const { context, amountCents } = ordered();
+    expect(amountCents).toBe(799);
+    expect(context).toMatchObject({
+      autoRenew: true,
+      renewsAt: "2027-05-10T16:00:00.000Z",
+      renewalCents: 799,
+      renewalConsent: { sentence: TERMS },
+      seasonStop: { seasonStartsAt: STARTS, stopsAt: STARTS },
+    });
+    expect(context.seasonStop.charges).toEqual([
+      { at: "2027-05-10T16:00:00.000Z", amountCents: 799, partial: false },
+      { at: "2027-06-10T16:00:00.000Z", amountCents: 799, partial: false },
+      { at: "2027-07-10T16:00:00.000Z", amountCents: 554, partial: true },
+    ]);
+  });
+
+  it("refuses the ordinary sentence, which would renew until canceled", async () => {
+    holder("2027-04-10T16:00:00Z");
+    expect(await run()).toMatchObject({ code: "stale" });
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("agrees to the same words while the last amount shrinks by the minute", async () => {
+    holder("2027-04-10T20:30:00Z");
+    expect(await run({ renewalConsent: TERMS })).toMatchObject({ ok: true });
+    expect(ordered().context.seasonStop.charges[2].amountCents).toBeLessThan(554);
+  });
+
+  it("charges a first month that runs past the season start in full, and nothing after it", async () => {
+    holder("2027-07-10T16:00:00Z");
+    // No renewal, so there is nothing to agree to.
+    expect(await run({ renewalConsent: null })).toMatchObject({ ok: true });
+    expect(ordered()).toMatchObject({ amountCents: 799, paymentMethod: "stripe" });
+    expect(ordered().context).toMatchObject({
+      autoRenew: false,
+      renewsAt: null,
+      renewalCents: null,
+      renewalConsent: null,
+      windowEndsAt: "2027-08-10T16:00:00.000Z",
+      seasonStop: { charges: [] },
+    });
+  });
+
+  it("bills nothing after the first month when the days left cost under 50 cents", async () => {
+    holder("2027-06-30T16:00:00Z");
+    // The month ends July 30, and 1.5 days are about 39 cents.
+    expect(await run({ renewalConsent: null })).toMatchObject({ ok: true });
+    expect(ordered().context).toMatchObject({
+      autoRenew: false,
+      seasonStop: { charges: [], stopsAt: "2027-07-30T16:00:00.000Z" },
+    });
+    const preview = await previewMembershipQuoteAction("monthly", "", null);
+    expect(preview.ok && preview.cardRenewalSentence).toContain("You have no access on July 31, 2027.");
+  });
+
+  it("drops an under-50-cents part month after full ones, and stops on that renewal date", async () => {
+    holder("2027-05-31T16:00:00Z");
+    await run({ renewalConsent: null });
+    const preview = await previewMembershipQuoteAction("monthly", "", null);
+    expect(preview).toMatchObject({
+      seasonStop: {
+        stopsAt: "2027-07-30T16:00:00.000Z",
+        charges: [{ at: "2027-06-30T16:00:00.000Z", amountCents: 799, partial: false }],
+      },
+    });
+  });
+
+  it("stores no charges for a month paid by hand", async () => {
+    holder("2027-04-10T16:00:00Z");
+    await run({ paymentMethod: "paypal", renewalConsent: null });
+    expect(ordered().context).toMatchObject({ autoRenew: false, seasonStop: { charges: [] } });
+  });
+
+  it("leaves an account with no pass as it was", async () => {
+    await run();
+    expect(ordered().context).toMatchObject({ autoRenew: true });
+    expect(ordered().context).not.toHaveProperty("seasonStop");
+  });
+});
+
+describe("while a payment dispute is open", () => {
+  const disputed = (status = "open") =>
+    seed({
+      orders: [
+        {
+          id: "old",
+          user_id: "u",
+          context: { kind: "membership" },
+          payment_status: "paid",
+          dispute_status: status,
+        },
+      ],
+    });
+
+  it("refuses a plan paid by card, and creates no order", async () => {
+    disputed();
+    expect(await run()).toMatchObject({
+      code: "refused",
+      message: expect.stringContaining("while a payment dispute with your bank is open"),
+    });
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("names PayPal and Venmo only when they are on", async () => {
+    const { payments } = h.settings as typeof DEFAULT_COMMERCE_SETTINGS;
+    Object.assign(payments, { paypal: true, venmo: false });
+    disputed();
+    expect(await run()).toMatchObject({ message: expect.stringMatching(/You can pay with PayPal now\.$/) });
+    payments.paypal = false;
+    expect(await run()).toMatchObject({ message: expect.not.stringContaining("PayPal") });
+  });
+
+  it("says the read failed, and creates no order, when that cannot be checked", async () => {
+    const from = h.db.client.from.bind(h.db.client);
+    h.db.client.from = ((table: string) => {
+      const query = from(table as "orders") as unknown as { eq: (c: string, v: unknown) => unknown };
+      const { eq } = query;
+      query.eq = (column, value) => {
+        if (column === "dispute_status") throw new Error("down");
+        return eq(column, value);
+      };
+      return query;
+    }) as unknown as typeof h.db.client.from;
+    const result = await run();
+    expect(result).toMatchObject({ ok: false, code: "refused" });
+    expect((result as { message: string }).message).not.toContain("dispute");
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("allows it once the dispute is closed", async () => {
+    disputed("won");
+    expect(await run()).toMatchObject({ ok: true });
+  });
+
+  it("allows PayPal, which does not renew", async () => {
+    disputed();
+    expect(await run({ paymentMethod: "paypal" })).toMatchObject({ ok: true });
+  });
+});

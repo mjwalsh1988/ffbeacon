@@ -1134,3 +1134,107 @@ describe("where a paid checkout returns", () => {
     );
   });
 });
+
+describe("a monthly renewal that stops for a season pass already held", () => {
+  const STARTS = "2027-08-01T04:00:00.000Z";
+  const FIRST = "2027-05-10T16:00:00.000Z";
+  const monthly = (over: Partial<MembershipContext> = {}) =>
+    order({
+      plan: "monthly",
+      renewsAt: FIRST,
+      seasonStop: {
+        seasonStartsAt: STARTS,
+        stopsAt: STARTS,
+        charges: [{ at: FIRST, amountCents: 799, partial: false }],
+      },
+      ...over,
+    });
+
+  it("is created with its stop date, which the row keeps", async () => {
+    const o = monthly();
+    const d = db(o);
+    expect(await createSubscriptionForOrder(d.client, o)).toBe("created");
+    const [sent] = posts("/subscriptions");
+    expect(sent.form).toMatchObject({
+      trial_end: String(unix(FIRST)),
+      cancel_at: String(unix(STARTS)),
+    });
+    expect(subs(d)[0].metadata).toMatchObject({ cancel_at: unix(STARTS), trial_end: unix(FIRST) });
+    // Set to stop, so it can be ended early and never turned back on.
+    expect(await resumeSubscription(d.client, subs(d)[0])).toBe(false);
+  });
+
+  const seasonRow = (over: Partial<SubscriptionRow> = {}) =>
+    row({ plan: "season", current_period_end: "2028-08-01T04:00:00.000Z", ...over });
+  const withRow = (o: Order, live: SubscriptionRow) =>
+    db(o, { membership_subscriptions: [live] as unknown as Rows });
+
+  it("is left running by a pass renewal still waiting to be set up", async () => {
+    const o = order({
+      plan: "season",
+      windowStartsAt: STARTS,
+      renewsAt: "2028-08-01T04:00:00.000Z",
+    });
+    const live = row({ plan: "monthly", current_period_end: FIRST, metadata: { cancel_at: unix(STARTS) } });
+    const d = withRow(o, live);
+    expect(await createSubscriptionForOrder(d.client, o)).toBe("waiting");
+    expect(deletes()).toEqual([]);
+    expect(posts("/subscriptions")).toHaveLength(0);
+    expect(subs(d)).toHaveLength(1);
+    expect(kinds(d)).toEqual(["renewal_waiting"]);
+  });
+
+  it("gives way to a pass renewal set up since, and leaves it alone", async () => {
+    for (const named of [null, "row-1"]) {
+      calls = [];
+      const o = monthly({ replacesSubscriptionId: named });
+      const d = withRow(o, seasonRow());
+      expect(await createSubscriptionForOrder(d.client, o)).toBe("superseded");
+      expect(deletes()).toEqual([]);
+      expect(posts("/subscriptions")).toHaveLength(0);
+      expect(subs(d)).toHaveLength(1);
+      expect(subs(d)[0].status).toBe("active");
+      expect(kinds(d)).toContain("renewal_superseded");
+    }
+  });
+
+  it("ends the pass renewal its buyer had turned off, by card or by hand", async () => {
+    const off = { cancel_at_period_end: true };
+    const card = monthly({ replacesSubscriptionId: "row-1" });
+    const first = withRow(card, seasonRow(off));
+    expect(await createSubscriptionForOrder(first.client, card)).toBe("created");
+    expect(deletes()).toEqual(["/subscriptions/sub_old"]);
+    expect(subs(first)[0]).toMatchObject({ status: "canceled", cancel_reason: "plan_change" });
+    expect(subs(first)[1]).toMatchObject({ plan: "monthly", status: "active" });
+
+    calls = [];
+    const manual = monthly({ replacesSubscriptionId: "row-1", autoRenew: false, renewsAt: null });
+    manual.payment_method = "venmo";
+    const second = withRow(manual, seasonRow(off));
+    expect(await startRenewalForOrder(second.client, manual)).toBe("not-needed");
+    expect(deletes()).toEqual(["/subscriptions/sub_old"]);
+    expect(subs(second)[0]).toMatchObject({ status: "canceled", cancel_reason: "plan_change" });
+  });
+
+  it("does not end one the site holds for a payment dispute", async () => {
+    const o = monthly({ replacesSubscriptionId: "row-1" });
+    const d = withRow(o, seasonRow({ cancel_at_period_end: true, renewal_held_at: NOW }));
+    expect(await createSubscriptionForOrder(d.client, o)).toBe("superseded");
+    expect(deletes()).toEqual([]);
+  });
+
+  it("sends no stop date without a held pass", async () => {
+    const o = monthly({ seasonStop: null });
+    const d = db(o);
+    await createSubscriptionForOrder(d.client, o);
+    expect(posts("/subscriptions")[0].form).not.toHaveProperty("cancel_at");
+    expect(subs(d)[0].metadata).not.toHaveProperty("cancel_at");
+  });
+
+  it("is not created when nothing is billed after the first month", async () => {
+    const o = monthly({ autoRenew: false, renewsAt: null });
+    const d = db(o);
+    expect(await startRenewalForOrder(d.client, o)).toBe("not-needed");
+    expect(posts("/subscriptions")).toHaveLength(0);
+  });
+});

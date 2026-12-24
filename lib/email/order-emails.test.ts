@@ -372,6 +372,19 @@ describe("membership orders", () => {
     expect(email.subject).toBe("Order FFB-100001: your Beacon Plus Season Pass membership has renewed");
   });
 
+  it("says a monthly charge inside a season pass is being checked, and claims no renewal", () => {
+    const inside = { plan: "monthly", renewal: true, insideSeasonPass: true, windowStartsAt: null, windowEndsAt: null } as const;
+    const email = renderOrderEmail("E1", member({}, inside));
+    expect(email.subject).toBe("Order FFB-100001: your card was charged for Beacon Plus Monthly");
+    for (const body of [email.text, email.html]) {
+      expect(body).toContain("Your card was charged for monthly.");
+      expect(body).toContain(
+        "Your season pass already covers this time. We are checking this charge and will be in touch.",
+      );
+      expect(body).not.toMatch(/has renewed|It does not renew|It renews|To cancel/);
+    }
+  });
+
   it("calls a PayPal or Venmo receipt one-time, with no renewal", () => {
     const email = renderOrderEmail("E3", oneTime("venmo"));
     expect(email.text).toContain("This was a one-time payment for one season of Beacon Plus. It does not renew");
@@ -450,6 +463,14 @@ describe("membership orders", () => {
       expect(reviewWords(notice), notice.subject).toBeNull();
       expect(notice.text, notice.subject).not.toContain("deliver");
     }
+  });
+
+  it("tells the admin what a chargeback does to the member's renewals", () => {
+    const args = { amountCents: 4248, reason: null, dueByIso: null, disputeUrl: null, fulfillment: "delivered" };
+    expect(buildAdminDisputeOpened(member(), args).text).toContain(
+      "The member's card renewal is stopped until the dispute closes. Losing it ends the access the order paid for and keeps every membership renewal on the account off.",
+    );
+    expect(buildAdminDisputeOpened(ORDER, args).text).not.toContain("renewal");
   });
 
   it("gives the admin the plan, its access and its renewal on A2", () => {

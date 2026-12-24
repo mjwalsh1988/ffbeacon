@@ -59,6 +59,7 @@ const TIER_LABELS: Record<ReviewTier, string> = {
 
 const END_REASONS: Record<UpcomingEnd["why"], string> = {
   "turned-off": "Renewal turned off",
+  held: "Renewal stopped for an open chargeback",
   "one-time": "No card renewal",
   granted: "Admin grant",
 };
@@ -152,6 +153,7 @@ export default async function MembershipAnalyticsPage() {
           rows={[
             { key: "renewing", cells: ["Renews by card", current.renewing] },
             { key: "off", cells: ["Card renewal set to cancel", current.setToCancel] },
+            { key: "held", cells: ["Card renewal stopped for an open chargeback", current.held] },
             { key: "once", cells: ["One-time payment, no card renewal", current.oneTime] },
             { key: "free", cells: ["Free by code, no payment", current.freeByCode] },
             { key: "comp", cells: ["Admin grant only", current.granted] },
@@ -162,6 +164,7 @@ export default async function MembershipAnalyticsPage() {
           columns={["State", "Renewals"]}
           rows={[
             { key: "off", cells: ["Set to cancel, now or on a later date", current.renewalsSetToCancel] },
+            { key: "held", cells: ["Stopped for an open chargeback", current.renewalsHeld] },
             { key: "declined", cells: ["Card currently declined", current.cardsDeclined] },
           ]}
         />

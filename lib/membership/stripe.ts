@@ -33,6 +33,7 @@ import {
 } from "@/lib/stripe/client";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent, recordMembershipEvent } from "./events";
+import { hasOpenChargeback, RENEWAL_HELD_ADMIN, RENEWAL_HELD_NO_CHANGE } from "./open-chargebacks";
 import { MIN_CHARGE_CENTS, renewalAmount } from "./pricing";
 import { scheduledEnd, type MonthlyEnding } from "./season-switch";
 import { seasonAt, seasonWindow } from "./seasons";
@@ -345,6 +346,11 @@ export async function cycleInvoices(subscriptionId: string): Promise<Subscriptio
 const isUnsettled = (invoice: SubscriptionInvoice) =>
   invoice.status === "draft" || invoice.status === "open";
 
+/** True while a renewal charge is being prepared or tried. Throws on a failed read. */
+export async function hasUnsettledInvoice(subscriptionId: string): Promise<boolean> {
+  return (await cycleInvoices(subscriptionId)).some(isUnsettled);
+}
+
 /**
  * Make sure an ended subscription's renewal invoice is never collected. Stripe
  * stops collecting finalized invoices itself, and does not promise it for a
@@ -370,7 +376,7 @@ async function stopInvoices(subscriptionId: string): Promise<boolean> {
 }
 
 /** Leaves a renewal for the hourly run to cancel, with the reason it should record. */
-async function noteCancelFailed(
+export async function noteCancelFailed(
   admin: Client,
   args: {
     userId: string | null;
@@ -467,16 +473,30 @@ async function endSubscription(
 export interface ChangeFailed {
   ok: false;
   unconfirmed?: true;
+  /** What to tell the reader when there is a reason to give. */
+  message?: string;
 }
 
 const changeFailed = (unconfirmed: boolean): ChangeFailed =>
   unconfirmed ? { ok: false, unconfirmed: true } : { ok: false };
 
+/** Why nothing may start this account's card charges again now, or null. */
+async function heldMessage(admin: Client, row: SubscriptionRow, by: Actor): Promise<string | null> {
+  if (!(await hasOpenChargeback(admin, row.user_id))) return null;
+  return by.actor === "admin" ? RENEWAL_HELD_ADMIN : RENEWAL_HELD_NO_CHANGE;
+}
+
+/**
+ * A choice made by the member or the admin ends a hold: from then on the renewal
+ * is as they left it, and a reason left by a lost chargeback no longer applies.
+ * `hold` is the site's own stop, which chargeback-hold.ts records.
+ */
 async function setCancelAtPeriodEnd(
   admin: Client,
   row: SubscriptionRow,
   cancel: boolean,
   by: Actor,
+  hold = false,
 ): Promise<{ ok: true } | ChangeFailed> {
   if (!row.stripe_subscription_id || row.status === "canceled") return { ok: false };
   if (stripeMode(row.livemode) === "other") {
@@ -492,11 +512,13 @@ async function setCancelAtPeriodEnd(
     await updateRow(admin, row.id, {
       cancel_at_period_end: cancel,
       cancel_requested_at: cancel ? new Date().toISOString() : null,
+      ...(hold ? {} : { renewal_held_at: null, cancel_reason: null }),
     });
   } catch (err) {
     console.error("[membership] renewal write failed", row.id, err instanceof Error ? err.message : err);
     return changeFailed(true);
   }
+  if (hold) return { ok: true };
   await insertMembershipEvent(admin, {
     userId: row.user_id,
     kind: cancel ? "renewal_turned_off" : "renewal_turned_on",
@@ -557,16 +579,17 @@ const RENEWAL_MARGIN_MS = 60_000;
  * Turn a renewal off so that nothing more is charged. "Cancel at the period end"
  * does not stop an invoice already drafted for the new period, so a renewal
  * whose charge has started, or was declined, ends at once. Paid access is never
- * touched here.
+ * touched here. `hold` is a stop the site may undo later (chargeback-hold.ts).
  */
 export async function cancelRenewal(
   admin: Client,
   row: SubscriptionRow,
   by: Actor = { actor: "customer" },
+  hold = false,
 ): Promise<CancelRenewalResult> {
   if (row.status === "canceled") return { ok: false };
   const now = async (): Promise<CancelRenewalResult> => {
-    const reason = by.actor === "admin" ? "admin" : "customer";
+    const reason = by.actor === "customer" ? "customer" : "admin";
     const result = await endSubscription(admin, row, reason, by);
     return result === "ended"
       ? { ok: true, atOnce: true, paidThrough: null }
@@ -577,8 +600,9 @@ export async function cancelRenewal(
   // Never set up at Stripe, so there is nothing to set there.
   if (!stripeId) return now();
   // Already set to stop at a season start, a date "the period end" would write
-  // over. Ending it now stops the charges and leaves the paid access alone.
-  if (scheduledEnd(row)) return now();
+  // over. Ending it now stops the charges and leaves the paid access alone. A hold
+  // does write over it, and puts the date back when it is lifted.
+  if (scheduledEnd(row) && !hold) return now();
 
   let paidThrough: string | null;
   try {
@@ -602,8 +626,96 @@ export async function cancelRenewal(
     console.error("[membership] cancel failed", row.id, err instanceof Error ? err.message : err);
     return { ok: false };
   }
-  const set = await setCancelAtPeriodEnd(admin, row, true, by);
+  const set = await setCancelAtPeriodEnd(admin, row, true, by, hold);
+  // Stripe may not take a period end stop beside a set date. The charges must stop.
+  if (!set.ok && !set.unconfirmed && scheduledEnd(row)) return now();
   return set.ok ? { ok: true, atOnce: false, paidThrough } : set;
+}
+
+/**
+ * A renewal the site holds is to stay off for good, because the member or the
+ * admin asked. Stripe already has it set to stop, so only the hold is ended.
+ * False when the hold was lifted meanwhile, or the write failed.
+ */
+export async function keepRenewalOff(
+  admin: Client,
+  row: SubscriptionRow,
+  by: Actor,
+): Promise<boolean> {
+  if (!row.renewal_held_at) return false;
+  const { data, error } = await admin
+    .from("membership_subscriptions")
+    .update({ renewal_held_at: null, cancel_requested_at: new Date().toISOString() })
+    .eq("id", row.id)
+    .eq("renewal_held_at", row.renewal_held_at)
+    .eq("cancel_at_period_end", true)
+    .select("id")
+    .maybeSingle();
+  if (error) console.error("[membership] hold not ended", row.id, error.message);
+  if (error || !data) return false;
+  await insertMembershipEvent(admin, {
+    userId: row.user_id,
+    kind: "renewal_turned_off",
+    subscriptionId: row.id,
+    title: "Renewal turned off for good while it was held",
+    ...by,
+  });
+  return true;
+}
+
+/**
+ * Turn a held renewal back on. "changed" when somebody else settled it while
+ * Stripe was asked: a member who asked to stop in that moment stays stopped.
+ * After "failed" the hold is still there, and the hourly run tries again. That is
+ * also the answer when a day to stop on was saved while Stripe was asked: the next
+ * try sends it.
+ */
+export async function resumeHeldRenewal(
+  admin: Client,
+  row: SubscriptionRow,
+): Promise<"resumed" | "changed" | "failed"> {
+  if (!row.stripe_subscription_id || !row.renewal_held_at) return "failed";
+  if (stripeMode(row.livemode) === "other") return "failed";
+  const path = `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`;
+  const stops = scheduledEnd(row);
+  const answer = await stripeRequest<Subscription>(path, {
+    method: "POST",
+    body: stops
+      ? { cancel_at: Math.floor(Date.parse(stops) / 1000), proration_behavior: "none" }
+      : { cancel_at_period_end: false },
+  });
+  if (!answer.ok) return "failed";
+  const lift = admin
+    .from("membership_subscriptions")
+    .update({ cancel_at_period_end: false, cancel_requested_at: null, renewal_held_at: null })
+    .eq("id", row.id)
+    .eq("renewal_held_at", row.renewal_held_at);
+  const { data, error } = await (stops ? lift : lift.is("metadata->>cancel_at", null))
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data) return "resumed";
+
+  const latest = await admin
+    .from("membership_subscriptions")
+    .select("*")
+    .eq("id", row.id)
+    .maybeSingle();
+  if (latest.error) throw new Error(latest.error.message);
+  if (latest.data?.renewal_held_at === row.renewal_held_at) return "failed";
+  // Another run that lifted the hold leaves no request to stop; a member's does.
+  if (latest.data?.cancel_requested_at && latest.data.status !== "canceled") {
+    const stopped = await cancelRenewal(admin, latest.data, { actor: "customer" });
+    if (!stopped.ok) {
+      await noteCancelFailed(admin, {
+        userId: row.user_id,
+        subscriptionId: row.id,
+        orderId: null,
+        reason: "customer",
+      });
+    }
+  }
+  return "changed";
 }
 
 /** cancelRenewal, for a caller that only needs to know whether it worked. */
@@ -623,6 +735,13 @@ export async function resumeRenewal(
   // Set to stop for a season pass. It is never restarted, not even once that pass
   // is refunded: the member buys a plan again instead (eligibility.ts).
   if (scheduledEnd(row)) return { ok: false };
+  try {
+    const message = await heldMessage(admin, row, by);
+    if (message) return { ok: false, message };
+  } catch (err) {
+    console.error("[membership] renewal not resumed", row.id, err instanceof Error ? err.message : err);
+    return { ok: false };
+  }
   return setCancelAtPeriodEnd(admin, row, false, by);
 }
 
@@ -680,6 +799,13 @@ export async function changeRenewalPlan(
   const periodEnd = row.current_period_end ? new Date(row.current_period_end) : null;
   if (row.status !== "active" || !row.stripe_subscription_id || !periodEnd) {
     return { ok: false, reason: "not-active" };
+  }
+  try {
+    const message = await heldMessage(admin, row, by);
+    if (message) return { ok: false, reason: "not-active", message };
+  } catch (err) {
+    console.error("[membership] plan not changed", row.id, err instanceof Error ? err.message : err);
+    return { ok: false, reason: "failed" };
   }
   // Changing it would send a new charge date, and say it renews when it does not.
   if (row.cancel_at_period_end) {
@@ -858,6 +984,13 @@ export async function restoreRenewalPlan(
       ok: false,
       message: `Your monthly renewal is set to stop on ${formatEasternLongDate(stops)}, so this plan change cannot be undone.`,
     };
+  }
+  try {
+    const message = await heldMessage(admin, row, by);
+    if (message) return { ok: false, message };
+  } catch (err) {
+    console.error("[membership] plan not kept", row.id, err instanceof Error ? err.message : err);
+    return { ok: false };
   }
   if (row.status !== "active" || !row.stripe_subscription_id || row.cancel_at_period_end) {
     return { ok: false };
@@ -1076,6 +1209,9 @@ async function rowForOrder(admin: Client, orderId: string): Promise<Subscription
  * monthly renewal has yet to charge. That one is for the admin to look at.
  * An order that names the renewal it replaces was placed while that one ran, so
  * its paid date, which the admin may have typed, is not compared.
+ * A bigger plan's renewal is ended by a smaller purchase only when that order was
+ * placed knowing it was off, and it still is: never one the member has turned back
+ * on, one the site holds for a chargeback, or one set up since.
  * A failed cancel is left for the hourly run as well as thrown, because an order
  * not paid by card is never run again for its renewal.
  */
@@ -1099,6 +1235,11 @@ export async function replaceEarlierRenewal(
   if (smaller && !context.autoRenew && named !== old.id && chargesBeforeSeason(old, context)) {
     return "left";
   }
+  const bigger = PLAN_RANK[old.plan as MembershipPlan] > PLAN_RANK[context.plan];
+  if (bigger && (named === old.id || context.seasonStop)) {
+    const off = old.cancel_at_period_end && !old.renewal_held_at;
+    if (named !== old.id || !off) return false;
+  }
   if (old.origin_order_id && named !== old.id && !smaller) {
     const { data, error } = await admin
       .from("orders")
@@ -1111,7 +1252,7 @@ export async function replaceEarlierRenewal(
     }
   }
   const reason =
-    context.upgradeFromPlan || named === old.id || smaller ? "upgrade" : "plan_change";
+    !bigger && (context.upgradeFromPlan || named === old.id || smaller) ? "upgrade" : "plan_change";
   if (!(await cancelSubscriptionNow(admin, old, reason))) {
     await noteCancelFailed(admin, {
       userId: old.user_id,
@@ -1134,10 +1275,28 @@ export async function replaceEarlierRenewal(
   return true;
 }
 
+/**
+ * Monthly bought after this season pass, which stops by itself for the pass. It was
+ * sold on those terms, so the pass's renewal waits for it and never ends it.
+ */
+async function monthlyStopsForPass(admin: Client, order: Order): Promise<boolean> {
+  const { context, user_id: userId } = order;
+  if (!isMembershipContext(context) || context.plan !== "season") return false;
+  if (!userId || !context.windowStartsAt) return false;
+  const starts = Date.parse(context.windowStartsAt);
+  if (starts <= Date.now()) return false;
+  const live = await liveRow(admin, userId);
+  // One this order was placed to end is not kept.
+  if (live?.plan !== "monthly" || live.id === context.replacesSubscriptionId) return false;
+  const stops = scheduledEnd(live);
+  return stops !== null && Date.parse(stops) > Date.now() && Date.parse(stops) <= starts;
+}
+
 /** A season pass still ahead, with a charge of the other renewal due before it starts. */
 function chargesBeforeSeason(old: SubscriptionRow, context: MembershipContext): boolean {
   if (context.plan !== "season" || !context.windowStartsAt || !old.current_period_end) return false;
-  if (old.cancel_at_period_end) return false;
+  // Off by the member's choice. One held for a chargeback may still charge after it.
+  if (old.cancel_at_period_end && !old.renewal_held_at) return false;
   const starts = Date.parse(context.windowStartsAt);
   return starts > Date.now() && starts > Date.parse(old.current_period_end);
 }
@@ -1146,6 +1305,10 @@ function chargesBeforeSeason(old: SubscriptionRow, context: MembershipContext): 
  * Let a monthly renewal run on until the season pass that was bought starts, as
  * the buyer chose. True while it still runs. Safe to run again; anything Stripe
  * refuses is thrown, and the hourly run repeats the order's renewal step.
+ * Monthly held for a chargeback keeps the date on its row only, because a date sent
+ * to Stripe would undo the stop. Lifting the hold sends it (resumeHeldRenewal). A
+ * hold that lands while the date is being sent is found by the write after it, and
+ * Stripe is asked to stop again.
  */
 export async function keepMonthlyUntilSeason(
   admin: Client,
@@ -1167,6 +1330,36 @@ export async function keepMonthlyUntilSeason(
   if (stopsAt <= Date.now() + RENEWAL_MARGIN_MS) return over();
   const known = scheduledEnd(row);
   if (known && Date.parse(known) === Math.floor(stopsAt / 1000) * 1000) return true;
+  const cancelAt = Math.floor(stopsAt / 1000);
+  const metadata = {
+    ...((row.metadata as Record<string, unknown> | null) ?? {}),
+    cancel_at: cancelAt,
+  } as JsonColumn;
+  const noteKept = () =>
+    insertMembershipEvent(admin, {
+      userId: row.user_id,
+      kind: "monthly_kept_until_season",
+      subscriptionId: row.id,
+      orderId: order.id,
+      title: "Monthly keeps renewing until the season pass starts",
+      data: { choice: ending.choice, stopsAt: ending.stopsAt },
+    });
+  if (row.renewal_held_at) {
+    // Paid up to the season already, as below.
+    if (row.current_period_end && Date.parse(row.current_period_end) >= stopsAt) return over();
+    const { data, error } = await admin
+      .from("membership_subscriptions")
+      .update({ metadata })
+      .eq("id", row.id)
+      .eq("renewal_held_at", row.renewal_held_at)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    // The hold ended since the row was read, so it is looked at as it is now.
+    if (!data) return keepMonthlyUntilSeason(admin, order);
+    await noteKept();
+    return true;
+  }
   // The member turned it off since, so it already stops sooner.
   if (row.cancel_at_period_end) return true;
 
@@ -1180,7 +1373,6 @@ export async function keepMonthlyUntilSeason(
   if (end !== null && end >= stopsAt) return over();
 
   // Stripe always bills the period this falls in for the days up to it.
-  const cancelAt = Math.floor(stopsAt / 1000);
   need(
     await stripeRequest<Subscription>(path, {
       method: "POST",
@@ -1188,18 +1380,38 @@ export async function keepMonthlyUntilSeason(
     }),
     "set the day monthly stops",
   );
-  await updateRow(admin, row.id, {
-    metadata: { ...((row.metadata as Record<string, unknown> | null) ?? {}), cancel_at: cancelAt } as JsonColumn,
-  });
-  await insertMembershipEvent(admin, {
-    userId: row.user_id,
-    kind: "monthly_kept_until_season",
-    subscriptionId: row.id,
-    orderId: order.id,
-    title: "Monthly keeps renewing until the season pass starts",
-    data: { choice: ending.choice, stopsAt: ending.stopsAt },
-  });
+  const saved = await admin
+    .from("membership_subscriptions")
+    .update({ metadata })
+    .eq("id", row.id)
+    .select("*")
+    .maybeSingle();
+  if (saved.error) throw new Error(saved.error.message);
+  await noteKept();
+  // A hold marked after this write asks Stripe to stop after the date went in.
+  if (saved.data?.renewal_held_at) await stopHeldAgain(admin, saved.data);
   return true;
+}
+
+/**
+ * The hold's stop may have reached Stripe before the date did, which undid it. The
+ * request date is taken off first: that is how a stop is known to be owed, so the
+ * hourly run repeats one that fails here (chargeback-hold.ts).
+ */
+async function stopHeldAgain(admin: Client, row: SubscriptionRow): Promise<void> {
+  const { data: owed, error } = await admin
+    .from("membership_subscriptions")
+    .update({ cancel_requested_at: null })
+    .eq("id", row.id)
+    .eq("renewal_held_at", row.renewal_held_at as string)
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  // Lifted since, by a run that saw the date and sent it.
+  if (!owed) return;
+  if (!(await cancelRenewal(admin, owed, { actor: "system" }, true)).ok) {
+    throw new Error("Stripe did not confirm the stop of a held renewal.");
+  }
 }
 
 /**
@@ -1371,6 +1583,10 @@ export async function createSubscriptionForOrder(
     await noteWaiting(admin, order);
     return "waiting";
   }
+  if (await monthlyStopsForPass(admin, order)) {
+    await noteWaiting(admin, order);
+    return "waiting";
+  }
 
   // Read first: it fails for an order of the other mode whose mode was not kept.
   let customer: string | null = null;
@@ -1405,6 +1621,10 @@ export async function createSubscriptionForOrder(
   const plan = context.plan;
   const terms = await agreedTerms(admin, order, context);
   const livemode = livemodeOfKey();
+  // Monthly bought while a coming season pass was held stops for it. Set as the
+  // subscription is made, so there is no time in which it would renew on past it.
+  const stop = plan === "monthly" ? context.seasonStop : null;
+  const cancelAt = stop?.charges.length ? Math.floor(Date.parse(stop.stopsAt) / 1000) : null;
 
   if (!row) {
     const inserted = await admin
@@ -1421,6 +1641,8 @@ export async function createSubscriptionForOrder(
         renewal_amount_cents: terms.amountCents,
         coupon_id: terms.couponId,
         coupon_code: terms.couponCode,
+        // Known from the first moment, so a season pass renewal waits for it.
+        ...(cancelAt ? { metadata: { cancel_at: cancelAt } } : {}),
       })
       .select("*")
       .single();
@@ -1450,13 +1672,15 @@ export async function createSubscriptionForOrder(
     sub = need(
       await stripeRequest<Subscription>("/subscriptions", {
         method: "POST",
-        idempotencyKey: `membership-sub:${order.id}:${terms.amountCents}`,
+        idempotencyKey: `membership-sub:${order.id}:${terms.amountCents}${cancelAt ? `:${cancelAt}` : ""}`,
         body: {
           customer,
           default_payment_method: paymentMethod,
           items: [{ price_data: priceData(plan, product, terms.amountCents) }],
           trial_end: Math.floor(renewsAt / 1000),
           proration_behavior: "none",
+          // Stripe bills the period this falls in for the days up to it.
+          ...(cancelAt ? { cancel_at: cancelAt } : {}),
           metadata: {
             product: "ffbeacon_membership",
             user_id: userId,
@@ -1485,7 +1709,7 @@ export async function createSubscriptionForOrder(
       renewal_amount_cents: terms.amountCents,
       coupon_id: terms.couponId,
       coupon_code: terms.couponCode,
-      metadata: projection(sub, plan, terms.amountCents),
+      metadata: projection(sub, plan, terms.amountCents, { metadata: { cancel_at: cancelAt } }),
     })
     .eq("id", row.id)
     .eq("status", "pending")
@@ -1529,7 +1753,12 @@ export async function createSubscriptionForOrder(
     subscriptionId: row.id,
     periodId: period.data.id,
     title: "Renewal set up",
-    data: { plan, renewsAt: periodEnd, amountCents: terms.amountCents },
+    data: {
+      plan,
+      renewsAt: periodEnd,
+      amountCents: terms.amountCents,
+      ...(cancelAt ? { stopsAt: new Date(cancelAt * 1000).toISOString() } : {}),
+    },
   });
   return "created";
 }

@@ -160,7 +160,7 @@ function manualMembershipNote(context: MembershipContext, hours: number): string
 /** What a membership email says about the next charge. The same sentences in both parts. */
 function renewalLines(context: MembershipContext): { sentences: string[]; cancels: boolean } {
   const { autoRenew, renewsAt, windowEndsAt } = context;
-  const renews = autoRenew && renewsAt !== null;
+  const renews = autoRenew && renewsAt !== null && !context.insideSeasonPass;
   // A season pass is charged again when the next season starts, months after it ends.
   const gap =
     renews &&
@@ -271,12 +271,19 @@ function buildMembershipReceipt(order: MembershipOrder, kind: "E1" | "E3"): Buil
   const subject =
     kind === "E3"
       ? `Order ${order.order_number}: payment confirmed`
-      : context.renewal
-        ? `Order ${order.order_number}: your ${plan} membership has renewed`
-        : free
-          ? `Order ${order.order_number}: your ${plan} membership is confirmed`
-          : `Order ${order.order_number}: your ${plan} membership is paid for`;
-  const heading = context.renewal ? "Thank you. Your membership has renewed." : "Thank you. We have your order.";
+      : context.insideSeasonPass
+        ? `Order ${order.order_number}: your card was charged for ${plan}`
+        : context.renewal
+          ? `Order ${order.order_number}: your ${plan} membership has renewed`
+          : free
+            ? `Order ${order.order_number}: your ${plan} membership is confirmed`
+            : `Order ${order.order_number}: your ${plan} membership is paid for`;
+  // The charge gave nothing, and renewalSentence says why and what happens next.
+  const heading = context.insideSeasonPass
+    ? "Your card was charged for monthly."
+    : context.renewal
+      ? "Thank you. Your membership has renewed."
+      : "Thank you. We have your order.";
   const rows = [
     { label: "Order", value: order.order_number },
     ...membershipRows(context),
@@ -923,7 +930,9 @@ export function buildAdminDisputeOpened(
       `Reason code: ${args.reason ?? "not given"}.`,
       ...(args.disputeUrl ? [`In Stripe: ${args.disputeUrl}`] : []),
       ...(isMembershipOrder(order)
-        ? [`${soldLine(order)}. Losing this dispute ends the access the order paid for.`]
+        ? [
+            `${soldLine(order)}. The member's card renewal is stopped until the dispute closes. Losing it ends the access the order paid for and keeps every membership renewal on the account off.`,
+          ]
         : [
             `Fulfillment: ${args.fulfillment}.`,
             "Do not deliver until this is resolved unless you choose to.",

@@ -14,7 +14,7 @@
  */
 
 import type { MembershipSettings } from "./default-settings";
-import type { IncludedReview, MembershipPlan } from "./types";
+import type { IncludedReview, MembershipContext, MembershipPlan } from "./types";
 
 export function includedReviewFor(input: {
   plan: MembershipPlan;
@@ -27,6 +27,20 @@ export function includedReviewFor(input: {
   if (input.plan === "yearly") return "premium";
   if (input.plan === "season" && (!input.seasonReduced || input.reviewAddOn)) return "basic";
   return null;
+}
+
+/**
+ * Whether a membership order came with a review it did not charge for on its own.
+ * One bought as an add-on is not that, and one free by coupon includes none.
+ */
+export function includesFreeReview(context: Partial<MembershipContext> | null | undefined): boolean {
+  return (
+    context?.kind === "membership" &&
+    !!context.includedReview &&
+    !context.freeByCoupon &&
+    !context.reviewAddOnKind &&
+    !((context.reviewAddOnCents ?? 0) > 0)
+  );
 }
 
 /** The product the included review is redeemed against. */

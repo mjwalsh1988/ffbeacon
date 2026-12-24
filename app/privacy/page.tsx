@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { MAX_LEAGUES_PER_ACCOUNT } from "@/lib/account-tracking/league-activity";
+import { LOGIN_EVENT_RETENTION_DAYS } from "@/lib/account-tracking/store";
+import { BLUEPRINT_CACHE_RETENTION_DAYS } from "@/lib/league-maintenance";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
 import { isBeamEnabledFresh } from "@/lib/beam/enabled";
@@ -15,12 +18,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
   title: "Privacy Policy",
   description:
-    "What FF Beacon collects, why, who we share it with, what happens when you donate, and how to delete it.",
+    "What FF Beacon collects, why, who we share it with, what happens when you donate, buy or subscribe, and how to delete it.",
   ...pageShareMetadata({
     key: "privacy",
     title: "Privacy Policy",
     description:
-      "What FF Beacon collects, why, who we share it with, what happens when you donate, and how to delete it.",
+      "What FF Beacon collects, why, who we share it with, what happens when you donate, buy or subscribe, and how to delete it.",
     path: "/privacy",
   }),
 };
@@ -67,6 +70,14 @@ const CONTACT = SITE.legalContactEmail;
  * and abuse-prevention data") are unchanged, and Vercel Speed Insights still
  * measures page load timing in the browser; it sets no cookie and identifies
  * nobody.
+ *
+ * BEACON PLUS (2026-12-23). Card renewals mean Stripe now keeps a member's card,
+ * so the payment blocks say so, and the membership block names what is stored in
+ * membership_subscriptions, membership_periods, membership_events,
+ * stripe_customers, sleeper_account_limits and the game_plan_ tables. The sign-in
+ * record (account_signup_records, account_login_events) is described in the
+ * technical block. What a deletion removes and keeps follows those tables'
+ * foreign keys; change one and change the other.
  */
 
 const LINK_CLASS = "ss-link text-violet-ink";
@@ -146,9 +157,22 @@ export default async function PrivacyPage() {
             </h3>
             <p className="mt-2">
               We store the choices you make inside the product: your default fantasy
-              format, default data source, theme, optional Sleeper username (for league
-              sync), favorite players, custom rankings order, vote history on matchups
-              and in the games, and email digest opt-in.
+              format, default data source, theme, favorite players, custom rankings order,
+              vote history on matchups and in the games, and email digest opt-in.
+            </p>
+            <p className="mt-2">
+              If you save a Sleeper account, we store its username, its Sleeper user id, its
+              display name, its avatar and when we looked it up. We also keep the id of the
+              last Sleeper account you saved and the date it last changed, because an account
+              can be changed only so often. That record stays after you clear your username. If
+              we reset the limit for you, we keep a note of the reset.
+            </p>
+            <p className="mt-2">
+              If you set choices for your Game Plan, we store them for that team in that
+              league: players and picks never to trade, players you do not want, teams you do
+              not want to deal with, positions you want, and whether you are competing or
+              rebuilding. We also store the advice worked out from those choices. Only your
+              account is shown them, and we can read them.
             </p>
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
@@ -213,12 +237,14 @@ export default async function PrivacyPage() {
             )}
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
-              Donations
+              Donations and purchases
             </h3>
             <p className="mt-2">
-              Donations are processed by Stripe, PayPal, or Venmo. Your card number,
-              wallet token, and bank details go to that processor and never to us. We do
-              not store any payment instrument. If you were signed in we pass Stripe
+              Payments are processed by Stripe, PayPal, or Venmo. Your card number,
+              wallet token, and bank details go to that processor and never to us, and our
+              own database holds no payment method. When you buy a membership that renews,
+              Stripe saves your card so that we can charge the renewals. For a donation or a
+              review we do not ask Stripe to save it. If you were signed in we pass Stripe
               your email address so it can prefill its own form.
             </p>
             <p className="mt-2">
@@ -235,17 +261,46 @@ export default async function PrivacyPage() {
               PayPal and Venmo if you use those instead.
             </p>
             <p className="mt-2">
-              If you buy a Personal Team Review, the same applies to the card payment, and
-              we also keep the order itself: what you bought, the price, when it was paid
-              and delivered, the team and league it is about, the answers you typed when
-              ordering, every email we sent you about it, and the review we wrote. That
-              record is tied to your account so you can read it back, and it is kept as a
-              financial record for as long as we are required to keep one.
+              If you buy a Personal Team Review or a membership, we keep the order. For a review
+              it holds what you bought, the price, when it was paid and delivered, the team and league it is about, the answers you typed when
+              ordering, every email we sent you about it, and the review we wrote. We also
+              save a copy of the team&apos;s Game Plan, and of any Game Plan choices you had
+              set, as they were when you ordered. We use that copy to write the review, and it
+              is not shown to you or to anyone else.
             </p>
             <p className="mt-2">
-              If a card payment is refunded or disputed, Stripe tells us, and we record the
-              amount and the outcome on the order. A code you use at checkout is recorded
-              on the order.
+              For a membership the order holds the plan, the dates it covers, the price, any
+              credit, how you paid, and the renewal terms you agreed to with the time you agreed
+              to them. An order is tied to your account so you can read it back, and it is kept as
+              a financial record.
+            </p>
+            <p className="mt-2">
+              If a payment is refunded, we record the amount, the date and any note we made. If
+              a card payment is disputed, Stripe tells us, and we record the dispute&apos;s id,
+              date and outcome. A code you use at checkout is recorded on the order.
+            </p>
+
+            <h3 id="membership-data" className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
+              Beacon Plus membership
+            </h3>
+            <p className="mt-2">
+              For a member we store the plan, whether the renewal is on, the next renewal date
+              and amount, the periods of access you have had and what gave you each one, and any
+              code you used. We also keep a history of the membership: payments, declined cards,
+              cancellations, plan changes, changes we made ourselves, and the emails we sent
+              about it.
+            </p>
+            <p className="mt-2">
+              To charge a card we create a customer record at Stripe and send it your email
+              address and your {SITE.name} account id. If your email address changes here, we
+              update it there. We store the ids Stripe gives us for that customer and for the
+              renewal. We do not store your card number, the name on the card or your billing
+              address.
+            </p>
+            <p className="mt-2">
+              When a member shares a picture of their Game Plan, the link carries their account
+              id in encrypted form, so that we can check the membership when the link is opened.
+              Anyone who has a working link can see the picture of that team&apos;s Game Plan.
             </p>
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
@@ -324,6 +379,15 @@ export default async function PrivacyPage() {
               address. We store the hash, not the address, and the hash cannot be
               reversed back to an IP.
             </p>
+            <p className="mt-2">
+              To spot accounts made in bulk or used to harvest data, we keep a record for each
+              account. It holds how you signed up and last signed in, the domain of your email
+              address, the same kind of hash of your IP address, the country and network number
+              your connection came from, your browser&apos;s user agent, and how the sign-up form
+              was filled in. It also counts the league pages you open and lists up to{" "}
+              {MAX_LEAGUES_PER_ACCOUNT} of the leagues, and it says if we have suspended the account. Each sign-in is logged with
+              its time, method, hash, country, network number and user agent.
+            </p>
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Analytics
@@ -347,13 +411,16 @@ export default async function PrivacyPage() {
               We also send it a short list of actions so we can tell whether the site
               is working: opening the donation panel, starting a card donation,
               following a PayPal or Venmo link, a completed donation and its amount,
+              seeing an offer for a team review, starting to pay for one, and a paid review
+              order, with which review it was, how it was paid and the amount,
               clicking a link to our Discord, starting or completing a sign-in and
-              which provider you used, running one of the tools, and copying a share
-              link or image. None of these actions carries your name, email address,
-              account identifier, Sleeper username, or league; they name only which
-              part of the site you were on. Donation amounts are sent without anything
-              that says who gave them. Payment session identifiers, sign-in codes,
-              Sleeper usernames typed into a search and league names passed in a link
+              which provider you used, running one of the tools, a waiver bid result
+              and the goal chosen for it, playing Long Shot and the score, and copying a share
+              link or image. Buying a membership is not one of these actions. None of these
+              actions carries your name, email address, account identifier, Sleeper username, or
+              league; they name the part of the site you were on and the details given above. Amounts are sent
+              without anything that says who paid them. Payment session identifiers, sign-in
+              codes, Sleeper usernames typed into a search and league names passed in a link
               are stripped out of page addresses before Google Analytics records them.
             </p>
             <p className="mt-2">
@@ -406,8 +473,24 @@ export default async function PrivacyPage() {
                 here to perform.
               </li>
               <li>
-                To prevent abuse, rate-limit expensive endpoints, and keep the service
-                available. Basis: our legitimate interest in a service that stays up.
+                To take payment for a review or a membership, deliver it, renew a membership
+                you have not canceled, and email you about it. Basis: performance of a
+                contract.
+              </li>
+              <li>
+                To keep a member&apos;s Sleeper account and Game Plan choices, so that the full
+                Game Plan opens for their own teams and follows those choices. Basis:
+                performance of a contract.
+              </li>
+              <li>
+                To limit how often a saved Sleeper account can be changed, so that one
+                membership is not passed around a league. Basis: our legitimate interest in
+                each membership serving one person.
+              </li>
+              <li>
+                To prevent abuse, including by keeping the sign-in record described in section
+                1, rate-limit expensive endpoints, and keep the service available. Basis: our
+                legitimate interest in a service that stays up.
               </li>
               <li>
                 To understand which pages and tools are used, where visitors come
@@ -422,8 +505,8 @@ export default async function PrivacyPage() {
               </li>
               <li>
                 To show advertising that helps keep most of the site free. Basis: our legitimate
-                interest in paying for the service without a paywall, and, where local
-                law requires it for personalized ads, your consent, which you can
+                interest in paying for the parts of the service that are free to use, and,
+                where local law requires it for personalized ads, your consent, which you can
                 withdraw through the opt-out links in the Advertising block above.
               </li>
             </ul>
@@ -445,8 +528,8 @@ export default async function PrivacyPage() {
               <li>
                 <strong className="text-ink">Supabase</strong>, managed PostgreSQL,
                 authentication, and file storage. Processes on our instructions.
-                Stores your account, preferences, posted content, and synced league
-                data.
+                Stores your account, preferences, posted content, orders, membership
+                records, and synced league data.
               </li>
               <li>
                 <strong className="text-ink">Vercel</strong>, hosting and edge network,
@@ -461,22 +544,27 @@ export default async function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-ink">Stripe</strong>, card and digital wallet
-                payments for donations. Stripe acts as an independent controller of the
+                payments for donations, reviews, memberships and membership renewals. It
+                receives your email address if you are signed in, and for a purchase the order
+                number and what you bought. For a membership that renews it also receives your
+                account id and saves your card. Stripe acts as an independent controller of the
                 payment data you give it directly, not on our instructions, and uses it
                 for payment processing and fraud prevention under its own policy.
               </li>
               <li>
                 <strong className="text-ink">PayPal</strong> and{" "}
                 <strong className="text-ink">Venmo</strong>, only if you choose one of
-                those donation buttons. You leave our site to complete the payment on
-                theirs, and they receive whatever their own flow collects. For a purchase
+                them to donate or to pay for an order. You leave our site to complete the
+                payment on theirs, and they receive whatever their own flow collects. For a purchase
                 paid that way, we store the reference you give us (a transaction id or the
                 name on your account) so we can match the payment to the order.
               </li>
               <li>
                 <strong className="text-ink">Resend</strong>, transactional and digest
-                email delivery, including donation receipts. Processes on our
-                instructions, and receives the recipient address and the message.
+                email delivery: sign-in messages, receipts for donations and purchases, order
+                updates, review codes, membership reminders, and notices about a declined
+                card, a cancellation, a plan change or the end of a membership. Processes on
+                our instructions, and receives the recipient address and the message.
               </li>
               <li>
                 <strong className="text-ink">Google</strong> and{" "}
@@ -573,9 +661,28 @@ export default async function PrivacyPage() {
                 address, and no payment details.
               </li>
               <li>
-                Orders: kept indefinitely as a financial record. On an account deletion
-                request we delete the review we wrote, and keep the amount, the date and
-                the order number.
+                Orders: kept indefinitely as a financial record. When an account is deleted
+                its orders stay, with what is recorded on them, but no longer carry the account
+                id. On a deletion request we also delete the review we wrote.
+              </li>
+              <li>
+                Membership records: the renewal, the periods of access and the Stripe customer
+                id are kept while you have an account and deleted with it. The history of the
+                membership stays after that without your account id. Stripe keeps its own
+                customer record.
+              </li>
+              <li>
+                Game Plan choices: until you change them, the league is removed, or the account
+                is deleted. The advice worked out from them is deleted about{" "}
+                {BLUEPRINT_CACHE_RETENTION_DAYS} days after it was last worked out.
+              </li>
+              <li>
+                The last Sleeper account you saved and when it changed: while you have an
+                account, including after you clear your username.
+              </li>
+              <li>
+                The sign-in record: the record for an account is kept while the account exists.
+                The log of each sign-in is deleted after {LOGIN_EVENT_RETENTION_DAYS} days.
               </li>
               <li>
                 The payment itself, including your name, email address, and billing
@@ -614,13 +721,22 @@ export default async function PrivacyPage() {
                 View and change your preferences (format, source, Sleeper username,
                 theme, email opt-in) from your dashboard.
               </li>
-              <li>Disconnect Sleeper sync by clearing your Sleeper username.</li>
+              <li>
+                Disconnect Sleeper sync by clearing your Sleeper username. We keep the record of
+                the last account you saved, as described in section 1.
+              </li>
+              <li>Change or clear your Game Plan choices from the Game Plan.</li>
+              <li>
+                Cancel a membership renewal, or update the card Stripe has saved for it, from
+                the Membership page in My Beacon.
+              </li>
               <li>Unsubscribe from the email digest using the link in any message it sends.</li>
               <li>
                 Request a copy of the personal data we hold about you, ask us to correct
                 it, or ask us to delete your account, by emailing {CONTACT}. We will
                 respond within 30 days and will not charge you or treat you differently
-                for asking.
+                for asking. A membership renewal has to be canceled before an account can be
+                deleted. Cancel it first, or ask us to in the same email.
               </li>
               <li>
                 Revoke OAuth access to {SITE.name} from your Google account settings or

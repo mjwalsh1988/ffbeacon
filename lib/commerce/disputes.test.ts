@@ -38,6 +38,15 @@ function fakeAdmin({ statusMoved = false } = {}) {
     from: (table: string) =>
       table === "order_events"
         ? {
+            select: () => {
+              const read = {
+                eq: () => read,
+                in: () => read,
+                order: () => read,
+                limit: async () => ({ data: [], error: null }),
+              };
+              return read;
+            },
             insert: async (row: Record<string, unknown>) => {
               events.push(row);
               return { error: null };
@@ -130,6 +139,32 @@ describe("disputeOutcome", () => {
     });
     expect(outcome.columns).toMatchObject({ dispute_id: "dp_1", dispute_status: "open" });
     expect(outcome.notify).toBe("opened");
+  });
+
+  it("a late notice of an earlier one that has closed only adds its row", () => {
+    const order = { dispute_id: "dp_2", dispute_status: "won" as const, disputed_at: NOW };
+    const created = (closed: string[]) =>
+      disputeOutcome("charge.dispute.created", DISPUTE, "primary", "2026-10-20T12:00:00.000Z", order, {
+        opened: [{ id: "dp_2", at: NOW }],
+        closed: new Set(closed),
+        lost: new Set(),
+      });
+    expect(created(["dp_1", "dp_2"])).toMatchObject({ columns: {}, notify: null });
+    // Still open at the bank, however old, so it is opened here as well.
+    expect(created(["dp_2"]).columns).toMatchObject({ dispute_id: "dp_1", dispute_status: "open" });
+  });
+
+  it("goes back to an earlier one still open when the newer closes without a loss", () => {
+    const at = "2026-10-20T12:00:00.000Z";
+    const order = { dispute_id: "dp_1", dispute_status: "open" as const, disputed_at: NOW };
+    const closed = (status: string) =>
+      disputeOutcome("charge.dispute.closed", { ...DISPUTE, status }, "primary", NOW, order, {
+        opened: [{ id: "dp_0", at }, { id: "dp_1", at: NOW }],
+        closed: new Set(),
+        lost: new Set(),
+      }).columns;
+    expect(closed("won")).toEqual({ dispute_id: "dp_0", dispute_status: "open", disputed_at: at });
+    expect(closed("lost")).toEqual({ dispute_id: "dp_1", dispute_status: "lost" });
   });
 
   it("stamps duplicate_resolved_at for a dispute on the duplicate payment", () => {

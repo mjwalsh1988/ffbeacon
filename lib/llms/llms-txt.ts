@@ -280,7 +280,7 @@ export function buildLlmsTxt(
     link(
       "Terms of service",
       u("/terms"),
-      "The rules for using the site, how donations work, and how the service is provided",
+      "The rules for using the site, how purchases, Beacon Plus memberships and donations work, and how the service is provided",
     ),
   ]);
 

@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/membership/grants", () => ({ CREDIT_KEPT_KIND: "credit_for_kept_access" }));
+vi.mock("@/lib/membership/grants", () => ({
+  CREDIT_KEPT_KIND: "credit_for_kept_access",
+  REVIEW_USED_LATE_KIND: "review_used_after_pricing",
+}));
 
 const { loadMembershipNotices } = await import("./membership-order-reads");
 
@@ -90,6 +93,24 @@ describe("a paid order", () => {
     expect(notices[0].note).toContain("trying again does not help");
   });
 
+  it("says a monthly charge inside a season pass is owed no access", async () => {
+    period = null;
+    events = [event("monthly_inside_season", "Not granted")];
+    const [notice, ...rest] = await load();
+    expect(rest).toEqual([]);
+    expect(notice).toMatchObject({
+      kind: "no_access",
+      title: "Monthly was charged for time a season pass already covers",
+      onMemberPage: true,
+    });
+    expect(notice.note).toContain("Turn the monthly renewal off");
+    expect(notice.note).toContain("refund this order if nothing was owed");
+    expect(notice.note).not.toContain("grant the access by hand");
+    // Granted later, because the pass was refunded.
+    period = { ends_at: "2027-06-01T00:00:00Z", revoked_at: null };
+    expect(await load()).toEqual([]);
+  });
+
   it("lists each step still failing once, and none finished since", async () => {
     events = Array.from({ length: 80 }, () => event("fulfillment_failed", "The code step failed"));
     events.push(event("fulfillment_failed", "The renewal step failed"));
@@ -140,4 +161,38 @@ it("throws when either read fails, so the page can say so", async () => {
     failing = table;
     await expect(load()).rejects.toThrow("down");
   }
+});
+
+describe("an open chargeback", () => {
+  const db = (renewal: Record<string, unknown> | null) => ({
+    from: (table: string) => {
+      if (table !== "membership_subscriptions") return from(table);
+      const query: Record<string, unknown> = {};
+      for (const step of ["select", "eq", "neq", "order"]) query[step] = () => query;
+      query.limit = async () => ({ data: renewal ? [renewal] : [], error: null });
+      return query;
+    },
+  });
+  const note = async (renewal: Record<string, unknown> | null) => {
+    const order = { id: "o1", user_id: "u1", payment_status: "paid", dispute_status: "open" };
+    const notices = await loadMembershipNotices(db(renewal) as never, order as never, NOW);
+    expect(notices.map((n) => n.kind)).toEqual(["chargeback_renewal"]);
+    return notices[0].note;
+  };
+
+  it("says the renewal was stopped for it", async () => {
+    expect(
+      await note({ renewal_held_at: NOW.toISOString(), cancel_at_period_end: true }),
+    ).toContain("Stopped because a chargeback is open.");
+  });
+
+  it("says when the stop is still owed, was not ours, or has nothing to stop", async () => {
+    expect(
+      await note({ renewal_held_at: NOW.toISOString(), cancel_at_period_end: false }),
+    ).toContain("Stripe has not confirmed the stop");
+    expect(await note({ renewal_held_at: null, cancel_at_period_end: true })).toContain(
+      "already off",
+    );
+    expect(await note(null)).toContain("no card renewal running");
+  });
 });

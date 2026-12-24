@@ -34,12 +34,16 @@ import { MemberWelcome } from "@/components/membership/member-welcome";
 import { readerAccess } from "@/lib/account-tracking/reader-access";
 import { getIsAdmin } from "@/lib/admin-auth";
 import { formatMoney } from "@/lib/commerce/constants";
+import { manualMethodWords } from "@/lib/commerce/manual-methods";
 import { loadMembershipProducts } from "@/lib/commerce/products";
+import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import { lastCoveredDay } from "@/lib/email/membership-change-emails";
 import { graceEndsAt } from "@/lib/membership/access";
 import { draftFromFacts, loadMembershipFacts } from "@/lib/membership/checkout";
+import { shownReviewCents } from "@/lib/membership/credit";
 import { programStart } from "@/lib/membership/features";
+import { hasOpenChargeback } from "@/lib/membership/open-chargebacks";
 import { effectiveEnd } from "@/lib/membership/periods";
 import { listPerkCodes, type PerkCodeListItem } from "@/lib/membership/perk-codes";
 import { loadMembershipSettings } from "@/lib/membership/settings";
@@ -76,7 +80,8 @@ export default async function MembershipPage({
 
   const suspended = (await readerAccess()).state === "suspended";
   // The admin client reads only the settings, the price list and, by this
-  // user's id, the review codes and the checkout's own pricing. The payment
+  // user's id, the review codes, the checkout's own pricing and whether a payment
+  // dispute is open. The payment
   // check below also writes with it.
   const admin = createAdminClient();
   // Before the reads, so a payment it confirms shows in them.
@@ -100,10 +105,15 @@ export default async function MembershipPage({
 
   // A failed read of the season pass renewal fails the page: without it the page
   // would say that nothing more is charged.
-  const [renewing, waitingRenewal] = await Promise.all([
+  const [renewing, waitingRenewal, disputeOpen] = await Promise.all([
     readRenewing(supabase, user.id, periods, subscription, now),
     loadWaitingRenewal(supabase, user.id, now),
+    hasOpenChargeback(admin, user.id),
   ]);
+  const canSell = !suspended && (settings.sales.enabled || isAdmin);
+  // What a member with a dispute open can still pay with.
+  const manualMethods =
+    disputeOpen && canSell ? manualMethodWords((await loadCommerceSettings(admin)).payments) : "";
 
   const input: MemberInput = {
     periods,
@@ -120,9 +130,10 @@ export default async function MembershipPage({
     renewing,
     waitingRenewal,
     suspended,
+    disputeOpen,
+    manualMethods,
   };
   const state = memberState(input);
-  const canSell = !suspended && (settings.sales.enabled || isAdmin);
 
   let codes: PerkCodeListItem[] = [];
   let used: Awaited<ReturnType<typeof readUsedOrders>> = {};
@@ -153,6 +164,8 @@ export default async function MembershipPage({
           endsAt: purchase.window.endsAt.toISOString(),
           amountCents: quote.amountCents,
           creditCents: quote.creditCents,
+          usedReviewCents: shownReviewCents(quote.amountCents, purchase.usedReviewCents),
+          upgradeFromPlan: purchase.upgradeFromPlan,
           asksMonthly: purchase.monthlySwitch !== null,
         };
       }
@@ -255,7 +268,7 @@ export default async function MembershipPage({
             waitingOrder={waitingOrder}
             monthlyPrice={products.monthly ? formatMoney(products.monthly.price_cents) : null}
             paywallDate={now < paywall ? day(paywall.toISOString()) : null}
-            canSell={canSell}
+            canSell={canSell && (!disputeOpen || manualMethods !== "")}
             suspended={suspended}
             canCancel={rows.some((row) => STOPS_A_CHARGE.includes(row.key))}
             activationHours={settings.manualActivationHours}

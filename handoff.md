@@ -979,6 +979,47 @@ Read this block first; it is newer than everything above.
   SESSION 4 ENDED HERE: Step 1 committed (e66de88e), nothing pushed, no
   Stripe test rows or objects were created. Next session starts at the
   three builds above, then STEP 2.
+  SESSION 5 (2026-12-23): stopped by the usage limit before any code
+  changed. Four Opus agents (the three builds, and the Terms and Privacy
+  text) were started and then stopped by the lead; the tree was clean
+  afterward and no migration was applied (0405 is still the newest).
+  Start again at the three builds. Found for STEP 2: none of the Beacon
+  Plus commits is pushed, so the live site runs no membership code; the
+  membership tables are empty and membership_settings has no row (a test
+  row with sales on can be inserted and deleted again); the Stripe CLI
+  is not installed, so the test run needs a small script that reads
+  test events from Stripe and posts them, signed with a local secret,
+  to a local server started with the test keys and an empty
+  RESEND_API_KEY; a customer on a test clock must be created at Stripe
+  first and stored in stripe_customers so checkout reuses it; hosted
+  Checkout has to be paid in Chrome (no API can pay a session).
+  SESSION 6 (2026-12-23, late): built the three owner decisions and the
+  Terms and Privacy text, uncommitted, and ended without a note here.
+  Migration 0406 (membership_subscriptions.renewal_held_at) was applied
+  and its types regenerated. It wrote the event forwarder for the Stripe
+  test run at
+  C:\Users\mjwal\AppData\Local\Temp\claude\s\449382294159\scratchpad\forward-events.mjs
+  (usage in its header). No test rows were left in the database.
+  SESSION 7 (2026-12-24): found the session 6 tree passing typecheck,
+  lint and npm test (13,119). Three Opus reviews of the uncommitted work
+  (implementation, access and data safety, accessibility and copy): 1
+  must fix and 7 should fix in the renewal and chargeback code, 1 must
+  fix and 9 should fix in copy, emails and checkout. All fixed by two
+  Opus agents with a test each, plus two more points found while
+  fixing (BP-43 to BP-47 in progress.md). Gate passed (13,162 tests)
+  and the work is committed, not pushed. No migration after 0406.
+  NEXT: STEP 2, the Stripe test run. Add to its list: the update in
+  resumeHeldRenewal filtered on metadata->>cancel_at being null; a
+  dispute opened, won and lost on a test payment, including two
+  disputes on one payment; a held monthly with a season stop date.
+  Known and left: if the server stops between Stripe accepting a stop
+  date and our saving it, in the same moment a hold lands, nothing
+  notices the stop was undone (very unlikely).
+  OWNER TO CONFIRM (built as an exception to decision 4): a renewal
+  that was already past due, or whose charge had already started, when
+  the chargeback opened is ended at once and does not come back after a
+  win; the member buys again. Reason in the header of
+  lib/membership/chargeback-hold.ts.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead

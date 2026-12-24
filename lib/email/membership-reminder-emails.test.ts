@@ -119,3 +119,29 @@ describe("membership reminder emails", () => {
     }
   });
 });
+
+describe("the expiry reminder while a payment dispute is open", () => {
+  const ends = "2028-02-01T05:00:00.000Z";
+
+  it("names the renewal date of a held season pass, which is months later", () => {
+    const { text } = buildExpiryReminderEmail(ends, "2028-08-01T04:00:00.000Z", { held: true });
+    expect(text).toContain("If the dispute closes before August 1, 2028 and your payment stands");
+    expect(text).toContain("Your access then starts again on August 1, 2028.");
+    expect(buildExpiryReminderEmail(ends, ends, { held: true }).text).toContain("closes before then");
+  });
+
+  it("advises nothing that would be refused", () => {
+    const canceled = buildExpiryReminderEmail(ends, ends, { disputeOpen: true }).text;
+    expect(canceled).toContain("It cannot be turned back on while a payment dispute");
+    const once = buildExpiryReminderEmail(ends, null, { disputeOpen: true }).text;
+    expect(once).not.toContain("switch to a card");
+    expect(once).not.toContain("You can pay with");
+  });
+
+  it("names the other ways to pay when there are some", () => {
+    const manualMethods = "PayPal or Venmo";
+    expect(buildExpiryReminderEmail(ends, null, { disputeOpen: true, manualMethods }).text).toContain(
+      "You cannot start a plan that renews by card while a payment dispute with your bank is open. You can pay with PayPal or Venmo now.",
+    );
+  });
+});

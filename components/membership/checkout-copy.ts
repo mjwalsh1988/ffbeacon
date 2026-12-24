@@ -8,8 +8,14 @@ import { formatMoney } from "@/lib/commerce/constants";
 import { formatEasternLongDate } from "@/lib/datetime";
 import type { MembershipPreview } from "@/lib/membership/checkout";
 import { renewsEvery } from "@/lib/membership/consent";
+import { usedReviewSentence } from "@/lib/membership/credit";
 import { hoursWords } from "@/lib/membership/default-settings";
-import { monthlyChoiceText, type MonthlyChoice } from "@/lib/membership/season-switch";
+import {
+  monthlyChoiceText,
+  oneMonthBeforeSeasonText,
+  seasonStopText,
+  type MonthlyChoice,
+} from "@/lib/membership/season-switch";
 import type { IncludedReview, MembershipPlan } from "@/lib/membership/types";
 
 export type CheckoutMethod = "stripe" | "paypal" | "venmo";
@@ -64,6 +70,9 @@ export function planChoice(
   let access: string;
   if (plan === "monthly") {
     access = `Access from ${quote.startsNow ? "today" : start}, one month at a time.`;
+    if (quote.seasonStop) {
+      access += ` You already have a season pass, which starts ${formatEasternLongDate(quote.seasonStop.seasonStartsAt)}. Monthly does not renew past that day.`;
+    }
   } else {
     access = `Access from ${quote.startsNow ? "today" : start} through ${through}.`;
   }
@@ -121,7 +130,8 @@ export function upgradeDescription(quote: MembershipPreview, method: CheckoutMet
     quote.creditCents > 0 && quote.upgradeFromPlan
       ? ` What is left of your ${PLAN_NAME[quote.upgradeFromPlan]} comes off the price.`
       : "";
-  return `Your new plan starts ${starts}.${credit}`;
+  const review = usedReviewSentence(quote);
+  return `Your new plan starts ${starts}.${credit}${review ? ` ${review}` : ""}`;
 }
 
 export function renewalSentence(
@@ -129,11 +139,20 @@ export function renewalSentence(
   quote: MembershipPreview,
   method: CheckoutMethod | null,
 ): string {
+  const stop = quote.seasonStop;
+  // Monthly bought by an account that already holds a coming season pass.
+  const pass = (monthEndsAt: string | null) =>
+    stop ? ` ${oneMonthBeforeSeasonText(stop, monthEndsAt)}` : "";
   if (quote.amountCents === 0) {
-    return `${coverSentence(quote)} No card is needed and the plan does not renew.`;
+    return `${coverSentence(quote)} No card is needed and the plan does not renew.${pass(null)}`;
   }
   if (isManual(method) || !quote.renewsAt || quote.renewalCents === null) {
-    return "This is one payment. It does not renew.";
+    // A month paid by hand starts when it is confirmed, so its end is not known.
+    const runsPast = stop && Date.parse(quote.endsAt) > Date.parse(stop.seasonStartsAt);
+    return `This is one payment. It does not renew.${pass(isManual(method) && !runsPast ? null : quote.endsAt)}`;
+  }
+  if (stop) {
+    return `${seasonStopText(stop)} Cancel any time in My Beacon. You keep access through the last day you paid for.`;
   }
   const date = formatEasternLongDate(quote.renewsAt);
   if (quote.renewalCents === 0) {
@@ -166,6 +185,12 @@ export function earlierRenewalSentence(
         : `Your ${name} renewal stops when this order goes through, and your card is not charged for it again.`,
     );
   }
+  if (quote.endsPassRenewal) {
+    sentences.push(
+      `Your season pass renewal is off. It ends for good ${manual ? "when we confirm your payment" : "when this order goes through"}, and you cannot turn it back on after that.`,
+    );
+    if (quote.seasonStop) sentences.push("You keep the season pass you have already paid for.");
+  }
   if (quote.monthlyGapWords) {
     sentences.push(
       `You have ${quote.monthlyGapWords}. Your season pass starts ${formatEasternLongDate(quote.startsAt)}.`,
@@ -193,7 +218,9 @@ export function manualNote(
       : `Your ${period} starts ${formatEasternLongDate(quote.startsAt)}.`;
   }
   const word = method === "venmo" ? "Venmo" : "PayPal";
-  return `We confirm ${word} payments by hand, so access can take up to ${hoursWords(activationHours)} to start. ${middle} We will email you before it ends so you can pay again.`;
+  // No reminder goes out for a month with a season pass after it.
+  const reminder = quote.seasonStop ? "" : " We will email you before it ends so you can pay again.";
+  return `We confirm ${word} payments by hand, so access can take up to ${hoursWords(activationHours)} to start. ${middle}${reminder}`;
 }
 
 export interface SummaryRow {
@@ -225,7 +252,10 @@ export function summaryRows(
   less(code ? `Code ${code}` : "Code", quote.couponDiscountCents);
   less("Small balance waived", quote.waivedCents);
   const old = quote.upgradeFromPlan ? PLAN_IN_SENTENCE[quote.upgradeFromPlan] : "plan";
-  less(`Credit for unused ${old} time`, quote.creditCents);
+  const review = quote.usedReviewCents
+    ? `, after ${formatMoney(quote.usedReviewCents)} for the included review you used`
+    : "";
+  less(`Credit for unused ${old} time${review}`, quote.creditCents);
   return rows;
 }
 

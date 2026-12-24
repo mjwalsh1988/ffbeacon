@@ -48,6 +48,12 @@ export function MembershipRenewalPanel({
     stopping: boolean;
     /** The last payment was declined, so turning it off ends grace access now. */
     declined: boolean;
+    /** What an open chargeback has done to it, in words, or null. */
+    hold?: string | null;
+    /** While one is open the renewal cannot be turned on or changed. */
+    chargebackOpen?: boolean;
+    /** Off for now and coming back by itself, so it can still be turned off for good. */
+    held?: boolean;
     /** The renewal in words: plan, next charge and amount. */
     summary: string;
     smallerPlans: Array<{ value: string; label: string }>;
@@ -76,7 +82,10 @@ export function MembershipRenewalPanel({
       go: () => turn(false, scope),
     });
   };
-  const canTurnOff = renewal !== null && (!renewal.off || renewal.stopping);
+  const canTurnOff =
+    renewal !== null && (!renewal.off || renewal.stopping || renewal.held === true);
+  const locked = renewal?.chargebackOpen === true;
+  const offWords = renewal?.off && renewal.held ? "off for good" : "off";
 
   return (
     <div className="space-y-3 py-3">
@@ -85,6 +94,7 @@ export function MembershipRenewalPanel({
       ) : (
         <>
           {renewal && <p className="text-sm text-ink-muted">{renewal.summary}</p>}
+          {renewal?.hold && <p className="text-sm">{renewal.hold}</p>}
           {seasonRenewal && <p className="text-sm text-ink-muted">{seasonRenewal}</p>}
           {renewal?.declined && <p className="text-sm">{ENDS_NOW}</p>}
           <p className="text-sm text-ink-muted">
@@ -93,7 +103,7 @@ export function MembershipRenewalPanel({
           </p>
           <MembershipNoteField value={note} onChange={setNote} />
           <div className="flex flex-wrap gap-3">
-            {renewal?.off && !renewal.stopping && (
+            {renewal?.off && !renewal.stopping && !locked && (
               <button
                 type="button"
                 disabled={pending}
@@ -118,7 +128,7 @@ export function MembershipRenewalPanel({
                 onClick={() => turnOff("current")}
                 className={`${ADMIN_BUTTON} min-h-11`}
               >
-                {seasonRenewal ? "Turn monthly renewal off" : "Turn renewal off"}
+                {seasonRenewal ? `Turn monthly renewal ${offWords}` : `Turn renewal ${offWords}`}
               </button>
             )}
             {canTurnOff && seasonRenewal && (
@@ -142,7 +152,7 @@ export function MembershipRenewalPanel({
               </button>
             )}
           </div>
-          {renewal && renewal.smallerPlans.length > 0 && (
+          {renewal && !locked && renewal.smallerPlans.length > 0 && (
             <form
               className="flex flex-wrap items-end gap-3"
               onSubmit={(event) => {

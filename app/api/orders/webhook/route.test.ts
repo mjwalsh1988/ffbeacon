@@ -21,6 +21,7 @@ const rpc = vi.fn();
 
 function makeBuilder(table: keyof typeof db) {
   const filters: Array<[string, unknown]> = [];
+  const lists: Array<[string, unknown[]]> = [];
   let mode: "select" | "update" = "select";
   let patch: Row = {};
   const readError = () => {
@@ -33,7 +34,11 @@ function makeBuilder(table: keyof typeof db) {
     return { message: "timeout" };
   };
   const matches = () =>
-    db[table].filter((row) => filters.every(([col, value]) => (row[col] ?? null) === value));
+    db[table].filter(
+      (row) =>
+        filters.every(([col, value]) => (row[col] ?? null) === value) &&
+        lists.every(([col, values]) => values.includes(row[col])),
+    );
 
   const builder = {
     select: () => builder,
@@ -41,6 +46,10 @@ function makeBuilder(table: keyof typeof db) {
     limit: () => builder,
     eq: (col: string, value: unknown) => {
       filters.push([col, value]);
+      return builder;
+    },
+    in: (col: string, values: unknown[]) => {
+      lists.push([col, values]);
       return builder;
     },
     is: (col: string, value: unknown) => {

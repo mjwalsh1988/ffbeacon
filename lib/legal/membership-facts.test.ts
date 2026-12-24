@@ -1,0 +1,147 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_MEMBERSHIP_SETTINGS,
+  type MembershipSettings,
+} from "@/lib/membership/default-settings";
+
+const m = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/membership/settings", () => ({ loadMembershipSettingsStrict: m.load }));
+vi.mock("@/lib/beam/enabled", () => ({ isBeamEnabledFresh: async () => false }));
+// Not the real values, so a number typed into a page by hand is caught.
+vi.mock("@/lib/sleeper-handle/limit", async (original) => ({
+  ...(await original<object>()),
+  SLEEPER_CHANGE_DAYS: 31,
+}));
+vi.mock("@/lib/membership/share-picture-token", async (original) => ({
+  ...(await original<object>()),
+  SHARE_PICTURE_DAYS: 8,
+}));
+vi.mock("@/lib/account-tracking/league-activity", async (original) => ({
+  ...(await original<object>()),
+  MAX_LEAGUES_PER_ACCOUNT: 61,
+}));
+vi.mock("@/lib/league-maintenance", async (original) => ({
+  ...(await original<object>()),
+  BLUEPRINT_CACHE_RETENTION_DAYS: 15,
+}));
+vi.mock("@/lib/account-tracking/store", async (original) => ({
+  ...(await original<object>()),
+  LOGIN_EVENT_RETENTION_DAYS: 91,
+}));
+
+import PrivacyPage from "@/app/privacy/page";
+import TermsPage from "@/app/terms/page";
+import { membershipFacts } from "./membership-facts";
+
+const settings = (over: Partial<MembershipSettings> = {}): MembershipSettings => ({
+  ...DEFAULT_MEMBERSHIP_SETTINGS,
+  ...over,
+});
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/\s+/g, " ");
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("membershipFacts", () => {
+  it("words the settings, not the defaults", () => {
+    const facts = membershipFacts(
+      settings({
+        programStartsOn: "2027-03-15",
+        graceDays: 1,
+        manualActivationHours: 48,
+        season: { ...DEFAULT_MEMBERSHIP_SETTINGS.season, startMonth: 9, startDay: 2 },
+      }),
+      new Date("2027-01-01T12:00:00Z"),
+    );
+    expect(facts).toMatchObject({
+      gamePlanCost:
+        "The Game Plan is free until March 15, 2027. From that date it is part of Beacon Plus, a paid membership.",
+      seasonFirstDay: "September 2",
+      seasonLastDay: "January 31",
+      priceDropMonth: "October",
+      graceDays: "1 day",
+      confirmHours: "48 hours",
+      reviewCodeLife: "12 months",
+    });
+  });
+
+  it("follows the start date and a grace of none", () => {
+    const facts = membershipFacts(settings({ graceDays: 0 }), new Date("2027-02-01T05:00:00Z"));
+    expect(facts.gamePlanCost).toBe("The Game Plan is part of Beacon Plus, a paid membership.");
+    expect(facts.graceDays).toBeNull();
+  });
+});
+
+describe("the legal pages", () => {
+  it("shows the figures the admin set", async () => {
+    m.load.mockResolvedValue(settings({ graceDays: 9, manualActivationHours: 36 }));
+    const terms = text(renderToStaticMarkup(await TermsPage()));
+    expect(terms).toContain("9 days");
+    expect(terms).toContain("36 hours");
+    expect(terms).toContain("August 1");
+  });
+
+  it("prints the limits the code keeps", async () => {
+    m.load.mockResolvedValue(settings());
+    const terms = text(renderToStaticMarkup(await TermsPage()));
+    expect(terms).toContain("then once every 31 days. Clearing");
+    expect(terms).toContain("every link stops doing so after about 8 days.");
+    const privacy = text(renderToStaticMarkup(await PrivacyPage()));
+    expect(privacy).toContain("lists up to 61 of the leagues, and");
+    expect(privacy).toContain("is deleted about 15 days after it was last worked out.");
+    expect(privacy).toContain("is deleted after 91 days.");
+  });
+
+  it("says the pass price comes down only while it does", async () => {
+    const steps = "comes down in monthly steps";
+    const terms = async () => text(renderToStaticMarkup(await TermsPage()));
+    m.load.mockResolvedValue(settings());
+    expect(await terms()).toContain(`${steps}, starting in October. A renewal is charged`);
+    m.load.mockResolvedValue(
+      settings({ season: { ...DEFAULT_MEMBERSHIP_SETTINGS.season, stepDownCents: 0 } }),
+    );
+    expect(await terms()).not.toContain(steps);
+    expect(await terms()).toContain("next charged on August 1. A renewal is charged");
+    m.load.mockRejectedValue(new Error("down"));
+    expect(await terms()).toContain(`${steps}. A renewal is charged`);
+  });
+
+  it("still renders, with no membership figure, when the settings cannot be read", async () => {
+    m.load.mockRejectedValue(new Error("down"));
+    const terms = text(renderToStaticMarkup(await TermsPage()));
+    expect(terms).toContain("Beacon Plus memberships");
+    for (const figure of ["7 days", "August 1", "January 31", "February 1", "12 months"]) {
+      expect(terms).not.toContain(figure);
+    }
+  });
+
+  it.each([
+    ["terms", TermsPage],
+    ["privacy", PrivacyPage],
+  ])("%s keeps one h1, unskipped headings and links that land", async (_name, Page) => {
+    m.load.mockResolvedValue(settings());
+    const html = renderToStaticMarkup(await Page());
+    const levels = [...html.matchAll(/<h([1-6])/g)].map((h) => Number(h[1]));
+    expect(levels.filter((level) => level === 1)).toHaveLength(1);
+    levels.forEach((level, i) => expect(level - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1));
+    for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) expect(html).toContain(`id="${id}"`);
+  });
+});
+
+it("the terms say what a payment dispute does to a renewal", async () => {
+  m.load.mockResolvedValue(settings());
+  const terms = text(renderToStaticMarkup(await TermsPage()));
+  expect(terms).toContain(
+    "During that time you cannot buy a plan by card, turn a renewal back on or change the plan it is for. If checkout offers PayPal or Venmo, you can still pay for a plan that way, unless the stopped renewal is for a bigger plan than the one you want.",
+  );
+  expect(terms).toContain("unless you canceled it yourself or the renewal date has passed");
+  expect(terms).toContain("so does a season pass renewal that was still to start after monthly");
+});

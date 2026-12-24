@@ -191,6 +191,15 @@ export function nextPeriodWindow(input: NextPeriodInput): NextPeriodWindow {
   };
 }
 
+/** When the first season pass that starts after `after` does; null when none is held. */
+export function nextHeldSeasonStart(periods: MembershipPeriod[], after: Date): string | null {
+  const starts = periods
+    .filter((p) => p.plan === "season" && !p.revokedAt)
+    .map((p) => Date.parse(p.startsAt))
+    .filter((start) => start > after.getTime());
+  return starts.length > 0 ? new Date(Math.min(...starts)).toISOString() : null;
+}
+
 /** Seasons held by a pass that is not revoked and has not fully ended. */
 export function heldSeasonYears(periods: MembershipPeriod[], now: Date): number[] {
   const years = new Set<number>();

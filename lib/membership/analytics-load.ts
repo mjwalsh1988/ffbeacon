@@ -44,7 +44,7 @@ export async function loadAnalyticsData(admin: Client): Promise<AnalyticsData> {
       admin
         .from("membership_subscriptions")
         .select(
-          "id, user_id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, livemode, origin_order_id, past_due_since, canceled_at, cancel_reason, metadata",
+          "id, user_id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, livemode, origin_order_id, past_due_since, canceled_at, cancel_reason, renewal_held_at, metadata",
         )
         .order("id")
         .range(from, to),

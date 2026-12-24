@@ -18,9 +18,16 @@
  * Monthly kept until a season stays set to stop when that season pass is refunded
  * or removed. It is never restarted by that, so with no pass held any plan can be
  * bought again, monthly included, and the new purchase takes its place.
+ *
+ * Monthly bought while a coming season pass is held stops when that pass starts,
+ * whatever paid for the pass. heldSeasonStartsAt says when that is. A pass that
+ * renews refuses monthly as the smaller plan. One whose renewal the member turned
+ * off does not renew, so monthly is sold, and since an account has one renewal, the
+ * turned-off one is ended for good (endsPassRenewal). One the site stopped for an
+ * open chargeback may come back, so it still refuses monthly.
  */
 
-import { upgradeCreditCents } from "./credit";
+import { upgradeCredit } from "./credit";
 import type { MembershipSettings } from "./default-settings";
 import { programStart } from "./features";
 import { monthlyChargesBefore } from "./monthly-charges";
@@ -28,6 +35,7 @@ import {
   accessTimeline,
   coverageEnd,
   heldSeasonYears,
+  nextHeldSeasonStart,
   nextPeriodWindow,
   type AccessWindow,
   type NextPeriodWindow,
@@ -55,6 +63,8 @@ export type PurchasePlan =
       seasonYear: number | null;
       window: AccessWindow;
       creditCents: number;
+      /** What a used included review took off that credit. */
+      usedReviewCents: number;
       replacesPeriodIds: string[];
       upgradeFromPlan: MembershipPlan | null;
       /** The smaller plan's live renewal that ends when this is paid. */
@@ -63,11 +73,18 @@ export type PurchasePlan =
       monthlySwitch: MonthlySwitch | null;
       /** Set when monthly simply ends and leaves days without access before the season. */
       monthlyAccessEndsAt?: string;
+      /** Set on a monthly purchase that has to stop for a season pass already held. */
+      heldSeasonStartsAt?: string;
+      /** Set when this ends a season pass renewal that is off, so it cannot come back on. */
+      endsPassRenewal?: true;
     };
 
 type PaidPeriod = MembershipPeriod & { plan: MembershipPlan };
 
 const refuse = (message: string): PurchasePlan => ({ ok: false, message });
+
+const PASS_RENEWAL_HELD =
+  "Your season pass renewal is stopped while a payment dispute with your bank is open. You can buy monthly once it is closed.";
 
 export interface Replacement {
   window: NextPeriodWindow;
@@ -148,7 +165,11 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
           : "Your membership already renews on this plan.",
       );
     }
-    if (PLAN_RANK[liveSubscription.plan] > PLAN_RANK[plan]) {
+    // Turned off by its member, a season pass does not renew, so monthly may follow.
+    const passIsOff =
+      plan === "monthly" && liveSubscription.plan === "season" && liveSubscription.cancelAtPeriodEnd;
+    if (passIsOff && liveSubscription.held) return refuse(PASS_RENEWAL_HELD);
+    if (PLAN_RANK[liveSubscription.plan] > PLAN_RANK[plan] && !passIsOff) {
       return refuse(
         "You are on a bigger plan. To move down at your next renewal, use your membership page.",
       );
@@ -228,7 +249,13 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
     !liveSubscription.cancelAtPeriodEnd &&
     paidUntil !== null &&
     paidUntil < window.startsAt;
+  const heldSeasonStartsAt =
+    plan === "monthly" ? nextHeldSeasonStart(periods, window.startsAt) : null;
   const renewal = {
+    ...(heldSeasonStartsAt ? { heldSeasonStartsAt } : {}),
+    ...(plan === "monthly" && liveSubscription?.plan === "season"
+      ? { endsPassRenewal: true as const }
+      : {}),
     ...(monthlyJustEnds ? { monthlyAccessEndsAt: paidUntil.toISOString() } : {}),
     monthlySwitch,
     replacesRenewal:
@@ -247,12 +274,13 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
       kind: "upgrade",
       seasonYear,
       window: { startsAt: window.startsAt, endsAt: window.endsAt },
-      creditCents: upgradeCreditCents(
+      ...upgradeCredit(
         replaced.map((p) => ({
           startsAt: p.startsAt,
           endsAt: p.endsAt,
           paidAt: periodPayments[p.id]?.paidAt,
           netPaidCents: periodPayments[p.id]?.netPaidCents ?? 0,
+          usedReviewCents: periodPayments[p.id]?.usedReviewCents,
         })),
         now,
       ),
@@ -268,6 +296,7 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
     seasonYear,
     window: { startsAt: window.startsAt, endsAt: window.endsAt },
     creditCents: 0,
+    usedReviewCents: 0,
     replacesPeriodIds: [],
     upgradeFromPlan,
     ...renewal,

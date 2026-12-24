@@ -24,6 +24,7 @@ export function CheckoutPaymentField({
   free,
   freeText,
   available,
+  cardHeld,
   method,
   open,
   onToggle,
@@ -34,6 +35,8 @@ export function CheckoutPaymentField({
   free: boolean;
   freeText: string;
   available: CheckoutMethod[];
+  /** Why card is missing while a payment dispute is open; else null. */
+  cardHeld: string | null;
   method: CheckoutMethod | null;
   open: boolean;
   onToggle: () => void;
@@ -45,12 +48,14 @@ export function CheckoutPaymentField({
   const card = available.includes("stripe");
   const manual = available.some(isManual);
   const showRadios = open || !card;
+  // The group is described by it too, for a reader who goes straight to the radios.
+  const held = !free && cardHeld ? `${id}-held` : undefined;
 
   let body;
   if (free) {
     body = <p className="text-sm font-medium text-ink">{freeText}</p>;
   } else if (available.length === 0) {
-    body = <p className="text-sm text-ink-muted">{NO_METHODS}</p>;
+    body = held ? null : <p className="text-sm text-ink-muted">{NO_METHODS}</p>;
   } else {
     body = (
       <>
@@ -93,7 +98,12 @@ export function CheckoutPaymentField({
   }
 
   return (
-    <Fieldset number={number} title="How you want to pay">
+    <Fieldset number={number} title="How you want to pay" describedBy={held}>
+      {held && (
+        <p id={held} className="max-w-[65ch] text-base leading-relaxed text-ink">
+          {cardHeld}
+        </p>
+      )}
       {body}
       <p role="status" className={note && !free ? "mt-3 text-sm text-ink" : "sr-only"}>
         {free ? "" : note}

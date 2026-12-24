@@ -172,6 +172,22 @@ describe("a signed-in account", () => {
     expect(yearly.renewal).toBe("Renews once a year by card at $89.99 until you cancel.");
   });
 
+  it("says a used included review is why the credit is smaller, or gone", () => {
+    const yearlyLine = (netPaidCents: number) => {
+      const paid = { netPaidCents, paidAt: OCTOBER.toISOString(), usedReviewCents: 700 };
+      const account = { ...holding(season2027), periodPayments: { p: paid } };
+      return row(page({ now: OCTOBER, account }), "yearly");
+    };
+    expect(yearlyLine(2999).reductionLine).toBe(
+      "The price is $89.99 a year. $22.99 comes off for the unused part of what you paid. You have used the team review your season pass came with, so its value, $7.00, is already taken off your credit.",
+    );
+    expect(yearlyLine(500)).toMatchObject({
+      price: "$89.99",
+      reductionLine:
+        "You have used the team review your season pass came with, and its value uses up the credit for your unused time.",
+    });
+  });
+
   it("gives no button to a plan checkout would refuse", () => {
     const liveSubscription: PlusAccount["liveSubscription"] = {
       id: "s",
@@ -197,4 +213,65 @@ describe("a signed-in account", () => {
     expect(model.accountNote).toContain("We could not check what your account already has");
     expect(model.plans.every((p) => p.control !== null)).toBe(true);
   });
+});
+
+describe("monthly beside a coming season pass that is held", () => {
+  const pass: MembershipPeriod = {
+    id: "p",
+    userId: "u",
+    plan: "season",
+    startsAt: "2027-08-01T04:00:00Z",
+    endsAt: "2028-02-01T05:00:00Z",
+    seasonYear: 2027,
+    source: "order",
+    orderId: "o",
+    subscriptionId: null,
+    revokedAt: null,
+    revokedReason: null,
+  };
+  const monthly = (now: string, liveSubscription: PlusAccount["liveSubscription"] = null) =>
+    page({
+      now: new Date(now),
+      account: { periods: [pass], periodPayments: {}, liveSubscription },
+    }).plans.find((p) => p.plan === "monthly")!;
+
+  it("promises no last charge too small for a card, and names the days off", () => {
+    // Billed June 30, and July 30 leaves under 50 cents of days before the season.
+    expect(monthly("2027-05-31T16:00:00Z").renewal).toBe(
+      "Renews each month by card and stops on July 30, 2027, or sooner if you cancel. You have no access on July 31, 2027.",
+    );
+    expect(monthly("2027-06-30T16:00:00Z").renewal).toContain("You have no access");
+  });
+
+  it("says a pass renewal that was turned off ends for good", () => {
+    const off: PlusAccount["liveSubscription"] = {
+      id: "s",
+      plan: "season",
+      status: "active",
+      cancelAtPeriodEnd: true,
+      currentPeriodEnd: "2028-08-01T04:00:00Z",
+      renewalCents: 4499,
+      billingAnchor: null,
+      endsAt: null,
+    };
+    const row = monthly("2027-04-10T16:00:00Z", off);
+    expect(row.accessNote).toContain("Buying monthly ends it for good");
+    expect(row.control).not.toBeNull();
+    expect(monthly("2027-04-10T16:00:00Z", { ...off, held: true }).control).toBeNull();
+  });
+
+  it("does not promise a renewal past the season start", () => {
+    const spring = monthly("2027-04-10T16:00:00Z");
+    expect(spring.accessNote).toBe("You already have a season pass, which starts August 1, 2027.");
+    expect(spring.renewal).toContain("stops when your season pass starts");
+    expect(monthly("2027-07-10T16:00:00Z").renewal).toBe("One payment for one month. It does not renew.");
+  });
+});
+
+it("says what canceling does not stop, and that refunds are considered", () => {
+  const { faq } = page();
+  const answer = (question: string) => faq.find((f) => f.question === question)?.answer;
+  expect(answer("How do I cancel?")).toContain("unless a payment is already being processed");
+  expect(answer("How do I cancel?")).toContain("you can cancel both");
+  expect(answer("Can I get a refund?")).toContain("we consider refund requests case by case");
 });

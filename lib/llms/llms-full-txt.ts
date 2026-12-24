@@ -301,7 +301,7 @@ export function buildLlmsFullTxt(
   h2("Policies");
   p(
     `- Privacy policy: ${u("/privacy")}. What is collected, why, who it is shared with, what happens when you donate, and how to have it deleted.`,
-    `- Terms of service: ${u("/terms")}. The rules for using the site, how donations work, and how the service is provided.`,
+    `- Terms of service: ${u("/terms")}. The rules for using the site, how purchases, Beacon Plus memberships and donations work, and how the service is provided.`,
     `- Donations: ${u("/donate")}. Optional, one-time, and not refunded, because nothing is being sold.`,
     `- Editorial policy: ${u("/editorial-policy")}. Who writes what, how the Beacon Brief is produced, where language models are used, and how a mistake is corrected.`,
     `- Contact: ${u("/contact")}. A form and an email address for bug reports, data corrections, accessibility problems, and privacy requests.`,

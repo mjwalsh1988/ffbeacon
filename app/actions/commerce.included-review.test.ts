@@ -1,0 +1,202 @@
+/**
+ * An included review's code is refused while a Beacon Plus order that credits its
+ * pass can still be paid, on a new review and on one that is reopened.
+ */
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeDb } from "@/lib/membership/test-db";
+
+const h = vi.hoisted(() => ({
+  db: null as unknown as ReturnType<typeof import("@/lib/membership/test-db").fakeDb>,
+  order: null as unknown,
+  create: vi.fn(),
+  stripe: vi.fn(),
+  claims: [] as string[],
+  allowed: true,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "u", email: null } } }) },
+  }),
+  createAdminClient: () => h.db.client,
+}));
+vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedRefusal: async () => null }));
+vi.mock("@/lib/rate-limit-claim", () => ({
+  claimRateLimitSlot: async ({ bucket }: { bucket: string }) => {
+    h.claims.push(bucket);
+    return h.allowed;
+  },
+}));
+vi.mock("@/lib/stripe/client", () => ({ stripeConfigured: () => true, stripeMode: () => "same" }));
+vi.mock("@/lib/commerce/context", () => ({
+  buildTradeReviewContext: async () => ({ kind: "trade-review" }),
+}));
+vi.mock("@/lib/commerce/order-snapshot", () => ({
+  saveOrderBlueprintView: vi.fn(),
+  saveOrderChoices: vi.fn(),
+}));
+vi.mock("@/lib/commerce/stripe", () => ({
+  startStripeCheckout: h.stripe,
+  closeOpenSession: async () => "proceed",
+}));
+vi.mock("@/lib/commerce/orders", async (original) => ({
+  ...(await original<typeof import("@/lib/commerce/orders")>()),
+  countOpenOrders: async () => 0,
+  findOpenDuplicate: async () => null,
+  readOrder: async () => h.order,
+  createOrderResult: h.create,
+  markPaidIfWon: async () => ({ won: true, followUp: async () => {} }),
+}));
+vi.mock("@/lib/commerce/products", () => ({
+  loadActiveProducts: async () => [
+    { id: "basic", slug: "review", intake_form: "trade-review", family: "review", price_cents: 700 },
+  ],
+  snapshotProduct: vi.fn(),
+}));
+vi.mock("@/lib/commerce/settings", async () => {
+  const { DEFAULT_COMMERCE_SETTINGS } = await import("@/lib/commerce/default-settings");
+  const settings = structuredClone(DEFAULT_COMMERCE_SETTINGS);
+  settings.storefront.enabled = true;
+  settings.coupons.enabled = true;
+  settings.payments.stripe = true;
+  return { loadCommerceSettings: async () => settings };
+});
+vi.mock("@/lib/commerce/intake", () => ({
+  createOrderInputSchema: { safeParse: (raw: unknown) => ({ success: true, data: raw }) },
+  intakeSchema: { safeParse: vi.fn() },
+}));
+
+import { createOrderAction, previewCouponAction, startStripeCheckoutAction } from "./commerce";
+
+const REVIEW_ID = "11111111-1111-1111-1111-111111111111";
+const CODE = "PLUSAAAAAAAAAA";
+const FINISH = "Finish or cancel your Beacon Plus order first.";
+const NOT_CHECKED = expect.stringContaining("We could not check your Beacon Plus orders");
+
+type Row = Record<string, unknown>;
+
+function seed(input: { yearly?: Row | null; pass?: Row; coupon?: Row } = {}) {
+  const yearly = {
+    id: "yearly-order",
+    user_id: "u",
+    payment_status: "unpaid",
+    context: { kind: "membership", creditCents: 4499, replacesPeriodIds: ["pass"] },
+    ...input.yearly,
+  };
+  h.db = fakeDb({
+    orders: [
+      {
+        id: "pass-order",
+        user_id: "u",
+        payment_status: "paid",
+        context: { kind: "membership", plan: "season", includedReview: "basic", ...input.pass },
+      },
+      ...(input.yearly === null ? [] : [yearly]),
+    ],
+    membership_periods: [{ id: "pass", user_id: "u", plan: "season", order_id: "pass-order" }],
+    coupons: [
+      {
+        id: "code",
+        code: CODE,
+        kind: "percent",
+        percent_off: 100,
+        product_id: "basic",
+        max_redemptions: 1,
+        max_redemptions_per_user: 1,
+        locked_user_id: "u",
+        source_order_id: "pass-order",
+        is_active: true,
+        ...input.coupon,
+      },
+    ],
+  });
+}
+
+const order = () =>
+  createOrderAction({
+    kind: "trade-review",
+    shareId: "s",
+    productSlug: "review",
+    paymentMethod: "none",
+    couponCode: CODE,
+    expectedCents: 0,
+    intake: { notes: "" },
+  });
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  h.create.mockReset().mockResolvedValue({ ok: true, order: { id: "new" } });
+  h.stripe.mockReset().mockResolvedValue({ kind: "redirect", url: "https://checkout.stripe.com/x" });
+  h.claims = [];
+  h.allowed = true;
+  h.order = {
+    id: REVIEW_ID,
+    user_id: "u",
+    product_id: "basic",
+    payment_method: "stripe",
+    payment_status: "expired",
+    coupon_code: CODE,
+    context: { kind: "trade-review" },
+  };
+  seed();
+});
+
+describe("using the code on a new review", () => {
+  it.each(["unpaid", "awaiting_confirmation"])("is refused while yearly is %s", async (status) => {
+    seed({ yearly: { payment_status: status } });
+    expect(await order()).toEqual({ ok: false, code: "refused", message: FINISH });
+    expect(h.create).not.toHaveBeenCalled();
+    expect(await previewCouponAction("review", CODE)).toEqual({ ok: false, message: FINISH });
+  });
+
+  it.each([
+    ["there is no such order", { yearly: null }],
+    ["that order is canceled", { yearly: { payment_status: "cancelled" } }],
+    ["it belongs to someone else", { yearly: { user_id: "other" } }],
+    ["it replaces another period", { yearly: { context: { kind: "membership", replacesPeriodIds: ["x"] } } }],
+    ["the review was bought as an add-on", { pass: { reviewAddOnCents: 700 } }],
+    ["the code came from no membership", { coupon: { source_order_id: null } }],
+  ])("goes through when %s", async (_name, input) => {
+    seed(input);
+    expect(await order()).toMatchObject({ ok: true });
+  });
+
+  it("says a failed read is a failed read", async () => {
+    // The two counts the coupon check makes come first, then this check's read.
+    for (const [table, skip] of [["orders", 2], ["membership_periods", 0]] as const) {
+      seed();
+      const client = h.db.client as unknown as { from: (t: string) => unknown };
+      const from = client.from;
+      let seen = 0;
+      client.from = (t) => {
+        if (t === table && (seen += 1) === skip + 1) h.db.failNext(table, "select");
+        return from(t);
+      };
+      expect(await order()).toEqual({ ok: false, code: "refused", message: NOT_CHECKED });
+      expect(h.create).not.toHaveBeenCalled();
+    }
+  });
+
+  it("claims the rate limit before it reads anything", async () => {
+    h.allowed = false;
+    await order();
+    expect(h.claims).toEqual(["order-coupon-preview"]);
+    expect(h.db.log).toEqual([]);
+  });
+});
+
+describe("reopening an expired review that used the code", () => {
+  it("is refused while yearly can be paid", async () => {
+    expect(await startStripeCheckoutAction(REVIEW_ID)).toEqual({ ok: false, message: FINISH });
+    expect(h.stripe).not.toHaveBeenCalled();
+  });
+
+  it("is not refused for it once yearly is canceled", async () => {
+    seed({ yearly: { payment_status: "cancelled" } });
+    expect(await startStripeCheckoutAction(REVIEW_ID)).not.toMatchObject({ message: FINISH });
+  });
+});

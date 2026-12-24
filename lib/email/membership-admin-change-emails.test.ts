@@ -24,6 +24,17 @@ describe("emails about a change the admin made", () => {
     }
   });
 
+  it("say that a closed payment dispute is why the renewal is back on", () => {
+    const charge = { renewsAt: "2027-04-01T04:00:00.000Z", amountCents: 799 };
+    const { text } = buildAdminRenewalOnEmail({ ...charge, afterDispute: true });
+    expect(text).toContain(
+      "The payment dispute with your bank has closed and your payment stands, so your Beacon Plus renewal is back on.",
+    );
+    expect(text).toContain("Your next charge is $7.99 on April 1, 2027.");
+    expect(text).not.toContain("If you did not expect this");
+    expect(buildAdminRenewalOnEmail(charge).text).not.toContain("dispute");
+  });
+
   it("say nothing more is charged only when no renewal is left on", () => {
     const off = { off: "renewal" as const, access, seasonStillOn: null, monthlyStillOn: null };
     const all = buildAdminRenewalOffEmail(off, NOW).text;

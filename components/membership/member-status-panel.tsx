@@ -61,6 +61,10 @@ export function MemberStatusPanel({
       <p className="text-2xl font-bold text-ink">{state.sentence}</p>
       {state.detail && <p className="mt-2 text-base text-ink-muted">{state.detail}</p>}
 
+      {state.dispute && (
+        <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-ink">{state.dispute}</p>
+      )}
+
       {state.kind === "manual-waiting" && waitingOrder && (
         <div className="mt-4">
           {waitingOrder.reportedAt ? (

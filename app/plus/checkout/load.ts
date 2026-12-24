@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CheckoutFormProps } from "@/components/membership/checkout-form";
 import type { CheckoutMethod } from "@/components/membership/checkout-copy";
+import { manualMethodWords } from "@/lib/commerce/manual-methods";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import type { Database } from "@/lib/database.types";
 import {
@@ -15,6 +16,7 @@ import {
   membershipPreview,
   PLAN_NOT_SOLD,
 } from "@/lib/membership/checkout";
+import { cardPurchaseHeld, hasOpenChargeback } from "@/lib/membership/open-chargebacks";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 import { PLAN_RANK, type MembershipPlan } from "@/lib/membership/types";
 import { stripeConfigured } from "@/lib/stripe/client";
@@ -104,7 +106,15 @@ export async function loadCheckout(
     }
 
     const methods: CheckoutMethod[] = [];
-    if (commerce.payments.stripe && stripeConfigured()) methods.push("stripe");
+    let cardHeld: string | null = null;
+    if (commerce.payments.stripe && stripeConfigured()) {
+      // A failed read throws, and the page then says so instead of offering card.
+      if (await hasOpenChargeback(admin, args.userId)) {
+        cardHeld = cardPurchaseHeld(manualMethodWords(commerce.payments));
+      } else {
+        methods.push("stripe");
+      }
+    }
     if (commerce.payments.paypal) methods.push("paypal");
     if (commerce.payments.venmo) methods.push("venmo");
 
@@ -114,6 +124,7 @@ export async function loadCheckout(
       initialPlan: args.plan,
       reviewPrices: facts.reviewPrices,
       methods,
+      cardHeld,
       couponsEnabled: commerce.coupons.enabled,
       manualActivationHours: settings.manualActivationHours,
     };

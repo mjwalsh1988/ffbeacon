@@ -14,6 +14,78 @@ const { MEMBERSHIP_SETTINGS_MEMO_KEY } = await import("./settings");
 
 beforeEach(() => bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY));
 
+it("reopens an expired monthly order beside a held pass only on the terms agreed to", async () => {
+  const STARTS = "2027-08-01T04:00:00.000Z";
+  const { client } = fakeDb({
+    membership_settings: [{ id: "global", settings: { sales: { enabled: true } } }],
+    products: [
+      {
+        id: "monthly",
+        slug: "beacon-plus-monthly",
+        family: "beacon-plus",
+        intake_form: "membership",
+        membership_plan: "monthly",
+        price_cents: 799,
+        features: [],
+        placements: [],
+        is_active: true,
+      },
+    ],
+    membership_periods: [
+      {
+        id: "pass",
+        user_id: "u",
+        plan: "season",
+        season_year: 2027,
+        starts_at: STARTS,
+        ends_at: "2028-02-01T05:00:00.000Z",
+        order_id: "pass-order",
+        source: "order",
+        revoked_at: null,
+      },
+    ],
+    orders: [{ id: "pass-order", amount_cents: 4499 }],
+    membership_subscriptions: [],
+  });
+  const reopen = (sentence: string, now: string) => {
+    const context = {
+      kind: "membership",
+      plan: "monthly",
+      autoRenew: true,
+      reviewAddOnCents: 0,
+      seasonStop: { seasonStartsAt: STARTS, stopsAt: STARTS, charges: [] },
+      renewalConsent: { sentence },
+    } as unknown as MembershipContext;
+    const order = {
+      id: "o",
+      product_id: "monthly",
+      amount_cents: 799,
+      list_price_cents: 799,
+      payment_status: "expired",
+      coupon_id: null,
+      created_at: "2027-05-10T16:00:00Z",
+      context,
+    } as unknown as Order;
+    return checkMembershipReopen(client, order, context, "u", new Date(now));
+  };
+  const agreed =
+    "I agree that $7.99 will be charged to my card on June 10, 2027, and that a smaller amount will be charged to my card on July 10, 2027 for the days before the season. Monthly stops on August 1, 2027 and is not charged after that. My season pass starts on August 1, 2027.";
+  expect(await reopen(agreed, "2027-05-10T20:00:00Z")).toMatchObject({
+    ok: true,
+    rewrite: {
+      context: {
+        autoRenew: true,
+        seasonStop: { seasonStartsAt: STARTS, stopsAt: STARTS, charges: [{ amountCents: 799 }, { partial: true }] },
+      },
+    },
+  });
+  // Two days later the charges fall on other dates.
+  expect(await reopen(agreed, "2027-05-12T20:00:00Z")).toMatchObject({
+    ok: false,
+    message: expect.stringContaining("The renewal date has changed"),
+  });
+});
+
 it("returns what monthly still charges for an order inside its payment window", async () => {
   const context = {
     kind: "membership",

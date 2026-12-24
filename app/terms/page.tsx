@@ -7,19 +7,26 @@ import {
   MET_NORWAY_ATTRIBUTION_URL,
   NWS_ATTRIBUTION_URL,
 } from "@/lib/nfl-weather";
+import { loadMembershipFacts } from "@/lib/legal/membership-facts";
+import { SHARE_PICTURE_DAYS } from "@/lib/membership/share-picture-token";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
+import { SLEEPER_CHANGE_DAYS } from "@/lib/sleeper-handle/limit";
+
+// Section 9 states figures an admin can change, so the page cannot be fixed at
+// build time. A saved setting shows here within the hour.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
   title: "Terms of Service",
   description:
-    "The rules and expectations for using FF Beacon: what you can do, what we expect, how donations work, and how the service is provided.",
+    "The rules and expectations for using FF Beacon: what you can do, what we expect, how donations, purchases and memberships work, and how the service is provided.",
   ...pageShareMetadata({
     key: "terms",
     title: "Terms of Service",
     description:
-      "The rules and expectations for using FF Beacon: what you can do, what we expect, how donations work, and how the service is provided.",
+      "The rules and expectations for using FF Beacon: what you can do, what we expect, how donations, purchases and memberships work, and how the service is provided.",
     path: "/terms",
   }),
 };
@@ -37,7 +44,7 @@ const SECTIONS: Array<{ id: string; label: string }> = [
   { id: "copyright", label: "Copyright complaints" },
   { id: "third-party", label: "Third-party data, and who we are not affiliated with" },
   { id: "community", label: "The Discord community" },
-  { id: "donations", label: "Donations and purchases" },
+  { id: "donations", label: "Donations, purchases and memberships" },
   { id: "availability", label: "Availability, changes, and experimental features" },
   { id: "ip", label: "Intellectual property" },
   { id: "termination", label: "Termination" },
@@ -60,15 +67,22 @@ const CONTACT = SITE.legalContactEmail;
  * Written to be read, not skimmed past. Every section says one thing, in the
  * order a person actually meets it: who this is with, whether they can use it,
  * what the thing is and is not, what they may not do, what happens to anything
- * they post, how a donation works, and then the parts that only matter when
- * something has gone wrong.
+ * they post, how donations, purchases and memberships work, and then the parts
+ * that only matter when something has gone wrong.
  *
  * The operator is named with a full legal name rather than the site byline,
  * because this is a contract. The governing state, the operator and the contact
  * address all come from lib/site.ts, so the two legal pages cannot end up
  * naming different parties.
+ *
+ * MEMBERSHIPS (2026-12-23). Section 9 states what the Beacon Plus code does. Any
+ * figure an admin can change comes from loadMembershipFacts, and each sentence
+ * that uses one has a second wording for when the settings cannot be read. Prices
+ * are left to the checkout.
  */
-export default function TermsPage() {
+export default async function TermsPage() {
+  const facts = await loadMembershipFacts();
+
   return (
     <main id="main">
       <PageBody>
@@ -96,10 +110,10 @@ export default function TermsPage() {
             </a>
             , and{" "}
             <a href="#donations" className={LINK}>
-              section 9, donations
+              section 9, donations, purchases and memberships
             </a>
-            , which explains that donations are final. Neither is hidden and neither is
-            unusual, but both change what you can expect if something goes wrong.
+            , which explains how a membership renews, how to cancel it, and when money is
+            returned. Both change what you can expect if something goes wrong.
           </p>
 
           {/* A CONTENTS LIST, because eighteen sections of contract with no way to
@@ -342,8 +356,14 @@ export default function TermsPage() {
               for the leagues that username belongs to, so that league sync, power
               rankings, trade analysis, and the other league tools can operate. You can
               disconnect this at any time by clearing your Sleeper username in your
-              preferences. League data that other members of the same league can also
-              see may remain visible to them.
+              preferences. The Beacon Plus tools that depend on your own team stop working
+              while no Sleeper account is saved, and clearing the username does not cancel a
+              membership or reset the limit on changing it in{" "}
+              <a href="#memberships" className={LINK}>
+                section 9
+              </a>
+              . League data that other members of the same league can also see may remain
+              visible to them.
             </p>
           </section>
 
@@ -362,12 +382,13 @@ export default function TermsPage() {
 
           <section className="ss-section" aria-labelledby="donations">
             <h2 id="donations" className="ss-display text-[28px] text-ink sm:text-[32px]">
-              9. Donations and purchases
+              9. Donations, purchases and memberships
             </h2>
             <p className="mt-3">
-              {SITE.name} is free to use and is funded personally. You may make a
-              voluntary one-time donation through the Service by card or digital wallet
-              (processed by Stripe), or through PayPal or Venmo.
+              Most of {SITE.name} is free to use. It is paid for by the person who runs it,
+              by advertising, by donations, and by the purchases and memberships described
+              below. You may make a voluntary one-time donation through the Service by card or
+              digital wallet (processed by Stripe), or through PayPal or Venmo.
             </p>
             <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line-soft [&>li]:py-3">
               <li>
@@ -426,24 +447,28 @@ export default function TermsPage() {
               </li>
               <li>
                 <strong className="text-ink">Price and payment.</strong> The price shown at
-                the time you order is the price you pay, in US dollars, one time. A code
-                you enter at checkout is applied before you pay and is shown on your
+                the time you order is the price you pay, in US dollars. A review is paid for
+                once. A membership paid by card renews, as set out under{" "}
+                <a href="#memberships" className={LINK}>
+                  Beacon Plus memberships
+                </a>
+                . A code you enter at checkout is applied before you pay and is shown on your
                 receipt. Card and wallet payments are processed by Stripe on
                 Stripe&apos;s own pages. PayPal and Venmo payments are sent by you to our
-                account and are confirmed by hand; an order paid that way is not started
-                until we confirm the payment, and it closes on its own if no payment
-                arrives within seven days. You may cancel an order you have not paid for
-                at any time from the order page.
+                account and are confirmed by hand, and nothing starts until we confirm the
+                payment. An order that is not paid for closes on its own; for PayPal and
+                Venmo, the email about the order gives the date. You may cancel an order you
+                have not paid for at any time from the order page.
               </li>
               <li>
-                <strong className="text-ink">Delivery.</strong> The review is delivered
-                into your My Beacon account and we email you when it is ready. Each review
+                <strong className="text-ink">Delivery of a review.</strong> The review is
+                delivered into your My Beacon account and we email you when it is ready. Each review
                 states a delivery window on the order page. If we cannot deliver within it
                 we will tell you and talk through what you would like to do.
               </li>
               <li>
                 <strong className="text-ink">Refunds.</strong> All sales are final. We
-                consider refund requests case by case, and we will usually refund an order
+                consider refund requests case by case, and we will usually refund a review
                 that has not been started on yet. Write to {CONTACT} and quote your order
                 number. A refund, when we make one, goes back to the way you paid. That is
                 a goodwill practice rather than a right you have under these Terms, and
@@ -462,40 +487,177 @@ export default function TermsPage() {
               </li>
               <li>
                 <strong className="text-ink">Account.</strong> A purchase requires an FF
-                Beacon account, because the review and your receipt live there.
+                Beacon account, because the order, the review and the membership are kept there.
               </li>
             </ul>
-            <h3 id="memberships" className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">Beacon Plus memberships</h3>
-            <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line-soft [&>li]:py-3">
-              <li>
-                <strong className="text-ink">What it is.</strong>{" "}
-                Beacon Plus is a paid membership. The Game Plan is part of Beacon Plus from February 1, 2027.
-              </li>
-              <li>
-                <strong className="text-ink">Plans and prices.</strong>{" "}
-                The plans and their prices are shown at checkout, in US dollars, with what each one includes and the dates it covers.
-              </li>
-              <li>
-                <strong className="text-ink">Card memberships renew.</strong>{" "}
-                A membership paid by card renews automatically until you cancel it. A monthly plan renews each month, a season pass renews each August 1 and a yearly plan renews once a year. We email a reminder to season pass and yearly members before renewal.
-              </li>
-              <li>
-                <strong className="text-ink">Canceling.</strong>{" "}
-                You can cancel renewal from the Membership page in My Beacon. Nothing more is charged, and you keep access to the end of the period you paid for.
-              </li>
-              <li>
-                <strong className="text-ink">Refunds.</strong>{" "}
-                All sales are final except where the law requires otherwise. Canceling stops the next charge and does not refund the current one. If a membership payment is refunded in full or lost to a chargeback, the access it paid for ends.
-              </li>
-              <li>
-                <strong className="text-ink">PayPal and Venmo.</strong>{" "}
-                These are one-time payments for one period and do not renew. We confirm them by hand, so access can take up to 24 hours to start.
-              </li>
-              <li>
-                <strong className="text-ink">Failed renewals.</strong>{" "}
-                If a card renewal fails, you keep access for 7 days while the card is retried. After that, access ends.
-              </li>
-            </ul>
+            <h3 id="memberships" className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
+              Beacon Plus memberships
+            </h3>
+            <p className="mt-2">
+              Beacon Plus is a paid membership.{" "}
+              {facts?.gamePlanCost ??
+                "The Game Plan is part of Beacon Plus from the day Beacon Plus starts."}{" "}
+              No membership period begins before Beacon Plus starts. The plans, their prices in US
+              dollars, what each one includes and the dates it covers are shown at checkout.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">What a member can open</h4>
+            <p className="mt-2">
+              From the day Beacon Plus starts, a member can open the full Game Plan for their own
+              teams only. Your own teams are the ones Sleeper lists you as an owner or co-owner of,
+              under the Sleeper account saved to your FF Beacon account. Everyone else sees the overall
+              grade.
+            </p>
+            <p className="mt-2">
+              A member can share a picture of their own team&apos;s Game Plan and of no other
+              team&apos;s. Anyone who has the link can see the picture. Each time the link is
+              opened we check that you are still a member and still own the team, so a link can stop
+              showing the full picture, and every link stops doing so after about{" "}
+              {SHARE_PICTURE_DAYS} days.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">Your Sleeper account</h4>
+            <p className="mt-2">
+              The Sleeper account you save must be your own. An FF Beacon account can have one Sleeper
+              account saved, and a Sleeper account can be saved to one FF Beacon account. The first save
+              is free. After that you can change to a different Sleeper account once, and then once
+              every {SLEEPER_CHANGE_DAYS} days. Clearing the saved account does not reset this. If you saved the wrong
+              account by mistake, email {CONTACT} and we can reset it.
+            </p>
+            <p className="mt-2">
+              You can look up any Sleeper username in our tools. A lookup does not change your saved
+              account, and membership benefits follow the saved account only.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">The season pass</h4>
+            <p className="mt-2">
+              {facts
+                ? `A season runs from ${facts.seasonFirstDay} through ${facts.seasonLastDay}. `
+                : "The dates of a season are shown at checkout. "}
+              A season pass gives access until its season ends. It gives no access between the end
+              of one season and the start of the next, and a pass that renews is next charged on{" "}
+              {facts ? facts.seasonFirstDay : "the first day of the next season"}.{" "}
+              {(!facts || facts.priceDropMonth) &&
+                `Once a season is under way the price of a pass for it comes down in monthly steps${
+                  facts ? `, starting in ${facts.priceDropMonth}` : ""
+                }. `}
+              A renewal is charged at the full season price agreed when you bought the pass.
+            </p>
+            <p className="mt-2">
+              If payment for a season pass reaches us after its season has ended, or when you already
+              have that season, the pass covers the next season you do not have. We email you when that
+              happens.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">Renewal and payment</h4>
+            <p className="mt-2">
+              A membership paid by card renews automatically until you cancel it. A monthly plan renews
+              each month, a season pass at the start of each season and a yearly plan once a year.
+              Stripe saves your card and we charge it on the renewal date without asking you again. You
+              agree to this at checkout, where the renewal price and date are shown.
+            </p>
+            <p className="mt-2">
+              A renewal is charged at the price you agreed to at checkout, or when you moved to a smaller
+              plan. A later change to the price of a plan does not change a renewal that is already set
+              up.
+            </p>
+            <p className="mt-2">
+              We email season pass and yearly members a reminder before each renewal. We do not send a
+              reminder before a monthly renewal, except before the first one after a move down from a
+              bigger plan.
+            </p>
+            <p className="mt-2">
+              PayPal and Venmo payments are one payment for one period and never renew. We confirm them
+              by hand, and access does not start before we do.
+              {facts ? ` That can take up to ${facts.confirmHours}.` : ""}
+            </p>
+            <p className="mt-2">
+              If your card is declined at a renewal,{" "}
+              {facts?.graceDays
+                ? `you keep access for ${facts.graceDays} while the card is tried again. `
+                : "the card is tried again. "}
+              If no payment goes through, your access and the renewal end.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">Changing plans</h4>
+            <p className="mt-2">
+              You buy a bigger plan at checkout. We take off a credit for the unused part of what you
+              paid for the smaller plan, and the smaller plan&apos;s renewal ends. The credit covers the
+              membership only and not a review you added to it. If your season pass included a team
+              review and you have used it, the price of that review comes off the credit when you move to
+              yearly.
+            </p>
+            <p className="mt-2">
+              A move to a smaller plan starts at your next renewal. You keep the bigger plan until then,
+              no credit is given, and you can undo the move before that date.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">Monthly and a coming season pass</h4>
+            <p className="mt-2">
+              If you buy a season pass for a coming season while you pay monthly, you choose at checkout
+              what happens to monthly. It can end with your current month, or it can run until the season
+              starts. If it runs until then, the last monthly charge covers only the days before the
+              season, and where that amount is too small to charge to a card, monthly ends at that
+              renewal date.
+            </p>
+            <p className="mt-2">
+              You can buy monthly by card when you already have a pass for a coming season and that pass
+              does not renew by card. Monthly then runs until that season starts and stops, with a
+              smaller last charge for the part month. If your first month already runs past the start of
+              the season, it is one full-price month and does not renew. A last charge that is too small
+              for a card is handled as above. If you had turned the pass renewal off, buying monthly ends
+              that renewal for good, and you cannot turn it back on. You keep the season pass you paid
+              for.
+            </p>
+            <p className="mt-2">
+              You can have two renewals at once this way: monthly until the season, and the season pass
+              after it. Your Membership page lists both. You can cancel monthly alone or cancel both, and
+              canceling monthly alone leaves the season pass renewal on.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">Canceling</h4>
+            <p className="mt-2">
+              You can cancel a renewal at any time from the Membership page in My Beacon. A renewal you
+              have canceled is not charged again, and you keep access to the end of the period you paid
+              for. There are two exceptions. A charge that was already being processed when you canceled
+              can still go through, and it pays for the period it was for. If your last renewal payment
+              was declined, canceling ends the extra days of access you had while the card was being
+              tried again.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">The included team review</h4>
+            <p className="mt-2">
+              Some memberships include a Personal Team Review, and checkout shows which. We email you a
+              code for it. The code works once, only on your account, and{" "}
+              {facts ? `expires ${facts.reviewCodeLife} after we issue it` : "has an expiry date"}. If you
+              move from a season pass to yearly before using it, the code that comes with yearly
+              replaces it. A membership that a code makes free does not include a review.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">Refunds and disputes</h4>
+            <p className="mt-2">
+              All sales are final. We consider refund requests case by case, in the way set out under
+              Purchases above, and nothing here limits any refund or chargeback right you may have under
+              your local consumer law or your card network&apos;s rules. Canceling stops later charges and is
+              not a refund of the current period.
+            </p>
+            <p className="mt-2">
+              If a membership payment is refunded in full, the access it paid for ends, its unused review
+              code stops working and its renewal stops. If the refunded payment was for a move to a bigger
+              plan, any time left on the earlier plan comes back, but that plan&apos;s renewal and its unused
+              review code do not. A partial refund does not end access.
+            </p>
+            <p className="mt-2">
+              If you dispute a card payment for a membership with your bank, your renewal is
+              stopped while the dispute is open. During that time you cannot buy a plan by card,
+              turn a renewal back on or change the plan it is for. If checkout offers PayPal or
+              Venmo, you can still pay for a plan that way, unless the stopped renewal is for a
+              bigger plan than the one you want. If the dispute is decided in our favor or withdrawn, and you have
+              no other one open, we turn the renewal back on and email you, unless you canceled it
+              yourself or the renewal date has passed. A renewal whose charge had already started or been
+              declined when the dispute opened ends at once and does not come back. If the bank
+              decides for you, the access that payment covered ends. Every membership renewal on
+              your account then stays off, and so does a season pass renewal that was still to
+              start after monthly. You keep any other time you paid for, and you can buy a plan
+              again.
+            </p>
+            <h4 className="mt-6 font-semibold text-ink">Suspended accounts</h4>
+            <p className="mt-2">
+              If we suspend your account under section 12, you cannot use the member tools, buy or change
+              a plan, or update your card while the suspension lasts. You can still open your Membership
+              page and cancel your renewal. A suspension does not cancel the renewal for you.
+            </p>
           </section>
 
           <section className="ss-section" aria-labelledby="availability">
@@ -538,8 +700,22 @@ export default function TermsPage() {
               We may suspend or terminate your access to the Service if you breach these
               Terms, or where we reasonably need to in order to protect the Service or
               other users. You may stop using the Service and request account deletion
-              at any time by emailing {CONTACT}; deletion removes your preferences
-              and your voting history. Public Sleeper league data
+              at any time by emailing {CONTACT}. Deletion removes your account, your
+              preferences, your voting history, your saved Game Plan choices and your
+              membership, including any access that is left on it. Order and payment records
+              stay, as the{" "}
+              <Link href="/privacy" className={LINK}>
+                Privacy Policy
+              </Link>{" "}
+              explains.
+            </p>
+            <p className="mt-3">
+              An account cannot be deleted while a membership renewal is on. Cancel the
+              renewal from your Membership page first, or ask us to cancel it in the same
+              email, so that your card is not charged again.
+            </p>
+            <p className="mt-3">
+              Public Sleeper league data
               synced for a league persists for the other members of that league. Sections{" "}
               <a href="#your-content" className={LINK}>
                 5

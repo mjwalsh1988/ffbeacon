@@ -19702,3 +19702,42 @@ BP-42 | completed | Twelve owner decisions recorded (2026-12-23)
      | stops at the season start; a used included review comes off the
      | credit; an open chargeback stops the next renewal. The On The
      | Clock wording waits until after launch.
+
+BP-43 | completed | Monthly bought while holding a coming season pass (2026-12-24)
+     | Monthly runs until the season starts, then stops, with a cheaper
+     | last part month. A first month that runs past the season start is
+     | full price. Checkout and the consent sentence say so. The waiting
+     | season pass renewal is shown to the member and can be canceled.
+
+BP-44 | completed | A used included review comes off the credit toward yearly (2026-12-24)
+     | The review's value is the review order's stored price when it was
+     | redeemed, else the products table price, never a literal. The
+     | credit never goes below zero.
+
+BP-45 | completed | An open chargeback holds the next renewal, migration 0406 (2026-12-24)
+     | membership_subscriptions.renewal_held_at, applied, types
+     | regenerated. While a dispute is open the card renewal is held and
+     | card purchases are refused; PayPal and Venmo still work. Won: the
+     | renewal turns back on and the member is emailed. Lost: every
+     | renewal on the account stays off. Exception, for the owner to
+     | confirm: a renewal already past due, or whose charge had started,
+     | when the dispute opened is ended and does not come back.
+
+BP-46 | completed | Terms and Privacy for the paid membership (2026-12-24)
+     | Membership, renewal, cancel, dispute, own-team and sharing rules in
+     | Terms; membership data, Game Plan choices and the saved Sleeper
+     | account in Privacy. Prices, dates and durations come from settings
+     | and code constants through lib/legal/membership-facts.ts.
+
+BP-47 | completed | Review of BP-43 to BP-46 and its fixes (2026-12-24)
+     | Three Opus reviews (implementation, access and data safety,
+     | accessibility and copy): 2 must fix, 19 should fix, all fixed with
+     | a test each, plus 2 more found while fixing. A held monthly keeps
+     | its season stop date through a won dispute; two disputes on one
+     | payment are followed apart and lost stays lost; a lost dispute's
+     | refund is counted once; a dispute in the other Stripe mode touches
+     | no renewal; checkout shows the dispute notice above the payment
+     | choices and leaves card out; dispute wording on the membership
+     | page, the Orders line and four emails; the Terms dispute sentence
+     | corrected. Gate passed: typecheck, lint, tests (13,162), build.
+     | Not yet done: Stripe test mode run, browser pass.

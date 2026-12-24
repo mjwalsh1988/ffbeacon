@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/commerce/constants";
 import type { Database } from "@/lib/database.types";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import { lastCoveredDay } from "@/lib/email/membership-change-emails";
+import { MONTHLY_RENEWAL_HELD, RENEWAL_HELD } from "@/lib/membership/open-chargebacks";
 import { loadPeriods } from "@/lib/membership/store";
 import { loadWaitingRenewal } from "@/lib/membership/waiting-renewal";
 import { readMemberSubscription, readRenewing } from "./member-data";
@@ -42,6 +43,11 @@ export async function memberOrdersSummary(session: SupabaseClient<Database>) {
       line = "Your card was declined on your last Beacon Plus renewal.";
     } else if (await readRenewing(session, user.id, periods, sub, now)) {
       line = "Your membership renewal is being processed.";
+    } else if (isLiveRenewal(sub) && sub.held && sub.cancelAtPeriodEnd && through) {
+      const held = waiting
+        ? `${MONTHLY_RENEWAL_HELD} Your season pass ${seasonRenewalWords(waiting)}.`
+        : RENEWAL_HELD;
+      line = `Your access runs through ${lastCoveredDay(through.toISOString())}. ${held}`;
     } else if (stopsAt) {
       // Its last charge is a part month, or already made, so no amount is named.
       const pass = takeoverStart(periods, stopsAt);

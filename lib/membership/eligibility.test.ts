@@ -334,3 +334,65 @@ describe("a season pass bought while monthly renews", () => {
     expect(result).toMatchObject({ monthlySwitch: null, monthlyAccessEndsAt: soon });
   });
 });
+
+describe("monthly bought while a coming season pass is held", () => {
+  const STARTS = "2027-08-01T04:00:00.000Z";
+  const pass = held("season", OFF_SEASON, { startsAt: STARTS, endsAt: "2028-02-01T05:00:00Z" });
+
+  it("names the season start it has to stop at, and starts now", () => {
+    const result = buy("monthly", { periods: [pass] });
+    expect(result).toMatchObject({
+      ok: true,
+      kind: "purchase",
+      heldSeasonStartsAt: STARTS,
+      window: { startsAt: OFF_SEASON },
+    });
+  });
+
+  it("stops for the first of two held passes that starts after it does", () => {
+    const later = { ...pass, id: "later", startsAt: "2028-08-01T04:00:00.000Z", endsAt: "2029-02-01T05:00:00Z" };
+    expect(buy("monthly", { periods: [later, pass] })).toMatchObject({ heldSeasonStartsAt: STARTS });
+    // Bought in season it starts after the first pass, so only the next one matters.
+    expect(buy("monthly", { now: IN_SEASON, periods: [later, pass] })).toMatchObject({
+      heldSeasonStartsAt: later.startsAt,
+    });
+  });
+
+  it.each([
+    ["nothing", []],
+    ["a refunded pass", [{ ...pass, revokedAt: STARTS }]],
+  ])("changes nothing with %s held", (_name, periods) => {
+    const result = buy("monthly", { periods });
+    expect(result.ok).toBe(true);
+    expect(result).not.toHaveProperty("heldSeasonStartsAt");
+  });
+
+  it("is not sold beside a pass that renews by card", () => {
+    const input = { periods: [pass], liveSubscription: renewing("season") };
+    expect(buy("monthly", input)).toMatchObject({ ok: false });
+  });
+
+  it("is sold once the member turned that renewal off, and ends it", () => {
+    const input = { periods: [pass], liveSubscription: renewing("season", true) };
+    expect(buy("monthly", input)).toMatchObject({
+      ok: true,
+      heldSeasonStartsAt: STARTS,
+      endsPassRenewal: true,
+      replacesRenewal: { subscriptionId: "s", plan: "season" },
+    });
+  });
+
+  it("is refused while the site holds that renewal for a payment dispute", () => {
+    const liveSubscription = { ...renewing("season", true), held: true };
+    expect(buy("monthly", { periods: [pass], liveSubscription })).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("payment dispute"),
+    });
+  });
+
+  it("says nothing of it on the other plans", () => {
+    for (const plan of ["season", "yearly"] as const) {
+      expect(buy(plan, { periods: [pass] })).not.toHaveProperty("heldSeasonStartsAt");
+    }
+  });
+});

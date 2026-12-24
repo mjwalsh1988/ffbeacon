@@ -6,7 +6,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { MembershipSettings } from "./default-settings";
+import { loadUsedReviews } from "./perk-codes";
+import { includesFreeReview } from "./perks";
+import { readReviewPrices } from "./review-prices";
 import { scheduledEnd } from "./season-switch";
+import { loadMembershipSettingsStrict } from "./settings";
 import type { MembershipContext, MembershipPeriod, MembershipPlan, PeriodPlan } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -79,6 +83,8 @@ export interface LiveSubscription {
   billingAnchor: string | null;
   /** When a monthly renewal kept until a season is set to stop, else null. */
   endsAt: string | null;
+  /** The site stopped it for an open chargeback, and may turn it back on. */
+  held?: boolean;
 }
 
 /** The one live renewal an account may have, or null. */
@@ -89,7 +95,7 @@ export async function loadLiveSubscription(
   const { data, error } = await client
     .from("membership_subscriptions")
     .select(
-      "id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, metadata",
+      "id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, renewal_held_at, metadata",
     )
     .eq("user_id", userId)
     .in("status", ["pending", "active", "past_due"])
@@ -107,6 +113,7 @@ export async function loadLiveSubscription(
     renewalCents: data.renewal_amount_cents,
     billingAnchor: typeof anchor === "number" ? new Date(anchor * 1000).toISOString() : null,
     endsAt: scheduledEnd(data),
+    held: !!data.renewal_held_at,
   };
 }
 
@@ -119,6 +126,8 @@ export interface PeriodPayment {
    */
   netPaidCents: number;
   paidAt: string | null;
+  /** The value of the team review this payment included, set once it is used. */
+  usedReviewCents?: number;
 }
 
 interface PeriodOrder {
@@ -186,6 +195,51 @@ function addOnPaidCents(context: Partial<MembershipContext>, chargedCents: numbe
   return Math.min(chargedCents, Math.ceil((chargedCents * addOn) / price));
 }
 
+/**
+ * Adds the value of each used included review to the payment that included it. A
+ * review bought as an add-on is left out, because its price is already off
+ * netPaidCents, and a membership that is free by coupon includes none.
+ */
+async function addUsedReviews(
+  admin: Client,
+  periods: MembershipPeriod[],
+  orders: PeriodOrder[],
+  paid: Record<string, PeriodPayment>,
+): Promise<void> {
+  const including = orders.flatMap((order) => {
+    const { context } = order;
+    const period = periods.find((p) => p.orderId === order.id);
+    const kind = context?.includedReview;
+    if (!period || period.revokedAt || !kind || !includesFreeReview(context)) return [];
+    return paid[period.id]?.netPaidCents > 0 ? [{ orderId: order.id, periodId: period.id, kind }] : [];
+  });
+  const used = await loadUsedReviews(
+    admin,
+    including.map((i) => i.orderId),
+  );
+  if (used.size === 0) return;
+  const prices = [...used.values()].includes(null)
+    ? await readReviewPrices(admin, await loadMembershipSettingsStrict(admin))
+    : null;
+  for (const { orderId, periodId, kind } of including) {
+    if (!used.has(orderId)) continue;
+    const cents = used.get(orderId) ?? prices?.[kind] ?? 0;
+    if (cents > 0) paid[periodId].usedReviewCents = cents;
+  }
+}
+
+/** The used reviews these periods came with, by the order that bought the period. */
+export async function loadUsedIncludedReviews(
+  admin: Client,
+  periods: MembershipPeriod[],
+): Promise<Map<string, number | null>> {
+  const orders = await readPeriodOrders(admin, periods);
+  return loadUsedReviews(
+    admin,
+    orders.filter((o) => includesFreeReview(o.context)).map((o) => o.id),
+  );
+}
+
 /** Payments by period id, for the periods that an order bought. */
 export async function loadPeriodPayments(
   admin: Client,
@@ -205,6 +259,7 @@ export async function loadPeriodPayments(
       paidAt: order.paid_at ?? null,
     };
   }
+  await addUsedReviews(admin, periods, orders, paid);
   return paid;
 }
 

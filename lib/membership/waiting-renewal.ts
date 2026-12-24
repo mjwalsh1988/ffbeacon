@@ -1,8 +1,10 @@
 /**
- * The renewal of a season pass bought ahead by a member who kept monthly until
- * the season. An account has one live renewal, so the pass's own is not set up
- * until monthly has stopped (startWaitingRenewals in maintenance.ts). Until then
- * only the order says it is coming, and this is the one place that reads it.
+ * The renewal of a season pass bought ahead, while monthly runs until the season:
+ * the buyer kept it (monthlyEnding on the pass's order), or bought it after the pass,
+ * and it stops for the pass (monthlyStopsForPass in stripe.ts). An account has one
+ * live renewal, so the pass's own is not set up until monthly has stopped
+ * (startWaitingRenewals in maintenance.ts). Until then only the order says it is
+ * coming, and this is the one place that reads it.
  *
  * Canceling monthly leaves this renewal on (owner decision, 2026-12-23): the
  * member is told so, with its date and amount, and can stop it too, in the same
@@ -21,7 +23,8 @@ import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { stripeMode } from "@/lib/stripe/client";
 import { insertMembershipEvent } from "./events";
-import { cancelRenewal, type Actor } from "./stripe";
+import { scheduledEnd } from "./season-switch";
+import { cancelRenewal, type Actor, type SubscriptionRow } from "./stripe";
 import type { MembershipContext } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -40,6 +43,24 @@ export interface WaitingRenewal {
 
 const LIVE = ["pending", "active", "past_due"];
 
+/**
+ * Monthly bought after this pass, set to stop by the day it starts. One that has
+ * ended still counts, because the pass's renewal is set up by the next hourly run.
+ */
+function stopsForPass(
+  monthly: Pick<SubscriptionRow, "id" | "plan" | "status" | "created_at" | "metadata">,
+  order: { paid_at: string | null; context: MembershipContext },
+): boolean {
+  const { windowStartsAt, replacesSubscriptionId } = order.context;
+  const stops = scheduledEnd(monthly);
+  if (monthly.plan !== "monthly" || monthly.id === replacesSubscriptionId) return false;
+  if (!stops || !windowStartsAt || Date.parse(stops) > Date.parse(windowStartsAt)) return false;
+  return (
+    LIVE.includes(monthly.status) ||
+    (order.paid_at !== null && Date.parse(monthly.created_at) > Date.parse(order.paid_at))
+  );
+}
+
 /** The season pass renewal still to be set up, or null. Throws on a failed read. */
 export async function loadWaitingRenewal(
   client: Client,
@@ -48,7 +69,7 @@ export async function loadWaitingRenewal(
 ): Promise<WaitingRenewal | null> {
   const orders = await client
     .from("orders")
-    .select("id, context, livemode")
+    .select("id, context, livemode, paid_at")
     .eq("user_id", userId)
     .eq("context->>kind", "membership")
     .eq("context->>plan", "season")
@@ -62,7 +83,8 @@ export async function loadWaitingRenewal(
     const context = order.context as unknown as MembershipContext;
     return (
       context.autoRenew &&
-      context.monthlyEnding?.choice === "until-season" &&
+      // The order of a renewal's own charge: that renewal is already set up.
+      !context.renewal &&
       context.renewsAt !== null &&
       Date.parse(context.renewsAt) > now.getTime() &&
       stripeMode(order.livemode) !== "other"
@@ -81,7 +103,7 @@ export async function loadWaitingRenewal(
       ),
     client
       .from("membership_subscriptions")
-      .select("plan, status, origin_order_id")
+      .select("id, plan, status, origin_order_id, created_at, metadata")
       .eq("user_id", userId)
       .limit(500),
   ]);
@@ -91,11 +113,15 @@ export async function loadWaitingRenewal(
   // Another plan bought since takes the place of this renewal.
   if (renewals.some((r) => LIVE.includes(r.status) && r.plan !== "monthly")) return null;
 
-  const order = candidates.find(
-    ({ id }) =>
+  const order = candidates.find(({ id, paid_at, context: json }) => {
+    const context = json as unknown as MembershipContext;
+    return (
+      (context.monthlyEnding?.choice === "until-season" ||
+        renewals.some((r) => stopsForPass(r, { paid_at, context }))) &&
       !renewals.some((r) => r.origin_order_id === id) &&
-      (periods.data ?? []).some((p) => p.order_id === id && !p.revoked_at),
-  );
+      (periods.data ?? []).some((p) => p.order_id === id && !p.revoked_at)
+    );
+  });
   if (!order) return null;
   const context = order.context as unknown as MembershipContext;
   return {

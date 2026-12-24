@@ -156,7 +156,8 @@ export type EventInput = {
 };
 
 /** Write one timeline row. A failed write is logged; it never stops the caller. */
-export async function insertEvent(admin: Client, event: EventInput): Promise<void> {
+/** False when the row was not written. Most callers go on without it. */
+export async function insertEvent(admin: Client, event: EventInput): Promise<boolean> {
   const { error } = await admin.from("order_events").insert({
     order_id: event.orderId,
     kind: event.kind,
@@ -168,6 +169,7 @@ export async function insertEvent(admin: Client, event: EventInput): Promise<voi
     data: (event.data ?? null) as Json,
   });
   if (error) console.error("[orders] event write failed", event.orderId, error.message);
+  return !error;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -954,10 +956,20 @@ export type RecordRefundArgs = {
   actorUserId?: string | null;
   /** A lost chargeback is money gone, and stays between the admin and Stripe. */
   visibleToCustomer: boolean;
+  /** The lost chargeback this money went to, which is counted once. */
+  disputeId?: string | null;
 };
 
+/** Where the order's admin-only metadata lists the chargebacks already counted. */
+const COUNTED_DISPUTES = "counted_disputes";
+
+function countedDisputes(order: Pick<Order, "metadata">): string[] {
+  const list = (order.metadata as Record<string, unknown> | null | undefined)?.[COUNTED_DISPUTES];
+  return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : [];
+}
+
 export type RecordRefundResult =
-  | { applied: false; error: string | null }
+  | { applied: false; error: string | null; counted?: true }
   | { applied: true; deltaCents: number; totalCents: number; full: boolean };
 
 /**
@@ -967,13 +979,19 @@ export type RecordRefundResult =
  * The refund is written before the access is taken back, so a run that died in
  * between left a refunded order with its access and its renewal still on. A repeat
  * of a full refund therefore records no money and takes the access back again.
+ *
+ * A lost chargeback adds its own amount and not a running total, so a repeat of a
+ * partial one would add it twice. Its id is written by the same update as the money:
+ * a repeat reads it, and two runs at once cannot both pass the check on the total.
  */
 export async function recordRefund(
   admin: Client,
   order: Order,
   args: RecordRefundArgs,
 ): Promise<RecordRefundResult> {
-  const decision = refundDecision(order, args.deltaCents);
+  const counted = countedDisputes(order);
+  const repeated = !!args.disputeId && counted.includes(args.disputeId);
+  const decision = refundDecision(order, repeated ? 0 : args.deltaCents);
   if (!decision.apply) {
     if (order.payment_status === "refunded" && order.context?.kind === "membership") {
       await revokePeriodForOrder(
@@ -983,7 +1001,7 @@ export async function recordRefund(
         order.refunded_at ?? args.refundedAtIso,
       );
     }
-    return { applied: false, error: null };
+    return { applied: false, error: null, ...(repeated ? { counted: true as const } : {}) };
   }
 
   const { data, error } = await admin
@@ -994,6 +1012,14 @@ export async function recordRefund(
       refund_note: args.note ? args.note.slice(0, 500) : order.refund_note,
       payment_status: decision.paymentStatus,
       fulfillment_status: decision.fulfillmentStatus,
+      ...(args.disputeId
+        ? {
+            metadata: {
+              ...((order.metadata as Record<string, Json> | null | undefined) ?? {}),
+              [COUNTED_DISPUTES]: [...counted, args.disputeId],
+            },
+          }
+        : {}),
     })
     .eq("id", order.id)
     .eq("refunded_cents", order.refunded_cents)

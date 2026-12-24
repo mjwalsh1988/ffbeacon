@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   sendPerkCodeEmail: vi.fn(),
   fulfill: vi.fn(),
   cancel: vi.fn(),
+  hold: vi.fn(),
   invoices: vi.fn(),
   createSubscription: vi.fn(),
   resendCodes: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock("./fulfill", () => ({ fulfillMembershipOrder: h.fulfill }));
 vi.mock("./stripe", () => ({
   CANCEL_REASONS: ["customer", "admin", "payment_failed", "upgrade", "plan_change", "refund"],
   cancelSubscriptionNow: h.cancel,
+  cancelRenewal: h.hold,
   cycleInvoices: h.invoices,
   createSubscriptionForOrder: h.createSubscription,
   RENEWAL_WAITING: "renewal_waiting",
@@ -183,6 +185,8 @@ describe("runMembershipMaintenance", () => {
       membership_periods: [period("a")],
       membership_subscriptions: [subscription("s", { user_id: "other" })],
     });
+    // The chargeback holds read the orders first.
+    d.failNext("orders", "select");
     d.failNext("orders", "select");
     await expect(run(d)).rejects.toThrow("membership fulfillment: boom");
     expect(subjects()).toHaveLength(2);
@@ -254,6 +258,42 @@ describe("fulfillment repair", () => {
     });
     await run(d);
     expect(h.fulfill).not.toHaveBeenCalled();
+  });
+
+  describe("a monthly charge inside a season pass", () => {
+    const month = { plan: "monthly", renewal: true, includedReview: null } as const;
+    const seed = (data: Row, passOver: Row = {}) =>
+      db({
+        orders: [order("o1", {}, month)],
+        membership_periods: [period("pass", { plan: "season", ends_at: at(200), ...passOver })],
+        membership_events: [
+          { id: "1", order_id: "o1", kind: "monthly_inside_season", period_id: "pass", data, created_at: at(-1) },
+        ],
+      });
+
+    it("is left alone once the admin was emailed and the pass stands", async () => {
+      await run(seed({ adminEmailed: true }));
+      expect(h.fulfill).not.toHaveBeenCalled();
+    });
+
+    it("runs again while the email is owed, or once the pass was taken back", async () => {
+      await run(seed({}));
+      expect(h.fulfill).toHaveBeenCalledTimes(1);
+      await run(seed({ adminEmailed: true }, { revoked_at: at(-1) }));
+      expect(h.fulfill).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("reruns a renewal order whose grant died before its dates were written", async () => {
+    const seed = (windowStartsAt: string | null) =>
+      db({
+        orders: [order("o1", {}, { plan: "monthly", renewal: true, includedReview: null, windowStartsAt })],
+        membership_periods: [period("p1", { order_id: "o1", ends_at: at(300) })],
+      });
+    await run(seed(at(-2)));
+    expect(h.fulfill).not.toHaveBeenCalled();
+    await run(seed(null));
+    expect(h.fulfill).toHaveBeenCalledTimes(1);
   });
 
   it("emails a code only when this run made it", async () => {
@@ -640,6 +680,23 @@ describe("missed renewals", () => {
     const d = seed({ current_period_end: at(-1) }, { ends_at: at(100) });
     await run(d);
     expect(h.invoices).toHaveBeenCalledWith("stripe-s");
+  });
+
+  it("does not ask about a month whose charge fell inside a season pass", async () => {
+    const charged = (created_at: string, end = at(20)) => {
+      const d = seed({ plan: "monthly", current_period_end: end }, { plan: "monthly" });
+      const event = { id: "e", kind: "monthly_inside_season", subscription_id: "s", created_at };
+      d.tables.membership_events.push(event);
+      return d;
+    };
+    await run(charged(at(-10)));
+    expect(h.invoices).not.toHaveBeenCalled();
+    // An event from an earlier month says nothing of this one.
+    await run(charged(at(-45)));
+    expect(h.invoices).toHaveBeenCalledTimes(1);
+    // The next charge is late.
+    await run(charged(at(-10), at(-1)));
+    expect(h.invoices).toHaveBeenCalledTimes(2);
   });
 
   it("leaves a recorded payment alone", async () => {
@@ -1076,5 +1133,110 @@ describe("emails that never went out", () => {
   it("drops a declined card email once the card was charged", async () => {
     expect((await run(seed("payment_failed", "active"))).memberEmails).toBe(0);
     expect(h.renewalEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("chargeback holds", () => {
+  const disputed = (over: Row = {}) => order("o", { dispute_status: "open", livemode: true, ...over });
+
+  it("stops the renewal of an account with an open chargeback", async () => {
+    h.hold.mockResolvedValue({ ok: true, atOnce: false, paidThrough: null });
+    const d = db({
+      orders: [disputed()],
+      membership_subscriptions: [subscription("s", { renewal_held_at: null })],
+    });
+    await run(d);
+    expect(h.hold).toHaveBeenCalledTimes(1);
+    expect(h.hold.mock.calls[0][1]).toMatchObject({ id: "s" });
+    expect(d.tables.membership_events.map((e) => e.kind)).toContain("chargeback_renewal_stopped");
+  });
+
+  it("leaves the other Stripe mode alone", async () => {
+    const d = db({
+      orders: [disputed({ livemode: false })],
+      membership_subscriptions: [subscription("s", { renewal_held_at: null })],
+    });
+    await run(d);
+    expect(h.hold).not.toHaveBeenCalled();
+  });
+
+  it("comes before every other step", async () => {
+    h.hold.mockResolvedValue({ ok: true, atOnce: false, paidThrough: null });
+    const d = db({
+      orders: [disputed()],
+      membership_subscriptions: [subscription("s", { renewal_held_at: null })],
+    });
+    await run(d);
+    expect(d.log.find((l) => l.op === "update")?.table).toBe("membership_subscriptions");
+    expect(d.log[0].table).toBe("orders");
+    expect(d.log[1].table).toBe("membership_subscriptions");
+  });
+
+  it("does not send a member who canceled to a button that is refused", async () => {
+    const d = db({
+      orders: [disputed()],
+      membership_periods: [period("p", { ends_at: at(2) })],
+      membership_subscriptions: [
+        subscription("s", { cancel_at_period_end: true, renewal_held_at: null, current_period_end: at(2) }),
+      ],
+    });
+    await run(d);
+    const { text } = h.sendEmail.mock.calls[0][0] as { text: string };
+    expect(text).toContain("It cannot be turned back on while a payment dispute");
+    expect(text).not.toContain("turn renewal back on");
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])("with sales on %s, the reminder names PayPal and Venmo: %s", async (enabled, named) => {
+    const d = db({
+      membership_settings: [{ id: "global", settings: { sales: { enabled } } }],
+      orders: [disputed()],
+      membership_periods: [period("p", { ends_at: at(2) })],
+    });
+    await run(d);
+    const { text } = h.sendEmail.mock.calls[0][0] as { text: string };
+    expect(text).toContain("You cannot start a plan that renews by card");
+    expect(text.includes("You can pay with PayPal or Venmo now.")).toBe(named);
+  });
+
+  it("sends a missed email that renewal is back on", async () => {
+    const d = db({
+      membership_subscriptions: [subscription("s", { renewal_held_at: null })],
+      membership_events: [
+        {
+          id: "e",
+          kind: "chargeback_renewal_resumed",
+          user_id: "u",
+          subscription_id: "s",
+          data: { key: "hold-lifted:s:1" },
+          created_at: at(-1),
+        },
+      ],
+    });
+    expect((await run(d)).memberEmails).toBe(1);
+    expect(subjects()).toContain("We turned your Beacon Plus renewal back on");
+  });
+
+  it("does not tell a held member that they canceled", async () => {
+    const d = db({
+      orders: [disputed()],
+      membership_periods: [period("p", { ends_at: at(2) })],
+      membership_subscriptions: [
+        subscription("s", {
+          cancel_at_period_end: true,
+          cancel_requested_at: at(-1),
+          renewal_held_at: at(-1),
+          current_period_end: at(2),
+        }),
+      ],
+    });
+    await run(d);
+    expect(h.hold).not.toHaveBeenCalled();
+    expect(h.sendEmail).toHaveBeenCalledTimes(1);
+    const { text } = h.sendEmail.mock.calls[0][0] as { text: string };
+    expect(text).toContain("Renewal is stopped while a payment dispute with your bank is open.");
+    expect(text).not.toContain("You canceled");
   });
 });

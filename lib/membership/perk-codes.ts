@@ -231,6 +231,47 @@ export async function deactivatePerkCodes(admin: Client, orderId: string): Promi
   if (error) throw new Error(error.message);
 }
 
+/**
+ * The included reviews these membership orders gave that have been used, by
+ * membership order id. Used means a review order that is not canceled, expired or
+ * fully refunded holds the code. The value is what the code took off that order,
+ * or null when the order records none.
+ */
+export async function loadUsedReviews(
+  admin: Client,
+  orderIds: string[],
+): Promise<Map<string, number | null>> {
+  const used = new Map<string, number | null>();
+  // At most one code per membership order, and one use per code.
+  for (let from = 0; from < orderIds.length; from += 100) {
+    const { data: coupons, error } = await admin
+      .from("coupons")
+      .select("id, source_order_id")
+      .in("source_order_id", orderIds.slice(from, from + 100));
+    if (error) throw new Error(error.message);
+    if (!coupons || coupons.length === 0) continue;
+    const { data: orders, error: ordersError } = await admin
+      .from("orders")
+      .select("coupon_id, discount_cents")
+      .in(
+        "coupon_id",
+        coupons.map((c) => c.id),
+      )
+      .in(
+        "payment_status",
+        REDEEMING_STATUSES.filter((status) => status !== "refunded"),
+      )
+      // The admin can cancel the work on an order that cost nothing.
+      .neq("fulfillment_status", "cancelled");
+    if (ordersError) throw new Error(ordersError.message);
+    for (const { id, source_order_id: orderId } of coupons) {
+      const redeemed = (orders ?? []).find((o) => o.coupon_id === id);
+      if (orderId && redeemed) used.set(orderId, redeemed.discount_cents || null);
+    }
+  }
+  return used;
+}
+
 export interface PerkCodeListItem {
   couponId: string;
   code: string;

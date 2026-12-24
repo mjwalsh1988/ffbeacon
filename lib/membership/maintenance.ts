@@ -1,26 +1,30 @@
 import "server-only";
 
 /**
- * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Ten
+ * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Twelve
  * steps over memberships, never leagues. Each is safe to run again, capped per
  * run and oldest first. A row or a step that fails does not stop the next one;
  * the run reports the failures at the end. What decides who has access and who is
  * charged comes first, so a long list of emails cannot take its time.
  *
- *   1. Finish a paid order that is missing its period, review code or renewal, or
+ *   1. Stop the renewal of an account with an open chargeback, and turn it back on
+ *      once the chargeback closes without a loss (chargeback-hold.ts).
+ *   2. Finish a paid order that is missing its period, review code or renewal, or
  *      whose last fulfillment failed.
- *   2. Bring a renewal whose date has passed in line with Stripe: record a payment
+ *   3. Bring a renewal whose date has passed in line with Stripe: record a payment
  *      whose event never arrived, or a decline or an ending.
- *   3. End a declined renewal whose grace days have run out. After step 2, so one
+ *   4. End a declined renewal whose grace days have run out. After step 3, so one
  *      that was paid is not ended.
- *   4. Try again to cancel a renewal Stripe could not cancel.
- *   5. Finish taking back a refunded membership.
- *   6. Set up the renewal of a season pass that waited for monthly to stop.
- *   7. Email an included review code whose own email never went out.
- *   8. Try the declined card and membership ended emails that failed again.
- *   9. Remind a member whose access ends and will not renew
+ *   5. Try again to cancel a renewal Stripe could not cancel.
+ *   6. Finish taking back a refunded membership.
+ *   7. Set up the renewal of a season pass that waited for monthly to stop.
+ *   8. Email an included review code whose own email never went out.
+ *   9. Try the declined card and membership ended emails that failed again.
+ *  10. The same for the email that a renewal stopped for a chargeback is back on
+ *      (hold-emails.ts).
+ *  11. Remind a member whose access ends and will not renew
  *      (membership_periods.reminders_sent).
- *  10. Remind a season or yearly member, and one moving to a smaller plan, before
+ *  12. Remind a season or yearly member, and one moving to a smaller plan, before
  *      the card is charged (membership_subscriptions.renewal_reminder_sent_for).
  *
  * Orders and subscriptions of the other Stripe mode are left alone (stripeMode):
@@ -32,6 +36,7 @@ import type { Database } from "@/lib/database.types";
 import { lookupCustomersStrict } from "@/lib/commerce/customers";
 import { DEFAULT_COMMERCE_SETTINGS } from "@/lib/commerce/default-settings";
 import { CHARGEBACK_NOTE, sendPerkCodeEmail } from "@/lib/commerce/orders";
+import { manualMethodWords } from "@/lib/commerce/manual-methods";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
 import { redactStripeEvent } from "@/lib/donate/redact";
@@ -43,8 +48,11 @@ import type { BuiltEmail } from "@/lib/email/order-emails";
 import { sendEmail } from "@/lib/email/send";
 import { retrieveSubscription, stripeMode, type SubscriptionInvoice } from "@/lib/stripe/client";
 import { graceEndsAt } from "./access";
+import { accountsWithHolds, settleChargebackHolds } from "./chargeback-hold";
+import { hasOpenChargeback } from "./open-chargebacks";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
+import { resendHoldEmail, unsentHoldEmails } from "./hold-emails";
 import { fulfillMembershipOrder } from "./fulfill";
 import { revokePeriodForOrder } from "./grants";
 import { unsentMembershipEmails } from "./notify";
@@ -82,6 +90,10 @@ const MISSED_AFTER_MS = 3 * HOUR_MS;
 
 /** Fulfillment slots kept for orders that have their period and miss something else. */
 const FULFILL_RESERVED = 2;
+/** Written by grants.ts on a monthly charge inside a season pass: nothing was given. */
+const INSIDE_SEASON = "monthly_inside_season";
+/** Longer than any month, and shorter than two. */
+const BILLED_MONTH_MS = 40 * DAY_MS;
 const LIVE = ["pending", "active", "past_due"];
 /** How the handlers in renewals.ts know a subscription is ours. */
 const OURS = { product: "ffbeacon_membership" };
@@ -95,6 +107,7 @@ export const MAINTENANCE_CAPS = {
   missedRenewals: 20,
   graceEnded: 20,
   cancelRetries: 10,
+  chargebackHolds: 40,
   refunds: 10,
   waitingRenewals: 20,
 };
@@ -171,6 +184,34 @@ interface Repair {
   failedBefore: boolean;
 }
 
+/**
+ * Monthly charges inside a season pass that the admin has been emailed about. There
+ * is nothing to give them while that pass stands.
+ */
+async function coveredByPass(
+  admin: Client,
+  events: { order_id: string | null; kind: string; period_id: string | null; data: unknown }[],
+): Promise<Set<string>> {
+  const told = events.filter(
+    (e) =>
+      e.kind === INSIDE_SEASON &&
+      (e.data as { adminEmailed?: boolean } | null)?.adminEmailed === true,
+  );
+  if (told.length === 0) return new Set();
+  const { data, error } = await admin
+    .from("membership_periods")
+    .select("id, revoked_at")
+    .in(
+      "id",
+      told.flatMap((e) => e.period_id ?? []),
+    );
+  if (error) throw new Error(error.message);
+  const standing = new Set((data ?? []).filter((p) => !p.revoked_at).map((p) => p.id));
+  return new Set(
+    told.flatMap((e) => (e.order_id && e.period_id && standing.has(e.period_id) ? e.order_id : [])),
+  );
+}
+
 /** Which of a page of paid orders still miss something a rerun can give them. */
 async function missingFrom(
   { admin }: Run,
@@ -206,10 +247,11 @@ async function missingFrom(
     readAll((from, to) =>
       admin
         .from("membership_events")
-        .select("order_id, kind, created_at")
+        .select("order_id, kind, created_at, period_id, data")
         .in("order_id", ids)
         .in("kind", [
           "credit_conflict",
+          INSIDE_SEASON,
           "code_not_issued",
           "renewal_no_card",
           "renewal_date_passed",
@@ -234,6 +276,7 @@ async function missingFrom(
     if (kind === "fulfillment_failed" || kind === "credit_conflict") unfinished.add(order_id);
     if (kind === "fulfillment_completed") unfinished.delete(order_id);
   }
+  const settled = await coveredByPass(admin, events);
   return orders.flatMap((order) => {
     const context = order.context;
     const has = (kind: string) => seen.has(`${order.id}:${kind}`);
@@ -241,7 +284,10 @@ async function missingFrom(
     const period = periods.find((p) => p.order_id === order.id);
     // Access that was ended on purpose gets nothing more.
     if (period?.revoked_at) return [];
+    if (!period && settled.has(order.id)) return [];
 
+    // A renewal order has no dates until the last write of its grant.
+    const noDates = context.renewal && !!period && context.windowStartsAt === null;
     const noCode =
       context.includedReview !== null &&
       !coupons.some((c) => c.source_order_id === order.id) &&
@@ -262,7 +308,7 @@ async function missingFrom(
       !has(RENEWAL_WAITING);
 
     const failedBefore = unfinished.has(order.id);
-    if (period && !noCode && !noRenewal && !failedBefore) return [];
+    if (period && !noDates && !noCode && !noRenewal && !failedBefore) return [];
     return [{ orderId: order.id, userId: order.user_id, noPeriod: !period, failedBefore }];
   });
 }
@@ -498,7 +544,7 @@ async function expiryReminders(
     const page = waiting.slice(from, from + ORDER_PAGE);
     const { data, error } = await admin
       .from("membership_subscriptions")
-      .select("user_id, status, cancel_at_period_end, current_period_end")
+      .select("user_id, status, cancel_at_period_end, current_period_end, renewal_held_at")
       .in(
         "user_id",
         page.map(({ row }) => row.user_id),
@@ -531,6 +577,12 @@ async function expiryReminders(
         const next = renewal?.status === "active" ? renewal.current_period_end : null;
         const canceledRenewal = next && Date.parse(next) > now.getTime() ? next : null;
         const to = await addressOf(admin, row.user_id);
+        const disputeOpen = await hasOpenChargeback(admin, row.user_id);
+        // Checkout refuses the same plan again while its renewal is still there.
+        const canPayByHand = disputeOpen && !renewal && settings.sales.enabled;
+        const manualMethods = canPayByHand
+          ? manualMethodWords((await loadCommerceSettings(admin)).payments)
+          : "";
         const already = row.reminders_sent ?? [];
 
         // Claimed before the send, so a second run cannot remind twice.
@@ -553,7 +605,11 @@ async function expiryReminders(
               userId: row.user_id,
               periodId: row.id,
               template: "expiry_reminder",
-              email: buildExpiryReminderEmail(row.ends_at, canceledRenewal),
+              email: buildExpiryReminderEmail(row.ends_at, canceledRenewal, {
+                held: !!renewal?.renewal_held_at,
+                disputeOpen,
+                manualMethods,
+              }),
             }),
           () => admin.from("membership_periods").update({ reminders_sent: already }).eq("id", row.id),
         );
@@ -862,6 +918,39 @@ async function catchUpWithStripe(
   return true;
 }
 
+/**
+ * The renewals whose charge for the current month is on record and gave no access,
+ * because a season pass covers it. They look late by their last period alone.
+ */
+async function chargedInsidePass(admin: Client, rows: SubscriptionRow[]): Promise<Set<string>> {
+  const monthly = rows.filter((row) => row.plan === "monthly" && row.current_period_end);
+  if (monthly.length === 0) return new Set();
+  const events = await readAll((from, to) =>
+    admin
+      .from("membership_events")
+      .select("subscription_id, created_at")
+      .eq("kind", INSIDE_SEASON)
+      .in(
+        "subscription_id",
+        monthly.map((row) => row.id),
+      )
+      .order("created_at")
+      .order("id")
+      .range(from, to),
+  );
+  return new Set(
+    monthly
+      .filter((row) => {
+        // The charge opened the month that ends then. An older one is another month's.
+        const since = Date.parse(row.current_period_end as string) - BILLED_MONTH_MS;
+        return events.some(
+          (e) => e.subscription_id === row.id && Date.parse(e.created_at) >= since,
+        );
+      })
+      .map((row) => row.id),
+  );
+}
+
 async function findMissedRenewals(
   run: Run,
   settings: MembershipSettings,
@@ -889,12 +978,15 @@ async function findMissedRenewals(
       admin,
       page.map((row) => row.user_id),
     );
+    const noNewAccess: SubscriptionRow[] = [];
     for (const row of page) {
-      const due = [chargeDueAt(row, periods, settings)];
+      const due = chargeDueAt(row, periods, settings);
       // Stripe's "updated" event moves this on, so it alone would miss a payment.
-      if (row.current_period_end) due.push(Date.parse(row.current_period_end));
-      if (due.some((at) => at !== null && at < before)) late.push(row);
+      if (row.current_period_end && Date.parse(row.current_period_end) < before) late.push(row);
+      else if (due !== null && due < before) noNewAccess.push(row);
     }
+    const accounted = await chargedInsidePass(admin, noNewAccess);
+    late.push(...noNewAccess.filter((row) => !accounted.has(row.id)));
   }
 
   const cap = MAINTENANCE_CAPS.missedRenewals;
@@ -1069,6 +1161,29 @@ async function retryCancels(run: Run, count: () => void): Promise<void> {
         count();
       });
     }
+  }
+}
+
+/** The webhook does this as each notice arrives. This finishes what it could not. */
+async function settleHolds(run: Run): Promise<void> {
+  const cap = MAINTENANCE_CAPS.chargebackHolds;
+  const accounts = await accountsWithHolds(run.admin);
+  for (const userId of rotated(accounts, cap, run.now).slice(0, cap)) {
+    if (run.outOfTime()) return;
+    await run.attempt(userId, async () => {
+      for (const send of await settleChargebackHolds(run.admin, userId)) await send();
+    });
+  }
+}
+
+async function retryHoldEmails(run: Run, count: () => void): Promise<void> {
+  const cap = MAINTENANCE_CAPS.memberEmails;
+  const unsent = await unsentHoldEmails(run.admin, run.now);
+  for (const email of rotated(unsent, cap, run.now).slice(0, cap)) {
+    if (run.outOfTime()) return;
+    await run.attempt(email.key, async () => {
+      if (await resendHoldEmail(run.admin, email)) count();
+    });
   }
 }
 
@@ -1322,6 +1437,8 @@ export async function runMembershipMaintenance(
   // Strict: defaults could remind or end on the wrong days, so a bad read skips the step.
   const settings = () => loadMembershipSettingsStrict(admin);
 
+  // First: a renewal that must not charge has to be stopped before its date.
+  await step("chargeback holds", settleHolds);
   await step("fulfillment", async (run) =>
     repairFulfillment(run, await settings(), count("fulfilled")),
   );
@@ -1342,6 +1459,7 @@ export async function runMembershipMaintenance(
     });
   });
   await step("member emails", (run) => retryMemberEmails(run, count("memberEmails")));
+  await step("hold emails", (run) => retryHoldEmails(run, count("memberEmails")));
   await step("expiry reminders", async (run) =>
     expiryReminders(run, await settings(), count("expiryReminders")),
   );

@@ -18,9 +18,11 @@ import {
   MEMBER_STATE_LABELS,
   PLAN_LABELS,
   renewalChargeWords,
+  renewalHoldWords,
   smallerRenewalPlans,
   summarizeMember,
 } from "@/lib/membership/admin";
+import { hasOpenChargeback } from "@/lib/membership/open-chargebacks";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { scheduledEnd } from "@/lib/membership/season-switch";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
@@ -88,12 +90,13 @@ export default async function AdminMemberPage({
 
   const admin = createAdminClient();
   const now = new Date();
-  const [detail, codes, customers, settings, waiting] = await Promise.all([
+  const [detail, codes, customers, settings, waiting, chargebackOpen] = await Promise.all([
     loadMemberDetail(admin, userId, wantedPage),
     listPerkCodes(admin, userId, now),
     lookupCustomers(admin, [userId]),
     loadMembershipSettingsStrict(admin),
     loadWaitingRenewal(admin, userId, now),
+    hasOpenChargeback(admin, userId),
   ]);
   const email = customers.get(userId)?.email ?? null;
   const { periods, subscriptions, orders, events, eventsPage, eventPages } = detail;
@@ -110,12 +113,19 @@ export default async function AdminMemberPage({
   const seasonRenewal = waiting
     ? `Season pass renewal, set up when monthly stops. First charge ${waiting.amountCents === null ? "" : `${formatMoney(waiting.amountCents)} `}on ${formatEastern(waiting.renewsAt)}.`
     : null;
+  const hold = renewal ? renewalHoldWords(renewal, chargebackOpen) : null;
+  // A held renewal charges nothing, so the stop date kept for later is not named.
+  const heldKept =
+    !!renewal?.renewal_held_at && renewal.cancel_at_period_end && scheduledEnd(renewal) !== null;
   const renewalPanel = renewal
     ? {
+        hold,
+        chargebackOpen,
+        held: !!renewal.renewal_held_at,
         off: renewal.cancel_at_period_end,
-        stopping: scheduledEnd(renewal) !== null,
+        stopping: scheduledEnd(renewal) !== null && !heldKept,
         declined: renewal.status === "past_due",
-        summary: `${planLabel(renewal.plan)} renewal. ${renewalChargeWords(renewal)}`,
+        summary: `${planLabel(renewal.plan)} renewal.${heldKept ? "" : ` ${renewalChargeWords(renewal)}`}`,
         smallerPlans: smallerRenewalPlans(renewal).map((value) => ({
           value,
           label: PLAN_LABELS[value],
@@ -175,6 +185,12 @@ export default async function AdminMemberPage({
       </Section>
 
       <Section id="renewal-heading" title="Card renewal">
+        {!renewal && chargebackOpen && (
+          <p className="py-3 text-sm">
+            A chargeback is open on a membership payment. The member cannot start a new card
+            renewal until it closes.
+          </p>
+        )}
         <MembershipRenewalPanel
           userId={userId}
           renewal={renewalPanel}
@@ -188,6 +204,9 @@ export default async function AdminMemberPage({
                 {formatEastern(s.created_at)}
                 {s.canceled_at ? `, canceled ${formatEastern(s.canceled_at)}` : ""}
                 {s.cancel_reason ? ` (${s.cancel_reason.replace("_", " ")})` : ""}
+                {s.status === "canceled" && s.renewal_held_at
+                  ? ". It ended while a chargeback was open"
+                  : ""}
               </li>
             ))}
           </ul>
@@ -215,6 +234,7 @@ export default async function AdminMemberPage({
                 <span className="text-ink-muted">
                   {formatMoney(order.amount_cents)}, {order.payment_status.replace(/_/g, " ")},{" "}
                   {formatEastern(order.created_at)}
+                  {order.dispute_status === "open" ? ", chargeback open" : ""}
                 </span>
               </li>
             ))}

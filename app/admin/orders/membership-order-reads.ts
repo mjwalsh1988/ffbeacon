@@ -7,12 +7,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Order } from "@/lib/commerce/types";
 import type { Database } from "@/lib/database.types";
-import { CREDIT_KEPT_KIND } from "@/lib/membership/grants";
+import { renewalHoldWords } from "@/lib/membership/admin";
+import { CREDIT_KEPT_KIND, REVIEW_USED_LATE_KIND } from "@/lib/membership/grants";
 import type { MembershipContext } from "@/lib/membership/types";
 
 type Client = SupabaseClient<Database>;
 
 export const LATE_PAYMENT_EMAIL_KIND = "late_payment_email";
+/** Written by grants.ts on a monthly charge inside a season pass. */
+const INSIDE_SEASON = "monthly_inside_season";
 
 export interface CreditAlreadyGiven {
   /** Null when the upgrade order could not be found. */
@@ -24,10 +27,10 @@ export interface CreditAlreadyGiven {
 export async function loadOrderPeriod(
   admin: Client,
   orderId: string,
-): Promise<{ ends_at: string; revoked_at: string | null } | null> {
+): Promise<{ starts_at: string; ends_at: string; revoked_at: string | null } | null> {
   const { data, error } = await admin
     .from("membership_periods")
-    .select("ends_at, revoked_at")
+    .select("starts_at, ends_at, revoked_at")
     .eq("order_id", orderId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -74,6 +77,24 @@ export interface MembershipNotice {
 
 const COLUMNS = "id, kind, title, note, created_at";
 
+/** What the open chargeback on this order has done to the account's card renewal. */
+async function chargebackRenewalNote(admin: Client, userId: string): Promise<string> {
+  const { data, error } = await admin
+    .from("membership_subscriptions")
+    .select("renewal_held_at, cancel_at_period_end")
+    .eq("user_id", userId)
+    .neq("status", "canceled")
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(1);
+  if (error) throw new Error(error.message);
+  const renewal = data?.[0];
+  return (
+    (renewal && renewalHoldWords(renewal, true)) ??
+    "The member has no card renewal running, and cannot start one until the chargeback closes."
+  );
+}
+
 /** Each failure, and the event a later run that worked writes. */
 const FINISHED_BY: Record<string, string> = {
   fulfillment_failed: "fulfillment_completed",
@@ -88,7 +109,7 @@ const FINISHED_BY: Record<string, string> = {
  */
 export async function loadMembershipNotices(
   admin: Client,
-  order: Pick<Order, "id" | "user_id" | "payment_status">,
+  order: Pick<Order, "id" | "user_id" | "payment_status" | "dispute_status">,
   now: Date,
 ): Promise<MembershipNotice[]> {
   const [period, warnings, steps] = await Promise.all([
@@ -100,7 +121,10 @@ export async function loadMembershipNotices(
       .in("kind", [
         "refund_after_upgrade",
         "credit_conflict",
+        INSIDE_SEASON,
+        "monthly_overlaps_season",
         CREDIT_KEPT_KIND,
+        REVIEW_USED_LATE_KIND,
         LATE_PAYMENT_EMAIL_KIND,
       ])
       .order("created_at")
@@ -118,7 +142,10 @@ export async function loadMembershipNotices(
   ]);
   if (warnings.error) throw new Error(warnings.error.message);
   if (steps.error) throw new Error(steps.error.message);
-  const recorded: MembershipNotice[] = warnings.data ?? [];
+  const all: MembershipNotice[] = warnings.data ?? [];
+  // Told below while the order has no access. Once it has some, it is out of date.
+  const insideSeason = all.some((n) => n.kind === INSIDE_SEASON);
+  const recorded = all.filter((n) => n.kind !== INSIDE_SEASON);
   const failures = openFailures(steps.data ?? []);
 
   const notices: MembershipNotice[] = [];
@@ -134,7 +161,13 @@ export async function loadMembershipNotices(
   const paid = order.payment_status === "paid";
   // A deleted account takes its access with it, which is nothing to put right.
   const noAccess = paid && order.user_id !== null && period === null;
-  if (noAccess) {
+  if (noAccess && insideSeason) {
+    state(
+      "no_access",
+      "Monthly was charged for time a season pass already covers",
+      "The member's season pass already covers this time, so this order gave no extra access and none is missing. Turn the monthly renewal off on the member's page if it is still running, and refund this order if nothing was owed. If you have already done both, nothing more is needed.",
+    );
+  } else if (noAccess) {
     const conflict = recorded.some((n) => n.kind === "credit_conflict");
     const reason = failures.find((f) => f.kind === "fulfillment_failed" && f.note);
     state(
@@ -155,6 +188,13 @@ export async function loadMembershipNotices(
       "access_still_on",
       "This order was refunded, but its access is still on",
       "The hourly check tries again. If this is still here after a few hours, remove the access by hand on the member's page.",
+    );
+  }
+  if (order.dispute_status === "open" && order.user_id) {
+    state(
+      "chargeback_renewal",
+      "Card renewal while this chargeback is open",
+      await chargebackRenewalNote(admin, order.user_id),
     );
   }
   for (const failure of failures) {

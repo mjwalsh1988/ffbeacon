@@ -50,6 +50,8 @@ export interface AnalyticsSubscription {
   plan: string;
   status: string;
   cancel_at_period_end: boolean;
+  /** Set while the site holds the renewal for an open chargeback. */
+  renewal_held_at?: string | null;
   current_period_end: string | null;
   renewal_amount_cents: number;
   livemode: boolean | null;
@@ -161,6 +163,8 @@ const willRenew = (s: AnalyticsSubscription) => isRunning(s) && !s.cancel_at_per
 const isSetToStop = (s: AnalyticsSubscription) =>
   s.cancel_at_period_end || scheduledEnd(s) !== null;
 
+const isHeld = (s: AnalyticsSubscription) => !!s.renewal_held_at && s.cancel_at_period_end;
+
 /**
  * The one rule for what recurring revenue counts: a running card renewal with no
  * stop date. Monthly kept until a season is left out, and so is a season pass
@@ -185,13 +189,16 @@ function byUser<T>(rows: T[], userOf: (row: T) => string | null): Map<string, T[
 export interface NowFigures {
   members: number;
   byPlan: Record<PeriodPlan, number>;
-  /** These five add up to members. */
+  /** These six add up to members. */
   renewing: number;
   setToCancel: number;
+  held: number;
   oneTime: number;
   freeByCode: number;
   granted: number;
   renewalsSetToCancel: number;
+  /** Stopped by the site for an open chargeback; not in renewalsSetToCancel. */
+  renewalsHeld: number;
   cardsDeclined: number;
 }
 
@@ -201,10 +208,14 @@ export function nowFigures(data: AnalyticsData, now: Date, graceDays: number): N
     byPlan: { monthly: 0, season: 0, yearly: 0, comp: 0 },
     renewing: 0,
     setToCancel: 0,
+    held: 0,
     oneTime: 0,
     freeByCode: 0,
     granted: 0,
-    renewalsSetToCancel: data.subscriptions.filter((s) => isRunning(s) && isSetToStop(s)).length,
+    renewalsSetToCancel: data.subscriptions.filter(
+      (s) => isRunning(s) && isSetToStop(s) && !isHeld(s),
+    ).length,
+    renewalsHeld: data.subscriptions.filter((s) => isRunning(s) && isHeld(s)).length,
     cardsDeclined: data.subscriptions.filter((s) => s.status === "past_due").length,
   };
   const freeOrders = new Set(data.orders.filter(isFreeByCode).map((o) => o.id));
@@ -228,6 +239,7 @@ export function nowFigures(data: AnalyticsData, now: Date, graceDays: number): N
     if (plan === "comp") figures.granted += 1;
     else if (!sub && active?.orderId && freeOrders.has(active.orderId)) figures.freeByCode += 1;
     else if (!sub) figures.oneTime += 1;
+    else if (isHeld(sub)) figures.held += 1;
     else if (isSetToStop(sub)) figures.setToCancel += 1;
     else figures.renewing += 1;
   }
@@ -692,7 +704,7 @@ export interface UpcomingEnd {
   userId: string;
   plan: PeriodPlan;
   endsAt: string;
-  why: "turned-off" | "one-time" | "granted";
+  why: "turned-off" | "held" | "one-time" | "granted";
 }
 
 /** What the next charge takes: less than usual for the last days before a season. Null when none is left. */
@@ -739,6 +751,14 @@ export function upcoming(data: AnalyticsData, now: Date) {
   const turningOff = new Set(
     data.subscriptions.filter((s) => isRunning(s) && s.cancel_at_period_end).map((s) => s.user_id),
   );
+  const held = new Set(
+    data.subscriptions.filter((s) => isRunning(s) && isHeld(s)).map((s) => s.user_id),
+  );
+  const why = (userId: string, plan: PeriodPlan): UpcomingEnd["why"] => {
+    if (plan === "comp") return "granted";
+    if (held.has(userId)) return "held";
+    return turningOff.has(userId) ? "turned-off" : "one-time";
+  };
   const endings: UpcomingEnd[] = [];
   for (const [userId, periods] of byUser(data.periods, (p) => p.userId)) {
     if (renewing.has(userId)) continue;
@@ -751,7 +771,7 @@ export function upcoming(data: AnalyticsData, now: Date) {
       userId,
       plan: last.plan,
       endsAt: last.endsAt,
-      why: last.plan === "comp" ? "granted" : turningOff.has(userId) ? "turned-off" : "one-time",
+      why: why(userId, last.plan),
     });
   }
   endings.sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt));

@@ -194,11 +194,11 @@ export async function unsentMembershipEmails(admin: Client, now: Date): Promise<
     .map(({ key, template, subscriptionId }) => ({ key, template, subscriptionId }));
 }
 
-/** A renewal the admin has to look at in Stripe. Always sent; never throws. */
+/** A renewal the admin has to look at in Stripe. Never throws. True when it was sent. */
 export async function notifyMembershipAdmin(
   settings: CommerceSettings | null,
   notice: { subject: string; lines: string[] },
-): Promise<void> {
+): Promise<boolean> {
   const { html, text } = buildBrandedEmail({
     title: notice.subject,
     preheader: notice.lines[0],
@@ -212,4 +212,5 @@ export async function notifyMembershipAdmin(
     text,
   });
   if (!sent.ok && !sent.skipped) console.error("[membership] admin notice failed", sent.error);
+  return sent.ok;
 }

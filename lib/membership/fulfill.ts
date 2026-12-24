@@ -2,9 +2,10 @@
  * Everything a paid membership order gets: the period, the included review code
  * and the renewal. Each step is its own: one failing is logged and the code still
  * goes out, and all three are safe to run again. The renewal waits for the grant,
- * which can move the renewal date. A credit conflict stops everything, because
- * the admin has to settle the payment first. So does an order refunded meanwhile,
- * which is not a failure.
+ * which can move the renewal date. A credit conflict, or a monthly charge
+ * for time a season pass covers, stops everything, because the admin has to settle
+ * the payment first; the monthly charge has its own event in place of a failure.
+ * So does an order refunded meanwhile, which is not a failure.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -12,7 +13,12 @@ import type { Database } from "@/lib/database.types";
 import { readOrder } from "@/lib/commerce/orders";
 import { isMembershipContext } from "@/lib/commerce/types";
 import { insertMembershipEvent } from "./events";
-import { CreditConflictError, grantPeriodForOrder, OrderNotPaidError } from "./grants";
+import {
+  CreditConflictError,
+  grantPeriodForOrder,
+  OrderNotPaidError,
+  SeasonHeldError,
+} from "./grants";
 import { issuePerkCodeForOrder, type IssuedPerkCode } from "./perk-codes";
 import { startRenewalForOrder, type RenewalStart } from "./renewal-start";
 import { loadMembershipSettingsStrict } from "./settings";
@@ -52,10 +58,12 @@ export async function fulfillMembershipOrder(
         notPaid = true;
         return;
       }
-      if (err instanceof CreditConflictError) conflict = true;
+      if (err instanceof CreditConflictError || err instanceof SeasonHeldError) conflict = true;
       const message = err instanceof Error ? err.message : String(err);
       console.error(`[membership] ${name} failed`, orderId, message);
       result.failed.push(name);
+      // It has its own event, and there is no failed step to try again.
+      if (err instanceof SeasonHeldError) return;
       await insertMembershipEvent(admin, {
         userId: order.user_id,
         kind: "fulfillment_failed",

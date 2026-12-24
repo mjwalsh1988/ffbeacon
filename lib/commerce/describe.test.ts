@@ -80,6 +80,13 @@ describe("renewalSentence", () => {
     expect(renewalSentence({ ...context, autoRenew: false })).toContain("It does not renew");
   });
 
+  it("promises nothing for a charge inside a held season pass", () => {
+    const context = { insideSeasonPass: true, autoRenew: true, renewsAt: "2027-10-10T16:00:00Z" };
+    expect(renewalSentence(context as unknown as Parameters<typeof renewalSentence>[0])).toBe(
+      "Your season pass already covers this time. We are checking this charge and will be in touch.",
+    );
+  });
+
   it("says in words that a renewal a code covers is free", () => {
     const context = {
       autoRenew: true,

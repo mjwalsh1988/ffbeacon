@@ -5050,6 +5050,7 @@ export type Database = {
           past_due_since: string | null;
           plan: string;
           renewal_amount_cents: number;
+          renewal_held_at: string | null;
           renewal_list_cents: number;
           renewal_reminder_sent_for: string | null;
           status: string;
@@ -5075,6 +5076,7 @@ export type Database = {
           past_due_since?: string | null;
           plan: string;
           renewal_amount_cents: number;
+          renewal_held_at?: string | null;
           renewal_list_cents: number;
           renewal_reminder_sent_for?: string | null;
           status?: string;
@@ -5099,6 +5101,7 @@ export type Database = {
           past_due_since?: string | null;
           plan?: string;
           renewal_amount_cents?: number;
+          renewal_held_at?: string | null;
           renewal_list_cents?: number;
           renewal_reminder_sent_for?: string | null;
           status?: string;

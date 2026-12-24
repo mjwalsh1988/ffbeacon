@@ -109,3 +109,41 @@ it("still shows the page, with no offers, when they cannot be read", async () =>
   expect(log).toHaveBeenCalledWith("[membership] offers failed", "down");
   log.mockRestore();
 });
+
+it.each([
+  [{ paypal: true, venmo: false }, true],
+  [{ paypal: false, venmo: false }, false],
+])("while a dispute is open, plans are offered only with %j", async (payments, offered) => {
+  const { DEFAULT_COMMERCE_SETTINGS } = await import("@/lib/commerce/default-settings");
+  h.db.tables.membership_periods = [];
+  h.db.tables.orders = [
+    { id: "o", user_id: "u", dispute_status: "open", livemode: null, context: { kind: "membership" } },
+  ];
+  h.db.tables.commerce_settings = [
+    {
+      id: "global",
+      settings: { payments: { ...DEFAULT_COMMERCE_SETTINGS.payments, ...payments } },
+    },
+  ];
+  const { MemberStatusPanel } = await import("@/components/membership/member-status-panel");
+  const tree = await Page({ searchParams: Promise.resolve({}) });
+  const panel = find(tree, MemberStatusPanel);
+  expect(panel?.canSell).toBe(offered);
+  expect(panel?.state.dispute?.includes("You can pay with PayPal now.")).toBe(offered);
+});
+
+type Panel = { canSell: boolean; state: { dispute?: string | null } };
+/** The props a component is given in a page that was built and not drawn. */
+function find(node: unknown, type: unknown): Panel | null {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const hit = find(child, type);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  if (!node || typeof node !== "object" || !("props" in node)) return null;
+  const element = node as { type: unknown; props: { children?: unknown } };
+  if (element.type === type) return element.props as unknown as Panel;
+  return find(element.props.children, type);
+}

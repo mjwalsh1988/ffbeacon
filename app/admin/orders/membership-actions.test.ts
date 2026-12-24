@@ -241,6 +241,24 @@ describe("confirming a card membership by hand", () => {
     });
   });
 
+  it("says when a month bought for before the season starts after it began", async () => {
+    const seasonStop = { seasonStartsAt: "2027-08-01T04:00:00Z", stopsAt: "2027-08-01T04:00:00Z", charges: [] };
+    readOrder.mockResolvedValue(
+      order({ payment_status: "awaiting_confirmation", payment_method: "paypal" }, { plan: "monthly", seasonStop }),
+    );
+    const dates = (starts_at: string) => {
+      tables.membership_periods = { data: { starts_at, ends_at: "2028-03-01T05:00:00Z", revoked_at: null } };
+    };
+    dates("2028-02-01T05:00:00Z");
+    expect(await actions.confirmManualPaymentAction(ID, "")).toEqual({
+      ok: true,
+      message:
+        "Payment confirmed. It was bought for the weeks before a season that has already started, so this month starts on Feb 1, 2028. It does not renew.",
+    });
+    dates("2027-07-10T16:00:00Z");
+    expect(await actions.confirmManualPaymentAction(ID, "")).toMatchObject({ message: "Payment confirmed." });
+  });
+
   it("puts renewal back when the payment was not recorded", async () => {
     readOrder.mockResolvedValue(order({ payment_status: "unpaid" }));
     markPaidIfWon.mockResolvedValue({ won: false, error: "nope" });

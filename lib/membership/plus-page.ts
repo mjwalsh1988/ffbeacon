@@ -7,12 +7,15 @@
 import { formatMoney } from "@/lib/commerce/constants";
 import { formatEasternLongDate } from "@/lib/datetime";
 import { easternParts } from "@/lib/relays/eastern-time";
+import { shownReviewCents, usedReviewSentence } from "./credit";
 import { hoursWords, type MembershipSettings } from "./default-settings";
 import { planPurchase, type PurchaseInput, type PurchasePlan } from "./eligibility";
 import { programStart } from "./features";
+import { seasonStopFor } from "./monthly-charges";
 import { nextPeriodWindow } from "./periods";
 import { quoteMembership } from "./pricing";
 import type { ReviewPrices } from "./review-prices";
+import { gapWords } from "./season-switch";
 import { seasonPassPrice, seasonWindow, targetSeasonYear } from "./seasons";
 import type { MembershipPlan } from "./types";
 
@@ -189,6 +192,31 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     if (plan === "monthly") {
       base.access = `Access from ${from}, one month at a time.`;
       base.renewal = "Renews each month by card until you cancel.";
+      if (purchase.heldSeasonStartsAt) {
+        const passStarts = new Date(purchase.heldSeasonStartsAt);
+        base.accessNote = `You already have a season pass, which starts ${long(passStarts)}.`;
+        // The same rule checkout uses: days too few to charge a card for are not billed.
+        const { charges, stopsAt } = seasonStopFor({
+          monthEndsAt: bought.endsAt.toISOString(),
+          seasonStartsAt: purchase.heldSeasonStartsAt,
+          renewalCents: product.priceCents,
+        });
+        const gap = gapWords(stopsAt, purchase.heldSeasonStartsAt);
+        const stops = gap ? `on ${long(new Date(stopsAt))}` : "when your season pass starts";
+        base.renewal =
+          charges.length > 0
+            ? `Renews each month by card and stops ${stops}, or sooner if you cancel.`
+            : "One payment for one month. It does not renew.";
+        if (gap) base.renewal += ` You have ${gap}.`;
+      }
+      if (purchase.endsPassRenewal) {
+        base.accessNote = [
+          base.accessNote,
+          "Your season pass renewal is off. Buying monthly ends it for good, and you cannot turn it back on after that.",
+        ]
+          .filter(Boolean)
+          .join(" ");
+      }
       base.months = [cell(bought.startsAt)];
     } else if (plan === "yearly") {
       base.access =
@@ -243,6 +271,12 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
         base.renewal = `${base.renewal.replace(" until you cancel.", "")} at ${formatMoney(product.priceCents)} until you cancel.`;
       }
     }
+    const review = usedReviewSentence({
+      creditCents: quote.creditCents,
+      usedReviewCents: shownReviewCents(quote.amountCents, purchase.usedReviewCents),
+      upgradeFromPlan: purchase.upgradeFromPlan,
+    });
+    if (review) base.reductionLine = [base.reductionLine, review].filter(Boolean).join(" ");
     if (quote.amountCents === 0) base.renewal = "With nothing to pay, no card is taken and it does not renew.";
     else if (!payments.card) base.renewal = "One payment for one period. It does not renew.";
     if (selling) {
@@ -344,11 +378,12 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
         (payments.card
           ? ""
           : "A payment made now does not renew, so there is nothing to cancel. If you have a plan that renews by card, you can cancel it. ") +
-        "Open Membership in My Beacon and choose Cancel renewal. It takes effect right away, nothing more is charged, and you keep your access through the last day you paid for.",
+        "Open Membership in My Beacon and choose Cancel renewal. The renewal you cancel is not charged again, unless a payment is already being processed, and you keep your access through the last day you paid for. If you also have a season pass renewal, you can cancel both.",
     },
     {
       question: "Can I get a refund?",
-      answer: "All sales are final. Canceling stops the next charge and does not refund the current one.",
+      answer:
+        "All sales are final, but we consider refund requests case by case. Canceling stops the next charge and does not refund the current one.",
     },
     {
       question: "When does the season pass run?",

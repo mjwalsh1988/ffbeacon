@@ -7,13 +7,28 @@
  * admin decides and a delivered review is not undelivered.
  *
  * EVENTS CAN ARRIVE OUT OF ORDER. A "created" event that Stripe retries after the
- * dispute closed adds its timeline row and never reopens it.
+ * dispute closed adds its timeline row and never reopens it. A payment can also be
+ * disputed twice: the order keeps the newest one, and the result of an earlier one
+ * is a timeline row that leaves it open. If that earlier one was lost, its money is
+ * still recorded as gone. When the newest closes without a loss first, the order goes
+ * back to the earlier one and stays open. Once any of them is lost, no later close
+ * shows the order as anything but lost.
+ *
+ * The order holds one dispute, so the timeline rows are the record of the others: a
+ * row that cannot be written is an error, and Stripe sends the event again. Two
+ * events handled at once are each checked against the other after their writes.
+ *
+ * A chargeback on a membership payment also holds the account's card renewal while it
+ * is open (lib/membership/chargeback-hold.ts). The order says whether it is open, so a
+ * hold that could not be settled here is settled by the hourly run.
  *
  * `disputeOutcome` is the pure decision; `applyDisputeEvent` makes the writes.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { stripeMode } from "@/lib/stripe/client";
+import { endChargebackHolds, settleChargebackHolds } from "@/lib/membership/chargeback-hold";
 import { formatMoney } from "./constants";
 import type { CommerceSettings } from "./default-settings";
 import { CHARGEBACK_NOTE, insertEvent, recordRefund } from "./orders";
@@ -46,6 +61,9 @@ export function closedStatus(status: string | null | undefined): DisputeStatus {
   return "warning_closed";
 }
 
+const ANOTHER_OPEN = "Another one on this payment is still open";
+const ANOTHER_LOST = "Another one on this payment was lost, so the order stays lost";
+
 function closedWord(status: DisputeStatus): "won" | "lost" | "closed" {
   return status === "won" || status === "lost" ? status : "closed";
 }
@@ -71,13 +89,77 @@ function alreadyClosed(
   return !order.dispute_id || order.dispute_id === dispute.id;
 }
 
+/** What the timeline says of every dispute on the payment. */
+export type DisputeHistory = {
+  /** Oldest first. `at` is when Stripe opened it. */
+  opened: { id: string; at: string }[];
+  closed: ReadonlySet<string>;
+  lost: ReadonlySet<string>;
+};
+
+const NO_HISTORY: DisputeHistory = { opened: [], closed: new Set(), lost: new Set() };
+
+async function readHistory(admin: Client, orderId: string): Promise<DisputeHistory> {
+  const { data, error } = await admin
+    .from("order_events")
+    .select("id, kind, data, created_at")
+    .eq("order_id", orderId)
+    .in("kind", ["dispute_opened", "dispute_closed"])
+    .order("created_at")
+    .order("id")
+    .limit(1000);
+  if (error) throw new Error(error.message);
+  const opened: DisputeHistory["opened"] = [];
+  const closed = new Set<string>();
+  const lost = new Set<string>();
+  for (const row of data ?? []) {
+    const { disputeId, at, result } = (row.data ?? {}) as {
+      disputeId?: string | null;
+      at?: string;
+      result?: string | null;
+    };
+    if (!disputeId) continue;
+    if (row.kind === "dispute_closed") {
+      closed.add(disputeId);
+      if (result === "lost") lost.add(disputeId);
+    } else opened.push({ id: disputeId, at: at ?? row.created_at });
+  }
+  return { opened, closed, lost };
+}
+
+/** The newest dispute other than this one that opened and has not closed. */
+function stillOpen(history: DisputeHistory, dispute: StripeDispute) {
+  return (
+    history.opened
+      .filter(({ id }) => id !== dispute.id && !history.closed.has(id))
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+      .at(-1) ?? null
+  );
+}
+
+/** Whether the order has a different dispute open than the one this event names. */
+function anotherOpen(
+  order: Pick<Order, "dispute_id" | "dispute_status">,
+  dispute: StripeDispute,
+  history: DisputeHistory,
+): boolean {
+  return (
+    order.dispute_status === "open" &&
+    !!order.dispute_id &&
+    !!dispute.id &&
+    order.dispute_id !== dispute.id &&
+    !history.closed.has(order.dispute_id)
+  );
+}
+
 /** The decision for one event. Pure. */
 export function disputeOutcome(
   type: DisputeEventType,
   dispute: StripeDispute,
   target: DisputeTarget,
   eventIso: string,
-  order: Pick<Order, "dispute_id" | "dispute_status">,
+  order: Pick<Order, "dispute_id" | "dispute_status"> & Partial<Pick<Order, "disputed_at">>,
+  history: DisputeHistory = NO_HISTORY,
 ): DisputeOutcome {
   if (target === "duplicate") {
     return {
@@ -96,6 +178,33 @@ export function disputeOutcome(
           event: {
             kind: "dispute_opened",
             title: "Chargeback opened (this notice arrived after it closed)",
+          },
+          refundCents: 0,
+          notify: null,
+        };
+      }
+      // Closed while the order held a different one, so only the timeline knows.
+      if (dispute.id && history.closed.has(dispute.id)) {
+        return {
+          columns: {},
+          event: {
+            kind: "dispute_opened",
+            title: "An earlier chargeback opened (this notice arrived after it closed)",
+          },
+          refundCents: 0,
+          notify: null,
+        };
+      }
+      if (
+        anotherOpen(order, dispute, history) &&
+        order.disputed_at &&
+        Date.parse(eventIso) < Date.parse(order.disputed_at)
+      ) {
+        return {
+          columns: {},
+          event: {
+            kind: "dispute_opened",
+            title: "An earlier chargeback opened (this notice arrived late)",
           },
           refundCents: 0,
           notify: null,
@@ -127,6 +236,42 @@ export function disputeOutcome(
       };
     case "charge.dispute.closed": {
       const status = closedStatus(dispute.status);
+      if (anotherOpen(order, dispute, history)) {
+        return {
+          columns: {},
+          event: {
+            kind: "dispute_closed",
+            title: `An earlier chargeback closed: ${closedWord(status)}. A newer one is still open`,
+          },
+          refundCents: status === "lost" ? (dispute.amount ?? 0) : 0,
+          notify: status === "lost" ? "closed" : null,
+        };
+      }
+      const other = status === "lost" ? null : stillOpen(history, dispute);
+      if (other) {
+        return {
+          columns: { dispute_id: other.id, dispute_status: "open", disputed_at: other.at },
+          event: {
+            kind: "dispute_closed",
+            title: `Chargeback closed: ${closedWord(status)}. ${ANOTHER_OPEN}`,
+          },
+          refundCents: 0,
+          notify: "closed",
+        };
+      }
+      const shown = order.dispute_status === "lost" && order.dispute_id !== dispute.id;
+      const lostId = [...history.lost].find((id) => id !== dispute.id);
+      if (status !== "lost" && (shown || lostId)) {
+        return {
+          columns: shown ? {} : { dispute_id: lostId, dispute_status: "lost" },
+          event: {
+            kind: "dispute_closed",
+            title: `Chargeback closed: ${closedWord(status)}. ${ANOTHER_LOST}`,
+          },
+          refundCents: 0,
+          notify: "closed",
+        };
+      }
       return {
         // The id is what a late "created" event is matched against.
         columns: { ...(dispute.id ? { dispute_id: dispute.id } : {}), dispute_status: status },
@@ -146,9 +291,78 @@ function dueByIso(dispute: StripeDispute): string | null {
 export type DisputeNotice = () => Promise<void>;
 
 /**
+ * The renewal emails a settled hold sends. Never throws: the order already says what
+ * the hourly run needs to finish the work.
+ */
+async function settleRenewal(admin: Client, order: Order): Promise<DisputeNotice[]> {
+  // A second try at once, because the renewal's date can come before the next hour.
+  for (let tries = 0; tries < 2; tries += 1) {
+    try {
+      return await settleChargebackHolds(admin, order.user_id as string);
+    } catch (err) {
+      console.error("[orders] renewal not settled", order.id, err instanceof Error ? err.message : err);
+    }
+  }
+  return [];
+}
+
+const MOVED = "The chargeback status changed. Try again.";
+
+/**
+ * Whether another event on this payment was handled between the reads and the writes
+ * here. Each side writes before it looks, so one of the two always sees the other.
+ * Thrown, so Stripe sends this event again and it is decided from what is now true.
+ */
+async function checkMeanwhile(
+  admin: Client,
+  order: Order,
+  type: DisputeEventType,
+  dispute: StripeDispute,
+  { columns }: DisputeOutcome,
+): Promise<void> {
+  if (Object.keys(columns).length === 0) {
+    const { data, error } = await admin
+      .from("orders")
+      .select("dispute_id, dispute_status")
+      .eq("id", order.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (
+      data &&
+      (data.dispute_id !== order.dispute_id || data.dispute_status !== order.dispute_status)
+    ) {
+      throw new Error(MOVED);
+    }
+    return;
+  }
+  if (type === "charge.dispute.created" || closedStatus(dispute.status) === "lost") return;
+  const other = stillOpen(await readHistory(admin, order.id), dispute)?.id ?? null;
+  const kept = columns.dispute_status === "open" ? columns.dispute_id : null;
+  if (other !== kept) throw new Error(MOVED);
+}
+
+/** One notice that runs them all: a failed one does not stop the next. */
+function together(notices: DisputeNotice[]): DisputeNotice | null {
+  if (notices.length === 0) return null;
+  return async () => {
+    for (const notice of notices) {
+      try {
+        await notice();
+      } catch (err) {
+        console.error("[orders] chargeback notice failed", err instanceof Error ? err.message : err);
+      }
+    }
+  };
+}
+
+/**
  * Apply one event to one order. Returns the notice for the caller to run in
- * `after()`, or null. A redelivered event cannot double a refund: `recordRefund`
- * stops at the amount paid and the webhook ledger stops the delivery first.
+ * `after()`, or null. The webhook ledger stops a repeat of a finished event, but one
+ * cut off partway runs again from the start. It cannot double a refund: `recordRefund`
+ * keeps the dispute's id with its money and counts each dispute once.
+ *
+ * A dispute of the other Stripe mode is recorded on its order and never touches the
+ * account's renewals, which belong to the mode of the key in use.
  */
 export async function applyDisputeEvent(
   admin: Client,
@@ -159,24 +373,37 @@ export async function applyDisputeEvent(
   eventIso: string,
   settings: CommerceSettings,
 ): Promise<DisputeNotice | null> {
-  const outcome = disputeOutcome(type, dispute, target, eventIso, order);
+  const decides = type === "charge.dispute.created" || type === "charge.dispute.closed";
+  const history =
+    target === "primary" && decides ? await readHistory(admin, order.id) : NO_HISTORY;
+  const outcome = disputeOutcome(type, dispute, target, eventIso, order, history);
+  const renews =
+    target === "primary" &&
+    order.user_id !== null &&
+    order.context?.kind === "membership" &&
+    stripeMode(order.livemode) !== "other";
+  const closedAs = outcome.event.kind === "dispute_closed" ? closedStatus(dispute.status) : null;
+  if (renews && closedAs === "lost" && !alreadyClosed(order, dispute)) {
+    await endChargebackHolds(admin, order.user_id as string, order.id);
+  }
 
   if (Object.keys(outcome.columns).length > 0) {
+    // Conditional on the dispute and status the decision was made from, so an event
+    // handled at the same moment is not overwritten. Thrown, so Stripe sends it again.
     const write = admin.from("orders").update(outcome.columns).eq("id", order.id);
-    // Conditional on the status the decision was made from, so a closed event handled
-    // at the same moment is not overwritten. Thrown, so Stripe sends this one again.
+    const same = order.dispute_status
+      ? write.eq("dispute_status", order.dispute_status)
+      : write.is("dispute_status", null);
     const { data, error } = await (
-      order.dispute_status
-        ? write.eq("dispute_status", order.dispute_status)
-        : write.is("dispute_status", null)
+      order.dispute_id ? same.eq("dispute_id", order.dispute_id) : same.is("dispute_id", null)
     )
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) throw new Error("The chargeback status changed. Try again.");
+    if (!data) throw new Error(MOVED);
   }
 
-  await insertEvent(admin, {
+  const noted = await insertEvent(admin, {
     orderId: order.id,
     kind: outcome.event.kind,
     actor: "system",
@@ -187,10 +414,16 @@ export async function applyDisputeEvent(
       amount: dispute.amount ?? null,
       reason: dispute.reason ?? null,
       dueBy: dispute.evidence_details?.due_by ?? null,
+      at: eventIso,
+      result: closedAs,
     },
   });
+  if (!noted) throw new Error("The chargeback could not be added to the order's timeline.");
+  if (target === "primary" && decides) await checkMeanwhile(admin, order, type, dispute, outcome);
 
   let recorded = "Nothing else was recorded.";
+  if (outcome.event.title.endsWith(ANOTHER_OPEN)) recorded = `${ANOTHER_OPEN}.`;
+  if (outcome.event.title.endsWith(ANOTHER_LOST)) recorded = `${ANOTHER_LOST}.`;
   if (outcome.refundCents > 0) {
     const result = await recordRefund(admin, order, {
       deltaCents: outcome.refundCents,
@@ -198,29 +431,37 @@ export async function applyDisputeEvent(
       refundedAtIso: eventIso,
       actor: "system",
       visibleToCustomer: false,
+      disputeId: dispute.id ?? null,
     });
     if (result.applied) {
       recorded = `${formatMoney(result.deltaCents)} recorded as money gone.`;
     } else if (result.error) {
       throw new Error(result.error);
+    } else if (result.counted) {
+      recorded = "Its money was already recorded as gone.";
     }
   }
 
+  const settles = outcome.notify === "opened" || (closedAs !== null && closedAs !== "lost");
+  const notices = renews && settles ? await settleRenewal(admin, order) : [];
+
   const paymentIntent = order.stripe_payment_intent_id;
   if (outcome.notify === "opened") {
-    return () =>
+    notices.push(() =>
       notifyDisputeOpened(admin, order, settings, {
         amountCents: dispute.amount ?? 0,
         reason: dispute.reason ?? null,
         dueByIso: dueByIso(dispute),
         disputeUrl: paymentIntent ? stripeDisputeUrl(paymentIntent, order.livemode) : null,
         fulfillment: order.fulfillment_status,
-      });
+      }),
+    );
   }
   if (outcome.notify === "closed") {
     const status = closedStatus(dispute.status);
-    return () =>
-      notifyDisputeClosed(admin, order, settings, { outcome: closedWord(status), recorded });
+    notices.push(() =>
+      notifyDisputeClosed(admin, order, settings, { outcome: closedWord(status), recorded }),
+    );
   }
-  return null;
+  return together(notices);
 }

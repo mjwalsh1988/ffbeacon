@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isDowngrade, isUpgrade, upgradeCreditCents } from "./credit";
+import { isDowngrade, isUpgrade, upgradeCredit, type CreditItem } from "./credit";
 
 const at = (iso: string) => new Date(iso);
+const upgradeCreditCents = (items: CreditItem[], now: Date) => upgradeCredit(items, now).creditCents;
 
 describe("isUpgrade and isDowngrade", () => {
   it("ranks monthly, season, yearly", () => {

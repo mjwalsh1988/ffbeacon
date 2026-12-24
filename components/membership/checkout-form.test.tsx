@@ -52,12 +52,14 @@ const form = (
   startManual: boolean,
   over: Partial<MembershipPreview> = {},
   methods: ("stripe" | "paypal" | "venmo")[] = ["stripe", "paypal", "venmo"],
+  cardHeld: string | null = null,
 ) => (
   <CheckoutForm
     quotes={{ monthly: { ...quote, ...over } }}
     initialPlan="monthly"
     reviewPrices={{ basic: 1500, premium: 3000 }}
     methods={methods}
+    cardHeld={cardHeld}
     couponsEnabled
     startManual={startManual}
     manualActivationHours={24}
@@ -211,6 +213,7 @@ describe("CheckoutForm", () => {
         initialPlan="season"
         reviewPrices={{ basic: 1500, premium: 3000 }}
         methods={["stripe", "paypal"]}
+        cardHeld={null}
         couponsEnabled
         startManual
         manualActivationHours={24}
@@ -230,6 +233,44 @@ describe("CheckoutForm", () => {
       expectedCents: 3599,
     });
     await page.done();
+  });
+
+  it("says why card is missing before the choices, with the first one checked", () => {
+    const html = render(false, {}, ["paypal", "venmo"], "Card is held.");
+    expect(html.match(/Card is held\./g)).toHaveLength(1);
+    expect(html.indexOf("Card is held.")).toBeLessThan(html.indexOf('name="paymentMethod"'));
+    const id = /<p id="([^"]+)"[^>]*>Card is held\./.exec(html)![1];
+    expect(html).toContain(`<fieldset aria-describedby="${id}"`);
+    const radios = html.match(/<input[^>]*name="paymentMethod"[^>]*>/g) ?? [];
+    expect(radios.map((r) => [/value="(\w+)"/.exec(r)![1], r.includes("checked")])).toEqual([
+      ["paypal", true],
+      ["venmo", false],
+    ]);
+    expect(html).toContain("Place order and pay with PayPal");
+    expect(html).not.toContain("I agree that");
+  });
+
+  it("has no pay button when nothing can be paid with, unless nothing is owed", () => {
+    const html = render(false, {}, [], "Card is held.");
+    expect(html).toContain("Card is held.");
+    expect(html).not.toContain('type="submit"');
+    expect(html).not.toContain("No payment method is switched on");
+    const free = render(false, { amountCents: 0, creditCents: 799 }, [], "Card is held.");
+    expect(free).toContain("Start Beacon Plus");
+    expect(free).not.toContain("Card is held.");
+  });
+
+  it("checks another method when a refreshed page no longer has the picked one", async () => {
+    const container = fakeDocument.createElement("div");
+    fakeDocument.body.appendChild(container);
+    const root = createRoot(container as unknown as Element);
+    await act(async () => root.render(form(false)));
+    await act(async () => root.render(form(false, {}, ["paypal", "venmo"], "Card is held.")));
+    expect(container.querySelector('button[type="submit"]')!.textContent).toBe(
+      "Place order and pay with PayPal",
+    );
+    await act(async () => root.unmount());
+    fakeDocument.body.removeChild(container);
   });
 
   it("goes to one plain message, naming only the methods that are on", async () => {

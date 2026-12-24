@@ -31,6 +31,7 @@ import {
   readOrder,
 } from "@/lib/commerce/orders";
 import { loadActiveProducts, snapshotProduct } from "@/lib/commerce/products";
+import { manualMethodWords } from "@/lib/commerce/manual-methods";
 import { notifyOrderPlaced, notifyPaymentReported, notifyQuestionsAdded } from "@/lib/commerce/notify";
 import { expireStripeOrder, reconcileStripeOrder } from "@/lib/commerce/reconcile";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
@@ -46,7 +47,9 @@ import {
   type TradeReviewContext,
 } from "@/lib/commerce/types";
 import { monthlyEndingByHand } from "@/lib/membership/checkout";
+import { includedReviewRefusal } from "@/lib/membership/included-review-hold";
 import { isPastCardDeadline, manualDeadline } from "@/lib/membership/order-age";
+import { cardPurchaseHeld, hasOpenChargeback } from "@/lib/membership/open-chargebacks";
 import { checkMembershipReopen, type MembershipRewrite } from "@/lib/membership/reopen";
 import type { MonthlySwitch } from "@/lib/membership/season-switch";
 
@@ -176,6 +179,8 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
     if (!tries) return refused("That is a lot of tries. Give it a minute.");
     const resolved = await resolveCoupon(admin, code, product, user.id);
     if (!resolved.ok) return refused(resolved.message);
+    const held = await includedReviewRefusal(admin, resolved.coupon, user.id);
+    if (held) return refused(held);
     coupon = resolved.coupon;
     discountCents = resolved.discountCents;
   }
@@ -349,6 +354,8 @@ export async function previewCouponAction(
 
   const result = await resolveCoupon(admin, normalized, product, user.id);
   if (!result.ok) return { ok: false, message: result.message };
+  const held = await includedReviewRefusal(admin, result.coupon, user.id);
+  if (held) return { ok: false, message: held };
   return {
     ok: true,
     discountCents: result.discountCents,
@@ -414,6 +421,7 @@ async function reopenRefusal(order: Order, userId: string): Promise<string | nul
   if (order.coupon_code) {
     const coupon = await resolveCoupon(admin, order.coupon_code, product, userId);
     if (!coupon.ok) return `${coupon.message} Start a new order from ${reorderPlace(order.context)}.`;
+    return includedReviewRefusal(admin, coupon.coupon, userId);
   }
   return null;
 }
@@ -460,6 +468,21 @@ async function checkPayable(
   }
   const refusal = (await reopenRefusal(order, userId)) ?? (await unpaidTeamRefusal(order));
   return { refusal, rewrite: null, monthly: null };
+}
+
+/** A card membership renews, which waits while a payment dispute is open. */
+async function cardHeldRefusal(
+  order: Order,
+  userId: string,
+  manual: string,
+): Promise<string | null> {
+  if (!isMembershipContext(order.context)) return null;
+  try {
+    return (await hasOpenChargeback(createAdminClient(), userId)) ? cardPurchaseHeld(manual) : null;
+  } catch (err) {
+    console.error("[orders] dispute check failed", order.id, err instanceof Error ? err.message : err);
+    return "We could not check your membership. Try again in a moment.";
+  }
 }
 
 /** The columns a reopened membership order takes from its new quote. */
@@ -558,7 +581,10 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
   const current = await closeIfTooOld(order);
   if ("ok" in current) return current;
   order = current;
-  const { refusal, rewrite } = await checkPayable(order, owned.userId);
+  const { refusal: notPayable, rewrite } = await checkPayable(order, owned.userId);
+  const refusal =
+    notPayable ??
+    (await cardHeldRefusal(order, owned.userId, manualMethodWords(settings.payments)));
   // A refused order may still have a session that is open or already paid.
   if (refusal) return (await answerFromSession(order)) ?? { ok: false, message: refusal };
 

@@ -52,6 +52,8 @@ export interface CheckoutFormProps {
   /** The review prices, for the sentences on the plans. */
   reviewPrices: Record<IncludedReview, number | null>;
   methods: CheckoutMethod[];
+  /** Why card is not among the methods while a payment dispute is open; else null. */
+  cardHeld: string | null;
   couponsEnabled: boolean;
   startManual: boolean;
   /** How long we allow ourselves to confirm PayPal and Venmo. */
@@ -63,6 +65,7 @@ export function CheckoutForm({
   initialPlan,
   reviewPrices,
   methods,
+  cardHeld,
   couponsEnabled,
   startManual,
   manualActivationHours,
@@ -81,9 +84,10 @@ export function CheckoutForm({
   const [codeRefused, setCodeRefused] = useState(false);
   const [removedNote, setRemovedNote] = useState("");
   const [open, setOpen] = useState(startManual && firstManual !== null);
-  const [method, setMethod] = useState<CheckoutMethod | null>(
-    startManual && firstManual ? firstManual : hasCard ? "stripe" : firstManual,
-  );
+  const [picked, setMethod] = useState<CheckoutMethod | null>(startManual ? firstManual : null);
+  // A refreshed page can take the picked method away, and one is always checked.
+  const method =
+    picked && methods.includes(picked) ? picked : hasCard ? "stripe" : firstManual;
   /** The consent sentence the reader ticked; a change of terms unticks the box. */
   const [agreed, setAgreed] = useState("");
   const [consentError, setConsentError] = useState(false);
@@ -117,6 +121,8 @@ export function CheckoutForm({
   const reducedPass =
     plan === "season" && quote.seasonReductionCents > 0 && quote.basicReviewCents !== null;
   const showReview = quote.freeByCoupon || reducedPass;
+  /** Nothing can be paid with until the dispute closes, so there is no pay button. */
+  const cannotPay = !free && method === null && cardHeld !== null;
 
   // One announcement after the choices settle, never on first render.
   const changeKey = `${plan}|${addOn}|${code}|${method}|${quote.amountCents}|${access}|${earlier}|${consent}`;
@@ -252,7 +258,11 @@ export function CheckoutForm({
       requestAnimationFrame(() => monthlyRef.current?.focus());
       return;
     }
-    if (!free && method === null) return showError("No payment method is switched on right now. Check back shortly.");
+    if (!free && method === null) {
+      return showError(
+        cardHeld ?? "No payment method is switched on right now. Check back shortly.",
+      );
+    }
     if (consent !== null && !agreedNow) {
       setConsentError(true);
       return showError(
@@ -384,6 +394,7 @@ export function CheckoutForm({
           free={free}
           freeText={`No payment needed. ${coverSentence(quote)}`}
           available={methods}
+          cardHeld={cardHeld}
           method={method}
           open={open}
           onToggle={() => {
@@ -428,13 +439,15 @@ export function CheckoutForm({
               <span className="min-w-0 text-base text-ink">{consent}</span>
             </label>
           )}
-          <p className="mt-3 text-sm text-ink">
-            By ordering you agree to the{" "}
-            <Link href="/terms" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
-              Terms of Service
-            </Link>
-            , including the memberships section.
-          </p>
+          {!cannotPay && (
+            <p className="mt-3 text-sm text-ink">
+              By ordering you agree to the{" "}
+              <Link href="/terms" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
+                Terms of Service
+              </Link>
+              , including the memberships section.
+            </p>
+          )}
           {/* Focus moves here, so a live role would read the message twice. */}
           <div
             ref={alertRef}
@@ -444,13 +457,15 @@ export function CheckoutForm({
           >
             {error}
           </div>
-          <button
-            type="submit"
-            aria-disabled={placing || quoting}
-            className="ss-btn ss-btn-violet mt-4 w-full sm:w-auto"
-          >
-            {placing ? "Placing your order" : submitLabel(method, quote.amountCents)}
-          </button>
+          {!cannotPay && (
+            <button
+              type="submit"
+              aria-disabled={placing || quoting}
+              className="ss-btn ss-btn-violet mt-4 w-full sm:w-auto"
+            >
+              {placing ? "Placing your order" : submitLabel(method, quote.amountCents)}
+            </button>
+          )}
           <p role="status" className={early && quoting ? "mt-3 text-sm text-ink" : "sr-only"}>
             {placing ? "Placing your order" : early && quoting ? "Checking the price." : ""}
           </p>

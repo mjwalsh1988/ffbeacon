@@ -5,7 +5,7 @@
  */
 
 import { MIN_CHARGE_CENTS } from "./pricing";
-import type { MonthlyCharge } from "./season-switch";
+import type { MonthlyCharge, SeasonStop } from "./season-switch";
 
 /** `months` after the anchor in UTC, clamped to the month, as Stripe bills. */
 function billingDate(anchor: Date, months: number): Date {
@@ -57,4 +57,29 @@ export function monthlyChargesBefore(args: {
     if (partial && amountCents > 0 && cents < MIN_CHARGE_CENTS) return { charges, stopsAt: at };
     charges.push({ at: at.toISOString(), amountCents: cents, partial });
   }
+}
+
+/**
+ * How monthly bought while a coming season pass is held ends. `renewalCents` is a
+ * full month's price, or null when nothing renews (PayPal, Venmo or free by code).
+ */
+export function seasonStopFor(args: {
+  monthEndsAt: string;
+  seasonStartsAt: string;
+  renewalCents: number | null;
+}): SeasonStop {
+  const { monthEndsAt, seasonStartsAt, renewalCents } = args;
+  if (renewalCents === null) return { seasonStartsAt, charges: [], stopsAt: monthEndsAt };
+  const { charges, stopsAt } = monthlyChargesBefore({
+    nextChargeAt: new Date(monthEndsAt),
+    anchor: null,
+    seasonStartsAt: new Date(seasonStartsAt),
+    // A price a card cannot be charged is waived, so those renewals are free.
+    amountCents: renewalCents < MIN_CHARGE_CENTS ? 0 : renewalCents,
+  });
+  return {
+    seasonStartsAt,
+    charges,
+    stopsAt: charges.length > 0 ? stopsAt.toISOString() : monthEndsAt,
+  };
 }

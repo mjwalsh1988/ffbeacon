@@ -15,7 +15,7 @@
  */
 
 import type { RenewalConsent } from "./consent";
-import type { MonthlyEnding } from "./season-switch";
+import type { MonthlyEnding, SeasonStop } from "./season-switch";
 
 export type MembershipPlan = "monthly" | "season" | "yearly";
 
@@ -70,6 +70,11 @@ export interface MembershipContext {
   reviewAddOnCents: number;
   couponDiscountCents: number;
   creditCents: number;
+  /**
+   * The value of an included review that was used before the upgrade, already
+   * taken off creditCents. Absent when nothing was.
+   */
+  usedReviewCents?: number;
   includedReview: IncludedReview | null;
   /**
    * The smaller plan this one overlaps, whose renewal it ends. Set with no
@@ -113,6 +118,11 @@ export interface MembershipContext {
   replacesSubscriptionId?: string | null;
   /** What the buyer of a season pass bought ahead chose for their monthly renewal. */
   monthlyEnding?: MonthlyEnding | null;
+  /**
+   * On monthly bought while a coming season pass was held: when that pass starts,
+   * and what is still charged before it. Worked out again from the granted dates.
+   */
+  seasonStop?: SeasonStop | null;
   /** What the buyer agreed to when a card that renews was used, and when. */
   renewalConsent?: RenewalConsent | null;
   /**
@@ -122,6 +132,11 @@ export interface MembershipContext {
   accessUntil?: string | null;
   /** On a monthly or yearly renewal order: the end of the time Stripe billed for. */
   paidThrough?: string | null;
+  /**
+   * On a monthly renewal order that gave nothing, because a held season pass already
+   * covers the time it was charged for. The receipt and the order page say so.
+   */
+  insideSeasonPass?: boolean;
 }
 
 /** What an order's `intake` json holds for a membership order. */

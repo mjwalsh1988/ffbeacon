@@ -803,3 +803,144 @@ describe("the last month before a season pass", () => {
     expect(granted.endsAt).toBe("2027-05-10T16:00:00.000Z");
   });
 });
+
+describe("monthly and a held season pass", () => {
+  const STARTS = "2027-08-01T04:00:00.000Z";
+  const pass = {
+    ...oldPeriod,
+    id: "pass",
+    plan: "season",
+    season_year: 2027,
+    starts_at: STARTS,
+    ends_at: "2028-02-01T05:00:00.000Z",
+  };
+  const month = (paidAt: string, over: Partial<MembershipContext> = {}) =>
+    ({
+      ...order({ plan: "monthly", includedReview: null, renewalCents: 799, ...over }),
+      amount_cents: 799,
+      paid_at: paidAt,
+    }) as Order;
+  const renewal = (paidAt: string, over: Partial<MembershipContext> = {}) =>
+    month(paidAt, { renewal: true, ...over });
+  const stop = { seasonStartsAt: STARTS, stopsAt: STARTS, charges: [] };
+
+  it("works the charges out again from the granted dates", async () => {
+    const o = month("2027-04-11T10:00:00.000Z", { seasonStop: stop });
+    const d = db(o, { membership_periods: [{ ...pass }] });
+    await grantPeriodForOrder(d.client, o);
+    const { seasonStop, autoRenew } = contextOf(d);
+    expect(autoRenew).toBe(true);
+    expect(seasonStop?.charges.map((c) => c.at)).toEqual([
+      "2027-05-11T10:00:00.000Z",
+      "2027-06-11T10:00:00.000Z",
+      "2027-07-11T10:00:00.000Z",
+    ]);
+  });
+
+  it("stops renewing when it was paid late enough to run past the season start", async () => {
+    const o = month("2027-07-01T10:00:00.000Z", { seasonStop: stop });
+    const d = db(o, { membership_periods: [{ ...pass }] });
+    const period = await grantPeriodForOrder(d.client, o);
+    // The first month is paid in full and kept whole.
+    expect(period.endsAt).toBe("2027-08-01T10:00:00.000Z");
+    expect(contextOf(d)).toMatchObject({ autoRenew: false, renewsAt: null, renewalCents: null });
+    expect(kinds(d)).toEqual(["period_granted"]);
+  });
+
+  it("gives nothing for a renewal billed inside the season, and tells the admin once", async () => {
+    const o = renewal("2027-09-10T16:00:00.000Z");
+    const d = db(o, { membership_periods: [{ ...pass }] });
+    for (let n = 0; n < 2; n += 1) {
+      expect(await fulfillMembershipOrder(d.client, "order-1")).toMatchObject({
+        periodId: null,
+        renewal: null,
+        failed: ["grant"],
+      });
+    }
+    expect(d.tables.membership_periods).toHaveLength(1);
+    expect(kinds(d).filter((k) => k === "monthly_inside_season")).toHaveLength(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(stored(d).payment_status).toBe("paid");
+    // It has its own event, not a failed step, and the receipt reads the flag.
+    expect(kinds(d)).toEqual(["monthly_inside_season"]);
+    expect(contextOf(d).insideSeasonPass).toBe(true);
+  });
+
+  it("sends that email on the next run when it did not go out", async () => {
+    const d = db(renewal("2027-09-10T16:00:00.000Z"), { membership_periods: [{ ...pass }] });
+    sendEmail.mockResolvedValueOnce({ ok: false, error: "down" });
+    for (const sent of [1, 2, 2]) {
+      await fulfillMembershipOrder(d.client, "order-1");
+      expect(sendEmail).toHaveBeenCalledTimes(sent);
+    }
+    expect(d.tables.membership_events).toHaveLength(1);
+    expect(d.tables.membership_events[0].data).toMatchObject({ adminEmailed: true, amountCents: 799 });
+  });
+
+  it("grants that month once the pass is gone, and drops the note", async () => {
+    const d = db(renewal("2027-09-10T16:00:00.000Z"), { membership_periods: [{ ...pass }] });
+    await fulfillMembershipOrder(d.client, "order-1");
+    d.tables.membership_periods[0].revoked_at = "2027-09-11T00:00:00.000Z";
+    expect((await fulfillMembershipOrder(d.client, "order-1"))?.periodId).toBeTruthy();
+    expect(contextOf(d).insideSeasonPass).toBe(false);
+  });
+
+  it("is a month on its own, after the pass, when paid by hand once the season began", async () => {
+    const o = month("2027-08-05T16:00:00.000Z", { autoRenew: false, renewsAt: null, renewalCents: null, seasonStop: stop });
+    const d = db(o, { membership_periods: [{ ...pass }] });
+    expect((await grantPeriodForOrder(d.client, o)).startsAt).toBe(pass.ends_at);
+    expect(contextOf(d)).toMatchObject({ seasonStop: null, autoRenew: false, renewsAt: null });
+  });
+
+  it("writes a missing overlap event when a run died after the grant", async () => {
+    const o = renewal("2027-07-20T16:00:00.000Z", { windowStartsAt: null, windowEndsAt: null });
+    const d = db(o, { membership_periods: [{ ...pass }] });
+    await grantPeriodForOrder(d.client, o);
+    d.tables.membership_events.length = 0;
+    d.tables.orders[0].context = o.context;
+    await grantPeriodForOrder(d.client, o);
+    await grantPeriodForOrder(d.client, o);
+    expect(kinds(d)).toEqual(["period_granted", "monthly_overlaps_season"]);
+    expect(contextOf(d).windowEndsAt).toBe(STARTS);
+  });
+
+  it.each(["accessUntil", "paidThrough"] as const)("adds none for a month billed to there by %s", async (key) => {
+    const o = renewal("2027-07-20T16:00:00.000Z", { [key]: STARTS });
+    const made = { ...oldPeriod, id: "made", order_id: "order-1", ends_at: STARTS };
+    const d = db(o, { membership_periods: [{ ...pass }, made] });
+    await grantPeriodForOrder(d.client, o);
+    expect(kinds(d)).toEqual(["period_granted"]);
+  });
+
+  it("gives nothing for a charge before the season when access already runs into it", async () => {
+    const o = renewal("2027-07-31T10:00:00.000Z");
+    const paid = { ...oldPeriod, starts_at: "2027-07-01T04:00:00.000Z", ends_at: STARTS };
+    const d = db(o, { membership_periods: [{ ...pass }, paid] });
+    await expect(grantPeriodForOrder(d.client, o)).rejects.toThrow("season pass already covers");
+  });
+
+  it("ends a full month billed across the season start where the pass starts, and flags it", async () => {
+    const o = renewal("2027-07-20T16:00:00.000Z");
+    const d = db(o, { membership_periods: [{ ...pass }] });
+    expect((await grantPeriodForOrder(d.client, o)).endsAt).toBe(STARTS);
+    expect(kinds(d)).toEqual(["period_granted", "monthly_overlaps_season"]);
+  });
+
+  it("flags nothing for the planned last part month", async () => {
+    const o = renewal("2027-07-20T16:00:00.000Z", { accessUntil: STARTS });
+    const d = db(o, { membership_periods: [{ ...pass }] });
+    expect((await grantPeriodForOrder(d.client, o)).endsAt).toBe(STARTS);
+    expect(kinds(d)).toEqual(["period_granted"]);
+  });
+
+  it.each([
+    ["no pass", []],
+    ["a refunded pass", [{ ...pass, revoked_at: PAID_AT }]],
+    ["a pass that has ended", [{ ...pass, starts_at: "2026-08-01T04:00:00.000Z", ends_at: "2027-02-01T05:00:00.000Z" }]],
+  ])("grants a renewal whole with %s", async (_name, membership_periods) => {
+    const o = renewal("2027-07-20T16:00:00.000Z");
+    const d = db(o, { membership_periods });
+    expect((await grantPeriodForOrder(d.client, o)).endsAt).toBe("2027-08-20T16:00:00.000Z");
+    expect(kinds(d)).toEqual(["period_granted"]);
+  });
+});

@@ -8,13 +8,14 @@ const stripe = vi.hoisted(() => ({
   resumeRenewal: vi.fn(),
   changeRenewalPlan: vi.fn(),
   cancelRenewal: vi.fn(),
+  keepRenewalOff: vi.fn(),
 }));
 vi.mock("./stripe", () => stripe);
 const mail = vi.hoisted(() => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email/send", () => mail);
 vi.mock("@/lib/commerce/orders", () => ({ customerEmailFor: async () => "buyer@example.com" }));
 
-import { removeAccess, setMemberRenewal, setMemberRenewalPlan } from "./admin";
+import { removeAccess, renewalHoldWords, setMemberRenewal, setMemberRenewalPlan } from "./admin";
 
 const change = { userId: "u", adminId: "a", note: "asked" };
 const STILL_ON =
@@ -253,4 +254,73 @@ describe("telling the member", () => {
     expect(mail.sendEmail).not.toHaveBeenCalled();
     for (const db of [off, on, yearly]) expect(db.tables.membership_events).toEqual([]);
   });
+});
+
+describe("while a chargeback is open", () => {
+  const held = () => {
+    const db = seed({
+      cancel_at_period_end: true,
+      renewal_held_at: "2027-01-02T00:00:00Z",
+      current_period_end: "2098-01-01T00:00:00Z",
+      metadata: {},
+    });
+    db.tables.orders[0].dispute_status = "open";
+    return db;
+  };
+
+  it("refuses to turn the renewal back on, and says why", async () => {
+    expect(await setMemberRenewal(held().client, change, true)).toEqual({
+      ok: false,
+      error:
+        "This account has a chargeback open on a membership payment, so its renewal stays off until the chargeback closes.",
+    });
+    expect(stripe.resumeRenewal).not.toHaveBeenCalled();
+  });
+
+  it("can turn it off for good", async () => {
+    stripe.keepRenewalOff.mockResolvedValue(true);
+    expect(await setMemberRenewal(held().client, change, false)).toMatchObject({ ok: true });
+    expect(stripe.keepRenewalOff).toHaveBeenCalledTimes(1);
+    expect(stripe.cancelRenewal).not.toHaveBeenCalled();
+  });
+
+  it("says so when it could not", async () => {
+    stripe.keepRenewalOff.mockResolvedValue(false);
+    expect(await setMemberRenewal(held().client, change, false)).toMatchObject({ ok: false });
+  });
+});
+
+describe("renewalHoldWords", () => {
+  const held = { renewal_held_at: "2027-01-02T00:00:00Z", cancel_at_period_end: true };
+
+  it("names the renewal date as the limit, not the end of access", () => {
+    expect(renewalHoldWords(held, true)).toContain("before the renewal date");
+  });
+
+  it("says what comes next when the chargeback closed and the mark is still on", () => {
+    expect(renewalHoldWords(held, false)).toContain("a chargeback that has since closed");
+    expect(renewalHoldWords({ ...held, renewal_held_at: null }, false)).toBeNull();
+  });
+});
+
+describe("an admin plan change while a chargeback is open", () => {
+  it("passes on why it was refused", async () => {
+    stripe.changeRenewalPlan.mockResolvedValue({
+      ok: false,
+      reason: "not-active",
+      message: "This account has a chargeback open.",
+    });
+    const db = seed({ plan: "yearly", metadata: {}, current_period_end: "2098-01-01T00:00:00Z" });
+    expect(await setMemberRenewalPlan(db.client, change, "monthly")).toMatchObject({
+      ok: false,
+      error: "This account has a chargeback open.",
+    });
+  });
+});
+
+it("turning off a held monthly kept for a season ends it at once", async () => {
+  const db = seed({ cancel_at_period_end: true, renewal_held_at: "2027-01-02T00:00:00Z" });
+  expect(await setMemberRenewal(db.client, change, false)).toMatchObject({ ok: true });
+  expect(stripe.cancelRenewal).toHaveBeenCalledTimes(1);
+  expect(stripe.keepRenewalOff).not.toHaveBeenCalled();
 });

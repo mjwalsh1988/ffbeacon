@@ -9,6 +9,7 @@ import {
   esc,
   EMAIL_SITE_URL,
 } from "./layout";
+import { payOtherWay } from "@/lib/membership/open-chargebacks";
 import { gapWords } from "@/lib/membership/season-switch";
 import type { MembershipPlan } from "@/lib/membership/types";
 import { lastCoveredDay } from "./membership-change-emails";
@@ -34,20 +35,43 @@ function build(subject: string, paragraphs: string[]): BuiltEmail {
  * the next charge date of a card renewal the member turned off and can still
  * turn back on. A season pass is charged months after its access ends, so
  * turning it back on brings the access back that day and does not extend it.
+ * `held` is a renewal the site stopped for a payment dispute, not the member.
+ * While a dispute is open (`disputeOpen`) no renewal can be turned back on and no
+ * plan bought by card, so neither is advised. `manualMethods` ("PayPal or Venmo")
+ * names what can still be used by a member with no renewal; empty when nothing can.
  */
 export function buildExpiryReminderEmail(
   accessEndsIso: string,
   canceledRenewalIso: string | null = null,
+  {
+    held = false,
+    disputeOpen = false,
+    manualMethods = "",
+  }: { held?: boolean; disputeOpen?: boolean; manualMethods?: string } = {},
 ): BuiltEmail {
   const last = lastCoveredDay(accessEndsIso);
   const gap =
     canceledRenewalIso !== null &&
     Date.parse(canceledRenewalIso) - Date.parse(accessEndsIso) > 86_400_000;
+  if (disputeOpen && !held) {
+    return build(`Your Beacon Plus access ends on ${last}`, [
+      `The last day of your Beacon Plus access is ${last}. It will not renew on its own.`,
+      canceledRenewalIso
+        ? "You canceled renewal. It cannot be turned back on while a payment dispute with your bank is open."
+        : `You cannot start a plan that renews by card while a payment dispute with your bank is open.${payOtherWay(manualMethods)}`,
+    ]);
+  }
   const keep = !canceledRenewalIso
     ? "To keep your access, pay for another period, or switch to a card so it renews."
     : gap
       ? `You canceled renewal. To start again on ${day(canceledRenewalIso)}, turn renewal back on from your membership page before that day.`
       : "You canceled renewal. To keep your access, turn renewal back on from your membership page before that day.";
+  if (held) {
+    return build(`Your Beacon Plus access ends on ${last}`, [
+      `The last day of your Beacon Plus access is ${last}.`,
+      `Renewal is stopped while a payment dispute with your bank is open. If the dispute closes before ${gap ? day(canceledRenewalIso as string) : "then"} and your payment stands, renewal turns back on and we email you.${gap ? ` Your access then starts again on ${day(canceledRenewalIso as string)}.` : ""}`,
+    ]);
+  }
   return build(`Your Beacon Plus access ends on ${last}`, [
     `The last day of your Beacon Plus access is ${last}. It will not renew on its own.`,
     keep,

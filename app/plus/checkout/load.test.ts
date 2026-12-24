@@ -3,10 +3,16 @@ import { bustMemo } from "@/lib/memo-ttl";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "@/lib/membership/settings";
 import { fakeDb } from "@/lib/membership/test-db";
 
-vi.mock("@/lib/stripe/client", () => ({ stripeConfigured: () => true }));
+const pay = vi.hoisted(() => ({ over: {} as Record<string, boolean> }));
+vi.mock("@/lib/stripe/client", () => ({
+  stripeConfigured: () => true,
+  stripeMode: () => "same",
+}));
 vi.mock("@/lib/commerce/settings", async () => {
-  const { DEFAULT_COMMERCE_SETTINGS } = await import("@/lib/commerce/default-settings");
-  return { loadCommerceSettings: async () => DEFAULT_COMMERCE_SETTINGS };
+  const { DEFAULT_COMMERCE_SETTINGS: base } = await import("@/lib/commerce/default-settings");
+  return {
+    loadCommerceSettings: async () => ({ ...base, payments: { ...base.payments, ...pay.over } }),
+  };
 });
 
 const { loadCheckout } = await import("./load");
@@ -39,7 +45,10 @@ function store(orders: Record<string, unknown>[] = [], salesOn = true) {
 const ask = (client: ReturnType<typeof db>, isAdmin = false) =>
   loadCheckout(client, { userId: "u", plan: "monthly", isAdmin, now: new Date("2027-03-10T17:00:00Z") });
 
-beforeEach(() => bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY));
+beforeEach(() => {
+  pay.over = {};
+  bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
+});
 
 describe("loadCheckout", () => {
   it("quotes the plans on sale with the methods that are on", async () => {
@@ -47,6 +56,7 @@ describe("loadCheckout", () => {
     expect(state).toMatchObject({
       ok: true,
       methods: ["stripe", "paypal", "venmo"],
+      cardHeld: null,
       quotes: { monthly: { amountCents: 799, startsNow: false } },
     });
     expect(state.ok && Object.keys(state.quotes)).toEqual(["monthly"]);
@@ -94,6 +104,55 @@ describe("loadCheckout", () => {
     expect(await ask(db([open]))).toMatchObject({
       ok: false,
       link: { href: "/my-beacon/orders/o1" },
+    });
+  });
+});
+
+describe("loadCheckout while a payment dispute is open", () => {
+  const disputed = {
+    id: "o1",
+    user_id: "u",
+    context: { kind: "membership", plan: "monthly" },
+    payment_status: "paid",
+    dispute_status: "open",
+    disputed_at: "2027-03-05T00:00:00Z",
+    livemode: true,
+  };
+
+  it("leaves card out and says why, with the other ways to pay", async () => {
+    const state = await ask(db([disputed]));
+    expect(state).toMatchObject({ ok: true, methods: ["paypal", "venmo"] });
+    expect(state.ok && state.cardHeld).toBe(
+      "You cannot start a plan that renews by card while a payment dispute with your bank is open. Card payment opens again once it is closed. You can pay with PayPal or Venmo now.",
+    );
+  });
+
+  it("offers nothing when card is the only method", async () => {
+    pay.over = { paypal: false, venmo: false };
+    const state = await ask(db([disputed]));
+    expect(state).toMatchObject({ ok: true, methods: [] });
+    expect(state.ok && state.cardHeld).toMatch(/once it is closed\.$/);
+  });
+
+  it("does not take a failed read for no dispute", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { client } = store();
+    const from = client.from.bind(client);
+    // Only the dispute read filters on this column.
+    const failing = {
+      from: (table: string) => {
+        const builder = from(table as "orders") as unknown as Record<string, unknown>;
+        const eq = builder.eq as (column: string, value: unknown) => unknown;
+        builder.eq = (column: string, value: unknown) => {
+          if (column === "dispute_status") throw new Error("down");
+          return eq(column, value);
+        };
+        return builder;
+      },
+    } as unknown as typeof client;
+    expect(await ask(failing)).toMatchObject({
+      ok: false,
+      message: "We could not check your membership. Try again in a moment.",
     });
   });
 });

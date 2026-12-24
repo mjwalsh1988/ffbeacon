@@ -24,6 +24,7 @@ import { sendEmail } from "@/lib/email/send";
 import { graceEndsAt } from "@/lib/membership/access";
 import { insertMembershipEvent } from "@/lib/membership/events";
 import { sendMembershipEmail } from "@/lib/membership/notify";
+import { hasOpenChargeback, RENEWAL_HELD_NO_CHANGE } from "@/lib/membership/open-chargebacks";
 import { accessOutline, type AccessOutline } from "@/lib/membership/periods";
 import { scheduledEnd } from "@/lib/membership/season-switch";
 import { loadMembershipSettings } from "@/lib/membership/settings";
@@ -33,6 +34,7 @@ import {
   cancelRenewal,
   changeRenewalPlan,
   createCardUpdateSession,
+  keepRenewalOff,
   restoreRenewalPlan,
   resumeRenewal,
   storedStripeCustomer,
@@ -319,6 +321,8 @@ export async function cancelMembershipRenewalAction(
     // still being tried.
     const alreadyOff =
       row.cancel_at_period_end && !scheduledEnd(row) && row.status !== "past_due";
+    // Off for now, by the site: asking to cancel makes it stay off.
+    const held = alreadyOff && row.renewal_held_at !== null && row.renewal_held_at !== undefined;
     const stopSeason = season !== null && scope === "both";
     const answer = (access: AccessOutline, changed: boolean, seasonOn: boolean) => {
       const words = accessSentence(access, new Date());
@@ -334,13 +338,14 @@ export async function cancelMembershipRenewalAction(
         ...(season ? { seasonRenewal: seasonFact(season, seasonOn) } : {}),
       } as ManageMembershipResult;
     };
-    if (alreadyOff && !stopSeason) {
+    if (alreadyOff && !held && !stopSeason) {
       return answer(accessBeside(periods, row, null), false, season !== null);
     }
     if (!(await claimSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
     asked = true;
+    if (held && !(await keepRenewalOff(admin, row, by))) return refused(UNCONFIRMED);
     const canceled = alreadyOff
       ? { ok: true as const, atOnce: false, paidThrough: null }
       : await cancelRenewal(admin, row, by);
@@ -389,6 +394,7 @@ export async function resumeMembershipRenewalAction(): Promise<ManageMembershipR
     const admin = createAdminClient();
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
+    if (await hasOpenChargeback(admin, user.id)) return refused(RENEWAL_HELD_NO_CHANGE);
     if (row.status === "past_due") return declined(admin, row);
     // Set to stop for a season pass, and never restarted, even once that pass is
     // refunded. A plan can then be bought again at checkout.
@@ -408,7 +414,7 @@ export async function resumeMembershipRenewalAction(): Promise<ManageMembershipR
     const by = { actor: "customer" as const, actorUserId: user.id };
     asked = true;
     const resumed = await resumeRenewal(admin, row, by);
-    if (!worked(resumed)) return notDone(resumed);
+    if (!resumed.ok) return notDone(resumed, resumed.message);
     const email = buildRenewalResumedEmail(renews, row.renewal_amount_cents);
     after(() => tellMember(admin, row, "renewal_resumed", `resumed:${row.id}`, email));
     return done(message);
@@ -431,6 +437,7 @@ export async function changeMembershipPlanAction(raw: unknown): Promise<ManageMe
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
 
+    if (await hasOpenChargeback(admin, user.id)) return refused(RENEWAL_HELD_NO_CHANGE);
     const current = row.plan as MembershipPlan;
     if (plan === current) return done(`Your plan is already ${PLAN_WORDS[plan]}.`, false);
     if (PLAN_RANK[plan] > PLAN_RANK[current]) {
@@ -476,6 +483,7 @@ export async function keepMembershipPlanAction(): Promise<ManageMembershipResult
     const admin = createAdminClient();
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
+    if (await hasOpenChargeback(admin, user.id)) return refused(RENEWAL_HELD_NO_CHANGE);
     if (row.status === "past_due") return declined(admin, row);
 
     const period = scheduledMoveFrom(
@@ -582,7 +590,9 @@ export async function applyMembershipCardAction(): Promise<ManageMembershipResul
     return done(
       target.row.status === "past_due"
         ? "Your new card is saved. We will try the payment again with it."
-        : "Your new card is saved. Your next payment will use it.",
+        : target.row.renewal_held_at
+          ? "Your new card is saved. It is used if your renewal turns back on."
+          : "Your new card is saved. Your next payment will use it.",
     );
   } catch (err) {
     console.error("[membership] card change failed", err instanceof Error ? err.message : err);

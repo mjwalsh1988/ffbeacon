@@ -151,6 +151,45 @@ describe("the payments list", () => {
 });
 
 describe("the Orders page block", () => {
+  it("says which of two renewals a payment dispute has stopped", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      const monthly = periodRow({
+        id: "p1",
+        plan: "monthly",
+        order_id: "o1",
+        starts_at: "2027-05-11T04:00:00.000Z",
+        ends_at: "2027-06-11T04:00:00.000Z",
+      });
+      const heldMonthly = {
+        id: "s1",
+        user_id: "u1",
+        plan: "monthly",
+        status: "active",
+        cancel_at_period_end: true,
+        current_period_end: "2027-06-11T04:00:00.000Z",
+        renewal_amount_cents: 799,
+        renewal_held_at: "2027-05-19T04:00:00.000Z",
+        origin_order_id: "o1",
+        metadata: {},
+      };
+      const line = async (orders: Record<string, unknown>[]) => {
+        const { client } = fakeDb({
+          orders,
+          membership_periods: [monthly, passPeriod],
+          membership_subscriptions: [heldMonthly],
+        });
+        return renderToStaticMarkup(await memberOrdersSummary(session(client)));
+      };
+      expect(await line([passOrder])).toContain(
+        "Your access runs through June 10, 2027. Your monthly renewal is stopped while a payment dispute with your bank is open. Your season pass renews August 1, 2028 for $44.99.",
+      );
+      expect(await line([])).toContain("2027. Renewal is stopped while a payment dispute");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("names a season pass that starts after days without access", async () => {
     vi.useFakeTimers({ now: new Date("2027-04-20T16:00:00.000Z"), toFake: ["Date"] });
     try {

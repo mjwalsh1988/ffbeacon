@@ -14,10 +14,15 @@
  *
  * A season pass paid for after its season ended, or for a season the account
  * already holds, is given the next free season.
+ *
+ * A monthly renewal never adds time to a season pass the account holds. Stripe is
+ * set to stop monthly at the season start, so this is only a backstop: a billed
+ * month that reaches the pass ends where the pass starts, one that has nothing left
+ * before it gives no access, and the admin is told either way.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
+import type { Database, Json } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { formatMoney } from "@/lib/commerce/constants";
 import { membershipSummary } from "@/lib/commerce/describe";
@@ -25,11 +30,17 @@ import { isMembershipContext, type Order } from "@/lib/commerce/types";
 import type { MembershipSettings } from "./default-settings";
 import { replacementWindow } from "./eligibility";
 import { insertMembershipEvent } from "./events";
+import { seasonStopFor } from "./monthly-charges";
 import { deactivatePerkCodes, reactivateUnusedPerkCodes } from "./perk-codes";
 import { endThroughNextCharge, heldSeasonYears } from "./periods";
 import { seasonForPayment, seasonWindow } from "./seasons";
 import { loadMembershipSettingsStrict } from "./settings";
-import { loadCreditedPeriods, loadPeriodBasis, toPeriod } from "./store";
+import {
+  loadCreditedPeriods,
+  loadPeriodBasis,
+  loadUsedIncludedReviews,
+  toPeriod,
+} from "./store";
 import { cancelRenewalForOrder } from "./stripe";
 import type { MembershipContext, MembershipPeriod } from "./types";
 
@@ -44,6 +55,7 @@ type GrantResult =
   | { status: "existing" | "granted"; period: PeriodRow }
   | { status: "stale" }
   | { status: "not_paid" }
+  | { status: "season_held"; pass: MembershipPeriod }
   | { status: "replaced_elsewhere"; periodIds: string[] };
 
 const STALE_RETRIES = 3;
@@ -51,8 +63,18 @@ const STALE_RETRIES = 3;
 /** On the order whose time was credited to another order and still runs. */
 export const CREDIT_KEPT_KIND = "credit_for_kept_access";
 
+/** On an upgrade whose full credit was paid out beside a review used since. */
+export const REVIEW_USED_LATE_KIND = "review_used_after_pricing";
+
+/** On a monthly renewal charged for time a held season pass covers: nothing was given. */
+const INSIDE_SEASON_KIND = "monthly_inside_season";
+const OVERLAP_KIND = "monthly_overlaps_season";
+
 /** The order was credited for time that something else has already ended. */
 export class CreditConflictError extends Error {}
+
+/** A monthly renewal was billed for time a held season pass already covers. */
+export class SeasonHeldError extends Error {}
 
 /** The order was refunded after it was read, so there is nothing to give. */
 export class OrderNotPaidError extends Error {}
@@ -115,13 +137,30 @@ function grantedContext(
   at: Date,
 ): MembershipContext {
   const { seasonYear } = period;
+  const quoted = context.seasonStop ?? null;
+  // Paid later than it was quoted, so what is left to bill can be different. One
+  // that starts once the season has is after the pass, not before it: a month on
+  // its own, because its buyer agreed to no charge after the season start.
+  const seasonStop =
+    quoted && Date.parse(period.startsAt) < Date.parse(quoted.seasonStartsAt)
+      ? seasonStopFor({
+          monthEndsAt: period.endsAt,
+          seasonStartsAt: quoted.seasonStartsAt,
+          renewalCents: context.autoRenew ? context.renewalCents : null,
+        })
+      : null;
+  const autoRenew = context.autoRenew && (!quoted || !!seasonStop?.charges.length);
   return {
     ...context,
+    ...(quoted
+      ? { seasonStop, autoRenew, renewalCents: autoRenew ? context.renewalCents : null }
+      : {}),
+    ...(context.insideSeasonPass ? { insideSeasonPass: false } : {}),
     seasonYear: seasonYear ?? context.seasonYear,
     windowStartsAt: period.startsAt,
     windowEndsAt: period.endsAt,
     // A season renews on the next season's first day, the other plans at the end.
-    renewsAt: !context.autoRenew
+    renewsAt: !autoRenew
       ? null
       : context.plan === "season" && seasonYear !== null
         ? seasonWindow(seasonYear + 1, settings).startsAt.toISOString()
@@ -293,6 +332,179 @@ async function reportCreditConflict(
   }
 }
 
+/**
+ * The held season pass a monthly renewal billed at `at` runs into. A pass that had
+ * ended by then does not count: monthly bought after it goes on as usual.
+ */
+function passInTheWay(
+  periods: MembershipPeriod[],
+  at: Date,
+  endsAt: Date,
+): MembershipPeriod | null {
+  return (
+    periods
+      .filter(
+        (p) =>
+          p.plan === "season" &&
+          !p.revokedAt &&
+          Date.parse(p.endsAt) > at.getTime() &&
+          Date.parse(p.startsAt) < endsAt.getTime(),
+      )
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0] ?? null
+  );
+}
+
+/** The event for a full billed month cut short by a season pass. */
+async function reportOverlap(
+  admin: Client,
+  order: Order,
+  periodId: string,
+  passStartsAt: string,
+): Promise<void> {
+  await insertMembershipEvent(admin, {
+    userId: order.user_id,
+    kind: OVERLAP_KIND,
+    orderId: order.id,
+    periodId,
+    subscriptionId: order.subscription_id,
+    title: "A monthly charge runs into a season pass, so its access ends where the pass starts",
+    note: "Check that the monthly renewal is off, and whether part of this charge should be refunded.",
+    data: { passStartsAt, amountCents: order.amount_cents },
+  });
+}
+
+/** Write that event when the run that cut the month died before it could. */
+async function repairOverlap(
+  admin: Client,
+  order: Order,
+  context: MembershipContext,
+  period: MembershipPeriod,
+): Promise<void> {
+  if (!context.renewal || context.plan !== "monthly" || !order.user_id) return;
+  const ends = Date.parse(period.endsAt);
+  // Billed only up to the pass, as planned.
+  if ([context.accessUntil, context.paidThrough].some((end) => end && Date.parse(end) === ends)) {
+    return;
+  }
+  const { periods } = await loadPeriodBasis(admin, order.user_id);
+  const pass = periods.find(
+    (p) => p.plan === "season" && !p.revokedAt && Date.parse(p.startsAt) === ends,
+  );
+  if (!pass || (await eventExists(admin, OVERLAP_KIND, { order_id: order.id }))) return;
+  await reportOverlap(admin, order, period.id, pass.startsAt);
+}
+
+/** The event of a monthly charge inside a held season, or null when none is written. */
+async function insideSeasonEvent(admin: Client, orderId: string) {
+  const { data, error } = await admin
+    .from("membership_events")
+    .select("id, data")
+    .eq("kind", INSIDE_SEASON_KIND)
+    .eq("order_id", orderId)
+    .limit(1);
+  if (error) throw new Error(error.message);
+  const row = data?.[0];
+  return row ? { id: row.id, data: (row.data ?? {}) as Record<string, unknown> } : null;
+}
+
+/**
+ * Nothing was given for a monthly charge inside a held season. The order says so,
+ * for its receipt; the event is written once; and the admin is emailed once, which
+ * the event records, so an email that did not go out is tried by the next hourly run.
+ */
+async function reportSeasonHeld(
+  admin: Client,
+  order: Order,
+  pass: MembershipPeriod,
+): Promise<void> {
+  const kind = INSIDE_SEASON_KIND;
+  try {
+    if (isMembershipContext(order.context) && !order.context.insideSeasonPass) {
+      await writeContext(admin, order.id, { ...order.context, insideSeasonPass: true });
+    }
+    let event = await insideSeasonEvent(admin, order.id);
+    if (event?.data.adminEmailed === true) return;
+    if (!event) {
+      await insertMembershipEvent(admin, {
+        userId: order.user_id,
+        kind,
+        orderId: order.id,
+        periodId: pass.id,
+        subscriptionId: order.subscription_id,
+        title: "Not granted: monthly was charged for time a season pass already covers",
+        note: `The card was charged ${formatMoney(order.amount_cents)}.`,
+        data: { passStartsAt: pass.startsAt, passEndsAt: pass.endsAt, amountCents: order.amount_cents },
+      });
+      event = await insideSeasonEvent(admin, order.id);
+      // Not saved, so nothing could stop a second email. The next run starts again.
+      if (!event) return;
+    }
+    const { notifyMembershipAdmin } = await import("./notify");
+    const sent = await notifyMembershipAdmin(null, {
+      subject: "Monthly was charged during a season pass",
+      lines: [
+        `Order ${order.order_number} is a monthly renewal of ${formatMoney(order.amount_cents)}, charged for time the member's season pass already covers. The payment is recorded and no extra access was given.`,
+        "Turn the monthly renewal off from the member's page under Membership if it is still running, and refund the order if nothing was owed.",
+      ],
+    });
+    if (!sent) return;
+    const { error } = await admin
+      .from("membership_events")
+      .update({ data: { ...event.data, adminEmailed: true } as Json })
+      .eq("id", event.id);
+    if (error) throw new Error(error.message);
+  } catch (err) {
+    console.error(
+      "[membership] monthly inside a season not reported",
+      order.id,
+      err instanceof Error ? err.message : err,
+    );
+  }
+}
+
+/**
+ * A review code is refused while an upgrade waits to be paid, so this is only a
+ * backstop: the review was used after the order was priced, and its value never
+ * came off the credit. Noted for the admin; nothing is charged or refunded.
+ */
+async function noteReviewUsedLate(
+  admin: Client,
+  order: Order,
+  context: MembershipContext,
+): Promise<void> {
+  // With no credit, or nothing left to pay, the review made no difference.
+  if (context.replacesPeriodIds.length === 0 || !context.creditCents || !order.amount_cents) return;
+  try {
+    const { data, error } = await admin
+      .from("membership_periods")
+      .select("*")
+      .in("id", context.replacesPeriodIds);
+    if (error) throw new Error(error.message);
+    const used = await loadUsedIncludedReviews(admin, (data ?? []).map(toPeriod));
+    const countedCents = context.usedReviewCents ?? 0;
+    const usedCents = [...used.values()].reduce<number>((sum, cents) => sum + (cents ?? 0), 0);
+    // One review can count for less than its value, when the credit ran out first.
+    const missed = countedCents === 0 ? used.size > 0 : used.size > 1 && usedCents > countedCents;
+    if (!missed) return;
+    if (await eventExists(admin, REVIEW_USED_LATE_KIND, { order_id: order.id })) return;
+    const worth = usedCents > 0 ? `, worth ${formatMoney(usedCents - countedCents)},` : "";
+    await insertMembershipEvent(admin, {
+      userId: order.user_id,
+      kind: REVIEW_USED_LATE_KIND,
+      orderId: order.id,
+      title: "The included review was used after this order was priced",
+      note: `The order used ${formatMoney(context.creditCents)} of credit. The review${worth} did not come off it. Nothing was charged or refunded for this.`,
+      data: { creditCents: context.creditCents, countedCents, usedCents },
+    });
+  } catch (err) {
+    console.error(
+      "[membership] included review not checked at the grant",
+      order.id,
+      err instanceof Error ? err.message : err,
+    );
+  }
+}
+
 export async function grantPeriodForOrder(admin: Client, order: Order): Promise<MembershipPeriod> {
   const context = order.context;
   const userId = order.user_id;
@@ -315,11 +527,15 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
       kept: await creditedAndKept(admin, order.id, context),
       repairing: true,
     });
+    await noteReviewUsedLate(admin, order, context);
+    await repairOverlap(admin, order, context, existing);
     // Last, because the moved season is only known while the order still names the old one.
     await repairContext(admin, order.id, context, existing, settings, at);
     return existing;
   }
   let kept: MembershipPeriod[] = [];
+  /** Where a held season pass cut a billed month short that was not billed that way. */
+  let cutAt = null as string | null;
 
   const attempt = async (): Promise<GrantResult> => {
     const basis = await loadPeriodBasis(admin, userId);
@@ -350,6 +566,17 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
     // The last month before a season pass is paid for only up to its start.
     const until = context.accessUntil ? new Date(context.accessUntil) : null;
     if (until && until > window.startsAt && until < window.endsAt) window.endsAt = until;
+    cutAt = null;
+    const pass =
+      context.renewal && context.plan === "monthly"
+        ? passInTheWay(periods, at, window.endsAt)
+        : null;
+    if (pass) {
+      const passStarts = new Date(pass.startsAt);
+      if (passStarts <= window.startsAt) return { status: "season_held", pass };
+      window.endsAt = passStarts;
+      cutAt = pass.startsAt;
+    }
     kept = credited.filter((p) => !p.revokedAt && !endedIds.includes(p.id));
     // One that is already ended is passed too, so the database refuses the grant.
     const replaces = credited.filter((p) => !kept.includes(p)).map((p) => p.id);
@@ -387,6 +614,12 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
   if (result.status === "not_paid") {
     throw new OrderNotPaidError("The order was no longer paid when its access was due.");
   }
+  if (result.status === "season_held") {
+    await reportSeasonHeld(admin, order, result.pass);
+    throw new SeasonHeldError(
+      "Monthly was charged for time the member's season pass already covers, so no access was added.",
+    );
+  }
   if (result.status === "replaced_elsewhere") {
     await reportCreditConflict(admin, order, context.creditCents, result.periodIds);
     throw new CreditConflictError(
@@ -403,6 +636,10 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
 
   const granted = grantedContext(context, period, settings, at);
   await recordGrant(admin, { order, context, granted, period, kept, repairing: false });
+  await noteReviewUsedLate(admin, order, context);
+  if (cutAt) {
+    await reportOverlap(admin, order, period.id, cutAt);
+  }
   await writeContext(admin, order.id, granted);
   return period;
 }

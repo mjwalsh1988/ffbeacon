@@ -104,6 +104,7 @@ export default async function PlusCheckoutPage({
             initialPlan={state.initialPlan}
             reviewPrices={state.reviewPrices}
             methods={state.methods}
+            cardHeld={state.cardHeld}
             couponsEnabled={state.couponsEnabled}
             manualActivationHours={state.manualActivationHours}
             startManual={manual}

@@ -16,7 +16,8 @@ import {
 } from "@/lib/commerce/orders";
 import { formatMoney } from "@/lib/commerce/constants";
 import { loadAllProducts, snapshotProduct } from "@/lib/commerce/products";
-import type { CommerceSettings } from "@/lib/commerce/settings";
+import { manualMethodWords } from "@/lib/commerce/manual-methods";
+import { loadCommerceSettings, type CommerceSettings } from "@/lib/commerce/settings";
 import type { Order, Product } from "@/lib/commerce/types";
 import {
   buildMembershipEndedEmail,
@@ -30,6 +31,7 @@ import { includedReviewFor } from "./perks";
 import { MIN_CHARGE_CENTS } from "./pricing";
 import { monthlyChargesBefore } from "./monthly-charges";
 import { accessOutline, addMonthsEastern } from "./periods";
+import { hasOpenChargeback } from "./open-chargebacks";
 import { scheduledEnd } from "./season-switch";
 import { seasonAt, seasonWindow } from "./seasons";
 import { loadMembershipSettings, loadMembershipSettingsStrict } from "./settings";
@@ -301,15 +303,16 @@ async function unrecognizedRenewal(
   });
   return {
     ...result,
-    followUp: () =>
-      notifyMembershipAdmin(settings, {
+    followUp: async () => {
+      await notifyMembershipAdmin(settings, {
         subject: "A renewal was charged with no membership on record",
         lines: [
           `Stripe charged ${formatMoney(invoice.amount_paid ?? 0)} for a Beacon Plus renewal, and this site has no subscription that matches it. No access was given.`,
           `Stripe subscription: ${ours.stripeId}. Invoice: ${ours.invoiceId}. Account: ${ours.metadata.user_id ?? "not named"}.`,
           "Open the subscription in Stripe. Cancel it if it should not be running, and refund the payment if nothing was owed.",
         ],
-      }),
+      });
+    },
   };
 }
 
@@ -866,9 +869,11 @@ async function handleDeleted(
     row.cancel_reason ??
     (reachedSeason
       ? "upgrade"
-      : row.status === "past_due" || row.past_due_since
-        ? "payment_failed"
-        : "customer");
+      : row.renewal_held_at
+        ? "admin" // Stopped by the site, so it is not put down to the member.
+        : row.status === "past_due" || row.past_due_since
+          ? "payment_failed"
+          : "customer");
   const { error } = await admin
     .from("membership_subscriptions")
     .update({
@@ -907,7 +912,14 @@ async function handleDeleted(
   ) {
     return { handled: true, reason: "ended" };
   }
-  const season = await loadWaitingRenewal(admin, row.user_id, now);
+  const [season, disputeOpen] = await Promise.all([
+    loadWaitingRenewal(admin, row.user_id, now),
+    hasOpenChargeback(admin, row.user_id),
+  ]);
+  const canPayByHand = disputeOpen && (await loadMembershipSettings(admin)).sales.enabled;
+  const manualMethods = canPayByHand
+    ? manualMethodWords((await loadCommerceSettings(admin)).payments)
+    : "";
   return {
     handled: true,
     reason: "ended",
@@ -917,7 +929,7 @@ async function handleDeleted(
         subscriptionId: row.id,
         template: "membership_ended",
         key: `ended:${row.id}`,
-        email: buildMembershipEndedEmail(access, now, season),
+        email: buildMembershipEndedEmail(access, now, season, disputeOpen, manualMethods),
       }),
   };
 }

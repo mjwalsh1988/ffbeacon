@@ -17,7 +17,9 @@ import { loadMembershipProducts } from "@/lib/commerce/products";
 import type { Coupon, Product } from "@/lib/commerce/types";
 import { formatEasternLongDate } from "@/lib/datetime";
 import type { MembershipSettings } from "./default-settings";
+import { shownReviewCents } from "./credit";
 import { planPurchase, type PurchasePlan } from "./eligibility";
+import { seasonStopFor } from "./monthly-charges";
 import { quoteMembership, renewalAmount, type MembershipQuote } from "./pricing";
 import type { RenewalConsent } from "./consent";
 import {
@@ -32,6 +34,7 @@ import {
   type MonthlyChoice,
   type MonthlyEnding,
   type MonthlySwitch,
+  type SeasonStop,
 } from "./season-switch";
 import { seasonWindow } from "./seasons";
 import {
@@ -198,6 +201,7 @@ export function membershipContext(
 ): MembershipContext {
   const { purchase, quote, product } = draft;
   const { plan, autoRenew, coupon, settings } = args;
+  const usedReviewCents = shownReviewCents(quote.amountCents, purchase.usedReviewCents);
   // A total with no renewal is paid by hand, or is nothing and paid at once.
   const manual = !autoRenew && quote.amountCents > 0;
   const ending = monthlyEnding(purchase.monthlySwitch, args.monthlyChoice, manual);
@@ -207,11 +211,27 @@ export function membershipContext(
     plan === "season" && purchase.seasonYear !== null
       ? seasonWindow(purchase.seasonYear + 1, settings).startsAt.toISOString()
       : endsAt;
+  const fullRenewalCents = autoRenew
+    ? renewalAmount({
+        listCents: product.price_cents,
+        coupon,
+        appliesTo: coupon?.applies_to ?? null,
+      }).amountCents
+    : null;
+  const seasonStop = purchase.heldSeasonStartsAt
+    ? seasonStopFor({
+        monthEndsAt: endsAt,
+        seasonStartsAt: purchase.heldSeasonStartsAt,
+        renewalCents: fullRenewalCents,
+      })
+    : null;
+  // A month that leaves nothing to bill before the held season pass is one payment.
+  const renews = autoRenew && (!seasonStop || seasonStop.charges.length > 0);
   return {
     kind: "membership",
     plan,
     renewal: false,
-    autoRenew,
+    autoRenew: renews,
     seasonYear: purchase.seasonYear,
     windowStartsAt: startsAt,
     windowEndsAt: endsAt,
@@ -222,17 +242,13 @@ export function membershipContext(
     freeByCoupon: quote.freeByCoupon,
     couponDiscountCents: quote.couponDiscountCents,
     creditCents: quote.creditCents,
+    ...(usedReviewCents > 0 ? { usedReviewCents } : {}),
     includedReview: quote.includedReview,
     upgradeFromPlan: purchase.upgradeFromPlan,
     replacesPeriodIds: purchase.replacesPeriodIds,
-    renewsAt: autoRenew ? renewsAt : null,
-    renewalCents: autoRenew
-      ? renewalAmount({
-          listCents: product.price_cents,
-          coupon,
-          appliesTo: coupon?.applies_to ?? null,
-        }).amountCents
-      : null,
+    renewsAt: renews ? renewsAt : null,
+    renewalCents: renews ? fullRenewalCents : null,
+    ...(seasonStop ? { seasonStop } : {}),
     // A payment confirmed by hand starts when it is confirmed, so its dates are
     // not known yet. The grant writes the full summary once it is paid.
     summary: autoRenew ? membershipSummary(plan, startsAt, endsAt) : membershipPlanName(plan),
@@ -240,7 +256,7 @@ export function membershipContext(
       purchase.replacesRenewal?.subscriptionId ??
       (ending?.choice === "month-end" ? ending.subscriptionId : null),
     monthlyEnding: ending,
-    renewalConsent: autoRenew ? (args.renewalConsent ?? null) : null,
+    renewalConsent: renews ? (args.renewalConsent ?? null) : null,
   };
 }
 
@@ -249,6 +265,8 @@ export interface MembershipPreview {
   lines: Array<{ label: string; value: string }>;
   amountCents: number;
   creditCents: number;
+  /** What a used included review took off creditCents. */
+  usedReviewCents?: number;
   startsAt: string;
   endsAt: string;
   windowWords: string;
@@ -277,11 +295,15 @@ export interface MembershipPreview {
   monthlySwitch: MonthlySwitch | null;
   /** The running renewal of a smaller plan that stops when this is paid. */
   endsRenewalOf: MembershipPlan | null;
+  /** Set when a season pass renewal the buyer turned off can no longer be turned back on. */
+  endsPassRenewal?: boolean;
   /**
    * The days without access before a season pass starts when monthly just stops,
    * its last charge being too small to make. Such as "no access on July 31, 2027".
    */
   monthlyGapWords?: string | null;
+  /** Set on monthly that stops for a season pass the buyer already holds. */
+  seasonStop?: SeasonStop | null;
 }
 
 export function membershipPreview(
@@ -302,6 +324,7 @@ export function membershipPreview(
     }),
     amountCents: draft.quote.amountCents,
     creditCents: draft.quote.creditCents,
+    usedReviewCents: context.usedReviewCents,
     startsAt,
     endsAt,
     windowWords: accessWindowWords(startsAt, endsAt),
@@ -326,8 +349,10 @@ export function membershipPreview(
     endsRenewalOf: draft.purchase.replacesRenewal?.renewing
       ? draft.purchase.replacesRenewal.plan
       : null,
+    ...(draft.purchase.endsPassRenewal ? { endsPassRenewal: true } : {}),
     monthlyGapWords: draft.purchase.monthlyAccessEndsAt
       ? gapWords(draft.purchase.monthlyAccessEndsAt, startsAt)
       : null,
+    seasonStop: context.seasonStop ?? null,
   };
 }

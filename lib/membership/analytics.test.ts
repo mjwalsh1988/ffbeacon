@@ -604,3 +604,24 @@ describe("loading", () => {
     expect(loaded.periods).toHaveLength(2300);
   });
 });
+
+it("tells a renewal held for a chargeback apart from one turned off", () => {
+  const rows = data({
+    subscriptions: [
+      sub({ cancel_at_period_end: true, renewal_held_at: "2027-05-10T12:00:00Z" }),
+      sub({ id: "s2", user_id: "u2", cancel_at_period_end: true }),
+    ],
+    periods: [period(), period({ id: "p2", userId: "u2", orderId: "o2" })],
+  });
+  expect(nowFigures(rows, NOW, 7)).toMatchObject({
+    members: 2,
+    held: 1,
+    setToCancel: 1,
+    renewalsHeld: 1,
+    renewalsSetToCancel: 1,
+  });
+  expect(upcoming(rows, NOW).endings.map((e) => [e.userId, e.why])).toEqual([
+    ["u1", "held"],
+    ["u2", "turned-off"],
+  ]);
+});

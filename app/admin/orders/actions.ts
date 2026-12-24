@@ -66,6 +66,7 @@ import {
 import { buildLatePaymentEmail } from "@/lib/email/membership-late-payment-email";
 import type { OrderEmailExtra, OrderEmailTemplate } from "@/lib/email/order-emails";
 import { sendEmail } from "@/lib/email/send";
+import { formatEasternDate } from "@/lib/datetime";
 import type { JsonColumn } from "@/lib/json-column";
 import { manualDeadlineAfterNotFound } from "@/lib/membership/order-age";
 import { stripeMode } from "@/lib/stripe/client";
@@ -197,7 +198,13 @@ async function paymentMessage(
 ): Promise<string> {
   if (!isMembershipContext(order.context)) return message;
   try {
-    if (await loadOrderPeriod(admin, order.id)) return message;
+    const period = await loadOrderPeriod(admin, order.id);
+    // Bought for the time before a season, and paid for once the season had begun.
+    const season = order.context.seasonStop?.seasonStartsAt;
+    if (period && season && Date.parse(period.starts_at) >= Date.parse(season)) {
+      return `${message} It was bought for the weeks before a season that has already started, so this month starts on ${formatEasternDate(period.starts_at)}. It does not renew.`;
+    }
+    if (period) return message;
   } catch (err) {
     console.error("[orders] access read failed", order.id, err);
     return `${message} We could not check that access was given. Reload the page and check.`;

@@ -26,7 +26,10 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedRefusal: async () => null }));
 vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: async () => true }));
-vi.mock("@/lib/stripe/client", () => ({ stripeConfigured: () => true }));
+vi.mock("@/lib/stripe/client", () => ({
+  stripeConfigured: () => true,
+  stripeMode: () => "same",
+}));
 vi.mock("@/lib/commerce/settings", () => ({
   loadCommerceSettings: async () => ({
     payments: { stripe: true, paypal: true, venmo: true, stripeUnpaidExpiryHours: 24, manualExpiryDays: 7 },
@@ -234,4 +237,32 @@ describe("reopening an expired membership order", () => {
     await startStripeCheckoutAction(ORDER_ID);
     expect(h.db.tables.orders[0].context).toEqual(stored);
   });
+});
+
+it("does not open the card payment while a payment dispute is open", async () => {
+  seed("unpaid");
+  h.check.mockResolvedValue({ ok: true, rewrite: null });
+  h.db.tables.orders.push({
+    id: "old",
+    user_id: "u",
+    payment_status: "paid",
+    dispute_status: "open",
+    context: { kind: "membership" },
+  });
+  expect(await startStripeCheckoutAction(ORDER_ID)).toMatchObject({
+    ok: false,
+    message: expect.stringContaining("payment dispute with your bank is open"),
+  });
+  expect(h.stripe).not.toHaveBeenCalled();
+});
+
+it("does not open the card payment, and claims no dispute, when that cannot be read", async () => {
+  seed("unpaid");
+  h.check.mockResolvedValue({ ok: true, rewrite: null });
+  h.db.failNext("orders", "select");
+  expect(await startStripeCheckoutAction(ORDER_ID)).toEqual({
+    ok: false,
+    message: "We could not check your membership. Try again in a moment.",
+  });
+  expect(h.stripe).not.toHaveBeenCalled();
 });

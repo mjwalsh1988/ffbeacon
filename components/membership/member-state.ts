@@ -8,9 +8,15 @@ import { formatMoney } from "@/lib/commerce/constants";
 import type { Chip } from "@/lib/commerce/transitions";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import { lastCoveredDay } from "@/lib/email/membership-change-emails";
+import { usedReviewSentence } from "@/lib/membership/credit";
 import type { MembershipSettings } from "@/lib/membership/default-settings";
 import { easternSameDayAt } from "@/lib/relays/eastern-time";
 import { programStart } from "@/lib/membership/features";
+import {
+  MONTHLY_RENEWAL_HELD,
+  payOtherWay,
+  RENEWAL_HELD,
+} from "@/lib/membership/open-chargebacks";
 import {
   accessTimeline,
   activePeriod,
@@ -39,6 +45,8 @@ export interface MemberSubscription {
   pastDueSince: string | null;
   /** Set while monthly is kept until a season pass starts: the day it stops. */
   stopsAt?: string | null;
+  /** The site stopped it for a payment dispute and may turn it back on. */
+  held?: boolean;
 }
 
 /** A manual payment the reader has started and we have not confirmed. */
@@ -77,6 +85,10 @@ export interface MemberInput {
   waitingRenewal?: SeasonRenewal | null;
   /** A suspended account cannot update its card, so it is never told to. */
   suspended?: boolean;
+  /** A payment dispute with the member's bank is open, so nothing renews by card. */
+  disputeOpen?: boolean;
+  /** "PayPal or Venmo", when a plan can be bought that way now. Empty when not. */
+  manualMethods?: string;
 }
 
 export interface SeasonRenewal {
@@ -113,6 +125,8 @@ export interface MemberState {
   detail: string | null;
   /** Set when renewal is switched off and can still be turned back on. */
   resume: { sentence: string } | null;
+  /** What an open payment dispute means for the renewal. */
+  dispute?: string | null;
 }
 
 export const PLAN_WORD: Record<PeriodPlan, string> = {
@@ -134,6 +148,32 @@ export function isLiveRenewal(sub: MemberSubscription | null): sub is MemberSubs
 }
 
 const unrevoked = (periods: MembershipPeriod[]) => periods.filter((p) => !p.revokedAt);
+
+/** Off for now, and coming back if the payment stands. */
+const isHeld = (sub: MemberSubscription | null): boolean =>
+  isLiveRenewal(sub) && sub.held === true && sub.cancelAtPeriodEnd && sub.status !== "past_due";
+
+function disputeSentence(input: MemberInput): string | null {
+  if (!input.disputeOpen) return null;
+  const sub = input.subscription;
+  const noCard = `A payment dispute with your bank is open. You cannot start a plan that renews by card until it is closed.${payOtherWay(input.manualMethods ?? "")}`;
+  if (!isLiveRenewal(sub)) return noCard;
+  if (sub.status === "past_due") {
+    return "A payment dispute with your bank is open, so this renewal is being ended and will not come back. Updating your card does not change that.";
+  }
+  // With a season pass renewal to come as well, the sentence says which one it means.
+  const waiting = !!input.waitingRenewal;
+  if (isHeld(sub)) {
+    const by = sub.currentPeriodEnd ? ` before ${day(sub.currentPeriodEnd)}` : "";
+    return `${waiting ? MONTHLY_RENEWAL_HELD : RENEWAL_HELD} If it closes${by} and your payment stands, ${waiting ? "your monthly renewal" : "renewal"} turns back on and we email you.`;
+  }
+  if (sub.cancelAtPeriodEnd) {
+    // Monthly that stops for a season pass can never be turned back on.
+    if (sub.stopsAt) return noCard;
+    return "Renewal is off. You cannot turn it back on while a payment dispute with your bank is open.";
+  }
+  return `A payment dispute with your bank is open, so your ${waiting ? "monthly renewal" : "renewal"} is being stopped. This can take about an hour.`;
+}
 
 /** The day a live renewal kept until a season stops, while that is still ahead. */
 export function keptUntil(sub: MemberSubscription | null, now: Date): string | null {
@@ -308,7 +348,11 @@ export function memberState(input: MemberInput): MemberState {
 
   // A kept renewal cannot be turned back on: it would charge beside the pass.
   const resume =
-    live?.cancelAtPeriodEnd && !stopsAt && renewsAt && live.status !== "past_due"
+    live?.cancelAtPeriodEnd &&
+    !stopsAt &&
+    renewsAt &&
+    live.status !== "past_due" &&
+    !input.disputeOpen
       ? { sentence: `If you turn renewal back on, you pay ${amount} on ${day(renewsAt)}.` }
       : null;
 
@@ -340,6 +384,7 @@ export function memberState(input: MemberInput): MemberState {
     alert: null,
     detail: null,
     resume,
+    dispute: disputeSentence(input),
     ...extra,
   });
 
@@ -358,15 +403,17 @@ export function memberState(input: MemberInput): MemberState {
     const failed = part
       ? `We could not charge your card for the days up to ${day(live.stopsAt as string)}.`
       : `We could not charge your card for ${amount}.`;
+    // An open dispute ends the renewal, so a new card would keep nothing.
+    const disputed = input.disputeOpen === true;
     return make(
       "payment-failed",
       { word: "Payment failed", tone: "danger" },
-      end && !input.suspended
+      end && !input.suspended && !disputed
         ? `Your card was declined. Update it by ${end} to keep ${beyond ? "your plan renewing" : "Beacon Plus"}.`
         : "Your card was declined.",
       {
         hasAccess: access || inGrace,
-        alert: end
+        alert: end && !disputed
           ? `${failed} We will try again before ${end}. If it still fails, ${ending}`
           : failed,
         facts: facts(
@@ -473,7 +520,7 @@ export function memberState(input: MemberInput): MemberState {
       return make(
         "canceled",
         { word: "Renewal off", tone: "muted" },
-        `You have Beacon Plus through ${throughWords}. You will not be charged again.`,
+        `You have Beacon Plus through ${throughWords}.${isHeld(live) ? "" : " You will not be charged again."}`,
         { detail },
       );
     }
@@ -740,6 +787,9 @@ export interface PlanOffer {
   endsAt: string;
   amountCents: number;
   creditCents: number;
+  /** What a used included review took off that credit, and the plan it came with. */
+  usedReviewCents?: number;
+  upgradeFromPlan?: MembershipPlan | null;
   /** True when the checkout asks what happens to a monthly renewal. */
   asksMonthly?: boolean;
 }
@@ -805,6 +855,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
   const { periods, subscription, now, settings, offers, prices, canSell, graceEnd } = input;
   const live = isLiveRenewal(subscription) ? subscription : null;
   const rows: ChangeRow[] = [];
+  const byHand = input.disputeOpen ? ` Pay with ${input.manualMethods}.` : "";
   const access = hasAccess(periods, now);
   const through = coveredThrough(periods, now);
   const throughWords = through ? lastCoveredDay(through.toISOString()) : null;
@@ -824,7 +875,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
       key: "scheduled",
       title: `Changing to ${PLAN_IN_SENTENCE[live.plan]}`,
       sentence: `Your plan changes on ${day(live.currentPeriodEnd)}. You pay ${formatMoney(live.renewalAmountCents)} that day.${accessAhead(periods, now, { until: new Date(live.currentPeriodEnd) })}`,
-      control: keep
+      control: keep && !input.disputeOpen
         ? {
             type: "confirm",
             plan: movedFrom.plan,
@@ -840,14 +891,23 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
   }
 
   const startWords = (iso: string) => (Date.parse(iso) <= now.getTime() ? "today" : day(iso));
-  const payWords = (offer: PlanOffer) =>
-    offer.creditCents > 0
-      ? `You pay ${formatMoney(offer.amountCents)} after a ${formatMoney(offer.creditCents)} credit for unused time.`
-      : `You pay ${formatMoney(offer.amountCents)}.`;
+  const payWords = (offer: PlanOffer) => {
+    const pay =
+      offer.creditCents > 0
+        ? `You pay ${formatMoney(offer.amountCents)} after a ${formatMoney(offer.creditCents)} credit for unused time.`
+        : `You pay ${formatMoney(offer.amountCents)}.`;
+    return [pay, usedReviewSentence(offer)].filter(Boolean).join(" ");
+  };
 
   // A renewal being processed is charged already, so nothing is sold beside it.
   const underway = input.renewing === true && live !== null && !access;
-  const sells = canSell && !scheduled && !underway && live?.status !== "past_due";
+  // Paying by card waits for a dispute to close, so another way has to be on.
+  const sells =
+    canSell &&
+    !scheduled &&
+    !underway &&
+    live?.status !== "past_due" &&
+    (!input.disputeOpen || !!input.manualMethods);
 
   if (sells && !live) {
     const plan = basePlan === "comp" ? null : basePlan;
@@ -856,11 +916,11 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
       rows.push({
         key: "extend",
         title: "Extend your access",
-        sentence: `Add time to the end of what you have. Your new days start ${day(offer.startsAt)}.`,
+        sentence: `Add time to the end of what you have. Your new days start ${day(offer.startsAt)}.${byHand}`,
         control: { type: "link", label: "Add more time", href: checkoutHref(plan) },
       });
       const paidWith = paidWithWord(input);
-      if (paidWith === "PayPal" || paidWith === "Venmo") {
+      if ((paidWith === "PayPal" || paidWith === "Venmo") && !input.disputeOpen) {
         rows.push({
           key: "card",
           title: "Renew by card",
@@ -872,7 +932,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
       rows.push({
         key: "extend",
         title: "Extend your access",
-        sentence: "Pick a plan to keep Beacon Plus after this.",
+        sentence: `Pick a plan to keep Beacon Plus after this.${byHand}`,
         control: { type: "link", label: "See the plans", href: "/plus" },
       });
     }
@@ -889,7 +949,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     rows.push({
       key: "yearly",
       title: "Move to yearly",
-      sentence: `Starts ${startWords(offer.startsAt)} and runs through ${lastCoveredDay(offer.endsAt)}. ${payWords(offer)} Includes one Premium Review.${replaced}`,
+      sentence: `Starts ${startWords(offer.startsAt)} and runs through ${lastCoveredDay(offer.endsAt)}. ${payWords(offer)} Includes one Premium Review.${replaced}${byHand}`,
       control: { type: "link", label: "Move to yearly", href: checkoutHref("yearly") },
     });
   }
@@ -901,7 +961,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     rows.push({
       key: "plans",
       title: "Choose a plan",
-      sentence: `Monthly stops ${day(stopsAt)} and cannot be turned back on. Buy any plan to keep Beacon Plus after that.`,
+      sentence: `Monthly stops ${day(stopsAt)} and cannot be turned back on. Buy any plan to keep Beacon Plus after that.${byHand}`,
       control: { type: "link", label: "See the plans", href: "/plus" },
     });
   }
@@ -914,7 +974,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
         rows.push({
           key: "season-later",
           title: "Move to the season pass",
-          sentence: seasonAheadSentence(input, season.year),
+          sentence: `${seasonAheadSentence(input, season.year)}${byHand}`,
           control: { type: "link", label: "Buy the season pass", href: checkoutHref("season") },
         });
       }
@@ -923,7 +983,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
       rows.push({
         key: "season",
         title: "Move to the season pass",
-        sentence: `Starts ${startWords(offer.startsAt)} and runs through ${lastCoveredDay(offer.endsAt)}. ${payWords(offer)}`,
+        sentence: `Starts ${startWords(offer.startsAt)} and runs through ${lastCoveredDay(offer.endsAt)}. ${payWords(offer)}${byHand}`,
         control: { type: "link", label: "Move to the season pass", href: checkoutHref("season") },
       });
     }
@@ -935,7 +995,15 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
       : null;
 
   // Moving down only changes a running card renewal; nothing is charged today.
-  if (live && live.status === "active" && !live.cancelAtPeriodEnd && !scheduled && access && renewEnd) {
+  if (
+    live &&
+    live.status === "active" &&
+    !live.cancelAtPeriodEnd &&
+    !scheduled &&
+    !input.disputeOpen &&
+    access &&
+    renewEnd
+  ) {
     const keepLabel = `Keep ${live.plan === "season" ? "the season pass" : live.plan}`;
     const currentName = live.plan === "season" ? "season pass" : "yearly plan";
     // A season pass renews months after its access ends, so the last day is the
@@ -1040,6 +1108,25 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
         confirmLabel: waiting ? "Cancel monthly only" : "Cancel renewal",
         ...(waiting ? { bothLabel: "Cancel both" } : {}),
         keepLabel: waiting ? "Keep both" : "Keep my plan",
+      },
+    });
+  }
+
+  if (isHeld(live)) {
+    const keeps = throughWords ? ` You keep Beacon Plus through ${throughWords}.` : "";
+    rows.push({
+      key: "cancel",
+      title: waiting ? "Cancel monthly renewal" : "Cancel renewal",
+      sentence: "Renewal is stopped for now and can turn back on. Cancel it to keep it off.",
+      control: {
+        type: "confirm",
+        plan: null,
+        label: waiting ? "Cancel monthly renewal" : "Cancel renewal",
+        title: waiting ? "Cancel monthly renewal?" : "Cancel renewal?",
+        text: `Your renewal stays off after the payment dispute closes, and you will not be charged for it again.${keeps} This does not refund your last payment.`,
+        confirmLabel: waiting ? "Cancel monthly only" : "Cancel renewal",
+        ...(waiting ? { bothLabel: "Cancel both" } : {}),
+        keepLabel: "Go back",
       },
     });
   }

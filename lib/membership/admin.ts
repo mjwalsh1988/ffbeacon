@@ -32,6 +32,7 @@ import type { MembershipSettings } from "./default-settings";
 import { recordMembershipEvent } from "./events";
 import { programStart } from "./features";
 import { sendMembershipEmail, type MembershipEmailArgs } from "./notify";
+import { hasOpenChargeback, RENEWAL_HELD_ADMIN } from "./open-chargebacks";
 import { deactivatePerkCodes } from "./perk-codes";
 import {
   accessOutline,
@@ -48,6 +49,7 @@ import {
   cancelRenewal,
   cancelSubscriptionNow,
   changeRenewalPlan,
+  keepRenewalOff,
   resumeRenewal,
   type SubscriptionRow,
 } from "./stripe";
@@ -177,6 +179,25 @@ export function renewalChargeWords(renewal: RenewalSummary): string {
   return renewal.status === "pending"
     ? `Being set up. First charge ${charge}.`
     : `Next charge ${charge}.`;
+}
+
+/** Where a renewal stands when a chargeback is the reason, or null when it is not. */
+export function renewalHoldWords(
+  renewal: Pick<SubscriptionRow, "renewal_held_at" | "cancel_at_period_end">,
+  chargebackOpen: boolean,
+): string | null {
+  if (renewal.renewal_held_at) {
+    if (chargebackOpen && !renewal.cancel_at_period_end) {
+      return "A chargeback is open and Stripe has not confirmed the stop of this renewal yet. It is tried again every hour.";
+    }
+    return chargebackOpen
+      ? "Stopped because a chargeback is open. It is turned back on if the chargeback closes without a loss before the renewal date, unless you or the member turn it off for good."
+      : "Stopped for a chargeback that has since closed. The hourly check turns it back on, or records that it had ended.";
+  }
+  if (!chargebackOpen) return null;
+  return renewal.cancel_at_period_end
+    ? "A chargeback is open. The renewal was already off, so it stays off when the chargeback closes."
+    : "A chargeback is open, and this renewal has not been stopped yet. The hourly check stops it.";
 }
 
 /** The plans a renewal can move down to. Stripe refuses one that is off. */
@@ -342,7 +363,9 @@ export async function loadMemberDetail(admin: Client, userId: string, eventsPage
     readAll((start, end) =>
       admin
         .from("orders")
-        .select("id, order_number, payment_status, amount_cents, created_at, context")
+        .select(
+          "id, order_number, payment_status, amount_cents, created_at, context, dispute_status",
+        )
         .eq("user_id", userId)
         .eq("context->>kind", "membership")
         .order("created_at", { ascending: false })
@@ -725,9 +748,11 @@ const seasonStillOnWords = (season: WaitingRenewal) =>
 const UNCONFIRMED =
   "We could not confirm that change. Reload this page to see where it stands.";
 
-const notChanged = ({ unconfirmed }: { unconfirmed?: true }): AdminResult => ({
+const notChanged = (failed: { unconfirmed?: true; message?: string }): AdminResult => ({
   ok: false,
-  error: unconfirmed ? UNCONFIRMED : "Stripe did not accept the change. Nothing was changed.",
+  error: failed.unconfirmed
+    ? UNCONFIRMED
+    : (failed.message ?? "Stripe did not accept the change. Nothing was changed."),
 });
 
 /**
@@ -812,6 +837,9 @@ export async function setMemberRenewal(
   };
   if (on) {
     if (!renewal) return { ok: false, error: "This account has no card renewal." };
+    if (await hasOpenChargeback(admin, change.userId)) {
+      return { ok: false, error: RENEWAL_HELD_ADMIN };
+    }
     const stops = scheduledEnd(renewal);
     if (stops) {
       return {
@@ -890,7 +918,13 @@ export async function setMemberRenewal(
         : "This account has no card renewal to turn off.",
     };
   }
-  if (renewal.cancel_at_period_end && !scheduledEnd(renewal)) {
+  // Off for now, for an open chargeback: turning it off makes it stay off.
+  const held =
+    renewal.cancel_at_period_end &&
+    !scheduledEnd(renewal) &&
+    renewal.status !== "past_due" &&
+    !!renewal.renewal_held_at;
+  if (renewal.cancel_at_period_end && !scheduledEnd(renewal) && !held) {
     if (season && scope === "both") return stopSeasonAlone(season);
     return {
       ok: false,
@@ -898,7 +932,12 @@ export async function setMemberRenewal(
     };
   }
 
-  const canceled = await cancelRenewal(admin, renewal, by);
+  if (held && !(await keepRenewalOff(admin, renewal, by))) {
+    return { ok: false, error: UNCONFIRMED };
+  }
+  const canceled = held
+    ? { ok: true as const, atOnce: false, paidThrough: null }
+    : await cancelRenewal(admin, renewal, by);
   if (!canceled.ok) return notChanged(canceled);
   await record("Admin turned renewal off");
   const stopSeason = season !== null && scope === "both";

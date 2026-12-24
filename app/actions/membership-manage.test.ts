@@ -877,3 +877,82 @@ describe("update your card", () => {
     expect(writes()).toHaveLength(0);
   });
 });
+
+describe("while a payment dispute is open", () => {
+  const HELD = {
+    cancel_at_period_end: true,
+    cancel_requested_at: NOW,
+    renewal_held_at: NOW,
+  };
+  const disputed = (over: Record<string, unknown>, livemode = false) => {
+    seed(over);
+    h.db.tables.orders = [
+      { id: "o", user_id: "u", livemode, dispute_status: "open", context: { kind: "membership" } },
+    ];
+  };
+
+  it.each([
+    ["resume", () => resumeMembershipRenewalAction()],
+    ["change", () => changeMembershipPlanAction("monthly")],
+    ["keep", () => keepMembershipPlanAction()],
+  ])("%s is refused in plain words", async (_name, run) => {
+    disputed(HELD);
+    expect(await run()).toMatchObject({
+      ok: false,
+      message:
+        "Renewal is stopped while a payment dispute with your bank is open. You can change your renewal once it is closed.",
+    });
+    expect(calls).toHaveLength(0);
+    expect(mine()).toMatchObject(HELD);
+  });
+
+  it("one of the other Stripe mode does not count", async () => {
+    disputed({ cancel_at_period_end: true }, true);
+    expect(await resumeMembershipRenewalAction()).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ["resume", { cancel_at_period_end: true }, () => resumeMembershipRenewalAction()],
+    ["change", {}, () => changeMembershipPlanAction("monthly")],
+    ["keep", {}, () => keepMembershipPlanAction()],
+  ])("%s says it failed, and claims no dispute, when that cannot be read", async (_n, over, run) => {
+    seed(over);
+    h.db.failNext("orders", "select");
+    const result = await run();
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining("Try again") });
+    expect(result.message).not.toContain("dispute");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("canceling a held monthly kept for a season ends it at once", async () => {
+    disputed({
+      ...HELD,
+      plan: "monthly",
+      metadata: { cancel_at: Date.parse("2028-08-01T04:00:00Z") / 1000 },
+    });
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: true });
+    expect(writes()[0]).toMatchObject({ method: "DELETE", path: "/subscriptions/sub_1" });
+    expect(mine()).toMatchObject({ status: "canceled", cancel_reason: "customer" });
+  });
+
+  it("a new card is said to wait for the renewal", async () => {
+    disputed(HELD);
+    h.db.tables.stripe_customers = [
+      { user_id: "u", livemode: false, stripe_customer_id: "cus_1" },
+    ];
+    card = { id: "pm_new", created: Date.parse(NOW) / 1000 - 60 };
+    expect(await applyMembershipCardAction()).toMatchObject({
+      ok: true,
+      message: "Your new card is saved. It is used if your renewal turns back on.",
+    });
+  });
+
+  it("canceling a held renewal keeps it off for good, with one email", async () => {
+    disputed(HELD);
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: true });
+    expect(mine()).toMatchObject({ cancel_at_period_end: true, renewal_held_at: null });
+    await vi.waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: false });
+    expect(writes()).toHaveLength(0);
+  });
+});
