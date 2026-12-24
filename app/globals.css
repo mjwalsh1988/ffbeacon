@@ -775,7 +775,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* position: relative keeps screen-reader-only text inside the link (the
+     Plus mark's spoken words) within the row. That text is absolutely
+     positioned, and without a positioned link it escapes the row's sideways
+     scroll and widens the whole page on a phone. */
   .ss-subnav-link {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;

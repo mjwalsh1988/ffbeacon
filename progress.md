@@ -19761,3 +19761,26 @@ BP-49 | completed | Owner decision on the chargeback exception (2026-12-24)
      | The owner confirmed it stays as built: a renewal already past due,
      | or whose charge had started, when a chargeback opened is ended at
      | once and does not come back after a win; the member buys again.
+
+BP-50 | completed | Stripe test mode run, second part, browser pass and fixes (2026-12-24)
+     | Real Stripe test mode on fresh test clocks. Passed: the upgrade
+     | with a disputed yearly payment (confirms BP-48's fix), season pass
+     | by card with the add-on, its renewal at the agreed price after a
+     | price change, a refund, yearly cancel, resume, move to the season
+     | pass and to monthly, yearly renewal, cancel in the draft hour,
+     | PayPal confirmed in admin, and monthly kept until a season pass
+     | with its last part month declined, then paid. Browser pass of the
+     | new pages at 1280 and 360 px, both editions, signed out, signed
+     | in, lapsed, member and admin, with the keyboard.
+     | Fixed, with tests: a first renewal more than 729 days ahead is
+     | sold as one payment, because Stripe refuses it (first-charge.ts);
+     | league pages scrolled sideways on a phone; three small tap
+     | targets. Three Opus reviews (implementation, accessibility,
+     | security) of these and of the BP-48 fix: no high findings; fixed
+     | the card choice wording, three checkout announcements, the
+     | consent check both ways, reopening an order whose renewal
+     | changed, a won dispute turning back on a renewal an upgrade is
+     | ending, and a stale held mark after a loss.
+     | Gate passed: typecheck, lint, tests (13,195), build. No migration.
+     | Not done: Stripe dashboard, push, deploy. Open owner decisions are
+     | in handoff.md.

@@ -213,20 +213,39 @@ export async function createMembershipOrderAction(
   }
 
   // A card that will be charged again needs its owner's agreement to exactly that.
-  const sentence =
-    method === "stripe" && !price.complimentary
-      ? consentSentence(
-          input.plan,
-          membershipPreview(draft, { plan: input.plan, coupon, settings: membership }),
-        )
-      : null;
-  if (sentence !== null) {
-    if (!input.renewalConsent) return refused(NO_CONSENT);
-    if (input.renewalConsent !== sentence) return { ok: false, code: "stale", message: DATES_MOVED };
-  }
-
   const paymentMethod = price.complimentary ? "complimentary" : (method as Order["payment_method"]);
   const manual = paymentMethod === "paypal" || paymentMethod === "venmo";
+  // Built once, and the sentence is read from it: whether the order renews is
+  // decided against the clock, so two builds could disagree and leave a renewal
+  // with no agreement on record.
+  const terms = membershipContext(draft, {
+    plan: input.plan,
+    autoRenew: paymentMethod === "stripe",
+    coupon,
+    settings: membership,
+    monthlyChoice: input.monthlyChoice,
+  });
+  const sentence =
+    paymentMethod === "stripe"
+      ? consentSentence(input.plan, {
+          amountCents: draft.quote.amountCents,
+          renewsAt: terms.renewsAt,
+          renewalCents: terms.renewalCents,
+          seasonStop: terms.seasonStop ?? null,
+        })
+      : null;
+  if (paymentMethod === "stripe") {
+    // "stale" both ways, so the page reloads and shows what the server sees: a
+    // box the buyer was never shown, or a renewal they agreed to that no longer
+    // comes with this order.
+    if (sentence !== null && !input.renewalConsent) {
+      return { ok: false, code: "stale", message: NO_CONSENT };
+    }
+    if ((input.renewalConsent || null) !== sentence) {
+      return { ok: false, code: "stale", message: DATES_MOVED };
+    }
+  }
+
   const expiresAt = price.complimentary
     ? null
     : new Date(
@@ -249,14 +268,10 @@ export async function createMembershipOrderAction(
     expiresAt,
     couponId: coupon?.id ?? null,
     couponCode: coupon?.code ?? null,
-    context: membershipContext(draft, {
-      plan: input.plan,
-      autoRenew: paymentMethod === "stripe",
-      coupon,
-      settings: membership,
-      monthlyChoice: input.monthlyChoice,
+    context: {
+      ...terms,
       renewalConsent: sentence === null ? null : { at: new Date().toISOString(), sentence },
-    }),
+    },
     intake: { kind: "membership", contact: "email" },
     createdActor: "system",
     createdTitle: "Order placed",

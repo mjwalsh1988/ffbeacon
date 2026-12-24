@@ -19,6 +19,7 @@ import { formatEasternLongDate } from "@/lib/datetime";
 import type { MembershipSettings } from "./default-settings";
 import { shownReviewCents } from "./credit";
 import { planPurchase, type PurchasePlan } from "./eligibility";
+import { firstChargeTooFar } from "./first-charge";
 import { seasonStopFor } from "./monthly-charges";
 import { quoteMembership, renewalAmount, type MembershipQuote } from "./pricing";
 import type { RenewalConsent } from "./consent";
@@ -226,7 +227,9 @@ export function membershipContext(
       })
     : null;
   // A month that leaves nothing to bill before the held season pass is one payment.
-  const renews = autoRenew && (!seasonStop || seasonStop.charges.length > 0);
+  // So is a purchase whose first renewal is further ahead than Stripe accepts.
+  const renews =
+    autoRenew && (!seasonStop || seasonStop.charges.length > 0) && !firstChargeTooFar(renewsAt);
   return {
     kind: "membership",
     plan,

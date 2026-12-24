@@ -364,12 +364,53 @@ describe("previewMembershipQuoteAction", () => {
 });
 
 describe("agreeing to the renewal", () => {
+  // "stale", so a page that never showed the box reloads and shows it.
   it("refuses a renewing card without it", async () => {
     expect(await run({ renewalConsent: null })).toMatchObject({
-      code: "refused",
+      code: "stale",
       message: "Check the box to agree to the renewal.",
     });
     expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  // A second year by card on top of a year paid by hand: the first renewal would
+  // be 731 days away, further than Stripe accepts, so the order is one payment.
+  describe("a card order that does not renew", () => {
+    const yearly = { ...PLAN, id: "p-yearly", slug: "beacon-plus-yearly", membership_plan: "yearly", price_cents: 8999 };
+    const held = () =>
+      seed({
+        products: [PLAN, yearly],
+        membership_periods: [
+          {
+            id: "year",
+            user_id: "u",
+            plan: "yearly",
+            season_year: null,
+            starts_at: "2027-04-10T16:00:00.000Z",
+            ends_at: "2028-04-10T16:00:00.000Z",
+            order_id: null,
+            source: "admin",
+            revoked_at: null,
+          },
+        ],
+      });
+    const input = { plan: "yearly", expectedCents: 8999 };
+
+    it("is placed with no agreement, as one payment", async () => {
+      held();
+      expect(await run({ ...input, renewalConsent: null })).toMatchObject({ ok: true });
+      expect(h.createOrder.mock.calls[0][1].context).toMatchObject({
+        autoRenew: false,
+        renewsAt: null,
+        renewalConsent: null,
+      });
+    });
+
+    it("sends back a page that still showed a renewal", async () => {
+      held();
+      expect(await run({ ...input, renewalConsent: AGREED })).toMatchObject({ code: "stale" });
+      expect(h.createOrder).not.toHaveBeenCalled();
+    });
   });
 
   it("refuses a sentence that is not the server's own", async () => {

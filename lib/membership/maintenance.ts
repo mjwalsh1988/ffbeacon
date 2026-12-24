@@ -255,6 +255,7 @@ async function missingFrom(
           "code_not_issued",
           "renewal_no_card",
           "renewal_date_passed",
+          "renewal_too_far",
           "renewal_superseded",
           RENEWAL_WAITING,
           "fulfillment_failed",
@@ -303,6 +304,7 @@ async function missingFrom(
       (subscription ? subscription.status === "pending" : !order.subscription_id) &&
       !has("renewal_no_card") &&
       !has("renewal_date_passed") &&
+      !has("renewal_too_far") &&
       !has("renewal_superseded") &&
       // The waiting renewals step has it.
       !has(RENEWAL_WAITING);

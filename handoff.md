@@ -1074,6 +1074,91 @@ Read this block first; it is newer than everything above.
   cancel, resume, move to a smaller plan; refund of a pass from admin;
   renewal at the agreed price after a price change; cancel in the hour
   a renewal invoice is in draft.
+  SESSION 8 (2026-12-24, owner asleep): STEP 2 AND STEP 4 ARE DONE.
+  STRIPE RUN, all on fresh test clocks, PASS: rerun of the upgrade with
+  a disputed yearly payment (old monthly ended as "upgrade", no held
+  mark, no ended email; the hold landed only on the new yearly); season
+  pass by card with the Basic Review add-on; its renewal at the agreed
+  $44.99 after the product price was raised; a full refund made at
+  Stripe (order refunded, period revoked, renewal canceled, code off;
+  the admin order page records a refund, it does not move money);
+  yearly by card, cancel renewal, turn it back on, switch to the season
+  pass and undo, switch to monthly and its first monthly charge on the
+  yearly end date; yearly renewal; cancel in the hour the renewal
+  invoice is in draft (ended at Stripe at once, draft never charged);
+  season pass by PayPal confirmed in admin (no renewal); monthly kept
+  until a season pass (stop date at Stripe, last part month $3.07 as
+  checkout said, declined then paid, the waiting pass renewal created by
+  the hourly job with its first charge on the next season start).
+  A8 PASS (30 minute sessions accepted). B3 NOT A DEFECT (a trial with a
+  stop date inside its first paid month is billed pro rata). F2: a
+  declined part month is past_due at Stripe with cancel_at set; at the
+  stop date Stripe cancels and leaves the invoice open.
+  TEST LIMIT, not a bug: webhook events from a test clock carry the real
+  creation time, so handleDeleted cannot see that the season has begun
+  and records "customer" and queues the ended email. In real use the
+  event time and the stop time match. Not verifiable on a clock.
+  A7 WAS A REAL DEFECT, FIXED: Stripe refuses a trial end more than 730
+  days ahead on create and on update. A card purchase whose first
+  renewal is over 729 days away is now sold as one payment (checkout
+  says so, no consent asked); createSubscriptionForOrder records
+  renewal_too_far once and stops; a move to a smaller plan that far
+  ahead is not offered and is refused with a message. See
+  lib/membership/first-charge.ts.
+  BROWSER PASS: /plus, /plus/example, checkout, membership, orders,
+  Terms, Privacy, Game Plan, Trade Ideas, the six tools and the admin
+  membership and order pages, at 1280 and 360 px, both editions, signed
+  out (cookie stash), signed in not a member, lapsed, member and admin.
+  Keyboard: choices panel (arrowing saves nothing; add, remove, team
+  checkbox, reset with confirm, pass), standard plan links, Copy image
+  and its announcement, the signed share picture (a bad or missing
+  token gets the small generic picture), Sleeper account change dialog
+  (not confirmed), League Pulse lookup, N2 and N4 confirmed, admin
+  remove access dialog. N3 could not be reached (the league panel is
+  not shown this week). Admin sees every state as a member, so the
+  locked and member views were checked with is_admin switched off for
+  a few minutes and switched back on (verified true).
+  FIXED FROM THE PASS: every league page scrolled sideways at 360 px
+  (the Plus mark's screen reader text escaped the sub menu row); three
+  tap targets under 44 px.
+  THREE OPUS REVIEWS of these fixes and of commit 915ad0ff: no high
+  findings. FIXED: the card choice said "Renews on its own" for a one
+  payment order; the one payment sentence is now in the checkout
+  announcement; "Checking the code." is announced; a repeated code
+  refusal is read again; the server builds the order terms once and
+  reads the consent sentence from them; a page that disagrees with the
+  server about renewal is sent back as "stale" both ways; a reopened
+  order whose renewal changed or went away is refused; a won dispute no
+  longer turns back on a renewal an upgrade is ending, and takes the
+  hold's own "admin" reason off one it does turn on; a lost dispute
+  clears a held mark left on a row ended elsewhere.
+  LEFT, small: membershipContext words a reopened one payment card
+  order as paid by hand (summary only, the grant rewrites it); a hold
+  whose Stripe call is in flight while an upgrade finishes can leave a
+  stray "stopped" event; no test for the two hidden plan change rows;
+  the dev server once logged "Maximum update depth exceeded" on Trade
+  Ideas or the Game Plan and once crashed a Game Plan refresh while a
+  script waited on the clipboard; neither came back in five tries and
+  the review found no cause (one unproven lead: useLeagueFormat in
+  components/preferences-menu.tsx has an effect with no dependency
+  list). Not rechecked on a production build.
+  OWNER DECISIONS OPEN: (1) upgrade credit for a payment under an open
+  chargeback: today a member can dispute a pass, upgrade by PayPal or
+  Venmo with the disputed money as credit, and keep the upgrade if the
+  dispute is lost (lib/membership/store.ts loadPeriodPayments; lead
+  pick: count no credit while the dispute is open). (2) After a LOST
+  dispute the member can still turn their own renewal back on (lead
+  pick: leave it, they pay for it). (3) A season pass bought mid season
+  is dated from the season or program start on the receipt and Stripe
+  page while checkout says "from today" (lead pick: leave it). (4) The
+  two year rule above (lead pick as built).
+  FOR STEP 3 (Stripe dashboard, owner): the test mode checkout offers
+  "Bank" because sessions send no payment method list; check the live
+  payment method settings and turn bank off, since the site says card,
+  Apple Pay or Google Pay.
+  NEXT: the owner's Step 3, push and deploy, then item 6 of the list
+  above. Test rows and Stripe test objects: see the session report; the
+  one delete step was left waiting for the owner's confirmation.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead

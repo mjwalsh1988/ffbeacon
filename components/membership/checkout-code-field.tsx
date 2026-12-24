@@ -6,7 +6,7 @@
  * the season and any credit. Applying is a button because it is rate limited.
  */
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const BUTTON = "ss-btn ss-btn-outline ss-btn-sm min-h-11";
 
@@ -28,8 +28,16 @@ export function CheckoutCodeField({
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
+  // Only a check this field asked for. The same flag is up while a plan or an
+  // add-on is priced, and that is not a code being checked.
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    if (!pending) setAsked(false);
+  }, [pending]);
   const apply = () => {
-    if (!pending && code.trim() !== "") onApply(code);
+    if (pending || code.trim() === "") return;
+    setAsked(true);
+    onApply(code);
   };
 
   return (
@@ -81,7 +89,7 @@ export function CheckoutCodeField({
           )}
         </div>
         <p id={`${id}-status`} role="status" className="mt-2 min-h-5 text-sm text-ink-muted">
-          {message}
+          {pending && asked ? "Checking the code." : message}
         </p>
       </div>
     </details>

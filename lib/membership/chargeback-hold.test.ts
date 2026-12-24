@@ -348,6 +348,28 @@ describe("it closes without a loss", () => {
     expect(h.send).not.toHaveBeenCalled();
   });
 
+  // An upgrade wrote its reason and its cancel at Stripe has not finished, so the
+  // row is still live and still held. Found in the review of 2026-12-24.
+  it("stays off when an upgrade is ending the renewal, and drops the mark", async () => {
+    await event("first", "created");
+    Object.assign(row(), { cancel_reason: "upgrade" });
+    await event("first", "closed", "won");
+    expect(stripe.cancel_at_period_end).toBe(true);
+    expect(row()).toMatchObject({ cancel_reason: "upgrade", renewal_held_at: null });
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it("takes the hold's own reason off a renewal it turns back on", async () => {
+    await event("first", "created");
+    Object.assign(row(), { cancel_reason: "admin" });
+    await event("first", "closed", "won");
+    expect(row()).toMatchObject({
+      cancel_at_period_end: false,
+      cancel_reason: null,
+      renewal_held_at: null,
+    });
+  });
+
   it("waits for a second open chargeback to close as well", async () => {
     await event("first", "created");
     await event("renewal", "created");

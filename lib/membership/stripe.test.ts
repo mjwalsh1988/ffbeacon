@@ -377,6 +377,26 @@ describe("createSubscriptionForOrder", () => {
     expect(posts("/subscriptions")).toHaveLength(0);
   });
 
+  // Stripe refuses a trial end more than 730 days ahead, so the hourly run would
+  // ask again for ever. NOW plus 731 days is April 10, 2029.
+  it("does not create one for a date further ahead than Stripe accepts", async () => {
+    const d = db(order({ renewsAt: "2029-04-10T16:00:00.000Z" }));
+    expect(await createSubscriptionForOrder(d.client, order())).toBe("too-far");
+    expect(kinds(d)).toEqual(["renewal_too_far"]);
+    expect(d.tables.orders[0].context).toMatchObject(noRenewal);
+    expect(posts("/subscriptions")).toHaveLength(0);
+    expect(subs(d)).toHaveLength(0);
+    expect(await createSubscriptionForOrder(d.client, order())).toBe("not-needed");
+    expect(kinds(d)).toEqual(["renewal_too_far"]);
+  });
+
+  it("creates one for a date 729 days ahead, the furthest it sells", async () => {
+    const at = "2029-04-08T16:00:00.000Z";
+    const d = db(order({ renewsAt: at }));
+    expect(await createSubscriptionForOrder(d.client, order())).toBe("created");
+    expect(posts("/subscriptions")[0].form.trial_end).toBe(String(unix(at)));
+  });
+
   it("finishes the pending row after a Stripe failure", async () => {
     const d = db();
     queued["POST /subscriptions"] = [[500, {}]];
@@ -859,6 +879,26 @@ describe("changeRenewalPlan", () => {
     });
     expect(await changeRenewalPlan(d.client, subs(d)[0], "season")).toEqual({ ok: true });
     expect(posts("/subscriptions/sub_old")[0].form.trial_end).toBe(String(unix(charge)));
+  });
+
+  // A year that ends March 1, 2029 moves to the season pass charged August 1,
+  // 2029, which is 844 days from NOW. Stripe would refuse that trial end.
+  it("refuses a move whose next charge is further ahead than Stripe accepts", async () => {
+    const d = db(order(), {
+      membership_subscriptions: [
+        row({ current_period_end: "2029-03-01T05:00:00.000Z" }),
+      ] as unknown as Rows,
+    });
+    expect(await changeRenewalPlan(d.client, subs(d)[0], "season")).toEqual({
+      ok: false,
+      reason: "failed",
+      message: expect.stringContaining("more than two years away"),
+    });
+    expect(calls).toHaveLength(0);
+    expect(subs(d)[0].plan).toBe("yearly");
+    expect(kinds(d)).toEqual([]);
+    // Monthly charges on the day the year ends, which is near enough.
+    expect(await changeRenewalPlan(d.client, subs(d)[0], "monthly")).toEqual({ ok: true });
   });
 
   it("refuses a renewal that is turned off", async () => {

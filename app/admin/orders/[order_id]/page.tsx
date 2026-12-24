@@ -243,8 +243,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 {order.user_id ? (
                   <Link
                     href={`/admin/orders?customer=${order.user_id}` as Route}
-                    className={LINK}
-                    aria-label={`${history.orderCount} orders from this customer`}
+                    className={`${LINK} min-w-11 justify-end`}
+                    aria-label={`${history.orderCount} ${history.orderCount === 1 ? "order" : "orders"} from this customer`}
                   >
                     {history.orderCount}
                   </Link>

@@ -10,6 +10,7 @@ import { formatEasternLongDate as day } from "@/lib/datetime";
 import { lastCoveredDay } from "@/lib/email/membership-change-emails";
 import { usedReviewSentence } from "@/lib/membership/credit";
 import type { MembershipSettings } from "@/lib/membership/default-settings";
+import { firstChargeTooFar } from "@/lib/membership/first-charge";
 import { easternSameDayAt } from "@/lib/relays/eastern-time";
 import { programStart } from "@/lib/membership/features";
 import {
@@ -1016,7 +1017,14 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     const lastDay = lastCoveredDay(
       paidEnd && paidEnd.getTime() < Date.parse(renewEnd) ? paidEnd.toISOString() : renewEnd,
     );
-    if (live.plan === "yearly" && prices.season !== undefined) {
+    // A move whose first charge is further ahead than Stripe accepts would be
+    // refused after the member confirmed it, so it is not offered (first-charge.ts).
+    const seasonAhead = seasonStartingFrom(new Date(renewEnd), settings).startsAt;
+    if (
+      live.plan === "yearly" &&
+      prices.season !== undefined &&
+      !firstChargeTooFar(seasonAhead, now.getTime())
+    ) {
       const window = seasonStartingFrom(new Date(renewEnd), settings);
       const starts = window.startsAt.toISOString();
       const price = formatMoney(prices.season);
@@ -1036,7 +1044,11 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
         },
       });
     }
-    if (live.plan !== "monthly" && prices.monthly !== undefined) {
+    if (
+      live.plan !== "monthly" &&
+      prices.monthly !== undefined &&
+      !firstChargeTooFar(renewEnd, now.getTime())
+    ) {
       const price = formatMoney(prices.monthly);
       const gap = gapSentence(paidEnd, new Date(renewEnd));
       rows.push({

@@ -33,6 +33,7 @@ import {
 } from "@/lib/stripe/client";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent, recordMembershipEvent } from "./events";
+import { firstChargeTooFar } from "./first-charge";
 import { hasOpenChargeback, RENEWAL_HELD_ADMIN, RENEWAL_HELD_NO_CHANGE } from "./open-chargebacks";
 import { MIN_CHARGE_CENTS, renewalAmount } from "./pricing";
 import { scheduledEnd, type MonthlyEnding } from "./season-switch";
@@ -65,6 +66,7 @@ export type RenewalResult =
   | "not-needed"
   | "no-card"
   | "past-renewal"
+  | "too-far"
   | "superseded"
   /** Monthly still runs until the season; the hourly run sets this renewal up after it. */
   | "waiting";
@@ -790,6 +792,8 @@ export async function resumeHeldRenewal(
 ): Promise<"resumed" | "changed" | "failed"> {
   if (!row.stripe_subscription_id || !row.renewal_held_at) return "failed";
   if (stripeMode(row.livemode) === "other") return "failed";
+  // Being ended by another path, whose cancel at Stripe is still owed.
+  if (row.cancel_reason && row.cancel_reason !== "admin") return "failed";
   const path = `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`;
   const stops = scheduledEnd(row);
   const answer = await stripeRequest<Subscription>(path, {
@@ -808,7 +812,18 @@ export async function resumeHeldRenewal(
     .select("id")
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (data) return "resumed";
+  if (data) {
+    // The hold's own reason goes with it, or a later end (a declined card, say)
+    // would be recorded as the site's doing.
+    const cleared = await admin
+      .from("membership_subscriptions")
+      .update({ cancel_reason: null })
+      .eq("id", row.id)
+      .eq("cancel_reason", "admin")
+      .neq("status", "canceled");
+    if (cleared.error) throw new Error(cleared.error.message);
+    return "resumed";
+  }
 
   const latest = await admin
     .from("membership_subscriptions")
@@ -896,6 +911,8 @@ export type PlanChangeResult =
 const RENEWING_NOW = "Your renewal is being processed right now. Try again in about an hour.";
 const OFF_SALE = "That plan is not on sale right now.";
 const RENEWAL_OFF = "This renewal is turned off. Turn it back on first, then change the plan.";
+const TOO_FAR =
+  "That plan's next charge would be more than two years away, and a card renewal cannot be set that far ahead. Your renewal has not changed.";
 
 /**
  * Move a renewal down to a smaller plan from the next charge. Stripe charges at
@@ -946,6 +963,8 @@ export async function changeRenewalPlan(
       newPlan === "season"
         ? seasonChargeDate(periodEnd, await loadMembershipSettingsStrict(admin))
         : periodEnd;
+    // Stripe would refuse the date, and nothing has been asked of it yet.
+    if (firstChargeTooFar(nextCharge)) return { ok: false, reason: "failed", message: TOO_FAR };
     const terms = await renewalTerms(admin, newPlan, row.coupon_id);
     if (!terms.onSale) return { ok: false, reason: "failed", message: OFF_SALE };
     const current = need(
@@ -1597,6 +1616,12 @@ const SKIPS = {
     result: "superseded",
     title: "No renewal: a later purchase has its own",
   },
+  // See first-charge.ts. Checkout no longer sells such a renewal; this is for an
+  // order that got through, so the hourly run does not ask Stripe for ever.
+  renewal_too_far: {
+    result: "too-far",
+    title: "No renewal: the renewal date is more than two years away",
+  },
 } as const;
 
 /**
@@ -1730,6 +1755,9 @@ export async function createSubscriptionForOrder(
   const renewsAt = context.renewsAt ? Date.parse(context.renewsAt) : NaN;
   if (!found && !(renewsAt > Date.now())) {
     return skipRenewal(admin, order, "renewal_date_passed");
+  }
+  if (!found && firstChargeTooFar(renewsAt)) {
+    return skipRenewal(admin, order, "renewal_too_far");
   }
 
   const plan = context.plan;

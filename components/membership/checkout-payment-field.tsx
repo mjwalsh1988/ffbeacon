@@ -10,14 +10,18 @@ import { CHOICE, Fieldset, NO_METHODS } from "@/components/commerce/checkout-par
 import { manualWords } from "@/components/commerce/manual-words";
 import { isManual, type CheckoutMethod } from "./checkout-copy";
 
-const CHOICES: Record<CheckoutMethod, { title: string; body: string }> = {
-  stripe: {
-    title: "Card, Apple Pay or Google Pay",
-    body: "Renews on its own. Access starts as soon as you pay.",
-  },
-  paypal: { title: "PayPal", body: "One payment for one period. It does not renew." },
-  venmo: { title: "Venmo", body: "One payment for one period. It does not renew." },
-};
+const CARD_TITLE = "Card, Apple Pay or Google Pay";
+const MANUAL_BODY = "One payment for one period. It does not renew.";
+
+/**
+ * What the card choice says under its name. It follows the order on screen: a
+ * card purchase that does not renew must not say it does, and access bought
+ * ahead does not start at payment.
+ */
+export function cardChoiceBody(cardRenews: boolean, startsNow: boolean): string {
+  const renews = cardRenews ? "Renews on its own." : "One payment. It does not renew.";
+  return startsNow ? `${renews} Access starts as soon as you pay.` : renews;
+}
 
 export function CheckoutPaymentField({
   number,
@@ -25,12 +29,18 @@ export function CheckoutPaymentField({
   freeText,
   available,
   cardHeld,
+  cardRenews,
+  startsNow,
   method,
   open,
   onToggle,
   onChange,
   note,
 }: {
+  /** False when a card payment for this order is one payment with no renewal. */
+  cardRenews: boolean;
+  /** False when the access being bought starts later than the payment. */
+  startsNow: boolean;
   number: string;
   free: boolean;
   freeText: string;
@@ -45,6 +55,11 @@ export function CheckoutPaymentField({
   note: string;
 }) {
   const id = useId();
+  const titles: Record<CheckoutMethod, string> = {
+    stripe: CARD_TITLE,
+    paypal: "PayPal",
+    venmo: "Venmo",
+  };
   const card = available.includes("stripe");
   const manual = available.some(isManual);
   const showRadios = open || !card;
@@ -85,8 +100,10 @@ export function CheckoutPaymentField({
                     className="mt-0.5 h-5 w-5 shrink-0 accent-violet"
                   />
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-ink">{CHOICES[m].title}</span>
-                    <span className="mt-1 block text-sm text-ink-muted">{CHOICES[m].body}</span>
+                    <span className="block text-sm font-semibold text-ink">{titles[m]}</span>
+                    <span className="mt-1 block text-sm text-ink-muted">
+                      {m === "stripe" ? cardChoiceBody(cardRenews, startsNow) : MANUAL_BODY}
+                    </span>
                   </span>
                 </label>
               ))}

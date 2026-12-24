@@ -187,6 +187,12 @@ async function liftHold(admin: Client, row: SubscriptionRow): Promise<FollowUp |
     });
     return null;
   }
+  // Another path is ending it (an upgrade, a refund, a plan change) and its
+  // cancel at Stripe has not finished. A won dispute does not bring it back.
+  if (row.cancel_reason && row.cancel_reason !== "admin") {
+    await clearHold(admin, row);
+    return null;
+  }
   const end = row.current_period_end ? Date.parse(row.current_period_end) : null;
   // It is ending right now. The next run finds it canceled.
   if (row.cancel_at_period_end && (end === null || end <= Date.now() + MARGIN_MS)) return null;
@@ -250,7 +256,17 @@ export async function endChargebackHolds(
     if (!stops && !row.renewal_held_at) continue;
     if (stops) {
       const stopped = await cancelRenewal(admin, row, { actor: "system" }, true);
-      if (stopped.ok && stopped.elsewhere) continue;
+      if (stopped.ok && stopped.elsewhere) {
+        // Ended by another path. A mark left on it would be read by the next
+        // hourly run as a hold that ended before the chargeback was settled.
+        const cleared = await admin
+          .from("membership_subscriptions")
+          .update({ renewal_held_at: null })
+          .eq("id", row.id)
+          .not("renewal_held_at", "is", null);
+        if (cleared.error) throw new Error(cleared.error.message);
+        continue;
+      }
       if (!stopped.ok) {
         await noteCancelFailed(admin, {
           userId: row.user_id,

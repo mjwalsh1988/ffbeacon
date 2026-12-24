@@ -124,6 +124,9 @@ export function CheckoutForm({
   /** Nothing can be paid with until the dispute closes, so there is no pay button. */
   const cannotPay = !free && method === null && cardHeld !== null;
 
+  // A card payment with nothing to agree to: the renewal box is gone, so say why.
+  const onePayment = !free && method === "stripe" && consent === null;
+
   // One announcement after the choices settle, never on first render.
   const changeKey = `${plan}|${addOn}|${code}|${method}|${quote.amountCents}|${access}|${earlier}|${consent}`;
   const announced = useRef(changeKey);
@@ -132,11 +135,11 @@ export function CheckoutForm({
     const timer = setTimeout(() => {
       announced.current = changeKey;
       setAnnouncement(
-        `Total today ${formatMoney(quote.amountCents)}. ${access}${earlier ? ` ${earlier}` : ""}${askAgain ? " Check the renewal box again." : ""}`,
+        `Total today ${formatMoney(quote.amountCents)}. ${access}${earlier ? ` ${earlier}` : ""}${onePayment ? " This is one payment. It does not renew." : ""}${askAgain ? " Check the renewal box again." : ""}`,
       );
     }, 600);
     return () => clearTimeout(timer);
-  }, [changeKey, quote.amountCents, access, earlier, askAgain]);
+  }, [changeKey, quote.amountCents, access, earlier, askAgain, onePayment]);
 
   useEffect(() => {
     if (!quoting) setEarly(false);
@@ -210,6 +213,10 @@ export function CheckoutForm({
     const keep = quote.freeByCoupon ? null : addOn;
     setRemovedNote("");
     setError("");
+    // Cleared first, so a second refusal with the same words is still a change
+    // in the status line and is read out again.
+    setCodeNote("");
+    setCodeRefused(false);
     const applied = (result: MembershipPreview, withAddOn: IncludedReview | null) => {
       setCode(clean);
       setAddOn(withAddOn);
@@ -395,6 +402,8 @@ export function CheckoutForm({
           freeText={`No payment needed. ${coverSentence(quote)}`}
           available={methods}
           cardHeld={cardHeld}
+          cardRenews={quote.renewsAt !== null && quote.renewalCents !== null}
+          startsNow={quote.startsNow}
           method={method}
           open={open}
           onToggle={() => {

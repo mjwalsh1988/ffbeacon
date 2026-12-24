@@ -15,7 +15,7 @@ import type { Database } from "@/lib/database.types";
 import { getIsAdmin } from "@/lib/admin-auth";
 import { resolveCoupon } from "@/lib/commerce/coupons";
 import type { Coupon, Order } from "@/lib/commerce/types";
-import { draftMembership, membershipContext, membershipPreview } from "./checkout";
+import { draftMembership, membershipContext } from "./checkout";
 import { consentSentence } from "./consent";
 import { isPastCardDeadline, orderQuotedAt } from "./order-age";
 import { loadMembershipSettingsStrict } from "./settings";
@@ -113,12 +113,27 @@ export async function checkMembershipReopen(
     return refuse(`Your monthly renewal has changed since this order. ${AGAIN}`);
   }
   // Nor is an agreement to one renewal date an agreement to a later one.
+  // Built once and the sentence read from it: whether an order renews is decided
+  // against the clock, so two builds could disagree.
+  const rebuilt = membershipContext(drafted.draft, {
+    plan: context.plan,
+    autoRenew: context.autoRenew,
+    coupon,
+    settings,
+    monthlyChoice: chosen?.choice ?? null,
+    renewalConsent: context.renewalConsent ?? null,
+  });
   if (context.autoRenew) {
-    const terms = consentSentence(
-      context.plan,
-      membershipPreview(drafted.draft, { plan: context.plan, coupon, settings }),
-    );
-    if (terms !== null && terms !== context.renewalConsent?.sentence) {
+    const terms = consentSentence(context.plan, {
+      amountCents: quote.amountCents,
+      renewsAt: rebuilt.renewsAt,
+      renewalCents: rebuilt.renewalCents,
+      seasonStop: rebuilt.seasonStop ?? null,
+    });
+    // Also when nothing renews any more: the buyer agreed to a renewal, and an
+    // order that quietly became one payment is not what they were shown.
+    const agreed = context.renewalConsent?.sentence ?? null;
+    if (terms !== agreed && (terms !== null || agreed !== null)) {
       return refuse(`The renewal date has changed since this order. ${AGAIN}`);
     }
   }
@@ -127,14 +142,7 @@ export async function checkMembershipReopen(
     monthly: monthlySwitch ?? undefined,
     rewrite: {
       context: {
-        ...membershipContext(drafted.draft, {
-          plan: context.plan,
-          autoRenew: context.autoRenew,
-          coupon,
-          settings,
-          monthlyChoice: chosen?.choice ?? null,
-          renewalConsent: context.renewalConsent ?? null,
-        }),
+        ...rebuilt,
         quotedAt: now.toISOString(),
       },
       listCents: quote.orderListPriceCents,

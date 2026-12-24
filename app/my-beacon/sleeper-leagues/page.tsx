@@ -191,14 +191,14 @@ export default async function SleeperLeaguesPage() {
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <Link
               href="/tools/league-pulse"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink"
             >
               Use the public League Pulse tool
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/tools/trade-calculator#sleeper-import"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink"
             >
               Analyze a completed trade in the Signal Check Trade Calculator
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
