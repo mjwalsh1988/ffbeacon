@@ -15,6 +15,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ACCEPTANCE_LABEL } from "@/lib/trade-finder/types";
 import type { BlueprintView, StrategyAsset, StrategyEntry } from "@/lib/league-blueprint/types";
+import { PassDeal } from "@/components/game-plan-choices/pass-deal";
 import { PartnersList } from "./partners-list";
 import { builderHref, teamWithHandle, fmtSigned, LINK, SECONDARY_LABEL, SUBLIST_HEADING } from "./bits";
 import { SheetSection } from "./sheet";
@@ -40,17 +41,22 @@ function Shape({
   view,
   linkUsername,
   linkSource,
+  canPass,
+  isNew,
 }: {
+  /** The member's own plan is showing and they have not passed on this deal. */
+  isNew: boolean;
   entry: StrategyEntry;
   view: BlueprintView;
   linkUsername: string | null;
   linkSource: string | null;
+  canPass: boolean;
 }) {
   const [shape, detail] = entry.label.split(": ");
   const c = entry.card;
   return (
     <article aria-labelledby={`bp-shape-${entry.shape}`} className="flex min-w-0 flex-col border-t border-line pt-3">
-      <h3 id={`bp-shape-${entry.shape}`} className="ss-display text-3xl">
+      <h3 id={`bp-shape-${entry.shape}`} tabIndex={canPass ? -1 : undefined} className="ss-display text-3xl">
         {shape}
       </h3>
       <p className="text-sm text-ink-muted">{detail}</p>
@@ -103,6 +109,19 @@ function Shape({
           </div>
         </>
       )}
+      {/* Drawn for an empty shape too: its message outlives the button. */}
+      {canPass && (
+        <PassDeal
+          sleeperLeagueId={view.sleeperLeagueId}
+          rosterId={view.rosterId}
+          dealKey={c?.key ?? null}
+          isNew={isNew}
+          headline={c?.headline ?? null}
+          shape={entry.shape}
+          teamName={c?.counterpartyTeamName ?? null}
+          headingId={`bp-shape-${entry.shape}`}
+        />
+      )}
     </article>
   );
 }
@@ -112,12 +131,24 @@ export function StrategyPanel({
   linkUsername,
   linkSource,
   number,
+  canPass = false,
+  passes = null,
+  chosenPlan = null,
+  leftOut = false,
 }: {
   view: BlueprintView;
   linkUsername: string | null;
   /** The reader's own `source` address parameter, for links only. */
   linkSource: string | null;
   number: string;
+  /** The reader's own team, where they may pass on an idea and get another. */
+  canPass?: boolean;
+  /** What they passed on, and whether the plan showing had it applied. */
+  passes?: { keys: readonly string[]; applied: boolean } | null;
+  /** One sentence naming the direction the member chose, when they chose one. */
+  chosenPlan?: string | null;
+  /** The member left some teams out as trade partners. */
+  leftOut?: boolean;
 }) {
   return (
     <SheetSection
@@ -127,7 +158,7 @@ export function StrategyPanel({
       helper={
         view.tradesClosed
           ? "No deal is suggested while trades are closed for this roster."
-          : "The trade finder's best deal of each shape for this roster, graded by Signal Check. No deal here sends a Build around player."
+          : `The trade finder's best deal of each shape for this roster, graded by Signal Check. No deal here sends a Build around player.${chosenPlan ? ` ${chosenPlan}` : ""}`
       }
     >
       {view.tradesClosed ? (
@@ -135,12 +166,12 @@ export function StrategyPanel({
       ) : (
         <div className="grid items-stretch gap-x-8 gap-y-5 lg:grid-cols-3">
           {view.strategy.map((e) => (
-            <Shape key={e.shape} entry={e} view={view} linkUsername={linkUsername} linkSource={linkSource} />
+            <Shape key={e.shape} entry={e} view={view} linkUsername={linkUsername} linkSource={linkSource} canPass={canPass} isNew={!passes || (passes.applied && !(e.card?.key && passes.keys.includes(e.card.key)))} />
           ))}
         </div>
       )}
       <h3 className={`mt-8 ${SUBLIST_HEADING}`}>Ideal trade partners</h3>
-      <PartnersList view={view} linkUsername={linkUsername} linkSource={linkSource} />
+      <PartnersList view={view} linkUsername={linkUsername} linkSource={linkSource} leftOut={leftOut} />
     </SheetSection>
   );
 }

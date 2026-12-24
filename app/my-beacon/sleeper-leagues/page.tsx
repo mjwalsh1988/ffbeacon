@@ -13,7 +13,8 @@ import type { ProjectionInput } from "@/lib/league-projections";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
 import { LeagueQuickLinks } from "@/components/league-quick-links";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
-import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
+import { SleeperAccountManager } from "@/components/sleeper-handle/account-manager";
+import { loadSleeperSaveLimit } from "@/lib/sleeper-handle/limit";
 
 export const metadata: Metadata = {
   title: "My Sleeper Leagues",
@@ -29,8 +30,8 @@ export const metadata: Metadata = {
  *   Every tool that shows an identity card links here with "Manage your Sleeper
  *   connection", so there is no save-your-handle notice on this page: a notice
  *   pointing at the page you are already reading is noise. For the same reason
- *   the form here is `mode="settings"`, which always saves. There is no "just
- *   this once" checkbox, because saving is the only thing this page does.
+ *   the form here saves the reader's own account, with the rules and the
+ *   disconnect button that go with it.
  *
  * ONE SLEEPER CALL, NOT TWO
  *   The saved identity carries the Sleeper user id (D3), so the league list is
@@ -53,6 +54,7 @@ export default async function SleeperLeaguesPage() {
   // The loading itself is lib/cockpit/member-leagues.ts, shared with the
   // cockpit home. Player exposure is this page's own extra, so it is asked for.
   //
+  const limitRead = loadSleeperSaveLimit(user!.id);
   const {
     handle,
     sleeperUserId,
@@ -66,6 +68,8 @@ export default async function SleeperLeaguesPage() {
     bulkSync,
     exposure,
   } = await loadMemberLeagues(supabase, user!.id, { includeExposure: true });
+
+  const limit = await limitRead;
 
   // Trade Ideas across leagues always prices on FF Beacon values (owner rule
   // 2026-12-21). A reader on another source is told so in the panel.
@@ -115,15 +119,13 @@ export default async function SleeperLeaguesPage() {
           handle={handle}
           headingLevel={2}
           compact
+          changeLabel="Change my Sleeper account"
           status={lookupFailed ? "failed" : "idle"}
           statusMessage={
             lookupFailed ? handleUnconfirmedMessage(handle.username) : null
           }
         >
-          <SaveHandleForm
-            defaultUsername={handle.username}
-            submitLabel="Save username"
-          />
+          <SleeperAccountManager username={handle.username} limit={limit} />
         </SleeperIdentityCard>
       ) : (
         <section aria-labelledby="connect-heading">
@@ -135,11 +137,11 @@ export default async function SleeperLeaguesPage() {
             Link your Sleeper username.
           </h2>
           <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-ink-muted">
-            We save your handle so every visit auto-loads your leagues, no
-            re-typing, no re-pasting. Change it anytime.
+            Save your own Sleeper account and every visit opens with your
+            leagues loaded.
           </p>
           <div className="mt-6">
-            <SaveHandleForm submitLabel="Save username" />
+            <SleeperAccountManager username={null} limit={limit} />
           </div>
         </section>
       )}

@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Seven
+ * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Eight
  * steps over memberships, never leagues. Each is safe to run again, capped per
  * run and oldest first. A row or a step that fails does not stop the next one;
  * the run reports the failures at the end.
@@ -17,6 +17,7 @@ import "server-only";
  *   6. End a declined renewal whose grace days have run out. After step 5, so one
  *      that was paid is not ended.
  *   7. Try again to cancel a renewal Stripe could not cancel.
+ *   8. Set up the renewal of a season pass that waited for monthly to stop.
  *
  * Orders and subscriptions of the other Stripe mode are left alone (stripeMode):
  * the live site never works on a test purchase, nor a test server on a real one.
@@ -50,7 +51,9 @@ import { loadLiveSubscription, loadPeriods } from "./store";
 import {
   CANCEL_REASONS,
   cancelSubscriptionNow,
+  createSubscriptionForOrder,
   cycleInvoices,
+  RENEWAL_WAITING,
   type CancelReason,
   type SubscriptionRow,
 } from "./stripe";
@@ -78,6 +81,7 @@ export const MAINTENANCE_CAPS = {
   missedRenewals: 20,
   graceEnded: 20,
   cancelRetries: 10,
+  waitingRenewals: 20,
 };
 
 export type MembershipMaintenanceResult = {
@@ -90,6 +94,8 @@ export type MembershipMaintenanceResult = {
   renewalsFound: number;
   graceEnded: number;
   cancelsRetried: number;
+  /** Season pass renewals set up after monthly stopped. */
+  waitingRenewals: number;
   /** True when the deadline stopped a step before its rows ran out. */
   partial: boolean;
 };
@@ -103,6 +109,15 @@ interface Run {
 }
 
 const ofThisMode = (row: { livemode?: boolean | null }) => stripeMode(row.livemode) !== "other";
+
+/**
+ * A different slice first each hour, for a list longer than its cap, so rows that
+ * keep failing or have nothing to do cannot hold every slot.
+ */
+function rotated<T>(rows: T[], cap: number, now: Date): T[] {
+  const start = rows.length > cap ? (Math.floor(now.getTime() / HOUR_MS) * cap) % rows.length : 0;
+  return [...rows.slice(start), ...rows.slice(0, start)];
+}
 
 type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
@@ -171,6 +186,7 @@ async function missingFrom(
           "renewal_no_card",
           "renewal_date_passed",
           "renewal_superseded",
+          RENEWAL_WAITING,
           "fulfillment_failed",
           "fulfillment_completed",
         ])
@@ -213,7 +229,9 @@ async function missingFrom(
       (subscription ? subscription.status === "pending" : !order.subscription_id) &&
       !has("renewal_no_card") &&
       !has("renewal_date_passed") &&
-      !has("renewal_superseded");
+      !has("renewal_superseded") &&
+      // Step 8 has it.
+      !has(RENEWAL_WAITING);
 
     const failedBefore = unfinished.has(order.id);
     if (period && !noCode && !noRenewal && !failedBefore) return [];
@@ -599,12 +617,8 @@ async function findMissedRenewals(
     }
   }
 
-  // A different slice each hour, so renewals with nothing to find (a declined
-  // card) cannot hold every slot.
   const cap = MAINTENANCE_CAPS.missedRenewals;
-  const start =
-    late.length > cap ? (Math.floor(now.getTime() / HOUR_MS) * cap) % late.length : 0;
-  for (const row of [...late.slice(start), ...late.slice(0, start)].slice(0, cap)) {
+  for (const row of rotated(late, cap, now).slice(0, cap)) {
     if (run.outOfTime()) return;
     await run.attempt(row.id, async () => {
       const found = await recordPaidInvoices(admin, row);
@@ -637,8 +651,9 @@ async function endGrace(
       .range(from, to),
   );
 
+  const ours = (late as SubscriptionRow[]).filter(ofThisMode);
   let tried = 0;
-  for (const row of (late as SubscriptionRow[]).filter(ofThisMode)) {
+  for (const row of rotated(ours, MAINTENANCE_CAPS.graceEnded, now)) {
     if (tried >= MAINTENANCE_CAPS.graceEnded || run.outOfTime()) return;
     await run.attempt(row.id, async () => {
       if (!row.past_due_since) {
@@ -738,9 +753,9 @@ async function failedCancels(admin: Client): Promise<Map<string, FailedCancel>> 
  * whose failure came after it: something of it is still running at Stripe.
  */
 async function retryCancels(run: Run, count: () => void): Promise<void> {
-  const { admin } = run;
+  const { admin, now } = run;
   const failed = await failedCancels(admin);
-  const ids = [...failed.keys()];
+  const ids = rotated([...failed.keys()], MAINTENANCE_CAPS.cancelRetries, now);
 
   let tried = 0;
   for (let from = 0; from < ids.length; from += ORDER_PAGE) {
@@ -764,7 +779,11 @@ async function retryCancels(run: Run, count: () => void): Promise<void> {
     );
     const doneAt = new Map(done.map((e) => [e.subscription_id, Date.parse(e.created_at)]));
 
-    for (const row of ((data ?? []) as SubscriptionRow[]).filter(ofThisMode)) {
+    // Back in the rotated order, which the read does not keep.
+    const rows = ((data ?? []) as SubscriptionRow[])
+      .filter(ofThisMode)
+      .sort((a, b) => page.indexOf(a.id) - page.indexOf(b.id));
+    for (const row of rows) {
       const { at, reason } = failed.get(row.id) as FailedCancel;
       if (row.status === "canceled" && (doneAt.get(row.id) ?? -Infinity) >= at) continue;
       if (tried >= MAINTENANCE_CAPS.cancelRetries || run.outOfTime()) return;
@@ -776,6 +795,58 @@ async function retryCancels(run: Run, count: () => void): Promise<void> {
         count();
       });
     }
+  }
+}
+
+const WAIT_OVER = "renewal_wait_over";
+
+/**
+ * A season pass bought with monthly kept until its season. An account has one
+ * live renewal, so the pass's own is made once monthly has gone, a year or so
+ * before its first charge. createSubscriptionForOrder says when it is time, and
+ * ends a monthly renewal that should have stopped and did not.
+ */
+async function startWaitingRenewals(run: Run, count: () => void): Promise<void> {
+  const { admin } = run;
+  const events = await readAll((from, to) =>
+    admin
+      .from("membership_events")
+      .select("order_id, user_id, kind")
+      .in("kind", [RENEWAL_WAITING, WAIT_OVER])
+      .order("created_at")
+      .order("id")
+      .range(from, to),
+  );
+  const waiting = new Map<string, string | null>();
+  for (const { order_id, user_id, kind } of events) {
+    if (order_id && kind === RENEWAL_WAITING) waiting.set(order_id, user_id);
+  }
+  for (const { order_id, kind } of events) if (order_id && kind === WAIT_OVER) waiting.delete(order_id);
+
+  // Ones still waiting are only a few database reads, so they use no slot.
+  let started = 0;
+  for (const [orderId, userId] of waiting) {
+    if (started >= MAINTENANCE_CAPS.waitingRenewals || run.outOfTime()) return;
+    await run.attempt(orderId, async () => {
+      const { data, error } = await admin
+        .from("orders")
+        .select("livemode")
+        .eq("id", orderId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data && !ofThisMode(data)) return;
+      const result = await createSubscriptionForOrder(admin, { id: orderId });
+      if (result === "waiting") return;
+      started += 1;
+      await insertMembershipEvent(admin, {
+        userId,
+        kind: WAIT_OVER,
+        orderId,
+        title: "Monthly has stopped, and the season pass renewal was looked at",
+        data: { result },
+      });
+      if (result === "created") count();
+    });
   }
 }
 
@@ -796,6 +867,7 @@ export async function runMembershipMaintenance(
     renewalsFound: 0,
     graceEnded: 0,
     cancelsRetried: 0,
+    waitingRenewals: 0,
     partial: false,
   };
   const failures: string[] = [];
@@ -853,6 +925,7 @@ export async function runMembershipMaintenance(
     endGrace(run, await settings(), count("graceEnded")),
   );
   await step("cancel retry", (run) => retryCancels(run, count("cancelsRetried")));
+  await step("waiting renewals", (run) => startWaitingRenewals(run, count("waitingRenewals")));
 
   if (failures.length > 0) throw new Error(failures.join("; ").slice(0, 2000));
   return result;

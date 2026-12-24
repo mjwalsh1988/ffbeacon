@@ -11,14 +11,11 @@ export function CheckoutPlanField({
   choices,
   plan,
   onPick,
-  note,
 }: {
   number: string;
   choices: PlanChoice[];
   plan: MembershipPlan;
   onPick: (plan: MembershipPlan) => void;
-  /** Said in place of a plan that cannot be switched to yet. */
-  note: { title: string; text: string } | null;
 }) {
   return (
     <Fieldset number={number} title="Plan">
@@ -41,12 +38,6 @@ export function CheckoutPlanField({
           </label>
         ))}
       </div>
-      {note && (
-        <div className="mt-4">
-          <h3 className="text-base font-bold text-ink">{note.title}</h3>
-          <p className="mt-1 text-sm text-ink-muted">{note.text}</p>
-        </div>
-      )}
     </Fieldset>
   );
 }

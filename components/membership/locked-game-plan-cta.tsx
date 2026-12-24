@@ -27,7 +27,7 @@ export function LockedGamePlanCta({
     <section aria-labelledby="blueprint-cta-heading" className="border-t border-line py-6">
       <p className="ss-kicker">Game Plan</p>
       <h2 id="blueprint-cta-heading" className="mt-2 text-[18px] font-bold leading-snug tracking-tight text-ink">
-        {teamName ? `${teamName}'s Game Plan` : "A Game Plan for every team"}
+        {teamName ? `${teamName}'s Game Plan` : "A Game Plan for your team"}
       </h2>
       {overall !== null && (
         <p className="mt-2 text-base text-ink">

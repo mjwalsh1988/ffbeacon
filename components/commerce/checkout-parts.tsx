@@ -60,14 +60,17 @@ export function formMethods(methods: readonly string[]): Method[] {
 export function Fieldset({
   number,
   title,
+  describedBy,
   children,
 }: {
   number: string;
   title: string;
+  /** The id of an error about the whole group. */
+  describedBy?: string;
   children: ReactNode;
 }) {
   return (
-    <fieldset className="min-w-0 border-t border-line py-6 lg:py-8">
+    <fieldset aria-describedby={describedBy} className="min-w-0 border-t border-line py-6 lg:py-8">
       <legend className="float-left mb-4 w-full lg:mb-0 lg:w-44">
         <h2 className="flex items-baseline gap-3 text-sm font-bold uppercase tracking-[0.14em] text-ink">
           <span className="ss-kicker tracking-normal">{number}</span>

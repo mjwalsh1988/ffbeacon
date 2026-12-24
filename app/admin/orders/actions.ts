@@ -10,7 +10,10 @@ import { loadSleeperHandleForUser } from "@/lib/sleeper-handle/resolve";
 import { loadRosters } from "@/lib/power-pulse/load";
 import { fetchOwnedRosters } from "@/lib/owned-rosters";
 import { buildTeamReviewContext, readLeagueRow } from "@/lib/commerce/context";
-import { saveOrderBlueprintView } from "@/lib/commerce/order-snapshot";
+import {
+  saveOrderBlueprintView,
+  saveOrderChoicesForCustomer,
+} from "@/lib/commerce/order-snapshot";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { couponInputSchema, saveCoupon } from "@/lib/commerce/coupons";
 import { lookupCustomers, searchCustomers } from "@/lib/commerce/customers";
@@ -1182,6 +1185,8 @@ export async function createComplimentaryOrderAction(
   });
   if (!order) return { ok: false, error: "The order could not be created." };
   await saveOrderBlueprintView(admin, order.id, blueprintView);
+  // The customer's own Game Plan choices for this team, so the review can honor them.
+  await saveOrderChoicesForCustomer(admin, order.id, league, input.rosterId, input.userId);
 
   if (input.internalNote) {
     await insertEvent(admin, {

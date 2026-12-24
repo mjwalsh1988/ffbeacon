@@ -1,6 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { useId, type ReactNode } from "react";
+import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
 import { SaveHandleNotice } from "@/components/sleeper-handle/save-handle-notice";
 import {
   SleeperIdentityCard,
@@ -25,10 +27,10 @@ export type GateRenderPlan = {
   card: boolean;
   /** The tool's own form, on screen and unwrapped. */
   form: boolean;
-  /** The "save your username" line under the form, and which wording. */
-  notice: "guest" | "member-unsaved" | null;
-  /** The checkbox default inside the form, when the form is rendered. */
-  saveByDefault: boolean;
+  /** The guest's "make an account" line under the form. */
+  notice: "guest" | null;
+  /** The separate "save your Sleeper account" form under the lookup form. */
+  save: boolean;
 };
 
 export function gateRenderPlan(
@@ -42,38 +44,38 @@ export function gateRenderPlan(
     hideNotice?: boolean;
   } = {},
 ): GateRenderPlan {
-  const hideNotice = options.hideNotice === true;
   switch (state.kind) {
     case "guest":
-      // No account, so nothing to save into. The checkbox is meaningless here
-      // and the notice carries the sign-in link instead.
+      // No account, so nothing to save into. The notice carries the sign-in link.
       return {
         card: false,
         form: true,
-        notice: hideNotice ? null : "guest",
-        saveByDefault: false,
+        notice: options.hideNotice === true ? null : "guest",
+        save: false,
       };
     case "member-unsaved":
-      // About to type their own handle. Ticked.
-      return {
-        card: false,
-        form: true,
-        notice: hideNotice ? null : "member-unsaved",
-        saveByDefault: true,
-      };
+      return { card: false, form: true, notice: null, save: true };
     case "member-saved":
     case "member-overridden":
-      // The form still exists, behind Change. Unticked, because the usual
-      // reason to open it is a one-off look at somebody else's leagues.
-      return { card: true, form: false, notice: null, saveByDefault: false };
+      // The form still exists, behind the card's button. It only looks up.
+      return { card: true, form: false, notice: null, save: false };
   }
 }
+
+/** Where a saved account is changed. A tool page only ever looks one up. */
+export const MANAGE_ACCOUNT_HREF = "/my-beacon/sleeper-leagues";
 
 /**
  * The composer every username surface renders.
  *
  * A tool keeps its own form and its own submit semantics; this decides
  * whether that form is on screen at all, and what sits around it.
+ *
+ * LOOKING UP AND SAVING ARE TWO THINGS
+ *   The tool's form looks a username up, any username, as often as the reader
+ *   likes. It never saves. Saving "my Sleeper account" is its own form, shown
+ *   here only while nothing is saved. Once an account is saved it is changed on
+ *   My Sleeper Leagues, and the lookup says so.
  */
 export function SleeperHandleGate({
   state,
@@ -90,6 +92,7 @@ export function SleeperHandleGate({
   actions,
   changeLabel,
   hideNotice = false,
+  onAccountSaved,
   compact = false,
   className,
 }: {
@@ -102,7 +105,6 @@ export function SleeperHandleGate({
   statusMessage?: string | null;
   onRetry?: () => void;
   renderForm: (ctx: {
-    saveByDefault: boolean;
     /** True while the form is inside the card's disclosure. */
     inCard: boolean;
     handle: SavedSleeperHandle | null;
@@ -113,13 +115,15 @@ export function SleeperHandleGate({
   /** Straight through to the card: the list is somebody else's. */
   showing?: ShownIdentity | null;
   actions?: ReactNode;
-  /** The card's disclosure button. Straight through; the card's default is "Change". */
+  /** The card's disclosure button. Straight through; the default is "Look up a username". */
   changeLabel?: string;
   /**
    * Leave the save notice out, because the page renders it elsewhere on this
    * render. The form is unaffected.
    */
   hideNotice?: boolean;
+  /** After the separate save form saved an account, for a tool that then loads it. */
+  onAccountSaved?: (handle: SavedSleeperHandle) => void;
   /**
    * Straight through to the card, and meaningless without one.
    *
@@ -130,6 +134,8 @@ export function SleeperHandleGate({
   className?: string;
 }) {
   const plan = gateRenderPlan(state, { hideNotice });
+  const headingId = useId();
+  const Heading = `h${headingLevel}` as "h1" | "h2" | "h3";
   const handle =
     state.kind === "member-saved" || state.kind === "member-overridden"
       ? state.handle
@@ -154,27 +160,56 @@ export function SleeperHandleGate({
         compact={compact}
         className={className}
       >
-        {renderForm({
-          saveByDefault: plan.saveByDefault,
-          inCard: true,
-          handle,
-          viewer,
-        })}
+        <p className="mb-4 max-w-[65ch] text-base leading-relaxed text-ink-muted">
+          Look up anyone here. It does not change your saved account, @
+          {handle.username}, and Beacon Plus benefits apply only to @
+          {handle.username}.{" "}
+          <Link href={MANAGE_ACCOUNT_HREF} className="ss-link">
+            Change my Sleeper account
+          </Link>
+        </p>
+        {renderForm({ inCard: true, handle, viewer })}
       </SleeperIdentityCard>
+    );
+  }
+
+  const form = renderForm({ inCard: false, handle: null, viewer: null });
+  if (plan.save) {
+    const headingClass = "text-[18px] font-bold leading-snug text-ink";
+    return (
+      <div className={className}>
+        <section aria-labelledby={`${headingId}-lookup`}>
+          <Heading id={`${headingId}-lookup`} className={headingClass}>
+            Look up a username
+          </Heading>
+          <p className="mb-4 mt-1 text-base leading-relaxed text-ink-muted">
+            Any Sleeper username works here. Nothing is saved.
+          </p>
+          {form}
+        </section>
+        <section
+          aria-labelledby={`${headingId}-save`}
+          className="mt-8 border-t border-line pt-6"
+        >
+          <Heading id={`${headingId}-save`} className={headingClass}>
+            Save my Sleeper account
+          </Heading>
+          <p className="mb-4 mt-1 max-w-[65ch] text-base leading-relaxed text-ink-muted">
+            Save yours and every tool opens with your leagues loaded.
+          </p>
+          <SaveHandleForm
+            limit={state.kind === "member-unsaved" ? state.limit : null}
+            onSaved={onAccountSaved}
+          />
+        </section>
+      </div>
     );
   }
 
   return (
     <div className={className}>
-      {renderForm({
-        saveByDefault: plan.saveByDefault,
-        inCard: false,
-        handle: null,
-        viewer: null,
-      })}
-      {plan.notice && (
-        <SaveHandleNotice state={plan.notice} nextPath={nextPath} />
-      )}
+      {form}
+      {plan.notice && <SaveHandleNotice nextPath={nextPath} />}
     </div>
   );
 }

@@ -72,6 +72,7 @@ export function SlideUpDialog({
   onClose,
   label,
   labelledBy,
+  describedBy,
   showClose = true,
   closeLabel = "Close",
   desktopPlacement = "right",
@@ -93,6 +94,11 @@ export function SlideUpDialog({
    * dialog by passing an id that does not resolve.
    */
   labelledBy?: string;
+  /**
+   * The id of a short text inside `children` to read when the dialog opens. For a
+   * question whose dates or amounts have to be heard before the answer.
+   */
+  describedBy?: string;
   /**
    * Set false only when `children` already renders its own close button. The
    * default is on, so a dialog that forgets to draw one still has a way out
@@ -217,6 +223,7 @@ export function SlideUpDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby={labelledBy ?? labelId}
+      aria-describedby={describedBy}
       className={shellClass}
     >
       {!labelledBy && (

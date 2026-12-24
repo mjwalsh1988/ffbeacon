@@ -23,8 +23,10 @@ import { trackEvent } from "@/lib/analytics";
 import { formatMoney } from "@/lib/commerce/constants";
 import { manualPayUrl } from "@/lib/commerce/pay-links";
 import type { PaymentMethod, PaymentStatus } from "@/lib/commerce/types";
+import { hoursWords } from "@/lib/membership/default-settings";
 import type { MembershipPlan } from "@/lib/membership/types";
 import { CancelOrderButton } from "./cancel-order-button";
+import { manualWords } from "./manual-words";
 import { PERIOD_WORDS } from "./membership-order-details";
 
 const PRIMARY =
@@ -74,6 +76,7 @@ export function PayPanel({
   methods,
   notice,
   membershipPlan = null,
+  activationHours,
 }: {
   orderId: string;
   orderNumber: string;
@@ -87,6 +90,8 @@ export function PayPanel({
   notice: string | null;
   /** Set on a membership order, whose manual payment buys one period. */
   membershipPlan?: MembershipPlan | null;
+  /** How long a membership payment can take to confirm. */
+  activationHours: number;
 }) {
   const router = useRouter();
   const [reference, setReference] = useState("");
@@ -118,11 +123,12 @@ export function PayPanel({
     ? manualPayUrl(paymentMethod === "venmo" ? "venmo" : "paypal", amountCents, orderNumber)
     : null;
 
-  const manualTerms = membershipPlan
-    ? `A PayPal or Venmo payment is a one-time payment for ${PERIOD_WORDS[membershipPlan]} and does not renew. We confirm it by hand, so your membership can take up to 24 hours to activate.`
-    : null;
-
   const switchTargets = (["paypal", "venmo"] as const).filter((m) => methods.includes(m));
+  const switchWords = manualWords(switchTargets);
+
+  const manualTerms = membershipPlan
+    ? `A ${manual ? word : switchWords} payment is a one-time payment for ${PERIOD_WORDS[membershipPlan]} and does not renew. We confirm it by hand, so your membership can take up to ${hoursWords(activationHours)} to activate.`
+    : null;
 
   return (
     <div>
@@ -157,13 +163,14 @@ export function PayPanel({
               </button>
             ) : (
               <p className="text-sm leading-relaxed text-ink-muted">
-                Card payments are switched off at the moment. Switch to PayPal or Venmo below.
+                Card payments are switched off at the moment.{" "}
+                {switchWords ? `Switch to ${switchWords} below.` : "Check back shortly."}
               </p>
             )}
           </div>
           {switchTargets.length > 0 && (
             <div className="mt-6">
-              <p className="text-sm font-semibold text-ink">Or switch to PayPal or Venmo</p>
+              <p className="text-sm font-semibold text-ink">Or switch to {switchWords}</p>
               {manualTerms && (
                 <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">{manualTerms}</p>
               )}
@@ -228,14 +235,14 @@ export function PayPanel({
 
           {reportedAt ? (
             <p role="status" className="mt-6 border-t border-line py-3 text-sm leading-relaxed text-ink">
-              Thanks. We confirm PayPal and Venmo payments by hand,{" "}
-              {membershipPlan ? "which can take up to 24 hours" : "usually within a day"}. This page updates as soon as
+              Thanks. We confirm {word} payments by hand,{" "}
+              {membershipPlan ? `which can take up to ${hoursWords(activationHours)}` : "usually within a day"}. This page updates as soon as
               we do.
             </p>
           ) : (
             <form onSubmit={report} className="mt-6 max-w-lg">
               <label htmlFor="payment-reference" className="block text-sm font-semibold text-ink">
-                Transaction id or the name on your PayPal or Venmo account
+                Transaction id or the name on your {word} account
               </label>
               <p id="payment-reference-hint" className="mt-0.5 text-xs text-ink-muted">
                 Optional, and it helps us find the payment faster.

@@ -26,6 +26,9 @@ import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { readCachedBlueprint } from "@/lib/league-blueprint/cache";
 import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
 import { fullPictureCache, GRADE_ONLY_CACHE, loadGamePlanPaywall } from "@/lib/membership/game-plan-gate";
+import { hasFeatureAccessForUser } from "@/lib/membership/access";
+import { loadOwnTeamForUser, ownsRoster } from "@/lib/membership/own-team";
+import { signedPictureCache, verifySharePictureToken } from "@/lib/membership/share-picture-token";
 import { loadLeagueBlueprintSettings } from "@/lib/league-blueprint/settings";
 import { buildBlueprintShareCard, type BlueprintShareCard } from "@/lib/league-blueprint/share";
 import { SHARE_GAP, SHARE_WIDTH, shareLayout } from "@/lib/league-blueprint/share-layout";
@@ -64,11 +67,18 @@ function withStatus(img: ImageResponse, status: number): Response {
   return new Response(img.body, { status, headers: img.headers });
 }
 
-/** Validate, canonicalize and read. Everything the two routes share. */
+/**
+ * Validate, canonicalize and read. Everything the two routes share. With
+ * `signedLinks` a good ?t= token (lib/membership/share-picture-token.ts) opens
+ * the full picture while the Game Plan is premium; any other token is dropped by
+ * the redirect to the plain address. A good token says who the link was made for,
+ * not that they are still a member: that is asked again on every request.
+ */
 export async function loadBlueprintImage(
   request: Request,
   leagueId: string,
   rosterIdRaw: string,
+  { signedLinks = false }: { signedLinks?: boolean } = {},
 ): Promise<BlueprintImageLoad> {
   if (!/^\d{1,20}$/.test(leagueId) || !/^\d{1,3}$/.test(rosterIdRaw)) {
     return { kind: "response", response: new Response("Invalid league or roster id", { status: 400 }) };
@@ -76,7 +86,9 @@ export async function loadBlueprintImage(
   const url = new URL(request.url);
   const source = url.searchParams.get("source");
   const validSource = source && /^[a-z0-9-]{1,40}$/.test(source) ? source : null;
-  const canonical = validSource ? `?source=${validSource}` : "";
+  const token = signedLinks ? url.searchParams.get("t") : null;
+  const signed = verifySharePictureToken(token, { sleeperLeagueId: leagueId, rosterId: Number(rosterIdRaw) });
+  const canonical = signed ? `?t=${token}` : validSource ? `?source=${validSource}` : "";
   if (url.search !== canonical) {
     return {
       kind: "response",
@@ -111,10 +123,11 @@ export async function loadBlueprintImage(
   const context = await resolveLeagueContext(admin, league.metadata as unknown as SleeperLeague, FFBEACON_SOURCE_SLUG);
   const season = String(league.season ?? new Date().getUTCFullYear());
   // Beacon Plus. A picture has no reader, so once the Game Plan is premium it
-  // carries the overall grade and nothing else, for everyone. The full stored
-  // view is not even read.
+  // carries the overall grade and nothing else, unless the address is one a
+  // member was given for their own team and still has the right to. The full stored view is not even read.
   const paywall = await loadGamePlanPaywall();
-  if (paywall.premium) {
+  const entitled = !paywall.premium || (signed !== null && (await linkStillGood(signed.userId, league.id, rosterId)));
+  if (!entitled) {
     const figure =
       context.coverage === "none"
         ? null
@@ -129,7 +142,8 @@ export async function loadBlueprintImage(
         footerLeft: "ffbeacon.com/tools/league-pulse",
         badge: "Game Plan",
       },
-      figure ? GRADE_ONLY_CACHE : MISSING_ROW_CACHE,
+      // A stopped link can start again, so its answer is kept as briefly.
+      signed ? signedPictureCache(new Date(), signed.expiresAt) : figure ? GRADE_ONLY_CACHE : MISSING_ROW_CACHE,
     );
     return { kind: "response", response: img };
   }
@@ -157,8 +171,19 @@ export async function loadBlueprintImage(
     kind: "card",
     card: buildBlueprintShareCard(cached.view, { leagueName: league.name }),
     bands: [settings.activity.lowBelow, settings.activity.highAbove],
-    cache: fullPictureCache(new Date(), paywall.startsAt),
+    cache: signed
+      ? signedPictureCache(new Date(), signed.expiresAt)
+      : fullPictureCache(new Date(), paywall.startsAt),
   };
+}
+
+/** Is the account a link was made for still entitled, and is this still its team? */
+async function linkStillGood(userId: string, leagueRowId: string, rosterId: number): Promise<boolean> {
+  const [entitled, team] = await Promise.all([
+    hasFeatureAccessForUser(userId, "game-plan"),
+    loadOwnTeamForUser(userId, leagueRowId),
+  ]);
+  return entitled && ownsRoster(team, rosterId);
 }
 
 async function rosterTeamName(

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 /**
  * A table of figures. The first cell of each row is its header. The wrapper
@@ -13,15 +13,18 @@ export function MembershipAnalyticsTable({
   columns: string[];
   rows: Array<{ key: string; cells: ReactNode[] }>;
 }) {
+  const captionId = useId();
   return (
     <div
-      role="region"
+      role="group"
       tabIndex={0}
-      aria-label={`${caption}, scrollable`}
+      aria-labelledby={captionId}
       className="ss-scroll mt-4 overflow-x-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <table className="ss-table">
-        <caption className="pb-2 text-left text-sm font-semibold text-ink">{caption}</caption>
+        <caption id={captionId} className="pb-2 text-left text-sm font-semibold text-ink">
+          {caption}
+        </caption>
         <thead>
           <tr>
             {columns.map((column) => (

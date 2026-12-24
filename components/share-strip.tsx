@@ -1,7 +1,8 @@
 /**
  * The share section: a 3 px ruled section with a heading, a line saying what
  * the three buttons do, and the buttons themselves (Copy image, Copy image
- * link, Copy page link). Extracted from the single matchup page so the
+ * link, Copy page link). The page link is left out when the caller passes none:
+ * a paid Game Plan opens for one account, so it has no page to share. Extracted from the single matchup page so the
  * matchup, the leaderboards and the Team Blueprint all render the same block
  * (Team Blueprint plan 9.14, decision 3.15).
  *
@@ -33,6 +34,16 @@ import { CopyLinkButton } from "@/components/copy-link-button";
 const DEFAULT_HELPER =
   "Copy the picture itself, a link to the picture, or a link to this page.";
 
+/** The page link, or none of it for a page nobody else can open. */
+type PageLink =
+  | {
+      pageHref: string;
+      /** "Matchup link": what the toast calls the copied page address. */
+      pageNoun: string;
+      pageAriaLabel: string;
+    }
+  | { pageHref?: undefined; pageNoun?: undefined; pageAriaLabel?: undefined };
+
 export function ShareStrip({
   id,
   heading = "Share",
@@ -50,7 +61,7 @@ export function ShareStrip({
   /** Id for the heading; the section is labelled by it. */
   id: string;
   heading?: string;
-  /** The one line under the heading saying what the three buttons do. */
+  /** The one line under the heading saying what the buttons do. */
   helper?: string;
   /** 2 by default. Pass 3 when the box sits under a section that owns an h2. */
   headingLevel?: 2 | 3;
@@ -61,11 +72,7 @@ export function ShareStrip({
   imageDescription: string;
   imageAriaLabel: string;
   imageLinkAriaLabel: string;
-  pageHref: string;
-  /** "Matchup link": what the toast calls the copied page address. */
-  pageNoun: string;
-  pageAriaLabel: string;
-}) {
+} & PageLink) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
     <section aria-labelledby={id} className={`ss-section ${className}`}>
@@ -84,14 +91,16 @@ export function ShareStrip({
           size="md"
           ariaLabel={imageLinkAriaLabel}
         />
-        <CopyLinkButton
-          href={pageHref}
-          icon="link"
-          noun={pageNoun}
-          label="Copy page link"
-          size="md"
-          ariaLabel={pageAriaLabel}
-        />
+        {pageHref !== undefined && (
+          <CopyLinkButton
+            href={pageHref}
+            icon="link"
+            noun={pageNoun}
+            label="Copy page link"
+            size="md"
+            ariaLabel={pageAriaLabel}
+          />
+        )}
       </div>
     </section>
   );

@@ -127,4 +127,17 @@ export async function recordDecline(
   return !error;
 }
 
+/** Forget every pass this reader made in one league. The owner policy scopes the delete. */
+export async function clearDeclines(
+  supabase: SessionClient,
+  params: { userId: string; sleeperLeagueId: string },
+): Promise<boolean> {
+  const { error } = await supabase
+    .from("trade_suggestion_declines")
+    .delete()
+    .eq("user_id", params.userId)
+    .eq("sleeper_league_id", params.sleeperLeagueId);
+  return !error;
+}
+
 export const DECLINE_LIMITS = { MAX_DECLINES_PER_LEAGUE };

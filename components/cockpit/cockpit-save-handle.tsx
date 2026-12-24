@@ -1,4 +1,5 @@
 import { COCKPIT_SAVE_HEADING_ID } from "@/lib/cockpit/member-home";
+import type { SleeperSaveLimit } from "@/lib/sleeper-handle/types";
 import { CockpitSaveHandleForm } from "@/components/cockpit/cockpit-save-handle-form";
 
 /**
@@ -10,7 +11,7 @@ import { CockpitSaveHandleForm } from "@/components/cockpit/cockpit-save-handle-
  * block watches for this heading to leave and moves focus to the list
  * (cockpit-league-area.tsx), so the heading id is shared with it.
  */
-export function CockpitSaveHandle() {
+export function CockpitSaveHandle({ limit }: { limit?: SleeperSaveLimit | null }) {
   return (
     <section aria-labelledby={COCKPIT_SAVE_HEADING_ID}>
       <h2
@@ -20,7 +21,7 @@ export function CockpitSaveHandle() {
         One step and your Signal is ready
       </h2>
       <div className="mt-6 max-w-xl">
-        <CockpitSaveHandleForm />
+        <CockpitSaveHandleForm limit={limit} />
       </div>
       <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-ink-muted">
         We ask once. After this, every tool opens with your leagues loaded.

@@ -160,3 +160,6 @@ export function mergeMembershipSettings(stored: unknown): MembershipSettings {
   const result = membershipSettingsSchema.safeParse(stored ?? {});
   return structuredClone(result.success ? result.data : DEFAULT_MEMBERSHIP_SETTINGS);
 }
+
+/** A count of hours as copy says it. */
+export const hoursWords = (hours: number) => (hours === 1 ? "1 hour" : `${hours} hours`);

@@ -16,16 +16,16 @@ describe("gateRenderPlan", () => {
       card: false,
       form: true,
       notice: "guest",
-      saveByDefault: false,
+      save: false,
     });
   });
 
-  it("gives a signed-in reader with nothing saved the form, the notice, and a ticked box", () => {
+  it("gives a signed-in reader with nothing saved the lookup form and a separate save form", () => {
     expect(gateRenderPlan({ kind: "member-unsaved" })).toEqual({
       card: false,
       form: true,
-      notice: "member-unsaved",
-      saveByDefault: true,
+      notice: null,
+      save: true,
     });
   });
 
@@ -34,7 +34,7 @@ describe("gateRenderPlan", () => {
       card: true,
       form: false,
       notice: null,
-      saveByDefault: false,
+      save: false,
     });
   });
 
@@ -71,7 +71,7 @@ describe("gateRenderPlan", () => {
       card: false,
       form: true,
       notice: null,
-      saveByDefault: false,
+      save: false,
     });
     expect(
       gateRenderPlan({ kind: "member-unsaved" }, { hideNotice: true }),
@@ -79,7 +79,7 @@ describe("gateRenderPlan", () => {
       card: false,
       form: true,
       notice: null,
-      saveByDefault: true,
+      save: true,
     });
     expect(
       gateRenderPlan({ kind: "member-saved", handle }, { hideNotice: true }),
@@ -93,10 +93,10 @@ describe("gateRenderPlan", () => {
     expect(gateRenderPlan({ kind: "guest" }, {}).notice).toBe("guest");
   });
 
-  it("only ever ticks the save box for a reader who has saved nothing", () => {
-    expect(gateRenderPlan({ kind: "member-unsaved" }).saveByDefault).toBe(true);
-    expect(gateRenderPlan({ kind: "guest" }).saveByDefault).toBe(false);
-    expect(gateRenderPlan({ kind: "member-saved", handle }).saveByDefault).toBe(
+  it("only ever shows the save form to a signed-in reader who has saved nothing", () => {
+    expect(gateRenderPlan({ kind: "member-unsaved" }).save).toBe(true);
+    expect(gateRenderPlan({ kind: "guest" }).save).toBe(false);
+    expect(gateRenderPlan({ kind: "member-saved", handle }).save).toBe(
       false,
     );
   });

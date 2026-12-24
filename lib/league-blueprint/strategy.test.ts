@@ -164,6 +164,50 @@ describe("buildStrategy", () => {
   });
 });
 
+describe("buildStrategy for a member", () => {
+  const pivot = (key: string, score = 1) => sug(key, [pl(`${key}-out`, "WR", 5000)], [pl(`${key}-in`, "RB", 5100)], score);
+  const down = (key: string) => sug(key, [pl(`${key}-out`, "WR", 8000)], [pl(`${key}-1`, "RB", 4000), pl(`${key}-2`, "TE", 4000)]);
+  const again = (s: TradeSuggestion): TradeFinderResult => ({ ...result([s]), repeatKeys: [s.key] });
+  const board = async (over: Partial<Parameters<typeof buildStrategy>[0]>) => {
+    const out = await buildStrategy({
+      run: () => result([]),
+      grade: async (s) => s.map(() => null),
+      myRosterId: 1,
+      picks: new Map(),
+      maxRuns: 3,
+      pivotGapPct: 0.12,
+      ...over,
+    });
+    return Object.fromEntries(out.entries.map((e) => [e.shape, e.card?.key ?? e.emptyText]));
+  };
+
+  it("says their choices had a part in an empty shape", async () => {
+    expect(await board({ limited: true })).toEqual({
+      downtier: "No downtier worth proposing this week with your choices applied.",
+      uptier: "No uptier worth proposing this week with your choices applied.",
+      pivot: "No pivot worth proposing this week with your choices applied.",
+    });
+  });
+
+  it("takes a deal at a wanted position first", async () => {
+    expect(await board({ run: () => result([pivot("any", 9)]), runWanted: () => result([pivot("wanted")]) })).toMatchObject({
+      pivot: "wanted",
+    });
+  });
+
+  it("takes a fresh deal over a repeat at a wanted position, and the repeat when nothing is fresh", async () => {
+    const runWanted = () => again(pivot("passed"));
+    expect((await board({ runWanted, run: () => result([pivot("fresh")]) })).pivot).toBe("fresh");
+    expect((await board({ runWanted })).pivot).toBe("passed");
+  });
+
+  it("asks the shape's own search before settling for a repeat", async () => {
+    const run = (goal?: string) => (goal === "split-assets" ? result([down("fresh")]) : again(down("passed")));
+    expect((await board({ run })).downtier).toBe("fresh");
+    expect((await board({ run, maxRuns: 1 })).downtier).toBe("passed");
+  });
+});
+
 describe("readerVerdict", () => {
   it("renames the Signal Check sides for the reader", () => {
     expect(readerVerdict("Side A wins by 5.3% of total trade value.")).toBe("You win by 5.3% of total trade value.");

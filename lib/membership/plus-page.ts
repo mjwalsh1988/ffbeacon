@@ -14,6 +14,14 @@ import type { ReviewPrices } from "./review-prices";
 import { seasonPassPrice, seasonWindow, targetSeasonYear } from "./seasons";
 import type { MembershipPlan } from "./types";
 
+/** A current member. */
+export interface PlusMember {
+  /** The last day paid for; null while a renewal just due is being processed. */
+  through: string | null;
+  /** Set when that access has not begun: its first day. */
+  starts?: string;
+}
+
 export interface PlusPageInput {
   now: Date;
   settings: MembershipSettings;
@@ -22,8 +30,7 @@ export interface PlusPageInput {
   reviewPrices: ReviewPrices;
   /** The payment methods switched on. */
   payments: { card: boolean; paypal: boolean; venmo: boolean };
-  /** A current member, with the last day they have paid for. */
-  member: { through: string } | null;
+  member: PlusMember | null;
 }
 
 export interface PlusPlanRow {
@@ -43,7 +50,7 @@ export interface PlusPlanRow {
 }
 
 export interface PlusPageModel {
-  member: { through: string } | null;
+  member: PlusMember | null;
   /** The paragraph shown until the paywall date. */
   notice: string | null;
   /** Why nothing can be bought, when the plans still show. */
@@ -103,6 +110,10 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   const cell = (date: Date) => (easternParts(date).month - season.startMonth + 12) % 12;
   const seasonLength = ((season.endMonth - season.startMonth + 12) % 12) + 1;
 
+  // Before its season, a pass starts later than the other plans do.
+  const passStart = nextPeriodWindow({ plan: "season", periods: [], paidAt: now, settings, seasonYear: year }).startsAt;
+  const passWaits = passStart > now && passStart > opensAt;
+
   const row = (plan: MembershipPlan): PlusPlanRow | null => {
     const product = input.plans[plan];
     if (!product) return null;
@@ -144,9 +155,9 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       if (!price) return null;
       base.price = formatMoney(price.priceCents);
       base.access = `Access from ${from} through ${through}.`;
-      const month = easternParts(now).month;
-      if (now < window.startsAt && month > season.endMonth && month < season.startMonth) {
-        base.accessNote = `The pass starts ${firstSeasonDay}. For access before then, choose monthly.`;
+      if (passWaits) {
+        const sooner = input.plans.monthly ? " For access before then, choose monthly." : "";
+        base.accessNote = `The pass starts ${firstSeasonDay}.${sooner}`;
       }
       if (price.reduced) {
         base.reductionLine = `${formatMoney(price.reductionCents)} less than the full ${formatMoney(product.priceCents)}, because part of the season has passed.`;
@@ -187,19 +198,32 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   const monthly = rows.find((r) => r.plan === "monthly");
   const offered = selling && rows.length > 0;
 
+  let joining = "";
+  if (offered && passWaits && rows.some((r) => r.plan === "season")) {
+    const sooner = rows.filter((r) => r.plan !== "season").map((r) => r.plan);
+    const others =
+      sooner.length > 0
+        ? ` ${sooner.join(" and ").replace(/^./, (c) => c.toUpperCase())} ${sooner.length > 1 ? "start" : "starts"} on ${paywallDate}.`
+        : "";
+    joining = ` If you join before then, you pay today.${others} The season pass starts on ${long(passStart)}.`;
+  } else if (offered) {
+    joining = ` If you join before then, you pay today and your membership starts on ${paywallDate}, so no paid days are used up early.`;
+  }
   const notice =
     beforePaywall && premium
-      ? `Game Plan is free for everyone until ${paywallDate}.${
-          offered
-            ? ` If you join before then, you pay today and your membership starts on ${paywallDate}, so no paid days are used up early.`
-            : ""
-        }`
+      ? `Game Plan is free for everyone until ${paywallDate}.${joining}`
       : null;
 
   let mastheadLine: string | null = null;
-  if (member) mastheadLine = `You have Beacon Plus through ${member.through}.`;
-  else if (rows.length > 0 && !settings.sales.enabled) mastheadLine = NOT_ON_SALE_YET;
-  else if (offered && monthly) {
+  if (member?.starts) {
+    mastheadLine = `Your membership starts ${member.starts} and runs through ${member.through}.`;
+  } else if (member) {
+    mastheadLine = member.through
+      ? `You have Beacon Plus through ${member.through}.`
+      : "You have Beacon Plus. Your renewal is being processed.";
+  } else if (rows.length > 0 && !settings.sales.enabled) {
+    mastheadLine = NOT_ON_SALE_YET;
+  } else if (offered && monthly) {
     mastheadLine = payments.card
       ? `From ${monthly.price} a month by card. Cancel any time and keep the days you paid for.`
       : `From ${monthly.price} a month with ${manualWords}, one payment for one period.`;
@@ -232,7 +256,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     },
     {
       question: "When does the season pass run?",
-      answer: `${firstSeasonDay} through ${lastSeasonDay}. If you buy during the season it starts right away and ends ${lastSeasonDay}. From ${stepFrom} the price drops on the first of each month.`,
+      answer: `${firstSeasonDay} through ${lastSeasonDay}. ${passWaits ? `A pass bought today starts ${long(passStart)}. Once that season is under way, a pass` : "A pass bought during the season"} starts right away and ends ${lastSeasonDay}. From ${stepFrom} the price drops on the first of each month.`,
     },
     {
       question: "Is the free review included if I buy mid-season?",
@@ -240,8 +264,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     },
     {
       question: "Can I switch plans later?",
-      answer:
-        "Yes. When you move up to a longer plan it starts right away, and the unused part of what you paid comes off the price. When you move to a shorter plan the change happens at the end of your current period.",
+      answer: `Yes. When you move up to a longer plan it starts right away, and the unused part of what you paid comes off the price. A season pass bought between seasons is different: it starts ${firstSeasonDay} with nothing taken off, and if your monthly plan renews by card you choose at checkout what happens to it until then. When you move to a shorter plan, the plan you have runs out first, and your membership page gives the date the new one starts.`,
     },
     ...(manualWords
       ? [
@@ -262,7 +285,17 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     },
     {
       question: "Which leagues does it work with?",
-      answer: "Sleeper leagues. One membership covers every league on your account.",
+      answer: "Sleeper leagues. One membership covers every team you run, in every league.",
+    },
+    {
+      question: "Can I open the Game Plan for another manager's team?",
+      answer:
+        "No. A membership opens the Game Plan for the teams on the Sleeper account saved in My Beacon. For any other team you see the overall grade.",
+    },
+    {
+      question: "Can I share my Game Plan?",
+      answer:
+        "Yes, as a picture. You can copy the picture of your own Game Plan or a link to it. The page itself opens only for you.",
     },
   ];
 
@@ -287,7 +320,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       offered && monthly && !member
         ? {
             text: payments.card
-              ? `Monthly is ${monthly.price} by card. Try it on every team you have, and cancel in My Beacon if it does not help.`
+              ? `Monthly is ${monthly.price} a month by card and renews until you cancel. Try it on every team you have.`
               : `Monthly is ${monthly.price} for one month. Try it on every team you have.`,
           }
         : null,

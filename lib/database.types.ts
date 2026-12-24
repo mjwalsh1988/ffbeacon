@@ -2332,6 +2332,99 @@ export type Database = {
         };
         Relationships: [];
       };
+      game_plan_choices: {
+        Row: {
+          created_at: string;
+          direction: string | null;
+          id: string;
+          league_id: string;
+          never_target_player_ids: string[];
+          never_trade_pick_keys: string[];
+          never_trade_player_ids: string[];
+          never_trade_with_roster_ids: number[];
+          roster_id: number;
+          updated_at: string;
+          user_id: string;
+          want_positions: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          direction?: string | null;
+          id?: string;
+          league_id: string;
+          never_target_player_ids?: string[];
+          never_trade_pick_keys?: string[];
+          never_trade_player_ids?: string[];
+          never_trade_with_roster_ids?: number[];
+          roster_id: number;
+          updated_at?: string;
+          user_id: string;
+          want_positions?: string[];
+        };
+        Update: {
+          created_at?: string;
+          direction?: string | null;
+          id?: string;
+          league_id?: string;
+          never_target_player_ids?: string[];
+          never_trade_pick_keys?: string[];
+          never_trade_player_ids?: string[];
+          never_trade_with_roster_ids?: number[];
+          roster_id?: number;
+          updated_at?: string;
+          user_id?: string;
+          want_positions?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "game_plan_choices_league_id_fkey";
+            columns: ["league_id"];
+            isOneToOne: false;
+            referencedRelation: "leagues";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      game_plan_personal_results: {
+        Row: {
+          advice: NonNullable<Json>;
+          fingerprint: string;
+          generated_at: string;
+          league_id: string;
+          roster_id: number;
+          source: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          advice: NonNullable<Json>;
+          fingerprint: string;
+          generated_at?: string;
+          league_id: string;
+          roster_id: number;
+          source: string;
+          user_id: string;
+        };
+        Update: {
+          advice?: NonNullable<Json>;
+          fingerprint?: string;
+          generated_at?: string;
+          league_id?: string;
+          roster_id?: number;
+          source?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "game_plan_personal_results_league_id_fkey";
+            columns: ["league_id"];
+            isOneToOne: false;
+            referencedRelation: "leagues";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       guide_entries: {
         Row: {
           body: string;
@@ -6096,19 +6189,22 @@ export type Database = {
       };
       order_admin_snapshots: {
         Row: {
-          blueprint_view: NonNullable<Json>;
+          blueprint_view: Json | null;
           created_at: string;
+          game_plan_choices: Json | null;
           order_id: string;
         };
         ComputedFields: never;
         Insert: {
-          blueprint_view: NonNullable<Json>;
+          blueprint_view?: Json | null;
           created_at?: string;
+          game_plan_choices?: Json | null;
           order_id: string;
         };
         Update: {
-          blueprint_view?: NonNullable<Json>;
+          blueprint_view?: Json | null;
           created_at?: string;
+          game_plan_choices?: Json | null;
           order_id?: string;
         };
         Relationships: [
@@ -9461,6 +9557,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      sleeper_account_limits: {
+        Row: {
+          first_saved_at: string;
+          last_changed_at: string | null;
+          sleeper_user_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          first_saved_at?: string;
+          last_changed_at?: string | null;
+          sleeper_user_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          first_saved_at?: string;
+          last_changed_at?: string | null;
+          sleeper_user_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      sleeper_account_resets: {
+        Row: {
+          admin_user_id: string | null;
+          cleared_account: boolean;
+          created_at: string;
+          id: string;
+          previous_last_changed_at: string | null;
+          previous_sleeper_user_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admin_user_id?: string | null;
+          cleared_account: boolean;
+          created_at?: string;
+          id?: string;
+          previous_last_changed_at?: string | null;
+          previous_sleeper_user_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          admin_user_id?: string | null;
+          cleared_account?: boolean;
+          created_at?: string;
+          id?: string;
+          previous_last_changed_at?: string | null;
+          previous_sleeper_user_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       source_registry: {
         Row: {
           created_at: string;
@@ -10494,6 +10646,10 @@ export type Database = {
         Args: { p_max_age_hours?: number };
         Returns: number;
       };
+      clear_sleeper_account: {
+        Args: { p_user_id: string };
+        Returns: undefined;
+      };
       complete_on_the_clock_sync: {
         Args: { p_draft_id: string; p_pick_count: number; p_status?: string };
         Returns: undefined;
@@ -10750,6 +10906,22 @@ export type Database = {
       replace_community_rankings: {
         Args: { p_format: Json; p_format_config_id: string; p_rows: Json };
         Returns: number;
+      };
+      reset_sleeper_account: {
+        Args: { p_admin_id: string; p_clear: boolean; p_user_id: string };
+        Returns: boolean;
+      };
+      save_sleeper_account: {
+        Args: {
+          p_avatar: string;
+          p_confirmed_id: string;
+          p_display_name: string;
+          p_mode: string;
+          p_sleeper_user_id: string;
+          p_user_id: string;
+          p_username: string;
+        };
+        Returns: Json;
       };
       search_order_customers: {
         Args: { p_limit?: number; p_query: string };

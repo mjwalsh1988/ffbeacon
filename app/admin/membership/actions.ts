@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { LookupResult } from "@/components/admin/lookup-form";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
   extendAccess,
@@ -12,6 +13,7 @@ import {
   setMemberRenewalPlan,
   type AdminResult,
 } from "@/lib/membership/admin";
+import { CANCEL_SCOPES } from "@/lib/membership/waiting-renewal";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
@@ -70,7 +72,13 @@ const removeSchema = z.object({
   periodId: z.union([z.literal("all"), z.string().uuid("That period was not found.")]),
   note,
 });
-const renewalSchema = z.object({ userId, on: z.boolean(), note });
+const renewalSchema = z.object({
+  userId,
+  on: z.boolean(),
+  /** Which renewal to turn off, when a season pass renewal waits beside monthly. */
+  scope: z.enum(CANCEL_SCOPES).default("current"),
+  note,
+});
 const planSchema = z.object({ userId, plan: z.enum(["monthly", "season", "yearly"]), note });
 
 const invalid = (error: z.ZodError): AdminResult => ({
@@ -90,6 +98,21 @@ async function act(id: string, work: () => Promise<AdminResult>): Promise<AdminR
   revalidatePath(BASE);
   revalidatePath(`${BASE}/${id}`);
   return result;
+}
+
+/** The member's page for an email address (components/admin/lookup-form.tsx). */
+export async function findMemberAction(raw: unknown): Promise<LookupResult> {
+  await requireAdmin(BASE);
+  const email = z.string().trim().email().max(254).safeParse(raw);
+  if (!email.success) return { error: "Enter the account's full email address." };
+  const found = await findAccountByEmail(createAdminClient(), email.data);
+  if (found.ok) return { href: `${BASE}/${found.userId}` };
+  return {
+    error:
+      found.reason === "none"
+        ? "No member found. No account has that email address."
+        : found.error,
+  };
 }
 
 export async function grantMembershipAction(raw: unknown): Promise<AdminResult> {
@@ -140,9 +163,9 @@ export async function setMembershipRenewalAction(raw: unknown): Promise<AdminRes
   const { userId: adminId } = await requireAdmin(BASE);
   const parsed = renewalSchema.safeParse(raw);
   if (!parsed.success) return invalid(parsed.error);
-  const { on, ...change } = parsed.data;
+  const { on, scope, ...change } = parsed.data;
   return act(change.userId, () =>
-    setMemberRenewal(createAdminClient(), { ...change, adminId }, on),
+    setMemberRenewal(createAdminClient(), { ...change, adminId }, on, scope),
   );
 }
 

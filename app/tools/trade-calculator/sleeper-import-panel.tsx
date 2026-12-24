@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   useTransition,
@@ -23,7 +24,11 @@ import { TradeReviewOffer } from "@/components/commerce/trade-review-offer";
 import { tradeReviewHref } from "@/components/commerce/review-href";
 import { SleeperHandleGate } from "@/components/sleeper-handle/handle-gate";
 import { pickGateSlot } from "@/components/sleeper-handle/gate-slot";
-import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
+import { SleeperUsernameForm } from "@/components/sleeper-handle/sleeper-username-form";
+import {
+  INVALID_HANDLE_MESSAGE,
+  normalizeSleeperHandle,
+} from "@/lib/sleeper-handle/validate";
 import { LeagueChoiceList } from "@/components/league-choice-list";
 import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
@@ -55,18 +60,15 @@ function teamAssetsText(t: ImportTradeTeam): string {
 /**
  * Inline Sleeper import for the Signal Check page. Adapts to auth state:
  *  - signed out: the sign-in button and the guest notice
- *  - signed in, no saved handle: the shared save form, which always saves
+ *  - signed in, no saved handle: look up a username, or save your own
  *  - signed in with a handle: the identity card, then pick a league and a
  *    trade card, which imports and analyzes it right here (no separate page).
  *
  * The identity piece of all three states renders through the shared
  * `SleeperHandleGate`, built from the panel's own handle state.
  *
- * Saving here ALWAYS saves, which is why the form is the plain save form and
- * carries no "save this" checkbox. Every other tool offers a one-off lookup
- * because it can act for a handle typed into the box; this one cannot.
- * `listImportLeagues` reads the SAVED handle on the server on every call, so a
- * handle that was not saved would change nothing about what gets imported.
+ * Looking up a username lists that person's leagues here and saves nothing.
+ * Without a lookup `listImportLeagues` reads the SAVED handle on the server.
  *
  * The panel is shown or hidden by the workspace around it, which swaps it in
  * for the trade builder. Every state therefore carries the same way back:
@@ -110,6 +112,16 @@ export function SleeperImportPanel({
   const pickerRef = useRef<HTMLDivElement>(null);
   const focusPickerRef = useRef(false);
 
+  /** The person whose leagues are listed after a lookup. Null: the reader's own. */
+  const [lookup, setLookup] = useState<{
+    username: string;
+    userId: string;
+  } | null>(null);
+  const [lookupName, setLookupName] = useState("");
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [lookingUp, startLookup] = useTransition();
+  const lookupFormId = useId();
+
   const [leagueId, setLeagueId] = useState("");
   /**
    * The league whose trades are on screen, which is NOT the highlighted one.
@@ -146,7 +158,10 @@ export function SleeperImportPanel({
   // The saved row behind the result on screen, and WHICH trade it belongs to. A
   // share link made for trade 1 must not send trade 2 to the checkout, so the id
   // is honored only while the same trade is selected.
-  const [saved, setSaved] = useState<{ tradeId: string; shareId: string } | null>(null);
+  const [saved, setSaved] = useState<{
+    tradeId: string;
+    shareId: string;
+  } | null>(null);
   const [ordering, setOrdering] = useState(false);
 
   /**
@@ -211,14 +226,15 @@ export function SleeperImportPanel({
   // A retry that worked removes the button the reader was on, so focus goes to
   // what it loaded: the first league, or the heading when there are none.
   useEffect(() => {
-    if (!focusPickerRef.current || retrying || loadingLeagues) return;
+    if (!focusPickerRef.current || retrying || loadingLeagues || lookingUp)
+      return;
     focusPickerRef.current = false;
     const picker = pickerRef.current;
     (
       picker?.querySelector<HTMLElement>("input") ??
       picker?.querySelector<HTMLElement>("p")
     )?.focus();
-  }, [retrying, loadingLeagues]);
+  }, [retrying, loadingLeagues, lookingUp]);
 
   // The panel only mounts once the reader asks for it, so load the league list
   // as soon as we have a handle to load it with.
@@ -227,6 +243,53 @@ export function SleeperImportPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handle?.username, leaguesLoaded]);
 
+  /** List somebody else's leagues. Nothing is saved. */
+  function lookUp() {
+    const name = normalizeSleeperHandle(lookupName);
+    if (!name) {
+      setLookupError(INVALID_HANDLE_MESSAGE);
+      return;
+    }
+    setLookupError(null);
+    startLookup(async () => {
+      const res = await listImportLeagues({ username: name });
+      if (!res.ok || !res.handle.sleeperUserId) {
+        setLookupError(
+          res.ok ? "We could not look up that username just now." : res.error,
+        );
+        return;
+      }
+      clearList();
+      setLookup({ username: name, userId: res.handle.sleeperUserId });
+      setLeagues(res.leagues);
+      setLeaguesLoaded(true);
+      focusPickerRef.current = true;
+      if (res.leagues.length === 1) {
+        selectLeague(res.leagues[0].sleeperLeagueId);
+        loadLeagueTrades(
+          res.leagues[0].sleeperLeagueId,
+          res.handle.sleeperUserId,
+        );
+      }
+    });
+  }
+
+  /** Back to the reader's own leagues, through the same load the panel opens with. */
+  function showOwnLeagues() {
+    clearList();
+    setLookup(null);
+    focusPickerRef.current = true;
+  }
+
+  function clearList() {
+    setLeagues([]);
+    setLeaguesError(null);
+    setLeaguesLoaded(false);
+    setRetrying(false);
+    focusPickerRef.current = false;
+    selectLeague("");
+  }
+
   /**
    * A handle was just saved. It may belong to a different Sleeper account, so
    * the league list, the trade list and any result on screen are all about
@@ -234,16 +297,8 @@ export function SleeperImportPanel({
    */
   function onHandleSaved(saved: SavedSleeperHandle) {
     setHandle(saved);
-    setLeagues([]);
-    setLeaguesError(null);
-    setLeaguesLoaded(false);
-    setRetrying(false);
-    focusPickerRef.current = false;
-    setLeagueId("");
-    setTrades([]);
-    setTradesError(null);
-    setSelectedTradeId("");
-    resetResult();
+    setLookup(null);
+    clearList();
   }
 
   function resetResult() {
@@ -276,7 +331,7 @@ export function SleeperImportPanel({
   }
 
   /** The action. Only ever runs when the reader asked for it. */
-  function loadLeagueTrades(id: string) {
+  function loadLeagueTrades(id: string, lookupUserId = lookup?.userId) {
     if (!id) return;
     setLoadedLeagueId("");
     setTrades([]);
@@ -284,7 +339,7 @@ export function SleeperImportPanel({
     setSelectedTradeId("");
     resetResult();
     startTrades(async () => {
-      const res = await listLeagueTrades(id);
+      const res = await listLeagueTrades(id, lookupUserId);
       if (res.ok) {
         setTrades(res.trades);
         setLoadedLeagueId(id);
@@ -312,6 +367,7 @@ export function SleeperImportPanel({
         sleeperTransactionId: tradeId,
         makePublic: mode === "share",
         savePrivate: mode === "order",
+        lookupUserId: lookup?.userId,
       });
       setOrdering(false);
       if (res.ok) {
@@ -327,7 +383,10 @@ export function SleeperImportPanel({
           // TradeResult moves focus to the share input when the link appears.
         } else if (mode === "order") {
           if (res.shareId) router.push(tradeReviewHref(res.shareId) as Route);
-          else setAnalyzeError("We could not save this trade for review right now.");
+          else
+            setAnalyzeError(
+              "We could not save this trade for review right now.",
+            );
         } else {
           requestAnimationFrame(() => resultRef.current?.focus());
         }
@@ -342,7 +401,10 @@ export function SleeperImportPanel({
     if (!shareUrl) return;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      trackEvent("share", { method: "copy_link", content_type: currentSection() });
+      trackEvent("share", {
+        method: "copy_link",
+        content_type: currentSection(),
+      });
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -352,65 +414,79 @@ export function SleeperImportPanel({
 
   // ---- The identity piece, through the shared gate -----------------------
   // One piece per state. A guest gets the sign-in button and no username
-  // form (saving needs a session); the gate puts the save notice under it and
-  // under the save form of a reader with nothing saved, so the page carries
-  // that notice once. A saved reader gets the identity card.
+  // form (saving needs a session). A reader with nothing saved gets the lookup
+  // form and the separate save form. A saved reader gets the identity card, with
+  // the lookup behind its button.
   const gateState = importGateState(signedIn, handle);
-  const identity = (
-    <SleeperHandleGate
-      state={gateState}
-      toolName="the Sleeper import"
-      nextPath="/tools/trade-calculator"
-      headingLevel={2}
-      changeLabel="Change username"
-      compact
-      renderForm={({ handle: saved }) =>
-        pickGateSlot<ReactNode>(gateState, {
-          guest: (
-            <>
-              <PanelHeader
-                title="Import a trade from Sleeper"
-                description="Sign in and save your Sleeper username to pull completed trades straight into Signal Check, with your league format detected automatically."
-              />
-              <div className="mt-4">
-                <Link
-                  href="/login?next=/tools/trade-calculator"
-                  className="ss-btn ss-btn-violet"
-                >
-                  <LogIn aria-hidden="true" className="h-4 w-4" />
-                  Sign in to import trades
-                </Link>
-              </div>
-            </>
-          ),
-          unsaved: (
-            <>
-              <PanelHeader
-                title="First, connect your Sleeper username"
-                description="We use your saved handle to find your leagues. We never post anything to Sleeper, and your league details stay private."
-              />
-              <div className="mt-4">
-                <SaveHandleForm
-                  submitLabel="Save and continue"
-                  onSaved={onHandleSaved}
-                />
-              </div>
-            </>
-          ),
-          saved: (
-            <SaveHandleForm
-              defaultUsername={saved?.username}
-              submitLabel="Save username"
-              onSaved={onHandleSaved}
-            />
-          ),
-        })
-      }
+  const lookupForm = (
+    <SleeperUsernameForm
+      idPrefix={lookupFormId}
+      value={lookupName}
+      onChange={setLookupName}
+      onSubmit={lookUp}
+      pending={lookingUp}
+      error={lookupError}
+      submitLabel="Find their leagues"
     />
   );
+  const identity = (
+    <>
+      {signedIn && !handle && (
+        <div className="mb-6">
+          <PanelHeader
+            title="Whose leagues?"
+            description="Look up any Sleeper username to import one of their completed trades, or save your own. We never post anything to Sleeper, and your league details stay private."
+          />
+        </div>
+      )}
+      <SleeperHandleGate
+        state={gateState}
+        toolName="the Sleeper import"
+        nextPath="/tools/trade-calculator"
+        headingLevel={handle ? 2 : 3}
+        compact
+        showing={lookup ? { username: lookup.username, what: "leagues" } : null}
+        actions={
+          lookup ? (
+            <button
+              type="button"
+              onClick={showOwnLeagues}
+              className="ss-btn ss-btn-outline ss-btn-sm"
+            >
+              Show my own leagues
+            </button>
+          ) : null
+        }
+        onAccountSaved={onHandleSaved}
+        renderForm={() =>
+          pickGateSlot<ReactNode>(gateState, {
+            guest: (
+              <>
+                <PanelHeader
+                  title="Import a trade from Sleeper"
+                  description="Sign in and save your Sleeper username to pull completed trades straight into Signal Check, with your league format detected automatically."
+                />
+                <div className="mt-4">
+                  <Link
+                    href="/login?next=/tools/trade-calculator"
+                    className="ss-btn ss-btn-violet"
+                  >
+                    <LogIn aria-hidden="true" className="h-4 w-4" />
+                    Sign in to import trades
+                  </Link>
+                </div>
+              </>
+            ),
+            unsaved: lookupForm,
+            saved: lookupForm,
+          })
+        }
+      />
+    </>
+  );
 
-  // ---- Signed out, or signed in with no saved handle ---------------------
-  if (!signedIn || !handle) {
+  // ---- Signed out, or nobody's leagues to list yet ----------------------
+  if (!signedIn || (!handle && !lookup)) {
     return (
       <PanelShell>
         <BackBar onBack={onBack} />
@@ -436,7 +512,7 @@ export function SleeperImportPanel({
             show a league its own logo. */}
         <div ref={pickerRef}>
           <p tabIndex={-1} className="ss-label text-ink">
-            Your Sleeper league
+            {lookup ? `Leagues for @${lookup.username}` : "Your Sleeper league"}
           </p>
 
           {loadingLeagues ? (
@@ -453,7 +529,11 @@ export function SleeperImportPanel({
           ) : leagues.length > 0 ? (
             <>
               <LeagueChoiceList
-                label="Your Sleeper league"
+                label={
+                  lookup
+                    ? `Leagues for @${lookup.username}`
+                    : "Your Sleeper league"
+                }
                 choices={leagues.map((l) => ({
                   sleeperLeagueId: l.sleeperLeagueId,
                   name: l.name,
@@ -502,7 +582,9 @@ export function SleeperImportPanel({
             !leaguesError &&
             leagues.length === 0 && (
               <p role="status" className="mt-2 text-sm text-ink-muted">
-                No active leagues found for your Sleeper account this season.
+                {lookup
+                  ? `No active leagues found for @${lookup.username} this season.`
+                  : "No active leagues found for your Sleeper account this season."}
               </p>
             )}
         </div>
@@ -511,9 +593,7 @@ export function SleeperImportPanel({
         {loadedLeagueId && (
           <div id={TRADE_LIST_ID} className="scroll-mt-24">
             <div className="flex items-center justify-between">
-              <p className="ss-label text-ink">
-                Pick a trade to analyze
-              </p>
+              <p className="ss-label text-ink">Pick a trade to analyze</p>
               {trades.length > 0 && (
                 <span className="ss-fig text-xs text-ink-subtle">
                   {trades.length} completed{" "}
@@ -541,10 +621,7 @@ export function SleeperImportPanel({
                 {tradesError}
               </p>
             ) : trades.length === 0 ? (
-              <p
-                role="status"
-                className="mt-2 py-4 text-sm text-ink-muted"
-              >
+              <p role="status" className="mt-2 py-4 text-sm text-ink-muted">
                 No completed trades found in this league yet.
               </p>
             ) : (

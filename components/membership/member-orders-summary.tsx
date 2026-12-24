@@ -12,8 +12,15 @@ import type { Database } from "@/lib/database.types";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import { lastCoveredDay } from "@/lib/email/membership-change-emails";
 import { loadPeriods } from "@/lib/membership/store";
-import { readMemberSubscription } from "./member-data";
-import { coveredThrough, isLiveRenewal } from "./member-state";
+import { loadWaitingRenewal } from "@/lib/membership/waiting-renewal";
+import { readMemberSubscription, readRenewing } from "./member-data";
+import {
+  coveredThrough,
+  isLiveRenewal,
+  keptUntil,
+  seasonRenewalWords,
+  takeoverStart,
+} from "./member-state";
 
 export async function memberOrdersSummary(session: SupabaseClient<Database>) {
   let line: string;
@@ -22,14 +29,22 @@ export async function memberOrdersSummary(session: SupabaseClient<Database>) {
       data: { user },
     } = await session.auth.getUser();
     if (!user) return null;
-    const [periods, sub] = await Promise.all([
+    const [periods, sub, waiting] = await Promise.all([
       loadPeriods(session, user.id),
       readMemberSubscription(session, user.id),
+      loadWaitingRenewal(session, user.id),
     ]);
     const now = new Date();
     const through = coveredThrough(periods, now);
+    const stopsAt = keptUntil(sub, now);
     if (isLiveRenewal(sub) && sub.status === "past_due") {
       line = "Your card was declined on your last Beacon Plus renewal.";
+    } else if (await readRenewing(session, user.id, periods, sub, now)) {
+      line = "Your membership renewal is being processed.";
+    } else if (stopsAt) {
+      // Its last charge is a part month, or already made, so no amount is named.
+      const pass = takeoverStart(periods, stopsAt);
+      line = `Monthly stops ${day(stopsAt)}${pass ? ", then your season pass takes over" : ""}.`;
     } else if (
       isLiveRenewal(sub) &&
       !sub.cancelAtPeriodEnd &&
@@ -37,6 +52,9 @@ export async function memberOrdersSummary(session: SupabaseClient<Database>) {
       Date.parse(sub.currentPeriodEnd) > now.getTime()
     ) {
       line = `Your membership renews ${day(sub.currentPeriodEnd)} for ${formatMoney(sub.renewalAmountCents)}.`;
+    } else if (waiting) {
+      const runs = through ? `Your access runs through ${lastCoveredDay(through.toISOString())}. ` : "";
+      line = `${runs}Your season pass ${seasonRenewalWords(waiting)}.`;
     } else if (through) {
       line = `Your access runs through ${lastCoveredDay(through.toISOString())}. It does not renew.`;
     } else {

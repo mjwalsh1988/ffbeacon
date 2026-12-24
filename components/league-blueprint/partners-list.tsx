@@ -16,14 +16,23 @@ export function PartnersList({
   view,
   linkUsername,
   linkSource,
+  leftOut = false,
 }: {
   view: BlueprintView;
   linkUsername: string | null;
   /** The reader's own `source` address parameter, for links only. */
   linkSource: string | null;
+  /** The member left some teams out as trade partners. */
+  leftOut?: boolean;
 }) {
   if (view.tradesClosed) return <p className="mt-2 text-sm text-ink-muted">{view.tradesClosed}</p>;
-  if (view.partners.length === 0) return <p className="mt-2 text-sm text-ink-muted">{NO_PARTNERS}</p>;
+  if (view.partners.length === 0) {
+    return (
+      <p className="mt-2 text-sm text-ink-muted">
+        {leftOut ? "No partner to suggest without the teams you left out." : NO_PARTNERS}
+      </p>
+    );
+  }
   return (
     <ul role="list" className="mt-2 grid gap-x-8 gap-y-4 sm:grid-cols-2">
       {view.partners.map((p, i) => {

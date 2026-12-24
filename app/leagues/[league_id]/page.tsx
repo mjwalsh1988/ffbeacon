@@ -22,7 +22,9 @@ import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { BlueprintCta } from "@/components/league-blueprint/blueprint-cta";
 import { LockedGamePlanCta } from "@/components/membership/locked-game-plan-cta";
-import { hasFeatureAccess } from "@/lib/membership/access";
+import { MemberGamePlanCta } from "@/components/membership/member-game-plan-cta";
+import { loadGamePlanReader } from "@/lib/membership/game-plan-reader";
+import { ownRosterId } from "@/lib/membership/own-team";
 import {
   loadAdReader,
   loadAdWindow,
@@ -1935,17 +1937,23 @@ async function BlueprintCtaSection({
 }) {
   const supabase = await createClient();
   const admin = createAdminClient();
-  const [candidates, rosters] = await Promise.all([
+  const [candidates, rosters, reader] = await Promise.all([
     loadViewerCandidates(supabase, leagueRowId),
     // A failed read offers nothing.
     loadRostersOnce(leagueRowId).catch((error: unknown) => {
       console.error("[league] blueprint roster read failed", error);
       return null;
     }),
+    loadGamePlanReader(leagueRowId),
   ]);
   if (!rosters) return null;
-  const viewerRosterId = matchViewerRoster(candidates, searchedUsername, focusedRosterId, viewerSleeperUserId);
-  const ownId = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
+  // Once the paywall is in force a member opens their own team only, so the
+  // block is about that team whatever the address is looking at.
+  const memberTeam = reader.kind === "member" ? reader.team : null;
+  const viewerRosterId = memberTeam
+    ? ownRosterId(memberTeam)
+    : matchViewerRoster(candidates, searchedUsername, focusedRosterId, viewerSleeperUserId);
+  const ownId = memberTeam ? viewerRosterId : matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
   if (noBlueprintFor(settings, rosters, [viewerRosterId, ownId])) return null;
   const viewerTeamName =
     viewerRosterId != null ? (rosters.find((r) => r.sleeperRosterId === viewerRosterId)?.teamName ?? null) : null;
@@ -1962,7 +1970,10 @@ async function BlueprintCtaSection({
       linkUsername={linkUsername}
     />
   ) : null;
-  if (!(await hasFeatureAccess("game-plan"))) {
+  if (memberTeam && viewerRosterId === null) {
+    return <MemberGamePlanCta known={memberTeam.status === "known"}>{reviewRow}</MemberGamePlanCta>;
+  }
+  if (reader.kind === "not-member") {
     const gamePlanHref = leagueHref(
       sleeperLeagueId,
       viewerRosterId != null ? `/game-plan?roster=${viewerRosterId}` : "/game-plan",

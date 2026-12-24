@@ -20,6 +20,7 @@ import type { TeamStatus } from "@/lib/league-team-status";
 import type { ResolvedPlayer, TeamCardData } from "@/lib/league-view-data";
 import { buildTeamProfile, leagueStarterBaselines, type TeamProfile } from "@/lib/trade-finder/profile";
 import type { FinderTeam } from "@/lib/trade-finder/types";
+import type { MemberAdvice } from "./choices";
 import { computeActivity } from "./activity";
 import { computeAge, type AgePlayer } from "./age";
 import {
@@ -106,6 +107,12 @@ export type BlueprintInputs = {
   /** The season gate's sentence when no deal may be suggested. */
   tradesClosed?: string | null;
   settings: LeagueBlueprintSettings;
+  /**
+   * One member's saved choices for their own team. Absent for the shared plan.
+   * They steer the advice (calls, buys, partners, priorities, activity) and
+   * never the grades, the standing, the ranks or the values.
+   */
+  member?: MemberAdvice;
 };
 
 /** Profiles for every finder team, against the league's own starter baselines. */
@@ -156,6 +163,11 @@ export function buildBlueprintView(input: BlueprintInputs): BlueprintView {
   const myProfile = profiles.get(input.rosterId) ?? null;
   const pulseMine = input.pulse?.find((p) => p.rosterId === input.rosterId) ?? null;
   const direction = myProfile?.direction ?? null;
+  const limits = input.member?.limits;
+  // The team as the advice reads it: the member's own plan when they chose one.
+  const adviceProfile =
+    myProfile && limits?.myDirection ? { ...myProfile, direction: limits.myDirection } : myProfile;
+  const adviceDirection = adviceProfile?.direction ?? null;
 
   // ---- players, stored once ----------------------------------------------
   const players: Record<string, BlueprintPlayer> = {};
@@ -226,21 +238,26 @@ export function buildBlueprintView(input: BlueprintInputs): BlueprintView {
       signal: players[p.id].signal,
     }));
   const calls = computeCalls(callPlayers, {
-    direction: direction ?? "balanced",
+    direction: adviceDirection ?? "balanced",
     isDynasty: input.isDynasty,
     ageCutoff: input.settings.calls.ageCutoff,
     windowDays: input.signalWindowDays,
+    neverTradeIds: limits?.neverGiveIds,
   });
 
   // ---- buy targets -----------------------------------------------------------
   const others = [...profiles.values()].filter((p) => p.team.rosterId !== input.rosterId);
-  const buys = myProfile && !input.tradesClosed
+  const buys = adviceProfile && !input.tradesClosed
     ? computeBuyTargets({
-        mine: myProfile,
+        mine: adviceProfile,
         others,
         signals: input.signals,
         myRosterId: input.rosterId,
         settings: input.settings.calls,
+        neverGiveIds: limits?.neverGiveIds,
+        neverTargetIds: limits?.neverGetPlayerIds,
+        skipRosterIds: limits?.skipRosterIds,
+        wantPositions: input.member?.wantPositions,
       })
     : [];
   for (const g of buys) {
@@ -379,7 +396,16 @@ export function buildBlueprintView(input: BlueprintInputs): BlueprintView {
   const statusLabels = new Map(
     (input.pulse ?? []).map((p) => [p.rosterId, p.status?.label ?? null] as const),
   );
-  const partners = myProfile ? computePartners(myProfile, others, statusLabels, input.settings.partners, T) : [];
+  const partners = adviceProfile
+    ? computePartners(adviceProfile, others, statusLabels, input.settings.partners, T, limits?.skipRosterIds, limits?.neverGiveIds)
+    : [];
+  // A season whose every priced pick is on the member's "will not trade" list
+  // is not draft capital the plan may tell them to spend.
+  const spendable = new Set(
+    (myProfile?.team.picks ?? [])
+      .filter((p) => p.hasValue && !limits?.neverGiveIds?.has(p.key))
+      .map((p) => p.season),
+  );
 
   const sellNames = callPlayers
     .filter((p) => calls[p.id]?.call === "sell")
@@ -393,7 +419,7 @@ export function buildBlueprintView(input: BlueprintInputs): BlueprintView {
     {
       teamCount: T,
       leagueKind: kind,
-      direction,
+      direction: adviceDirection,
       positional: grades.filter((g) => isPricedPosition(g.key)),
       needs,
       sellShare: activity.pricedCount > 0 ? activity.sellsPct / 100 : 0,
@@ -405,7 +431,9 @@ export function buildBlueprintView(input: BlueprintInputs): BlueprintView {
           ? {
               grade: picksGrade,
               rank: mine.statRanks.picks,
-              seasons: capital.seasons.filter((s) => s.value > 0).map((s) => s.season),
+              seasons: capital.seasons
+                .filter((s) => s.value > 0 && (!limits?.neverGiveIds || spendable.has(s.season)))
+                .map((s) => s.season),
             }
           : null,
       ageGap: age.gap,

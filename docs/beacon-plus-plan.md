@@ -43,7 +43,8 @@ Trust the code over this file once the code exists.
   retried, then access ends.
 - A manual payment starts access when the admin confirms it.
 - Season to yearly upgrade swaps an unused Basic code for a Premium one.
-- A member can open any team's Game Plan in a league they can view.
+- A member opens the Game Plan of their own teams only (owner decision 4
+  below, which replaced the earlier default of any team they could view).
 - Admins always have access.
 - Membership orders never enter the review queue or count toward
   maxOpenOrders.
@@ -148,3 +149,17 @@ These are final and replace anything above that disagrees.
 1. Only a membership that a coupon makes free (nothing left to pay) includes no team review of any kind. A coupon that only discounts the price still includes the review of the plan's tier: a Basic Review with a season pass, a Premium Review with a year. For a free membership, checkout states this clearly at purchase and offers an upgrade toggle to add a Basic Review or a Premium Review as an add-on at a discount. The discount is 10 percent by default and the percentage is editable in the admin membership settings. Add-on prices come from the products table.
 2. A season pass payment that arrives after its season has ended is applied to the next season automatically. The admin order page has a button that sends the customer an email saying the payment was applied late and that access covers the next season, with its dates. The email goes out only when the button is pressed, once per order, and is logged as a membership event.
 3. The Game Plan snapshot saved with a team review order is stored where only the admin can read it, not in the order data a customer can read. Existing orders are moved by a one-time backfill.
+4. Own teams only. Once the paywall is in force, a member opens the full Game Plan for their own teams and no others: the roster in the league that is owned or co-owned by the Sleeper account saved on their FF Beacon account. Any other team shows the locked page with the overall grade, in words written for a member, with a link to their own team. Admins open every team. The rule is in lib/membership/own-team.ts and game-plan-reader.ts, and nothing in the address (username, roster) counts as proof. A read that fails denies.
+5. Sharing. Once the paywall is in force, a member (or an admin) can share the picture of their own team's Game Plan, or a link to that picture, and nothing else. No other team's page and no locked page has a share control, and no Game Plan page has a page link to copy. The picture link is signed on the server after the ownership check and works for at least 7 days (lib/membership/share-picture-token.ts). Without a good signature the picture routes show the grade only.
+
+## Game Plan customizations
+
+Approved 2026-12-23. A member can set six choices for their own team: players (and draft picks) they will not trade, "not interested" on a trade idea, players they do not want, teams they will not trade with, their own direction (dynasty only), and positions they want. Code: lib/league-blueprint/choices.ts, choices-store.ts and personal.ts, app/actions/game-plan-choices.ts, components/game-plan-choices/. Any later feature that reads the choices follows these rules.
+
+A. Own team only. Choices are set, read and applied only for a team the server has proven to be the account's own (lib/membership/own-team.ts). Nothing in the address or a form counts as proof. An unknown team is refused.
+B. A choice changes advice only: calls, buy targets, trades, partners and priorities. It never changes a grade, the standing, a rank or a value. The shared row in league_blueprint_cache never holds a personal result. Personal results live in game_plan_personal_results, readable by the server only, and are keyed to the shared plan plus the choices.
+C. Who: Beacon Plus members and admins, on their own team. While the Game Plan is still free, any signed-in reader on their own team. Guests never.
+D. One set of choices, two places. The same panel is on the Game Plan and on Trade Ideas and says that a change applies to both. On Trade Ideas the saved lists (players, picks, teams) are always enforced, and the filters of one search narrow further inside them. Direction and positions fill in the controls Trade Ideas already has, and can be changed there for one search. "Not interested" passes are one store, for 14 days.
+E. A page says "Customized by you" and what is in effect whenever choices shaped it, with a link to change them and a link to the standard view (?plan=standard).
+F. The share picture is always the standard plan. The share control says so when choices are in effect.
+G. A team review order keeps the customer's choices, in words, in order_admin_snapshots, where only the admin can read them. The admin order page shows them.

@@ -155,4 +155,15 @@ describe("computeBuyTargets", () => {
     expect(first.playerId).toBe(second);
     expect(first.strength).toBe("hard");
   });
+
+  it("does not price targets against a player the member will not trade", () => {
+    const settings = { ...DEFAULT_LEAGUE_BLUEPRINT_SETTINGS.calls, targetValueLow: 0.9, targetValueHigh: 1.1 };
+    const best = { ...mine.surplus[0], playerId: "best", value: 9000, hasValue: true };
+    const next = { ...best, playerId: "next", value: 1000 };
+    const rich = { ...mine, surplus: [best, next] };
+    const run = (over: object) => computeBuyTargets({ mine: rich, others, signals: new Map(), myRosterId: 1, settings, ...over });
+    const without = computeBuyTargets({ mine: { ...mine, surplus: [next] }, others, signals: new Map(), myRosterId: 1, settings });
+    expect(run({ neverGiveIds: new Set(["best"]) })).toEqual(without);
+    expect(run({ neverGiveIds: new Set() })).toEqual(run({}));
+  });
 });

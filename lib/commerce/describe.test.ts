@@ -5,6 +5,7 @@ import {
   orderSubjectLabel,
   orderSubjectLine,
   productKindName,
+  renewalSentence,
   reorderPlace,
   tradeLine,
   tradeSideName,
@@ -66,6 +67,19 @@ function trade(p: PublicSharePayload, summary = tradeLine(p)): TradeReviewContex
     links: { share: "/tools/trade-calculator/v/s", calculator: "/tools/trade-calculator" },
   };
 }
+
+describe("renewalSentence", () => {
+  it("states no price for a last part month, and no renewal once monthly has stopped", () => {
+    const context = {
+      autoRenew: true,
+      renewsAt: "2027-07-10T16:00:00Z",
+      renewalCents: null,
+      windowEndsAt: "2027-07-10T16:00:00Z",
+    } as unknown as Parameters<typeof renewalSentence>[0];
+    expect(renewalSentence(context)).toContain("for less than a full month's price");
+    expect(renewalSentence({ ...context, autoRenew: false })).toContain("It does not renew");
+  });
+});
 
 describe("tradeLine", () => {
   it("joins each side's names with 'and' and the sides with 'for'", () => {

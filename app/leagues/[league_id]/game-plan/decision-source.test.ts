@@ -21,6 +21,10 @@ describe("blueprint page", () => {
     expect(src).toContain("<DecisionValuesNotice");
     expect(src).toContain("readerSourceName={readerSourceName}");
   });
+  it("gives the trades their own sentence when they do not follow a saved direction", () => {
+    expect(src).toMatch(/chosen && view\.directionNotInDeals\s*\? "Your games are done for this season/);
+    expect(src).toMatch(/<StrategyPanel[\s\S]{0,400}chosenPlan=\{dealsPlan\}/);
+  });
 });
 
 describe("waivers page", () => {

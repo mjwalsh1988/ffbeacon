@@ -15,6 +15,7 @@ export function MemberResumeButton() {
   const [pending, startTransition] = useTransition();
 
   const resume = () => {
+    if (pending) return;
     setError("");
     startTransition(async () => {
       try {
@@ -36,9 +37,12 @@ export function MemberResumeButton() {
 
   return (
     <>
-      <button type="button" onClick={resume} disabled={pending} className="ss-btn ss-btn-violet">
+      <button type="button" onClick={resume} aria-disabled={pending} className="ss-btn ss-btn-violet">
         {pending ? "Working" : "Turn renewal back on"}
       </button>
+      <span role="status" className="sr-only">
+        {pending ? "Working on it." : ""}
+      </span>
       {error && (
         <p role="alert" className="mt-3 text-sm font-medium text-signal-danger">
           {error}

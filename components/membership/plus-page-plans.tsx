@@ -18,10 +18,12 @@ export function PlusPagePlans({ model }: { model: PlusPageModel }) {
         <p className="mt-3 max-w-[65ch] text-base text-ink">{model.noPlans}</p>
       ) : (
         <>
-          <p className={`mt-3 max-w-[65ch] ${BODY}`}>
-            All three plans open the same features. The difference is how long they last and which team review comes with
-            them.
-          </p>
+          {model.plans.length > 1 && (
+            <p className={`mt-3 max-w-[65ch] ${BODY}`}>
+              {model.plans.length === 3 ? "All three plans" : "The plans"} open the same features. The difference is how
+              long they last and which team review comes with them.
+            </p>
+          )}
           {model.offSale && <p className="mt-3 max-w-[65ch] text-base font-bold text-ink">{model.offSale}</p>}
           <div className="mt-6 border-t border-line">
             {model.plans.map((plan) => (

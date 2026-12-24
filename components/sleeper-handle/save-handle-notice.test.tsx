@@ -12,7 +12,7 @@ function linkHref(html: string): string | null {
 
 describe("SaveHandleNotice, guest", () => {
   const html = renderToStaticMarkup(
-    <SaveHandleNotice state="guest" nextPath="/tools/faab" />,
+    <SaveHandleNotice nextPath="/tools/faab" />,
   );
 
   it("shows the exact title, body and button", () => {
@@ -30,7 +30,6 @@ describe("SaveHandleNotice, guest", () => {
   it("carries the query as well as the path", () => {
     const withQuery = renderToStaticMarkup(
       <SaveHandleNotice
-        state="guest"
         nextPath="/tools/league-pulse?username=beacon+mike&season=2026"
       />,
     );
@@ -49,13 +48,13 @@ describe("SaveHandleNotice, guest", () => {
     "",
   ])("falls back to the home page for the hostile next path %j", (next) => {
     const hostile = renderToStaticMarkup(
-      <SaveHandleNotice state="guest" nextPath={next} />,
+      <SaveHandleNotice nextPath={next} />,
     );
     expect(linkHref(hostile)).toBe("/login?next=%2F");
   });
 
   it("falls back to the home page with no next path at all", () => {
-    expect(linkHref(renderToStaticMarkup(<SaveHandleNotice state="guest" />))).toBe(
+    expect(linkHref(renderToStaticMarkup(<SaveHandleNotice />))).toBe(
       "/login?next=%2F",
     );
   });
@@ -69,7 +68,6 @@ describe("SaveHandleNotice, guest above a league list", () => {
   it("counts the leagues in the body", () => {
     const html = renderToStaticMarkup(
       <SaveHandleNotice
-        state="guest"
         leagueCount={7}
         nextPath="/tools/league-pulse"
       />,
@@ -83,13 +81,13 @@ describe("SaveHandleNotice, guest above a league list", () => {
   });
 
   it("writes one league in the singular", () => {
-    expect(saveHandleNoticeCopy({ state: "guest", leagueCount: 1 }).body).toBe(
+    expect(saveHandleNoticeCopy({ leagueCount: 1 }).body).toBe(
       "With a free account this 1 league is waiting on the home page every time you visit.",
     );
   });
 
   it("writes two leagues in the plural", () => {
-    expect(saveHandleNoticeCopy({ state: "guest", leagueCount: 2 }).body).toBe(
+    expect(saveHandleNoticeCopy({ leagueCount: 2 }).body).toBe(
       "With a free account these 2 leagues are waiting on the home page every time you visit.",
     );
   });
@@ -97,45 +95,19 @@ describe("SaveHandleNotice, guest above a league list", () => {
   it.each([0, -1, 2.5, Number.NaN])(
     "uses the plain guest wording for a count of %s",
     (count) => {
-      expect(saveHandleNoticeCopy({ state: "guest", leagueCount: count })).toEqual(
-        saveHandleNoticeCopy({ state: "guest" }),
+      expect(saveHandleNoticeCopy({ leagueCount: count })).toEqual(
+        saveHandleNoticeCopy({}),
       );
     },
   );
 });
 
-describe("SaveHandleNotice, member with nothing saved", () => {
-  const html = renderToStaticMarkup(
-    <SaveHandleNotice state="member-unsaved" nextPath="/tools/faab" />,
-  );
-
-  it("shows the exact title and body", () => {
-    expect(html).toContain("Save your Sleeper name");
-    expect(html).toContain(
-      "Save it once and every tool opens with your leagues loaded.",
-    );
-  });
-
-  it("has no link and no button", () => {
-    expect(html).not.toContain("<a ");
-    expect(html).not.toContain("<button");
-    expect(html).not.toContain(BUTTON);
-  });
-
-  it("ignores a league count", () => {
-    expect(
-      saveHandleNoticeCopy({ state: "member-unsaved", leagueCount: 4 }),
-    ).toEqual(saveHandleNoticeCopy({ state: "member-unsaved" }));
-  });
-});
-
 describe("SaveHandleNotice, every variant", () => {
   const variants = [
-    renderToStaticMarkup(<SaveHandleNotice state="guest" nextPath="/" />),
+    renderToStaticMarkup(<SaveHandleNotice nextPath="/" />),
     renderToStaticMarkup(
-      <SaveHandleNotice state="guest" leagueCount={3} nextPath="/" />,
+      <SaveHandleNotice leagueCount={3} nextPath="/" />,
     ),
-    renderToStaticMarkup(<SaveHandleNotice state="member-unsaved" />),
   ];
 
   it.each(variants)("is a plain box: no role, no live region, no focus, no heading", (html) => {

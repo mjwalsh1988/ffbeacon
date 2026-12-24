@@ -84,6 +84,48 @@ export function coverageEnd(periods: MembershipPeriod[], now: Date): Date | null
   return first && first.startsAt <= now ? first.endsAt : null;
 }
 
+/** Where an account's access stands, for telling its member. */
+export interface AccessOutline {
+  /** When the access running now stops; when none is, the end of the latest past one. */
+  endsAt: string | null;
+  /** Access already paid for that starts later, after days without any. */
+  next: { startsAt: string; season: boolean } | null;
+}
+
+/** `paidThrough` is the end of access just paid for that has no period yet. */
+export function accessOutline(
+  periods: MembershipPeriod[],
+  now: Date,
+  paidThrough: string | null = null,
+): AccessOutline {
+  const runs = accessTimeline(periods, now);
+  let end = runs[0] && runs[0].startsAt <= now ? (runs.shift() as AccessWindow).endsAt : null;
+  const paid = paidThrough ? new Date(paidThrough) : null;
+  if (paid && paid > now && (!end || paid > end)) {
+    end = paid;
+    while (runs[0] && runs[0].startsAt <= end) {
+      const joined = runs.shift() as AccessWindow;
+      if (joined.endsAt > end) end = joined.endsAt;
+    }
+  }
+  const next = runs[0] ?? null;
+  const past = periods
+    .filter((p) => !p.revokedAt && new Date(p.endsAt) <= now)
+    .sort((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt))[0];
+  return {
+    endsAt: end?.toISOString() ?? past?.endsAt ?? null,
+    next: next && {
+      startsAt: next.startsAt.toISOString(),
+      season: periods.some(
+        (p) =>
+          !p.revokedAt &&
+          p.plan === "season" &&
+          Date.parse(p.startsAt) === next.startsAt.getTime(),
+      ),
+    },
+  };
+}
+
 /** Add calendar months in America/New_York. */
 export function addMonthsEastern(date: Date, months: number): Date {
   const parts = easternParts(date);

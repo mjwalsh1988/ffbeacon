@@ -7,6 +7,7 @@ import { loadOrderForOwner } from "@/lib/commerce/orders";
 import { canReconcile, reconcileStripeOrder } from "@/lib/commerce/reconcile";
 import { isMembershipContext } from "@/lib/commerce/types";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
+import { loadMembershipSettings } from "@/lib/membership/settings";
 import type { OrderPerk } from "@/components/commerce/included-review-state";
 import { OrderPaidTracker } from "@/components/commerce/order-paid-tracker";
 import { OrderSheet } from "@/components/commerce/order-sheet";
@@ -84,6 +85,10 @@ export default async function OrderPage({
     }
   }
 
+  const activationHours = membership
+    ? (await loadMembershipSettings(admin)).manualActivationHours
+    : undefined;
+
   return (
     <>
       {suspended && (
@@ -108,6 +113,7 @@ export default async function OrderPage({
         payNotice={payNotice}
         readOnly={suspended}
         perk={perk}
+        activationHours={activationHours}
       />
     </>
   );

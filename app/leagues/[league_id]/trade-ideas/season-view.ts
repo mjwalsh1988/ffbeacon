@@ -2,7 +2,9 @@
  * The season and ownership decisions the Trade Ideas page makes for itself. Pure.
  */
 
+import type { ChoicesNoticeState } from "@/components/game-plan-choices/choices-notice";
 import { categorizeLeague } from "@/lib/league-category";
+import { describeChoices, isEmptyChoices, type GamePlanChoices } from "@/lib/league-blueprint/choices";
 import type { SleeperLeague } from "@/lib/sleeper";
 import type { TradeFinderLeague } from "@/lib/trade-finder-data";
 import { tradeLeagueKindOf } from "@/lib/trade-finder/types";
@@ -58,6 +60,35 @@ export function withoutFinishedSeason(league: TradeFinderLeague): TradeFinderLea
       players: team.players.map((p) => ({ ...p, projPoints: null })),
     })),
   };
+}
+
+/** Said when a saved direction has no use because this team's games are done. */
+export const DIRECTION_UNUSED =
+  "Your saved direction is not used here because your games are done for this season, so deals are ranked on value.";
+
+/**
+ * What the member is told about their saved choices above the suggestions, and
+ * the choices really in effect. A saved direction only opens the Compete or
+ * Rebuild control, and that control follows the season once the games are done,
+ * so the direction is then named as unused and never as in effect.
+ */
+export function finderChoicesNotice(input: {
+  choices: GamePlanChoices;
+  passes: number;
+  isDynasty: boolean;
+  gamesDone: boolean;
+  /** The reader asked for the standard view. */
+  standard: boolean;
+}): { notice: ChoicesNoticeState | null; inEffect: GamePlanChoices } {
+  const { choices, isDynasty } = input;
+  const unused = isDynasty && input.gamesDone && choices.direction !== null;
+  const inEffect = unused ? { ...choices, direction: null } : choices;
+  if (input.standard && !isEmptyChoices(choices)) return { notice: { kind: "standard" }, inEffect };
+  const summary = describeChoices(inEffect, input.passes, isDynasty);
+  if (summary) {
+    return { notice: { kind: "applied", summary, ...(unused ? { note: DIRECTION_UNUSED } : {}) }, inEffect };
+  }
+  return { notice: unused ? { kind: "unused", note: DIRECTION_UNUSED } : null, inEffect };
 }
 
 /**

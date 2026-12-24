@@ -245,13 +245,13 @@ export function MembershipSettingsForm({
           {...field("manualActivationHours")}
           inputMode="numeric"
           label="PayPal and Venmo activation, in hours"
-          help="Changing this does not change the site yet: pages and emails say 24 hours in fixed text."
+          help="Shown on /plus, at checkout, on the membership page and on membership order pages. Order emails, the locked Game Plan and the Terms still say 24 hours in fixed text."
         />
       </MembershipSettingsGroup>
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={pending} className="ss-btn ss-btn-sm">
-          {pending ? "Saving..." : "Save settings"}
+          {pending ? "Saving" : "Save settings"}
         </button>
         <p role="status" aria-live="polite" className="text-sm text-ink">
           {status}

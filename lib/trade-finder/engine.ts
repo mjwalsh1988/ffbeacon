@@ -456,8 +456,11 @@ export function findTrades(input: TradeFinderInput): TradeFinderResult {
   const profiles = input.teams.map((team) =>
     buildTeamProfile(team, slots, baselines, { isDynasty: input.isDynasty }),
   );
-  const mine = profiles.find((p) => p.team.rosterId === input.myRosterId);
-  if (!mine) return empty;
+  const read = profiles.find((p) => p.team.rosterId === input.myRosterId);
+  if (!read) return empty;
+  const mine = input.limits?.myDirection
+    ? { ...read, direction: input.limits.myDirection }
+    : read;
 
   const lineupUnavailable = profiles.every((p) => p.startingTotal === null);
 
@@ -517,6 +520,13 @@ export function findTrades(input: TradeFinderInput): TradeFinderResult {
     // that part of their question was impossible would be noise on a card they
     // are reading for something else.
     notice: suggestions.length === 0 ? notice : null,
+    ...(passedTargets.size > 0
+      ? {
+          repeatKeys: suggestions
+            .filter((s) => passedTargets.has(targetKeyOf(s)))
+            .map((s) => s.key),
+        }
+      : {}),
   };
 }
 
@@ -623,6 +633,7 @@ function collect(
     offerPlayerIds,
     allowPicks: input.allowPicks,
     widen: specificAsk || givePositions.size > 0,
+    excludeIds: input.limits?.neverGiveIds,
   });
   // The pinned outgoing package, in the order the reader named it. Read back
   // out of the pool rather than rebuilt, so a player the pool refused (no
@@ -1021,8 +1032,10 @@ function collect(
     }
   }
 
+  const skipped = input.limits?.skipRosterIds;
   for (const theirs of profiles) {
     if (theirs.team.rosterId === input.myRosterId) continue;
+    if (skipped?.has(theirs.team.rosterId)) continue;
 
     const acquirable = acquirablePool(theirs, mine, {
       goal,
@@ -1030,6 +1043,7 @@ function collect(
       targetPlayerIds,
       allowPicks: input.allowPicks,
       positions: wantPositions.size > 0 ? wantPositions : null,
+      excludePlayerIds: input.limits?.neverGetPlayerIds,
     });
     if (acquirable.length === 0) continue;
     if (targetPlayerIds.length > 0) anyTeamHoldsTargets = true;
@@ -1133,6 +1147,7 @@ function collect(
           strategy,
           allowPicks: input.allowPicks,
           positions: givePositions.size > 0 ? givePositions : null,
+          excludeIds: input.limits?.neverGiveIds,
         });
 
         if (goal === "consolidate") {
@@ -1172,6 +1187,7 @@ function collect(
 
       for (const theirs of profiles) {
         if (theirs.team.rosterId === input.myRosterId) continue;
+        if (skipped?.has(theirs.team.rosterId)) continue;
         // Recomputed rather than reused: a comparable piece on their side is
         // only on the table because the reader is putting up an equal one, so
         // it depends on this anchor and cannot be cached across anchors.
@@ -1182,6 +1198,7 @@ function collect(
           allowPicks: input.allowPicks,
           comparableTo: anchorValue,
           positions: wantPositions.size > 0 ? wantPositions : null,
+          excludePlayerIds: input.limits?.neverGetPlayerIds,
         }).filter((a) => !anchorSet.some((held) => assetId(held) === assetId(a)));
         if (pool.length === 0) continue;
         // A team with nothing spare can still have somebody the reader can

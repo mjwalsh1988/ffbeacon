@@ -561,3 +561,75 @@ describe("sendMembershipEmail", () => {
     expect(sent).toHaveLength(1);
   });
 });
+
+describe("the last monthly charge before a season pass", () => {
+  // The season starts 12 days after this charge.
+  const cancel_at = seconds("2027-08-13T12:00:00Z");
+  const kept = (row: Record<string, unknown> = {}) => seed({ metadata: { cancel_at }, ...row });
+  const season = {
+    id: "season",
+    user_id: "u1",
+    plan: "season",
+    starts_at: "2027-08-01T04:00:00Z",
+    // Far enough off that the real clock is before it.
+    ends_at: "2099-02-01T05:00:00Z",
+    revoked_at: null,
+  };
+
+  it("records the smaller charge as the price, and where its access ends", async () => {
+    kept();
+    subscription = stripeSub({ cancel_at, items: { data: [{ current_period_end: cancel_at }] } });
+    await paid({ amount_paid: 387 });
+    expect(db.tables.orders[0]).toMatchObject({
+      list_price_cents: 387,
+      discount_cents: 0,
+      amount_cents: 387,
+      context: { accessUntil: "2027-08-13T12:00:00.000Z" },
+    });
+    expect(kinds()).not.toContain("renewal_amount_mismatch");
+    // It will not renew again.
+    expect(row().cancel_at_period_end).toBe(true);
+  });
+
+  it("promises no renewal after the last part, and no price before it", async () => {
+    kept();
+    await paid({ amount_paid: 387 });
+    expect(db.tables.orders[0].context).toMatchObject({ autoRenew: false, renewalCents: null });
+
+    kept({ metadata: { cancel_at: seconds("2027-09-10T12:00:00Z") } });
+    await paid();
+    expect(db.tables.orders[0].context).toMatchObject({ autoRenew: true, renewalCents: null });
+
+    kept({ metadata: { cancel_at: seconds("2027-11-10T12:00:00Z") } });
+    await paid();
+    expect(db.tables.orders[0].context).toMatchObject({ autoRenew: true, renewalCents: 999 });
+  });
+
+  it("still reports a short charge that is not the last part", async () => {
+    kept({ metadata: { cancel_at: seconds("2027-12-01T12:00:00Z") } });
+    await paid({ amount_paid: 387 });
+    expect(kinds()).toContain("renewal_amount_mismatch");
+  });
+
+  it("sends no ended email when it stops as planned", async () => {
+    kept({ metadata: { cancel_at: seconds(PAID_AT) } });
+    db.tables.membership_periods = [season];
+    await run("customer.subscription.deleted", stripeSub({ status: "canceled" }));
+    expect(row()).toMatchObject({ status: "canceled", cancel_reason: "upgrade" });
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("emails when it ended early on a declined card, or its season pass was refunded", async () => {
+    kept({ status: "past_due" });
+    db.tables.membership_periods = [season];
+    await run("customer.subscription.deleted", stripeSub({ status: "canceled" }));
+    expect(row()).toMatchObject({ cancel_reason: "payment_failed" });
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+
+    mocks.send.mockClear();
+    kept({ metadata: { cancel_at: seconds(PAID_AT) } });
+    db.tables.membership_periods = [{ ...season, revoked_at: PAID_AT }];
+    await run("customer.subscription.deleted", stripeSub({ status: "canceled" }));
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+  });
+});

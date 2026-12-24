@@ -2,18 +2,22 @@
 import "./characterization-dom";
 import {
   active,
+  all,
   byRole,
   click,
+  fire,
   mount,
   pageText,
   queryRole,
   tick,
+  type,
   unmount,
 } from "./characterization-harness";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SleeperImportPanel } from "./sleeper-import-panel";
-import { listImportLeagues } from "./import-actions";
+import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
+import { listImportLeagues, listLeagueTrades } from "./import-actions";
 
 vi.mock("./import-actions", () => ({
   listImportLeagues: vi.fn(),
@@ -76,5 +80,41 @@ describe("Sleeper import panel, failed league list", () => {
     expect(byRole("button", "Try again")).toBe(button);
     expect(button.getAttribute("aria-disabled")).toBeNull();
     expect(pageText()).toContain("Your Sleeper league");
+  });
+});
+
+describe("Sleeper import panel, looking somebody else up", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("self", globalThis);
+    vi.stubGlobal("FormData", class {});
+    vi.stubGlobal("cancelAnimationFrame", clearTimeout);
+    vi.mocked(listImportLeagues).mockReset();
+    vi.mocked(listLeagueTrades).mockReset().mockResolvedValue({ ok: false, error: "None." });
+    vi.mocked(saveSleeperHandle).mockReset();
+  });
+  afterEach(async () => {
+    await unmount();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([null, "sleeperfan"])("lists their leagues and saves nothing (saved: %s)", async (saved) => {
+    const league = { sleeperLeagueId: "9", name: "Rival League", season: "2026", avatar: null, categoryKey: null };
+    const theirs = { username: "rival", sleeperUserId: "555", displayName: null, avatar: null, verifiedAt: null };
+    if (saved) vi.mocked(listImportLeagues).mockResolvedValueOnce(FAILED);
+    await mount(
+      createElement(SleeperImportPanel, { signedIn: true, initialUsername: saved, onBack: () => {} }),
+    );
+    vi.mocked(listImportLeagues).mockResolvedValueOnce({ ok: true, handle: theirs, leagues: [league] } as never);
+    if (saved) await click(byRole("button", "Look up a username"));
+    await type(all().find((el) => el.nodeName === "INPUT")!, "Rival");
+    await fire(all().find((el) => el.nodeName === "FORM")!, "submit");
+    await tick();
+    expect(listImportLeagues).toHaveBeenLastCalledWith({ username: "rival" });
+    expect(pageText()).toContain("Leagues for @rival");
+    // Every later request says whose league it is.
+    expect(listLeagueTrades).toHaveBeenCalledWith("9", "555");
+    expect(saveSleeperHandle).not.toHaveBeenCalled();
   });
 });

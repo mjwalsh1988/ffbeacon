@@ -14,22 +14,18 @@ export type SleeperUsernameFormProps = {
   /** Anything else running that should hold the button. */
   busy?: boolean;
   error: string | null;
+  submitLabel?: string;
   /** The season select, left out by a tool that has no season to choose. */
   season?: {
     value: string;
     options: string[];
     onChange: (value: string) => void;
   };
-  /**
-   * The "save this handle" checkbox. Signed-in readers only: a guest has
-   * nowhere to save it, so pass null.
-   */
-  saveHandle: { checked: boolean; onChange: (checked: boolean) => void } | null;
 };
 
 /**
- * The Sleeper username form a tool hands to SleeperHandleGate. Controlled and
- * presentational: the caller owns the state and runs the lookup.
+ * The username lookup form a tool hands to SleeperHandleGate. It never saves.
+ * Controlled and presentational: the caller owns the state and runs the lookup.
  */
 export function SleeperUsernameForm({
   idPrefix,
@@ -39,8 +35,8 @@ export function SleeperUsernameForm({
   pending,
   busy = pending,
   error,
+  submitLabel = "Find my leagues",
   season,
-  saveHandle,
 }: SleeperUsernameFormProps) {
   return (
     <form
@@ -105,28 +101,8 @@ export function SleeperUsernameForm({
             className="h-4 w-4 animate-spin motion-reduce:animate-none"
           />
         )}
-        {pending ? "Finding" : "Find my leagues"}
+        {pending ? "Finding" : submitLabel}
       </button>
-
-      {/* Signed-in readers only: there is nowhere to save it otherwise, and the
-          guest notice under this form asks them to make an account instead. */}
-      {saveHandle && (
-        <div className="flex min-h-11 items-center gap-2 sm:col-span-3">
-          <input
-            id={`${idPrefix}-save-handle`}
-            type="checkbox"
-            checked={saveHandle.checked}
-            onChange={(e) => saveHandle.onChange(e.target.checked)}
-            className="h-5 w-5 accent-violet"
-          />
-          <label
-            htmlFor={`${idPrefix}-save-handle`}
-            className="flex min-h-11 cursor-pointer items-center text-base text-ink-muted"
-          >
-            Save this as my Sleeper username
-          </label>
-        </div>
-      )}
 
       {error && (
         <p

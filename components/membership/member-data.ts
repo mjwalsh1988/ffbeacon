@@ -7,7 +7,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { PaymentStatus } from "@/lib/commerce/types";
-import type { MembershipPlan, IncludedReview } from "@/lib/membership/types";
+import { hasAccess } from "@/lib/membership/periods";
+import { loadRenewalUnderway } from "@/lib/membership/renewing";
+import { scheduledEnd } from "@/lib/membership/season-switch";
+import { loadMembershipSettings } from "@/lib/membership/settings";
+import type { MembershipPeriod, MembershipPlan, IncludedReview } from "@/lib/membership/types";
+import { createAdminClient } from "@/lib/supabase/server";
 import type { MemberSubscription, WaitingOrder } from "./member-state";
 
 type Client = SupabaseClient<Database>;
@@ -22,7 +27,7 @@ export async function readMemberSubscription(
   const { data, error } = await session
     .from("membership_subscriptions")
     .select(
-      "id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, origin_order_id, cancel_reason, past_due_since",
+      "id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, origin_order_id, cancel_reason, past_due_since, metadata",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
@@ -42,7 +47,34 @@ export async function readMemberSubscription(
     originOrderId: row.origin_order_id,
     cancelReason: row.cancel_reason,
     pastDueSince: row.past_due_since,
+    stopsAt: scheduledEnd(row),
   };
+}
+
+/**
+ * True in the hour or so after a renewal date, while access is on and its payment
+ * is not recorded yet. The same answer the paywall and the ads use.
+ */
+export async function readRenewing(
+  session: Client,
+  userId: string,
+  periods: MembershipPeriod[],
+  subscription: MemberSubscription | null,
+  now: Date,
+): Promise<boolean> {
+  if (subscription?.status !== "active" || hasAccess(periods, now)) return false;
+  try {
+    return await loadRenewalUnderway(
+      session,
+      userId,
+      periods,
+      () => loadMembershipSettings(createAdminClient()),
+      now,
+    );
+  } catch (err) {
+    console.error("[membership] renewal check failed", err instanceof Error ? err.message : err);
+    return false;
+  }
 }
 
 export async function readWaitingOrder(

@@ -1,62 +1,89 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { SleeperHandleGate } from "@/components/sleeper-handle/handle-gate";
 import { pickGateSlot } from "@/components/sleeper-handle/gate-slot";
-import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
+import { SleeperUsernameForm } from "@/components/sleeper-handle/sleeper-username-form";
 import type { IdentityCardStatus } from "@/components/sleeper-handle/identity-card";
+import { useFullPageLoad } from "@/components/use-full-page-load";
+import {
+  INVALID_HANDLE_MESSAGE,
+  normalizeSleeperHandle,
+} from "@/lib/sleeper-handle/validate";
 import type { HandleGateState } from "@/lib/sleeper-handle/types";
 
 /**
  * The Free Agent Finder page's half of the shared handle gate.
  *
  * `SleeperHandleGate` takes a `renderForm` function and the page is a server
- * component, which cannot hand one over. The page passes its sign-in card and
- * its connect card as rendered nodes, and this file does the wiring on the
+ * component, which cannot hand one over, so this file does the wiring on the
  * client (the same seam as League Pulse's pulse-handle-gate.tsx).
  *
  * A guest gets the sign-in card and NO username form: the search needs a
- * session, and so does saving. The gate puts the save notice under whichever
- * card is on screen. A saved reader gets the identity card with the plain save
- * form behind Change. Plain, not the focus-handing one: the search box is
- * already on screen.
+ * session. A signed-in reader can look up any username, which reopens the page
+ * on `?username=` and saves nothing. While they have nothing saved, the gate
+ * puts the separate save form under it.
  */
 export function FinderHandleGate({
   state,
-  nextPath,
+  path,
   status,
   statusMessage,
   signInCard,
-  connectCard,
 }: {
   state: HandleGateState;
-  nextPath: string;
+  path: string;
   status: IdentityCardStatus;
   statusMessage: string | null;
   signInCard: ReactNode;
-  connectCard: ReactNode;
 }) {
+  const unsaved = state.kind === "member-unsaved";
+  const lookupForm = <FinderLookupForm path={path} />;
   return (
     <SleeperHandleGate
       state={state}
       toolName="the Free Agent Finder"
-      nextPath={nextPath}
-      headingLevel={2}
+      nextPath={path}
+      headingLevel={unsaved ? 3 : 2}
       compact
       status={status}
       statusMessage={statusMessage}
-      renderForm={({ handle }) =>
+      clearHref={path}
+      renderForm={() =>
         pickGateSlot<ReactNode>(state, {
           guest: signInCard,
-          unsaved: connectCard,
-          saved: (
-            <SaveHandleForm
-              defaultUsername={handle?.username}
-              submitLabel="Save username"
-            />
-          ),
+          unsaved: lookupForm,
+          saved: lookupForm,
         })
       }
+    />
+  );
+}
+
+function FinderLookupForm({ path }: { path: string }) {
+  const id = useId();
+  const [username, setUsername] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useFullPageLoad();
+
+  return (
+    <SleeperUsernameForm
+      idPrefix={id}
+      value={username}
+      onChange={setUsername}
+      pending={loading}
+      error={error}
+      submitLabel="Search their leagues"
+      onSubmit={() => {
+        const name = normalizeSleeperHandle(username);
+        if (!name) {
+          setError(INVALID_HANDLE_MESSAGE);
+          return;
+        }
+        setError(null);
+        setLoading(true);
+        window.location.assign(`${path}?${new URLSearchParams({ username: name })}`);
+      }}
     />
   );
 }

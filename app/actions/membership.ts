@@ -20,6 +20,7 @@ import { loadMembershipProducts, snapshotProduct } from "@/lib/commerce/products
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { startStripeCheckout } from "@/lib/commerce/stripe";
 import type { Coupon, Order } from "@/lib/commerce/types";
+import { consentSentence } from "@/lib/membership/consent";
 import {
   draftMembership,
   membershipContext,
@@ -31,8 +32,8 @@ import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 
 /**
  * Buying Beacon Plus. The order of the checks is createOrderAction's: validation
- * and the free checks first, the rate limit immediately before the insert, and
- * the price is never taken from the browser. A membership is not work, so the
+ * and the free checks first, then the rate limit, then the reads that price the
+ * order. The price is never taken from the browser. A membership is not work, so the
  * review capacity and storefront switches do not apply to it.
  */
 
@@ -46,6 +47,13 @@ const inputSchema = z.object({
   couponCode: z.string().max(40),
   reviewAddOn: reviewAddOnSchema,
   expectedCents: z.number().int().min(0).max(1_000_000),
+  /** What happens to a monthly renewal when a season pass is bought ahead. */
+  monthlyChoice: z.enum(["month-end", "until-season"]).nullable().default(null),
+  /**
+   * The sentence beside the box the buyer ticked, or null. It is only compared
+   * with the server's own, which is what the order keeps.
+   */
+  renewalConsent: z.string().max(400).nullable().default(null),
 });
 
 export type CreateMembershipOrderResult =
@@ -62,6 +70,10 @@ const TOO_MANY_QUOTES = "That is a lot of changes in one minute. Give it a momen
 /** Far more than anyone picking a plan needs; it only stops a loop. */
 const QUOTES_PER_MINUTE = 60;
 const TOO_MANY_CODES = "That is a lot of tries. Give it a minute.";
+const NO_CHOICE = "Pick what happens to your monthly plan before you pay.";
+const NO_CONSENT = "Check the box to agree to the renewal.";
+const DATES_MOVED =
+  "The renewal terms changed while this page was open. Check them, agree again and try again.";
 const NOT_PLACED = "We could not place that order. Try again in a moment.";
 
 function refused(message: string): CreateMembershipOrderResult {
@@ -116,6 +128,15 @@ export async function createMembershipOrderAction(
   // The owner tests with sales off.
   if (!membership.sales.enabled && !(await getIsAdmin(supabase))) return refused(SALES_OFF);
 
+  const allowed = await claimRateLimitSlot({
+    bucket: "order-checkout",
+    max: settings.rateLimits.checkoutPerMinute,
+    windowSeconds: 60,
+  });
+  if (!allowed) {
+    return refused("That is a lot of orders in one minute. Give it a moment and try again.");
+  }
+
   const product = (await loadMembershipProducts(admin))[input.plan];
   if (!product) return refused(PLAN_NOT_SOLD);
 
@@ -167,17 +188,22 @@ export async function createMembershipOrderAction(
     return {
       ok: false,
       code: "stale",
-      message: "The price changed while this page was open. Review it and order again.",
+      message: "The price changed while this page was open. Check the new total and try again.",
     };
   }
+  if (draft.purchase.monthlySwitch && !input.monthlyChoice) return refused(NO_CHOICE);
 
-  const allowed = await claimRateLimitSlot({
-    bucket: "order-checkout",
-    max: settings.rateLimits.checkoutPerMinute,
-    windowSeconds: 60,
-  });
-  if (!allowed) {
-    return refused("That is a lot of orders in one minute. Give it a moment and try again.");
+  // A card that will be charged again needs its owner's agreement to exactly that.
+  const sentence =
+    method === "stripe" && !price.complimentary
+      ? consentSentence(
+          input.plan,
+          membershipPreview(draft, { plan: input.plan, coupon, settings: membership }),
+        )
+      : null;
+  if (sentence !== null) {
+    if (!input.renewalConsent) return refused(NO_CONSENT);
+    if (input.renewalConsent !== sentence) return { ok: false, code: "stale", message: DATES_MOVED };
   }
 
   const paymentMethod = price.complimentary ? "complimentary" : (method as Order["payment_method"]);
@@ -209,6 +235,8 @@ export async function createMembershipOrderAction(
       autoRenew: paymentMethod === "stripe",
       coupon,
       settings: membership,
+      monthlyChoice: input.monthlyChoice,
+      renewalConsent: sentence === null ? null : { at: new Date().toISOString(), sentence },
     }),
     intake: { kind: "membership", contact: "email" },
     createdActor: "system",

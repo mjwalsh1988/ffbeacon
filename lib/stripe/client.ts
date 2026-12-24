@@ -270,10 +270,13 @@ export type Subscription = {
   id: string;
   status: string;
   cancel_at_period_end: boolean;
+  /** Unix seconds. A set date to stop on, or null. */
+  cancel_at?: number | null;
   /** Unix seconds. */
   trial_end: number | null;
   livemode: boolean;
   customer: string;
+  default_payment_method?: string | { id: string } | null;
   metadata: Record<string, string>;
   /** Unix seconds. On the item since API 2025-03-31, on the subscription before it. */
   current_period_end?: number | null;

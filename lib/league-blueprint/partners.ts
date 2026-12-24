@@ -24,10 +24,10 @@ import type { TradePartner } from "./types";
 
 export const NO_PARTNERS = "Not enough priced rosters to name a partner.";
 
-export function surplusPoints(profile: TeamProfile, position: string): number {
+export function surplusPoints(profile: TeamProfile, position: string, without?: ReadonlySet<string>): number {
   let sum = 0;
   for (const p of profile.surplus) {
-    if (p.position !== position) continue;
+    if (p.position !== position || without?.has(p.playerId)) continue;
     sum += profile.replacementCost.get(p.playerId) ?? 0;
   }
   return sum;
@@ -55,6 +55,13 @@ export function computePartners(
   settings: LeagueBlueprintSettings["partners"],
   /** Teams in the league, for "4th of 12"; every candidate plus this roster when absent. */
   teamCount?: number,
+  /**
+   * Teams the member will not trade with. Scored with the rest and left out of
+   * the answer, so leaving one out does not change how the others are read.
+   */
+  skipRosterIds?: ReadonlySet<number>,
+  /** Players the member will not trade: not depth they can offer a partner. */
+  neverGiveIds?: ReadonlySet<string>,
 ): TradePartner[] {
   const candidates = others.filter((o) => o.team.rosterId !== mine.team.rosterId);
   if (candidates.length < 2) return [];
@@ -66,7 +73,7 @@ export function computePartners(
     let giveBest = { position: "", points: 0 };
     for (const P of BLUEPRINT_POSITIONS) {
       const n = Math.min(mine.positionNeed[P] ?? 0, surplusPoints(r, P));
-      const g = Math.min(r.positionNeed[P] ?? 0, surplusPoints(mine, P));
+      const g = Math.min(r.positionNeed[P] ?? 0, surplusPoints(mine, P, neverGiveIds));
       needFit += n;
       giveFit += g;
       if (n > needBest.points) needBest = { position: P, points: n };
@@ -91,7 +98,10 @@ export function computePartners(
   scored.sort((a, b) => b.fit - a.fit || a.r.profile.team.rosterId - b.r.profile.team.rosterId);
 
   const total = teamCount ?? candidates.length + 1;
-  return scored.slice(0, settings.count).map(({ r, terms, fit }) => {
+  const offered = skipRosterIds
+    ? scored.filter(({ r }) => !skipRosterIds.has(r.profile.team.rosterId))
+    : scored;
+  return offered.slice(0, settings.count).map(({ r, terms, fit }) => {
     const t = r.profile.team;
     return {
       rosterId: t.rosterId,

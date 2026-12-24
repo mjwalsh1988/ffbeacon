@@ -113,7 +113,7 @@ describe("FAAB username form", () => {
 
   it("server markup for a signed-in reader with nothing saved", () => {
     const html = renderToStaticMarkup(panel(MEMBER));
-    expect(html.slice(html.indexOf("<form"), html.indexOf("</form>") + 7)).toMatchInlineSnapshot(`"<form class="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"><div><label for="_R_0_-username" class="ss-field-label">Sleeper username</label><input id="_R_0_-username" type="text" autoComplete="username" autoCapitalize="none" spellCheck="false" class="ss-field" value=""/></div><div><label for="_R_0_-season" class="ss-field-label">Season</label><select id="_R_0_-season" class="ss-field sm:w-28"><option value="2026" selected="">2026</option><option value="2025">2025</option></select></div><button type="submit" disabled="" class="ss-btn ss-btn-violet">Find my leagues</button><div class="flex min-h-11 items-center gap-2 sm:col-span-3"><input id="_R_0_-save-handle" type="checkbox" class="h-5 w-5 accent-violet" checked=""/><label for="_R_0_-save-handle" class="flex min-h-11 cursor-pointer items-center text-base text-ink-muted">Save this as my Sleeper username</label></div></form>"`);
+    expect(html.slice(html.indexOf("<form"), html.indexOf("</form>") + 7)).toMatchInlineSnapshot(`"<form class="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"><div><label for="_R_0_-username" class="ss-field-label">Sleeper username</label><input id="_R_0_-username" type="text" autoComplete="username" autoCapitalize="none" spellCheck="false" class="ss-field" value=""/></div><div><label for="_R_0_-season" class="ss-field-label">Season</label><select id="_R_0_-season" class="ss-field sm:w-28"><option value="2026" selected="">2026</option><option value="2025">2025</option></select></div><button type="submit" disabled="" class="ss-btn ss-btn-violet">Find my leagues</button></form>"`);
   });
 
   it("guest: typed, pending, then error", async () => {
@@ -196,46 +196,9 @@ describe("FAAB username form", () => {
     `);
   });
 
-  it("member: saves the handle first, and a save error shows in the form", async () => {
-    vi.mocked(saveSleeperHandle).mockResolvedValue({ ok: false, error: "Save failed." } as never);
-    await mount(panel(MEMBER));
-    await type(input("-username"), "sleeperfan");
-    await fire(form(), "submit");
-    await tick();
-    expect(saveSleeperHandle).toHaveBeenCalledWith({ username: "sleeperfan" });
-    expect(connectSleeperLeagues).not.toHaveBeenCalled();
-    expect(serialize(form())).toMatchInlineSnapshot(`
-      "<form class="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-        <div>
-          <label class="ss-field-label" for="_id_-username">
-            "Sleeper username"
-          <input (value)="sleeperfan" aria-describedby="_id_-connect-error" aria-invalid="true" autocapitalize="none" autocomplete="username" class="ss-field" id="_id_-username" spellcheck="false" type="text">
-        <div>
-          <label class="ss-field-label" for="_id_-season">
-            "Season"
-          <select class="ss-field sm:w-28" id="_id_-season">
-            <option>
-              "2026"
-            <option>
-              "2025"
-        <button class="ss-btn ss-btn-violet" type="submit">
-          "Find my leagues"
-        <div class="flex min-h-11 items-center gap-2 sm:col-span-3">
-          <input (checked)="true" (value)="" class="h-5 w-5 accent-violet" id="_id_-save-handle" type="checkbox">
-          <label class="flex min-h-11 cursor-pointer items-center text-base text-ink-muted" for="_id_-save-handle">
-            "Save this as my Sleeper username"
-        <p class="text-sm text-signal-danger sm:col-span-3" id="_id_-connect-error" role="alert">
-          "Save failed."
-      "
-    `);
-  });
-
-  it("member: an unticked box looks up without saving", async () => {
+  it("member: looks up without saving", async () => {
     vi.mocked(connectSleeperLeagues).mockResolvedValue({ ok: false, error: "Nope." } as never);
     await mount(panel(MEMBER));
-    const box = input("-save-handle");
-    Object.getOwnPropertyDescriptor(FakeInput.prototype, "checked")!.set!.call(box, false);
-    await fire(box, "click", { button: 0 });
     await type(input("-username"), "sleeperfan");
     await fire(form(), "submit");
     await tick();
@@ -252,7 +215,7 @@ describe("FAAB username form", () => {
       }),
     );
     // A failed auto-run leaves the card to decide whether it is open.
-    if (!form()) await click(byRole("button", "Change"));
+    if (!form()) await click(byRole("button", "Look up a username"));
     await tick();
     expect(serialize(form())).toMatchInlineSnapshot(`
       "<form class="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
@@ -270,10 +233,6 @@ describe("FAAB username form", () => {
               "2025"
         <button class="ss-btn ss-btn-violet" type="submit">
           "Find my leagues"
-        <div class="flex min-h-11 items-center gap-2 sm:col-span-3">
-          <input (checked)="false" (value)="" class="h-5 w-5 accent-violet" id="_id_-save-handle" type="checkbox">
-          <label class="flex min-h-11 cursor-pointer items-center text-base text-ink-muted" for="_id_-save-handle">
-            "Save this as my Sleeper username"
       "
     `);
   });

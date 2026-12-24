@@ -9,10 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-  mergeSleeperLeagueSettings,
-  parseSleeperLeagueSettings,
-} from "./sleeper-league-settings";
+import { parseSleeperLeagueSettings } from "./sleeper-league-settings";
 
 describe("parseSleeperLeagueSettings", () => {
   it("parses a legacy row with only a username exactly as before", () => {
@@ -58,28 +55,5 @@ describe("parseSleeperLeagueSettings", () => {
     expect(parseSleeperLeagueSettings(null)).toEqual({});
     expect(parseSleeperLeagueSettings("beacon")).toEqual({});
     expect(parseSleeperLeagueSettings(["beacon"])).toEqual({});
-  });
-});
-
-describe("mergeSleeperLeagueSettings", () => {
-  it("leaves sibling keys alone while writing the identity", () => {
-    const merged = mergeSleeperLeagueSettings(
-      { username: "old", handle_verified_at: "2026-09-05T12:00:00.000Z" },
-      { username: "new", sleeper_user_id: "9", sleeper_avatar: null },
-    );
-    expect(merged).toEqual({
-      username: "new",
-      handle_verified_at: "2026-09-05T12:00:00.000Z",
-      sleeper_user_id: "9",
-      sleeper_avatar: null,
-    });
-  });
-
-  it("ignores an undefined patch key", () => {
-    const merged = mergeSleeperLeagueSettings(
-      { username: "old", sleeper_user_id: "9" },
-      { username: undefined },
-    );
-    expect(merged).toEqual({ username: "old", sleeper_user_id: "9" });
   });
 });

@@ -7,6 +7,7 @@ import type { Database } from "@/lib/database.types";
 import {
   getSleeperLeaguesOrNull,
   currentNflSeason,
+  lookupSleeperUser,
   type SleeperLeague,
 } from "@/lib/sleeper";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
@@ -21,6 +22,7 @@ import {
   loadSavedSleeperHandle,
 } from "@/lib/sleeper-handle/resolve";
 import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
+import { INVALID_HANDLE_MESSAGE, normalizeSleeperHandle } from "@/lib/sleeper-handle/validate";
 import {
   deriveLeagueFormat,
   mapToFormatSlug,
@@ -123,8 +125,7 @@ type ImportIdentity = {
  * The signed-in reader and the Sleeper handle they saved, or null.
  *
  * The handle comes from `lib/sleeper-handle/resolve.ts`, which is the one
- * module allowed to read it (D1). This panel has no `?username=` path, so the
- * saved handle is the only identity it ever acts for.
+ * module allowed to read it (D1).
  */
 async function savedIdentity(): Promise<ImportIdentity | null> {
   const supabase = await createClient();
@@ -165,12 +166,68 @@ async function sleeperUserIdFor(
   };
 }
 
+type ImportSubject =
+  | { ok: true; userId: string; sleeperUserId: string }
+  | { ok: false; error: string };
+
 /**
- * List the leagues attached to the signed-in user's saved Sleeper username for
- * the current season. Data comes from Sleeper's public API; this associates
- * imports with the user's saved identity but does not prove account ownership.
+ * Whose leagues an import acts for: the Sleeper account the reader looked up,
+ * or their saved one. A looked-up id comes back from the browser, and that is
+ * safe: it only decides which public Sleeper league list is read, and nothing
+ * is unlocked or saved on the strength of it. Either way a session is needed.
  */
-export async function listImportLeagues(): Promise<ListLeaguesResult> {
+async function importSubject(lookupUserId: string | undefined): Promise<ImportSubject> {
+  if (lookupUserId !== undefined) {
+    const { data } = await (await createClient()).auth.getUser();
+    if (!data.user) return { ok: false, error: "Sign in to import a trade." };
+    return { ok: true, userId: data.user.id, sleeperUserId: lookupUserId };
+  }
+  const id = await savedIdentity();
+  if (!id) return { ok: false, error: "Sign in and save your Sleeper username first." };
+  const { id: sleeperUserId, error } = await sleeperUserIdFor(id);
+  if (!sleeperUserId) return { ok: false, error: error! };
+  return { ok: true, userId: id.userId, sleeperUserId };
+}
+
+const notLinked = (lookupUserId: string | undefined) =>
+  lookupUserId === undefined
+    ? "That league is not linked to your Sleeper account."
+    : "That league is not linked to the Sleeper account you looked up.";
+
+/** Sleeper user ids are digits. Anything else never reaches a request. */
+const validLookupId = (value: unknown) =>
+  value === undefined || (typeof value === "string" && /^[0-9]{1,32}$/.test(value));
+
+/** Another person's identity from Sleeper, for a lookup. Nothing is saved. */
+async function lookedUpIdentity(raw: unknown): Promise<SavedSleeperHandle | { error: string }> {
+  const username = normalizeSleeperHandle(raw);
+  if (!username) return { error: INVALID_HANDLE_MESSAGE };
+  const { data } = await (await createClient()).auth.getUser();
+  if (!data.user) return { error: "Sign in to import a trade." };
+  if (!(await claimImportSlot("signal_check_import_lookup", IMPORT_LOOKUP_MAX))) {
+    return { error: "Slow down a moment and try that again." };
+  }
+  const found = await lookupSleeperUser(username);
+  if (found.status === "failed") {
+    return { error: `Sleeper did not answer, so we could not look up "${username}". Try again in a moment.` };
+  }
+  if (found.status === "not_found") return { error: `No Sleeper user found for "${username}".` };
+  return {
+    username,
+    sleeperUserId: found.user.user_id,
+    displayName: found.user.display_name ?? null,
+    avatar: found.user.avatar ?? null,
+    verifiedAt: null,
+  };
+}
+
+/**
+ * List this season's leagues for the reader's saved Sleeper account, or for a
+ * username they looked up. A lookup never changes the saved account.
+ */
+export async function listImportLeagues(
+  lookup?: { username: string },
+): Promise<ListLeaguesResult> {
   const blocked = await suspendedRefusal();
   if (blocked) return { ok: false, error: blocked };
   const admin = createAdminClient();
@@ -178,16 +235,27 @@ export async function listImportLeagues(): Promise<ListLeaguesResult> {
   if (!settings.enabled || !settings.sleeperImportsEnabled) {
     return { ok: false, error: "Sleeper imports are currently unavailable." };
   }
-  const id = await savedIdentity();
-  if (!id) {
-    return {
-      ok: false,
-      needsUsername: true,
-      error: "Save your Sleeper username first to import a trade.",
-    };
+  let handle: SavedSleeperHandle;
+  let sleeperUserId: string;
+  if (lookup) {
+    const found = await lookedUpIdentity(lookup.username);
+    if ("error" in found) return { ok: false, error: found.error };
+    handle = found;
+    sleeperUserId = found.sleeperUserId!;
+  } else {
+    const id = await savedIdentity();
+    if (!id) {
+      return {
+        ok: false,
+        needsUsername: true,
+        error: "Save your Sleeper username first to import a trade.",
+      };
+    }
+    const resolved = await sleeperUserIdFor(id);
+    if (!resolved.id) return { ok: false, error: resolved.error! };
+    handle = id.handle;
+    sleeperUserId = resolved.id;
   }
-  const { id: sleeperUserId, error: identityError } = await sleeperUserIdFor(id);
-  if (!sleeperUserId) return { ok: false, error: identityError! };
   const season = currentNflSeason();
   // The shared list core with no stored join: one Sleeper call, no database
   // read, no claim, and Sleeper's own order. An empty list is a success here;
@@ -203,7 +271,7 @@ export async function listImportLeagues(): Promise<ListLeaguesResult> {
     ok: true,
     // The whole identity, so the panel's card can show the reader's Sleeper
     // avatar and display name without a second call.
-    handle: { ...id.handle, sleeperUserId },
+    handle: { ...handle, sleeperUserId },
     leagues: leagues.map((l) => ({
       sleeperLeagueId: l.league_id,
       name: l.name ?? "League",
@@ -268,6 +336,7 @@ function tradeRosters(
 }
 
 const IMPORT_RATE_WINDOW_SECONDS = 60;
+const IMPORT_LOOKUP_MAX = 10;
 const IMPORT_TRADES_MAX = 12;
 const IMPORT_ANALYZE_MAX = 8;
 
@@ -293,8 +362,10 @@ async function claimImportSlot(bucket: string, max: number): Promise<boolean> {
 
 export async function listLeagueTrades(
   sleeperLeagueId: string,
+  /** The looked-up account from listImportLeagues. Left out for the saved one. */
+  lookupUserId?: string,
 ): Promise<ListTradesResult> {
-  if (!/^[0-9]{1,32}$/.test(sleeperLeagueId)) {
+  if (!/^[0-9]{1,32}$/.test(sleeperLeagueId) || !validLookupId(lookupUserId)) {
     return { ok: false, error: "Invalid league id." };
   }
   const blocked = await suspendedRefusal();
@@ -304,22 +375,11 @@ export async function listLeagueTrades(
   if (!settings.enabled || !settings.sleeperImportsEnabled) {
     return { ok: false, error: "Sleeper imports are currently unavailable." };
   }
-  const id = await savedIdentity();
-  if (!id)
-    return {
-      ok: false,
-      error: "Sign in and save your Sleeper username first.",
-    };
-  const { id: sleeperUserId, error: identityError } = await sleeperUserIdFor(id);
-  if (!sleeperUserId) return { ok: false, error: identityError! };
-  const owns = await userOwnsLeague(sleeperUserId, sleeperLeagueId);
+  const subject = await importSubject(lookupUserId);
+  if (!subject.ok) return subject;
+  const owns = await userOwnsLeague(subject.sleeperUserId, sleeperLeagueId);
   if (owns === null) return { ok: false, error: OWNERSHIP_UNANSWERED };
-  if (!owns) {
-    return {
-      ok: false,
-      error: "That league is not linked to your Sleeper account.",
-    };
-  }
+  if (!owns) return { ok: false, error: notLinked(lookupUserId) };
 
   // After the cheap checks, before pulseLeague, which is the expensive half.
   if (
@@ -431,11 +491,14 @@ export async function importAndAnalyze(args: {
   sleeperTransactionId: string;
   makePublic?: boolean;
   savePrivate?: boolean;
+  /** The looked-up account from listImportLeagues. Left out for the saved one. */
+  lookupUserId?: string;
 }): Promise<ImportAnalyzeResult> {
-  const { sleeperLeagueId, sleeperTransactionId } = args;
+  const { sleeperLeagueId, sleeperTransactionId, lookupUserId } = args;
   if (
     !/^[0-9]{1,32}$/.test(sleeperLeagueId) ||
-    !/^[0-9]{1,32}$/.test(sleeperTransactionId)
+    !/^[0-9]{1,32}$/.test(sleeperTransactionId) ||
+    !validLookupId(lookupUserId)
   ) {
     return { ok: false, error: "Invalid league or trade id." };
   }
@@ -448,22 +511,11 @@ export async function importAndAnalyze(args: {
     return { ok: false, error: "Sleeper imports are currently unavailable." };
   }
 
-  const id = await savedIdentity();
-  if (!id)
-    return {
-      ok: false,
-      error: "Sign in and save your Sleeper username first.",
-    };
-  const { id: sleeperUserId, error: identityError } = await sleeperUserIdFor(id);
-  if (!sleeperUserId) return { ok: false, error: identityError! };
-  const owns = await userOwnsLeague(sleeperUserId, sleeperLeagueId);
+  const subject = await importSubject(lookupUserId);
+  if (!subject.ok) return subject;
+  const owns = await userOwnsLeague(subject.sleeperUserId, sleeperLeagueId);
   if (owns === null) return { ok: false, error: OWNERSHIP_UNANSWERED };
-  if (!owns) {
-    return {
-      ok: false,
-      error: "That league is not linked to your Sleeper account.",
-    };
-  }
+  if (!owns) return { ok: false, error: notLinked(lookupUserId) };
 
   // Same reasoning as listLeagueTrades: the ownership check above rests on a
   // self-asserted id, so the meter is the guard that actually holds. Lower
@@ -659,7 +711,7 @@ export async function importAndAnalyze(args: {
         input,
         settings,
         shareId,
-        userId: id.userId,
+        userId: subject.userId,
         isPublic,
         createdAtIso: new Date().toISOString(),
         teamLabels,

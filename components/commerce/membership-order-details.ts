@@ -6,6 +6,7 @@
 
 import { accessWindowWords, renewalSentence } from "@/lib/commerce/describe";
 import type { Order, PaymentMethod } from "@/lib/commerce/types";
+import { hoursWords } from "@/lib/membership/default-settings";
 import type { MembershipContext, MembershipPlan } from "@/lib/membership/types";
 
 /** What one manual payment buys. */
@@ -59,6 +60,7 @@ export function membershipRenewalWords(context: MembershipContext, order: Access
 export function membershipStatusSentence(
   order: Pick<Order, "payment_status" | "payment_method" | "customer_reported_paid_at">,
   refundedOn: string,
+  activationHours: number,
 ): string {
   const word = order.payment_method === "venmo" ? "Venmo" : "PayPal";
   switch (order.payment_status) {
@@ -66,7 +68,7 @@ export function membershipStatusSentence(
       return "Waiting for your card payment.";
     case "awaiting_confirmation":
       return order.customer_reported_paid_at
-        ? `We confirm ${word} payments by hand, which can take up to 24 hours. This page updates as soon as we do.`
+        ? `We confirm ${word} payments by hand, which can take up to ${hoursWords(activationHours)}. This page updates as soon as we do.`
         : `Waiting for your ${word} payment.`;
     case "expired":
       return "The payment did not arrive in time. Nothing was charged.";

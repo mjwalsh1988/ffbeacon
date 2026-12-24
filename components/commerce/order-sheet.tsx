@@ -39,6 +39,7 @@ import {
 import { OrderProgress } from "./order-progress";
 import { OrderTimeline } from "./order-timeline";
 import { PayPanel } from "./pay-panel";
+import { DEFAULT_MEMBERSHIP_SETTINGS } from "@/lib/membership/default-settings";
 import { RichTextView } from "./rich-text-view";
 import { StatusChip } from "./status-chip";
 import { TradeSummary } from "./trade-summary";
@@ -233,6 +234,7 @@ export function OrderSheet({
   payNotice,
   readOnly = false,
   perk = null,
+  activationHours = DEFAULT_MEMBERSHIP_SETTINGS.manualActivationHours,
 }: {
   detail: OrderDetail;
   methods: PaymentMethod[];
@@ -241,6 +243,8 @@ export function OrderSheet({
   readOnly?: boolean;
   /** The review code a membership order issued. */
   perk?: OrderPerk;
+  /** The membership setting; only a membership order says it. */
+  activationHours?: number;
 }) {
   const { order, events, messages, deliverables } = detail;
   const { context, product_snapshot: product } = order;
@@ -330,13 +334,19 @@ export function OrderSheet({
       {membership ? (
         <SheetSection id="membership" number="01" title="Membership">
           <div className="max-w-2xl space-y-2 text-sm leading-relaxed text-ink-muted">
-            <p>{membershipStatusSentence(order, formatEastern(order.refunded_at))}</p>
+            <p>{membershipStatusSentence(order, formatEastern(order.refunded_at), activationHours)}</p>
             {(payable || order.payment_status === "paid") && (
               <>
                 <p>
                   <span className="font-semibold text-ink">Renewal when ordered: </span>
                   {membershipRenewalWords(membership, order)}
                 </p>
+                {membership.monthlyEnding && (
+                  <p>
+                    <span className="font-semibold text-ink">Your monthly plan: </span>
+                    {membership.monthlyEnding.text}
+                  </p>
+                )}
                 <p>
                   <Link href={"/my-beacon/membership" as Route} className={LINK}>
                     See your membership as it stands today
@@ -378,6 +388,7 @@ export function OrderSheet({
             methods={methods}
             notice={payNotice}
             membershipPlan={membership?.plan ?? null}
+            activationHours={activationHours}
           />
         </SheetSection>
       )}

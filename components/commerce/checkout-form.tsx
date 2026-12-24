@@ -51,10 +51,10 @@ export function CheckoutForm({
   couponsEnabled,
   inProgress,
   sourceSlug,
-  gamePlanOpen = true,
+  openGamePlans,
 }: {
-  /** False when the Game Plan is part of Beacon Plus and the reader has no access. */
-  gamePlanOpen?: boolean;
+  /** The roster ids whose full Game Plan this reader can open. */
+  openGamePlans: readonly number[];
   sleeperLeagueId: string;
   leagueName: string;
   linkUsername: string | null;
@@ -125,6 +125,7 @@ export function CheckoutForm({
     }),
   });
 
+  const gamePlanOpen = openGamePlans.includes(rosterId);
   const blueprintHref = leagueHref(sleeperLeagueId, `/game-plan?roster=${rosterId}`, linkUsername);
 
   return (

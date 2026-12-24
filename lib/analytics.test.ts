@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isGoogleAnalyticsEnabled, parseAuthEventCookie, sectionOf } from "./analytics";
+import {
+  isAdminPath,
+  isGoogleAnalyticsEnabled,
+  parseAuthEventCookie,
+  sectionOf,
+  trackEvent,
+} from "./analytics";
 
 describe("sectionOf", () => {
   it("names known sections and never passes a handle or an id through", () => {
@@ -7,6 +13,26 @@ describe("sectionOf", () => {
     expect(sectionOf("/leagues/1234567890/teams/4")).toBe("leagues");
     expect(sectionOf("/tools/manager-pulse/somebody")).toBe("tools");
     expect(sectionOf("/jane_smith")).toBe("other");
+  });
+});
+
+describe("isAdminPath", () => {
+  it("covers every admin page and nothing else", () => {
+    expect(isAdminPath("/admin")).toBe(true);
+    expect(isAdminPath("/admin/membership/abc")).toBe(true);
+    expect(isAdminPath("/administrator")).toBe(false);
+    expect(isAdminPath("/tools/admin")).toBe(false);
+  });
+
+  it("sends no event from an admin page", () => {
+    const gtag = vi.fn();
+    vi.stubGlobal("window", { gtag, location: { pathname: "/admin/orders" } });
+    trackEvent("login", { method: "email" });
+    expect(gtag).not.toHaveBeenCalled();
+    vi.stubGlobal("window", { gtag, location: { pathname: "/" } });
+    trackEvent("login", { method: "email" });
+    expect(gtag).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 });
 

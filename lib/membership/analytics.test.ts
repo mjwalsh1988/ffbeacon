@@ -257,6 +257,29 @@ describe("ended memberships", () => {
     expect(accessEndings(renewed, new Date("2027-05-03T12:00:00Z"), 7)).toEqual([]);
   });
 
+  it("does not count a season member between seasons as leaving", () => {
+    const pass = period({
+      plan: "season",
+      seasonYear: 2026,
+      startsAt: "2026-08-01T04:00:00Z",
+      endsAt: "2027-02-01T05:00:00Z",
+    });
+    const ended = ["2027-02-01T05:00:00.000Z"];
+    expect(accessEndings([pass], NOW, 7)).toEqual(ended);
+    const renews = sub({ plan: "season", current_period_end: "2027-08-01T04:00:00Z" });
+    expect(accessEndings([pass], NOW, 7, [renews])).toEqual([]);
+    expect(accessEndings([pass], NOW, 7, [{ ...renews, cancel_at_period_end: true }])).toEqual(ended);
+    const next = { ...pass, id: "p2", seasonYear: 2027, startsAt: "2027-08-01T04:00:00Z", endsAt: "2028-02-01T05:00:00Z" };
+    expect(accessEndings([pass, next], NOW, 7)).toEqual([]);
+  });
+
+  it("puts an end at midnight on February 1 in January", () => {
+    const pass = period({ startsAt: "2026-12-01T05:00:00Z", endsAt: "2027-02-01T05:00:00Z" });
+    const rows = movementFigures(data({ periods: [pass] }), NOW, 7);
+    expect(rows.find((r) => r.month === "2027-01")).toMatchObject({ ended: 1 });
+    expect(rows.find((r) => r.month === "2027-02")).toMatchObject({ ended: 0 });
+  });
+
   it("does not count an admin grant", () => {
     const granted = [period({ plan: "comp", endsAt: "2027-05-02T12:00:00Z" })];
     expect(accessEndings(granted, NOW, 7)).toEqual([]);
@@ -297,6 +320,41 @@ describe("movement", () => {
       refunds: 1,
       refundedCents: 400,
     });
+  });
+});
+
+describe("a move down that was undone", () => {
+  const moved = (data: Record<string, unknown>, day: string) =>
+    event("plan_changed", { data, created_at: `2027-05-${day}T12:00:00Z` });
+  it("is not a downgrade, and a later one still is", () => {
+    const down = { from: "yearly", to: "monthly" };
+    const undone = [moved(down, "01"), moved({ from: "monthly", to: "yearly", undo: true }, "02")];
+    const count = (events: AnalyticsEvent[]) => movementFigures(data({ events }), NOW, 7)[0].downgrades;
+    expect(count(undone)).toBe(0);
+    expect(count([...undone, moved(down, "03")])).toBe(1);
+  });
+});
+
+describe("monthly kept until a season", () => {
+  const seconds = (iso: string) => Date.parse(iso) / 1000;
+  it("expects only the part month before the season, and nothing after it", () => {
+    const next = "2027-06-01T12:00:00Z";
+    const due = (stops: string) =>
+      upcoming(data({ subscriptions: [sub({ metadata: { cancel_at: seconds(stops) } })] }), NOW)
+        .expectedCents;
+    expect(due("2027-06-16T12:00:00Z")).toBe(500);
+    expect(due("2027-09-01T12:00:00Z")).toBe(1000);
+    expect(due(next)).toBeNull();
+  });
+
+  it("does not count its last month as a one-time purchase", () => {
+    const paid = order({
+      paid_at: "2027-02-01T12:00:00Z",
+      context: { kind: "membership", plan: "monthly", renewal: true, autoRenew: false },
+    });
+    const month = period({ startsAt: "2027-02-01T12:00:00Z", endsAt: "2027-03-01T12:00:00Z" });
+    const rows = oneTimeChurn(data({ orders: [paid], periods: [month] }), NOW);
+    expect(rows.every((r) => r.ended === 0)).toBe(true);
   });
 });
 

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 const assign = vi.fn();
-const storage = new Map<string, string>();
 
 vi.mock("react", async (importOriginal) =>
   (await import("@/components/trade-ideas/league-builder-harness")).reactMock(
@@ -17,20 +16,17 @@ import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
 import {
   nameOf,
   renderInteractive,
-  textOf,
   type TestNode,
 } from "@/components/trade-ideas/league-builder-harness";
-import { LeaguePulseForm, SAVE_ERROR_STORAGE_KEY } from "./league-pulse-form";
+import { LeaguePulseForm } from "./league-pulse-form";
 
 const HREF = "/tools/league-pulse?username=somereader&season=2026";
 
-function form(save: boolean) {
+function form() {
   return renderInteractive(
     <LeaguePulseForm
       defaultUsername="somereader"
       defaultSeason="2026"
-      showSaveOption={save}
-      saveByDefault={save}
     />,
   );
 }
@@ -48,16 +44,10 @@ async function submit(view: View) {
 
 describe("the League Pulse lookup form", () => {
   beforeEach(() => {
-    storage.clear();
     vi.stubGlobal("window", {
       location: { assign },
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-      sessionStorage: {
-        getItem: (key: string) => storage.get(key) ?? null,
-        setItem: (key: string, value: string) => void storage.set(key, value),
-        removeItem: (key: string) => void storage.delete(key),
-      },
     });
   });
   afterEach(() => {
@@ -66,7 +56,7 @@ describe("the League Pulse lookup form", () => {
   });
 
   it("loads the results address as a full page, once, and stays focusable", async () => {
-    const view = form(false);
+    const view = form();
     await submit(view);
     expect(assign).toHaveBeenCalledWith(HREF);
     expect(push).not.toHaveBeenCalled();
@@ -78,29 +68,9 @@ describe("the League Pulse lookup form", () => {
     await submit(view);
     expect(assign).toHaveBeenCalledTimes(1);
   });
-
-  it("saves the handle before it loads the page", async () => {
-    vi.mocked(saveSleeperHandle).mockImplementation(async () => {
-      expect(assign).not.toHaveBeenCalled();
-      return { ok: true } as Awaited<ReturnType<typeof saveSleeperHandle>>;
-    });
-    await submit(form(true));
-    expect(saveSleeperHandle).toHaveBeenCalledWith({ username: "somereader" });
+  it("never saves the username it looks up", async () => {
+    await submit(form());
+    expect(saveSleeperHandle).not.toHaveBeenCalled();
     expect(assign).toHaveBeenCalledWith(HREF);
-  });
-
-  it("still searches after a failed save, and the next page says so once", async () => {
-    vi.mocked(saveSleeperHandle).mockResolvedValue({
-      ok: false,
-      error: "Too many tries.",
-    } as Awaited<ReturnType<typeof saveSleeperHandle>>);
-    await submit(form(true));
-    expect(assign).toHaveBeenCalledWith(HREF);
-
-    const loaded = form(true);
-    const alert = loaded.one((n) => n.props.role === "alert", "alert");
-    expect(textOf(alert)).toContain("Too many tries.");
-    expect(textOf(alert)).toContain("the handle was not saved");
-    expect(storage.has(SAVE_ERROR_STORAGE_KEY)).toBe(false);
   });
 });

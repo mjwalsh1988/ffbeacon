@@ -18,7 +18,15 @@ import type { Coupon, Product } from "@/lib/commerce/types";
 import type { MembershipSettings } from "./default-settings";
 import { planPurchase, type PurchasePlan } from "./eligibility";
 import { quoteMembership, renewalAmount, type MembershipQuote } from "./pricing";
+import type { RenewalConsent } from "./consent";
 import { addOnOffers, readReviewPrices, type AddOnOffer } from "./review-prices";
+import {
+  gapWords,
+  monthlyChoiceText,
+  type MonthlyChoice,
+  type MonthlyEnding,
+  type MonthlySwitch,
+} from "./season-switch";
 import { seasonWindow } from "./seasons";
 import { loadLiveSubscription, loadPeriodPayments, loadPeriods } from "./store";
 import type { IncludedReview, MembershipContext, MembershipPlan } from "./types";
@@ -89,6 +97,21 @@ export async function draftMembership(
   };
 }
 
+/** The choice as the order keeps it, or null when there was nothing to choose. */
+function monthlyEnding(
+  monthly: MonthlySwitch | null,
+  choice: MonthlyChoice | null | undefined,
+  manual: boolean,
+): MonthlyEnding | null {
+  if (!monthly || !choice) return null;
+  return {
+    choice,
+    subscriptionId: monthly.subscriptionId,
+    stopsAt: choice === "until-season" ? monthly.stopsAt : null,
+    text: monthlyChoiceText(choice, monthly, manual),
+  };
+}
+
 export function membershipContext(
   draft: MembershipDraft,
   args: {
@@ -96,10 +119,16 @@ export function membershipContext(
     autoRenew: boolean;
     coupon: Coupon | null;
     settings: MembershipSettings;
+    /** Required by the caller whenever the draft has a monthlySwitch. */
+    monthlyChoice?: MonthlyChoice | null;
+    renewalConsent?: RenewalConsent | null;
   },
 ): MembershipContext {
   const { purchase, quote, product } = draft;
   const { plan, autoRenew, coupon, settings } = args;
+  // A total with no renewal is paid by hand, or is nothing and paid at once.
+  const manual = !autoRenew && quote.amountCents > 0;
+  const ending = monthlyEnding(purchase.monthlySwitch, args.monthlyChoice, manual);
   const startsAt = purchase.window.startsAt.toISOString();
   const endsAt = purchase.window.endsAt.toISOString();
   const renewsAt =
@@ -135,6 +164,11 @@ export function membershipContext(
     // A payment confirmed by hand starts when it is confirmed, so its dates are
     // not known yet. The grant writes the full summary once it is paid.
     summary: autoRenew ? membershipSummary(plan, startsAt, endsAt) : membershipPlanName(plan),
+    replacesSubscriptionId:
+      purchase.replacesRenewal?.subscriptionId ??
+      (ending?.choice === "month-end" ? ending.subscriptionId : null),
+    monthlyEnding: ending,
+    renewalConsent: autoRenew ? (args.renewalConsent ?? null) : null,
   };
 }
 
@@ -167,6 +201,15 @@ export interface MembershipPreview {
   renewsAt: string | null;
   renewalCents: number | null;
   couponRecurring: boolean;
+  /** Set when the buyer must choose what happens to their monthly renewal. */
+  monthlySwitch: MonthlySwitch | null;
+  /** The running renewal of a smaller plan that stops when this is paid. */
+  endsRenewalOf: MembershipPlan | null;
+  /**
+   * The days without access before a season pass starts when monthly just stops,
+   * its last charge being too small to make. Such as "no access on July 31, 2027".
+   */
+  monthlyGapWords?: string | null;
 }
 
 export function membershipPreview(
@@ -207,5 +250,12 @@ export function membershipPreview(
     renewsAt: context.renewsAt,
     renewalCents: context.renewalCents,
     couponRecurring: args.coupon?.applies_to === "recurring",
+    monthlySwitch: draft.purchase.monthlySwitch,
+    endsRenewalOf: draft.purchase.replacesRenewal?.renewing
+      ? draft.purchase.replacesRenewal.plan
+      : null,
+    monthlyGapWords: draft.purchase.monthlyAccessEndsAt
+      ? gapWords(draft.purchase.monthlyAccessEndsAt, startsAt)
+      : null,
   };
 }

@@ -1,6 +1,10 @@
 "use client";
 
-/** Cancel renewal, or move to a smaller plan, confirmed in the house dialog. */
+/**
+ * Cancel renewal, move to a smaller plan, or keep the current one, confirmed in
+ * the house dialog. A cancel beside a waiting season pass renewal has two answers:
+ * this renewal only, or both.
+ */
 
 import { useId, useState, useTransition } from "react";
 import type { Route } from "next";
@@ -8,6 +12,7 @@ import { useRouter } from "next/navigation";
 import {
   cancelMembershipRenewalAction,
   changeMembershipPlanAction,
+  keepMembershipPlanAction,
 } from "@/app/actions/membership-manage";
 import { SlideUpDialog } from "@/components/slide-up-dialog";
 import { useMemberAnnounce } from "./member-announcer";
@@ -21,22 +26,30 @@ export function MemberConfirmButton({
   const router = useRouter();
   const announce = useMemberAnnounce();
   const titleId = useId();
+  const textId = useId();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [both, setBoth] = useState(false);
 
   const close = () => {
     setOpen(false);
     setError("");
   };
 
-  const confirm = () => {
+  const confirm = (cancelBoth = false) => {
+    if (pending) return;
+    setBoth(cancelBoth);
     setError("");
     startTransition(async () => {
       try {
-        const result = control.plan
-          ? await changeMembershipPlanAction(control.plan)
-          : await cancelMembershipRenewalAction();
+        const result = control.keep
+          ? await keepMembershipPlanAction()
+          : control.plan
+            ? await changeMembershipPlanAction(control.plan)
+            : await cancelMembershipRenewalAction({
+                scope: cancelBoth ? "both" : (control.scope ?? "current"),
+              });
         if (result.ok) {
           setOpen(false);
           announce(result.message);
@@ -65,26 +78,43 @@ export function MemberConfirmButton({
         onClose={close}
         label={control.title}
         labelledBy={titleId}
+        describedBy={textId}
         desktopPlacement="center"
       >
         <h2 id={titleId} className="text-lg font-bold text-ink">
           {control.title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted">{control.text}</p>
+        <p id={textId} className="mt-2 text-sm leading-relaxed text-ink-muted">
+          {control.text}
+        </p>
+        <p role="status" className="sr-only">
+          {pending ? "Working on it." : ""}
+        </p>
         {error && (
           <p role="alert" className="mt-3 text-sm font-medium text-signal-danger">
             {error}
           </p>
         )}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <button
             type="button"
-            onClick={confirm}
-            disabled={pending}
+            onClick={() => confirm()}
+            // Not disabled: that would drop focus out of the dialog.
+            aria-disabled={pending}
             className={`ss-btn ss-btn-sm ${control.plan ? "ss-btn-violet" : "ss-btn-flare"}`}
           >
-            {pending ? "Working" : control.confirmLabel}
+            {pending && !both ? "Working" : control.confirmLabel}
           </button>
+          {control.bothLabel && (
+            <button
+              type="button"
+              onClick={() => confirm(true)}
+              aria-disabled={pending}
+              className="ss-btn ss-btn-flare ss-btn-sm"
+            >
+              {pending && both ? "Working" : control.bothLabel}
+            </button>
+          )}
           <button type="button" onClick={close} className="ss-btn ss-btn-outline ss-btn-sm">
             {control.keepLabel}
           </button>

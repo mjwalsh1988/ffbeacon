@@ -268,6 +268,11 @@ export type StrategyAsset = {
 };
 
 export type StrategyCard = {
+  /**
+   * The finder's own fingerprint for this deal, the key a pass is stored under
+   * (trade_suggestion_declines). Absent on a view stored before it was added.
+   */
+  key?: string;
   headline: string;
   counterpartyRosterId: number;
   counterpartyTeamName: string;
@@ -385,6 +390,11 @@ export type BlueprintView = {
   buys: BuyGroup[];
   capital: BlueprintCapital | null;
   priorities: Priority[];
+  /**
+   * A member's own version only: they saved a direction, and the trade board
+   * is ranked on value anyway because their games are done for the season.
+   */
+  directionNotInDeals?: true;
   strategy: StrategyEntry[];
   /**
    * The trade season gate's sentence when trades can no longer help this

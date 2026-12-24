@@ -33,6 +33,9 @@ const renewing = (plan: MembershipPlan, ending = false): LiveSubscription => ({
   status: "active",
   cancelAtPeriodEnd: ending,
   currentPeriodEnd: null,
+  renewalCents: 799,
+  billingAnchor: null,
+  endsAt: null,
 });
 
 const buy = (plan: MembershipPlan, over: Partial<PurchaseInput> = {}) =>
@@ -201,5 +204,133 @@ describe("planPurchase without a renewal", () => {
   it("refuses a season that other access already covers", () => {
     const comp = held("comp", OFF_SEASON, { endsAt: "2028-03-01T05:00:00Z" });
     expect(buy("season", { periods: [comp] })).toMatchObject({ ok: false });
+  });
+});
+
+describe("the renewal a bigger plan ends", () => {
+  it("names one between seasons, where no paid time overlaps", () => {
+    const live = { ...renewing("season"), currentPeriodEnd: "2028-08-01T04:00:00Z" };
+    const result = buy("yearly", { now: new Date("2028-03-10T16:00:00Z"), liveSubscription: live });
+    expect(result).toMatchObject({
+      kind: "purchase",
+      upgradeFromPlan: null,
+      replacesRenewal: { subscriptionId: "s", plan: "season", renewing: true },
+      monthlySwitch: null,
+    });
+  });
+
+  it("names a declined one whose month has ended", () => {
+    const live: LiveSubscription = {
+      ...renewing("monthly"),
+      status: "past_due",
+      currentPeriodEnd: "2027-04-01T16:00:00Z",
+    };
+    for (const plan of ["season", "yearly"] as const) {
+      expect(buy(plan, { liveSubscription: live })).toMatchObject({
+        replacesRenewal: { subscriptionId: "s" },
+        monthlySwitch: null,
+      });
+    }
+  });
+});
+
+describe("a season pass bought while monthly renews", () => {
+  const month = held("monthly", OFF_SEASON);
+  const live = (over: Partial<LiveSubscription> = {}): LiveSubscription => ({
+    ...renewing("monthly"),
+    currentPeriodEnd: month.endsAt,
+    ...over,
+  });
+  const ask = (over: Partial<LiveSubscription> = {}, now = OFF_SEASON) =>
+    buy("season", { now, periods: [month], liveSubscription: live(over) });
+
+  it("asks when a charge is due before the season, and ends nothing by itself", () => {
+    const result = ask();
+    expect(result).toMatchObject({
+      ok: true,
+      replacesRenewal: null,
+      monthlySwitch: {
+        subscriptionId: "s",
+        accessEndsAt: month.endsAt,
+        seasonStartsAt: "2027-08-01T04:00:00.000Z",
+        stopsAt: "2027-08-01T04:00:00.000Z",
+      },
+    });
+    // May 5, June 5, July 5.
+    expect(result.ok && result.monthlySwitch?.charges).toHaveLength(3);
+  });
+
+  it.each([
+    ["the next charge is on the season's first instant", { currentPeriodEnd: "2027-08-01T04:00:00Z" }],
+    ["renewal is already off", { cancelAtPeriodEnd: true }],
+    ["the card was declined", { status: "past_due" as const }],
+  ])("does not ask when %s", (_name, over) => {
+    expect(ask(over)).toMatchObject({
+      ok: true,
+      monthlySwitch: null,
+      replacesRenewal: { subscriptionId: "s" },
+    });
+  });
+
+  it("asks one instant before the season and not from its start in Eastern time", () => {
+    const over = { currentPeriodEnd: "2027-08-20T16:00:00Z" };
+    expect(ask(over, new Date("2027-08-01T04:00:00Z"))).toMatchObject({ monthlySwitch: null });
+    const early = { currentPeriodEnd: "2027-07-31T04:00:00Z", renewalCents: 7990 };
+    expect(ask(early, new Date("2027-07-30T04:00:00Z"))).toMatchObject({
+      monthlySwitch: { subscriptionId: "s" },
+    });
+  });
+
+  it("never asks for a year", () => {
+    expect(buy("yearly", { periods: [month], liveSubscription: live() })).toMatchObject({
+      monthlySwitch: null,
+      replacesRenewal: { subscriptionId: "s" },
+    });
+  });
+
+  it("refuses while a renewal is being taken, and once monthly has an end", () => {
+    expect(ask({ currentPeriodEnd: OFF_SEASON.toISOString() })).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("Try again in about an hour"),
+    });
+  });
+
+  const pass = held("season", OFF_SEASON, {
+    startsAt: "2027-08-01T04:00:00Z",
+    endsAt: "2028-02-01T05:00:00Z",
+  });
+  const kept = live({ endsAt: "2027-08-01T04:00:00Z" });
+
+  it("refuses the pass, and monthly, while the pass monthly stops for is held", () => {
+    const input = { periods: [month, pass], liveSubscription: kept };
+    expect(buy("season", input)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("already have the next season pass"),
+    });
+    expect(buy("monthly", input)).toMatchObject({ ok: false });
+  });
+
+  it("sells any plan again once that pass was refunded or removed", () => {
+    const gone = { ...pass, revokedAt: OFF_SEASON.toISOString(), revokedReason: "refund" as const };
+    const input = { periods: [month, gone], liveSubscription: kept };
+    for (const plan of PLANS) expect(buy(plan, input)).toMatchObject({ ok: true });
+    // The new monthly follows the month already paid for and ends the old renewal.
+    expect(buy("monthly", input)).toMatchObject({
+      window: { startsAt: new Date(month.endsAt) },
+      replacesRenewal: { subscriptionId: "s", plan: "monthly" },
+    });
+    const taking = { ...kept, currentPeriodEnd: OFF_SEASON.toISOString() };
+    expect(buy("monthly", { ...input, liveSubscription: taking })).toMatchObject({ ok: false });
+  });
+
+  it("names the day access stops when monthly has no charge left worth making", () => {
+    const soon = "2027-07-31T16:00:00.000Z";
+    const now = new Date("2027-07-10T16:00:00Z");
+    const result = buy("season", {
+      now,
+      periods: [held("monthly", now, { endsAt: soon })],
+      liveSubscription: live({ currentPeriodEnd: soon }),
+    });
+    expect(result).toMatchObject({ monthlySwitch: null, monthlyAccessEndsAt: soon });
   });
 });

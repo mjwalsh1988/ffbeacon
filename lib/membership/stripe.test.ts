@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildSessionBody } from "@/lib/commerce/stripe";
+import { sendEmail } from "@/lib/email/send";
 import type { Order } from "@/lib/commerce/types";
 import { bustMemo } from "@/lib/memo-ttl";
 import { revokePeriodForOrder } from "./grants";
@@ -21,6 +22,8 @@ import {
 } from "./stripe";
 import { fakeDb } from "./test-db";
 import type { MembershipContext, MembershipPlan } from "./types";
+
+vi.mock("@/lib/email/send", () => ({ sendEmail: vi.fn(async () => ({ ok: true })) }));
 
 const NOW = "2027-04-10T16:00:00.000Z";
 const NEXT_YEAR = "2028-04-10T16:00:00.000Z";
@@ -647,6 +650,17 @@ describe("changeRenewalPlan", () => {
     expect(posts("/subscriptions/sub_old")[0].form.trial_end).toBe(String(unix(charge)));
   });
 
+  it("refuses a renewal that is turned off", async () => {
+    const d = db(order(), {
+      membership_subscriptions: [row({ cancel_at_period_end: true })] as unknown as Rows,
+    });
+    expect(await changeRenewalPlan(d.client, subs(d)[0], "monthly")).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("turned off"),
+    });
+    expect(calls).toHaveLength(0);
+  });
+
   it("refuses to move up", async () => {
     const d = db(order(), {
       membership_subscriptions: [row({ plan: "monthly" })] as unknown as Rows,
@@ -656,5 +670,251 @@ describe("changeRenewalPlan", () => {
       reason: "not-lower",
     });
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("an earlier renewal named by the order", () => {
+  const NOTHING_OVERLAPS = { upgradeFromPlan: null, replacesSubscriptionId: "row-1" };
+
+  it.each([
+    // The card would be charged on August 1 though the season it paid for is over.
+    ["a season renewal between seasons", row({ plan: "season", current_period_end: "2027-08-01T04:00:00.000Z" })],
+    // Stripe is still trying the declined card.
+    ["a declined monthly renewal", row({ plan: "monthly", status: "past_due", current_period_end: "2027-04-01T00:00:00.000Z" })],
+  ])("ends %s, by card or by hand", async (_name, old) => {
+    const manual = order({ ...NOTHING_OVERLAPS, autoRenew: false }, { payment_method: "venmo" });
+    const first = db(manual, { membership_subscriptions: [old] as unknown as Rows });
+    expect(await startRenewalForOrder(first.client, manual)).toBe("not-needed");
+    expect(deletes()).toEqual(["/subscriptions/sub_old"]);
+    expect(subs(first)[0]).toMatchObject({ status: "canceled", cancel_reason: "upgrade" });
+
+    calls = [];
+    const card = order(NOTHING_OVERLAPS);
+    const second = db(card, { membership_subscriptions: [old] as unknown as Rows });
+    expect(await startRenewalForOrder(second.client, card)).toBe("created");
+    expect(deletes()).toEqual(["/subscriptions/sub_old"]);
+    expect(subs(second)[1]).toMatchObject({ status: "active", plan: "yearly" });
+  });
+
+  it("ends it even when the admin typed an earlier paid date", async () => {
+    const manual = order({ ...NOTHING_OVERLAPS, autoRenew: false }, { payment_method: "paypal" });
+    const d = db(manual, { membership_subscriptions: [row()] as unknown as Rows });
+    d.tables.orders.push({ id: "order-0", paid_at: "2027-04-11T00:00:00.000Z" });
+    await startRenewalForOrder(d.client, manual);
+    expect(subs(d)[0].status).toBe("canceled");
+  });
+
+  it("leaves another renewal that has taken its place", async () => {
+    const manual = order(
+      { replacesSubscriptionId: "gone", autoRenew: false },
+      { payment_method: "paypal" },
+    );
+    const d = db(manual, { membership_subscriptions: [row()] as unknown as Rows });
+    await startRenewalForOrder(d.client, manual);
+    expect(calls).toHaveLength(0);
+    expect(subs(d)[0].status).toBe("active");
+  });
+});
+
+describe("a bigger plan confirmed late, after a smaller renewal began", () => {
+  const newer = { id: "order-0", paid_at: "2027-04-12T00:00:00.000Z" };
+  const none = { autoRenew: false, replacesSubscriptionId: null };
+
+  it("ends the newer monthly renewal, whether the order named none or one that is gone", async () => {
+    for (const named of [null, "gone"]) {
+      const late = order({ ...none, replacesSubscriptionId: named }, { payment_method: "venmo" });
+      const d = db(late, { membership_subscriptions: [row({ plan: "monthly" })] as unknown as Rows });
+      d.tables.orders.push(newer);
+      await startRenewalForOrder(d.client, late);
+      expect(subs(d)[0]).toMatchObject({ status: "canceled", cancel_reason: "upgrade" });
+    }
+  });
+
+  it("leaves one with months to charge before the season pass, and tells the admin once", async () => {
+    const late = order(
+      { ...none, plan: "season", windowStartsAt: "2027-08-01T04:00:00.000Z" },
+      { payment_method: "venmo" },
+    );
+    const old = row({ plan: "monthly", current_period_end: "2027-05-12T00:00:00.000Z" });
+    const d = db(late, { membership_subscriptions: [old] as unknown as Rows });
+    d.tables.orders.push(newer);
+    await startRenewalForOrder(d.client, late);
+    await startRenewalForOrder(d.client, late);
+    expect(subs(d)[0].status).toBe("active");
+    expect(kinds(d)).toEqual(["smaller_renewal_left"]);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what a season buyer chose for monthly", () => {
+  const SEASON_START = "2027-08-01T04:00:00.000Z";
+  const PATH = "/subscriptions/sub_old";
+  const monthly = (over: Partial<SubscriptionRow> = {}) =>
+    row({ plan: "monthly", current_period_end: "2027-04-20T16:00:00.000Z", ...over });
+  const pass = (choice: "month-end" | "until-season", manual = false) =>
+    order(
+      {
+        plan: "season",
+        renewsAt: "2028-08-01T04:00:00.000Z",
+        autoRenew: !manual,
+        replacesSubscriptionId: choice === "month-end" ? "row-1" : null,
+        monthlyEnding: {
+          choice,
+          subscriptionId: "row-1",
+          stopsAt: choice === "until-season" ? SEASON_START : null,
+          text: "words",
+        },
+      },
+      { payment_method: manual ? "paypal" : "stripe" },
+    );
+  const seeded = (o: Order, over: Partial<SubscriptionRow> = {}) =>
+    db(o, { membership_subscriptions: [monthly(over)] as unknown as Rows });
+  /** Stripe's own answer for the running monthly subscription. */
+  const running = (end: string): Reply => [
+    200,
+    { id: "sub_old", status: "active", items: { data: [{ id: "si", current_period_end: unix(end) }] } },
+  ];
+
+  it.each([true, false])("month-end stops the charges at once (manual: %s)", async (manual) => {
+    const o = pass("month-end", manual);
+    const d = seeded(o);
+    expect(await startRenewalForOrder(d.client, o)).toBe(manual ? "not-needed" : "created");
+    expect(deletes()).toEqual([PATH]);
+    expect(kinds(d)).toContain("monthly_ended_for_season");
+  });
+
+  it.each([true, false])("until-season sets the day it stops (manual: %s)", async (manual) => {
+    const o = pass("until-season", manual);
+    const d = seeded(o);
+    queued[`GET ${PATH}`] = [running("2027-04-20T16:00:00.000Z")];
+    expect(await startRenewalForOrder(d.client, o)).toBe(manual ? "not-needed" : "waiting");
+    expect(deletes()).toEqual([]);
+    expect(posts(PATH).map((c) => c.form)).toEqual([
+      { cancel_at: String(unix(SEASON_START)), proration_behavior: "none" },
+    ]);
+    expect(subs(d)).toEqual([
+      expect.objectContaining({
+        status: "active",
+        cancel_at_period_end: false,
+        // Its reason is only known once it has really ended.
+        metadata: { cancel_at: unix(SEASON_START) },
+      }),
+    ]);
+    expect(subs(d)[0].cancel_reason).toBeUndefined();
+    const expected = ["monthly_kept_until_season", ...(manual ? [] : ["renewal_waiting"])];
+    expect(kinds(d)).toEqual(expected);
+
+    // A second run neither asks Stripe again nor writes a second event.
+    calls = [];
+    await startRenewalForOrder(d.client, o);
+    expect(calls).toHaveLength(0);
+    expect(kinds(d)).toEqual(expected);
+  });
+
+  it("throws when Stripe refuses, leaving the row for the hourly repair", async () => {
+    const o = pass("until-season", true);
+    const d = seeded(o);
+    queued[`GET ${PATH}`] = [running("2027-04-20T16:00:00.000Z")];
+    queued[`POST ${PATH}`] = [[500, {}]];
+    await expect(startRenewalForOrder(d.client, o)).rejects.toThrow();
+    expect(subs(d)[0].metadata).toBeUndefined();
+    expect(kinds(d)).toEqual([]);
+  });
+
+  it("only stops the renewal when monthly is already paid past the season start", async () => {
+    const o = pass("until-season", true);
+    const d = seeded(o);
+    queued[`GET ${PATH}`] = [running("2027-08-05T16:00:00.000Z")];
+    await startRenewalForOrder(d.client, o);
+    expect(posts(PATH)).toHaveLength(0);
+    expect(deletes()).toEqual([PATH]);
+  });
+
+  it("sets up the season's own renewal once monthly has gone", async () => {
+    const o = pass("until-season");
+    const d = seeded(o, { status: "canceled" });
+    expect(await createSubscriptionForOrder(d.client, o)).toBe("created");
+    expect(subs(d)[1]).toMatchObject({ plan: "season", status: "active" });
+  });
+
+  const waited = (over: Partial<MembershipContext> = {}) => {
+    const o = pass("until-season");
+    Object.assign(o.context, { listCents: 4499, renewalCents: 4499, ...over });
+    return o;
+  };
+  const createdForm = () => posts("/subscriptions")[0].form;
+
+  it("renews at the price agreed to, whatever the plan costs by now", async () => {
+    const dearer = [{ id: "p-s", membership_plan: "season", price_cents: 5499 }];
+    // Waited for monthly, then set up directly.
+    for (const o of [waited(), waited({ monthlyEnding: null })]) {
+      calls = [];
+      const d = db(o, {
+        products: dearer,
+        membership_subscriptions: [monthly({ status: "canceled" })] as unknown as Rows,
+      });
+      expect(await createSubscriptionForOrder(d.client, o)).toBe("created");
+      expect(createdForm()["items[0][price_data][unit_amount]"]).toBe("4499");
+      expect(subs(d)[1]).toMatchObject({ renewal_amount_cents: 4499, renewal_list_cents: 4499 });
+    }
+  });
+
+  it("charges the newest card: the customer's own, then monthly's, then the first one", async () => {
+    const card = async (customer: unknown, sub: unknown) => {
+      calls = [];
+      const o = waited();
+      const d = seeded(o, { status: "canceled" });
+      queued["GET /customers/cus_1"] = [[200, customer]];
+      queued[`GET ${PATH}`] = [[200, sub]];
+      await createSubscriptionForOrder(d.client, o);
+      queued = {};
+      return createdForm().default_payment_method;
+    };
+    const moved = { customer: "cus_1", default_payment_method: "pm_monthly" };
+    const own = { invoice_settings: { default_payment_method: "pm_new" } };
+    expect(await card(own, moved)).toBe("pm_new");
+    expect(await card({}, moved)).toBe("pm_monthly");
+    expect(await card({}, { customer: "cus_1" })).toBe("pm_1");
+  });
+
+  it("makes nothing when the renewal is turned off while it is being set up", async () => {
+    const o = waited();
+    const d = seeded(o, { status: "canceled" });
+    onCall = (call) => {
+      if (call.path.startsWith("/payment_intents/")) {
+        d.tables.orders[0].context = { ...o.context, autoRenew: false };
+      }
+    };
+    expect(await createSubscriptionForOrder(d.client, o)).toBe("not-needed");
+    expect(posts("/subscriptions")).toHaveLength(0);
+    expect(subs(d)[1]).toMatchObject({ status: "canceled" });
+  });
+
+  it("ends a monthly renewal still running after the season started", async () => {
+    vi.setSystemTime(new Date("2027-08-01T05:00:00.000Z"));
+    const o = pass("until-season");
+    const d = seeded(o, { metadata: { cancel_at: unix(SEASON_START) } });
+    expect(await createSubscriptionForOrder(d.client, o)).toBe("created");
+    expect(deletes()).toEqual([PATH]);
+  });
+
+  it("cannot be resumed, and a cancel ends it at once", async () => {
+    const d = seeded(pass("until-season"), { metadata: { cancel_at: unix(SEASON_START) } });
+    expect(await resumeSubscription(d.client, subs(d)[0])).toBe(false);
+    expect(calls).toHaveLength(0);
+    expect(await cancelRenewal(d.client, subs(d)[0])).toMatchObject({ ok: true, atOnce: true });
+    expect(deletes()).toEqual([PATH]);
+  });
+});
+
+describe("where a paid checkout returns", () => {
+  it("sends a member to the membership page and a review buyer to the order", () => {
+    expect(buildSessionBody(order(), null, 1, null).success_url).toMatch(
+      /\/my-beacon\/membership\?welcome=1$/,
+    );
+    const review = { ...order(), context: { teamName: "Owls" } } as unknown as Order;
+    expect(buildSessionBody(review, null, 1, null).success_url).toMatch(
+      /\/my-beacon\/orders\/order-1\?session_id=\{CHECKOUT_SESSION_ID\}$/,
+    );
   });
 });

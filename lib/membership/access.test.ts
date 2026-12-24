@@ -5,11 +5,12 @@ import type { Order } from "@/lib/commerce/types";
 import { bustMemo } from "@/lib/memo-ttl";
 import { getMembershipAccess, hasFeatureAccess } from "./access";
 import { loadAdReader } from "./ad-state";
-import { draftMembership, membershipContext } from "./checkout";
+import { draftMembership, membershipContext, membershipPreview } from "./checkout";
 import { DEFAULT_MEMBERSHIP_SETTINGS as settings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
+import { consentSentence } from "./consent";
 import { checkMembershipReopen } from "./reopen";
-import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
+import { loadMembershipSettingsStrict, MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
 import {
   loadPeriodBasis,
   loadPeriodPayments,
@@ -265,8 +266,16 @@ describe("checkMembershipReopen", () => {
     is_active: true,
   };
 
-  async function placed(amount: number, status = "unpaid", ageHours = 0, quotedHoursAgo?: number) {
+  async function placed(
+    amount: number,
+    status = "unpaid",
+    ageHours = 0,
+    quotedHoursAgo?: number,
+    agreed?: string,
+  ) {
     h.db = fakeDb({ ...started, products: [product] });
+    // The stored settings, which the check reads: they date the renewal.
+    const settings = await loadMembershipSettingsStrict(h.db.client);
     const drafted = await draftMembership(h.db.client, {
       userId: "u",
       plan: "monthly",
@@ -276,11 +285,12 @@ describe("checkMembershipReopen", () => {
       now: new Date(),
     });
     if (!drafted.ok) throw new Error(drafted.message);
+    const terms = { plan: "monthly" as const, coupon: null, settings };
+    const sentence = consentSentence("monthly", membershipPreview(drafted.draft, terms))!;
     const context = membershipContext(drafted.draft, {
-      plan: "monthly",
+      ...terms,
       autoRenew: true,
-      coupon: null,
-      settings,
+      renewalConsent: { at: new Date().toISOString(), sentence: agreed ?? sentence },
     });
     const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
     if (quotedHoursAgo !== undefined) context.quotedAt = ago(quotedHoursAgo);
@@ -323,6 +333,78 @@ describe("checkMembershipReopen", () => {
     expect(await placed(700, "unpaid", 25)).toMatchObject({ ok: false });
     // The day runs from the last time it was priced.
     expect(await placed(799, "unpaid", 100, 2)).toEqual({ ok: true, rewrite: null });
+  });
+
+  it("refuses an expired order whose renewal terms are not the ones agreed to", async () => {
+    const old = "I agree to an earlier date.";
+    expect(await placed(799, "expired", 0, undefined, old)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("The renewal date has changed"),
+    });
+    // One still inside its window is paid on the terms it was placed with.
+    expect(await placed(799, "unpaid", 0, undefined, old)).toEqual({ ok: true, rewrite: null });
+  });
+
+  it("asks again about monthly when an expired season order never chose, or its dates moved", async () => {
+    const day = 86_400_000;
+    const at = (days: number) => new Date(Date.now() + days * day).toISOString();
+    // The next season is always more than two weeks off with this opening date.
+    const opens = at(400).slice(0, 10);
+    const seasonal = { ...product, id: "ps", membership_plan: "season", price_cents: 4499 };
+    h.db = fakeDb({
+      membership_settings: [
+        { id: "global", settings: { programStartsOn: opens, sales: { enabled: true } } },
+      ],
+      products: [seasonal],
+      membership_subscriptions: [
+        {
+          id: "s",
+          user_id: "u",
+          plan: "monthly",
+          status: "active",
+          cancel_at_period_end: false,
+          current_period_end: at(5),
+          renewal_amount_cents: 799,
+        },
+      ],
+    });
+    const strict = await loadMembershipSettingsStrict(h.db.client);
+    const drafted = await draftMembership(h.db.client, {
+      userId: "u",
+      plan: "season",
+      reviewAddOn: null,
+      coupon: null,
+      settings: strict,
+      now: new Date(),
+    });
+    if (!drafted.ok) throw new Error(drafted.message);
+    const { draft } = drafted;
+    const ask = (monthlyChoice: "until-season" | null, stopsAt?: string) => {
+      const context = membershipContext(draft, {
+        plan: "season",
+        autoRenew: false,
+        coupon: null,
+        settings: strict,
+        monthlyChoice,
+      });
+      if (stopsAt && context.monthlyEnding) context.monthlyEnding.stopsAt = stopsAt;
+      const order = {
+        payment_status: "expired",
+        amount_cents: draft.quote.amountCents,
+        product_id: "ps",
+        coupon_id: null,
+        created_at: at(-1),
+        context,
+      } as unknown as Order;
+      return checkMembershipReopen(h.db.client, order, context, "u");
+    };
+    const refused = { ok: false, message: expect.stringContaining("Your monthly renewal has changed") };
+    expect(await ask(null)).toMatchObject(refused);
+    expect(await ask("until-season", at(1))).toMatchObject(refused);
+    expect(await ask("until-season")).toMatchObject({
+      ok: true,
+      rewrite: { context: { monthlyEnding: { choice: "until-season" } } },
+    });
   });
 
   it("still refuses an expired order whose price moved", async () => {

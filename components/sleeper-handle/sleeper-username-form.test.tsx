@@ -14,7 +14,6 @@ function render(props: Partial<SleeperUsernameFormProps> = {}) {
       onSubmit={vi.fn()}
       pending={false}
       error={null}
-      saveHandle={null}
       {...props}
     />,
   );
@@ -26,18 +25,17 @@ describe("SleeperUsernameForm", () => {
   it("labels the username box and every optional control", () => {
     const html = render({
       season: { value: "2026", options: ["2026"], onChange: vi.fn() },
-      saveHandle: { checked: true, onChange: vi.fn() },
     });
     expect(html).toContain('<label for="t-username" class="ss-field-label">Sleeper username</label>');
     expect(html).toContain('id="t-username"');
     expect(html).toContain('<label for="t-season" class="ss-field-label">Season</label>');
     expect(html).toContain('id="t-season"');
-    expect(html).toContain('for="t-save-handle"');
-    expect(html).toContain("Save this as my Sleeper username");
-    expect(html).toContain("min-h-11");
+    // This form only looks up. It never carries a way to save.
+    expect(html).not.toContain("checkbox");
+    expect(html).not.toMatch(/save/i);
   });
 
-  it("leaves out the season and the checkbox when not asked for", () => {
+  it("leaves out the season when not asked for", () => {
     const html = render();
     expect(html).not.toContain("<select");
     expect(html).not.toContain("checkbox");

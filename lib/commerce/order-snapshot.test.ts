@@ -27,8 +27,30 @@ vi.mock("@/lib/league-blueprint/cache", () => ({
   }),
 }));
 
+const member = vi.hoisted(() => ({ value: { kind: "none" } as unknown }));
+const customer = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock("@/lib/league-blueprint/choices-store", () => ({
+  loadMemberChoices: async () => member.value,
+  readCustomerChoices: customer.read,
+  loadChoiceOptions: async () => ({
+    isDynasty: true,
+    players: [{ id: "a", label: "Ann (WR)", rosterId: 3, teamName: "Team" }],
+    picks: [],
+    teams: [],
+    positions: [],
+  }),
+  loadLeftoverNames: async () => ({}),
+}));
+
+import { EMPTY_CHOICES } from "@/lib/league-blueprint/choices";
 import { buildTeamReviewContext } from "./context";
-import { loadOrderBlueprintView, saveOrderBlueprintView } from "./order-snapshot";
+import {
+  loadOrderBlueprintView,
+  loadOrderChoices,
+  saveOrderBlueprintView,
+  saveOrderChoices,
+  saveOrderChoicesForCustomer,
+} from "./order-snapshot";
 import { splitBlueprintView } from "./split-context";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
 import type { LeagueCoreRow } from "@/lib/league-pulse";
@@ -108,6 +130,72 @@ describe("saveOrderBlueprintView", () => {
       const src = readFileSync(path.join(app, ...file), "utf8");
       expect(src).toContain("await saveOrderBlueprintView(admin, order.id, blueprintView);");
     }
+  });
+});
+
+describe("saveOrderChoices", () => {
+  const save = async (value: unknown, result: Result = { error: null }) => {
+    member.value = value;
+    const { client, writes } = fakeClient(result);
+    await saveOrderChoices(client, "order-1", { id: "row" } as never, 3);
+    return writes;
+  };
+  const choices = { ...EMPTY_CHOICES, neverTradePlayerIds: ["a"], direction: "rebuild" };
+
+  it("keeps the customer's choices in words, and leaves the plan copy alone", async () => {
+    expect(await save({ kind: "ready", userId: "u", choices, passedKeys: [] })).toEqual([
+      {
+        table: "order_admin_snapshots",
+        row: {
+          order_id: "order-1",
+          game_plan_choices: [
+            { title: "Players I will not trade", items: ["Ann (WR)"] },
+            { title: "My direction", items: ["I am rebuilding"] },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("writes nothing for a team that is not theirs, or with nothing set", async () => {
+    expect(await save({ kind: "none" })).toEqual([]);
+    expect(await save({ kind: "ready", userId: "u", choices: EMPTY_CHOICES, passedKeys: [] })).toEqual([]);
+  });
+
+  it("notes a failure for the admin only, without throwing", async () => {
+    for (const writes of [
+      await save({ kind: "failed", userId: "u" }),
+      await save({ kind: "ready", userId: "u", choices, passedKeys: [] }, { error: { message: "no" } }),
+    ]) {
+      expect(writes.at(-1)).toMatchObject({ table: "order_events", row: { visible_to_customer: false } });
+    }
+  });
+
+  it("keeps the named customer's choices on an order the admin sets up", async () => {
+    // The admin's own session would answer this; it must not be asked.
+    member.value = { kind: "ready", userId: "admin", choices: { ...EMPTY_CHOICES, wantPositions: ["QB"] }, passedKeys: [] };
+    const run = async () => {
+      const { client, writes } = fakeClient({ error: null });
+      await saveOrderChoicesForCustomer(client, "order-1", { id: "row" } as never, 3, "customer-1");
+      return writes;
+    };
+    customer.read.mockResolvedValue({ choices, passes: 0 });
+    expect((await run())[0].row.game_plan_choices).toEqual([
+      { title: "Players I will not trade", items: ["Ann (WR)"] },
+      { title: "My direction", items: ["I am rebuilding"] },
+    ]);
+    expect(customer.read).toHaveBeenCalledWith(expect.anything(), { id: "row" }, 3, "customer-1");
+    customer.read.mockResolvedValue(null);
+    expect(await run()).toEqual([]);
+    customer.read.mockRejectedValue(new Error("down"));
+    expect((await run())[0]).toMatchObject({ table: "order_events", row: { visible_to_customer: false } });
+  });
+
+  it("reads back what was stored, and tells a failed read from none", async () => {
+    const stored = [{ title: "My direction", items: ["I am competing"] }];
+    expect(await loadOrderChoices(fakeClient({ data: { game_plan_choices: stored }, error: null }).client, "o")).toEqual(stored);
+    expect(await loadOrderChoices(fakeClient({ data: null, error: null }).client, "o")).toBeNull();
+    expect(await loadOrderChoices(fakeClient({ error: { message: "no" } }).client, "o")).toBe("unavailable");
   });
 });
 

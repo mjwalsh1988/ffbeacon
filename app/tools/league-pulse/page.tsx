@@ -287,7 +287,7 @@ export default async function LeaguePulsePage({
                       id="sync-heading"
                       className="text-xl font-bold text-ink"
                     >
-                      Connect your Sleeper account
+                      Find your Sleeper leagues
                     </h2>
                   </div>
                 </div>
@@ -384,7 +384,6 @@ export default async function LeaguePulsePage({
                 <>
                   {guestNoticeCount !== null && (
                     <SaveHandleNotice
-                      state="guest"
                       leagueCount={guestNoticeCount}
                       nextPath={noticeNextPath}
                     />

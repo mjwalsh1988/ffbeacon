@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { LookupForm } from "@/components/admin/lookup-form";
 import { MembershipGrantForm } from "@/components/admin/membership-grant-form";
 import { membershipSeasonOptions } from "@/components/admin/membership-season-options";
 import { ADMIN_FIELD, ADMIN_LABEL, ADMIN_PRIMARY, ORDER_HEADING_ID } from "@/components/admin/order-action";
@@ -10,7 +11,6 @@ import { formatMoney } from "@/lib/commerce/constants";
 import { lookupCustomers } from "@/lib/commerce/customers";
 import { formatEastern } from "@/lib/datetime";
 import {
-  findAccountByEmail,
   loadMembers,
   MEMBER_STATE_LABELS,
   MEMBER_STATES,
@@ -20,6 +20,7 @@ import {
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 import type { PeriodPlan } from "@/lib/membership/types";
 import { createAdminClient } from "@/lib/supabase/server";
+import { findMemberAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -42,25 +43,22 @@ function renewalWords({ renewal }: MemberSummary): string {
 export default async function AdminMembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; state?: string; plan?: string; page?: string }>;
+  searchParams: Promise<{ state?: string; plan?: string; page?: string }>;
 }) {
   await requireAdmin("/admin/membership");
   const sp = await searchParams;
-  const q = (sp.q ?? "").trim().slice(0, 254);
   const state = MEMBER_STATES.find((s) => s === sp.state);
   const plan = PLANS.find((p) => p === sp.plan);
 
   const admin = createAdminClient();
   const now = new Date();
-  const [all, settings, found] = await Promise.all([
+  const [all, settings] = await Promise.all([
     loadMembers(admin, now),
     loadMembershipSettingsStrict(admin),
-    q ? findAccountByEmail(admin, q) : null,
   ]);
 
   const rows = all.filter(
     (member) =>
-      (!found || (found.ok && member.userId === found.userId)) &&
       (!state || member.states.includes(state)) &&
       (!plan || member.plan === plan),
   );
@@ -72,11 +70,9 @@ export default async function AdminMembersPage({
     shown.map((row) => row.userId),
   );
 
-  let summary = `${rows.length} ${rows.length === 1 ? "member" : "members"}`;
-  if (found && !found.ok) summary = found.error;
+  const summary = `${rows.length} ${rows.length === 1 ? "member" : "members"}`;
 
   const extraParams: Record<string, string> = {};
-  if (q) extraParams.q = q;
   if (state) extraParams.state = state;
   if (plan) extraParams.plan = plan;
 
@@ -94,25 +90,22 @@ export default async function AdminMembersPage({
         Everyone who has had Beacon Plus access. Times are Eastern.
       </p>
 
+      <div className="mt-6">
+        <LookupForm
+          name="Find a member by email"
+          label="Account email, exact"
+          button="Open member"
+          type="email"
+          action={findMemberAction}
+        />
+      </div>
+
       <form
         method="get"
         role="search"
-        aria-label="Find members"
+        aria-label="Filter members"
         className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
       >
-        <div>
-          <label htmlFor="member-q" className={ADMIN_LABEL}>
-            Account email, exact
-          </label>
-          <input
-            id="member-q"
-            name="q"
-            type="email"
-            defaultValue={q}
-            autoComplete="off"
-            className={`${ADMIN_FIELD} min-h-11`}
-          />
-        </div>
         <div>
           <label htmlFor="member-state" className={ADMIN_LABEL}>
             State
@@ -157,16 +150,6 @@ export default async function AdminMembersPage({
       <p role="status" className="mt-6 text-sm text-ink-muted">
         {summary}
       </p>
-      {found?.ok && (
-        <p className="mt-2">
-          <Link
-            href={`/admin/membership/${found.userId}` as Route}
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
-            Open the account page for {q}
-          </Link>
-        </p>
-      )}
 
       {shown.length > 0 && (
         <ul role="list" className={`${RULED} mt-2`}>

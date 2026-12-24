@@ -13,7 +13,7 @@ vi.mock("@/lib/rate-limit-actor", async () => (await import("@/test/tool-action-
 // so null stands for a request Sleeper did not answer.
 vi.mock("@/lib/sleeper", async () => {
   const { mocks, step } = await import("@/test/tool-action-kit");
-  return { ...mocks.sleeper, getSleeperLeaguesOrNull: step("getSleeperLeagues") };
+  return { ...mocks.sleeper, getSleeperLeaguesOrNull: step("getSleeperLeagues"), lookupSleeperUser: step("lookupSleeperUser") };
 });
 vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
 vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
@@ -200,6 +200,57 @@ describe("listImportLeagues", () => {
       "loadSavedSleeperHandle",
       "getSleeperLeagues",
     ]);
+  });
+});
+
+describe("a looked-up username", () => {
+  const FOUND = { status: "found", user: { user_id: "555", display_name: "Rival", avatar: null } };
+  const lookup = { username: " Rival_1 " };
+
+  it("lists that person's leagues and never reads or saves the reader's own account", async () => {
+    fn("lookupSleeperUser").mockResolvedValue(FOUND);
+    fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("L1", "beta")]);
+    expect(await listImportLeagues(lookup)).toMatchObject({
+      ok: true,
+      handle: { username: "rival_1", sleeperUserId: "555" },
+      leagues: [{ sleeperLeagueId: "L1" }],
+    });
+    expect(fn("lookupSleeperUser")).toHaveBeenCalledWith("rival_1");
+    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("555", "2026");
+    expect(kit.events).not.toContain("loadSavedSleeperHandle");
+    expect(kit.events).not.toContain("ensureSleeperUserId");
+    expect(kit.queries).toEqual([]);
+  });
+
+  it("needs a session, and tells a missing user from no answer", async () => {
+    fn("lookupSleeperUser").mockResolvedValue({ status: "not_found" });
+    expect(await listImportLeagues(lookup)).toEqual({ ok: false, error: 'No Sleeper user found for "rival_1".' });
+    fn("lookupSleeperUser").mockResolvedValue({ status: "failed" });
+    expect(await listImportLeagues(lookup)).toMatchObject({ error: expect.stringContaining("did not answer") });
+    fn("lookupSleeperUser").mockClear();
+    kit.user = null;
+    expect(await listImportLeagues(lookup)).toEqual({ ok: false, error: "Sign in to import a trade." });
+    expect(await listLeagueTrades("123", "555")).toEqual({ ok: false, error: "Sign in to import a trade." });
+    expect(fn("lookupSleeperUser")).not.toHaveBeenCalled();
+  });
+
+  it("checks the league against the looked-up account", async () => {
+    fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("999", "Other")]);
+    expect(await listLeagueTrades("123", "555")).toEqual({
+      ok: false,
+      error: "That league is not linked to the Sleeper account you looked up.",
+    });
+    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("555", "2026");
+  });
+
+  it("refuses an id that is not digits before anything else", async () => {
+    for (const bad of ["", "5 5", "../x"]) {
+      expect((await listLeagueTrades("123", bad)).ok).toBe(false);
+      expect(
+        (await importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "4", lookupUserId: bad })).ok,
+      ).toBe(false);
+    }
+    expect(kit.events).toEqual([]);
   });
 });
 

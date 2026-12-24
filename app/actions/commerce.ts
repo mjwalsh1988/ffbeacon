@@ -16,7 +16,7 @@ import {
   TEAM_NOT_CHECKED,
   teamReviewRefusal,
 } from "@/lib/commerce/context";
-import { saveOrderBlueprintView } from "@/lib/commerce/order-snapshot";
+import { saveOrderBlueprintView, saveOrderChoices } from "@/lib/commerce/order-snapshot";
 import { membershipPlanName, reorderPlace } from "@/lib/commerce/describe";
 import { createOrderInputSchema, intakeSchema } from "@/lib/commerce/intake";
 import type { LeagueCoreRow } from "@/lib/league-pulse";
@@ -262,6 +262,7 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
   if (!created.ok) return refused(created.message);
   const { order } = created;
   await saveOrderBlueprintView(admin, order.id, blueprintView);
+  if (input.kind === "team-review" && league) await saveOrderChoices(admin, order.id, league, input.rosterId);
 
   // 13. A code that covers the whole price: no payment step.
   if (price.complimentary) {

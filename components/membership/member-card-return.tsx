@@ -1,0 +1,37 @@
+"use client";
+
+/**
+ * Drawn when the member lands back from Stripe's card page. Moves the renewal to
+ * the new card once, announces the result and drops the query from the address.
+ */
+
+import { useEffect, useRef } from "react";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import { applyMembershipCardAction } from "@/app/actions/membership-manage";
+import { useMemberAnnounce } from "./member-announcer";
+
+export function MemberCardReturn() {
+  const router = useRouter();
+  const announce = useMemberAnnounce();
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const finish = (message: string) => {
+      announce(message);
+      router.replace("/my-beacon/membership" as Route, { scroll: false });
+    };
+    applyMembershipCardAction()
+      .then((result) => {
+        if (!result.ok && result.code === "signin") router.push(result.next as Route);
+        else finish(result.message);
+      })
+      .catch(() =>
+        finish("We could not move your renewal to the new card. Choose Update your card again."),
+      );
+  }, [announce, router]);
+
+  return null;
+}

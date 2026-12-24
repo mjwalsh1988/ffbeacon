@@ -470,6 +470,374 @@ Read this block first; it is newer than everything above.
   browser check: the Plus tag on a 360 px phone tab and at 200 percent
   text. Design doc still has old copy in 3.3, 3.4, 4.4 and 4.6 to bring in
   line with the fixed pages.
+- COMMITTED (not pushed), gate passed: the six pages, all review fixes from
+  A1, A2 and B, the accessibility fixes, and migration 0402 (applied,
+  checked, types regenerated; grant_comp_period exercised on production in
+  a rolled-back transaction). The tree was clean after this commit.
+- RUNNING on top of that commit (three agents):
+  GP-1 (Opus): the Game Plan own-team rule (a member opens the full plan
+    only for their own teams), the sharing rule (image or image link only,
+    own team only, server-made link) and the copy that promised otherwise.
+    Builds the shared ownership helper. Reports how a saved Sleeper
+    identity is set and changed. Possible migration 0403.
+  C (Opus): review finding M3, the owner's checkout choice for a monthly
+    member buying a season pass ahead, storing the renewal consent, and
+    landing on /my-beacon/membership?welcome=1 after a card payment.
+  D (Sonnet): "Update your card" (Stripe billing portal), "Keep my current
+    plan", the welcome line, the cancel button for a suspended account.
+- NEXT: lead review of GP-1, then GP-2 (Opus): customizations 1 to 6 with
+  the shared panel on the Game Plan and Trade Ideas, reusing GP-1's helper.
+  Then lead review, an Opus review of all Game Plan work, fixes, and the
+  Game Plan work in its OWN commit (stage by path: the files GP-1 and GP-2
+  list; C and D touch different files and go in a membership commit).
+  Then Opus reviews of Stage C, E and the C and D work; Stage F testing;
+  the Privacy section; BP-05.
+- D is BACK (uncommitted, lead read the report and the suspension parts):
+  updateMembershipCardAction (Stripe billing portal, then
+  applyMembershipCardAction on return moves the renewal to the new card),
+  keepMembershipPlanAction, the welcome line, cancel for a suspended
+  account. OWNER MANUAL STEP before launch: Stripe dashboard, Settings,
+  Billing, Customer portal, save the configuration with payment method
+  updates on, in test and in live. Gap: a member who closes the tab before
+  returning from Stripe keeps the old card on the renewal; a
+  customer.updated webhook would close it.
+  ASKED the owner, no answer yet: may a SUSPENDED account also update its
+  card (built as yes, two entries in suspension-coverage.test.ts marked
+  pending; the owner approved cancel only). If no: remove both entries,
+  refuse in both card actions, hide the button for a suspended account.
+- GP-1 is BACK, lead reviewed (own-team.ts, game-plan-reader.ts,
+  share-picture-token.ts read and accepted), uncommitted, no migration.
+  Files (for the Game Plan commit): lib/membership/own-team.ts,
+  game-plan-reader.ts, share-picture-token.ts and their tests;
+  components/membership/member-game-plan-cta.tsx; components/
+  share-strip.tsx and its test; app/api/og/blueprint/[league_id]/
+  [roster_id]/card.tsx, card.gate.test.ts, share/route.tsx;
+  app/leagues/[league_id]/game-plan/page.tsx, locked.test.tsx, page.tsx,
+  review/page.tsx; components/commerce/checkout-form.tsx,
+  league-header-actions.tsx, league-shell/league-shell.tsx;
+  components/membership/locked-game-plan.tsx and test,
+  locked-game-plan-cta.tsx, plus-home-strip.tsx, plus-page-view.tsx;
+  lib/membership/plus-page.ts; docs/beacon-plus-plan.md and
+  beacon-plus-design.md; one copy line in member-status-panel.tsx (that
+  file otherwise belongs to D, so it rides in the membership commit).
+  Share link: /share?t=token, HMAC keyed from SUPABASE_SECRET_KEY over
+  league, roster, a hashed account tag and an expiry on a day boundary; 7
+  to 8 days; a missing or bad token gets the grade-only picture. A link
+  already handed out works until it expires. Needs a browser check: the
+  locked page as a member, and a signed picture pasted into a chat app.
+  Terms do not state the own-team rule yet.
+- SLEEPER IDENTITY LOOPHOLE, asked of the owner 2026-12-23, no answer yet:
+  an account saves one Sleeper username at a time with no proof it is
+  theirs, can change it at any time (6 saves a minute), and two accounts
+  may save the same one. A member could save a friend's username, open and
+  share the friend's plan, and switch back. 115 accounts have a saved
+  Sleeper id today, none shared. Lead pick: one FF Beacon account per
+  Sleeper account, plus a member may change their saved Sleeper account
+  once every 30 days (admin can reset).
+- GP-2 (Opus) RUNNING: customizations 1 to 6, the shared panel on the Game
+  Plan and Trade Ideas, migration 0403, choices shown on a team review
+  order for the admin. Then: lead review, an Opus review of GP-1 and GP-2
+  together, fixes, the Game Plan commit staged by path.
+- C is BACK (uncommitted, lead read season-switch.ts): M3 fixed (a bigger
+  plan names the live smaller renewal on the order; the paid step cancels
+  it for any payment method); owner decision D built (required choice,
+  lib/membership/season-switch.ts and monthly-charges.ts,
+  checkout-monthly-field.tsx; "keep monthly" sets Stripe cancel_at to the
+  season start and Stripe prorates the last month; under 50 cents means no
+  charge and a stated gap; a card pass's own renewal is created by a new
+  hourly step after monthly stops); consent stored (lib/membership/
+  consent.ts, server-built sentence and time, shown on the admin order
+  page); card payments return to /my-beacon/membership?welcome=1.
+  To know: an expired card order whose renewal date moved can no longer be
+  reopened (consent was for the old date; the buyer starts again);
+  refunding the pass does not restart monthly. STAGE F MUST run "keep
+  monthly" and a cancel during the draft hour on a Stripe test clock.
+- E2 (Sonnet) RUNNING: member page follow-ups (kept-monthly state, the
+  stale "Come back then" line, welcome reconcile, /plus member line and
+  past-due member, /plus in llms.txt, manualActivationHours wired into
+  membership copy).
+- E2 is BACK (uncommitted): kept-monthly state on the member page, the
+  stale line replaced, welcome reconcile (member-reconcile.ts), /plus
+  treats a declined card in grace as a member, /plus in llms.txt,
+  manualActivationHours used at checkout, member page, order page and pay
+  panel. Still fixed "24 hours": lib/email/order-emails.ts
+  (manualMembershipNote) and the locked Game Plan notice.
+- RUNNING NOW (four agents): GP-2 (Opus, customizations, migration 0403)
+  and a SECOND ROUND of three Opus reviews of everything since da664412
+  including uncommitted membership work and the Game Plan access rule,
+  writing to the session scratchpad
+  (C:\Users\mjwal\AppData\Local\Temp\claude\s\746819922944\scratchpad):
+  review2-impl.md, review2-a11y.md, review2-security.md. Copy the open
+  findings into this file as soon as they land.
+- THE LEAD SESSION IS NEAR ITS CONTEXT LIMIT (88 percent at this note). A
+  fresh session should: (1) read this Session 3 block; (2) collect GP-2's
+  report and the three review2 files; (3) lead review GP-2, then one Opus
+  review of GP-1 plus GP-2 together, fix; (4) launch fix agents for the
+  review2 findings, split by file as before; (5) run the gate (typecheck,
+  lint, npm test, build; npm run verify:idp-invariant because GP-2 touches
+  a League Pulse engine); (6) make TWO commits, no push: the Game Plan
+  commit staged by path (GP-1's file list above plus GP-2's reported
+  list, including migration 0403 and lib/database.types.ts), and a
+  membership commit with the rest (C, D, E2 and the review2 fixes);
+  docs/beacon-plus-design.md and member-status-panel.tsx carry lines from
+  both and can ride in either; (7) update progress.md (BP-33 onward: C,
+  D, E2, GP-1, GP-2, review round two); (8) Stage F testing with the
+  Stripe test keys and test clocks (keep monthly until the season, cancel
+  during the draft hour, renewals, declined card, upgrade by each method),
+  a browser pass of every new page at 360 px, the Stripe customer portal
+  setting and the live webhook event list; (9) the Privacy page section
+  and the own-team rule in Terms; (10) the backfill of order snapshots and
+  BP-05 only after the owner pushes and the deploy is live.
+- review2-security is BACK (1 must, 1 should, 2 optional) and is copied in
+  full at the very END of this file. Nothing fixed yet. Must fix M1 is the
+  Sleeper identity loophole (waits for the owner's answer; the review
+  lists four details the fix needs). S1: the admin member search puts a
+  customer's email in the page address, and Google Analytics runs on
+  /admin; fix with a server action lookup that redirects to the member
+  page, and leave the Google tag off /admin (orders search has the same
+  pattern). O1: add the membership admin pages and actions to
+  lib/security/order-pages-auth.test.ts coverage only by making the guard
+  see them, never by an allow-list. O2: claim the rate limit slot before
+  the pricing reads in createMembershipOrderAction.
+- review2-a11y is BACK (5 must, 16 should, 9 optional), copied in full at
+  the very END of this file after the security review. Nothing fixed yet.
+  Musts: M1 season pass to monthly states the wrong access end
+  (member-state.ts 671 to 687); M2 the yearly to season pass dialog says
+  nothing changes until August 1 (member-state.ts 665, 546); M3 focus
+  reads the old status sentence after an action (member-announcer.tsx 24
+  to 35); M4 Remove on a checkout code loses focus
+  (checkout-code-field.tsx 66 to 77); M5 the /plus notice gives the wrong
+  season pass start date (plus-page.ts 190 to 197, 146 to 150). M1 and M2
+  follow docs/beacon-plus-design.md 6.5 and 6.7, so fix the document too.
+  Fix all 30 with one Opus agent once GP-2 and review2-impl are back (S16
+  touches a hook shared with the order pages).
+- review2-impl is BACK (2 must, 7 should, 8 optional), copied in full at
+  the very END of this file after the accessibility review. Nothing fixed
+  yet; found by reading, not reproduced. M1: the renewal is set up at the
+  live product price, not the price the buyer agreed to
+  (lib/membership/stripe.ts 1134 should use context.renewalCents). M2:
+  canceling a monthly renewal kept until the season says no more charges,
+  but the hourly step then creates the season pass renewal (stripe.ts
+  468, membership-manage.ts 182 to 220, maintenance.ts 799); ASKED the
+  owner which behavior they want, lead pick: cancel stops both. S1 to S7
+  are all in the kept-monthly and renewal paths; fix with one Opus agent
+  that owns lib/membership money files, and a second Opus agent for the
+  accessibility findings (pages and components), after GP-2 is back.
+- TWO OPUS FIX AGENTS RUNNING (launched after all three review2 reports):
+  FIX-MONEY owns lib/membership (not plus-page, own-team,
+  game-plan-reader, share-picture-token, locked-grade),
+  app/actions/membership*.ts, lib/commerce, lib/stripe,
+  lib/email/membership-*, the webhook: all review2-impl findings, the rate
+  limit order; for M2 it only makes the words true and leaves ONE switch
+  for "cancel stops both" (it reports where). FIX-PAGES owns
+  components/membership (not locked-*, member-game-plan-cta),
+  components/admin/membership-*, components/commerce, app/my-beacon,
+  app/plus, app/admin/membership, plus-page.ts, the design document: all
+  30 review2-a11y findings, the admin email search and Google tag off
+  /admin, page parts of impl S1, S4, S5. Each reports changes it needs in
+  the other's files; the lead applies those, then runs the gate.
+- OWNER DECIDED 2026-12-23 (impl M2): cancel by a kept-monthly member
+  stops MONTHLY ONLY; the message says a season pass renewal is still
+  active and they canceled monthly only, and offers to cancel both.
+  FIX-MONEY was told to build the server side (an option on cancel to stop
+  the waiting season pass renewal too, and a path to stop it later) and to
+  report the action names and result fields; THE MEMBER PAGE PART (the
+  choice in the confirm dialog and after) IS NOT BUILT YET and goes to a
+  page agent once both fix agents are back. The question below about this
+  is ANSWERED; the lists of remaining owner questions were sent in chat
+  (Sleeper limits, suspended card update, share links after a membership
+  ends, own-team rule in Terms, expired card orders, refund of a pass and
+  monthly, customizations for free readers after the paywall date).
+- OWNER APPROVED ALL NINE LEAD PICKS 2026-12-23. NO OWNER QUESTION IS
+  OPEN (ignore the older "open" notes in this block):
+  1. Sleeper identity: BOTH limits. One FF Beacon account per Sleeper
+     account (enforced in the database), one change every 30 days with an
+     admin reset from day one; keep the last change date where clearing
+     the username cannot erase it; same rule for the id backfill in
+     lib/sleeper-handle/resolve.ts. NOT BUILT: needs a migration (0404 if
+     GP-2 took 0403) and an Opus agent after GP-2 is back; check for
+     existing duplicates first (none of 115 today).
+     OWNER NOTE ON 1 (2026-12-23, binding): the limits apply ONLY to the
+     Sleeper account SAVED on the FF Beacon account (the identity that
+     membership benefits attach to). Anyone can still SEARCH or VIEW any
+     other Sleeper username on every tool, exactly as today (?username=,
+     the tool pages' username fields), with no limit and no 30 day rule.
+     Member benefits (full Game Plan, customizations, share image) never
+     carry over to a searched username; they apply only to the saved
+     account's own teams. So: do not block, limit or rate a username
+     lookup; split "save as my account" from "look up a username" wherever
+     one field does both today (some tool pages save the handle on search:
+     the agent must find those and make a search not overwrite or require
+     the saved account once it is set), and say in the UI which is which.
+     SECOND OWNER NOTE ON 1 (2026-12-23, binding): the limit must be
+     OBVIOUS before it is used. Wherever a person saves "my Sleeper
+     account", the first time included, the form says before the button:
+     this must be your own Sleeper username; Beacon Plus benefits you buy
+     are locked to it; you can change it once every 30 days. Saving or
+     changing needs a confirm step that names the username, says this uses
+     the one change, and gives the date the next change is allowed. When a
+     change is not yet allowed, say the date it opens (Eastern, through
+     lib/datetime.ts), keep searching available, and point to contact for
+     a mistake (admin reset). OWNER CORRECTED THE LEAD 2026-12-23: the
+     FIRST save does NOT count toward the limit. After the first save the
+     person still has one change available at once; the 30 days start
+     when a CHANGE is made (from one saved username to another), and the
+     next change is allowed 30 days after that. The first-save form still
+     shows the three warnings and says they will have one change, then one
+     every 30 days. Clearing the username and saving again counts as a
+     change (it must not reset anything). The 115 accounts that already
+     have a saved Sleeper account are treated as having made their first
+     save, with their one change available.
+     Confirm dialog accessible: focus in, trapped, Escape, returns; result
+     announced by aria-live.
+  2. A suspended account may only cancel, never update its card. Sent to
+     both fix agents (actions refuse, exemptions removed, button hidden).
+  3. Share image links: check the membership and ownership on every image
+     request so a link stops at once; fall back to the week-long link only
+     if that slows the image. NOT BUILT: the token carries a hashed
+     account tag, so the route needs a way to find the account (store the
+     user id in the token or a lookup); part of the Game Plan commit.
+  4. Terms: add the own-team rule and the sharing rule. NOT BUILT.
+  5. Expired unpaid card orders stay not reopenable. Sent to FIX-MONEY.
+  6. Refunding a season pass never restarts monthly; the member can buy
+     any plan again at once. Sent to FIX-MONEY (S3).
+  7. Customizations after the paywall date: members only (as built).
+  8. Admin orders search: email out of the address too. Sent to FIX-PAGES.
+  9. The lead saves the Stripe customer portal setting (payment method
+     updates on, test and live) through Chrome during Stage F and reports
+     what changed.
+  Also still to build: the member page choice for canceling a kept
+  monthly (monthly only, or both), from FIX-MONEY's reported action names.
+- GP-2 is BACK (uncommitted, NOT yet lead reviewed; 1,664 tests passed in
+  its folders, verify:idp-invariant identical, no browser check).
+  Migration 0403_game_plan_choices.sql APPLIED to production (choices
+  table own-row RLS, game_plan_personal_results service role only;
+  order_admin_snapshots.blueprint_view made optional). Files for the Game
+  Plan commit, CREATED: supabase/migrations/0403_game_plan_choices.sql;
+  app/actions/game-plan-choices.ts and test; lib/league-blueprint/
+  choices.ts, choices-store.ts, personal.ts with tests, choice-groups.ts;
+  lib/trade-finder/limits.test.ts; components/game-plan-choices/ (8
+  files). CHANGED: lib/league-blueprint build, calls, data, partners,
+  strategy, types; lib/trade-finder engine, packages, types;
+  lib/trade-finder-cross-league.ts and test; lib/trade-finder-declines.ts;
+  lib/league-maintenance.ts and test; lib/database.types.ts;
+  lib/commerce/order-snapshot.ts and test; app/actions/commerce.ts;
+  app/actions/trade-finder.ts and test; app/leagues/[league_id]/
+  trade-ideas/page.tsx; components/trade-finder.tsx;
+  components/league-blueprint calls-panel, partners-list,
+  priorities-panel, strategy-panel; plus game-plan/page.tsx,
+  locked.test.tsx, app/admin/orders/[order_id]/page.tsx and
+  docs/beacon-plus-plan.md (these four also carry membership lines).
+  Standard view is ?plan=standard. The carry to a new season's league is
+  tested for filtering only, not the database step. Typecheck was failing
+  in the fix agents' files at that moment (membership-manage.ts,
+  checkout-copy.test.ts, two email tests): recheck after they finish.
+- RUNNING after GP-2: GP-REVIEW (Opus, read-only, writes
+  review-gameplan.md in the scratchpad) and GP-3 (Opus build: the Sleeper
+  identity limits with both owner notes above, migration 0404, and share
+  image links that stop when membership or ownership ends), plus the two
+  fix agents.
+- FIX-MONEY is BACK (uncommitted, not lead reviewed; typecheck and eslint
+  clean, 1,288 tests passed): every review2-impl finding fixed except the
+  page parts; new lib/membership/waiting-renewal.ts;
+  cancelMembershipRenewalAction({ scope: current | both | season })
+  returning seasonRenewal { stillOn, renewsAt, amountCents };
+  setMemberRenewal(admin, change, on, scope); both card actions refuse a
+  suspended account and the two exemptions are gone; a refunded pass
+  leaves monthly stopped and any plan can be bought. Its page hand-over
+  (cancel dialog with both choices, season cancel button, refunded-pass
+  state, admin scope UI, checkout-copy O1 O3 O6, S5 check, plus-page FAQ
+  O2) was SENT to FIX-PAGES, still running. Stripe was only stubbed:
+  default card, part-month proration and invoice dates need Stage F.
+- GP-REVIEW is BACK (1 must, 10 should, 7 optional; no way found to reach
+  another team's plan or choices, no leak into the shared row), copied in
+  full at the very END of this file. GP-FIX (Opus) RUNNING on all of it:
+  M1 the add-a-player lists save on every arrow key press
+  (choice-controls.tsx through player-picker.tsx), S1 to S10, the three
+  test gaps. Its files join the Game Plan commit. Running at this note:
+  GP-FIX, GP-3 (Sleeper identity and share links, migration 0404),
+  FIX-PAGES (with the money agent's hand-over). When all three are back:
+  lead review, gate (typecheck, lint, npm test, build,
+  verify:idp-invariant), two commits staged by path, no push.
+- FIX-PAGES is BACK (uncommitted, not lead reviewed; typecheck and eslint
+  clean, 475 tests in its folders): all 30 review2-a11y findings, impl S5
+  and O2, the money agent's hand-over (cancel dialog: monthly only, both,
+  keep both; season pass renewal row with its own cancel; refunded-pass
+  state; admin scope), suspended card button hidden, admin member and
+  orders searches through a server action with account ids in the address
+  (new app/admin/orders/search-action.ts, customer-orders.ts;
+  components/admin/order-search.tsx DELETED, lookup-form.tsx added),
+  Google Analytics off /admin (app/layout.tsx, lib/analytics.ts),
+  components/slide-up-dialog.tsx describedBy. The lead then fixed the two
+  items it left: the customer link on app/admin/orders/[order_id]/page.tsx
+  now uses ?customer=user id, and the plan change email no longer says
+  "Nothing changes until". Small leftover: customer-orders.ts copies
+  LIST_COLUMNS from lib/commerce/orders.ts (export it instead).
+  Still RUNNING: GP-FIX and GP-3.
+- GP-FIX is BACK (uncommitted, not lead reviewed; eslint clean, 1,225
+  tests, verify:idp-invariant identical): 17 of 18 Game Plan review
+  findings fixed. The lead added its S7 call in
+  app/admin/orders/actions.ts (saveOrderChoicesForCustomer after
+  saveOrderBlueprintView; arguments league, input.rosterId, input.userId
+  were taken from the agent's report and are NOT yet typechecked: check
+  at the gate). STILL TO DO from it: O6 goes into the next migration
+  (alter table public.game_plan_choices add constraint
+  game_plan_choices_pick_keys_length_check check
+  (char_length(array_to_string(never_trade_pick_keys, ',')) <= 500));
+  failed reads in lib/sleeper-handle/resolve.ts and
+  lib/membership/access.ts read as "no account" and "not a member" and so
+  silently drop choices (keep failed apart from none); passes are stored
+  per league, so two teams in one league share them (needs roster_id on
+  trade_suggestion_declines; decide after the commit). Typecheck was
+  failing only in GP-3's in-progress sleeper-handle tests and
+  league-pulse-form.test.tsx. Only GP-3 is still RUNNING; the owner
+  reported its migration approval prompt may have timed out and GP-3 was
+  told to send it again. Confirm 0404 on the live database before the
+  gate.
+- GP-3 is BACK (uncommitted, not lead reviewed; typecheck clean, 2,159
+  tests). ALL AGENTS ARE DONE; nothing is running. Migration 0404 APPLIED
+  LIVE (two entries, 20261224013216 and a correction 20261224013224; the
+  file holds the combined SQL): unique saved Sleeper id, a limits table
+  clearing cannot reset, the function save_sleeper_account decides every
+  save and the id backfill; 120 accounts seeded. AFTER DEPLOY rerun the
+  seed insert in 0404 (safe to repeat). CHECK BEFORE ANYTHING ELSE: the
+  LIVE site still runs the OLD code against the new database (0403 and
+  0404 applied, nothing pushed); confirm the old code can still save a
+  Sleeper username (0404 took the saved-account column away from
+  signed-in users) and tell the owner if it cannot.
+  Admin reset: System, Accounts, "Saved Sleeper accounts". Search no
+  longer saves on League Pulse, On The Clock, FAAB, Who Should I Start;
+  Free Agent Finder and trade import got a separate lookup. Share links
+  are version 2 (encrypted account id, each uncached request rechecks
+  membership and ownership, copies last 1 to 2 minutes).
+  GP-3 FILES (Game Plan commit): supabase/migrations/0404_*.sql;
+  lib/sleeper-handle (limit.ts, admin-accounts.ts, resolve, types);
+  components/sleeper-handle/*; app/admin/system/accounts/*;
+  app/actions/sleeper-handle.ts; lib/sleeper-league-settings*.ts;
+  lib/membership access, own-team, share-picture-token;
+  components/cockpit (5 files); components/free-agent-finder-panel.tsx
+  (free-agent-finder-connect-form.tsx DELETED);
+  components/trade-builder/calculator-league-picker.tsx; app/my-beacon
+  sleeper-leagues and profile; app/tools league-pulse, on-the-clock,
+  faab, who-should-i-start, free-agent-finder, trade-calculator;
+  app/api/og/blueprint; lib/database.types.ts; tests beside them.
+  NEXT: lead review of the unreviewed returns, gate (typecheck, lint, npm
+  test, build, verify:idp-invariant), two commits by path, no push. If
+  splitting by path is not clean (many files carry both kinds of lines),
+  say so to the owner before committing.
+- LIVE CHECK ANSWERED (by reading and live grants, not by running): the
+  old live code still saves, changes, clears and backfills a Sleeper
+  username (service role writes; 0404 adds no trigger there). Only
+  difference today: a username another account already holds is refused
+  with a generic message, which is the intended rule. Old writes skip the
+  limits table, so AFTER DEPLOY rerun the 0404 seed insert ending with
+  "on conflict (user_id) do update set sleeper_user_id =
+  excluded.sleeper_user_id, updated_at = now();" (not "do nothing").
+  GATE so far: typecheck clean, lint clean; npm test running.
+- OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
+  stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead
+  pick: both), and whether a suspended account may update its card (lead
+  pick: no).
 - Small cleanups queued: wire settings.manualActivationHours into the fixed
   "24 hours" copy; add /plus to llms.txt; /plus member line should use the
   end of all coverage, not the first window; a past-due member in grace
@@ -1010,3 +1378,472 @@ NOT COVERED
 - RLS was confirmed from the live policies and grants, not by querying as anon or authenticated.
 - Not read: lib/membership/review-prices.ts and offers.ts, most of the small ad components, and the customer order pages.
 - Uncommitted files and the new pages being built are out of scope.
+BEACON PLUS SECURITY REVIEW, ROUND TWO
+Range: everything after da664412 (commit 766638c8) plus the uncommitted working tree, read at its current state on 2026-12-23.
+Read-only. Findings come from reading the code and from SELECT queries on the live database. No scenario was executed, no test was run, and nothing was sent to Stripe.
+
+Counts: must fix 1 (already with the owner as an open question), should fix 1, optional 2.
+
+
+MUST FIX (before the paywall date)
+
+M1. "Own team" rests on a Sleeper username nobody has to prove is theirs
+Status: already recorded in handoff.md ("SLEEPER IDENTITY LOOPHOLE") and waiting for the owner. Confirmed here from the code. The details on the planned fix are new.
+Where: app/actions/sleeper-handle.ts 118-191 (saveSleeperHandle) and 194-225 (clearSleeperHandle), read by lib/membership/own-team.ts 33-56.
+Scenario: a paying member types a league mate's Sleeper username into their own FF Beacon account. saveSleeperHandle checks only that Sleeper has such a user, and stores that user's id. loadOwnTeam then reports the league mate's team as the member's own. The member opens that full Game Plan, copies the signed picture link, and saves the next username. The limit is 6 saves a minute, so a 12 team league takes a few minutes. Each link then works for 7 to 8 days for anyone who has it, even after the member switches back. This is the abuse the owner's own-team rule is meant to stop, and any feature that reuses own-team.ts inherits it.
+The rest of the ownership check is sound: nothing in the page request can influence it, and the browser cannot write the saved id directly.
+Recommended fix: the lead's pick (one FF Beacon account per Sleeper account, and a change at most once every 30 days with an admin reset), with these points covered:
+- The date of the last change must be stored where clearing does not erase it. clearSleeperHandle nulls all five identity keys, handle_verified_at included, so a limit based on that key is bypassed by clear then save.
+- Count a clear followed by a different username as a change. Compare Sleeper user ids, not usernames.
+- Enforce one account per Sleeper id in the database (a unique index or a claim table). A read before the write lets two requests through together.
+- The uniqueness rule alone does not close the hole. A league mate with no FF Beacon account can still be claimed. The 30 day limit is what stops the walk through a league.
+- Uniqueness also lets someone claim a username first and lock out its real owner, so the admin reset has to exist on day one.
+- lib/sleeper-handle/resolve.ts 326-384 (ensureSleeperUserId) also writes the id, for old rows. It must follow the same uniqueness rule.
+A cheaper variant is to apply the limits only to what the Game Plan uses, by fixing the Sleeper id for membership purposes when the member first opens a paid Game Plan. The free tools could then keep switching freely.
+
+
+SHOULD FIX
+
+S1. Searching for a member puts their email address in the page address, which goes to Google Analytics and request logs
+Where: app/admin/membership/page.tsx 97-114 (a GET form with name="q" holding an exact email) and 78-79 (the pager repeats q in its links). app/layout.tsx 226 and 304-308 render Google Analytics on every production page, and I saw no exclusion for /admin.
+Scenario: the admin looks up customer@example.com. The browser opens /admin/membership?q=customer%40example.com. The Google tag reports the full page address as the page location, and the address also appears in hosting request logs and browser history. The customer's address has left the site for a third party that has no need of it. Google Analytics has its own email redaction setting; I did not check whether it is on for this property, and it would not cover the logs.
+components/admin/order-search.tsx uses the same GET pattern, so an email typed there has the same result. That file predates this work.
+Fix: do the lookup in a server action (requireAdmin first) that redirects to /admin/membership/{user id}. Also leave the Google tag off /admin pages, which covers the orders search too.
+
+
+OPTIONAL
+
+O1. The admin page guard does not know about the membership section
+Where: lib/security/order-pages-auth.test.ts 24, 37 and 79-86.
+The guard lists app/admin/orders only. The four membership pages, the two membership action files and lib/membership are outside its requireAdmin, listUsers and "no email in a log line" checks. Every page and action passes today, and app/admin/membership/actions.test.ts and settings/actions.test.ts test the actions' refusal of a non-admin. No test covers the pages.
+Scenario: a later page added under app/admin/membership without requireAdmin renders customer data from a service role read, and no test fails. The admin layout also redirects, but lib/admin-auth.ts explains why the layout alone is not enough.
+Fix: extend the guard to app/admin/membership (pages and both action files) and add lib/membership, app/plus, app/my-beacon/membership and components/membership to its source list.
+
+O2. The create order action can be looped without meeting a rate limit
+Where: app/actions/membership.ts 100-206. The "order-checkout" slot is claimed at line 200, after draftMembership at 157 and after the price, monthly choice and consent refusals.
+Scenario: with sales on, a signed-in account posts createMembershipOrderAction repeatedly with no code and a wrong expectedCents. Each call does the settings, product, open order, period, payment and subscription reads, then answers "stale" with no slot claimed. The preview action was given a limit for this same reason (QUOTES_PER_MINUTE), so this is the way around it. The cost is database load only. No order is written and no price is wrong.
+Fix: claim the generous "membership-quote-preview" slot before draftMembership, and keep the strict checkout slot where it is.
+
+
+OPEN OR ACCEPTED ELSEWHERE, NOT COUNTED
+
+- May a suspended account update its card. The code allows it, and the owner has been asked.
+- A signed picture link keeps working until it expires, including after a refund, after the admin removes access and after the saved Sleeper account changes. handoff.md records this. The link shows one team's picture, updated as its stored plan is rebuilt.
+- One older order still holds the full Game Plan in its customer-readable context, and order_admin_snapshots has 0 rows (checked live today). The backfill is already on the list for after the deploy. It must run before the paywall date.
+- O9 of the last review still stands: when the paywall switch is off after the start date, full pictures may be served stale for up to a day after it is turned on.
+
+
+CHECKED AND SOUND
+
+1. Admin section
+- All four pages call requireAdmin before any read, and all six actions call it as their first statement. It reads the session and user_preferences.is_admin on the server.
+- User ids and period ids must be UUIDs. Dates must be real dates. Lengths, plans and days are closed sets or bounded. Notes are capped at 2,000 characters and rendered as text.
+- An email lookup needs an exact, case-insensitive match. A partial or failed search is refused, so a grant cannot land on a similar address.
+- Removing a period filters on both the user id and the period id. Renewal actions find the subscription by user id.
+- Notes go only to membership_events, which has no client policy and no client grant.
+- Settings are validated in full, and the review products are checked against the database before a save.
+
+2. Member actions
+- Every action takes the user from auth.getUser(). No manage action accepts a row, customer or subscription id. The plan is a closed set.
+- Cancel, resume, change plan, keep plan and both card actions find the live subscription by the session's user id. The plan that "keep my plan" restores comes from the member's own periods, and its price from the stored plan change event or today's product.
+- The rate limit slot is claimed before any Stripe call.
+- The billing portal customer comes from stripe_customers by user id and mode. The return addresses are built from SITE.url, so there is no open redirect.
+- applyMembershipCardAction takes no input. It reads the default card of that same stored customer, so it cannot attach someone else's card.
+- Order creation works out the price, dates, credit and consent sentence on the server. The browser's price and sentence are only compared, and the stored sentence is the server's. A required monthly choice that is missing is refused. Reopening an expired order checks the choice and the consent again. Switching to PayPal or Venmo turns renewal off.
+- ?welcome=1 does more than show a message: it asks Stripe about the account's own newest unpaid card order and may record it as paid. That is safe. The order is found by the session's user id, the amount must match, the check has a time window, and it is rate limited.
+- ?card=updated runs applyMembershipCardAction once. A link sent to a member can only move that member's renewal to their own newly added default card.
+
+3. Member page
+- Reads of the reader's rows use the session client and also filter by user id. The service role reads (codes, pricing, the subscription for "keep my plan") are filtered by the session's user id.
+- The props passed to the client components seen from this page are words, amounts, dates and the member's own order ids. No event, note or Stripe id was seen among them.
+
+4. Checkout page
+- The browser gets quotes, review prices, method names and two settings. The sign-in return address is built from a closed plan list and a fixed flag, and the login form passes next through safeRedirectPath.
+- The sales-off bypass uses getIsAdmin on the server, in the page, the preview, the create action and the reopen check.
+
+5. Game Plan access
+- loadOwnTeam passes no username to the resolver, so ?username= and ?roster= cannot affect ownership. An unknown team, a failed read, no saved account and a suspended account all deny.
+- The page returns the locked view before the stored plan is read or built for display. A non-member, or a member on another team, gets the overall grade and fixed example content.
+- Of the callers of the stored plan found by search, only the page, the two picture routes, the locked grade and the review order use it. The review order keeps the grade on the customer's row and the full plan on the admin-only table.
+- The token is an HMAC-SHA256 over the league, roster, account tag and expiry, compared in constant time after a strict shape check. It cannot be moved to another league or roster, and the expiry cannot be changed without breaking it.
+- The key is an HMAC of SUPABASE_SECRET_KEY with a fixed label. That is a sound derivation: a link does not reveal the secret, and the label keeps this key separate from other uses. Rotating the Supabase key breaks every link already shared. A dedicated secret would avoid that and is not needed for safety.
+- Only the share route accepts a token. The link preview route ignores it. A missing, wrong or expired token is redirected to the plain address, which draws the grade only.
+- Tokenized and plain pictures have different addresses, so a cache that keys on the whole address keeps them apart. The signed copy's fresh time is cut to the expiry. Pictures drawn before the paywall cannot be served past the scheduled start.
+- Page metadata and og:image use the plain address, and the premium description names no figure.
+
+6. Migration 0402, confirmed in the live database
+- grant_comp_period and membership_subscriptions_block_live_delete have search_path set to empty and can be executed by postgres and service_role only.
+- anon and authenticated hold no grant on membership_settings, membership_events or stripe_customers. authenticated holds SELECT only on membership_periods and membership_subscriptions, and anon holds nothing there.
+- RLS is on for all five tables, and the two customer policies are auth.uid() = user_id.
+- The delete trigger exists and is enabled. uniq_membership_events_email_key exists as written. No period has the reason 'dispute'.
+
+7. Secrets and personal data
+- Stripe failures log the status, type, code, param and request id, never the body. The customer idempotency key hashes the address.
+- The membership log lines listed by search name ids and error messages, not addresses or cards. Resend errors are scrubbed first.
+- The membership email builders pass every paragraph through esc().
+- The member list and analytics page read addresses only after requireAdmin.
+
+Earlier findings verified as fixed by reading: test and live mode separation in stripe.ts and maintenance.ts, the 24 hour limit on an unpaid card order, the account deletion guard, the paywall settings fallback, Stripe error logging, the email in the idempotency key, the preview rate limit, the status label on review orders, the off-sale target plan, the 'dispute' wording and the default table grants.
+
+
+NOT COVERED
+- Not run: tests, a build, a browser session, any Stripe call, any webhook, and any query as the anon or authenticated role. Grants and policies were read from the catalog.
+- The webhook and the renewal and maintenance modules were not re-read line by line. In those I searched only for the mode checks.
+- Not read in full: the member, checkout and admin client components, plus-page-data.ts, plus-page.ts, perk-codes.ts, the analytics figures and the lower part of the analytics page.
+- Left out as instructed: lib/league-blueprint, lib/trade-finder, app/actions/trade-finder.ts, components/league-blueprint, the trade ideas page and the Game Plan choices code with migration 0403. Whether they enforce the own-team rule was not checked.
+- The Stripe portal configuration and the Google Analytics property settings were not looked at.
+BEACON PLUS ACCESSIBILITY AND COPY REVIEW
+
+Method: source read only. Nothing was run in a browser or with a screen reader. Line numbers are from the working tree on 2026-12-23.
+Totals: 5 must fix, 16 should fix, 9 optional.
+
+
+MUST FIX
+
+M1. Season pass to monthly states the wrong access end and hides about six months without access
+Where: components/membership/member-state.ts lines 671 to 687.
+What happens: a season pass renewal has currentPeriodEnd of the next August 1 (see the fixture in member-state.test.ts line 216 and the between-seasons case). The row prints lastCoveredDay(renewEnd), so in season the member hears "Your season pass runs through July 31, 2028. Monthly then starts for $7.99 a month." Access really ends January 31, 2028. The dialog then says "Nothing changes until August 1, 2028", though access stops on February 1. The "Your access" list on the same page says January 31, so the page contradicts itself.
+Fix: for a season renewal use the access end (throughWords / coveredThrough) and state the gap. Row: "Your season pass runs through January 31, 2028. You will not have access from February 1, 2028 through July 31, 2028. Monthly then starts August 1, 2028 for $7.99 a month." Dialog: "Your season pass still runs through January 31, 2028. You will not have access from February 1, 2028 through July 31, 2028. On August 1, 2028 you pay $7.99 and monthly starts." Print the gap sentence only when through is earlier than renewEnd. Add a test with season periods and an August 1 currentPeriodEnd.
+
+M2. Yearly to season pass: the dialog says nothing changes, but access stops
+Where: components/membership/member-state.ts line 665 (the row at 653 to 659 is right).
+What happens: the row warns of the gap, but the dialog, the last thing read before confirming, says "Nothing changes until August 1, 2028. That day you pay $44.99 and the season pass starts." When the year ends earlier, access stops then and stays off until August 1.
+Fix: "Your yearly plan runs through {last day}.{gap} On {starts} you pay {price} and the season pass starts." Reuse the gap string already built. Add the same gap sentence to the "Changing to" row at line 546, which also omits it after the switch.
+
+M3. After cancel, resume, plan change or card update, focus reads the old status sentence
+Where: components/membership/member-announcer.tsx lines 24 to 35; callers member-confirm-button.tsx lines 47 to 49, member-resume-button.tsx (announce then router.refresh), member-card-return.tsx (announce then router.replace).
+What happens: announce() commits at once and its effect focuses the status sentence. router.refresh() finishes later, and none of the actions in app/actions/membership-manage.ts call revalidatePath, so the focused text is still the old one. Someone who just canceled hears "You have Beacon Plus. It renews January 23, 2027 for $7.99." The focus speech can also cut off the polite "Renewal canceled" message. When the text is replaced later nothing is read. The owner would reasonably think the cancel failed.
+Fix: move focus to the message. Give the visible note paragraph tabIndex={-1}, focus that paragraph in the effect, and drop role="status" from it so it is read once. The status sentence is then the next text down and is current by the time it is reached. If focus must go to the status sentence, wait for the refresh to finish first (run router.refresh in a transition and focus when pending turns false).
+
+M4. Removing a code at checkout loses keyboard focus
+Where: components/membership/checkout-code-field.tsx lines 66 to 77.
+What happens: pressing Remove clears `applied`, which unmounts the Remove button being pressed. Focus falls to the document body, so a keyboard user has lost their place in the form.
+Fix: hold a ref on the code input and call inputRef.current?.focus() in the Remove handler before onRemove(). "Code removed." still comes from the status line.
+
+M5. The notice on /plus gives the wrong start date for the season pass
+Where: lib/membership/plus-page.ts lines 190 to 197 and 146 to 150. This is the state of the page today, before the paywall date.
+What happens: the notice says "If you join before then, you pay today and your membership starts on February 1, 2027". A season pass bought now is for the 2027 season (targetSeasonYear skips a season that ends as the program opens), so its row says "Access from August 1, 2027 through January 31, 2028". A buyer who believed the notice pays $44.99 and gets nothing for six more months. The line "The pass starts August 1. For access before then, choose monthly." is missing too, because its test uses calendar months and is false in December and January.
+Fix: notice: "If you join before then, you pay today. Monthly and yearly start on {paywallDate}. The season pass starts on {window start}." Name only the plans on sale, and keep the current wording when the season start is not after the paywall date. Show accessNote whenever bought.startsAt is after both now and opensAt, in place of the month test.
+
+
+SHOULD FIX
+
+S1. The checkout does not take the reader to the unanswered monthly choice
+Where: components/membership/checkout-form.tsx lines 233 to 236; checkout-monthly-field.tsx line 44.
+What happens: pressing Pay with no choice focuses the alert just above the button. The question is several sections back, before the code, payment and summary, and Tab from the alert goes to Pay again. Nothing says where the question is.
+Fix: for this error focus the first monthlyChoice radio. The fieldset already gets aria-describedby="checkout-alert", so the error is read on entry. Do not also focus the alert.
+
+S2. Errors at checkout can be read twice
+Where: components/membership/checkout-form.tsx lines 123 to 126 and 419 to 427.
+What happens: the message is inserted into a role="alert" element that then receives focus, which gives two readings in most screen readers.
+Fix: keep the focus and remove role="alert" from this element, or keep the role and move focus only to a field.
+
+S3. Buttons turn `disabled` while they hold focus
+Where: member-confirm-button.tsx line 89, member-card-button.tsx line 34, member-resume-button.tsx line 39.
+What happens: pressing the button disables it, so browsers can drop focus. Inside the dialog a failed action can leave the reader outside the focus trap. "Working" and "Opening" are never announced.
+Fix: use aria-disabled={pending} with `if (pending) return;`, as the checkout and pay panel do, and add an sr-only role="status" that says "Working on it."
+
+S4. Opening a member dialog does not read what will happen
+Where: member-confirm-button.tsx lines 69 to 81; components/slide-up-dialog.tsx.
+What happens: focus goes to the Close button, so the reader hears "Cancel renewal? dialog, Close, button". The sentence with the dates and the charge is not linked to the dialog and must be found by hand.
+Fix: add an optional describedBy prop to SlideUpDialog that sets aria-describedby on the role="dialog" element, and pass the id of the text paragraph. The admin dialog already does this.
+
+S5. "Now" runs into the year
+Where: components/membership/member-access-panel.tsx lines 16 and 17.
+What happens: JSX leaves no space between the date text and the tag, so the text is "January 31, 2028Now".
+Fix: put {" "} before the tag.
+
+S6. The declined card alert re-reads itself, and its error is an alert inside an alert
+Where: components/membership/member-status-panel.tsx lines 39 to 48.
+What happens: MemberCardButton sits inside role="alert", which is atomic. When the label changes to "Opening", or its own role="alert" error appears, the whole block can be read again and the error twice.
+Fix: keep only the paragraph inside role="alert". Put the button after it, inside the same bordered box.
+
+S7. The renewal date and price come after the button that turns renewal on
+Where: components/membership/member-status-panel.tsx lines 89 to 94.
+What happens: "Turn renewal back on" has no confirm step, and "Renews {date} for {amount} if you do." is read only after the button.
+Fix: put the paragraph before the button.
+
+S8. An unpaid PayPal or Venmo order says it is waiting for us
+Where: components/membership/member-state.ts line 264.
+What happens: before the buyer reports a payment, the page says "Order X is waiting for us to confirm your payment", followed by a button "Finish your payment". A buyer can conclude there is nothing left to do.
+Fix: when waitingOrder.reportedAt is null: "Order X is waiting for your payment." Keep the present sentence once it is reported.
+
+S9. The season pass row describes a choice some readers will not get
+Where: components/membership/member-state.ts lines 616 to 627.
+What happens: it says "choose there whether monthly stops at the end of the month or runs until the season starts". The checkout asks only when a live monthly card renewal is not canceled (lib/membership/eligibility.ts lines 113 to 115). A PayPal or Venmo member, or one with renewal off, is told of a choice that never appears.
+Fix: use that sentence only when live && !live.cancelAtPeriodEnd. Otherwise: "You can buy the season pass now. It starts {date}, and your monthly access ends {through}."
+
+S10. The Orders page can announce a charge that will not happen
+Where: components/membership/member-orders-summary.tsx lines 33 to 39.
+What happens: a monthly renewal kept until a season has stopsAt set and cancelAtPeriodEnd false. This block ignores stopsAt, so it says "Your membership renews {date} for $7.99" when the last charge is partial, or when no charge is left. The membership page says otherwise.
+Fix: when sub.stopsAt is ahead, say "Monthly stops {date}, then your season pass takes over." Or reuse memberState's sentence.
+
+S11. The customer's order page leaves out the monthly choice they made
+Where: components/commerce/order-sheet.tsx lines 334 to 352.
+What happens: the admin order page prints monthlyEnding.text and the customer's page does not. Someone returning to an unpaid card order hears only the season pass renewal before "Open the card payment page", with nothing about further monthly charges or days without access.
+Fix: after the renewal line add, when membership.monthlyEnding exists, "Your monthly plan: {text}".
+
+S12. /plus tells a member whose access has not begun that they have it now
+Where: components/membership/plus-page-data.ts lines 51 and 52; lib/membership/plus-page.ts line 200.
+What happens: anyone who buys before the paywall date hears "You have Beacon Plus through February 28, 2027", while the membership page says "Your membership starts February 1, 2027."
+Fix: return the start date for a future window and print "Your membership starts {start} and runs through {through}."
+
+S13. The switching answer on /plus is wrong for monthly to season pass
+Where: lib/membership/plus-page.ts lines 242 to 245.
+What happens: "When you move up to a longer plan it starts right away" is false for a season pass bought between seasons, which starts August 1 and asks what to do with monthly.
+Fix: add "A season pass bought between seasons starts {firstSeasonDay}, and you choose at checkout what happens to your monthly plan until then."
+
+S14. PayPal and Venmo are both named when only one is on
+Where: checkout-payment-field.tsx line 65; checkout-form.tsx line 242; components/commerce/pay-panel.tsx lines 164 and 170.
+What happens: with Venmo off, the button "Pay with PayPal or Venmo instead" and the consent error both offer a method that is not there. /plus already builds these words from what is on.
+Fix: build the words from the available methods, as manualWords does in plus-page.ts.
+
+S15. The result of a code copy is invisible
+Where: components/membership/member-copy-code.tsx line 34.
+What happens: the message is sr-only. A sighted keyboard user gets no confirmation, and "Clipboard unavailable. Select the code and copy it." is never seen.
+Fix: show the status text beside the button (text-sm text-ink) and keep role="status".
+
+S16. Admin results can be cut off by the move to the h1
+Where: components/admin/order-action.tsx lines 49 to 55, used by the grant, extend, remove and renewal controls.
+What happens: the polite result is set and focus moves to the page h1 on the next frame. The heading's speech can interrupt or replace it, so the owner may hear only the member's email and not "Access granted" with its dates. The written result stays far down the page. This is the shared order page pattern, but these pages put the forms further from the h1.
+Fix: on success focus the result paragraph in ActionStatus (tabIndex={-1}), as the failure path does. Test on the order page too, since the hook is shared.
+
+
+OPTIONAL
+
+O1. components/membership/member-welcome.tsx line 42: "Your Basic Review code is on its way by email. It is also listed below." The panel below may still say "On its way" with no code. Say "It will also be listed below."
+
+O2. components/membership/member-review-rows.ts lines 100 to 103: "Your next one, on August 1, does." is said even to a member whose pass does not renew, and the date is fixed text. Say "A season pass at full price does."
+
+O3. components/membership/checkout-copy.ts line 115 and lib/membership/consent.ts line 458: "every August 1" is fixed text while the season start is an admin setting. Derive the month and day from renewsAt.
+
+O4. components/membership/plus-page-plans.tsx line 22: "All three plans" is wrong when a plan is off sale. Use "The plans open the same features." when fewer than three show.
+
+O5. lib/membership/plus-page.ts line 300: the closing block has a card price and a button but not the word "renews" (design rule 7.1.5). Say "Monthly is $7.99 a month by card and renews until you cancel. Try it on every team you have."
+
+O6. components/membership/checkout-form.tsx lines 104 and 403: a change of plan or code after ticking the agreement clears the box silently. Add "Check the renewal box again." to the delayed announcement when that happens.
+
+O7. components/membership/checkout-form.tsx line 229: pressing Pay while a quote is loading does nothing and says nothing. Put "Checking the price." in the status line.
+
+O8. components/admin/membership-analytics-table.tsx lines 17 to 21: each table is its own region landmark and tab stop, up to fifteen on the page, and the caption is read twice (region name, then caption). Use role="group" in place of "region", and aria-labelledby pointing at the caption.
+
+O9. components/admin/membership-settings-form.tsx line 254: "Saving..." has trailing dots, which design rule 7.1.11 excludes. Use "Saving".
+
+
+CHECKED, NO PROBLEM FOUND
+
+- The 12-month bar: it is aria-hidden, and the access sentence gives the same dates in words. It needs no text of its own, once M5 is fixed.
+- The checkout before the button: the total today, the access dates, the renewal date and amount, the fate of an earlier renewal and the agreement box are all read before Pay.
+- One h1 per page and no skipped heading levels on /plus, /plus/example, /plus/checkout, /my-beacon/membership (the h1 comes from the layout, or from the page for a suspended account) and the three admin membership pages.
+- The admin sub navigation has aria-current and 48 px targets. The admin remove dialog is native, is described by its text and starts on the safe answer.
+- Settings fields tie help and errors to each control, and a refused save moves focus to the first bad field.
+- Analytics tables have captions and scoped headers, and a missing share is written in words.
+- No hardcoded colors were seen in the files read. A search of app/plus, app/my-beacon/membership, app/admin/membership, components/membership, components/admin and lib/membership found no non-ASCII characters.
+- Contrast was judged from the token values only and was not measured on screen.
+Beacon Plus correctness review: work since da664412 (766638c8 plus the uncommitted tree)
+
+Counts: 2 must fix, 7 should fix, 8 optional.
+
+How this was checked: by reading the code. No finding was reproduced by a failing test or against Stripe. Statements about Stripe behavior (draft invoice for about an hour, proration for cancel_at, period rollover events) are from knowledge of Stripe, not from a test here. The membership, orders webhook, /plus and admin membership tests were run once: 42 files, 765 tests, all pass, so none of the findings below is caught by an existing test. No typecheck, lint or build was run. Nothing in the project, database or Stripe was changed.
+Not read: the admin membership page components, most test bodies (names only), the 0401 migration, lib/membership/locked-grade.ts, commerce reconcile and orders.
+
+
+MUST FIX
+
+M1. The renewal can be set up at a different price from the one the buyer agreed to
+Where: lib/membership/stripe.ts:1134 (createSubscriptionForOrder), used at 1148-1149 and 1175. renewalTerms (186) reads the live product price.
+Scenario: a monthly member buys a season pass by card in March, keeps monthly until the season, and ticks consent to 44.99 every August 1. The pass's renewal is only created by the hourly step after monthly stops on August 1. The owner raises the pass to 54.99 in June. The subscription is created at 54.99. The stored consent, the order page and the /plus FAQ all say 44.99. The admin settings page also says a membership already renewing keeps its price. A shorter version affects any order placed before a price change and paid within its 24 hours, or a failed setup retried later.
+Fix: use context.renewalCents for the amount and context.listCents for the list price, with the coupon the order carries. Use renewalTerms only when the context has no renewal amount. Test: change the product price between the order and the setup, both direct and waited.
+
+M2. Canceling a monthly renewal kept until the season says nothing more will be charged, then a season renewal is created
+Where: lib/membership/stripe.ts:468 (ends monthly at once), app/actions/membership-manage.ts:182-220, lib/email/membership-change-emails.ts:42-50, lib/membership/maintenance.ts:799 (startWaitingRenewals). The admin's switch off has the same effect, lib/membership/admin.ts:593.
+Scenario: a member holds a season pass with renewal and kept monthly. They cancel in May. The page and email say the renewal is canceled and they will not be charged again. Monthly is gone, so within the hour the waiting step creates the pass's renewal, which charges the card the following August 1.
+Fix: either cancel both (set the waiting order's autoRenew to false and record that the wait is over), or say in the dialog, message and email that the season pass still renews, with its date and amount, and offer to turn that off as well. The admin action needs the same. Test: cancel while a pass waits, then run the hourly step.
+
+
+SHOULD FIX
+
+S1. The cancel message and email give the wrong end of access when a later period is held
+Where: app/actions/membership-manage.ts:117-120 (accessEnd takes the latest period), used at 189, 198 and 220.
+Scenario: the member in M2 cancels in May and is told they have Beacon Plus through January 31. Access stops at the end of the paid month and starts again August 1. The dialog text in components/membership/member-state.ts uses the continuous run and is right, so the two disagree.
+Fix: use coverageEnd, and name the gap and the season start when a later period exists.
+
+S2. A kept-monthly member loses access for about an hour at the start of the last part month
+Where: lib/membership/renewing.ts:52 with lib/membership/renewals.ts:139-143 and 715.
+Scenario: monthly renews July 15 and is set to stop August 1. On July 15 Stripe moves to the last period and sends customer.subscription.updated. cancel_at now falls inside that period, so cancel_at_period_end is stored as true before the charge is made. renewalUnderway answers false for that flag, so the Game Plan locks until the payment is recorded.
+Fix: when metadata.cancel_at is later than the due date, treat the renewal as still underway (select metadata in loadRenewalUnderway), or do not store the flag for a scheduled end. Test: a scheduled end inside the period that has just begun.
+
+S3. Refunding or removing the season pass leaves monthly stuck
+Where: lib/membership/eligibility.ts:147, lib/membership/stripe.ts:513, components/membership/member-state.ts:271-281.
+Scenario: a kept-monthly member gets the pass refunded. metadata.cancel_at stays. Monthly still ends August 1, resume is refused, checkout refuses a new pass with "You already have the next season pass", and the membership page still says the pass they bought takes over.
+Fix: when the pass is revoked, clear cancel_at at Stripe and on the row, or allow resume and show the true state. In eligibility, check the seasons really held before refusing.
+
+S4. Renewal orders of a kept monthly promise a charge that will not happen
+Where: lib/membership/renewals.ts:425 and 444 (createRenewalOrder), read by lib/commerce/describe.ts:92.
+Scenario: the last, smaller order says "It renews automatically on" August 1 at the full monthly price, though monthly stops that day. The order before it states the full price although the next charge is smaller.
+Fix: set autoRenew false when the granted window reaches the scheduled end. Leave out the amount, or state the smaller one, when the next charge is partial.
+
+S5. The membership page and /plus do not know a renewal is being processed
+Where: components/membership/member-state.ts:337-357, app/my-beacon/membership/page.tsx, components/membership/plus-page-data.ts (loadMember). Feature access and ads do use renewalUnderway.
+Scenario: in the hour after a monthly or yearly renewal date the page says "Your membership ended" and offers the plans, while access is on. On August 1 a renewing season member is told access starts again the next August 1. /plus shows the sales page. A member could buy again.
+Fix: pass the renewalUnderway answer from both pages and add a state that says the renewal is being processed.
+
+S6. The waiting season renewal uses the old card
+Where: lib/membership/stripe.ts:1108-1120 and 1174; applyNewCard at 817.
+Scenario: a member with a waiting pass uses "Update your card" in June. Only the monthly subscription moves. In August the pass renewal is created on the card from the original payment. If that card was removed, creation fails every hour.
+Fix: for a renewal that waited, prefer the customer's invoice default card, then the ended monthly subscription's card, then the original one.
+
+S7. A bigger plan confirmed late leaves a newer, smaller renewal charging
+Where: lib/membership/renewal-start.ts:26-31, lib/membership/stripe.ts:867-880 (replaceEarlierRenewal).
+Scenario: a yearly order by Venmo expires. The member then buys monthly by card. The admin later confirms the yearly payment. The order names no earlier renewal because none existed when it was placed, so monthly keeps charging beside the paid year.
+Fix: at the paid step read the live renewal and end it, or alert the admin, whenever its plan ranks below the plan just paid.
+
+
+OPTIONAL
+
+O1. lib/membership/monthly-charges.ts:57 and eligibility.ts:121. When the only monthly charge before the season would be under 50 cents, no choice is offered, monthly simply ends, and checkout does not mention the gap of a day or two. Fix: state the gap.
+
+O2. lib/membership/plus-page.ts:242-244. The FAQ says a move up starts right away with credit. A season pass bought before August starts August 1 with no credit. Fix: add that case.
+
+O3. lib/membership/consent.ts (about line 24) and components/membership/checkout-copy.ts (about line 115). "every August 1" is fixed text, but the admin can change the season start. Fix: build the date from the settings.
+
+O4. lib/membership/admin.ts:617 and changeRenewalPlan. The admin can change the plan of a renewal already set to stop and is told "The renewal is now ..." although it will not renew. The customer action refuses this. Fix: refuse it here too.
+
+O5. lib/membership/analytics.ts. A move down that was undone still counts as a downgrade (470-474). Expected income uses the full price for a last partial month (621-635). Access ending at midnight February 1 is counted in February (478-482, 581). A renewing season member counts as ended every winter.
+
+O6. A season pass paid by PayPal or Venmo with "stop monthly now": the radio description and stored text say monthly is not charged again, which is false if a monthly date passes before the payment is confirmed. The checkout summary does say it keeps charging until then. Fix: use the same condition in both.
+
+O7. lib/membership/stripe.ts:965. Keeping monthly stores cancel_reason "upgrade" on a live row. If Stripe later ends it after failed retries, no "membership ended" email goes out, though there is a gap until the season. Fix: store the reason when it really ends.
+
+O8. lib/membership/maintenance.ts, endGrace and retryCancels. Rows that always fail are retried oldest first, so 20 (or 10) stuck rows would hold every slot. findMissedRenewals already rotates. Fix: do the same.
+
+
+IMPORTANT CASES WITH NO TEST (judged from test names)
+- Product price changed between the order and the renewal setup.
+- Canceling a kept monthly from the member action, its message and email, and the hourly step after it. A test in stripe.test.ts covers only the cancel itself.
+- renewalUnderway with a scheduled end.
+- Season pass refunded while monthly is kept.
+- Order wording for the last part month.
+- Card updated while the pass renewal waits.
+- Late confirmation of a bigger plan with a newer smaller renewal.
+- The membership page and /plus in the hour after a renewal date.
+- A real Stripe test clock run of keep monthly, and of a cancel in the draft hour.
+
+
+EARLIER FIXES READ AGAIN, NO NEW PROBLEM FOUND
+The fixes for earlier M1 (plan off sale), M4 and M5, S1 to S11 and safety S1 and S2 hold as far as reading shows. M2 holds for ordinary renewals but not for a kept monthly (S2 above). M3 holds for a renewal named on the order but not for one that began later (S7 above).
+Also read with no defect found: month-end date clamping, a season starting on a renewal date, a decline while monthly is kept, paged analytics and maintenance reads, test mode left out of analytics, webhook retries, the order of validation, rate limit and work in the actions, and the checkout form.
+REVIEW: Game Plan customizations and the own-team access rule
+Working tree state, 2026-12-23. Read only. 1 must fix, 10 should fix, 7 optional.
+All findings come from reading the code, plus read-only queries where stated. Nothing was tried in a browser.
+
+MUST FIX
+
+M1. Arrowing the "add" list saves a player on every key press
+File: components/game-plan-choices/choice-controls.tsx lines 107-119 and 127-139, through components/player-picker.tsx (the select at the foot, onChange).
+Scenario: on Windows, Chrome and Edge change the value of a closed select on each Down arrow and fire change each time. The picker is told value="" and its onChange adds at once. A keyboard or screen reader user types a filter, presses Enter ("Enter jumps to the list"), lands on the select and presses Down to hear the names. Each press adds and saves the next player to "Players I will not trade" or "Players I do not want", up to the cap of 25. Trade Ideas uses the same picker, but there nothing runs until Search. Here each press is a stored choice. This is also WCAG 3.2.2 (On Input).
+Certainty: from the code and the known behavior of a native select on Windows, not reproduced live. Try it once with the keyboard before and after the fix.
+Fix: give PlayerPicker an "add button" mode for this panel. The select keeps its own pending value in local state, and a separate "Add" button (44 px, named "Add to players I will not trade") calls onChange. The drawn match buttons and Enter on a single match can still add directly.
+
+SHOULD FIX
+
+S1. A saved direction is announced as in effect when the season being done switched it off
+Files: app/leagues/[league_id]/trade-ideas/page.tsx lines 815-820 and the notice block (describeChoices call); lib/league-blueprint/data.ts lines 287-296; app/leagues/[league_id]/game-plan/page.tsx chosenPlan passed to StrategyPanel.
+Scenario: a dynasty league is complete, or the member's team is out of the playoffs, so seasonDone is true. That is the usual dynasty state in February, when the paywall starts. The member saves "I am competing". Trade Ideas ignores it (chosenStrategy is null and dealLimits carries no direction), yet the notice says "In effect: your plan to compete." On the Game Plan the calls do follow the choice, but inferStrategy returns "value" for the trade board, and the board's helper says "This follows the plan you chose: competing."
+Fix: on Trade Ideas, when a direction is saved and seasonDone or seasonComplete is true, call describeChoices with direction null and add a sentence: "Your saved direction is not used here because your games are done for this season, so deals are ranked on value." On the Game Plan, do not pass chosenPlan to StrategyPanel when the board did not use it. That needs the fact stored with the personal advice or worked out on the page.
+
+S2. A result with no trades does not say the member's choices caused it
+Files: components/trade-finder.tsx EmptyState (the consideredTeams === 0 branch); lib/league-blueprint/strategy.ts emptyTexts.
+Scenario: a member leaves out every team, or puts everything the search would send on the "will not trade" list. The engine returns consideredTeams 0, and Trade Ideas says "No other team has a piece it would move yet", which is false. The Game Plan says "No downtier worth proposing this week." The buy targets and partners lists already explain this case. The trade parts do not.
+Fix: pass TradeFinder a flag that saved limits were applied. When it is set and nothing was found, say "Your saved choices leave nothing to suggest. Remove one to see more." In buildStrategy, take a "limited" flag and add "with your choices applied" to the empty sentence.
+
+S3. "Your plan is up to date" is announced when the member's version was not built
+Files: components/game-plan-choices/choices-panel.tsx lines 98-101; pass-deal.tsx lines 42-59; lib/league-blueprint/personal.ts line 160.
+Scenario A: the build slot is refused (12 a minute, shared with ordinary rebuilds) or the build fails. The page falls back to the standard plan with a notice, while the live region says "Your plan is up to date."
+Scenario B: the member passed deal A, then passes its replacement B, and that build is refused. The page shows the standard plan, which still holds A. PassDeal sees a key other than B and says "Passed. Here is another:" followed by A, the deal already refused.
+Fix: pass the panel and PassDeal whether the member's version was applied. The panel then says "Saved, but your version could not be built just now. This is the standard plan." PassDeal says "Passed. Another one could not be found just now." PassDeal should also be given the passed keys, so it never offers one of them as new.
+
+S4. On Trade Ideas, a run of changes can make the panel itself disappear
+File: app/leagues/[league_id]/trade-ideas/page.tsx lines 697-705; ChoicesSection is drawn inside TradeFinderSection, after that gate.
+Scenario: every settled change refreshes the page, and each refresh claims one of 12 suggestion slots a minute. Loads and refreshes share that limit. When it is refused, the section returns only "You have loaded a lot of suggestions". The choices panel, its status line and the focused control are removed from the page.
+Fix: draw the choices section outside the slot gate, so a refusal replaces only the suggestions.
+
+S5. Kickers and defenses cannot be put on either player list, but they are traded
+File: lib/league-blueprint/choices-store.ts lines 175-177 (positions: BLUEPRINT_POSITIONS, which is QB, RB, WR, TE).
+Evidence: the ffbeacon values hold 49 kickers and 32 defenses in every format, worth up to 1,477 in redraft and 246 in dynasty. The finder does not filter positions, so any priced player can enter a deal.
+Scenario: a redraft member does not want to send their kicker or receive one. The player is missing from both pickers and the save action refuses the id, while the hint promises "No trade idea will send them away."
+Fix: load the players with QB, RB, WR, TE, K and DEF (loadPlayers' default offensive set). Keep the four positions for "Positions I want".
+
+S6. A failed ownership read silently drops the member's choices
+File: lib/league-blueprint/choices-store.ts lines 63 and 345.
+Scenario: the Game Plan is free, or the reader is a member on Trade Ideas, and the rosters read in loadOwnTeam fails. The answer is unknown with reason "failed", so choicesAccess refuses and loadMemberChoices returns "none". The panel vanishes with no notice, and Search and the all-leagues walk run without the member's limits. That breaks the promise in savedDealLimits that a search is refused when choices cannot be read. Nothing leaks: access is still denied.
+Fix: return a separate reason, "team-unread", when team.reason is "failed". Have loadMemberChoices return { kind: "failed" } for it, so pages show "could not be read" and searches are refused. Keep "no-account" as "none".
+
+S7. A free review the admin sets up does not keep the customer's choices
+File: app/admin/orders/actions.ts line 1184, createComplimentaryOrderAction.
+Scenario: the owner creates a complimentary team review for a member who has choices. saveOrderBlueprintView runs and saveOrderChoices does not, so the order page shows no choices and gives no hint that any exist. Rule G covers team review orders. Calling saveOrderChoices there as written would be wrong, because it reads through the admin's own session.
+Fix: add an admin version that takes the customer's user id, proves the roster with loadSleeperHandleForUser plus rosterOwnedBy, reads game_plan_choices and the live passes with the service role, and stores the same words.
+
+S8. Last season's choices can be carried onto the wrong team
+File: lib/league-blueprint/choices-store.ts line 290, the "data.length === 1 ? data[0]" fallback.
+Scenario: a member runs rosters 1 and 5 (one as co-owner) and saved choices for roster 1 only. In the new season they open roster 5 first. No old row matches roster 5, there is exactly one old row, and roster 1's direction, positions, unwanted players and left-out teams are written to roster 5.
+Fix: use the fallback only when the old row's roster id is not another of the member's own rosters in the new league. Pass in the known rosterIds from loadOwnTeam.
+
+S9. Search on Trade Ideas ignores the team the page is showing
+File: components/trade-finder.tsx lines 362-373. findLeagueTrade accepts rosterId and the component never sends it.
+This was there before the feature, but it now applies the wrong team's choices.
+Scenario: a member who runs two teams opens /trade-ideas?roster=5. The page loads roster 5's choices. Pressing Search sends no roster, so the action picks their main team, applies that team's choices and returns that team's deals under roster 5's page.
+Fix: send rosterId: props.myRosterId. savedDealLimits still proves ownership on the server.
+
+S10. Clearing passes does not bring the trades back when the page opened with none
+File: app/leagues/[league_id]/trade-ideas/page.tsx line 992 (the TradeFinder key); components/trade-finder.tsx lines 302-306.
+Scenario: the page loads with 0 passes. The member passes on a trade, then removes the pass in the panel. The refreshed page again has 0 passes, so the key is unchanged and TradeFinder keeps its shortened list. The panel says "Your trade ideas are up to date", but the trade is missing until they press Search.
+Fix: when PASSES_CLEARED_EVENT fires, reset the shortlist as well, for example by counting clears in a small client wrapper and adding the count to the key.
+
+OPTIONAL
+
+O1. components/player-picker.tsx: Enter on a single match announces "X selected. Moving to the list." and then the panel announces "X added. Saved." With no match it says "Only the Anyone option is left", but this list's empty option is "Add a player". Fix: in the add mode from M1 stay silent on Enter, and use anyLabel in the sentence.
+
+O2. lib/league-blueprint/strategy.ts lines 465-477: with a wanted position saved, a repeat of a passed player at another price beats a fresh deal from the ordinary search, because "wanted" is taken without checking repeatKeys. "Show me another" can return the same player. Fix: accept a wanted deal that is a repeat only when the ordinary search has nothing fresh for that shape.
+
+O3. lib/league-blueprint/calls.ts (bestSurplus) and partners.ts (surplusPoints for the member): players on the "will not trade" list still set the buy target value window and count as "depth to spare" in a partner's reason. A partner can be suggested because of a player the member will not move. Fix: leave neverGiveIds out of the member's surplus in these two places only.
+
+O4. components/game-plan-choices/choice-controls.tsx line 206: "Buy targets and trade ideas look here first" is true on the Game Plan. On Trade Ideas the positions are a hard filter with no fallback. Fix: on Trade Ideas say "Trade ideas start with these positions filled in."
+
+O5. app/actions/game-plan-choices.ts lines 141-156: each save reads the row, changes it and writes it all back. Two tabs saving at the same moment can lose one change, though the comment in choices.ts says they never overwrite each other. Fix: compare updated_at on the write and retry once, or correct the comment.
+
+O6. Migration 0403: a signed-in account can write its own rows directly through the API, and the text in never_trade_pick_keys has no length or shape check. It affects only that account's row, but it allows large junk values. Fix: a CHECK on the length of array_to_string(never_trade_pick_keys, ',').
+
+O7. "Reset everything" clears every choice and every pass in one press with no confirmation or undo (choices-panel.tsx lines 181-192). Fix: a second press to confirm, or an Undo for the visit.
+
+TESTS MISSING
+
+- carryForward itself, the database step: only the pure carryChoices is tested. Needed: the joined read finds last season's row, the row is written once, an existing new row is not overwritten, an empty new roster writes nothing and is tried again, a failed read reports "failed", and S8.
+- savedDealLimits, and findLeagueTrade with saved limits: a named player who is ruled out, unreadable choices refusing the search, standardPlan leaving limits out, and another team's roster id giving none.
+- assembleView with personal input: that direction, limits and passes reach findTrades, and that rebuildBlueprint never receives them.
+- The season-done case in S1, on both pages.
+- The behavior of the panel and PassDeal: focus after add, remove, reset and pass, one announcement per result, and a refused save going back to the stored list. The current tests check static markup only.
+- pass and restore-passes succeeding in the save action (only refusals and reset are tested).
+
+CHECKED AND FOUND SOUND
+
+- Ownership: choicesAccess, loadMemberChoices, savedDealLimits, the Game Plan page, the review page and the share link all rest on loadOwnTeam, which reads the saved Sleeper account and stored rosters only. ?username=, ?roster=, ?plan= and a posted roster id give nothing for another team. Unknown denies. An admin can open every plan but gets choices and a share link for their own team only.
+- The all-leagues search takes a Sleeper id from the request, but each league's limits are proven separately, so another person's id gets no choices applied.
+- Separation: personal results go only to game_plan_personal_results, keyed by account, league, roster and source. The in-flight key includes the account id. The non-member grade, the share picture and the order's plan copy read the shared row. The laid-over parts exclude grades, standing, header, ranks and lineup, and shared player values win.
+- Stale results: the personal fingerprint covers the shared row's fingerprint and build time, the choices and the live passes, so a change to any of them rebuilds. Nothing is built on an old shared view, and a failed build stores nothing.
+- Defaults: with no choices the shared build passes no limits, no positions and no excluded keys, and repeatKeys is absent. Tests confirm identical output.
+- Engine: players, picks, unwanted players and left-out teams are filtered in every pool, including the coverage pass. Left-out teams still count in the league baselines and in partner scoring.
+- Plans stored before the change have no deal key, so they show no pass button until they are rebuilt (12 hours at most by default). Nothing breaks.
+- Save action: shape, suspension, league, access, rate limit, then ids. Ids are checked against the stored rosters, the caps match the table, and a direction is refused outside dynasty.
+- The 1,000 row cap: the largest league has 32 rosters, players are read in chunks of 200, names in at most 50 ids, and passes are capped at 300.
+- Migration 0403 on the live database: RLS is on for both new tables. anon has no grants. authenticated has the four row grants on game_plan_choices with own-row and suspended-account policies, and nothing on game_plan_personal_results or order_admin_snapshots. blueprint_view is nullable and game_plan_choices exists. Names describe the product.
+- The share link: signed over league, roster, account tag and expiry, compared in constant time, and refused for another roster, after expiry or on the preview route. Extra parameters are dropped.
+- Accessibility read in code: heading order at both levels, fieldsets with legends, named remove buttons, focus placement after remove, reset and pass, 44 px rows, theme tokens, plain ASCII in the new files checked, and nothing hidden on phones.
+- Tests run: 54 files, 654 tests, all passing. They cover the choices, engine, access, share, order snapshot, maintenance and trade finder files.
+
+NOT COVERED
+
+- No browser, screen reader or phone-width check, and no build, typecheck or lint.
+- The policies were read, not exercised with anon or signed-in sessions. Both new tables were empty.
+- lib/trade-finder/engine.ts was read in the changed parts and up to about line 860, not line by line to the end.
+- Membership checkout, renewal and member page files, as instructed.

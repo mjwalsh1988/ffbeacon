@@ -671,3 +671,17 @@ describe("fulfillMembershipOrder", () => {
     expect(await startRenewalForOrder(db(paypal).client, paypal)).toBe("not-needed");
   });
 });
+
+describe("the last month before a season pass", () => {
+  it("ends where the pass starts, with no gap or overlap", async () => {
+    const o = order({ plan: "monthly", autoRenew: false, accessUntil: "2027-05-01T04:00:00.000Z" });
+    const granted = await grantPeriodForOrder(db(o).client, o);
+    expect(granted).toMatchObject({ startsAt: PAID_AT, endsAt: "2027-05-01T04:00:00.000Z" });
+  });
+
+  it("leaves an earlier full month whole", async () => {
+    const o = order({ plan: "monthly", autoRenew: false, accessUntil: "2027-08-01T04:00:00.000Z" });
+    const granted = await grantPeriodForOrder(db(o).client, o);
+    expect(granted.endsAt).toBe("2027-05-10T16:00:00.000Z");
+  });
+});

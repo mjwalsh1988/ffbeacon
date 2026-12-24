@@ -14,6 +14,9 @@
  * them, so nothing here is for the admin alone.
  */
 
+import type { RenewalConsent } from "./consent";
+import type { MonthlyEnding } from "./season-switch";
+
 export type MembershipPlan = "monthly" | "season" | "yearly";
 
 /** A period's plan. "comp" is an admin grant and is never sold. */
@@ -103,6 +106,20 @@ export interface MembershipContext {
   accessFrom?: string;
   /** When an order that was reopened was priced again; absent means when it was placed. */
   quotedAt?: string;
+  /**
+   * The smaller plan's renewal this order ends once paid, by any payment method.
+   * Checked again then: another renewal that has taken its place is left alone.
+   */
+  replacesSubscriptionId?: string | null;
+  /** What the buyer of a season pass bought ahead chose for their monthly renewal. */
+  monthlyEnding?: MonthlyEnding | null;
+  /** What the buyer agreed to when a card that renews was used, and when. */
+  renewalConsent?: RenewalConsent | null;
+  /**
+   * On a monthly renewal order: the season start its access never runs past,
+   * because the season pass covers the time from then on.
+   */
+  accessUntil?: string | null;
 }
 
 /** What an order's `intake` json holds for a membership order. */

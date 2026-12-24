@@ -3,12 +3,10 @@ import Link from "next/link";
 import { StatusChip } from "@/components/commerce/status-chip";
 import { Panel } from "@/components/dashboard-panel";
 import { formatEasternLongDate as day } from "@/lib/datetime";
-import { MEMBER_STATUS_ID } from "./member-announcer";
+import { hoursWords } from "@/lib/membership/default-settings";
+import { MemberCardButton } from "./member-card-button";
 import { MemberResumeButton } from "./member-resume-button";
 import type { MemberState, WaitingOrder } from "./member-state";
-
-const TEXT_LINK =
-  "inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function MemberStatusPanel({
   state,
@@ -17,6 +15,9 @@ export function MemberStatusPanel({
   paywallDate,
   canSell,
   suspended,
+  canCancel,
+  hasCardRenewal,
+  activationHours,
 }: {
   state: MemberState;
   waitingOrder: WaitingOrder | null;
@@ -26,21 +27,30 @@ export function MemberStatusPanel({
   paywallDate: string | null;
   canSell: boolean;
   suspended: boolean;
+  /** The page has a cancel button for the renewal. */
+  canCancel: boolean;
+  /** A live renewal that is set up at Stripe. */
+  hasCardRenewal: boolean;
+  /** How long we allow ourselves to confirm PayPal and Venmo. */
+  activationHours: number;
 }) {
+  // A suspended account can stop its renewal and nothing else.
+  const cardButton = hasCardRenewal && !suspended;
   const offer =
     canSell && (state.kind === "never" || state.kind === "ended" || state.kind === "refunded");
   return (
     <Panel eyebrow="Yours" title="Membership">
       {state.alert && (
-        <div role="alert" className="mb-4 border border-flare-ink px-4 py-3">
-          <p className="text-base leading-relaxed text-ink">{state.alert}</p>
-          <p className="text-base leading-relaxed text-ink">
-            To use a different card,{" "}
-            <Link href="/contact" className={TEXT_LINK}>
-              contact us
-            </Link>
-            .
+        <div className="mb-4 border border-flare-ink px-4 py-3">
+          {/* The button stays outside the alert, or its own changes read it again. */}
+          <p role="alert" className="text-base leading-relaxed text-ink">
+            {state.alert}
           </p>
+          {cardButton && (
+            <div className="mt-3">
+              <MemberCardButton />
+            </div>
+          )}
         </div>
       )}
       {state.tag && (
@@ -48,9 +58,7 @@ export function MemberStatusPanel({
           <StatusChip chip={state.tag} />
         </p>
       )}
-      <p id={MEMBER_STATUS_ID} tabIndex={-1} className="text-2xl font-bold text-ink">
-        {state.sentence}
-      </p>
+      <p className="text-2xl font-bold text-ink">{state.sentence}</p>
       {state.detail && <p className="mt-2 text-base text-ink-muted">{state.detail}</p>}
 
       {state.kind === "manual-waiting" && waitingOrder && (
@@ -58,7 +66,8 @@ export function MemberStatusPanel({
           {waitingOrder.reportedAt ? (
             <p className="max-w-[65ch] text-base leading-relaxed text-ink">
               You told us you sent it on {day(waitingOrder.reportedAt)}. We confirm payments by
-              hand, within 24 hours. Your access starts then and we will email you.
+              hand, within {hoursWords(activationHours)}. Your access starts then and we will email
+              you.
             </p>
           ) : (
             <Link
@@ -84,18 +93,23 @@ export function MemberStatusPanel({
 
       {state.resume && !suspended && (
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <MemberResumeButton />
+          {/* Before the button, because pressing it asks nothing more. */}
           <p className="text-base text-ink">{state.resume.sentence}</p>
+          <MemberResumeButton />
+        </div>
+      )}
+
+      {/* A declined card already has its button in the alert above. */}
+      {cardButton && !state.alert && (
+        <div className="mt-4">
+          <MemberCardButton quiet />
         </div>
       )}
 
       {suspended && (
         <p className="mt-6 text-base leading-relaxed text-ink">
-          This account is suspended, so your membership cannot be changed here. To stop a renewal,{" "}
-          <Link href="/contact" className={TEXT_LINK}>
-            contact us
-          </Link>
-          .
+          This account is suspended, so your plan cannot be changed here.
+          {canCancel && " You can still cancel your renewal."}
         </p>
       )}
 
@@ -103,7 +117,7 @@ export function MemberStatusPanel({
         <div className="mt-4">
           {monthlyPrice && (
             <p className="max-w-[65ch] text-base leading-relaxed text-ink">
-              Beacon Plus opens the Game Plan for every league on your account, from {monthlyPrice} a
+              Beacon Plus opens the Game Plan for every team you run, from {monthlyPrice} a
               month.
             </p>
           )}

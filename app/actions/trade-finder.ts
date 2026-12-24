@@ -57,6 +57,7 @@ import {
   loadDeclinedKeysForLeagues,
   recordDecline,
 } from "@/lib/trade-finder-declines";
+import { savedDealLimits } from "@/lib/league-blueprint/choices-store";
 import { gradeSuggestions, type SuggestionGrade } from "@/lib/trade-finder-grade";
 import {
   loadSavedKeys,
@@ -78,6 +79,7 @@ import {
   inferStrategy,
   readTradePosition,
   readTradeStrategy,
+  type TradeLimits,
   type TradePosition,
   type TradeSuggestion,
 } from "@/lib/trade-finder/types";
@@ -163,6 +165,8 @@ export type TradeFinderMeta = {
    * something.
    */
   notice: string | null;
+  /** The reader's saved choices narrowed this search. */
+  limited?: boolean;
 };
 
 export type TradeFinderResponse =
@@ -187,6 +191,10 @@ export type PortfolioResponse =
       examined: number;
       remaining: number;
       unreadable: number;
+      /** Leagues searched with this reader's saved choices applied. */
+      customized: { sleeperLeagueId: string; name: string }[];
+      /** Leagues not searched because the saved choices could not be read. */
+      choicesUnread: { sleeperLeagueId: string; name: string }[];
     }
   | { ok: false; error: string };
 
@@ -292,6 +300,11 @@ export async function findLeagueTrade(input: {
   /** Position groups the outgoing side must contain at least one of. */
   givePositions?: string[];
   sessionExcluded?: string[];
+  /**
+   * The reader is on the page's standard view, which leaves their saved choices
+   * out on purpose. Every other search applies them, whatever else is asked.
+   */
+  standardPlan?: boolean;
 }): Promise<TradeFinderResponse> {
   const sleeperLeagueId = String(input.sleeperLeagueId ?? "");
   if (!SLEEPER_ID_PATTERN.test(sleeperLeagueId)) {
@@ -378,6 +391,31 @@ export async function findLeagueTrade(input: {
   const stored = user ? await loadDeclinedKeys(supabase, sleeperLeagueId) : [];
   const sessionExcluded = readKeys(input.sessionExcluded);
   const admin = createAdminClient();
+  // The reader's saved choices for their own team. They are always enforced and
+  // the filters of this one search narrow further inside them.
+  let limits: TradeLimits | null = null;
+  if (input.standardPlan !== true) {
+    try {
+      limits = await savedDealLimits(admin, league);
+    } catch {
+      return { ok: false, error: "Your saved choices could not be read, so nothing was searched. Try again." };
+    }
+    const names = new Map(league.teams.flatMap((t) => t.players.map((p) => [p.playerId, p.name] as const)));
+    const kept = offerPlayerIds.find((id) => limits?.neverGiveIds?.has(id));
+    if (kept) {
+      return {
+        ok: false,
+        error: `${names.get(kept) ?? "One of those players"} is on your list of players you will not trade. Remove them from that list to search for a deal.`,
+      };
+    }
+    const unwanted = targetPlayerIds.find((id) => limits?.neverGetPlayerIds?.has(id));
+    if (unwanted) {
+      return {
+        ok: false,
+        error: `${names.get(unwanted) ?? "One of those players"} is on your list of players you do not want. Remove them from that list to search for a deal.`,
+      };
+    }
+  }
   const qualityConfig = await loadTradeQualityConfig(admin);
   // Same read the server-rendered page makes, so a Search press cannot drop
   // the tendency-adjusted band or sentences the page opened on. See
@@ -412,6 +450,7 @@ export async function findLeagueTrade(input: {
     quality: { config: qualityConfig, poolMax: league.poolMax },
     managerTendencies,
     tendencyThresholds,
+    ...(limits ? { limits } : {}),
   });
 
   const suggestions = result.suggestions.slice(0, SUGGESTION_WINDOW);
@@ -435,6 +474,7 @@ export async function findLeagueTrade(input: {
       lineupUnavailable: result.lineupUnavailable,
       beyondWindow: Math.max(0, result.suggestions.length - suggestions.length),
       notice: noticeText(result.notice),
+      limited: limits !== null,
     },
   };
 }
@@ -526,6 +566,7 @@ export async function findPortfolioTrade(input: {
     excludeByLeague,
     sessionExcluded: readKeys(input.sessionExcluded),
     qualityConfig: await loadTradeQualityConfig(admin),
+    limitsFor: (league) => savedDealLimits(admin, league),
   });
 
   // Grades are batched per league rather than per suggestion. The window spans
@@ -568,6 +609,8 @@ export async function findPortfolioTrade(input: {
     examined: result.examined,
     remaining: result.remaining,
     unreadable: result.unreadable,
+    customized: result.customized,
+    choicesUnread: result.choicesUnread,
   };
 }
 

@@ -9,6 +9,7 @@ import type { Chip } from "@/lib/commerce/transitions";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import { lastCoveredDay } from "@/lib/email/membership-change-emails";
 import type { MembershipSettings } from "@/lib/membership/default-settings";
+import { easternSameDayAt } from "@/lib/relays/eastern-time";
 import { programStart } from "@/lib/membership/features";
 import {
   accessTimeline,
@@ -16,6 +17,7 @@ import {
   addMonthsEastern,
   effectiveEnd,
   hasAccess,
+  heldSeasonYears,
 } from "@/lib/membership/periods";
 import { seasonAt, seasonWindow } from "@/lib/membership/seasons";
 import {
@@ -35,6 +37,8 @@ export interface MemberSubscription {
   originOrderId: string | null;
   cancelReason: string | null;
   pastDueSince: string | null;
+  /** Set while monthly is kept until a season pass starts: the day it stops. */
+  stopsAt?: string | null;
 }
 
 /** A manual payment the reader has started and we have not confirmed. */
@@ -61,11 +65,30 @@ export interface MemberInput {
   graceEnd: Date | null;
   settings: MembershipSettings;
   now: Date;
+  /**
+   * A renewal's date has just passed and its payment is not recorded yet, so
+   * access is on with no period to show for it (lib/membership/renewing.ts).
+   */
+  renewing?: boolean;
+  /**
+   * The season pass's own renewal, still to be set up because monthly runs until
+   * the season (lib/membership/waiting-renewal.ts). Canceling monthly leaves it on.
+   */
+  waitingRenewal?: SeasonRenewal | null;
+}
+
+export interface SeasonRenewal {
+  renewsAt: string;
+  /** Null when the order did not keep the amount. */
+  amountCents: number | null;
 }
 
 export type MemberKind =
   | "active-renews"
+  | "renewing"
   | "active-once"
+  | "monthly-until-season"
+  | "season-renews"
   | "starts-later"
   | "canceled"
   | "between-seasons"
@@ -110,6 +133,63 @@ export function isLiveRenewal(sub: MemberSubscription | null): sub is MemberSubs
 
 const unrevoked = (periods: MembershipPeriod[]) => periods.filter((p) => !p.revokedAt);
 
+/** The day a live renewal kept until a season stops, while that is still ahead. */
+export function keptUntil(sub: MemberSubscription | null, now: Date): string | null {
+  if (!isLiveRenewal(sub) || !sub.stopsAt) return null;
+  return Date.parse(sub.stopsAt) > now.getTime() ? sub.stopsAt : null;
+}
+
+/**
+ * When the season pass that takes over from a kept renewal starts; null when the
+ * account no longer holds one, because it was refunded or removed.
+ */
+export function takeoverStart(periods: MembershipPeriod[], stopsAt: string): string | null {
+  const pass = unrevoked(periods)
+    .filter((p) => p.plan === "season" && Date.parse(p.endsAt) > Date.parse(stopsAt))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+  return pass?.startsAt ?? null;
+}
+
+/**
+ * The whole days with no access between an access end and the next start, as
+ * day words. Null when there are none. Access that ends partway through a day is
+ * said to run through that day, so the first day without it is the next one.
+ */
+function daysWithout(from: Date, to: Date): { first: string; last: string } | null {
+  if (from >= to) return null;
+  const endsMidDay = day(from.toISOString()) === lastCoveredDay(from.toISOString());
+  const first = endsMidDay ? new Date(from.getTime() + 86_400_000) : from;
+  return first < to
+    ? { first: day(first.toISOString()), last: lastCoveredDay(to.toISOString()) }
+    : null;
+}
+
+/** The sentence for those days, led by a space; empty when there are none. */
+function gapSentence(from: Date | null, to: Date): string {
+  const gap = from && daysWithout(from, to);
+  if (!gap) return "";
+  return gap.first === gap.last
+    ? ` You will not have access on ${gap.first}.`
+    : ` You will not have access from ${gap.first} through ${gap.last}.`;
+}
+
+/** "renews August 1, 2028 for $44.99", for the season pass's own renewal. */
+export function seasonRenewalWords({ renewsAt, amountCents }: SeasonRenewal): string {
+  return amountCents === null
+    ? `renews ${day(renewsAt)}, and your card is charged that day`
+    : `renews ${day(renewsAt)} for ${formatMoney(amountCents)}`;
+}
+
+/** What a kept renewal charges next; null once its last charge has been made. */
+function keptCharge(sub: MemberSubscription, stopsAt: string, now: Date): string | null {
+  const at = sub.currentPeriodEnd;
+  if (!at || Date.parse(at) <= now.getTime() || Date.parse(at) >= Date.parse(stopsAt)) return null;
+  // The month the stop date falls inside is billed only up to that day.
+  const part = addMonthsEastern(new Date(at), 1).getTime() > Date.parse(stopsAt);
+  const amount = formatMoney(sub.renewalAmountCents);
+  return `${part ? `Less than ${amount}` : amount} on ${day(at)}`;
+}
+
 /** The end of the access running now, or of the first run still to come. */
 export function coveredThrough(periods: MembershipPeriod[], now: Date): Date | null {
   return accessTimeline(periods, now)[0]?.endsAt ?? null;
@@ -125,6 +205,25 @@ export function describedPeriod(periods: MembershipPeriod[], now: Date): Members
   if (ahead[0]) return ahead[0];
   const past = [...periods].sort((a, b) => effectiveEnd(b).getTime() - effectiveEnd(a).getTime());
   return past[0] ?? null;
+}
+
+/**
+ * A move down changes the renewal at once, so a scheduled one is a renewal
+ * naming a smaller plan than the running window was bought on. Returns that
+ * window, or null when no move down is pending. The server's undo uses this too.
+ */
+export function scheduledMoveFrom(
+  periods: MembershipPeriod[],
+  renewal: Pick<MemberSubscription, "id" | "plan" | "status" | "originOrderId">,
+  now: Date,
+): (MembershipPeriod & { plan: MembershipPlan }) | null {
+  const current = activePeriod(periods, now);
+  if (renewal.status !== "active" || !current || current.plan === "comp") return null;
+  const paidByRenewal =
+    current.subscriptionId === renewal.id ||
+    (current.orderId !== null && current.orderId === renewal.originOrderId);
+  if (!paidByRenewal || PLAN_RANK[current.plan] <= PLAN_RANK[renewal.plan]) return null;
+  return current as MembershipPeriod & { plan: MembershipPlan };
 }
 
 export function paidWithWord(input: MemberInput): string {
@@ -157,8 +256,11 @@ export function memberState(input: MemberInput): MemberState {
   const described = describedPeriod(periods, now);
   const plan: PeriodPlan | null = live?.plan ?? described?.plan ?? null;
 
+  const stopsAt = keptUntil(live, now);
+
+  // A kept renewal cannot be turned back on: it would charge beside the pass.
   const resume =
-    live?.cancelAtPeriodEnd && renewsAt && live.status !== "past_due"
+    live?.cancelAtPeriodEnd && !stopsAt && renewsAt && live.status !== "past_due"
       ? { sentence: `Renews ${day(renewsAt)} for ${amount} if you do.` }
       : null;
 
@@ -168,8 +270,13 @@ export function memberState(input: MemberInput): MemberState {
     { label: "Next payment", value: payment },
     { label: "Paid with", value: paidWithWord(input) },
   ];
+  const waiting = input.waitingRenewal ?? null;
+  const seasonPayment = waiting
+    ? `${waiting.amountCents === null ? "Season pass renewal" : formatMoney(waiting.amountCents)} on ${day(waiting.renewsAt)}`
+    : "None";
+  const seasonRenews = waiting ? `Your season pass ${seasonRenewalWords(waiting)}.` : null;
   const nextPayment =
-    live && !live.cancelAtPeriodEnd && renewsAt ? `${amount} on ${day(renewsAt)}` : "None";
+    live && !live.cancelAtPeriodEnd && renewsAt ? `${amount} on ${day(renewsAt)}` : seasonPayment;
 
   const make = (
     kind: MemberKind,
@@ -189,7 +296,7 @@ export function memberState(input: MemberInput): MemberState {
   });
 
   if (live?.status === "past_due") {
-    const end = graceEnd ? day(graceEnd.toISOString()) : null;
+    const end = graceEnd ? lastCoveredDay(graceEnd.toISOString()) : null;
     const inGrace = graceEnd !== null && now < graceEnd;
     return make(
       "payment-failed",
@@ -207,23 +314,82 @@ export function memberState(input: MemberInput): MemberState {
     );
   }
 
+  if (input.renewing && live && !access) {
+    return make(
+      "renewing",
+      { word: "Active", tone: "positive" },
+      "You have Beacon Plus. Your renewal is being processed.",
+      {
+        hasAccess: true,
+        detail:
+          "This usually takes about an hour. There is nothing you need to do, and your new dates will show here when it is done.",
+        facts: facts("Being updated", "Being processed"),
+      },
+    );
+  }
+
   if (waitingOrder) {
     return make(
       "manual-waiting",
       { word: "Waiting for payment", tone: "warning" },
-      `Order ${waitingOrder.number} is waiting for us to confirm your payment.`,
+      waitingOrder.reportedAt
+        ? `Order ${waitingOrder.number} is waiting for us to confirm your payment.`
+        : `Order ${waitingOrder.number} is waiting for your payment.`,
       {
         detail: access && throughWords ? `Your current access runs through ${throughWords}.` : null,
       },
     );
   }
 
+  if (access && live && stopsAt) {
+    const charge = keptCharge(live, stopsAt, now);
+    const passStarts = takeoverStart(periods, stopsAt);
+    const takeover = passStarts && day(passStarts);
+    const until = charge
+      ? `Monthly keeps charging until ${day(stopsAt)}`
+      : `Monthly stops ${day(stopsAt)} with nothing more to charge`;
+    let rest = charge ? ", then it stops." : ".";
+    if (takeover) {
+      rest = charge
+        ? `, then the season pass you bought takes over. It starts ${takeover}.`
+        : `. The season pass you bought takes over when it starts ${takeover}.`;
+    }
+    return make(
+      "monthly-until-season",
+      { word: "Active", tone: "positive" },
+      `You have Beacon Plus. ${until}${rest}`,
+      {
+        facts: facts(throughWords, charge ?? seasonPayment),
+        detail: takeover
+          ? seasonRenews
+          : "You no longer have a season pass. Monthly cannot be turned back on, but you can buy any plan again.",
+      },
+    );
+  }
+
+  // Monthly was canceled or has just stopped, and the pass still renews.
+  if (waiting && access && throughWords && (!live || live.cancelAtPeriodEnd)) {
+    const gap = next ? gapSentence(through, new Date(next.startsAt)) : "";
+    return make(
+      "season-renews",
+      { word: "Active", tone: "positive" },
+      `You have Beacon Plus through ${throughWords}. ${seasonRenews}`,
+      {
+        detail: gap && next ? `${gap.trim()} Your season pass starts ${day(next.startsAt)}.` : null,
+        resume: null,
+      },
+    );
+  }
+
   if (access && throughWords) {
     if (live && !live.cancelAtPeriodEnd && renewsAt) {
+      // A season pass renews months after its access ends.
+      const gap = gapSentence(through, new Date(renewsAt));
       return make(
         "active-renews",
         { word: "Active", tone: "positive" },
         `You have Beacon Plus. It renews ${day(renewsAt)} for ${amount}.`,
+        { detail: gap ? `Your access runs through ${throughWords}.${gap}` : null },
       );
     }
     const turnedOff =
@@ -258,6 +424,16 @@ export function memberState(input: MemberInput): MemberState {
       "starts-later",
       { word: "Paid", tone: "positive" },
       `Your membership starts ${day(next.startsAt)}.`,
+      { detail: seasonRenews },
+    );
+  }
+
+  if (waiting && !live) {
+    return make(
+      "between-seasons",
+      { word: "Between seasons", tone: "muted" },
+      `You do not have access right now. ${seasonRenews}`,
+      { facts: facts(null, nextPayment) },
     );
   }
 
@@ -267,6 +443,26 @@ export function memberState(input: MemberInput): MemberState {
       "between-seasons",
       { word: "Between seasons", tone: "muted" },
       `Your season pass starts again ${day(renewsAt)}. It renews that day for ${amount}.`,
+      { facts: facts(null, nextPayment) },
+    );
+  }
+
+  // The same wait, for a renewal moved down to a plan that has not begun.
+  const lastPaid = unrevoked(periods)
+    .filter((p) => p.plan !== "comp")
+    .sort((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt))[0];
+  if (
+    live &&
+    !live.cancelAtPeriodEnd &&
+    renewsAt &&
+    ((live.plan === "monthly" && lastPaid?.plan === "season") ||
+      (live.plan === "season" && lastPaid?.plan === "yearly"))
+  ) {
+    const name = live.plan === "season" ? "Your season pass" : "Monthly";
+    return make(
+      "between-seasons",
+      { word: "Between plans", tone: "muted" },
+      `${name} starts ${day(renewsAt)}. You pay ${amount} that day. You do not have access until then.`,
       { facts: facts(null, nextPayment) },
     );
   }
@@ -305,14 +501,48 @@ export interface TimelineItem {
 const range = (start: Date, end: Date) =>
   `${day(start.toISOString())} through ${lastCoveredDay(end.toISOString())}`;
 
-/** The first season start at or after `at`. */
+/**
+ * The first season to start on or after the Eastern day of `at`, the rule Stripe
+ * is charged by (seasonChargeDate in lib/membership/stripe.ts).
+ */
 export function seasonStartingFrom(at: Date, settings: MembershipSettings) {
+  const from = easternSameDayAt(at, 0);
   let year = at.getUTCFullYear() - 1;
-  while (seasonWindow(year, settings).startsAt < at) year += 1;
+  while (seasonWindow(year, settings).startsAt.getTime() < from) year += 1;
   return seasonWindow(year, settings);
 }
 
 type Span = { key: string; start: Date; end: Date; plan: PeriodPlan; line: string; now: boolean };
+
+/** The window a renewal being processed right now will pay for. */
+function renewingSpan(input: MemberInput, sub: MemberSubscription, stopsAt: string | null): Span {
+  const { periods, settings, now } = input;
+  const ends = unrevoked(periods)
+    .map((p) => Date.parse(p.endsAt))
+    .filter((end) => end <= now.getTime());
+  const ended = ends.length > 0 ? new Date(Math.max(...ends)) : now;
+  const season = seasonAt(now, settings);
+  const seasonStart = seasonWindow(season.year, settings).startsAt;
+  // A move from the pass to monthly is charged when the season starts.
+  const fromPass = unrevoked(periods).some(
+    (p) => p.plan === "season" && Date.parse(p.endsAt) === ended.getTime(),
+  );
+  let start = ended;
+  if ((sub.plan === "season" || fromPass) && season.inSeason && seasonStart > ended) start = seasonStart;
+  let end =
+    sub.plan === "season"
+      ? seasonWindow(season.year, settings).endsAt
+      : addMonthsEastern(start, sub.plan === "monthly" ? 1 : 12);
+  if (stopsAt && Date.parse(stopsAt) < end.getTime()) end = new Date(stopsAt);
+  return {
+    key: "renewal",
+    start,
+    end,
+    plan: sub.plan,
+    now: true,
+    line: `Beacon Plus is on. ${PLAN_WORD[sub.plan]}. Your renewal is being processed.`,
+  };
+}
 
 export function memberTimeline(input: MemberInput): {
   items: TimelineItem[];
@@ -337,6 +567,10 @@ export function memberTimeline(input: MemberInput): {
     })
     .sort((a, b) => a.start.getTime() - b.start.getTime());
 
+  const stopsAt = keptUntil(sub, now);
+  const underway = input.renewing === true && isLiveRenewal(sub) && !hasAccess(periods, now);
+  if (underway) spans.push(renewingSpan(input, sub, stopsAt));
+
   const past = spans.filter((s) => s.end <= now);
   const shown = spans.filter((s) => s.end > now);
   if (!shown.some((s) => s.now) && past.length > 0) {
@@ -345,7 +579,26 @@ export function memberTimeline(input: MemberInput): {
     shown.unshift(latest);
   }
 
-  if (
+  if (underway) {
+    shown.sort((a, b) => a.start.getTime() - b.start.getTime());
+  } else if (sub && stopsAt) {
+    const charge = keptCharge(sub, stopsAt, now);
+    // No check for a later window: the season pass always starts after these months.
+    if (charge && sub.status !== "past_due") {
+      shown.push({
+        key: "renewal",
+        start: new Date(sub.currentPeriodEnd as string),
+        end: new Date(stopsAt),
+        plan: sub.plan,
+        now: false,
+        line: `Monthly keeps charging until ${day(stopsAt)}. Next charge: ${charge}.`,
+      });
+    }
+    for (const span of shown) {
+      if (span.plan === "season" && span.start > now) span.line += " It takes over from monthly.";
+    }
+    shown.sort((a, b) => a.start.getTime() - b.start.getTime());
+  } else if (
     sub &&
     isLiveRenewal(sub) &&
     sub.status !== "past_due" &&
@@ -378,17 +631,21 @@ export function memberTimeline(input: MemberInput): {
     line: s.line,
   });
   const items: TimelineItem[] = [];
+  const hadPass = unrevoked(periods).some(
+    (p) => p.plan === "season" && Date.parse(p.startsAt) <= now.getTime(),
+  );
   let covered: Date | null = null;
   for (const span of shown) {
     if (covered && span.start > covered) {
+      const gap = daysWithout(covered, span.start);
       items.push({
         key: `gap-${span.key}`,
         type: "gap",
         now: covered <= now && now < span.start,
-        dates: range(covered, span.start),
+        dates: gap ? `${gap.first} through ${gap.last}` : range(covered, span.start),
         line:
           span.plan === "season"
-            ? `No access. Your season pass starts again ${day(span.start.toISOString())}.`
+            ? `No access. Your season pass starts ${hadPass ? "again " : ""}${day(span.start.toISOString())}.`
             : "No access.",
       });
     }
@@ -404,6 +661,8 @@ export interface PlanOffer {
   endsAt: string;
   amountCents: number;
   creditCents: number;
+  /** True when the checkout asks what happens to a monthly renewal. */
+  asksMonthly?: boolean;
 }
 
 export interface ChangeInput extends MemberInput {
@@ -413,6 +672,8 @@ export interface ChangeInput extends MemberInput {
   /** False when sales are off or the account may not buy. */
   canSell: boolean;
   hasUnusedBasicCode: boolean;
+  /** What undoing a scheduled move down restores; absent when it cannot be offered. */
+  keep?: { amountCents: number; chargeAt: string } | null;
 }
 
 export type ChangeControl =
@@ -421,10 +682,16 @@ export type ChangeControl =
       type: "confirm";
       /** null cancels the renewal; a plan moves the renewal to it. */
       plan: MembershipPlan | null;
+      /** Undoes a scheduled move down, back to the plan paid for now. */
+      keep?: boolean;
+      /** Which renewal a cancel stops; the live one when it is absent. */
+      scope?: "season";
       label: string;
       title: string;
       text: string;
       confirmLabel: string;
+      /** A second choice that cancels the live renewal and the season pass's. */
+      bothLabel?: string;
       keepLabel: string;
     };
 
@@ -435,6 +702,24 @@ export interface ChangeRow {
   control: ChangeControl | null;
 }
 
+/** The season pass bought by a monthly member before its season. */
+function seasonAheadSentence(input: ChangeInput, year: number): string {
+  const { periods, subscription, offers, settings, now } = input;
+  const renewing = isLiveRenewal(subscription) && !subscription.cancelAtPeriodEnd;
+  const offer = offers.season;
+  if (renewing && (offer?.asksMonthly ?? true)) {
+    return "You can buy the season pass now and choose there whether monthly stops at the end of the month or runs until the season starts.";
+  }
+  const starts = offer ? new Date(offer.startsAt) : seasonWindow(year, settings).startsAt;
+  const through = coveredThrough(periods, now);
+  const ends =
+    through && through < starts
+      ? `, and your monthly access ends ${lastCoveredDay(through.toISOString())}`
+      : "";
+  const stops = renewing ? " Your monthly plan is not charged again once you have paid for the pass." : "";
+  return `You can buy the season pass now. It starts ${day(starts.toISOString())}${ends}.${stops}`;
+}
+
 const checkoutHref = (plan: MembershipPlan) => `/plus/checkout?plan=${plan}`;
 
 export function memberChanges(input: ChangeInput): ChangeRow[] {
@@ -442,31 +727,36 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
   const live = isLiveRenewal(subscription) ? subscription : null;
   const rows: ChangeRow[] = [];
   const access = hasAccess(periods, now);
-  const current = activePeriod(periods, now);
   const through = coveredThrough(periods, now);
   const throughWords = through ? lastCoveredDay(through.toISOString()) : null;
   const paidAhead = unrevoked(periods).some((p) => effectiveEnd(p) > now);
   const described = describedPeriod(periods, now);
   const basePlan: PeriodPlan | null = live?.plan ?? (paidAhead ? (described?.plan ?? null) : null);
-  if (!basePlan) return rows;
+  const waiting = input.waitingRenewal ?? null;
+  if (!basePlan && !waiting) return rows;
 
-  // A move down changes the renewal at once, so the plan it names is smaller
-  // than the one the running window was bought on.
-  const scheduled =
-    live !== null &&
-    live.status === "active" &&
-    current !== null &&
-    current.plan !== "comp" &&
-    (current.subscriptionId === live.id ||
-      (current.orderId !== null && current.orderId === live.originOrderId)) &&
-    PLAN_RANK[current.plan] > PLAN_RANK[live.plan];
+  const movedFrom = live ? scheduledMoveFrom(periods, live, now) : null;
+  const scheduled = movedFrom !== null;
 
-  if (scheduled && live.currentPeriodEnd && !live.cancelAtPeriodEnd) {
+  if (live && movedFrom && live.currentPeriodEnd && !live.cancelAtPeriodEnd) {
+    const kept = PLAN_IN_SENTENCE[movedFrom.plan];
+    const { keep } = input;
     rows.push({
       key: "scheduled",
       title: `Changing to ${PLAN_IN_SENTENCE[live.plan]}`,
-      sentence: `Your plan changes on ${day(live.currentPeriodEnd)}. You pay ${formatMoney(live.renewalAmountCents)} that day.`,
-      control: null,
+      sentence: `Your plan changes on ${day(live.currentPeriodEnd)}. You pay ${formatMoney(live.renewalAmountCents)} that day.${gapSentence(through, new Date(live.currentPeriodEnd))}`,
+      control: keep
+        ? {
+            type: "confirm",
+            plan: movedFrom.plan,
+            keep: true,
+            label: `Keep ${kept}`,
+            title: `Keep ${kept}?`,
+            text: `Your renewal goes back to ${kept}. Nothing is charged today. Your next payment is ${formatMoney(keep.amountCents)} on ${day(keep.chargeAt)}.`,
+            confirmLabel: `Keep ${kept}`,
+            keepLabel: "Go back",
+          }
+        : null,
     });
   }
 
@@ -476,7 +766,9 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
       ? `You pay ${formatMoney(offer.amountCents)} after a ${formatMoney(offer.creditCents)} credit for unused time.`
       : `You pay ${formatMoney(offer.amountCents)}.`;
 
-  const sells = canSell && !scheduled && live?.status !== "past_due";
+  // A renewal being processed is charged already, so nothing is sold beside it.
+  const underway = input.renewing === true && live !== null && !access;
+  const sells = canSell && !scheduled && !underway && live?.status !== "past_due";
 
   if (sells && !live) {
     const plan = basePlan === "comp" ? null : basePlan;
@@ -521,15 +813,30 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     });
   }
 
-  if (sells && basePlan === "monthly") {
+  const stopsAt = keptUntil(live, now);
+
+  // The pass monthly was to run into was refunded, so any plan can be bought.
+  if (sells && stopsAt && !takeoverStart(periods, stopsAt)) {
+    rows.push({
+      key: "plans",
+      title: "Choose a plan",
+      sentence: `Monthly stops ${day(stopsAt)} and cannot be turned back on. Buy any plan to keep Beacon Plus after that.`,
+      control: { type: "link", label: "See the plans", href: "/plus" },
+    });
+  }
+
+  // A kept renewal already has its season pass.
+  if (sells && basePlan === "monthly" && !stopsAt) {
     const season = seasonAt(now, settings);
     if (!season.inSeason && now >= programStart(settings)) {
-      rows.push({
-        key: "season-later",
-        title: "Move to the season pass",
-        sentence: `The next pass starts ${day(seasonWindow(season.year, settings).startsAt.toISOString())}. Come back then to switch without losing any days.`,
-        control: null,
-      });
+      if (!heldSeasonYears(periods, now).includes(season.year)) {
+        rows.push({
+          key: "season-later",
+          title: "Move to the season pass",
+          sentence: seasonAheadSentence(input, season.year),
+          control: { type: "link", label: "Buy the season pass", href: checkoutHref("season") },
+        });
+      }
     } else if (offers.season) {
       const offer = offers.season;
       rows.push({
@@ -550,24 +857,26 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
   if (live && live.status === "active" && !live.cancelAtPeriodEnd && !scheduled && access && renewEnd) {
     const keepLabel = `Keep ${live.plan === "season" ? "the season pass" : live.plan}`;
     const currentName = live.plan === "season" ? "season pass" : "yearly plan";
+    // A season pass renews months after its access ends, so the last day is the
+    // end of access and never the day before the next charge.
+    const lastDay = lastCoveredDay(
+      through && through.getTime() < Date.parse(renewEnd) ? through.toISOString() : renewEnd,
+    );
     if (live.plan === "yearly" && prices.season !== undefined) {
       const window = seasonStartingFrom(new Date(renewEnd), settings);
       const starts = window.startsAt.toISOString();
       const price = formatMoney(prices.season);
-      const gap =
-        window.startsAt.getTime() > Date.parse(renewEnd)
-          ? ` You will not have access from ${day(renewEnd)} through ${lastCoveredDay(starts)}.`
-          : "";
+      const gap = gapSentence(through, window.startsAt);
       rows.push({
         key: "switch-season",
         title: "Move to the season pass",
-        sentence: `Your yearly plan runs through ${lastCoveredDay(renewEnd)}. The season pass then starts ${day(starts)} for ${price}.${gap}`,
+        sentence: `Your yearly plan runs through ${lastDay}. The season pass then starts ${day(starts)} for ${price}.${gap}`,
         control: {
           type: "confirm",
           plan: "season",
           label: "Switch to the season pass",
           title: "Switch to the season pass?",
-          text: `Nothing changes until ${day(starts)}. That day you pay ${price} and the season pass starts.`,
+          text: `Your yearly plan still runs through ${lastDay}.${gap} On ${day(starts)} you pay ${price} and the season pass starts.`,
           confirmLabel: "Switch to the season pass",
           keepLabel,
         },
@@ -575,16 +884,17 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     }
     if (live.plan !== "monthly" && prices.monthly !== undefined) {
       const price = formatMoney(prices.monthly);
+      const gap = gapSentence(through, new Date(renewEnd));
       rows.push({
         key: "switch-monthly",
         title: "Move to monthly",
-        sentence: `Your ${currentName} runs through ${lastCoveredDay(renewEnd)}. Monthly then starts for ${price} a month.`,
+        sentence: `Your ${currentName} runs through ${lastDay}.${gap} Monthly then starts ${day(renewEnd)} for ${price} a month.`,
         control: {
           type: "confirm",
           plan: "monthly",
           label: "Switch to monthly",
           title: "Switch to monthly?",
-          text: `Nothing changes until ${day(renewEnd)}. That day you pay ${price} and monthly starts.`,
+          text: `Your ${currentName} still runs through ${lastDay}.${gap} On ${day(renewEnd)} you pay ${price} and monthly starts.`,
           confirmLabel: "Switch to monthly",
           keepLabel,
         },
@@ -592,7 +902,8 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     }
   }
 
-  if (live && !live.cancelAtPeriodEnd) {
+  // The flag is set on a kept renewal before its last charge has been made.
+  if (live && (!live.cancelAtPeriodEnd || (underway && stopsAt))) {
     const declined = live.status === "past_due";
     const keeps = throughWords ? `You keep Beacon Plus through ${throughWords}.` : null;
     // A declined renewal ends at once when canceled, so grace days go with it.
@@ -601,25 +912,61 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     }`;
     const charged = renewEnd
       ? `You will not be charged on ${day(renewEnd)}.`
-      : "You will not be charged again.";
+      : waiting
+        ? "Monthly is not charged again."
+        : "You will not be charged again.";
+    // Canceling a kept monthly plan opens days without access before the pass.
+    const passStarts = stopsAt ? takeoverStart(periods, stopsAt) : null;
+    const passWords = passStarts
+      ? `${gapSentence(through, new Date(passStarts)).trim()} Your season pass stays and starts ${day(passStarts)}.`.trim()
+      : null;
+    let text = [charged, keeps, passWords, "This does not refund your last payment."]
+      .filter(Boolean)
+      .join(" ");
+    if (declined) text = declinedText;
+    // Canceling now ends a charge that has not gone through (cancelRenewal).
+    if (underway) {
+      text =
+        "Your renewal is being processed right now. If the payment has not gone through, canceling stops it and your access ends. If it has, you keep Beacon Plus for the time it paid for. This does not refund a payment already made.";
+    }
+    if (waiting) {
+      text = `You have two renewals, monthly and your season pass. If you cancel monthly: ${text} Your season pass still ${seasonRenewalWords(waiting)}, unless you cancel both.`;
+    }
+    let sentence = keeps ?? charged;
+    if (declined && (!keeps || (graceEnd && !access))) sentence = "Canceling ends your access now.";
+    if (underway) sentence = "Your renewal is being processed right now.";
     rows.push({
       key: "cancel",
-      title: "Cancel renewal",
-      sentence: declined
-        ? graceEnd && !access
-          ? "Canceling ends your access now."
-          : (keeps ?? "Canceling ends your access now.")
-        : (keeps ?? "You will not be charged again."),
+      title: waiting ? "Cancel monthly renewal" : "Cancel renewal",
+      sentence,
       control: {
         type: "confirm",
         plan: null,
-        label: "Cancel renewal",
-        title: "Cancel renewal?",
-        text: declined
-          ? declinedText
-          : [charged, keeps, "This does not refund your last payment."].filter(Boolean).join(" "),
-        confirmLabel: "Cancel renewal",
-        keepLabel: "Keep my plan",
+        label: waiting ? "Cancel monthly renewal" : "Cancel renewal",
+        title: waiting ? "Cancel monthly renewal?" : "Cancel renewal?",
+        text,
+        confirmLabel: waiting ? "Cancel monthly only" : "Cancel renewal",
+        ...(waiting ? { bothLabel: "Cancel both" } : {}),
+        keepLabel: waiting ? "Keep both" : "Keep my plan",
+      },
+    });
+  }
+
+  if (waiting) {
+    const monthlyOn = stopsAt ? ` Your monthly renewal stays on until ${day(stopsAt)}.` : "";
+    rows.push({
+      key: "season-renewal",
+      title: "Season pass renewal",
+      sentence: `Your season pass ${seasonRenewalWords(waiting)}.`,
+      control: {
+        type: "confirm",
+        plan: null,
+        scope: "season",
+        label: "Cancel season pass renewal",
+        title: "Cancel season pass renewal?",
+        text: `Your season pass will not renew, and your card is not charged for it on ${day(waiting.renewsAt)}. You keep the season pass you already paid for.${monthlyOn} This renewal cannot be turned back on.`,
+        confirmLabel: "Cancel season pass renewal",
+        keepLabel: "Keep it on",
       },
     });
   }

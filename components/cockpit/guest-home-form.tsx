@@ -42,7 +42,7 @@ export function GuestHomeForm() {
           Show my leagues
         </button>
       </form>
-      <SaveHandleNotice state="guest" nextPath="/" />
+      <SaveHandleNotice nextPath="/" />
     </div>
   );
 }

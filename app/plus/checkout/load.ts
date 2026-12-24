@@ -9,12 +9,10 @@ import type { CheckoutFormProps } from "@/components/membership/checkout-form";
 import type { CheckoutMethod } from "@/components/membership/checkout-copy";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import type { Database } from "@/lib/database.types";
-import { formatEasternLongDate } from "@/lib/datetime";
 import { draftMembership, membershipPreview, PLAN_NOT_SOLD } from "@/lib/membership/checkout";
 import { readReviewPrices } from "@/lib/membership/review-prices";
-import { seasonAt, seasonWindow } from "@/lib/membership/seasons";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
-import type { MembershipPlan } from "@/lib/membership/types";
+import { PLAN_RANK, type MembershipPlan } from "@/lib/membership/types";
 import { stripeConfigured } from "@/lib/stripe/client";
 
 export const PLANS: MembershipPlan[] = ["monthly", "season", "yearly"];
@@ -98,19 +96,12 @@ export async function loadCheckout(
       );
     }
 
-    // A member moving up is shown only the moves up.
-    let seasonNote: CheckoutFormProps["seasonNote"] = null;
+    // A member moving up is shown only the moves up. The season pass is one even
+    // before its season starts: the form asks what happens to monthly until then.
     const current = quotes[args.plan]!;
-    if (current.kind === "upgrade") {
-      const season = seasonAt(now, settings);
-      if (current.upgradeFromPlan === "monthly" && !season.inSeason && quotes.season?.kind !== "upgrade") {
-        const starts = formatEasternLongDate(seasonWindow(season.year, settings).startsAt.toISOString());
-        seasonNote = {
-          title: "Move to the season pass",
-          text: `The next pass starts ${starts}. Come back then to switch without losing any days.`,
-        };
-      }
-      for (const plan of PLANS) if (quotes[plan] && quotes[plan]!.kind !== "upgrade") delete quotes[plan];
+    if (current.kind === "upgrade" && current.upgradeFromPlan) {
+      const held = PLAN_RANK[current.upgradeFromPlan];
+      for (const plan of PLANS) if (PLAN_RANK[plan] <= held) delete quotes[plan];
     }
 
     const methods: CheckoutMethod[] = [];
@@ -125,7 +116,7 @@ export async function loadCheckout(
       reviewPrices: await readReviewPrices(admin, settings),
       methods,
       couponsEnabled: commerce.coupons.enabled,
-      seasonNote,
+      manualActivationHours: settings.manualActivationHours,
     };
   } catch (err) {
     console.error("[membership] checkout load failed", err instanceof Error ? err.message : err);

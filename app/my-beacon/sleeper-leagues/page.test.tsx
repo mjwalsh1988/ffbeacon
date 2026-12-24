@@ -126,11 +126,16 @@ vi.mock("@/components/sleeper-handle/identity-card", () => ({
   },
 }));
 
-vi.mock("@/components/sleeper-handle/save-handle-form", () => ({
-  SaveHandleForm: (props: Record<string, unknown>) => {
+vi.mock("@/components/sleeper-handle/account-manager", () => ({
+  SleeperAccountManager: (props: Record<string, unknown>) => {
     h.rendered.form.push(props);
-    return <div data-stub="save-handle-form" />;
+    return <div data-stub="account-manager" />;
   },
+}));
+
+const LIMIT = { firstSave: false, nextChangeAt: null };
+vi.mock("@/lib/sleeper-handle/limit", () => ({
+  loadSleeperSaveLimit: async (userId: string) => (userId === "user-1" ? LIMIT : null),
 }));
 
 import SleeperLeaguesPage from "./page";
@@ -219,7 +224,7 @@ describe("/my-beacon/sleeper-leagues, no saved handle", () => {
     expect(html).toContain("Your 2026 season");
     expect(html).not.toContain("No active leagues found");
     expect(h.rendered.card).toEqual([]);
-    expect(h.rendered.form).toEqual([{ submitLabel: "Save username" }]);
+    expect(h.rendered.form).toEqual([{ username: null, limit: LIMIT }]);
     expect(h.rendered.results).toEqual([]);
     expect(h.rendered.quickLinks).toEqual([]);
   });
@@ -259,6 +264,7 @@ describe("/my-beacon/sleeper-leagues, a handle Sleeper no longer resolves", () =
       handle: UNRESOLVED,
       headingLevel: 2,
       compact: true,
+      changeLabel: "Change my Sleeper account",
       status: "failed",
       statusMessage:
         'We could not confirm "walsh" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.',
@@ -267,7 +273,7 @@ describe("/my-beacon/sleeper-leagues, a handle Sleeper no longer resolves", () =
     // The lookup may only have timed out.
     expect(html).not.toContain("no longer has an account");
     expect(h.rendered.form).toEqual([
-      { defaultUsername: "walsh", submitLabel: "Save username" },
+      { username: "walsh", limit: LIMIT },
     ]);
   });
 
@@ -429,11 +435,12 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
       handle: SAVED,
       headingLevel: 2,
       compact: true,
+      changeLabel: "Change my Sleeper account",
       status: "idle",
       statusMessage: null,
     });
     expect(h.rendered.form).toEqual([
-      { defaultUsername: "walsh", submitLabel: "Save username" },
+      { username: "walsh", limit: LIMIT },
     ]);
   });
 });

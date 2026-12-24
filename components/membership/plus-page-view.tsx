@@ -60,8 +60,8 @@ export function PlusPageView({ model }: { model: PlusPageModel }) {
               What is in a Game Plan
             </h2>
             <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
-              One page for one team, built from your league&apos;s own rosters, scoring and values. Open it for any team
-              in a league you can view.
+              One page for one team, built from your league&apos;s own rosters, scoring and values. A membership covers
+              every team you run, in every league. Another manager's plan stays with that manager.
             </p>
             <ul role="list" className="mt-6 border-t border-line-soft">
               {GAME_PLAN_INCLUDES.map((row) => (

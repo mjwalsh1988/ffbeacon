@@ -21,8 +21,10 @@ import {
   summarizeMember,
 } from "@/lib/membership/admin";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
+import { scheduledEnd } from "@/lib/membership/season-switch";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 import { PLAN_RANK, type MembershipPeriod, type MembershipPlan, type PeriodPlan } from "@/lib/membership/types";
+import { loadWaitingRenewal } from "@/lib/membership/waiting-renewal";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -84,11 +86,12 @@ export default async function AdminMemberPage({
 
   const admin = createAdminClient();
   const now = new Date();
-  const [detail, codes, customers, settings] = await Promise.all([
+  const [detail, codes, customers, settings, waiting] = await Promise.all([
     loadMemberDetail(admin, userId, eventsPage),
     listPerkCodes(admin, userId, now),
     lookupCustomers(admin, [userId]),
     loadMembershipSettingsStrict(admin),
+    loadWaitingRenewal(admin, userId, now),
   ]);
   const email = customers.get(userId)?.email ?? null;
   const { periods, subscriptions, orders, events, eventCount } = detail;
@@ -102,17 +105,27 @@ export default async function AdminMemberPage({
   // Periods are read latest end first.
   const lastEnd = open[0]?.endsAt ?? null;
 
+  const stopsAt = renewal ? scheduledEnd(renewal) : null;
+  const seasonRenewal = waiting
+    ? `Season pass renewal, set up when monthly stops. First charge ${waiting.amountCents === null ? "" : `${formatMoney(waiting.amountCents)} `}on ${formatEastern(waiting.renewsAt)}.`
+    : null;
+  let charge = "No charge date is set.";
+  if (stopsAt) {
+    charge = `Set to stop ${formatEastern(stopsAt)} for a season pass. Any charge before then is at most a month's price.`;
+  } else if (renewal?.current_period_end) {
+    const when = formatEastern(renewal.current_period_end);
+    charge = renewal.cancel_at_period_end
+      ? `Off. It would have charged ${when}.`
+      : `Next charge ${formatMoney(renewal.renewal_amount_cents)} on ${when}.`;
+  }
   const renewalPanel = renewal
     ? {
         off: renewal.cancel_at_period_end,
+        stopping: stopsAt !== null,
         summary: [
           `${planLabel(renewal.plan)} renewal.`,
           renewal.status === "past_due" ? "The last card payment was declined." : "",
-          renewal.current_period_end
-            ? renewal.cancel_at_period_end
-              ? `Off. It would have charged ${formatEastern(renewal.current_period_end)}.`
-              : `Next charge ${formatMoney(renewal.renewal_amount_cents)} on ${formatEastern(renewal.current_period_end)}.`
-            : "No charge date is set.",
+          charge,
         ]
           .filter(Boolean)
           .join(" "),
@@ -176,7 +189,11 @@ export default async function AdminMemberPage({
       </Section>
 
       <Section id="renewal-heading" title="Card renewal">
-        <MembershipRenewalPanel userId={userId} renewal={renewalPanel} />
+        <MembershipRenewalPanel
+          userId={userId}
+          renewal={renewalPanel}
+          seasonRenewal={seasonRenewal}
+        />
         {subscriptions.length > 0 && (
           <ul role="list" className={RULED}>
             {subscriptions.map((s) => (

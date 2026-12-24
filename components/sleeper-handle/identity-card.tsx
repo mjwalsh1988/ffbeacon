@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Settings2 } from "lucide-react";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
+import { takeFocusForCard } from "@/components/sleeper-handle/saved-focus";
 import type {
   SavedSleeperHandle,
   SleeperViewer,
@@ -30,7 +31,7 @@ export type ShownIdentity = {
  *
  * The form is UNMOUNTED while the card is closed, not hidden. A hidden form
  * still holds a focusable input, so a keyboard reader tabbing through a page
- * that says it has no search box lands in one anyway. Change mounts it and
+ * that says it has no search box lands in one anyway. The button mounts it and
  * moves focus into it; Close or Escape unmounts it and returns focus to the
  * button that opened it.
  *
@@ -52,7 +53,7 @@ export function SleeperIdentityCard({
   clearHref,
   showing = null,
   actions,
-  changeLabel = "Change",
+  changeLabel = "Look up a username",
   compact = false,
   className = "",
 }: {
@@ -84,7 +85,7 @@ export function SleeperIdentityCard({
    * named only as the reader's own.
    */
   showing?: ShownIdentity | null;
-  /** Extra controls beside Change (Manager Pulse's "Open my own report"). */
+  /** Extra controls beside the button (Manager Pulse's "Open my own report"). */
   actions?: ReactNode;
   changeLabel?: string;
   /**
@@ -118,7 +119,7 @@ export function SleeperIdentityCard({
 
   // WHY FOCUS ONLY MOVES ON A PRESS
   //   The form opens for two different reasons and only one of them is a
-  //   request. When the reader presses Change, moving the caret into the field
+  //   request. When the reader presses the button, moving the caret into the field
   //   they just asked for is the whole point. When the form opens ITSELF
   //   because a saved handle stopped resolving, the reader is somewhere near
   //   the top of a page they just loaded, and teleporting them into a text box
@@ -166,6 +167,9 @@ export function SleeperIdentityCard({
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      // A dialog opened by the form is a portal: its key presses reach here
+      // through React but happened outside this card.
+      if (!event.currentTarget.contains(event.target as Node)) return;
       if (event.key === "Escape") {
         event.stopPropagation();
         close();
@@ -189,6 +193,14 @@ export function SleeperIdentityCard({
     heading.focus();
   }, [status, retried]);
   const pending = retried && status === "loading";
+
+  // This card just replaced the save form the reader was in.
+  useEffect(() => {
+    const heading = headingRef.current;
+    if (!heading || !takeFocusForCard()) return;
+    heading.setAttribute("tabindex", "-1");
+    heading.focus();
+  }, []);
 
   const Heading = `h${headingLevel}` as "h1" | "h2" | "h3";
   const displayName = handle.displayName;

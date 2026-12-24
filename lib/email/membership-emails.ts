@@ -7,7 +7,9 @@ import {
   esc,
   EMAIL_SITE_URL,
 } from "./layout";
-import { lastCoveredDay } from "./membership-change-emails";
+import type { AccessOutline } from "@/lib/membership/periods";
+import type { WaitingRenewal } from "@/lib/membership/waiting-renewal";
+import { accessSentence, chargeWords, lastCoveredDay } from "./membership-change-emails";
 import type { BuiltEmail } from "./order-emails";
 
 const MEMBERSHIP_URL = `${EMAIL_SITE_URL}/my-beacon/membership`;
@@ -40,16 +42,35 @@ export function buildPaymentFailedEmail(
       accessUntilIso
         ? `Your access continues through ${lastCoveredDay(accessUntilIso)}.`
         : "Your access continues for a few more days.",
-      "To fix it, check with your bank that the card is valid and can be charged. We will try it again automatically. To use a different card, reply to this email.",
+      "To fix it, check with your bank that the card is valid and can be charged. We will try it again automatically. To use a different card, open your membership page and choose Update your card.",
     ],
     "View your membership",
   );
 }
 
 export function buildMembershipEndedEmail(
-  accessEndsIso: string | null,
+  access: AccessOutline,
   now: Date,
+  /** A season pass renewal that is still to come. */
+  season: Pick<WaitingRenewal, "renewsAt" | "amountCents"> | null = null,
 ): BuiltEmail {
+  // A season pass follows, so the membership goes on and only monthly is over.
+  if (season || access.next) {
+    return build(
+      "Your monthly Beacon Plus renewal has ended",
+      [
+        "Your monthly renewal has ended. Monthly will not be charged again.",
+        accessSentence(access, now),
+        ...(season
+          ? [
+              `Your season pass renewal is still on: ${chargeWords(season)}. You can cancel it on your membership page.`,
+            ]
+          : []),
+      ].filter(Boolean),
+      "View your membership",
+    );
+  }
+  const accessEndsIso = access.endsAt;
   const stops = !accessEndsIso
     ? "Your paid access has ended."
     : Date.parse(accessEndsIso) > now.getTime()

@@ -366,8 +366,11 @@ export function acquirablePool(
      * reader plainly did not exclude.
      */
     positions?: ReadonlySet<string> | null;
+    /** Players the reader does not want. Never in the pool, even when named. */
+    excludePlayerIds?: ReadonlySet<string>;
   },
 ): AssetRef[] {
+  if (opts.targetPlayerIds.some((id) => opts.excludePlayerIds?.has(id))) return [];
   if (opts.targetPlayerIds.length > 0) {
     const named: AssetRef[] = [];
     for (const playerId of opts.targetPlayerIds) {
@@ -412,6 +415,7 @@ export function acquirablePool(
 
   const wanted = opts.positions ?? null;
   const pool: AssetRef[] = players
+    .filter((player) => !opts.excludePlayerIds?.has(player.playerId))
     .filter((player) => !wanted || wanted.has(player.position))
     .map((player) => ({ ref: { kind: "player" as const, player }, score: appetite(player, mine, opts.goal) }))
     .filter((entry) => entry.score > 0)
@@ -561,13 +565,17 @@ export function givablePool(
      * cannot produce a deal that does not come back level.
      */
     widen?: boolean;
+    /** Player ids and pick keys the reader will not send. */
+    excludeIds?: ReadonlySet<string>;
   },
 ): AssetRef[] {
+  if (opts.offerPlayerIds.some((id) => opts.excludeIds?.has(id))) return [];
   const seen = new Set<string>();
   const out: AssetRef[] = [];
 
   const push = (player: FinderPlayer) => {
     if (seen.has(player.playerId) || !player.hasValue || player.value <= 0) return;
+    if (opts.excludeIds?.has(player.playerId)) return;
     seen.add(player.playerId);
     out.push({ kind: "player", player });
   };
@@ -587,7 +595,7 @@ export function givablePool(
   const spendsPicks = opts.allowPicks && spendsPicksFor(opts.goal, mine.direction, opts.strategy);
   if (spendsPicks) {
     for (const pick of mine.team.picks) {
-      if (!pick.hasValue || pick.value <= 0) continue;
+      if (!pick.hasValue || pick.value <= 0 || opts.excludeIds?.has(pick.key)) continue;
       out.push({ kind: "pick", pick });
     }
   }
@@ -651,11 +659,13 @@ export function anchorCandidates(
      * spend a coverage slot building deals the engine's own gate then refuses.
      */
     positions?: ReadonlySet<string> | null;
+    /** Player ids and pick keys the reader will not send. */
+    excludeIds?: ReadonlySet<string>;
   },
 ): AssetRef[] {
   const wanted = opts.positions ?? null;
   const out: AssetRef[] = mine.team.players
-    .filter((p) => p.hasValue && p.value > 0)
+    .filter((p) => p.hasValue && p.value > 0 && !opts.excludeIds?.has(p.playerId))
     .filter((p) => !wanted || wanted.has(p.position))
     .map((player) => ({ kind: "player" as const, player }));
 
@@ -663,7 +673,7 @@ export function anchorCandidates(
     !wanted && opts.allowPicks && spendsPicksFor(opts.goal, mine.direction, opts.strategy);
   if (spendsPicks) {
     for (const pick of mine.team.picks) {
-      if (!pick.hasValue || pick.value <= 0) continue;
+      if (!pick.hasValue || pick.value <= 0 || opts.excludeIds?.has(pick.key)) continue;
       out.push({ kind: "pick", pick });
     }
   }

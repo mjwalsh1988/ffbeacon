@@ -3,29 +3,16 @@
 /**
  * Username entry for On The Clock: the white form box the page opens on.
  *
- * Two things sit on top of the plain lookup it started as:
+ * It only looks a username up. Saving an account is a separate form, which the
+ * gate around this one shows.
  *
- *   The handle is validated here, with the same pure gate the server action
- *   runs, so a typo costs no round trip and no rate-limit slot. The message is
- *   `role="alert"` and is named by the input through `aria-describedby`, which
- *   is what makes it reachable from the field a reader is sitting in rather
- *   than only visible under the form.
- *
- *   The save box (D5) is rendered only when the caller passes
- *   `showSaveOption`, which is the gate's way of saying this reader has an
- *   account to save into. Ticked, the handle is saved BEFORE the lookup runs,
- *   so the saved identity and the leagues on screen can never disagree. It is
- *   unticked by default while a handle is already saved, because the usual
- *   reason to open this form again is a one-off look at a leaguemate's drafts.
- *
- * The help line no longer promises that nothing is stored. The notice the gate
- * renders under this form says what saving is and links to it, which is the
- * same sentence with somewhere to go.
+ * The username is validated here, so a typo costs no round trip. The message is
+ * role="alert" and is named by the input through aria-describedby, which makes
+ * it reachable from the field a reader is sitting in.
  */
 
 import { useId, useState } from "react";
 import { Search } from "lucide-react";
-import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
 import {
   INVALID_HANDLE_MESSAGE,
   normalizeSleeperHandle,
@@ -38,8 +25,6 @@ export function UsernameGate({
   onConnect,
   pending = false,
   error = null,
-  saveByDefault = false,
-  showSaveOption = false,
 }: {
   defaultUsername?: string;
   defaultSeason: string;
@@ -47,24 +32,16 @@ export function UsernameGate({
   pending?: boolean;
   /** Lookup error to surface above the help text (e.g. user not found, throttled). */
   error?: string | null;
-  /** The save box's initial state. Ignored while `showSaveOption` is false. */
-  saveByDefault?: boolean;
-  /** True only for a signed-in reader, who has somewhere to save a handle. */
-  showSaveOption?: boolean;
 }) {
   const [username, setUsername] = useState(defaultUsername);
   const [season, setSeason] = useState(defaultSeason);
-  const [save, setSave] = useState(saveByDefault);
   const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
 
   const errorId = useId();
-  const saveId = useId();
-  const busy = pending || saving;
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy) return;
+    if (pending) return;
 
     const normalized = normalizeSleeperHandle(username);
     if (!normalized) {
@@ -73,22 +50,7 @@ export function UsernameGate({
     }
     setFormError(null);
 
-    const nextSeason = season.trim() || defaultSeason;
-
-    // Saving first is deliberate. A save that fails after the leagues load
-    // leaves a reader looking at the right list under the wrong identity, and
-    // the next visit would quietly disagree with this one.
-    if (showSaveOption && save) {
-      setSaving(true);
-      const result = await saveSleeperHandle({ username: normalized });
-      setSaving(false);
-      if (!result.ok) {
-        setFormError(result.error);
-        return;
-      }
-    }
-
-    onConnect(normalized, nextSeason);
+    onConnect(normalized, season.trim() || defaultSeason);
   };
 
   return (
@@ -136,33 +98,15 @@ export function UsernameGate({
             type="submit"
             // Not natively disabled while finding, which would drop focus.
             // The submit handler ignores the press.
-            disabled={!busy && !username.trim()}
-            aria-disabled={busy || undefined}
+            disabled={!pending && !username.trim()}
+            aria-disabled={pending || undefined}
             className="ss-btn w-full md:w-auto"
           >
             <Search aria-hidden="true" className="h-3.5 w-3.5" />
-            {saving ? "Saving..." : pending ? "Finding..." : "Find my drafts"}
+            {pending ? "Finding..." : "Find my drafts"}
           </button>
         </div>
       </div>
-
-      {showSaveOption && (
-        // The label wraps the box so the whole 44px row toggles it, which is
-        // the only way a 16px checkbox reaches the tap-target minimum.
-        <label
-          htmlFor={saveId}
-          className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-3 py-2 text-base text-ink"
-        >
-          <input
-            id={saveId}
-            type="checkbox"
-            checked={save}
-            onChange={(e) => setSave(e.target.checked)}
-            className="h-5 w-5 shrink-0 accent-violet"
-          />
-          Save this as my Sleeper username
-        </label>
-      )}
 
       {formError && (
         <p id={errorId} role="alert" className="mt-4 text-sm text-signal-danger">

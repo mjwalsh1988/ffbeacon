@@ -15,6 +15,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { MembershipSettings } from "./default-settings";
+import { scheduledEnd } from "./season-switch";
 import { seasonAt, seasonWindow } from "./seasons";
 import type { MembershipPeriod } from "./types";
 
@@ -39,6 +40,8 @@ export interface RenewingSubscription {
   plan: string;
   status: string;
   cancelAtPeriodEnd: boolean;
+  /** When monthly kept until a season stops (scheduledEnd); its last part month is still charged. */
+  stopsAt?: string | null;
   originOrderId: string | null;
 }
 
@@ -49,7 +52,9 @@ export function renewalUnderway(
   settings: MembershipSettings,
   now: Date,
 ): boolean {
-  if (subscription.status !== "active" || subscription.cancelAtPeriodEnd) return false;
+  if (subscription.status !== "active") return false;
+  const stopsAt = subscription.stopsAt ? Date.parse(subscription.stopsAt) : null;
+  if (subscription.cancelAtPeriodEnd && stopsAt === null) return false;
   const newest = periods
     .filter((p) => paidBySubscription(p, subscription))
     .sort((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt))[0];
@@ -67,6 +72,8 @@ export function renewalUnderway(
     if (due - start >= RENEWAL_WINDOW_MS) return false;
     due = Math.max(due, start);
   }
+  // Stripe marks the last part month as ending before it has charged for it.
+  if (stopsAt !== null && stopsAt <= due) return false;
   return due <= now.getTime() && now.getTime() < due + RENEWAL_WINDOW_MS;
 }
 
@@ -84,7 +91,7 @@ export async function loadRenewalUnderway(
   if (periods.length === 0) return false;
   const { data, error } = await client
     .from("membership_subscriptions")
-    .select("id, plan, status, cancel_at_period_end, origin_order_id")
+    .select("id, plan, status, cancel_at_period_end, origin_order_id, metadata")
     .eq("user_id", userId)
     .eq("status", "active")
     .maybeSingle();
@@ -97,6 +104,7 @@ export async function loadRenewalUnderway(
       status: data.status,
       cancelAtPeriodEnd: data.cancel_at_period_end,
       originOrderId: data.origin_order_id,
+      stopsAt: scheduledEnd(data),
     },
     periods,
     await loadSettings(),

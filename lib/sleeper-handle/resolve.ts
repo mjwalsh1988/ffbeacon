@@ -13,7 +13,8 @@ import {
   parseSleeperLeagueSettings,
   type SleeperLeagueSettings,
 } from "@/lib/sleeper-league-settings";
-import { writeSleeperLeagueSettings } from "@/lib/sleeper-league-settings-write";
+import { saveSleeperAccount } from "@/lib/sleeper-league-settings-write";
+import { loadSleeperSaveLimit } from "./limit";
 import { normalizeSleeperHandle } from "./validate";
 import type {
   HandleGateState,
@@ -140,6 +141,30 @@ export async function loadSleeperHandleForUser(
     avatar: settings?.sleeper_avatar ?? null,
     verifiedAt: settings?.handle_verified_at ?? null,
   };
+}
+
+/**
+ * The saved usernames of several accounts, by account id, for the admin account
+ * page: either of the accounts named, or of whoever saved one username. At most
+ * 50 accounts. Throws on a failed read. Pass the service role client.
+ */
+export async function loadSavedUsernames(
+  admin: Client,
+  by: { userIds: string[] } | { username: string },
+): Promise<Map<string, string>> {
+  const read = admin.from("user_preferences").select("user_id, sleeper_league_settings");
+  const { data, error } = await ("userIds" in by
+    ? read.in("user_id", by.userIds)
+    : // ilike for the letter case alone, so its wildcards are escaped.
+      read.ilike("sleeper_league_settings->>username", by.username.replace(/[\\%_]/g, "\\$&"))
+  ).limit(50);
+  if (error) throw new Error(error.message);
+  const saved = new Map<string, string>();
+  for (const row of data) {
+    const username = parseSleeperLeagueSettings(row.sleeper_league_settings)?.username?.trim();
+    if (username) saved.set(row.user_id, username);
+  }
+  return saved;
 }
 
 /**
@@ -291,7 +316,11 @@ export async function resolveHandleGate(
   // The filled handle, so the identity card has the avatar and display name
   // and every surface behind the gate matches rosters by id.
   const saved = await savedHandleWithId(supabase);
-  if (!saved) return { kind: "member-unsaved" };
+  if (!saved) {
+    const userId = await signedInUserId(supabase);
+    const limit = userId ? await loadSleeperSaveLimit(userId) : null;
+    return limit ? { kind: "member-unsaved", limit } : { kind: "member-unsaved" };
+  }
 
   const viewer = await resolveSleeperViewer(supabase, usernameParam);
   if (viewer && viewer.source === "url") {
@@ -309,9 +338,10 @@ export async function resolveHandleGate(
 /**
  * Fill in the Sleeper user id for a row saved before migration 0268.
  *
- * One `getSleeperUser` call, then the four identity keys written back through
- * `writeSleeperLeagueSettings` for the user id taken from the reader's own
- * session. The next visit costs nothing.
+ * One `getSleeperUser` call, then the identity written back through
+ * `saveSleeperAccount` for the user id taken from the reader's own session. It
+ * runs under the same rules as a save by hand, and never makes a change. The
+ * next visit costs nothing.
  *
  * A failed resolution writes nothing and returns the handle unchanged. The
  * caller then behaves as the "no longer resolves" case: card, form opened, and
@@ -352,33 +382,35 @@ export async function ensureSleeperUserId(
   }
   if (!user?.user_id) return handle;
 
-  const filled: SavedSleeperHandle = {
+  try {
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+    if (!authUser) return handle;
+
+    // The saved id decides which teams are the reader's own, so it only counts
+    // once it is stored. The write is refused when another account already has
+    // this Sleeper account, and the handle then stays without an id.
+    const result = await saveSleeperAccount(
+      authUser.id,
+      {
+        username: handle.username,
+        sleeperUserId: user.user_id,
+        displayName: user.display_name ?? null,
+        avatar: user.avatar ?? null,
+      },
+      { mode: "backfill" },
+    );
+    if (result.status !== "saved") return handle;
+  } catch {
+    return handle;
+  }
+
+  return {
     username: handle.username,
     sleeperUserId: user.user_id,
     displayName: user.display_name ?? null,
     avatar: user.avatar ?? null,
     verifiedAt: new Date().toISOString(),
   };
-
-  try {
-    const {
-      data: { user: authUser },
-    } = await supabase.auth.getUser();
-    if (!authUser) return filled;
-
-    // Written through the one server-side writer: migration 0323 takes the
-    // column grant away from the session role, and the id being written here
-    // was just resolved on Sleeper rather than taken from the reader.
-    await writeSleeperLeagueSettings(authUser.id, {
-      sleeper_user_id: filled.sleeperUserId,
-      sleeper_display_name: filled.displayName,
-      sleeper_avatar: filled.avatar,
-      handle_verified_at: filled.verifiedAt,
-    });
-  } catch {
-    // The write is an optimization. A failed one costs the next visit one
-    // Sleeper call and nothing else, so it is never worth failing a render for.
-  }
-
-  return filled;
 }

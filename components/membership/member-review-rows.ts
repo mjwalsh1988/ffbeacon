@@ -99,7 +99,7 @@ export function memberReviewRows({
   });
   const note =
     reduced?.seasonYear != null
-      ? "Your season pass was bought at a reduced price, so it did not include a review. Your next one, on August 1, does."
+      ? "Your season pass was bought at a reduced price, so it did not include a review. A season pass at full price does."
       : null;
   return { rows, note };
 }

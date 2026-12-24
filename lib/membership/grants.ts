@@ -213,6 +213,9 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
       settings,
       seasonYear,
     });
+    // The last month before a season pass is paid for only up to its start.
+    const until = context.accessUntil ? new Date(context.accessUntil) : null;
+    if (until && until > window.startsAt && until < window.endsAt) window.endsAt = until;
     kept = credited.filter((p) => !p.revokedAt && !endedIds.includes(p.id));
     // One that is already ended is passed too, so the database refuses the grant.
     const replaces = credited.filter((p) => !kept.includes(p)).map((p) => p.id);

@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   fulfill: vi.fn(),
   cancel: vi.fn(),
   invoices: vi.fn(),
+  createSubscription: vi.fn(),
   resendCodes: vi.fn(),
   renewalEvent: vi.fn(),
   followUp: vi.fn(),
@@ -28,6 +29,8 @@ vi.mock("./stripe", () => ({
   CANCEL_REASONS: ["customer", "admin", "payment_failed", "upgrade", "plan_change", "refund"],
   cancelSubscriptionNow: h.cancel,
   cycleInvoices: h.invoices,
+  createSubscriptionForOrder: h.createSubscription,
+  RENEWAL_WAITING: "renewal_waiting",
 }));
 vi.mock("./perk-email", () => ({ resendMissedPerkCodeEmails: h.resendCodes }));
 vi.mock("./renewals", () => ({ handleRenewalEvent: h.renewalEvent }));
@@ -117,6 +120,7 @@ const nothing = {
   renewalsFound: 0,
   graceEnded: 0,
   cancelsRetried: 0,
+  waitingRenewals: 0,
   partial: false,
 };
 const subjects = () => h.sendEmail.mock.calls.map((c) => c[0].subject as string);
@@ -474,6 +478,16 @@ describe("missed renewals", () => {
   });
 });
 
+/** Fails every cancel for some hours in a row, and counts the renewals tried. */
+async function expectEveryRow(d: Db, hours: number, rows: number) {
+  h.cancel.mockResolvedValue(false);
+  for (let hour = 0; hour < hours; hour += 1) {
+    const now = new Date(NOW.getTime() + hour * 3_600_000);
+    await expect(runMembershipMaintenance(d.client, now)).rejects.toThrow("could not");
+  }
+  expect(new Set(h.cancel.mock.calls.map((c) => (c[1] as Row).id)).size).toBe(rows);
+}
+
 describe("grace end", () => {
   const late = (days: number, over: Row = {}) =>
     subscription("s", { status: "past_due", past_due_since: at(-days), ...over });
@@ -524,6 +538,15 @@ describe("grace end", () => {
     });
     expect((await run(d)).graceEnded).toBe(MAINTENANCE_CAPS.graceEnded);
   });
+
+  it("reaches every row in turn when they all keep failing", async () => {
+    const d = db({
+      membership_subscriptions: Array.from({ length: 40 }, (_, i) =>
+        subscription(`s${i}`, { user_id: `u${i}`, status: "past_due", past_due_since: at(-30) }),
+      ),
+    });
+    await expectEveryRow(d, 2, 40);
+  });
 });
 
 describe("cancel retry", () => {
@@ -554,6 +577,10 @@ describe("cancel retry", () => {
     expect((await run(d)).cancelsRetried).toBe(0);
     expect(h.cancel).toHaveBeenCalledTimes(1);
     expect(h.cancel.mock.calls[0][2]).toBe("refund");
+  });
+
+  it("reaches every failed cancel in turn when they all keep failing", async () => {
+    await expectEveryRow(seed(30), 3, 30);
   });
 
   it("keeps the reason of the failed cancel", async () => {
@@ -588,5 +615,54 @@ describe("cancel retry", () => {
     h.cancel.mockResolvedValue(false);
     await expect(run(seed(15))).rejects.toThrow("still could not cancel");
     expect(h.cancel).toHaveBeenCalledTimes(MAINTENANCE_CAPS.cancelRetries);
+  });
+});
+
+describe("a season renewal waiting for monthly to stop", () => {
+  const seed = () =>
+    db({
+      // Fifty days old, past the repair step's look-back.
+      orders: [order("o", { paid_at: at(-50), livemode: true }, { plan: "season" })],
+      membership_events: [
+        { id: "e", order_id: "o", user_id: "u", kind: "renewal_waiting", created_at: at(-50) },
+      ],
+    });
+  const over = (d: Db) => d.tables.membership_events.filter((e) => e.kind === "renewal_wait_over");
+
+  it("asks again every hour until monthly has gone, then once", async () => {
+    const d = seed();
+    h.createSubscription.mockReset().mockResolvedValue("waiting");
+    expect(await run(d)).toMatchObject({ waitingRenewals: 0 });
+    expect(over(d)).toHaveLength(0);
+
+    h.createSubscription.mockResolvedValue("created");
+    expect(await run(d)).toMatchObject({ waitingRenewals: 1 });
+    expect(over(d)).toEqual([expect.objectContaining({ order_id: "o", data: { result: "created" } })]);
+
+    await run(d);
+    expect(h.createSubscription).toHaveBeenCalledTimes(2);
+  });
+
+  it("tries again after a failure, and leaves the other mode alone", async () => {
+    const d = seed();
+    h.createSubscription.mockReset().mockRejectedValue(new Error("stripe down"));
+    await expect(run(d)).rejects.toThrow("waiting renewals");
+    expect(over(d)).toHaveLength(0);
+
+    h.createSubscription.mockReset();
+    d.tables.orders[0].livemode = false;
+    await run(d);
+    expect(h.createSubscription).not.toHaveBeenCalled();
+  });
+
+  it("is not taken for an unfinished order", async () => {
+    const d = seed();
+    h.fulfill.mockReset();
+    h.createSubscription.mockReset().mockResolvedValue("waiting");
+    d.tables.orders[0].paid_at = at(-2);
+    d.tables.membership_periods.push(period("p", { order_id: "o" }));
+    d.tables.coupons.push({ id: "c", source_order_id: "o" });
+    await run(d);
+    expect(h.fulfill).not.toHaveBeenCalled();
   });
 });

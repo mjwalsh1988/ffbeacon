@@ -29,7 +29,7 @@ describe("buildPlusPage", () => {
     expect(monthly.access).toBe("Access from February 1, 2027, one month at a time.");
     expect(monthly.months).toEqual([6]);
     expect(season.access).toBe("Access from August 1, 2027 through January 31, 2028.");
-    expect(season.accessNote).toBeNull();
+    expect(season.accessNote).toBe("The pass starts August 1. For access before then, choose monthly.");
     expect(season.months).toEqual([0, 1, 2, 3, 4, 5]);
     expect(yearly.access).toBe("Access from February 1, 2027 through January 31, 2028.");
     expect(yearly.months).toHaveLength(12);
@@ -65,7 +65,7 @@ describe("PlusPageView", () => {
     const html = render();
     expect(html.match(/<h1/g)).toHaveLength(1);
     for (const plan of ["monthly", "season", "yearly"]) expect(html).toContain(`/plus/checkout?plan=${plan}`);
-    expect(html).toContain("Game Plan is free for everyone until February 1, 2027. If you join before then");
+    expect(html).toContain("Game Plan is free for everyone until February 1, 2027. If you join before then, you pay today.");
     expect(html).toContain("From $7.00 a month by card.");
     expect(html).toContain("Start with one month");
     expect(html).toContain("FAQPage");

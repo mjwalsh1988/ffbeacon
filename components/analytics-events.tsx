@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   AUTH_EVENT_COOKIE,
   currentSection,
+  isAdminPath,
   parseAuthEventCookie,
   trackEvent,
 } from "@/lib/analytics";
@@ -30,6 +31,8 @@ export function AnalyticsEvents() {
   const pathname = usePathname();
 
   useEffect(() => {
+    // Left for the next measured page, because nothing is sent from /admin.
+    if (isAdminPath(pathname)) return;
     const raw = readCookie(AUTH_EVENT_COOKIE);
     if (raw === null) return;
     // Deleted before reporting, so a failure in between cannot report it twice.

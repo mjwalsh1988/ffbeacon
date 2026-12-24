@@ -171,13 +171,14 @@ export async function CockpitLeagues({
         headingLevel={2}
         compact
         status="failed"
+        changeLabel="Change my Sleeper account"
         // The lookup may only have timed out, so this never says the account
         // is gone. The same words the Free Agent Finder uses for this state.
         statusMessage={handleUnconfirmedMessage(result.handle.username)}
       >
         <SaveHandleForm
           defaultUsername={result.handle.username}
-          submitLabel="Save username"
+          currentUsername={result.handle.username}
         />
       </SleeperIdentityCard>
     );

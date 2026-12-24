@@ -28,7 +28,7 @@ import { refuseLeagueView } from "@/components/league-view-refused";
 import { missingLeagueMetadata } from "@/lib/league-reader";
 import { isChoppedLeague } from "@/lib/chopped/league";
 import { blueprintBlock } from "@/lib/commerce/team-eligibility";
-import { hasFeatureAccess } from "@/lib/membership/access";
+import { canOpenGamePlan, loadGamePlanReader } from "@/lib/membership/game-plan-reader";
 
 export const dynamic = "force-dynamic";
 
@@ -157,7 +157,8 @@ export default async function LeagueReviewPage({
     supabase.auth.getUser(),
   ]);
   if (teams.length === 0) notFound();
-  const gamePlanOpen = await hasFeatureAccess("game-plan");
+  const reader = await loadGamePlanReader(league.id);
+  const openGamePlans = teams.map((t) => t.sleeperRosterId).filter((id) => canOpenGamePlan(reader, id));
   // Owner rule 2026-12-21: a tool that returns a decision always prices on FF
   // Beacon values.
   const decisionSource = FFBEACON_SOURCE_SLUG;
@@ -277,7 +278,7 @@ export default async function LeagueReviewPage({
             couponsEnabled={offer.settings.coupons.enabled}
             inProgress={inProgress}
             sourceSlug={decisionSource}
-            gamePlanOpen={gamePlanOpen}
+            openGamePlans={openGamePlans}
           />
         </Sheet>
       )}

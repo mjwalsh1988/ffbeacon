@@ -16,7 +16,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { formatEastern } from "@/lib/datetime";
+import { formatEastern, formatEasternLongDate } from "@/lib/datetime";
+import { chargeWords } from "@/lib/email/membership-change-emails";
 import { easternEpoch, easternParts } from "@/lib/relays/eastern-time";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
@@ -33,7 +34,14 @@ import {
   resumeSubscription,
   type SubscriptionRow,
 } from "./stripe";
+import { scheduledEnd } from "./season-switch";
 import type { MembershipPeriod, MembershipPlan, PeriodPlan } from "./types";
+import {
+  loadWaitingRenewal,
+  stopWaitingRenewal,
+  type CancelScope,
+  type WaitingRenewal,
+} from "./waiting-renewal";
 
 type Client = SupabaseClient<Database>;
 type CompArgs = Database["public"]["Functions"]["grant_comp_period"]["Args"];
@@ -576,12 +584,22 @@ export async function removeAccess(
     });
   }
 
+  // Removing monthly alone leaves the renewal of a season pass bought ahead on.
+  let season: WaitingRenewal | null = null;
+  if (cancel && periodId !== "all") {
+    season = await loadWaitingRenewal(admin, change.userId, now).catch((err) => {
+      console.error("[membership] season renewal read failed", err instanceof Error ? err.message : err);
+      return null;
+    });
+  }
+
   const removed = targets.length === 1 ? "1 period" : `${targets.length} periods`;
   return {
     ok: true,
     message: [
       `Removed ${removed}.`,
       cancel ? "The card renewal was canceled." : "",
+      season ? seasonStillOnWords(season) : "",
       codeFailed ? "A review code could not be switched off: turn it off under Orders, Coupons." : "",
       "No money was refunded.",
     ]
@@ -590,28 +608,87 @@ export async function removeAccess(
   };
 }
 
+const seasonStillOnWords = (season: WaitingRenewal) =>
+  `The season pass renewal is still on: ${chargeWords(season)}.`;
+
+/**
+ * Turn the card renewal on or off. Turning it off follows the member's own rule:
+ * a season pass renewal waiting for monthly to stop stays on unless `scope` is
+ * "both", or "season" to stop that one alone. `scope` means nothing when `on`.
+ */
 export async function setMemberRenewal(
   admin: Client,
   change: Change,
   on: boolean,
+  scope: CancelScope = "current",
 ): Promise<AdminResult> {
   const renewal = await loadLiveRenewal(admin, change.userId);
-  if (!renewal) return { ok: false, error: "This account has no card renewal." };
-  if (renewal.cancel_at_period_end === !on) {
-    return { ok: false, error: `The renewal is already ${on ? "on" : "off"}.` };
-  }
   const by = { actor: "admin" as const, actorUserId: change.adminId };
-  const done = await (on ? resumeSubscription : cancelSubscriptionAtPeriodEnd)(admin, renewal, by);
-  if (!done) return { ok: false, error: "Stripe did not accept the change. Nothing was changed." };
-  await insertMembershipEvent(admin, {
-    userId: change.userId,
-    kind: "admin_renewal_change",
-    ...by,
-    subscriptionId: renewal.id,
-    title: on ? "Admin turned renewal back on" : "Admin turned renewal off",
-    note: change.note,
-  });
-  return { ok: true, message: on ? "Renewal turned back on." : "Renewal turned off." };
+  const record = (title: string, orderId: string | null = null) =>
+    insertMembershipEvent(admin, {
+      userId: change.userId,
+      kind: "admin_renewal_change",
+      ...by,
+      subscriptionId: renewal?.id,
+      orderId,
+      title,
+      note: change.note,
+    });
+  const notChanged: AdminResult = {
+    ok: false,
+    error: "Stripe did not accept the change. Nothing was changed.",
+  };
+  if (on) {
+    if (!renewal) return { ok: false, error: "This account has no card renewal." };
+    const stops = scheduledEnd(renewal);
+    if (stops) {
+      return {
+        ok: false,
+        error: `Monthly is set to stop ${formatEasternLongDate(stops)} for a season pass and cannot be turned back on. If the pass was refunded, the member can buy any plan again.`,
+      };
+    }
+    if (!renewal.cancel_at_period_end) return { ok: false, error: "The renewal is already on." };
+    if (!(await resumeSubscription(admin, renewal, by))) return notChanged;
+    await record("Admin turned renewal back on");
+    return { ok: true, message: "Renewal turned back on." };
+  }
+
+  const season = await loadWaitingRenewal(admin, change.userId);
+  if (season && (scope === "season" || (scope === "both" && !renewal))) {
+    if (!(await stopWaitingRenewal(admin, change.userId, season.orderId, by))) {
+      return { ok: false, error: "The season pass renewal was not turned off. Try again." };
+    }
+    await record("Admin turned the season pass renewal off", season.orderId);
+    return { ok: true, message: "Season pass renewal turned off." };
+  }
+  if (!renewal || (scope === "season" && renewal.plan !== "season")) {
+    return {
+      ok: false,
+      error: season
+        ? `Monthly has already stopped. ${seasonStillOnWords(season)}`
+        : "This account has no card renewal to turn off.",
+    };
+  }
+  const alreadyOff = renewal.cancel_at_period_end && !scheduledEnd(renewal);
+  const stopSeason = season !== null && scope === "both";
+  if (alreadyOff && !stopSeason) {
+    return {
+      ok: false,
+      error: ["The renewal is already off.", season ? seasonStillOnWords(season) : ""]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
+  if (!alreadyOff) {
+    if (!(await cancelSubscriptionAtPeriodEnd(admin, renewal, by))) return notChanged;
+    await record("Admin turned renewal off");
+  }
+  if (!season) return { ok: true, message: "Renewal turned off." };
+  if (stopSeason && (await stopWaitingRenewal(admin, change.userId, season.orderId, by))) {
+    await record("Admin turned the season pass renewal off", season.orderId);
+    return { ok: true, message: "Monthly and season pass renewals turned off." };
+  }
+  return { ok: true, message: `Monthly renewal turned off. ${seasonStillOnWords(season)}` };
 }
 
 export async function setMemberRenewalPlan(

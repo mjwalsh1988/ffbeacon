@@ -72,6 +72,11 @@ vi.mock("./draft-room-rail", () => ({
   },
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("@/app/actions/sleeper-handle", () => ({ saveSleeperHandle: vi.fn() }));
+vi.mock("next/navigation", () => {
+  const router = { push: vi.fn(), refresh: vi.fn() };
+  return { useRouter: () => router };
+});
 vi.mock("next/link", async () => {
   const { createElement: h } = await import("react");
   return { default: (props: Record<string, unknown>) => h("a", props) };
@@ -348,7 +353,7 @@ describe("the standalone tool", () => {
         .map((el) => el.textContent);
 
     const lookUp = async (username: string) => {
-      await click(byRole("button", "Change"));
+      await click(byRole("button", "Look up a username"));
       await tick(50);
       await type(byId("otc-username")!, username);
       await fire(all().find((el) => el.nodeName === "FORM")!, "submit");

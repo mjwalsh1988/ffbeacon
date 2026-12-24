@@ -162,7 +162,10 @@ next"`, the pattern the home page h1 already uses.
 
 For a current member the actions change to one control: "Open your membership"
 (violet) to `/my-beacon/membership`, and the line under it reads
-`You have Beacon Plus through {through}.`
+`You have Beacon Plus through {through}.` For access that has not begun it reads
+`Your membership starts {start} and runs through {through}.` In the hour after a
+renewal date, before the payment is recorded, it reads
+`You have Beacon Plus. Your renewal is being processed.`
 
 ### 1.3 Notice before the paywall date
 
@@ -170,14 +173,21 @@ Shown only while now is before `{paywallDate}`. A plain paragraph as the first
 child of `#plans`, under the h2. Not an alert and not a banner.
 
 > Game Plan is free for everyone until {paywallDate}. If you join before then,
-> you pay today and your membership starts on {paywallDate}, so no paid days are
-> used up early.
+> you pay today. Monthly and yearly start on {paywallDate}. The season pass starts
+> on {seasonStart}.
+
+Only plans on sale are named. When the season pass is not sold, or would start on
+the paywall date too, the second sentence is `If you join before then, you pay
+today and your membership starts on {paywallDate}, so no paid days are used up early.`
 
 ### 1.4 The plans
 
 h2: `Pick your dates`
 Sentence under it (`text-[15px] text-ink-muted max-w-[65ch] mt-3`):
 `All three plans open the same features. The difference is how long they last and which team review comes with them.`
+
+With two plans on sale the first words are `The plans open`; with one, the
+sentence is left out.
 
 Three `article` elements in a `div.mt-6.border-t.border-line`, each with
 `border-b border-line-soft py-8`. Order: Monthly, Season pass, Yearly.
@@ -220,7 +230,7 @@ lg:row-start-1`.
 | h3 | Season pass |
 | unit | for one season |
 | access, February 1 to July 31, and any time before the first paid season | Access from August 1, {year} through January 31, {year + 1}. |
-| extra line, February 1 to July 31 only | The pass starts August 1. For access before then, choose monthly. |
+| extra line, whenever the pass bought today starts after both today and the paywall date | The pass starts August 1. For access before then, choose monthly. (Second sentence only while monthly is on sale.) |
 | access, August 1 to January 31 | Access from today through January 31, {year}. |
 | review, full price | Comes with one Basic Review, sold on its own for {review.basic}. |
 | renewal | Renews every August 1 by card until you cancel. |
@@ -285,7 +295,7 @@ sentence: `Beacon Plus is not on sale right now. Members keep the access they ha
 ### 1.5 What is in a Game Plan
 
 h2: `What is in a Game Plan`
-Sentence: `One page for one team, built from your league's own rosters, scoring and values. Open it for any team in a league you can view.`
+Sentence: `One page for one team, built from your league's own rosters, scoring and values. A membership covers every team you run, in every league. Another manager's plan stays with that manager.`
 
 `ul role="list"`, `mt-6 border-t border-line-soft`. Each `li` is
 `border-b border-line-soft py-5 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-10`
@@ -330,13 +340,15 @@ FAQPage JSON-LD from the same array.
 | Does my plan renew? | Yes, when you pay by card. Monthly renews each month, the season pass renews every August 1, and yearly renews once a year. We email you before a season pass or yearly renewal with the date and the amount. |
 | How do I cancel? | Open Membership in My Beacon and choose Cancel renewal. It takes effect right away, nothing more is charged, and you keep your access through the last day you paid for. |
 | Can I get a refund? | All sales are final. Canceling stops the next charge and does not refund the current one. |
-| When does the season pass run? | August 1 through January 31. If you buy during the season it starts right away and ends January 31. From October 1 the price drops on the first of each month. |
+| When does the season pass run? | In season: August 1 through January 31. A pass bought during the season starts right away and ends January 31. From October 1 the price drops on the first of each month. Between seasons the second sentence is: A pass bought today starts {seasonStart}. Once that season is under way, a pass starts right away and ends January 31. |
 | Is the free review included if I buy mid-season? | It is included in August and September. From October 1 the pass costs less and does not include the review. You can add a Basic Review at checkout, and you never pay more for it than its normal price. |
-| Can I switch plans later? | Yes. When you move up to a longer plan it starts right away, and the unused part of what you paid comes off the price. When you move to a shorter plan the change happens at the end of your current period. |
+| Can I switch plans later? | Yes. When you move up to a longer plan it starts right away, and the unused part of what you paid comes off the price. A season pass bought between seasons is different: it starts August 1 with nothing taken off, and if your monthly plan renews by card you choose at checkout what happens to it until then. When you move to a shorter plan, the plan you have runs out first, and your membership page gives the date the new one starts. |
 | Can I pay with PayPal or Venmo? | Yes. It is a one-time payment for one month, one season or one year, and it does not renew. We confirm these payments by hand, so access can take up to 24 hours to start. We email you before it ends so you can pay again. |
 | Will my price go up? | A card plan keeps the renewal price it started with for as long as it keeps renewing. |
 | What stays free? | Rankings, the trade calculator, the draft room, the other league pages, the games and the guides. Beacon Plus covers the Game Plan. |
-| Which leagues does it work with? | Sleeper leagues. One membership covers every league on your account. |
+| Which leagues does it work with? | Sleeper leagues. One membership covers every team you run, in every league. |
+| Can I open the Game Plan for another manager's team? | No. A membership opens the Game Plan for the teams on the Sleeper account saved in My Beacon. For any other team you see the overall grade. |
+| Can I share my Game Plan? | Yes, as a picture. You can copy the picture of your own Game Plan or a link to it. The page itself opens only for you. |
 
 When the paywall date has not arrived, insert this first:
 `Is Game Plan free right now?` / `Yes. It is free for everyone until {paywallDate}. From that date it is part of Beacon Plus.`
@@ -347,7 +359,7 @@ answer must change with it. When PayPal and Venmo are both off, drop that item.
 ### 1.8 Close
 
 h2: `Start with one month`
-Text: `Monthly is {price.monthly} by card. Try it on every team you have, and cancel in My Beacon if it does not help.`
+Text: `Monthly is {price.monthly} a month by card and renews until you cancel. Try it on every team you have.`
 Control: `ss-btn` (ink, since violet was used above) `Start monthly`.
 A member does not see this section.
 
@@ -406,7 +418,9 @@ When `{addon}` equals `{review.basic}`, drop the last sentence.
 
 ### 2.3 Code
 
-`CouponField` unchanged, with its button and status region. The applied message
+`CouponField` unchanged, with its button and status region. Removing a
+code moves focus to the code box, because the button that was pressed goes away.
+The applied message
 gains one sentence so the reader knows what happens at renewal:
 
 - First payment only: `{code} applied: {amount} off this payment. Renewals are {renewAmount}.`
@@ -423,7 +437,8 @@ Default view: no radios. One paragraph and one quiet button.
 
 - Text: `Card, Apple Pay or Google Pay, on Stripe's secure page.`
 - Button, styled as a text link, `min-h-11`: `Pay with PayPal or Venmo instead`.
-  It carries `aria-expanded` and `aria-controls`.
+  It carries `aria-expanded` and `aria-controls`. Here, and in every other
+  sentence that names them, only the methods that are switched on are named.
 
 Pressing it, or arriving with `?pay=manual`, reveals a radio group in the
 controlled region: Card first, then PayPal, then Venmo, using `CHOICE`. Focus
@@ -439,7 +454,7 @@ switched-on manual method is selected.
 Under the group, shown while a manual method is selected (`role="status"`, the
 element always present and empty otherwise):
 
-> We confirm PayPal and Venmo payments by hand, so access can take up to 24 hours
+> We confirm {PayPal, Venmo} payments by hand, so access can take up to 24 hours
 > to start. Your {month | season pass | year} counts from the moment we confirm it.
 > We will email you before it ends so you can pay again.
 
@@ -501,8 +516,8 @@ Then, 14 px muted: `All sales are final.`
 **Announcing changes.** One `p role="status" className="sr-only"` outside the
 `dl`. When plan, review, code or method changes, wait 600 ms after the last
 change, then set it to `Total today {total}. {access sentence}` so a reader
-arrowing through three radios hears one update. Nothing else in the summary is
-live. Do not set it on first render.
+arrowing through three radios hears one update. If the change unticked the renewal
+box, add `Check the renewal box again.` Nothing else in the summary is live. Do not set it on first render.
 
 ### 2.6 Consent and button
 
@@ -521,7 +536,12 @@ Then: `By ordering you agree to the {Terms of Service}, including the membership
 | total $0.00 | Start Beacon Plus |
 
 While sending: `Placing your order` on the button (no trailing dots),
-`aria-disabled`, and the same words in the status region.
+`aria-disabled`, and the same words in the status region. Pressing the button while
+a new price is on its way shows `Checking the price.` there and sends nothing.
+
+The alert takes focus, so it has no `role="alert"`, which would read it twice. If
+the monthly question (6.6) has no answer, focus goes to its first choice instead,
+with the reason above the choices and tied to them by `aria-describedby`.
 
 If the box is not checked, the shared alert receives focus and says
 `Check the box to agree to the renewal, or choose PayPal or Venmo to pay once.`
@@ -553,17 +573,21 @@ monthly, because it would end access until August. The sentence in its place is 
 
 - Card: return to `/my-beacon/membership?welcome=1`. A focused `h2` reads
   `You have Beacon Plus`, followed by the access sentence and a violet link
-  `Open League Pulse`. If a review is included: `Your {Basic, Premium} Review code is on its way by email. It is also listed below.`
+  `Open League Pulse`. If a review is included: `Your {Basic, Premium} Review code is on its way by email. It will also be listed below.`
 - If the webhook has not landed: h2 `Your payment is going through`, text
-  `This page updates by itself when Stripe confirms it, usually within a minute.`
-  Reuse the polling of components/commerce/order-paid-tracker.tsx.
+  `We do not have the confirmation yet. It usually takes less than a minute, so refresh this page in a moment.`
+  and a link `Refresh this page`. The page asks Stripe on load; nothing polls.
 - Manual: go to the existing order page and pay panel. Replace the review wording
   with: `Send {total} with order number {number} in the note. Access starts when we confirm it, within 24 hours.`
 
 ## 3. The locked Game Plan page
 
 Shown at `/leagues/[league_id]/game-plan` when the paywall is on, the reader is
-signed in, and `hasFeatureAccess("game-plan")` is false. The page is `LockedGamePlan`
+signed in, and `canOpenGamePlan` (lib/membership/game-plan-reader.ts) is false: a
+non-member on any team, or a member on a team that is not theirs. A member sees
+the same grade and example with no price, no button to /plus and no review row,
+a sentence saying the plan is for that team's manager, and a link to their own
+team. No locked page has a copy or share control. The page is `LockedGamePlan`
 (NEW, components/membership/). It sits inside `LeagueShell` like the real page, so
 the h1 is the league name and headings here start at h2.
 
@@ -574,7 +598,8 @@ stored view, and passes ONE number to the locked page: the overall grade. It nev
 passes the `BlueprintView`, the status word, a reason, a player or a priority, not
 even to a component that does not draw them. The share strip, the review rail, the
 review section and the "How this is read" notes are not rendered. The two share
-image routes and the page metadata follow the same rule.
+image routes and the page metadata follow the same rule, except that a member's
+signed link to their own team's picture shows the full picture.
 
 ### 3.2 Outline
 
@@ -750,7 +775,7 @@ Closing sentence, only in dynasty and keeper leagues:
 ### 3.6 Closing call to action
 
 h2: `Open {team}'s Game Plan`
-Text: `Beacon Plus is {price.monthly} a month by card and renews until you cancel. It covers every league on your account.`
+Text: `Beacon Plus is {price.monthly} a month by card and renews until you cancel. It covers every team you run, in every league.`
 Violet is already used, so: `ss-btn` `Get Beacon Plus`, then a text link
 `Compare the three plans` to `/plus#plans-title`.
 
@@ -803,7 +828,7 @@ cached content loader and nothing about the reader.
 | --- | --- | --- |
 | kicker | Beacon Plus | Free until {paywallDate} |
 | h2 | A plan for the team you have | A plan for the team you have |
-| text | Pick any team in your Sleeper league and get a Game Plan: a grade at every position, who to sell and who to keep, and trades you can send today. | same |
+| text | Get a Game Plan for each Sleeper team you run: a grade at every position, who to sell and who to keep, and trades you can send today. | same |
 | violet button | See Beacon Plus, to /plus | Open League Pulse, to /tools/league-pulse |
 | text link | Read an example, to /plus/example | About Beacon Plus, to /plus |
 | line | From {price.monthly} a month. Your overall grade is free with an account. | Game Plan becomes part of Beacon Plus on {paywallDate}. |
@@ -1022,10 +1047,15 @@ sentence alone is enough to know where you stand.
 | Active, renews | Active (positive) | You have Beacon Plus. It renews {renewDate} for {renewAmount}. |
 | Active, does not renew | Active (positive) | You have Beacon Plus through {through}. It does not renew. |
 | Paid, starts later | Paid (positive) | Your membership starts {start}. |
+| Monthly canceled, season pass still renews | Active (positive) | You have Beacon Plus through {through}. Your season pass renews {date} for {amount}. |
 | Canceled, still paid for | Renewal off (muted) | You have Beacon Plus through {through}. You will not be charged again. |
 | Season pass between seasons, renews | Between seasons (muted) | Your season pass starts again August 1, {year}. It renews that day for {renewAmount}. |
+| Yearly ended, season pass not started | Between plans (muted) | Your season pass starts {renewDate}. You pay {renewAmount} that day. You do not have access until then. |
+| Season pass ended, monthly not started | Between plans (muted) | Monthly starts {renewDate}. You pay {renewAmount} that day. You do not have access until then. |
+| Renewal date passed, payment not recorded yet | Active (positive) | You have Beacon Plus. Your renewal is being processed. |
 | Payment failed, in grace | Payment failed (danger) | Your card was declined. Update it by {graceEnd} to keep Beacon Plus. |
-| Manual payment waiting | Waiting for payment (warning) | Order {number} is waiting for us to confirm your payment. |
+| Manual payment, not reported as sent | Waiting for payment (warning) | Order {number} is waiting for your payment. |
+| Manual payment, reported as sent | Waiting for payment (warning) | Order {number} is waiting for us to confirm your payment. |
 | Granted by us | Active (positive) | You have Beacon Plus through {through}, on us. |
 | Ended | Ended (muted) | Your membership ended {through}. |
 | Refunded or disputed | Ended (muted) | Your membership ended {date} because the payment was returned. |
@@ -1037,10 +1067,21 @@ Paid with (`Card`, `PayPal`, `Venmo` or `Nothing to pay`).
 
 ### 6.3 What each state adds
 
+**Active, renews, with days off first.** A season pass renews months after its
+access ends, so a line under the sentence gives the last day and the gap:
+`Your access runs through {through}. You will not have access from {gapStart} through {gapEnd}.`
+
+**Renewal being processed.** Access stays on for the hour or so between the renewal
+date and the payment being recorded (lib/membership/renewing.ts). Nothing is sold,
+the timeline draws no gap, and the cancel dialog says what canceling does while a
+charge is unsettled.
+
 **Payment failed.** The first thing in the panel, above the tag, is a
-`div role="alert"` with `border border-flare-ink px-4 py-3`:
+`div` with `border border-flare-ink px-4 py-3`. Only its sentence has
+`role="alert"`; the button is after it, so the button's own changes are not read
+as an alert:
 `We could not charge your card for {renewAmount}. We will try again before {graceEnd}. If it still fails, your access ends that day.`
-Violet button: `Update your card`. It opens Stripe's hosted page. Do not use
+Violet button: `Update your card`, not shown to a suspended account. It opens Stripe's hosted page. Do not use
 `role="alert"` for any other state.
 
 **Manual payment waiting.** Not yet reported as sent: button `Finish your payment`
@@ -1048,18 +1089,21 @@ to the order page. Reported: `You told us you sent it on {date}. We confirm paym
 If the reader still has access from an earlier period, add
 `Your current access runs through {through}.`
 
-**Canceled, still inside the paid period.** Violet button `Turn renewal back on`.
-Beside it: `Renews {renewDate} for {renewAmount} if you do.`
+**Canceled, still inside the paid period.** `Renews {renewDate} for {renewAmount} if you do.`
+Then the violet button `Turn renewal back on`. The sentence is first because
+pressing the button asks nothing more.
 
 **Never a member or ended.** The other panels are not rendered, except Payments
 and Included reviews when they have rows. The first panel holds
-`Beacon Plus opens the Game Plan for every league on your account, from {price.monthly} a month.`
+`Beacon Plus opens the Game Plan for every team you run, from {price.monthly} a month.`
 and a violet link `See the plans`. In state `before`, add
 `Game Plan is free for everyone until {paywallDate}.`
 
 **Suspended account.** The page shows the status sentence, dates, payments and the
-cancel control, with nothing for sale. A person must always be able to stop a
-charge.
+cancel control, with nothing for sale. It cannot update its card (owner decision).
+The sentence is `This account is suspended, so your plan cannot be changed here.`
+and, while there is a renewal to cancel, `You can still cancel your renewal.` A
+person must always be able to stop a charge.
 
 ### 6.4 Your access: the timeline
 
@@ -1095,11 +1139,13 @@ control. Rows appear in this order and only when they apply.
 | --- | --- | --- |
 | Move to yearly | Starts today and runs through {through}. You pay {total} after a {credit} credit for unused time. Includes one Premium Review. | Move to yearly |
 | Move to the season pass (August 1 to January 31) | Starts today and runs through January 31, {year}. You pay {total} after a {credit} credit for unused time. | Move to the season pass |
-| Move to the season pass (from yearly) | Your yearly plan runs through {through}. The season pass then starts August 1, {year} for {price.season}. | Switch to the season pass |
-| Move to monthly (from yearly or season) | Your {plan} runs through {through}. Monthly then starts for {price.monthly} a month. | Switch to monthly |
+| Move to the season pass (from yearly) | Your yearly plan runs through {through}. The season pass then starts August 1, {year} for {price.season}. {gap} | Switch to the season pass |
+| Move to monthly (from yearly or season) | Your {plan} runs through {through}. {gap} Monthly then starts {renewDate} for {price.monthly} a month. | Switch to monthly |
 | Extend your access (no renewal on) | Add time to the end of what you have. Your new days start {day after through}. | Add more time |
 | Update your card | Your next payment is {renewAmount} on {renewDate}. | Update your card |
+| Choose a plan (monthly set to stop, its season pass refunded) | Monthly stops {date} and cannot be turned back on. Buy any plan to keep Beacon Plus after that. | See the plans |
 | Cancel renewal | You keep Beacon Plus through {through}. | Cancel renewal |
+| Season pass renewal (monthly kept until the season, or canceled since) | Your season pass renews {date} for {amount}. | Cancel season pass renewal |
 
 Details:
 
@@ -1111,24 +1157,40 @@ Details:
 - A season to yearly move with an unused Basic code adds:
   `Your unused Basic Review code is replaced by a Premium Review code.`
 - When a downgrade is scheduled, its row is replaced by h3
-  `Changing to {plan}`, `Your plan changes on {date}. You pay {amount} that day.`
+  `Changing to {plan}`, `Your plan changes on {date}. You pay {amount} that day. {gap}`
   and the control `Keep {current plan}`.
-- If the season pass leaves a gap after a yearly plan, the sentence ends:
-  `You will not have access from {gapStart} through July 31, {year}.`
+- `{through}` is always the last day of access, never the day before the next
+  charge. A season pass ends January 31 and its renewal is charged August 1, so a
+  move from it to monthly has six months without access.
+- `{gap}` is `You will not have access from {gapStart} through {gapEnd}.` It is left
+  out when the next plan starts the day the last one ends. Access that ends partway
+  through a day counts that day as covered.
+- A yearly plan that ends partway through August 1 moves to the pass that starts
+  that same day.
 
 ### 6.6 Monthly members between seasons
 
-From February 1 through July 31, a monthly member sees this in place of the season
-pass row, with no control:
+From February 1 through July 31, a monthly member who does not already hold the
+next season pass sees this in place of the season pass row:
 
 - h3 `Move to the season pass`
-- `The next pass starts August 1, {year}. Come back then to switch without losing any days.`
+- `You can buy the season pass now and choose there whether monthly stops at the end of the month or runs until the season starts.`
+- link `Buy the season pass` to `/plus/checkout?plan=season`
+
+The checkout asks that question only while monthly renews by card. For any other
+monthly member the sentence is
+`You can buy the season pass now. It starts {start}, and your monthly access ends {through}.`
 
 ### 6.7 Dialogs
 
 `SlideUpDialog` with `desktopPlacement="center"`, a visible h2 and `labelledBy`.
-Focus returns to the control that opened it. When the panel re-renders and that
-control is gone, focus moves to the status sentence, which has `tabIndex={-1}`.
+`describedBy` names the text, so the dates and amounts are read as the dialog
+opens. Focus returns to the control that opened it when the dialog is closed
+without acting. After an action, focus moves to the result message at the top of the
+page, which has `tabIndex={-1}` and no live role, so it is read once. It does not go
+to the status sentence, which is still the old one until the page has refreshed. A
+button that is working is `aria-disabled` and keeps focus, and a `role="status"`
+line says `Working on it.`
 
 **Cancel**
 
@@ -1138,7 +1200,28 @@ control is gone, focus moves to the status sentence, which has `tabIndex={-1}`.
 | text | You will not be charged on {renewDate}. You keep Beacon Plus through {through}. This does not refund your last payment. |
 | flare button | Cancel renewal |
 | outline button | Keep my plan |
-| done, announced in `role="status"` | Renewal canceled. You have Beacon Plus through {through}. |
+| done, with focus | Renewal canceled. You have Beacon Plus through {through}. |
+
+**Cancel, while a season pass renewal waits** (owner decision, 2026-12-23). A member
+who kept monthly until the season has a second renewal to come, the pass's own.
+Canceling stops monthly only, unless they choose both.
+
+| Slot | Copy |
+| --- | --- |
+| h2 | Cancel monthly renewal? |
+| text | You have two renewals, monthly and your season pass. If you cancel monthly: {the cancel text above, with the days without access and the pass's start}. Your season pass still renews {date} for {amount}, unless you cancel both. |
+| flare button | Cancel monthly only |
+| flare button | Cancel both |
+| outline button | Keep both |
+
+When the amount is not known the words are `renews {date}, and your card is charged
+that day`.
+
+**Cancel season pass renewal**, from its own row (6.5), before or after monthly has
+stopped. h2 `Cancel season pass renewal?`, text `Your season pass will not renew, and
+your card is not charged for it on {date}. You keep the season pass you already paid
+for. This renewal cannot be turned back on.` Buttons `Cancel season pass renewal` and
+`Keep it on`.
 
 One step. No reason is asked for, no discount is shown and no second question
 follows. During grace the text is `We will stop trying your card. Your access ends {graceEnd}.`
@@ -1148,7 +1231,7 @@ follows. During grace the text is `We will stop trying your card. Your access en
 | Slot | Copy |
 | --- | --- |
 | h2 | Switch to {plan}? |
-| text | Nothing changes until {date}. That day you pay {amount} and {plan} starts. |
+| text | Your {current plan} still runs through {through}. {gap} On {date} you pay {amount} and {plan} starts. |
 | violet button | Switch to {plan} |
 | outline button | Keep {current plan} |
 | done | Your plan changes to {plan} on {date}. |
@@ -1174,11 +1257,11 @@ tag with a sentence, the code, and one control.
 | Replaced | Replaced (muted) | Replaced by a Premium Review when you moved to yearly. | none |
 
 - The code is `ss-fig text-lg select-all` text, labeled `Code: {code}`.
-- `Copy code` has the accessible name `Copy code {code}` and announces
-  `Code copied.` It follows the copy button in pay-panel.tsx.
+- `Copy code` has the accessible name `Copy code {code}` and shows
+  `Code copied.` beside it in a `role="status"` line. It follows the copy button in pay-panel.tsx.
 - `Choose a team` goes to `/tools/league-pulse`.
 - For a reduced season pass bought without the review:
-  `Your season pass was bought at a reduced price, so it did not include a review. Your next one, on August 1, does.`
+  `Your season pass was bought at a reduced price, so it did not include a review. A season pass at full price does.`
 
 ### 6.9 Payments
 

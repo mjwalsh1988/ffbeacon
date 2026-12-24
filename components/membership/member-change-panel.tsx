@@ -5,10 +5,16 @@ import { Panel } from "@/components/dashboard-panel";
 import { MemberConfirmButton } from "./member-confirm-button";
 import type { ChangeRow } from "./member-state";
 
-export function MemberChangePanel({ rows }: { rows: ChangeRow[] }) {
+export function MemberChangePanel({
+  rows,
+  title = "Change your plan",
+}: {
+  rows: ChangeRow[];
+  title?: string;
+}) {
   if (rows.length === 0) return null;
   return (
-    <Panel title="Change your plan">
+    <Panel title={title}>
       <ul role="list" className={RULED}>
         {rows.map((row) => (
           <li key={row.key} className="py-4">

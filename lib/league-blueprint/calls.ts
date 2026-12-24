@@ -45,6 +45,9 @@ export const noteSellHigh = (days = 30) => `Aging and priced near his ${days}-da
 export const noteKeep = (days = 30) => `Priced near his ${days}-day high, and still a keep.`;
 export const noteHoldLow = (days = 30) => `Priced near his ${days}-day low: do not sell now.`;
 
+/** Said on a player the member will not trade, where the model wanted to move him. */
+export const NOTE_NEVER_TRADE = "On your list of players you will not trade.";
+
 export const NOTE_HARD_SELL = noteHardSell();
 export const NOTE_SELL_HIGH = noteSellHigh();
 export const NOTE_KEEP = noteKeep();
@@ -64,6 +67,8 @@ export function computeCalls(
     ageCutoff: LeagueBlueprintSettings["calls"]["ageCutoff"];
     /** Market Signals window, for the notes; 30 when absent. */
     windowDays?: number;
+    /** Players the member will not trade: never a Sell, never a Cut. */
+    neverTradeIds?: ReadonlySet<string>;
   },
 ): Record<string, PlayerCall> {
   const days = opts.windowDays ?? 30;
@@ -124,6 +129,9 @@ export function computeCalls(
     } else {
       call = { call: "hold", strength: null, note: null };
     }
+    if ((call.call === "sell" || call.call === "cut") && opts.neverTradeIds?.has(p.id)) {
+      call = { call: "hold", strength: null, note: NOTE_NEVER_TRADE };
+    }
     out[p.id] = call;
   }
   return out;
@@ -143,6 +151,14 @@ export type BuyTargetInput = {
   signals: ReadonlyMap<string, MarketSignalState>;
   myRosterId: number;
   settings: LeagueBlueprintSettings["calls"];
+  /** Players the member will not trade, so they do not set what a target may cost. */
+  neverGiveIds?: ReadonlySet<string>;
+  /** Players the member does not want. */
+  neverTargetIds?: ReadonlySet<string>;
+  /** Teams the member will not trade with. */
+  skipRosterIds?: ReadonlySet<number>;
+  /** Positions the member wants: listed first, even where the lineup is not short. */
+  wantPositions?: readonly BlueprintPosition[];
 };
 
 /**
@@ -152,12 +168,21 @@ export type BuyTargetInput = {
  */
 export function computeBuyTargets(input: BuyTargetInput): BuyGroup[] {
   const { mine, others, signals, settings } = input;
+  const wanted = new Set<BlueprintPosition>(input.wantPositions ?? []);
   const needs = BLUEPRINT_POSITIONS.map((p) => ({ position: p, need: mine.positionNeed[p] ?? 0 }))
-    .filter((n) => n.need >= settings.needMinPoints)
-    .sort((a, b) => b.need - a.need || a.position.localeCompare(b.position))
-    .slice(0, settings.maxNeedPositions);
+    .filter((n) => wanted.has(n.position) || n.need >= settings.needMinPoints)
+    .sort(
+      (a, b) =>
+        Number(wanted.has(b.position)) - Number(wanted.has(a.position)) ||
+        b.need - a.need ||
+        a.position.localeCompare(b.position),
+    )
+    .slice(0, Math.max(settings.maxNeedPositions, wanted.size));
 
-  const bestSurplus = mine.surplus.reduce((m, p) => (p.hasValue && p.value > m ? p.value : m), 0);
+  const bestSurplus = mine.surplus.reduce(
+    (m, p) => (p.hasValue && p.value > m && !input.neverGiveIds?.has(p.playerId) ? p.value : m),
+    0,
+  );
   const low = bestSurplus > 0 ? bestSurplus * settings.targetValueLow : 0;
   const high = bestSurplus > 0 ? bestSurplus * settings.targetValueHigh : Infinity;
 
@@ -174,11 +199,13 @@ export function computeBuyTargets(input: BuyTargetInput): BuyGroup[] {
     }> = [];
     for (const theirs of others) {
       if (theirs.team.rosterId === input.myRosterId) continue;
+      if (input.skipRosterIds?.has(theirs.team.rosterId)) continue;
       const pool = acquirablePool(theirs, mine, {
         goal: "balanced",
         targetPlayerIds: [],
         allowPicks: false,
         positions: new Set([position]),
+        excludePlayerIds: input.neverTargetIds,
       });
       for (const ref of pool) {
         if (ref.kind !== "player") continue;

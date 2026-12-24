@@ -14,14 +14,7 @@ import { LeaguePulseForm } from "./league-pulse-form";
  * It takes plain values, and does the `renderForm` wiring on the client, where
  * a function prop is ordinary.
  *
- * It adds no state and makes no decision the gate does not already own. The
- * one judgment here is `showSaveOption`, and it is D5 plus D6: a signed-in
- * reader gets the "Save this as my Sleeper username" checkbox whether the form
- * is on screen (member-unsaved, box ticked) or behind Change on the card
- * (member-saved, box unticked), because saving happens through that
- * checkbox, on this page, and the notice under the form says to save here. A signed-out reader gets no
- * checkbox: there is no account to save into, and the notice carries the
- * sign-in link instead.
+ * It adds no state and makes no decision the gate does not already own.
  */
 export function PulseHandleGate({
   state,
@@ -75,16 +68,14 @@ export function PulseHandleGate({
       clearHref={clearHref}
       compact={compact}
       hideNotice={hideNotice}
-      renderForm={({ saveByDefault, inCard }) => (
+      renderForm={({ inCard }) => (
         <LeaguePulseForm
           // Inside the card the field starts empty on purpose. The reader
           // already sees whose leagues they are looking at in the heading
-          // above it, and the usual reason to press Change is to look at
-          // somebody else's leagues once (D5).
+          // above it, and the form is there to look at somebody else's
+          // leagues.
           defaultUsername={inCard ? "" : defaultUsername}
           defaultSeason={defaultSeason}
-          saveByDefault={saveByDefault}
-          showSaveOption={state.kind !== "guest"}
         />
       )}
     />

@@ -22,13 +22,22 @@ vi.mock("@/lib/rate-limit-actor", () => ({
 // The id backfill writes through the one server-side writer (migration 0323
 // removes the session role's grant on the column), so the writes are captured
 // here rather than on the stub client.
-const writes = vi.hoisted(() => [] as { userId: string; patch: Record<string, unknown> }[]);
+const writes = vi.hoisted(
+  () => [] as { userId: string; account: Record<string, unknown>; options: unknown }[],
+);
+const answer = vi.hoisted(() => ({ status: "saved" }));
 vi.mock("@/lib/sleeper-league-settings-write", () => ({
-  writeSleeperLeagueSettings: async (userId: string, patch: Record<string, unknown>) => {
-    writes.push({ userId, patch });
-    return { ok: true };
+  saveSleeperAccount: async (
+    userId: string,
+    account: Record<string, unknown>,
+    options: unknown,
+  ) => {
+    writes.push({ userId, account, options });
+    return { status: answer.status, changed: false, nextChangeAt: null };
   },
 }));
+const limits = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock("./limit", () => ({ loadSleeperSaveLimit: async () => limits.value }));
 
 import { getSleeperUser, lookupSleeperUser } from "@/lib/sleeper";
 import {
@@ -46,6 +55,8 @@ const mockGetSleeperUser = vi.mocked(getSleeperUser);
 beforeEach(() => {
   mockGetSleeperUser.mockReset();
   writes.length = 0;
+  answer.status = "saved";
+  limits.value = null;
 });
 
 /**
@@ -257,6 +268,15 @@ describe("resolveHandleGate", () => {
     });
   });
 
+  it("carries the save limit to a reader with nothing saved", async () => {
+    limits.value = { firstSave: false, nextChangeAt: "2027-01-20T00:00:00.000Z" };
+    const { client } = stubClient({ user: { id: "u1" }, settings: {} });
+    expect(await resolveHandleGate(client, undefined)).toEqual({
+      kind: "member-unsaved",
+      limit: limits.value,
+    });
+  });
+
   it("is member-saved on a clean URL", async () => {
     const { client } = stubClient({ user: { id: "u1" }, settings: SAVED });
     const gate = await resolveHandleGate(client, undefined);
@@ -315,9 +335,29 @@ describe("ensureSleeperUserId", () => {
     expect(updates).toHaveLength(0);
     expect(writes).toHaveLength(1);
     expect(writes[0].userId).toBe("u1");
-    // Only the identity keys are patched.
-    expect(writes[0].patch.sleeper_user_id).toBe("111");
-    expect(writes[0].patch.sleeper_display_name).toBe("Beacon Mike");
+    expect(writes[0].account).toEqual({
+      username: "beacon",
+      sleeperUserId: "111",
+      displayName: "Beacon Mike",
+      avatar: "abc",
+    });
+    // Backfill mode: the database refuses it if it would be a change.
+    expect(writes[0].options).toEqual({ mode: "backfill" });
+  });
+
+  // Another account owns that Sleeper account, or the row moved on, or the
+  // write failed: the reader never acts as an id that was not saved.
+  it.each(["taken", "stale", "failed"])("keeps the handle without an id when the save is %s", async (status) => {
+    answer.status = status;
+    mockGetSleeperUser.mockResolvedValue({
+      user_id: "111",
+      username: "beacon",
+      display_name: "Beacon Mike",
+      avatar: "abc",
+    });
+    const { client } = stubClient({ user: { id: "u1" }, settings: { username: "beacon" } });
+    expect(await ensureSleeperUserId(client, legacy)).toEqual(legacy);
+    expect(writes).toHaveLength(1);
   });
 
   it("writes nothing and keeps the handle when Sleeper does not answer", async () => {

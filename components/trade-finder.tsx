@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import {
   Bookmark,
   BookmarkCheck,
@@ -35,6 +36,8 @@ import {
   saveSuggestion,
   type TradeFinderMeta,
 } from "@/app/actions/trade-finder";
+import { CHOICES_PANEL_ID, PASSED_EVENT, PASSES_CLEARED_EVENT } from "@/components/game-plan-choices/ids";
+import { leaguePath } from "@/lib/league-links";
 import type { SavedTrade } from "@/lib/trade-finder-saves";
 import { proposalHref } from "@/lib/trade-impact/proposal-url";
 import type { BuildAsset, TradeImpact } from "@/lib/trade-impact/types";
@@ -151,7 +154,7 @@ function toBuildAsset(asset: SuggestionAsset): BuildAsset {
 
 type Tab = "suggestions" | "saved";
 
-export function TradeFinder(props: {
+type TradeFinderProps = {
   mode: "league" | "portfolio";
   isSignedIn: boolean;
   /** league mode */
@@ -220,6 +223,12 @@ export function TradeFinder(props: {
     savedKeys: string[];
     meta: TradeFinderMeta;
   };
+  /** League mode: positions the member saved as wanted, filled in to start. */
+  defaultWantPositions?: TradePosition[];
+  /** League mode: one line saying which controls their saved choices filled in. */
+  choicesNote?: string | null;
+  /** League mode: the page's standard view, which leaves saved choices out. */
+  standardPlan?: boolean;
   /** portfolio mode */
   sleeperLeagueIds?: string[];
   sleeperUserId?: string | null;
@@ -234,7 +243,38 @@ export function TradeFinder(props: {
    * and handed down for the evaluation card's asset notes.
    */
   positionalWarByPlayer?: Map<string, PositionalWarContext>;
-}) {
+};
+
+/**
+ * Starts the browser over once a cleared pass list has reached the page.
+ *
+ * The page keys this component on the number of passes it loaded with. A pass
+ * made and then cleared in one visit leaves that number where it was, so the
+ * shortlist would stay short. The first fresh suggestions after a clear start a
+ * new one instead.
+ */
+export function TradeFinder(props: TradeFinderProps) {
+  const [starts, setStarts] = useState(0);
+  const initial = useRef(props.initial);
+  const cleared = useRef(false);
+  useEffect(() => {
+    const clear = () => {
+      cleared.current = true;
+    };
+    window.addEventListener(PASSES_CLEARED_EVENT, clear);
+    return () => window.removeEventListener(PASSES_CLEARED_EVENT, clear);
+  }, []);
+  useEffect(() => {
+    if (props.initial === initial.current) return;
+    initial.current = props.initial;
+    if (!cleared.current) return;
+    cleared.current = false;
+    setStarts((n) => n + 1);
+  }, [props.initial]);
+  return <TradeBrowser key={starts} {...props} />;
+}
+
+function TradeBrowser(props: TradeFinderProps) {
   const isLeague = props.mode === "league";
 
   /**
@@ -262,7 +302,7 @@ export function TradeFinder(props: {
   const [appliedStrategy, setAppliedStrategy] = useState<TradeStrategy>(strategy);
   const [targetPlayerIds, setTargetPlayerIds] = useState<string[]>([]);
   const [offerPlayerIds, setOfferPlayerIds] = useState<string[]>([]);
-  const [wantPositions, setWantPositions] = useState<TradePosition[]>([]);
+  const [wantPositions, setWantPositions] = useState<TradePosition[]>(props.defaultWantPositions ?? []);
   const [givePositions, setGivePositions] = useState<TradePosition[]>([]);
 
   const [tab, setTab] = useState<Tab>("suggestions");
@@ -288,6 +328,17 @@ export function TradeFinder(props: {
   const [savePending, setSavePending] = useState(false);
   /** Passes held for this visit. The only pass list a guest gets. */
   const [sessionExcluded, setSessionExcluded] = useState<string[]>([]);
+  /** Portfolio mode: leagues in the last search the reader's saved choices shaped. */
+  const [customized, setCustomized] = useState<{ sleeperLeagueId: string; name: string }[]>([]);
+  /** Portfolio mode: leagues left out because the saved choices could not be read. */
+  const [choicesUnread, setChoicesUnread] = useState<{ sleeperLeagueId: string; name: string }[]>([]);
+  /** Where the last portfolio search started, so a failed read can be tried again. */
+  const searchedFrom = useRef(0);
+  useEffect(() => {
+    const clear = () => setSessionExcluded([]);
+    window.addEventListener(PASSES_CLEARED_EVENT, clear);
+    return () => window.removeEventListener(PASSES_CLEARED_EVENT, clear);
+  }, []);
   /** True once the reader has asked for something, so empty reads as an answer. */
   const [hasSearched, setHasSearched] = useState(Boolean(props.initial));
   /**
@@ -306,6 +357,9 @@ export function TradeFinder(props: {
   const passNoteId = useId();
   const evaluationId = useId();
   const cardRef = useRef<HTMLElement>(null);
+  /** The retry button goes once it has worked, so focus needs somewhere to land. */
+  const emptyRef = useRef<HTMLDivElement>(null);
+  const retried = useRef(false);
   /** Set when the next render should move focus onto the card. */
   const focusNext = useRef(false);
 
@@ -313,7 +367,9 @@ export function TradeFinder(props: {
     if (!focusNext.current || pending) return;
     focusNext.current = false;
     const heading = cardRef.current?.querySelector<HTMLElement>("[data-card-focus]");
-    heading?.focus();
+    if (heading) heading.focus();
+    else if (retried.current) emptyRef.current?.focus();
+    retried.current = false;
   }, [suggestions, index, saved, savedIndex, tab, pending]);
 
   const savedSet = useMemo(() => new Set(savedKeys), [savedKeys]);
@@ -346,6 +402,8 @@ export function TradeFinder(props: {
           const res = await findLeagueTrade({
             sleeperLeagueId: props.sleeperLeagueId ?? "",
             username: props.searchedUsername ?? null,
+            // The team this page is showing. An account can run two in a league.
+            rosterId: props.myRosterId ?? null,
             source: props.source ?? null,
             strategy,
             targetPlayerIds,
@@ -353,6 +411,7 @@ export function TradeFinder(props: {
             wantPositions,
             givePositions,
             sessionExcluded: excluded,
+            standardPlan: props.standardPlan === true,
           });
           if (!res.ok) {
             setError(res.error);
@@ -375,8 +434,8 @@ export function TradeFinder(props: {
           // user the half that does not help.
           setStatus(
             res.suggestions.length === 0 && res.meta.notice
-              ? res.meta.notice
-              : describeFound(res.suggestions.length),
+              ? `${res.meta.notice}${res.meta.limited ? ` ${CHOICES_NARROW}` : ""}`
+              : describeFound(res.suggestions.length, res.meta.limited),
           );
         } else {
           const res = await findPortfolioTrade({
@@ -402,13 +461,18 @@ export function TradeFinder(props: {
           setAppliedStrategy(strategy);
           setCursor(res.cursor);
           setLeaguesLeft(res.remaining);
-          setStatus(
+          setCustomized(res.customized);
+          setChoicesUnread(res.choicesUnread);
+          searchedFrom.current = nextCursor;
+          const found =
             res.suggestions.length > 0
               ? describeFound(res.suggestions.length)
-              : res.remaining > 0
-                ? `Nothing in those leagues. ${res.remaining} not searched yet.`
-                : "No trade to suggest across your leagues right now.",
-          );
+              : `${
+                  res.remaining > 0
+                    ? `Nothing in those leagues. ${res.remaining} not searched yet.`
+                    : "No trade to suggest across your leagues right now."
+                }${res.customized.length > 0 ? ` ${CHOICES_NARROW}` : ""}`;
+          setStatus(res.choicesUnread.length > 0 ? `${found} ${unreadText(res.choicesUnread)}` : found);
         }
       } catch {
         const message = "Something went wrong finding a trade. Try again.";
@@ -422,11 +486,13 @@ export function TradeFinder(props: {
       givePositions,
       isLeague,
       offerPlayerIds,
+      props.myRosterId,
       props.searchedUsername,
       props.sleeperLeagueId,
       props.sleeperLeagueIds,
       props.sleeperUserId,
       props.source,
+      props.standardPlan,
       strategy,
       targetPlayerIds,
       wantPositions,
@@ -561,7 +627,8 @@ export function TradeFinder(props: {
     );
 
     if (props.isSignedIn && leagueId) {
-      await declineSuggestion({ sleeperLeagueId: leagueId, suggestionKey: current.key });
+      const { stored } = await declineSuggestion({ sleeperLeagueId: leagueId, suggestionKey: current.key });
+      if (stored) window.dispatchEvent(new Event(PASSED_EVENT));
     }
   }, [current, grades, index, leagueIdOf, props.isSignedIn, sessionExcluded, suggestions]);
 
@@ -792,6 +859,9 @@ export function TradeFinder(props: {
           </div>
 
           <div className="divide-y divide-line-soft">
+            {props.choicesNote && (
+              <p className="px-4 py-3 text-sm leading-relaxed text-ink">{props.choicesNote}</p>
+            )}
             {/* Both answers are about the season ahead, so neither is asked
                 once it is over. */}
             {!seasonOver && (
@@ -1072,6 +1142,43 @@ export function TradeFinder(props: {
         )}
       </div>
 
+      {!pending && customized.length > 0 && (
+        <p className="border-b border-line-soft py-3 text-sm leading-relaxed text-ink">
+          <strong className="font-bold">Customized by you.</strong> Your saved choices were used in{" "}
+          {customized.map((l, i) => (
+            <span key={l.sleeperLeagueId}>
+              {i > 0 && ", "}
+              <Link
+                href={`${leaguePath(l.sleeperLeagueId, "/trade-ideas")}#${CHOICES_PANEL_ID}` as Route}
+                className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:no-underline"
+              >
+                {l.name}
+              </Link>
+            </span>
+          ))}
+          . Open a league to see or change them.
+        </p>
+      )}
+
+      {/* Stays while the retry runs, so the button keeps focus. */}
+      {choicesUnread.length > 0 && (
+        <div className="border-b border-line-soft py-3 text-sm leading-relaxed text-ink">
+          <p>{unreadText(choicesUnread)}</p>
+          <button
+            type="button"
+            aria-disabled={pending}
+            onClick={() => {
+              if (pending) return;
+              retried.current = true;
+              void search(sessionExcluded, searchedFrom.current);
+            }}
+            className="ss-btn ss-btn-outline ss-btn-sm mt-2"
+          >
+            Search those leagues again
+          </button>
+        </div>
+      )}
+
       {pending && (
         <p className="flex items-center gap-2 border-b border-line-soft py-4 text-sm text-ink-muted">
           <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
@@ -1325,6 +1432,8 @@ export function TradeFinder(props: {
 
       {!pending && !error && !shownSuggestion && tab === "suggestions" && hasSearched && (
         <EmptyState
+          rootRef={emptyRef}
+          customized={customized.length > 0}
           mode={props.mode}
           meta={meta}
           seasonComplete={seasonOver}
@@ -1343,8 +1452,16 @@ export function TradeFinder(props: {
   );
 }
 
-function describeFound(count: number): string {
-  if (count === 0) return "No trade to suggest with these settings.";
+/** Said beside an empty answer that saved choices had a part in. */
+const CHOICES_NARROW = "Your saved choices narrow this search, so removing one may open something up.";
+
+function unreadText(leagues: { name: string }[]): string {
+  const names = leagues.map((l) => l.name).join(", ");
+  return `Your saved choices for ${names} could not be read, so ${leagues.length === 1 ? "that league was" : "those leagues were"} not searched.`;
+}
+
+function describeFound(count: number, limited = false): string {
+  if (count === 0) return `No trade to suggest with these settings.${limited ? ` ${CHOICES_NARROW}` : ""}`;
   return count === 1
     ? "Found one trade."
     : `Found ${count} trades. Showing trade 1 of ${count}. Use Previous and Next to move between them.`;
@@ -1418,6 +1535,8 @@ function TabButton({
  * helps nobody or would be laughed at.
  */
 function EmptyState({
+  rootRef,
+  customized,
   mode,
   meta,
   seasonComplete,
@@ -1427,6 +1546,9 @@ function EmptyState({
   positionAsk,
   packageAsk,
 }: {
+  rootRef: React.Ref<HTMLDivElement>;
+  /** Portfolio mode: saved choices were used in at least one league searched. */
+  customized: boolean;
   mode: "league" | "portfolio";
   meta: TradeFinderMeta | null;
   seasonComplete: boolean;
@@ -1460,8 +1582,9 @@ function EmptyState({
    */
   packageAsk: boolean;
 }) {
+  const limited = mode === "league" ? meta?.limited === true : customized;
   return (
-    <div className="py-12">
+    <div ref={rootRef} tabIndex={-1} className="py-12">
       <p className="flex items-center gap-2 text-base font-semibold text-ink">
         <SearchX aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
         {declinedAll ? "That is everything we found." : "No trade to suggest."}
@@ -1486,7 +1609,7 @@ function EmptyState({
             : declinedAll
               ? "Search again for a fresh set, or change what you are after."
               : meta && meta.consideredTeams === 0
-                ? "No other team has a piece it would move yet."
+                ? `No other team has a piece it would move ${limited ? "once your saved choices are applied" : "yet"}.`
                 : packageAsk
                   ? "Nothing comes back level for those players as one package. Remove one of them, or send them in separate deals."
                   : positionAsk
@@ -1507,6 +1630,7 @@ function EmptyState({
               : "Every league we can read has been searched."}
         </p>
       )}
+      {limited && <p className="mt-2 text-sm leading-relaxed text-ink">{CHOICES_NARROW}</p>}
       {/* A finished season is explained once, at the top of the page. */}
       {meta?.lineupUnavailable && !seasonComplete && (
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">

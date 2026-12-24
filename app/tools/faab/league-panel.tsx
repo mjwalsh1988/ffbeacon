@@ -9,7 +9,6 @@ import {
   useState,
   useTransition,
 } from "react";
-import { useRouter } from "next/navigation";
 import {
   Calculator,
   Layers,
@@ -29,7 +28,6 @@ import {
   type FreeAgentsValueBoard,
 } from "./actions";
 import { ClosestMatchNote } from "@/components/faab/closest-match-note";
-import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
 import { rememberCurrentLeague } from "@/app/actions/current-league";
 import { announceCurrentLeague } from "@/lib/cockpit/current-league-event";
 import { SleeperHandleGate } from "@/components/sleeper-handle/handle-gate";
@@ -150,7 +148,6 @@ export function LeaguePanel({
   preferredLeagueId = null,
 }: Props) {
   const ids = useId();
-  const router = useRouter();
   // Prefilled with whoever the page is acting for, empty for a guest. The
   // reader who opens this form to change the SEASON should not have to retype
   // a handle the card is already showing them, and one who opens it to look up
@@ -166,7 +163,6 @@ export function LeaguePanel({
   // about to type their own handle, unticked when a handle already exists,
   // because the usual reason to reopen the form is a one-off look at somebody
   // else's leagues (D5).
-  const [saveHandle, setSaveHandle] = useState(gate.kind === "member-unsaved");
 
   const [connecting, startConnecting] = useTransition();
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -564,35 +560,16 @@ export function LeaguePanel({
     [performLookup],
   );
 
-  /**
-   * The form's own submit: look this handle up, and save it first if the
-   * reader asked us to.
-   *
-   * Saving before looking up is deliberate. The save resolves the handle on
-   * Sleeper and stores the user id, so the lookup that follows runs off the
-   * saved identity and costs one Sleeper call rather than two.
-   */
+  /** The form's own submit: look this username up. It never saves anything. */
   const submitForm = useCallback(() => {
     const typed = username.trim();
     if (typed.length === 0) return;
     setConnectError(null);
     setLookupWasPressed(true);
     startConnecting(async () => {
-      if (saveHandle) {
-        const saved = await saveSleeperHandle({ username: typed });
-        if (!saved.ok) {
-          setConnectError(saved.error);
-          return;
-        }
-        await performLookup({ saved: true }, false);
-        // The gate is resolved on the server, so the identity card only
-        // appears once this page re-reads it.
-        router.refresh();
-        return;
-      }
       await performLookup({ username: typed }, false);
     });
-  }, [username, saveHandle, performLookup, router]);
+  }, [username, performLookup]);
 
   /** The handle the auto-run belongs to, or null when there is nothing to run. */
   const autoSubject = useMemo<LookupSubject | null>(() => {
@@ -771,11 +748,6 @@ export function LeaguePanel({
               busy={busy}
               error={connectError}
               season={{ value: season, options: seasons, onChange: setSeason }}
-              saveHandle={
-                gate.kind === "guest"
-                  ? null
-                  : { checked: saveHandle, onChange: setSaveHandle }
-              }
             />
           )}
         />

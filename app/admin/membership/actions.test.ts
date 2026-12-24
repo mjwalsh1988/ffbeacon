@@ -84,6 +84,29 @@ beforeEach(() => {
   onGrant = null;
 });
 
+describe("finding a member by email", () => {
+  it("answers with the member's page, which holds no email", async () => {
+    expect(await actions.findMemberAction(" buyer@example.com ")).toEqual({
+      href: `/admin/membership/${USER}`,
+    });
+  });
+
+  it("says so when no account matches or the text is no email", async () => {
+    lookup = { data: [], error: null };
+    expect(await actions.findMemberAction("nobody@example.com")).toEqual({
+      error: "No member found. No account has that email address.",
+    });
+    expect(await actions.findMemberAction("buyer")).toEqual({
+      error: "Enter the account's full email address.",
+    });
+  });
+
+  it("does nothing for anyone but an admin", async () => {
+    requireAdmin.mockRejectedValue(new Error("not found"));
+    await expect(actions.findMemberAction("buyer@example.com")).rejects.toThrow("not found");
+  });
+});
+
 describe("granting free access", () => {
   it("starts now for an account with no access", async () => {
     const result = await actions.grantMembershipAction({

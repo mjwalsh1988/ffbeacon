@@ -29,8 +29,8 @@ export function PlusHomeStrip({
             A plan for the team you have
           </Heading>
           <p className="mt-2 text-ink-muted">
-            Pick any team in your Sleeper league and get a Game Plan: a grade at every position, who to sell and who to
-            keep, and trades you can send today.
+            Get a Game Plan for each Sleeper team you run: a grade at every position, who to sell and who to keep, and
+            trades you can send today.
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link href={(after ? "/plus" : "/tools/league-pulse") as Route} className="ss-btn ss-btn-violet min-h-11">

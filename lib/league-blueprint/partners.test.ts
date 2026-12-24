@@ -60,6 +60,12 @@ describe("computePartners", () => {
     );
   });
 
+  it("does not count a player the member will not trade as depth to offer", () => {
+    const out = computePartners(mine, [fits, halfFit, none], new Map(), s, 4, undefined, new Set(["m-wr"]));
+    expect(out[0].reason).toBe("They have RB depth to spare: up to 3.0 points a week where your lineup is short.");
+    expect(out[0].fit).toBeLessThan(0.95);
+  });
+
   it("normalizes to zero when every fit is zero and breaks ties by roster id", () => {
     const flat = prof(1, "balanced", {}, []);
     const out = computePartners(flat, [prof(9, "balanced", {}, []), prof(5, "balanced", {}, [])], new Map(), s);

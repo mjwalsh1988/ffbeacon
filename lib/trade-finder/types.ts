@@ -510,6 +510,32 @@ export type TradeFinderInput = {
    * Omitted, the published defaults apply.
    */
   tendencyThresholds?: Partial<TendencyThresholds>;
+  /**
+   * What the reader has said about their own team. Absent, or empty, changes
+   * nothing at all.
+   */
+  limits?: TradeLimits;
+};
+
+/**
+ * One member's standing limits on the search (lib/league-blueprint/choices.ts).
+ *
+ * Applied where the pools are built and not to the finished list. The list is
+ * capped, so filtering it afterwards could empty it while good deals sat
+ * unseen past the cap.
+ */
+export type TradeLimits = {
+  /** Player ids and pick keys the reader will not send. */
+  neverGiveIds?: ReadonlySet<string>;
+  /** Player ids the reader does not want back. */
+  neverGetPlayerIds?: ReadonlySet<string>;
+  /**
+   * Teams left out as trade partners. They still count toward the league's
+   * starter baselines: leaving a team out must not move anybody's need.
+   */
+  skipRosterIds?: ReadonlySet<number>;
+  /** The reader's own plan, in place of the one read off their standing. */
+  myDirection?: TeamDirection;
 };
 
 /** One asset as it appears on a rendered suggestion. */
@@ -704,4 +730,9 @@ export type TradeFinderResult = {
   lineupUnavailable: boolean;
   /** Set when the search could not run as asked. Null on an ordinary empty. */
   notice: TradeFinderNotice | null;
+  /**
+   * Keys of deals for a player the reader already passed on at another price.
+   * Absent when they have passed on nothing that still turns up.
+   */
+  repeatKeys?: string[];
 };

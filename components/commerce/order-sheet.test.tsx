@@ -112,6 +112,14 @@ describe("membership order sheet", () => {
     expect(renderMembership({}, { includedReview: "basic" }, "unavailable")).toContain("could not be loaded");
   });
 
+  it("says what happens to the monthly plan it replaces", () => {
+    const text = "Monthly stops June 14, 2027 and is not charged again.";
+    expect(renderMembership()).not.toContain("Your monthly plan");
+    const html = renderMembership({}, { monthlyEnding: { choice: "month-end", text } });
+    expect(html).toContain("Your monthly plan: ");
+    expect(html).toContain(text);
+  });
+
   it("never says a PayPal or Venmo order renews", () => {
     const html = renderMembership({ payment_method: "venmo", payment_status: "awaiting_confirmation", paid_at: null });
     expect(html).toContain("It does not renew");

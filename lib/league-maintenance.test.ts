@@ -122,10 +122,15 @@ describe("pruneBlueprintTables", () => {
 
     const out = await pruneBlueprintTables(client, NOW);
 
-    expect(out).toEqual({ cacheDeleted: 3, ageHistoryDeleted: 1 });
+    expect(out).toEqual({ cacheDeleted: 3, ageHistoryDeleted: 1, personalDeleted: 1 });
     expect(calls).toEqual([
       {
         table: "league_blueprint_cache",
+        col: "generated_at",
+        val: new Date(NOW - BLUEPRINT_CACHE_RETENTION_DAYS * 86_400_000).toISOString(),
+      },
+      {
+        table: "game_plan_personal_results",
         col: "generated_at",
         val: new Date(NOW - BLUEPRINT_CACHE_RETENTION_DAYS * 86_400_000).toISOString(),
       },

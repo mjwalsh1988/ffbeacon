@@ -2,13 +2,16 @@
 
 import { after } from "next/server";
 import { z } from "zod";
+import { scheduledMoveFrom } from "@/components/membership/member-state";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { formatMoney } from "@/lib/commerce/constants";
 import { customerEmailFor } from "@/lib/commerce/orders";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import {
   accessSentence,
+  seasonStillRenews,
   buildPlanChangeEmail,
+  buildPlanKeptEmail,
   buildRenewalCanceledEmail,
   buildRenewalResumedEmail,
   lastCoveredDay,
@@ -18,27 +21,57 @@ import { sendEmail } from "@/lib/email/send";
 import { graceEndsAt } from "@/lib/membership/access";
 import { insertMembershipEvent } from "@/lib/membership/events";
 import { sendMembershipEmail } from "@/lib/membership/notify";
+import { accessOutline, type AccessOutline } from "@/lib/membership/periods";
+import { scheduledEnd } from "@/lib/membership/season-switch";
 import { loadMembershipSettings } from "@/lib/membership/settings";
 import { loadPeriods } from "@/lib/membership/store";
 import {
+  applyNewCard,
   cancelRenewal,
   changeRenewalPlan,
+  createCardUpdateSession,
+  restoreRenewalPlan,
   resumeSubscription,
+  storedStripeCustomer,
   type SubscriptionRow,
 } from "@/lib/membership/stripe";
 import { PLAN_RANK, type MembershipPlan } from "@/lib/membership/types";
+import {
+  CANCEL_SCOPES,
+  loadWaitingRenewal,
+  stopWaitingRenewal,
+  type WaitingRenewal,
+} from "@/lib/membership/waiting-renewal";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { SITE } from "@/lib/site";
+import { stripeMode } from "@/lib/stripe/client";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 /**
- * What a member does with a running renewal: cancel, resume and move to a
- * smaller plan. The subscription is always the signed-in account's own, read by
- * its user id. Nothing from the browser names a row, a price or a date. A move
- * to a bigger plan is a new order and belongs to the checkout.
+ * What a member does with a running renewal: cancel, resume, move to a smaller
+ * plan, undo that move and update the card. The subscription is always the
+ * signed-in account's own, read by its user id. Nothing from the browser names a
+ * row, a customer, a price or a date. A move to a bigger plan is a new order and
+ * belongs to the checkout.
  */
 
+/** A season pass renewal beside monthly, after a cancel. */
+export interface SeasonRenewalFact {
+  /** True while its card charge is still coming. */
+  stillOn: boolean;
+  /** ISO instant of the charge. */
+  renewsAt: string;
+  amountCents: number | null;
+}
+
 export type ManageMembershipResult =
-  | { ok: true; changed: boolean; message: string }
+  | {
+      ok: true;
+      changed: boolean;
+      message: string;
+      /** From a cancel only, and only when a season pass renewal was waiting. */
+      seasonRenewal?: SeasonRenewalFact;
+    }
   | { ok: false; code: "signin"; next: string; message: string }
   | { ok: false; code: "checkout"; redirect: string; message: string }
   | { ok: false; code: "refused"; message: string };
@@ -46,6 +79,7 @@ export type ManageMembershipResult =
 type Admin = ReturnType<typeof createAdminClient>;
 
 const planSchema = z.enum(["monthly", "season", "yearly"]);
+const cancelSchema = z.object({ scope: z.enum(CANCEL_SCOPES).default("current") }).default({ scope: "current" });
 
 const PLAN_WORDS: Record<MembershipPlan, string> = {
   monthly: "monthly",
@@ -104,21 +138,16 @@ async function ownSubscription(admin: Admin, userId: string): Promise<Subscripti
   return data;
 }
 
-/** The end of the latest paid window that has not been revoked, or null. */
-async function accessEnd(admin: Admin, userId: string): Promise<string | null> {
-  const periods = await loadPeriods(admin, userId);
-  return periods.find((p) => !p.revokedAt)?.endsAt ?? null;
-}
-
 /** The answer when there is no live renewal to act on. */
 async function noRenewal(admin: Admin, userId: string): Promise<ManageMembershipResult> {
-  const end = await accessEnd(admin, userId);
-  if (!end) return refused(NEVER);
-  return refused(
-    Date.parse(end) > Date.now()
-      ? `You have Beacon Plus through ${lastCoveredDay(end)}. It does not renew.`
-      : `Your membership ended ${lastCoveredDay(end)}.`,
-  );
+  const now = new Date();
+  const access = accessOutline(await loadPeriods(admin, userId), now);
+  if (!access.endsAt && !access.next) return refused(NEVER);
+  const words = accessSentence(access, now);
+  const season = await loadWaitingRenewal(admin, userId, now);
+  if (season) return refused(`${words} Your season pass renews on ${day(season.renewsAt)}.`);
+  const running = access.next !== null || Date.parse(access.endsAt as string) > now.getTime();
+  return refused(running ? `${words} It does not renew.` : words);
 }
 
 async function declined(admin: Admin, row: SubscriptionRow): Promise<ManageMembershipResult> {
@@ -139,7 +168,7 @@ async function declined(admin: Admin, row: SubscriptionRow): Promise<ManageMembe
 /** One email for one change. A failure is recorded and never undoes the change. */
 async function tellMember(
   admin: Admin,
-  row: SubscriptionRow,
+  row: { user_id: string; id: string | null },
   template: string,
   key: string,
   email: BuiltEmail,
@@ -166,31 +195,128 @@ function logFailure(what: string, err: unknown): ManageMembershipResult {
   return refused(FAILED);
 }
 
+const seasonFact = (season: WaitingRenewal, stillOn: boolean): SeasonRenewalFact => ({
+  stillOn,
+  renewsAt: season.renewsAt,
+  amountCents: season.amountCents,
+});
+
+const joined = (...sentences: string[]) => sentences.filter(Boolean).join(" ");
+
+/** The member's access, falling back to the renewal's own date when no period is found. */
+function accessBeside(
+  periods: Parameters<typeof accessOutline>[0],
+  row: SubscriptionRow | null,
+  paidThrough: string | null,
+): AccessOutline {
+  const access = accessOutline(periods, new Date(), paidThrough);
+  if (access.endsAt || access.next) return access;
+  return { endsAt: row?.current_period_end ?? null, next: null };
+}
+
+/** Stop only the season pass renewal that waits for monthly to end. */
+async function cancelWaiting(
+  admin: Admin,
+  userId: string,
+  season: WaitingRenewal,
+  row: SubscriptionRow | null,
+): Promise<ManageMembershipResult> {
+  const by = { actor: "customer" as const, actorUserId: userId };
+  if (!(await stopWaitingRenewal(admin, userId, season.orderId, by))) return refused(FAILED);
+  const access = accessBeside(await loadPeriods(admin, userId), row, null);
+  const monthlyUntil = row ? scheduledEnd(row) : null;
+  const email = buildRenewalCanceledEmail(
+    { scope: "season", access, seasonStillOn: null, monthlyUntil },
+    new Date(),
+  );
+  after(() =>
+    tellMember(admin, { user_id: userId, id: row?.id ?? null }, "renewal_canceled", `season-stopped:${season.orderId}`, email),
+  );
+  return {
+    ok: true,
+    changed: true,
+    message: joined(
+      "Season pass renewal canceled. You keep the season pass you already paid for.",
+      monthlyUntil ? `Your monthly renewal is still on. It stops ${day(monthlyUntil)}.` : "",
+      accessSentence(access, new Date()),
+    ),
+    seasonRenewal: seasonFact(season, false),
+  };
+}
+
 /**
  * Open to a suspended account, unlike everything else here (owner decision,
  * 2026-12-23): a person can always stop a charge.
+ *
+ * A member who kept monthly until their season pass has a second renewal to come,
+ * the pass's own (waiting-renewal.ts). `scope` says which to stop:
+ *
+ *   current  The live renewal only (the default). The season pass still renews.
+ *   both     The live renewal and the season pass renewal.
+ *   season   The season pass renewal only, before or after monthly has stopped.
  */
-export async function cancelMembershipRenewalAction(): Promise<ManageMembershipResult> {
+export async function cancelMembershipRenewalAction(
+  raw?: unknown,
+): Promise<ManageMembershipResult> {
+  const parsed = cancelSchema.safeParse(raw);
+  if (!parsed.success) return refused("Check the form and try again.");
+  const { scope } = parsed.data;
   try {
     const user = await signedIn();
     if (!user) return signInFirst;
     const admin = createAdminClient();
     const row = await ownSubscription(admin, user.id);
-    if (!row) return noRenewal(admin, user.id);
+    const season = await loadWaitingRenewal(admin, user.id);
 
-    const known = (await accessEnd(admin, user.id)) ?? row.current_period_end;
-    const message = (end: string | null) =>
-      `Renewal canceled. ${accessSentence(end, new Date())}`;
-    if (row.cancel_at_period_end) return done(message(known), false);
+    if (season && (scope === "season" || (scope === "both" && !row))) {
+      if (!(await claimSlot())) return refused(TOO_MANY);
+      return await cancelWaiting(admin, user.id, season, row);
+    }
+    if (!row) return noRenewal(admin, user.id);
+    // The pass's own renewal may have been set up since the page was opened, and
+    // is then the live one. Anything else is not what was asked to stop.
+    if (scope === "season" && row.plan !== "season") {
+      return refused("You have no season pass renewal to cancel.");
+    }
+
+    const periods = await loadPeriods(admin, user.id);
+    // The last part month of a renewal set to stop is still charged, so that one
+    // is not off yet whatever this flag says.
+    const alreadyOff = row.cancel_at_period_end && !scheduledEnd(row);
+    const stopSeason = season !== null && scope === "both";
+    const answer = (access: AccessOutline, changed: boolean, seasonOn: boolean) => {
+      const words = accessSentence(access, new Date());
+      const message = !season
+        ? joined("Renewal canceled.", words)
+        : seasonOn
+          ? joined("Monthly renewal canceled.", words, seasonStillRenews(season))
+          : joined("Monthly and season pass renewals canceled.", words);
+      return {
+        ...done(message, changed),
+        ...(season ? { seasonRenewal: seasonFact(season, seasonOn) } : {}),
+      } as ManageMembershipResult;
+    };
+    if (alreadyOff && !stopSeason) {
+      return answer(accessBeside(periods, row, null), false, season !== null);
+    }
     if (!(await claimSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
-    const canceled = await cancelRenewal(admin, row, by);
+    const canceled = alreadyOff
+      ? { ok: true as const, atOnce: false, paidThrough: null }
+      : await cancelRenewal(admin, row, by);
     if (!canceled.ok) return refused(FAILED);
+    // Monthly is off by now, so a failure here is told as "monthly only".
+    const seasonOn =
+      season !== null &&
+      !(stopSeason && (await stopWaitingRenewal(admin, user.id, season.orderId, by)));
 
     // A renewal charged moments ago can be ahead of our own records.
-    const end = canceled.paidThrough ?? known;
-    const email = buildRenewalCanceledEmail(end, new Date());
+    const access = accessBeside(periods, row, canceled.paidThrough);
+    const email = buildRenewalCanceledEmail(
+      { scope: stopSeason ? "both" : "current", access, seasonStillOn: seasonOn ? season : null },
+      new Date(),
+    );
     if (canceled.atOnce) {
       // Claimed under the key the webhook's "membership ended" email uses, so only
       // one goes out. Sent before answering, to be ahead of that event.
@@ -208,7 +334,7 @@ export async function cancelMembershipRenewalAction(): Promise<ManageMembershipR
     } else {
       after(() => tellMember(admin, row, "renewal_canceled", `canceled:${row.id}`, email));
     }
-    return done(message(end));
+    return answer(access, true, seasonOn);
   } catch (err) {
     return logFailure("cancel", err);
   }
@@ -224,6 +350,14 @@ export async function resumeMembershipRenewalAction(): Promise<ManageMembershipR
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
     if (row.status === "past_due") return declined(admin, row);
+    // Set to stop for a season pass, and never restarted, even once that pass is
+    // refunded. A plan can then be bought again at checkout.
+    const stops = scheduledEnd(row);
+    if (stops) {
+      return refused(
+        `Your monthly renewal is set to stop ${day(stops)} and cannot be turned back on. If you no longer have a season pass, you can buy any plan again.`,
+      );
+    }
 
     const renews = row.current_period_end;
     if (!renews || Date.parse(renews) <= Date.now()) return refused(FAILED);
@@ -284,5 +418,127 @@ export async function changeMembershipPlanAction(raw: unknown): Promise<ManageMe
     return done(`Your plan changes to ${PLAN_WORDS[plan]} on ${day(next.current_period_end)}.`);
   } catch (err) {
     return logFailure("plan change", err);
+  }
+}
+
+/** Undo a scheduled move down. The plan restored is the one paid for now. */
+export async function keepMembershipPlanAction(): Promise<ManageMembershipResult> {
+  try {
+    const user = await signedIn();
+    if (!user) return signInFirst;
+    const suspended = await suspendedRefusal();
+    if (suspended) return refused(suspended);
+    const admin = createAdminClient();
+    const row = await ownSubscription(admin, user.id);
+    if (!row) return noRenewal(admin, user.id);
+    if (row.status === "past_due") return declined(admin, row);
+
+    const period = scheduledMoveFrom(
+      await loadPeriods(admin, user.id),
+      {
+        id: row.id,
+        plan: row.plan as MembershipPlan,
+        status: row.status as "active" | "pending",
+        originOrderId: row.origin_order_id,
+      },
+      new Date(),
+    );
+    if (!period) return refused("There is no plan change to undo.");
+    if (row.cancel_at_period_end) return refused("Turn renewal back on first, then switch plans.");
+    if (!(await claimSlot())) return refused(TOO_MANY);
+
+    const by = { actor: "customer" as const, actorUserId: user.id };
+    const kept = await restoreRenewalPlan(admin, row, period.plan, period.endsAt, by);
+    if (!kept.ok) return refused(kept.message ?? FAILED);
+
+    const email = buildPlanKeptEmail({
+      plan: PLAN_WORDS[period.plan],
+      effectiveIso: kept.chargeAt,
+      amountCents: kept.amountCents,
+    });
+    after(() => tellMember(admin, row, "plan_kept", `kept:${row.id}:${period.plan}`, email));
+    return done(
+      `You are keeping ${PLAN_WORDS[period.plan]}. Your next payment is ${formatMoney(kept.amountCents)} on ${day(kept.chargeAt)}.`,
+    );
+  } catch (err) {
+    return logFailure("keep plan", err);
+  }
+}
+
+export type CardUpdateResult =
+  | { ok: true; url: string }
+  | { ok: false; code: "signin"; next: string; message: string }
+  | { ok: false; code: "refused"; message: string };
+
+const NO_CARD_PAGE =
+  "We could not open the card page. Nothing changed. Try again, or contact us if it keeps happening.";
+const NO_RENEWAL_CARD = "There is no card renewal on this account.";
+const cardRefused = (message: string): CardUpdateResult => ({
+  ok: false,
+  code: "refused",
+  message,
+});
+
+/** The signed-in account's own live renewal and Stripe customer, mode checked. */
+async function cardTarget(admin: Admin, userId: string) {
+  const row = await ownSubscription(admin, userId);
+  if (!row?.stripe_subscription_id || stripeMode(row.livemode) === "other") return null;
+  const customerId = await storedStripeCustomer(admin, userId);
+  return customerId ? { row, customerId } : null;
+}
+
+/**
+ * Stripe's hosted page for a new card. Refused for a suspended account, which may
+ * only cancel (owner decision, 2026-12-23), as is applyMembershipCardAction.
+ */
+export async function updateMembershipCardAction(): Promise<CardUpdateResult> {
+  try {
+    const user = await signedIn();
+    if (!user) return { ...signInFirst, ok: false, code: "signin", next: SIGN_IN };
+    const suspended = await suspendedRefusal();
+    if (suspended) return cardRefused(suspended);
+    const admin = createAdminClient();
+    const target = await cardTarget(admin, user.id);
+    if (!target) return cardRefused(NO_RENEWAL_CARD);
+    if (!(await claimSlot())) return cardRefused(TOO_MANY);
+
+    const page = `${SITE.url.replace(/\/+$/, "")}/my-beacon/membership`;
+    // Stripe also refuses here while its portal has no saved configuration.
+    const session = await createCardUpdateSession(target.customerId, page, `${page}?card=updated`);
+    return session.ok ? { ok: true, url: session.data.url } : cardRefused(NO_CARD_PAGE);
+  } catch (err) {
+    console.error("[membership] card page failed", err instanceof Error ? err.message : err);
+    return cardRefused(NO_CARD_PAGE);
+  }
+}
+
+/**
+ * Run when the member lands back from Stripe with a new card: the renewal is
+ * moved to it. Part of updating the card, so refused for a suspended account too.
+ */
+export async function applyMembershipCardAction(): Promise<ManageMembershipResult> {
+  const notMoved =
+    "Your card was saved, but your renewal still uses the old one. Choose Update your card to try again.";
+  try {
+    const user = await signedIn();
+    if (!user) return signInFirst;
+    const suspended = await suspendedRefusal();
+    if (suspended) return refused(suspended);
+    const admin = createAdminClient();
+    const target = await cardTarget(admin, user.id);
+    if (!target) return refused(NO_RENEWAL_CARD);
+    if (!(await claimSlot())) return refused(TOO_MANY);
+
+    const applied = await applyNewCard(target.row, target.customerId);
+    if (applied === "failed") return refused(notMoved);
+    if (applied === "none") return done("Your card has not changed.", false);
+    return done(
+      target.row.status === "past_due"
+        ? "Your new card is saved. We will try the payment again with it."
+        : "Your new card is saved. Your next payment will use it.",
+    );
+  } catch (err) {
+    console.error("[membership] card change failed", err instanceof Error ? err.message : err);
+    return refused(notMoved);
   }
 }

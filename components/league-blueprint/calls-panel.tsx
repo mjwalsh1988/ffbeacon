@@ -118,6 +118,8 @@ export function CallsPanel({
   linkSource,
   signalWindowDays,
   number,
+  chosenPlan = null,
+  customized = false,
 }: {
   view: BlueprintView;
   bands: [number, number];
@@ -127,6 +129,10 @@ export function CallsPanel({
   /** The stored Market Signals window, so the helper names the band the job used. */
   signalWindowDays: number;
   number: string;
+  /** One sentence naming the direction the member chose, when they chose one. */
+  chosenPlan?: string | null;
+  /** The member's own choices shaped these lists. */
+  customized?: boolean;
 }) {
   const entries = Object.entries(view.calls)
     .filter(([id]) => view.players[id])
@@ -147,7 +153,7 @@ export function CallsPanel({
       id="bp-calls"
       number={number}
       title="Buy, sell, hold"
-      helper={`Calls cover the ${a.pricedCount} priced players on this roster. Market signals compare each one with his own last ${signalWindowDays} days of ${view.header.sourceDisplay} values.`}
+      helper={`Calls cover the ${a.pricedCount} priced players on this roster. Market signals compare each one with his own last ${signalWindowDays} days of ${view.header.sourceDisplay} values.${chosenPlan ? ` ${chosenPlan}` : ""}`}
     >
       <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div>
@@ -192,12 +198,19 @@ export function CallsPanel({
                 <h4 id={`bp-buy-${g.position}`} className="text-sm font-semibold text-ink">
                   {positionHeading(g.position, "plural")}
                   <span className="ml-2 inline-flex items-baseline gap-1.5 whitespace-nowrap">
-                    <span className={ROW_FIGURE}>{g.need.toFixed(1)}</span>
-                    <span className={ROW_SUB}>points a week short</span>
+                    {g.need < 0.05 ? (
+                      // Only a position the member asked for gets here.
+                      <span className={ROW_SUB}>your pick, lineup not short</span>
+                    ) : (
+                      <>
+                        <span className={ROW_FIGURE}>{g.need.toFixed(1)}</span>
+                        <span className={ROW_SUB}>points a week short</span>
+                      </>
+                    )}
                   </span>
                 </h4>
                 {g.targets.length === 0 ? (
-                  <p className="mt-2 text-sm text-ink-muted">No owner holds one inside the value window.</p>
+                  <p className="mt-2 text-sm text-ink-muted">No owner holds one inside the value window{customized ? " once your choices are applied" : ""}.</p>
                 ) : (
                   <ul role="list" className="mt-2 divide-y divide-line-soft">
                     {g.targets.map((t) => {

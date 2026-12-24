@@ -119,6 +119,43 @@ beforeEach(() => {
   season = {};
 });
 
+describe("saved choices in the walk", () => {
+  const walkWith = (limitsFor: Parameters<typeof findCrossLeagueTrade>[1]["limitsFor"]) =>
+    findCrossLeagueTrade({} as never, {
+      sleeperLeagueIds: ["100", "200"],
+      sleeperUserId: "u1",
+      sourceSlug: "ktc",
+      cursor: 0,
+      excludeByLeague: new Map(),
+      sessionExcluded: [],
+      limitsFor,
+    });
+
+  it("apply to their own league only, and that league is named", async () => {
+    const plain = await walkWith(undefined);
+    expect(plain.customized).toEqual([]);
+    // Keys, because the fixture numbers its players afresh on every load.
+    expect((await walkWith(async () => null)).suggestions.map((s) => s.key)).toEqual(plain.suggestions.map((s) => s.key));
+
+    const result = await walkWith(async (league) =>
+      league.sleeperLeagueId === "100" ? { skipRosterIds: new Set([2]) } : null,
+    );
+    expect(result.customized).toEqual([{ sleeperLeagueId: "100", name: "League 100" }]);
+    expect(new Set(result.suggestions.map((s) => s.league.sleeperLeagueId))).toEqual(new Set(["200"]));
+  });
+
+  it("leave out a league whose choices could not be read, and name it", async () => {
+    const result = await walkWith(async (league) => {
+      if (league.sleeperLeagueId === "100") throw new Error("down");
+      return null;
+    });
+    expect(result.unreadable).toBe(1);
+    expect(result.choicesUnread).toEqual([{ sleeperLeagueId: "100", name: "League 100" }]);
+    expect((await walkWith(async () => null)).choicesUnread).toEqual([]);
+    expect(result.suggestions.every((s) => s.league.sleeperLeagueId === "200")).toBe(true);
+  });
+});
+
 describe("findCrossLeagueTrade", () => {
   it("moves on to the next leagues instead of re-reading the first one", async () => {
     // The reported failure. The cursor used to stop on the earliest league in

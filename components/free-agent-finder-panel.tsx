@@ -49,7 +49,10 @@ type FinderProps = {
   sleeperUserId: string | null;
   /** Of those leagues, how many we hold rosters for. */
   syncedLeagueCount: number;
-  /** Forwarded on the league links so a deep view lands on this roster. */
+  /**
+   * Set only when these are the leagues of a username the reader looked up. It
+   * goes on the league links, and names that person's team.
+   */
   sleeperUsername: string | null;
 };
 
@@ -293,9 +296,6 @@ function SyncNotice({
 
 /* ---------- combobox ---------- */
 
-/** Set by the tool page's save form, read once by the search box. */
-export const FOCUS_AFTER_SAVE_KEY = "ffbeacon.faf.focus-search";
-
 const FETCH_HEADERS = { "x-requested-with": "ff-beacon" } as const;
 const MIN_QUERY = 2;
 
@@ -328,20 +328,6 @@ function PlayerCombobox({
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // A reader who just saved their Sleeper username on the tool page lands here
-  // after a refresh that unmounted the form they were typing in. Put them in the
-  // search box rather than leaving focus on the page body.
-  useEffect(() => {
-    try {
-      if (window.sessionStorage.getItem(FOCUS_AFTER_SAVE_KEY)) {
-        window.sessionStorage.removeItem(FOCUS_AFTER_SAVE_KEY);
-        inputRef.current?.focus();
-      }
-    } catch {
-      // Storage blocked: focus simply stays where the browser put it.
-    }
-  }, []);
 
   const trimmed = query.trim();
   const longEnough = trimmed.length >= MIN_QUERY;
@@ -762,7 +748,9 @@ function LeagueRow({
   );
 
   const holder = league.isYours
-    ? "on your team"
+    ? sleeperUsername
+      ? `on @${sleeperUsername}'s team`
+      : "on your team"
     : league.rosteredBy
       ? `on ${league.rosteredBy}'s team`
       : "on another team";

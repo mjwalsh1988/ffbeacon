@@ -7,11 +7,14 @@ export function CheckoutSummary({
   rows,
   totalCents,
   access,
+  earlier,
   renewal,
 }: {
   rows: SummaryRow[];
   totalCents: number;
   access: string;
+  /** What happens to the renewal the reader already has; empty when they have none. */
+  earlier: string;
   renewal: string;
 }) {
   return (
@@ -35,6 +38,7 @@ export function CheckoutSummary({
         </div>
       </dl>
       <p className="mt-3 text-base text-ink">{access}</p>
+      {earlier && <p className="mt-2 text-base text-ink">{earlier}</p>}
       <p className="mt-2 text-base text-ink">{renewal}</p>
       <p className="mt-2 text-sm text-ink-muted">All sales are final.</p>
     </section>

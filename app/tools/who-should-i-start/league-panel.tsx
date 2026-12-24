@@ -12,7 +12,7 @@
  * collapsed "Connect a league" block is replaced by the identity card, the
  * lookup runs itself once on mount through the saved handle (D8: the league
  * list is the better answer and it should be waiting), and the form still
- * exists behind Change for the visit where they want a leaguemate's leagues
+ * exists behind Look up a username for the visit where they want a leaguemate's leagues
  * instead. That auto-run is ONE call, through the same server action and the
  * same rate-limit bucket a typed lookup uses (D7). Nothing bypasses anything.
  *
@@ -55,7 +55,6 @@ import {
   gateRenderPlan,
 } from "@/components/sleeper-handle/handle-gate";
 import type { IdentityCardStatus } from "@/components/sleeper-handle/identity-card";
-import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
 import type { HandleGateState } from "@/lib/sleeper-handle/types";
 import {
   connectBreakdownLeagues,
@@ -103,10 +102,6 @@ export function LeaguePanel({
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState("");
   const [season, setSeason] = useState(defaultSeason);
-  // Unticked when a handle is already saved, ticked for a signed-in reader who
-  // has none. The usual reason to open this form when you already have one
-  // saved is a one-off look at somebody else's leagues (D5).
-  const [saveHandle, setSaveHandle] = useState(plan.saveByDefault);
   const [leagues, setLeagues] = useState<BreakdownLeague[] | null>(null);
   const [sleeperUserId, setSleeperUserId] = useState<string | null>(null);
   const [picked, setPicked] = useState<string>("");
@@ -212,21 +207,7 @@ export function LeaguePanel({
   async function onConnect(event: React.FormEvent) {
     event.preventDefault();
     shiftFocusRef.current = true;
-    const typed = username.trim();
-
-    // Saving first, so the handle we look up and the handle we stored are the
-    // same one. A refused save (Sleeper does not know it) stops the lookup too,
-    // because the lookup was going to fail on the same handle.
-    if (saveHandle && handleGate.kind !== "guest") {
-      const saved = await saveSleeperHandle({ username: typed });
-      if (!saved.ok) {
-        setConnectRetryable(false);
-        setConnectError(saved.error);
-        return;
-      }
-    }
-
-    await runConnect({ username: typed }, season);
+    await runConnect({ username: username.trim() }, season);
   }
 
   const retry = useCallback(() => {
@@ -449,24 +430,6 @@ export function LeaguePanel({
         {connecting ? "Finding leagues" : "Find my leagues"}
       </button>
 
-      {/* Nothing to save into while signed out, so the notice under this form
-          carries the sign-in link instead. */}
-      {handleGate.kind !== "guest" && (
-        <label
-          htmlFor={`${baseId}-save`}
-          className="flex min-h-11 w-full items-center gap-2 text-xs text-ink-muted"
-        >
-          <input
-            id={`${baseId}-save`}
-            name="save"
-            type="checkbox"
-            checked={saveHandle}
-            onChange={(e) => setSaveHandle(e.target.checked)}
-            className="h-4 w-4 accent-violet"
-          />
-          Save this as my Sleeper username
-        </label>
-      )}
     </form>
   );
 
@@ -613,9 +576,9 @@ export function LeaguePanel({
       <div id={`${baseId}-form`}>
         {open && (
           <>
-            {/* The gate renders the form and, under it, the one sentence about
-                saving a username: the sign-in link for a guest, the checkbox
-                above for a signed-in reader who has saved nothing. */}
+            {/* The gate renders the lookup form and, under it, the sign-in link
+                for a guest or the separate save form for a signed-in reader
+                who has saved nothing. */}
             <SleeperHandleGate
               state={handleGate}
               toolName="the Beacon Breakdown"

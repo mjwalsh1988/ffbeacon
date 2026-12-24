@@ -23,7 +23,9 @@ import "server-only";
  * an "as of" line and says the latest rebuild failed.
  *
  * VIEWER INDEPENDENT (types.ts rule 3): no tendency, no declined keys, no
- * username enters a build. The format is the league's own (CLAUDE.md League
+ * username enters a build that is stored here. A member's own choices go
+ * through buildPersonalView at the foot of this file, whose answer is kept by
+ * personal.ts in a table of its own and never in the shared row. The format is the league's own (CLAUDE.md League
  * Pulse Format Resolution); the source is the reader's resolved one, which is
  * part of the cache key.
  */
@@ -77,7 +79,9 @@ import {
   writeCachedBlueprint,
 } from "./cache";
 import { claimBlueprintBuildSlot } from "./rate-limit";
+import type { BlueprintPosition } from "./default-settings";
 import { loadLeagueBlueprintSettings, type LeagueBlueprintSettings } from "./settings";
+import type { MemberAdvice } from "./choices";
 import { buildStrategy, type StrategyBuild } from "./strategy";
 import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
 import { inferStrategy } from "@/lib/trade-finder/types";
@@ -195,24 +199,22 @@ function asIds(value: Json | null | undefined): string[] {
   return value.filter((v): v is string => typeof v === "string" && v.length > 0 && v !== "0");
 }
 
-async function rebuildBlueprint(
-  args: LoadBlueprintArgs & {
-    context: LeagueContext;
-    settings: LeagueBlueprintSettings;
-    season: string;
-    now: Date;
-  },
-): Promise<BlueprintView> {
+type BuildArgs = Pick<LoadBlueprintArgs, "admin" | "league" | "rosterId"> & {
+  context: LeagueContext;
+  settings: LeagueBlueprintSettings;
+  season: string;
+  now: Date;
+};
+
+/** One member's own version of a plan: their choices, and the deals they passed on. */
+export type PersonalBuild = { advice: MemberAdvice; passedKeys: string[] };
+
+/** Every read a plan needs, then the assembly. Writes nothing. */
+async function assembleView(args: BuildArgs, personal?: PersonalBuild): Promise<BlueprintView> {
   const { admin, league, rosterId, context, settings, season, now } = args;
   const seasonNum = Number(season);
-
-  // Refreshes rosters' power rankings and Power Pulse when their own TTLs say
-  // so. Positional WAR and the Manager Ledger are never computed here.
-  await pulseLeagueDerived(admin, league.id, {
-    resynced: args.resynced,
-    includePositionalWar: false,
-    includeManagerLedger: false,
-  });
+  const limits = personal?.advice.limits;
+  const wantPositions = personal?.advice.wantPositions ?? [];
 
   const isDynasty = context.derived.league_type === "dynasty";
   const [cards, pulseView, ledgerView, finder, rosterRow, pulseSettings, signalCheck, topRow] =
@@ -280,9 +282,13 @@ async function rebuildBlueprint(
     ]),
   );
 
-  // The trade strategy board: the same strategy Trade Ideas opens on, run for
-  // the viewed roster with no per-viewer inputs.
-  const myStatus = pulseView?.teams.find((t) => t.sleeperRosterId === rosterId)?.status?.key ?? null;
+  // The trade strategy board: the same strategy Trade Ideas opens on. A
+  // member's chosen direction stands in for the standing it disagrees with.
+  const myStatus = limits?.myDirection
+    ? limits.myDirection === "rebuild"
+      ? "rebuilder"
+      : "competitor"
+    : (pulseView?.teams.find((t) => t.sleeperRosterId === rosterId)?.status?.key ?? null);
   const strategyMode = inferStrategy(
     finder.isDynasty ? "dynasty" : "redraft",
     myStatus,
@@ -366,6 +372,7 @@ async function rebuildBlueprint(
     strategy,
     tradesClosed,
     settings,
+    ...(personal ? { member: personal.advice } : {}),
   });
 
   // The calls come first and the strategy board respects them: a "Build
@@ -380,29 +387,50 @@ async function rebuildBlueprint(
       .map(([id]) => id),
   );
   const noDeals: StrategyBuild = { entries: [], playerIds: [], runs: 0 };
+  const search = (goal: TradeGoal | undefined, positions?: BlueprintPosition[]) =>
+    findTrades({
+      myRosterId: rosterId,
+      teams: finder.teams,
+      startingSlots: finder.startingSlots,
+      isDynasty: finder.isDynasty,
+      allowPicks: finder.allowPicks,
+      strategy: strategyMode,
+      goal,
+      targetPlayerIds: [],
+      offerPlayerIds: [],
+      excludeKeys: personal?.passedKeys ?? [],
+      quality: { config: quality, poolMax: finder.poolMax },
+      ...(positions ? { wantPositions: positions } : {}),
+      ...(limits ? { limits } : {}),
+    });
   const strategy = tradesClosed ? noDeals : await buildStrategy({
-    run: (goal?: TradeGoal) =>
-      findTrades({
-        myRosterId: rosterId,
-        teams: finder.teams,
-        startingSlots: finder.startingSlots,
-        isDynasty: finder.isDynasty,
-        allowPicks: finder.allowPicks,
-        strategy: strategyMode,
-        goal,
-        targetPlayerIds: [],
-        offerPlayerIds: [],
-        excludeKeys: [],
-        quality: { config: quality, poolMax: finder.poolMax },
-      }),
+    run: (goal?: TradeGoal) => search(goal),
+    ...(wantPositions.length > 0 ? { runWanted: (goal?: TradeGoal) => search(goal, wantPositions) } : {}),
     grade: (suggestions) => gradeSuggestions(admin, finder.sleeperLeague, suggestions),
     myRosterId: rosterId,
     picks: pickByKey,
     maxRuns: settings.strategy.maxRuns,
     pivotGapPct: settings.strategy.pivotGapPct,
     protectedIds,
+    limited: personal !== undefined,
   });
   const view = buildBlueprintView(inputsWith(strategy));
+  // inferStrategy reads value alone once the reader's games are done, whatever
+  // direction they saved. The page must not say the deals follow it.
+  return limits?.myDirection && finder.seasonDone ? { ...view, directionNotInDeals: true } : view;
+}
+
+/** The shared plan: refresh what it reads, build it, store it. */
+async function rebuildBlueprint(args: BuildArgs & { resynced: boolean }): Promise<BlueprintView> {
+  const { admin, league, rosterId, context, settings, season, now } = args;
+  // Refreshes rosters' power rankings and Power Pulse when their own TTLs say
+  // so. Positional WAR and the Manager Ledger are never computed here.
+  await pulseLeagueDerived(admin, league.id, {
+    resynced: args.resynced,
+    includePositionalWar: false,
+    includeManagerLedger: false,
+  });
+  const view = await assembleView(args);
 
   // Fingerprint after the derived sync, so the stored row names what it read.
   const fpInput = await loadFingerprintInput(admin, {
@@ -413,7 +441,7 @@ async function rebuildBlueprint(
     source: context.sourceSlug,
     settingsVersion: settings.version,
     league,
-    isDynasty,
+    isDynasty: context.derived.league_type === "dynasty",
     now,
   });
   await writeCachedBlueprint(admin, {
@@ -429,6 +457,20 @@ async function rebuildBlueprint(
     (err) => console.error("[league-blueprint] age history write failed", err),
   );
   return view;
+}
+
+/**
+ * One member's plan for their own team, built and handed back, never stored
+ * here. The caller (personal.ts) has already checked the member, claimed the
+ * build slot and just loaded the shared plan, so the derived sync is not run
+ * again.
+ */
+export async function buildPersonalView(
+  args: Pick<LoadBlueprintArgs, "admin" | "league" | "rosterId"> & { context: LeagueContext; season: string; now: Date },
+  personal: PersonalBuild,
+): Promise<BlueprintView> {
+  const settings = await loadLeagueBlueprintSettings(args.admin);
+  return assembleView({ ...args, settings }, personal);
 }
 
 /**

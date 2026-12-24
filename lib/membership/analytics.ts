@@ -11,7 +11,9 @@
 
 import { easternParts } from "@/lib/relays/eastern-time";
 import { graceEndsAt } from "./access";
+import { monthlyChargesBefore } from "./monthly-charges";
 import { accessTimeline, activePeriod, effectiveEnd } from "./periods";
+import { scheduledEnd } from "./season-switch";
 import {
   PLAN_RANK,
   type MembershipContext,
@@ -53,6 +55,8 @@ export interface AnalyticsSubscription {
   past_due_since: string | null;
   canceled_at: string | null;
   cancel_reason: string | null;
+  /** The stop date and billing anchor of monthly kept until a season. */
+  metadata?: unknown;
 }
 
 export interface AnalyticsEvent {
@@ -128,6 +132,9 @@ export function monthKey(at: string | Date): string {
   const parts = easternParts(at);
   return `${parts.year}-${String(parts.month).padStart(2, "0")}`;
 }
+
+/** The month access that ends at `iso` was last in. An end at midnight is the day before's. */
+const endMonth = (iso: string) => monthKey(new Date(Date.parse(iso) - 1));
 
 export function monthLabel(key: string): string {
   const [year, month] = key.split("-").map(Number);
@@ -372,14 +379,39 @@ export function cancellations(events: AnalyticsEvent[]): Cancellation[] {
 }
 
 /**
+ * Whether a season pass that ended goes on next season: one is already held, or
+ * its card renewal is on. The months between seasons are not a member leaving.
+ */
+function seasonGoesOn(
+  rows: MembershipPeriod[],
+  end: number,
+  renewing: Set<string>,
+  now: Date,
+): boolean {
+  const last = rows.find((p) => p.plan === "season" && effectiveEnd(p).getTime() === end);
+  if (!last || last.revokedAt || last.seasonYear === null) return false;
+  const following = last.seasonYear + 1;
+  if (rows.some((p) => p.plan === "season" && p.seasonYear === following && !p.revokedAt)) {
+    return true;
+  }
+  // The renewal is due within the year, so one that is older did not come.
+  return renewing.has(last.userId) && now.getTime() < end + 366 * DAY_MS;
+}
+
+/**
  * When paid access stopped and did not start again within the grace days. A run
- * made only of admin grants is not counted.
+ * made only of admin grants is not counted, nor is the end of a season for a
+ * member whose next season is held or on its way.
  */
 export function accessEndings(
   periods: MembershipPeriod[],
   now: Date,
   graceDays: number,
+  subscriptions: AnalyticsSubscription[] = [],
 ): string[] {
+  const renewing = new Set(
+    subscriptions.filter((s) => willRenew(s) && s.plan === "season").map((s) => s.user_id),
+  );
   const gap = graceDays * DAY_MS;
   const ends: string[] = [];
   for (const rows of byUser(periods, (p) => p.userId).values()) {
@@ -400,7 +432,8 @@ export function accessEndings(
       } else runs.push({ ...window });
     }
     for (const run of runs) {
-      if (run.paid && run.end + gap <= now.getTime()) ends.push(new Date(run.end).toISOString());
+      if (!run.paid || run.end + gap > now.getTime()) continue;
+      if (!seasonGoesOn(rows, run.end, renewing, now)) ends.push(new Date(run.end).toISOString());
     }
   }
   return ends;
@@ -462,12 +495,21 @@ export function movementFigures(
     row.refunds += 1;
     row.refundedCents += order.refunded_cents;
   }
+  // A move down that was undone never took effect, so the pair counts as nothing.
+  const lastMove = new Map<string, AnalyticsEvent>();
+  const undone = new Set<string>();
+  for (const event of oldestFirst(data.events)) {
+    if (event.kind !== "plan_changed" || !event.subscription_id) continue;
+    const moved = lastMove.get(event.subscription_id);
+    if (field(event.data, "undo") !== true) lastMove.set(event.subscription_id, event);
+    else if (moved) undone.add(moved.id);
+  }
   for (const event of data.events) {
     const row = at(event.created_at);
     if (!row) continue;
     if (event.kind === "payment_failed") row.renewalsFailed += 1;
     if (event.kind === "renewal_turned_on") row.turnedBackOn += 1;
-    if (event.kind === "plan_changed") {
+    if (event.kind === "plan_changed" && !undone.has(event.id)) {
       const from = PLAN_RANK[field(event.data, "from") as MembershipPlan];
       const to = PLAN_RANK[field(event.data, "to") as MembershipPlan];
       if (to < from) row.downgrades += 1;
@@ -477,8 +519,8 @@ export function movementFigures(
     const row = at(cancel.at);
     if (row) row.cancels[cancel.by] += 1;
   }
-  for (const end of accessEndings(data.periods, now, graceDays)) {
-    const row = at(end);
+  for (const end of accessEndings(data.periods, now, graceDays, data.subscriptions)) {
+    const row = index.get(endMonth(end));
     if (row) row.ended += 1;
   }
   return rows;
@@ -575,10 +617,11 @@ export function oneTimeChurn(data: AnalyticsData, now: Date): OneTimeChurnRow[] 
   for (const period of data.periods) {
     if (period.revokedAt || !period.orderId) continue;
     const order = orders.get(period.orderId);
-    if (!order || order.context.autoRenew !== false) continue;
+    // The last month of monthly kept until a season is a renewal, not a purchase.
+    if (!order || order.context.autoRenew !== false || order.context.renewal) continue;
     const end = Date.parse(period.endsAt);
     if (end > now.getTime()) continue;
-    const row = index.get(monthKey(period.endsAt));
+    const row = index.get(endMonth(period.endsAt));
     if (!row) continue;
     const deadline = end + REBUY_DAYS * DAY_MS;
     const again = (purchases.get(period.userId) ?? []).some((o) => {
@@ -614,6 +657,20 @@ export interface UpcomingEnd {
   why: "turned-off" | "one-time" | "granted";
 }
 
+/** What the next charge takes: less than usual for the last days before a season. Null when none is left. */
+function nextChargeCents(sub: AnalyticsSubscription): number | null {
+  const stopsAt = scheduledEnd(sub);
+  if (!stopsAt || !sub.current_period_end) return sub.renewal_amount_cents;
+  const anchor = field(sub.metadata, "trial_end");
+  const { charges } = monthlyChargesBefore({
+    nextChargeAt: new Date(sub.current_period_end),
+    anchor: typeof anchor === "number" ? new Date(anchor * 1000) : null,
+    seasonStartsAt: new Date(stopsAt),
+    amountCents: sub.renewal_amount_cents,
+  });
+  return charges[0]?.amountCents ?? null;
+}
+
 export function upcoming(data: AnalyticsData, now: Date) {
   const horizon = now.getTime() + UPCOMING_DAYS * DAY_MS;
   const inWindow = (iso: string) => Date.parse(iso) > now.getTime() && Date.parse(iso) <= horizon;
@@ -626,12 +683,18 @@ export function upcoming(data: AnalyticsData, now: Date) {
         s.current_period_end !== null &&
         inWindow(s.current_period_end),
     )
-    .map((s) => ({
-      userId: s.user_id,
-      plan: s.plan as MembershipPlan,
-      dueAt: s.current_period_end as string,
-      amountCents: s.renewal_amount_cents,
-    }))
+    .flatMap((s) => {
+      const amountCents = nextChargeCents(s);
+      if (amountCents === null) return [];
+      return [
+        {
+          userId: s.user_id,
+          plan: s.plan as MembershipPlan,
+          dueAt: s.current_period_end as string,
+          amountCents,
+        },
+      ];
+    })
     .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
 
   const renewing = new Set(data.subscriptions.filter(willRenew).map((s) => s.user_id));

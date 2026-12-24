@@ -125,7 +125,6 @@ export function CalculatorLeaguePicker({
           pending={finding}
           busy={finding || syncing}
           error={lookupError}
-          saveHandle={null}
         />
       </div>
 

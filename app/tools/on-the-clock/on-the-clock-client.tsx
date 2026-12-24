@@ -641,7 +641,7 @@ export function OnTheClockClient({
     savedIdentity && actingUsername
       ? {
           stepOneLabel: `Connected as @${actingUsername}`,
-          stepOneHint: "Change it any time",
+          stepOneHint: "Look up anyone here",
         }
       : {};
 
@@ -2554,7 +2554,7 @@ export function OnTheClockClient({
               status line below. */}
           <p className="mt-4 text-base leading-relaxed text-ink-muted">
             {savedIdentity
-              ? "We load every draft on your saved Sleeper username, whether drafting now, pre-draft, or completed. Press Change to look up a different one."
+              ? "We load every draft on your saved Sleeper username, whether drafting now, pre-draft, or completed. Press Look up a username to see somebody else's."
               : "Enter your Sleeper username to load every draft you are in, whether drafting now, pre-draft, or completed, and step into the draft room."}
           </p>
 
@@ -2571,7 +2571,8 @@ export function OnTheClockClient({
               statusMessage={autoMessage}
               onRetry={runAutoLookup}
               clearHref="/tools/on-the-clock"
-              renderForm={({ saveByDefault, inCard, handle }) => (
+              onAccountSaved={(saved) => connect(saved.username, defaultSeason)}
+              renderForm={({ inCard, handle }) => (
                 <UsernameGate
                   defaultUsername={
                     inCard
@@ -2584,8 +2585,6 @@ export function OnTheClockClient({
                   onConnect={connect}
                   pending={connecting}
                   error={connectError}
-                  saveByDefault={saveByDefault}
-                  showSaveOption={handleGate.kind !== "guest"}
                 />
               )}
             />
@@ -2662,15 +2661,13 @@ export function OnTheClockClient({
               void runAutoLookup();
             }}
             clearHref="/tools/on-the-clock"
-            renderForm={({ saveByDefault }) => (
+            renderForm={() => (
               <UsernameGate
                 defaultUsername=""
                 defaultSeason={defaultSeason}
                 onConnect={connect}
                 pending={connecting}
                 error={connectError}
-                saveByDefault={saveByDefault}
-                showSaveOption
               />
             )}
           />

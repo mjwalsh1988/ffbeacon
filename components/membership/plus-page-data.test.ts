@@ -1,0 +1,113 @@
+/** The member line of /plus: how far the reader's access runs. */
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mergeMembershipSettings } from "@/lib/membership/default-settings";
+import type { MembershipPeriod } from "@/lib/membership/types";
+import { loadPlusPage } from "./plus-page-data";
+
+const h = vi.hoisted(() => ({
+  periods: [] as unknown[],
+  declined: null as null | Record<string, unknown>,
+  underway: false,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => {
+  const query = {
+    select: () => query,
+    eq: () => query,
+    maybeSingle: async () => ({ data: h.declined, error: null }),
+  };
+  return {
+    createAdminClient: () => ({}),
+    createClient: async () => ({
+      auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
+      from: () => query,
+    }),
+  };
+});
+vi.mock("@/lib/membership/renewing", async (original) => ({
+  ...(await original<typeof import("@/lib/membership/renewing")>()),
+  loadRenewalUnderway: async () => h.underway,
+}));
+vi.mock("@/lib/membership/store", () => ({ loadPeriods: async () => h.periods }));
+vi.mock("@/lib/membership/settings", () => ({
+  loadMembershipSettings: async () => mergeMembershipSettings({ sales: { enabled: true } }),
+}));
+vi.mock("@/lib/commerce/products", () => ({
+  loadMembershipProducts: async () => ({
+    monthly: { membership_plan: "monthly", price_cents: 700, badge: null },
+  }),
+}));
+vi.mock("@/lib/commerce/settings", () => ({
+  loadCommerceSettings: async () => ({ payments: { stripe: false, paypal: true, venmo: true } }),
+}));
+vi.mock("@/lib/membership/review-prices", () => ({
+  readReviewPrices: async () => ({ basic: null, premium: null }),
+}));
+vi.mock("@/lib/stripe/client", () => ({ stripeConfigured: () => false }));
+
+const period = (startsAt: string, endsAt: string): MembershipPeriod => ({
+  id: startsAt,
+  userId: "u1",
+  plan: "monthly",
+  startsAt,
+  endsAt,
+  seasonYear: null,
+  source: "order",
+  orderId: "o1",
+  subscriptionId: "s1",
+  revokedAt: null,
+  revokedReason: null,
+});
+
+const NOW = new Date("2027-03-10T17:00:00.000Z");
+const line = async () => (await loadPlusPage(NOW)).member;
+
+beforeEach(() => {
+  h.periods = [];
+  h.declined = null;
+  h.underway = false;
+});
+
+describe("the member line", () => {
+  it("runs to the end of periods that follow each other", async () => {
+    h.periods = [
+      period("2027-03-01T05:00:00.000Z", "2027-04-01T04:00:00.000Z"),
+      period("2027-04-01T04:00:00.000Z", "2027-05-01T04:00:00.000Z"),
+    ];
+    expect(await line()).toEqual({ through: "April 30, 2027" });
+  });
+
+  it("counts a window that has not started", async () => {
+    h.periods = [period("2027-08-01T04:00:00.000Z", "2028-02-01T05:00:00.000Z")];
+    expect(await line()).toEqual({ starts: "August 1, 2027", through: "January 31, 2028" });
+    expect((await loadPlusPage(NOW)).mastheadLine).toBe(
+      "Your membership starts August 1, 2027 and runs through January 31, 2028.",
+    );
+  });
+
+  it("stays a member while a renewal just due is being processed", async () => {
+    h.periods = [period("2027-02-10T05:00:00.000Z", "2027-03-10T16:30:00.000Z")];
+    h.underway = true;
+    expect(await line()).toEqual({ through: null });
+    expect((await loadPlusPage(NOW)).mastheadLine).toBe(
+      "You have Beacon Plus. Your renewal is being processed.",
+    );
+  });
+
+  it("keeps a declined card a member through the grace days", async () => {
+    h.periods = [period("2027-02-09T05:00:00.000Z", "2027-03-09T05:00:00.000Z")];
+    h.declined = { id: "s1", origin_order_id: "o1", past_due_since: "2027-03-09T05:00:00.000Z" };
+    const model = await loadPlusPage(NOW);
+    expect(model.member).not.toBeNull();
+    expect(model.mastheadLine).toContain("You have Beacon Plus through");
+  });
+
+  it("is not a member once the period and any grace are over", async () => {
+    h.periods = [period("2026-12-01T05:00:00.000Z", "2027-01-01T05:00:00.000Z")];
+    expect(await line()).toBeNull();
+    h.declined = { id: "s1", origin_order_id: "o1", past_due_since: "2027-01-01T05:00:00.000Z" };
+    expect(await line()).toBeNull();
+  });
+});

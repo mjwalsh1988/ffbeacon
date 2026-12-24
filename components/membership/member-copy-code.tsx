@@ -12,13 +12,15 @@ export function MemberCopyCode({ code }: { code: string }) {
     [],
   );
   const copy = async () => {
+    if (timer.current) clearTimeout(timer.current);
     try {
       await navigator.clipboard.writeText(code);
       setMessage("Code copied.");
     } catch {
+      // Left on screen: it tells the reader what to do next.
       setMessage("Clipboard unavailable. Select the code and copy it.");
+      return;
     }
-    if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setMessage(""), 2500);
   };
   return (
@@ -31,7 +33,7 @@ export function MemberCopyCode({ code }: { code: string }) {
       >
         Copy code
       </button>
-      <span role="status" className="sr-only">
+      <span role="status" className="text-sm text-ink">
         {message}
       </span>
     </>

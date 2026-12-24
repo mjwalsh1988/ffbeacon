@@ -7,6 +7,7 @@
 
 import { useId } from "react";
 import { CHOICE, Fieldset, NO_METHODS } from "@/components/commerce/checkout-parts";
+import { manualWords } from "@/components/commerce/manual-words";
 import { isManual, type CheckoutMethod } from "./checkout-copy";
 
 const CHOICES: Record<CheckoutMethod, { title: string; body: string }> = {
@@ -62,7 +63,7 @@ export function CheckoutPaymentField({
             onClick={onToggle}
             className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-2"
           >
-            Pay with PayPal or Venmo instead
+            Pay with {manualWords(available)} instead
           </button>
         )}
         <div id={`${id}-methods`} hidden={!showRadios}>

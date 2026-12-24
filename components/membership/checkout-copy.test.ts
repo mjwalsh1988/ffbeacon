@@ -4,6 +4,7 @@ import {
   accessSentence,
   appliedMessage,
   consentSentence,
+  earlierRenewalSentence,
   manualNote,
   planChoice,
   renewalSentence,
@@ -36,6 +37,8 @@ const quote = (over: Partial<MembershipPreview> = {}): MembershipPreview => ({
   renewsAt: "2027-04-10T16:00:00Z",
   renewalCents: 799,
   couponRecurring: false,
+  monthlySwitch: null,
+  endsRenewalOf: null,
   ...over,
 });
 
@@ -60,6 +63,11 @@ describe("the access and renewal sentences", () => {
     );
   });
 
+  it("takes the yearly day of a season renewal from its date", () => {
+    const moved = { ...season, renewsAt: "2028-09-01T04:00:00Z" };
+    expect(renewalSentence("season", moved, "stripe", false)).toContain("then every September 1 until");
+  });
+
   it("says a manual payment is one period from confirmation", () => {
     expect(accessSentence("monthly", quote(), "paypal")).toBe(
       "Access for one month from the time we confirm your payment.",
@@ -67,7 +75,11 @@ describe("the access and renewal sentences", () => {
     expect(renewalSentence("monthly", quote(), "venmo", false)).toBe(
       "This is one payment. It does not renew.",
     );
-    expect(manualNote("season", season)).toContain("Your pass starts August 1, 2027.");
+    const note = manualNote("season", season, 24, "paypal");
+    expect(note).toContain("Your pass starts August 1, 2027.");
+    expect(note).toContain("We confirm PayPal payments by hand");
+    expect(note).not.toContain("Venmo");
+    expect(manualNote("season", season, 36, "venmo")).toContain("up to 36 hours to start.");
   });
 
   it("asks for no card when nothing is due", () => {
@@ -129,5 +141,43 @@ describe("the summary", () => {
     expect(
       appliedMessage("ALL", quote({ couponDiscountCents: 799, amountCents: 0, freeByCoupon: true })),
     ).toContain("it includes no team review");
+  });
+});
+
+describe("the renewal the reader already has", () => {
+  const monthlySwitch = {
+    subscriptionId: "s",
+    accessEndsAt: "2027-07-10T16:00:00Z",
+    seasonStartsAt: "2027-08-01T04:00:00Z",
+    charges: [{ at: "2027-07-10T16:00:00Z", amountCents: 555, partial: true }],
+    stopsAt: "2027-08-01T04:00:00Z",
+  };
+
+  it("says when a smaller plan stops, by method", () => {
+    const moving = quote({ endsRenewalOf: "monthly" });
+    expect(earlierRenewalSentence(moving, null, "stripe")).toContain("when this order goes through");
+    expect(earlierRenewalSentence(moving, null, "paypal")).toContain("when we confirm your payment");
+    expect(earlierRenewalSentence(quote(), null, "stripe")).toBe("");
+  });
+
+  it("repeats the choice, and says nothing until there is one", () => {
+    const q = quote({ monthlySwitch });
+    expect(earlierRenewalSentence(q, null, "stripe")).toBe("");
+    expect(earlierRenewalSentence(q, "month-end", "stripe")).toContain("not charged again");
+    expect(earlierRenewalSentence(q, "month-end", "venmo")).toContain(
+      "Monthly stops when we confirm your payment.",
+    );
+  });
+
+  it("names the days off when monthly simply ends before the season", () => {
+    const ends = quote({
+      endsRenewalOf: "monthly",
+      startsAt: "2027-08-01T04:00:00Z",
+      monthlyGapWords: "no access on July 31, 2027",
+    });
+    expect(earlierRenewalSentence(ends, null, "stripe")).toBe(
+      "Your monthly renewal stops when this order goes through, and your card is not charged for it again. You have no access on July 31, 2027. Your season pass starts August 1, 2027.",
+    );
+    expect(earlierRenewalSentence(ends, null, "venmo")).toContain("A charge due before then still happens.");
   });
 });

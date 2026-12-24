@@ -4,7 +4,7 @@
  * transition are stubs.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bustMemo } from "@/lib/memo-ttl";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "@/lib/membership/settings";
 import { fakeDb } from "@/lib/membership/test-db";
@@ -67,6 +67,8 @@ const INPUT = {
   couponCode: "",
   reviewAddOn: null as "basic" | "premium" | null,
   expectedCents: 799,
+  monthlyChoice: null as "month-end" | "until-season" | null,
+  renewalConsent: null as string | null,
 };
 
 const REVIEWS = [
@@ -103,10 +105,21 @@ function seed(extra: Record<string, Record<string, unknown>[]> = {}, salesOn = t
   });
 }
 
-const run = (over: Partial<typeof INPUT> = {}) => createMembershipOrderAction({ ...INPUT, ...over });
+/** The sentence the page shows for the default purchase, dated from the fixed clock. */
+const AGREED =
+  "I agree that $7.99 will be charged to my card on May 10, 2027 and every month after that until I cancel.";
+
+const run = (over: Partial<typeof INPUT> = {}) =>
+  createMembershipOrderAction({ ...INPUT, renewalConsent: AGREED, ...over });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-04-10T16:00:00Z"));
   bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
   vi.spyOn(console, "error").mockImplementation(() => {});
   h.user = { id: "u", email: "u@example.com" };
@@ -147,8 +160,22 @@ describe("createMembershipOrderAction refusals", () => {
     expect(h.createOrder).not.toHaveBeenCalled();
   });
 
-  it("refuses a stale price before claiming a slot", async () => {
+  it("refuses a stale price", async () => {
     expect(await run({ expectedCents: 1 })).toMatchObject({ code: "stale" });
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("claims a slot before anything is read to price the order, and after the free checks", async () => {
+    h.claim.mockResolvedValue(false);
+    expect(await run()).toMatchObject({ message: expect.stringContaining("a lot of orders") });
+    const read = new Set(h.db.log.map((entry) => entry.table));
+    for (const table of ["products", "orders", "membership_periods"]) {
+      expect(read.has(table)).toBe(false);
+    }
+    h.claim.mockClear();
+    await createMembershipOrderAction({ plan: "gold" });
+    h.suspended = "Suspended.";
+    await run();
     expect(h.claim).not.toHaveBeenCalled();
   });
 
@@ -252,7 +279,7 @@ describe("createMembershipOrderAction endings", () => {
   });
 
   it("meters a typed code before looking it up", async () => {
-    h.claim.mockResolvedValue(false);
+    h.claim.mockImplementation(async ({ bucket }) => bucket !== "order-coupon-preview");
     seed({ coupons: [coupon()] });
     expect(await run({ couponCode: "NOPE", expectedCents: 1 })).toMatchObject({
       message: "That is a lot of tries. Give it a minute.",
@@ -306,5 +333,116 @@ describe("previewMembershipQuoteAction", () => {
       membership_subscriptions: [{ id: "s", user_id: "u", plan: "monthly", status: "active" }],
     });
     expect(await previewMembershipQuoteAction("monthly", "", null)).toMatchObject({ ok: false });
+  });
+});
+
+describe("agreeing to the renewal", () => {
+  it("refuses a renewing card without it", async () => {
+    expect(await run({ renewalConsent: null })).toMatchObject({
+      code: "refused",
+      message: "Check the box to agree to the renewal.",
+    });
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("refuses a sentence that is not the server's own", async () => {
+    const other = AGREED.replace("$7.99", "$0.01");
+    expect(await run({ renewalConsent: other })).toMatchObject({ code: "stale" });
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("keeps the sentence and the time on the order", async () => {
+    await run();
+    expect(h.createOrder.mock.calls[0][1].context.renewalConsent).toEqual({
+      at: "2027-04-10T16:00:00.000Z",
+      sentence: AGREED,
+    });
+  });
+
+  it("asks for none when nothing renews, and stores nothing the browser sent", async () => {
+    expect(await run({ paymentMethod: "venmo", renewalConsent: null })).toMatchObject({ ok: true });
+    await run({ paymentMethod: "venmo", renewalConsent: "anything" });
+    for (const [, args] of h.createOrder.mock.calls) expect(args.context.renewalConsent).toBeNull();
+  });
+});
+
+describe("a season pass bought while monthly renews", () => {
+  const season = {
+    ...PLAN,
+    id: "p-season",
+    slug: "beacon-plus-season",
+    membership_plan: "season",
+    price_cents: 4499,
+  };
+  const input = { plan: "season", paymentMethod: "paypal", expectedCents: 4499, renewalConsent: null };
+  const member = () =>
+    seed({
+      products: [PLAN, season],
+      membership_subscriptions: [
+        {
+          id: "s",
+          user_id: "u",
+          plan: "monthly",
+          status: "active",
+          cancel_at_period_end: false,
+          current_period_end: "2027-04-20T16:00:00Z",
+          renewal_amount_cents: 799,
+        },
+      ],
+    });
+
+  it("is refused until the member picks", async () => {
+    member();
+    expect(await run(input)).toMatchObject({
+      code: "refused",
+      message: "Pick what happens to your monthly plan before you pay.",
+    });
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["month-end" as const, "s", null],
+    ["until-season" as const, null, "2027-08-01T04:00:00.000Z"],
+  ])("keeps %s on the order", async (monthlyChoice, replaces, stopsAt) => {
+    member();
+    expect(await run({ ...input, monthlyChoice })).toMatchObject({ ok: true });
+    expect(h.createOrder.mock.calls[0][1].context).toMatchObject({
+      replacesSubscriptionId: replaces,
+      monthlyEnding: { choice: monthlyChoice, subscriptionId: "s", stopsAt },
+    });
+  });
+
+  it("keeps words that are true while a payment by hand waits", async () => {
+    member();
+    await run({ ...input, monthlyChoice: "month-end" });
+    const { text } = h.createOrder.mock.calls[0][1].context.monthlyEnding;
+    expect(text).toContain("Monthly stops when we confirm your payment.");
+    expect(text).toContain("April 20, 2027");
+  });
+
+  it("previews the days without access when monthly simply ends before the season", async () => {
+    member();
+    const ends = "2027-07-31T16:00:00.000Z";
+    vi.setSystemTime(new Date("2027-07-10T16:00:00Z"));
+    h.db.tables.membership_subscriptions[0].current_period_end = ends;
+    h.db.tables.membership_periods.push({
+      id: "m",
+      user_id: "u",
+      plan: "monthly",
+      starts_at: "2027-06-30T16:00:00.000Z",
+      ends_at: ends,
+      order_id: null,
+      revoked_at: null,
+    });
+    expect(await previewMembershipQuoteAction("season", "", null)).toMatchObject({
+      ok: true,
+      monthlySwitch: null,
+      monthlyGapWords: "no access for the rest of July 31, 2027",
+    });
+  });
+
+  it("ignores a choice when there is nothing to choose", async () => {
+    await run({ monthlyChoice: "until-season" });
+    expect(h.createOrder.mock.calls[0][1].context.monthlyEnding).toBeNull();
   });
 });

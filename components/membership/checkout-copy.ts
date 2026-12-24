@@ -7,6 +7,9 @@
 import { formatMoney } from "@/lib/commerce/constants";
 import { formatEasternLongDate } from "@/lib/datetime";
 import type { MembershipPreview } from "@/lib/membership/checkout";
+import { renewsEvery } from "@/lib/membership/consent";
+import { hoursWords } from "@/lib/membership/default-settings";
+import { monthlyChoiceText, type MonthlyChoice } from "@/lib/membership/season-switch";
 import type { IncludedReview, MembershipPlan } from "@/lib/membership/types";
 
 export type CheckoutMethod = "stripe" | "paypal" | "venmo";
@@ -110,19 +113,47 @@ export function renewalSentence(
   }
   const date = formatEasternLongDate(quote.renewsAt);
   const amount = formatMoney(quote.renewalCents);
-  const every = plan === "monthly" ? "month" : plan === "season" ? "August 1" : "year";
-  return `Renews ${date} at ${amount}, then every ${every} until you cancel. Cancel any time in My Beacon. You keep access through the last day you paid for.`;
+  return `Renews ${date} at ${amount}, then every ${renewsEvery(plan, quote.renewsAt)} until you cancel. Cancel any time in My Beacon. You keep access through the last day you paid for.`;
 }
 
 /** The words beside the required box for a renewing card payment. */
-export function consentSentence(plan: MembershipPlan, quote: MembershipPreview): string | null {
-  if (quote.amountCents === 0 || !quote.renewsAt || quote.renewalCents === null) return null;
-  const every = plan === "monthly" ? "month" : plan === "season" ? "August 1" : "year";
-  return `I agree that ${formatMoney(quote.renewalCents)} will be charged to my card on ${formatEasternLongDate(quote.renewsAt)} and every ${every} after that until I cancel.`;
+export { consentSentence } from "@/lib/membership/consent";
+
+/** What happens to the renewal the reader already has, for the summary. */
+export function earlierRenewalSentence(
+  quote: MembershipPreview,
+  choice: MonthlyChoice | null,
+  method: CheckoutMethod | null,
+): string {
+  const manual = quote.amountCents > 0 && isManual(method);
+  if (quote.monthlySwitch) {
+    if (!choice) return "";
+    return `Your monthly plan: ${monthlyChoiceText(choice, quote.monthlySwitch, manual)}`;
+  }
+  const sentences: string[] = [];
+  if (quote.endsRenewalOf) {
+    const name = PLAN_IN_SENTENCE[quote.endsRenewalOf];
+    sentences.push(
+      manual
+        ? `Your ${name} renewal stops when we confirm your payment. A charge due before then still happens.`
+        : `Your ${name} renewal stops when this order goes through, and your card is not charged for it again.`,
+    );
+  }
+  if (quote.monthlyGapWords) {
+    sentences.push(
+      `You have ${quote.monthlyGapWords}. Your season pass starts ${formatEasternLongDate(quote.startsAt)}.`,
+    );
+  }
+  return sentences.join(" ");
 }
 
 /** The note under the payment choices while PayPal or Venmo is picked. */
-export function manualNote(plan: MembershipPlan, quote: MembershipPreview): string {
+export function manualNote(
+  plan: MembershipPlan,
+  quote: MembershipPreview,
+  activationHours: number,
+  method: CheckoutMethod | null,
+): string {
   let middle: string;
   if (plan === "season") {
     middle = quote.startsNow
@@ -134,7 +165,8 @@ export function manualNote(plan: MembershipPlan, quote: MembershipPreview): stri
       ? `Your ${period} counts from the moment we confirm it.`
       : `Your ${period} starts ${formatEasternLongDate(quote.startsAt)}.`;
   }
-  return `We confirm PayPal and Venmo payments by hand, so access can take up to 24 hours to start. ${middle} We will email you before it ends so you can pay again.`;
+  const word = method === "venmo" ? "Venmo" : "PayPal";
+  return `We confirm ${word} payments by hand, so access can take up to ${hoursWords(activationHours)} to start. ${middle} We will email you before it ends so you can pay again.`;
 }
 
 export interface SummaryRow {

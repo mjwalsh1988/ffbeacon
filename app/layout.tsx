@@ -7,10 +7,8 @@ import { EditionProvider } from "@/components/edition/edition-provider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE } from "@/lib/site";
 import { GA_MEASUREMENT_ID, isGoogleAnalyticsEnabled } from "@/lib/analytics";
-import {
-  GoogleAnalyticsHead,
-  GoogleAnalyticsLibrary,
-} from "@/components/google-analytics";
+import { GoogleAnalyticsHead } from "@/components/google-analytics";
+import { GoogleAnalyticsLibrary } from "@/components/google-analytics-library";
 import { AnalyticsEvents } from "@/components/analytics-events";
 import {
   organizationJsonLd,

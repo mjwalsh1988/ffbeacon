@@ -270,7 +270,7 @@ describe("CockpitLeagues", () => {
       await leaguesHtml(result({ handle: null, sleeperUserId: null, leagues: [] })),
     );
     expect(html).toContain("One step and your Signal is ready");
-    expect(html).toContain('"label":"Your Sleeper username"');
+    expect(html).toContain('"label":"Your own Sleeper username"');
     expect(html).toContain('"submitLabel":"Save and open my Signal"');
     expect(html).toContain(
       "We ask once. After this, every tool opens with your leagues loaded.",

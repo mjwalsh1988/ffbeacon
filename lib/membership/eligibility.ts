@@ -8,19 +8,32 @@
  * left falls inside the new window or later. One that gives access before the new
  * window opens (a month running when a season pass is bought ahead) is kept whole
  * and credits nothing: the buyer is never paid back for time they keep.
+ *
+ * A bigger plan always ends the smaller plan's live card renewal, whether or not
+ * any paid time overlaps: a renewal that is between seasons or whose card was
+ * declined would otherwise charge beside the new plan. The one exception is a
+ * season pass bought before its season by a member whose monthly renewal still
+ * has charges to come before it: they choose what happens (season-switch.ts).
+ *
+ * Monthly kept until a season stays set to stop when that season pass is refunded
+ * or removed. It is never restarted by that, so with no pass held any plan can be
+ * bought again, monthly included, and the new purchase takes its place.
  */
 
 import { upgradeCreditCents } from "./credit";
 import type { MembershipSettings } from "./default-settings";
 import { programStart } from "./features";
+import { monthlyChargesBefore } from "./monthly-charges";
 import {
   accessTimeline,
+  coverageEnd,
   heldSeasonYears,
   nextPeriodWindow,
   type AccessWindow,
   type NextPeriodWindow,
 } from "./periods";
 import { seasonWindow, targetSeasonYear } from "./seasons";
+import type { MonthlySwitch } from "./season-switch";
 import type { LiveSubscription, PeriodPayment } from "./store";
 import { PLAN_RANK, type MembershipPeriod, type MembershipPlan } from "./types";
 
@@ -44,6 +57,12 @@ export type PurchasePlan =
       creditCents: number;
       replacesPeriodIds: string[];
       upgradeFromPlan: MembershipPlan | null;
+      /** The smaller plan's live renewal that ends when this is paid. */
+      replacesRenewal: { subscriptionId: string; plan: MembershipPlan; renewing: boolean } | null;
+      /** Set in its place when the buyer has to choose what happens to monthly. */
+      monthlySwitch: MonthlySwitch | null;
+      /** Set when monthly simply ends and leaves days without access before the season. */
+      monthlyAccessEndsAt?: string;
     };
 
 type PaidPeriod = MembershipPeriod & { plan: MembershipPlan };
@@ -88,11 +107,41 @@ export function replacementWindow(input: {
   }
 }
 
+/** Null when monthly has nothing left to charge before the window opens. */
+function monthlySwitchFor(
+  plan: MembershipPlan,
+  live: LiveSubscription | null,
+  window: AccessWindow,
+  periods: MembershipPeriod[],
+  now: Date,
+): MonthlySwitch | null {
+  if (plan !== "season" || live?.plan !== "monthly" || !live.currentPeriodEnd) return null;
+  // A declined card or a renewal already switched off has no months to offer.
+  if (live.status === "past_due" || live.cancelAtPeriodEnd || window.startsAt <= now) return null;
+  const { charges, stopsAt } = monthlyChargesBefore({
+    nextChargeAt: new Date(live.currentPeriodEnd),
+    anchor: live.billingAnchor ? new Date(live.billingAnchor) : null,
+    seasonStartsAt: window.startsAt,
+    amountCents: live.renewalCents,
+  });
+  if (charges.length === 0) return null;
+  return {
+    subscriptionId: live.id,
+    accessEndsAt: coverageEnd(periods, now)?.toISOString() ?? live.currentPeriodEnd,
+    seasonStartsAt: window.startsAt.toISOString(),
+    charges,
+    stopsAt: stopsAt.toISOString(),
+  };
+}
+
 export function planPurchase(input: PurchaseInput): PurchasePlan {
   const { plan, periods, periodPayments, liveSubscription, now, settings } = input;
 
+  // Monthly set to stop for a season pass the account no longer holds.
+  const stopsForNothing =
+    !!liveSubscription?.endsAt && heldSeasonYears(periods, now).length === 0;
   if (liveSubscription) {
-    if (liveSubscription.plan === plan) {
+    if (liveSubscription.plan === plan && !stopsForNothing) {
       return refuse(
         liveSubscription.cancelAtPeriodEnd
           ? "You already have this plan. Turn its renewal back on from your membership page."
@@ -102,6 +151,11 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
     if (PLAN_RANK[liveSubscription.plan] > PLAN_RANK[plan]) {
       return refuse(
         "You are on a bigger plan. To move down at your next renewal, use your membership page.",
+      );
+    }
+    if (plan === "season" && liveSubscription.endsAt && !stopsForNothing) {
+      return refuse(
+        "You already have the next season pass. Your monthly plan stops when it starts.",
       );
     }
   }
@@ -155,6 +209,38 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
   });
   const replaced = overlapping.filter((p) => endedIds.includes(p.id));
 
+  if (
+    (plan === "season" ? window.startsAt > now : liveSubscription?.plan === plan) &&
+    liveSubscription?.status === "active" &&
+    !liveSubscription.cancelAtPeriodEnd &&
+    liveSubscription.currentPeriodEnd &&
+    new Date(liveSubscription.currentPeriodEnd) <= now
+  ) {
+    return refuse("Your monthly renewal is being processed right now. Try again in about an hour.");
+  }
+  const monthlySwitch = monthlySwitchFor(plan, liveSubscription, window, periods, now);
+  const paidUntil = coverageEnd(periods, now);
+  const monthlyJustEnds =
+    plan === "season" &&
+    !monthlySwitch &&
+    liveSubscription?.plan === "monthly" &&
+    liveSubscription.status === "active" &&
+    !liveSubscription.cancelAtPeriodEnd &&
+    paidUntil !== null &&
+    paidUntil < window.startsAt;
+  const renewal = {
+    ...(monthlyJustEnds ? { monthlyAccessEndsAt: paidUntil.toISOString() } : {}),
+    monthlySwitch,
+    replacesRenewal:
+      liveSubscription && !monthlySwitch
+        ? {
+            subscriptionId: liveSubscription.id,
+            plan: liveSubscription.plan,
+            renewing: !liveSubscription.cancelAtPeriodEnd,
+          }
+        : null,
+  };
+
   if (replaced.length > 0) {
     return {
       ok: true,
@@ -172,6 +258,7 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
       ),
       replacesPeriodIds: endedIds,
       upgradeFromPlan,
+      ...renewal,
     };
   }
 
@@ -183,5 +270,6 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
     creditCents: 0,
     replacesPeriodIds: [],
     upgradeFromPlan,
+    ...renewal,
   };
 }

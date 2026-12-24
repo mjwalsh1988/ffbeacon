@@ -12,6 +12,7 @@ import {
 } from "@/lib/cockpit/member-leagues";
 import { NO_LEAGUE_LINKS, cockpitGreeting } from "@/lib/cockpit/member-home";
 import { PageBody } from "@/components/app-shell/page-body";
+import { loadSleeperSaveLimit } from "@/lib/sleeper-handle/limit";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { CockpitLeagueArea } from "@/components/cockpit/cockpit-league-area";
 import { CockpitLeagueCount } from "@/components/cockpit/cockpit-league-count";
@@ -64,6 +65,8 @@ export async function CockpitHome({
       ? loadMemberLeagues(supabase, userId)
       : Promise.resolve(null)
     : null;
+  // Only for the words around the save form, so only when it is shown.
+  const limit = !saved && userId ? await loadSleeperSaveLimit(userId) : null;
   // The two readers below each handle a failed load themselves. This only
   // keeps a load that fails before either has attached from being reported as
   // unhandled; it does not swallow the failure for them.
@@ -102,7 +105,7 @@ export async function CockpitHome({
               <CockpitLeagues data={data} />
             </Suspense>
           ) : (
-            <CockpitSaveHandle />
+            <CockpitSaveHandle limit={limit} />
           )}
         </CockpitLeagueArea>
       </div>

@@ -16,6 +16,18 @@ describe("Trade Ideas page resync", () => {
   });
 });
 
+describe("Trade Ideas page choices panel", () => {
+  it("stays when the suggestions are refused or the league could not be read", () => {
+    expect(page).toMatch(/if \(!suggestAllowed\) \{\s*return instead\(/);
+    expect(page).toContain('if (finderLeague === "failed") return instead(<LeagueReadFailed />);');
+  });
+
+  it("is the first child both times, so a refusal does not remount it", () => {
+    expect(page.match(/<>\s*<ChoicesSection\s/g)).toHaveLength(2);
+    expect(page.match(/<ChoicesSection\s/g)).toHaveLength(2);
+  });
+});
+
 describe("Trade Ideas page value source", () => {
   it("defines the decision source as the FF Beacon slug", () => {
     expect(page).toMatch(/const decisionSource = FFBEACON_SOURCE_SLUG;/);

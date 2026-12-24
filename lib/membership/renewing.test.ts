@@ -50,6 +50,23 @@ describe("renewalUnderway", () => {
     expect(at("season", year("2028-09-05T12:00:00Z"), "2028-09-05T13:00:00Z")).toBe(false);
   });
 
+  it("covers the last part month of monthly kept until a season", () => {
+    const month = [
+      period({ plan: "monthly", seasonYear: null, startsAt: "2027-06-15T12:00:00Z", endsAt: "2027-07-15T12:00:00Z" }),
+    ];
+    // Stripe has already marked the period that began on July 15 as the last one.
+    const last = (stopsAt: string | null) =>
+      renewalUnderway(
+        { ...sub("monthly"), cancelAtPeriodEnd: true, stopsAt },
+        month,
+        settings,
+        new Date("2027-07-15T12:30:00Z"),
+      );
+    expect(last("2027-08-01T04:00:00Z")).toBe(true);
+    expect(last("2027-07-15T12:00:00Z")).toBe(false);
+    expect(last(null)).toBe(false);
+  });
+
   it("asks only the newest period of this subscription", () => {
     const month = (id: string, endsAt: string, patch: Partial<MembershipPeriod> = {}) =>
       period({ id, plan: "monthly", seasonYear: null, endsAt, ...patch });

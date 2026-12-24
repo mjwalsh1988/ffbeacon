@@ -53,7 +53,8 @@ export function LeagueHeaderActions({
   phaseLinks?: boolean;
   /** The Draft job state, passed to the switcher with phaseLinks. */
   draft?: DraftJobState;
-  copyHref: string;
+  /** Null draws no Copy link button. */
+  copyHref: string | null;
   copyAriaLabel: string;
   otherLeagues: SwitcherLeague[];
   /** Who this page is acting for. The switcher names them and decides, from
@@ -67,7 +68,7 @@ export function LeagueHeaderActions({
     >
       <div
         className={`grid items-end gap-2 sm:contents ${
-          otherLeagues.length > 0
+          otherLeagues.length > 0 && copyHref !== null
             ? "grid-cols-[minmax(0,1fr)_auto]"
             : "grid-cols-1"
         }`}
@@ -80,11 +81,13 @@ export function LeagueHeaderActions({
             draft={draft}
           />
         )}
-        <CopyLinkButton
-          href={copyHref}
-          ariaLabel={copyAriaLabel}
-          compactBelowSm={otherLeagues.length > 0}
-        />
+        {copyHref !== null && (
+          <CopyLinkButton
+            href={copyHref}
+            ariaLabel={copyAriaLabel}
+            compactBelowSm={otherLeagues.length > 0}
+          />
+        )}
       </div>
     </div>
   );

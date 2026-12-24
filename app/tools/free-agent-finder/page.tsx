@@ -29,11 +29,12 @@ import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { SleeperUnavailable } from "@/components/sleeper-unavailable";
 import { FreeAgentFinder } from "@/components/free-agent-finder-panel";
 import { FreeAgentFinderDemo } from "@/components/free-agent-finder-demo";
-import { FreeAgentFinderConnectForm } from "@/components/free-agent-finder-connect-form";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { createClient } from "@/lib/supabase/server";
 import { resolveHandleGate } from "@/lib/sleeper-handle/resolve";
-import { currentNflSeason, getSleeperLeaguesOrNull } from "@/lib/sleeper";
+import { gateHandle } from "@/lib/sleeper-handle/types";
+import { normalizeSleeperHandle } from "@/lib/sleeper-handle/validate";
+import { currentNflSeason, getSleeperLeaguesOrNull, lookupSleeperUser } from "@/lib/sleeper";
 import { countSyncedLeagues } from "@/lib/free-agent-finder";
 import { SetupSteps } from "./setup-steps";
 import { FinderHandleGate } from "./finder-handle-gate";
@@ -50,9 +51,12 @@ import { FinderHandleGate } from "./finder-handle-gate";
  *
  *   - signed out: a sign-in card that comes back here, plus a working sample
  *     against invented leagues, so the shape of the answer is visible first;
- *   - signed in with no Sleeper username: the save form, inline (it refreshes
- *     the page on save, which turns this into the next state);
+ *   - signed in with no Sleeper username: look up any username, or save your
+ *     own (saving refreshes the page, which turns this into the next state);
  *   - signed in with a username: the real finder, ready to type into.
+ *
+ * A signed-in reader can also search somebody else's leagues with ?username=.
+ * That looks the username up and saves nothing.
  *
  * WHY THE SEARCH ITSELF STAYS BEHIND THE SIGN-IN. `searchFreeAgent` is
  * deliberately auth-gated, and its own header says the gate is about keeping
@@ -113,7 +117,7 @@ const FAQ: FaqAccordionItem[] = [
   {
     question: "How do I use it?",
     answer:
-      "Sign in, save your Sleeper username once, then type a player's name into the search box on this page and pick him from the list. Every synced league you are in answers at the same time, with the leagues where he is available at the top. Each row links straight into that league.",
+      "Sign in, save your own Sleeper username (or look up somebody else's), then type a player's name into the search box on this page and pick him from the list. Every synced league you are in answers at the same time, with the leagues where he is available at the top. Each row links straight into that league.",
   },
   {
     question: "How does it decide whether a player is available?",
@@ -128,7 +132,7 @@ const FAQ: FaqAccordionItem[] = [
   {
     question: "Do I need an account?",
     answer:
-      "For the multi-league search, yes, because it runs against the leagues tied to the Sleeper username saved on your account. There is an account-free version of the neighboring question though: open any Sleeper league in League Pulse and its lineups page lists that league's free agents, ranked against the roster you are looking at.",
+      "For the multi-league search, yes, because it runs against the leagues tied to the Sleeper username saved on your account, or one you look up. There is an account-free version of the neighboring question though: open any Sleeper league in League Pulse and its lineups page lists that league's free agents, ranked against the roster you are looking at.",
   },
   {
     question: "Does it work for ESPN or Yahoo leagues?",
@@ -147,21 +151,46 @@ const FAQ: FaqAccordionItem[] = [
   },
 ];
 
-export default async function FreeAgentFinderPage() {
-  const supabase = await createClient();
+export default async function FreeAgentFinderPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ username?: string | string[] }>;
+}) {
+  const [supabase, params] = await Promise.all([createClient(), searchParams]);
   // The shared four-state gate. It fills in a missing Sleeper id through the
   // METERED backfill, so a handle that never resolves cannot spend a Sleeper
   // call on every render of this page.
   const [gate, isMember] = await Promise.all([
-    resolveHandleGate(supabase, undefined),
+    resolveHandleGate(supabase, params.username),
     isDiscordMember(),
   ]);
 
-  const handle = gate.kind === "member-saved" ? gate.handle : null;
-  const sleeperUserId = handle?.sleeperUserId ?? null;
+  const handle = gateHandle(gate);
+  // Somebody the reader looked up, by hand or through a link. Signed in only,
+  // like the search itself.
+  const requested =
+    gate.kind === "member-overridden"
+      ? gate.viewer.username
+      : gate.kind === "member-unsaved"
+        ? [params.username].flat()[0]?.trim() || null
+        : null;
+  let lookupUserId: string | null = null;
+  let lookupError: string | null = null;
+  if (requested) {
+    const name = normalizeSleeperHandle(requested);
+    const found = name ? await lookupSleeperUser(name) : null;
+    if (found?.status === "found") lookupUserId = found.user.user_id;
+    else
+      lookupError =
+        found?.status === "failed"
+          ? `Sleeper did not answer, so we could not look up "${name}". Reload the page in a minute.`
+          : "Sleeper has no account with that username. Check the spelling and look it up again.";
+  }
+
+  const sleeperUserId = requested ? lookupUserId : (handle?.sleeperUserId ?? null);
   // A saved handle with no id is either a renamed account or a Sleeper that did
   // not answer; nothing here can tell those apart, so the copy names both.
-  const unconfirmed = Boolean(handle) && !sleeperUserId;
+  const unconfirmed = Boolean(handle) && !requested && !sleeperUserId;
 
   let leagueIds: string[] = [];
   let syncedCount = 0;
@@ -236,22 +265,27 @@ export default async function FreeAgentFinderPage() {
 
         <div className="mt-8 ss-stack">
           <div className="min-w-0 space-y-6">
-            {/* The shared gate: the sign-in card for a guest, the connect
-                card for a member with nothing saved, the identity card for a
-                saved one, and the save notice under the first two. */}
+            {/* The shared gate: the sign-in card for a guest, a lookup form
+                and a separate save form for a member with nothing saved, the
+                identity card for a saved one. */}
+            {gate.kind === "member-unsaved" && !lookupUserId && <ConnectIntro />}
             <FinderHandleGate
               state={gate}
-              nextPath={PATH}
+              path={PATH}
               status={unconfirmed ? "failed" : "idle"}
               statusMessage={
                 handle && unconfirmed
-                  ? `We could not confirm "${handle.username}" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.`
+                  ? `We could not confirm "${handle.username}" with Sleeper just now. If you have changed your Sleeper username, save the new one under Change my Sleeper account. If not, Sleeper may be slow, so reload the page in a minute.`
                   : null
               }
               signInCard={<SignInCard />}
-              connectCard={<ConnectCard />}
             />
-            {handle && (
+            {lookupError && (
+              <p role="alert" className="text-base text-signal-danger">
+                {lookupError}
+              </p>
+            )}
+            {(handle || lookupUserId) && (
               <>
                 {leaguesFailed && (
                   <SleeperUnavailable
@@ -268,18 +302,19 @@ export default async function FreeAgentFinderPage() {
                       id="faf-search-heading"
                       className="ss-display mb-6 text-[28px] sm:text-[32px]"
                     >
-                      Who are you looking for?
+                      {requested
+                        ? `Search the leagues of @${requested}`
+                        : "Who are you looking for?"}
                     </h2>
                     <FreeAgentFinder
                       sleeperLeagueIds={leagueIds}
                       sleeperUserId={sleeperUserId}
                       syncedLeagueCount={syncedCount}
-                      // Null on purpose (CK-T115). Only a reader with a saved
-                      // handle reaches these links, and a saved reader browses
-                      // on clean URLs: the league page finds their roster from
-                      // the saved handle. A display name here would turn them
-                      // into a visitor following somebody's link.
-                      sleeperUsername={null}
+                      // Null for the reader's own leagues (CK-T115): they
+                      // browse on clean URLs, and the league page finds their
+                      // roster from the saved handle. A looked-up username is
+                      // carried, so the league opens on that person's team.
+                      sleeperUsername={requested}
                     />
                   </section>
                 )}
@@ -446,7 +481,7 @@ function SignInCard() {
   );
 }
 
-function ConnectCard() {
+function ConnectIntro() {
   return (
     <section
       aria-labelledby="faf-connect-heading"
@@ -455,17 +490,13 @@ function ConnectCard() {
         id="faf-connect-heading"
         className="ss-display text-[28px] sm:text-[32px]"
       >
-        One step left: connect your Sleeper username.
+        One step left: whose leagues?
       </h2>
       <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-ink-muted">
-        The finder searches the leagues tied to it. Save it here and the search
-        box appears on this page straight away. Every other tool on the site
-        stops asking for it too.
+        The finder searches the leagues tied to a Sleeper username. Look one up,
+        or save your own and the search box is here every time you visit.
       </p>
       <SetupSteps doneThrough={1} />
-      <div className="mt-6">
-        <FreeAgentFinderConnectForm submitLabel="Save and start searching" />
-      </div>
     </section>
   );
 }

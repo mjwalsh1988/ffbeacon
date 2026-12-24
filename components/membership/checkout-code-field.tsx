@@ -6,7 +6,7 @@
  * the season and any credit. Applying is a button because it is rate limited.
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 const BUTTON = "ss-btn ss-btn-outline ss-btn-sm min-h-11";
 
@@ -26,6 +26,7 @@ export function CheckoutCodeField({
   onRemove: () => void;
 }) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const apply = () => {
     if (!pending && code.trim() !== "") onApply(code);
@@ -42,6 +43,7 @@ export function CheckoutCodeField({
         </label>
         <div className="mt-1 flex flex-wrap gap-2">
           <input
+            ref={inputRef}
             id={id}
             type="text"
             value={code}
@@ -68,6 +70,8 @@ export function CheckoutCodeField({
               type="button"
               onClick={() => {
                 setCode("");
+                // This button is about to go, and focus would go with it.
+                inputRef.current?.focus();
                 onRemove();
               }}
               className={BUTTON}

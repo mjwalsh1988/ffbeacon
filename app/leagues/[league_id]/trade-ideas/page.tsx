@@ -48,6 +48,19 @@ import { leagueBuilderFor } from "@/components/trade-builder/choose-league-build
 import { LeagueSignalReport } from "@/components/trade-builder/league-signal-report";
 import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
 import { loadDeclinedKeys } from "@/lib/trade-finder-declines";
+import {
+  choicesKey,
+  dealLimits,
+  hasDealLimits,
+  isEmptyChoices,
+  strategyFor,
+} from "@/lib/league-blueprint/choices";
+import { choiceLeagueOf, loadMemberChoices, type ChoiceLeague } from "@/lib/league-blueprint/choices-store";
+import { teamStatusWords } from "@/lib/league-team-status";
+import { withUsername } from "@/lib/league-links";
+import { ChoicesNotice, type ChoicesNoticeState } from "@/components/game-plan-choices/choices-notice";
+import { ChoicesResult } from "@/components/game-plan-choices/choices-result";
+import { ChoicesSection } from "@/components/game-plan-choices/choices-section";
 import { findTrades } from "@/lib/trade-finder/engine";
 import { getManagerTendencies } from "@/lib/manager-pulse/service";
 import { loadManagerPulseSettings, type ManagerPulseSettings } from "@/lib/manager-pulse/settings";
@@ -95,6 +108,7 @@ import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { matchViewerRoster } from "@/lib/league-viewer";
 import {
   carriesOver,
+  finderChoicesNotice,
   isOwnTeam,
   OFFSEASON_SENTENCE,
   showsPostSeasonNotice,
@@ -264,6 +278,8 @@ export default async function LeagueTradeFinderPage({
       mode?: string;
       /** Build mode, dynasty only: "contender" (Compete) or "value" (Rebuild). */
       strategy?: string;
+      /** "standard" leaves the member's saved choices out of the suggestions. */
+      plan?: string;
     } & ProposalParams
   >;
 }) {
@@ -478,6 +494,7 @@ export default async function LeagueTradeFinderPage({
                     rankings. */}
                 <Suspense fallback={<FinderSkeleton />}>
                   <TradeFinderSection
+                    league={league}
                     sleeperLeagueId={sleeperLeagueId}
                     leagueRowId={league.id}
                     resynced={!pulseCached}
@@ -490,6 +507,7 @@ export default async function LeagueTradeFinderPage({
                     rosterParam={rosterParam}
                     isSignedIn={Boolean(user)}
                     seasonComplete={seasonComplete}
+                    standard={sp.plan === "standard"}
                   />
                 </Suspense>
               </>
@@ -629,6 +647,50 @@ async function tendenciesFromRosterOwners(
 }
 
 /**
+ * The choices panel with `state` where the suggestions would be, for a load that
+ * was refused or failed. Saving a choice refreshes this page, so a refusal must
+ * never take away the panel the member is working in. The team is matched from
+ * two small reads, the same rule the full league read uses. The panel stays the
+ * first child of the section, as it is beside the suggestions, so it keeps its
+ * place, its message and the reader's focus.
+ */
+async function choicesWithState({
+  league,
+  rosterParam,
+  searchedUsername,
+  viewerSleeperUserId,
+  state,
+}: {
+  league: ChoiceLeague;
+  rosterParam: number | null;
+  searchedUsername: string | null;
+  viewerSleeperUserId: string | null;
+  state: React.ReactNode;
+}) {
+  const candidates = [...(await loadViewerCandidates(await createClient(), league.id))].sort(
+    (a, b) => a.sleeperRosterId - b.sleeperRosterId,
+  );
+  const rosterId = matchViewerRoster(candidates, searchedUsername, rosterParam, viewerSleeperUserId);
+  if (rosterId === null) return state;
+  const member = await loadMemberChoices(createAdminClient(), league, rosterId);
+  return (
+    <>
+      <ChoicesSection
+        member={member}
+        league={league}
+        rosterId={rosterId}
+        place="trade-ideas"
+        headingLevel={3}
+        modelRead={null}
+      />
+      {null}
+      <div className={member.kind === "none" ? "" : "mt-6"}>{state}</div>
+      <ChoicesResult outcome="refused" />
+    </>
+  );
+}
+
+/**
  * The part that actually costs something.
  *
  * Split out so it can stream. It opens the league (rosters, values,
@@ -641,6 +703,7 @@ async function tendenciesFromRosterOwners(
  * tab opens on a deal instead of on an empty form.
  */
 async function TradeFinderSection({
+  league,
   sleeperLeagueId,
   leagueRowId,
   resynced,
@@ -653,7 +716,12 @@ async function TradeFinderSection({
   rosterParam,
   isSignedIn,
   seasonComplete,
+  standard,
 }: {
+  /** ?plan=standard: the member asked for suggestions without their choices. */
+  standard: boolean;
+  /** The stored league row, for the choices when the suggestions are refused. */
+  league: ChoiceLeague;
   sleeperLeagueId: string;
   leagueRowId: string;
   resynced: boolean;
@@ -682,13 +750,15 @@ async function TradeFinderSection({
   // which meant an attacker who never pressed Search got the engine for free,
   // and `force-dynamic` guarantees no CDN absorbs it. Matched to the action's
   // own ceiling, because it is the same work.
+  const instead = (state: React.ReactNode) =>
+    choicesWithState({ league, rosterParam, searchedUsername, viewerSleeperUserId, state });
   const suggestAllowed = await claimTradeSuggestionSlot();
   if (!suggestAllowed) {
-    return (
+    return instead(
       <EvaluationState
         kind="rate-limited"
         message="You have loaded a lot of suggestions in the last minute. Give it a moment and reload."
-      />
+      />,
     );
   }
 
@@ -712,7 +782,7 @@ async function TradeFinderSection({
     seasonComplete,
   );
 
-  if (finderLeague === "failed") return <LeagueReadFailed />;
+  if (finderLeague === "failed") return instead(<LeagueReadFailed />);
   if (!finderLeague) {
     return (
       <Panel eyebrow="Not ready" title="Nothing to search yet">
@@ -763,6 +833,12 @@ async function TradeFinderSection({
     );
   }
 
+  // The member's saved choices, for a team proven to be theirs. "none" for any
+  // other team, whatever ?username= or ?roster= says.
+  const choiceLeague = choiceLeagueOf(finderLeague);
+  const member = await loadMemberChoices(adminClient, choiceLeague, myRosterId);
+  const choices = member.kind === "ready" && !standard ? member.choices : null;
+
   // Stored passes are read through the reader's own session client, so the owner
   // policies scope them. A signed-out reader has none, and their passes live in
   // the component for the visit.
@@ -792,7 +868,14 @@ async function TradeFinderSection({
   const myStatusKey =
     finderLeague.teams.find((t) => t.rosterId === myRosterId)?.statusKey ?? null;
   const inferred = inferStrategy(finderLeague.leagueKind, myStatusKey, finderLeague.seasonDone);
-  const defaultStrategy: TradeStrategy = inferred.strategy;
+  // A saved direction opens the same control. With no games left the league has
+  // nothing to compete for, so the season's own answer stands.
+  const gamesDone = finderLeague.seasonDone === true || seasonComplete;
+  const chosenStrategy = choices && !gamesDone ? strategyFor(choices, finderLeague.isDynasty) : null;
+  const defaultStrategy: TradeStrategy = chosenStrategy ?? inferred.strategy;
+  const strategyReason = chosenStrategy
+    ? `${chosenStrategy === "contender" ? "Compete" : "Rebuild"}, because that is the direction you saved.`
+    : inferred.reason;
 
   // SIGNED-IN READERS ONLY.
   //
@@ -834,6 +917,9 @@ async function TradeFinderSection({
     frequentTradesPerSeason: managerPulseSettings.wording.tradesOftenPerSeason,
   };
 
+  const limits = choices && hasDealLimits(choices) ? dealLimits(choices) : null;
+  const wantPositions = TRADE_POSITIONS.filter((p) => (choices?.wantPositions as string[] | undefined)?.includes(p));
+
   const initialResult = findTrades({
     myRosterId,
     teams: finderLeague.teams,
@@ -856,6 +942,8 @@ async function TradeFinderSection({
     // that exactly as it reads "no tendency data at all" today.
     managerTendencies,
     tendencyThresholds,
+    ...(limits ? { limits } : {}),
+    ...(wantPositions.length > 0 ? { wantPositions } : {}),
   });
   const initialSuggestions = initialResult.suggestions.slice(0, INITIAL_WINDOW);
   const initialGrades = await gradeSuggestions(
@@ -879,6 +967,11 @@ async function TradeFinderSection({
   for (const team of finderLeague.teams) {
     for (const p of team.players) {
       if (!p.hasValue) continue;
+      // A player the saved choices rule out cannot be asked for by name.
+      if (team.rosterId === myRosterId ? limits?.neverGiveIds?.has(p.playerId) : limits?.neverGetPlayerIds?.has(p.playerId)) {
+        continue;
+      }
+      if (limits?.skipRosterIds?.has(team.rosterId)) continue;
       const position = readTradePosition(p.position);
       if (position) positionsHeld.add(position);
       const option: PlayerOption = {
@@ -907,8 +1000,66 @@ async function TradeFinderSection({
     season,
   );
 
+  // What the member is told before they read a filtered suggestion.
+  let notice: ChoicesNoticeState | null = null;
+  let choicesNote: string | null = null;
+  // Passes are hidden here in both views, so with nothing else set they match.
+  const passesOnly = member.kind === "ready" && isEmptyChoices(member.choices);
+  // True once the choices in effect leave the standard view nothing to differ on.
+  let sameEitherWay = passesOnly;
+  if (member.kind === "failed") notice = { kind: "unavailable", reason: "unreadable" };
+  if (member.kind === "ready") {
+    const { notice: said, inEffect } = finderChoicesNotice({
+      choices: member.choices,
+      passes: member.passedKeys.length,
+      isDynasty: finderLeague.isDynasty,
+      gamesDone,
+      standard,
+    });
+    notice = said;
+    sameEitherWay = isEmptyChoices(inEffect);
+    if (chosenStrategy || wantPositions.length > 0) {
+      choicesNote = `Your saved ${[chosenStrategy ? "direction" : null, wantPositions.length > 0 ? "positions" : null]
+        .filter(Boolean)
+        .join(" and ")} ${chosenStrategy && wantPositions.length === 0 ? "is" : "are"} filled in below. A change here is for this search only.`;
+    }
+  }
+  const finderHref = (standardView: boolean) => {
+    const qs = new URLSearchParams();
+    if (rosterParam !== null) qs.set("roster", String(rosterParam));
+    if (linkSource) qs.set("source", linkSource);
+    if (standardView) qs.set("plan", "standard");
+    return withUsername(leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs), linkUsername);
+  };
+
   return (
+    <>
+    <ChoicesSection
+      member={member}
+      league={choiceLeague}
+      rosterId={myRosterId}
+      place="trade-ideas"
+      headingLevel={3}
+      modelRead={
+        myStatusKey ? teamStatusWords(myStatusKey, finderLeague.isDynasty ? "dynasty" : "redraft").label : null
+      }
+    />
+    {notice && (
+      <ChoicesNotice
+        state={notice}
+        noun="trade ideas"
+        standardHref={sameEitherWay ? null : finderHref(true)}
+        customHref={finderHref(false)}
+      />
+    )}
+    <div className={member.kind === "none" ? "" : "mt-6"}>
     <TradeFinder
+      // Its filters and shortlist start from the saved choices, so a new set of
+      // choices is a new start.
+      key={member.kind === "ready" ? `${standard}|${choicesKey(member.choices)}|${member.passedKeys.length}` : "standard"}
+      defaultWantPositions={wantPositions}
+      choicesNote={choicesNote}
+      standardPlan={standard}
       mode="league"
       isSignedIn={isSignedIn}
       sleeperLeagueId={sleeperLeagueId}
@@ -928,7 +1079,7 @@ async function TradeFinderSection({
       isDynasty={finderLeague.isDynasty}
       seasonComplete={seasonComplete}
       defaultStrategy={defaultStrategy}
-      strategyReason={inferred.reason}
+      strategyReason={strategyReason}
       availablePositions={availablePositions}
       positionalWarByPlayer={positionalWarByPlayer}
       initial={{
@@ -954,9 +1105,17 @@ async function TradeFinderSection({
           // so the tab's first answer explains itself exactly as its own Search
           // button would.
           notice: noticeText(initialResult.notice),
+          limited: limits !== null,
         },
       }}
     />
+    </div>
+    {member.kind !== "none" && (
+      <ChoicesResult
+        outcome={member.kind === "failed" ? "unavailable" : standard && !passesOnly ? "standard" : "applied"}
+      />
+    )}
+    </>
   );
 }
 

@@ -105,7 +105,7 @@ export default async function PlusCheckoutPage({
             reviewPrices={state.reviewPrices}
             methods={state.methods}
             couponsEnabled={state.couponsEnabled}
-            seasonNote={state.seasonNote}
+            manualActivationHours={state.manualActivationHours}
             startManual={manual}
           />
         )}

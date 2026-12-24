@@ -23,11 +23,15 @@ import { insertMembershipEvent } from "./events";
 import { notifyMembershipAdmin, sendMembershipEmail } from "./notify";
 import { includedReviewFor } from "./perks";
 import { MIN_CHARGE_CENTS } from "./pricing";
+import { monthlyChargesBefore } from "./monthly-charges";
+import { accessOutline, addMonthsEastern } from "./periods";
+import { scheduledEnd } from "./season-switch";
 import { seasonAt, seasonWindow } from "./seasons";
 import { loadMembershipSettings, loadMembershipSettingsStrict } from "./settings";
 import { loadPeriods } from "./store";
 import { STRIPE_PRODUCTS, type SubscriptionRow } from "./stripe";
 import type { MembershipContext, MembershipPlan } from "./types";
+import { loadWaitingRenewal } from "./waiting-renewal";
 
 type Client = SupabaseClient<Database>;
 type Update =
@@ -78,6 +82,7 @@ type Invoice = {
 /** Both line shapes: `pricing` since API 2025-03-31, `price` before it. */
 type InvoiceLine = {
   amount?: number;
+  period?: { end?: number | null } | null;
   pricing?: { price_details?: { product?: Ref } | null } | null;
   price?: { product?: Ref } | null;
 };
@@ -86,6 +91,7 @@ type StripeSubscriptionObject = {
   id?: string;
   status?: string;
   cancel_at_period_end?: boolean;
+  cancel_at?: number | null;
   current_period_end?: number | null;
   items?: {
     data?: Array<{
@@ -130,6 +136,13 @@ function periodEndOf(sub: StripeSubscriptionObject): string | null {
   const seconds =
     sub.items?.data?.[0]?.current_period_end ?? sub.current_period_end;
   return seconds ? iso(seconds) : null;
+}
+
+/** A set stop date inside the current period is this period's end too. */
+function stopsAtPeriodEnd(sub: StripeSubscriptionObject): boolean | undefined {
+  const end = periodEndOf(sub);
+  if (sub.cancel_at && end && sub.cancel_at * 1000 <= Date.parse(end)) return true;
+  return sub.cancel_at_period_end;
 }
 
 /** The plan behind one of our fixed Stripe product ids. */
@@ -207,15 +220,6 @@ async function updateLive(
     .eq("id", id)
     .neq("status", "canceled");
   if (error) throw new Error(error.message);
-}
-
-/** The latest end of the account's paid access that has not been revoked. */
-async function accessEnd(
-  admin: Client,
-  userId: string,
-): Promise<string | null> {
-  const periods = await loadPeriods(admin, userId);
-  return periods.find((p) => !p.revokedAt)?.endsAt ?? null;
 }
 
 interface OurInvoice {
@@ -364,6 +368,30 @@ async function orderForInvoice(
   return data as unknown as Order | null;
 }
 
+/**
+ * What comes after a payment of monthly kept until a season: a full month, a last
+ * part month whose price is Stripe's to work out, or nothing.
+ */
+function nextMonthlyCharge(
+  row: SubscriptionRow,
+  invoice: Invoice,
+  paidAtIso: string,
+  stopsAt: string,
+): "full" | "partial" | "none" {
+  const paidUntil = invoice.lines?.data?.find((line) => line.period?.end)?.period?.end;
+  const anchor = (row.metadata as { trial_end?: unknown } | null)?.trial_end;
+  const [next] = monthlyChargesBefore({
+    nextChargeAt: paidUntil
+      ? new Date(paidUntil * 1000)
+      : addMonthsEastern(new Date(paidAtIso), 1),
+    anchor: typeof anchor === "number" ? new Date(anchor * 1000) : null,
+    seasonStartsAt: new Date(stopsAt),
+    amountCents: row.renewal_amount_cents,
+  }).charges;
+  if (!next) return "none";
+  return next.partial ? "partial" : "full";
+}
+
 async function createRenewalOrder(
   admin: Client,
   row: SubscriptionRow,
@@ -377,13 +405,31 @@ async function createRenewalOrder(
   const plan = billed?.plan ?? (row.plan as MembershipPlan);
   const changed = plan !== row.plan;
   const product = await productFor(admin, plan);
-  const expectedCents = changed
-    ? (billed?.amountCents ?? paidCents)
-    : row.renewal_amount_cents;
-  const rowListCents = changed
-    ? row.coupon_code
-      ? product.price_cents
-      : expectedCents
+  // Monthly kept until a season: Stripe bills its last month up to that day only.
+  const stopsAt = scheduledEnd(row);
+  const lastPart =
+    stopsAt !== null &&
+    plan === "monthly" &&
+    paidCents > 0 &&
+    paidCents < row.renewal_amount_cents &&
+    addMonthsEastern(new Date(paidAtIso), 1) > new Date(stopsAt);
+  const next =
+    stopsAt !== null && plan === "monthly"
+      ? lastPart
+        ? "none"
+        : nextMonthlyCharge(row, invoice, paidAtIso, stopsAt)
+      : "full";
+  const expectedCents = lastPart
+    ? paidCents
+    : changed
+      ? (billed?.amountCents ?? paidCents)
+      : row.renewal_amount_cents;
+  const rowListCents = lastPart
+    ? paidCents
+    : changed
+      ? row.coupon_code
+        ? product.price_cents
+        : expectedCents
     : row.renewal_list_cents;
   // Strict: a failed read throws, the webhook fails and Stripe sends the event again.
   const settings = await loadMembershipSettingsStrict(admin);
@@ -400,7 +446,7 @@ async function createRenewalOrder(
     kind: "membership",
     plan,
     renewal: true,
-    autoRenew: true,
+    autoRenew: next !== "none",
     seasonYear,
     windowStartsAt: null,
     windowEndsAt: null,
@@ -419,8 +465,10 @@ async function createRenewalOrder(
     upgradeFromPlan: null,
     replacesPeriodIds: [],
     renewsAt: null,
-    renewalCents: row.renewal_amount_cents,
+    // Null with autoRenew on: the next charge is for less than a full month.
+    renewalCents: next === "full" ? row.renewal_amount_cents : null,
     summary: `${product.name} renewal`,
+    ...(stopsAt ? { accessUntil: stopsAt } : {}),
   };
   const created = await createOrderResult(admin, {
     userId: row.user_id,
@@ -501,7 +549,7 @@ async function syncPaidRenewal(
   const declinedSince = !fresh && statusOf(sub.status) === "past_due";
   await updateLive(admin, row.id, {
     ...(declinedSince ? {} : { status: "active", past_due_since: null }),
-    cancel_at_period_end: sub.cancel_at_period_end ?? false,
+    cancel_at_period_end: stopsAtPeriodEnd(sub) ?? false,
     ...(periodEnd ? { current_period_end: periodEnd } : {}),
     ...terms,
   });
@@ -689,7 +737,7 @@ async function handleUpdated(
     // Paid again. A date left here would use up the next decline's grace days.
     ...(status === "active" ? { past_due_since: null } : {}),
     ...(await billingTerms(admin, row, sub)),
-    cancel_at_period_end: sub.cancel_at_period_end ?? row.cancel_at_period_end,
+    cancel_at_period_end: stopsAtPeriodEnd(sub) ?? row.cancel_at_period_end,
     ...(periodEnd ? { current_period_end: periodEnd } : {}),
   });
   return { handled: true, reason: "synced" };
@@ -704,11 +752,17 @@ async function handleDeleted(
   if (!("user_id" in row)) return row;
 
   // past_due_since outlives an "updated" event that already marked the row canceled.
+  const stopsAt = scheduledEnd(row);
+  // Monthly kept until a season that has now begun. A few minutes either way.
+  const reachedSeason =
+    stopsAt !== null && Date.parse(row.canceled_at ?? eventIso(event)) >= Date.parse(stopsAt) - 600_000;
   const reason =
     row.cancel_reason ??
-    (row.status === "past_due" || row.past_due_since
-      ? "payment_failed"
-      : "customer");
+    (reachedSeason
+      ? "upgrade"
+      : row.status === "past_due" || row.past_due_since
+        ? "payment_failed"
+        : "customer");
   const { error } = await admin
     .from("membership_subscriptions")
     .update({
@@ -735,10 +789,19 @@ async function handleDeleted(
       data: { reason },
     });
   }
-  if (reason === "upgrade" || reason === "plan_change" || reason === "refund") {
+  const now = new Date();
+  const access = accessOutline(await loadPeriods(admin, row.user_id), now);
+  // The season pass it stopped for was refunded, so nothing took its place.
+  const nothingFollows =
+    stopsAt !== null && access.next === null && (!access.endsAt || new Date(access.endsAt) <= now);
+  if (
+    (reason === "upgrade" && !nothingFollows) ||
+    reason === "plan_change" ||
+    reason === "refund"
+  ) {
     return { handled: true, reason: "ended" };
   }
-  const end = await accessEnd(admin, row.user_id);
+  const season = await loadWaitingRenewal(admin, row.user_id, now);
   return {
     handled: true,
     reason: "ended",
@@ -748,7 +811,7 @@ async function handleDeleted(
         subscriptionId: row.id,
         template: "membership_ended",
         key: `ended:${row.id}`,
-        email: buildMembershipEndedEmail(end, new Date()),
+        email: buildMembershipEndedEmail(access, now, season),
       }),
   };
 }

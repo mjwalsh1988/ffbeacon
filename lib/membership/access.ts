@@ -13,8 +13,12 @@ import "server-only";
  * the member a member (renewing.ts).
  */
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { after } from "next/server";
 import { cache } from "react";
+import { isAccountSuspended } from "@/lib/account-tracking/suspension";
 import { getIsAdmin } from "@/lib/admin-auth";
+import type { Database } from "@/lib/database.types";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isFeaturePremium } from "./features";
 import { activePeriod } from "./periods";
@@ -43,10 +47,14 @@ export function graceEndsAt(
   return times.length ? new Date(Math.max(...times) + graceDays * DAY_MS) : null;
 }
 
-/** Read with the session client, so RLS scopes both reads to the reader. */
-async function inGrace(userId: string, graceDays: number, now: Date): Promise<boolean> {
+/** Pass the session client for the reader, so RLS scopes both reads to them. */
+async function inGrace(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  graceDays: number,
+  now: Date,
+): Promise<boolean> {
   try {
-    const supabase = await createClient();
     const { data, error } = await supabase
       .from("membership_subscriptions")
       .select("id, origin_order_id, past_due_since")
@@ -117,5 +125,34 @@ export async function hasFeatureAccess(key: FeatureKey): Promise<boolean> {
   if (!isFeaturePremium(settings, key, new Date())) return true;
   const access = await getMembershipAccess();
   if (access.isAdmin || access.isMember) return true;
-  return access.userId !== null && inGrace(access.userId, settings.graceDays, new Date());
+  return (
+    access.userId !== null && inGrace(await createClient(), access.userId, settings.graceDays, new Date())
+  );
+}
+
+/**
+ * The same question about one account, with no session: for a request nobody is
+ * signed in to, such as a chat app fetching a member's picture link. The caller
+ * must have got the id from something the server signed. A suspended account and
+ * a failed read are both a no.
+ */
+export async function hasFeatureAccessForUser(userId: string, key: FeatureKey): Promise<boolean> {
+  try {
+    const admin = createAdminClient();
+    const settings = await loadMembershipSettings(admin);
+    const now = new Date();
+    if (!isFeaturePremium(settings, key, now)) return true;
+    if (await isAccountSuspended(userId, after)) return false;
+    const [prefs, periods] = await Promise.all([
+      admin.from("user_preferences").select("is_admin").eq("user_id", userId).maybeSingle(),
+      loadPeriods(admin, userId),
+    ]);
+    if (prefs.error) throw new Error(prefs.error.message);
+    if (prefs.data?.is_admin || activePeriod(periods, now)) return true;
+    if (await loadRenewalUnderway(admin, userId, periods, async () => settings, now)) return true;
+    return await inGrace(admin, userId, settings.graceDays, now);
+  } catch (err) {
+    console.error("[membership] account access read failed", err instanceof Error ? err.message : err);
+    return false;
+  }
 }

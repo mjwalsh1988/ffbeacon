@@ -18,8 +18,18 @@
  *       on the display name. It also saves one Sleeper call per visit.
  *   D4  When the card is shown the search form is UNMOUNTED, not hidden. A
  *       hidden form still holds a focusable input for a keyboard reader.
- *   D5  Change is a one-off lookup unless the reader ticks the save box.
+ *   D5  Looking up a username and saving your own account are two different
+ *       forms. A lookup never saves, and never touches the saved account.
  */
+
+/**
+ * Where an account stands on "one change every 30 days" (migration 0404).
+ * `nextChangeAt` is null while a change is available.
+ */
+export type SleeperSaveLimit = {
+  firstSave: boolean;
+  nextChangeAt: string | null;
+};
 
 /** The identity stored on `user_preferences.sleeper_league_settings`. */
 export type SavedSleeperHandle = {
@@ -51,13 +61,14 @@ export type SleeperViewer = {
  * The four states every username surface renders one of.
  *
  *   guest              signed out                        form + notice
- *   member-unsaved     signed in, no handle              form (save on) + notice
+ *   member-unsaved     signed in, no handle              form + a separate save form
  *   member-saved       signed in, handle, clean URL      card, auto-run, no form
  *   member-overridden  signed in, handle, ?username=x    card in "from this link" mode
  */
 export type HandleGateState =
   | { kind: "guest" }
-  | { kind: "member-unsaved" }
+  /** `limit` is left out when it could not be read. */
+  | { kind: "member-unsaved"; limit?: SleeperSaveLimit }
   | { kind: "member-saved"; handle: SavedSleeperHandle }
   | {
       kind: "member-overridden";

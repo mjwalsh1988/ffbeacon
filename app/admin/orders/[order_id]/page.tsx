@@ -12,7 +12,7 @@ import { lookupCustomers } from "@/lib/commerce/customers";
 import { isoToEasternLocal } from "@/lib/commerce/eastern-input";
 import { TEAM_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import { loadCustomerHistory, loadOrderForAdmin } from "@/lib/commerce/orders";
-import { loadOrderBlueprintView } from "@/lib/commerce/order-snapshot";
+import { loadOrderBlueprintView, loadOrderChoices } from "@/lib/commerce/order-snapshot";
 import { membershipPlanName, membershipPriceLines, withinDays } from "@/lib/commerce/describe";
 import { isMembershipContext, isTradeReviewContext, isTradeReviewIntake } from "@/lib/commerce/types";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
@@ -182,6 +182,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   const snapshot = team?.blueprint ?? null;
   // Admin checked above. The full view is never on the order row for new orders.
   const view = team ? await loadOrderBlueprintView(admin, order.id, team.blueprint?.view) : null;
+  const choices = team ? await loadOrderChoices(admin, order.id) : null;
   const record = view?.header.record;
   const standing = view?.standing.status?.label ?? snapshot?.statusLabel;
   const notes = events
@@ -230,9 +231,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 <Leader label="Member since">{formatEasternDate(customer.memberSince)}</Leader>
               )}
               <Leader label="Orders">
-                {customer?.email ? (
+                {order.user_id ? (
                   <Link
-                    href={`/admin/orders?q=${encodeURIComponent(customer.email)}` as Route}
+                    href={`/admin/orders?customer=${order.user_id}` as Route}
                     className={LINK}
                     aria-label={`${history.orderCount} orders from this customer`}
                   >
@@ -317,6 +318,20 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 <span className="font-semibold text-ink">Renewal when ordered: </span>
                 {membershipRenewalWords(membership, order)}
               </p>
+              {membership.renewalConsent && (
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  <span className="font-semibold text-ink">
+                    {`Agreed ${formatEastern(membership.renewalConsent.at)}: `}
+                  </span>
+                  {membership.renewalConsent.sentence}
+                </p>
+              )}
+              {membership.monthlyEnding && (
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  <span className="font-semibold text-ink">Chosen for their monthly plan: </span>
+                  {membership.monthlyEnding.text}
+                </p>
+              )}
               <h3 className="mt-4 text-sm font-bold text-ink">Price</h3>
               <dl className="mt-1">
                 {membershipPriceLines({ ...order, context: membership }).map((line) => (
@@ -369,6 +384,32 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                   </li>
                 ))}
               </ul>
+              {choices && (
+                <>
+                  <h3 className="mt-4 text-sm font-bold text-ink">Their Game Plan choices when they ordered</h3>
+                  {choices === "unavailable" ? (
+                    <p className="mt-1 text-sm text-ink-muted">These could not be read just now. Reload the page.</p>
+                  ) : (
+                    <>
+                      <p className="mt-1 text-sm text-ink-muted">
+                        The grade and standing above are the standard plan, without these.
+                      </p>
+                      <dl className="mt-2 space-y-3 text-sm">
+                        {choices.map((group) => (
+                          <div key={group.title}>
+                            <dt className="font-semibold text-ink">{group.title}</dt>
+                            {group.items.map((item) => (
+                              <dd key={item} className="mt-0.5 break-words text-ink">
+                                {item}
+                              </dd>
+                            ))}
+                          </div>
+                        ))}
+                      </dl>
+                    </>
+                  )}
+                </>
+              )}
             </Panel>
           ) : (
             isTradeReviewContext(context) && (

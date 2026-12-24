@@ -48,6 +48,14 @@ const SHAPE_WORD: Record<TradeShape, string> = {
 
 const SHAPES: TradeShape[] = ["downtier", "uptier", "pivot"];
 
+/** The shapes with a finder goal of their own. A pivot has none. */
+const GOAL_OF = [
+  ["downtier", "split-assets"],
+  ["uptier", "consolidate"],
+] as const;
+
+const NONE: ReadonlySet<string> = new Set();
+
 const topValue = (assets: SuggestionAsset[]) => assets.reduce((m, a) => Math.max(m, a.value), 0);
 
 export function classifyShape(s: TradeSuggestion, pivotGapPct: number): TradeShape | null {
@@ -77,16 +85,24 @@ export function classifyShape(s: TradeSuggestion, pivotGapPct: number): TradeSha
   return null;
 }
 
-/** Highest score per shape. */
+/**
+ * Highest score per shape. A deal for a player the member already passed on
+ * (`repeats`) is taken only when the shape has nothing else.
+ */
 export function bestByShape(
   suggestions: readonly TradeSuggestion[],
   pivotGapPct: number,
+  repeats: ReadonlySet<string> = NONE,
 ): Partial<Record<TradeShape, TradeSuggestion>> {
   const out: Partial<Record<TradeShape, TradeSuggestion>> = {};
   for (const s of suggestions) {
     const shape = classifyShape(s, pivotGapPct);
     if (!shape) continue;
-    if (!out[shape] || s.score > out[shape]!.score) out[shape] = s;
+    const held = out[shape];
+    const better =
+      !held ||
+      (repeats.has(held.key) !== repeats.has(s.key) ? repeats.has(held.key) : s.score > held.score);
+    if (better) out[shape] = s;
   }
   return out;
 }
@@ -149,9 +165,22 @@ export function readerVerdict(label: string): string {
     .replace(/\bSide B\b/g, "them");
 }
 
+/** The deal held for a shape. `again`: for a player the member already passed on. */
+type Found = { deal: TradeSuggestion; again: boolean };
+
+/** A fresh deal beats a repeat; otherwise the first one asked for stands. */
+const fresher = (first: Found | undefined, second: Found | undefined): Found | undefined =>
+  !first || (first.again && second && !second.again) ? (second ?? first) : first;
+
 export type StrategyDeps = {
   /** One finder run for the viewed roster; `goal` undefined is the base run. */
   run: (goal?: TradeGoal) => TradeFinderResult;
+  /**
+   * The same search narrowed to the positions the member wants. Asked first;
+   * a shape it cannot fill, or can fill only with a repeat of a deal they
+   * passed on, falls back to `run`. Absent for the shared plan.
+   */
+  runWanted?: (goal?: TradeGoal) => TradeFinderResult;
   grade: (suggestions: TradeSuggestion[]) => Promise<(SuggestionGrade | null)[]>;
   myRosterId: number;
   picks: ReadonlyMap<string, FinderPick>;
@@ -163,6 +192,8 @@ export type StrategyDeps = {
    * protected (the tests, and a roster with no core).
    */
   protectedIds?: ReadonlySet<string>;
+  /** A member's choices or passes narrowed the search, so an empty shape says so. */
+  limited?: boolean;
 };
 
 export type StrategyBuild = {
@@ -172,57 +203,73 @@ export type StrategyBuild = {
   runs: number;
 };
 
-const NONE: ReadonlySet<string> = new Set();
-
 export async function buildStrategy(deps: StrategyDeps): Promise<StrategyBuild> {
   const protectedIds = deps.protectedIds ?? NONE;
   const keepsCore = (s: TradeSuggestion) => protectedOutgoing(s, protectedIds) === null;
 
+  const best = (result: TradeFinderResult): Partial<Record<TradeShape, Found>> => {
+    const repeats = new Set(result.repeatKeys);
+    const deals = bestByShape(result.suggestions.filter(keepsCore), deps.pivotGapPct, repeats);
+    const out: Partial<Record<TradeShape, Found>> = {};
+    for (const shape of SHAPES) {
+      const deal = deals[shape];
+      if (deal) out[shape] = { deal, again: repeats.has(deal.key) };
+    }
+    return out;
+  };
+  const nothing = (shape: TradeShape) =>
+    `No ${SHAPE_WORD[shape]} worth proposing this week${deps.limited ? " with your choices applied" : ""}.`;
+
+  let wanted: Partial<Record<TradeShape, Found>> = {};
+  if (deps.runWanted) {
+    wanted = best(deps.runWanted());
+    for (const [shape, goal] of GOAL_OF) {
+      if (!wanted[shape] || wanted[shape].again) wanted[shape] = fresher(wanted[shape], best(deps.runWanted(goal))[shape]);
+    }
+  }
+
   let runs = 1;
   const base = deps.run();
-  const chosen = bestByShape(base.suggestions.filter(keepsCore), deps.pivotGapPct);
+  const chosen = best(base);
+  for (const shape of SHAPES) chosen[shape] = fresher(wanted[shape], chosen[shape]);
   const emptyTexts: Partial<Record<TradeShape, string | null>> = {};
   const blockedText = (suggestions: readonly TradeSuggestion[], shape: TradeShape) =>
     protectedEmptyText(suggestions, shape, deps.pivotGapPct, protectedIds);
 
-  for (const [shape, goal] of [
-    ["downtier", "split-assets"],
-    ["uptier", "consolidate"],
-  ] as const) {
-    if (chosen[shape]) continue;
+  for (const [shape, goal] of GOAL_OF) {
+    if (chosen[shape] && !chosen[shape].again) continue;
     if (runs >= deps.maxRuns) {
       emptyTexts[shape] = blockedText(base.suggestions, shape);
       continue;
     }
     runs += 1;
     const extra = deps.run(goal);
-    const best = bestByShape(extra.suggestions.filter(keepsCore), deps.pivotGapPct)[shape];
-    if (best) chosen[shape] = best;
-    else {
+    chosen[shape] = fresher(chosen[shape], best(extra)[shape]);
+    if (!chosen[shape]) {
       const blocked = blockedText(extra.suggestions, shape) ?? blockedText(base.suggestions, shape);
       const notice = noticeText(extra.notice);
-      emptyTexts[shape] = blocked ?? `No ${SHAPE_WORD[shape]} worth proposing this week.${notice ? ` ${notice}` : ""}`;
+      emptyTexts[shape] = blocked ?? `${nothing(shape)}${notice ? ` ${notice}` : ""}`;
     }
   }
   if (!chosen.pivot) {
     const notice = noticeText(base.notice);
     emptyTexts.pivot =
-      blockedText(base.suggestions, "pivot") ?? `No pivot worth proposing this week.${notice ? ` ${notice}` : ""}`;
+      blockedText(base.suggestions, "pivot") ?? `${nothing("pivot")}${notice ? ` ${notice}` : ""}`;
   }
 
-  const picked = SHAPES.map((s) => chosen[s]).filter((s): s is TradeSuggestion => !!s);
+  const picked = SHAPES.map((s) => chosen[s]?.deal).filter((s): s is TradeSuggestion => !!s);
   const grades = picked.length > 0 ? await deps.grade(picked) : [];
   const gradeOf = new Map(picked.map((s, i) => [s.key, grades[i] ?? null]));
 
   const playerIds = new Set<string>();
   const entries: StrategyEntry[] = SHAPES.map((shape) => {
-    const s = chosen[shape];
+    const s = chosen[shape]?.deal;
     if (!s) {
       return {
         shape,
         label: SHAPE_LABEL[shape],
         card: null,
-        emptyText: emptyTexts[shape] ?? `No ${SHAPE_WORD[shape]} worth proposing this week.`,
+        emptyText: emptyTexts[shape] ?? nothing(shape),
       };
     }
     const incoming = s.incoming.map((a) => toBuildAsset(a, deps.picks));
@@ -230,6 +277,7 @@ export async function buildStrategy(deps: StrategyDeps): Promise<StrategyBuild> 
     for (const a of [...s.incoming, ...s.outgoing]) if (a.kind === "player") playerIds.add(a.playerId);
     const g = gradeOf.get(s.key) ?? null;
     const card: StrategyCard = {
+      key: s.key,
       headline: s.headline,
       counterpartyRosterId: s.counterparty.rosterId,
       counterpartyTeamName: s.counterparty.teamName,

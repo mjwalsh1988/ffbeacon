@@ -133,7 +133,7 @@ describe("memberState", () => {
     );
     expect(state.kind).toBe("payment-failed");
     expect(state.hasAccess).toBe(true);
-    expect(state.alert).toContain("before September 19, 2027");
+    expect(state.alert).toContain("before September 18, 2027");
   });
 
   it("says when an ended membership ended", () => {
@@ -208,7 +208,41 @@ describe("memberState", () => {
       }),
     );
     expect(state.kind).toBe("manual-waiting");
+    expect(state.sentence).toBe("Order FFB-9 is waiting for your payment.");
     expect(state.detail).toBe("Your current access runs through September 30, 2027.");
+  });
+
+  it("waits for our confirmation once the reader says they paid", () => {
+    const state = memberState(
+      input({
+        subscription: null,
+        waitingOrder: { id: "o9", number: "FFB-9", reportedAt: NOW.toISOString() },
+      }),
+    );
+    expect(state.sentence).toBe("Order FFB-9 is waiting for us to confirm your payment.");
+  });
+
+  it("keeps a renewal being processed a member, with cancel and nothing to buy", () => {
+    const i = input({
+      renewing: true,
+      periods: [period({ startsAt: summer("2027-08-15"), endsAt: summer("2027-09-15") })],
+      subscription: sub({ currentPeriodEnd: summer("2027-09-15") }),
+      offers: { yearly: offer(), season: offer() },
+    });
+    const state = memberState(i);
+    expect(state).toMatchObject({
+      kind: "renewing",
+      hasAccess: true,
+      sentence: "You have Beacon Plus. Your renewal is being processed.",
+    });
+    const rows = memberChanges(i);
+    expect(rows.map((r) => r.key)).toEqual(["cancel"]);
+    expect(rows[0].control).toMatchObject({
+      text: expect.stringContaining("canceling stops it and your access ends"),
+    });
+    const { items } = memberTimeline(i);
+    expect(items.some((item) => item.type === "gap")).toBe(false);
+    expect(items.find((item) => item.now)?.line).toContain("Your renewal is being processed.");
   });
 });
 
@@ -240,7 +274,7 @@ describe("season boundaries", () => {
     expect(items[1]).toMatchObject({ now: true, dates: "February 1, 2028 through July 31, 2028" });
   });
 
-  it("tells a monthly member to come back for the pass outside the season", () => {
+  it("sells a monthly member the pass ahead of the season", () => {
     const row = memberChanges(
       input({
         now: new Date("2028-03-15T12:00:00Z"),
@@ -249,8 +283,22 @@ describe("season boundaries", () => {
         offers: { season: offer() },
       }),
     ).find((r) => r.key === "season-later");
-    expect(row?.control).toBeNull();
-    expect(row?.sentence).toContain("The next pass starts August 1, 2028.");
+    expect(row?.control).toMatchObject({ href: "/plus/checkout?plan=season" });
+    expect(row?.sentence).toContain("choose there whether monthly stops");
+  });
+
+  it("promises no choice to a monthly member whose renewal is off", () => {
+    const row = memberChanges(
+      input({
+        now: new Date("2028-03-15T12:00:00Z"),
+        periods: [period({ startsAt: at("2028-03-01"), endsAt: summer("2028-04-01") })],
+        subscription: sub({ currentPeriodEnd: summer("2028-04-01"), cancelAtPeriodEnd: true }),
+        offers: { season: offer({ startsAt: summer("2028-08-01") }) },
+      }),
+    ).find((r) => r.key === "season-later");
+    expect(row?.sentence).toBe(
+      "You can buy the season pass now. It starts August 1, 2028, and your monthly access ends March 31, 2028.",
+    );
   });
 });
 
@@ -267,13 +315,63 @@ describe("memberChanges", () => {
     const rows = memberChanges(
       input({
         periods: [
-          period({ plan: "yearly", startsAt: summer("2027-09-01"), endsAt: summer("2028-09-01") }),
+          period({ plan: "yearly", startsAt: at("2027-03-01"), endsAt: at("2028-03-01") }),
         ],
         subscription: sub({ plan: "yearly", currentPeriodEnd: at("2028-03-01") }),
       }),
     );
     expect(rows.map((r) => r.key)).toEqual(["switch-season", "switch-monthly", "cancel"]);
     expect(rows[0].sentence).toContain("from March 1, 2028 through July 31, 2028");
+    expect(rows[0].control).toMatchObject({
+      text: "Your yearly plan still runs through February 29, 2028. You will not have access from March 1, 2028 through July 31, 2028. On August 1, 2028 you pay $44.99 and the season pass starts.",
+    });
+    // Monthly starts the day yearly ends, so nothing is lost.
+    expect(rows[1].sentence).toBe(
+      "Your yearly plan runs through February 29, 2028. Monthly then starts March 1, 2028 for $7.99 a month.",
+    );
+  });
+
+  it("says a season pass moved to monthly has no access from February to its August charge", () => {
+    const row = memberChanges(
+      input({
+        periods: [season],
+        subscription: sub({ plan: "season", currentPeriodEnd: summer("2028-08-01") }),
+      }),
+    ).find((r) => r.key === "switch-monthly");
+    expect(row?.sentence).toBe(
+      "Your season pass runs through January 31, 2028. You will not have access from February 1, 2028 through July 31, 2028. Monthly then starts August 1, 2028 for $7.99 a month.",
+    );
+    expect(row?.control).toMatchObject({
+      text: "Your season pass still runs through January 31, 2028. You will not have access from February 1, 2028 through July 31, 2028. On August 1, 2028 you pay $7.99 and monthly starts.",
+    });
+  });
+
+  it("gives the days without access on a move already scheduled, and after the old plan ends", () => {
+    const moved = input({
+      periods: [season],
+      subscription: sub({ currentPeriodEnd: summer("2028-08-01") }),
+    });
+    expect(memberChanges(moved)[0]).toMatchObject({
+      key: "scheduled",
+      sentence:
+        "Your plan changes on August 1, 2028. You pay $7.99 that day. You will not have access from February 1, 2028 through July 31, 2028.",
+    });
+    const later = memberState({ ...moved, now: new Date("2028-03-15T16:00:00.000Z") });
+    expect(later.sentence).toBe(
+      "Monthly starts August 1, 2028. You pay $7.99 that day. You do not have access until then.",
+    );
+  });
+
+  it("starts the pass on the August 1 a year ends partway through", () => {
+    const end = "2028-08-01T16:00:00.000Z";
+    const row = memberChanges(
+      input({
+        periods: [period({ plan: "yearly", startsAt: "2027-08-01T16:00:00.000Z", endsAt: end })],
+        subscription: sub({ plan: "yearly", currentPeriodEnd: end }),
+      }),
+    ).find((r) => r.key === "switch-season");
+    expect(row?.sentence).toContain("The season pass then starts August 1, 2028 for $44.99.");
+    expect(row?.sentence).not.toContain("will not have access");
   });
 
   it("shows a scheduled move down and no further moves", () => {
@@ -286,6 +384,23 @@ describe("memberChanges", () => {
     );
     expect(rows.map((r) => r.key)).toEqual(["scheduled", "cancel"]);
     expect(rows[0].title).toBe("Changing to monthly");
+    expect(rows[0].control).toBeNull();
+  });
+
+  it("offers to keep the current plan while a move down is waiting", () => {
+    const [row] = memberChanges(
+      input({
+        periods: [period({ plan: "yearly", endsAt: summer("2028-09-01") })],
+        subscription: sub({ currentPeriodEnd: summer("2028-09-01") }),
+        keep: { amountCents: 8999, chargeAt: summer("2028-09-01") },
+      }),
+    );
+    expect(row.control).toMatchObject({
+      type: "confirm",
+      keep: true,
+      label: "Keep yearly",
+      text: "Your renewal goes back to yearly. Nothing is charged today. Your next payment is $89.99 on September 1, 2028.",
+    });
   });
 
   it("offers more time and card renewal after a PayPal payment", () => {
@@ -321,5 +436,158 @@ describe("memberChanges", () => {
 
   it("has no rows for a lapsed account", () => {
     expect(keys(input({ periods: [], subscription: null }))).toEqual([]);
+  });
+});
+
+describe("monthly kept until the season starts", () => {
+  const stopsAt = summer("2027-08-01");
+  const monthly = (start: string, end: string) =>
+    period({ startsAt: summer(start), endsAt: summer(end) });
+  const pass = period({
+    id: "p2",
+    plan: "season",
+    seasonYear: 2027,
+    orderId: "o2",
+    subscriptionId: null,
+    startsAt: stopsAt,
+    endsAt: at("2028-02-01"),
+  });
+  const kept = (now: string, start: string, end: string, over = {}) =>
+    input({
+      now: new Date(now),
+      periods: [monthly(start, end), pass],
+      subscription: sub({ currentPeriodEnd: summer(end), stopsAt, ...over }),
+    });
+  const early = kept("2027-05-20T16:00:00.000Z", "2027-05-14", "2027-06-14");
+
+  it("says monthly keeps charging and the pass takes over", () => {
+    const state = memberState(early);
+    expect(state.kind).toBe("monthly-until-season");
+    expect(state.sentence).toBe(
+      "You have Beacon Plus. Monthly keeps charging until August 1, 2027, then the season pass you bought takes over. It starts August 1, 2027.",
+    );
+    expect(state.facts?.[2].value).toBe("$7.99 on June 14, 2027");
+    expect(state.resume).toBeNull();
+  });
+
+  it("calls the last, shorter month less than the full price", () => {
+    const state = memberState(kept("2027-06-20T16:00:00.000Z", "2027-06-14", "2027-07-14"));
+    expect(state.facts?.[2].value).toBe("Less than $7.99 on July 14, 2027");
+  });
+
+  it("has nothing left to charge or turn back on in the last month", () => {
+    const state = memberState(
+      kept("2027-07-20T16:00:00.000Z", "2027-07-14", "2027-08-01", { cancelAtPeriodEnd: true }),
+    );
+    expect(state.kind).toBe("monthly-until-season");
+    expect(state.sentence).toContain("Monthly stops August 1, 2027 with nothing more to charge.");
+    expect(state.facts?.[2].value).toBe("None");
+    expect(state.resume).toBeNull();
+  });
+
+  it("draws the remaining monthly charges ahead of the pass, with no gap", () => {
+    const { items } = memberTimeline(early);
+    expect(items.map((i) => i.type)).toEqual(["window", "window", "window"]);
+    expect(items[1].dates).toBe("June 14, 2027 through July 31, 2027");
+    expect(items[1].line).toBe(
+      "Monthly keeps charging until August 1, 2027. Next charge: $7.99 on June 14, 2027.",
+    );
+    expect(items[2].line).toBe("Paid. Season pass. It takes over from monthly.");
+  });
+
+  it("does not offer the pass again, and says it stays on cancel", () => {
+    const rows = memberChanges(early);
+    expect(rows.map((r) => r.key)).not.toContain("season-later");
+    const cancel = rows.find((r) => r.key === "cancel")?.control;
+    expect(cancel?.type === "confirm" && cancel.text).toBe(
+      "You will not be charged on June 14, 2027. You keep Beacon Plus through June 13, 2027. You will not have access from June 14, 2027 through July 31, 2027. Your season pass stays and starts August 1, 2027. This does not refund your last payment.",
+    );
+  });
+
+  const waitingRenewal = { renewsAt: summer("2028-08-01"), amountCents: 4499 };
+
+  it("offers monthly only or both, and names the season pass renewal", () => {
+    const rows = memberChanges({ ...early, waitingRenewal });
+    expect(rows.map((r) => r.key)).toEqual(["cancel", "season-renewal"]);
+    expect(rows[0].control).toMatchObject({
+      title: "Cancel monthly renewal?",
+      confirmLabel: "Cancel monthly only",
+      bothLabel: "Cancel both",
+      text: "You have two renewals, monthly and your season pass. If you cancel monthly: You will not be charged on June 14, 2027. You keep Beacon Plus through June 13, 2027. You will not have access from June 14, 2027 through July 31, 2027. Your season pass stays and starts August 1, 2027. This does not refund your last payment. Your season pass still renews August 1, 2028 for $44.99, unless you cancel both.",
+    });
+    expect(rows[1].sentence).toBe("Your season pass renews August 1, 2028 for $44.99.");
+    expect(rows[1].control).toMatchObject({ scope: "season" });
+    expect(rows[1].control).toMatchObject({
+      text: expect.stringContaining("Your monthly renewal stays on until August 1, 2027."),
+    });
+  });
+
+  it("says so in words when the amount was not kept", () => {
+    const rows = memberChanges({ ...early, waitingRenewal: { ...waitingRenewal, amountCents: null } });
+    expect(rows[1].sentence).toBe(
+      "Your season pass renews August 1, 2028, and your card is charged that day.",
+    );
+  });
+
+  it("never says nothing more is charged while the pass still renews", () => {
+    const canceled = {
+      ...kept("2027-05-20T16:00:00.000Z", "2027-05-14", "2027-06-14", {
+        status: "canceled",
+        cancelReason: "customer",
+      }),
+    };
+    const state = memberState({ ...canceled, waitingRenewal });
+    expect(state.kind).toBe("season-renews");
+    expect(state.sentence).toBe(
+      "You have Beacon Plus through June 13, 2027. Your season pass renews August 1, 2028 for $44.99.",
+    );
+    expect(state.detail).toBe(
+      "You will not have access from June 14, 2027 through July 31, 2027. Your season pass starts August 1, 2027.",
+    );
+    expect(state.facts?.[2].value).toBe("$44.99 on August 1, 2028");
+    expect(keys({ ...canceled, waitingRenewal, canSell: false })).toEqual(["season-renewal"]);
+    // In the days between, and once both are off.
+    const between = memberState({
+      ...canceled,
+      waitingRenewal,
+      now: new Date("2027-07-01T16:00:00.000Z"),
+    });
+    expect(between.detail).toBe("Your season pass renews August 1, 2028 for $44.99.");
+    expect(memberState(canceled).sentence).toContain("You will not be charged again.");
+    expect(keys({ ...canceled, canSell: false })).toEqual([]);
+  });
+
+  it("offers the plans when the pass was refunded, with nothing to turn back on", () => {
+    const refunded = {
+      ...early,
+      periods: [
+        early.periods[0],
+        { ...early.periods[1], revokedAt: summer("2027-05-18"), revokedReason: "refund" as const },
+      ],
+    };
+    const state = memberState(refunded);
+    expect(state.sentence).toBe(
+      "You have Beacon Plus. Monthly keeps charging until August 1, 2027, then it stops.",
+    );
+    expect(state.detail).toContain("You no longer have a season pass.");
+    expect(state.resume).toBeNull();
+    const rows = memberChanges(refunded);
+    expect(rows.map((r) => r.key)).toEqual(["plans", "cancel"]);
+    expect(rows[0].control).toMatchObject({ href: "/plus" });
+  });
+
+  it("sends a monthly member without a pass to the checkout", () => {
+    const row = memberChanges(
+      input({
+        now: new Date("2027-05-20T16:00:00.000Z"),
+        periods: [monthly("2027-05-14", "2027-06-14")],
+        subscription: sub({ currentPeriodEnd: summer("2027-06-14") }),
+      }),
+    ).find((r) => r.key === "season-later");
+    expect(row?.control).toEqual({
+      type: "link",
+      label: "Buy the season pass",
+      href: "/plus/checkout?plan=season",
+    });
   });
 });

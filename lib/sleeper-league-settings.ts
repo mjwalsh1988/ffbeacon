@@ -15,8 +15,8 @@
  *     handle_verified_at?: string,        // ISO time of the last resolution
  *   }
  *
- * The five identity keys are written only by app/actions/sleeper-handle.ts
- * saveSleeperHandle, after the handle resolved on Sleeper. They are read only
+ * The five identity keys are written only by the save_sleeper_account function
+ * (migration 0404), after the handle resolved on Sleeper. They are read only
  * through lib/sleeper-handle/resolve.ts; lib/sleeper-handle/guard.test.ts
  * fails the suite on any other read.
  */
@@ -64,18 +64,10 @@ export function parseSleeperLeagueSettings(value: unknown): SleeperLeagueSetting
   // is kept, an explicit null is kept as a clear, anything else is dropped so a
   // hostile or half-written jsonb cannot reach a consumer.
   //
-  // Two of them are additionally shape-checked, and the reason is worth stating.
-  // `saveSleeperHandle` is the only code path that writes these, and it resolves
-  // the handle on Sleeper first, so every value it writes is one Sleeper itself
-  // returned. The DATABASE does not enforce that: `authenticated` holds a column
-  // grant on `sleeper_league_settings`, which it needs in order to own its own
-  // preferences, so an account owner can PATCH this jsonb directly and put any
-  // string in it. `sleeper_user_id` then reaches a URL path segment and
-  // `sleeper_avatar` reaches an image URL, so both are validated here, at the
-  // one door every read comes through, rather than at each consumer.
-  //
-  // This is a shape check and NOT an authorization boundary. Nothing in this
-  // column may gate access to anything, because its owner can write all of it.
+  // Two of them are additionally shape-checked. Every value stored since
+  // migration 0323 is one Sleeper itself returned, and older rows may hold
+  // anything: `sleeper_user_id` reaches a URL path segment and `sleeper_avatar`
+  // reaches an image URL, so both are checked at the one door every read uses.
   for (const key of IDENTITY_KEYS) {
     const value = record[key];
     if (typeof value === "string" && value.length > 0) {
@@ -88,24 +80,4 @@ export function parseSleeperLeagueSettings(value: unknown): SleeperLeagueSetting
   }
 
   return out;
-}
-
-/**
- * Merge a partial settings patch over the current value and return a new
- * record. Pass `null` for a key to clear it explicitly; omitting a key
- * leaves the existing value untouched.
- */
-export function mergeSleeperLeagueSettings(
-  current: SleeperLeagueSettings,
-  patch: SleeperLeagueSettings,
-): SleeperLeagueSettings {
-  const merged: SleeperLeagueSettings = { ...current };
-  for (const key of Object.keys(patch) as (keyof SleeperLeagueSettings)[]) {
-    const value = patch[key];
-    if (value === undefined) continue;
-    // Preserve the type: assigning `value as never` keeps the destination
-    // index narrowed to its own key's type without per-branch casts.
-    (merged as Record<string, unknown>)[key] = value as unknown;
-  }
-  return merged;
 }

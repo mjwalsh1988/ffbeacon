@@ -1,6 +1,9 @@
 "use client";
 
-/** Turn a member's card renewal off or on, or move it to a smaller plan. */
+/**
+ * Turn a member's card renewal off or on, or move it to a smaller plan. A season
+ * pass renewal that waits for monthly to stop is turned off here as well.
+ */
 
 import { useId, useState } from "react";
 import {
@@ -19,10 +22,15 @@ import {
 export function MembershipRenewalPanel({
   userId,
   renewal,
+  seasonRenewal,
 }: {
   userId: string;
+  /** The waiting season pass renewal in words, or null. */
+  seasonRenewal: string | null;
   renewal: {
     off: boolean;
+    /** Set to stop for a season pass, so it cannot be turned back on. */
+    stopping: boolean;
     /** The renewal in words: plan, next charge and amount. */
     summary: string;
     smallerPlans: Array<{ value: string; label: string }>;
@@ -38,25 +46,62 @@ export function MembershipRenewalPanel({
     setPlan("");
   };
 
+  const turn = (on: boolean, scope: "current" | "season" | "both") =>
+    run(() => setMembershipRenewalAction({ userId, on, scope, note }), done);
+  const canTurnOff = renewal !== null && (!renewal.off || renewal.stopping);
+
   return (
     <div className="space-y-3 py-3">
-      {!renewal ? (
+      {!renewal && !seasonRenewal ? (
         <p className="text-sm text-ink-muted">This account has no card renewal.</p>
       ) : (
         <>
-          <p className="text-sm text-ink-muted">{renewal.summary}</p>
+          {renewal && <p className="text-sm text-ink-muted">{renewal.summary}</p>}
+          {seasonRenewal && <p className="text-sm text-ink-muted">{seasonRenewal}</p>}
           <MembershipNoteField value={note} onChange={setNote} />
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() =>
-              run(() => setMembershipRenewalAction({ userId, on: renewal.off, note }), done)
-            }
-            className={`${ADMIN_BUTTON} min-h-11`}
-          >
-            {renewal.off ? "Turn renewal back on" : "Turn renewal off"}
-          </button>
-          {renewal.smallerPlans.length > 0 && (
+          <div className="flex flex-wrap gap-3">
+            {renewal?.off && !renewal.stopping && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => turn(true, "current")}
+                className={`${ADMIN_BUTTON} min-h-11`}
+              >
+                Turn renewal back on
+              </button>
+            )}
+            {canTurnOff && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => turn(false, "current")}
+                className={`${ADMIN_BUTTON} min-h-11`}
+              >
+                {seasonRenewal ? "Turn monthly renewal off" : "Turn renewal off"}
+              </button>
+            )}
+            {canTurnOff && seasonRenewal && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => turn(false, "both")}
+                className={`${ADMIN_BUTTON} min-h-11`}
+              >
+                Turn both renewals off
+              </button>
+            )}
+            {seasonRenewal && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => turn(false, "season")}
+                className={`${ADMIN_BUTTON} min-h-11`}
+              >
+                Turn season pass renewal off
+              </button>
+            )}
+          </div>
+          {renewal && renewal.smallerPlans.length > 0 && (
             <form
               className="flex flex-wrap items-end gap-3"
               onSubmit={(event) => {

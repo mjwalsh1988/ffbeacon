@@ -12,19 +12,10 @@ const BUTTON_LABEL = "Create a free account";
  * plain guest wording.
  */
 export function saveHandleNoticeCopy({
-  state,
   leagueCount,
 }: {
-  state: "guest" | "member-unsaved";
   leagueCount?: number;
-}): { title: string; body: string; button: string | null } {
-  if (state === "member-unsaved") {
-    return {
-      title: "Save your Sleeper name",
-      body: "Save it once and every tool opens with your leagues loaded.",
-      button: null,
-    };
-  }
+}): { title: string; body: string; button: string } {
   if (
     typeof leagueCount === "number" &&
     Number.isInteger(leagueCount) &&
@@ -50,14 +41,9 @@ export function saveHandleNoticeCopy({
  * The save notice: one box that sits under a Sleeper username form, or above
  * a guest's league list.
  *
- * Two states, and the difference between them is where the reader has to go
- * next. A signed-out reader needs an account, so the box carries one button to
- * sign-in, which comes back to the path and query they are on. A signed-in
- * reader with nothing saved needs only the form directly above this, so the
- * box has no button.
- *
- * A reader who already has a handle saved sees no notice at all: the identity
- * card is the notice.
+ * Signed-out readers only. They need an account before anything can be saved, so
+ * the box carries one button to sign-in, which comes back to the path and query
+ * they are on. A signed-in reader gets the save form itself, from the gate.
  *
  * The box is plain text and one link. It is not a live region, has no role
  * and takes no focus, and its bold line is a paragraph, never a heading, so no
@@ -70,19 +56,17 @@ export function saveHandleNoticeCopy({
  * Server-safe, no hooks, so it can render inside a server component.
  */
 export function SaveHandleNotice({
-  state,
   nextPath,
   leagueCount,
   className = "",
 }: {
-  state: "guest" | "member-unsaved";
-  /** Where to return after sign-in, path and query. Guest state only. */
+  /** Where to return after sign-in, path and query. */
   nextPath?: string;
-  /** Guest state only: the leagues on screen under the notice. */
+  /** The leagues on screen under the notice. */
   leagueCount?: number;
   className?: string;
 }) {
-  const copy = saveHandleNoticeCopy({ state, leagueCount });
+  const copy = saveHandleNoticeCopy({ leagueCount });
   const loginHref = `/login?next=${encodeURIComponent(
     safeRedirectPath(nextPath, "/"),
   )}`;
@@ -99,11 +83,9 @@ export function SaveHandleNotice({
           {copy.body}
         </p>
       </div>
-      {copy.button && (
-        <Link href={loginHref} className="ss-btn ss-btn-outline ss-btn-sm">
-          {copy.button}
-        </Link>
-      )}
+      <Link href={loginHref} className="ss-btn ss-btn-outline ss-btn-sm">
+        {copy.button}
+      </Link>
     </div>
   );
 }

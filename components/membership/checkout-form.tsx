@@ -13,16 +13,19 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { createMembershipOrderAction, previewMembershipQuoteAction } from "@/app/actions/membership";
 import { CHOICE } from "@/components/commerce/checkout-parts";
+import { manualWords } from "@/components/commerce/manual-words";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { formatMoney } from "@/lib/commerce/constants";
 import { formatEasternLongDate } from "@/lib/datetime";
 import type { MembershipPreview } from "@/lib/membership/checkout";
+import type { MonthlyChoice } from "@/lib/membership/season-switch";
 import type { IncludedReview, MembershipPlan } from "@/lib/membership/types";
 import { CheckoutCodeField } from "./checkout-code-field";
 import {
   accessSentence,
   appliedMessage,
   consentSentence,
+  earlierRenewalSentence,
   isManual,
   manualNote,
   planChoice,
@@ -33,12 +36,13 @@ import {
   summaryRows,
   type CheckoutMethod,
 } from "./checkout-copy";
+import { CheckoutMonthlyField } from "./checkout-monthly-field";
 import { CheckoutPaymentField } from "./checkout-payment-field";
 import { CheckoutPlanField } from "./checkout-plan-field";
 import { CheckoutReviewField } from "./checkout-review-field";
 import { CheckoutSummary } from "./checkout-summary";
 
-const STALE = "The price changed while this page was open. Check the new total and try again.";
+const NO_CHOICE = "Pick what happens to your monthly plan before you pay.";
 const FAILED = "That did not go through. Try again.";
 
 export interface CheckoutFormProps {
@@ -50,8 +54,8 @@ export interface CheckoutFormProps {
   methods: CheckoutMethod[];
   couponsEnabled: boolean;
   startManual: boolean;
-  /** Said instead of the season pass while it cannot be switched to. */
-  seasonNote: { title: string; text: string } | null;
+  /** How long we allow ourselves to confirm PayPal and Venmo. */
+  manualActivationHours: number;
 }
 
 export function CheckoutForm({
@@ -61,7 +65,7 @@ export function CheckoutForm({
   methods,
   couponsEnabled,
   startManual,
-  seasonNote,
+  manualActivationHours,
 }: CheckoutFormProps) {
   const router = useRouter();
   const firstManual = methods.find(isManual) ?? null;
@@ -82,34 +86,49 @@ export function CheckoutForm({
   /** The consent sentence the reader ticked; a change of terms unticks the box. */
   const [agreed, setAgreed] = useState("");
   const [consentError, setConsentError] = useState(false);
+  /** What happens to a monthly renewal; nothing is picked for the reader. */
+  const [monthly, setMonthly] = useState<MonthlyChoice | null>(null);
+  const [monthlyError, setMonthlyError] = useState("");
   const [error, setError] = useState("");
+  /** Pay was pressed while a price was still on its way. */
+  const [early, setEarly] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [quoting, startQuote] = useTransition();
   const [placing, startPlacing] = useTransition();
   const request = useRef(0);
   const alertRef = useRef<HTMLDivElement>(null);
+  const monthlyRef = useRef<HTMLInputElement>(null);
 
   const quote = override ?? (quotes[plan] as MembershipPreview);
   const free = quote.amountCents === 0;
   const access = accessSentence(plan, quote, method);
   const renewal = renewalSentence(plan, quote, method, code !== "");
+  const earlier = earlierRenewalSentence(quote, monthly, method);
   const consent = !free && method === "stripe" ? consentSentence(plan, quote) : null;
   const agreedNow = consent !== null && agreed === consent;
+  // New terms untick the box, which nothing on screen near the reader says.
+  const askAgain = consent !== null && agreed !== "" && !agreedNow;
   const reducedPass =
     plan === "season" && quote.seasonReductionCents > 0 && quote.basicReviewCents !== null;
   const showReview = quote.freeByCoupon || reducedPass;
 
   // One announcement after the choices settle, never on first render.
-  const changeKey = `${plan}|${addOn}|${code}|${method}|${quote.amountCents}|${access}`;
+  const changeKey = `${plan}|${addOn}|${code}|${method}|${quote.amountCents}|${access}|${earlier}|${consent}`;
   const announced = useRef(changeKey);
   useEffect(() => {
     if (announced.current === changeKey) return;
     const timer = setTimeout(() => {
       announced.current = changeKey;
-      setAnnouncement(`Total today ${formatMoney(quote.amountCents)}. ${access}`);
+      setAnnouncement(
+        `Total today ${formatMoney(quote.amountCents)}. ${access}${earlier ? ` ${earlier}` : ""}${askAgain ? " Check the renewal box again." : ""}`,
+      );
     }, 600);
     return () => clearTimeout(timer);
-  }, [changeKey, quote.amountCents, access]);
+  }, [changeKey, quote.amountCents, access, earlier, askAgain]);
+
+  useEffect(() => {
+    if (!quoting) setEarly(false);
+  }, [quoting]);
 
   const showError = (message: string) => {
     setError(message);
@@ -148,6 +167,7 @@ export function CheckoutForm({
     if (code) setCodeMessage("");
     resetQuote();
     setPlan(next);
+    setMonthlyError("");
     setError("");
     const url = new URL(window.location.href);
     url.searchParams.set("plan", next);
@@ -216,15 +236,23 @@ export function CheckoutForm({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (placing || quoting) return;
+    if (placing) return;
+    if (quoting) return setEarly(true);
     setError("");
     setConsentError(false);
+    setMonthlyError("");
+    if (quote.monthlySwitch && monthly === null) {
+      setMonthlyError(NO_CHOICE);
+      // The question is several sections back, so focus goes to it.
+      requestAnimationFrame(() => monthlyRef.current?.focus());
+      return;
+    }
     if (!free && method === null) return showError("No payment method is switched on right now. Check back shortly.");
     if (consent !== null && !agreedNow) {
       setConsentError(true);
       return showError(
         firstManual
-          ? "Check the box to agree to the renewal, or choose PayPal or Venmo to pay once."
+          ? `Check the box to agree to the renewal, or choose ${manualWords(methods)} to pay once.`
           : "Check the box to agree to the renewal.",
       );
     }
@@ -238,6 +266,8 @@ export function CheckoutForm({
           couponCode: code,
           reviewAddOn: showReview ? addOn : null,
           expectedCents: quote.amountCents,
+          monthlyChoice: quote.monthlySwitch ? monthly : null,
+          renewalConsent: consent,
         });
       } catch {
         return showError(FAILED);
@@ -253,7 +283,7 @@ export function CheckoutForm({
         return;
       }
       if (result.code !== "stale") return showError(result.message);
-      showError(STALE);
+      showError(result.message);
       router.refresh();
       if (override) {
         askQuote(plan, code, addOn, (next) => {
@@ -275,6 +305,7 @@ export function CheckoutForm({
   let numbered = 0;
   const next = () => String(++numbered).padStart(2, "0");
   const planNumber = next();
+  const monthlyNumber = quote.monthlySwitch ? next() : null;
   // A reduced pass asks straight after the plan; a free code asks after the code.
   const passReviewNumber = showReview && !quote.freeByCoupon ? next() : null;
   const freeReviewNumber = quote.freeByCoupon ? next() : null;
@@ -297,8 +328,23 @@ export function CheckoutForm({
           choices={choices}
           plan={plan}
           onPick={pickPlan}
-          note={seasonNote}
         />
+
+        {monthlyNumber && quote.monthlySwitch && (
+          <CheckoutMonthlyField
+            number={monthlyNumber}
+            monthly={quote.monthlySwitch}
+            manual={!free && isManual(method)}
+            choice={monthly}
+            error={monthlyError}
+            firstRef={monthlyRef}
+            onChange={(choice) => {
+              setMonthly(choice);
+              setMonthlyError("");
+              setError("");
+            }}
+          />
+        )}
 
         {passReviewNumber && (
           <CheckoutReviewField number={passReviewNumber} quote={quote} addOn={addOn} onChange={pickAddOn} />
@@ -345,13 +391,14 @@ export function CheckoutForm({
             setMethod(m);
             setError("");
           }}
-          note={isManual(method) ? manualNote(plan, quote) : ""}
+          note={isManual(method) ? manualNote(plan, quote, manualActivationHours, method) : ""}
         />
 
         <CheckoutSummary
           rows={summaryRows(plan, quote, code)}
           totalCents={quote.amountCents}
           access={access}
+          earlier={earlier}
           renewal={renewal}
         />
         <p role="status" className="sr-only">
@@ -384,10 +431,10 @@ export function CheckoutForm({
             </Link>
             , including the memberships section.
           </p>
+          {/* Focus moves here, so a live role would read the message twice. */}
           <div
             ref={alertRef}
             id="checkout-alert"
-            role="alert"
             tabIndex={-1}
             className={error ? "mt-4 border border-flare-ink px-4 py-3 text-sm font-semibold text-ink" : ""}
           >
@@ -400,8 +447,8 @@ export function CheckoutForm({
           >
             {placing ? "Placing your order" : submitLabel(method, quote.amountCents)}
           </button>
-          <p role="status" className="sr-only">
-            {placing ? "Placing your order" : ""}
+          <p role="status" className={early && quoting ? "mt-3 text-sm text-ink" : "sr-only"}>
+            {placing ? "Placing your order" : early && quoting ? "Checking the price." : ""}
           </p>
         </div>
       </form>

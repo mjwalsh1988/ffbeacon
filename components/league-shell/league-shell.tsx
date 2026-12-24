@@ -86,7 +86,8 @@ export async function LeagueShell({
    *  ?username= reader; /tools/league-pulse resolves a saved one itself. */
   homeHref: string;
   crumbs: LeagueCrumb[];
-  copyHref: string;
+  /** Null on a page only its reader can open: no Copy link button is drawn. */
+  copyHref: string | null;
   copyAriaLabel: string;
   otherLeagues: SwitcherLeague[];
   masthead: LeagueMastheadProps;

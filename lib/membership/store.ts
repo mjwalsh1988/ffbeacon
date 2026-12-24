@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { MembershipSettings } from "./default-settings";
+import { scheduledEnd } from "./season-switch";
 import type { MembershipContext, MembershipPeriod, MembershipPlan, PeriodPlan } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -72,6 +73,12 @@ export interface LiveSubscription {
   status: "pending" | "active" | "past_due";
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: string | null;
+  /** What the next renewal charges. */
+  renewalCents: number;
+  /** The date Stripe counts the renewals from; null when it was not kept. */
+  billingAnchor: string | null;
+  /** When a monthly renewal kept until a season is set to stop, else null. */
+  endsAt: string | null;
 }
 
 /** The one live renewal an account may have, or null. */
@@ -81,18 +88,25 @@ export async function loadLiveSubscription(
 ): Promise<LiveSubscription | null> {
   const { data, error } = await client
     .from("membership_subscriptions")
-    .select("id, plan, status, cancel_at_period_end, current_period_end")
+    .select(
+      "id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, metadata",
+    )
     .eq("user_id", userId)
     .in("status", ["pending", "active", "past_due"])
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
+  // The trial the renewal was set up with ends on its first charge.
+  const anchor = (data.metadata as { trial_end?: unknown } | null | undefined)?.trial_end;
   return {
     id: data.id,
     plan: data.plan as MembershipPlan,
     status: data.status as LiveSubscription["status"],
     cancelAtPeriodEnd: data.cancel_at_period_end,
     currentPeriodEnd: data.current_period_end,
+    renewalCents: data.renewal_amount_cents,
+    billingAnchor: typeof anchor === "number" ? new Date(anchor * 1000).toISOString() : null,
+    endsAt: scheduledEnd(data),
   };
 }
 

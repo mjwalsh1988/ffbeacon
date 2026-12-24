@@ -36,6 +36,10 @@ vi.mock("@/lib/trade-finder-declines", () => ({
   loadDeclinedKeysForLeagues: async () => ({}),
   recordDecline: vi.fn(),
 }));
+const savedDealLimits = vi.fn();
+vi.mock("@/lib/league-blueprint/choices-store", () => ({
+  savedDealLimits: (...args: unknown[]) => savedDealLimits(...args),
+}));
 vi.mock("@/lib/trade-finder-grade", () => ({ gradeSuggestions: vi.fn() }));
 vi.mock("@/lib/trade-finder-saves", () => ({
   loadSavedKeys: async () => [],
@@ -50,6 +54,8 @@ vi.mock("@/lib/signal-check/settings", () => ({
 import { findLeagueTrade, findPortfolioTrade } from "./trade-finder";
 
 beforeEach(() => {
+  savedDealLimits.mockReset();
+  savedDealLimits.mockResolvedValue(null);
   loadTradeFinderLeague.mockReset();
   loadTradeFinderLeague.mockResolvedValue(null);
   findCrossLeagueTrade.mockReset();
@@ -89,7 +95,86 @@ describe("findLeagueTrade, closed season", () => {
   });
 });
 
+describe("findLeagueTrade, saved choices", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  const limits = { neverGiveIds: new Set([A]), neverGetPlayerIds: new Set([B]) };
+  const search = async (over: object = {}) => {
+    loadTradeFinderLeague.mockResolvedValue({
+      myRosterId: 1,
+      teams: [
+        { rosterId: 1, players: [{ playerId: A, name: "Kept Player" }] },
+        { rosterId: 2, players: [{ playerId: B, name: "Unwanted Player" }] },
+      ],
+      startingSlots: [],
+      isDynasty: true,
+      allowPicks: true,
+      sleeperLeague: {},
+      seasonGate: null,
+    });
+    const { findTrades } = await import("@/lib/trade-finder/engine");
+    const { loadTendencyContext } = await import("@/lib/trade-finder-tendency-context");
+    const { loadDeclinedKeys } = await import("@/lib/trade-finder-declines");
+    const { gradeSuggestions } = await import("@/lib/trade-finder-grade");
+    vi.mocked(loadTendencyContext).mockResolvedValue({} as never);
+    vi.mocked(loadDeclinedKeys).mockResolvedValue(["passed on the game plan"]);
+    vi.mocked(gradeSuggestions).mockResolvedValue([]);
+    vi.mocked(findTrades).mockReset();
+    vi.mocked(findTrades).mockReturnValue({ suggestions: [], consideredTeams: 1, lineupUnavailable: false, notice: null });
+    const result = await findLeagueTrade({ sleeperLeagueId: "123", ...over } as never);
+    return { result, input: vi.mocked(findTrades).mock.calls[0]?.[0] };
+  };
+
+  it("belong to the team the page is showing, and the answer says they were used", async () => {
+    savedDealLimits.mockResolvedValue(limits);
+    const { result } = await search({ rosterId: 5 });
+    expect(loadTradeFinderLeague.mock.calls[0][1]).toMatchObject({ identity: { rosterId: 5 } });
+    expect(result).toMatchObject({ ok: true, meta: { limited: true } });
+  });
+
+  it("adds nothing to the search when there are none", async () => {
+    const { result, input } = await search();
+    expect(result).toMatchObject({ ok: true, meta: { limited: false } });
+    expect(input).not.toHaveProperty("limits");
+  });
+
+  it("are enforced under this search's own filters, with the shared passes", async () => {
+    savedDealLimits.mockResolvedValue(limits);
+    const { input } = await search({ wantPositions: ["TE"] });
+    expect(input).toMatchObject({ limits, wantPositions: ["TE"] });
+    expect(input?.excludeKeys).toContain("passed on the game plan");
+  });
+
+  it("are left out only on the standard view", async () => {
+    savedDealLimits.mockResolvedValue(limits);
+    expect((await search({ standardPlan: true })).input).not.toHaveProperty("limits");
+    expect((await search({ standardPlan: "yes" })).input).toHaveProperty("limits");
+  });
+
+  it("refuse a search that names a player they rule out", async () => {
+    savedDealLimits.mockResolvedValue(limits);
+    const kept = await search({ offerPlayerIds: [A] });
+    expect(kept.result).toMatchObject({ ok: false, error: expect.stringContaining("Kept Player is on your list") });
+    const unwanted = await search({ targetPlayerIds: [B] });
+    expect(unwanted.result).toMatchObject({ ok: false, error: expect.stringContaining("Unwanted Player is on your list") });
+    expect(unwanted.input).toBeUndefined();
+  });
+
+  it("stop the search when they cannot be read", async () => {
+    savedDealLimits.mockRejectedValue(new Error("down"));
+    const { result, input } = await search();
+    expect(result.ok).toBe(false);
+    expect(input).toBeUndefined();
+  });
+});
+
 describe("findPortfolioTrade", () => {
+  it("names the leagues whose saved choices could not be read", async () => {
+    const choicesUnread = [{ sleeperLeagueId: "123", name: "Home" }];
+    findCrossLeagueTrade.mockResolvedValue({ suggestions: [], nextCursor: 0, examined: 1, remaining: 0, unreadable: 1, customized: [], choicesUnread });
+    expect(await findPortfolioTrade({ sleeperLeagueIds: ["123"], sleeperUserId: "456" })).toMatchObject({ ok: true, choicesUnread });
+  });
+
   it("walks the portfolio on ffbeacon when the request names another source", async () => {
     await findPortfolioTrade({
       sleeperLeagueIds: ["123"],

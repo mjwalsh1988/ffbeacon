@@ -52,7 +52,7 @@ export const AGE_HISTORY_RETENTION_DAYS = 730;
 export type LeagueMaintenanceResult = {
   stuckSyncsReset: number;
   /** Null when the prune failed; the failure is in failedSteps. */
-  blueprintPrune: { cacheDeleted: number; ageHistoryDeleted: number } | null;
+  blueprintPrune: { cacheDeleted: number; ageHistoryDeleted: number; personalDeleted: number } | null;
   /** Sub-steps that failed without stopping the others (cron-runs failedStepsOf). */
   failedSteps?: string[];
   notFound: {
@@ -86,11 +86,11 @@ export async function resetStuckSyncs(
   return (data ?? []).length;
 }
 
-/** The two Team Blueprint prunes: one DELETE each, by date. */
+/** The three Game Plan prunes: one DELETE each, by date. Members' choices are kept. */
 export async function pruneBlueprintTables(
   supabase: ServiceClient,
   now: number = Date.now(),
-): Promise<{ cacheDeleted: number; ageHistoryDeleted: number }> {
+): Promise<{ cacheDeleted: number; ageHistoryDeleted: number; personalDeleted: number }> {
   const DAY = 86_400_000;
   const cacheCutoff = new Date(now - BLUEPRINT_CACHE_RETENTION_DAYS * DAY).toISOString();
   const ageCutoff = new Date(now - AGE_HISTORY_RETENTION_DAYS * DAY).toISOString().slice(0, 10);
@@ -99,12 +99,21 @@ export async function pruneBlueprintTables(
     .delete({ count: "exact" })
     .lt("generated_at", cacheCutoff);
   if (cache.error) throw new Error(`blueprint cache prune failed: ${cache.error.message}`);
+  const personal = await supabase
+    .from("game_plan_personal_results")
+    .delete({ count: "exact" })
+    .lt("generated_at", cacheCutoff);
+  if (personal.error) throw new Error(`personal game plan prune failed: ${personal.error.message}`);
   const ages = await supabase
     .from("league_roster_age_history")
     .delete({ count: "exact" })
     .lt("as_of_day", ageCutoff);
   if (ages.error) throw new Error(`age history prune failed: ${ages.error.message}`);
-  return { cacheDeleted: cache.count ?? 0, ageHistoryDeleted: ages.count ?? 0 };
+  return {
+    cacheDeleted: cache.count ?? 0,
+    ageHistoryDeleted: ages.count ?? 0,
+    personalDeleted: personal.count ?? 0,
+  };
 }
 
 export async function recheckNotFoundLeagues(

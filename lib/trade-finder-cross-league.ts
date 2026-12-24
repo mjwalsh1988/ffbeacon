@@ -35,9 +35,9 @@ import {
   type TradeQualityConfig,
 } from "@/lib/trade-quality";
 import { findTrades } from "@/lib/trade-finder/engine";
-import { loadTradeFinderLeague, type KickoffCache } from "@/lib/trade-finder-data";
+import { loadTradeFinderLeague, type KickoffCache, type TradeFinderLeague } from "@/lib/trade-finder-data";
 import { loadTendencyContext } from "@/lib/trade-finder-tendency-context";
-import type { TradeStrategy, TradeSuggestion } from "@/lib/trade-finder/types";
+import type { TradeLimits, TradeStrategy, TradeSuggestion } from "@/lib/trade-finder/types";
 
 type AnySupabase =
   | SupabaseClient<Database>
@@ -108,6 +108,10 @@ export type CrossLeagueResult = {
    * coverage, or no roster we could match to this reader.
    */
   unreadable: number;
+  /** Leagues in the window searched with the reader's saved choices applied. */
+  customized: { sleeperLeagueId: string; name: string }[];
+  /** Leagues left out because the reader's saved choices could not be read. Also in `unreadable`. */
+  choicesUnread: { sleeperLeagueId: string; name: string }[];
 };
 
 /**
@@ -157,6 +161,12 @@ export async function findCrossLeagueTrade(
     refreshWindow?: (sleeperLeagueIds: string[]) => Promise<unknown>;
     /** The request's kickoff calendars, when the caller loads leagues too. */
     kickoffs?: KickoffCache;
+    /**
+     * The reader's saved choices for their own team in one league, or null when
+     * none apply. A throw means they could not be read, and that league is not
+     * searched: a deal the reader ruled out must not turn up here.
+     */
+    limitsFor?: (league: TradeFinderLeague) => Promise<TradeLimits | null>;
   },
 ): Promise<CrossLeagueResult> {
   const ids = params.sleeperLeagueIds.slice(0, MAX_CROSS_LEAGUES);
@@ -167,6 +177,8 @@ export async function findCrossLeagueTrade(
       examined: 0,
       remaining: 0,
       unreadable: 0,
+      customized: [],
+      choicesUnread: [],
     };
   }
 
@@ -206,6 +218,8 @@ export async function findCrossLeagueTrade(
   );
 
   let unreadable = 0;
+  const customized: CrossLeagueResult["customized"] = [];
+  const choicesUnread: CrossLeagueResult["choicesUnread"] = [];
   /** This window's deals, kept per league so the merge can interleave them. */
   const byLeague: CrossLeagueSuggestion[][] = [];
 
@@ -219,6 +233,16 @@ export async function findCrossLeagueTrade(
     // A finished season, a passed deadline or a chopped team: nothing to suggest,
     // and not a league that failed to read.
     if (league.seasonGate && league.seasonGate.state !== "open") continue;
+
+    let limits: TradeLimits | null = null;
+    try {
+      limits = params.limitsFor ? await params.limitsFor(league) : null;
+    } catch {
+      unreadable += 1;
+      choicesUnread.push({ sleeperLeagueId, name: league.leagueName });
+      continue;
+    }
+    if (limits) customized.push({ sleeperLeagueId, name: league.leagueName });
 
     const stored = params.excludeByLeague.get(sleeperLeagueId) ?? [];
     // Same tendency read the league page and the single-league Search action
@@ -256,6 +280,7 @@ export async function findCrossLeagueTrade(
       },
       managerTendencies,
       tendencyThresholds,
+      ...(limits ? { limits } : {}),
     });
 
     const live = result.suggestions
@@ -307,6 +332,8 @@ export async function findCrossLeagueTrade(
     examined: window.length,
     remaining: Math.max(0, ids.length - index),
     unreadable,
+    customized,
+    choicesUnread,
   };
 }
 

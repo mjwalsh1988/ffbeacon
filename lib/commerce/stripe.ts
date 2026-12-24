@@ -116,7 +116,9 @@ export function buildSessionBody(
     mode: "payment",
     client_reference_id: order.id,
     expires_at: expiresAt,
-    success_url: `${SITE_ORIGIN}/my-beacon/orders/${order.id}?session_id={CHECKOUT_SESSION_ID}`,
+    success_url: isMembershipContext(order.context)
+      ? `${SITE_ORIGIN}/my-beacon/membership?welcome=1`
+      : `${SITE_ORIGIN}/my-beacon/orders/${order.id}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${SITE_ORIGIN}/my-beacon/orders/${order.id}?pay=cancelled`,
     // Stripe refuses a session that names both.
     ...(customerId ? { customer: customerId } : email ? { customer_email: email } : {}),

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_CHOICES } from "@/lib/league-blueprint/choices";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { leagueTradeGate } from "@/lib/trade-finder/league-gate";
 import type { TradeFinderLeague } from "@/lib/trade-finder-data";
 import {
   carriesOver,
+  DIRECTION_UNUSED,
+  finderChoicesNotice,
   isOwnTeam,
   showsPostSeasonNotice,
   withoutFinishedSeason,
@@ -64,6 +67,33 @@ describe("showsPostSeasonNotice", () => {
         ).toBe(gate.state !== "open");
       }
     }
+  });
+});
+
+describe("finderChoicesNotice", () => {
+  const compete = { ...EMPTY_CHOICES, direction: "compete" as const };
+  const said = (over: object) =>
+    finderChoicesNotice({ choices: compete, passes: 0, isDynasty: true, gamesDone: false, standard: false, ...over });
+
+  it("names a saved direction as in effect while there are games left", () => {
+    expect(said({}).notice).toEqual({ kind: "applied", summary: "In effect: your plan to compete." });
+  });
+
+  it("never calls it in effect once the games are done", () => {
+    const only = said({ gamesDone: true });
+    expect(only.notice).toEqual({ kind: "unused", note: DIRECTION_UNUSED });
+    expect(only.inEffect).toEqual(EMPTY_CHOICES);
+    expect(said({ gamesDone: true, choices: { ...compete, neverTradeWithRosterIds: [2] } }).notice).toEqual({
+      kind: "applied",
+      summary: "In effect: 1 team left out.",
+      note: DIRECTION_UNUSED,
+    });
+  });
+
+  it("keeps the standard view's own notice, and says nothing with nothing set", () => {
+    expect(said({ standard: true }).notice).toEqual({ kind: "standard" });
+    expect(said({ choices: EMPTY_CHOICES }).notice).toBeNull();
+    expect(said({ choices: EMPTY_CHOICES, passes: 1, standard: true }).notice).toMatchObject({ kind: "applied" });
   });
 });
 

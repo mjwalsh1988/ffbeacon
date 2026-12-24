@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ExampleGamePlan } from "./example-game-plan";
 import { LockedGamePlan } from "./locked-game-plan";
 import { LockedGamePlanCta } from "./locked-game-plan-cta";
+import { MemberGamePlanCta } from "./member-game-plan-cta";
 
 type Props = Parameters<typeof LockedGamePlan>[0];
 
@@ -27,7 +28,7 @@ describe("LockedGamePlan", () => {
     const html = page();
     expect(html).toContain("From $7.77 a month by card. It renews each month until you cancel.");
     expect(html).toContain(
-      "Beacon Plus is $7.77 a month by card and renews until you cancel. It covers every league on your account.",
+      "Beacon Plus is $7.77 a month by card and renews until you cancel. It covers every team you run, in every league.",
     );
     expect(count(html, "Get Beacon Plus")).toBe(2);
   });
@@ -35,7 +36,7 @@ describe("LockedGamePlan", () => {
   it("prints no price when there is none", () => {
     const html = page({ monthlyPrice: null });
     expect(html).toContain("A card plan renews until you cancel.");
-    expect(html).toContain("Beacon Plus covers every league on your account.");
+    expect(html).toContain("Beacon Plus covers every team you run, in every league.");
     expect(html).not.toContain("a month");
   });
 
@@ -63,6 +64,14 @@ describe("LockedGamePlan", () => {
     expect(count(html, "Your membership ended on January 31, 2028.")).toBe(1);
     expect(count(html, "Start Beacon Plus again")).toBe(2);
     expect(html).not.toContain("Get Beacon Plus");
+  });
+});
+
+describe("MemberGamePlanCta", () => {
+  it.each([true, false])("sells nothing and points at My Beacon (known %s)", (known) => {
+    const html = renderToStaticMarkup(<MemberGamePlanCta known={known} />);
+    expect(html).toContain('href="/my-beacon/sleeper-leagues"');
+    expect(html).not.toContain("/plus");
   });
 });
 

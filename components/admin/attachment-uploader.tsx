@@ -22,7 +22,7 @@ import {
 import { ATTACHMENT_MIME_TYPES, MAX_ATTACHMENT_BYTES, ORDER_FILES_BUCKET } from "@/lib/commerce/constants";
 import type { OrderDeliverable } from "@/lib/commerce/types";
 import { createClient } from "@/lib/supabase/client";
-import { ActionStatus, ADMIN_BUTTON, ADMIN_DANGER, ADMIN_LABEL } from "./order-action";
+import { ActionStatus, ADMIN_BUTTON, ADMIN_DANGER, ADMIN_LABEL, WORKING } from "./order-action";
 
 async function putFile(start: UploadStart, file: File): Promise<string | null> {
   if (!start.ok) return start.error;
@@ -79,6 +79,8 @@ export function AttachmentUploader({
   };
 
   const remove = (id: string) => {
+    setFailed(false);
+    setStatus(WORKING);
     startTransition(async () => {
       const result = await deleteDeliverableAction(id);
       setFailed(!result.ok);
@@ -136,7 +138,7 @@ export function AttachmentUploader({
         </ul>
       )}
       <div className="mt-2">
-        <ActionStatus status={status} failed={failed} />
+        <ActionStatus status={status} failed={failed} busy={pending} />
       </div>
     </div>
   );

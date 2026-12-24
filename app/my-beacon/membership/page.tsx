@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { MemberAccessPanel } from "@/components/membership/member-access-panel";
 import { MemberAnnouncer } from "@/components/membership/member-announcer";
+import { MemberCardReturn } from "@/components/membership/member-card-return";
 import { MemberChangePanel } from "@/components/membership/member-change-panel";
 import {
   PAYMENTS_PAGE_SIZE,
   readMemberSubscription,
   readMembershipPayments,
   readPeriodOrders,
+  readRenewing,
   readUsedOrders,
   readWaitingOrder,
 } from "@/components/membership/member-data";
+import { confirmNewestCardOrder } from "@/components/membership/member-reconcile";
 import { MemberPaymentsPanel, type PaymentRow } from "@/components/membership/member-payments-panel";
 import { memberReviewRows } from "@/components/membership/member-review-rows";
 import { MemberReviewsPanel } from "@/components/membership/member-reviews-panel";
@@ -20,11 +23,13 @@ import {
   memberState,
   memberTimeline,
   PLAN_WORD,
+  scheduledMoveFrom,
   type ChangeInput,
   type MemberInput,
   type PlanOffer,
 } from "@/components/membership/member-state";
 import { MemberStatusPanel } from "@/components/membership/member-status-panel";
+import { MemberWelcome } from "@/components/membership/member-welcome";
 import { readerAccess } from "@/lib/account-tracking/reader-access";
 import { getIsAdmin } from "@/lib/admin-auth";
 import { formatMoney } from "@/lib/commerce/constants";
@@ -38,6 +43,8 @@ import { effectiveEnd } from "@/lib/membership/periods";
 import { listPerkCodes, type PerkCodeListItem } from "@/lib/membership/perk-codes";
 import { loadMembershipSettings } from "@/lib/membership/settings";
 import { loadPeriods } from "@/lib/membership/store";
+import { loadWaitingRenewal } from "@/lib/membership/waiting-renewal";
+import { keptRenewalTerms } from "@/lib/membership/stripe";
 import type { MembershipPlan } from "@/lib/membership/types";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
@@ -50,10 +57,13 @@ export const metadata: Metadata = {
 
 const PLANS: MembershipPlan[] = ["monthly", "season", "yearly"];
 
+/** The rows of memberChanges a suspended account keeps. */
+const STOPS_A_CHARGE = ["cancel", "season-renewal"];
+
 export default async function MembershipPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; welcome?: string; card?: string }>;
 }) {
   const sp = await searchParams;
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
@@ -65,8 +75,11 @@ export default async function MembershipPage({
 
   const suspended = (await readerAccess()).state === "suspended";
   // The admin client reads only the settings, the price list and, by this
-  // user's id, the review codes and the checkout's own pricing.
+  // user's id, the review codes and the checkout's own pricing. The payment
+  // check below also writes with it.
   const admin = createAdminClient();
+  // Before the reads, so a payment it confirms shows in them.
+  if (sp.welcome === "1") await confirmNewestCardOrder(supabase, admin, user.id);
   const now = new Date();
   const [periods, subscription, waitingOrder, payments, settings, products, isAdmin] =
     await Promise.all([
@@ -84,17 +97,27 @@ export default async function MembershipPage({
     periods.flatMap((p) => (p.orderId ? [p.orderId] : [])),
   );
 
+  // A failed read of the season pass renewal fails the page: without it the page
+  // would say that nothing more is charged.
+  const [renewing, waitingRenewal] = await Promise.all([
+    readRenewing(supabase, user.id, periods, subscription, now),
+    loadWaitingRenewal(supabase, user.id, now),
+  ]);
+
   const input: MemberInput = {
     periods,
     subscription,
     waitingOrder,
     orders,
+    // With no paid window standing there is nothing for the grace days to extend.
     graceEnd:
-      subscription?.status === "past_due"
+      subscription?.status === "past_due" && periods.some((p) => !p.revokedAt)
         ? graceEndsAt(subscription, periods, settings.graceDays)
         : null,
     settings,
     now,
+    renewing,
+    waitingRenewal,
   };
   const state = memberState(input);
   const canSell = !suspended && (settings.sales.enabled || isAdmin);
@@ -135,6 +158,7 @@ export default async function MembershipPage({
             endsAt: purchase.window.endsAt.toISOString(),
             amountCents: quote.amountCents,
             creditCents: quote.creditCents,
+            asksMonthly: purchase.monthlySwitch !== null,
           };
         } catch (err) {
           console.error("[membership] offer failed", plan, err instanceof Error ? err.message : err);
@@ -143,8 +167,35 @@ export default async function MembershipPage({
     );
   }
 
+  // What "Keep my current plan" would restore, when a move down is waiting.
+  let keep: ChangeInput["keep"] = null;
+  const movedFrom =
+    !suspended && subscription && isLiveRenewal(subscription)
+      ? scheduledMoveFrom(periods, subscription, now)
+      : null;
+  if (movedFrom && subscription) {
+    try {
+      const { data: row, error } = await admin
+        .from("membership_subscriptions")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("id", subscription.id)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      const terms = row
+        ? await keptRenewalTerms(admin, row, movedFrom.plan, movedFrom.endsAt)
+        : null;
+      if (terms) {
+        keep = { amountCents: terms.amountCents, chargeAt: terms.chargeAt.toISOString() };
+      }
+    } catch (err) {
+      console.error("[membership] keep read failed", err instanceof Error ? err.message : err);
+    }
+  }
+
   const changeInput: ChangeInput = {
     ...input,
+    keep,
     offers,
     prices: Object.fromEntries(PLANS.map((p) => [p, products[p]?.price_cents])),
     canSell,
@@ -153,7 +204,8 @@ export default async function MembershipPage({
         c.state === "available" && orders[c.sourceOrderId]?.includedReview === "basic",
     ),
   };
-  const rows = suspended ? [] : memberChanges(changeInput);
+  // A suspended account can still stop a charge, and nothing else.
+  const rows = memberChanges(changeInput).filter((row) => !suspended || STOPS_A_CHARGE.includes(row.key));
   const lapsed = state.kind === "never" || state.kind === "ended" || state.kind === "refunded";
   const timeline = lapsed ? { items: [], earlier: [] } : memberTimeline(input);
   const reviews = memberReviewRows({ codes, periods, orders, used, now });
@@ -173,6 +225,19 @@ export default async function MembershipPage({
     };
   });
 
+  // Just back from paying by card. The newest order says whether Stripe's
+  // confirmation has arrived; an old address bookmarked shows nothing.
+  const newest = payments.rows[0];
+  const justBought =
+    sp.welcome === "1" &&
+    page === 1 &&
+    newest !== undefined &&
+    now.getTime() - Date.parse(newest.created_at) < 86_400_000 &&
+    ["unpaid", "awaiting_confirmation", "paid"].includes(newest.payment_status);
+  const confirmed =
+    justBought && newest.payment_status === "paid" && !lapsed && state.kind !== "payment-failed";
+  const included = justBought ? orders[newest.id]?.includedReview : null;
+
   const paywall = programStart(settings);
   return (
     <>
@@ -181,6 +246,14 @@ export default async function MembershipPage({
         <h1 className="ss-display mb-4 text-[clamp(40px,5.5vw,72px)] text-ink">Your membership</h1>
       )}
       <MemberAnnouncer>
+        {sp.card === "updated" && !suspended && <MemberCardReturn />}
+        {justBought && (
+          <MemberWelcome
+            confirmed={confirmed}
+            sentence={state.sentence}
+            review={included === "premium" ? "Premium" : included === "basic" ? "Basic" : null}
+          />
+        )}
         <div className="ss-stack">
           <MemberStatusPanel
             state={state}
@@ -189,6 +262,9 @@ export default async function MembershipPage({
             paywallDate={now < paywall ? day(paywall.toISOString()) : null}
             canSell={canSell}
             suspended={suspended}
+            canCancel={rows.some((row) => STOPS_A_CHARGE.includes(row.key))}
+            activationHours={settings.manualActivationHours}
+            hasCardRenewal={isLiveRenewal(subscription) && subscription.status !== "pending"}
           />
           <MemberAccessPanel
             items={timeline.items}
@@ -197,7 +273,7 @@ export default async function MembershipPage({
               subscription?.plan === "season" && rows.some((row) => row.key === "yearly")
             }
           />
-          <MemberChangePanel rows={rows} />
+          <MemberChangePanel rows={rows} title={suspended ? "Your renewal" : undefined} />
           <MemberReviewsPanel
             rows={reviews.rows}
             note={reviews.note}

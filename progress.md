@@ -19634,3 +19634,40 @@ BP-32 | completed | Migration 0402: membership hardening (2026-12-23)
 NOTE  | Stripe test keys (2026-12-23): .env.local holds TEST_STRIPE_SECRET_KEY
      | and TEST_STRIPE_PUBLISHABLE_KEY. Both are for Stage F testing, set in
      | the process environment of a test run, never by editing .env.local.
+
+BP-33 | completed | Checkout choice for a monthly member buying a season pass, and renewal replacement (2026-12-23)
+     | A required choice at checkout: end monthly at the end of the current
+     | month, or keep monthly until the season starts. A bigger plan cancels
+     | the live smaller renewal for any payment method. Renewal consent is
+     | stored with the order. Card payments land on the membership page.
+
+BP-34 | completed | Member page: card update, keep my plan, welcome, kept monthly (2026-12-23)
+     | Update your card through Stripe's card page, keep my current plan,
+     | the welcome after paying, the kept-monthly state. A suspended account
+     | can only cancel (owner decision).
+
+BP-35 | completed | Game Plan own-team rule and sharing (2026-12-23)
+     | From the paywall date a member opens the full Game Plan for their
+     | own teams only and shares only their own team's picture through a
+     | signed image link that rechecks membership and ownership on each
+     | request. No page link sharing.
+
+BP-36 | completed | Game Plan customizations and migration 0403 (2026-12-23)
+     | Six member choices for their own team: players and picks not to
+     | trade, not interested, players not wanted, teams left out, direction,
+     | positions wanted. One panel on the Game Plan and Trade Ideas.
+     | Personal advice is stored apart from the shared plan.
+
+BP-37 | completed | Saved Sleeper account limits and migration 0404 (2026-12-23)
+     | One FF Beacon account per Sleeper account. The first save is free,
+     | then one change, then one every 30 days, with warnings and a confirm
+     | step and an admin reset. Looking up a username no longer saves it.
+     | After deploy: rerun the 0404 seed insert (see handoff.md).
+
+BP-38 | completed | Second round of reviews and their fixes (2026-12-23)
+     | Implementation 17 findings, accessibility 30, data safety 4, Game
+     | Plan 18. Fixed by Opus agents split by file. Cancel for a kept
+     | monthly stops monthly only and offers cancel both (owner decision).
+     | Admin searches keep emails out of the address; no Google tag on
+     | admin pages. Gate passed: typecheck, lint, tests, build.
+     | Not yet done: Stripe test mode run, browser pass, Terms and Privacy.

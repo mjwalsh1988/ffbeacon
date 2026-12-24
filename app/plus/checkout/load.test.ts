@@ -73,3 +73,53 @@ describe("loadCheckout", () => {
     });
   });
 });
+
+describe("loadCheckout for a monthly member", () => {
+  it("shows the season pass before its season, with the choice about monthly", async () => {
+    const client = fakeDb({
+      membership_settings: [{ id: "global", settings: { sales: { enabled: true } } }],
+      products: ["monthly", "season", "yearly"].map((plan) => ({
+        ...PLAN,
+        id: plan,
+        slug: `beacon-plus-${plan}`,
+        membership_plan: plan,
+      })),
+      orders: [],
+      membership_periods: [
+        {
+          id: "m",
+          user_id: "u",
+          plan: "monthly",
+          source: "order",
+          starts_at: "2027-03-01T17:00:00Z",
+          ends_at: "2027-04-01T16:00:00Z",
+          revoked_at: null,
+        },
+      ],
+      membership_subscriptions: [
+        {
+          id: "s",
+          user_id: "u",
+          plan: "monthly",
+          status: "active",
+          cancel_at_period_end: false,
+          current_period_end: "2027-04-01T16:00:00Z",
+          renewal_amount_cents: 799,
+        },
+      ],
+    }).client;
+    const state = await loadCheckout(client, {
+      userId: "u",
+      plan: "yearly",
+      isAdmin: false,
+      now: new Date("2027-03-10T17:00:00Z"),
+    });
+    expect(state.ok && Object.keys(state.quotes)).toEqual(["season", "yearly"]);
+    expect(state).toMatchObject({
+      quotes: {
+        season: { monthlySwitch: { subscriptionId: "s" }, endsRenewalOf: null },
+        yearly: { monthlySwitch: null, endsRenewalOf: "monthly" },
+      },
+    });
+  });
+});

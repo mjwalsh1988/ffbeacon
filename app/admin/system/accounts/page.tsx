@@ -18,6 +18,7 @@ import {
 } from "@/lib/account-tracking/store";
 import { AccountsTable } from "./accounts-table";
 import { BackfillForm } from "./backfill-form";
+import { SleeperAccountReset } from "./sleeper-account-reset";
 import { LoginEventsTable } from "./login-events-table";
 import { countLabel } from "./labels";
 
@@ -118,6 +119,21 @@ export default async function AccountsPage({
         </p>
         <div className="mt-3">
           <BackfillForm />
+        </div>
+      </section>
+
+      <section aria-labelledby="accounts-sleeper">
+        <h2 id="accounts-sleeper" className="ss-display text-[28px] sm:text-[32px]">
+          Saved Sleeper accounts
+        </h2>
+        <p className="mt-4 max-w-3xl text-sm text-ink-muted">
+          A person may change their saved Sleeper account once every 30 days, and one Sleeper
+          account can be saved on one FF Beacon account. Find somebody here to give them their
+          change back, or to clear a Sleeper account saved by mistake. Each reset is recorded with
+          your account and the time.
+        </p>
+        <div className="mt-3">
+          <SleeperAccountReset />
         </div>
       </section>
 

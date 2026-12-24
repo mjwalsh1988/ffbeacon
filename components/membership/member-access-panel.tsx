@@ -13,7 +13,7 @@ function Items({ items, wantMonths }: { items: TimelineItem[]; wantMonths: boole
           className={`border-l-6 py-4 pl-5 ${item.type === "gap" ? "border-line-soft" : "border-ink"}`}
         >
           <p className="text-base font-bold text-ink">
-            {item.dates}
+            {item.dates}{" "}
             {item.now && <span className="ss-tag ss-tag-ink ml-2">Now</span>}
           </p>
           <p className="text-base text-ink-muted">{item.line}</p>

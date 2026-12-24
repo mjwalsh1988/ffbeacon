@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bustMemo } from "@/lib/memo-ttl";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "@/lib/membership/settings";
+import { createSubscriptionForOrder } from "@/lib/membership/stripe";
 import { fakeDb } from "@/lib/membership/test-db";
 
 const h = vi.hoisted(() => ({
@@ -32,9 +33,12 @@ vi.mock("@/lib/commerce/orders", async (original) => ({
 }));
 
 import {
+  applyMembershipCardAction,
   cancelMembershipRenewalAction,
   changeMembershipPlanAction,
+  keepMembershipPlanAction,
   resumeMembershipRenewalAction,
+  updateMembershipCardAction,
 } from "./membership-manage";
 
 const NOW = "2027-04-10T16:00:00.000Z";
@@ -44,6 +48,7 @@ let calls: { method: string; path: string; form: Record<string, string> }[];
 let stripeStatus: number;
 let renewalStatus: string;
 let invoices: Record<string, unknown>[];
+let card: { id: string; created: number } | null;
 const writes = () => calls.filter((c) => c.method !== "GET");
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -69,7 +74,9 @@ function seed(over: Record<string, unknown> | null = {}) {
       ...(over ? [row(over)] : []),
       row({ id: "row-other", user_id: "other", stripe_subscription_id: "sub_other" }),
     ],
-    membership_periods: [{ id: "p1", user_id: "u", ends_at: RENEWS, revoked_at: null }],
+    membership_periods: [
+      { id: "p1", user_id: "u", starts_at: "2027-04-10T15:00:00.000Z", ends_at: RENEWS, revoked_at: null },
+    ],
     membership_events: [],
     membership_settings: [],
     products: [
@@ -99,6 +106,7 @@ beforeEach(() => {
   stripeStatus = 200;
   renewalStatus = "active";
   invoices = [];
+  card = null;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const path = url.replace("https://api.stripe.com/v1", "");
     calls.push({
@@ -108,7 +116,13 @@ beforeEach(() => {
     });
     const body = path.startsWith("/invoices?")
       ? { data: invoices }
-      : { id: "sub_1", status: renewalStatus, items: { data: [{ id: "si_1" }] } };
+      : path.startsWith("/subscriptions?")
+        ? { data: [] }
+        : path === "/billing_portal/sessions"
+        ? { url: "https://billing.stripe.com/p/session/x" }
+        : path.startsWith("/customers/")
+          ? { id: "cus_1", invoice_settings: { default_payment_method: card } }
+          : { id: "sub_1", status: renewalStatus, items: { data: [{ id: "si_1" }] } };
     return new Response(JSON.stringify(body), { status: stripeStatus });
   });
   seed();
@@ -261,6 +275,192 @@ describe("cancel", () => {
   });
 });
 
+const SEASON_START = "2027-08-01T04:00:00.000Z";
+const SEASON_RENEWS = "2028-08-01T04:00:00.000Z";
+
+/** Monthly kept until a season pass whose own renewal waits for it to stop. */
+function kept(over: Record<string, unknown> | null = {}) {
+  seed(
+    over && {
+      plan: "monthly",
+      current_period_end: "2027-05-10T16:00:00.000Z",
+      renewal_amount_cents: 799,
+      metadata: { cancel_at: Date.parse(SEASON_START) / 1000 },
+      ...over,
+    },
+  );
+  h.db.tables.membership_periods = [
+    {
+      id: "m",
+      user_id: "u",
+      plan: "monthly",
+      starts_at: "2027-04-10T15:00:00.000Z",
+      ends_at: "2027-05-10T16:00:00.000Z",
+      order_id: "order-1",
+      revoked_at: null,
+    },
+    {
+      id: "s",
+      user_id: "u",
+      plan: "season",
+      season_year: 2027,
+      starts_at: SEASON_START,
+      ends_at: "2028-02-01T05:00:00.000Z",
+      order_id: "order-s",
+      revoked_at: null,
+    },
+  ];
+  h.db.tables.orders = [
+    {
+      id: "order-s",
+      user_id: "u",
+      payment_status: "paid",
+      payment_method: "stripe",
+      paid_at: "2027-04-01T00:00:00.000Z",
+      livemode: false,
+      subscription_id: null,
+      stripe_payment_intent_id: "pi_1",
+      context: {
+        kind: "membership",
+        plan: "season",
+        autoRenew: true,
+        renewsAt: SEASON_RENEWS,
+        renewalCents: 4499,
+        monthlyEnding: { choice: "until-season", subscriptionId: "row-1", stopsAt: SEASON_START, text: "" },
+      },
+    },
+  ];
+}
+const passOrder = () => h.db.tables.orders[0].context as Record<string, unknown>;
+/** What the hourly run does with the waiting order. */
+const hourly = () => createSubscriptionForOrder(h.db.client, { id: "order-s" });
+const ACCESS =
+  "You have Beacon Plus through May 10, 2027. Access stops then and comes back on August 1, 2027, when your season pass starts.";
+const STILL_ON =
+  "You still have a season pass renewal: $44.99 will be charged on August 1, 2028. You canceled monthly only.";
+const fact = (stillOn: boolean) => ({ stillOn, renewsAt: SEASON_RENEWS, amountCents: 4499 });
+
+describe("cancel with a season pass renewal still to come", () => {
+  it("stops monthly only, and says the season pass still renews", async () => {
+    kept();
+    expect(await cancelMembershipRenewalAction()).toEqual({
+      ok: true,
+      changed: true,
+      message: `Monthly renewal canceled. ${ACCESS} ${STILL_ON}`,
+      seasonRenewal: fact(true),
+    });
+    expect(mine()).toMatchObject({ status: "canceled", cancel_reason: "customer" });
+    expect(passOrder()).toMatchObject({ autoRenew: true });
+    const { text } = h.send.mock.calls[0][0];
+    expect(text).toContain(STILL_ON);
+    expect(text).not.toContain("You will not be charged again");
+  });
+
+  it("stops both when asked, and no later run can set the season's up", async () => {
+    kept();
+    h.suspended = "Suspended.";
+    expect(await cancelMembershipRenewalAction({ scope: "both" })).toEqual({
+      ok: true,
+      changed: true,
+      message: `Monthly and season pass renewals canceled. ${ACCESS}`,
+      seasonRenewal: fact(false),
+    });
+    expect(mine()).toMatchObject({ status: "canceled" });
+    expect(passOrder()).toMatchObject({ autoRenew: false, renewsAt: null, renewalCents: null });
+    // The pass already paid for stays.
+    expect(h.db.tables.membership_periods[1]).toMatchObject({ revoked_at: null });
+    expect(await hourly()).toBe("not-needed");
+    expect(h.db.tables.membership_subscriptions).toHaveLength(2);
+    expect(h.send).toHaveBeenCalledTimes(1);
+    expect(h.send.mock.calls[0][0].text).toContain("You will not be charged again.");
+  });
+
+  it("stops the season's alone, once monthly has gone or while it runs", async () => {
+    kept(null);
+    h.suspended = "Suspended.";
+    expect(await cancelMembershipRenewalAction({ scope: "season" })).toMatchObject({
+      ok: true,
+      changed: true,
+      message: `Season pass renewal canceled. You keep the season pass you already paid for. ${ACCESS}`,
+      seasonRenewal: fact(false),
+    });
+    expect(await hourly()).toBe("not-needed");
+
+    kept();
+    expect(await cancelMembershipRenewalAction({ scope: "season" })).toMatchObject({
+      message: expect.stringContaining("Your monthly renewal is still on. It stops August 1, 2027."),
+    });
+    expect(mine()).toMatchObject({ status: "active" });
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("cancels the season's renewal the usual way once it has been set up", async () => {
+    kept({ plan: "season", origin_order_id: "order-s", current_period_end: SEASON_RENEWS, metadata: {} });
+    expect(await cancelMembershipRenewalAction({ scope: "season" })).toMatchObject({ ok: true, changed: true });
+    expect(mine()).toMatchObject({ cancel_at_period_end: true });
+  });
+
+  it("ends one the hourly run made while it was being stopped", async () => {
+    kept();
+    mine().status = "canceled";
+    h.db.tables.membership_subscriptions.push(
+      row({ id: "made", plan: "season", status: "pending", origin_order_id: "order-s", stripe_subscription_id: null }),
+    );
+    // Read before that row existed.
+    const { stopWaitingRenewal } = await import("@/lib/membership/waiting-renewal");
+    const by = { actor: "customer" as const };
+    expect(await stopWaitingRenewal(h.db.client, "u", "order-s", by)).toBe(true);
+    expect(h.db.tables.membership_subscriptions.at(-1)).toMatchObject({ id: "made", status: "canceled" });
+    // Another account's order is out of reach.
+    kept();
+    expect(await stopWaitingRenewal(h.db.client, "other", "order-s", by)).toBe(false);
+    expect(passOrder()).toMatchObject({ autoRenew: true });
+  });
+
+  it("says monthly only when the season's could not be stopped", async () => {
+    kept();
+    h.db.failNext("orders", "update");
+    expect(await cancelMembershipRenewalAction({ scope: "both" })).toMatchObject({
+      ok: true,
+      message: expect.stringContaining(STILL_ON),
+      seasonRenewal: fact(true),
+    });
+  });
+
+  it("stops the last part month, whose flag is already set while its charge is prepared", async () => {
+    vi.setSystemTime(new Date("2027-07-10T16:10:00.000Z"));
+    kept({ cancel_at_period_end: true, current_period_end: SEASON_START });
+    invoices = [{ id: "in_1", status: "draft", billing_reason: "subscription_cycle" }];
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: true });
+    expect(writes().map((c) => `${c.method} ${c.path}`)).toEqual([
+      "DELETE /subscriptions/sub_1",
+      "POST /invoices/in_1",
+    ]);
+  });
+
+  it("refuses a bad choice, a season renewal that is not there and a full rate limit", async () => {
+    expect(await cancelMembershipRenewalAction({ scope: "all" })).toMatchObject({ ok: false });
+    expect(await cancelMembershipRenewalAction({ scope: "season" })).toMatchObject({
+      ok: false,
+      message: "You have no season pass renewal to cancel.",
+    });
+    expect(calls).toHaveLength(0);
+    kept(null);
+    h.claim.mockResolvedValue(false);
+    expect(await cancelMembershipRenewalAction({ scope: "season" })).toMatchObject({ ok: false });
+    expect(passOrder()).toMatchObject({ autoRenew: true });
+  });
+
+  it("cannot be turned back on", async () => {
+    kept();
+    expect(await resumeMembershipRenewalAction()).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("is set to stop August 1, 2027 and cannot be turned back on"),
+    });
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe("resume", () => {
   it("turns renewal back on", async () => {
     seed({ cancel_at_period_end: true });
@@ -364,5 +564,201 @@ describe("change plan", () => {
     expect(await changeMembershipPlanAction("monthly")).toMatchObject({ ok: false });
     expect(mine()).toMatchObject({ plan: "yearly", renewal_amount_cents: 8999 });
     expect(h.send).not.toHaveBeenCalled();
+  });
+});
+
+/** A yearly year being lived, with the renewal already moved down to monthly. */
+function scheduled(over: Record<string, unknown> = {}, event: Record<string, unknown> | null = {}) {
+  seed({ plan: "monthly", renewal_amount_cents: 750, renewal_list_cents: 750, ...over });
+  Object.assign(h.db.tables.membership_periods[0], {
+    plan: "yearly",
+    starts_at: "2027-04-10T15:00:00.000Z",
+    subscription_id: "row-1",
+    order_id: "order-1",
+  });
+  h.db.tables.products.push({ id: "p-y", membership_plan: "yearly", price_cents: 9999 });
+  if (event) {
+    h.db.tables.membership_events.push({
+      id: "e1",
+      kind: "plan_changed",
+      subscription_id: "row-1",
+      created_at: NOW,
+      data: {
+        from: "yearly",
+        to: "monthly",
+        previousAmountCents: 8999,
+        previousListCents: 8999,
+        previousCouponId: null,
+        previousCouponCode: null,
+        previousPeriodEnd: RENEWS,
+        ...event,
+      },
+    });
+  }
+}
+
+describe("keep my current plan", () => {
+  it("restores the earlier price and date with no charge, and emails", async () => {
+    scheduled();
+    expect(await keepMembershipPlanAction()).toEqual({
+      ok: true,
+      changed: true,
+      message: "You are keeping yearly. Your next payment is $89.99 on April 10, 2028.",
+    });
+    const update = writes().find((c) => c.path === "/subscriptions/sub_1");
+    expect(update?.form).toMatchObject({
+      proration_behavior: "none",
+      trial_end: String(Date.parse(RENEWS) / 1000),
+      "items[0][price_data][unit_amount]": "8999",
+      "metadata[plan]": "yearly",
+    });
+    expect(mine()).toMatchObject({ plan: "yearly", renewal_amount_cents: 8999 });
+    expect(h.db.tables.membership_events.find((e) => e.title?.toString().startsWith("Kept"))).toMatchObject({
+      actor: "customer",
+    });
+    await vi.waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+  });
+
+  it("uses today's price when the move recorded none", async () => {
+    scheduled({}, null);
+    expect(await keepMembershipPlanAction()).toMatchObject({ ok: true });
+    expect(mine()).toMatchObject({ plan: "yearly", renewal_amount_cents: 9999 });
+  });
+
+  it("refuses an off sale plan only when there is no earlier price", async () => {
+    scheduled({}, null);
+    h.db.tables.products.at(-1)!.is_active = false;
+    expect(await keepMembershipPlanAction()).toMatchObject({
+      ok: false,
+      message: "That plan is not on sale right now.",
+    });
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("refuses when no move down is pending", async () => {
+    expect(await keepMembershipPlanAction()).toMatchObject({
+      ok: false,
+      message: "There is no plan change to undo.",
+    });
+    expect(calls).toHaveLength(0);
+    expect(h.claim).not.toHaveBeenCalled();
+  });
+
+  it("never moves up to a plan that was not paid for", async () => {
+    scheduled();
+    h.db.tables.membership_periods[0].plan = "monthly";
+    expect(await keepMembershipPlanAction()).toMatchObject({ ok: false });
+    expect(calls).toHaveLength(0);
+    expect(mine()).toMatchObject({ plan: "monthly" });
+  });
+
+  it("waits while a renewal invoice is being prepared", async () => {
+    scheduled();
+    invoices = [{ id: "in_1", status: "draft", billing_reason: "subscription_cycle" }];
+    expect(await keepMembershipPlanAction()).toMatchObject({
+      ok: false,
+      message: "Your renewal is being processed right now. Try again in about an hour.",
+    });
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("refuses the wrong Stripe mode, a suspended account and a full rate limit", async () => {
+    scheduled({ livemode: true });
+    expect(await keepMembershipPlanAction()).toMatchObject({ ok: false });
+    scheduled();
+    h.suspended = "Suspended.";
+    expect(await keepMembershipPlanAction()).toMatchObject({ message: "Suspended." });
+    h.suspended = null;
+    h.claim.mockResolvedValue(false);
+    expect(await keepMembershipPlanAction()).toMatchObject({ ok: false });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("touches only the signed-in account's renewal", async () => {
+    seed(null);
+    expect(await keepMembershipPlanAction()).toMatchObject({ ok: false });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+function withCustomer(over: Record<string, unknown> | null = {}) {
+  seed(over);
+  h.db.tables.stripe_customers = [
+    { user_id: "other", livemode: false, stripe_customer_id: "cus_other" },
+    { user_id: "u", livemode: false, stripe_customer_id: "cus_1" },
+  ];
+}
+
+describe("update your card", () => {
+  it("opens Stripe's card page for the account's own customer", async () => {
+    withCustomer({ status: "past_due" });
+    expect(await updateMembershipCardAction()).toEqual({
+      ok: true,
+      url: "https://billing.stripe.com/p/session/x",
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].form).toMatchObject({
+      customer: "cus_1",
+      "flow_data[type]": "payment_method_update",
+      "flow_data[after_completion][type]": "redirect",
+    });
+    expect(calls[0].form.return_url).toMatch(/\/my-beacon\/membership$/);
+  });
+
+  it.each([
+    ["no live renewal", null, true],
+    ["another mode", { livemode: true }, true],
+    ["no customer", {}, false],
+  ])("refuses with %s", async (_name, over, customer) => {
+    withCustomer(over);
+    if (!customer) h.db.tables.stripe_customers = [];
+    expect(await updateMembershipCardAction()).toMatchObject({ ok: false, code: "refused" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("is refused for a suspended account, at both steps", async () => {
+    withCustomer({ status: "past_due" });
+    h.suspended = "Suspended.";
+    const refusal = { ok: false, code: "refused", message: "Suspended." };
+    expect(await updateMembershipCardAction()).toEqual(refusal);
+    expect(await applyMembershipCardAction()).toEqual(refusal);
+    expect(calls).toHaveLength(0);
+    expect(h.claim).not.toHaveBeenCalled();
+  });
+
+  it("needs a session and a rate limit slot", async () => {
+    withCustomer();
+    h.user = null;
+    expect(await updateMembershipCardAction()).toMatchObject({ code: "signin" });
+    h.user = { id: "u" };
+    h.claim.mockResolvedValue(false);
+    expect(await updateMembershipCardAction()).toMatchObject({ ok: false });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("answers plainly when Stripe has no portal configuration", async () => {
+    withCustomer();
+    stripeStatus = 400;
+    expect(await updateMembershipCardAction()).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("could not open the card page"),
+    });
+  });
+
+  it("moves the renewal to the card just added", async () => {
+    withCustomer();
+    card = { id: "pm_new", created: Date.parse(NOW) / 1000 - 60 };
+    expect(await applyMembershipCardAction()).toMatchObject({ ok: true, changed: true });
+    expect(writes()[0]).toMatchObject({
+      path: "/subscriptions/sub_1",
+      form: { default_payment_method: "pm_new" },
+    });
+  });
+
+  it("leaves the renewal alone when no card was just added", async () => {
+    withCustomer();
+    card = { id: "pm_old", created: Date.parse(NOW) / 1000 - 200_000 };
+    expect(await applyMembershipCardAction()).toMatchObject({ ok: true, changed: false });
+    expect(writes()).toHaveLength(0);
   });
 });

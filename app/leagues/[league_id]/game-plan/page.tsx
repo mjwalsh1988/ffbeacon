@@ -22,13 +22,19 @@ import { loadLeagueBlueprintSettings } from "@/lib/league-blueprint/settings";
 import { describeBlueprint } from "@/lib/league-blueprint/share";
 import { leagueKindOf } from "@/lib/league-blueprint/league-kind";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
+import { describeChoices, isEmptyChoices } from "@/lib/league-blueprint/choices";
+import { isDynastyLeague, loadMemberChoices, type MemberChoices } from "@/lib/league-blueprint/choices-store";
+import { loadPersonalPlan, type PersonalPlan } from "@/lib/league-blueprint/personal";
+import { ChoicesNotice, type ChoicesNoticeState } from "@/components/game-plan-choices/choices-notice";
+import { ChoicesResult, type ChoicesOutcome } from "@/components/game-plan-choices/choices-result";
+import { ChoicesSection } from "@/components/game-plan-choices/choices-section";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { LeagueShell } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
 import { ShareStrip } from "@/components/share-strip";
 import { withUsername } from "@/components/league-schedule/format";
-import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
+import { leagueHref as buildLeagueHref, leagueHrefWithParams, leaguePath } from "@/lib/league-links";
 import { BlueprintControls } from "@/components/league-blueprint/blueprint-controls";
 import { SheetSkeleton } from "@/components/league-blueprint/body-skeleton";
 import { Sheet } from "@/components/league-blueprint/sheet";
@@ -57,14 +63,17 @@ import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-read
 import { ChoppedState } from "@/components/league-season/chopped-state";
 import { isChoppedLeague } from "@/lib/chopped/league";
 import { blueprintBlock } from "@/lib/commerce/team-eligibility";
-import { getMembershipAccess, hasFeatureAccess } from "@/lib/membership/access";
+import { getMembershipAccess } from "@/lib/membership/access";
 import { loadGamePlanPaywall, loadMonthlyPrice } from "@/lib/membership/game-plan-gate";
+import { canOpenGamePlan, loadGamePlanReader, sharePictureFor } from "@/lib/membership/game-plan-reader";
+import { ownRosterId, ownsRoster } from "@/lib/membership/own-team";
+import { createSharePictureToken, SHARE_PICTURE_DAYS, sharePicturePath } from "@/lib/membership/share-picture-token";
 import { loadLockedGrade } from "@/lib/membership/locked-grade";
 import { loadLockedNotice } from "@/lib/membership/locked-notice";
 import { loadAdWindow, loadCheapestReview } from "@/lib/membership/ad-state";
 import { OverviewReviewRow } from "@/components/membership/overview-review-row";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
-import { LockedGamePlan, type LockedGrade } from "@/components/membership/locked-game-plan";
+import { LockedGamePlan, type LockedGrade, type MemberLock } from "@/components/membership/locked-game-plan";
 import { premiumGamePlanLockedPage } from "@/components/membership/game-plan-locked-page";
 
 export const dynamic = "force-dynamic";
@@ -166,7 +175,7 @@ export async function generateMetadata({
   const team = roster !== null ? (await loadTeams(league.id)).find((t) => t.sleeperRosterId === roster) : null;
   const title = team ? `${team.teamName} Game Plan, ${league.name}` : `${league.name} Game Plans`;
   const description = premium
-    ? `${team ? `${team.teamName}'s Game Plan` : "A Game Plan for any team"} in ${league.name}. The overall grade is free to see with an account; the full plan is part of Beacon Plus.`
+    ? `${team ? `${team.teamName}'s Game Plan` : "A Game Plan"} in ${league.name}. The overall grade is free to see with an account; the full plan is part of Beacon Plus.`
     : team
       ? `${team.teamName}'s plan in ${league.name}: grades by position, buy and sell calls, three trade shapes and the two best trade partners.`
       : `A one-page plan for any team in ${league.name}: grades by position, buy and sell calls, three trade shapes and the two best trade partners.`;
@@ -186,7 +195,7 @@ export default async function LeagueBlueprintPage({
   searchParams,
 }: {
   params: Promise<{ league_id: string }>;
-  searchParams: Promise<{ roster?: string; username?: string; source?: string }>;
+  searchParams: Promise<{ roster?: string; username?: string; source?: string; plan?: string }>;
 }) {
   const { league_id: sleeperLeagueId } = await params;
   // The league page budget (lib/league-view-gate.ts). First, before any read.
@@ -209,7 +218,7 @@ export default async function LeagueBlueprintPage({
   const viewer = await resolveSleeperViewer(supabase, sp.username);
   const linkUsername = viewerLinkUsername(viewer);
 
-  const [{ otherLeagues }, resolvedSource, registry, teams, candidates, offer] = await Promise.all([
+  const [{ otherLeagues }, resolvedSource, registry, teams, candidates, offer, reader] = await Promise.all([
     loadLeagueHeaderActions(
       supabase,
       league.id,
@@ -222,6 +231,7 @@ export default async function LeagueBlueprintPage({
     loadTeams(league.id),
     loadViewerCandidates(supabase, league.id),
     loadOfferState(admin),
+    loadGamePlanReader(league.id),
   ]);
   if (teams.length === 0) notFound();
   // Owner rule 2026-12-21: a tool that returns a decision always prices on FF
@@ -233,14 +243,20 @@ export default async function LeagueBlueprintPage({
       : null;
 
   // Which roster: the ?roster= param (validated, must be in this league), else
-  // the viewer's own team, else the first roster with the sheet saying so.
+  // the viewer's own team, else the first roster with the sheet saying so. This
+  // only picks the team shown. `reader` decides who may open it.
   const requested = rosterParam(sp.roster);
   if (sp.roster !== undefined && (requested === null || !teams.some((t) => t.sleeperRosterId === requested))) {
     notFound();
   }
   const viewerRosterId = matchViewerRoster(candidates, viewer?.username ?? null, null, viewer?.sleeperUserId ?? null);
-  const rosterId = requested ?? viewerRosterId ?? teams[0].sleeperRosterId;
-  const chosenByDefault = requested === null && viewerRosterId === null;
+  const provenTeam = reader.kind === "member" || reader.kind === "admin" ? reader.team : null;
+  const provenRosterId = provenTeam ? ownRosterId(provenTeam) : null;
+  const matchedRosterId = viewerRosterId ?? provenRosterId;
+  const rosterId = requested ?? matchedRosterId ?? teams[0].sleeperRosterId;
+  const chosenByDefault = requested === null && matchedRosterId === null;
+  // A member is told a team is theirs only when the account says so.
+  const own = provenTeam ? ownsRoster(provenTeam, rosterId) : rosterId === viewerRosterId;
   const team = teams.find((t) => t.sleeperRosterId === rosterId)!;
 
   const context = await resolveLeagueContext(
@@ -269,21 +285,24 @@ export default async function LeagueBlueprintPage({
     activeTab: "blueprint" as const,
     viewer,
     homeHref,
-    crumbs: [{ label: league.name, href: leagueHref }, { label: rosterId === viewerRosterId ? "My Game Plan" : "Game Plan" }],
-    copyHref: canonical,
+    crumbs: [{ label: league.name, href: leagueHref }, { label: own ? "My Game Plan" : "Game Plan" }],
+    // Once the Game Plan is part of Beacon Plus nobody else can open this page,
+    // so there is no page link to give out.
+    copyHref: reader.kind === "free" ? canonical : null,
     copyAriaLabel: `Copy link to ${team.teamName}'s Game Plan`,
     otherLeagues,
     masthead: { ...leagueMastheadProps(league, context, pulseCached), sourceIsFixed: true },
   };
 
-  // Beacon Plus. A reader without access gets the locked page, and the overall
-  // grade is the only thing that leaves the report (lib/membership/locked-grade.ts).
-  if (!(await hasFeatureAccess("game-plan"))) {
+  // Beacon Plus. A reader without access, and a member on a team that is not
+  // theirs, get the locked page. The overall grade is the only thing that leaves
+  // the report (lib/membership/locked-grade.ts).
+  if (!canOpenGamePlan(reader, rosterId)) {
     if (choppedWeek !== null) {
       return (
         <LeagueShell {...shell}>
           <div className="mt-6">
-            <ChoppedState week={choppedWeek} teamName={team.teamName} own={rosterId === viewerRosterId} />
+            <ChoppedState week={choppedWeek} teamName={team.teamName} own={own} />
           </div>
         </LeagueShell>
       );
@@ -303,29 +322,43 @@ export default async function LeagueBlueprintPage({
     } else {
       grade = await loadLockedGrade({ admin, league, rosterId, resynced: !pulseCached, season, context });
     }
-    const [access, monthlyPrice] = await Promise.all([getMembershipAccess(), loadMonthlyPrice()]);
     const kind = leagueKindOf(league.metadata).kind;
+    const lockedProps = {
+      teamName: team.teamName,
+      leagueName: league.name,
+      teamCount: teams.length,
+      own,
+      grade,
+      draftLine: kind === "dynasty" || kind === "keeper",
+    };
+    if (reader.kind === "member") {
+      // They have paid, so nothing here is for sale.
+      const member: MemberLock =
+        reader.team.status === "unknown"
+          ? { kind: "unknown-team" }
+          : {
+              kind: "other-team",
+              ownHref:
+                provenRosterId !== null ? leaguePath(sleeperLeagueId, `/game-plan?roster=${provenRosterId}`) : null,
+            };
+      return (
+        <LeagueShell {...shell}>
+          <LockedGamePlan {...lockedProps} monthlyPrice={null} notice={null} member={member} />
+        </LeagueShell>
+      );
+    }
+    const [access, monthlyPrice] = await Promise.all([getMembershipAccess(), loadMonthlyPrice()]);
     // The review row closes the locked page once Beacon Plus is on sale.
     const review =
       block === null && context.coverage !== "none" && (await loadAdWindow())
         ? await loadCheapestReview("blueprint")
         : null;
-    // With no team chosen the link names no team either.
-    const copy =
-      grade.kind === "pick"
-        ? { copyHref: leaguePath(sleeperLeagueId, "/game-plan"), copyAriaLabel: "Copy link to this Game Plan page" }
-        : {};
     return (
-      <LeagueShell {...shell} {...copy}>
+      <LeagueShell {...shell}>
         <LockedGamePlan
-          teamName={team.teamName}
-          leagueName={league.name}
-          teamCount={teams.length}
-          own={rosterId === viewerRosterId}
-          grade={grade}
+          {...lockedProps}
           monthlyPrice={monthlyPrice}
           notice={access.userId ? await loadLockedNotice(access.userId) : null}
-          draftLine={kind === "dynasty" || kind === "keeper"}
         />
         {review && (
           <OverviewReviewRow
@@ -352,6 +385,17 @@ export default async function LeagueBlueprintPage({
           source: context.sourceSlug,
         });
 
+  // The member's own choices, for a team proven to be theirs; "none" for every
+  // other team and reader (lib/league-blueprint/choices-store.ts).
+  const member: MemberChoices =
+    block === null && context.coverage !== "none" ? await loadMemberChoices(admin, league, rosterId) : { kind: "none" };
+  const planHref = (standard: boolean) => {
+    const qs = new URLSearchParams({ roster: String(rosterId) });
+    if (typeof sp.source === "string" && sp.source !== "") qs.set("source", sp.source);
+    if (standard) qs.set("plan", "standard");
+    return withUsername(leagueHrefWithParams(sleeperLeagueId, "/game-plan", qs), linkUsername);
+  };
+
   // The review is sold in three places on this page, by width: a strip under the
   // controls below xl, a sticky rail beside the sheet from xl, and section 13 at
   // the foot of the sheet at every width. Outside the stored view on purpose: the
@@ -363,6 +407,15 @@ export default async function LeagueBlueprintPage({
     offer.availability.reason !== "closed" &&
     offer.products.some((p) => p.family === "team-review" && p.placements.includes("blueprint"));
   const offerRosterId = chosenByDefault ? null : rosterId;
+
+  // Sharing. Free: the open picture and the page link. Beacon Plus: a signed
+  // picture link, made here for the account's own team and for nobody else.
+  let share: ShareMode = { kind: "open" };
+  if (reader.kind !== "free") {
+    const userId = sharePictureFor(reader, rosterId);
+    const token = userId ? createSharePictureToken({ sleeperLeagueId, rosterId, userId }) : null;
+    share = token ? { kind: "signed", imageHref: sharePicturePath(sleeperLeagueId, rosterId, token) } : { kind: "none" };
+  }
 
   // Beacon Plus: a member has paid, so the page sells once, at its foot.
   const access = (await loadAdWindow()) ? await getMembershipAccess() : null;
@@ -400,17 +453,32 @@ export default async function LeagueBlueprintPage({
           <div className="min-w-0">
             {choppedWeek !== null ? (
               <div className="mt-6">
-                <ChoppedState week={choppedWeek} teamName={team.teamName} own={rosterId === viewerRosterId} />
+                <ChoppedState week={choppedWeek} teamName={team.teamName} own={own} />
               </div>
             ) : (
             <>
+            {member.kind !== "none" && (
+              <Suspense
+                key={`choices-${rosterId}`}
+                fallback={<p className="mt-6 text-sm text-ink-muted">Loading your choices for this team.</p>}
+              >
+                <ChoicesSection
+                  member={member}
+                  league={league}
+                  rosterId={rosterId}
+                  place="game-plan"
+                  headingLevel={2}
+                  modelRead={cachedNow?.view.standing.status?.label ?? null}
+                />
+              </Suspense>
+            )}
             <Suspense
               key={`${rosterId}-${context.sourceSlug}`}
               fallback={
                 <SheetSkeleton
                   teamName={team.teamName}
                   season={season}
-                  own={rosterId === viewerRosterId}
+                  own={own}
                   showCapital={["dynasty", "keeper"].includes(leagueKindOf(league.metadata).kind)}
                 />
               }
@@ -426,10 +494,15 @@ export default async function LeagueBlueprintPage({
                 linkUsername={linkUsername}
                 linkSource={typeof sp.source === "string" && sp.source !== "" ? sp.source : null}
                 canonical={canonical}
-                own={rosterId === viewerRosterId}
+                own={own}
+                share={share}
                 prefetched={{ context, cached: cachedNow }}
                 offer={showOffer ? offer : null}
                 included={included}
+                member={member}
+                standard={sp.plan === "standard"}
+                standardHref={planHref(true)}
+                customHref={planHref(false)}
               />
             </Suspense>
             <DecisionValuesNotice
@@ -462,27 +535,56 @@ export default async function LeagueBlueprintPage({
   );
 }
 
+type ShareMode =
+  /** Before the paywall: anyone may share any team's picture and page. */
+  | { kind: "open" }
+  /** Beacon Plus: the picture alone, at a signed address. */
+  | { kind: "signed"; imageHref: string }
+  | { kind: "none" };
+
 function BlueprintShare({
+  share,
   view,
   canonical,
   sleeperLeagueId,
   linkUsername,
+  customized,
 }: {
+  /** The member's choices shaped the page, and the picture does not show them. */
+  customized: boolean;
+  share: ShareMode;
   view: BlueprintView;
   canonical: string;
   sleeperLeagueId: string;
   linkUsername: string | null;
 }) {
+  if (share.kind === "none") return null;
+  const standardNote = customized ? " The picture shows the standard plan, without your choices." : "";
+  const picture = {
+    id: "blueprint-share",
+    imageDescription: describeBlueprint(view),
+    imageAriaLabel: `Copy image: ${view.header.teamName}'s Game Plan, as a picture on the clipboard`,
+    imageLinkAriaLabel: `Copy image link: a web address for ${view.header.teamName}'s Game Plan picture`,
+  };
+  if (share.kind === "signed") {
+    return (
+      <ShareStrip
+        {...picture}
+        imageHref={share.imageHref}
+        helper={`Copy the picture itself or a link to it. Anyone with the link can see the picture, and it works for at least ${SHARE_PICTURE_DAYS} days. It stops sooner if your membership ends or you change your saved Sleeper account. This page opens only for you.${standardNote}`}
+      />
+    );
+  }
   const shareHref = `/api/og/blueprint/${sleeperLeagueId}/${view.rosterId}/share${
     view.header.sourceSlug ? `?source=${encodeURIComponent(view.header.sourceSlug)}` : ""
   }`;
   return (
     <ShareStrip
-      id="blueprint-share"
+      {...picture}
+      {...(customized
+        ? { helper: `Copy the picture itself, a link to the picture, or a link to this page.${standardNote}` }
+        : {})}
       imageHref={shareHref}
-      imageDescription={describeBlueprint(view)}
-      imageAriaLabel={`Copy image: ${view.header.teamName}'s Game Plan, as a picture on the clipboard`}
-      imageLinkAriaLabel={`Copy image link: a web address for ${view.header.teamName}'s Game Plan picture`}
       pageHref={withUsername(canonical, linkUsername)}
       pageNoun="Game Plan link"
       pageAriaLabel={`Copy page link: a web address for ${view.header.teamName}'s Game Plan`}
@@ -502,10 +604,20 @@ async function BlueprintBody({
   linkSource,
   canonical,
   own,
+  share,
   prefetched,
   offer,
   included,
+  member,
+  standard,
+  standardHref,
+  customHref,
 }: {
+  member: MemberChoices;
+  /** ?plan=standard: the member asked to see the plan without their choices. */
+  standard: boolean;
+  standardHref: string;
+  customHref: string;
   /** A member's unused included review code, shown atop section 13. */
   included: { reviewName: string; code: string } | null;
   leagueId: string;
@@ -521,6 +633,7 @@ async function BlueprintBody({
   canonical: string;
   /** The reader's own team. */
   own: boolean;
+  share: ShareMode;
   prefetched: LoadBlueprintArgs["prefetched"];
   /** The offer to sell in section 13, or null when the placement is off. */
   offer: OfferState | null;
@@ -546,6 +659,7 @@ async function BlueprintBody({
   if (result.kind === "rate-limited") {
     return (
       <div className="mt-6">
+        <ChoicesResult outcome="refused" />
         <Panel eyebrow="Game Plan" title="Try again in a minute">
           <p className="text-sm leading-relaxed text-ink-muted">
             Too many Game Plans were built from here in the last minute.
@@ -566,6 +680,7 @@ async function BlueprintBody({
     }
     return (
       <div className="mt-6">
+        <ChoicesResult outcome="refused" />
         <Panel eyebrow="Game Plan" title="The Game Plan could not be built">
           <p className="text-sm leading-relaxed text-ink-muted">
             Something went wrong reading this league&apos;s numbers. Reload the page to try again.
@@ -575,7 +690,50 @@ async function BlueprintBody({
     );
   }
 
-  const view = result.view;
+  // The member's choices are laid over the shared plan here and nowhere else.
+  // The grade, standing, ranks and values stay the shared row's.
+  const dynasty = isDynastyLeague(league);
+  const plan: PersonalPlan =
+    member.kind === "ready" && !standard
+      ? await loadPersonalPlan({
+          admin,
+          league,
+          rosterId,
+          season: String(league.season ?? new Date().getUTCFullYear()),
+          context: result.context,
+          shared: result.view,
+          current: result.kind !== "stale",
+          userId: member.userId,
+          choices: member.choices,
+          passedKeys: member.passedKeys,
+        })
+      : { kind: "standard" };
+  const customized = plan.kind === "personal";
+  const view = plan.kind === "personal" ? plan.view : result.view;
+  let notice: ChoicesNoticeState | null = null;
+  if (member.kind === "failed") notice = { kind: "unavailable", reason: "unreadable" };
+  if (member.kind === "ready") {
+    const summary = describeChoices(member.choices, member.passedKeys.length, dynasty);
+    if (plan.kind === "unavailable") notice = plan;
+    else if (plan.kind === "personal" && summary) notice = { kind: "applied", summary };
+    else if (standard && !(isEmptyChoices(member.choices) && member.passedKeys.length === 0)) notice = { kind: "standard" };
+  }
+  const outcome: ChoicesOutcome =
+    notice?.kind === "unavailable"
+      ? "unavailable"
+      : notice?.kind === "standard"
+        ? "standard"
+        : result.kind === "stale"
+          ? "refused"
+          : "applied";
+  const chosen = customized && dynasty && member.kind === "ready" ? member.choices.direction : null;
+  const chosenPlan = chosen ? `This follows the plan you chose: ${chosen === "compete" ? "competing" : "rebuilding"}.` : null;
+  // The calls and priorities follow a saved direction all year. The deals stop
+  // following it once this team's games are done.
+  const dealsPlan =
+    chosen && view.directionNotInDeals
+      ? "Your games are done for this season, so these deals are ranked on value whichever direction you saved."
+      : chosenPlan;
   const bands: [number, number] = [settings.activity.lowBelow, settings.activity.highAbove];
   const T = view.header.teamCount;
   // Draft capital is graded in dynasty and keeper only; elsewhere the section is
@@ -593,14 +751,33 @@ async function BlueprintBody({
           As of {formatEastern(view.generatedAt)}.
         </p>
       )}
+      {member.kind !== "none" && <ChoicesResult outcome={outcome} />}
+      {notice && <ChoicesNotice state={notice} noun="plan" standardHref={standardHref} customHref={customHref} />}
       <Sheet labelledBy={BLUEPRINT_TITLE_ID}>
         <Letterhead view={view} own={own}>
-          <BlueprintShare view={view} canonical={canonical} sleeperLeagueId={leagueId} linkUsername={linkUsername} />
+          {/* The picture is drawn from the shared plan, so it is described from it too. */}
+          <BlueprintShare
+            share={share}
+            view={result.view}
+            canonical={canonical}
+            sleeperLeagueId={leagueId}
+            linkUsername={linkUsername}
+            customized={customized}
+          />
         </Letterhead>
         <StandingPanel view={view} number={num()} />
-        <PrioritiesPanel priorities={view.priorities} number={num()} />
-        <CallsPanel view={view} bands={bands} linkUsername={linkUsername} linkSource={linkSource} signalWindowDays={marketSettings.windowDays} number={num()} />
-        <StrategyPanel view={view} linkUsername={linkUsername} linkSource={linkSource} number={num()} />
+        <PrioritiesPanel priorities={view.priorities} number={num()} chosenPlan={chosenPlan} />
+        <CallsPanel view={view} bands={bands} linkUsername={linkUsername} linkSource={linkSource} signalWindowDays={marketSettings.windowDays} number={num()} chosenPlan={chosenPlan} customized={customized} />
+        <StrategyPanel
+          view={view}
+          linkUsername={linkUsername}
+          linkSource={linkSource}
+          number={num()}
+          canPass={member.kind === "ready" && !standard}
+          passes={member.kind === "ready" ? { keys: member.passedKeys, applied: plan.kind !== "unavailable" } : null}
+          chosenPlan={dealsPlan}
+          leftOut={customized && member.kind === "ready" && member.choices.neverTradeWithRosterIds.length > 0}
+        />
         <GradeRings grades={view.grades} teamCount={T} number={num()} />
         <LineupTable view={view} number={num()} />
         <DepthLists view={view} number={num()} />

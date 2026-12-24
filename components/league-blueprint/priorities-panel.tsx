@@ -9,13 +9,22 @@ import { RankMark } from "@/components/league-leaderboards/leader-row";
 import type { Priority } from "@/lib/league-blueprint/types";
 import { RULED, SheetSection } from "./sheet";
 
-export function PrioritiesPanel({ priorities, number }: { priorities: Priority[]; number: string }) {
+export function PrioritiesPanel({
+  priorities,
+  number,
+  chosenPlan = null,
+}: {
+  priorities: Priority[];
+  number: string;
+  /** One sentence naming the direction the member chose, when they chose one. */
+  chosenPlan?: string | null;
+}) {
   return (
     <SheetSection
       id="bp-priorities"
       number={number}
       title="The plan"
-      helper="Three priorities, in order. Each one cites a figure from this report."
+      helper={`Three priorities, in order. Each one cites a figure from this report.${chosenPlan ? ` ${chosenPlan}` : ""}`}
     >
       <ol className={RULED}>
         {priorities.map((p, i) => (

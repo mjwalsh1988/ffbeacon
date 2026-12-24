@@ -90,8 +90,12 @@ export function membershipSummary(
 
 /** The one sentence on whether a membership renews. */
 export function renewalSentence(context: MembershipContext): string {
-  if (context.autoRenew && context.renewsAt && context.renewalCents != null) {
-    return `It renews automatically on ${formatEasternDate(context.renewsAt)} for ${formatMoney(context.renewalCents)}.`;
+  if (context.autoRenew && context.renewsAt) {
+    const date = formatEasternDate(context.renewsAt);
+    // Monthly kept until a season: Stripe works out the price of its last part month.
+    return context.renewalCents != null
+      ? `It renews automatically on ${date} for ${formatMoney(context.renewalCents)}.`
+      : `It renews automatically on ${date} for less than a full month's price, which covers the days until your season pass starts.`;
   }
   const end = context.windowEndsAt;
   return end

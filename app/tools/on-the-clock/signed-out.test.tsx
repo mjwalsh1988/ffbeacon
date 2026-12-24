@@ -62,6 +62,7 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => nav.path,
   useSearchParams: () => new URLSearchParams(nav.search),
 }));

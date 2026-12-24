@@ -126,6 +126,11 @@ export function buildLlmsTxt(data: LlmsData): string {
       "Every tool on one page, each with what it does and what you get from it",
     ),
     link(
+      "Beacon Plus",
+      u("/plus"),
+      "The paid membership that opens the Game Plan for your Sleeper teams, with its plans, prices and common questions",
+    ),
+    link(
       "Full machine-readable context",
       u("/llms-full.txt"),
       "The comprehensive FF Beacon corpus in markdown: product detail, the value and format model, the full fantasy football glossary, and an index of Beacon Brief editions",

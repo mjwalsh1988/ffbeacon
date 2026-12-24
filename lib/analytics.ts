@@ -45,6 +45,15 @@ export function isGoogleAnalyticsEnabled(): boolean {
 }
 
 /**
+ * No page under /admin is measured. Its addresses and actions are about named
+ * customers, and only the owner opens it. The same rule is written into the
+ * inline script in components/google-analytics.tsx.
+ */
+export function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+/**
  * The tools a `tool_use` event can name.
  *
  * WHAT COUNTS AS A USE. Where the tool answers in place (Signal Check, Trade
@@ -164,6 +173,7 @@ declare global {
 export function trackEvent<E extends AnalyticsEvent>(name: E["name"], params: E["params"]): void {
   if (typeof window === "undefined") return;
   try {
+    if (isAdminPath(window.location?.pathname ?? "")) return;
     window.gtag?.("event", name, params);
   } catch {
     // Swallowed on purpose. See above.

@@ -2,6 +2,8 @@ import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
+import { loadSleeperSaveLimit } from "@/lib/sleeper-handle/limit";
+import { SleeperAccountManager } from "@/components/sleeper-handle/account-manager";
 import { ProfileForm } from "./profile-form";
 import { AvatarUploader } from "./avatar-uploader";
 
@@ -29,7 +31,10 @@ export default async function ProfilePage() {
     .maybeSingle();
 
   // The saved handle comes through the one module allowed to read it (D1).
-  const savedHandle = await loadSavedSleeperHandle(supabase);
+  const [savedHandle, limit] = await Promise.all([
+    loadSavedSleeperHandle(supabase),
+    loadSleeperSaveLimit(user!.id),
+  ]);
   const displayName =
     typeof user!.user_metadata?.display_name === "string"
       ? (user!.user_metadata.display_name as string)
@@ -56,8 +61,8 @@ export default async function ProfilePage() {
           Make it yours.
         </h2>
         <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
-          Your name, photo, and bio. Change them here, along with the Sleeper
-          username your leagues sync from.
+          Your name, photo, and bio. The Sleeper account your leagues sync from
+          is at the end of this page.
         </p>
 
         <div className="mt-6">
@@ -71,7 +76,7 @@ export default async function ProfilePage() {
           id="profile-details-heading"
           className="ss-display mt-2 text-[28px] sm:text-[32px]"
         >
-          Name, handle, and bio.
+          Name and bio.
         </h2>
 
         <div className="mt-6">
@@ -79,8 +84,28 @@ export default async function ProfilePage() {
             initialFirstName={prefs?.first_name ?? ""}
             initialLastName={prefs?.last_name ?? ""}
             initialDisplayName={displayName}
-            initialSleeperUsername={savedHandle?.username ?? ""}
             initialBio={prefs?.bio ?? ""}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="profile-sleeper-heading">
+        <SectionEyebrow>Sleeper</SectionEyebrow>
+        <h2
+          id="profile-sleeper-heading"
+          className="ss-display mt-2 text-[28px] sm:text-[32px]"
+        >
+          My Sleeper account.
+        </h2>
+        <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
+          {savedHandle
+            ? `Your saved Sleeper account is @${savedHandle.username}.`
+            : "You have not saved a Sleeper account yet."}
+        </p>
+        <div className="mt-6">
+          <SleeperAccountManager
+            username={savedHandle?.username ?? null}
+            limit={limit}
           />
         </div>
       </section>

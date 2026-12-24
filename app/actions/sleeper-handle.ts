@@ -20,6 +20,12 @@
  *   UPDATE grants away from `authenticated`. That grant is what let an owner
  *   PATCH an unverified Sleeper id into this jsonb and skip everything below;
  *   with it gone, this action is the only way a handle gets in.
+ *
+ * THE LIMIT
+ *   One FF Beacon account per Sleeper account, the first save free, then one
+ *   change every 30 days. The database decides (migration 0404). A save that
+ *   would use the change comes back as "confirm" and writes nothing until the
+ *   person agrees to that exact Sleeper account.
  */
 
 import { headers } from "next/headers";
@@ -29,7 +35,8 @@ import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { getSleeperUser } from "@/lib/sleeper";
-import { writeSleeperLeagueSettings } from "@/lib/sleeper-league-settings-write";
+import { clearSleeperAccount, saveSleeperAccount } from "@/lib/sleeper-league-settings-write";
+import { formatEasternLongDate } from "@/lib/datetime";
 import {
   INVALID_HANDLE_MESSAGE,
   normalizeSleeperHandle,
@@ -53,11 +60,29 @@ export type SaveHandleFailure =
   | "rate-limited"
   | "signed-out"
   | "suspended"
+  | "taken"
   | "failed";
 
 export type SaveHandleResult =
-  | { ok: true; handle: SavedSleeperHandle }
-  | { ok: false; error: string; reason: SaveHandleFailure };
+  | {
+      ok: true;
+      handle: SavedSleeperHandle;
+      /** True when this save used the one change. */
+      changed: boolean;
+      /** When the next change opens, or null while one is available. */
+      nextChangeAt: string | null;
+    }
+  | { ok: false; error: string; reason: SaveHandleFailure }
+  | { ok: false; error: string; reason: "locked"; nextChangeAt: string }
+  /** Nothing is saved yet. Send sleeperUserId back as confirmSleeperUserId. */
+  | {
+      ok: false;
+      error: string;
+      reason: "confirm";
+      username: string;
+      sleeperUserId: string;
+      nextChangeAt: string;
+    };
 
 /** Fails closed: a limit we cannot evaluate is not a limit that passes. */
 async function claimSlot(): Promise<boolean> {
@@ -108,7 +133,7 @@ function revalidateIdentitySurfaces(): void {
 }
 
 /**
- * Validate, rate limit, resolve on Sleeper, then read-merge-write the jsonb.
+ * Validate, rate limit, resolve on Sleeper, then ask the database to save it.
  *
  * The order matters. Validation is first because a malformed string must gain
  * an attacker nothing and must not cost a real reader a slot. The rate limit
@@ -117,6 +142,8 @@ function revalidateIdentitySurfaces(): void {
  */
 export async function saveSleeperHandle(input: {
   username: string;
+  /** The Sleeper account the person agreed to change to, from a "confirm" answer. */
+  confirmSleeperUserId?: string;
 }): Promise<SaveHandleResult> {
   const username = normalizeSleeperHandle(input?.username);
   if (!username) {
@@ -169,28 +196,64 @@ export async function saveSleeperHandle(input: {
     verifiedAt: new Date().toISOString(),
   };
 
-  // Read-merge-write inside the writer.
-  const saved = await writeSleeperLeagueSettings(authUser.id, {
-    username: handle.username,
-    sleeper_user_id: handle.sleeperUserId,
-    sleeper_display_name: handle.displayName,
-    sleeper_avatar: handle.avatar,
-    handle_verified_at: handle.verifiedAt,
-  });
-  if (!saved.ok) {
-    return {
-      ok: false,
-      reason: "failed",
-      error: "We could not save that just now. Try again in a moment.",
-    };
+  const confirmed = input.confirmSleeperUserId;
+  const result = await saveSleeperAccount(
+    authUser.id,
+    {
+      username,
+      sleeperUserId: sleeperUser.user_id,
+      displayName: handle.displayName,
+      avatar: handle.avatar,
+    },
+    { mode: "save", confirmedId: typeof confirmed === "string" ? confirmed : null },
+  );
+  switch (result.status) {
+    case "saved":
+      break;
+    case "confirm":
+      return {
+        ok: false,
+        reason: "confirm",
+        error: "Confirm this change before it is saved.",
+        username,
+        sleeperUserId: sleeperUser.user_id,
+        nextChangeAt: result.nextChangeAt,
+      };
+    case "locked":
+      return {
+        ok: false,
+        reason: "locked",
+        nextChangeAt: result.nextChangeAt,
+        error: `You have used your one change. You can change your Sleeper account again on ${formatEasternLongDate(result.nextChangeAt)}. Until then you can still look up any username. If you saved the wrong account by mistake, contact us.`,
+      };
+    case "taken":
+      return {
+        ok: false,
+        reason: "taken",
+        error: `The Sleeper account "${username}" is already saved on another FF Beacon account. If it is yours, contact us.`,
+      };
+    default:
+      return {
+        ok: false,
+        reason: "failed",
+        error: "We could not save that just now. Try again in a moment.",
+      };
   }
 
   revalidateIdentitySurfaces();
 
-  return { ok: true, handle };
+  return {
+    ok: true,
+    handle,
+    changed: result.changed,
+    nextChangeAt: result.nextChangeAt,
+  };
 }
 
-/** Clears the five identity keys. Same client, same rate bucket. */
+/**
+ * Takes the saved account away. Same rate bucket. It does not reset the limit:
+ * saving a different account afterward is still a change.
+ */
 export async function clearSleeperHandle(): Promise<{
   ok: boolean;
   error?: string;
@@ -209,14 +272,7 @@ export async function clearSleeperHandle(): Promise<{
     return { ok: false, error: "Slow down a moment and try that again." };
   }
 
-  const cleared = await writeSleeperLeagueSettings(authUser.id, {
-    username: null,
-    sleeper_user_id: null,
-    sleeper_display_name: null,
-    sleeper_avatar: null,
-    handle_verified_at: null,
-  });
-  if (!cleared.ok) {
+  if (!(await clearSleeperAccount(authUser.id))) {
     return { ok: false, error: "We could not clear that just now." };
   }
 

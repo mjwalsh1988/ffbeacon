@@ -92,6 +92,7 @@ export const PlayerPicker = memo(function PlayerPicker({
   clearFilterOnChange = false,
   excludeIds,
   resultVerb = "Choose",
+  addButtonName,
 }: {
   label: string;
   hint: string;
@@ -156,7 +157,22 @@ export const PlayerPicker = memo(function PlayerPicker({
    * from a string any more; the caller says what happened.
    */
   resultVerb?: string;
+  /**
+   * Add mode, for a caller that acts on each answer at once (a saved list).
+   *
+   * Browsers on Windows change a closed select on every arrow press and report
+   * each one, so reading the names with the arrow keys would act on every name
+   * passed. With this set, the select only holds a pending pick, and nothing is
+   * reported until the Add button beneath it, a match button, or Enter on a
+   * single match. The value is the end of the button's name, after "Add":
+   * "to players I will not trade". `value` is not used in this mode.
+   */
+  addButtonName?: string;
 }) {
+  const adding = addButtonName !== undefined;
+  const [pending, setPending] = useState("");
+  const [askedForPick, setAskedForPick] = useState(false);
+  const current = adding ? pending : value;
   const [query, setQuery] = useState("");
   const selectRef = useRef<HTMLSelectElement>(null);
 
@@ -168,6 +184,7 @@ export const PlayerPicker = memo(function PlayerPicker({
   const statusId = `${baseId}-status`;
   const groupId = `${baseId}-group`;
   const resultsId = `${baseId}-results`;
+  const askId = `${baseId}-ask`;
 
   const haystacks = useMemo(() => {
     const map = new Map<string, Haystack>();
@@ -202,8 +219,8 @@ export const PlayerPicker = memo(function PlayerPicker({
   }, [available, filtering, haystacks, terms]);
 
   const selected = useMemo(
-    () => options.find((o) => o.playerId === value) ?? null,
-    [options, value],
+    () => options.find((o) => o.playerId === current) ?? null,
+    [options, current],
   );
 
   const total = available.length;
@@ -234,7 +251,7 @@ export const PlayerPicker = memo(function PlayerPicker({
     if (matched.length === 0) {
       return selected
         ? "No players match. Only your current pick is left in the list."
-        : "No players match. Only the Anyone option is left in the list.";
+        : `No players match. Only the ${anyLabel} option is left in the list.`;
     }
     const kept = shown.length > matched.length ? ", plus your current pick" : "";
     return matched.length === 1
@@ -293,6 +310,15 @@ export const PlayerPicker = memo(function PlayerPicker({
     [filtering, matched],
   );
 
+  /** Report an answer. In add mode the pending pick is spent with it. */
+  function choose(playerId: string) {
+    onChange(playerId);
+    if (adding) {
+      setPending("");
+      setAskedForPick(false);
+    }
+  }
+
   return (
     // Grouped, so the filter and the list announce as one control rather than as
     // two strangers with near-identical names. Without it a reader tabbing the
@@ -312,7 +338,9 @@ export const PlayerPicker = memo(function PlayerPicker({
           box already says what to type; what a reader cannot see is what Enter
           does, so that is the half that is kept. */}
       <p id={filterHintId} className="mt-0.5 text-xs text-ink-muted">
-        Enter jumps to the list, taking a single match with it.
+        {adding
+          ? "Enter adds a single match. With more than one, it moves to the list."
+          : "Enter jumps to the list, taking a single match with it."}
       </p>
       <div className="relative mt-1.5">
         <Search
@@ -350,8 +378,13 @@ export const PlayerPicker = memo(function PlayerPicker({
             // match with it when there is exactly one.
             e.preventDefault();
             if (matched.length === 1) {
-              onChange(matched[0].playerId);
+              choose(matched[0].playerId);
               if (clearFilterOnChange) setQuery("");
+              if (adding) {
+                // The caller says what was added, and the next name goes here.
+                filterTouched.current = false;
+                return;
+              }
               // Said out loud, because otherwise the picker changes the value
               // and moves the cursor in one keystroke and the reader hears only
               // the select being announced, with no way to tell "it just chose
@@ -454,7 +487,7 @@ export const PlayerPicker = memo(function PlayerPicker({
                     <button
                       type="button"
                       onClick={() => {
-                        onChange(option.playerId);
+                        choose(option.playerId);
                         // Deliberately silent. The caller announces this: the
                         // package builder says "Josh Allen added. 1 of 4 players
                         // picked. Press Search to apply", which is strictly more
@@ -519,9 +552,14 @@ export const PlayerPicker = memo(function PlayerPicker({
       <select
         id={selectId}
         ref={selectRef}
-        aria-describedby={`${hintId} ${statusId}`}
-        value={value}
+        aria-describedby={`${hintId} ${statusId}${askedForPick ? ` ${askId}` : ""}`}
+        value={current}
         onChange={(e) => {
+          if (adding) {
+            setPending(e.target.value);
+            setAskedForPick(false);
+            return;
+          }
           onChange(e.target.value);
           if (clearFilterOnChange && e.target.value) setQuery("");
         }}
@@ -530,6 +568,32 @@ export const PlayerPicker = memo(function PlayerPicker({
         <option value="">{anyLabel}</option>
         {grouped}
       </select>
+      {adding && (
+        <>
+          {/* Read as part of the list, which takes focus when this appears. */}
+          {askedForPick && (
+            <p id={askId} className="mt-1.5 text-[15px] font-bold text-signal-danger">
+              Pick a name in the list first, then press Add.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (!selected) {
+                setAskedForPick(true);
+                selectRef.current?.focus();
+                return;
+              }
+              filterTouched.current = false;
+              choose(selected.playerId);
+              if (clearFilterOnChange) setQuery("");
+            }}
+            className="ss-btn ss-btn-outline mt-2"
+          >
+            Add<span className="sr-only"> {addButtonName}</span>
+          </button>
+        </>
+      )}
     </div>
   );
 });
