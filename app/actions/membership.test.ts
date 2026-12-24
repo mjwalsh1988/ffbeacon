@@ -65,9 +65,14 @@ const INPUT = {
   plan: "monthly",
   paymentMethod: "stripe",
   couponCode: "",
-  includeReviewAddOn: false,
+  reviewAddOn: null as "basic" | "premium" | null,
   expectedCents: 799,
 };
+
+const REVIEWS = [
+  { id: "r1", slug: "team-review-basic", price_cents: 1000, is_active: true },
+  { id: "r2", slug: "team-review-premium", price_cents: 3000, is_active: true },
+];
 
 const coupon = (over: Record<string, unknown> = {}) => ({
   id: "c",
@@ -200,16 +205,85 @@ describe("createMembershipOrderAction endings", () => {
     await run({ couponCode: "HALF", paymentMethod: "none", expectedCents: 0 });
     expect(h.markPaid.mock.calls[0][3]).toMatchObject({ paidVia: "coupon" });
     expect(h.createOrder.mock.calls[0][1]).toMatchObject({ paymentMethod: "complimentary" });
+    expect(h.createOrder.mock.calls[0][1].context).toMatchObject({
+      freeByCoupon: true,
+      includedReview: null,
+    });
+  });
+
+  it("charges a free membership's add-on at its discounted price", async () => {
+    seed({ products: [PLAN, ...REVIEWS], coupons: [coupon()] });
+    await run({ couponCode: "HALF", reviewAddOn: "premium", expectedCents: 2700 });
+    const args = h.createOrder.mock.calls[0][1];
+    expect(args).toMatchObject({ amountCents: 2700, listPriceCents: 3499, discountCents: 799 });
+    expect(args.context).toMatchObject({
+      includedReview: "premium",
+      reviewAddOnKind: "premium",
+      reviewAddOnCents: 2700,
+    });
+  });
+
+  it.each([
+    [{ data: null, won: false, error: "boom" }],
+    [{ won: false }],
+  ])("cancels a zero total it could not mark paid: %j", async (outcome) => {
+    seed({ coupons: [coupon()] });
+    h.createOrder.mockImplementation(async (_admin, args) => {
+      h.db.tables.orders.push({ id: "new", payment_status: "unpaid" });
+      return { ok: true, order: { id: "new", ...args } };
+    });
+    h.markPaid.mockResolvedValue({ ...outcome, followUp: async () => {} });
+    const result = await run({ couponCode: "HALF", paymentMethod: "none", expectedCents: 0 });
+    expect(result).toMatchObject({ ok: false, code: "refused" });
+    expect(h.db.tables.orders[0]).toMatchObject({ payment_status: "cancelled" });
+  });
+
+  it("sends a request that lost the insert race to the order that won", async () => {
+    h.createOrder.mockImplementation(async () => {
+      h.db.tables.orders.push({
+        id: "winner",
+        user_id: "u",
+        context: { kind: "membership" },
+        payment_status: "unpaid",
+      });
+      return { ok: false, reason: "failed", message: "no" };
+    });
+    expect(await run()).toEqual({ ok: true, redirect: "/my-beacon/orders/winner" });
+  });
+
+  it("meters a typed code before looking it up", async () => {
+    h.claim.mockResolvedValue(false);
+    seed({ coupons: [coupon()] });
+    expect(await run({ couponCode: "NOPE", expectedCents: 1 })).toMatchObject({
+      message: "That is a lot of tries. Give it a minute.",
+    });
+    expect(h.claim).toHaveBeenCalledWith(expect.objectContaining({ bucket: "order-coupon-preview" }));
+    expect(h.db.log.some((entry) => entry.table === "coupons")).toBe(false);
   });
 });
 
 describe("previewMembershipQuoteAction", () => {
+  it("offers each review on sale when the membership is free", async () => {
+    seed({ products: [PLAN, REVIEWS[0]], coupons: [coupon()] });
+    const preview = await previewMembershipQuoteAction("monthly", "HALF", "basic");
+    expect(preview).toMatchObject({
+      ok: true,
+      freeByCoupon: true,
+      amountCents: 900,
+      addOnOffers: [{ kind: "basic", listCents: 1000, priceCents: 900 }],
+    });
+    expect(preview.ok && preview.lines).toContainEqual({
+      label: "Basic Review add-on",
+      value: "$9.00",
+    });
+  });
+
   it("returns the lines and meters only a typed code", async () => {
-    const preview = await previewMembershipQuoteAction("monthly", "", false);
+    const preview = await previewMembershipQuoteAction("monthly", "", null);
     expect(preview).toMatchObject({ ok: true, kind: "purchase", amountCents: 799 });
     expect(h.claim).not.toHaveBeenCalled();
     seed({ coupons: [coupon()] });
-    await previewMembershipQuoteAction("monthly", "HALF", false);
+    await previewMembershipQuoteAction("monthly", "HALF", null);
     expect(h.claim).toHaveBeenCalledWith(expect.objectContaining({ bucket: "order-coupon-preview" }));
   });
 
@@ -217,6 +291,6 @@ describe("previewMembershipQuoteAction", () => {
     seed({
       membership_subscriptions: [{ id: "s", user_id: "u", plan: "monthly", status: "active" }],
     });
-    expect(await previewMembershipQuoteAction("monthly", "", false)).toMatchObject({ ok: false });
+    expect(await previewMembershipQuoteAction("monthly", "", null)).toMatchObject({ ok: false });
   });
 });

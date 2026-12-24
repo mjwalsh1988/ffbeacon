@@ -1,7 +1,9 @@
 /**
  * Everything a paid membership order gets: the period, the included review code
- * and the renewal. Each step is its own: one failing is logged and the others
- * still run, and all three are safe to run again.
+ * and the renewal. Each step is its own: one failing is logged and the code still
+ * goes out, and all three are safe to run again. The renewal waits for the grant,
+ * which can move the renewal date. A credit conflict stops everything, because
+ * the admin has to settle the payment first.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -9,10 +11,10 @@ import type { Database } from "@/lib/database.types";
 import { readOrder } from "@/lib/commerce/orders";
 import { isMembershipContext } from "@/lib/commerce/types";
 import { insertMembershipEvent } from "./events";
-import { grantPeriodForOrder } from "./grants";
+import { CreditConflictError, grantPeriodForOrder } from "./grants";
 import { issuePerkCodeForOrder, type IssuedPerkCode } from "./perk-codes";
 import { startRenewalForOrder, type RenewalStart } from "./renewal-start";
-import { loadMembershipSettings } from "./settings";
+import { loadMembershipSettingsStrict } from "./settings";
 
 type Client = SupabaseClient<Database>;
 
@@ -39,10 +41,12 @@ export async function fulfillMembershipOrder(
     renewal: null,
     failed: [],
   };
+  let conflict = false;
   const step = async (name: FulfillmentStep, work: () => Promise<void>) => {
     try {
       await work();
     } catch (err) {
+      if (err instanceof CreditConflictError) conflict = true;
       const message = err instanceof Error ? err.message : String(err);
       console.error(`[membership] ${name} failed`, orderId, message);
       result.failed.push(name);
@@ -59,11 +63,20 @@ export async function fulfillMembershipOrder(
   await step("grant", async () => {
     result.periodId = (await grantPeriodForOrder(admin, order)).id;
   });
+  if (conflict) return result;
+
+  // The grant wrote the window and the renewal date it really gave.
+  const granted = result.periodId ? await readOrder(admin, orderId) : null;
   await step("code", async () => {
-    result.perkCode = await issuePerkCodeForOrder(admin, order, await loadMembershipSettings(admin));
+    const settings = await loadMembershipSettingsStrict(admin);
+    result.perkCode = await issuePerkCodeForOrder(admin, granted ?? order, settings);
+    if (result.perkCode?.swapError) {
+      throw new Error(`The replaced review codes are still on: ${result.perkCode.swapError}`);
+    }
   });
   await step("renewal", async () => {
-    result.renewal = await startRenewalForOrder(admin, order);
+    if (!granted) throw new Error("The renewal waits for the granted period.");
+    result.renewal = await startRenewalForOrder(admin, granted);
   });
   return result;
 }

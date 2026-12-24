@@ -307,6 +307,7 @@ export default async function TeamDetailPage({
     <LeagueShell
       sleeperLeagueId={sleeperLeagueId}
       activeTab="teams"
+      offerRosterId={choppedOut ? null : sleeperRosterId}
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[{ label: league.name, href: leagueHref }, { label: team.teamName }]}

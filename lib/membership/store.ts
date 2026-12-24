@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { MembershipSettings } from "./default-settings";
-import type { MembershipPeriod, MembershipPlan, PeriodPlan } from "./types";
+import type { MembershipContext, MembershipPeriod, MembershipPlan, PeriodPlan } from "./types";
 
 type Client = SupabaseClient<Database>;
 type PeriodRow = Database["public"]["Tables"]["membership_periods"]["Row"];
@@ -27,11 +27,22 @@ export function toPeriod(row: PeriodRow): MembershipPeriod {
   };
 }
 
+/** An account's periods, and what identifies that exact set of rows. */
+export interface PeriodBasis {
+  periods: MembershipPeriod[];
+  count: number;
+  /**
+   * The latest updated_at as the database wrote it, to the microsecond; null with
+   * no rows. Kept as text, because a Date would drop the microseconds.
+   */
+  updatedAt: string | null;
+}
+
 /**
  * One account's periods, latest end first. Not paged: an account gains at most
  * about one row a month, so 500 is decades of history and under the row cap.
  */
-export async function loadPeriods(client: Client, userId: string): Promise<MembershipPeriod[]> {
+export async function loadPeriodBasis(client: Client, userId: string): Promise<PeriodBasis> {
   const { data, error } = await client
     .from("membership_periods")
     .select("*")
@@ -40,7 +51,19 @@ export async function loadPeriods(client: Client, userId: string): Promise<Membe
     .order("id")
     .limit(500);
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toPeriod);
+  const rows = data ?? [];
+  let updatedAt: string | null = null;
+  for (const row of rows) {
+    // One format and one zone, so text order is time order.
+    if (row.updated_at && (updatedAt === null || row.updated_at > updatedAt)) {
+      updatedAt = row.updated_at;
+    }
+  }
+  return { periods: rows.map(toPeriod), count: rows.length, updatedAt };
+}
+
+export async function loadPeriods(client: Client, userId: string): Promise<MembershipPeriod[]> {
+  return (await loadPeriodBasis(client, userId)).periods;
 }
 
 export interface LiveSubscription {
@@ -73,23 +96,36 @@ export async function loadLiveSubscription(
   };
 }
 
-/** Net paid cents by period id, for the periods that an order bought. */
+/** What an order paid for a period, which upgrade credit is worked out from. */
+export interface PeriodPayment {
+  /** The charge, plus the credit the order itself used, less any refund. */
+  netPaidCents: number;
+  paidAt: string | null;
+}
+
+/** Payments by period id, for the periods that an order bought. */
 export async function loadPeriodPayments(
   admin: Client,
   periods: MembershipPeriod[],
-): Promise<Record<string, number>> {
+): Promise<Record<string, PeriodPayment>> {
   const orderIds = periods.flatMap((p) => (p.orderId ? [p.orderId] : []));
-  const paid: Record<string, number> = {};
+  const paid: Record<string, PeriodPayment> = {};
   // Chunked so a long history cannot build an oversized `.in()` list.
   for (let from = 0; from < orderIds.length; from += 100) {
     const { data, error } = await admin
       .from("orders")
-      .select("id, amount_cents, refunded_cents")
+      .select("id, amount_cents, refunded_cents, paid_at, context")
       .in("id", orderIds.slice(from, from + 100));
     if (error) throw new Error(error.message);
     for (const order of data ?? []) {
       const period = periods.find((p) => p.orderId === order.id);
-      if (period) paid[period.id] = Math.max(0, order.amount_cents - order.refunded_cents);
+      if (!period) continue;
+      const context = order.context as unknown as Partial<MembershipContext> | null;
+      const creditUsed = context?.kind === "membership" ? (context.creditCents ?? 0) : 0;
+      paid[period.id] = {
+        netPaidCents: Math.max(0, order.amount_cents + creditUsed - order.refunded_cents),
+        paidAt: order.paid_at ?? null,
+      };
     }
   }
   return paid;

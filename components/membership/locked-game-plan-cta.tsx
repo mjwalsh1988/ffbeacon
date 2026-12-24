@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 
@@ -6,7 +7,19 @@ import type { Route } from "next";
  * overall grade and one line to the membership page. An h2 because the
  * overview's panels are h2 siblings.
  */
-export function LockedGamePlanCta({ teamName, overall }: { teamName: string | null; overall: number | null }) {
+export function LockedGamePlanCta({
+  teamName,
+  overall,
+  showPlusLink = true,
+  children,
+}: {
+  teamName: string | null;
+  overall: number | null;
+  /** False for a reader who must see no membership ad. */
+  showPlusLink?: boolean;
+  /** The review row, last in the block. */
+  children?: ReactNode;
+}) {
   return (
     <section aria-labelledby="blueprint-cta-heading" className="border-t border-line py-6">
       <p className="ss-kicker">Game Plan</p>
@@ -18,9 +31,12 @@ export function LockedGamePlanCta({ teamName, overall }: { teamName: string | nu
           Overall grade: <span className="ss-fig font-bold">{overall.toFixed(1)}</span> out of 10
         </p>
       )}
-      <Link href={"/plus" as Route} className="mt-2 inline-flex min-h-11 items-center text-[15px] text-ink underline underline-offset-4">
-        The full Game Plan is part of Beacon Plus
-      </Link>
+      {showPlusLink && (
+        <Link href={"/plus" as Route} className="mt-2 inline-flex min-h-11 items-center text-[15px] text-ink underline underline-offset-4">
+          The full Game Plan is part of Beacon Plus
+        </Link>
+      )}
+      {children}
     </section>
   );
 }

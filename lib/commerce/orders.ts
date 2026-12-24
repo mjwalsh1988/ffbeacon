@@ -925,7 +925,8 @@ export async function markPaidIfWon(
     won: true,
     followUp: async () => {
       await sendReceipt(admin, order.id, args.receiptExtra);
-      if (membership?.perkCode) await sendPerkCodeEmail(admin, order.id, membership.perkCode);
+      // Only the call that made the code emails it, so the hourly repair never repeats it.
+      if (membership?.perkCode?.created) await sendPerkCodeEmail(admin, order.id, membership.perkCode);
       await notifyOrderPaid(admin, order.id, settings);
     },
   };

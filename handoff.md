@@ -207,6 +207,95 @@ Working rules for this build, from the owner:
   graceDays; emails for each; tests. The existing webhook test asserts
   invoice.paid is unhandled and must be updated legitimately.
 
+## Session 2 (2026-12-23, later the same day)
+
+Read this block first; it is newer than everything above.
+
+- Migrations 0400 (order_admin_snapshots, service role only: the full Game
+  Plan view of a team review order) and 0401 (grant_membership_period, a
+  one-transaction grant under a per-account lock; uniq_orders_open_membership,
+  one open membership order per account; membership_periods
+  .replaced_by_order_id) are APPLIED to production, files saved, types
+  regenerated. Policies and grants checked: anon and authenticated can
+  neither read the table nor execute the function.
+- lib/membership/types.ts MembershipContext gained optional freeByCoupon,
+  reviewAddOnKind, movedFromSeasonYear.
+- Decision A as built: "free by coupon" = the membership price (list minus
+  the mid-season reduction) less the coupon is zero or under 50 cents, before
+  any upgrade credit. Then no included review; the buyer may add ONE review
+  (Basic or Premium) at the review product's live price less
+  settings.perks.freeAddOnDiscountPercent (default 10). The coupon never
+  comes off the add-on. Action input is reviewAddOn: basic, premium or null.
+- Decision C as built: orders.context.blueprint keeps generatedAt, overall,
+  statusLabel, modelVersion; the view lives in order_admin_snapshots. Readers
+  fall back to the legacy context field until the backfill runs.
+  AFTER THE NEXT PUSH AND DEPLOY: run scripts/backfill-order-admin-snapshots.ts
+  once (one order had a view on 2026-12-23). Not before: the live code still
+  reads and writes the old place.
+- Wave 1 is DONE and lead reviewed, uncommitted (commit after wave 2 and the
+  gate):
+  W1 Opus: grantPeriodForOrder goes through the RPC with 3 stale retries
+  (the real function was exercised on production inside a rolled-back
+  transaction: granted, existing, stale all correct); decision B
+  (seasonForPayment in seasons.ts, context.movedFromSeasonYear, event
+  payment_applied_late); findings 5, 6, 7 (events refund_after_upgrade,
+  period_restored, revoke_failed), 10 (loadMembershipSettingsStrict, now
+  used by create, reopen, renewals and stripe), 11, 16. Lead added: a window
+  that starts after paid_at replaces nothing (no gap when a late pass moves
+  to a coming season).
+  W2 Sonnet: decision A, findings 2a (checkMembershipReopen rewrites an
+  expired order from a fresh quote), 3a, 8, 15, 17, 18.
+  W3 Sonnet: decision C (BP-18).
+  W4 Sonnet: D2b ads on pages. lib/membership/ad-state.ts: ads need sales
+  on; state "before" (paywall date ahead, "Free until" copy) or "on"; none
+  for a member, an admin, a pending order or a failed read. With sales off
+  nothing membership shows. Two visible changes even with sales off, both
+  from the design: the NEW flag on the overview Game Plan link is gone, and
+  the post-draft offer's check list is one line ("One payment. It does not
+  renew."). The static home page reads no reader, so a signed-in member can
+  see the guest strip when the cockpit member home is off.
+- Wave 2 RUNNING (three Sonnet agents): (a) admin order side: the decision
+  B button and email (event late_payment_email, once per order), findings
+  7A and 3b notices, 12, 13, 14, 19, 20, 21, 22; (b) housekeeping in
+  lib/membership/maintenance.ts hooked into the hourly order-maintenance
+  cron (repair, expiry and renewal reminders, grace end, cancel retry);
+  (c) app/actions/membership-manage.ts: cancel, resume, downgrade, with
+  emails. The freeAddOnDiscountPercent admin field waits for Stage E.
+- OPEN QUESTION for the owner (finding 9): a member with a monthly card
+  renewal buys a season pass ahead of the season. Today a card purchase
+  cancels the monthly renewal at once (a gap until August); a PayPal or
+  Venmo purchase leaves monthly billing through the season (paying twice).
+  Lead pick: monthly keeps renewing until the season pass starts, then
+  stops by itself. Not built.
+- Known and accepted, tell the owner: a reduced January pass paid late gets
+  the whole next season (decision B read literally).
+- After wave 2: gate, commit, three Opus reviews (implementation,
+  accessibility, security) of everything since f8c91bdd, Stage C, Stage E,
+  Stage F, Privacy section, BP-05.
+
+## Session 3 (2026-12-23, a fresh lead session)
+
+Read this block first; it is newer than everything above.
+
+- STRIPE TEST KEYS: .env.local now holds both TEST_STRIPE_SECRET_KEY and
+  TEST_STRIPE_PUBLISHABLE_KEY (the owner added the publishable key on
+  2026-12-23). Both are for Stage F testing only. Run the dev server with
+  STRIPE_SECRET_KEY (and NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY if a page needs
+  it) set from the test pair in the process environment; never edit
+  .env.local for the test. Any older line that says only the secret key
+  exists, or that the publishable key must be asked for, is out of date.
+- Wave 2 was found COMPLETE on disk when this session started (the earlier
+  session died while it ran): the admin late-payment button and email,
+  lib/membership/maintenance.ts in the hourly cron, and
+  app/actions/membership-manage.ts (cancel, resume, change plan) with their
+  emails. Lead read maintenance.ts and membership-manage.ts; typecheck and
+  lint clean.
+- SECOND OPEN QUESTION for the owner (from membership-manage.ts): may a
+  suspended account still cancel its renewal? The design says yes (a person
+  must always be able to stop a charge); today it is refused like every
+  other action, because allowing it needs an owner-approved exemption in
+  suspension-coverage.test.ts. Lead pick: allow cancel only.
+
 ## BP-05: database cleanup, only after the owner has pushed and the deploy is live
 
 The live site still reads the signal tables (My Beacon layout, Long Shot
@@ -344,7 +433,130 @@ Answers from the owner, 2026-12-23 (these override the picks above):
    EXAMPLE content (an example trade idea and so on), never from their real
    Game Plan, with a sales list of what is included.
 8. Season pass is 44.99.
-9. TEST_STRIPE_SECRET_KEY is in .env.local for testing. The lead may change
+9. TEST_STRIPE_SECRET_KEY and TEST_STRIPE_PUBLISHABLE_KEY are both in
+   .env.local for testing (publishable key added later the same day). The lead may change
    the Stripe webhook event list (dashboard through Chrome, account Mjwalsh
    LLC, or the API). Ask the owner only if a publishable key is truly needed.
 The stated defaults stand (no objection).
+
+## Review B1 findings still open
+
+Copied 2026-12-23 from the Opus review of commit f8c91bdd (the scratchpad
+copy can vanish). Line numbers are that commit. Must fix 1 is FIXED
+(migration 0399). Must fix 2 is REPLACED by owner decision B (move a late
+season payment to the next season). The two owner decisions at the end are
+ANSWERED (decisions A and B above). Mark each item here when it is fixed.
+
+#### . A season pass can be paid for after its season is over
+- Where: lib/membership/reopen.ts:61-74, lib/membership/grants.ts:56-63, lib/membership/periods.ts:121-130, and the callers in app/actions/commerce.ts (startStripeCheckoutAction, switchPaymentMethodAction).
+- Scenario A, reopen: a season order placed in September 2027 (season 2027, 44.99) expires. In March 2028 the customer pays it from the order page. membershipReopenRefusal drafts for now, so it prices season 2028, also 44.99. The amounts match and it is allowed, but the stored context still says seasonYear 2027. The grant writes August 1, 2027 to February 1, 2028: already ended. Charged, no access.
+- Scenario B, late confirmation: a Venmo season order placed January 28 is confirmed February 3. Same result.
+- Fix: (a) when an expired membership order is reopened, compare seasonYear, replacesPeriodIds, upgradeFromPlan, includedReview, credit and coupon amounts as well as the total, and refuse if any differ (or rewrite the whole context from the new draft in the same update that reopens it). (b) In grantPeriodForOrder, if the computed window ends at or before paid_at, do not insert it silently: throw so fulfillment_failed is recorded and alert the admin. (c) In the admin confirm action, refuse a season order whose season has ended and say why.
+
+#### . The same unused time can be credited to two upgrade orders
+- Where: app/actions/membership.ts:100-111 (open order check, then a later insert) and lib/membership/grants.ts:46-54 (an already revoked period is ignored).
+- Scenario A, in sequence: a season member places a yearly upgrade by Venmo with a 40.00 credit. It expires unconfirmed. They place a second upgrade by card with about the same credit and pay it; the season period is revoked. The admin later finds the Venmo payment and confirms the first order, which is allowed from expired. Its revoke matches nothing, its period is stacked after the first, and the 40.00 is credited twice. A second Premium code is issued too.
+- Scenario B, race: two create requests at once both pass the open order check, and both orders are payable.
+- Fix: (a) a partial unique index on orders(user_id) where context->>'kind' = 'membership' and payment_status in ('unpaid','awaiting_confirmation') and stripe_invoice_id is null; on 23505 redirect to the open order. Check for existing duplicates first. Reopening an expired order must handle the same error. (b) At grant time, check that every id in replacesPeriodIds is either live or was revoked by THIS order. If another order consumed one, do not grant silently: record it for the admin with the credit amount, and warn before a manual confirm. This needs a record of which order replaced a period, for example a replaced_by_order_id column.
+
+#### . An upgrade can end the old access without starting the new
+- Where: lib/membership/grants.ts:46-88.
+- Scenario: the update revoking the old periods succeeds, then loadPeriods or the insert fails. The customer has paid twice and has no access. markPaidIfWon only wins once, and nothing in this commit calls fulfillMembershipOrder again (the hourly cron is a later stage).
+- Related: two different orders for one account granted at the same moment both read the same coverage end and get overlapping windows, losing paid time.
+- Fix: do the grant in one database function (service_role only, search_path set, execute revoked from public, anon and authenticated) that takes a per-user advisory lock, returns the existing period for the order if there is one, revokes, computes or verifies the window, and inserts in one transaction. If the window stays in TypeScript, pass it in along with the coverage end it was based on, and retry if that changed. Ship the retry cron before sales open.
+
+### Should fix
+
+#### . A mid-season pass is credited as if it had been used since August 1
+- Where: lib/membership/periods.ts:124-130 with lib/membership/credit.ts:27-37 and eligibility.ts:107-114.
+- Scenario: a pass bought December 1 gets a period starting August 1. Upgrading on December 2 credits about 61 of 184 days, one third of the payment, although the customer has used one day of the 62 they bought. The plan says to credit the unused part of what was paid.
+- Fix: for credit, measure from the later of the period start and the order's paid_at. loadPeriodPayments already reads the order, so return paid_at with the amount. Alternatively start the granted period at max(season start, program start, paid_at).
+
+#### . Credit is lost on a second upgrade
+- Where: lib/membership/store.ts:87-92.
+- Scenario: monthly 7.99, upgraded at once to a season pass with 7.99 credit, so amount_cents is 3700. Upgrading to yearly the next day credits from 3700, not 4499. The 7.99 paid is gone.
+- Fix: net paid = amount_cents + context.creditCents (the credit used) - refunded_cents.
+
+#### . Refunds around an upgrade go wrong in both directions
+- Where: lib/commerce/orders.ts recordRefund (the membership block), lib/membership/grants.ts:127-155, app/admin/orders/actions.ts:338.
+- Scenario A: a season pass is upgraded with a 43.00 credit, then the admin refunds the old season order in full. The customer keeps yearly access, the 43.00 credit and the 44.99 refund. A lost chargeback on the old order does the same.
+- Scenario B: the upgrade order is fully refunded. The yearly period is revoked, but the season pass it replaced stays revoked and its unused Basic code stays off. The customer paid 44.99 and has no access.
+- Fix: for B, when an upgrade order is fully refunded, clear the revocation on periods that order replaced and that have not ended, and switch their unused codes back on (use the link from finding 3). For A, warn the admin on an order whose period was revoked for 'upgrade', state the credit already given, and require confirmation; on a chargeback, write a membership event and an admin notice.
+
+#### . Coupon codes can be guessed through the create action without a limit
+- Where: app/actions/membership.ts:113-159. The older createOrderAction in app/actions/commerce.ts:163 and 196 has the same order.
+- Scenario: a signed-in caller posts a candidate code with a wrong expectedCents. A bad code returns "That code is not valid."; a good one returns "stale". Neither reaches claimRateLimitSlot, so the preview action's limit is bypassed. Short admin codes are exposed. (Included-review codes are account locked, answer with the same message, and have about 31^10 values, so they are safe.)
+- Fix: when a code is typed, claim the order-coupon-preview slot after normalizeCode and before resolveCoupon, in both actions. Leave the order-checkout claim where it is.
+
+#### . A lower renewing plan can be left running beside a new purchase
+- Where: lib/membership/eligibility.ts:47-60 and 91-128.
+- Scenario: a member with a live monthly renewal buys a season pass in March. The season window (August) does not overlap the current month, so the purchase is kind 'purchase' with nothing replaced. Monthly keeps billing, including August to January, and the season subscription then hits uniq_membership_subscriptions_live.
+- Related: a monthly renewal that lands while a Venmo upgrade waits creates a period not in replacesPeriodIds, so the upgrade starts after that month instead of now.
+- Fix: decide explicitly what a live lower subscription means for a non-overlapping purchase, and carry its id in the context so the paid step cancels or reschedules it. At grant time recompute the replaced set from live lower-plan periods.
+
+#### 0. Settings fall back to defaults when a price or a grant depends on them
+- Where: lib/membership/settings.ts:19-33, used by draftMembership, grants.ts:56 and fulfill.ts.
+- Scenario: the admin has changed the program start, season dates or review products. One failed settings read is memoized as the code defaults for a minute, and an order granted in that minute gets a permanently wrong window or code. If the start was moved EARLIER than February 1, 2027, the gate also opens for that minute.
+- Fix: keep the fallback for display only. Add a strict loader that throws on a read or parse failure (a missing row may still mean defaults), use it for pricing and fulfillment, and do not memoize a failed read.
+
+#### 1. A code swap that fails is never retried
+- Where: lib/membership/perk-codes.ts:57-64 and 106-113.
+- Scenario: a season to yearly upgrade issues the Premium code, then replaceEarlierCodes fails. The error is logged and swallowed. A rerun returns early because the code exists, so the Basic and Premium codes both work.
+- Fix: run replaceEarlierCodes on the "already issued" and "raced" paths too (it is idempotent), and report its failure as a failed step without losing the issued code.
+
+#### 2. Hand-confirmed card orders still promise a renewal
+- Where: app/admin/orders/actions.ts:158-200 and lib/membership/renewal-start.ts.
+- Scenario: a customer with an unpaid card order pays by Venmo directly and the admin confirms it. payment_method stays 'stripe' and context.autoRenew stays true, so the receipt says it renews automatically though no card was saved, and the next stage will try to start a subscription with no payment method.
+- Fix: when a membership card order is confirmed without a verified Stripe payment, set autoRenew false and renewsAt and renewalCents null before marking it paid. In the renewal step, require a verified payment intent with a saved payment method.
+
+#### 3. Unconfirmed PayPal and Venmo orders show dates that will change [UI pass]
+- Where: components/commerce/membership-order-details.ts:18 and 22, used at components/commerce/order-sheet.tsx:285 and on the admin order page; also context.summary.
+- Scenario: a monthly Venmo order placed March 1 shows access from March 1; it is confirmed March 3 and both dates move. The "Set when the payment is confirmed" fallback never appears because checkout always fills the dates.
+- Fix: for a manual order not yet paid, show that fallback, "It does not renew.", and the plan name alone as the subject.
+
+#### 4. The end date differs by one day on the same page [UI pass]
+- Where: lib/commerce/describe.ts:86-91 against accessWindowWords at line 64.
+- Scenario: a PayPal season pass says "through Jan 31, 2028" in the access row and "ends on" February 1, 2028 below it, because the exclusive end is printed as a date.
+- Fix: when the end is midnight Eastern, print the last covered day in both, through one shared helper.
+
+### Optional
+
+15. A free order can be stranded. app/actions/membership.ts:198-207: if try_mark_order_paid errors, the zero-total order stays unpaid with no expiry and holds its code, and later purchases redirect to it until the customer cancels it. Check marked.error, cancel the order and return an error.
+16. A redeemed code can come back. perk-codes.ts:164 skips a code held by an order. If the membership is refunded and that review order is later canceled, the code is active again. On membership revocation, switch off every code from that order; an order already holding it is unaffected.
+17. A recurring coupon can bring a renewal under 50 cents (pricing.ts:104-112), for example 7.50 off 7.99. Refuse such a coupon for a card purchase, or apply the same waiver as the first payment.
+18. pricing.ts:27 is missing a space after "=" (formatting only).
+19. Every inactive review code reads "replaced", including one ended by a refund (perk-codes.ts:233 and components/commerce/included-review-state.tsx). Say "This code no longer works." [UI pass]
+20. A refunded membership still shows its full access window in the order header (order-sheet.tsx:285). Omit it or label it as before the refund. [UI pass]
+21. The coupon account lookup in app/admin/orders/actions.ts (writeCoupon, about line 829) reads a failed search as "No account has that email address", and a substring search capped at 20 accounts can miss an exact address. Use an exact, case-insensitive lookup that keeps failure apart from no match. [UI pass]
+22. A coupon scoped to a review product accepts "recurring", which does nothing. Reject it or store "first". [UI pass]
+
+### Owner decisions
+
+- A yearly membership taken with a 100 percent coupon still issues a free Premium Review. The plan says each PAID year includes one. Recommendation: no included review when the total is zero because of a coupon; keep it when the total is zero because of upgrade credit.
+- A season payment that lands after the season ended (finding 2). Recommendation: refund it, and do not move it to the next season without asking the customer.
+
+### Checked, no defect found
+
+- RLS is on for all five tables and the live policies match the matrix in the migration. anon and authenticated cannot execute either function; search_path is set on both. Row reads as anon and authenticated were not exercised.
+- Nothing admin-only is on membership_periods or membership_subscriptions.
+- Plan is an enum; price, user and coupon are derived on the server; a changed total is refused as stale. Order actions go through ownedOrder.
+- Sales off is bypassed only for admins. An access period read failure denies.
+- Membership orders skip the queue, the due date and the open-order count.
+- Program start is respected, including inside a season. Month-end clamping, leap years and Eastern midnights read correctly.
+- Two new orders racing for one code are held correctly by the advisory lock.
+- UI pass, from the diffs: no wrong headings, labels, small-screen hiding, hardcoded colors, unescaped email values or non-ASCII punctuation found.
+
+### Important cases with no test (judged from test names)
+
+- Paying an expired order whose code was used by someone else (1).
+- Reopening an expired season order after that season; confirming one late (2).
+- Two upgrade orders paid against the same periods; concurrent creates (3).
+- The insert failing after the revoke, then a retry (4). The existing tests cover only the order of the two steps and the lost insert race.
+- Credit for a pass bought mid-season, and for a chain of two upgrades (5, 6).
+- Refund of an upgrade order and of the order it replaced (7).
+- A live lower subscription with a non-overlapping purchase (9).
+- Failed settings read during a grant (10); swap retry (11).
+- Admin confirming a card membership order (12); order page for an unconfirmed manual order (13); access row and end sentence agreeing (14).
+- Coupon lock admin action: unknown email, clearing a lock.
+- lib/membership/test-db.ts ignores or(), gt() and order(), and has no 1,000-row cap, so tests on it cannot prove those.
+- The trigger and try_mark_order_paid have no SQL-level test in this commit.

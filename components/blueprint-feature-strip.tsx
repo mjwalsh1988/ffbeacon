@@ -16,8 +16,13 @@ import { ArrowRight } from "lucide-react";
 const PRIMARY = "ss-btn ss-btn-violet";
 
 /** A flat preview of the page: a big grade and six plain bars. Decorative. */
-function BlueprintPreview() {
-  const grades = [8, 6, 7, 4, 5, 9];
+export function BlueprintPreview({
+  grades = [8, 6, 7, 4, 5, 9],
+  overall = "7.4",
+}: {
+  grades?: number[];
+  overall?: string;
+}) {
   const codes = ["QB", "RB", "WR", "TE", "BN", "DC"];
   return (
     <svg
@@ -30,7 +35,7 @@ function BlueprintPreview() {
         OVERALL
       </text>
       <text x="22" y="108" fontSize="64" fontWeight="900" fill="currentColor">
-        7.4
+        {overall}
       </text>
       {grades.map((g, i) => {
         const y = 30 + i * 22;

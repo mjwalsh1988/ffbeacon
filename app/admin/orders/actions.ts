@@ -10,6 +10,7 @@ import { loadSleeperHandleForUser } from "@/lib/sleeper-handle/resolve";
 import { loadRosters } from "@/lib/power-pulse/load";
 import { fetchOwnedRosters } from "@/lib/owned-rosters";
 import { buildTeamReviewContext, readLeagueRow } from "@/lib/commerce/context";
+import { saveOrderBlueprintView } from "@/lib/commerce/order-snapshot";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { couponInputSchema, saveCoupon } from "@/lib/commerce/coupons";
 import { lookupCustomers, searchCustomers } from "@/lib/commerce/customers";
@@ -25,6 +26,7 @@ import {
 import { OFFER_MEMO_KEY } from "@/lib/commerce/offer";
 import {
   createOrder,
+  customerEmailFor,
   emailCustomer,
   insertEvent,
   markPaidIfWon,
@@ -35,6 +37,7 @@ import {
 import { reconcileStripeOrder } from "@/lib/commerce/reconcile";
 import {
   loadActiveProducts,
+  MEMBERSHIP_FAMILY,
   priceCentsFromText,
   productInputSchema,
   saveProduct,
@@ -58,7 +61,11 @@ import {
   type Order,
   type OrderDeliverable,
 } from "@/lib/commerce/types";
+import { buildLatePaymentEmail } from "@/lib/email/membership-late-payment-email";
 import type { OrderEmailExtra, OrderEmailTemplate } from "@/lib/email/order-emails";
+import { sendEmail } from "@/lib/email/send";
+import type { JsonColumn } from "@/lib/json-column";
+import { LATE_PAYMENT_EMAIL_KIND, loadCreditAlreadyGiven } from "./membership-order-reads";
 
 /**
  * Every admin action. Each calls requireAdmin first, then validates, then writes.
@@ -196,6 +203,30 @@ export async function confirmManualPaymentAction(
     }
   }
 
+  // A card membership confirmed by hand saved no card here, so it cannot renew.
+  // Written before the payment, which the receipt and the grant read after.
+  const context = order.context;
+  const stopRenewal =
+    order.payment_method === "stripe" &&
+    isMembershipContext(context) &&
+    !context.renewal &&
+    context.autoRenew;
+  if (stopRenewal) {
+    const { error } = await admin
+      .from("orders")
+      .update({
+        context: {
+          ...context,
+          autoRenew: false,
+          renewsAt: null,
+          renewalCents: null,
+        } as unknown as JsonColumn,
+      })
+      .eq("id", order.id)
+      .in("payment_status", ["unpaid", "awaiting_confirmation", "expired"]);
+    if (error) return { ok: false, error: error.message };
+  }
+
   const marked = await markPaidIfWon(admin, order, settings, {
     paidVia: "manual",
     reference: ref || null,
@@ -209,6 +240,15 @@ export async function confirmManualPaymentAction(
     via: order.payment_method,
   });
   if (!marked.won) {
+    if (stopRenewal) {
+      // Nothing was paid, so the order keeps the renewal it was placed with.
+      const { error } = await admin
+        .from("orders")
+        .update({ context: context as unknown as JsonColumn })
+        .eq("id", order.id)
+        .in("payment_status", ["unpaid", "awaiting_confirmation", "expired"]);
+      if (error) console.error("[orders] renewal restore failed", order.id, error.message);
+    }
     return {
       ok: false,
       error: marked.error ?? "This order is not waiting for a payment. Refresh the page.",
@@ -216,7 +256,12 @@ export async function confirmManualPaymentAction(
   }
   after(marked.followUp);
   refresh(order.id);
-  return { ok: true, message: "Payment confirmed." };
+  return {
+    ok: true,
+    message: stopRenewal
+      ? "Payment confirmed. No card was saved, so this membership does not renew."
+      : "Payment confirmed.",
+  };
 }
 
 export async function markPaymentNotFoundAction(
@@ -340,6 +385,7 @@ export async function recordRefundAction(
   amountCents: unknown,
   note: unknown,
   notify: unknown,
+  confirmCredit?: unknown,
 ): Promise<ActionResult> {
   const { userId } = await requireAdmin(BASE);
   if (!isUuid(orderId)) return NOT_FOUND;
@@ -357,6 +403,23 @@ export async function recordRefundAction(
     amountCents > left
   ) {
     return { ok: false, error: "Enter an amount between one cent and what is left to refund." };
+  }
+
+  // A full refund of time an upgrade already credited needs a second, explicit yes.
+  if (amountCents === left && confirmCredit !== true && isMembershipContext(order.context)) {
+    let given;
+    try {
+      given = await loadCreditAlreadyGiven(admin, order.id);
+    } catch (err) {
+      console.error("[orders] upgrade credit read failed", order.id, err);
+      return { ok: false, error: "We could not check for upgrade credit. Try again." };
+    }
+    if (given) {
+      return {
+        ok: false,
+        error: "An upgrade already credited this order. Tick the box to confirm the full refund.",
+      };
+    }
   }
 
   const refundedAtIso = new Date().toISOString();
@@ -767,6 +830,79 @@ export async function sendOrderEmailAction(
     : { ok: false, error: sent.error ?? "The email was not sent." };
 }
 
+/**
+ * Decision B: tell the customer their late season payment covers the next
+ * season. Sent only on the press, and once per order.
+ */
+export async function sendLatePaymentEmailAction(orderId: unknown): Promise<ActionResult> {
+  const { userId: adminId } = await requireAdmin(BASE);
+  if (!isUuid(orderId)) return NOT_FOUND;
+  const admin = createAdminClient();
+  const order = await readOrder(admin, orderId);
+  if (!order) return NOT_FOUND;
+
+  const context = order.context;
+  if (
+    !isMembershipContext(context) ||
+    order.payment_status !== "paid" ||
+    context.movedFromSeasonYear == null ||
+    context.seasonYear == null ||
+    !context.windowStartsAt ||
+    !context.windowEndsAt
+  ) {
+    return { ok: false, error: "This order has no late season payment to write about." };
+  }
+
+  const earlier = await admin
+    .from("membership_events")
+    .select("id")
+    .eq("order_id", order.id)
+    .eq("kind", LATE_PAYMENT_EMAIL_KIND)
+    .limit(1);
+  if (earlier.error) {
+    return { ok: false, error: "We could not check whether it was already sent. Try again." };
+  }
+  if ((earlier.data ?? []).length > 0) {
+    return { ok: false, error: "This email was already sent." };
+  }
+
+  const to = await customerEmailFor(admin, order.user_id);
+  if (!to) return { ok: false, error: "There is no email address on the account." };
+  const { subject, html, text } = buildLatePaymentEmail({
+    orderId: order.id,
+    orderNumber: order.order_number,
+    fromSeasonYear: context.movedFromSeasonYear,
+    toSeasonYear: context.seasonYear,
+    startsAt: context.windowStartsAt,
+    endsAt: context.windowEndsAt,
+  });
+  const sent = await sendEmail({ to, subject, html, text });
+  if (!sent.ok) {
+    return {
+      ok: false,
+      error: sent.skipped ? "Email is not configured, so nothing was sent." : sent.error,
+    };
+  }
+
+  const { error } = await admin.from("membership_events").insert({
+    user_id: order.user_id,
+    order_id: order.id,
+    kind: LATE_PAYMENT_EMAIL_KIND,
+    actor: "admin",
+    actor_user_id: adminId,
+    title: "Late payment email sent",
+  });
+  refresh(order.id);
+  if (error) {
+    console.error("[orders] late payment record failed", order.id, error.message);
+    return {
+      ok: false,
+      error: "The email was sent, but we could not record it. Do not send it again.",
+    };
+  }
+  return { ok: true, message: "Email sent." };
+}
+
 /** The product form posts dollars as text; the server turns them into cents once. */
 function parseProduct(raw: unknown) {
   const body = (raw ?? {}) as Record<string, unknown>;
@@ -812,6 +948,55 @@ export async function createProductAction(raw: unknown): Promise<ActionResult> {
   return { ok: true, message: "Product added." };
 }
 
+/** The most accounts the search function returns. */
+const SEARCH_CAP = 50;
+
+/**
+ * The one account with exactly this address, ignoring case. A failed search and
+ * an address nobody has are different answers.
+ */
+async function findAccountByEmail(
+  admin: ReturnType<typeof createAdminClient>,
+  email: string,
+): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
+  const { data, error } = await admin.rpc("search_order_customers", {
+    p_query: email,
+    p_limit: SEARCH_CAP,
+  });
+  if (error) {
+    console.error("[orders] account lookup failed", error.message);
+    return { ok: false, error: "The account lookup failed. Try again." };
+  }
+  const wanted = email.toLowerCase();
+  const match = (data ?? []).find((row) => row.email.toLowerCase() === wanted);
+  if (match) return { ok: true, userId: match.user_id };
+  if ((data ?? []).length >= SEARCH_CAP) {
+    return { ok: false, error: "Too many addresses contain that text to check them all." };
+  }
+  return { ok: false, error: "No account has that email address." };
+}
+
+const RECURRING_ONLY_MEMBERSHIP =
+  "Every renewal too only works on a Beacon Plus membership. Choose First payment only.";
+
+/** A coupon limited to reviews can never apply to a renewal. */
+async function recurringRefusal(
+  admin: ReturnType<typeof createAdminClient>,
+  input: { productId: string | null; productFamily: string | null },
+): Promise<string | null> {
+  if (input.productFamily && input.productFamily !== MEMBERSHIP_FAMILY) {
+    return RECURRING_ONLY_MEMBERSHIP;
+  }
+  if (!input.productId) return null;
+  const { data, error } = await admin
+    .from("products")
+    .select("family")
+    .eq("id", input.productId)
+    .maybeSingle();
+  if (error) return "We could not check the product. Try again.";
+  return data?.family === MEMBERSHIP_FAMILY ? null : RECURRING_ONLY_MEMBERSHIP;
+}
+
 async function writeCoupon(raw: unknown): Promise<ActionResult> {
   const { userId } = await requireAdmin(`${BASE}/coupons`);
   const parsed = couponInputSchema.safeParse(raw);
@@ -825,11 +1010,14 @@ async function writeCoupon(raw: unknown): Promise<ActionResult> {
     if (!email) {
       lockedUserId = null;
     } else {
-      const matches = await searchCustomers(admin, email, 20);
-      const match = matches.find((m) => m.email.toLowerCase() === email.toLowerCase());
-      if (!match) return { ok: false, error: "No account has that email address." };
-      lockedUserId = match.userId;
+      const found = await findAccountByEmail(admin, email);
+      if (!found.ok) return found;
+      lockedUserId = found.userId;
     }
+  }
+  if (parsed.data.appliesTo === "recurring") {
+    const refused = await recurringRefusal(admin, parsed.data);
+    if (refused) return { ok: false, error: refused };
   }
   const result = await saveCoupon(admin, parsed.data, userId, lockedUserId);
   if (!result.ok) return result;
@@ -959,8 +1147,9 @@ export async function createComplimentaryOrderAction(
 
   const league = await readLeagueRow(admin, input.sleeperLeagueId);
   if (!league) return { ok: false, error: "That league has not been opened in League Pulse yet." };
-  const context = await buildTeamReviewContext(admin, league, input.rosterId, FFBEACON_SOURCE_SLUG);
-  if (!context) return { ok: false, error: "That team is not in that league." };
+  const built = await buildTeamReviewContext(admin, league, input.rosterId, FFBEACON_SOURCE_SLUG);
+  if (!built) return { ok: false, error: "That team is not in that league." };
+  const { context, blueprintView } = built;
 
   // Capacity is not checked: the admin is choosing to do the work.
   const order = await createOrder(admin, {
@@ -983,6 +1172,7 @@ export async function createComplimentaryOrderAction(
     createdTitle: "We set up this order for you",
   });
   if (!order) return { ok: false, error: "The order could not be created." };
+  await saveOrderBlueprintView(admin, order.id, blueprintView);
 
   if (input.internalNote) {
     await insertEvent(admin, {

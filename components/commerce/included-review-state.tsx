@@ -13,6 +13,8 @@ export type OrderPerkCode = {
   productName: string;
   expiresAt: string | null;
   state: "available" | "used" | "expired" | "replaced";
+  /** Set only by a caller that knows an upgrade swapped this code for a newer one. */
+  replacedByNewer?: boolean;
   usedOnOrderNumber: string | null;
 };
 
@@ -35,7 +37,10 @@ function codeSentence(perk: OrderPerkCode): string {
     case "expired":
       return perk.expiresAt ? `Expired on ${formatEasternDate(perk.expiresAt)}.` : "This code has expired.";
     case "replaced":
-      return "This code was replaced and no longer works.";
+      // "replaced" covers every switched-off code, a refunded one included.
+      return perk.replacedByNewer
+        ? "This code was replaced by a newer one and no longer works."
+        : "This code no longer works.";
   }
 }
 

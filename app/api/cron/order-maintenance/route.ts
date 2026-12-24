@@ -4,6 +4,7 @@ import { verifyCronRequest } from "@/lib/cron-auth";
 import { recordCronRun } from "@/lib/cron-runs";
 import { runOrderMaintenance } from "@/lib/commerce/maintenance";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
+import { runMembershipMaintenance } from "@/lib/membership/maintenance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,9 @@ export const maxDuration = 60;
  * prunes the webhook ledger (lib/commerce/maintenance.ts). Bounded by limits, it
  * iterates orders rather than leagues and recomputes nothing.
  *
+ * The Beacon Plus housekeeping (lib/membership/maintenance.ts) runs after it, in
+ * the same ledger row. Either one failing does not stop the other.
+ *
  * Auth: `Authorization: Bearer <CRON_SECRET>` only.
  */
 export async function GET(req: Request) {
@@ -26,10 +30,26 @@ export async function GET(req: Request) {
   }
 
   const admin = createAdminClient();
+  // Inside maxDuration, leaving room to write the ledger row.
+  const membershipDeadline = Date.now() + 52_000;
   try {
-    const result = await recordCronRun(admin, "order-maintenance", async () =>
-      runOrderMaintenance(admin, await loadCommerceSettings(admin)),
-    );
+    const result = await recordCronRun(admin, "order-maintenance", async () => {
+      const [orders] = await Promise.allSettled([
+        loadCommerceSettings(admin).then((settings) => runOrderMaintenance(admin, settings)),
+      ]);
+      const [membership] = await Promise.allSettled([
+        runMembershipMaintenance(admin, new Date(), membershipDeadline),
+      ]);
+      if (orders.status === "rejected" || membership.status === "rejected") {
+        const reasons = [orders, membership].flatMap((r) =>
+          r.status === "rejected"
+            ? [r.reason instanceof Error ? r.reason.message : String(r.reason)]
+            : [],
+        );
+        throw new Error(reasons.join("; "));
+      }
+      return { ...orders.value, membership: membership.value };
+    });
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

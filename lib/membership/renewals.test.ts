@@ -141,6 +141,26 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
+describe("a renewal a recurring coupon made free", () => {
+  it("includes no review", async () => {
+    seed({ plan: "yearly", renewal_amount_cents: 0, coupon_code: "FREE" });
+    await paid({ amount_paid: 0 });
+    expect(db.tables.orders[0].context).toMatchObject({
+      freeByCoupon: true,
+      includedReview: null,
+    });
+  });
+
+  it("keeps the review on a discounted renewal", async () => {
+    seed({ plan: "yearly", renewal_amount_cents: 500, coupon_code: "HALF" });
+    await paid({ amount_paid: 500 });
+    expect(db.tables.orders[0].context).toMatchObject({
+      freeByCoupon: false,
+      includedReview: "premium",
+    });
+  });
+});
+
 describe("invoice.paid", () => {
   it("creates one paid order, fulfills it and updates the row", async () => {
     seed({ status: "past_due", past_due_since: PAID_AT });

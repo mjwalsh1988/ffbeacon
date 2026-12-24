@@ -17,8 +17,8 @@ function quote(extra: Partial<QuoteInput> = {}) {
     now: september,
     seasonYear: 2027,
     settings: DEFAULT_MEMBERSHIP_SETTINGS,
-    includeReviewAddOn: false,
-    basicReviewPriceCents: 499,
+    reviewAddOn: null,
+    reviewPrices: { basic: 499, premium: 1999 },
     coupon: null,
     creditCents: 0,
     ...extra,
@@ -32,6 +32,8 @@ describe("quoteMembership: season pass", () => {
       listCents: 4499,
       seasonReductionCents: 0,
       reviewAddOnCents: 0,
+      reviewAddOnKind: null,
+      freeByCoupon: false,
       couponDiscountCents: 0,
       creditCents: 0,
       waivedCents: 0,
@@ -53,7 +55,7 @@ describe("quoteMembership: season pass", () => {
   });
 
   it("ignores the add-on at full price", () => {
-    const full = quote({ includeReviewAddOn: true });
+    const full = quote({ reviewAddOn: "premium" });
     expect(full?.reviewAddOnCents).toBe(0);
     expect(full?.amountCents).toBe(4499);
   });
@@ -66,7 +68,7 @@ describe("quoteMembership: season pass", () => {
   });
 
   it("adds the review price when it is under the reduction", () => {
-    const withReview = quote({ now: october, includeReviewAddOn: true });
+    const withReview = quote({ now: october, reviewAddOn: "basic" });
     expect(withReview?.reviewAddOnCents).toBe(499);
     expect(withReview?.baseCents).toBe(3498);
     expect(withReview?.amountCents).toBe(3498);
@@ -76,8 +78,8 @@ describe("quoteMembership: season pass", () => {
   it("adds only the reduction when the review costs more", () => {
     const withReview = quote({
       now: october,
-      includeReviewAddOn: true,
-      basicReviewPriceCents: 2000,
+      reviewAddOn: "premium",
+      reviewPrices: { basic: 2000, premium: 3000 },
     });
     expect(withReview?.reviewAddOnCents).toBe(1500);
     expect(withReview?.amountCents).toBe(4499);
@@ -85,11 +87,20 @@ describe("quoteMembership: season pass", () => {
 
   it("follows the deeper reductions", () => {
     expect(quote({ now: january })?.amountCents).toBe(749);
-    expect(quote({ now: january, includeReviewAddOn: true })?.amountCents).toBe(1248);
+    expect(quote({ now: january, reviewAddOn: "basic" })?.amountCents).toBe(1248);
+  });
+
+  it("adds nothing back when the Basic Review is off sale", () => {
+    const q = quote({
+      now: october,
+      reviewAddOn: "basic",
+      reviewPrices: { basic: null, premium: 1999 },
+    });
+    expect(q).toMatchObject({ reviewAddOnCents: 0, includedReview: null, amountCents: 2999 });
   });
 
   it("takes the coupon off the base, add-on included", () => {
-    const q = quote({ now: october, includeReviewAddOn: true, coupon: tenPercent });
+    const q = quote({ now: october, reviewAddOn: "basic", coupon: tenPercent });
     expect(q?.couponDiscountCents).toBe(350);
     expect(q?.amountCents).toBe(3148);
     expect(q?.orderListPriceCents).toBe(3498);
@@ -109,7 +120,7 @@ describe("quoteMembership: monthly and yearly", () => {
       listCents: 799,
       now: january,
       seasonYear: null,
-      includeReviewAddOn: true,
+      reviewAddOn: "basic",
     });
     expect(monthly?.amountCents).toBe(799);
     expect(monthly?.seasonReductionCents).toBe(0);
@@ -160,6 +171,127 @@ describe("quoteMembership: monthly and yearly", () => {
   });
 });
 
+describe("quoteMembership: free by coupon", () => {
+  const allOff: QuoteCoupon = { kind: "percent", percent_off: 100, amount_off_cents: null };
+  const hugeAmount: QuoteCoupon = { kind: "amount", percent_off: null, amount_off_cents: 99_999 };
+  const yearly = (extra: Partial<QuoteInput>) =>
+    quote({ plan: "yearly", listCents: 8999, seasonYear: null, ...extra });
+
+  it.each([
+    ["a percentage", allOff],
+    ["an amount over the price", hugeAmount],
+  ])("includes no review with %s", (_name, coupon) => {
+    for (const q of [yearly({ coupon }), quote({ coupon })]) {
+      expect(q).toMatchObject({
+        freeByCoupon: true,
+        includedReview: null,
+        reviewAddOnKind: null,
+        amountCents: 0,
+      });
+    }
+  });
+
+  it("counts a remainder under 50 cents as free", () => {
+    const coupon: QuoteCoupon = { kind: "amount", percent_off: null, amount_off_cents: 8950 };
+    expect(yearly({ coupon })).toMatchObject({
+      freeByCoupon: true,
+      includedReview: null,
+      couponDiscountCents: 8950,
+      waivedCents: 49,
+      amountCents: 0,
+    });
+    const fifty: QuoteCoupon = { kind: "amount", percent_off: null, amount_off_cents: 8949 };
+    expect(yearly({ coupon: fifty })).toMatchObject({
+      freeByCoupon: false,
+      includedReview: "premium",
+      amountCents: 50,
+    });
+  });
+
+  it("keeps the review on a discount and when credit does the rest", () => {
+    expect(yearly({ coupon: quarterOff })).toMatchObject({
+      freeByCoupon: false,
+      includedReview: "premium",
+    });
+    expect(yearly({ creditCents: 10_000 })).toMatchObject({
+      freeByCoupon: false,
+      includedReview: "premium",
+      amountCents: 0,
+    });
+  });
+
+  it.each([
+    ["basic", 499, 449],
+    ["premium", 1999, 1799],
+  ] as const)("sells a %s add-on the coupon does not touch", (kind, _list, price) => {
+    expect(yearly({ coupon: allOff, reviewAddOn: kind })).toMatchObject({
+      freeByCoupon: true,
+      includedReview: kind,
+      reviewAddOnKind: kind,
+      reviewAddOnCents: price,
+      couponDiscountCents: 8999,
+      amountCents: price,
+      orderListPriceCents: 8999 + price,
+      orderDiscountCents: 8999,
+    });
+  });
+
+  it("sells it on a monthly plan and on a reduced pass", () => {
+    const monthly = quote({
+      plan: "monthly",
+      listCents: 799,
+      seasonYear: null,
+      coupon: allOff,
+      reviewAddOn: "basic",
+    });
+    expect(monthly).toMatchObject({ includedReview: "basic", amountCents: 449 });
+    expect(quote({ now: october, coupon: allOff, reviewAddOn: "premium" })).toMatchObject({
+      seasonReductionCents: 1500,
+      includedReview: "premium",
+      amountCents: 1799,
+    });
+  });
+
+  it("takes credit off the add-on and waives a small remainder", () => {
+    expect(yearly({ coupon: allOff, reviewAddOn: "basic", creditCents: 100 })).toMatchObject({
+      creditCents: 100,
+      amountCents: 349,
+      orderDiscountCents: 9099,
+    });
+    expect(yearly({ coupon: allOff, reviewAddOn: "basic", creditCents: 420 })).toMatchObject({
+      creditCents: 420,
+      waivedCents: 29,
+      amountCents: 0,
+      includedReview: "basic",
+    });
+  });
+
+  it("offers no add-on for a review off sale", () => {
+    const q = yearly({
+      coupon: allOff,
+      reviewAddOn: "premium",
+      reviewPrices: { basic: 499, premium: null },
+    });
+    expect(q).toMatchObject({ reviewAddOnKind: null, includedReview: null, amountCents: 0 });
+  });
+
+  it.each([
+    [0, 1999],
+    [100, 0],
+  ])("prices the add-on at %i percent off", (percent, price) => {
+    const settings = {
+      ...DEFAULT_MEMBERSHIP_SETTINGS,
+      perks: { ...DEFAULT_MEMBERSHIP_SETTINGS.perks, freeAddOnDiscountPercent: percent },
+    };
+    expect(yearly({ coupon: allOff, reviewAddOn: "premium", settings })).toMatchObject({
+      includedReview: "premium",
+      reviewAddOnKind: "premium",
+      reviewAddOnCents: price,
+      amountCents: price,
+    });
+  });
+});
+
 describe("renewalAmount", () => {
   it("is the list price without a coupon", () => {
     expect(renewalAmount({ listCents: 799, coupon: null, appliesTo: null })).toEqual({
@@ -184,5 +316,12 @@ describe("renewalAmount", () => {
       listCents: 799,
       amountCents: 0,
     });
+  });
+
+  it("waives a recurring remainder under 50 cents, and only a coupon's", () => {
+    const coupon: QuoteCoupon = { kind: "amount", percent_off: null, amount_off_cents: 750 };
+    expect(renewalAmount({ listCents: 799, coupon, appliesTo: "recurring" }).amountCents).toBe(0);
+    expect(renewalAmount({ listCents: 800, coupon, appliesTo: "recurring" }).amountCents).toBe(50);
+    expect(renewalAmount({ listCents: 30, coupon: null, appliesTo: null }).amountCents).toBe(30);
   });
 });

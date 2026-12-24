@@ -20,7 +20,12 @@ describe("DEFAULT_MEMBERSHIP_SETTINGS", () => {
       },
       graceDays: 7,
       reminders: { expiryDays: [14, 3], monthlyExpiryDays: [3], renewalDays: 21 },
-      perks: { season: "team-review-basic", yearly: "team-review-premium", validMonths: 12 },
+      perks: {
+        season: "team-review-basic",
+        yearly: "team-review-premium",
+        validMonths: 12,
+        freeAddOnDiscountPercent: 10,
+      },
       manualActivationHours: 24,
     });
   });
@@ -49,6 +54,11 @@ describe("mergeMembershipSettings", () => {
     expect(mergeMembershipSettings({ features: {} }).features).toEqual(d.features);
   });
 
+  it.each([0, 100])("takes an add-on discount of %i percent", (percent) => {
+    const merged = mergeMembershipSettings({ perks: { freeAddOnDiscountPercent: percent } });
+    expect(merged.perks).toEqual({ ...d.perks, freeAddOnDiscountPercent: percent });
+  });
+
   it("drops keys it does not know", () => {
     expect(mergeMembershipSettings({ nonsense: 1 })).toEqual(d);
   });
@@ -74,6 +84,9 @@ describe("mergeMembershipSettings", () => {
     { reminders: { expiryDays: [0] } },
     { perks: { season: "Team Review" } },
     { perks: { validMonths: 0 } },
+    { perks: { freeAddOnDiscountPercent: -1 } },
+    { perks: { freeAddOnDiscountPercent: 101 } },
+    { perks: { freeAddOnDiscountPercent: 12.5 } },
     { manualActivationHours: 0 },
     { sales: { enabled: true }, graceDays: "7" },
   ])("falls back to every default on %j", (stored) => {

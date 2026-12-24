@@ -12,11 +12,20 @@ import { lookupCustomers } from "@/lib/commerce/customers";
 import { isoToEasternLocal } from "@/lib/commerce/eastern-input";
 import { TEAM_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import { loadCustomerHistory, loadOrderForAdmin } from "@/lib/commerce/orders";
+import { loadOrderBlueprintView } from "@/lib/commerce/order-snapshot";
 import { membershipPlanName, membershipPriceLines, withinDays } from "@/lib/commerce/describe";
 import { isMembershipContext, isTradeReviewContext, isTradeReviewIntake } from "@/lib/commerce/types";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { IncludedReviewState, type OrderPerk } from "@/components/commerce/included-review-state";
-import { membershipAccessWords, membershipRenewalWords } from "@/components/commerce/membership-order-details";
+import { membershipAccessRow, membershipRenewalWords } from "@/components/commerce/membership-order-details";
+import { MembershipOrderNotices } from "@/components/admin/membership-order-notices";
+import {
+  loadCreditAlreadyGiven,
+  loadMembershipNotices,
+  loadReplacedCodes,
+  type CreditAlreadyGiven,
+  type MembershipNotice,
+} from "../membership-order-reads";
 import { TradeSummary } from "@/components/commerce/trade-summary";
 import { stripeDashboardUrl, stripeDisputeUrl } from "@/lib/commerce/stripe";
 import {
@@ -128,14 +137,51 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   if (membership && order.user_id) {
     try {
       const codes = await listPerkCodes(admin, order.user_id);
-      perk = codes.find((c) => c.sourceOrderId === order.id) ?? null;
+      const own = codes.find((c) => c.sourceOrderId === order.id) ?? null;
+      perk =
+        own && own.state === "replaced"
+          ? { ...own, replacedByNewer: (await loadReplacedCodes(admin, order.user_id)).has(own.code) }
+          : own;
     } catch (err) {
       console.error("[orders] review code read failed", order.id, err);
       perk = "unavailable";
     }
   }
+  const access = membership ? membershipAccessRow(order, membership) : null;
+  let notices: MembershipNotice[] | null = [];
+  let creditGiven: CreditAlreadyGiven | "unavailable" | null = null;
+  if (membership) {
+    try {
+      notices = await loadMembershipNotices(admin, order.id);
+    } catch (err) {
+      console.error("[orders] membership events read failed", order.id, err);
+      notices = null;
+    }
+    try {
+      creditGiven = await loadCreditAlreadyGiven(admin, order.id);
+    } catch (err) {
+      console.error("[orders] upgrade credit read failed", order.id, err);
+      creditGiven = "unavailable";
+    }
+  }
+  const late =
+    membership &&
+    order.payment_status === "paid" &&
+    membership.movedFromSeasonYear != null &&
+    membership.seasonYear != null &&
+    membership.windowStartsAt &&
+    membership.windowEndsAt
+      ? {
+          fromSeasonYear: membership.movedFromSeasonYear,
+          toSeasonYear: membership.seasonYear,
+          startsAt: membership.windowStartsAt,
+          endsAt: membership.windowEndsAt,
+        }
+      : null;
   const snapshot = team?.blueprint ?? null;
-  const record = snapshot?.view.header.record;
+  // Admin checked above. The full view is never on the order row for new orders.
+  const view = team ? await loadOrderBlueprintView(admin, order.id, team.blueprint?.view) : null;
+  const record = view?.header.record;
   const notes = events
     .filter((e) => e.kind === "note" && !e.visible_to_customer)
     .reverse()
@@ -256,9 +302,10 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
 
           {membership && (
             <Panel id="membership" title="Membership">
+              <MembershipOrderNotices orderId={order.id} notices={notices} late={late} />
               <dl>
                 <Leader label="Plan">{membershipPlanName(membership.plan)}</Leader>
-                <Leader label="Access">{membershipAccessWords(membership)}</Leader>
+                {access && <Leader label={access.label}>{access.value}</Leader>}
                 <Leader label="Kind">{membership.renewal ? "Renewal" : "New purchase"}</Leader>
                 {membership.upgradeFromPlan && (
                   <Leader label="Upgraded from">{membershipPlanName(membership.upgradeFromPlan)}</Leader>
@@ -266,7 +313,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
               </dl>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                 <span className="font-semibold text-ink">Renewal when ordered: </span>
-                {membershipRenewalWords(membership, order.payment_method)}
+                {membershipRenewalWords(membership, order)}
               </p>
               <h3 className="mt-4 text-sm font-bold text-ink">Price</h3>
               <dl className="mt-1">
@@ -411,6 +458,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
               reference={order.external_payment_reference}
               nowEastern={isoToEasternLocal(now.toISOString())}
               membership={membership != null}
+              creditGiven={creditGiven}
             />
           </Panel>
 

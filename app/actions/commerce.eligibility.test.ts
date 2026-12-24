@@ -140,8 +140,18 @@ describe("createOrderAction", () => {
   });
 
   it("lets a team with players through to the coupon", async () => {
+    // A typed code is metered before it is looked up.
+    spies.claim.mockResolvedValueOnce(true);
     await createOrderAction(posted(3));
     expect(spies.resolveCoupon).toHaveBeenCalled();
+  });
+
+  it("does not look a code up past the limit", async () => {
+    expect(await createOrderAction(posted(3))).toMatchObject({ ok: false, code: "refused" });
+    expect(spies.claim).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: "order-coupon-preview" }),
+    );
+    expect(spies.resolveCoupon).not.toHaveBeenCalled();
   });
 
   it("refuses when the rosters cannot be read", async () => {

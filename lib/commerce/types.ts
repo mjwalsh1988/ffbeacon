@@ -109,7 +109,12 @@ export type TeamReviewBlueprintSnapshot = {
   overall: number;
   statusLabel: string | null;
   modelVersion: number;
-  view: BlueprintView;
+  /**
+   * Legacy. Orders placed before order_admin_snapshots carry the full view here
+   * until the backfill moves it. Never written; read it only through
+   * loadOrderBlueprintView, for the admin.
+   */
+  view?: BlueprintView;
 };
 
 export type TeamReviewContext = {

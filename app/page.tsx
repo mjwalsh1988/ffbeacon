@@ -5,6 +5,8 @@ import { pageShareMetadata } from "@/lib/page-og";
 import Link from "next/link";
 import { MemberHeroCta } from "@/components/member-hero-cta";
 import { BlueprintFeatureStrip } from "@/components/blueprint-feature-strip";
+import { PlusHomeOffer } from "@/components/membership/plus-home-offer";
+import { loadHomeAd } from "@/lib/membership/ad-state";
 import { isDiscordMember } from "@/lib/discord-membership";
 import {
   getDiscordGuildStats,
@@ -282,12 +284,19 @@ export default async function HomePage() {
   // run exactly once and the static sections below don't wait on either of them.
   const memberContext = loadMemberContext();
 
+  // Beacon Plus replaces the free Game Plan strip only once it is on sale and
+  // premium. It reads settings and prices, never the reader.
+  const plusAd = layout.homepage.blueprintStrip.enabled ? await loadHomeAd() : null;
+
   return (
     <main id="main">
       <Hero memberContext={memberContext} hasAuthCookie={hasAuthCookie} />
-      {layout.homepage.blueprintStrip.enabled && (
-        <BlueprintFeatureStrip eyebrow={<SectionEyebrow>New in League Pulse</SectionEyebrow>} />
-      )}
+      {layout.homepage.blueprintStrip.enabled &&
+        (plusAd ? (
+          <PlusHomeOffer {...plusAd} />
+        ) : (
+          <BlueprintFeatureStrip eyebrow={<SectionEyebrow>New in League Pulse</SectionEyebrow>} />
+        ))}
       <ToolsSection cards={layout.homepage.cards} />
       <GamesSection />
       <GuidesSection />

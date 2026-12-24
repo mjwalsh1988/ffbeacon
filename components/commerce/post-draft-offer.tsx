@@ -15,13 +15,13 @@
  */
 
 import { LeagueOpenLink } from "@/components/league-open-link";
-import { ArrowRight, Check, PenLine } from "lucide-react";
+import { ArrowRight, PenLine } from "lucide-react";
 import { formatMoney } from "@/lib/commerce/constants";
 import type { OfferProduct, PublicOffer } from "@/lib/commerce/public-offer";
 import { tierOf } from "@/lib/commerce/public-offer";
 import { OFFER_SURFACE } from "./offer-surface";
 import { OfferView } from "./offer-view";
-import { payWays, reviewHref, withinDays } from "./review-href";
+import { reviewHref, withinDays } from "./review-href";
 import { StatusChip } from "./status-chip";
 
 function Price({ cents }: { cents: number }) {
@@ -84,7 +84,6 @@ export function PostDraftOffer({
   const products = offer.products.filter((p) => p.family === "team-review");
   if (products.length === 0) return null;
   const booked = offer.availability.reason === "fully_booked";
-  const ways = payWays(offer.availability.methods);
   const cheapest = products.reduce((low, p) => (p.price_cents < low.price_cents ? p : low));
 
   return (
@@ -123,18 +122,7 @@ export function PostDraftOffer({
                 />
               ))}
             </ul>
-            <ul role="list" className="mt-6 grid gap-2 sm:grid-cols-3">
-              {[
-                "Written by hand from your league's own numbers",
-                "Delivered to your My Beacon portal, and you keep it for good",
-                ways ? `Pay by ${ways}, one time` : "One payment. It does not renew",
-              ].map((point) => (
-                <li key={point} className="flex items-start gap-2 text-sm leading-snug text-ink-muted">
-                  <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                  <span className="min-w-0">{point}</span>
-                </li>
-              ))}
-            </ul>
+            <p className="mt-6 text-sm leading-snug text-ink-muted">One payment. It does not renew.</p>
             {rosterId == null && (
               <p className="mt-4 text-sm leading-relaxed text-ink">
                 We could not tell which team is yours from this room, so the order page asks you to pick it.

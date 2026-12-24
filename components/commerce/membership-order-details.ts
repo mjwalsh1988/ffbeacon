@@ -15,12 +15,43 @@ export const PERIOD_WORDS: Record<MembershipPlan, string> = {
   yearly: "one year",
 };
 
-export function membershipAccessWords(context: MembershipContext): string {
-  return accessWindowWords(context.windowStartsAt, context.windowEndsAt) || "Set when the payment is confirmed";
+const DATES_PENDING = "Set when the payment is confirmed";
+
+type AccessOrder = Pick<Order, "payment_status" | "payment_method">;
+
+const isManual = (method: PaymentMethod) => method === "paypal" || method === "venmo";
+
+/**
+ * A PayPal or Venmo order nobody has confirmed yet. Its stored dates are only a
+ * draft: access starts from the confirmation.
+ */
+function awaitsManualPayment(order: AccessOrder): boolean {
+  return (
+    isManual(order.payment_method) &&
+    order.payment_status !== "paid" &&
+    order.payment_status !== "refunded"
+  );
 }
 
-export function membershipRenewalWords(context: MembershipContext, method: PaymentMethod): string {
-  if (method === "paypal" || method === "venmo") return renewalSentence({ ...context, autoRenew: false });
+/** The access row of an order page, or null when the order never gave any. */
+export function membershipAccessRow(
+  order: AccessOrder,
+  context: MembershipContext,
+): { label: string; value: string } | null {
+  if (order.payment_status === "cancelled") return null;
+  const words = awaitsManualPayment(order)
+    ? DATES_PENDING
+    : accessWindowWords(context.windowStartsAt, context.windowEndsAt) || DATES_PENDING;
+  // A refunded window no longer holds, so it is not labeled as access.
+  return {
+    label: order.payment_status === "refunded" ? "Access before the refund" : "Access",
+    value: words,
+  };
+}
+
+export function membershipRenewalWords(context: MembershipContext, order: AccessOrder): string {
+  if (awaitsManualPayment(order)) return "It does not renew.";
+  if (isManual(order.payment_method)) return renewalSentence({ ...context, autoRenew: false });
   if (context.autoRenew && !context.renewsAt) return "It renews automatically by card until you cancel.";
   return renewalSentence(context);
 }

@@ -21,8 +21,9 @@ import { retrieveSubscription, stripeRequest } from "@/lib/stripe/client";
 import { insertMembershipEvent } from "./events";
 import { sendMembershipEmail } from "./notify";
 import { includedReviewFor } from "./perks";
+import { MIN_CHARGE_CENTS } from "./pricing";
 import { seasonAt, seasonWindow } from "./seasons";
-import { loadMembershipSettings } from "./settings";
+import { loadMembershipSettings, loadMembershipSettingsStrict } from "./settings";
 import { loadPeriods } from "./store";
 import type { SubscriptionRow } from "./stripe";
 import type { MembershipContext, MembershipPlan } from "./types";
@@ -203,11 +204,16 @@ async function createRenewalOrder(
   const product = (await loadMembershipProducts(admin))[plan];
   if (!product)
     throw new Error(`There is no active product for the ${plan} plan.`);
-  const settings = await loadMembershipSettings(admin);
+  // Strict: a failed read throws, the webhook fails and Stripe sends the event again.
+  const settings = await loadMembershipSettingsStrict(admin);
   const listCents = Math.max(row.renewal_list_cents, paidCents);
   const discountCents = listCents - paidCents;
   const seasonYear =
     plan === "season" ? seasonAt(new Date(paidAtIso), settings).year : null;
+
+  // Nothing was expected and nothing was taken: the recurring coupon covered it.
+  const freeByCoupon =
+    row.renewal_amount_cents < MIN_CHARGE_CENTS && paidCents < MIN_CHARGE_CENTS;
 
   const context: MembershipContext = {
     kind: "membership",
@@ -226,7 +232,9 @@ async function createRenewalOrder(
       plan,
       seasonReduced: false,
       reviewAddOn: false,
+      freeByCoupon,
     }),
+    freeByCoupon,
     upgradeFromPlan: null,
     replacesPeriodIds: [],
     renewsAt: null,

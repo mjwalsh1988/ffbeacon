@@ -7,9 +7,14 @@ import { getMembershipAccess, hasFeatureAccess } from "./access";
 import { draftMembership, membershipContext } from "./checkout";
 import { DEFAULT_MEMBERSHIP_SETTINGS as settings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
-import { membershipReopenRefusal } from "./reopen";
+import { checkMembershipReopen } from "./reopen";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
-import { loadPeriodPayments, loadPeriods, readBasicReviewPriceCents } from "./store";
+import {
+  loadPeriodBasis,
+  loadPeriodPayments,
+  loadPeriods,
+  readBasicReviewPriceCents,
+} from "./store";
 import { fakeDb } from "./test-db";
 
 const h = vi.hoisted(() => ({
@@ -69,6 +74,35 @@ describe("access", () => {
     expect(await hasFeatureAccess("game-plan")).toBe(true);
   });
 
+  it("keeps a declined renewal in for the grace days, and no longer", async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const lapsed = { ...live, subscription_id: "s", ends_at: ago(3) };
+    const sub = { id: "s", user_id: "u", status: "past_due", origin_order_id: "o", past_due_since: ago(3) };
+    const seed = (subscription: object, period: object = lapsed) =>
+      fakeDb({
+        ...started,
+        membership_periods: [{ ...period }],
+        membership_subscriptions: [{ ...subscription }],
+      });
+
+    h.db = seed(sub);
+    expect(await hasFeatureAccess("game-plan")).toBe(true);
+    h.db = seed({ ...sub, past_due_since: ago(8) }, { ...lapsed, ends_at: ago(8) });
+    expect(await hasFeatureAccess("game-plan")).toBe(false);
+    // A season pass is charged long after its season ended.
+    h.db = seed(sub, { ...lapsed, ends_at: ago(180) });
+    expect(await hasFeatureAccess("game-plan")).toBe(true);
+    h.db = seed({ ...sub, status: "canceled" });
+    expect(await hasFeatureAccess("game-plan")).toBe(false);
+    h.db = seed({ ...sub, user_id: "someone-else" });
+    expect(await hasFeatureAccess("game-plan")).toBe(false);
+    h.db = seed(sub, { ...lapsed, revoked_at: ago(4) });
+    expect(await hasFeatureAccess("game-plan")).toBe(false);
+    h.db = seed(sub);
+    h.db.failNext("membership_subscriptions", "select");
+    expect(await hasFeatureAccess("game-plan")).toBe(false);
+  });
+
   it("is open to all before the program starts", async () => {
     h.db = fakeDb({
       membership_settings: [{ id: "global", settings: { programStartsOn: "2099-01-01" } }],
@@ -81,9 +115,39 @@ describe("store", () => {
   it("throws rather than answering empty, and nets refunds off a payment", async () => {
     h.db.failNext("membership_periods", "select");
     await expect(loadPeriods(h.db.client, "u")).rejects.toThrow();
-    h.db.tables.orders = [{ id: "o", amount_cents: 799, refunded_cents: 100 }];
+    h.db.tables.orders = [{ id: "o", amount_cents: 799, refunded_cents: 100, paid_at: "2027-04-01" }];
     const periods = await loadPeriods(h.db.client, "u");
-    expect(await loadPeriodPayments(h.db.client, periods)).toEqual({ per: 699 });
+    expect(await loadPeriodPayments(h.db.client, periods)).toEqual({
+      per: { netPaidCents: 699, paidAt: "2027-04-01" },
+    });
+  });
+
+  it("counts the credit an order used as paid", async () => {
+    h.db.tables.orders = [
+      {
+        id: "o",
+        amount_cents: 3700,
+        refunded_cents: 0,
+        paid_at: null,
+        context: { kind: "membership", creditCents: 799 },
+      },
+    ];
+    const periods = await loadPeriods(h.db.client, "u");
+    expect((await loadPeriodPayments(h.db.client, periods)).per.netPaidCents).toBe(4499);
+  });
+
+  it("names the latest change without losing its microseconds", async () => {
+    const at = (updated_at: string, id: string) => ({ ...live, id, order_id: id, updated_at });
+    h.db.tables.membership_periods = [
+      at("2027-04-01T00:00:00.12345+00:00", "a"),
+      at("2027-04-01T00:00:00.123456+00:00", "b"),
+      at("2027-04-01T00:00:00+00:00", "c"),
+    ];
+    expect(await loadPeriodBasis(h.db.client, "u")).toMatchObject({
+      count: 3,
+      updatedAt: "2027-04-01T00:00:00.123456+00:00",
+    });
+    expect(await loadPeriodBasis(h.db.client, "nobody")).toMatchObject({ count: 0, updatedAt: null });
   });
 
   it("has no review price when the product is off", async () => {
@@ -101,7 +165,7 @@ describe("events", () => {
   });
 });
 
-describe("membershipReopenRefusal", () => {
+describe("checkMembershipReopen", () => {
   const product = {
     id: "p",
     family: "beacon-plus",
@@ -112,12 +176,12 @@ describe("membershipReopenRefusal", () => {
     is_active: true,
   };
 
-  async function placed(amount: number) {
+  async function placed(amount: number, status = "unpaid") {
     h.db = fakeDb({ ...started, products: [product] });
     const drafted = await draftMembership(h.db.client, {
       userId: "u",
       plan: "monthly",
-      includeReviewAddOn: false,
+      reviewAddOn: null,
       coupon: null,
       settings,
       now: new Date(),
@@ -130,17 +194,35 @@ describe("membershipReopenRefusal", () => {
       settings,
     });
     const order = {
-      payment_status: "unpaid",
+      payment_status: status,
       amount_cents: amount,
       product_id: "p",
       coupon_id: null,
       created_at: new Date().toISOString(),
     } as unknown as Order;
-    return membershipReopenRefusal(h.db.client, order, context, "u");
+    return checkMembershipReopen(h.db.client, order, context, "u");
   }
 
   it("allows the quoted price and refuses any other", async () => {
-    expect(await placed(799)).toBeNull();
-    expect(await placed(700)).toContain("Start again from the Beacon Plus page.");
+    expect(await placed(799)).toEqual({ ok: true, rewrite: null });
+    expect(await placed(700)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("Start again from the Beacon Plus page."),
+    });
+  });
+
+  it("hands back the new quote for an expired order", async () => {
+    expect(await placed(799, "expired")).toMatchObject({
+      ok: true,
+      rewrite: {
+        listCents: 799,
+        discountCents: 0,
+        context: { kind: "membership", plan: "monthly", autoRenew: true },
+      },
+    });
+  });
+
+  it("still refuses an expired order whose price moved", async () => {
+    expect(await placed(700, "expired")).toMatchObject({ ok: false });
   });
 });

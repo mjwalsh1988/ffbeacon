@@ -27,7 +27,10 @@ import {
   PLAN_NOT_SOLD,
   type MembershipPreview,
 } from "@/lib/membership/checkout";
-import { loadMembershipSettings } from "@/lib/membership/settings";
+import {
+  loadMembershipSettings,
+  loadMembershipSettingsStrict,
+} from "@/lib/membership/settings";
 
 /**
  * Buying Beacon Plus. The order of the checks is createOrderAction's: validation
@@ -38,11 +41,13 @@ import { loadMembershipSettings } from "@/lib/membership/settings";
 
 const planSchema = z.enum(["monthly", "season", "yearly"]);
 
+const reviewAddOnSchema = z.enum(["basic", "premium"]).nullable();
+
 const inputSchema = z.object({
   plan: planSchema,
   paymentMethod: z.enum(["stripe", "paypal", "venmo", "none"]),
   couponCode: z.string().max(40),
-  includeReviewAddOn: z.boolean(),
+  reviewAddOn: reviewAddOnSchema,
   expectedCents: z.number().int().min(0).max(1_000_000),
 });
 
@@ -56,6 +61,8 @@ const SALES_OFF = "Beacon Plus is not on sale yet.";
 const BAD_CODE = "That code is not valid.";
 const READ_FAILED = "We could not check your membership. Try again in a moment.";
 const SIGN_IN = `/login?next=${encodeURIComponent("/plus")}`;
+const TOO_MANY_CODES = "That is a lot of tries. Give it a minute.";
+const NOT_PLACED = "We could not place that order. Try again in a moment.";
 
 function refused(message: string): CreateMembershipOrderResult {
   return { ok: false, code: "refused", message };
@@ -63,6 +70,19 @@ function refused(message: string): CreateMembershipOrderResult {
 
 function orderPath(orderId: string, query = ""): string {
   return `/my-beacon/orders/${orderId}${query}`;
+}
+
+/** The account's membership order that can still be paid, when it has one. */
+function readOpenOrder(admin: ReturnType<typeof createAdminClient>, userId: string) {
+  return admin
+    .from("orders")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("context->>kind", "membership")
+    .in("payment_status", ["unpaid", "awaiting_confirmation"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 }
 
 export async function createMembershipOrderAction(
@@ -81,10 +101,12 @@ export async function createMembershipOrderAction(
   if (suspended) return refused(suspended);
 
   const admin = createAdminClient();
+  // Strict: an order is never priced from the code defaults after a failed read.
   const [settings, membership] = await Promise.all([
     loadCommerceSettings(admin),
-    loadMembershipSettings(admin),
+    loadMembershipSettingsStrict(admin).catch(() => null),
   ]);
+  if (!membership) return refused(READ_FAILED);
   const method = input.paymentMethod;
   const methodOff =
     (method === "stripe" && (!settings.payments.stripe || !stripeConfigured())) ||
@@ -98,22 +120,22 @@ export async function createMembershipOrderAction(
   if (!product) return refused(PLAN_NOT_SOLD);
 
   // One open membership order per account: two would both be payable.
-  const open = await admin
-    .from("orders")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("context->>kind", "membership")
-    .in("payment_status", ["unpaid", "awaiting_confirmation"])
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const open = await readOpenOrder(admin, user.id);
   if (open.error) return refused(READ_FAILED);
   if (open.data) return { ok: true, redirect: orderPath(open.data.id) };
 
   let coupon: Coupon | null = null;
   if (input.couponCode.trim() !== "") {
-    if (!settings.coupons.enabled) return refused(BAD_CODE);
-    const resolved = await resolveCoupon(admin, input.couponCode, product, user.id);
+    const code = normalizeCode(input.couponCode);
+    if (!settings.coupons.enabled || !code) return refused(BAD_CODE);
+    // Metered like the preview, or this action would be the way to guess codes.
+    const tries = await claimRateLimitSlot({
+      bucket: "order-coupon-preview",
+      max: settings.rateLimits.couponPreviewPerMinute,
+      windowSeconds: 60,
+    });
+    if (!tries) return refused(TOO_MANY_CODES);
+    const resolved = await resolveCoupon(admin, code, product, user.id);
     if (!resolved.ok) return refused(resolved.message);
     coupon = resolved.coupon;
   }
@@ -123,7 +145,7 @@ export async function createMembershipOrderAction(
     drafted = await draftMembership(admin, {
       userId: user.id,
       plan: input.plan,
-      includeReviewAddOn: input.includeReviewAddOn,
+      reviewAddOn: input.reviewAddOn,
       coupon,
       settings: membership,
       now: new Date(),
@@ -192,7 +214,13 @@ export async function createMembershipOrderAction(
     createdActor: "system",
     createdTitle: "Order placed",
   });
-  if (!created.ok) return refused(created.message);
+  if (!created.ok) {
+    // A second request can pass the check above while the first is writing; the
+    // unique index then refuses it, and it goes to the order that was placed.
+    const other = await readOpenOrder(admin, user.id);
+    if (other.data) return { ok: true, redirect: orderPath(other.data.id) };
+    return refused(created.message);
+  }
   const { order } = created;
 
   if (price.complimentary) {
@@ -203,7 +231,29 @@ export async function createMembershipOrderAction(
       title: "No payment needed",
       via: coupon ? "coupon" : "complimentary",
     });
-    if (marked.won) after(marked.followUp);
+    if (!marked.won) {
+      // A zero total order left open would hold its code and block the next one.
+      const { error } = await admin
+        .from("orders")
+        .update({
+          payment_status: "cancelled",
+          fulfillment_status: "cancelled",
+          cancelled_at: new Date().toISOString(),
+        })
+        .eq("id", order.id)
+        .in("payment_status", ["unpaid", "awaiting_confirmation"]);
+      if (error) console.error("[membership] could not cancel", order.id, error.message);
+      else {
+        await insertEvent(admin, {
+          orderId: order.id,
+          kind: "payment_cancelled",
+          actor: "system",
+          title: "Canceled: the order could not be completed",
+        });
+      }
+      return refused(NOT_PLACED);
+    }
+    after(marked.followUp);
     return { ok: true, redirect: orderPath(order.id) };
   }
 
@@ -238,7 +288,7 @@ export type MembershipQuotePreview =
 export async function previewMembershipQuoteAction(
   plan: unknown,
   couponCode: unknown,
-  includeReviewAddOn: unknown,
+  reviewAddOn: unknown,
 ): Promise<MembershipQuotePreview> {
   const parsedPlan = planSchema.safeParse(plan);
   if (!parsedPlan.success || typeof couponCode !== "string") {
@@ -271,7 +321,7 @@ export async function previewMembershipQuoteAction(
       max: settings.rateLimits.couponPreviewPerMinute,
       windowSeconds: 60,
     });
-    if (!allowed) return { ok: false, message: "That is a lot of tries. Give it a minute." };
+    if (!allowed) return { ok: false, message: TOO_MANY_CODES };
     const product = (await loadMembershipProducts(admin))[parsedPlan.data];
     if (!product) return { ok: false, message: PLAN_NOT_SOLD };
     const resolved = await resolveCoupon(admin, code, product, user.id);
@@ -283,7 +333,7 @@ export async function previewMembershipQuoteAction(
     const drafted = await draftMembership(admin, {
       userId: user.id,
       plan: parsedPlan.data,
-      includeReviewAddOn: includeReviewAddOn === true,
+      reviewAddOn: reviewAddOnSchema.catch(null).parse(reviewAddOn),
       coupon,
       settings: membership,
       now: new Date(),

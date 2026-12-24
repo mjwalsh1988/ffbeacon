@@ -19553,3 +19553,45 @@ BP-14 | completed | Game Plan gate and locked preview page (2026-12-23)
 BP-15 | completed | Plus mark in the league menu; Terms and site copy (2026-12-23)
 
 BP-16 | completed | Membership ad components and the offer table, not wired into pages (2026-12-23)
+
+BP-17 | completed | Migration 0401: a period is granted in one step, one open membership order per account (2026-12-23)
+     | grant_membership_period (service role only, per-account lock),
+     | uniq_orders_open_membership, membership_periods.replaced_by_order_id.
+     | Applied to production, grants checked, types regenerated.
+
+BP-18 | completed | A team review order's full Game Plan is stored for the admin only (2026-12-23)
+     | Migration 0400 (order_admin_snapshots, service role only), applied.
+     | The order row keeps the grade, label, time and model version. The admin
+     | order page reads the new table and falls back to the old field. The
+     | backfill (npm run backfill:order-snapshots) waits for the next deploy.
+
+BP-19 | completed | Membership grants go through one database step; late season payments move to the next season; credit and refund fixes (2026-12-23)
+     | Review findings 3b, 4, 5, 6, 7, 10, 11, 16 and owner decision B. The
+     | database function was exercised on production in a rolled-back
+     | transaction.
+
+BP-20 | completed | A membership a coupon makes free includes no review, with a discounted review add-on (2026-12-23)
+     | Owner decision A, plus review findings 2a, 3a, 8, 15, 17, 18. The
+     | add-on discount is a setting, 10 percent by default.
+
+BP-21 | completed | Membership ads placed on the league pages, the home page and the Game Plan pages (2026-12-23)
+     | Nothing shows with sales off. A "free until" version shows while the
+     | paywall date is still ahead. No browser pass yet.
+
+BP-22 | completed | Admin order page: late season payment button and email, membership notices (2026-12-23)
+     | The email goes out once per order, only when the admin presses the
+     | button, and is logged as a membership event. Review findings 7A, 3b,
+     | 12, 13, 14, 19, 20, 21, 22.
+
+BP-23 | completed | Hourly Beacon Plus housekeeping in the order-maintenance cron (2026-12-23)
+     | lib/membership/maintenance.ts: finish a paid order missing its period,
+     | code or renewal; expiry and renewal reminders; end a declined renewal
+     | after its grace days; retry a failed cancel. Not Opus reviewed.
+
+BP-24 | completed | Member actions: cancel, resume and move to a smaller plan, with emails (2026-12-23)
+     | app/actions/membership-manage.ts. A suspended account is refused for
+     | now (owner question open). Not Opus reviewed.
+
+NOTE  | Stripe test keys (2026-12-23): .env.local holds TEST_STRIPE_SECRET_KEY
+     | and TEST_STRIPE_PUBLISHABLE_KEY. Both are for Stage F testing, set in
+     | the process environment of a test run, never by editing .env.local.

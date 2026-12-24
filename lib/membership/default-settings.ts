@@ -32,7 +32,13 @@ export interface MembershipSettings {
   };
   graceDays: number;
   reminders: { expiryDays: number[]; monthlyExpiryDays: number[]; renewalDays: number };
-  perks: { season: string; yearly: string; validMonths: number };
+  perks: {
+    season: string;
+    yearly: string;
+    validMonths: number;
+    /** Taken off a review added to a membership that a coupon made free. */
+    freeAddOnDiscountPercent: number;
+  };
   manualActivationHours: number;
 }
 
@@ -52,7 +58,12 @@ export const DEFAULT_MEMBERSHIP_SETTINGS: MembershipSettings = {
   graceDays: 7,
   // 21 days: some states want notice of a yearly renewal 15 to 45 days ahead.
   reminders: { expiryDays: [14, 3], monthlyExpiryDays: [3], renewalDays: 21 },
-  perks: { season: "team-review-basic", yearly: "team-review-premium", validMonths: 12 },
+  perks: {
+    season: "team-review-basic",
+    yearly: "team-review-premium",
+    validMonths: 12,
+    freeAddOnDiscountPercent: 10,
+  },
   manualActivationHours: 24,
 };
 
@@ -129,6 +140,12 @@ export const membershipSettingsSchema = z.object({
       season: slug.default(d.perks.season),
       yearly: slug.default(d.perks.yearly),
       validMonths: z.number().int().min(1).max(120).default(d.perks.validMonths),
+      freeAddOnDiscountPercent: z
+        .number()
+        .int()
+        .min(0)
+        .max(100)
+        .default(d.perks.freeAddOnDiscountPercent),
     })
     .default(d.perks),
   manualActivationHours: z.number().int().min(1).max(168).default(d.manualActivationHours),

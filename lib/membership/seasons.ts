@@ -64,6 +64,26 @@ export function targetSeasonYear(
   return null;
 }
 
+/**
+ * The season a paid pass gives. Normally the one ordered. A payment that lands
+ * once that season is over goes to the first later season that has not ended,
+ * has access to give and is not already held.
+ */
+export function seasonForPayment(
+  orderedYear: number,
+  paidAt: Date,
+  heldSeasonYears: number[],
+  settings: MembershipSettings,
+): number {
+  if (seasonWindow(orderedYear, settings).endsAt > paidAt) return orderedYear;
+  const opensAt = programStart(settings);
+  let year = orderedYear + 1;
+  for (; ; year += 1) {
+    const { endsAt } = seasonWindow(year, settings);
+    if (endsAt > paidAt && endsAt > opensAt && !heldSeasonYears.includes(year)) return year;
+  }
+}
+
 export interface SeasonPassPrice {
   priceCents: number;
   reductionCents: number;

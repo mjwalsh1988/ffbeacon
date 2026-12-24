@@ -4,14 +4,18 @@ import "server-only";
  * What an order remembers about the team it is for.
  *
  * Shared by the customer checkout and the admin's complimentary order, so both
- * store the same shape. The Blueprint is stored whole, so Michael reviews what the
- * customer saw; it is read from the cache and never built here. Format comes from
- * the league and source from the reader, through `resolveLeagueContext`.
+ * store the same shape. The order row keeps only the Blueprint's grade and label,
+ * because its customer can read it. The whole view is returned beside the context
+ * for the caller to save to order_admin_snapshots (see order-snapshot.ts), so
+ * Michael reviews what was true at order time; it is read from the cache and never
+ * built here. Format comes from the league and source from the reader, through
+ * `resolveLeagueContext`.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { readCachedBlueprint } from "@/lib/league-blueprint/cache";
+import type { BlueprintView } from "@/lib/league-blueprint/types";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { leaguePath } from "@/lib/league-links";
 import { LEAGUE_CORE_COLUMNS, type LeagueCoreRow } from "@/lib/league-pulse";
@@ -119,13 +123,20 @@ export async function teamReviewRefusal(
   return block ? TEAM_HAS_NO_REVIEW : null;
 }
 
+export type TeamReviewBuild = {
+  /** What goes on the order row. */
+  context: TeamReviewContext;
+  /** For order_admin_snapshots only; null when no Game Plan was cached. */
+  blueprintView: BlueprintView | null;
+};
+
 /** The team, or null when the roster is not in that league. */
 export async function buildTeamReviewContext(
   admin: Client,
   league: LeagueCoreRow,
   rosterId: number,
   sourceSlug: string | null,
-): Promise<TeamReviewContext | null> {
+): Promise<TeamReviewBuild | null> {
   const rosters = await loadRosters(admin, league.id);
   const roster = rosters.find((r) => r.sleeperRosterId === rosterId);
   if (!roster) return null;
@@ -146,7 +157,7 @@ export async function buildTeamReviewContext(
           source: resolved.sourceSlug,
         });
 
-  return {
+  const context: TeamReviewContext = {
     kind: "team-review",
     sleeperLeagueId: league.sleeper_league_id,
     leagueRowId: league.id,
@@ -166,9 +177,9 @@ export async function buildTeamReviewContext(
           overall: cached.view.standing.overall,
           statusLabel: cached.view.standing.status?.label ?? null,
           modelVersion: cached.modelVersion,
-          view: cached.view,
         }
       : null,
     links: reviewLinks(league.sleeper_league_id, rosterId),
   };
+  return { context, blueprintView: cached?.view ?? null };
 }

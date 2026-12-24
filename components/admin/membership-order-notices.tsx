@@ -1,0 +1,86 @@
+"use client";
+
+/**
+ * What the admin needs to know about one membership order: warnings recorded
+ * against it, and a season payment that landed late, with the one button that
+ * tells the customer. The email goes only when that button is pressed.
+ */
+
+import { sendLatePaymentEmailAction } from "@/app/admin/orders/actions";
+import type { MembershipNotice } from "@/app/admin/orders/membership-order-reads";
+import { lastCoveredInstant } from "@/lib/commerce/describe";
+import { formatEastern, formatEasternDate } from "@/lib/datetime";
+import { ActionStatus, ADMIN_PRIMARY, useOrderAction } from "./order-action";
+
+export interface LatePayment {
+  fromSeasonYear: number;
+  toSeasonYear: number;
+  startsAt: string;
+  /** Exclusive, as stored. */
+  endsAt: string;
+}
+
+function LatePaymentNotice({
+  orderId,
+  late,
+  sentAt,
+}: {
+  orderId: string;
+  late: LatePayment;
+  sentAt: string | null;
+}) {
+  const { run, pending, status, failed } = useOrderAction();
+  return (
+    <div className="space-y-2 border-l-4 border-line pl-3">
+      <p className="text-sm font-semibold leading-relaxed text-ink">
+        {`Paid after the ${late.fromSeasonYear} season ended. Access covers the ${late.toSeasonYear} season, ${formatEasternDate(late.startsAt)} through ${formatEasternDate(lastCoveredInstant(late.endsAt))}.`}
+      </p>
+      {sentAt ? (
+        <p className="text-sm text-ink-muted">Late payment email sent {formatEastern(sentAt)}.</p>
+      ) : (
+        <button
+            type="button"
+            disabled={pending}
+            onClick={() => run(() => sendLatePaymentEmailAction(orderId))}
+            className={ADMIN_PRIMARY}
+          >
+            Email the customer about the late payment
+          </button>
+      )}
+      <ActionStatus status={status} failed={failed} />
+    </div>
+  );
+}
+
+export function MembershipOrderNotices({
+  orderId,
+  notices,
+  late,
+}: {
+  orderId: string;
+  /** Null when they could not be read, so nothing is offered to send. */
+  notices: MembershipNotice[] | null;
+  late: LatePayment | null;
+}) {
+  if (notices === null) {
+    return (
+      <p className="mb-3 text-sm font-semibold text-signal-danger">
+        Membership warnings could not be loaded. Refresh the page to try again.
+      </p>
+    );
+  }
+  const sent = notices.find((n) => n.kind === "late_payment_email");
+  const warnings = notices.filter((n) => n.kind !== "late_payment_email");
+  if (!late && warnings.length === 0) return null;
+  return (
+    <div className="mb-4 space-y-3">
+      {warnings.map((warning) => (
+        <div key={warning.id} className="border-l-4 border-line pl-3 text-sm leading-relaxed">
+          <p className="font-semibold text-signal-danger">{warning.title}</p>
+          {warning.note && <p className="text-ink">{warning.note}</p>}
+        </div>
+      ))}
+      {late && <LatePaymentNotice orderId={orderId} late={late} sentAt={sent?.created_at ?? null} />}
+    </div>
+  );
+}

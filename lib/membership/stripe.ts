@@ -25,7 +25,7 @@ import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
 import { MIN_CHARGE_CENTS, renewalAmount } from "./pricing";
 import { seasonWindow } from "./seasons";
-import { loadMembershipSettings } from "./settings";
+import { loadMembershipSettingsStrict } from "./settings";
 import { PLAN_RANK, type MembershipPlan } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -229,7 +229,16 @@ export async function cancelSubscriptionNow(
     if (!stripeId && row.stripe_customer_id && row.origin_order_id) {
       stripeId = (await findAtStripe(row.stripe_customer_id, row.origin_order_id))?.id ?? null;
     }
-    if (stripeId && !(await deleteAtStripe(stripeId))) return false;
+    if (stripeId) {
+      // Written before Stripe is asked: its deleted event can arrive before the
+      // update below, and reads the reason from the row.
+      const before = row.cancel_reason ?? null;
+      await updateRow(admin, row.id, { cancel_reason: reason });
+      if (!(await deleteAtStripe(stripeId))) {
+        await updateRow(admin, row.id, { cancel_reason: before });
+        return false;
+      }
+    }
     await updateRow(admin, row.id, {
       status: "canceled",
       canceled_at: new Date().toISOString(),
@@ -325,7 +334,7 @@ export async function changeRenewalPlan(
   try {
     const nextCharge =
       newPlan === "season"
-        ? nextSeasonStart(periodEnd, await loadMembershipSettings(admin))
+        ? nextSeasonStart(periodEnd, await loadMembershipSettingsStrict(admin))
         : periodEnd;
     const terms = await renewalTerms(admin, newPlan, row.coupon_id);
     const current = need(

@@ -23,6 +23,15 @@ import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { BlueprintCta } from "@/components/league-blueprint/blueprint-cta";
 import { LockedGamePlanCta } from "@/components/membership/locked-game-plan-cta";
 import { hasFeatureAccess } from "@/lib/membership/access";
+import {
+  loadAdReader,
+  loadAdWindow,
+  loadCheapestReview,
+  loadMonthlyCents,
+  type AdWindow,
+} from "@/lib/membership/ad-state";
+import { OverviewReviewRow } from "@/components/membership/overview-review-row";
+import { PlusOverviewBlock } from "@/components/membership/plus-overview-block";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import {
   viewerLinkUsername,
@@ -189,6 +198,7 @@ export default async function LeagueDeepViewPage({
   // identity, standings, activity and rosters, and one sign-in panel where
   // the rankings and projections would be.
   const signedIn = await leagueReaderSignedIn();
+  const plusWindow = await loadAdWindow();
   const {
     tab: tabParam,
     source: sourceParam,
@@ -467,9 +477,11 @@ export default async function LeagueDeepViewPage({
             {/* The Team Blueprint call to action (plan 20.1), above the
                 activity panel. One stored row, awaited inside its own
                 boundary so the card renders once, with or without a figure. */}
-            {signedIn ? (
+            {signedIn || plusWindow ? (
             <Suspense fallback={null}>
               <BlueprintCtaSection
+                plus={plusWindow}
+                signedIn={signedIn}
                 leagueRowId={league.id}
                 sleeperLeagueId={sleeperLeagueId}
                 season={league.season != null ? String(league.season) : null}
@@ -483,6 +495,9 @@ export default async function LeagueDeepViewPage({
             </Suspense>
             ) : null}
 
+            {/* With Beacon Plus on sale the review is one row inside the
+                Game Plan block above. */}
+            {plusWindow ? null : (
             <Suspense fallback={null}>
               <ReviewStripSection
                 leagueRowId={league.id}
@@ -494,6 +509,7 @@ export default async function LeagueDeepViewPage({
                 viewerSleeperUserId={viewer?.sleeperUserId ?? null}
               />
             </Suspense>
+            )}
 
             <Suspense fallback={<ActivitySkeleton />}>
               <ActivitySection
@@ -1900,7 +1916,13 @@ async function BlueprintCtaSection({
   focusedRosterId,
   viewerSleeperUserId,
   settings,
+  plus,
+  signedIn,
 }: {
+  /** Set only while Beacon Plus is on sale. */
+  plus: AdWindow | null;
+  /** A signed-out reader is shown no grade. */
+  signedIn: boolean;
   leagueRowId: string;
   sleeperLeagueId: string;
   season: string | null;
@@ -1928,19 +1950,62 @@ async function BlueprintCtaSection({
   const viewerTeamName =
     viewerRosterId != null ? (rosters.find((r) => r.sleeperRosterId === viewerRosterId)?.teamName ?? null) : null;
   const figure =
-    viewerRosterId != null && season && sourceSlug
+    signedIn && viewerRosterId != null && season && sourceSlug
       ? await loadBlueprintCtaFigure(admin, leagueRowId, viewerRosterId, season, sourceSlug)
       : null;
+  const review = plus ? await loadCheapestReview("league-overview") : null;
+  const reviewRow = review ? (
+    <OverviewReviewRow
+      review={review}
+      sleeperLeagueId={sleeperLeagueId}
+      rosterId={viewerRosterId}
+      linkUsername={linkUsername}
+    />
+  ) : null;
   if (!(await hasFeatureAccess("game-plan"))) {
-    return <LockedGamePlanCta teamName={viewerTeamName} overall={figure?.overall ?? null} />;
+    if (plus) {
+      const [reader, monthlyCents] = await Promise.all([loadAdReader(), loadMonthlyCents()]);
+      if (reader === "sell" && monthlyCents !== null) {
+        return (
+          <PlusOverviewBlock
+            variant="after"
+            startDate={plus.startDate}
+            monthlyCents={monthlyCents}
+            teamName={viewerTeamName}
+            grade={figure ? figure.overall.toFixed(1) : null}
+            gamePlanHref={leagueHref(
+              sleeperLeagueId,
+              viewerRosterId != null ? `/game-plan?roster=${viewerRosterId}` : "/game-plan",
+              linkUsername,
+            )}
+          >
+            {reviewRow}
+          </PlusOverviewBlock>
+        );
+      }
+    }
+    return (
+      <LockedGamePlanCta
+        teamName={viewerTeamName}
+        overall={figure?.overall ?? null}
+        showPlusLink={!plus}
+      >
+        {reviewRow}
+      </LockedGamePlanCta>
+    );
   }
+  // Before the paywall date a reader who may be sold to is told when it ends.
+  const freeUntil = plus?.state === "before" && (await loadAdReader()) === "sell" ? plus.startDate : undefined;
   return (
     <BlueprintCta
+      freeUntil={freeUntil}
       sleeperLeagueId={sleeperLeagueId}
       linkUsername={linkUsername}
       viewerRosterId={viewerRosterId}
       viewerTeamName={viewerTeamName}
       figure={figure}
-    />
+    >
+      {reviewRow}
+    </BlueprintCta>
   );
 }

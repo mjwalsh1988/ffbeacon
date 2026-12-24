@@ -3,7 +3,10 @@
  *
  * An order still inside its payment window holds its price, so it is quoted as of
  * the moment it was placed (an upgrade's credit shrinks by the second). An
- * expired one is a new purchase, quoted now, with its code checked again.
+ * expired one is a new purchase, quoted now, with its code checked again, and
+ * the caller writes the new quote over the order when it reopens it: the season,
+ * the credit, the replaced periods or the included review may all have moved
+ * while the total stayed the same.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -11,24 +14,40 @@ import type { Database } from "@/lib/database.types";
 import { getIsAdmin } from "@/lib/admin-auth";
 import { resolveCoupon } from "@/lib/commerce/coupons";
 import type { Coupon, Order } from "@/lib/commerce/types";
-import { draftMembership } from "./checkout";
-import { loadMembershipSettings } from "./settings";
+import { draftMembership, membershipContext } from "./checkout";
+import { loadMembershipSettingsStrict } from "./settings";
 import type { MembershipContext } from "./types";
 
 type Client = SupabaseClient<Database>;
 
 const AGAIN = "Start again from the Beacon Plus page.";
 
-export async function membershipReopenRefusal(
+/** What an expired order is rewritten with, in the update that reopens it. */
+export interface MembershipRewrite {
+  context: MembershipContext;
+  listCents: number;
+  discountCents: number;
+}
+
+export type MembershipReopenCheck =
+  | { ok: false; message: string }
+  /** `rewrite` is null for an order still inside its payment window. */
+  | { ok: true; rewrite: MembershipRewrite | null };
+
+const refuse = (message: string): MembershipReopenCheck => ({ ok: false, message });
+
+export async function checkMembershipReopen(
   admin: Client,
   order: Order,
   context: MembershipContext,
   userId: string,
   now: Date = new Date(),
-): Promise<string | null> {
-  const settings = await loadMembershipSettings(admin);
+): Promise<MembershipReopenCheck> {
+  // Strict: a payment is never reopened on the code defaults after a failed read.
+  const settings = await loadMembershipSettingsStrict(admin).catch(() => null);
+  if (!settings) return refuse("We could not check your membership. Try again in a moment.");
   if (!settings.sales.enabled && !(await getIsAdmin())) {
-    return "Beacon Plus is not on sale right now.";
+    return refuse("Beacon Plus is not on sale right now.");
   }
   const expired = order.payment_status === "expired";
 
@@ -39,7 +58,7 @@ export async function membershipReopenRefusal(
       .select("*")
       .eq("id", order.coupon_id)
       .maybeSingle();
-    if (error || !data || !data.is_active) return `That code is not valid. ${AGAIN}`;
+    if (error || !data || !data.is_active) return refuse(`That code is not valid. ${AGAIN}`);
     coupon = data as Coupon;
     // An expired order released its use of the code, so the limits apply again.
     if (expired) {
@@ -54,22 +73,36 @@ export async function membershipReopenRefusal(
         userId,
         now,
       );
-      if (!resolved.ok) return `${resolved.message} ${AGAIN}`;
+      if (!resolved.ok) return refuse(`${resolved.message} ${AGAIN}`);
     }
   }
 
   const drafted = await draftMembership(admin, {
     userId,
     plan: context.plan,
-    includeReviewAddOn: context.reviewAddOnCents > 0,
+    // An older order holds only the price of the Basic add-back.
+    reviewAddOn: context.reviewAddOnKind ?? (context.reviewAddOnCents > 0 ? "basic" : null),
     coupon,
     settings,
     now: expired ? now : new Date(order.created_at),
   });
-  if (!drafted.ok) return `${drafted.message} ${AGAIN}`;
+  if (!drafted.ok) return refuse(`${drafted.message} ${AGAIN}`);
   const { quote, product } = drafted.draft;
   if (quote.amountCents !== order.amount_cents || product.id !== order.product_id) {
-    return `The price of this order has changed. ${AGAIN}`;
+    return refuse(`The price of this order has changed. ${AGAIN}`);
   }
-  return null;
+  if (!expired) return { ok: true, rewrite: null };
+  return {
+    ok: true,
+    rewrite: {
+      context: membershipContext(drafted.draft, {
+        plan: context.plan,
+        autoRenew: context.autoRenew,
+        coupon,
+        settings,
+      }),
+      listCents: quote.orderListPriceCents,
+      discountCents: quote.orderDiscountCents,
+    },
+  };
 }

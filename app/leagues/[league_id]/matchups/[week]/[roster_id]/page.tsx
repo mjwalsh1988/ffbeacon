@@ -363,6 +363,7 @@ export default async function LeagueMatchupPage({
     <LeagueShell
       sleeperLeagueId={sleeperLeagueId}
       activeTab="matchups"
+      noOffer
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[

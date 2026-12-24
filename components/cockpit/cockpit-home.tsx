@@ -17,6 +17,7 @@ import { CockpitLeagueArea } from "@/components/cockpit/cockpit-league-area";
 import { CockpitLeagueCount } from "@/components/cockpit/cockpit-league-count";
 import { CockpitLeagues } from "@/components/cockpit/cockpit-leagues";
 import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
+import { PlusCockpitLine } from "@/components/membership/plus-cockpit-line";
 
 /**
  * The member home on "/" (CK-T132): what a signed-in member gets in place of
@@ -126,6 +127,12 @@ export async function CockpitHome({
           ))}
         </ul>
       </section>
+
+      {data && (
+        <Suspense fallback={null}>
+          <PlusCockpitLine data={data} />
+        </Suspense>
+      )}
     </PageBody>
   );
 }

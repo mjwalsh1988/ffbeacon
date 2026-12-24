@@ -75,6 +75,21 @@ export interface MembershipContext {
   renewsAt: string | null;
   renewalCents: number | null;
   summary: string;
+  /**
+   * True when a coupon alone left nothing to pay for the membership. Such a
+   * membership includes no team review unless one was bought as an add-on.
+   */
+  freeByCoupon?: boolean;
+  /**
+   * The review bought with the membership as an add-on (reviewAddOnCents is its
+   * price); null or absent when none was.
+   */
+  reviewAddOnKind?: IncludedReview | null;
+  /**
+   * Set when a season pass payment arrived after its season had ended and was
+   * applied to the next season: the season year first ordered.
+   */
+  movedFromSeasonYear?: number | null;
 }
 
 /** What an order's `intake` json holds for a membership order. */

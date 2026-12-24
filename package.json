@@ -87,6 +87,7 @@
     "backfill:market-signals": "tsx --env-file=.env.local scripts/backfill-market-signal-changes.ts",
     "backfill:all": "npm run backfill:dynastyprocess && npm run backfill:rookie-adp && npm run calculate:trends",
     "backfill:idp-columns": "tsx --env-file=.env.local scripts/backfill-idp-stat-columns.ts",
+    "backfill:order-snapshots": "tsx --env-file=.env.local scripts/backfill-order-admin-snapshots.ts",
     "verify:idp-invariant": "tsx --env-file=.env.local scripts/verify-idp-invariant.ts",
     "backtest:idp": "tsx --env-file=.env.local scripts/backtest-idp-accuracy.ts",
     "calculate:idp-seasons": "tsx --env-file=.env.local scripts/calculate-idp-seasons.ts"

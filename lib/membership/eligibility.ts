@@ -12,14 +12,14 @@ import type { MembershipSettings } from "./default-settings";
 import { programStart } from "./features";
 import { accessTimeline, heldSeasonYears, nextPeriodWindow, type AccessWindow } from "./periods";
 import { seasonWindow, targetSeasonYear } from "./seasons";
-import type { LiveSubscription } from "./store";
+import type { LiveSubscription, PeriodPayment } from "./store";
 import { PLAN_RANK, type MembershipPeriod, type MembershipPlan } from "./types";
 
 export interface PurchaseInput {
   plan: MembershipPlan;
   periods: MembershipPeriod[];
-  /** Net paid cents by period id. */
-  periodPayments: Record<string, number>;
+  /** By period id. */
+  periodPayments: Record<string, PeriodPayment>;
   liveSubscription: LiveSubscription | null;
   now: Date;
   settings: MembershipSettings;
@@ -108,7 +108,8 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
         replaced.map((p) => ({
           startsAt: p.startsAt,
           endsAt: p.endsAt,
-          netPaidCents: periodPayments[p.id] ?? 0,
+          paidAt: periodPayments[p.id]?.paidAt,
+          netPaidCents: periodPayments[p.id]?.netPaidCents ?? 0,
         })),
         now,
       ),

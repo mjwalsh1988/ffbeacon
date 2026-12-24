@@ -22,6 +22,10 @@ export interface IssuedPerkCode {
   code: string;
   expiresAt: string | null;
   reviewName: string;
+  /** True only when this call made the code, so its email is sent once. */
+  created: boolean;
+  /** Set when the earlier codes this one replaces could not be switched off. */
+  swapError?: string;
 }
 
 async function existingCode(admin: Client, orderId: string) {
@@ -34,7 +38,11 @@ async function existingCode(admin: Client, orderId: string) {
   return data;
 }
 
-/** Null when the order includes no review, or the review is not on sale. */
+/**
+ * Null when the order includes no review, or the review is not on sale. Every
+ * path that returns a code also swaps out the codes it replaces, so a swap that
+ * failed is finished by the next run.
+ */
 export async function issuePerkCodeForOrder(
   admin: Client,
   order: Order,
@@ -44,6 +52,17 @@ export async function issuePerkCodeForOrder(
   const userId = order.user_id;
   if (!isMembershipContext(context) || !context.includedReview) return null;
   if (!userId || !order.paid_at) return null;
+
+  const issued = async (code: IssuedPerkCode): Promise<IssuedPerkCode> => {
+    if (context.includedReview !== "premium" || context.replacesPeriodIds.length === 0) return code;
+    try {
+      await replaceEarlierCodes(admin, order.id, userId, context.replacesPeriodIds);
+      return code;
+    } catch (err) {
+      // The new code exists either way, so a failure here must not lose it.
+      return { ...code, swapError: err instanceof Error ? err.message : String(err) };
+    }
+  };
 
   const slug = perkProductSlug(context.includedReview, settings);
   const { data: product, error: productError } = await admin
@@ -56,11 +75,12 @@ export async function issuePerkCodeForOrder(
 
   const already = await existingCode(admin, order.id);
   if (already) {
-    return {
+    return issued({
       code: already.code,
       expiresAt: already.expires_at,
       reviewName: product?.name ?? "Team review",
-    };
+      created: false,
+    });
   }
   if (!product) {
     await insertMembershipEvent(admin, {
@@ -103,20 +123,19 @@ export async function issuePerkCodeForOrder(
         orderId: order.id,
         title: `Included review code issued: ${product.name}`,
       });
-      if (context.includedReview === "premium" && context.replacesPeriodIds.length > 0) {
-        // The new code exists either way, so a failure here must not lose it.
-        try {
-          await replaceEarlierCodes(admin, order.id, userId, context.replacesPeriodIds);
-        } catch (err) {
-          console.error("[membership] code swap failed", order.id, err);
-        }
-      }
-      return { code, expiresAt, reviewName: product.name };
+      return issued({ code, expiresAt, reviewName: product.name, created: true });
     }
     if (error.code !== "23505") throw new Error(error.message);
     // Either another run issued this order's code, or the code itself collided.
     const raced = await existingCode(admin, order.id);
-    if (raced) return { code: raced.code, expiresAt: raced.expires_at, reviewName: product.name };
+    if (raced) {
+      return issued({
+        code: raced.code,
+        expiresAt: raced.expires_at,
+        reviewName: product.name,
+        created: false,
+      });
+    }
   }
   throw new Error("No unused review code was found.");
 }
@@ -147,29 +166,53 @@ async function replaceEarlierCodes(
   }
 }
 
-/** Switch off the codes these orders issued that nothing has redeemed. */
-export async function deactivateUnusedPerkCodes(
+/** Turn the codes these orders issued on or off, leaving any an order holds. */
+async function switchUnusedPerkCodes(
   admin: Client,
   orderIds: string[],
+  active: boolean,
 ): Promise<string[]> {
   if (orderIds.length === 0) return [];
   const { data, error } = await admin
     .from("coupons")
     .select("id, code")
     .in("source_order_id", orderIds)
-    .eq("is_active", true);
+    .eq("is_active", !active);
   if (error) throw new Error(error.message);
-  const off: string[] = [];
+  const switched: string[] = [];
   for (const coupon of data ?? []) {
     if ((await countCouponRedemptions(admin, coupon.id)) > 0) continue;
     const { error: writeError } = await admin
       .from("coupons")
-      .update({ is_active: false })
+      .update({ is_active: active })
       .eq("id", coupon.id);
     if (writeError) throw new Error(writeError.message);
-    off.push(coupon.code);
+    switched.push(coupon.code);
   }
-  return off;
+  return switched;
+}
+
+/** Switch off the codes these orders issued that nothing has redeemed. */
+export function deactivateUnusedPerkCodes(admin: Client, orderIds: string[]): Promise<string[]> {
+  return switchUnusedPerkCodes(admin, orderIds, false);
+}
+
+/** Switch those codes back on, when the upgrade that replaced them is undone. */
+export function reactivateUnusedPerkCodes(admin: Client, orderIds: string[]): Promise<string[]> {
+  return switchUnusedPerkCodes(admin, orderIds, true);
+}
+
+/**
+ * Switch off every code an order issued, for a membership taken back. One that an
+ * order already holds goes too: that order keeps its price, but canceling it must
+ * not free the code for another.
+ */
+export async function deactivatePerkCodes(admin: Client, orderId: string): Promise<void> {
+  const { error } = await admin
+    .from("coupons")
+    .update({ is_active: false })
+    .eq("source_order_id", orderId);
+  if (error) throw new Error(error.message);
 }
 
 export interface PerkCodeListItem {

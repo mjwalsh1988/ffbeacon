@@ -36,7 +36,10 @@ export function ReviewOfferSection({
   products,
   availability,
   settings,
+  included = null,
 }: {
+  /** A member's unused included review code. */
+  included?: { reviewName: string; code: string } | null;
   number: string;
   teamName: string;
   sleeperLeagueId: string;
@@ -75,6 +78,12 @@ export function ReviewOfferSection({
         </div>
 
         <div className="min-w-0">
+          {included && (
+            <p className="mb-6 max-w-2xl text-base font-semibold text-ink">
+              Your {included.reviewName} is included in your membership. Use code{" "}
+              <span className="ss-fig break-all">{included.code}</span> at checkout.
+            </p>
+          )}
           <p className="ss-kicker">Go beyond the Game Plan</p>
           <p className="mt-2 max-w-3xl ss-display text-[clamp(32px,5vw,44px)] text-ink">
             {booked

@@ -9,6 +9,7 @@ import type { Database } from "@/lib/database.types";
 import {
   accessWindowWords,
   membershipPriceLines,
+  membershipPlanName,
   membershipSummary,
   renewalSentence,
 } from "@/lib/commerce/describe";
@@ -17,14 +18,10 @@ import type { Coupon, Product } from "@/lib/commerce/types";
 import type { MembershipSettings } from "./default-settings";
 import { planPurchase, type PurchasePlan } from "./eligibility";
 import { quoteMembership, renewalAmount, type MembershipQuote } from "./pricing";
+import { addOnOffers, readReviewPrices, type AddOnOffer } from "./review-prices";
 import { seasonWindow } from "./seasons";
-import {
-  loadLiveSubscription,
-  loadPeriodPayments,
-  loadPeriods,
-  readBasicReviewPriceCents,
-} from "./store";
-import type { MembershipContext, MembershipPlan } from "./types";
+import { loadLiveSubscription, loadPeriodPayments, loadPeriods } from "./store";
+import type { IncludedReview, MembershipContext, MembershipPlan } from "./types";
 
 type Client = SupabaseClient<Database>;
 
@@ -34,6 +31,8 @@ export interface MembershipDraft {
   product: Product;
   purchase: Extract<PurchasePlan, { ok: true }>;
   quote: MembershipQuote;
+  /** Filled only when the membership is free by coupon. */
+  addOnOffers: AddOnOffer[];
 }
 
 export async function draftMembership(
@@ -41,7 +40,7 @@ export async function draftMembership(
   args: {
     userId: string;
     plan: MembershipPlan;
-    includeReviewAddOn: boolean;
+    reviewAddOn: IncludedReview | null;
     coupon: Coupon | null;
     settings: MembershipSettings;
     now: Date;
@@ -52,10 +51,10 @@ export async function draftMembership(
   if (!product) return { ok: false, message: PLAN_NOT_SOLD };
 
   const periods = await loadPeriods(admin, userId);
-  const [periodPayments, liveSubscription, basicPrice] = await Promise.all([
+  const [periodPayments, liveSubscription, reviewPrices] = await Promise.all([
     loadPeriodPayments(admin, periods),
     loadLiveSubscription(admin, userId),
-    readBasicReviewPriceCents(admin, settings),
+    readReviewPrices(admin, settings),
   ]);
   const purchase = planPurchase({
     plan,
@@ -73,14 +72,16 @@ export async function draftMembership(
     now,
     seasonYear: purchase.seasonYear,
     settings,
-    // With the review off sale there is nothing to add back.
-    includeReviewAddOn: args.includeReviewAddOn && basicPrice !== null,
-    basicReviewPriceCents: basicPrice ?? 0,
+    reviewAddOn: args.reviewAddOn,
+    reviewPrices,
     coupon,
     creditCents: purchase.creditCents,
   });
   if (!quote) return { ok: false, message: PLAN_NOT_SOLD };
-  return { ok: true, draft: { product, purchase, quote } };
+  const offers = quote.freeByCoupon
+    ? addOnOffers(reviewPrices, settings.perks.freeAddOnDiscountPercent)
+    : [];
+  return { ok: true, draft: { product, purchase, quote, addOnOffers: offers } };
 }
 
 export function membershipContext(
@@ -111,6 +112,8 @@ export function membershipContext(
     listCents: quote.listCents,
     seasonReductionCents: quote.seasonReductionCents,
     reviewAddOnCents: quote.reviewAddOnCents,
+    reviewAddOnKind: quote.reviewAddOnKind,
+    freeByCoupon: quote.freeByCoupon,
     couponDiscountCents: quote.couponDiscountCents,
     creditCents: quote.creditCents,
     includedReview: quote.includedReview,
@@ -124,7 +127,9 @@ export function membershipContext(
           appliesTo: coupon?.applies_to ?? null,
         }).amountCents
       : null,
-    summary: membershipSummary(plan, startsAt, endsAt),
+    // A payment confirmed by hand starts when it is confirmed, so its dates are
+    // not known yet. The grant writes the full summary once it is paid.
+    summary: autoRenew ? membershipSummary(plan, startsAt, endsAt) : membershipPlanName(plan),
   };
 }
 
@@ -140,13 +145,16 @@ export interface MembershipPreview {
   cardRenewalSentence: string;
   includedReview: MembershipContext["includedReview"];
   seasonReductionCents: number;
+  freeByCoupon: boolean;
+  addOnOffers: AddOnOffer[];
 }
 
 export function membershipPreview(
   draft: MembershipDraft,
   args: { plan: MembershipPlan; coupon: Coupon | null; settings: MembershipSettings },
 ): MembershipPreview {
-  const context = membershipContext(draft, { ...args, autoRenew: true });
+  // A zero total takes no card, so nothing renews.
+  const context = membershipContext(draft, { ...args, autoRenew: draft.quote.amountCents > 0 });
   const startsAt = context.windowStartsAt as string;
   const endsAt = context.windowEndsAt as string;
   return {
@@ -165,5 +173,7 @@ export function membershipPreview(
     cardRenewalSentence: renewalSentence(context),
     includedReview: context.includedReview,
     seasonReductionCents: context.seasonReductionCents,
+    freeByCoupon: draft.quote.freeByCoupon,
+    addOnOffers: draft.addOnOffers,
   };
 }

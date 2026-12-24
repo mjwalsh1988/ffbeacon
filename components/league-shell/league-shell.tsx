@@ -26,6 +26,7 @@ import { BookmarkToggleSlot } from "@/components/bookmarks/bookmark-slots";
 import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
 import type { SwitcherLeague } from "@/components/league-switcher";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
+import { LeaguePlusSlot } from "@/components/membership/league-plus-slot";
 import { MastheadTeamSlot } from "./masthead-team-slot";
 import { LeagueRailSections } from "./league-rail-sections";
 import { LeagueMasthead, type LeagueMastheadProps } from "./league-masthead";
@@ -67,6 +68,8 @@ export async function LeagueShell({
   otherLeagues,
   masthead,
   alert,
+  offerRosterId = null,
+  noOffer = false,
   children,
 }: {
   sleeperLeagueId: string;
@@ -89,6 +92,10 @@ export async function LeagueShell({
   masthead: LeagueMastheadProps;
   /** A page-level alert rendered above the masthead (a failed refresh, say). */
   alert?: ReactNode;
+  /** The one team the page is about, for the team review note. */
+  offerRosterId?: number | null;
+  /** A page that sells nothing although its tab does (one matchup). */
+  noOffer?: boolean;
   children: ReactNode;
 }) {
   const [{ jobs, guest, draft }, plus] = await Promise.all([
@@ -173,6 +180,17 @@ export async function LeagueShell({
               />
             )}
             <div className="mt-8">{children}</div>
+            {/* The one membership or review ad, after the page's content. */}
+            {!noOffer && (
+              <Suspense fallback={null}>
+                <LeaguePlusSlot
+                  tab={activeTab}
+                  sleeperLeagueId={sleeperLeagueId}
+                  viewer={viewer}
+                  rosterId={offerRosterId}
+                />
+              </Suspense>
+            )}
           </div>
         </div>
       </div>

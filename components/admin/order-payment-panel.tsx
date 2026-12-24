@@ -15,6 +15,7 @@ import {
 } from "@/app/admin/orders/actions";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
 import { formatMoney } from "@/lib/commerce/constants";
+import type { CreditAlreadyGiven } from "@/app/admin/orders/membership-order-reads";
 import { easternLocalToIso } from "@/lib/commerce/eastern-input";
 import type { PaymentMethod, PaymentStatus } from "@/lib/commerce/types";
 import {
@@ -188,23 +189,28 @@ function RefundForm({
   leftCents,
   stripe,
   membership,
+  creditGiven,
 }: {
   orderId: string;
   leftCents: number;
   stripe: boolean;
   membership: boolean;
+  creditGiven: CreditAlreadyGiven | "unavailable" | null;
 }) {
   const [amount, setAmount] = useState((leftCents / 100).toFixed(2));
   const [note, setNote] = useState("");
   const [notify, setNotify] = useState(true);
+  const [confirmed, setConfirmed] = useState(false);
   const { run, pending, status, failed } = useOrderAction();
+  // The server asks again, so an unreadable state here only loses the early notice.
+  const full = Math.round(Number(amount) * 100) >= leftCents;
   const label = stripe ? "Record a refund made in Stripe" : "Record a refund";
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         const cents = Math.round(Number(amount) * 100);
-        run(() => recordRefundAction(orderId, cents, note, notify));
+        run(() => recordRefundAction(orderId, cents, note, notify, confirmed));
       }}
       className="space-y-3"
     >
@@ -216,6 +222,30 @@ function RefundForm({
         <p className="text-sm leading-relaxed text-ink-muted">
           Refunding the full amount ends the access this order paid for. A partial refund leaves it on.
         </p>
+      )}
+      {creditGiven === "unavailable" && (
+        <p className="text-sm font-semibold text-signal-danger">
+          Upgrade credit could not be checked. Refresh the page before a full refund.
+        </p>
+      )}
+      {creditGiven && creditGiven !== "unavailable" && (
+        <div className="space-y-1 text-sm leading-relaxed">
+          <p className="font-semibold text-signal-danger">
+            {`An upgrade${creditGiven.upgradeOrderNumber ? ` (order ${creditGiven.upgradeOrderNumber})` : ""} already gave ${creditGiven.creditCents === null ? "an unknown amount" : formatMoney(creditGiven.creditCents)} of credit for this order. A full refund leaves that upgrade on.`}
+          </p>
+          {full && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 font-medium text-ink">
+              <input
+                type="checkbox"
+                required
+                checked={confirmed}
+                onChange={(event) => setConfirmed(event.target.checked)}
+                className="h-5 w-5 shrink-0 accent-accent"
+              />
+              I know the credit was given, and I want to record the full refund
+            </label>
+          )}
+        </div>
       )}
       {stripe && (
         <p className="text-sm leading-relaxed text-ink-muted">
@@ -276,6 +306,7 @@ export function OrderPaymentPanel({
   reference,
   nowEastern,
   membership = false,
+  creditGiven = null,
 }: {
   orderId: string;
   method: PaymentMethod;
@@ -287,6 +318,7 @@ export function OrderPaymentPanel({
   reference: string | null;
   nowEastern: string;
   membership?: boolean;
+  creditGiven?: CreditAlreadyGiven | "unavailable" | null;
 }) {
   const left = amountCents - refundedCents;
   const manualMembership = membership && (method === "paypal" || method === "venmo");
@@ -337,7 +369,13 @@ export function OrderPaymentPanel({
 
   if (paymentStatus === "paid" && amountCents > 0 && left > 0) {
     return (
-      <RefundForm orderId={orderId} leftCents={left} stripe={method === "stripe"} membership={membership} />
+      <RefundForm
+        orderId={orderId}
+        leftCents={left}
+        stripe={method === "stripe"}
+        membership={membership}
+        creditGiven={creditGiven}
+      />
     );
   }
   if (paymentStatus === "refunded") {

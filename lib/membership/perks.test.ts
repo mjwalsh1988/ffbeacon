@@ -16,6 +16,15 @@ describe("includedReviewFor", () => {
   });
 });
 
+describe("includedReviewFor, free by coupon", () => {
+  it.each(["monthly", "season", "yearly"] as const)("includes none on %s", (plan) => {
+    const base = { plan, seasonReduced: false, reviewAddOn: false, freeByCoupon: true };
+    expect(includedReviewFor(base)).toBeNull();
+    expect(includedReviewFor({ ...base, addOnKind: "basic" })).toBe("basic");
+    expect(includedReviewFor({ ...base, addOnKind: "premium" })).toBe("premium");
+  });
+});
+
 describe("perkProductSlug", () => {
   it("reads the slugs from settings", () => {
     expect(perkProductSlug("basic", DEFAULT_MEMBERSHIP_SETTINGS)).toBe("team-review-basic");

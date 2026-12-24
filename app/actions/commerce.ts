@@ -16,7 +16,8 @@ import {
   TEAM_NOT_CHECKED,
   teamReviewRefusal,
 } from "@/lib/commerce/context";
-import { reorderPlace } from "@/lib/commerce/describe";
+import { saveOrderBlueprintView } from "@/lib/commerce/order-snapshot";
+import { membershipPlanName, reorderPlace } from "@/lib/commerce/describe";
 import { createOrderInputSchema, intakeSchema } from "@/lib/commerce/intake";
 import type { LeagueCoreRow } from "@/lib/league-pulse";
 import {
@@ -44,7 +45,7 @@ import {
   type OrderIntake,
   type TradeReviewContext,
 } from "@/lib/commerce/types";
-import { membershipReopenRefusal } from "@/lib/membership/reopen";
+import { checkMembershipReopen, type MembershipRewrite } from "@/lib/membership/reopen";
 
 /**
  * Everything a customer can do to an order.
@@ -159,8 +160,16 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
   let coupon: Coupon | null = null;
   let discountCents = 0;
   if (input.couponCode.trim() !== "") {
-    if (!settings.coupons.enabled) return refused("That code is not valid.");
-    const resolved = await resolveCoupon(admin, input.couponCode, product, user.id);
+    const code = normalizeCode(input.couponCode);
+    if (!settings.coupons.enabled || !code) return refused("That code is not valid.");
+    // Metered like the preview, or this action would be the way to guess codes.
+    const tries = await claimRateLimitSlot({
+      bucket: "order-coupon-preview",
+      max: settings.rateLimits.couponPreviewPerMinute,
+      windowSeconds: 60,
+    });
+    if (!tries) return refused("That is a lot of tries. Give it a minute.");
+    const resolved = await resolveCoupon(admin, code, product, user.id);
     if (!resolved.ok) return refused(resolved.message);
     coupon = resolved.coupon;
     discountCents = resolved.discountCents;
@@ -203,12 +212,13 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
   // 11. Context and intake.
   let context: OrderContext;
   let intake: OrderIntake;
+  let blueprintView: Parameters<typeof saveOrderBlueprintView>[2] = null;
   if (input.kind === "team-review" && league) {
     // Owner rule 2026-12-21: a review is graded on FF Beacon values, whatever
     // the form says. The form's sourceSlug is validated but not used.
     const built = await buildTeamReviewContext(admin, league, input.rosterId, FFBEACON_SOURCE_SLUG);
     if (!built) return refused(missingTeam);
-    context = built;
+    ({ context, blueprintView } = built);
     intake = { ...input.intake, contact: "email" };
   } else if (input.kind === "trade-review" && tradeContext) {
     context = tradeContext;
@@ -250,6 +260,7 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
   });
   if (!created.ok) return refused(created.message);
   const { order } = created;
+  await saveOrderBlueprintView(admin, order.id, blueprintView);
 
   // 13. A code that covers the whole price: no payment step.
   if (price.complimentary) {
@@ -369,7 +380,7 @@ export type ActionResult = { ok: true; redirect?: string } | { ok: false; messag
  * place and its code when it expired, so the door and the code are checked again.
  */
 async function reopenRefusal(order: Order, userId: string): Promise<string | null> {
-  // A membership has its own check, in unpaidTeamRefusal.
+  // A membership has its own check, in checkPayable.
   if (isMembershipContext(order.context)) return null;
   if (order.payment_status !== "expired") return null;
   const admin = createAdminClient();
@@ -401,16 +412,62 @@ function claimStripeRetry(): Promise<boolean> {
  * A team review placed before its team was chopped can still be unpaid, so the
  * team is checked again before a payment is opened.
  */
-async function unpaidTeamRefusal(order: Order, userId: string): Promise<string | null> {
-  if (isMembershipContext(order.context)) {
-    return membershipReopenRefusal(createAdminClient(), order, order.context, userId);
-  }
-  if (order.context.kind === "trade-review") return null;
+async function unpaidTeamRefusal(order: Order): Promise<string | null> {
+  if (isMembershipContext(order.context) || order.context.kind === "trade-review") return null;
   const admin = createAdminClient();
   const league = await readLeagueRow(admin, order.context.sleeperLeagueId);
   if (!league) return TEAM_NOT_CHECKED;
   const refusal = await teamReviewRefusal(admin, league, order.context.rosterId);
   return refusal === "missing" ? "That team is no longer in the league." : refusal;
+}
+
+/**
+ * Why an order may not be paid, and for an expired membership order what it is
+ * rewritten with when it reopens.
+ */
+async function checkPayable(
+  order: Order,
+  userId: string,
+): Promise<{ refusal: string | null; rewrite: MembershipRewrite | null }> {
+  if (isMembershipContext(order.context)) {
+    const check = await checkMembershipReopen(createAdminClient(), order, order.context, userId);
+    return check.ok
+      ? { refusal: null, rewrite: check.rewrite }
+      : { refusal: check.message, rewrite: null };
+  }
+  const refusal = (await reopenRefusal(order, userId)) ?? (await unpaidTeamRefusal(order));
+  return { refusal, rewrite: null };
+}
+
+/** The columns a reopened membership order takes from its new quote. */
+function rewriteColumns(rewrite: MembershipRewrite) {
+  return {
+    list_price_cents: rewrite.listCents,
+    discount_cents: rewrite.discountCents,
+    context: rewrite.context as unknown as JsonColumn,
+  };
+}
+
+/**
+ * An account holds one open membership order (a unique index), so reopening a
+ * second one fails: send the reader to the one that is open. Null for any other
+ * failure.
+ */
+async function openMembershipInstead(
+  error: { code?: string } | null,
+  userId: string,
+): Promise<ActionResult | null> {
+  if (error?.code !== "23505") return null;
+  const { data } = await createAdminClient()
+    .from("orders")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("context->>kind", "membership")
+    .in("payment_status", ["unpaid", "awaiting_confirmation"])
+    .is("stripe_invoice_id", null)
+    .limit(1)
+    .maybeSingle();
+  return data ? { ok: true, redirect: orderPath(data.id) } : null;
 }
 
 /** The money has already arrived on the session: record it and go to the order. */
@@ -455,12 +512,36 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
   if (!(await claimStripeRetry())) {
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
-  const refusal =
-    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order, owned.userId));
+  const { refusal, rewrite } = await checkPayable(order, owned.userId);
   // A refused order may still have a session that is open or already paid.
   if (refusal) return (await answerFromSession(order)) ?? { ok: false, message: refusal };
 
-  const started = await startStripeCheckout(admin, order, email, settings);
+  let payable = order;
+  if (rewrite) {
+    // Money already sent on the old session is recorded as the order stood.
+    const answer = await answerFromSession(order);
+    if (answer) return answer;
+    // Reopened here, before Stripe, so the session is built from the new quote.
+    const { data, error } = await admin
+      .from("orders")
+      .update({
+        ...rewriteColumns(rewrite),
+        payment_status: "unpaid",
+        expires_at: new Date(
+          Date.now() + settings.payments.stripeUnpaidExpiryHours * 60 * 60 * 1000,
+        ).toISOString(),
+      })
+      .eq("id", order.id)
+      .eq("payment_status", "expired")
+      .select("*")
+      .maybeSingle();
+    if (error || !data) {
+      return (await openMembershipInstead(error, owned.userId)) ?? { ok: false, message: OPEN_FAILED };
+    }
+    payable = data as unknown as Order;
+  }
+
+  const started = await startStripeCheckout(admin, payable, email, settings);
   switch (started.kind) {
     case "redirect":
       return { ok: true, redirect: started.url };
@@ -502,8 +583,7 @@ export async function switchPaymentMethodAction(
   if (!(await claimStripeRetry())) {
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
-  const refusal =
-    (await reopenRefusal(order, owned.userId)) ?? (await unpaidTeamRefusal(order, owned.userId));
+  const { refusal, rewrite } = await checkPayable(order, owned.userId);
 
   const answer = await answerFromSession(order);
   if (answer) return answer;
@@ -512,20 +592,24 @@ export async function switchPaymentMethodAction(
   const expiresAt = new Date(
     Date.now() + settings.payments.manualExpiryDays * 24 * 60 * 60 * 1000,
   ).toISOString();
+  const context = rewrite?.context ?? order.context;
   const { data, error } = await admin
     .from("orders")
     .update({
+      ...(rewrite ? rewriteColumns(rewrite) : {}),
       payment_method: method,
       payment_status: "awaiting_confirmation",
       expires_at: expiresAt,
       // PayPal and Venmo never renew, so the order stops saying it will.
-      ...(isMembershipContext(order.context)
+      ...(isMembershipContext(context)
         ? {
             context: {
-              ...order.context,
+              ...context,
               autoRenew: false,
               renewsAt: null,
               renewalCents: null,
+              // Its dates are set when the payment is confirmed.
+              summary: membershipPlanName(context.plan),
             } as unknown as JsonColumn,
           }
         : {}),
@@ -534,7 +618,14 @@ export async function switchPaymentMethodAction(
     .in("payment_status", ["unpaid", "expired"])
     .select("*")
     .maybeSingle();
-  if (error || !data) return { ok: false, message: "We could not switch that. Refresh and try again." };
+  if (error || !data) {
+    return (
+      (await openMembershipInstead(error, owned.userId)) ?? {
+        ok: false,
+        message: "We could not switch that. Refresh and try again.",
+      }
+    );
+  }
 
   const word = method === "paypal" ? "PayPal" : "Venmo";
   await insertEvent(admin, {

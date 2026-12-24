@@ -4846,6 +4846,7 @@ export type Database = {
           order_id: string | null;
           plan: string;
           reminders_sent: string[];
+          replaced_by_order_id: string | null;
           revoked_at: string | null;
           revoked_reason: string | null;
           season_year: number | null;
@@ -4863,6 +4864,7 @@ export type Database = {
           order_id?: string | null;
           plan: string;
           reminders_sent?: string[];
+          replaced_by_order_id?: string | null;
           revoked_at?: string | null;
           revoked_reason?: string | null;
           season_year?: number | null;
@@ -4879,6 +4881,7 @@ export type Database = {
           order_id?: string | null;
           plan?: string;
           reminders_sent?: string[];
+          replaced_by_order_id?: string | null;
           revoked_at?: string | null;
           revoked_reason?: string | null;
           season_year?: number | null;
@@ -4892,6 +4895,13 @@ export type Database = {
           {
             foreignKeyName: "membership_periods_order_id_fkey";
             columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "membership_periods_replaced_by_order_id_fkey";
+            columns: ["replaced_by_order_id"];
             isOneToOne: false;
             referencedRelation: "orders";
             referencedColumns: ["id"];
@@ -6083,6 +6093,33 @@ export type Database = {
           updated_by?: string | null;
         };
         Relationships: [];
+      };
+      order_admin_snapshots: {
+        Row: {
+          blueprint_view: NonNullable<Json>;
+          created_at: string;
+          order_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blueprint_view: NonNullable<Json>;
+          created_at?: string;
+          order_id: string;
+        };
+        Update: {
+          blueprint_view?: NonNullable<Json>;
+          created_at?: string;
+          order_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_admin_snapshots_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: true;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       order_deliverables: {
         Row: {
@@ -10543,6 +10580,22 @@ export type Database = {
           season: number;
           total_points: number;
         }[];
+      };
+      grant_membership_period: {
+        Args: {
+          p_basis_count: number;
+          p_basis_updated_at: string;
+          p_ends_at: string;
+          p_order_id: string;
+          p_plan: string;
+          p_replaces: string[];
+          p_revoked_at: string;
+          p_season_year: number;
+          p_starts_at: string;
+          p_subscription_id: string;
+          p_user_id: string;
+        };
+        Returns: Json;
       };
       league_sync_tick: {
         Args: { p_holder: string; p_lease_seconds: number; p_limit: number };

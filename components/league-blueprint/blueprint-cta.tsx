@@ -6,17 +6,12 @@
  * decoration. An h2 because the overview's panels are h2 siblings.
  */
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowRight } from "lucide-react";
 import { leagueHref } from "@/lib/league-links";
 import type { BlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
-
-/**
- * The eyebrow says "New:" until this date and then simply names the feature,
- * so the word does not live on the page forever.
- */
-const NEW_UNTIL = Date.parse("2027-02-01T05:00:00Z");
 
 export function BlueprintCta({
   sleeperLeagueId,
@@ -24,14 +19,18 @@ export function BlueprintCta({
   viewerRosterId,
   viewerTeamName,
   figure,
-  now = Date.now(),
+  freeUntil,
+  children,
 }: {
+  /** The paywall date, only for a reader who is shown the "before" wording. */
+  freeUntil?: string;
   sleeperLeagueId: string;
   linkUsername: string | null;
   viewerRosterId: number | null;
   viewerTeamName: string | null;
   figure: BlueprintCtaFigure | null;
-  now?: number;
+  /** The review row, last in the block. */
+  children?: ReactNode;
 }) {
   const href =
     viewerRosterId != null
@@ -44,16 +43,20 @@ export function BlueprintCta({
     >
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div>
-          <p className="ss-kicker">
-            {now < NEW_UNTIL ? "New: Game Plan" : "Game Plan"}
-          </p>
+          <p className="ss-kicker">{freeUntil ? `Game Plan, free until ${freeUntil}` : "Game Plan"}</p>
           <h2 id="blueprint-cta-heading" className="mt-2 text-[18px] font-bold leading-snug tracking-tight text-ink">
             {viewerTeamName ? `${viewerTeamName}'s Game Plan` : "A Game Plan for every team"}
           </h2>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Grades by position, buy and sell calls, three trade shapes with a grade on each, and the two best trade
             partners in this league, on one page you can share as a picture.
+            {freeUntil ? " After that it is part of Beacon Plus." : ""}
           </p>
+          {freeUntil && (
+            <Link href={"/plus" as Route} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+              About Beacon Plus
+            </Link>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-4 sm:justify-end">
           {figure && (
@@ -75,6 +78,7 @@ export function BlueprintCta({
           </Link>
         </div>
       </div>
+      {children}
     </section>
   );
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MEMBERSHIP_SETTINGS, mergeMembershipSettings } from "./default-settings";
-import { seasonAt, seasonPassPrice, seasonWindow, targetSeasonYear } from "./seasons";
+import {
+  seasonAt,
+  seasonForPayment,
+  seasonPassPrice,
+  seasonWindow,
+  targetSeasonYear,
+} from "./seasons";
 
 const settings = DEFAULT_MEMBERSHIP_SETTINGS;
 const at = (iso: string) => new Date(iso);
@@ -50,6 +56,24 @@ describe("targetSeasonYear", () => {
 
   it("is null when three are held", () => {
     expect(targetSeasonYear(now, [2027, 2028, 2029], settings)).toBeNull();
+  });
+});
+
+describe("seasonForPayment", () => {
+  it.each([
+    ["the last second of the season", "2028-02-01T04:59:59Z", [], 2027],
+    ["the moment it ends", "2028-02-01T05:00:00Z", [], 2028],
+    ["days after it ends", "2028-02-03T12:00:00Z", [], 2028],
+    ["with the next season held", "2028-02-03T12:00:00Z", [2028], 2029],
+    ["years later", "2030-03-01T12:00:00Z", [], 2030],
+    ["with four seasons held", "2028-02-03T12:00:00Z", [2028, 2029, 2030, 2031], 2032],
+  ])("%s", (_label, paidAt, held, year) => {
+    expect(seasonForPayment(2027, at(paidAt), held, settings)).toBe(year);
+  });
+
+  it("skips a season that is over before the program opens", () => {
+    const late = mergeMembershipSettings({ programStartsOn: "2029-03-01" });
+    expect(seasonForPayment(2027, at("2028-02-03T12:00:00Z"), [], late)).toBe(2029);
   });
 });
 

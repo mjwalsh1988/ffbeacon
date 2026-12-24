@@ -77,7 +77,7 @@ describe("planPurchase without a renewal", () => {
           const result = buy(want, {
             now,
             periods: [held(have, now)],
-            periodPayments: { [`held-${have}`]: 1000 },
+            periodPayments: { [`held-${have}`]: { netPaidCents: 1000, paidAt: null } },
           });
           if (!result.ok) throw new Error(result.message);
           // The future season pass held out of season is still a held period.
@@ -123,8 +123,24 @@ describe("planPurchase without a renewal", () => {
       startsAt: "2027-08-01T04:00:00Z",
       endsAt: "2028-02-01T05:00:00Z",
     });
-    const result = buy("yearly", { periods: [pass], periodPayments: { [pass.id]: 4499 } });
+    const paid = { netPaidCents: 4499, paidAt: OFF_SEASON.toISOString() };
+    const result = buy("yearly", { periods: [pass], periodPayments: { [pass.id]: paid } });
     expect(result).toMatchObject({ kind: "upgrade", creditCents: 4499 });
+  });
+
+  it("credits a pass bought mid-season from the day it was paid", () => {
+    const pass = held("season", IN_SEASON, {
+      startsAt: "2027-08-01T04:00:00Z",
+      endsAt: "2028-02-01T05:00:00Z",
+    });
+    const paid = { netPaidCents: 6200, paidAt: "2027-12-01T05:00:00Z" };
+    const result = buy("yearly", {
+      now: new Date("2027-12-02T05:00:00Z"),
+      periods: [pass],
+      periodPayments: { [pass.id]: paid },
+    });
+    // One day of the 62 bought is used.
+    expect(result).toMatchObject({ kind: "upgrade", creditCents: 6100 });
   });
 
   it("sells the next season when this one is held", () => {

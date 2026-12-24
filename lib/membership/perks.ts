@@ -5,6 +5,8 @@
  *   - A season pass at full price includes a Basic Review. A reduced one does
  *     only when the buyer switched the review add-on on.
  *   - Monthly includes none.
+ *   - A membership a coupon alone made free includes none, on any plan. The
+ *     only review it has is one bought as an add-on.
  *
  * The code is "PLUS" and 10 characters from an alphabet without I, L, O, 0 and
  * 1, so it can be read aloud and typed without mistakes. The caller supplies the
@@ -18,7 +20,10 @@ export function includedReviewFor(input: {
   plan: MembershipPlan;
   seasonReduced: boolean;
   reviewAddOn: boolean;
+  freeByCoupon?: boolean;
+  addOnKind?: IncludedReview | null;
 }): IncludedReview | null {
+  if (input.freeByCoupon) return input.addOnKind ?? null;
   if (input.plan === "yearly") return "premium";
   if (input.plan === "season" && (!input.seasonReduced || input.reviewAddOn)) return "basic";
   return null;

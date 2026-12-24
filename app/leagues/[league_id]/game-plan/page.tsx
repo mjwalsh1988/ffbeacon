@@ -61,6 +61,9 @@ import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
 import { getMembershipAccess, hasFeatureAccess } from "@/lib/membership/access";
 import { loadGamePlanPaywall, loadMonthlyPrice } from "@/lib/membership/game-plan-gate";
 import { loadLockedNotice } from "@/lib/membership/locked-notice";
+import { loadAdWindow, loadCheapestReview } from "@/lib/membership/ad-state";
+import { OverviewReviewRow } from "@/components/membership/overview-review-row";
+import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { LockedGamePlan, type LockedGrade } from "@/components/membership/locked-game-plan";
 import { premiumGamePlanLockedPage } from "@/components/membership/game-plan-locked-page";
 
@@ -116,6 +119,17 @@ const loadTeams = cache(async (leagueRowId: string): Promise<TeamRow[]> => {
     }))
     .sort((a, b) => a.sleeperRosterId - b.sleeperRosterId);
 });
+
+/** The member's unused included review code, or null. A failed read shows none. */
+async function loadIncludedCode(admin: ReturnType<typeof createAdminClient>, userId: string) {
+  try {
+    const free = (await listPerkCodes(admin, userId)).find((c) => c.state === "available");
+    return free ? { reviewName: free.productName, code: free.code } : null;
+  } catch (err) {
+    console.error("[membership] included code read failed", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
 
 /** The sign-in notice's words: its own once the Game Plan is part of Beacon Plus. */
 async function gamePlanNotice(page: ReturnType<typeof lockedLeaguePage>, premium: boolean) {
@@ -292,6 +306,11 @@ export default async function LeagueBlueprintPage({
     }
     const [access, monthlyPrice] = await Promise.all([getMembershipAccess(), loadMonthlyPrice()]);
     const kind = leagueKindOf(league.metadata).kind;
+    // The review row closes the locked page once Beacon Plus is on sale.
+    const review =
+      block === null && context.coverage !== "none" && (await loadAdWindow())
+        ? await loadCheapestReview("blueprint")
+        : null;
     return (
       <LeagueShell {...shell}>
         <LockedGamePlan
@@ -304,6 +323,15 @@ export default async function LeagueBlueprintPage({
           notice={access.userId ? await loadLockedNotice(access.userId) : null}
           draftLine={kind === "dynasty" || kind === "keeper"}
         />
+        {review && (
+          <OverviewReviewRow
+            placement="blueprint"
+            review={review}
+            sleeperLeagueId={sleeperLeagueId}
+            rosterId={chosenByDefault ? null : rosterId}
+            linkUsername={linkUsername}
+          />
+        )}
       </LeagueShell>
     );
   }
@@ -332,6 +360,12 @@ export default async function LeagueBlueprintPage({
     offer.products.some((p) => p.family === "team-review" && p.placements.includes("blueprint"));
   const offerRosterId = chosenByDefault ? null : rosterId;
 
+  // Beacon Plus: a member has paid, so the page sells once, at its foot.
+  const access = (await loadAdWindow()) ? await getMembershipAccess() : null;
+  const memberView = access?.isMember === true;
+  const sellBeside = showOffer && !memberView;
+  const included = memberView && showOffer && access.userId ? await loadIncludedCode(admin, access.userId) : null;
+
   return (
     <LeagueShell {...shell}>
       {/* The controls share a wrapper with the sheet so the sticky bar has the
@@ -344,7 +378,7 @@ export default async function LeagueBlueprintPage({
           </p>
         )}
 
-        {showOffer && (
+        {sellBeside && (
           <ReviewStrip
             offer={offer}
             placement="blueprint"
@@ -358,7 +392,7 @@ export default async function LeagueBlueprintPage({
           />
         )}
 
-        <div className={showOffer ? "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" : ""}>
+        <div className={sellBeside ?"grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" : ""}>
           <div className="min-w-0">
             {choppedWeek !== null ? (
               <div className="mt-6">
@@ -391,6 +425,7 @@ export default async function LeagueBlueprintPage({
                 own={rosterId === viewerRosterId}
                 prefetched={{ context, cached: cachedNow }}
                 offer={showOffer ? offer : null}
+                included={included}
               />
             </Suspense>
             <DecisionValuesNotice
@@ -401,7 +436,7 @@ export default async function LeagueBlueprintPage({
             </>
             )}
           </div>
-          {showOffer && (
+          {sellBeside && (
             <aside
               aria-label="Personal Team Review"
               className="hidden xl:sticky xl:top-20 xl:mt-6 xl:block xl:self-start"
@@ -465,7 +500,10 @@ async function BlueprintBody({
   own,
   prefetched,
   offer,
+  included,
 }: {
+  /** A member's unused included review code, shown atop section 13. */
+  included: { reviewName: string; code: string } | null;
   leagueId: string;
   league: NonNullable<Awaited<ReturnType<typeof getSyncedLeague>>>["league"];
   rosterId: number;
@@ -577,6 +615,7 @@ async function BlueprintBody({
             products={offer.products}
             availability={offer.availability}
             settings={offer.settings}
+            included={included}
           />
         )}
         <footer

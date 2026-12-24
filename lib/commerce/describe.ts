@@ -57,19 +57,25 @@ export function membershipPlanName(plan: MembershipPlan): string {
   return PLAN_NAMES[plan];
 }
 
+function endsAtMidnight(endsAt: string): boolean {
+  const parts = easternParts(new Date(endsAt));
+  return parts.hour === 0 && parts.minute === 0 && parts.second === 0;
+}
+
 /**
- * A window of access in words. The end is exclusive, so a window that ends at
- * midnight reads "through" the day before; any other ends part way through a day.
+ * The instant to print as the last day of access. The end is exclusive, so a
+ * window that ends at midnight Eastern last covers the day before; any other
+ * ends part way through its own day.
  */
+export function lastCoveredInstant(endsAt: string): string {
+  return endsAtMidnight(endsAt) ? new Date(Date.parse(endsAt) - 1).toISOString() : endsAt;
+}
+
+/** A window of access in words: "through" its last whole day, else "to". */
 export function accessWindowWords(startsAt: string | null, endsAt: string | null): string {
   if (!startsAt || !endsAt) return "";
-  const end = new Date(endsAt);
-  const parts = easternParts(end);
-  if (parts.hour === 0 && parts.minute === 0 && parts.second === 0) {
-    const lastDay = new Date(end.getTime() - 1).toISOString();
-    return `${formatEasternDate(startsAt)} through ${formatEasternDate(lastDay)}`;
-  }
-  return `${formatEasternDate(startsAt)} to ${formatEasternDate(endsAt)}`;
+  const joiner = endsAtMidnight(endsAt) ? "through" : "to";
+  return `${formatEasternDate(startsAt)} ${joiner} ${formatEasternDate(lastCoveredInstant(endsAt))}`;
 }
 
 /** What a membership order stores as its subject line. */
@@ -88,7 +94,9 @@ export function renewalSentence(context: MembershipContext): string {
     return `It renews automatically on ${formatEasternDate(context.renewsAt)} for ${formatMoney(context.renewalCents)}.`;
   }
   const end = context.windowEndsAt;
-  return end ? `It does not renew, and ends on ${formatEasternDate(end)}.` : "It does not renew.";
+  return end
+    ? `It does not renew, and ends on ${formatEasternDate(lastCoveredInstant(end))}.`
+    : "It does not renew.";
 }
 
 /** The price of a membership order, line by line, for a receipt and an order page. */
@@ -103,8 +111,10 @@ export function membershipPriceLines(
     if (cents > 0) lines.push({ label, value: `${formatMoney(cents)} off` });
   };
   less("Mid-season price", c.seasonReductionCents);
-  if (c.reviewAddOnCents > 0) {
-    lines.push({ label: "Basic Review add-on", value: formatMoney(c.reviewAddOnCents) });
+  // An add-on can be discounted all the way to nothing and still be listed.
+  if (c.reviewAddOnCents > 0 || c.reviewAddOnKind) {
+    const name = c.reviewAddOnKind === "premium" ? "Premium" : "Basic";
+    lines.push({ label: `${name} Review add-on`, value: formatMoney(c.reviewAddOnCents) });
   }
   less(order.coupon_code ? `Code ${order.coupon_code}` : "Code", c.couponDiscountCents);
   less("Credit for unused time", c.creditCents);

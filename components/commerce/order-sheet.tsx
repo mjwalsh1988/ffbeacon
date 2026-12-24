@@ -32,7 +32,7 @@ import { Leader, RULED, Sheet, SheetSection } from "@/components/league-blueprin
 import { IncludedReviewState, type OrderPerk } from "./included-review-state";
 import { IntakeUpdateForm } from "./intake-update-form";
 import {
-  membershipAccessWords,
+  membershipAccessRow,
   membershipRenewalWords,
   membershipStatusSentence,
 } from "./membership-order-details";
@@ -249,6 +249,7 @@ export function OrderSheet({
     order.payment_status === "awaiting_confirmation" ||
     order.payment_status === "expired";
   const membership = isMembershipContext(context) ? context : null;
+  const access = membership ? membershipAccessRow(order, membership) : null;
   // A paid order draws no Pay section, so a membership numbers what it does draw.
   const afterPay = payable && !readOnly ? 3 : 2;
   const hasPerk = membership != null && (membership.includedReview != null || perk != null);
@@ -282,7 +283,7 @@ export function OrderSheet({
               {isMembershipContext(context) ? (
                 <>
                   <Leader label="Plan">{membershipPlanName(context.plan)}</Leader>
-                  <Leader label="Access">{membershipAccessWords(context)}</Leader>
+                  {access && <Leader label={access.label}>{access.value}</Leader>}
                 </>
               ) : isTradeReviewContext(context) ? (
                 <>
@@ -334,7 +335,7 @@ export function OrderSheet({
               <>
                 <p>
                   <span className="font-semibold text-ink">Renewal when ordered: </span>
-                  {membershipRenewalWords(membership, order.payment_method)}
+                  {membershipRenewalWords(membership, order)}
                 </p>
                 <p>
                   <Link href={"/my-beacon/membership" as Route} className={LINK}>
