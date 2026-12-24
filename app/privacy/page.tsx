@@ -384,7 +384,9 @@ export default async function PrivacyPage() {
               and where in the code it happened, the page address without anything after a
               question mark, your browser&apos;s user agent and window width, how long the page had
               been open, signs that a browser extension or outside script was involved, including
-              an extension&apos;s id, and a salted one-way hash
+              an extension&apos;s id, whether your browser was translating the page, which part of
+              the page had to be drawn again (the names of its HTML tags and style classes, never
+              its text), and a salted one-way hash
               of your IP address. We delete these after 90 days.
             </p>
             <p className="mt-2">

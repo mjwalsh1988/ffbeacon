@@ -7,8 +7,10 @@
  * shadows. Table-based, inline-styled HTML with web-safe font stacks (Arial
  * Narrow / Arial for headings, Arial for text, Courier New for figures).
  *
- * The color-scheme meta tags declare the email dark on purpose: the ground is
- * already dark, so a client that remaps colors has nothing to invert.
+ * The color-scheme meta tags declare the email dark on purpose, because the
+ * ground is already dark. That is a request: some mail clients ignore it and
+ * recolor the email light, so no surface here may be painted a color that
+ * only works on a dark page.
  *
  * Every cell also carries an explicit bgcolor attribute alongside inline CSS so
  * a client that drops CSS still paints the right surface. buildBrandedEmail()
@@ -105,9 +107,12 @@ export function buildBrandedEmail(opts: {
   innerHtml: string;
   textBody: string;
 }): { html: string; text: string } {
-  // The bare mark on a transparent ground, set in a square white frame drawn in
-  // HTML. The frame cell paints its own background, so the mark stays legible
-  // when a mail client recolors the page around it.
+  // The bare mark on a transparent ground, set in a square violet frame drawn
+  // in HTML. The frame cell is painted the same ground as the page around it,
+  // so it reads dark in the email as written, and a mail client that recolors
+  // the page recolors the frame with it. A white cell here stood out as a
+  // light box on the dark page and was turned dark by clients that showed the
+  // rest of the email light.
   // Under /img/email/, the one folder the site's bot protection lets mail
   // proxies load. An image anywhere else is challenged and shows as a blank.
   const logo = `${EMAIL_SITE_URL}/img/email/ff-beacon-logo.png`;
@@ -138,8 +143,8 @@ export function buildBrandedEmail(opts: {
             <td align="left" bgcolor="${C.ground}" style="background-color:${C.ground};border-top:6px solid ${C.ink};padding:24px 0 18px;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td align="center" bgcolor="${C.white}" style="background-color:${C.white};border:2px solid ${C.violet};padding:11px 10px 12px;">
-                    <img src="${logo}" width="72" height="69" alt="FF Beacon" style="display:block;border:0;outline:none;text-decoration:none;width:72px;height:69px;font-family:${FONT_BODY};font-size:12px;font-weight:bold;color:${C.onLamp};" />
+                  <td align="center" bgcolor="${C.ground}" style="background-color:${C.ground};border:2px solid ${C.violet};padding:11px 10px 12px;">
+                    <img src="${logo}" width="72" height="69" alt="FF Beacon" style="display:block;border:0;outline:none;text-decoration:none;width:72px;height:69px;font-family:${FONT_BODY};font-size:12px;font-weight:bold;color:${C.ink};" />
                   </td>
                 </tr>
               </table>

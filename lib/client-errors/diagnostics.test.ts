@@ -3,7 +3,13 @@ import {
   buildClientReport,
   classifyNoise,
   createReporter,
+  describeElement,
+  DESCRIPTOR_PATTERN,
+  firstDifference,
   isHydrationMessage,
+  isTranslated,
+  rebuiltFrom,
+  type ElementLike,
   isOutsideScript,
   REPORT_CAPS,
   scrubText,
@@ -19,9 +25,135 @@ const page: PageSnapshot = {
   scriptUrls: ["https://ffbeacon.com/_next/a.js", "https://www.googletagmanager.com/gtag/js"],
   viewportWidth: 390.4,
   msSinceStart: 812.7,
+  pendingMutations: [],
+  htmlClassName: "font-a font-b",
 };
 
+/** A stand-in element: tag, classes and children, wired to its parent. */
+function el(tag: string, className = "", children: ElementLike[] = []): ElementLike {
+  const node = { nodeType: 1, tagName: tag.toUpperCase(), className, children, parentElement: null };
+  for (const child of children) child.parentElement = node;
+  return node;
+}
+
+const HYDRATION = { kind: "error" as const, message: "Minified React error #418", stack: "" };
+
 const error = { kind: "error" as const, message: "Boom", stack: "Error: Boom\n at x" };
+
+describe("the rebuilt part of the page", () => {
+  it("names an element by its tag and at most three safe class names", () => {
+    expect(describeElement(el("div", "ss-chrome flex min-h-[44px] gap-3"))).toBe(
+      "div.ss-chrome.flex.min-h-[44px]",
+    );
+    // A class with a character outside the allow list is left out, not cleaned.
+    expect(describeElement(el("p", 'a@b.co "quoted" ok'))).toBe("p.ok");
+    expect(describeElement({ tagName: "svg", className: { baseVal: "x" }, children: [] })).toBe("svg");
+    expect(describeElement(el("div", "x".repeat(41)))).toBe("div");
+    expect(describeElement(el("d iv"))).toBe("unknown");
+  });
+
+  it("finds the first place the two sides differ by tag, walking down", () => {
+    const server = [el("div", "row", [el("ul", "", [el("li"), el("li")])])];
+    const browser = [el("div", "row", [el("ul", "", [el("li"), el("a", "link")])])];
+    expect(firstDifference(server, browser)).toEqual({
+      path: ["div.row", "ul"],
+      server: "li",
+      browser: "a.link",
+    });
+  });
+
+  it("says none where one side has no element, and ignores scripts and classes", () => {
+    expect(firstDifference([el("p")], [el("p"), el("span")])).toEqual({
+      path: [],
+      server: "none",
+      browser: "span",
+    });
+    const server = [el("div", "a", [el("script"), el("p")])];
+    const browser = [el("div", "b", [el("p")])];
+    expect(firstDifference(server, browser)).toBeNull();
+  });
+
+  it("stops at its budget on a huge tree", () => {
+    // The only difference is the last of 5,000 children, past the budget.
+    const wide = (last: string) => [
+      el("div", "", Array.from({ length: 5000 }, (_, i) => el(i === 4999 ? last : "p"))),
+    ];
+    expect(firstDifference(wide("p"), wide("span"))).toBeNull();
+    expect(firstDifference(wide("p"), wide("span"), [], { left: 10_000 })).not.toBeNull();
+  });
+
+  it("reads where, what was removed and what was built from the pending changes", () => {
+    const oldRow = el("section", "old", [el("p")]);
+    const newRow = el("section", "new", [el("h2")]);
+    const target = el("article", "sheet");
+    el("main", "", [target]);
+    const rebuilt = rebuiltFrom([
+      { target: el("head"), removedNodes: [], addedNodes: [el("link")] },
+      { target, removedNodes: [{ nodeType: 8 }, oldRow, { nodeType: 3 }], addedNodes: [] },
+      { target, removedNodes: [], addedNodes: [newRow, el("script")] },
+    ]);
+    expect(rebuilt).toEqual({
+      where: ["main", "article.sheet"],
+      server: ["section.old"],
+      browser: ["section.new"],
+      difference: { path: ["section.new"], server: "p", browser: "h2" },
+    });
+  });
+
+  it("is null when nothing was removed, or a node was only moved", () => {
+    const moved = el("div");
+    const target = el("main");
+    expect(rebuiltFrom([])).toBeNull();
+    expect(rebuiltFrom([{ target, removedNodes: [], addedNodes: [el("div")] }])).toBeNull();
+    expect(rebuiltFrom([{ target, removedNodes: [moved], addedNodes: [moved] }])).toBeNull();
+  });
+
+  it("picks the parent that was rebuilt over one that only reordered more children", () => {
+    const shuffled = [el("li"), el("li"), el("li")];
+    const list = el("ul");
+    const sheet = el("article");
+    const rebuilt = rebuiltFrom([
+      { target: list, removedNodes: shuffled, addedNodes: [...shuffled].reverse() },
+      { target: sheet, removedNodes: [el("p")], addedNodes: [el("h2")] },
+    ]);
+    expect(rebuilt).toMatchObject({ where: ["article"], server: ["p"], browser: ["h2"] });
+  });
+
+  it("caps its lists and sends only allow-listed characters", () => {
+    const target = el("main");
+    const rebuilt = rebuiltFrom([
+      {
+        target,
+        removedNodes: Array.from({ length: 30 }, (_, i) => el("div", `c${i} ${"y".repeat(40)} z`)),
+        addedNodes: [],
+      },
+    ]);
+    expect(rebuilt?.server).toHaveLength(REPORT_CAPS.descriptorItems);
+    for (const item of [...(rebuilt?.server ?? []), ...(rebuilt?.where ?? [])]) {
+      expect(item.length).toBeLessThanOrEqual(REPORT_CAPS.descriptor);
+      expect(item).toMatch(DESCRIPTOR_PATTERN);
+    }
+  });
+
+  it("is reported for a hydration error only", () => {
+    const target = el("main");
+    const pendingMutations = [{ target, removedNodes: [el("p")], addedNodes: [el("span")] }];
+    expect(buildClientReport(HYDRATION, { ...page, pendingMutations }).rebuilt).toMatchObject({
+      server: ["p"],
+      browser: ["span"],
+    });
+    expect(buildClientReport(error, { ...page, pendingMutations }).rebuilt).toBeNull();
+    expect(buildClientReport(HYDRATION, page).rebuilt).toBeNull();
+  });
+
+  it("notices a page the browser is translating", () => {
+    expect(isTranslated("font-a translated-ltr")).toBe(true);
+    expect(isTranslated("translated-rtl")).toBe(true);
+    expect(isTranslated("not-translated-ltr-here")).toBe(false);
+    expect(buildClientReport(error, page).translated).toBe(false);
+    expect(buildClientReport(error, { ...page, htmlClassName: "translated-ltr" }).translated).toBe(true);
+  });
+});
 
 describe("buildClientReport", () => {
   it("reports a clean page as clean", () => {

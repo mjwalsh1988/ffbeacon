@@ -5,6 +5,7 @@
  * Goes to the same address as the other owner alerts.
  */
 
+import { NO_ELEMENT, type RebuiltReport } from "../client-errors/diagnostics";
 import { formatEastern } from "../datetime";
 import { CRON_HEALTH_ALERT_TO } from "./cron-health-emails";
 import { buildBrandedEmail, emailHeading, emailParagraph, emailQuoteCard, esc } from "./layout";
@@ -25,7 +26,32 @@ export type ClientErrorAlert = {
   unsentLastDay: number;
   /** Every script URL in the stack is on another host. */
   outsideScript: boolean;
+  /** The part of the page React rebuilt after a hydration error, when known. */
+  rebuilt: RebuiltReport | null;
+  /** The browser was translating the page. */
+  translated: boolean;
 };
+
+/** Between an element and the one inside it. Words, so a screen reader reads a path. */
+const INSIDE = ", then ";
+
+const elementWords =(descriptor: string) => (descriptor === NO_ELEMENT ? "nothing" : descriptor);
+
+/** The rows that say which part of the page was rebuilt. Hydration errors only. */
+function rebuiltRows(alert: ClientErrorAlert): Array<{ label: string; value: string }> {
+  if (alert.kind !== "hydration") return [];
+  const { rebuilt } = alert;
+  if (!rebuilt) return [{ label: "Part of the page rebuilt", value: "Not captured" }];
+  const difference = rebuilt.difference
+    ? `Inside ${rebuilt.difference.path.join(INSIDE) || "the rebuilt part"}: the server sent ${elementWords(rebuilt.difference.server)}, the browser built ${elementWords(rebuilt.difference.browser)}.`
+    : "No difference found in the elements compared. It may be in text, in an attribute, or further down the page.";
+  return [
+    { label: "Part of the page rebuilt", value: rebuilt.where.join(INSIDE) || "The top of the page" },
+    { label: "Server sent", value: rebuilt.server.join(", ") || "Nothing" },
+    { label: "Browser built", value: rebuilt.browser.join(", ") || "Nothing" },
+    { label: "First difference", value: difference },
+  ];
+}
 
 const WHAT: Record<ClientErrorAlert["kind"], string> = {
   hydration: "A page did not match between the server and the browser (hydration error)",
@@ -66,16 +92,20 @@ export function buildClientErrorEmail(alert: ClientErrorAlert): {
 } {
   const headline = WHAT[alert.kind];
   const extensionFound = alert.extensionDetected || alert.unexpectedTags.length > 0;
-  const verdict = extensionFound
-    ? "This looks like a browser extension: content we did not put there was on the page."
-    : alert.outsideScript
-      ? "This came from an outside script."
-      : "This looks like our code: no extension content was found on the page. An extension that only edits text or attributes would not show here.";
+  const verdict = alert.translated && alert.kind === "hydration"
+    ? "The browser was translating this page. Translation rewrites the page and may be the cause of this error."
+    : extensionFound
+      ? "This looks like a browser extension: content we did not put there was on the page."
+      : alert.outsideScript
+        ? "This came from an outside script."
+        : "This may be our code: no extension content was found at the top level of the page. An extension that changes something deeper in the page would not show here.";
 
   const rows = [
     { label: "Page", value: alert.path },
     { label: "Time", value: formatEastern(alert.occurredAt) },
     { label: "Error", value: alert.message },
+    ...rebuiltRows(alert),
+    { label: "Page being translated", value: alert.translated ? "Yes" : "No" },
     {
       label: "Browser extension detected",
       value: alert.extensionDetected ? "Yes" : "No",

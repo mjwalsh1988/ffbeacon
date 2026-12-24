@@ -19,6 +19,8 @@ const alert: ClientErrorAlert = {
   suppressed: 0,
   unsentLastDay: 0,
   outsideScript: false,
+  rebuilt: null,
+  translated: false,
 };
 
 describe("client error email", () => {
@@ -29,7 +31,9 @@ describe("client error email", () => {
     expect(text).toContain("Time: Dec 24, 2026, 12:30 PM EST");
     expect(text).toContain("Browser extension detected: No");
     expect(text).toContain("Browser: Chrome on Windows");
-    expect(text).toContain("This looks like our code");
+    expect(text).toContain("This may be our code");
+    expect(text).toContain("Part of the page rebuilt: Not captured");
+    expect(text).toContain("Page being translated: No");
     expect(text).not.toContain("without an email");
     expect(html).toContain("&lt;b&gt;");
   });
@@ -46,6 +50,51 @@ describe("client error email", () => {
     expect(text).toContain("Unexpected tags: loom-bar");
     expect(text).toContain("This looks like a browser extension");
     expect(text).toContain("3 other times");
+  });
+
+  it("says which part of the page was rebuilt and where the two sides differ", () => {
+    const { text } = buildClientErrorEmail({
+      ...alert,
+      rebuilt: {
+        where: ["main", "article.sheet"],
+        server: ["section.old"],
+        browser: ["section.new"],
+        difference: { path: ["section.new", "ul"], server: "none", browser: "li.row" },
+      },
+    });
+    expect(text).toContain("Part of the page rebuilt: main, then article.sheet");
+    expect(text).toContain("Server sent: section.old");
+    expect(text).toContain("Browser built: section.new");
+    expect(text).toContain(
+      "First difference: Inside section.new, then ul: the server sent nothing, the browser built li.row.",
+    );
+  });
+
+  it("says so when the elements match, and when the page was being translated", () => {
+    const { text } = buildClientErrorEmail({
+      ...alert,
+      translated: true,
+      rebuilt: { where: [], server: ["p"], browser: ["p"], difference: null },
+    });
+    expect(text).toContain("Part of the page rebuilt: The top of the page");
+    // Not "the elements are the same": the comparison stops at a budget.
+    expect(text).toContain("No difference found in the elements compared.");
+    expect(text).toContain("or further down the page.");
+    expect(text).toContain("Translation rewrites the page and may be the cause");
+    expect(text).toContain("Page being translated: Yes");
+    expect(text).not.toContain("our code");
+  });
+
+  it("does not blame translation for an error that is not a hydration error", () => {
+    const { text } = buildClientErrorEmail({ ...alert, kind: "rejection", translated: true });
+    expect(text).not.toContain("may be the cause");
+    expect(text).toContain("This may be our code");
+    expect(text).toContain("Page being translated: Yes");
+  });
+
+  it("leaves the rebuilt rows out of an error that is not a hydration error", () => {
+    const { text } = buildClientErrorEmail({ ...alert, kind: "error" });
+    expect(text).not.toContain("Part of the page rebuilt");
   });
 
   it("blames an outside script instead of our code", () => {

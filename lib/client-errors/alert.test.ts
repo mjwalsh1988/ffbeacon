@@ -91,6 +91,8 @@ function report(nowMs: number, path = "/a", message = "Boom", ipHash = `ip${rows
     unexpectedTags: [],
     userAgent: "",
     outsideScript: false,
+    rebuilt: null,
+    translated: false,
   };
 }
 

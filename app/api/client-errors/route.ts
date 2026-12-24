@@ -20,6 +20,7 @@ import {
   capMessage,
   capStack,
   classifyNoise,
+  DESCRIPTOR_PATTERN,
   isHydrationMessage,
   isOutsideScript,
   REPORT_CAPS,
@@ -34,6 +35,10 @@ import { createAdminClient } from "@/lib/supabase/server";
 const tags = z
   .array(z.string().max(REPORT_CAPS.tag).regex(TAG_PATTERN))
   .max(REPORT_CAPS.listItems);
+
+/** An element as its tag and class names. The pattern admits no space, so no sentence. */
+const descriptor = z.string().min(1).max(REPORT_CAPS.descriptor).regex(DESCRIPTOR_PATTERN);
+const descriptors = z.array(descriptor).max(REPORT_CAPS.descriptorItems);
 
 const reportSchema = z.strictObject({
   kind: z.enum(["error", "rejection"]),
@@ -51,6 +56,19 @@ const reportSchema = z.strictObject({
   foreignScripts: z.number().int().min(0).max(1000),
   viewportWidth: z.number().int().min(0).max(100_000),
   msSinceStart: z.number().int().min(0).max(86_400_000),
+  // Optional: a browser still running the script of an earlier deploy sends neither.
+  rebuilt: z
+    .strictObject({
+      where: descriptors,
+      server: descriptors,
+      browser: descriptors,
+      difference: z
+        .strictObject({ path: descriptors, server: descriptor, browser: descriptor })
+        .nullable(),
+    })
+    .nullable()
+    .optional(),
+  translated: z.boolean().optional(),
 });
 
 const done = () => new Response(null, { status: 204 });
@@ -76,6 +94,9 @@ export async function POST(req: Request): Promise<Response> {
     const path = scrubText(report.path);
     const kind = isHydrationMessage(message) ? "hydration" : report.kind;
     const noise = classifyNoise(message, stack);
+    // Kept for a hydration error only: nothing else rebuilds part of the page.
+    const rebuilt = kind === "hydration" ? (report.rebuilt ?? null) : null;
+    const translated = report.translated === true;
 
     const ipHash = hashClientIp(req, "client-error");
     const fromNetwork =
@@ -126,6 +147,8 @@ export async function POST(req: Request): Promise<Response> {
           foreignScripts: report.foreignScripts,
           viewportWidth: report.viewportWidth,
           msSinceStart: report.msSinceStart,
+          rebuilt,
+          translated,
         },
       })
       .select("id, created_at")
@@ -146,6 +169,8 @@ export async function POST(req: Request): Promise<Response> {
           extensionDetected: report.extension.detected,
           extensionIds: report.extension.ids,
           unexpectedTags: [...report.htmlTags, ...report.bodyTags],
+          rebuilt,
+          translated,
           userAgent,
           ipHash,
           outsideScript: isOutsideScript(stack, new URL(req.url).host),

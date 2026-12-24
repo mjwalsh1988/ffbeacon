@@ -19868,3 +19868,21 @@ ERR-LOG-01 | completed | Browser errors recorded and emailed (2026-12-24)
      | Privacy page sentence. Built to find the cause of the hydration
      | error seen on the order page. One Opus review.
      | Gate for all four: typecheck, lint, tests (13,533), build.
+
+EMAIL-LOGO-01 | completed | Email logo frame follows the email, not a white box (2026-12-24)
+     | The logo sat in a cell painted white, which showed as a white
+     | square on the dark email and turned dark in mail apps that
+     | recolor the email light. The cell is now the email ground, so it
+     | always matches the page around it. All 13 Supabase auth templates
+     | rebuilt and pasted into the dashboard, each reloaded and compared.
+     | One Opus review, one stale comment fixed.
+ERR-LOG-02 | completed | Hydration reports say which part of the page was rebuilt (2026-12-24)
+     | The 418 seen on the order page was reported once from a player
+     | page and could not be reproduced (29 watched loads). A hydration
+     | report now carries the rebuilt part of the page as tag and class
+     | names and the first element that differs, plus whether the
+     | browser was translating the page. Alert email shows both and no
+     | longer says the error is ours on thin evidence. Privacy sentence
+     | updated. Checked on a local production build with a page made
+     | to mismatch; no measurable cost in the browser. One Opus review.
+     | Gate for both: typecheck, lint, tests, build.

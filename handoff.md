@@ -1312,6 +1312,14 @@ Read this block first; it is newer than everything above.
   rows are deleted after 90 days (the league-view-alerts run).
   details.extensionDetected, extensionIds, htmlTags and bodyTags say
   whether something we did not ship was on the page.
+  HYDRATION 418, state at end of 2026-12-24: one real report so far
+  (/players/jaylen-waddle-7526, Chrome on Linux). Not reproduced in 5
+  local loads, 12 live loads of that page and 12 live loads of the
+  order page, so the cause is still unknown. A hydration report now
+  carries details.rebuilt (where, server, browser, difference: the
+  part of the page React rebuilt, as tag and class names, and the
+  first element that differs) and details.translated. Read the next
+  report's details.rebuilt.difference before looking anywhere else.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead

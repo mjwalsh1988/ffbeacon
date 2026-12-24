@@ -53,6 +53,13 @@ const good = {
   msSinceStart: 900,
 };
 
+const rebuilt = {
+  where: ["main", "article.sheet"],
+  server: ["section.old"],
+  browser: ["section.new"],
+  difference: { path: ["section.new"], server: "none", browser: "li.min-h-[44px]" },
+};
+
 async function post(body: unknown, headers: Record<string, string> = {}) {
   const res = await POST(
     new Request("https://ffbeacon.com/api/client-errors", {
@@ -90,17 +97,38 @@ describe("POST /api/client-errors", () => {
   });
 
   it.each([
-    ["oversized", { ...good, stack: "x".repeat(9000) }],
+    ["oversized", { ...good, stack: "x".repeat(13_000) }],
     ["over a field cap", { ...good, message: "x".repeat(501) }],
     ["not JSON", "nope"],
     ["wrong shape", { ...good, viewportWidth: "390" }],
     ["an extra key", { ...good, email: "a@b.co" }],
     ["an extra nested key", { ...good, extension: { detected: false, ids: [], x: 1 } }],
     ["a query string in the path", { ...good, path: "/a?token=1" }],
+    ["page text in the rebuilt part", { ...good, rebuilt: { ...rebuilt, server: ["p Hello Sam"] } }],
+    ["an extra key in the rebuilt part", { ...good, rebuilt: { ...rebuilt, html: "<p>" } }],
+    ["too many rebuilt elements", { ...good, rebuilt: { ...rebuilt, browser: Array(9).fill("p") } }],
+    ["an overlong rebuilt element", { ...good, rebuilt: { ...rebuilt, where: ["p".repeat(81)] } }],
   ])("drops %s", async (_name, body) => {
     await post(body);
     expect(h.insert).not.toHaveBeenCalled();
     expect(h.claim).not.toHaveBeenCalled();
+  });
+
+  it("stores and emails the rebuilt part of a hydration error", async () => {
+    await post({ ...good, rebuilt, translated: true });
+    expect(h.insert.mock.calls[0][0].details).toMatchObject({ rebuilt, translated: true });
+    expect(h.email.mock.calls[0][1]).toMatchObject({ rebuilt, translated: true });
+  });
+
+  it("takes a report from an earlier deploy, which sends neither new field", async () => {
+    await post(good);
+    expect(h.insert.mock.calls[0][0].details).toMatchObject({ rebuilt: null, translated: false });
+  });
+
+  it("keeps no rebuilt part for an error that is not a hydration error", async () => {
+    await post({ ...good, message: "Boom", rebuilt });
+    expect(h.insert.mock.calls[0][0].details.rebuilt).toBeNull();
+    expect(h.email.mock.calls[0][1]).toMatchObject({ rebuilt: null });
   });
 
   it.each([

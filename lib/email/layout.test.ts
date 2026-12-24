@@ -19,9 +19,16 @@ describe("buildBrandedEmail header logo", () => {
     expect(img).toContain("display:block");
   });
 
-  it("frames the mark in a cell that paints its own background", () => {
-    expect(html).toContain(`bgcolor="${EMAIL_COLORS.white}"`);
-    expect(html).toContain(`border:2px solid ${EMAIL_COLORS.violet}`);
+  it("frames the mark in a cell painted the same ground as the page", () => {
+    const cell = html.match(/<td[^>]*border:2px solid[^>]*>/)?.[0] ?? "";
+    expect(cell).toContain(`bgcolor="${EMAIL_COLORS.ground}"`);
+    expect(cell).toContain(`background-color:${EMAIL_COLORS.ground}`);
+    expect(cell).toContain(`border:2px solid ${EMAIL_COLORS.violet}`);
+  });
+
+  it("paints no white surface anywhere in the shell", () => {
+    expect(html).not.toContain(`bgcolor="${EMAIL_COLORS.white}"`);
+    expect(html).not.toContain(`background-color:${EMAIL_COLORS.white}`);
   });
 
   it("no longer references the black circle image", () => {

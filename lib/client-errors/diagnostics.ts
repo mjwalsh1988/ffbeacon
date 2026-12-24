@@ -19,8 +19,13 @@ export const REPORT_CAPS = {
   listItems: 10,
   extensionId: 64,
   tag: 60,
+  /** One element named as its tag and a few class names. */
+  descriptor: 80,
+  descriptorItems: 8,
+  /** Elements compared when looking for the first difference. */
+  rebuiltWalk: 3000,
   /** The largest body the route reads. */
-  bodyBytes: 8192,
+  bodyBytes: 12_288,
   /** Reports per page load. */
   perLoad: 3,
   /** And of errors that are not ours, counted apart. */
@@ -40,6 +45,41 @@ export type ClientErrorPayload = {
   foreignScripts: number;
   viewportWidth: number;
   msSinceStart: number;
+  /** The part of the page React threw away and built again, when it did. */
+  rebuilt: RebuiltReport | null;
+  /** The browser was translating the page, which rewrites it. */
+  translated: boolean;
+};
+
+/**
+ * Which part of the page was rebuilt after a hydration error. Every string is
+ * an element named as its tag and up to three class names. No text, no
+ * attribute values.
+ */
+export type RebuiltReport = {
+  /** The element the rebuilt part sits in, outermost ancestor first. */
+  where: string[];
+  /** The top elements the server sent, which were removed. */
+  server: string[];
+  /** The top elements the browser built in their place. */
+  browser: string[];
+  /** The first place the two differ. Null when the elements are the same. */
+  difference: { path: string[]; server: string; browser: string } | null;
+};
+
+/** The parts of a DOM element this file reads. */
+export type ElementLike = {
+  tagName: string;
+  className?: unknown;
+  children: ArrayLike<ElementLike>;
+  parentElement?: ElementLike | null;
+};
+
+/** The parts of a MutationRecord this file reads. */
+export type MutationLike = {
+  target: unknown;
+  removedNodes: ArrayLike<unknown>;
+  addedNodes: ArrayLike<unknown>;
 };
 
 /** What the browser reads off the page at the moment of an error. */
@@ -54,6 +94,10 @@ export type PageSnapshot = {
   scriptUrls: string[];
   viewportWidth: number;
   msSinceStart: number;
+  /** Page changes not yet delivered to the observer: the commit in progress. */
+  pendingMutations: MutationLike[];
+  /** The class attribute of the html element. */
+  htmlClassName: string;
 };
 
 const EXTENSION_URL = /^(?:chrome-extension|moz-extension|safari-web-extension|webkit-masked-url):\/\/([a-z0-9-]*)/i;
@@ -140,6 +184,134 @@ export function unexpectedBodyTags(tags: string[]): string[] {
   return [...new Set(found)].slice(0, REPORT_CAPS.listItems);
 }
 
+/** The only characters an element descriptor may carry. The route accepts nothing else. */
+export const DESCRIPTOR_PATTERN = /^[a-z0-9:._\-[\]/%()#,!]+$/i;
+
+/** Stands for "no element here" on one side of a difference. */
+export const NO_ELEMENT = "none";
+
+/** Tags that are never part of what a reader sees rebuilt. */
+const NOT_CONTENT = new Set(["script", "template", "style", "link", "meta"]);
+
+function isElement(node: unknown): node is ElementLike {
+  return (
+    typeof node === "object" &&
+    node !== null &&
+    (node as { nodeType?: unknown }).nodeType === 1 &&
+    typeof (node as { tagName?: unknown }).tagName === "string"
+  );
+}
+
+/** An element as its tag and up to three class names: "div.ss-chrome.flex". */
+export function describeElement(element: ElementLike): string {
+  const tag = element.tagName.toLowerCase();
+  if (!DESCRIPTOR_PATTERN.test(tag)) return "unknown";
+  const classes =
+    typeof element.className === "string"
+      ? element.className
+          .split(/\s+/)
+          .filter((name) => name.length > 0 && name.length <= 40 && DESCRIPTOR_PATTERN.test(name))
+          .slice(0, 3)
+      : [];
+  return [tag, ...classes].join(".").slice(0, REPORT_CAPS.descriptor);
+}
+
+function contentChildren(element: ElementLike): ElementLike[] {
+  return Array.from(element.children).filter(
+    (child) => !NOT_CONTENT.has(child.tagName.toLowerCase()),
+  );
+}
+
+/**
+ * The first place two lists of elements differ by tag, walking down in step.
+ * Class names are not compared: React does not treat them as a mismatch.
+ */
+export function firstDifference(
+  server: ElementLike[],
+  browser: ElementLike[],
+  path: string[] = [],
+  budget: { left: number } = { left: REPORT_CAPS.rebuiltWalk },
+): RebuiltReport["difference"] {
+  const length = Math.max(server.length, browser.length);
+  for (let i = 0; i < length; i += 1) {
+    if (budget.left <= 0) return null;
+    budget.left -= 1;
+    const a = server[i];
+    const b = browser[i];
+    if (!a || !b || a.tagName.toLowerCase() !== b.tagName.toLowerCase()) {
+      return {
+        path: path.slice(-REPORT_CAPS.descriptorItems),
+        server: a ? describeElement(a) : NO_ELEMENT,
+        browser: b ? describeElement(b) : NO_ELEMENT,
+      };
+    }
+    const deeper = firstDifference(
+      contentChildren(a),
+      contentChildren(b),
+      [...path, describeElement(b)],
+      budget,
+    );
+    if (deeper) return deeper;
+  }
+  return null;
+}
+
+/**
+ * Read which part of the page was rebuilt out of the page changes made in the
+ * commit that reported a hydration error: the parent that lost the most
+ * elements, what it lost and what it was given.
+ */
+export function rebuiltFrom(records: MutationLike[]): RebuiltReport | null {
+  const byTarget = new Map<unknown, { removed: ElementLike[]; added: ElementLike[] }>();
+  for (const record of records) {
+    let entry = byTarget.get(record.target);
+    if (!entry) {
+      entry = { removed: [], added: [] };
+      byTarget.set(record.target, entry);
+    }
+    for (const node of Array.from(record.removedNodes)) {
+      if (isElement(node) && !NOT_CONTENT.has(node.tagName.toLowerCase())) entry.removed.push(node);
+    }
+    for (const node of Array.from(record.addedNodes)) {
+      if (isElement(node) && !NOT_CONTENT.has(node.tagName.toLowerCase())) entry.added.push(node);
+    }
+  }
+  let target: unknown = null;
+  let found: { removed: ElementLike[]; added: ElementLike[] } | null = null;
+  for (const [key, entry] of byTarget) {
+    // An element put back where it was removed from was moved, not rebuilt.
+    const kept = new Set(entry.added.filter((node) => entry.removed.includes(node)));
+    const rebuilt = {
+      removed: entry.removed.filter((node) => !kept.has(node)),
+      added: entry.added.filter((node) => !kept.has(node)),
+    };
+    if (rebuilt.removed.length > (found?.removed.length ?? 0)) {
+      target = key;
+      found = rebuilt;
+    }
+  }
+  if (!found) return null;
+  const { removed, added } = found;
+
+  const where: string[] = [];
+  let ancestor = isElement(target) ? target : null;
+  while (ancestor && where.length < REPORT_CAPS.descriptorItems) {
+    where.unshift(describeElement(ancestor));
+    ancestor = ancestor.parentElement ?? null;
+  }
+  return {
+    where,
+    server: removed.slice(0, REPORT_CAPS.descriptorItems).map(describeElement),
+    browser: added.slice(0, REPORT_CAPS.descriptorItems).map(describeElement),
+    difference: firstDifference(removed, added),
+  };
+}
+
+/** Chrome and Edge mark the html element while they translate a page. */
+export function isTranslated(htmlClassName: string): boolean {
+  return /(?:^|\s)translated-(?:ltr|rtl)(?:\s|$)/.test(htmlClassName);
+}
+
 function foreignScriptCount(urls: string[], origin: string): number {
   let count = 0;
   for (const url of urls) {
@@ -174,6 +346,10 @@ export function buildClientReport(
     foreignScripts: foreignScriptCount(page.scriptUrls, page.origin),
     viewportWidth: wholeNumber(page.viewportWidth, 100_000),
     msSinceStart: wholeNumber(page.msSinceStart, 86_400_000),
+    // Only a hydration error rebuilds part of the page. For any other error
+    // the pending changes are whatever the page happened to be doing.
+    rebuilt: isHydrationMessage(error.message) ? rebuiltFrom(page.pendingMutations) : null,
+    translated: isTranslated(page.htmlClassName),
   };
 }
 
