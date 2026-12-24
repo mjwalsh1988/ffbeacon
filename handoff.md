@@ -21,7 +21,7 @@ Working rules for this build, from the owner:
 | BP-02 | done | Ask BEAM master switch, stored off, migration 0397 applied |
 | BP-03 | done | Beacon Profile removed from the code |
 | BP-04 | done | Opus review of BP-02 and BP-03, findings fixed |
-| BP-05 | pending | Beacon Profile database cleanup, only after the code is live |
+| BP-05 | done | Beacon Profile database cleanup, migration 0407 applied, both buckets removed, guide entries deleted and reworded, types regenerated |
 | BP-06 | done | Beacon Plus: owner answers, docs/beacon-plus-plan.md, migration 0398 applied, types regenerated |
 | BP-07 | done, lead reviewed | Pure rule modules in lib/membership/ (142 tests). Lead added: a season ending before the program start is never sold, a season window never starts before the program start, a remainder under 50 cents is waived (waivedCents), renewal reminder default 21 days. Opus review still owed (fold into the Stage B review). |
 | BP-08 | done | docs/beacon-plus-design.md: the design and final copy for /plus, checkout, the locked Game Plan, ads, the menu mark and /my-beacon/membership. Section 8 lists old "no subscription" copy to change. Stages C and D build from it. |

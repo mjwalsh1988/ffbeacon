@@ -19492,12 +19492,18 @@ BP-04 | completed | Opus review of BP-02 and BP-03, findings fixed (2026-12-23)
      | Fresh uncached switch read for the two hour-cached pages, admin save
      | status region, a save that matches no row now fails, wrapping alerts.
 
-BP-05 | pending | Beacon Profile database cleanup, AFTER the code is live
-     | Must wait for a deploy: the live site still reads these tables. Drop
-     | the two profile policies on ranking boards, the eleven signal tables,
-     | their functions, four ranking board columns, the storage policies and
-     | both buckets, strip three keys from sleeper_league_settings, and
-     | delete or reword the guide entries listed in handoff.md.
+BP-05 | completed | Beacon Profile database cleanup, after the code went live (2026-12-24)
+     | Migration 0407 applied: the two profile policies on ranking boards,
+     | the eleven signal tables (13 handles, 3 posts, 1 reaction), their 14
+     | functions, four ranking board columns with their checks and indexes,
+     | and the four signal-media storage policies are gone, and three keys
+     | are out of sleeper_league_settings. Buckets signal-media (6 images)
+     | and signal-reaction-emojis (empty) removed through the Storage API.
+     | Guide: 2 pages and 19 entries deleted, 9 entries reworded. Types
+     | regenerated. Checked: anon reads no ranking boards, an owner reads
+     | their own, bio and avatar_path unchanged. Gate passed: typecheck,
+     | lint, tests (13,338), build. The old profile addresses answer 404 on
+     | a local build; the live site answered curl with its bot check.
 
 WSIS-FIX-01 | completed | Who Should I Start: unplayed weeks no longer read as missed (2026-12-23)
      | Visitor report: the fantasy playoff weeks showed as "Did not play"

@@ -8761,355 +8761,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      signal_comments: {
-        Row: {
-          author_user_id: string;
-          body: string;
-          created_at: string;
-          edited_at: string | null;
-          gif: Json | null;
-          hidden: boolean;
-          hidden_at: string | null;
-          hidden_by: string | null;
-          hidden_reason: string | null;
-          id: string;
-          post_id: string;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          author_user_id: string;
-          body: string;
-          created_at?: string;
-          edited_at?: string | null;
-          gif?: Json | null;
-          hidden?: boolean;
-          hidden_at?: string | null;
-          hidden_by?: string | null;
-          hidden_reason?: string | null;
-          id?: string;
-          post_id: string;
-          updated_at?: string;
-        };
-        Update: {
-          author_user_id?: string;
-          body?: string;
-          created_at?: string;
-          edited_at?: string | null;
-          gif?: Json | null;
-          hidden?: boolean;
-          hidden_at?: string | null;
-          hidden_by?: string | null;
-          hidden_reason?: string | null;
-          id?: string;
-          post_id?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "signal_comments_post_id_fkey";
-            columns: ["post_id"];
-            isOneToOne: false;
-            referencedRelation: "signal_posts";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      signal_follows: {
-        Row: {
-          created_at: string;
-          followee_user_id: string;
-          follower_user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          followee_user_id: string;
-          follower_user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          followee_user_id?: string;
-          follower_user_id?: string;
-        };
-        Relationships: [];
-      };
-      signal_handle_history: {
-        Row: {
-          changed_at: string;
-          old_handle: string;
-          signal_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          changed_at?: string;
-          old_handle: string;
-          signal_id: string;
-        };
-        Update: {
-          changed_at?: string;
-          old_handle?: string;
-          signal_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "signal_handle_history_signal_id_fkey";
-            columns: ["signal_id"];
-            isOneToOne: false;
-            referencedRelation: "signals";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      signal_post_images: {
-        Row: {
-          alt_text: string;
-          created_at: string;
-          height: number;
-          id: string;
-          ordinal: number;
-          post_id: string;
-          storage_path: string;
-          width: number;
-        };
-        ComputedFields: never;
-        Insert: {
-          alt_text: string;
-          created_at?: string;
-          height: number;
-          id?: string;
-          ordinal: number;
-          post_id: string;
-          storage_path: string;
-          width: number;
-        };
-        Update: {
-          alt_text?: string;
-          created_at?: string;
-          height?: number;
-          id?: string;
-          ordinal?: number;
-          post_id?: string;
-          storage_path?: string;
-          width?: number;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "signal_post_images_post_id_fkey";
-            columns: ["post_id"];
-            isOneToOne: false;
-            referencedRelation: "signal_posts";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      signal_posts: {
-        Row: {
-          body: string;
-          created_at: string;
-          edited_at: string | null;
-          gif: Json | null;
-          hidden: boolean;
-          hidden_at: string | null;
-          hidden_by: string | null;
-          hidden_reason: string | null;
-          id: string;
-          pinned: boolean;
-          signal_id: string;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          body: string;
-          created_at?: string;
-          edited_at?: string | null;
-          gif?: Json | null;
-          hidden?: boolean;
-          hidden_at?: string | null;
-          hidden_by?: string | null;
-          hidden_reason?: string | null;
-          id?: string;
-          pinned?: boolean;
-          signal_id: string;
-          updated_at?: string;
-        };
-        Update: {
-          body?: string;
-          created_at?: string;
-          edited_at?: string | null;
-          gif?: Json | null;
-          hidden?: boolean;
-          hidden_at?: string | null;
-          hidden_by?: string | null;
-          hidden_reason?: string | null;
-          id?: string;
-          pinned?: boolean;
-          signal_id?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "signal_posts_signal_id_fkey";
-            columns: ["signal_id"];
-            isOneToOne: false;
-            referencedRelation: "signals";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      signal_reaction_counts: {
-        Row: {
-          count: number;
-          reaction_type_id: string;
-          target_id: string;
-          target_type: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          count?: number;
-          reaction_type_id: string;
-          target_id: string;
-          target_type: string;
-        };
-        Update: {
-          count?: number;
-          reaction_type_id?: string;
-          target_id?: string;
-          target_type?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "signal_reaction_counts_reaction_type_id_fkey";
-            columns: ["reaction_type_id"];
-            isOneToOne: false;
-            referencedRelation: "signal_reaction_types";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      signal_reaction_types: {
-        Row: {
-          char: string | null;
-          created_at: string;
-          display_order: number;
-          id: string;
-          image_path: string | null;
-          is_active: boolean;
-          kind: string;
-          label: string;
-          slug: string;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          char?: string | null;
-          created_at?: string;
-          display_order?: number;
-          id?: string;
-          image_path?: string | null;
-          is_active?: boolean;
-          kind: string;
-          label: string;
-          slug: string;
-          updated_at?: string;
-        };
-        Update: {
-          char?: string | null;
-          created_at?: string;
-          display_order?: number;
-          id?: string;
-          image_path?: string | null;
-          is_active?: boolean;
-          kind?: string;
-          label?: string;
-          slug?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      signal_reactions: {
-        Row: {
-          created_at: string;
-          id: string;
-          reaction_type_id: string;
-          target_id: string;
-          target_type: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          id?: string;
-          reaction_type_id: string;
-          target_id: string;
-          target_type: string;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: string;
-          reaction_type_id?: string;
-          target_id?: string;
-          target_type?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "signal_reactions_reaction_type_id_fkey";
-            columns: ["reaction_type_id"];
-            isOneToOne: false;
-            referencedRelation: "signal_reaction_types";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      signal_reports: {
-        Row: {
-          created_at: string;
-          details: string | null;
-          id: string;
-          reason: string;
-          reporter_user_id: string;
-          status: string;
-          target_id: string;
-          target_type: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          details?: string | null;
-          id?: string;
-          reason: string;
-          reporter_user_id: string;
-          status?: string;
-          target_id: string;
-          target_type: string;
-        };
-        Update: {
-          created_at?: string;
-          details?: string | null;
-          id?: string;
-          reason?: string;
-          reporter_user_id?: string;
-          status?: string;
-          target_id?: string;
-          target_type?: string;
-        };
-        Relationships: [];
-      };
-      signal_reserved_handles: {
-        Row: {
-          handle: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          handle: string;
-        };
-        Update: {
-          handle?: string;
-        };
-        Relationships: [];
-      };
       signal_scout_activity_counters: {
         Row: {
           action: string;
@@ -9447,93 +9098,6 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
-      };
-      signals: {
-        Row: {
-          accent: string;
-          avatar_path: string | null;
-          banner_path: string | null;
-          bio: string | null;
-          created_at: string;
-          display_name: string;
-          favorite_player_id: string | null;
-          favorite_team: string | null;
-          follower_count: number;
-          handle: string;
-          headline: string | null;
-          hidden: boolean;
-          hidden_at: string | null;
-          hidden_reason: string | null;
-          id: string;
-          layout: string;
-          layout_config: NonNullable<Json>;
-          links: NonNullable<Json>;
-          published_at: string | null;
-          status: string;
-          updated_at: string;
-          user_id: string;
-          visibility: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          accent?: string;
-          avatar_path?: string | null;
-          banner_path?: string | null;
-          bio?: string | null;
-          created_at?: string;
-          display_name: string;
-          favorite_player_id?: string | null;
-          favorite_team?: string | null;
-          follower_count?: number;
-          handle: string;
-          headline?: string | null;
-          hidden?: boolean;
-          hidden_at?: string | null;
-          hidden_reason?: string | null;
-          id?: string;
-          layout?: string;
-          layout_config?: NonNullable<Json>;
-          links?: NonNullable<Json>;
-          published_at?: string | null;
-          status?: string;
-          updated_at?: string;
-          user_id: string;
-          visibility?: string;
-        };
-        Update: {
-          accent?: string;
-          avatar_path?: string | null;
-          banner_path?: string | null;
-          bio?: string | null;
-          created_at?: string;
-          display_name?: string;
-          favorite_player_id?: string | null;
-          favorite_team?: string | null;
-          follower_count?: number;
-          handle?: string;
-          headline?: string | null;
-          hidden?: boolean;
-          hidden_at?: string | null;
-          hidden_reason?: string | null;
-          id?: string;
-          layout?: string;
-          layout_config?: NonNullable<Json>;
-          links?: NonNullable<Json>;
-          published_at?: string | null;
-          status?: string;
-          updated_at?: string;
-          user_id?: string;
-          visibility?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "signals_favorite_player_id_fkey";
-            columns: ["favorite_player_id"];
-            isOneToOne: false;
-            referencedRelation: "players";
-            referencedColumns: ["id"];
-          },
-        ];
       };
       site_layout_settings: {
         Row: {
@@ -9988,10 +9552,6 @@ export type Database = {
           includes_defenders: boolean;
           left_off_player_ids: string[];
           name: string;
-          profile_is_primary: boolean;
-          profile_sort: number;
-          profile_top_n: number | null;
-          profile_visible: boolean;
           scope: string;
           seed_source_slug: string | null;
           tier_breaks: number[];
@@ -10009,10 +9569,6 @@ export type Database = {
           includes_defenders?: boolean;
           left_off_player_ids?: string[];
           name: string;
-          profile_is_primary?: boolean;
-          profile_sort?: number;
-          profile_top_n?: number | null;
-          profile_visible?: boolean;
           scope?: string;
           seed_source_slug?: string | null;
           tier_breaks?: number[];
@@ -10029,10 +9585,6 @@ export type Database = {
           includes_defenders?: boolean;
           left_off_player_ids?: string[];
           name?: string;
-          profile_is_primary?: boolean;
-          profile_sort?: number;
-          profile_top_n?: number | null;
-          profile_visible?: boolean;
           scope?: string;
           seed_source_slug?: string | null;
           tier_breaks?: number[];
@@ -10936,12 +10488,6 @@ export type Database = {
       set_default_source: { Args: { target_slug: string }; Returns: undefined };
       show_limit: { Args: Record<PropertyKey, never>; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
-      signal_gif_valid: { Args: { gif: Json }; Returns: boolean };
-      signal_links_valid: { Args: { links: Json }; Returns: boolean };
-      signal_target_publicly_viewable: {
-        Args: { t_id: string; t_type: string };
-        Returns: boolean;
-      };
       try_acquire_league_sync_lease: {
         Args: { p_holder: string; p_seconds: number };
         Returns: boolean;
@@ -11103,12 +10649,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -11130,12 +10676,13 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -11154,12 +10701,13 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -11178,12 +10726,13 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -11196,11 +10745,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
