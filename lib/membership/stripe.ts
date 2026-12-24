@@ -407,6 +407,10 @@ export async function cancelSubscriptionNow(
   return (await endSubscription(admin, row, reason, by)) === "ended";
 }
 
+/**
+ * Any end but the hold's own takes a chargeback hold off with it: the renewal is over
+ * for another reason, so there is nothing left to turn back on.
+ */
 async function endSubscription(
   admin: Client,
   row: SubscriptionRow,
@@ -439,6 +443,7 @@ async function endSubscription(
       status: "canceled",
       canceled_at: (ended && row.canceled_at) || new Date().toISOString(),
       cancel_reason: recorded,
+      ...(ended ? {} : { renewal_held_at: null }),
     });
   } catch (err) {
     console.error("[membership] cancel failed", row.id, err instanceof Error ? err.message : err);
@@ -463,6 +468,110 @@ async function endSubscription(
     });
   }
   return "ended";
+}
+
+/** What the hold reads and writes when it has to end a renewal at once. */
+async function endHeldNow(
+  admin: Client,
+  row: SubscriptionRow,
+  by: Actor,
+  gone: boolean,
+): Promise<CancelRenewalResult> {
+  const elsewhere = { ok: true, atOnce: true, paidThrough: null, elsewhere: true } as const;
+  const release = async () => {
+    if (!row.renewal_held_at) return;
+    const { error } = await admin
+      .from("membership_subscriptions")
+      .update({ renewal_held_at: null })
+      .eq("id", row.id)
+      .eq("renewal_held_at", row.renewal_held_at);
+    if (error) throw new Error(error.message);
+  };
+  try {
+    // The reason is claimed in one step, so another path's is never written over.
+    const claimed = await admin
+      .from("membership_subscriptions")
+      .update({ cancel_reason: "admin" })
+      .eq("id", row.id)
+      .neq("status", "canceled")
+      .is("cancel_reason", null)
+      .select("*")
+      .maybeSingle();
+    if (claimed.error) throw new Error(claimed.error.message);
+    let target = claimed.data;
+    if (!target) {
+      const latest = await admin
+        .from("membership_subscriptions")
+        .select("*")
+        .eq("id", row.id)
+        .maybeSingle();
+      if (latest.error) throw new Error(latest.error.message);
+      if (!latest.data) return { ok: false };
+      target = latest.data;
+    }
+    const others = target.cancel_reason !== null && target.cancel_reason !== "admin";
+    if (target.status === "canceled" || (gone && others)) {
+      if (others) await release();
+      return elsewhere;
+    }
+
+    // Stripe may still charge it, whoever else is ending it, so it is ended here.
+    let stripeId = target.stripe_subscription_id;
+    if (!stripeId && target.stripe_customer_id && target.origin_order_id) {
+      if (stripeMode(target.livemode) === "other") throw new Error(OTHER_MODE);
+      stripeId = (await findAtStripe(target.stripe_customer_id, target.origin_order_id))?.id ?? null;
+    }
+    let invoicesStopped = true;
+    if (stripeId) {
+      const answer = await deleteAtStripe(stripeId, target.livemode);
+      if (answer !== "ended") {
+        if (answer === "refused" && claimed.data) {
+          const undone = await admin
+            .from("membership_subscriptions")
+            .update({ cancel_reason: null })
+            .eq("id", row.id)
+            .eq("cancel_reason", "admin");
+          if (undone.error) throw new Error(undone.error.message);
+        }
+        return changeFailed(answer === "unconfirmed");
+      }
+      invoicesStopped = await stopInvoices(stripeId);
+    }
+    const reason = (target.cancel_reason as CancelReason | null) ?? "admin";
+    const written = await admin
+      .from("membership_subscriptions")
+      .update({ status: "canceled", canceled_at: new Date().toISOString() })
+      .eq("id", row.id)
+      .neq("status", "canceled")
+      .select("cancel_reason")
+      .maybeSingle();
+    if (written.error) return changeFailed(true);
+    if (written.data) {
+      await insertMembershipEvent(admin, {
+        userId: row.user_id,
+        kind: "subscription_canceled",
+        subscriptionId: row.id,
+        orderId: row.origin_order_id,
+        title: "Renewal canceled",
+        data: { reason: written.data.cancel_reason ?? reason },
+        ...by,
+      });
+    }
+    if (!invoicesStopped) {
+      await noteCancelFailed(admin, {
+        userId: row.user_id,
+        subscriptionId: row.id,
+        orderId: row.origin_order_id,
+        reason,
+      });
+    }
+    if (!others) return { ok: true, atOnce: true, paidThrough: null };
+    await release();
+    return elsewhere;
+  } catch (err) {
+    console.error("[membership] cancel failed", row.id, err instanceof Error ? err.message : err);
+    return changeFailed(true);
+  }
 }
 
 /**
@@ -570,6 +679,8 @@ export type CancelRenewalResult =
       atOnce: boolean;
       /** The end of access just paid for and not yet recorded here. */
       paidThrough: string | null;
+      /** Set for a hold only: another path ended it, for its own reason. */
+      elsewhere?: true;
     };
 
 /** A renewal date this close may have its invoice drafted while Stripe is asked. */
@@ -579,7 +690,8 @@ const RENEWAL_MARGIN_MS = 60_000;
  * Turn a renewal off so that nothing more is charged. "Cancel at the period end"
  * does not stop an invoice already drafted for the new period, so a renewal
  * whose charge has started, or was declined, ends at once. Paid access is never
- * touched here. `hold` is a stop the site may undo later (chargeback-hold.ts).
+ * touched here. `hold` is a stop the site may undo later (chargeback-hold.ts). It
+ * leaves alone a renewal that another path, such as an upgrade, is already ending.
  */
 export async function cancelRenewal(
   admin: Client,
@@ -588,7 +700,8 @@ export async function cancelRenewal(
   hold = false,
 ): Promise<CancelRenewalResult> {
   if (row.status === "canceled") return { ok: false };
-  const now = async (): Promise<CancelRenewalResult> => {
+  const now = async (gone = false): Promise<CancelRenewalResult> => {
+    if (hold) return endHeldNow(admin, row, by, gone);
     const reason = by.actor === "customer" ? "customer" : "admin";
     const result = await endSubscription(admin, row, reason, by);
     return result === "ended"
@@ -608,8 +721,9 @@ export async function cancelRenewal(
   try {
     if (stripeMode(row.livemode) === "other") throw new Error(OTHER_MODE);
     const read = await retrieveSubscription(stripeId);
-    if (isMissing(read) && stripeMode(row.livemode) === "same") return now();
+    if (isMissing(read) && stripeMode(row.livemode) === "same") return now(true);
     const sub = need(read, "read the subscription");
+    if (sub.status === "canceled") return now(true);
     const invoices = await cycleInvoices(stripeId);
     const end = periodEndMs(sub, row);
     const running = sub.status === "active" || sub.status === "trialing";

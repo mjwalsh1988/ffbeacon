@@ -17,6 +17,7 @@ import { handleRenewalEvent } from "./renewals";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
 import {
   cancelRenewal,
+  cancelSubscriptionNow,
   changeRenewalPlan,
   createSubscriptionForOrder,
   keepMonthlyUntilSeason,
@@ -1102,6 +1103,104 @@ describe("the end of the paid period", () => {
     await over();
     expect(row()).toMatchObject({ status: "canceled", cancel_reason: "admin" });
     expect((h.send.mock.calls[0][0] as { text: string }).text).toContain("Join again");
+  });
+});
+
+describe("a renewal that an upgrade is ending in the same moment", () => {
+  const deleted = async () => {
+    const { followUp } = await handleRenewalEvent(
+      db.client,
+      {
+        type: "customer.subscription.deleted",
+        created: Date.parse(NOW) / 1000,
+        data: { object: { id: "sub_1", metadata: { product: "ffbeacon_membership" } } },
+      },
+      DEFAULT_COMMERCE_SETTINGS as never,
+      {},
+    );
+    await followUp?.();
+  };
+  const upgrade = () => cancelSubscriptionNow(db.client, { ...row() }, "upgrade");
+  const upgraded = () => {
+    expect(row()).toMatchObject({
+      status: "canceled",
+      cancel_reason: "upgrade",
+      canceled_at: NOW,
+      renewal_held_at: null,
+    });
+    const ended = db.tables.membership_events.filter((e) => e.kind === "subscription_canceled");
+    expect(ended.map((e) => e.data)).toEqual([{ reason: "upgrade" }]);
+    expect(kinds().filter((k) => String(k).startsWith("chargeback_"))).toEqual([]);
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+  };
+
+  it.each([
+    ["a chargeback opens", () => event("renewal", "created")],
+    ["the hourly run settles one", hourly],
+    ["a chargeback is lost", () => event("renewal", "closed", "lost")],
+  ])("%s: the upgrade stands and no ended email goes out", async (what, work) => {
+    if (work === hourly) db.tables.orders[1].dispute_status = "open";
+    // After Stripe ended it and before the upgrade wrote that down.
+    meanwhile = work;
+    expect(await upgrade()).toBe(true);
+    upgraded();
+    await deleted();
+    await hourly();
+    upgraded();
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it("leaves no mark when the upgrade died before it was written down", async () => {
+    await event("first", "created");
+    // Marked as held, and ended at Stripe by an upgrade that never finished.
+    row().cancel_reason = "upgrade";
+    stripe.status = "canceled";
+    await deleted();
+    expect(row()).toMatchObject({
+      status: "canceled",
+      cancel_reason: "upgrade",
+      renewal_held_at: null,
+    });
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it("takes the mark off a held renewal that is then upgraded", async () => {
+    await event("first", "created");
+    expect(row().renewal_held_at).toBe(NOW);
+    expect(await upgrade()).toBe(true);
+    expect(row()).toMatchObject({ cancel_reason: "upgrade", renewal_held_at: null });
+    await event("first", "closed", "won");
+    expect(kinds()).not.toContain("chargeback_renewal_over");
+  });
+
+  it("still ends one Stripe may charge, under the upgrade's reason", async () => {
+    seed({ status: "past_due", cancel_reason: "upgrade" });
+    stripe.status = "past_due";
+    await event("renewal", "created");
+    expect(stripe.status).toBe("canceled");
+    upgraded();
+  });
+
+  it("a declined renewal with no other end is ended for the chargeback", async () => {
+    seed({ status: "past_due" });
+    stripe.status = "past_due";
+    await event("renewal", "created");
+    expect(row()).toMatchObject({
+      status: "canceled",
+      cancel_reason: "admin",
+      renewal_held_at: NOW,
+    });
+    expect(kinds()).toEqual(["subscription_canceled", "chargeback_renewal_stopped"]);
+  });
+
+  it("gives the reason back when Stripe refuses to end a declined one", async () => {
+    seed({ status: "past_due" });
+    stripe.status = "past_due";
+    refuse = 2;
+    await event("renewal", "created");
+    expect(row()).toMatchObject({ status: "past_due", cancel_reason: null, renewal_held_at: NOW });
+    await hourly();
+    expect(row()).toMatchObject({ status: "canceled", cancel_reason: "admin" });
   });
 });
 

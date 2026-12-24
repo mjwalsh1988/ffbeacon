@@ -880,6 +880,8 @@ async function handleDeleted(
       status: "canceled",
       canceled_at: row.canceled_at ?? eventIso(event),
       cancel_reason: reason,
+      // Ended by another path than a chargeback hold, so a hold has nothing to keep.
+      ...(row.cancel_reason && row.cancel_reason !== "admin" ? { renewal_held_at: null } : {}),
     })
     .eq("id", row.id);
   if (error) throw new Error(error.message);

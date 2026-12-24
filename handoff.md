@@ -1020,6 +1020,59 @@ Read this block first; it is newer than everything above.
   the chargeback opened is ended at once and does not come back after a
   win; the member buys again. Reason in the header of
   lib/membership/chargeback-hold.ts.
+  STEP 2 STARTED 2026-12-24. TEST OBJECTS TO CLEAN UP WHEN DONE: Stripe
+  test clock clock_1Uq4u2Kczl6r6N4oObwPRkUs (deleting it deletes its
+  customer cus_VroXfzcZ2u2PME and subscriptions; the first clock is
+  already deleted); also delete payment_webhook_events rows with
+  livemode false from the test hours; database rows:
+  stripe_customers for the admin account with livemode false, the
+  membership_settings row "global" (sales on, program start
+  2026-12-01, test only, delete it), and every membership order,
+  period, renewal, event and perk code the test account gets. Local
+  server: port 3100, scripts run-local.mjs, forward-events.mjs and
+  stripe.mjs in the session scratchpad
+  C:\Users\mjwal\AppData\Local\Temp\claude\s\600252937402\scratchpad.
+  STEP 2 RESULTS SO FAR (2026-12-24, real Stripe test mode, test clock):
+  PASS: monthly by card (order, access, renewal with trial to the next
+  month); a renewal on the clock; card changed at Stripe is followed
+  (only a NEWER card, by design); declined renewal shows payment failed
+  with the last day; Update your card opens Stripe's page and the next
+  retry recovers; ended after the grace days by the hourly job (Stripe
+  subscription canceled, open invoice voided); upgrade monthly to
+  yearly by card (credit, monthly ended, review code issued); dispute
+  opened, hold placed by the hourly job, WON lifts it at Stripe (the
+  metadata cancel_at filter ran); dispute LOST refunds the order,
+  removes access, restores the replaced month, switches the code off.
+  NOTES: Stripe's dispute test card raises the dispute in the same
+  second as the payment, before the renewal exists, so the webhook
+  cannot hold it and the hourly job does; a real dispute comes days
+  later. A purchase on a clock already advanced past today fails with
+  "trial_end" (clock artifact): use a fresh clock per scenario.
+  DEFECT FOUND AND FIXED (tests added, gate passed, not yet rerun
+  against real Stripe): a hold landing in the same second as an upgrade
+  overwrote the monthly renewal's cancel reason ("upgrade" became
+  "admin"), left a held mark on a canceled row and queued the
+  membership ended email. The hold now leaves alone a renewal another
+  path is ending. Files: lib/membership/stripe.ts (endHeldNow),
+  chargeback-hold.ts, renewals.ts (handleDeleted).
+  ALSO PASS: monthly bought while holding a coming season pass. The
+  checkout showed six full charges, then about $2.04 on July 24, and
+  the stop on August 1, 2027; Stripe holds that stop date (cancel_at)
+  on the renewal. The last part month charge itself was not run on a
+  clock.
+  CLEANUP DONE 2026-12-24: both test clocks deleted at Stripe (with
+  their customers and subscriptions); every test row removed
+  (orders, periods, renewals, events, codes, the test stripe_customers
+  row, test webhook events, the membership_settings "global" row);
+  local server and forwarder stopped. The cleanup list above is
+  finished. Order numbers FFB-100003 to FFB-100010 were used up by
+  test orders; the sequence was not reset.
+  STILL TO RUN (start a local server and a fresh clock again): the
+  last part month charge on a clock (A7, B3, F2); season pass
+  and yearly renewals; PayPal or Venmo purchase confirmed in admin;
+  cancel, resume, move to a smaller plan; refund of a pass from admin;
+  renewal at the agreed price after a price change; cancel in the hour
+  a renewal invoice is in draft.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead

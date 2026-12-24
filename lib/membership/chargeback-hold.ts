@@ -8,7 +8,8 @@ import "server-only";
  * account's open chargebacks (open-chargebacks.ts), and renewal_held_at on the
  * renewal, set only while the site is the one that stopped it. A member or an
  * admin who asks for the renewal to stop clears that mark, and then nothing here
- * turns it back on.
+ * turns it back on. Whatever else ends the renewal clears it too, and its reason stands:
+ * an upgrade in the same second as the chargeback is not put down to the chargeback.
  *
  *   open, renewal on         mark it, and set it to stop at the period end
  *   none open, marked        turn it back on and email the member, or record that
@@ -37,7 +38,6 @@ import { openChargebackOrders } from "./open-chargebacks";
 import { scheduledEnd } from "./season-switch";
 import {
   cancelRenewal,
-  cancelSubscriptionNow,
   hasUnsettledInvoice,
   noteCancelFailed,
   resumeHeldRenewal,
@@ -125,6 +125,7 @@ async function stopRenewal(admin: Client, row: SubscriptionRow, orderId: string)
   if (!stopped.ok) {
     throw new Error("Stripe did not confirm the stop of a renewal with an open chargeback.");
   }
+  if (stopped.elsewhere) return;
   await insertMembershipEvent(admin, {
     userId: row.user_id,
     kind: HOLD_EVENTS.stopped,
@@ -248,10 +249,9 @@ export async function endChargebackHolds(
     const stops = starting || mayCharge(row) || (await lastChargeWaits(row).catch(() => true));
     if (!stops && !row.renewal_held_at) continue;
     if (stops) {
-      const stopped = starting
-        ? await cancelSubscriptionNow(admin, row, "admin")
-        : (await cancelRenewal(admin, row, { actor: "system" }, true)).ok;
-      if (!stopped) {
+      const stopped = await cancelRenewal(admin, row, { actor: "system" }, true);
+      if (stopped.ok && stopped.elsewhere) continue;
+      if (!stopped.ok) {
         await noteCancelFailed(admin, {
           userId: row.user_id,
           subscriptionId: row.id,
@@ -260,11 +260,18 @@ export async function endChargebackHolds(
         });
       }
     }
+    const lifted = await admin
+      .from("membership_subscriptions")
+      .update({ renewal_held_at: null })
+      .eq("id", row.id);
+    if (lifted.error) throw new Error(lifted.error.message);
+    // Read when the period ends, so it is not put down to the member. One written by
+    // another path since the row was read stands.
     const { error } = await admin
       .from("membership_subscriptions")
-      // The reason is read when the period ends, so it is not put down to the member.
-      .update({ renewal_held_at: null, cancel_reason: row.cancel_reason ?? "admin" })
-      .eq("id", row.id);
+      .update({ cancel_reason: "admin" })
+      .eq("id", row.id)
+      .is("cancel_reason", null);
     if (error) throw new Error(error.message);
     await insertMembershipEvent(admin, {
       userId: row.user_id,

@@ -19741,3 +19741,18 @@ BP-47 | completed | Review of BP-43 to BP-46 and its fixes (2026-12-24)
      | page, the Orders line and four emails; the Terms dispute sentence
      | corrected. Gate passed: typecheck, lint, tests (13,162), build.
      | Not yet done: Stripe test mode run, browser pass.
+
+BP-48 | completed | Stripe test mode run, first part, and its fix (2026-12-24)
+     | Real Stripe test mode on a local server with a test clock. Passed:
+     | monthly by card, a renewal, a card changed at Stripe, a declined
+     | renewal and its recovery through Update your card, ended after the
+     | grace days, upgrade monthly to yearly by card, a chargeback held by
+     | the hourly job then won (renewal back on) and one lost (refund,
+     | access removed, replaced month restored, review code off), and
+     | monthly bought while holding a coming season pass (stop date set at
+     | Stripe). One defect found and fixed with tests: a chargeback hold
+     | landing in the same second as an upgrade no longer overwrites the
+     | upgrade reason, leaves no held mark and sends no ended email.
+     | Gate passed: typecheck, lint, tests (13,170), build. All test rows
+     | and Stripe test objects removed. Not yet done: the rest of the
+     | Stripe run listed in handoff.md, Stripe dashboard, browser pass.
