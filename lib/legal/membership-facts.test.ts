@@ -144,4 +144,29 @@ it("the terms say what a payment dispute does to a renewal", async () => {
   );
   expect(terms).toContain("unless you canceled it yourself or the renewal date has passed");
   expect(terms).toContain("so does a season pass renewal that was still to start after monthly");
+  expect(terms).toContain(
+    "Card purchases of Beacon Plus and changes to a renewal then stay off on your account until we turn them back on.",
+  );
+  expect(terms).toContain("Where checkout offers PayPal or Venmo, you can still buy a plan that way.");
+  expect(terms).not.toContain("you can buy a plan again");
+  expect(terms).toContain("A payment gives no credit while a dispute about it is open at your bank");
+});
+
+it("the privacy page is true for a member who pays from a bank account", async () => {
+  m.load.mockResolvedValue(settings());
+  const privacy = text(renderToStaticMarkup(await PrivacyPage()));
+  expect(privacy).toContain("Stripe saves your payment method so that we can charge the renewals.");
+  expect(privacy).toContain("We do not store your card number or bank details");
+  expect(privacy).toContain("update the payment method Stripe has saved for it");
+  expect(privacy).not.toMatch(/saves your card|declined cards?\b|To charge a card/);
+});
+
+it("the terms date a review code from the later start, and renew any payment made at Stripe", async () => {
+  m.load.mockResolvedValue(settings());
+  const terms = text(renderToStaticMarkup(await TermsPage()));
+  expect(terms).toContain(
+    "expires 12 months after we issue it, or after Beacon Plus starts if that is later. If you",
+  );
+  expect(terms).toContain("by card, digital wallet or bank account, renews automatically until you cancel it.");
+  expect(terms).toContain("PayPal and Venmo payments are one payment for one period and never renew.");
 });

@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   declined: null as null | Record<string, unknown>,
   underway: false,
   liveFails: false,
+  live: null as null | Record<string, unknown>,
+  hold: null as null | "open" | "lost",
 }));
 
 vi.mock("server-only", () => ({}));
@@ -36,8 +38,12 @@ vi.mock("@/lib/membership/store", () => ({
   loadPeriodPayments: async () => ({}),
   loadLiveSubscription: async () => {
     if (h.liveFails) throw new Error("down");
-    return null;
+    return h.live;
   },
+}));
+vi.mock("@/lib/membership/open-chargebacks", async (original) => ({
+  ...(await original<typeof import("@/lib/membership/open-chargebacks")>()),
+  readCardHold: async () => h.hold,
 }));
 vi.mock("@/lib/membership/settings", () => ({
   loadMembershipSettings: async () => mergeMembershipSettings({ sales: { enabled: true } }),
@@ -77,12 +83,26 @@ beforeEach(() => {
   h.declined = null;
   h.underway = false;
   h.liveFails = false;
+  h.live = null;
+  h.hold = null;
 });
 
 describe("the plans", () => {
   it("are dated from what the account already holds", async () => {
     h.periods = [period("2027-03-01T05:00:00.000Z", "2027-04-01T04:00:00.000Z")];
     expect((await loadPlusPage(NOW)).plans[0].access).toBe("Access from April 1, 2027, one month at a time.");
+  });
+
+  it.each([
+    ["lost", "You already have this plan, and its renewal is off."],
+    ["open", "Renewal is stopped while a payment dispute with your bank is open."],
+  ] as const)("do not send a member to turn a renewal back on with a dispute %s", async (hold, words) => {
+    h.hold = hold;
+    h.periods = [period("2027-03-01T05:00:00.000Z", "2027-04-01T04:00:00.000Z")];
+    h.live = { id: "s1", plan: "monthly", status: "active", cancelAtPeriodEnd: true };
+    const page = JSON.stringify(await loadPlusPage(NOW));
+    expect(page).toContain(words);
+    expect(page).not.toContain("Turn its renewal back on");
   });
 
   it("say they are for a new membership when the account cannot be read", async () => {

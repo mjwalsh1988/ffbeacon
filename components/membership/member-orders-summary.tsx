@@ -40,7 +40,7 @@ export async function memberOrdersSummary(session: SupabaseClient<Database>) {
     const through = coveredThrough(periods, now);
     const stopsAt = keptUntil(sub, now);
     if (isLiveRenewal(sub) && sub.status === "past_due") {
-      line = "Your card was declined on your last Beacon Plus renewal.";
+      line = "Your payment was declined on your last Beacon Plus renewal.";
     } else if (await readRenewing(session, user.id, periods, sub, now)) {
       line = "Your membership renewal is being processed.";
     } else if (isLiveRenewal(sub) && sub.held && sub.cancelAtPeriodEnd && through) {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/membership/grants", () => ({
+  CREDIT_DISPUTED_KIND: "credit_disputed",
   CREDIT_KEPT_KIND: "credit_for_kept_access",
   REVIEW_USED_LATE_KIND: "review_used_after_pricing",
 }));
@@ -91,6 +92,28 @@ describe("a paid order", () => {
     const notices = await load();
     expect(notices.map((n) => n.kind)).toEqual(["no_access", "credit_conflict"]);
     expect(notices[0].note).toContain("trying again does not help");
+  });
+
+  it("says access waits while the credited payment is disputed, until it is given", async () => {
+    period = null;
+    events = [
+      event("credit_disputed", "Access is waiting"),
+      event("fulfillment_failed", "The grant step failed", "open chargeback"),
+    ];
+    const [notice, ...rest] = await load();
+    expect(rest).toEqual([]);
+    expect(notice.kind).toBe("no_access");
+    expect(notice.note).toContain("While that is open no access is given.");
+    // The order is still granted on a win, however late, so a full grant would double it.
+    expect(notice.note).toContain("give only a short bridge");
+    expect(notice.note).not.toContain("30 days");
+    expect(notice.note).not.toContain("nothing more is needed");
+    // Lost since, in full or in part.
+    events.push(event("credit_conflict", "Not granted"));
+    expect((await load())[0].note).toContain("a payment that has since lost a chargeback");
+    events = [event("credit_disputed", "Access is waiting")];
+    period = { ends_at: "2027-06-01T00:00:00Z", revoked_at: null };
+    expect(await load()).toEqual([]);
   });
 
   it("says a monthly charge inside a season pass is owed no access", async () => {
@@ -194,5 +217,26 @@ describe("an open chargeback", () => {
       "already off",
     );
     expect(await note(null)).toContain("no card renewal running");
+  });
+});
+
+describe("a lost chargeback", () => {
+  it("says card payments are off until the admin allows them", async () => {
+    const { fakeDb } = await import("@/lib/membership/test-db");
+    const db = fakeDb({
+      orders: [
+        { id: "o1", user_id: "u1", dispute_id: "dp_1", dispute_status: "lost", context: { kind: "membership" } },
+      ],
+    });
+    const order = { id: "o1", user_id: "u1", payment_status: "refunded", dispute_status: "lost" };
+    const kinds = async () =>
+      (await loadMembershipNotices(db.client, order as never, NOW)).map((n) => n.kind);
+    expect(await kinds()).toEqual(["card_block"]);
+    db.tables.membership_events.push({
+      user_id: "u1",
+      kind: "card_block_lifted",
+      data: { disputes: ["dp_1"] },
+    });
+    expect(await kinds()).toEqual([]);
   });
 });

@@ -169,6 +169,7 @@ vi.mock("@/components/league-shell", () => ({
 vi.mock("@/components/league-blueprint/blueprint-controls", () => ({ BlueprintControls: () => "CONTROLS" }));
 
 import Page, { generateMetadata } from "./page";
+import { GamePlanAheadNotice } from "@/components/membership/game-plan-ahead-notice";
 import { BLUEPRINT_MODEL_VERSION } from "@/lib/league-blueprint/types";
 import { hasFeatureAccess } from "@/lib/membership/access";
 
@@ -407,6 +408,33 @@ describe("the review beside an open plan", () => {
     Object.assign(state, { member: false, grace: true });
     expect(await isLocked()).toBe(false);
     expect(await sold()).toBe(false);
+  });
+});
+
+describe("the notice that it becomes part of Beacon Plus", () => {
+  const noticeDate = async () => /"startDate":"([^"]+)"/.exec(JSON.stringify(await Page(props("1"))))?.[1] ?? null;
+
+  it("gives the settings' date before it, only while memberships are sold", async () => {
+    vi.setSystemTime(new Date("2026-12-24T17:00:00Z"));
+    expect(await noticeDate()).toBeNull();
+    state.salesOpen = true;
+    expect(await noticeDate()).toBe("February 1, 2027");
+    // An admin sees what everyone sees.
+    state.admin = true;
+    expect(await noticeDate()).toBe("February 1, 2027");
+    state.member = true;
+    expect(await noticeDate()).toBeNull();
+  });
+
+  it("is gone once the date has passed", async () => {
+    Object.assign(state, { salesOpen: true, admin: true });
+    expect(await noticeDate()).toBeNull();
+  });
+
+  it("links to the plans", () => {
+    const html = renderToStaticMarkup(<GamePlanAheadNotice startDate="February 1, 2027" />);
+    expect(html).toContain("The Game Plan is free until February 1, 2027.");
+    expect(html).toMatch(/<a[^>]*min-h-11[^>]*href="\/plus"|<a[^>]*href="\/plus"[^>]*min-h-11/);
   });
 });
 

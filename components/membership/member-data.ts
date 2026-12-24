@@ -7,7 +7,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import type { PaymentStatus } from "@/lib/commerce/types";
+import { laterStartSentence } from "@/lib/commerce/describe";
+import type { OrderContext, PaymentStatus } from "@/lib/commerce/types";
 import { hasAccess } from "@/lib/membership/periods";
 import { loadRenewalUnderway } from "@/lib/membership/renewing";
 import { scheduledEnd } from "@/lib/membership/season-switch";
@@ -86,7 +87,7 @@ export async function readWaitingOrder(
 ): Promise<WaitingOrder | null> {
   const { data, error } = await session
     .from("orders")
-    .select("id, order_number, customer_reported_paid_at")
+    .select("id, order_number, customer_reported_paid_at, created_at, context")
     .eq("user_id", userId)
     .eq("product_snapshot->>intake_form", "membership")
     .in("payment_method", ["paypal", "venmo"])
@@ -97,7 +98,15 @@ export async function readWaitingOrder(
   if (error) throw new Error(error.message);
   const row = data?.[0];
   return row
-    ? { id: row.id, number: row.order_number, reportedAt: row.customer_reported_paid_at }
+    ? {
+        id: row.id,
+        number: row.order_number,
+        reportedAt: row.customer_reported_paid_at,
+        laterStart: laterStartSentence({
+          created_at: row.created_at,
+          context: row.context as unknown as OrderContext,
+        }),
+      }
     : null;
 }
 

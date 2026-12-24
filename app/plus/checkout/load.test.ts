@@ -127,6 +127,14 @@ describe("loadCheckout while a payment dispute is open", () => {
     );
   });
 
+  it("leaves card out after a lost one, in plain words", async () => {
+    const state = await ask(db([{ ...disputed, dispute_status: "lost" }]));
+    expect(state).toMatchObject({ ok: true, methods: ["paypal", "venmo"] });
+    expect(state.ok && state.cardHeld).toBe(
+      "Beacon Plus card purchases and renewals are off on this account. To ask about it, reply to your order email or write to michael@ffbeacon.com. You can pay with PayPal or Venmo now.",
+    );
+  });
+
   it("offers nothing when card is the only method", async () => {
     pay.over = { paypal: false, venmo: false };
     const state = await ask(db([disputed]));

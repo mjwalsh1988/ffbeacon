@@ -34,14 +34,24 @@ describe("membership emails", () => {
 
   it("offers the plans during a payment dispute only when one can be paid for", () => {
     const now = new Date("2028-03-01T00:00:00Z");
-    const byHand = buildMembershipEndedEmail(ENDS, now, null, true, "PayPal or Venmo").text;
+    const byHand = buildMembershipEndedEmail(ENDS, now, null, "open", "PayPal or Venmo").text;
     expect(byHand).toContain(
       "You can start a plan by card once it closes. You can pay with PayPal or Venmo now.",
     );
     expect(byHand).toMatch(/See the plans: https?:\/\/[^\s]+\/plus$/m);
-    const none = buildMembershipEndedEmail(ENDS, now, null, true);
+    const none = buildMembershipEndedEmail(ENDS, now, null, "open");
     expect(none.text).toMatch(/once it closes\.$/m);
     expect(none.text + none.html).not.toContain("See the plans");
+  });
+
+  it("does not promise card payment or invite back once card payments are off", () => {
+    const now = new Date("2028-03-01T00:00:00Z");
+    const { text, html } = buildMembershipEndedEmail(ENDS, now, null, "lost");
+    expect(text).toContain("Beacon Plus card purchases and renewals are off on this account.");
+    expect(text + html).not.toMatch(/Join again|See the plans|once it closes|dispute/);
+    expect(buildMembershipEndedEmail(ENDS, now, null, "lost", "PayPal").text).toContain(
+      "You can pay with PayPal now.",
+    );
   });
 
   it("sends Join again to the plans", () => {

@@ -5,6 +5,7 @@ import "server-only";
 import { loadMembershipProducts } from "@/lib/commerce/products";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { graceEndsAt } from "@/lib/membership/access";
+import { readCardHold } from "@/lib/membership/open-chargebacks";
 import { accessTimeline, coverageEnd } from "@/lib/membership/periods";
 import {
   buildPlusPage,
@@ -89,7 +90,8 @@ async function loadAccount(
       loadPeriodPayments(admin, periods),
       loadLiveSubscription(supabase, userId),
     ]);
-    return { periods, periodPayments, liveSubscription };
+    const cardHold = liveSubscription?.cancelAtPeriodEnd ? await readCardHold(admin, userId) : null;
+    return { periods, periodPayments, liveSubscription, cardHold };
   } catch (err) {
     warn("account", err);
     return "failed";

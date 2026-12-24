@@ -83,7 +83,7 @@ describe("the words of each choice", () => {
 
   it("keeps monthly, with every charge and the last smaller one", () => {
     expect(monthlyChoiceText("until-season", choice("2027-05-10T16:00:00.000Z"))).toBe(
-      "Your card has 3 more monthly charges: $7.99 each on May 10, 2027 and June 10, 2027, then about $5.54 on July 10, 2027. The last one covers only the days before the season, so it is less than a full month. Monthly stops August 1, 2027, the day your season pass starts, with no days without access.",
+      "You have 3 more monthly charges: $7.99 each on May 10, 2027 and June 10, 2027, then about $5.54 on July 10, 2027. The last one covers only the days before the season, so it is less than a full month. Monthly stops August 1, 2027, the day your season pass starts, with no days without access.",
     );
   });
 

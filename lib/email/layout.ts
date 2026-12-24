@@ -105,9 +105,12 @@ export function buildBrandedEmail(opts: {
   innerHtml: string;
   textBody: string;
 }): { html: string; text: string } {
-  // Logo with its black circle baked into the PNG. Gmail dark mode never recolors
-  // images, so the mark always renders as the intended badge.
-  const logo = `${EMAIL_SITE_URL}/img/ff-beacon-logo-email.png`;
+  // The bare mark on a transparent ground, set in a square white frame drawn in
+  // HTML. The frame cell paints its own background, so the mark stays legible
+  // when a mail client recolors the page around it.
+  // Under /img/email/, the one folder the site's bot protection lets mail
+  // proxies load. An image anywhere else is challenged and shows as a blank.
+  const logo = `${EMAIL_SITE_URL}/img/email/ff-beacon-logo.png`;
 
   const html = `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en">
@@ -133,7 +136,13 @@ export function buildBrandedEmail(opts: {
           <!-- Header / brand: 6 px ink rule, then the logo -->
           <tr>
             <td align="left" bgcolor="${C.ground}" style="background-color:${C.ground};border-top:6px solid ${C.ink};padding:24px 0 18px;">
-              <img src="${logo}" width="78" alt="FF Beacon" style="display:block;border:0;outline:none;text-decoration:none;width:78px;height:auto;" />
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" bgcolor="${C.white}" style="background-color:${C.white};border:2px solid ${C.violet};padding:11px 10px 12px;">
+                    <img src="${logo}" width="72" height="69" alt="FF Beacon" style="display:block;border:0;outline:none;text-decoration:none;width:72px;height:69px;font-family:${FONT_BODY};font-size:12px;font-weight:bold;color:${C.onLamp};" />
+                  </td>
+                </tr>
+              </table>
               <p style="margin:14px 0 0;font-family:${FONT_MONO};font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:${C.muted};">${esc(EMAIL_TAGLINE)}</p>
             </td>
           </tr>

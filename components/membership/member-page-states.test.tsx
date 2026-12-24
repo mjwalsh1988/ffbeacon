@@ -39,16 +39,16 @@ const panel = (over: Partial<MemberState>, hasCardRenewal: boolean, suspended = 
     />,
   );
 
-const buttons = (html: string) => html.match(/Update your card<\/button>/g)?.length ?? 0;
+const buttons = (html: string) => html.match(/Update your payment method<\/button>/g)?.length ?? 0;
 
 describe("the card button", () => {
   it("sits in the declined card alert, once", () => {
-    const html = panel({ kind: "payment-failed", alert: "We could not charge your card." }, true);
+    const html = panel({ kind: "payment-failed", alert: "We could not charge your payment method." }, true);
     expect(buttons(html)).toBe(1);
-    expect(html).toMatch(/role="alert".*Update your card<\/button>/);
+    expect(html).toMatch(/role="alert".*Update your payment method<\/button>/);
     expect(html).not.toContain("contact us");
     // Outside the alert, so the button's own changes are not read as one.
-    expect(html).toMatch(/We could not charge your card\.<\/p><div/);
+    expect(html).toMatch(/We could not charge your payment method\.<\/p><div/);
   });
 
   it("is there for any card renewal, and not without one", () => {
@@ -60,12 +60,33 @@ describe("the card button", () => {
     const html = panel({}, true, true);
     expect(buttons(html)).toBe(0);
     expect(html).toContain("You can still cancel your renewal.");
-    expect(html).not.toContain("update your card");
-    const declined = panel({ kind: "payment-failed", alert: "We could not charge your card." }, true, true);
+    expect(html).not.toContain("update your payment method");
+    const declined = panel({ kind: "payment-failed", alert: "We could not charge your payment method." }, true, true);
     expect(buttons(declined)).toBe(0);
-    expect(declined).toContain("We could not charge your card.");
+    expect(declined).toContain("We could not charge your payment method.");
     expect(panel({}, false, true)).not.toContain("You can still cancel");
   });
+});
+
+it("says when a reported PayPal payment's access starts, not that it starts at once", () => {
+  const waiting = (laterStart: string | null) =>
+    renderToStaticMarkup(
+      <MemberStatusPanel
+        state={state({ kind: "manual-waiting" })}
+        waitingOrder={{ id: "o", number: "FFB-1", reportedAt: "2026-12-24T17:00:00Z", laterStart }}
+        monthlyPrice={null}
+        paywallDate={null}
+        canSell={false}
+        suspended={false}
+        canCancel={false}
+        hasCardRenewal={false}
+        activationHours={24}
+      />,
+    );
+  const later = "This access starts Feb 1, 2027, or when we confirm your payment if that is later.";
+  expect(waiting(later)).toContain(later);
+  expect(waiting(later)).not.toContain("Your access starts then");
+  expect(waiting(null)).toContain("Your access starts then and we will email you.");
 });
 
 describe("the welcome", () => {
@@ -96,6 +117,7 @@ describe("the welcome", () => {
       <MemberWelcome confirmed={false} started={false} sentence="" review={null} />,
     );
     expect(html).toContain("Your payment is going through");
+    expect(html).toContain("A bank payment can take a few business days, and we email you when it clears.");
     expect(html).toContain('href="/my-beacon/membership?welcome=1"');
     expect(html).not.toContain("Open League Pulse");
   });

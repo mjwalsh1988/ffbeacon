@@ -50,8 +50,10 @@ export function MembershipRenewalPanel({
     declined: boolean;
     /** What an open chargeback has done to it, in words, or null. */
     hold?: string | null;
-    /** While one is open the renewal cannot be turned on or changed. */
-    chargebackOpen?: boolean;
+    /** A chargeback is open, or one was lost, so it cannot be turned on or changed. */
+    locked?: boolean;
+    /** Locked because one was lost, until the admin allows card payments again. */
+    blocked?: boolean;
     /** Off for now and coming back by itself, so it can still be turned off for good. */
     held?: boolean;
     /** The renewal in words: plan, next charge and amount. */
@@ -84,7 +86,9 @@ export function MembershipRenewalPanel({
   };
   const canTurnOff =
     renewal !== null && (!renewal.off || renewal.stopping || renewal.held === true);
-  const locked = renewal?.chargebackOpen === true;
+  const locked = renewal?.locked === true;
+  // Nothing here can be changed, so nothing is asked for and no email is promised.
+  const nothingLeft = renewal !== null && locked && !canTurnOff && !seasonRenewal;
   const offWords = renewal?.off && renewal.held ? "off for good" : "off";
 
   return (
@@ -94,14 +98,25 @@ export function MembershipRenewalPanel({
       ) : (
         <>
           {renewal && <p className="text-sm text-ink-muted">{renewal.summary}</p>}
+          {renewal?.blocked && (
+            <p className="text-sm">
+              {canTurnOff
+                ? "Card payments are off for this member, so this renewal can be turned off here but not turned on or changed."
+                : "Card payments are off for this member, so this renewal cannot be turned back on."}
+            </p>
+          )}
           {renewal?.hold && <p className="text-sm">{renewal.hold}</p>}
           {seasonRenewal && <p className="text-sm text-ink-muted">{seasonRenewal}</p>}
           {renewal?.declined && <p className="text-sm">{ENDS_NOW}</p>}
-          <p className="text-sm text-ink-muted">
-            Each change here emails the member what changed, the next charge if there is one, and
-            how to cancel.
-          </p>
-          <MembershipNoteField value={note} onChange={setNote} />
+          {!nothingLeft && (
+            <>
+              <p className="text-sm text-ink-muted">
+                Each change here emails the member what changed, the next charge if there is one,
+                and how to cancel.
+              </p>
+              <MembershipNoteField value={note} onChange={setNote} />
+            </>
+          )}
           <div className="flex flex-wrap gap-3">
             {renewal?.off && !renewal.stopping && !locked && (
               <button

@@ -79,6 +79,30 @@ export function accessWindowWords(startsAt: string | null, endsAt: string | null
   return `${formatEasternDate(startsAt)} ${joiner} ${formatEasternDate(lastCoveredInstant(endsAt))}`;
 }
 
+/**
+ * The day a membership's access starts, when that is later than its order was placed
+ * or last priced, such as one bought before the program opens. Null when access starts
+ * with the payment.
+ */
+export function laterStartDay(
+  order: Pick<Order, "created_at"> & { context: OrderContext },
+): string | null {
+  if (!isMembershipContext(order.context)) return null;
+  const { windowStartsAt: startsAt, quotedAt } = order.context;
+  const priced = quotedAt ?? order.created_at;
+  return startsAt && Date.parse(startsAt) > Date.parse(priced) ? formatEasternDate(startsAt) : null;
+}
+
+/** The sentence that says so, for a payment we confirm by hand. */
+export function laterStartSentence(
+  order: Pick<Order, "created_at"> & { context: OrderContext },
+): string | null {
+  const starts = laterStartDay(order);
+  return starts
+    ? `This access starts ${starts}, or when we confirm your payment if that is later.`
+    : null;
+}
+
 /** What a membership order stores as its subject line. */
 export function membershipSummary(
   plan: MembershipPlan,
@@ -89,8 +113,14 @@ export function membershipSummary(
   return window ? `${PLAN_NAMES[plan]}, ${window}` : PLAN_NAMES[plan];
 }
 
+/** Said of a paid order whose access has not been given, wherever its dates would be. */
+export const ACCESS_WAITING =
+  "Your access has not started yet. We are checking this order and will be in touch.";
+
 /** The one sentence on whether a membership renews. */
 export function renewalSentence(context: MembershipContext): string {
+  // Its dates are only what was quoted, and the wait can move them.
+  if (context.accessWaiting) return ACCESS_WAITING;
   // Whether it goes on is what the admin is settling, so nothing is promised.
   if (context.insideSeasonPass) {
     return "Your season pass already covers this time. We are checking this charge and will be in touch.";
@@ -100,7 +130,7 @@ export function renewalSentence(context: MembershipContext): string {
     if (stop && stop.charges.length > 0) return seasonStopText(stop);
     const date = formatEasternDate(context.renewsAt);
     if (context.renewalCents === 0) {
-      return `It renews automatically on ${date}, free with your code. Your card is not charged for that renewal.`;
+      return `It renews automatically on ${date}, free with your code. Nothing is charged for that renewal.`;
     }
     // Monthly kept until a season: Stripe works out the price of its last part month.
     return context.renewalCents != null
@@ -128,10 +158,11 @@ export function membershipPriceLines(
     if (cents > 0) lines.push({ label, value: `${formatMoney(cents)} off` });
   };
   less("Mid-season price", c.seasonReductionCents);
-  // An add-on can be discounted all the way to nothing and still be listed.
+  // What is sold is a code, never a review order. An add-on can be discounted all
+  // the way to nothing and still be listed.
   if (c.reviewAddOnCents > 0 || c.reviewAddOnKind) {
     const name = c.reviewAddOnKind === "premium" ? "Premium" : "Basic";
-    lines.push({ label: `${name} Review add-on`, value: formatMoney(c.reviewAddOnCents) });
+    lines.push({ label: `${name} Review code`, value: formatMoney(c.reviewAddOnCents) });
   }
   less(order.coupon_code ? `Code ${order.coupon_code}` : "Code", c.couponDiscountCents);
   less("Credit for unused time", c.creditCents);

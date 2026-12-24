@@ -90,6 +90,32 @@ describe("MembershipRenewalPanel", () => {
     expect(await press({ off: false, declined: true }, "Turn renewal off", "End it now")).toEqual([0, 1]);
   });
 
+  it("asks for nothing beside a renewal that is off and cannot be turned back on", () => {
+    const html = (off: boolean) =>
+      renderToStaticMarkup(
+        <MembershipRenewalPanel
+          userId="u1"
+          seasonRenewal={null}
+          renewal={{
+            off,
+            stopping: false,
+            declined: false,
+            locked: true,
+            blocked: true,
+            summary: "Monthly renewal.",
+            smallerPlans: [],
+          }}
+        />,
+      ).replace(/<dialog[\s\S]*<\/dialog>/, "");
+    expect(html(true)).toContain("so this renewal cannot be turned back on.");
+    for (const part of ["Each change here emails", "<textarea", "<input", "<button"]) {
+      expect(html(true)).not.toContain(part);
+    }
+    expect(html(false)).toContain("can be turned off here but not turned on or changed.");
+    expect(html(false)).toContain("Each change here emails");
+    expect(html(false)).toContain("Turn renewal off");
+  });
+
   it("warns that a declined renewal ends at once, grace days included", () => {
     const html = renderToStaticMarkup(
       <MembershipRenewalPanel

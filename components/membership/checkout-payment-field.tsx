@@ -10,7 +10,7 @@ import { CHOICE, Fieldset, NO_METHODS } from "@/components/commerce/checkout-par
 import { manualWords } from "@/components/commerce/manual-words";
 import { isManual, type CheckoutMethod } from "./checkout-copy";
 
-const CARD_TITLE = "Card, Apple Pay or Google Pay";
+const CARD_TITLE = "Card, Apple Pay, Google Pay or bank";
 const MANUAL_BODY = "One payment for one period. It does not renew.";
 
 /**
@@ -20,7 +20,7 @@ const MANUAL_BODY = "One payment for one period. It does not renew.";
  */
 export function cardChoiceBody(cardRenews: boolean, startsNow: boolean): string {
   const renews = cardRenews ? "Renews on its own." : "One payment. It does not renew.";
-  return startsNow ? `${renews} Access starts as soon as you pay.` : renews;
+  return startsNow ? `${renews} Access starts as soon as your payment goes through.` : renews;
 }
 
 export function CheckoutPaymentField({
@@ -74,7 +74,7 @@ export function CheckoutPaymentField({
   } else {
     body = (
       <>
-        {card && <p className="text-sm text-ink">Card, Apple Pay or Google Pay, on Stripe&apos;s secure page.</p>}
+        {card && <p className="text-sm text-ink">{CARD_TITLE}, on Stripe&apos;s secure page.</p>}
         {card && manual && (
           <button
             type="button"

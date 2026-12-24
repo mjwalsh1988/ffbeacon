@@ -352,7 +352,7 @@ describe("checkMembershipReopen", () => {
     const old = "I agree to an earlier date.";
     expect(await placed(799, "expired", 0, undefined, old)).toMatchObject({
       ok: false,
-      message: expect.stringContaining("The renewal date has changed"),
+      message: expect.stringContaining("The renewal terms have changed"),
     });
     // One still inside its window is paid on the terms it was placed with.
     expect(await placed(799, "unpaid", 0, undefined, old)).toEqual({ ok: true, rewrite: null });

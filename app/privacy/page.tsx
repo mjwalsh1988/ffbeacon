@@ -243,7 +243,7 @@ export default async function PrivacyPage() {
               Payments are processed by Stripe, PayPal, or Venmo. Your card number,
               wallet token, and bank details go to that processor and never to us, and our
               own database holds no payment method. When you buy a membership that renews,
-              Stripe saves your card so that we can charge the renewals. For a donation or a
+              Stripe saves your payment method so that we can charge the renewals. For a donation or a
               review we do not ask Stripe to save it. If you were signed in we pass Stripe
               your email address so it can prefill its own form.
             </p>
@@ -254,7 +254,7 @@ export default async function PrivacyPage() {
               which page the donation started from, and whether the receipt was sent.
               That record deliberately does{" "}
               <strong className="text-ink">not</strong> include your email address,
-              your name, your billing address, or anything about your card. Your email
+              your name, your billing address, or anything about your card or bank account. Your email
               address is read from Stripe&apos;s notification, used to address the
               receipt, and then discarded. Stripe keeps the full record of the payment,
               including your details, under its own policy, and the same is true of
@@ -286,16 +286,16 @@ export default async function PrivacyPage() {
             <p className="mt-2">
               For a member we store the plan, whether the renewal is on, the next renewal date
               and amount, the periods of access you have had and what gave you each one, and any
-              code you used. We also keep a history of the membership: payments, declined cards,
+              code you used. We also keep a history of the membership: payments, declined payments,
               cancellations, plan changes, changes we made ourselves, and the emails we sent
               about it.
             </p>
             <p className="mt-2">
-              To charge a card we create a customer record at Stripe and send it your email
+              To charge a renewal we create a customer record at Stripe and send it your email
               address and your {SITE.name} account id. If your email address changes here, we
               update it there. We store the ids Stripe gives us for that customer and for the
-              renewal. We do not store your card number, the name on the card or your billing
-              address.
+              renewal. We do not store your card number or bank details, the name on them or your
+              billing address.
             </p>
             <p className="mt-2">
               When a member shares a picture of their Game Plan, the link carries their account
@@ -543,11 +543,11 @@ export default async function PrivacyPage() {
                 and actions listed in the Analytics block in section 1.
               </li>
               <li>
-                <strong className="text-ink">Stripe</strong>, card and digital wallet
-                payments for donations, reviews, memberships and membership renewals. It
+                <strong className="text-ink">Stripe</strong>, card, digital wallet and
+                bank payments for donations, reviews, memberships and membership renewals. It
                 receives your email address if you are signed in, and for a purchase the order
                 number and what you bought. For a membership that renews it also receives your
-                account id and saves your card. Stripe acts as an independent controller of the
+                account id and saves your payment method. Stripe acts as an independent controller of the
                 payment data you give it directly, not on our instructions, and uses it
                 for payment processing and fraud prevention under its own policy.
               </li>
@@ -563,7 +563,7 @@ export default async function PrivacyPage() {
                 <strong className="text-ink">Resend</strong>, transactional and digest
                 email delivery: sign-in messages, receipts for donations and purchases, order
                 updates, review codes, membership reminders, and notices about a declined
-                card, a cancellation, a plan change or the end of a membership. Processes on
+                payment, a cancellation, a plan change or the end of a membership. Processes on
                 our instructions, and receives the recipient address and the message.
               </li>
               <li>
@@ -727,7 +727,7 @@ export default async function PrivacyPage() {
               </li>
               <li>Change or clear your Game Plan choices from the Game Plan.</li>
               <li>
-                Cancel a membership renewal, or update the card Stripe has saved for it, from
+                Cancel a membership renewal, or update the payment method Stripe has saved for it, from
                 the Membership page in My Beacon.
               </li>
               <li>Unsubscribe from the email digest using the link in any message it sends.</li>

@@ -16,7 +16,7 @@ import {
   membershipPreview,
   PLAN_NOT_SOLD,
 } from "@/lib/membership/checkout";
-import { cardPurchaseHeld, hasOpenChargeback } from "@/lib/membership/open-chargebacks";
+import { cardPurchaseRefusal, readCardHold } from "@/lib/membership/open-chargebacks";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 import { PLAN_RANK, type MembershipPlan } from "@/lib/membership/types";
 import { stripeConfigured } from "@/lib/stripe/client";
@@ -109,8 +109,9 @@ export async function loadCheckout(
     let cardHeld: string | null = null;
     if (commerce.payments.stripe && stripeConfigured()) {
       // A failed read throws, and the page then says so instead of offering card.
-      if (await hasOpenChargeback(admin, args.userId)) {
-        cardHeld = cardPurchaseHeld(manualMethodWords(commerce.payments));
+      const hold = await readCardHold(admin, args.userId);
+      if (hold) {
+        cardHeld = cardPurchaseRefusal(hold, manualMethodWords(commerce.payments));
       } else {
         methods.push("stripe");
       }

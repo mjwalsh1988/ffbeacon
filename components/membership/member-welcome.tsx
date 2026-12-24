@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The confirmation a buyer lands on after paying by card (design section 2.8).
+ * The confirmation a buyer lands on after paying on Stripe's page (design section 2.8).
  * Its heading takes focus, which reads it once. While Stripe's confirmation is
  * still on the way the buyer refreshes by hand, so nothing moves on its own.
  */
@@ -42,7 +42,7 @@ export function MemberWelcome({
       <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-ink">
         {confirmed
           ? sentence
-          : "We do not have the confirmation yet. It usually takes less than a minute, so refresh this page in a moment."}
+          : "We do not have the confirmation yet. It usually takes less than a minute, so refresh this page in a moment. A bank payment can take a few business days, and we email you when it clears."}
       </p>
       {confirmed && review && (
         <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-ink">

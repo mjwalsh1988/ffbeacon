@@ -5,6 +5,8 @@ import {
   orderSubjectLabel,
   orderSubjectLine,
   productKindName,
+  laterStartDay,
+  laterStartSentence,
   renewalSentence,
   reorderPlace,
   tradeLine,
@@ -68,6 +70,27 @@ function trade(p: PublicSharePayload, summary = tradeLine(p)): TradeReviewContex
   };
 }
 
+describe("a start later than the payment", () => {
+  const order = (created_at: string, context: object = {}) =>
+    ({
+      created_at,
+      context: { kind: "membership", windowStartsAt: "2027-02-01T05:00:00Z", ...context },
+    }) as unknown as Parameters<typeof laterStartSentence>[0];
+
+  it("is said of this access, because a member can have some already", () => {
+    expect(laterStartSentence(order("2026-12-24T17:00:00Z"))).toBe(
+      "This access starts Feb 1, 2027, or when we confirm your payment if that is later.",
+    );
+    expect(laterStartSentence(order("2027-02-02T05:00:00Z"))).toBeNull();
+  });
+
+  it("is measured from when a reopened order was priced again", () => {
+    const placed = "2027-01-20T17:00:00Z";
+    expect(laterStartDay(order(placed, { quotedAt: "2027-02-03T17:00:00Z", windowStartsAt: "2027-02-03T17:00:00Z" }))).toBeNull();
+    expect(laterStartDay(order(placed, { quotedAt: "2027-01-25T17:00:00Z" }))).toBe("Feb 1, 2027");
+  });
+});
+
 describe("renewalSentence", () => {
   it("states no price for a last part month, and no renewal once monthly has stopped", () => {
     const context = {
@@ -95,7 +118,7 @@ describe("renewalSentence", () => {
       windowEndsAt: "2027-07-10T16:00:00Z",
     } as unknown as Parameters<typeof renewalSentence>[0];
     expect(renewalSentence(context)).toBe(
-      "It renews automatically on Jul 10, 2027, free with your code. Your card is not charged for that renewal.",
+      "It renews automatically on Jul 10, 2027, free with your code. Nothing is charged for that renewal.",
     );
     expect(renewalSentence({ ...context, renewalCents: 799 })).toContain("for $7.99.");
   });

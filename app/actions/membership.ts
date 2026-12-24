@@ -29,7 +29,7 @@ import {
   PLAN_NOT_SOLD,
   type MembershipPreview,
 } from "@/lib/membership/checkout";
-import { cardPurchaseHeld, hasOpenChargeback } from "@/lib/membership/open-chargebacks";
+import { cardPurchaseRefusal, readCardHold } from "@/lib/membership/open-chargebacks";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 
 /**
@@ -199,9 +199,8 @@ export async function createMembershipOrderAction(
   // PayPal, Venmo and a free order charge no card later, so they are not held.
   if (method === "stripe" && !price.complimentary) {
     try {
-      if (await hasOpenChargeback(admin, user.id)) {
-        return refused(cardPurchaseHeld(manualMethodWords(settings.payments)));
-      }
+      const hold = await readCardHold(admin, user.id);
+      if (hold) return refused(cardPurchaseRefusal(hold, manualMethodWords(settings.payments)));
     } catch (err) {
       console.error("[membership] purchase check failed", err instanceof Error ? err.message : err);
       return refused(READ_FAILED);

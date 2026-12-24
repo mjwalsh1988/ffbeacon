@@ -33,7 +33,7 @@ import { formatMoney } from "./constants";
 import type { CommerceSettings } from "./default-settings";
 import { CHARGEBACK_NOTE, insertEvent, recordRefund } from "./orders";
 import { notifyDisputeClosed, notifyDisputeOpened } from "./notify";
-import { stripeDisputeUrl } from "./stripe";
+import { closeOpenSession, stripeDisputeUrl } from "./stripe";
 import type { DisputeStatus, Order } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -306,6 +306,31 @@ async function settleRenewal(admin: Client, order: Order): Promise<DisputeNotice
   return [];
 }
 
+/**
+ * A lost chargeback turns card payments off, so a card page the account still has
+ * open for a membership is closed. Never throws: what is paid on a page that could
+ * not be closed is noted on its order (markPaidIfWon).
+ */
+async function closeCardPages(admin: Client, userId: string): Promise<void> {
+  const { data, error } = await admin
+    .from("orders")
+    .select("id, stripe_session_id, payment_status")
+    .eq("user_id", userId)
+    .eq("context->>kind", "membership")
+    .eq("payment_status", "unpaid")
+    .not("stripe_session_id", "is", null)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(20);
+  if (error) console.error("[orders] open card pages not read", userId, error.message);
+  for (const order of data ?? []) {
+    const closed = await closeOpenSession(order as Pick<Order, "stripe_session_id" | "payment_status">)
+      // A call that throws is the same as an answer nobody can use.
+      .catch(() => "failed" as const);
+    if (closed !== "proceed") console.error("[orders] card page not closed", order.id, closed);
+  }
+}
+
 const MOVED = "The chargeback status changed. Try again.";
 
 /**
@@ -441,6 +466,9 @@ export async function applyDisputeEvent(
       recorded = "Its money was already recorded as gone.";
     }
   }
+
+  // After the loss is on the order, so no new page can be opened behind this.
+  if (renews && closedAs === "lost") await closeCardPages(admin, order.user_id as string);
 
   const settles = outcome.notify === "opened" || (closedAs !== null && closedAs !== "lost");
   const notices = renews && settles ? await settleRenewal(admin, order) : [];

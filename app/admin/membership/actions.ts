@@ -9,6 +9,7 @@ import {
   findAccountByEmail,
   grantFreeAccess,
   removeAccess,
+  setCardBlock,
   setMemberRenewal,
   setMemberRenewalPlan,
   type AdminResult,
@@ -77,6 +78,13 @@ const renewalSchema = z.object({
   on: z.boolean(),
   /** Which renewal to turn off, when a season pass renewal waits beside monthly. */
   scope: z.enum(CANCEL_SCOPES).default("current"),
+  note,
+});
+const cardBlockSchema = z.object({
+  userId,
+  allowed: z.boolean(),
+  /** The lost chargebacks the page showed. */
+  disputes: z.array(z.string().max(255)).max(100),
   note,
 });
 const planSchema = z.object({ userId, plan: z.enum(["monthly", "season", "yearly"]), note });
@@ -166,6 +174,17 @@ export async function setMembershipRenewalAction(raw: unknown): Promise<AdminRes
   const { on, scope, ...change } = parsed.data;
   return act(change.userId, () =>
     setMemberRenewal(createAdminClient(), { ...change, adminId }, on, scope),
+  );
+}
+
+/** Allow card payments after a lost chargeback, or turn them back off. */
+export async function setMembershipCardBlockAction(raw: unknown): Promise<AdminResult> {
+  const { userId: adminId } = await requireAdmin(BASE);
+  const parsed = cardBlockSchema.safeParse(raw);
+  if (!parsed.success) return invalid(parsed.error);
+  const { allowed, disputes, ...change } = parsed.data;
+  return act(change.userId, () =>
+    setCardBlock(createAdminClient(), { ...change, adminId }, allowed, disputes),
   );
 }
 

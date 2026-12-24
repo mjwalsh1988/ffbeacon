@@ -15,6 +15,7 @@ import { isMembershipContext } from "@/lib/commerce/types";
 import { insertMembershipEvent } from "./events";
 import {
   CreditConflictError,
+  CreditDisputedError,
   grantPeriodForOrder,
   OrderNotPaidError,
   SeasonHeldError,
@@ -62,8 +63,9 @@ export async function fulfillMembershipOrder(
       const message = err instanceof Error ? err.message : String(err);
       console.error(`[membership] ${name} failed`, orderId, message);
       result.failed.push(name);
-      // It has its own event, and there is no failed step to try again.
-      if (err instanceof SeasonHeldError) return;
+      // Each has its own event, written once. The hourly run reads the open
+      // chargeback's one, and a monthly charge has no failed step to try again.
+      if (err instanceof SeasonHeldError || err instanceof CreditDisputedError) return;
       await insertMembershipEvent(admin, {
         userId: order.user_id,
         kind: "fulfillment_failed",

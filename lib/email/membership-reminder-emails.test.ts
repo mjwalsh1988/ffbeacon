@@ -15,10 +15,10 @@ describe("membership reminder emails", () => {
 
   it("tells a member who canceled a card renewal how to turn it back on", () => {
     const ends = "2028-02-01T05:00:00.000Z";
-    expect(buildExpiryReminderEmail(ends).text).toContain("switch to a card so it renews");
+    expect(buildExpiryReminderEmail(ends).text).toContain("pay by card or bank so it renews");
     const canceled = buildExpiryReminderEmail(ends, ends).text;
     expect(canceled).toContain("You canceled renewal. To keep your access, turn renewal back on");
-    expect(canceled).not.toContain("switch to a card");
+    expect(canceled).not.toContain("pay by card or bank so it renews");
     // A season pass is next charged in August, so its access has a gap.
     const season = buildExpiryReminderEmail(ends, "2028-08-01T04:00:00.000Z").text;
     expect(season).toContain("To start again on August 1, 2028, turn renewal back on");
@@ -75,7 +75,7 @@ describe("membership reminder emails", () => {
     });
     expect(monthly.subject).toBe("Your Beacon Plus plan changes on April 10, 2028");
     expect(monthly.text).toContain(
-      "Your yearly membership ends April 10, 2028. Your monthly membership starts April 10, 2028, and your card will be charged $7.99 that day.",
+      "Your yearly membership ends April 10, 2028. Your monthly membership starts April 10, 2028, and you will be charged $7.99 that day.",
     );
     expect(monthly.text).not.toContain("no access");
     expect(monthly.html).toContain("/my-beacon/membership");
@@ -134,8 +134,16 @@ describe("the expiry reminder while a payment dispute is open", () => {
     const canceled = buildExpiryReminderEmail(ends, ends, { disputeOpen: true }).text;
     expect(canceled).toContain("It cannot be turned back on while a payment dispute");
     const once = buildExpiryReminderEmail(ends, null, { disputeOpen: true }).text;
-    expect(once).not.toContain("switch to a card");
+    expect(once).not.toContain("pay by card or bank so it renews");
     expect(once).not.toContain("You can pay with");
+  });
+
+  it("advises neither a card nor turning renewal on once card payments are off", () => {
+    for (const renewal of [ends, null]) {
+      const { text } = buildExpiryReminderEmail(ends, renewal, { cardBlocked: true });
+      expect(text).toContain("Beacon Plus card purchases and renewals are off on this account.");
+      expect(text).not.toMatch(/turn renewal back on|switch to a card|dispute|You can pay with/);
+    }
   });
 
   it("names the other ways to pay when there are some", () => {

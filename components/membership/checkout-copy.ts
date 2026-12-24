@@ -43,6 +43,9 @@ export const REVIEW_NAME: Record<IncludedReview, string> = {
   premium: "Premium Review",
 };
 
+/** Buying a membership never orders a review: it gives a code to order one with. */
+export const REVIEW_CODE_NOTE = "We email you the code, and you order the review when you want it.";
+
 export const isManual = (method: CheckoutMethod | null): boolean =>
   method === "paypal" || method === "venmo";
 
@@ -88,7 +91,7 @@ export function planChoice(
     const kind: IncludedReview = plan === "yearly" ? "premium" : "basic";
     const cents = reviewPrices[kind];
     if (cents !== null) {
-      review = `Comes with one ${REVIEW_NAME[kind]}, sold on its own for ${formatMoney(cents)}.`;
+      review = `Comes with a code for one ${REVIEW_NAME[kind]}, sold on its own for ${formatMoney(cents)}. ${REVIEW_CODE_NOTE}`;
     }
   }
   return { plan, title: `${PLAN_LABEL[plan]}, ${price}`, access, review };
@@ -156,7 +159,7 @@ export function renewalSentence(
   }
   const date = formatEasternLongDate(quote.renewsAt);
   if (quote.renewalCents === 0) {
-    return `Renews ${date} free with your code, then every ${renewsEvery(plan, quote.renewsAt)} until you cancel. Your card is not charged for these renewals. Cancel any time in My Beacon.`;
+    return `Renews ${date} free with your code, then every ${renewsEvery(plan, quote.renewsAt)} until you cancel. Nothing is charged for these renewals. Cancel any time in My Beacon.`;
   }
   const amount = formatMoney(quote.renewalCents);
   return `Renews ${date} at ${amount}, then every ${renewsEvery(plan, quote.renewsAt)} until you cancel. Cancel any time in My Beacon. You keep access through the last day you paid for.`;
@@ -182,7 +185,7 @@ export function earlierRenewalSentence(
     sentences.push(
       manual
         ? `Your ${name} renewal stops when we confirm your payment. A charge due before then still happens.`
-        : `Your ${name} renewal stops when this order goes through, and your card is not charged for it again.`,
+        : `Your ${name} renewal stops when this order goes through, and you are not charged for it again.`,
     );
   }
   if (quote.endsPassRenewal) {
@@ -220,7 +223,10 @@ export function manualNote(
   const word = method === "venmo" ? "Venmo" : "PayPal";
   // No reminder goes out for a month with a season pass after it.
   const reminder = quote.seasonStop ? "" : " We will email you before it ends so you can pay again.";
-  return `We confirm ${word} payments by hand, so access can take up to ${hoursWords(activationHours)} to start. ${middle}${reminder}`;
+  const wait = quote.startsNow
+    ? `so access can take up to ${hoursWords(activationHours)} to start`
+    : `which can take up to ${hoursWords(activationHours)}`;
+  return `We confirm ${word} payments by hand, ${wait}. ${middle}${reminder}`;
 }
 
 export interface SummaryRow {
@@ -244,7 +250,7 @@ export function summaryRows(
   less("Part of the season has passed", quote.seasonReductionCents);
   if (quote.reviewAddOnCents > 0 || quote.reviewAddOnKind) {
     rows.push({
-      label: REVIEW_NAME[quote.reviewAddOnKind ?? "basic"],
+      label: `${REVIEW_NAME[quote.reviewAddOnKind ?? "basic"]} code`,
       value: formatMoney(quote.reviewAddOnCents),
       off: false,
     });

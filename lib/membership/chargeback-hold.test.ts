@@ -1068,6 +1068,35 @@ describe("a change of plan while one is open", () => {
     expect(writes()).toHaveLength(0);
   });
 
+  it.each([
+    ["customer" as const, "Beacon Plus card purchases and renewals are off on this account."],
+    ["admin" as const, "Allow card payments on the member's page first."],
+  ])("after a lost one, until the admin allows it (%s)", async (actor, words) => {
+    const lost = [order("first", { dispute_status: "lost", dispute_id: "dp_1" })];
+    seed({ cancel_at_period_end: true }, lost);
+    stripe.cancel_at_period_end = true;
+    const message = expect.stringContaining(words);
+    expect(await resumeRenewal(db.client, row(), { actor })).toEqual({ ok: false, message });
+    expect(writes()).toHaveLength(0);
+    db.tables.membership_events.push({
+      user_id: "u",
+      kind: "card_block_lifted",
+      data: { disputes: ["dp_1"] },
+    });
+    expect(await resumeRenewal(db.client, row(), { actor })).toEqual({ ok: true });
+
+    seed({ plan: "yearly" }, lost);
+    expect(await changeRenewalPlan(db.client, row(), "monthly", { actor })).toMatchObject({
+      ok: false,
+      message,
+    });
+    seed({}, lost);
+    expect(await restoreRenewalPlan(db.client, row(), "yearly", RENEWS, { actor })).toMatchObject({
+      ok: false,
+      message,
+    });
+  });
+
   it("and when the chargebacks cannot be read, with no reason claimed", async () => {
     seed({ plan: "yearly" });
     db.failNext("orders", "select");
@@ -1124,7 +1153,107 @@ describe("the end of the paid period", () => {
     await event("first", "closed", "lost");
     await over();
     expect(row()).toMatchObject({ status: "canceled", cancel_reason: "admin" });
-    expect((h.send.mock.calls[0][0] as { text: string }).text).toContain("Join again");
+    // Card payments are off after a loss, so the email does not send them to checkout.
+    const { text } = h.send.mock.calls[0][0] as { text: string };
+    expect(text).toContain("Beacon Plus card purchases and renewals are off on this account.");
+    expect(text).not.toContain("Join again");
+  });
+});
+
+describe("an account whose card payments an earlier loss turned off", () => {
+  const seedBlocked = () =>
+    seed({}, [
+      order("first", { dispute_status: "lost", dispute_id: "dp_first" }),
+      order("renewal"),
+    ]);
+
+  it.each(["won", "warning_closed"])("does not get its renewal back when a later one is %s", async (as) => {
+    seedBlocked();
+    await event("renewal", "created");
+    expect(row().renewal_held_at).toBe(NOW);
+    await event("renewal", "closed", as);
+    expect(stripe.cancel_at_period_end).toBe(true);
+    expect(row()).toMatchObject({
+      cancel_at_period_end: true,
+      cancel_reason: "admin",
+      renewal_held_at: null,
+    });
+    expect(kinds()).toEqual(["chargeback_renewal_stopped", "chargeback_renewal_stays_off"]);
+    expect(h.send).not.toHaveBeenCalled();
+    await hourly();
+    expect(kinds()).toHaveLength(2);
+  });
+
+  it("gets it back once the admin has allowed card payments", async () => {
+    seedBlocked();
+    db.tables.membership_events.push({
+      user_id: "u",
+      kind: "card_block_lifted",
+      data: { disputes: ["dp_first"], livemode: false },
+    });
+    await event("renewal", "created");
+    await event("renewal", "closed", "won");
+    expect(row()).toMatchObject({ cancel_at_period_end: false, renewal_held_at: null });
+  });
+});
+
+describe("a card page that was open when a chargeback was lost", () => {
+  const waiting = (id: string, over: Row = {}) =>
+    order(id, {
+      payment_status: "unpaid",
+      stripe_session_id: `cs_test_${id}`,
+      stripe_payment_intent_id: null,
+      created_at: NOW,
+      ...over,
+    });
+  const closed = () => calls.filter((c) => c.path.endsWith("/expire")).map((c) => c.path);
+
+  it("is closed, for a membership of this account only", async () => {
+    seed({}, [
+      order("first"),
+      waiting("open"),
+      waiting("review", { context: { kind: "team-review" } }),
+      waiting("other", { user_id: "x" }),
+      waiting("manual", { stripe_session_id: null }),
+    ]);
+    await event("first", "created");
+    await event("first", "closed", "won");
+    expect(closed()).toEqual([]);
+    await event("first", "created");
+    db.tables.orders[0].dispute_status = "open";
+    await event("first", "closed", "lost");
+    expect(closed()).toEqual(["/checkout/sessions/cs_test_open/expire"]);
+  });
+
+  it.each([
+    ["unpaid", {}, 1],
+    ["renewal", { renewal: true }, 0],
+  ])("leaves a note on the order when it is paid all the same (%s)", async (_what, context, notes) => {
+    seed({}, [
+      order("first", { dispute_status: "lost", dispute_id: "dp_first" }),
+      waiting("open", { context: { kind: "membership", plan: "monthly", ...context } }),
+    ]);
+    const { markPaidIfWon } = await import("@/lib/commerce/orders");
+    const client = {
+      from: db.client.from.bind(db.client),
+      rpc: async () => ({ data: true, error: null }),
+    } as unknown as typeof db.client;
+    const paid = await markPaidIfWon(
+      client,
+      db.tables.orders[1] as unknown as Order,
+      DEFAULT_COMMERCE_SETTINGS,
+      { paidVia: "stripe-webhook", actor: "system", title: "Payment received", via: "stripe" },
+    );
+    expect(paid.won).toBe(true);
+    const noted = db.tables.order_events.filter((e) => e.kind === "note");
+    expect(noted).toHaveLength(notes);
+    if (notes) {
+      expect(noted[0]).toMatchObject({
+        order_id: "open",
+        visible_to_customer: false,
+        title: "Paid while card payments are off for this member",
+      });
+    }
   });
 });
 

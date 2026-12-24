@@ -11,6 +11,7 @@ import { countCouponRedemptions, REDEEMING_STATUSES } from "@/lib/commerce/coupo
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
+import { programStart } from "./features";
 import { addMonthsEastern } from "./periods";
 import { generatePerkCode, perkProductSlug } from "./perks";
 import type { MembershipContext } from "./types";
@@ -37,6 +38,17 @@ async function existingCode(admin: Client, orderId: string) {
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data;
+}
+
+/**
+ * When an included review code stops working. Counted from the later of the
+ * payment and the day the program opens, so a membership bought ahead of the
+ * opening does not lose code time to the wait (owner decision, 2026-12-24).
+ */
+export function perkCodeExpiry(paidAt: Date, settings: MembershipSettings): Date {
+  const opens = programStart(settings);
+  const from = opens.getTime() > paidAt.getTime() ? opens : paidAt;
+  return addMonthsEastern(from, settings.perks.validMonths);
 }
 
 /**
@@ -94,10 +106,7 @@ export async function issuePerkCodeForOrder(
     return null;
   }
 
-  const expiresAt = addMonthsEastern(
-    new Date(order.paid_at),
-    settings.perks.validMonths,
-  ).toISOString();
+  const expiresAt = perkCodeExpiry(new Date(order.paid_at), settings).toISOString();
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const code = generatePerkCode(randomBytes(16));

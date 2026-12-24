@@ -108,7 +108,7 @@ export function monthlyChoiceText(
   if (choice === "month-end") {
     const gap = gapWords(accessEndsAt, seasonStartsAt);
     if (manual) {
-      return `Monthly stops when we confirm your payment. If your card is due for a monthly charge before then (the next is ${day(charges[0].at)}), that charge still happens and adds a month of access. Your season pass starts ${season}.`;
+      return `Monthly stops when we confirm your payment. If a monthly charge is due before then (the next is ${day(charges[0].at)}), that charge still happens and adds a month of access. Your season pass starts ${season}.`;
     }
     return gap
       ? `Monthly is not charged again. You have access through ${lastDay(accessEndsAt)}, then ${gap}. Your season pass starts ${season}.`
@@ -116,7 +116,7 @@ export function monthlyChoiceText(
   }
 
   const count = charges.length === 1 ? "1 more monthly charge" : `${charges.length} more monthly charges`;
-  return `Your card has ${count}: ${amountWords(charges)}.${shortWords(charges)} ${endWords(stopsAt, seasonStartsAt)}`;
+  return `You have ${count}: ${amountWords(charges)}.${shortWords(charges)} ${endWords(stopsAt, seasonStartsAt)}`;
 }
 
 /** "$7.99 each on May 10, 2027 and June 10, 2027, then about $5.54 on July 10, 2027". */
@@ -155,9 +155,9 @@ const isFree = (charges: MonthlyCharge[]) => charges.every((c) => c.amountCents 
 export function seasonStopText({ seasonStartsAt, charges, stopsAt }: SeasonStop): string {
   const end = endWords(stopsAt, seasonStartsAt);
   if (isFree(charges)) {
-    return `After the first month, monthly renews free with your code and your card is not charged. ${end}`;
+    return `After the first month, monthly renews free with your code and nothing is charged. ${end}`;
   }
-  return `After the first month, your card is charged ${amountWords(charges)}.${shortWords(charges)} ${end}`;
+  return `After the first month, you are charged ${amountWords(charges)}.${shortWords(charges)} ${end}`;
 }
 
 /**
@@ -184,19 +184,19 @@ export function seasonStopConsent(stop: SeasonStop, renewalCents: number): strin
   const { charges, stopsAt, seasonStartsAt } = stop;
   const ends = `Monthly stops on ${day(stopsAt)} and is not charged after that. My season pass starts on ${day(seasonStartsAt)}.`;
   if (isFree(charges)) {
-    return `I agree that this plan renews free with my code on ${list(charges.map((c) => day(c.at)))}. My card is not charged for these renewals. ${ends}`;
+    return `I agree that this plan renews free with my code on ${list(charges.map((c) => day(c.at)))}. Nothing is charged for these renewals. ${ends}`;
   }
   const full = charges.filter((c) => !c.partial);
   const partial = charges.find((c) => c.partial);
   const amounts = [
     ...(full.length > 0
       ? [
-          `${formatMoney(full[0].amountCents)} will be charged to my card on ${full.length > 1 ? "each of these days: " : ""}${list(full.map((c) => day(c.at)))}`,
+          `${formatMoney(full[0].amountCents)} will be charged to my payment method on ${full.length > 1 ? "each of these days: " : ""}${list(full.map((c) => day(c.at)))}`,
         ]
       : []),
     ...(partial
       ? [
-          `${full.length > 0 ? "a smaller amount" : `less than ${formatMoney(renewalCents)}`} will be charged to my card on ${day(partial.at)} for the days before the season`,
+          `${full.length > 0 ? "a smaller amount" : `less than ${formatMoney(renewalCents)}`} will be charged to my payment method on ${day(partial.at)} for the days before the season`,
         ]
       : []),
   ].join(", and that ");

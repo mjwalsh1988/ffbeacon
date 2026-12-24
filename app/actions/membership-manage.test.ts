@@ -545,7 +545,7 @@ describe("resume", () => {
     seed({ status: "past_due", cancel_at_period_end: true });
     expect(await resumeMembershipRenewalAction()).toMatchObject({
       ok: false,
-      message: expect.stringContaining("Your card was declined."),
+      message: expect.stringContaining("Your payment was declined."),
     });
     expect(calls).toHaveLength(0);
   });
@@ -557,7 +557,7 @@ describe("resume", () => {
       ends_at: "2027-02-01T05:00:00.000Z",
     });
     expect(await resumeMembershipRenewalAction()).toMatchObject({
-      message: "Your card was declined. Update it by August 8, 2027 to keep Beacon Plus.",
+      message: "Your payment was declined. Update your payment method by August 8, 2027 to keep Beacon Plus.",
     });
   });
 
@@ -804,7 +804,7 @@ function withCustomer(over: Record<string, unknown> | null = {}) {
   ];
 }
 
-describe("update your card", () => {
+describe("update your payment method", () => {
   it("opens Stripe's card page for the account's own customer", async () => {
     withCustomer({ status: "past_due" });
     expect(await updateMembershipCardAction()).toEqual({
@@ -856,7 +856,7 @@ describe("update your card", () => {
     stripeStatus = 400;
     expect(await updateMembershipCardAction()).toMatchObject({
       ok: false,
-      message: expect.stringContaining("could not open the card page"),
+      message: expect.stringContaining("could not open the payment method page"),
     });
   });
 
@@ -943,7 +943,7 @@ describe("while a payment dispute is open", () => {
     card = { id: "pm_new", created: Date.parse(NOW) / 1000 - 60 };
     expect(await applyMembershipCardAction()).toMatchObject({
       ok: true,
-      message: "Your new card is saved. It is used if your renewal turns back on.",
+      message: "Your new payment method is saved. It is used if your renewal turns back on.",
     });
   });
 
@@ -954,5 +954,23 @@ describe("while a payment dispute is open", () => {
     await vi.waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
     expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: false });
     expect(writes()).toHaveLength(0);
+  });
+});
+
+describe("after a lost payment dispute", () => {
+  it.each([
+    ["resume", { cancel_at_period_end: true }, () => resumeMembershipRenewalAction()],
+    ["change", {}, () => changeMembershipPlanAction("monthly")],
+    ["keep", {}, () => keepMembershipPlanAction()],
+  ])("%s is refused, and nothing is sent to Stripe", async (_name, over, run) => {
+    seed(over);
+    h.db.tables.orders = [
+      { id: "o", user_id: "u", livemode: false, dispute_status: "lost", context: { kind: "membership" } },
+    ];
+    expect(await run()).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("Beacon Plus card purchases and renewals are off on this account."),
+    });
+    expect(calls).toHaveLength(0);
   });
 });

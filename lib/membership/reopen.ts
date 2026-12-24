@@ -134,7 +134,7 @@ export async function checkMembershipReopen(
     // order that quietly became one payment is not what they were shown.
     const agreed = context.renewalConsent?.sentence ?? null;
     if (terms !== agreed && (terms !== null || agreed !== null)) {
-      return refuse(`The renewal date has changed since this order. ${AGAIN}`);
+      return refuse(`The renewal terms have changed since this order. ${AGAIN}`);
     }
   }
   return {

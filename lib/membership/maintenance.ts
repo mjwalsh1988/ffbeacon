@@ -49,7 +49,7 @@ import { sendEmail } from "@/lib/email/send";
 import { retrieveSubscription, stripeMode, type SubscriptionInvoice } from "@/lib/stripe/client";
 import { graceEndsAt } from "./access";
 import { accountsWithHolds, settleChargebackHolds } from "./chargeback-hold";
-import { hasOpenChargeback } from "./open-chargebacks";
+import { hasOpenChargeback, readCardBlock } from "./open-chargebacks";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
 import { resendHoldEmail, unsentHoldEmails } from "./hold-emails";
@@ -92,6 +92,8 @@ const MISSED_AFTER_MS = 3 * HOUR_MS;
 const FULFILL_RESERVED = 2;
 /** Written by grants.ts on a monthly charge inside a season pass: nothing was given. */
 const INSIDE_SEASON = "monthly_inside_season";
+/** Written by grants.ts on a paid upgrade that waits for a chargeback to close. */
+const CREDIT_DISPUTED = "credit_disputed";
 /** Longer than any month, and shorter than two. */
 const BILLED_MONTH_MS = 40 * DAY_MS;
 const LIVE = ["pending", "active", "past_due"];
@@ -251,11 +253,13 @@ async function missingFrom(
         .in("order_id", ids)
         .in("kind", [
           "credit_conflict",
+          CREDIT_DISPUTED,
           INSIDE_SEASON,
           "code_not_issued",
           "renewal_no_card",
           "renewal_date_passed",
           "renewal_too_far",
+          "renewal_card_blocked",
           "renewal_superseded",
           RENEWAL_WAITING,
           "fulfillment_failed",
@@ -273,8 +277,11 @@ async function missingFrom(
   const unfinished = new Set<string>();
   for (const { order_id, kind } of events) {
     if (!order_id) continue;
-    // A credit conflict is with the admin, who may settle it so that a rerun works.
-    if (kind === "fulfillment_failed" || kind === "credit_conflict") unfinished.add(order_id);
+    // A credit conflict is with the admin, who may settle it so that a rerun works,
+    // and an open chargeback on the credited payment closes one day.
+    if (["fulfillment_failed", "credit_conflict", CREDIT_DISPUTED].includes(kind)) {
+      unfinished.add(order_id);
+    }
     if (kind === "fulfillment_completed") unfinished.delete(order_id);
   }
   const settled = await coveredByPass(admin, events);
@@ -305,6 +312,7 @@ async function missingFrom(
       !has("renewal_no_card") &&
       !has("renewal_date_passed") &&
       !has("renewal_too_far") &&
+      !has("renewal_card_blocked") &&
       !has("renewal_superseded") &&
       // The waiting renewals step has it.
       !has(RENEWAL_WAITING);
@@ -313,6 +321,40 @@ async function missingFrom(
     if (period && !noDates && !noCode && !noRenewal && !failedBefore) return [];
     return [{ orderId: order.id, userId: order.user_id, noPeriod: !period, failedBefore }];
   });
+}
+
+const PAID_ORDER_COLUMNS =
+  "id, user_id, context, payment_method, subscription_id, livemode" as const;
+
+/**
+ * Paid orders that waited for a chargeback on the payment they were credited for,
+ * however long ago they were paid: a bank can take months. One that turned into a
+ * credit conflict is with the admin and is left to the look-back like any other.
+ */
+async function waitingOnChargeback(admin: Client, already: PaidOrder[]): Promise<PaidOrder[]> {
+  const events = await readAll((from, to) =>
+    admin
+      .from("membership_events")
+      .select("order_id, kind")
+      .in("kind", [CREDIT_DISPUTED, "credit_conflict"])
+      .order("created_at")
+      .order("id")
+      .range(from, to),
+  );
+  const skip = new Set<string | null>([null, ...already.map((o) => o.id)]);
+  for (const e of events) if (e.kind === "credit_conflict") skip.add(e.order_id);
+  const ids = [...new Set(events.flatMap((e) => (skip.has(e.order_id) ? [] : (e.order_id ?? []))))];
+  const orders: PaidOrder[] = [];
+  for (let from = 0; from < ids.length; from += ORDER_PAGE) {
+    const { data, error } = await admin
+      .from("orders")
+      .select(PAID_ORDER_COLUMNS)
+      .eq("payment_status", "paid")
+      .in("id", ids.slice(from, from + ORDER_PAGE));
+    if (error) throw new Error(error.message);
+    orders.push(...((data ?? []) as unknown as PaidOrder[]));
+  }
+  return orders;
 }
 
 /**
@@ -363,7 +405,7 @@ async function repairFulfillment(
   const read = (await readAll((from, to) =>
     admin
       .from("orders")
-      .select("id, user_id, context, payment_method, subscription_id, livemode")
+      .select(PAID_ORDER_COLUMNS)
       .eq("payment_status", "paid")
       .eq("context->>kind", "membership")
       .gte("paid_at", new Date(now.getTime() - LOOK_BACK_DAYS * DAY_MS).toISOString())
@@ -372,7 +414,7 @@ async function repairFulfillment(
       .order("id")
       .range(from, to),
   )) as unknown as PaidOrder[];
-  const paid = read.filter(ofThisMode);
+  const paid = [...read, ...(await waitingOnChargeback(admin, read))].filter(ofThisMode);
 
   const missing: Repair[] = [];
   for (let from = 0; from < paid.length; from += ORDER_PAGE) {
@@ -580,8 +622,9 @@ async function expiryReminders(
         const canceledRenewal = next && Date.parse(next) > now.getTime() ? next : null;
         const to = await addressOf(admin, row.user_id);
         const disputeOpen = await hasOpenChargeback(admin, row.user_id);
+        const { blocked: cardBlocked } = await readCardBlock(admin, row.user_id);
         // Checkout refuses the same plan again while its renewal is still there.
-        const canPayByHand = disputeOpen && !renewal && settings.sales.enabled;
+        const canPayByHand = (disputeOpen || cardBlocked) && !renewal && settings.sales.enabled;
         const manualMethods = canPayByHand
           ? manualMethodWords((await loadCommerceSettings(admin)).payments)
           : "";
@@ -610,6 +653,7 @@ async function expiryReminders(
               email: buildExpiryReminderEmail(row.ends_at, canceledRenewal, {
                 held: !!renewal?.renewal_held_at,
                 disputeOpen,
+                cardBlocked,
                 manualMethods,
               }),
             }),

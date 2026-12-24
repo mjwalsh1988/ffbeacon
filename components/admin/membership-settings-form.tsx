@@ -228,7 +228,7 @@ export function MembershipSettingsForm({
             {...field("perks.validMonths")}
             inputMode="numeric"
             label="Review code lasts, in months"
-            help="How long a new code works after it is issued; codes already sent keep their end date."
+            help="How long a new code works after it is issued, or after Beacon Plus starts if that is later. Codes already sent keep their end date."
           />
           <MembershipSettingsField
             {...field("perks.freeAddOnDiscountPercent")}

@@ -1,5 +1,5 @@
 /**
- * The sentence a buyer agrees to before a card that renews is charged. One
+ * The sentence a buyer agrees to before a payment that renews is taken. One
  * function for the checkout box and for the server, which keeps the sentence and
  * the time on the order. Pure and client-safe.
  */
@@ -14,6 +14,14 @@ export interface RenewalConsent {
   /** ISO instant. */
   at: string;
   sentence: string;
+}
+
+/**
+ * An agreement worded before checkout took bank payments too. Its order is not paid
+ * on those words: the buyer goes back to checkout and agrees to the current ones.
+ */
+export function agreedToCardOnly(consent: RenewalConsent | null | undefined): boolean {
+  return /\bmy card\b/i.test(consent?.sentence ?? "");
 }
 
 /**
@@ -41,7 +49,7 @@ export function consentSentence(
   if (quote.seasonStop) return seasonStopConsent(quote.seasonStop, quote.renewalCents);
   // A code that covers every renewal leaves no amount to agree to.
   if (quote.renewalCents === 0) {
-    return `I agree that this plan renews free with my code on ${formatEasternLongDate(quote.renewsAt)} and every ${renewsEvery(plan, quote.renewsAt)} after that until I cancel. My card is not charged for these renewals.`;
+    return `I agree that this plan renews free with my code on ${formatEasternLongDate(quote.renewsAt)} and every ${renewsEvery(plan, quote.renewsAt)} after that until I cancel. Nothing is charged for these renewals.`;
   }
-  return `I agree that ${formatMoney(quote.renewalCents)} will be charged to my card on ${formatEasternLongDate(quote.renewsAt)} and every ${renewsEvery(plan, quote.renewsAt)} after that until I cancel.`;
+  return `I agree that ${formatMoney(quote.renewalCents)} will be charged to my payment method on ${formatEasternLongDate(quote.renewsAt)} and every ${renewsEvery(plan, quote.renewsAt)} after that until I cancel.`;
 }

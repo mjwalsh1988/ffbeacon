@@ -24,7 +24,7 @@ import { sendEmail } from "@/lib/email/send";
 import { graceEndsAt } from "@/lib/membership/access";
 import { insertMembershipEvent } from "@/lib/membership/events";
 import { sendMembershipEmail } from "@/lib/membership/notify";
-import { hasOpenChargeback, RENEWAL_HELD_NO_CHANGE } from "@/lib/membership/open-chargebacks";
+import { readCardHold, renewalRefusal } from "@/lib/membership/open-chargebacks";
 import { accessOutline, type AccessOutline } from "@/lib/membership/periods";
 import { scheduledEnd } from "@/lib/membership/season-switch";
 import { loadMembershipSettings } from "@/lib/membership/settings";
@@ -176,9 +176,9 @@ async function declined(admin: Admin, row: SubscriptionRow): Promise<ManageMembe
     graceDays,
   );
   // With no paid window standing there is nothing for the grace days to extend.
-  if (!end || !periods.some((p) => !p.revokedAt)) return refused("Your card was declined.");
+  if (!end || !periods.some((p) => !p.revokedAt)) return refused("Your payment was declined.");
   return refused(
-    `Your card was declined. Update it by ${lastCoveredDay(end.toISOString())} to keep Beacon Plus.`,
+    `Your payment was declined. Update your payment method by ${lastCoveredDay(end.toISOString())} to keep Beacon Plus.`,
   );
 }
 
@@ -394,7 +394,8 @@ export async function resumeMembershipRenewalAction(): Promise<ManageMembershipR
     const admin = createAdminClient();
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
-    if (await hasOpenChargeback(admin, user.id)) return refused(RENEWAL_HELD_NO_CHANGE);
+    const hold = await readCardHold(admin, user.id);
+    if (hold) return refused(renewalRefusal(hold));
     if (row.status === "past_due") return declined(admin, row);
     // Set to stop for a season pass, and never restarted, even once that pass is
     // refunded. A plan can then be bought again at checkout.
@@ -437,7 +438,8 @@ export async function changeMembershipPlanAction(raw: unknown): Promise<ManageMe
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
 
-    if (await hasOpenChargeback(admin, user.id)) return refused(RENEWAL_HELD_NO_CHANGE);
+    const hold = await readCardHold(admin, user.id);
+    if (hold) return refused(renewalRefusal(hold));
     const current = row.plan as MembershipPlan;
     if (plan === current) return done(`Your plan is already ${PLAN_WORDS[plan]}.`, false);
     if (PLAN_RANK[plan] > PLAN_RANK[current]) {
@@ -483,7 +485,8 @@ export async function keepMembershipPlanAction(): Promise<ManageMembershipResult
     const admin = createAdminClient();
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
-    if (await hasOpenChargeback(admin, user.id)) return refused(RENEWAL_HELD_NO_CHANGE);
+    const hold = await readCardHold(admin, user.id);
+    if (hold) return refused(renewalRefusal(hold));
     if (row.status === "past_due") return declined(admin, row);
 
     const period = scheduledMoveFrom(
@@ -526,8 +529,8 @@ export type CardUpdateResult =
   | { ok: false; code: "refused"; message: string };
 
 const NO_CARD_PAGE =
-  "We could not open the card page. Nothing changed. Try again, or contact us if it keeps happening.";
-const NO_RENEWAL_CARD = "There is no card renewal on this account.";
+  "We could not open the payment method page. Nothing changed. Try again, or contact us if it keeps happening.";
+const NO_RENEWAL_CARD = "There is no automatic renewal on this account.";
 const cardRefused = (message: string): CardUpdateResult => ({
   ok: false,
   code: "refused",
@@ -573,7 +576,7 @@ export async function updateMembershipCardAction(): Promise<CardUpdateResult> {
  */
 export async function applyMembershipCardAction(): Promise<ManageMembershipResult> {
   const notMoved =
-    "Your card was saved, but your renewal still uses the old one. Choose Update your card to try again.";
+    "Your payment method was saved, but your renewal still uses the old one. Choose Update your payment method to try again.";
   try {
     const user = await signedIn();
     if (!user) return signInFirst;
@@ -586,13 +589,13 @@ export async function applyMembershipCardAction(): Promise<ManageMembershipResul
 
     const applied = await applyNewCard(target.row, target.customerId);
     if (applied === "failed") return refused(notMoved);
-    if (applied === "none") return done("Your card has not changed.", false);
+    if (applied === "none") return done("Your payment method has not changed.", false);
     return done(
       target.row.status === "past_due"
-        ? "Your new card is saved. We will try the payment again with it."
+        ? "Your new payment method is saved. We will try the payment again with it."
         : target.row.renewal_held_at
-          ? "Your new card is saved. It is used if your renewal turns back on."
-          : "Your new card is saved. Your next payment will use it.",
+          ? "Your new payment method is saved. It is used if your renewal turns back on."
+          : "Your new payment method is saved. Your next payment will use it.",
     );
   } catch (err) {
     console.error("[membership] card change failed", err instanceof Error ? err.message : err);

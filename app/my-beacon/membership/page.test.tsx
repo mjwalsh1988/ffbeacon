@@ -132,7 +132,54 @@ it.each([
   expect(panel?.state.dispute?.includes("You can pay with PayPal now.")).toBe(offered);
 });
 
-type Panel = { canSell: boolean; state: { dispute?: string | null } };
+it.each([
+  [{ paypal: true, venmo: false }, true],
+  [{ paypal: false, venmo: false }, false],
+])("after a lost dispute, plans are offered only with %j", async (payments, offered) => {
+  const { DEFAULT_COMMERCE_SETTINGS } = await import("@/lib/commerce/default-settings");
+  h.db.tables.membership_periods = [];
+  h.db.tables.orders = [
+    { id: "o", user_id: "u", dispute_status: "lost", livemode: null, context: { kind: "membership" } },
+  ];
+  h.db.tables.commerce_settings = [
+    {
+      id: "global",
+      settings: { payments: { ...DEFAULT_COMMERCE_SETTINGS.payments, ...payments } },
+    },
+  ];
+  const { MemberStatusPanel } = await import("@/components/membership/member-status-panel");
+  const panel = find(await Page({ searchParams: Promise.resolve({}) }), MemberStatusPanel);
+  expect(panel?.canSell).toBe(offered);
+  expect(panel?.state.dispute).toContain("Beacon Plus card purchases and renewals are off on this account.");
+});
+
+it.each([
+  ["lost", true, false],
+  ["lost", false, true],
+  [null, true, true],
+])("with a dispute %s and the renewal off %s, a new payment method is offered: %s", async (dispute_status, off, offered) => {
+  h.db.tables.orders = [
+    { id: "o", user_id: "u", dispute_status, livemode: null, context: { kind: "membership" } },
+  ];
+  h.db.tables.membership_subscriptions = [
+    {
+      id: "s",
+      user_id: "u",
+      plan: "monthly",
+      status: "active",
+      stripe_subscription_id: "sub_1",
+      livemode: null,
+      cancel_at_period_end: off,
+      current_period_end: "2027-05-01T16:00:00Z",
+      renewal_amount_cents: 799,
+    },
+  ];
+  const { MemberStatusPanel } = await import("@/components/membership/member-status-panel");
+  const panel = find(await Page({ searchParams: Promise.resolve({}) }), MemberStatusPanel);
+  expect(panel?.hasCardRenewal).toBe(offered);
+});
+
+type Panel = { canSell: boolean; hasCardRenewal?: boolean; state: { dispute?: string | null } };
 /** The props a component is given in a page that was built and not drawn. */
 function find(node: unknown, type: unknown): Panel | null {
   if (Array.isArray(node)) {

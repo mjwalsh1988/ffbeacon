@@ -29,7 +29,7 @@ export function MemberStatusPanel({
   suspended: boolean;
   /** The page has a cancel button for the renewal. */
   canCancel: boolean;
-  /** A live renewal that is set up at Stripe. */
+  /** A live renewal at Stripe whose card can still be charged. */
   hasCardRenewal: boolean;
   /** How long we allow ourselves to confirm PayPal and Venmo. */
   activationHours: number;
@@ -70,8 +70,10 @@ export function MemberStatusPanel({
           {waitingOrder.reportedAt ? (
             <p className="max-w-[65ch] text-base leading-relaxed text-ink">
               You told us you sent it on {day(waitingOrder.reportedAt)}. We confirm payments by
-              hand, within {hoursWords(activationHours)}. Your access starts then and we will email
-              you.
+              hand, within {hoursWords(activationHours)}.{" "}
+              {waitingOrder.laterStart
+                ? `${waitingOrder.laterStart} We will email you when we confirm it.`
+                : "Your access starts then and we will email you."}
             </p>
           ) : (
             <Link

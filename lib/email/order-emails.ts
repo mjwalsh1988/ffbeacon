@@ -37,6 +37,8 @@ import {
 import {
   accessWindowWords,
   lastCoveredInstant,
+  laterStartDay,
+  laterStartSentence,
   membershipPlanName,
   membershipPriceLines,
   orderSubjectLabel,
@@ -115,7 +117,7 @@ function orderUrl(orderId: string): string {
 function methodWord(method: PaymentMethod): string {
   switch (method) {
     case "stripe":
-      return "Card via Stripe";
+      return "Stripe";
     case "paypal":
       return "PayPal";
     case "venmo":
@@ -153,14 +155,19 @@ const PLAN_PERIOD: Record<MembershipPlan, string> = {
 };
 
 /** What a PayPal or Venmo payment buys, said before the money is sent. */
-function manualMembershipNote(context: MembershipContext, hours: number): string {
-  return `This is a one-time payment for ${PLAN_PERIOD[context.plan]} of Beacon Plus. It does not renew on its own. We confirm these payments by hand, so activation can take up to ${hours} ${hours === 1 ? "hour" : "hours"}.`;
+function manualMembershipNote(order: MembershipOrder, hours: number): string {
+  const wait = `up to ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  const later = laterStartSentence(order);
+  const activation = later
+    ? `We confirm these payments by hand, which can take ${wait}. ${later}`
+    : `We confirm these payments by hand, so activation can take ${wait}.`;
+  return `This is a one-time payment for ${PLAN_PERIOD[order.context.plan]} of Beacon Plus. It does not renew on its own. ${activation}`;
 }
 
 /** What a membership email says about the next charge. The same sentences in both parts. */
 function renewalLines(context: MembershipContext): { sentences: string[]; cancels: boolean } {
   const { autoRenew, renewsAt, windowEndsAt } = context;
-  const renews = autoRenew && renewsAt !== null && !context.insideSeasonPass;
+  const renews = autoRenew && renewsAt !== null && !context.insideSeasonPass && !context.accessWaiting;
   // A season pass is charged again when the next season starts, months after it ends.
   const gap =
     renews &&
@@ -188,7 +195,9 @@ const CANCEL_TEXT = `To cancel, open your membership page in My Beacon: ${MEMBER
 
 /** The plan and the dates it covers, as rows. A window not set yet has no row. */
 function membershipRows(context: MembershipContext): Array<{ label: string; value: string }> {
-  const access = accessWindowWords(context.windowStartsAt, context.windowEndsAt);
+  const access = context.accessWaiting
+    ? "Not started yet"
+    : accessWindowWords(context.windowStartsAt, context.windowEndsAt);
   return [
     { label: "Membership", value: membershipPlanName(context.plan) },
     ...(access ? [{ label: "Access", value: access }] : []),
@@ -272,15 +281,17 @@ function buildMembershipReceipt(order: MembershipOrder, kind: "E1" | "E3"): Buil
     kind === "E3"
       ? `Order ${order.order_number}: payment confirmed`
       : context.insideSeasonPass
-        ? `Order ${order.order_number}: your card was charged for ${plan}`
+        ? `Order ${order.order_number}: you were charged for ${plan}`
         : context.renewal
           ? `Order ${order.order_number}: your ${plan} membership has renewed`
-          : free
+          : free && !context.accessWaiting
             ? `Order ${order.order_number}: your ${plan} membership is confirmed`
-            : `Order ${order.order_number}: your ${plan} membership is paid for`;
+            : free
+              ? `Order ${order.order_number}: we have your ${plan} order`
+              : `Order ${order.order_number}: your ${plan} membership is paid for`;
   // The charge gave nothing, and renewalSentence says why and what happens next.
   const heading = context.insideSeasonPass
-    ? "Your card was charged for monthly."
+    ? "You were charged for monthly."
     : context.renewal
       ? "Thank you. Your membership has renewed."
       : "Thank you. We have your order.";
@@ -430,7 +441,7 @@ function buildAwaitingManual(order: Order, hours: number): BuiltEmail {
     ? `The order is held until ${formatEasternDate(order.expires_at)}.`
     : "The order is held for a limited time.";
   const closing = isMembershipOrder(order)
-    ? `${manualMembershipNote(order.context, hours)} ${held}`
+    ? `${manualMembershipNote(order, hours)} ${held}`
     : `We confirm these by hand, usually within a day. ${held}`;
   const cta = button(order);
   const innerHtml = [
@@ -510,7 +521,7 @@ function buildDelivered(order: Order, extra: OrderEmailExtra): BuiltEmail {
 function buildPaymentReminder(order: Order, hours: number): BuiltEmail {
   const steps = paySteps(order);
   const subject = `Order ${order.order_number} is waiting for your ${steps.word} payment`;
-  const note = isMembershipOrder(order) ? manualMembershipNote(order.context, hours) : null;
+  const note = isMembershipOrder(order) ? manualMembershipNote(order, hours) : null;
   const closing = `If you have changed your mind, there is nothing to do: the order closes on its own on ${formatEasternDate(order.expires_at)}.`;
   const cta = button(order);
   const innerHtml = [
@@ -530,14 +541,14 @@ function buildPaymentReminder(order: Order, hours: number): BuiltEmail {
 function buildPaymentProblem(order: Order, extra: OrderEmailExtra, hours: number): BuiltEmail {
   const card = extra.failure === "card";
   const subject = card
-    ? `Order ${order.order_number}: the card payment did not go through`
+    ? `Order ${order.order_number}: the payment did not go through`
     : `Order ${order.order_number}: we could not find your payment`;
-  const heading = card ? "The card payment did not go through." : "We could not find your payment.";
+  const heading = card ? "The payment did not go through." : "We could not find your payment.";
   const cta = button(order);
   const manual = order.payment_method === "paypal" || order.payment_method === "venmo";
   const steps = manual ? paySteps(order) : null;
   const again = card ? "You can try again from your order." : null;
-  const terms = manual && isMembershipOrder(order) ? manualMembershipNote(order.context, hours) : null;
+  const terms = manual && isMembershipOrder(order) ? manualMembershipNote(order, hours) : null;
 
   const innerHtml = [
     emailHeading(heading),
@@ -571,11 +582,11 @@ function buildRefunded(order: Order, extra: OrderEmailExtra): BuiltEmail {
     { label: "Amount refunded", value: formatMoney(delta) },
     ...(total !== delta ? [{ label: "Total refunded", value: formatMoney(total) }] : []),
     { label: "Refunded on", value: formatEastern(extra.refundedAtIso ?? order.refunded_at) },
-    { label: "Back to", value: methodWord(order.payment_method) },
+    { label: "Refunded through", value: methodWord(order.payment_method) },
   ];
   const timing =
     order.payment_method === "stripe"
-      ? "Refunds take 5 to 10 business days to show on a card statement."
+      ? "Refunds take 5 to 10 business days to show on your statement."
       : null;
   const cta = button(order);
   const innerHtml = [
@@ -640,7 +651,11 @@ function buildComplimentaryMembership(order: MembershipOrder, extra: OrderEmailE
   const context = order.context;
   const plan = membershipPlanName(context.plan);
   const free = order.amount_cents === 0;
-  const heading = free ? "A membership, on the house." : "Your membership is set up.";
+  const heading = free
+    ? "A membership, on the house."
+    : context.accessWaiting
+      ? "We have set up your order."
+      : "Your membership is set up.";
   const rows = [
     { label: "Order", value: order.order_number },
     ...membershipRows(context),
@@ -687,6 +702,7 @@ function buildReviewCode(order: Order, extra: OrderEmailExtra): BuiltEmail {
     ...(extra.codeExpiresAt ? [{ label: "Expires", value: formatEastern(extra.codeExpiresAt) }] : []),
   ];
   const lines = [
+    `Nothing is ordered yet. You place the review order yourself, whenever you want it${extra.codeExpiresAt ? " before the code expires" : ""}.`,
     "Only your account can use this code, and it works once. Sign in to the account that has the membership.",
     `To use it, open one of your leagues, then open its Game Plan. Choose the ${review} and enter the code at checkout.`,
   ];
@@ -807,6 +823,14 @@ function adminNotice(subject: string, lines: string[], orderId: string): BuiltEm
   return wrap(subject, lines[0] ?? subject, innerHtml, [...lines, "", `Open the order: ${url}`].join("\n"));
 }
 
+/** When a payment confirmed by hand starts its access, for the admin. */
+function manualStart(order: MembershipOrder): string {
+  const starts = laterStartDay(order);
+  return starts
+    ? `Access starts ${starts}, or when you confirm the payment if that is later.`
+    : "Access starts when you confirm the payment.";
+}
+
 /** A1. */
 export function buildAdminOrderPlaced(order: Order): BuiltEmail {
   return adminNotice(
@@ -814,7 +838,7 @@ export function buildAdminOrderPlaced(order: Order): BuiltEmail {
     [
       `${soldLine(order)}.`,
       `Amount expected: ${formatMoney(order.amount_cents)}.`,
-      ...(isMembershipOrder(order) ? ["Access starts when you confirm the payment."] : []),
+      ...(isMembershipOrder(order) ? [manualStart(order)] : []),
     ],
     order.id,
   );
@@ -840,7 +864,9 @@ export function buildAdminOrderPaid(
       `Customer: ${customer.displayName}, ${customer.email ?? "no address on the account"}.`,
       `Amount: ${formatMoney(order.amount_cents)}.${coupon}`,
       ...(isMembershipOrder(order)
-        ? [...(access ? [`Access: ${access}.`] : []), renewalSentence(order.context)]
+        ? order.context.accessWaiting
+          ? ["No access was given yet. Open the order to see why."]
+          : [...(access ? [`Access: ${access}.`] : []), renewalSentence(order.context)]
         : [`Due by ${formatEastern(order.due_at)}.`]),
       ...(intake ? [intake] : []),
       ...(openChargebacksElsewhere > 0
@@ -860,7 +886,7 @@ export function buildAdminPaymentReported(order: Order): BuiltEmail {
     [
       `Reference: ${order.external_payment_reference || "None given."}`,
       `Amount expected: ${formatMoney(order.amount_cents)}.`,
-      ...(isMembershipOrder(order) ? [`${soldLine(order)}. Access starts when you confirm the payment.`] : []),
+      ...(isMembershipOrder(order) ? [`${soldLine(order)}. ${manualStart(order)}`] : []),
     ],
     order.id,
   );

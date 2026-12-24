@@ -54,7 +54,7 @@ describe("the written answers", () => {
   });
 
   it("says monthly renews where it asks for the sale", () => {
-    expect(page().close?.text).toContain("$7.99 a month by card and renews until you cancel.");
+    expect(page().close?.text).toContain("$7.99 a month by card or bank and renews until you cancel.");
   });
 
   it("promises no renewal and no instant start when cards are off", () => {
@@ -70,6 +70,20 @@ describe("the written answers", () => {
     expect(model.reviewIncluded).not.toContain("renews");
   });
 
+  it("promises no start before the program opens, by card or by hand", () => {
+    const [before, after] = [page(), page({ now: new Date("2027-03-10T17:00:00Z") })];
+    const date = "February 1, 2027";
+    expect(answer(before, "Can I switch plans later?")).toContain(`right away, or on ${date} if you move before then`);
+    expect(answer(before, "Can I pay with PayPal or Venmo?")).toContain(`no plan starts before ${date}.`);
+    for (const question of ["Can I switch plans later?", "Can I pay with PayPal or Venmo?"]) {
+      expect(answer(after, question)).not.toContain(date);
+    }
+  });
+
+  it("says the included review is a code to order with", () => {
+    expect(page().reviewIncluded).toContain("you order the review with it when you want it");
+  });
+
   it("writes one hour and one month in the singular", () => {
     const model = page({
       settings: mergeMembershipSettings({
@@ -78,7 +92,7 @@ describe("the written answers", () => {
         perks: { validMonths: 1 },
       }),
     });
-    expect(answer(model, "Can I pay with PayPal or Venmo?")).toContain("up to 1 hour to start");
+    expect(answer(model, "Can I pay with PayPal or Venmo?")).toContain("up to 1 hour, and");
     expect(model.reviewIncluded).toContain("for 1 month.");
   });
 });
@@ -169,7 +183,7 @@ describe("a signed-in account", () => {
     expect(yearly.unit).toBe("to pay now");
     expect(yearly.reductionLine).toContain("The price is $89.99 a year.");
     expect(yearly.price).not.toBe("$89.99");
-    expect(yearly.renewal).toBe("Renews once a year by card at $89.99 until you cancel.");
+    expect(yearly.renewal).toBe("Renews once a year by card or bank at $89.99 until you cancel.");
   });
 
   it("says a used included review is why the credit is smaller, or gone", () => {
@@ -238,7 +252,7 @@ describe("monthly beside a coming season pass that is held", () => {
   it("promises no last charge too small for a card, and names the days off", () => {
     // Billed June 30, and July 30 leaves under 50 cents of days before the season.
     expect(monthly("2027-05-31T16:00:00Z").renewal).toBe(
-      "Renews each month by card and stops on July 30, 2027, or sooner if you cancel. You have no access on July 31, 2027.",
+      "Renews each month by card or bank and stops on July 30, 2027, or sooner if you cancel. You have no access on July 31, 2027.",
     );
     expect(monthly("2027-06-30T16:00:00Z").renewal).toContain("You have no access");
   });

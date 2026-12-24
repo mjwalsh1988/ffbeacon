@@ -66,7 +66,7 @@ describe("PlusPageView", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     for (const plan of ["monthly", "season", "yearly"]) expect(html).toContain(`/plus/checkout?plan=${plan}`);
     expect(html).toContain("Game Plan is free for everyone until February 1, 2027. If you join before then, you pay today.");
-    expect(html).toContain("From $7.00 a month by card.");
+    expect(html).toContain("From $7.00 a month by card or bank.");
     expect(html).toContain("Start with one month");
     expect(html).toContain("FAQPage");
   });
@@ -107,7 +107,7 @@ describe("PlusPageView", () => {
     expect(noManual).not.toContain("PayPal");
     const noCard = render({ payments: { card: false, paypal: true, venmo: false } });
     expect(noCard).toContain("/plus/checkout?plan=yearly&amp;pay=manual");
-    expect(noCard).not.toContain("by card until you cancel");
+    expect(noCard).not.toContain("by card or bank until you cancel");
     expect(noCard).not.toContain("Venmo");
   });
 });

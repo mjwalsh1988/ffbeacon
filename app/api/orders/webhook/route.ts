@@ -338,7 +338,7 @@ async function handleSessionEvent(
       orderId: order.id,
       kind: "payment_not_found",
       actor: "system",
-      title: "The card payment did not go through",
+      title: "The payment did not go through",
     });
     after(async () => {
       await emailCustomer(admin, order, "E7", { failure: "card" });

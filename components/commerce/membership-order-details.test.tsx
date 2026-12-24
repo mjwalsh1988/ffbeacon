@@ -3,7 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { renewalSentence } from "@/lib/commerce/describe";
 import type { MembershipContext } from "@/lib/membership/types";
 import { IncludedReviewState } from "./included-review-state";
-import { membershipAccessRow, membershipRenewalWords } from "./membership-order-details";
+import {
+  membershipAccessRow,
+  membershipRenewalWords,
+  membershipStatusSentence,
+} from "./membership-order-details";
 
 const context = {
   autoRenew: false,
@@ -26,6 +30,29 @@ describe("membership order words", () => {
     const order = { payment_status: "paid", payment_method: "paypal" } as const;
     expect(membershipAccessRow(order, context)?.value).toContain("through Jan 31, 2028");
     expect(renewalSentence(context)).toContain("ends on Jan 31, 2028");
+  });
+
+  it("names no dates while a paid order's access is waiting", () => {
+    const waiting = { ...context, autoRenew: true, renewsAt: "2028-08-01T04:00:00Z", accessWaiting: true };
+    const at = (payment_status: "paid" | "refunded", payment_method: "stripe" | "paypal" = "stripe") => {
+      const order = { payment_status, payment_method, customer_reported_paid_at: null };
+      return [
+        membershipAccessRow(order, waiting)?.value ?? null,
+        membershipRenewalWords(waiting, order),
+        membershipStatusSentence(order, "Aug 9, 2027", 24, true),
+      ];
+    };
+    expect(at("paid")).toEqual([
+      "Not started yet",
+      "Its renewal date is set when your access starts.",
+      "This order is paid. Your access has not started yet. We are checking this order and will be in touch.",
+    ]);
+    expect(at("paid", "paypal")[1]).toBe("It does not renew.");
+    expect(at("refunded")).toEqual([
+      null,
+      "It does not renew.",
+      "This order was refunded on Aug 9, 2027. It had not given any access.",
+    ]);
   });
 
   it("does not present a refunded or canceled window as access", () => {

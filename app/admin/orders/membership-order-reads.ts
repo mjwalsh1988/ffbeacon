@@ -8,7 +8,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Order } from "@/lib/commerce/types";
 import type { Database } from "@/lib/database.types";
 import { renewalHoldWords } from "@/lib/membership/admin";
-import { CREDIT_KEPT_KIND, REVIEW_USED_LATE_KIND } from "@/lib/membership/grants";
+import {
+  CREDIT_DISPUTED_KIND,
+  CREDIT_KEPT_KIND,
+  REVIEW_USED_LATE_KIND,
+} from "@/lib/membership/grants";
+import { readCardBlock } from "@/lib/membership/open-chargebacks";
 import type { MembershipContext } from "@/lib/membership/types";
 
 type Client = SupabaseClient<Database>;
@@ -121,6 +126,7 @@ export async function loadMembershipNotices(
       .in("kind", [
         "refund_after_upgrade",
         "credit_conflict",
+        CREDIT_DISPUTED_KIND,
         INSIDE_SEASON,
         "monthly_overlaps_season",
         CREDIT_KEPT_KIND,
@@ -145,7 +151,8 @@ export async function loadMembershipNotices(
   const all: MembershipNotice[] = warnings.data ?? [];
   // Told below while the order has no access. Once it has some, it is out of date.
   const insideSeason = all.some((n) => n.kind === INSIDE_SEASON);
-  const recorded = all.filter((n) => n.kind !== INSIDE_SEASON);
+  const creditDisputed = all.some((n) => n.kind === CREDIT_DISPUTED_KIND);
+  const recorded = all.filter((n) => n.kind !== INSIDE_SEASON && n.kind !== CREDIT_DISPUTED_KIND);
   const failures = openFailures(steps.data ?? []);
 
   const notices: MembershipNotice[] = [];
@@ -174,8 +181,10 @@ export async function loadMembershipNotices(
       "no_access",
       "This order is paid, but it gave no access",
       conflict
-        ? "It was credited for time that something else had already ended, so trying again does not help while that time is gone. Grant the access by hand on the member's page, or refund the order. If you have already granted it, nothing more is needed."
-        : `The hourly check tries again. If this is still here after a few hours, grant the access by hand on the member's page, or refund the order. If you have already granted it, nothing more is needed.${reason ? ` What went wrong: ${reason.note}` : ""}`,
+        ? "It was credited for time that something else had already ended, or for a payment that has since lost a chargeback, so trying again does not help. Grant the access by hand on the member's page, or refund the order. If you have already granted it, nothing more is needed."
+        : creditDisputed
+          ? "It used credit from an earlier payment that had an open chargeback. While that is open no access is given. If it closes without a loss, the hourly check gives the full access, starting then, even if you have given some by hand. So if the member needs access sooner, give only a short bridge on the member's page, or refund this order instead."
+          : `The hourly check tries again. If this is still here after a few hours, grant the access by hand on the member's page, or refund the order. If you have already granted it, nothing more is needed.${reason ? ` What went wrong: ${reason.note}` : ""}`,
     );
   }
   if (
@@ -196,6 +205,15 @@ export async function loadMembershipNotices(
       "Card renewal while this chargeback is open",
       await chargebackRenewalNote(admin, order.user_id),
     );
+  }
+  if (order.dispute_status === "lost" && order.user_id) {
+    if ((await readCardBlock(admin, order.user_id)).blocked) {
+      state(
+        "card_block",
+        "Card payments are off for this member",
+        "The member cannot buy a membership by card or turn a renewal back on. You can allow card payments again on the member's page.",
+      );
+    }
   }
   for (const failure of failures) {
     const wrong = failure.note ? ` What went wrong: ${failure.note}` : "";

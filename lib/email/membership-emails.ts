@@ -7,7 +7,7 @@ import {
   esc,
   EMAIL_SITE_URL,
 } from "./layout";
-import { payOtherWay } from "@/lib/membership/open-chargebacks";
+import { CARD_OFF, payOtherWay, type CardHold } from "@/lib/membership/open-chargebacks";
 import type { AccessOutline } from "@/lib/membership/periods";
 import type { WaitingRenewal } from "@/lib/membership/waiting-renewal";
 import { accessSentence, chargeWords, lastCoveredDay } from "./membership-change-emails";
@@ -41,11 +41,11 @@ export function buildPaymentFailedEmail(
   return build(
     "Your Beacon Plus payment was declined",
     [
-      "Your card was declined when we tried to renew your Beacon Plus membership.",
+      "Your payment was declined when we tried to renew your Beacon Plus membership.",
       accessUntilIso
         ? `Your access continues through ${lastCoveredDay(accessUntilIso)}.`
         : "You do not have Beacon Plus access right now.",
-      "To fix it, check with your bank that the card is valid and can be charged. We will try it again automatically. To use a different card, open your membership page and choose Update your card.",
+      "To fix it, check with your bank that the payment can be taken. We will try it again automatically. To use a different payment method, open your membership page and choose Update your payment method.",
     ],
     "View your membership",
   );
@@ -56,8 +56,8 @@ export function buildMembershipEndedEmail(
   now: Date,
   /** A season pass renewal that is still to come. */
   season: Pick<WaitingRenewal, "renewsAt" | "amountCents"> | null = null,
-  /** A payment dispute is open, so a card purchase would be refused. */
-  disputeOpen = false,
+  /** Why a card purchase would be refused: an open payment dispute, or a lost one. */
+  cardHold: CardHold = null,
   /** "PayPal or Venmo", when a plan can be bought that way now. Empty when not. */
   manualMethods = "",
 ): BuiltEmail {
@@ -83,13 +83,13 @@ export function buildMembershipEndedEmail(
     : Date.parse(accessEndsIso) > now.getTime()
       ? `You have access through ${lastCoveredDay(accessEndsIso)}.`
       : `Your paid access ended on ${lastCoveredDay(accessEndsIso)}.`;
-  if (disputeOpen) {
+  if (cardHold) {
     return build(
       "Your Beacon Plus membership has ended",
       [
         "Your Beacon Plus membership has ended and it will not renew.",
         stops,
-        `A payment dispute with your bank is open. You can start a plan by card once it closes.${payOtherWay(manualMethods)}`,
+        `${cardHold === "lost" ? CARD_OFF : "A payment dispute with your bank is open. You can start a plan by card once it closes."}${payOtherWay(manualMethods)}`,
       ],
       manualMethods ? "See the plans" : null,
       PLANS_URL,

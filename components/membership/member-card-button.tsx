@@ -39,7 +39,7 @@ export function MemberCardButton({ quiet = false }: { quiet?: boolean }) {
             : "ss-btn ss-btn-violet"
         }
       >
-        {pending ? "Opening" : "Update your card"}
+        {pending ? "Opening" : "Update your payment method"}
       </button>
       <span role="status" className="sr-only">
         {pending ? "Working on it." : ""}

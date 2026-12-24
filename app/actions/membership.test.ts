@@ -108,7 +108,7 @@ function seed(extra: Record<string, Record<string, unknown>[]> = {}, salesOn = t
 
 /** The sentence the page shows for the default purchase, dated from the fixed clock. */
 const AGREED =
-  "I agree that $7.99 will be charged to my card on May 10, 2027 and every month after that until I cancel.";
+  "I agree that $7.99 will be charged to my payment method on May 10, 2027 and every month after that until I cancel.";
 
 const run = (over: Partial<typeof INPUT> = {}) =>
   createMembershipOrderAction({ ...INPUT, renewalConsent: AGREED, ...over });
@@ -327,7 +327,7 @@ describe("previewMembershipQuoteAction", () => {
       addOnOffers: [{ kind: "basic", listCents: 1000, priceCents: 900 }],
     });
     expect(preview.ok && preview.lines).toContainEqual({
-      label: "Basic Review add-on",
+      label: "Basic Review code",
       value: "$9.00",
     });
   });
@@ -537,7 +537,7 @@ describe("monthly bought while a coming season pass is held", () => {
   };
   const ordered = () => h.createOrder.mock.calls[0][1];
   const TERMS =
-    "I agree that $7.99 will be charged to my card on each of these days: May 10, 2027 and June 10, 2027, and that a smaller amount will be charged to my card on July 10, 2027 for the days before the season. Monthly stops on August 1, 2027 and is not charged after that. My season pass starts on August 1, 2027.";
+    "I agree that $7.99 will be charged to my payment method on each of these days: May 10, 2027 and June 10, 2027, and that a smaller amount will be charged to my payment method on July 10, 2027 for the days before the season. Monthly stops on August 1, 2027 and is not charged after that. My season pass starts on August 1, 2027.";
 
   it("stops at the season start, with a cheaper last part month, and keeps those terms", async () => {
     holder("2027-04-10T16:00:00Z");
@@ -679,5 +679,38 @@ describe("while a payment dispute is open", () => {
   it("allows PayPal, which does not renew", async () => {
     disputed();
     expect(await run({ paymentMethod: "paypal" })).toMatchObject({ ok: true });
+  });
+});
+
+describe("after a lost payment dispute", () => {
+  const lost = (events: Record<string, unknown>[] = []) =>
+    seed({
+      orders: [
+        {
+          id: "old",
+          user_id: "u",
+          context: { kind: "membership" },
+          payment_status: "paid",
+          dispute_id: "dp_1",
+          dispute_status: "lost",
+        },
+      ],
+      membership_events: events,
+    });
+
+  it("refuses a plan paid by card in plain words, and creates no order", async () => {
+    lost();
+    expect(await run()).toMatchObject({
+      code: "refused",
+      message: expect.stringContaining("Beacon Plus card purchases and renewals are off on this account."),
+    });
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("allows PayPal, and card once the admin has allowed it", async () => {
+    lost();
+    expect(await run({ paymentMethod: "paypal" })).toMatchObject({ ok: true });
+    lost([{ user_id: "u", kind: "card_block_lifted", data: { disputes: ["dp_1"] } }]);
+    expect(await run()).toMatchObject({ ok: true });
   });
 });

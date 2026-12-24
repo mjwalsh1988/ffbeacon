@@ -10,7 +10,7 @@ import { CHOICE, Fieldset } from "@/components/commerce/checkout-parts";
 import { formatMoney } from "@/lib/commerce/constants";
 import type { MembershipPreview } from "@/lib/membership/checkout";
 import type { IncludedReview } from "@/lib/membership/types";
-import { REVIEW_NAME } from "./checkout-copy";
+import { REVIEW_CODE_NOTE, REVIEW_NAME } from "./checkout-copy";
 
 const BOX = "mt-0.5 h-5 w-5 shrink-0 accent-violet";
 const BASIC_WHAT = "A person reads one of your teams and writes back with two or three trade ideas.";
@@ -61,7 +61,8 @@ export function CheckoutReviewField({
                   <span className="block text-sm text-ink-muted">
                     {offer.kind === "basic" ? BASIC_WHAT : "A person reads one of your teams and writes back."}
                     {offer.priceCents < offer.listCents &&
-                      ` Sold on its own for ${formatMoney(offer.listCents)}.`}
+                      ` Sold on its own for ${formatMoney(offer.listCents)}.`}{" "}
+                    {REVIEW_CODE_NOTE}
                   </span>
                 </span>
               </label>
@@ -87,7 +88,7 @@ export function CheckoutReviewField({
           <span className="block font-bold text-ink">Add a Basic Review for {formatMoney(price)}</span>
           <span className="block text-sm text-ink-muted">
             {BASIC_WHAT}
-            {price !== basic && ` Sold on its own for ${formatMoney(basic)}.`}
+            {price !== basic && ` Sold on its own for ${formatMoney(basic)}.`} {REVIEW_CODE_NOTE}
           </span>
         </span>
       </label>

@@ -37,6 +37,7 @@ import { seasonForPayment, seasonWindow } from "./seasons";
 import { loadMembershipSettingsStrict } from "./settings";
 import {
   loadCreditedPeriods,
+  loadDisputedCredit,
   loadPeriodBasis,
   loadUsedIncludedReviews,
   toPeriod,
@@ -56,6 +57,8 @@ type GrantResult =
   | { status: "stale" }
   | { status: "not_paid" }
   | { status: "season_held"; pass: MembershipPeriod }
+  | { status: "credit_disputed"; orderIds: string[] }
+  | { status: "credit_lost"; orderIds: string[] }
   | { status: "replaced_elsewhere"; periodIds: string[] };
 
 const STALE_RETRIES = 3;
@@ -66,12 +69,22 @@ export const CREDIT_KEPT_KIND = "credit_for_kept_access";
 /** On an upgrade whose full credit was paid out beside a review used since. */
 export const REVIEW_USED_LATE_KIND = "review_used_after_pricing";
 
+/** On a paid upgrade that waits, because a payment it was credited for is charged back. */
+export const CREDIT_DISPUTED_KIND = "credit_disputed";
+
 /** On a monthly renewal charged for time a held season pass covers: nothing was given. */
 const INSIDE_SEASON_KIND = "monthly_inside_season";
 const OVERLAP_KIND = "monthly_overlaps_season";
 
-/** The order was credited for time that something else has already ended. */
+/** The order was credited for time that has ended, or for money the bank took back. */
 export class CreditConflictError extends Error {}
+
+/**
+ * The order was credited for a payment with an open chargeback. Nothing is given
+ * until that closes: the hourly run then grants it, or finds the money gone and
+ * reports the conflict above.
+ */
+export class CreditDisputedError extends CreditConflictError {}
 
 /** A monthly renewal was billed for time a held season pass already covers. */
 export class SeasonHeldError extends Error {}
@@ -103,14 +116,13 @@ async function periodForOrder(admin: Client, orderId: string): Promise<Membershi
 }
 
 /**
- * The instant access is worked out from: the payment, or for one confirmed by
- * hand the confirmation, when that is later. Stored on the order, so a retry
- * uses the same instant.
+ * The instant access is worked out from: the payment, or when later the
+ * confirmation of one confirmed by hand, or the end of a wait. Both are stored on
+ * the order, so a retry uses the same instant.
  */
 function accessInstant(context: MembershipContext, paidAtIso: string): Date {
-  const paidAt = Date.parse(paidAtIso);
-  const confirmedAt = context.accessFrom ? Date.parse(context.accessFrom) : paidAt;
-  return new Date(Math.max(paidAt, confirmedAt));
+  const instants = [paidAtIso, context.accessFrom, context.waitedUntil];
+  return new Date(Math.max(...instants.flatMap((iso) => (iso ? [Date.parse(iso)] : []))));
 }
 
 /** Set when the period is for a later season than the one ordered. */
@@ -156,6 +168,7 @@ function grantedContext(
       ? { seasonStop, autoRenew, renewalCents: autoRenew ? context.renewalCents : null }
       : {}),
     ...(context.insideSeasonPass ? { insideSeasonPass: false } : {}),
+    ...(context.accessWaiting ? { accessWaiting: false } : {}),
     seasonYear: seasonYear ?? context.seasonYear,
     windowStartsAt: period.startsAt,
     windowEndsAt: period.endsAt,
@@ -195,6 +208,7 @@ async function repairContext(
   at: Date,
 ): Promise<void> {
   if (
+    !context.accessWaiting &&
     sameInstant(context.windowStartsAt, period.startsAt) &&
     sameInstant(context.windowEndsAt, period.endsAt)
   ) {
@@ -295,37 +309,94 @@ async function recordGrant(
 }
 
 /**
+ * Say on the order that its access has not been given, for its receipt and its page.
+ * A wait that starts again takes back the moment the last one ended.
+ */
+async function markAccessWaiting(
+  admin: Client,
+  orderId: string,
+  context: MembershipContext,
+): Promise<void> {
+  if (context.accessWaiting && !context.waitedUntil) return;
+  const waiting: MembershipContext = { ...context, accessWaiting: true };
+  delete waiting.waitedUntil;
+  await writeContext(admin, orderId, waiting);
+}
+
+/**
  * The customer paid and got nothing, and only the admin can settle it. Recorded
- * and reported once per order, however often the grant is tried again.
+ * and reported once per order, however often the grant is tried again. `why` is
+ * what became of the credited time: it ended, or the bank took its money back.
  */
 async function reportCreditConflict(
   admin: Client,
   order: Order,
-  creditCents: number,
-  periodIds: string[],
+  context: MembershipContext,
+  why: { periodIds: string[] } | { lostOrderIds: string[] },
 ): Promise<void> {
+  const { creditCents } = context;
+  const lost = "lostOrderIds" in why;
   try {
+    await markAccessWaiting(admin, order.id, context);
     if (await eventExists(admin, "credit_conflict", { order_id: order.id })) return;
     await insertMembershipEvent(admin, {
       userId: order.user_id,
       kind: "credit_conflict",
       orderId: order.id,
-      title: "Not granted: this order was credited for time that had already ended elsewhere",
+      title: lost
+        ? "Not granted: this order was credited for a payment that lost a chargeback"
+        : "Not granted: this order was credited for time that had already ended elsewhere",
       note: `The order used ${formatMoney(creditCents)} of upgrade credit.`,
-      data: { periodIds, creditCents },
+      data: { ...why, creditCents },
     });
     // Loaded here: the notice module imports the order module, which imports this one.
     const { notifyMembershipAdmin } = await import("./notify");
     await notifyMembershipAdmin(null, {
       subject: "A paid Beacon Plus order gave no access",
       lines: [
-        `Order ${order.order_number} is paid, but no access was given. It used ${formatMoney(creditCents)} of credit for an earlier membership that something else had already ended.`,
+        `Order ${order.order_number} is paid, but no access was given. It used ${formatMoney(creditCents)} of credit for an earlier membership ${lost ? "payment that has since lost a chargeback" : "that something else had already ended"}.`,
         "Open the order in admin. Refund it, or give the member access from their page under Membership.",
       ],
     });
   } catch (err) {
     console.error(
       "[membership] credit conflict not reported",
+      order.id,
+      err instanceof Error ? err.message : err,
+    );
+  }
+}
+
+/** Recorded and reported once per order, as the credit conflict is. */
+async function reportCreditDisputed(
+  admin: Client,
+  order: Order,
+  context: MembershipContext,
+  orderIds: string[],
+): Promise<void> {
+  const { creditCents } = context;
+  try {
+    await markAccessWaiting(admin, order.id, context);
+    if (await eventExists(admin, CREDIT_DISPUTED_KIND, { order_id: order.id })) return;
+    await insertMembershipEvent(admin, {
+      userId: order.user_id,
+      kind: CREDIT_DISPUTED_KIND,
+      orderId: order.id,
+      title: "Access is waiting: a payment this order was credited for has an open chargeback",
+      note: `The order used ${formatMoney(creditCents)} of upgrade credit.`,
+      data: { orderIds, creditCents },
+    });
+    const { notifyMembershipAdmin } = await import("./notify");
+    await notifyMembershipAdmin(null, {
+      subject: "A paid Beacon Plus order is waiting on a chargeback",
+      lines: [
+        `Order ${order.order_number} is paid, but no access was given yet. It used ${formatMoney(creditCents)} of credit for an earlier membership payment that has an open chargeback.`,
+        "If the chargeback closes without a loss, the hourly check gives the access, starting then. If you do not want to wait, refund the order, or give the member a short bridge from their page under Membership.",
+      ],
+    });
+  } catch (err) {
+    console.error(
+      "[membership] disputed credit not reported",
       order.id,
       err instanceof Error ? err.message : err,
     );
@@ -506,15 +577,16 @@ async function noteReviewUsedLate(
 }
 
 export async function grantPeriodForOrder(admin: Client, order: Order): Promise<MembershipPeriod> {
-  const context = order.context;
+  const stored = order.context;
   const userId = order.user_id;
   const paidAtIso = order.paid_at;
-  if (!isMembershipContext(context) || order.payment_status !== "paid" || !paidAtIso) {
+  if (!isMembershipContext(stored) || order.payment_status !== "paid" || !paidAtIso) {
     throw new Error("Only a paid membership order can be granted.");
   }
+  let context: MembershipContext = stored;
   if (!userId) throw new Error("The order has no account.");
 
-  const at = accessInstant(context, paidAtIso);
+  let at = accessInstant(context, paidAtIso);
   const existing = await periodForOrder(admin, order.id);
   if (existing?.revokedAt) return existing;
   const settings = await loadMembershipSettingsStrict(admin);
@@ -549,6 +621,20 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
         .filter((p) => (elsewhere.get(p.id) ?? order.id) !== order.id)
         .map((p) => p.id);
       if (periodIds.length > 0) return { status: "replaced_elsewhere", periodIds };
+      // Priced before the chargeback opened, so the credit is still in its price.
+      if (context.creditCents > 0) {
+        const { open, lost } = await loadDisputedCredit(admin, periods, context);
+        // Waiting would not help one that is lost already.
+        if (lost.length > 0) return { status: "credit_lost", orderIds: lost };
+        if (open.length > 0) return { status: "credit_disputed", orderIds: open };
+      }
+    }
+    if (context.accessWaiting && !context.waitedUntil) {
+      // The wait is over. Saved before the grant, so a retry starts it here too.
+      const next = { ...context, waitedUntil: new Date().toISOString() };
+      await writeContext(admin, order.id, next);
+      context = next;
+      at = accessInstant(context, paidAtIso);
     }
     const seasonYear =
       context.plan === "season" && context.seasonYear !== null
@@ -620,8 +706,20 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
       "Monthly was charged for time the member's season pass already covers, so no access was added.",
     );
   }
+  if (result.status === "credit_disputed") {
+    await reportCreditDisputed(admin, order, context, result.orderIds);
+    throw new CreditDisputedError(
+      "This order was credited for a payment with an open chargeback, so its access waits until that closes.",
+    );
+  }
+  if (result.status === "credit_lost") {
+    await reportCreditConflict(admin, order, context, { lostOrderIds: result.orderIds });
+    throw new CreditConflictError(
+      "This order was credited for a payment that has since lost a chargeback.",
+    );
+  }
   if (result.status === "replaced_elsewhere") {
-    await reportCreditConflict(admin, order, context.creditCents, result.periodIds);
+    await reportCreditConflict(admin, order, context, { periodIds: result.periodIds });
     throw new CreditConflictError(
       "The membership this order was credited for was already ended by something else.",
     );

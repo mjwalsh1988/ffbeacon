@@ -28,11 +28,18 @@ import {
 import { chargeWords } from "@/lib/email/membership-change-emails";
 import type { BuiltEmail } from "@/lib/email/order-emails";
 import { easternEpoch, easternParts } from "@/lib/relays/eastern-time";
+import { stripeMode } from "@/lib/stripe/client";
 import type { MembershipSettings } from "./default-settings";
 import { recordMembershipEvent } from "./events";
 import { programStart } from "./features";
 import { sendMembershipEmail, type MembershipEmailArgs } from "./notify";
-import { hasOpenChargeback, RENEWAL_HELD_ADMIN } from "./open-chargebacks";
+import {
+  CARD_BLOCK_EVENTS,
+  hasOpenChargeback,
+  readCardBlock,
+  readCardHold,
+  renewalRefusalAdmin,
+} from "./open-chargebacks";
 import { deactivatePerkCodes } from "./perk-codes";
 import {
   accessOutline,
@@ -837,9 +844,8 @@ export async function setMemberRenewal(
   };
   if (on) {
     if (!renewal) return { ok: false, error: "This account has no card renewal." };
-    if (await hasOpenChargeback(admin, change.userId)) {
-      return { ok: false, error: RENEWAL_HELD_ADMIN };
-    }
+    const hold = await readCardHold(admin, change.userId);
+    if (hold) return { ok: false, error: renewalRefusalAdmin(hold) };
     const stops = scheduledEnd(renewal);
     if (stops) {
       return {
@@ -1047,4 +1053,70 @@ export async function setMemberRenewalPlan(
       historyWords(saved),
     ),
   };
+}
+
+/** The mode of the key in use, or null with none. */
+const keyLivemode = () =>
+  [true, false].find((livemode) => stripeMode(livemode) === "same") ?? null;
+
+/**
+ * Allow card payments again after a lost chargeback, or turn them back off. The
+ * event is the choice itself (open-chargebacks.ts), so one that is not saved
+ * changes nothing. `shown` is the lost chargebacks the admin was looking at: one
+ * lost since is not covered by their choice. A renewal is never started or stopped
+ * here.
+ */
+export async function setCardBlock(
+  admin: Client,
+  change: Change,
+  allowed: boolean,
+  shown: string[],
+): Promise<AdminResult> {
+  const [{ lost, blocked }, chargebackOpen] = await Promise.all([
+    readCardBlock(admin, change.userId),
+    hasOpenChargeback(admin, change.userId),
+  ]);
+  if (lost.length === 0) {
+    return { ok: false, error: "This account has no lost chargeback, so card payments are not blocked." };
+  }
+  if (lost.length !== shown.length || lost.some((id) => !shown.includes(id))) {
+    return {
+      ok: false,
+      error:
+        "This member's lost chargebacks changed since the page loaded, so nothing was changed. Reload the page and look at them first.",
+    };
+  }
+  if (allowed !== blocked) {
+    return { ok: false, error: `Card payments are already ${allowed ? "allowed" : "off"} for this member.` };
+  }
+  const saved = await recordMembershipEvent(admin, {
+    userId: change.userId,
+    kind: allowed ? CARD_BLOCK_EVENTS.lifted : CARD_BLOCK_EVENTS.restored,
+    actor: "admin",
+    actorUserId: change.adminId,
+    title: allowed
+      ? "Card payments allowed again by the admin after a lost chargeback"
+      : "Card payments turned off again by the admin",
+    note: change.note,
+    data: { disputes: lost, livemode: keyLivemode() },
+  });
+  if (!saved) return { ok: false, error: "The change was not saved. Try again." };
+  if (allowed) {
+    return {
+      ok: true,
+      message: `Card payments are allowed. The member can buy a membership by card again${chargebackOpen ? " once the open chargeback closes" : ""}. No renewal was turned on.`,
+    };
+  }
+  // Saved by now, so a failed read here must not read as a failure.
+  const renewal = await loadLiveRenewal(admin, change.userId).catch((err) => {
+    console.error("[membership] renewal read failed", err instanceof Error ? err.message : err);
+    return "unknown" as const;
+  });
+  const running =
+    renewal === "unknown"
+      ? "Whether a card renewal is on could not be checked: reload the page to see."
+      : renewal && !renewal.cancel_at_period_end
+        ? "A card renewal is still on and will charge. Turn it off under Card renewal if you want it stopped."
+        : "";
+  return { ok: true, message: joined("Card payments are off for this member.", running) };
 }

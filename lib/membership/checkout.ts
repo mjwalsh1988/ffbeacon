@@ -21,6 +21,7 @@ import { shownReviewCents } from "./credit";
 import { planPurchase, type PurchasePlan } from "./eligibility";
 import { firstChargeTooFar } from "./first-charge";
 import { seasonStopFor } from "./monthly-charges";
+import { readCardHold, type CardHold } from "./open-chargebacks";
 import { quoteMembership, renewalAmount, type MembershipQuote } from "./pricing";
 import type { RenewalConsent } from "./consent";
 import {
@@ -46,6 +47,7 @@ import {
   type PeriodPayment,
 } from "./store";
 import type {
+  CreditDispute,
   IncludedReview,
   MembershipContext,
   MembershipPeriod,
@@ -64,6 +66,8 @@ export interface MembershipDraft {
   addOnOffers: AddOnOffer[];
   /** The Basic Review's live price, or null when it is off sale. */
   basicReviewCents: number | null;
+  /** The disputed payments the credit already leaves out. */
+  creditDisputes?: CreditDispute[];
 }
 
 export type MembershipDrafted =
@@ -77,6 +81,8 @@ export interface MembershipFacts {
   periodPayments: Record<string, PeriodPayment>;
   liveSubscription: LiveSubscription | null;
   reviewPrices: ReviewPrices;
+  /** Read only beside a renewal that is off (planPurchase). */
+  cardHold?: CardHold;
 }
 
 /** One read of an account's rows, however many plans are then priced from them. */
@@ -93,7 +99,8 @@ export async function loadMembershipFacts(
     loadLiveSubscription(admin, userId),
     readReviewPrices(admin, settings),
   ]);
-  return { products, periods, periodPayments, liveSubscription, reviewPrices };
+  const cardHold = liveSubscription?.cancelAtPeriodEnd ? await readCardHold(admin, userId) : null;
+  return { products, periods, periodPayments, liveSubscription, reviewPrices, cardHold };
 }
 
 interface DraftArgs {
@@ -125,6 +132,7 @@ export function draftFromFacts(facts: MembershipFacts, args: DraftArgs): Members
     liveSubscription,
     now,
     settings,
+    cardHold: facts.cardHold,
   });
   if (!purchase.ok) return { ok: false, message: purchase.message };
 
@@ -145,7 +153,14 @@ export function draftFromFacts(facts: MembershipFacts, args: DraftArgs): Members
     : [];
   return {
     ok: true,
-    draft: { product, purchase, quote, addOnOffers: offers, basicReviewCents: reviewPrices.basic },
+    draft: {
+      product,
+      purchase,
+      quote,
+      addOnOffers: offers,
+      basicReviewCents: reviewPrices.basic,
+      creditDisputes: purchase.replacesPeriodIds.flatMap((id) => periodPayments[id]?.disputes ?? []),
+    },
   };
 }
 
@@ -184,7 +199,7 @@ export function monthlyEndingByHand(
     : "";
   return {
     ...ending,
-    text: `Monthly stops when we confirm your payment. If your card is due for a monthly charge before then, that charge still happens and adds a month of access.${starts}`,
+    text: `Monthly stops when we confirm your payment. If a monthly charge is due before then, that charge still happens and adds a month of access.${starts}`,
   };
 }
 
@@ -245,6 +260,9 @@ export function membershipContext(
     freeByCoupon: quote.freeByCoupon,
     couponDiscountCents: quote.couponDiscountCents,
     creditCents: quote.creditCents,
+    ...(quote.creditCents > 0 && draft.creditDisputes?.length
+      ? { creditDisputes: draft.creditDisputes }
+      : {}),
     ...(usedReviewCents > 0 ? { usedReviewCents } : {}),
     includedReview: quote.includedReview,
     upgradeFromPlan: purchase.upgradeFromPlan,

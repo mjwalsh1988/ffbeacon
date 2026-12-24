@@ -105,6 +105,28 @@ describe("orders read as the signed-in member", () => {
     await readUsedOrders(reader, "u1", ["FFB-1"]);
   });
 
+  it("carries the later start of a payment that waits", async () => {
+    const waiting = {
+      id: "o3",
+      user_id: "u1",
+      order_number: "FFB-3",
+      payment_method: "paypal",
+      payment_status: "awaiting_confirmation",
+      customer_reported_paid_at: "2026-12-24T18:00:00.000Z",
+      created_at: "2026-12-24T17:00:00.000Z",
+      product_snapshot: { intake_form: "membership" },
+      context: { kind: "membership", windowStartsAt: "2027-02-01T05:00:00.000Z" },
+    };
+    const read = (over = {}) =>
+      readWaitingOrder(session(fakeDb({ orders: [{ ...waiting, ...over }] }).client), "u1");
+    expect(await read()).toMatchObject({
+      number: "FFB-3",
+      laterStart:
+        "This access starts Feb 1, 2027, or when we confirm your payment if that is later.",
+    });
+    expect(await read({ created_at: "2027-02-01T05:00:01.000Z" })).toMatchObject({ laterStart: null });
+  });
+
   it("finds no waiting renewal once one was made from the order, even an ended one", async () => {
     const { client } = fakeDb({
       orders: [passOrder],

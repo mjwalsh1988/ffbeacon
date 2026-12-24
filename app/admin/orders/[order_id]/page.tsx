@@ -15,6 +15,7 @@ import { loadCustomerHistory, loadOrderForAdmin } from "@/lib/commerce/orders";
 import { loadOrderBlueprintView, loadOrderChoices } from "@/lib/commerce/order-snapshot";
 import { membershipPlanName, membershipPriceLines, withinDays } from "@/lib/commerce/describe";
 import { isMembershipContext, isTradeReviewContext, isTradeReviewIntake } from "@/lib/commerce/types";
+import { withGivenAccess } from "@/lib/membership/given-access";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { IncludedReviewState, type OrderPerk } from "@/components/commerce/included-review-state";
 import { membershipAccessRow, membershipRenewalWords } from "@/components/commerce/membership-order-details";
@@ -120,7 +121,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   const admin = createAdminClient();
   const detail = await loadOrderForAdmin(admin, orderId);
   if (!detail) notFound();
-  const { order, events, messages, deliverables } = detail;
+  const { events, messages, deliverables } = detail;
+  const order = await withGivenAccess(admin, detail.order);
 
   const [customers, history, handle] = await Promise.all([
     lookupCustomersStrict(admin, [order.user_id]).catch(() => null),

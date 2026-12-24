@@ -63,7 +63,7 @@ describe("customer emails", () => {
       ["E5", ORDER, {}, "Your Premium Review is ready, FFB-100001"],
       ["E6", manual("paypal"), {}, "Order FFB-100001 is waiting for your PayPal payment"],
       ["E7", ORDER, { failure: "not-found" }, "Order FFB-100001: we could not find your payment"],
-      ["E7", ORDER, { failure: "card" }, "Order FFB-100001: the card payment did not go through"],
+      ["E7", ORDER, { failure: "card" }, "Order FFB-100001: the payment did not go through"],
       ["E8", ORDER, { refundDeltaCents: 1995, refundTotalCents: 1995 }, "Order FFB-100001 has been refunded"],
       ["E8", ORDER, { refundDeltaCents: 500, refundTotalCents: 500 }, "Order FFB-100001: a partial refund"],
       ["E9", ORDER, {}, "Order FFB-100001 was canceled"],
@@ -301,7 +301,7 @@ describe("membership orders", () => {
   /** Review wording, once the one allowed price line is taken out. */
   const reviewWords = (email: { subject: string; html: string; text: string }) =>
     `${email.subject}\n${email.html}\n${email.text}`
-      .replaceAll("Basic Review add-on", "")
+      .replaceAll("Basic Review code", "")
       .match(/review|turnaround|due by|questions|game plan and your league|undefined|not started on/gi);
 
   it("itemizes the card receipt with the plan, the window and the renewal", () => {
@@ -311,7 +311,7 @@ describe("membership orders", () => {
     expect(email.text).toContain("Access: Oct 5, 2027 through Jan 31, 2028");
     expect(email.text).toContain("Price: $44.99");
     expect(email.text).toContain("Mid-season price: $7.50 off");
-    expect(email.text).toContain("Basic Review add-on: $4.99");
+    expect(email.text).toContain("Basic Review code: $4.99");
     expect(email.text).toContain("Total: $42.48");
     expect(email.text).toContain("It renews automatically on Aug 1, 2028 for $44.99.");
     expect(email.text).toContain("All sales are final.");
@@ -375,9 +375,9 @@ describe("membership orders", () => {
   it("says a monthly charge inside a season pass is being checked, and claims no renewal", () => {
     const inside = { plan: "monthly", renewal: true, insideSeasonPass: true, windowStartsAt: null, windowEndsAt: null } as const;
     const email = renderOrderEmail("E1", member({}, inside));
-    expect(email.subject).toBe("Order FFB-100001: your card was charged for Beacon Plus Monthly");
+    expect(email.subject).toBe("Order FFB-100001: you were charged for Beacon Plus Monthly");
     for (const body of [email.text, email.html]) {
-      expect(body).toContain("Your card was charged for monthly.");
+      expect(body).toContain("You were charged for monthly.");
       expect(body).toContain(
         "Your season pass already covers this time. We are checking this charge and will be in touch.",
       );
@@ -427,6 +427,78 @@ describe("membership orders", () => {
       expect(at(48).text, template).not.toContain("24 hours");
       expect(at(1).text, template).toContain("up to 1 hour.");
     }
+  });
+
+  it("says when access starts on a manual payment for a membership bought ahead", () => {
+    const order = (createdAt: string) =>
+      member(
+        { payment_method: "venmo", created_at: createdAt },
+        { plan: "monthly", autoRenew: false, windowStartsAt: "2027-02-01T05:00:00Z", windowEndsAt: "2027-03-01T05:00:00Z" },
+      );
+    for (const template of ["E2", "E6", "E7"] as const) {
+      const ahead = renderOrderEmail(template, order("2026-12-24T17:00:00Z"));
+      for (const body of [ahead.text, ahead.html]) {
+        expect(body, template).toContain(
+          "This access starts Feb 1, 2027, or when we confirm your payment if that is later.",
+        );
+        expect(body, template).not.toContain("activation");
+      }
+      const now = renderOrderEmail(template, order("2027-02-01T05:00:01Z"));
+      expect(now.text, template).toContain("so activation can take up to 24 hours.");
+      expect(now.text, template).not.toContain("This access starts");
+    }
+  });
+
+  it("tells the admin when a membership bought ahead starts", () => {
+    const order = (createdAt: string) =>
+      member({ payment_method: "venmo", created_at: createdAt }, { windowStartsAt: "2027-02-01T05:00:00Z" });
+    for (const build of [buildAdminOrderPlaced, buildAdminPaymentReported]) {
+      expect(build(order("2026-12-24T17:00:00Z")).text).toContain(
+        "Access starts Feb 1, 2027, or when you confirm the payment if that is later.",
+      );
+      expect(build(order("2027-02-02T17:00:00Z")).text).toContain(
+        "Access starts when you confirm the payment.",
+      );
+    }
+  });
+
+  it("says access is waiting, with no dates, when a paid order could not be given it", () => {
+    const waiting = { accessWaiting: true };
+    for (const email of [
+      renderOrderEmail("E1", member({}, waiting)),
+      renderOrderEmail("E1", member({ amount_cents: 0 }, waiting)),
+      renderOrderEmail("E3", member({ payment_method: "paypal" }, { ...waiting, autoRenew: false })),
+      renderOrderEmail("E13", member({}, waiting)),
+    ]) {
+      for (const body of [email.text, email.html]) {
+        expect(body).toContain("Not started yet");
+        expect(body).toContain("We are checking this order and will be in touch.");
+        expect(body).not.toMatch(/2028|To cancel|It does not renew|It renews|is set up/);
+      }
+    }
+    expect(renderOrderEmail("E1", member({ amount_cents: 0 }, waiting)).subject).not.toContain("confirmed");
+    const paid = buildAdminOrderPaid(member({}, waiting), CUSTOMER, 0).text;
+    expect(paid).toContain("No access was given yet.");
+    expect(paid).not.toContain("Access: ");
+  });
+
+  it("dates a card receipt from the program start for a membership bought ahead", () => {
+    const { text } = renderOrderEmail(
+      "E1",
+      member(
+        { created_at: "2026-12-24T17:00:00Z", paid_at: "2026-12-24T17:01:00Z" },
+        {
+          plan: "monthly",
+          seasonYear: null,
+          windowStartsAt: "2027-02-01T05:00:00Z",
+          windowEndsAt: "2027-03-01T05:00:00Z",
+          renewsAt: "2027-03-01T05:00:00Z",
+          renewalCents: 799,
+        },
+      ),
+    );
+    expect(text).toContain("Access: Feb 1, 2027 through Feb 28, 2027");
+    expect(text).toContain("It renews automatically on Mar 1, 2027 for $7.99.");
   });
 
   it("sends an expired order back to the Beacon Plus page", () => {
@@ -492,6 +564,13 @@ describe("membership orders", () => {
     expect(email.text).toContain("Code: PLUS-ABC123");
     expect(email.text).toContain("Expires: Oct 5, 2028, 12:00 PM EDT");
     expect(email.text).toContain("Only your account can use this code");
+    // The membership placed no review order, so no delivery time is given.
+    for (const body of [email.text, email.html]) {
+      expect(body).toContain(
+        "Nothing is ordered yet. You place the review order yourself, whenever you want it before the code expires.",
+      );
+      expect(body).not.toMatch(/within \d+ (hours|days)|expect (it|the review|your review)|on its way|due by/i);
+    }
     expect(email.text).toContain("open its Game Plan");
     expect(email.text).toContain("enter the code at checkout");
     expect(email.html).toContain("/my-beacon/sleeper-leagues");

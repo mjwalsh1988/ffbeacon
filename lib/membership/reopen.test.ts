@@ -69,7 +69,7 @@ it("reopens an expired monthly order beside a held pass only on the terms agreed
     return checkMembershipReopen(client, order, context, "u", new Date(now));
   };
   const agreed =
-    "I agree that $7.99 will be charged to my card on June 10, 2027, and that a smaller amount will be charged to my card on July 10, 2027 for the days before the season. Monthly stops on August 1, 2027 and is not charged after that. My season pass starts on August 1, 2027.";
+    "I agree that $7.99 will be charged to my payment method on June 10, 2027, and that a smaller amount will be charged to my payment method on July 10, 2027 for the days before the season. Monthly stops on August 1, 2027 and is not charged after that. My season pass starts on August 1, 2027.";
   expect(await reopen(agreed, "2027-05-10T20:00:00Z")).toMatchObject({
     ok: true,
     rewrite: {
@@ -82,7 +82,7 @@ it("reopens an expired monthly order beside a held pass only on the terms agreed
   // Two days later the charges fall on other dates.
   expect(await reopen(agreed, "2027-05-12T20:00:00Z")).toMatchObject({
     ok: false,
-    message: expect.stringContaining("The renewal date has changed"),
+    message: expect.stringContaining("The renewal terms have changed"),
   });
 });
 

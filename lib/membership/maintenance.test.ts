@@ -260,6 +260,15 @@ describe("fulfillment repair", () => {
     expect(h.fulfill).not.toHaveBeenCalled();
   });
 
+  it("does not ask again for a renewal refused after a lost chargeback", async () => {
+    const seed = (events: Row[]) =>
+      db({ orders: [order("o1")], ...whole, membership_subscriptions: [], membership_events: events });
+    await run(seed([{ id: "1", order_id: "o1", kind: "renewal_card_blocked", created_at: at(-1) }]));
+    expect(h.fulfill).not.toHaveBeenCalled();
+    await run(seed([]));
+    expect(h.fulfill).toHaveBeenCalledTimes(1);
+  });
+
   describe("a monthly charge inside a season pass", () => {
     const month = { plan: "monthly", renewal: true, includedReview: null } as const;
     const seed = (data: Row, passOver: Row = {}) =>
@@ -330,6 +339,41 @@ describe("fulfillment repair", () => {
     expect((await run(d)).fulfilled).toBe(0);
     expect((await run(d)).fulfilled).toBe(1);
     expect(d.tables.membership_events.at(-1)).toMatchObject({ kind: "fulfillment_completed" });
+  });
+
+  describe("an order that waits for a chargeback to close", () => {
+    const waiting = (more: Row[] = []) =>
+      db({
+        // Paid 45 days ago, past the look-back.
+        orders: [order("o1", { paid_at: at(-45) })],
+        membership_events: [
+          { id: "1", order_id: "o1", kind: "credit_disputed", created_at: at(-45) },
+          ...more,
+        ],
+      });
+
+    it("is tried however long ago it was paid, until it is granted", async () => {
+      const d = waiting();
+      h.fulfill.mockResolvedValueOnce({ failed: ["grant"], perkCode: null, renewal: null });
+      expect((await run(d)).fulfilled).toBe(0);
+      expect((await run(d)).fulfilled).toBe(1);
+      expect(d.tables.membership_events.at(-1)).toMatchObject({ kind: "fulfillment_completed" });
+    });
+
+    it("is with the admin once it is a credit conflict, or once refunded", async () => {
+      await run(waiting([{ id: "2", order_id: "o1", kind: "credit_conflict", created_at: at(-5) }]));
+      const refunded = waiting();
+      refunded.tables.orders[0].payment_status = "refunded";
+      await run(refunded);
+      expect(h.fulfill).not.toHaveBeenCalled();
+    });
+
+    it("is read once when it is recent too", async () => {
+      const d = waiting();
+      d.tables.orders[0].paid_at = at(-2);
+      await run(d);
+      expect(h.fulfill).toHaveBeenCalledTimes(1);
+    });
   });
 
   const failure = (id: string): Row => ({
@@ -467,9 +511,25 @@ describe("expiry reminders", () => {
     expect(h.sendEmail.mock.calls[0][0].text).toContain("You canceled renewal.");
   });
 
+  it("does not send a member back to card payment after a lost chargeback", async () => {
+    const d = db({ membership_periods: [period("a")] });
+    d.tables.orders.push({
+      id: "lost",
+      user_id: d.tables.membership_periods[0].user_id,
+      livemode: null,
+      dispute_id: "dp_1",
+      dispute_status: "lost",
+      context: { kind: "membership" },
+    });
+    expect((await run(d)).expiryReminders).toBe(1);
+    const { text } = h.sendEmail.mock.calls[0][0];
+    expect(text).toContain("Beacon Plus card purchases and renewals are off on this account.");
+    expect(text).not.toContain("pay by card or bank so it renews");
+  });
+
   it("tells a member with no card renewal to pay again or use a card", async () => {
     await run(db({ membership_periods: [period("a")] }));
-    expect(h.sendEmail.mock.calls[0][0].text).toContain("switch to a card");
+    expect(h.sendEmail.mock.calls[0][0].text).toContain("pay by card or bank so it renews");
   });
 
   it("tries again after a failed send", async () => {

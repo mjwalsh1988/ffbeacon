@@ -448,12 +448,12 @@ export default async function TermsPage() {
               <li>
                 <strong className="text-ink">Price and payment.</strong> The price shown at
                 the time you order is the price you pay, in US dollars. A review is paid for
-                once. A membership paid by card renews, as set out under{" "}
+                once. A membership paid on Stripe&apos;s page renews, as set out under{" "}
                 <a href="#memberships" className={LINK}>
                   Beacon Plus memberships
                 </a>
                 . A code you enter at checkout is applied before you pay and is shown on your
-                receipt. Card and wallet payments are processed by Stripe on
+                receipt. Card, wallet and bank payments are processed by Stripe on
                 Stripe&apos;s own pages. PayPal and Venmo payments are sent by you to our
                 account and are confirmed by hand, and nothing starts until we confirm the
                 payment. An order that is not paid for closes on its own; for PayPal and
@@ -547,10 +547,11 @@ export default async function TermsPage() {
             </p>
             <h4 className="mt-6 font-semibold text-ink">Renewal and payment</h4>
             <p className="mt-2">
-              A membership paid by card renews automatically until you cancel it. A monthly plan renews
-              each month, a season pass at the start of each season and a yearly plan once a year.
-              Stripe saves your card and we charge it on the renewal date without asking you again. You
-              agree to this at checkout, where the renewal price and date are shown.
+              A membership paid on Stripe&apos;s payment page, by card, digital wallet or bank account,
+              renews automatically until you cancel it. A monthly plan renews each month, a season pass
+              at the start of each season and a yearly plan once a year. Stripe saves your payment
+              method and we charge it on the renewal date without asking you again. You agree to this
+              at checkout, where the renewal price and date are shown.
             </p>
             <p className="mt-2">
               A renewal is charged at the price you agreed to at checkout, or when you moved to a smaller
@@ -568,10 +569,10 @@ export default async function TermsPage() {
               {facts ? ` That can take up to ${facts.confirmHours}.` : ""}
             </p>
             <p className="mt-2">
-              If your card is declined at a renewal,{" "}
+              If a renewal payment is declined,{" "}
               {facts?.graceDays
-                ? `you keep access for ${facts.graceDays} while the card is tried again. `
-                : "the card is tried again. "}
+                ? `you keep access for ${facts.graceDays} while the payment is tried again. `
+                : "it is tried again. "}
               If no payment goes through, your access and the renewal end.
             </p>
             <h4 className="mt-6 font-semibold text-ink">Changing plans</h4>
@@ -580,7 +581,8 @@ export default async function TermsPage() {
               paid for the smaller plan, and the smaller plan&apos;s renewal ends. The credit covers the
               membership only and not a review you added to it. If your season pass included a team
               review and you have used it, the price of that review comes off the credit when you move to
-              yearly.
+              yearly. A payment gives no credit while a dispute about it is open at your bank, and money
+              the bank has returned to you gives none either.
             </p>
             <p className="mt-2">
               A move to a smaller plan starts at your next renewal. You keep the bigger plan until then,
@@ -591,15 +593,15 @@ export default async function TermsPage() {
               If you buy a season pass for a coming season while you pay monthly, you choose at checkout
               what happens to monthly. It can end with your current month, or it can run until the season
               starts. If it runs until then, the last monthly charge covers only the days before the
-              season, and where that amount is too small to charge to a card, monthly ends at that
+              season, and where that amount is too small to charge, monthly ends at that
               renewal date.
             </p>
             <p className="mt-2">
-              You can buy monthly by card when you already have a pass for a coming season and that pass
-              does not renew by card. Monthly then runs until that season starts and stops, with a
+              You can buy monthly on Stripe&apos;s page when you already have a pass for a coming season and that pass
+              does not renew. Monthly then runs until that season starts and stops, with a
               smaller last charge for the part month. If your first month already runs past the start of
               the season, it is one full-price month and does not renew. A last charge that is too small
-              for a card is handled as above. If you had turned the pass renewal off, buying monthly ends
+              to charge is handled as above. If you had turned the pass renewal off, buying monthly ends
               that renewal for good, and you cannot turn it back on. You keep the season pass you paid
               for.
             </p>
@@ -614,14 +616,17 @@ export default async function TermsPage() {
               have canceled is not charged again, and you keep access to the end of the period you paid
               for. There are two exceptions. A charge that was already being processed when you canceled
               can still go through, and it pays for the period it was for. If your last renewal payment
-              was declined, canceling ends the extra days of access you had while the card was being
-              tried again.
+              was declined, canceling ends the extra days of access you had while the payment was
+              being tried again.
             </p>
             <h4 className="mt-6 font-semibold text-ink">The included team review</h4>
             <p className="mt-2">
               Some memberships include a Personal Team Review, and checkout shows which. We email you a
               code for it. The code works once, only on your account, and{" "}
-              {facts ? `expires ${facts.reviewCodeLife} after we issue it` : "has an expiry date"}. If you
+              {facts
+                ? `expires ${facts.reviewCodeLife} after we issue it, or after Beacon Plus starts if that is later`
+                : "has an expiry date"}
+              . If you
               move from a season pass to yearly before using it, the code that comes with yearly
               replaces it. A membership that a code makes free does not include a review.
             </p>
@@ -649,13 +654,15 @@ export default async function TermsPage() {
               declined when the dispute opened ends at once and does not come back. If the bank
               decides for you, the access that payment covered ends. Every membership renewal on
               your account then stays off, and so does a season pass renewal that was still to
-              start after monthly. You keep any other time you paid for, and you can buy a plan
-              again.
+              start after monthly. You keep any other time you paid for. Card purchases of Beacon
+              Plus and changes to a renewal then stay off on your account until we turn them back on.
+              Email {CONTACT} to ask about that. Where checkout offers PayPal or Venmo, you can
+              still buy a plan that way.
             </p>
             <h4 className="mt-6 font-semibold text-ink">Suspended accounts</h4>
             <p className="mt-2">
               If we suspend your account under section 12, you cannot use the member tools, buy or change
-              a plan, or update your card while the suspension lasts. You can still open your Membership
+              a plan, or update your payment method while the suspension lasts. You can still open your Membership
               page and cancel your renewal. A suspension does not cancel the renewal for you.
             </p>
           </section>
@@ -712,7 +719,7 @@ export default async function TermsPage() {
             <p className="mt-3">
               An account cannot be deleted while a membership renewal is on. Cancel the
               renewal from your Membership page first, or ask us to cancel it in the same
-              email, so that your card is not charged again.
+              email, so that you are not charged again.
             </p>
             <p className="mt-3">
               Public Sleeper league data

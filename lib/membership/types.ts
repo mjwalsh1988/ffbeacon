@@ -56,6 +56,16 @@ export interface MembershipPeriod {
   revokedReason: PeriodRevokedReason | null;
 }
 
+/** One disputed payment an order's credit was already worked out around. */
+export interface CreditDispute {
+  orderId: string;
+  /**
+   * Null when none of that order's money is in the credit. Else what a partly lost
+   * dispute had taken back by then, which is already off the credit.
+   */
+  lostCents: number | null;
+}
+
 /** What an order's `context` json holds for a membership order. */
 export interface MembershipContext {
   kind: "membership";
@@ -70,6 +80,11 @@ export interface MembershipContext {
   reviewAddOnCents: number;
   couponDiscountCents: number;
   creditCents: number;
+  /**
+   * The payments whose bank disputes creditCents already takes into account, so the
+   * payment check does not hold the order for them. Absent when there were none.
+   */
+  creditDisputes?: CreditDispute[];
   /**
    * The value of an included review that was used before the upgrade, already
    * taken off creditCents. Absent when nothing was.
@@ -137,6 +152,16 @@ export interface MembershipContext {
    * covers the time it was charged for. The receipt and the order page say so.
    */
   insideSeasonPass?: boolean;
+  /**
+   * The order is paid and its access has not been given yet. The receipt and the
+   * order page then name no access dates.
+   */
+  accessWaiting?: boolean;
+  /**
+   * On an order whose access waited: the moment it could first be given. Access
+   * starts here when this is later than the payment, so no waiting day is used up.
+   */
+  waitedUntil?: string;
 }
 
 /** What an order's `intake` json holds for a membership order. */

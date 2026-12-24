@@ -314,6 +314,7 @@ describe("guards", () => {
     actions.removeMembershipAction({ userId: USER, periodId: "all" }),
     actions.setMembershipRenewalAction({ userId: USER, on: false }),
     actions.changeMembershipPlanAction({ userId: USER, plan: "monthly" }),
+    actions.setMembershipCardBlockAction({ userId: USER, allowed: true, disputes: [] }),
   ];
 
   it("lets no one but an admin through", async () => {
@@ -329,6 +330,9 @@ describe("guards", () => {
       actions.extendMembershipAction({ userId: USER, by: "days", days: 0 }),
       actions.removeMembershipAction({ userId: USER, periodId: "nope" }),
       actions.changeMembershipPlanAction({ userId: USER, plan: "comp" }),
+      actions.setMembershipCardBlockAction({ userId: USER, allowed: "yes", disputes: [] }),
+      actions.setMembershipCardBlockAction({ userId: "x", allowed: true, disputes: [] }),
+      actions.setMembershipCardBlockAction({ userId: USER, allowed: true }),
     ]);
     for (const result of bad) expect(result.ok).toBe(false);
     expect(db.log).toEqual([]);
@@ -357,5 +361,91 @@ describe("guards", () => {
     });
     expect(result.ok).toBe(true);
     expect(events()[0]).toMatchObject({ kind: "admin_renewal_change", note: "asked by email" });
+  });
+});
+
+describe("card payments after a lost chargeback", () => {
+  const lost = {
+    id: "o1",
+    user_id: USER,
+    dispute_id: "dp_1",
+    dispute_status: "lost",
+    context: { kind: "membership" },
+  };
+  const set = (allowed: boolean, note?: string, disputes = ["dp_1"]) =>
+    actions.setMembershipCardBlockAction({ userId: USER, allowed, disputes, note });
+
+  it("are not allowed for a chargeback the page did not show", async () => {
+    db = fakeDb({ orders: [lost, { ...lost, id: "o2", dispute_id: "dp_2" }] });
+    expect(await set(true)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("Reload the page"),
+    });
+    expect(events()).toEqual([]);
+    expect(await set(true, "", ["dp_2", "dp_1"])).toMatchObject({ ok: true });
+  });
+
+  it("wait for an open chargeback, and the choice keeps its Stripe mode", async () => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_abc123");
+    db = fakeDb({ orders: [lost, { ...lost, id: "o2", dispute_id: "dp_2", dispute_status: "open" }] });
+    expect(await set(true)).toMatchObject({
+      ok: true,
+      message: expect.stringContaining("by card again once the open chargeback closes."),
+    });
+    expect(events()[0].data).toEqual({ disputes: ["dp_1"], livemode: false });
+    vi.unstubAllEnvs();
+  });
+
+  it("are allowed and turned off again, each with its history entry", async () => {
+    db = fakeDb({ orders: [lost], membership_subscriptions: [renewal()] });
+    expect(await set(true, "Bank error, they sent proof")).toMatchObject({
+      ok: true,
+      message: expect.stringContaining("Card payments are allowed."),
+    });
+    expect(events()[0]).toMatchObject({
+      user_id: USER,
+      kind: "card_block_lifted",
+      actor: "admin",
+      actor_user_id: "admin-1",
+      note: "Bank error, they sent proof",
+      data: { disputes: ["dp_1"] },
+    });
+    expect(await set(true)).toMatchObject({ ok: false, error: expect.stringContaining("already allowed") });
+
+    events()[0].created_at = "2027-03-10T17:00:00Z";
+    expect(await set(false)).toMatchObject({
+      ok: true,
+      message: expect.stringContaining("A card renewal is still on and will charge."),
+    });
+    expect(events()[1]).toMatchObject({ kind: "card_block_restored", actor: "admin" });
+    events()[1].created_at = "2027-03-10T17:05:00Z";
+    expect(await set(false)).toMatchObject({ ok: false, error: expect.stringContaining("already off") });
+    expect(events()).toHaveLength(2);
+  });
+
+  it("have nothing to allow without a lost chargeback", async () => {
+    db = fakeDb({ orders: [{ ...lost, dispute_status: "won" }] });
+    expect(await set(true)).toMatchObject({ ok: false });
+    expect(events()).toEqual([]);
+  });
+
+  it("stay off, and say so, when the choice cannot be saved", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db = fakeDb({ orders: [lost] });
+    db.failNext("membership_events", "insert");
+    expect(await set(true)).toEqual({ ok: false, error: "The change was not saved. Try again." });
+  });
+
+  it("keep the admin from turning a renewal on before they are allowed", async () => {
+    db = fakeDb({
+      orders: [lost],
+      membership_subscriptions: [
+        renewal({ cancel_at_period_end: true, current_period_end: "2027-04-01T04:00:00.000Z" }),
+      ],
+    });
+    expect(await actions.setMembershipRenewalAction({ userId: USER, on: true })).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("Allow card payments on the member's page first."),
+    });
   });
 });

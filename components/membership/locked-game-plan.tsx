@@ -141,8 +141,8 @@ export function LockedGamePlan({
                 </Link>
                 <span className="text-sm text-ink-muted">
                   {monthlyPrice
-                    ? `From ${monthlyPrice} a month by card. It renews each month until you cancel.`
-                    : "A card plan renews until you cancel."}
+                    ? `From ${monthlyPrice} a month by card or bank. It renews each month until you cancel.`
+                    : "A plan paid by card or bank renews until you cancel."}
                 </span>
               </>
             )}
@@ -165,7 +165,7 @@ export function LockedGamePlan({
               </h2>
               <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
                 {monthlyPrice
-                  ? `Beacon Plus is ${monthlyPrice} a month by card and renews until you cancel. It covers every team you run, in every league.`
+                  ? `Beacon Plus is ${monthlyPrice} a month by card or bank and renews until you cancel. It covers every team you run, in every league.`
                   : "Beacon Plus covers every team you run, in every league."}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">

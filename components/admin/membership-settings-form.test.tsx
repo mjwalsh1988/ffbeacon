@@ -57,6 +57,12 @@ describe("MembershipSettingsForm", () => {
     expect(soldPeriodsWarning(null)).toContain("could not be read");
   });
 
+  it("says a review code's months can count from the start of Beacon Plus", () => {
+    expect(renderToStaticMarkup(form)).toContain(
+      "after it is issued, or after Beacon Plus starts if that is later.",
+    );
+  });
+
   it("sends the date question's key only after a yes", async () => {
     const question = { key: "k", title: "Move the paywall date?", body: "2 sold." };
     const asked = { ok: false, error: "Nothing is saved yet.", question };

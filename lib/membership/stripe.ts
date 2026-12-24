@@ -34,7 +34,12 @@ import {
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent, recordMembershipEvent } from "./events";
 import { firstChargeTooFar } from "./first-charge";
-import { hasOpenChargeback, RENEWAL_HELD_ADMIN, RENEWAL_HELD_NO_CHANGE } from "./open-chargebacks";
+import {
+  readCardBlock,
+  readCardHold,
+  renewalRefusal,
+  renewalRefusalAdmin,
+} from "./open-chargebacks";
 import { MIN_CHARGE_CENTS, renewalAmount } from "./pricing";
 import { scheduledEnd, type MonthlyEnding } from "./season-switch";
 import { seasonAt, seasonWindow } from "./seasons";
@@ -67,6 +72,7 @@ export type RenewalResult =
   | "no-card"
   | "past-renewal"
   | "too-far"
+  | "card-blocked"
   | "superseded"
   /** Monthly still runs until the season; the hourly run sets this renewal up after it. */
   | "waiting";
@@ -593,8 +599,9 @@ const changeFailed = (unconfirmed: boolean): ChangeFailed =>
 
 /** Why nothing may start this account's card charges again now, or null. */
 async function heldMessage(admin: Client, row: SubscriptionRow, by: Actor): Promise<string | null> {
-  if (!(await hasOpenChargeback(admin, row.user_id))) return null;
-  return by.actor === "admin" ? RENEWAL_HELD_ADMIN : RENEWAL_HELD_NO_CHANGE;
+  const hold = await readCardHold(admin, row.user_id);
+  if (!hold) return null;
+  return by.actor === "admin" ? renewalRefusalAdmin(hold) : renewalRefusal(hold);
 }
 
 /**
@@ -1622,6 +1629,11 @@ const SKIPS = {
     result: "too-far",
     title: "No renewal: the renewal date is more than two years away",
   },
+  // For a card page opened before a chargeback was lost and paid after it.
+  renewal_card_blocked: {
+    result: "card-blocked",
+    title: "No renewal: card payments are off for this account after a lost chargeback",
+  },
 } as const;
 
 /**
@@ -1742,6 +1754,9 @@ export async function createSubscriptionForOrder(
   }
   if (!(await replaceEarlierRenewal(admin, order))) {
     return skipRenewal(admin, order, "renewal_superseded");
+  }
+  if ((await readCardBlock(admin, userId)).blocked) {
+    return skipRenewal(admin, order, "renewal_card_blocked");
   }
   if (customer && context.monthlyEnding?.choice === "until-season") {
     paymentMethod =

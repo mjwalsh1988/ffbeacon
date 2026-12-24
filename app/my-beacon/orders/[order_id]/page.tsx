@@ -6,6 +6,7 @@ import { loadOfferState } from "@/lib/commerce/offer";
 import { loadOrderForOwner } from "@/lib/commerce/orders";
 import { canReconcile, reconcileStripeOrder } from "@/lib/commerce/reconcile";
 import { isMembershipContext } from "@/lib/commerce/types";
+import { withGivenAccess } from "@/lib/membership/given-access";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { loadMembershipSettings } from "@/lib/membership/settings";
 import type { OrderPerk } from "@/components/commerce/included-review-state";
@@ -65,9 +66,10 @@ export default async function OrderPage({
     : sp.pay === "cancelled"
       ? "You backed out of the payment page. Nothing was charged."
       : sp.pay === "failed"
-        ? "We could not open the card payment page. Try again, or pay with PayPal or Venmo."
+        ? "We could not open the payment page. Try again, or pay with PayPal or Venmo."
         : null;
 
+  detail = { ...detail, order: await withGivenAccess(admin, detail.order) };
   const { order } = detail;
   const paid = order.payment_status === "paid" && order.paid_at != null;
   const membership = isMembershipContext(order.context);

@@ -31,6 +31,7 @@ import { upgradeCredit } from "./credit";
 import type { MembershipSettings } from "./default-settings";
 import { programStart } from "./features";
 import { monthlyChargesBefore } from "./monthly-charges";
+import { RENEWAL_HELD_NO_CHANGE, type CardHold } from "./open-chargebacks";
 import {
   accessTimeline,
   coverageEnd,
@@ -53,6 +54,11 @@ export interface PurchaseInput {
   liveSubscription: LiveSubscription | null;
   now: Date;
   settings: MembershipSettings;
+  /**
+   * An open or lost chargeback, while which a renewal that is off cannot be turned
+   * back on. Read only when there is such a renewal.
+   */
+  cardHold?: CardHold;
 }
 
 export type PurchasePlan =
@@ -159,10 +165,16 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
     !!liveSubscription?.endsAt && heldSeasonYears(periods, now).length === 0;
   if (liveSubscription) {
     if (liveSubscription.plan === plan && !stopsForNothing) {
+      if (!liveSubscription.cancelAtPeriodEnd) {
+        return refuse("Your membership already renews on this plan.");
+      }
+      if (input.cardHold === "lost") {
+        return refuse("You already have this plan, and its renewal is off.");
+      }
       return refuse(
-        liveSubscription.cancelAtPeriodEnd
-          ? "You already have this plan. Turn its renewal back on from your membership page."
-          : "Your membership already renews on this plan.",
+        input.cardHold === "open"
+          ? `You already have this plan. ${RENEWAL_HELD_NO_CHANGE}`
+          : "You already have this plan. Turn its renewal back on from your membership page.",
       );
     }
     // Turned off by its member, a season pass does not renew, so monthly may follow.

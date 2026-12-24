@@ -137,7 +137,7 @@ type ChipInput = {
 export function paymentChip(order: ChipInput, audience: "customer" | "admin"): Chip {
   switch (order.payment_status) {
     case "unpaid":
-      return { word: "Awaiting card payment", tone: "warning" };
+      return { word: "Awaiting payment", tone: "warning" };
     case "awaiting_confirmation":
       return {
         word: audience === "admin" ? "Awaiting confirmation" : "Awaiting your payment",

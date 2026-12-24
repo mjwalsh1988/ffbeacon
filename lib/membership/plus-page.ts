@@ -28,7 +28,10 @@ export interface PlusMember {
 }
 
 /** What the reader's account holds, as checkout reads it. */
-export type PlusAccount = Pick<PurchaseInput, "periods" | "periodPayments" | "liveSubscription">;
+export type PlusAccount = Pick<
+  PurchaseInput,
+  "periods" | "periodPayments" | "liveSubscription" | "cardHold"
+>;
 
 export interface PlusPageInput {
   now: Date;
@@ -191,7 +194,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
 
     if (plan === "monthly") {
       base.access = `Access from ${from}, one month at a time.`;
-      base.renewal = "Renews each month by card until you cancel.";
+      base.renewal = "Renews each month by card or bank until you cancel.";
       if (purchase.heldSeasonStartsAt) {
         const passStarts = new Date(purchase.heldSeasonStartsAt);
         base.accessNote = `You already have a season pass, which starts ${long(passStarts)}.`;
@@ -205,7 +208,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
         const stops = gap ? `on ${long(new Date(stopsAt))}` : "when your season pass starts";
         base.renewal =
           charges.length > 0
-            ? `Renews each month by card and stops ${stops}, or sooner if you cancel.`
+            ? `Renews each month by card or bank and stops ${stops}, or sooner if you cancel.`
             : "One payment for one month. It does not renew.";
         if (gap) base.renewal += ` You have ${gap}.`;
       }
@@ -224,7 +227,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       if (reviewPrices.premium !== null) {
         base.review = `Comes with one Premium Review, sold on its own for ${formatMoney(reviewPrices.premium)}.`;
       }
-      base.renewal = "Renews once a year by card until you cancel.";
+      base.renewal = "Renews once a year by card or bank until you cancel.";
       base.months = Array.from({ length: 12 }, (_, i) => i);
     } else {
       const passYear = purchase.seasonYear ?? year;
@@ -255,7 +258,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
         if (reviewPrices.basic !== null) {
           base.review = `Comes with one Basic Review, sold on its own for ${formatMoney(reviewPrices.basic)}.`;
         }
-        base.renewal = `Renews every ${firstSeasonDay} by card until you cancel.`;
+        base.renewal = `Renews every ${firstSeasonDay} by card or bank until you cancel.`;
       }
       const first = bought.startsAt > now ? bought.startsAt : now > opensAt ? now : opensAt;
       const start = cell(first);
@@ -277,7 +280,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       upgradeFromPlan: purchase.upgradeFromPlan,
     });
     if (review) base.reductionLine = [base.reductionLine, review].filter(Boolean).join(" ");
-    if (quote.amountCents === 0) base.renewal = "With nothing to pay, no card is taken and it does not renew.";
+    if (quote.amountCents === 0) base.renewal = "With nothing to pay, it does not renew.";
     else if (!payments.card) base.renewal = "One payment for one period. It does not renew.";
     if (selling) {
       const labels: Record<MembershipPlan, string> = {
@@ -334,7 +337,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     mastheadLine = offSale;
   } else if (monthly?.control && !holds) {
     mastheadLine = payments.card
-      ? `From ${monthly.price} a month by card. Cancel any time and keep the days you paid for.`
+      ? `From ${monthly.price} a month by card or bank. Cancel any time and keep the days you paid for.`
       : `From ${monthly.price} a month with ${manualWords}, one payment for one period.`;
   }
 
@@ -348,13 +351,15 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       ? [
           seasonReview ? "A season pass at full price comes with one Basic Review." : null,
           yearlyReview ? "A yearly plan comes with one Premium Review." : null,
-          `We email you a code after you pay. It works on any team of yours for ${monthsWords(settings.perks.validMonths)}.`,
+          `We email you a code after you pay, and you order the review with it when you want it. The code works on any team of yours for ${monthsWords(settings.perks.validMonths)}.`,
           payments.card ? "You get a new one each time the plan renews." : null,
         ]
           .filter(Boolean)
           .join(" ")
       : null;
-  const upgradeStarts = payments.card ? "it starts right away" : "it starts when we confirm your payment";
+  // Nothing starts before the program does, however it is paid for.
+  const upgradeStarts = `${payments.card ? "it starts right away" : "it starts when we confirm your payment"}${beforePaywall ? `, or on ${paywallDate} if you move before then` : ""}`;
+  const manualWait = hoursWords(settings.manualActivationHours);
   const passStarts = payments.card ? "starts right away" : "starts when we confirm your payment";
 
   const faq = [
@@ -370,14 +375,14 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       question: "Does my plan renew?",
       answer: !payments.card
         ? "No. Each payment covers one period and does not renew. We email you before it ends so you can pay again."
-        : `Yes, when you pay by card. Monthly renews each month, the season pass renews every ${firstSeasonDay}, and yearly renews once a year. We email you before a season pass or yearly renewal with the date and the amount.`,
+        : `Yes, when you pay by card or bank. Monthly renews each month, the season pass renews every ${firstSeasonDay}, and yearly renews once a year. We email you before a season pass or yearly renewal with the date and the amount.`,
     },
     {
       question: "How do I cancel?",
       answer:
         (payments.card
           ? ""
-          : "A payment made now does not renew, so there is nothing to cancel. If you have a plan that renews by card, you can cancel it. ") +
+          : "A payment made now does not renew, so there is nothing to cancel. If you have a plan that renews, you can cancel it. ") +
         "Open Membership in My Beacon and choose Cancel renewal. The renewal you cancel is not charged again, unless a payment is already being processed, and you keep your access through the last day you paid for. If you also have a season pass renewal, you can cancel both.",
     },
     {
@@ -399,13 +404,13 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       : []),
     {
       question: "Can I switch plans later?",
-      answer: `Yes. When you move up to a longer plan ${upgradeStarts}, and the unused part of what you paid comes off the price. A season pass bought between seasons is different: it starts ${firstSeasonDay} with nothing taken off, and if your monthly plan renews by card you choose at checkout what happens to it until then. When you move to a shorter plan, the plan you have runs out first, and your membership page gives the date the new one starts.`,
+      answer: `Yes. When you move up to a longer plan ${upgradeStarts}, and the unused part of what you paid comes off the price. A season pass bought between seasons is different: it starts ${firstSeasonDay} with nothing taken off, and if your monthly plan renews you choose at checkout what happens to it until then. When you move to a shorter plan, the plan you have runs out first, and your membership page gives the date the new one starts.`,
     },
     ...(manualWords
       ? [
           {
             question: `Can I pay with ${manualWords}?`,
-            answer: `Yes. It is a one-time payment for one month, one season or one year, and it does not renew. We confirm these payments by hand, so access can take up to ${hoursWords(settings.manualActivationHours)} to start. We email you before it ends so you can pay again.`,
+            answer: `Yes. It is a one-time payment for one month, one season or one year, and it does not renew. ${beforePaywall ? `We confirm these payments by hand, which can take up to ${manualWait}, and no plan starts before ${paywallDate}.` : `We confirm these payments by hand, so access can take up to ${manualWait} to start.`} We email you before it ends so you can pay again.`,
           },
         ]
       : []),
@@ -413,7 +418,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       ? [
           {
             question: "Will my price go up?",
-            answer: "A card plan keeps the renewal price it started with for as long as it keeps renewing.",
+            answer: "A plan that renews keeps the renewal price it started with for as long as it keeps renewing.",
           },
         ]
       : []),
@@ -456,7 +461,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     manual:
       offered && manualWords
         ? {
-            lead: payments.card ? "Cards renew on their own. You can also " : "You can ",
+            lead: payments.card ? "Card and bank payments renew on their own. You can also " : "You can ",
             linkText: `pay with ${manualWords}`,
             href: `/plus/checkout?plan=${(monthly?.control ? monthly : rows.find((r) => r.control))?.plan}&pay=manual`,
           }
@@ -467,7 +472,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       monthly?.control && !member && !holds
         ? {
             text: payments.card
-              ? `Monthly is ${monthly.price} a month by card and renews until you cancel. Try it on every team you have.`
+              ? `Monthly is ${monthly.price} a month by card or bank and renews until you cancel. Try it on every team you have.`
               : `Monthly is ${monthly.price} for one month. Try it on every team you have.`,
           }
         : null,

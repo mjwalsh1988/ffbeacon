@@ -193,7 +193,7 @@ export async function expireStripeOrder(
     orderId: order.id,
     kind: "payment_expired",
     actor: "system",
-    title: "The card payment page expired. You can open a new one from this page.",
+    title: "The payment page expired. You can open a new one from this page.",
   });
   return true;
 }

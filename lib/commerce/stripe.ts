@@ -244,7 +244,7 @@ export async function startStripeCheckout(
       orderId: order.id,
       kind: "payment_pending",
       actor: "system",
-      title: "Card payment opened",
+      title: "Payment page opened",
     });
   }
   return { kind: "redirect", url: session.data.url };

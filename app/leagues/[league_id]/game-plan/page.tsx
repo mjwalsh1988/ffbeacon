@@ -74,6 +74,7 @@ import { loadAdWindow, loadCheapestReview } from "@/lib/membership/ad-state";
 import { OverviewReviewRow } from "@/components/membership/overview-review-row";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { LockedGamePlan, type LockedGrade, type MemberLock } from "@/components/membership/locked-game-plan";
+import { GamePlanAheadNotice, loadGamePlanNoticeDate } from "@/components/membership/game-plan-ahead-notice";
 import { PREMIUM_PREVIEW_CLOSING, premiumGamePlanLockedPage } from "@/components/membership/game-plan-locked-page";
 
 export const dynamic = "force-dynamic";
@@ -434,6 +435,8 @@ export default async function LeagueBlueprintPage({
   const memberView = access !== null && (access.isMember || access.checkFailed === true);
   const sellBeside = showOffer && !memberView;
   const included = access?.isMember && showOffer && access.userId ? await loadIncludedCode(admin, access.userId) : null;
+  // Until the program starts: when it does, and where to buy ahead.
+  const aheadDate = block === null && reader.kind === "free" ? await loadGamePlanNoticeDate() : null;
 
   return (
     <LeagueShell {...shell}>
@@ -469,6 +472,7 @@ export default async function LeagueBlueprintPage({
               </div>
             ) : (
             <>
+            {aheadDate && <GamePlanAheadNotice startDate={aheadDate} />}
             {member.kind !== "none" && (
               <Suspense
                 key={`choices-${rosterId}`}

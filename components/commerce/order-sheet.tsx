@@ -11,7 +11,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { formatEastern, formatEasternDate, formatEasternShortDate } from "@/lib/datetime";
 import { REFUND_POLICY_SENTENCE, SELLER_EMAIL, formatMoney } from "@/lib/commerce/constants";
-import { membershipPlanName, membershipPriceLines } from "@/lib/commerce/describe";
+import { laterStartSentence, membershipPlanName, membershipPriceLines } from "@/lib/commerce/describe";
 import { TEAM_REVIEW_QUESTIONS, TRADE_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import type { OrderDetail } from "@/lib/commerce/orders";
 import {
@@ -51,7 +51,7 @@ const LINK =
 const TITLE_ID = "order-title";
 
 const METHOD_WORD: Record<PaymentMethod, string> = {
-  stripe: "Card via Stripe",
+  stripe: "Stripe",
   paypal: "PayPal",
   venmo: "Venmo",
   complimentary: "No payment needed",
@@ -65,7 +65,7 @@ function statusSentence(order: Order): string {
   const word = order.payment_method === "venmo" ? "Venmo" : "PayPal";
   switch (order.payment_status) {
     case "unpaid":
-      return "Waiting for your card payment.";
+      return "Waiting for your payment.";
     case "awaiting_confirmation":
       return order.customer_reported_paid_at
         ? `We confirm ${word} payments by hand, usually within a day. This page updates as soon as we do.`
@@ -346,7 +346,12 @@ export function OrderSheet({
             <p>
               {recording
                 ? RECORDING
-                : membershipStatusSentence(order, formatEastern(order.refunded_at), activationHours)}
+                : membershipStatusSentence(
+                    order,
+                    formatEastern(order.refunded_at),
+                    activationHours,
+                    membership.accessWaiting,
+                  )}
             </p>
             {(payable || order.payment_status === "paid") && (
               <>
@@ -401,6 +406,7 @@ export function OrderSheet({
             methods={methods}
             notice={payNotice}
             membershipPlan={membership?.plan ?? null}
+            laterStart={laterStartSentence(order)}
             activationHours={activationHours}
           />
         </SheetSection>

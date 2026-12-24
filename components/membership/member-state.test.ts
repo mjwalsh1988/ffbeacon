@@ -94,7 +94,7 @@ describe("memberState", () => {
       "Monthly",
       "September 30, 2027",
       "$7.99 on October 1, 2027",
-      "Card",
+      "Stripe",
     ]);
   });
 
@@ -353,17 +353,17 @@ describe("a declined card", () => {
     });
     const state = memberState(declined({ periods: [paid, grant] }));
     expect(state.alert).toBe(
-      "We could not charge your card for $7.99. We will try again before May 17, 2027. If it still fails, your plan stops renewing that day. Your access runs through November 30, 2027.",
+      "We could not charge your payment method for $7.99. We will try again before May 17, 2027. If it still fails, your plan stops renewing that day. Your access runs through November 30, 2027.",
     );
     expect(state.sentence).toBe(
-      "Your card was declined. Update it by May 17, 2027 to keep your plan renewing.",
+      "Your payment was declined. Update your payment method by May 17, 2027 to keep your plan renewing.",
     );
     expect(state.facts?.[1].value).toBe("November 30, 2027");
   });
 
   it("does not tell a suspended member to update the card", () => {
     const state = memberState(declined({ suspended: true }));
-    expect(state.sentence).toBe("Your card was declined.");
+    expect(state.sentence).toBe("Your payment was declined.");
     expect(state.alert).toContain("your access ends that day");
   });
 
@@ -397,7 +397,7 @@ describe("a declined card", () => {
   ])("gives no amount for the last part month, %s", (_when, over) => {
     const state = memberState(lastPart(over));
     expect(state.alert).toBe(
-      "We could not charge your card for the days up to August 1, 2027. We will try again before July 17, 2027. If it still fails, your access ends that day. Your season pass starts August 1, 2027.",
+      "We could not charge your payment method for the days up to August 1, 2027. We will try again before July 17, 2027. If it still fails, your access ends that day. Your season pass starts August 1, 2027.",
     );
     expect(state.facts?.[2].value).toBe("Declined");
   });
@@ -406,12 +406,12 @@ describe("a declined card", () => {
     const state = memberState(
       lastPart({ cancelAtPeriodEnd: false, currentPeriodEnd: summer("2027-07-20") }),
     );
-    expect(state.alert).toContain("We could not charge your card for $7.99.");
+    expect(state.alert).toContain("We could not charge your payment method for $7.99.");
   });
 
   it("can always be stopped, with or without a season renewal waiting", () => {
     const text =
-      "We will stop trying your card. Your access ends now. Your season pass stays and starts August 1, 2027.";
+      "We will stop trying the payment. Your access ends now. Your season pass stays and starts August 1, 2027.";
     const [only] = memberChanges(lastPart()).filter((r) => r.key === "cancel");
     expect(only.sentence).toBe("Canceling ends your access now.");
     expect(only.control).toMatchObject({ label: "Cancel renewal", text });
@@ -655,7 +655,7 @@ describe("memberChanges", () => {
     );
     expect(rows.map((r) => r.key)).toEqual(["cancel"]);
     expect(rows[0].control).toMatchObject({
-      text: "We will stop trying your card. Your access ends now.",
+      text: "We will stop trying the payment. Your access ends now.",
     });
   });
 
@@ -750,7 +750,7 @@ describe("monthly kept until the season starts", () => {
   it("says so in words when the amount was not kept", () => {
     const rows = memberChanges({ ...early, waitingRenewal: { ...waitingRenewal, amountCents: null } });
     expect(rows[1].sentence).toBe(
-      "Your season pass renews August 1, 2028, and your card is charged that day.",
+      "Your season pass renews August 1, 2028, and you are charged that day.",
     );
   });
 
@@ -886,12 +886,12 @@ describe("a payment dispute", () => {
       subscription: sub({ status: "past_due", currentPeriodEnd: summer("2027-09-12") }),
       graceEnd: new Date(summer("2027-09-19")),
     });
-    expect(memberState(declined).sentence).toContain("Update it by");
+    expect(memberState(declined).sentence).toContain("Update your payment method by");
     const state = memberState({ ...declined, disputeOpen: true });
-    expect(state.sentence).toBe("Your card was declined.");
-    expect(state.alert).toBe("We could not charge your card for $7.99.");
+    expect(state.sentence).toBe("Your payment was declined.");
+    expect(state.alert).toBe("We could not charge your payment method for $7.99.");
     expect(state.dispute).toBe(
-      "A payment dispute with your bank is open, so this renewal is being ended and will not come back. Updating your card does not change that.",
+      "A payment dispute with your bank is open, so this renewal is being ended and will not come back. Updating your payment method does not change that.",
     );
   });
 
@@ -904,5 +904,62 @@ describe("a payment dispute", () => {
 
   it("says nothing about one when none is open", () => {
     expect(memberState(input()).dispute).toBeNull();
+  });
+});
+
+describe("card payments off after a lost dispute", () => {
+  const OFF =
+    "Beacon Plus card purchases and renewals are off on this account. To ask about it, reply to your order email or write to michael@ffbeacon.com.";
+  const offers = { yearly: offer(), season: offer(), monthly: offer() };
+
+  it("says so in place of the control that turns renewal on", () => {
+    const off = input({ subscription: sub({ cancelAtPeriodEnd: true }), cardBlocked: true, offers });
+    expect(memberState({ ...off, cardBlocked: false }).resume).not.toBeNull();
+    expect(memberState(off).resume).toBeNull();
+    expect(memberState(off).dispute).toBe(OFF);
+    expect(memberState({ ...off, manualMethods: "PayPal" }).dispute).toBe(OFF);
+    expect(keys(off)).toEqual([]);
+  });
+
+  it("offers plans only by PayPal or Venmo, and never a card renewal", () => {
+    const gone = input({
+      subscription: sub({ status: "canceled", cancelReason: "admin" }),
+      orders: { o1: { method: "paypal", amountCents: 799 } },
+      cardBlocked: true,
+      offers: { yearly: offer(), monthly: offer() },
+    });
+    expect(keys(gone)).toEqual([]);
+    expect(memberState(gone).dispute).toBe(OFF);
+    const byHand = { ...gone, manualMethods: "PayPal" };
+    expect(keys(byHand)).toEqual(["extend", "yearly"]);
+    expect(memberState(byHand).dispute).toBe(`${OFF} You can pay with PayPal now.`);
+  });
+
+  it("leaves only the cancel of a renewal that still runs, and says it stays on", () => {
+    const running = input({ subscription: sub(), cardBlocked: true, offers });
+    expect(keys(running)).toEqual(["cancel"]);
+    expect(memberState(running).dispute).toBe(
+      "New card payments for Beacon Plus are off on this account, and so are plan changes by card. Your current renewal stays on until you cancel it. To ask about it, reply to your order email or write to michael@ffbeacon.com.",
+    );
+    // A move paid by PayPal is still on the page, and the words leave room for it.
+    expect(keys({ ...running, manualMethods: "PayPal or Venmo" })).toContain("yearly");
+  });
+
+  it.each([
+    ["was declined", { status: "past_due" as const }],
+    ["stops for a season pass", { stopsAt: summer("2027-12-01") }],
+  ])("does not say a renewal stays on when it %s", (_why, over) => {
+    const { dispute } = memberState(input({ subscription: sub(over), cardBlocked: true }));
+    expect(dispute).toContain("New card payments for Beacon Plus are off");
+    expect(dispute).not.toContain("stays on");
+  });
+
+  it("keeps the words of an open dispute while that is stopping a renewal", () => {
+    const both = input({
+      subscription: sub({ cancelAtPeriodEnd: true, held: true }),
+      cardBlocked: true,
+      disputeOpen: true,
+    });
+    expect(memberState(both).dispute).toContain("Renewal is stopped while a payment dispute");
   });
 });

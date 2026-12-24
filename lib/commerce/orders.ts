@@ -39,6 +39,7 @@ import {
   type RevenueRow,
   type WeekBucket,
 } from "./figures";
+import { readCardBlock } from "@/lib/membership/open-chargebacks";
 import { fulfillMembershipOrder, type MembershipFulfillment } from "@/lib/membership/fulfill";
 import { revokePeriodForOrder } from "@/lib/membership/grants";
 import { loadMembershipSettings } from "@/lib/membership/settings";
@@ -838,13 +839,40 @@ export type MarkPaidResult =
   | { won: false; error: string | null };
 
 /**
+ * A membership paid on Stripe's page after the account's card payments were turned
+ * off: the page was open before that. The payment stands and the admin is told on
+ * the order. Never throws, because the money is in.
+ */
+async function noteBlockedPayment(
+  admin: Client,
+  order: Pick<Order, "id"> & Partial<Pick<Order, "user_id" | "context">>,
+): Promise<void> {
+  const { user_id: userId, context } = order;
+  // A renewal that was left on is meant to charge.
+  if (!userId || context?.kind !== "membership" || context.renewal) return;
+  try {
+    if (!(await readCardBlock(admin, userId)).blocked) return;
+    await insertEvent(admin, {
+      orderId: order.id,
+      kind: "note",
+      actor: "system",
+      visible: false,
+      title: "Paid while card payments are off for this member",
+      body: "The payment page was already open when a chargeback was lost. The payment was taken and the access given. Refund this order if you do not want to keep it.",
+    });
+  } catch (err) {
+    console.error("[orders] card block not checked", order.id, err instanceof Error ? err.message : err);
+  }
+}
+
+/**
  * The one path to paid: the RPC, then the `paid` event. `followUp` sends the
  * receipt and the admin notice, and the caller runs it inside `after()` so neither
  * Stripe nor a reader waits on an email.
  */
 export async function markPaidIfWon(
   admin: Client,
-  order: Pick<Order, "id">,
+  order: Pick<Order, "id"> & Partial<Pick<Order, "user_id" | "context">>,
   settings: CommerceSettings,
   args: MarkPaidArgs,
 ): Promise<MarkPaidResult> {
@@ -878,6 +906,9 @@ export async function markPaidIfWon(
     title: args.title,
     data: { via: args.via },
   });
+  if (args.paidVia === "stripe-webhook" || args.paidVia === "stripe-reconcile") {
+    await noteBlockedPayment(admin, order);
+  }
 
   // The access is granted before this returns, so the page the buyer lands on
   // shows it. A failure here must not turn a won payment into an error.

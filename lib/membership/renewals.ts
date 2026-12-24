@@ -31,7 +31,7 @@ import { includedReviewFor } from "./perks";
 import { MIN_CHARGE_CENTS } from "./pricing";
 import { monthlyChargesBefore } from "./monthly-charges";
 import { accessOutline, addMonthsEastern } from "./periods";
-import { hasOpenChargeback } from "./open-chargebacks";
+import { readCardHold } from "./open-chargebacks";
 import { scheduledEnd } from "./season-switch";
 import { seasonAt, seasonWindow } from "./seasons";
 import { loadMembershipSettings, loadMembershipSettingsStrict } from "./settings";
@@ -914,11 +914,11 @@ async function handleDeleted(
   ) {
     return { handled: true, reason: "ended" };
   }
-  const [season, disputeOpen] = await Promise.all([
+  const [season, cardHold] = await Promise.all([
     loadWaitingRenewal(admin, row.user_id, now),
-    hasOpenChargeback(admin, row.user_id),
+    readCardHold(admin, row.user_id),
   ]);
-  const canPayByHand = disputeOpen && (await loadMembershipSettings(admin)).sales.enabled;
+  const canPayByHand = cardHold !== null && (await loadMembershipSettings(admin)).sales.enabled;
   const manualMethods = canPayByHand
     ? manualMethodWords((await loadCommerceSettings(admin)).payments)
     : "";
@@ -931,7 +931,7 @@ async function handleDeleted(
         subscriptionId: row.id,
         template: "membership_ended",
         key: `ended:${row.id}`,
-        email: buildMembershipEndedEmail(access, now, season, disputeOpen, manualMethods),
+        email: buildMembershipEndedEmail(access, now, season, cardHold, manualMethods),
       }),
   };
 }

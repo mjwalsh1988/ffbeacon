@@ -19784,3 +19784,28 @@ BP-50 | completed | Stripe test mode run, second part, browser pass and fixes (2
      | Gate passed: typecheck, lint, tests (13,195), build. No migration.
      | Not done: Stripe dashboard, push, deploy. Open owner decisions are
      | in handoff.md.
+
+BP-51 | completed | Chargeback rules: no credit from disputed money, card payments off after a loss (2026-12-24)
+     | A membership payment under an open or lost chargeback gives no
+     | upgrade credit, carried credit included. A manual confirm is
+     | refused; a card payment that still lands waits and is granted
+     | when the dispute is won, with access counted from the grant.
+     | After a lost membership chargeback, Beacon Plus card purchases
+     | and renewal changes are off until an admin allows them from the
+     | member page. Terms updated. Three Opus reviews, fixes in.
+
+BP-52 | completed | February 1 2027 start, Game Plan notice, review code wording (2026-12-24)
+     | Program start set to 2027-02-01 with sales on. Wording for
+     | purchases made ahead of the start, a Game Plan notice with a
+     | link to buy ahead, and the included review described everywhere
+     | as a code the member uses when they choose. Code months count
+     | from the later of payment and program start.
+
+BP-53 | completed | Email logo and method-neutral payment wording (2026-12-24)
+     | Clean logo in a framed tile for every email, served from
+     | /img/email/; the 13 Supabase auth templates regenerated and
+     | pasted. Bank payments tested in Stripe test mode (ACH and Link)
+     | and working; consent and labels no longer say card. Stripe live
+     | dashboard: five missing webhook event types added, branding set
+     | to the site colors. Gate passed: typecheck, lint, tests
+     | (13,338), build. No migration. Not pushed.

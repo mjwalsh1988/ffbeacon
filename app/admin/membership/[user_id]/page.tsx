@@ -1,6 +1,7 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MembershipCardBlockPanel } from "@/components/admin/membership-card-block-panel";
 import { MembershipExtendForm } from "@/components/admin/membership-extend-form";
 import { MembershipGrantForm } from "@/components/admin/membership-grant-form";
 import { MembershipRemovePanel } from "@/components/admin/membership-remove-panel";
@@ -22,7 +23,7 @@ import {
   smallerRenewalPlans,
   summarizeMember,
 } from "@/lib/membership/admin";
-import { hasOpenChargeback } from "@/lib/membership/open-chargebacks";
+import { hasOpenChargeback, readCardBlock } from "@/lib/membership/open-chargebacks";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { scheduledEnd } from "@/lib/membership/season-switch";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
@@ -90,13 +91,14 @@ export default async function AdminMemberPage({
 
   const admin = createAdminClient();
   const now = new Date();
-  const [detail, codes, customers, settings, waiting, chargebackOpen] = await Promise.all([
+  const [detail, codes, customers, settings, waiting, chargebackOpen, cardBlock] = await Promise.all([
     loadMemberDetail(admin, userId, wantedPage),
     listPerkCodes(admin, userId, now),
     lookupCustomers(admin, [userId]),
     loadMembershipSettingsStrict(admin),
     loadWaitingRenewal(admin, userId, now),
     hasOpenChargeback(admin, userId),
+    readCardBlock(admin, userId),
   ]);
   const email = customers.get(userId)?.email ?? null;
   const { periods, subscriptions, orders, events, eventsPage, eventPages } = detail;
@@ -120,7 +122,8 @@ export default async function AdminMemberPage({
   const renewalPanel = renewal
     ? {
         hold,
-        chargebackOpen,
+        locked: chargebackOpen || cardBlock.blocked,
+        blocked: cardBlock.blocked,
         held: !!renewal.renewal_held_at,
         off: renewal.cancel_at_period_end,
         stopping: scheduledEnd(renewal) !== null && !heldKept,
@@ -184,8 +187,19 @@ export default async function AdminMemberPage({
         />
       </Section>
 
+      {cardBlock.lost.length > 0 && (
+        <Section id="card-block-heading" title="Card payments">
+          <MembershipCardBlockPanel
+            userId={userId}
+            blocked={cardBlock.blocked}
+            lost={cardBlock.lost}
+            chargebackOpen={chargebackOpen}
+          />
+        </Section>
+      )}
+
       <Section id="renewal-heading" title="Card renewal">
-        {!renewal && chargebackOpen && (
+        {!renewal && chargebackOpen && !cardBlock.blocked && (
           <p className="py-3 text-sm">
             A chargeback is open on a membership payment. The member cannot start a new card
             renewal until it closes.
@@ -235,6 +249,7 @@ export default async function AdminMemberPage({
                   {formatMoney(order.amount_cents)}, {order.payment_status.replace(/_/g, " ")},{" "}
                   {formatEastern(order.created_at)}
                   {order.dispute_status === "open" ? ", chargeback open" : ""}
+                  {order.dispute_status === "lost" ? ", chargeback lost" : ""}
                 </span>
               </li>
             ))}

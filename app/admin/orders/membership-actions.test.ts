@@ -66,6 +66,10 @@ vi.mock("@/lib/commerce/coupons", async (original) => ({
   saveCoupon,
 }));
 
+const checkOrderCredit = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/membership/disputed-credit", () => ({ checkOrderCredit }));
+const credit = (over: Record<string, unknown> = {}) => ({ open: [], lost: [], ended: false, ...over });
+
 const actions = await import("./actions");
 
 const ID = "11111111-1111-1111-1111-111111111111";
@@ -99,6 +103,7 @@ function order(over: Record<string, unknown> = {}, context: Record<string, unkno
 
 beforeEach(() => {
   vi.clearAllMocks();
+  checkOrderCredit.mockResolvedValue(credit());
   tables = {};
   inserts = {};
   deletes = {};
@@ -281,6 +286,55 @@ describe("confirming a card membership by hand", () => {
     readOrder.mockResolvedValue(order({ payment_status: "awaiting_confirmation", payment_method: "paypal" }));
     const typed = new Date(Date.now() + 86_400_000).toISOString();
     expect((await actions.confirmManualPaymentAction(ID, "", typed)).ok).toBe(false);
+    expect(writes).toEqual([]);
+    expect(markPaidIfWon).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "comes from a payment with an open chargeback",
+      { open: ["FFB-100000"] },
+      "used credit from order FFB-100000, which has an open chargeback. Wait for it to close. If it closes without a loss, confirm this then.",
+    ],
+    [
+      "comes from a payment that lost one",
+      { lost: ["FFB-100000"], ended: true },
+      "used credit from order FFB-100000, which lost a chargeback. Please return the money, cancel this order",
+    ],
+    [
+      "is for time that has ended",
+      { ended: true },
+      "has already ended, by a refund or by another order. Please return the money, cancel this order",
+    ],
+  ])("refuses an upgrade whose credit %s", async (_what, found, words) => {
+    readOrder.mockResolvedValue(order({ payment_status: "awaiting_confirmation", payment_method: "venmo" }));
+    checkOrderCredit.mockResolvedValue(credit(found));
+    expect(await actions.confirmManualPaymentAction(ID, "")).toEqual({
+      ok: false,
+      error: expect.stringContaining(words),
+    });
+    expect(markPaidIfWon).not.toHaveBeenCalled();
+    expect(writes).toEqual([
+      {
+        table: "membership_events",
+        op: "insert",
+        value: expect.objectContaining({
+          kind: "payment_confirm_refused",
+          actor: "admin",
+          actor_user_id: "admin-1",
+          order_id: ID,
+        }),
+      },
+    ]);
+  });
+
+  it("changes nothing when that credit cannot be checked", async () => {
+    readOrder.mockResolvedValue(order({ payment_status: "awaiting_confirmation", payment_method: "venmo" }));
+    checkOrderCredit.mockRejectedValue(new Error("down"));
+    expect(await actions.confirmManualPaymentAction(ID, "")).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("nothing was changed"),
+    });
     expect(writes).toEqual([]);
     expect(markPaidIfWon).not.toHaveBeenCalled();
   });

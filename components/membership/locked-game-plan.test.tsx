@@ -26,16 +26,16 @@ const count = (html: string, text: string) => html.split(text).length - 1;
 describe("LockedGamePlan", () => {
   it("says a card price renews in both places it has a button", () => {
     const html = page();
-    expect(html).toContain("From $7.77 a month by card. It renews each month until you cancel.");
+    expect(html).toContain("From $7.77 a month by card or bank. It renews each month until you cancel.");
     expect(html).toContain(
-      "Beacon Plus is $7.77 a month by card and renews until you cancel. It covers every team you run, in every league.",
+      "Beacon Plus is $7.77 a month by card or bank and renews until you cancel. It covers every team you run, in every league.",
     );
     expect(count(html, "Get Beacon Plus")).toBe(2);
   });
 
   it("prints no price when there is none", () => {
     const html = page({ monthlyPrice: null });
-    expect(html).toContain("A card plan renews until you cancel.");
+    expect(html).toContain("A plan paid by card or bank renews until you cancel.");
     expect(html).toContain("Beacon Plus covers every team you run, in every league.");
     expect(html).not.toContain("a month");
   });

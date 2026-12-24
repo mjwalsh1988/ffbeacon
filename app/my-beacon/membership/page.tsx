@@ -43,7 +43,7 @@ import { graceEndsAt } from "@/lib/membership/access";
 import { draftFromFacts, loadMembershipFacts } from "@/lib/membership/checkout";
 import { shownReviewCents } from "@/lib/membership/credit";
 import { programStart } from "@/lib/membership/features";
-import { hasOpenChargeback } from "@/lib/membership/open-chargebacks";
+import { hasOpenChargeback, readCardBlock } from "@/lib/membership/open-chargebacks";
 import { effectiveEnd } from "@/lib/membership/periods";
 import { listPerkCodes, type PerkCodeListItem } from "@/lib/membership/perk-codes";
 import { loadMembershipSettings } from "@/lib/membership/settings";
@@ -105,15 +105,18 @@ export default async function MembershipPage({
 
   // A failed read of the season pass renewal fails the page: without it the page
   // would say that nothing more is charged.
-  const [renewing, waitingRenewal, disputeOpen] = await Promise.all([
+  const [renewing, waitingRenewal, disputeOpen, { blocked: cardBlocked }] = await Promise.all([
     readRenewing(supabase, user.id, periods, subscription, now),
     loadWaitingRenewal(supabase, user.id, now),
     hasOpenChargeback(admin, user.id),
+    readCardBlock(admin, user.id),
   ]);
   const canSell = !suspended && (settings.sales.enabled || isAdmin);
-  // What a member with a dispute open can still pay with.
+  // What a member who cannot pay by card now can still pay with.
   const manualMethods =
-    disputeOpen && canSell ? manualMethodWords((await loadCommerceSettings(admin)).payments) : "";
+    (disputeOpen || cardBlocked) && canSell
+      ? manualMethodWords((await loadCommerceSettings(admin)).payments)
+      : "";
 
   const input: MemberInput = {
     periods,
@@ -131,6 +134,7 @@ export default async function MembershipPage({
     waitingRenewal,
     suspended,
     disputeOpen,
+    cardBlocked,
     manualMethods,
   };
   const state = memberState(input);
@@ -268,11 +272,21 @@ export default async function MembershipPage({
             waitingOrder={waitingOrder}
             monthlyPrice={products.monthly ? formatMoney(products.monthly.price_cents) : null}
             paywallDate={now < paywall ? day(paywall.toISOString()) : null}
-            canSell={canSell && (!disputeOpen || manualMethods !== "")}
+            canSell={canSell && (!(disputeOpen || cardBlocked) || manualMethods !== "")}
             suspended={suspended}
             canCancel={rows.some((row) => STOPS_A_CHARGE.includes(row.key))}
             activationHours={settings.manualActivationHours}
-            hasCardRenewal={isLiveRenewal(subscription) && subscription.status !== "pending"}
+            hasCardRenewal={
+              isLiveRenewal(subscription) &&
+              subscription.status !== "pending" &&
+              // Off for good while card payments are, so its card is never charged again.
+              !(
+                cardBlocked &&
+                subscription.cancelAtPeriodEnd &&
+                !subscription.stopsAt &&
+                subscription.status !== "past_due"
+              )
+            }
           />
           <MemberAccessPanel
             items={timeline.items}

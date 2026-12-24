@@ -1206,6 +1206,67 @@ Read this block first; it is newer than everything above.
   D6. Email logo: use a clean version of the logo with no black circle
       and give it a tidy frame, so it reads well when the mail client
       shows the email in light mode. Check dark and light in Gmail.
+  SESSION 9 (2026-12-24, owner present): D1 TO D6 ARE BUILT. This note
+  replaces the "NOT BUILT YET" list above.
+  BUILT, with tests, three Opus reviews (no high findings) and their
+  fixes, gate passed (typecheck, lint, 13,338 tests, build):
+  - D1. A membership payment under an open OR lost chargeback gives no
+    upgrade credit, carried credit included (lib/membership/
+    disputed-credit.ts, store.ts). The order stores the disputes its
+    price already left out. A PayPal or Venmo confirm is refused; a
+    card payment that lands is recorded and waits (credit_disputed),
+    with an admin email and order notice; a win grants it whenever it
+    comes, access counted from the grant; a loss is a credit conflict.
+  - D2. After a LOST membership chargeback, Beacon Plus card
+    purchases, paying an unpaid membership order by card, resume, keep
+    plan and plan change are refused, and open card pages are closed.
+    Admin member page has a Card payments section to allow or turn
+    off; the state is two membership_events kinds (card_block_lifted,
+    card_block_restored) with livemode. Team reviews and donations by
+    card are NOT blocked (owner's call). PayPal and Venmo stay open.
+  - D5. Program start 2027-02-01. membership_settings "global" is
+    {"sales":{"enabled":true},"programStartsOn":"2027-02-01"}.
+    Monthly and yearly bought ahead start that day; a season pass
+    bought now covers 2027-08-01 to 2028-01-31 only (owner: leave).
+    Game Plan notice built (lib/membership/game-plan-notice.ts).
+    The included review is worded everywhere as a code the member
+    uses when they choose. Review code months count from the later of
+    payment and program start (perkCodeExpiry).
+  - D6. Email logo: public/img/email/ff-beacon-logo.png in a framed
+    white tile (lib/email/layout.ts). It MUST stay under /img/email/,
+    the only path the Vercel bot rule lets mail proxies load. The 13
+    Supabase auth templates were regenerated and pasted into the
+    dashboard; they show the alt text until the deploy.
+  - Bank payments: Stripe's page offers Bank (Link instant bank).
+    Tested in test mode, ACH and Link: access, code and renewal all
+    work, no logic change. Wording made method-neutral: consent says
+    "my payment method", labels say Stripe or payment. An unpaid
+    order with the old "my card" consent is closed and sent back to
+    checkout when its pay button is pressed. products.features text
+    updated in the database to "by card or bank".
+  STRIPE DASHBOARD, live, done 2026-12-24: orders webhook had 9 of 14
+  event types; added invoice.paid, invoice.payment_failed,
+  customer.subscription.updated, customer.subscription.deleted and
+  customer.updated. Portal payment method updates were on. After all
+  retries fail Stripe cancels the subscription (as the site expects).
+  Branding: brand and accent #5A1EF5 (were #a855f7 and #22d3ee),
+  checkout background #121019, button #5A1EF5, font Inter, shapes
+  rectangular (were brand colors on, system font, rounded). Payment
+  method settings were NOT changed (account-wide).
+  NOT TESTED: no browser pass of today's UI (card payments panel,
+  Game Plan notice, blocked member page); no Stripe run of D1 or D2;
+  a year-two bank renewal, a failed or disputed bank payment; season
+  and monthly by bank; real inbox rendering of the new logo.
+  TEST DATA: all removed. Note for next time: a PayPal or Venmo test
+  order has livemode null, so a cleanup keyed on livemode = false
+  misses it and the hourly job grants it again. A live renewal row
+  must be set to canceled before it can be deleted. Deleting a test
+  Stripe customer and its stripe_customers row within 24 hours makes
+  the next checkout fail once (idempotency replay), then heal.
+  AFTER DEPLOY: rerun the 0404 seed; npm run backfill:order-snapshots;
+  BP-05; confirm https://ffbeacon.com/img/email/ff-beacon-logo.png
+  loads and read one real email in Gmail light and dark; place one
+  test membership order and read its emails; check the live site.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead

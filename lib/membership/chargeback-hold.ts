@@ -13,7 +13,8 @@ import "server-only";
  *
  *   open, renewal on         mark it, and set it to stop at the period end
  *   none open, marked        turn it back on and email the member, or record that
- *                            it had already ended
+ *                            it had already ended. For an account whose card payments
+ *                            an earlier loss turned off, only take the mark off
  *   lost                     take the mark off; every renewal stays off, one still
  *                            to be set up included
  *
@@ -34,7 +35,7 @@ import type { Database } from "@/lib/database.types";
 import { stripeMode } from "@/lib/stripe/client";
 import { insertMembershipEvent } from "./events";
 import { HOLD_LIFTED, holdLiftedKey, sendHoldLiftedEmail } from "./hold-emails";
-import { openChargebackOrders } from "./open-chargebacks";
+import { openChargebackOrders, readCardBlock } from "./open-chargebacks";
 import { scheduledEnd } from "./season-switch";
 import {
   cancelRenewal,
@@ -175,6 +176,64 @@ async function turnBackOn(admin: Client, row: SubscriptionRow): Promise<FollowUp
   return () => sendHoldLiftedEmail(admin, row, key);
 }
 
+/**
+ * Stop a renewal for good: at Stripe when it may still charge, and with the mark off,
+ * so nothing turns it back on.
+ */
+async function keepOff(
+  admin: Client,
+  row: SubscriptionRow,
+  orderId: string | null,
+  title: string,
+): Promise<void> {
+  const starting = row.status === "pending";
+  // An invoice list that cannot be read is no reason to let the charge go out.
+  const stops = starting || mayCharge(row) || (await lastChargeWaits(row).catch(() => true));
+  if (!stops && !row.renewal_held_at) return;
+  if (stops) {
+    const stopped = await cancelRenewal(admin, row, { actor: "system" }, true);
+    if (stopped.ok && stopped.elsewhere) {
+      // Ended by another path. A mark left on it would be read by the next
+      // hourly run as a hold that ended before the chargeback was settled.
+      const cleared = await admin
+        .from("membership_subscriptions")
+        .update({ renewal_held_at: null })
+        .eq("id", row.id)
+        .not("renewal_held_at", "is", null);
+      if (cleared.error) throw new Error(cleared.error.message);
+      return;
+    }
+    if (!stopped.ok) {
+      await noteCancelFailed(admin, {
+        userId: row.user_id,
+        subscriptionId: row.id,
+        orderId,
+        reason: "refund",
+      });
+    }
+  }
+  const lifted = await admin
+    .from("membership_subscriptions")
+    .update({ renewal_held_at: null })
+    .eq("id", row.id);
+  if (lifted.error) throw new Error(lifted.error.message);
+  // Read when the period ends, so it is not put down to the member. One written by
+  // another path since the row was read stands.
+  const { error } = await admin
+    .from("membership_subscriptions")
+    .update({ cancel_reason: "admin" })
+    .eq("id", row.id)
+    .is("cancel_reason", null);
+  if (error) throw new Error(error.message);
+  await insertMembershipEvent(admin, {
+    userId: row.user_id,
+    kind: HOLD_EVENTS.lost,
+    subscriptionId: row.id,
+    orderId,
+    title,
+  });
+}
+
 async function liftHold(admin: Client, row: SubscriptionRow): Promise<FollowUp | null> {
   if (row.status === "canceled") {
     if (!(await clearHold(admin, row))) return null;
@@ -196,6 +255,15 @@ async function liftHold(admin: Client, row: SubscriptionRow): Promise<FollowUp |
   const end = row.current_period_end ? Date.parse(row.current_period_end) : null;
   // It is ending right now. The next run finds it canceled.
   if (row.cancel_at_period_end && (end === null || end <= Date.now() + MARGIN_MS)) return null;
+  if ((await readCardBlock(admin, row.user_id)).blocked) {
+    await keepOff(
+      admin,
+      row,
+      null,
+      "The chargeback closed, but card payments are off for this member, so the renewal stays off",
+    );
+    return null;
+  }
   return turnBackOn(admin, row);
 }
 
@@ -250,52 +318,7 @@ export async function endChargebackHolds(
   orderId: string,
 ): Promise<void> {
   for (const row of await renewalsOf(admin, userId)) {
-    const starting = row.status === "pending";
-    // An invoice list that cannot be read is no reason to let the charge go out.
-    const stops = starting || mayCharge(row) || (await lastChargeWaits(row).catch(() => true));
-    if (!stops && !row.renewal_held_at) continue;
-    if (stops) {
-      const stopped = await cancelRenewal(admin, row, { actor: "system" }, true);
-      if (stopped.ok && stopped.elsewhere) {
-        // Ended by another path. A mark left on it would be read by the next
-        // hourly run as a hold that ended before the chargeback was settled.
-        const cleared = await admin
-          .from("membership_subscriptions")
-          .update({ renewal_held_at: null })
-          .eq("id", row.id)
-          .not("renewal_held_at", "is", null);
-        if (cleared.error) throw new Error(cleared.error.message);
-        continue;
-      }
-      if (!stopped.ok) {
-        await noteCancelFailed(admin, {
-          userId: row.user_id,
-          subscriptionId: row.id,
-          orderId,
-          reason: "refund",
-        });
-      }
-    }
-    const lifted = await admin
-      .from("membership_subscriptions")
-      .update({ renewal_held_at: null })
-      .eq("id", row.id);
-    if (lifted.error) throw new Error(lifted.error.message);
-    // Read when the period ends, so it is not put down to the member. One written by
-    // another path since the row was read stands.
-    const { error } = await admin
-      .from("membership_subscriptions")
-      .update({ cancel_reason: "admin" })
-      .eq("id", row.id)
-      .is("cancel_reason", null);
-    if (error) throw new Error(error.message);
-    await insertMembershipEvent(admin, {
-      userId: row.user_id,
-      kind: HOLD_EVENTS.lost,
-      subscriptionId: row.id,
-      orderId,
-      title: "The chargeback was lost, so the renewal stays off",
-    });
+    await keepOff(admin, row, orderId, "The chargeback was lost, so the renewal stays off");
   }
   const waiting = await loadWaitingRenewal(admin, userId);
   if (!waiting) return;

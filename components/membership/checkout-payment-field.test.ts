@@ -8,9 +8,9 @@ import { cardChoiceBody } from "./checkout-payment-field";
 
 describe("what the card choice says", () => {
   it.each([
-    [true, true, "Renews on its own. Access starts as soon as you pay."],
+    [true, true, "Renews on its own. Access starts as soon as your payment goes through."],
     [true, false, "Renews on its own."],
-    [false, true, "One payment. It does not renew. Access starts as soon as you pay."],
+    [false, true, "One payment. It does not renew. Access starts as soon as your payment goes through."],
     [false, false, "One payment. It does not renew."],
   ])("renews %s, starts now %s", (renews, startsNow, text) => {
     expect(cardChoiceBody(renews, startsNow)).toBe(text);

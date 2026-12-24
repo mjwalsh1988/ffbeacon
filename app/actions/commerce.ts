@@ -49,7 +49,8 @@ import {
 import { monthlyEndingByHand } from "@/lib/membership/checkout";
 import { includedReviewRefusal } from "@/lib/membership/included-review-hold";
 import { isPastCardDeadline, manualDeadline } from "@/lib/membership/order-age";
-import { cardPurchaseHeld, hasOpenChargeback } from "@/lib/membership/open-chargebacks";
+import { cardPurchaseRefusal, readCardHold } from "@/lib/membership/open-chargebacks";
+import { agreedToCardOnly } from "@/lib/membership/consent";
 import { checkMembershipReopen, type MembershipRewrite } from "@/lib/membership/reopen";
 import type { MonthlySwitch } from "@/lib/membership/season-switch";
 
@@ -74,11 +75,11 @@ const STRIPE_RETRY_PER_MINUTE = 6;
 const UUID = /^[0-9a-f-]{36}$/;
 
 const NOT_YOURS = "We could not find that order.";
-const RESET_FAILED = "We could not reset the card payment page. Try again in a minute.";
+const RESET_FAILED = "We could not reset the payment page. Try again in a minute.";
 const SETTLING = "Your bank is still confirming the payment. Nothing more to do; this page updates when it lands.";
 const RENEWAL_ORDER =
-  "This order is a renewal your card has already paid for, and we are still recording it. There is nothing to pay or cancel here. Refresh the page in a few minutes.";
-const OPEN_FAILED = "We could not open the card payment page. Try again, or pay with PayPal or Venmo.";
+  "This order is a renewal you have already paid for, and we are still recording it. There is nothing to pay or cancel here. Refresh the page in a few minutes.";
+const OPEN_FAILED = "We could not open the payment page. Try again, or pay with PayPal or Venmo.";
 
 export type CreateOrderResult =
   | { ok: true; redirect: string }
@@ -470,7 +471,7 @@ async function checkPayable(
   return { refusal, rewrite: null, monthly: null };
 }
 
-/** A card membership renews, which waits while a payment dispute is open. */
+/** A card membership renews, which waits on an open payment dispute and stops at a lost one. */
 async function cardHeldRefusal(
   order: Order,
   userId: string,
@@ -478,7 +479,8 @@ async function cardHeldRefusal(
 ): Promise<string | null> {
   if (!isMembershipContext(order.context)) return null;
   try {
-    return (await hasOpenChargeback(createAdminClient(), userId)) ? cardPurchaseHeld(manual) : null;
+    const hold = await readCardHold(createAdminClient(), userId);
+    return hold ? cardPurchaseRefusal(hold, manual) : null;
   } catch (err) {
     console.error("[orders] dispute check failed", order.id, err instanceof Error ? err.message : err);
     return "We could not check your membership. Try again in a moment.";
@@ -544,6 +546,11 @@ async function answerFromSession(order: Order): Promise<ActionResult | null> {
  */
 async function closeIfTooOld(order: Order): Promise<Order | ActionResult> {
   if (order.payment_status !== "unpaid" || !isPastCardDeadline(order, new Date())) return order;
+  return closeUnpaid(order);
+}
+
+/** Expires an unpaid order after its session. The order, or the answer when it is not closed. */
+async function closeUnpaid(order: Order): Promise<Order | ActionResult> {
   const answer = await answerFromSession(order);
   if (answer) return answer;
   let closed = false;
@@ -564,7 +571,7 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
     order.payment_method !== "stripe" ||
     (order.payment_status !== "unpaid" && order.payment_status !== "expired")
   ) {
-    return { ok: false, message: "This order is not waiting for a card payment." };
+    return { ok: false, message: "This order is not waiting for a payment on Stripe's page." };
   }
   if (isRenewalOrder(order)) return { ok: false, message: RENEWAL_ORDER };
 
@@ -581,6 +588,14 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
   const current = await closeIfTooOld(order);
   if ("ok" in current) return current;
   order = current;
+  // Its page is out of date, not broken: checkout asks for the agreement again.
+  if (isMembershipContext(order.context) && agreedToCardOnly(order.context.renewalConsent)) {
+    if (order.payment_status === "unpaid") {
+      const closed = await closeUnpaid(order);
+      if ("ok" in closed) return closed;
+    }
+    return { ok: true, redirect: `/plus/checkout?plan=${order.context.plan}` };
+  }
   const { refusal: notPayable, rewrite } = await checkPayable(order, owned.userId);
   const refusal =
     notPayable ??

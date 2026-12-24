@@ -81,7 +81,20 @@ describe("the access and renewal sentences", () => {
     expect(note).toContain("Your pass starts August 1, 2027.");
     expect(note).toContain("We confirm PayPal payments by hand");
     expect(note).not.toContain("Venmo");
-    expect(manualNote("season", season, 36, "venmo")).toContain("up to 36 hours to start.");
+    expect(manualNote("season", season, 36, "venmo")).toContain("which can take up to 36 hours. Your pass");
+    // Access can begin with the confirmation only when nothing holds it back.
+    expect(manualNote("monthly", quote(), 24, "venmo")).toContain("so access can take up to 24 hours to start.");
+  });
+
+  it("sells a review code and never a review order", () => {
+    const codeNote = "We email you the code, and you order the review when you want it.";
+    const prices = { basic: 1500, premium: 3000 };
+    expect(planChoice("yearly", quote(), prices).review).toBe(
+      `Comes with a code for one Premium Review, sold on its own for $30.00. ${codeNote}`,
+    );
+    expect(planChoice("season", season, prices).review).toContain(codeNote);
+    const rows = summaryRows("season", { ...season, reviewAddOnCents: 750, reviewAddOnKind: "basic" }, "");
+    expect(rows[1].label).toBe("Basic Review code");
   });
 
   it("asks for no card when nothing is due", () => {
@@ -118,7 +131,7 @@ describe("the access and renewal sentences", () => {
 
   it("states the amount and date the box agrees to", () => {
     expect(consentSentence("monthly", quote())).toBe(
-      "I agree that $7.99 will be charged to my card on April 10, 2027 and every month after that until I cancel.",
+      "I agree that $7.99 will be charged to my payment method on April 10, 2027 and every month after that until I cancel.",
     );
   });
 });
@@ -245,7 +258,7 @@ describe("the renewal the reader already has", () => {
       monthlyGapWords: "no access on July 31, 2027",
     });
     expect(earlierRenewalSentence(ends, null, "stripe")).toBe(
-      "Your monthly renewal stops when this order goes through, and your card is not charged for it again. You have no access on July 31, 2027. Your season pass starts August 1, 2027.",
+      "Your monthly renewal stops when this order goes through, and you are not charged for it again. You have no access on July 31, 2027. Your season pass starts August 1, 2027.",
     );
     expect(earlierRenewalSentence(ends, null, "venmo")).toContain("A charge due before then still happens.");
   });
@@ -271,7 +284,7 @@ describe("monthly for a reader who already holds a coming season pass", () => {
   it("says what is charged and when monthly stops", () => {
     const text = renewalSentence("monthly", held(), "stripe");
     expect(text).toBe(
-      "After the first month, your card is charged $7.99 on June 10, 2027, then about $5.54 on July 10, 2027. The last one covers only the days before the season, so it is less than a full month. Monthly stops August 1, 2027, the day your season pass starts, with no days without access. Cancel any time in My Beacon. You keep access through the last day you paid for.",
+      "After the first month, you are charged $7.99 on June 10, 2027, then about $5.54 on July 10, 2027. The last one covers only the days before the season, so it is less than a full month. Monthly stops August 1, 2027, the day your season pass starts, with no days without access. Cancel any time in My Beacon. You keep access through the last day you paid for.",
     );
     expect(planChoice("monthly", held(), { basic: null, premium: null }).access).toContain(
       "You already have a season pass, which starts August 1, 2027.",
@@ -303,7 +316,7 @@ describe("monthly for a reader who already holds a coming season pass", () => {
         "monthly",
         held({ seasonStop: { seasonStartsAt, stopsAt: seasonStartsAt, charges: [at("2027-07-10T16:00:00Z", cents, true)] } }),
       );
-    expect(only(554)).toContain("I agree that less than $7.99 will be charged to my card on July 10, 2027");
+    expect(only(554)).toContain("I agree that less than $7.99 will be charged to my payment method on July 10, 2027");
     expect(only(553)).toBe(only(554));
   });
 
@@ -319,7 +332,7 @@ describe("monthly for a reader who already holds a coming season pass", () => {
     const seasonStop = { seasonStartsAt, stopsAt: seasonStartsAt, charges: [at("2027-06-10T16:00:00Z", 0)] };
     const free = held({ renewalCents: 0, seasonStop });
     expect(renewalSentence("monthly", free, "stripe")).toContain("renews free with your code");
-    expect(consentSentence("monthly", free)).toContain("My card is not charged for these renewals.");
+    expect(consentSentence("monthly", free)).toContain("Nothing is charged for these renewals.");
     expect(`${renewalSentence("monthly", free, "stripe")}${consentSentence("monthly", free)}`).not.toContain("$0.00");
   });
 });

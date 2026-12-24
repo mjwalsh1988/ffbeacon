@@ -5,13 +5,20 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { stripeMode } from "@/lib/stripe/client";
 import type { MembershipSettings } from "./default-settings";
 import { loadUsedReviews } from "./perk-codes";
 import { includesFreeReview } from "./perks";
 import { readReviewPrices } from "./review-prices";
 import { scheduledEnd } from "./season-switch";
 import { loadMembershipSettingsStrict } from "./settings";
-import type { MembershipContext, MembershipPeriod, MembershipPlan, PeriodPlan } from "./types";
+import type {
+  CreditDispute,
+  MembershipContext,
+  MembershipPeriod,
+  MembershipPlan,
+  PeriodPlan,
+} from "./types";
 
 type Client = SupabaseClient<Database>;
 type PeriodRow = Database["public"]["Tables"]["membership_periods"]["Row"];
@@ -122,10 +129,14 @@ export interface PeriodPayment {
   /**
    * What was paid for the time: the charge plus the credit the order itself used,
    * less a review bought with it and any refund. Zero once another order was
-   * credited for the period.
+   * credited for the period, and while a chargeback is open on the payment: money
+   * the bank may take back buys no credit (owner decision, 2026-12-24). Credit the
+   * order itself used is left out when a payment behind it has an open or a lost one.
    */
   netPaidCents: number;
   paidAt: string | null;
+  /** The disputed payments netPaidCents already leaves out; absent when none. */
+  disputes?: CreditDispute[];
   /** The value of the team review this payment included, set once it is used. */
   usedReviewCents?: number;
 }
@@ -136,8 +147,17 @@ interface PeriodOrder {
   refunded_cents: number;
   paid_at: string | null;
   payment_status: string;
+  dispute_status: string | null;
+  livemode: boolean | null;
   context: Partial<MembershipContext> | null;
 }
+
+/** The same rule as open-chargebacks.ts: the other Stripe mode never counts. */
+const disputeOf = (order: PeriodOrder): "open" | "lost" | null =>
+  (order.dispute_status === "open" || order.dispute_status === "lost") &&
+  stripeMode(order.livemode) !== "other"
+    ? order.dispute_status
+    : null;
 
 /** The orders that bought these periods. */
 async function readPeriodOrders(
@@ -150,7 +170,9 @@ async function readPeriodOrders(
   for (let from = 0; from < orderIds.length; from += 100) {
     const { data, error } = await admin
       .from("orders")
-      .select("id, amount_cents, refunded_cents, paid_at, payment_status, context")
+      .select(
+        "id, amount_cents, refunded_cents, paid_at, payment_status, dispute_status, livemode, context",
+      )
       .in("id", orderIds.slice(from, from + 100));
     if (error) throw new Error(error.message);
     orders.push(...((data ?? []) as unknown as PeriodOrder[]));
@@ -173,7 +195,70 @@ function creditedPeriods(orders: PeriodOrder[]): Map<string, string> {
   return credited;
 }
 
-/** The same, read for one account's periods. */
+/** Order ids whose money is in a credit, and which of them have a dispute. */
+interface CreditSources {
+  all: string[];
+  open: string[];
+  lost: string[];
+}
+
+/**
+ * The orders whose money paid for these periods: the ones that bought them, and the
+ * ones whose credit those orders used in turn. `known` holds the disputes the credit
+ * was worked out around. An order none of whose money is in it is passed over, with
+ * everything behind it, and a partly lost one is not named again while what the bank
+ * took back is the same.
+ */
+function ordersBehind(
+  periodIds: string[],
+  known: CreditDispute[] | undefined,
+  periods: MembershipPeriod[],
+  orders: PeriodOrder[],
+): CreditSources {
+  const found: CreditSources = { all: [], open: [], lost: [] };
+  const seen = new Set<string>();
+  const walk = (ids: string[], around: CreditDispute[]) => {
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const orderId = periods.find((p) => p.id === id)?.orderId;
+      const order = orders.find((o) => o.id === orderId);
+      if (!order) continue;
+      const counted = around.find((d) => d.orderId === order.id);
+      if (counted?.lostCents === null) continue;
+      found.all.push(order.id);
+      const dispute = disputeOf(order);
+      if (dispute === "open") found.open.push(order.id);
+      if (dispute === "lost" && counted?.lostCents !== order.refunded_cents) {
+        found.lost.push(order.id);
+      }
+      const { context } = order;
+      if (!context?.creditCents) continue;
+      // What the outer price left out stays out, beside what this order's own did.
+      const left = around.filter((d) => d.lostCents === null);
+      walk(context.replacesPeriodIds ?? [], [...left, ...(context.creditDisputes ?? [])]);
+    }
+  };
+  walk(periodIds, known ?? []);
+  return found;
+}
+
+/**
+ * The disputed payments behind the credit of an order, by order id, less the ones
+ * its price already left out. `periods` is all the account has.
+ */
+export async function loadDisputedCredit(
+  admin: Client,
+  periods: MembershipPeriod[],
+  context: Pick<MembershipContext, "replacesPeriodIds" | "creditDisputes">,
+): Promise<{ open: string[]; lost: string[] }> {
+  const { replacesPeriodIds, creditDisputes } = context;
+  if (replacesPeriodIds.length === 0) return { open: [], lost: [] };
+  const orders = await readPeriodOrders(admin, periods);
+  return ordersBehind(replacesPeriodIds, creditDisputes, periods, orders);
+}
+
+/** The same as creditedPeriods, read for one account's periods. */
 export async function loadCreditedPeriods(
   admin: Client,
   periods: MembershipPeriod[],
@@ -252,11 +337,24 @@ export async function loadPeriodPayments(
     const period = periods.find((p) => p.orderId === order.id);
     if (!period) continue;
     const context = order.context?.kind === "membership" ? order.context : {};
-    const charged = order.amount_cents + (context.creditCents ?? 0);
+    const carried = context.creditCents ?? 0;
+    const carriedIds = carried > 0 ? (context.replacesPeriodIds ?? []) : [];
+    const behind = ordersBehind(carriedIds, context.creditDisputes, periods, orders);
+    // How much of the credit each of them made up was not kept, so all of it goes.
+    const standing = behind.open.length + behind.lost.length === 0;
+    const dispute = disputeOf(order);
+    const disputes: CreditDispute[] = [
+      ...(dispute
+        ? [{ orderId: order.id, lostCents: dispute === "lost" ? order.refunded_cents : null }]
+        : []),
+      ...(standing ? [] : behind.all.map((orderId) => ({ orderId, lostCents: null }))),
+    ];
+    const charged = order.amount_cents + (standing ? carried : 0);
     const forTime = charged - addOnPaidCents(context, charged) - order.refunded_cents;
     paid[period.id] = {
-      netPaidCents: credited.has(period.id) ? 0 : Math.max(0, forTime),
+      netPaidCents: credited.has(period.id) || dispute === "open" ? 0 : Math.max(0, forTime),
       paidAt: order.paid_at ?? null,
+      ...(disputes.length > 0 ? { disputes } : {}),
     };
   }
   await addUsedReviews(admin, periods, orders, paid);

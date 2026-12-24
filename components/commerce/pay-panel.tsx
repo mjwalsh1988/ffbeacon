@@ -76,6 +76,7 @@ export function PayPanel({
   methods,
   notice,
   membershipPlan = null,
+  laterStart = null,
   activationHours,
 }: {
   orderId: string;
@@ -90,6 +91,8 @@ export function PayPanel({
   notice: string | null;
   /** Set on a membership order, whose manual payment buys one period. */
   membershipPlan?: MembershipPlan | null;
+  /** Said when that access starts later than the payment. */
+  laterStart?: string | null;
   /** How long a membership payment can take to confirm. */
   activationHours: number;
 }) {
@@ -127,7 +130,11 @@ export function PayPanel({
   const switchWords = manualWords(switchTargets);
 
   const manualTerms = membershipPlan
-    ? `A ${manual ? word : switchWords} payment is a one-time payment for ${PERIOD_WORDS[membershipPlan]} and does not renew. We confirm it by hand, so your membership can take up to ${hoursWords(activationHours)} to activate.`
+    ? `A ${manual ? word : switchWords} payment is a one-time payment for ${PERIOD_WORDS[membershipPlan]} and does not renew. ${
+        laterStart
+          ? `We confirm it by hand, which can take up to ${hoursWords(activationHours)}. ${laterStart}`
+          : `We confirm it by hand, so your membership can take up to ${hoursWords(activationHours)} to activate.`
+      }`
     : null;
 
   return (
@@ -146,7 +153,7 @@ export function PayPanel({
           <p className="ss-display text-5xl tabular-nums text-ink">{formatMoney(amountCents)}</p>
           {paymentStatus === "expired" && (
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              The last card payment page expired. Nothing was charged. You can open a new one.
+              The last payment page expired. Nothing was charged. You can open a new one.
             </p>
           )}
           <div className="mt-4">
@@ -159,11 +166,11 @@ export function PayPanel({
                 aria-disabled={pending}
                 className={`${PRIMARY} aria-disabled:opacity-60`}
               >
-                {pending ? "Opening..." : "Open the card payment page"}
+                {pending ? "Opening..." : "Open the payment page"}
               </button>
             ) : (
               <p className="text-sm leading-relaxed text-ink-muted">
-                Card payments are switched off at the moment.{" "}
+                Paying by card or bank is switched off at the moment.{" "}
                 {switchWords ? `Switch to ${switchWords} below.` : "Check back shortly."}
               </p>
             )}

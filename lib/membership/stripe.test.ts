@@ -377,6 +377,31 @@ describe("createSubscriptionForOrder", () => {
     expect(posts("/subscriptions")).toHaveLength(0);
   });
 
+  it("does not create one after a lost chargeback, unless the admin allowed it", async () => {
+    const lost = {
+      id: "old",
+      user_id: "u",
+      livemode: false,
+      dispute_id: "dp_1",
+      dispute_status: "lost",
+      context: { kind: "membership" },
+    };
+    const d = db();
+    d.tables.orders.push(lost);
+    expect(await createSubscriptionForOrder(d.client, order())).toBe("card-blocked");
+    expect(kinds(d)).toEqual(["renewal_card_blocked"]);
+    expect(d.tables.orders[0].context).toMatchObject(noRenewal);
+    expect(posts("/subscriptions")).toHaveLength(0);
+
+    const allowed = db(order(), {
+      membership_events: [
+        { user_id: "u", kind: "card_block_lifted", data: { disputes: ["dp_1"] } },
+      ],
+    });
+    allowed.tables.orders.push(lost);
+    expect(await createSubscriptionForOrder(allowed.client, order())).toBe("created");
+  });
+
   // Stripe refuses a trial end more than 730 days ahead, so the hourly run would
   // ask again for ever. NOW plus 731 days is April 10, 2029.
   it("does not create one for a date further ahead than Stripe accepts", async () => {

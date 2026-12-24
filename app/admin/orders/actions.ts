@@ -68,6 +68,8 @@ import type { OrderEmailExtra, OrderEmailTemplate } from "@/lib/email/order-emai
 import { sendEmail } from "@/lib/email/send";
 import { formatEasternDate } from "@/lib/datetime";
 import type { JsonColumn } from "@/lib/json-column";
+import { checkOrderCredit, type CreditCheck } from "@/lib/membership/disputed-credit";
+import { insertMembershipEvent } from "@/lib/membership/events";
 import { manualDeadlineAfterNotFound } from "@/lib/membership/order-age";
 import { stripeMode } from "@/lib/stripe/client";
 import { SEARCH_FAILED } from "./customer-orders";
@@ -212,6 +214,36 @@ async function paymentMessage(
   return `${message} It gave no access. The Membership section of this page says what to do.`;
 }
 
+/** Why an order whose credit no longer stands cannot be confirmed, or null. */
+function creditRefusal(
+  credit: CreditCheck,
+): { title: string; note: string | null; error: string } | null {
+  const named = (numbers: string[]) => `order ${numbers.join(" and order ")}`;
+  const startOver = "return the money, cancel this order and ask the member to order again";
+  if (credit.lost.length > 0) {
+    return {
+      title: "Payment not confirmed: its credit comes from a payment that lost a chargeback",
+      note: `The chargeback was on ${named(credit.lost)}.`,
+      error: `This order used credit from ${named(credit.lost)}, which lost a chargeback. Please ${startOver}.`,
+    };
+  }
+  if (credit.ended) {
+    return {
+      title: "Payment not confirmed: the membership it replaces has already ended",
+      note: null,
+      error: `The membership this order was priced to replace has already ended, by a refund or by another order. Please ${startOver}.`,
+    };
+  }
+  if (credit.open.length > 0) {
+    return {
+      title: "Payment not confirmed: its credit comes from a payment with an open chargeback",
+      note: `The chargeback is on ${named(credit.open)}.`,
+      error: `This order used credit from ${named(credit.open)}, which has an open chargeback. Wait for it to close. If it closes without a loss, confirm this then. Or ${startOver} without the credit.`,
+    };
+  }
+  return null;
+}
+
 export async function confirmManualPaymentAction(
   orderId: unknown,
   reference: unknown,
@@ -255,8 +287,29 @@ export async function confirmManualPaymentAction(
       return { ok: false, error: "Stripe is still confirming this payment. Wait for it." };
     }
     if (closed === "failed") {
-      return { ok: false, error: "We could not reset the card payment page. Try again in a minute." };
+      return { ok: false, error: "We could not reset the payment page. Try again in a minute." };
     }
+  }
+
+  // Money recorded now would give no access: its credit comes from a payment the
+  // bank may take back or has taken back, or from time that has ended.
+  try {
+    const refusal = creditRefusal(await checkOrderCredit(admin, order));
+    if (refusal) {
+      await insertMembershipEvent(admin, {
+        userId: order.user_id,
+        kind: "payment_confirm_refused",
+        actor: "admin",
+        actorUserId: userId,
+        orderId: order.id,
+        title: refusal.title,
+        note: refusal.note,
+      });
+      return { ok: false, error: `Not confirmed, and nothing was changed. ${refusal.error}` };
+    }
+  } catch (err) {
+    console.error("[orders] credit check failed", order.id, err instanceof Error ? err.message : err);
+    return { ok: false, error: "We could not check this order's credit, so nothing was changed. Try again." };
   }
 
   // Written before the payment, which the receipt and the grant read after. Access
@@ -422,7 +475,7 @@ export async function cancelOrderAction(
       return { ok: false, error: "Stripe is still confirming this payment. Wait for it." };
     }
     if (closed === "failed") {
-      return { ok: false, error: "We could not reset the card payment page. Try again in a minute." };
+      return { ok: false, error: "We could not reset the payment page. Try again in a minute." };
     }
   }
 

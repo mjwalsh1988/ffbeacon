@@ -124,7 +124,7 @@ describe("a monthly plan set to end, on an order switched to PayPal or Venmo", (
     h.check.mockResolvedValue({ ok: true, rewrite: null });
     await switchPaymentMethodAction(ORDER_ID, "venmo");
     expect(ending().text).toBe(
-      "Monthly stops when we confirm your payment. If your card is due for a monthly charge before then, that charge still happens and adds a month of access. Your season pass starts August 1, 2027.",
+      "Monthly stops when we confirm your payment. If a monthly charge is due before then, that charge still happens and adds a month of access. Your season pass starts August 1, 2027.",
     );
   });
 
@@ -146,7 +146,7 @@ describe("a renewal order whose payment is still being recorded", () => {
     seed("unpaid", { stripe_invoice_id: "in_1", context: { ...stored, renewal: true } });
     expect(await run()).toMatchObject({
       ok: false,
-      message: expect.stringContaining("your card has already paid for"),
+      message: expect.stringContaining("a renewal you have already paid for"),
     });
     expect(h.db.tables.orders[0].payment_status).toBe("unpaid");
     expect(h.stripe).not.toHaveBeenCalled();
@@ -157,6 +157,41 @@ describe("a renewal order whose payment is still being recorded", () => {
     seed("unpaid");
     expect(await cancelOwnOrderAction(ORDER_ID)).toEqual({ ok: true });
     expect(h.db.tables.orders[0].payment_status).toBe("cancelled");
+  });
+});
+
+describe("an order whose buyer agreed to a card charge, before bank payments", () => {
+  const agreed = {
+    ...stored,
+    plan: "yearly",
+    renewalConsent: { at: "2026-12-24T17:00:00Z", sentence: "I agree that $89.99 will be charged to my card." },
+  };
+
+  it.each(["unpaid", "expired"])("is closed and sent back to checkout: %s", async (status) => {
+    seed(status, { context: agreed });
+    expect(await startStripeCheckoutAction(ORDER_ID)).toEqual({
+      ok: true,
+      redirect: "/plus/checkout?plan=yearly",
+    });
+    // Out of the way, or checkout would send the buyer back to this order.
+    expect(h.db.tables.orders[0]).toMatchObject({ payment_status: "expired", context: agreed });
+    expect(h.stripe).not.toHaveBeenCalled();
+  });
+
+  it("is recorded instead when its page was already paid", async () => {
+    seed("unpaid", { context: agreed });
+    h.close.mockResolvedValue("pending");
+    expect(await startStripeCheckoutAction(ORDER_ID)).toMatchObject({ ok: false });
+    expect(h.db.tables.orders[0].payment_status).toBe("unpaid");
+  });
+
+  it("is paid as usual on the current words", async () => {
+    const sentence = "I agree that $89.99 will be charged to my payment method.";
+    seed("unpaid", { context: { ...agreed, renewalConsent: { at: "2026-12-24T17:00:00Z", sentence } } });
+    h.check.mockResolvedValue({ ok: true, rewrite: null });
+    expect(await startStripeCheckoutAction(ORDER_ID)).toMatchObject({
+      redirect: "https://checkout.stripe.com/x",
+    });
   });
 });
 
@@ -263,6 +298,23 @@ it("does not open the card payment, and claims no dispute, when that cannot be r
   expect(await startStripeCheckoutAction(ORDER_ID)).toEqual({
     ok: false,
     message: "We could not check your membership. Try again in a moment.",
+  });
+  expect(h.stripe).not.toHaveBeenCalled();
+});
+
+it("does not open the card payment after a lost payment dispute", async () => {
+  seed("unpaid");
+  h.check.mockResolvedValue({ ok: true, rewrite: null });
+  h.db.tables.orders.push({
+    id: "old",
+    user_id: "u",
+    payment_status: "paid",
+    dispute_status: "lost",
+    context: { kind: "membership" },
+  });
+  expect(await startStripeCheckoutAction(ORDER_ID)).toMatchObject({
+    ok: false,
+    message: expect.stringContaining("Beacon Plus card purchases and renewals are off on this account."),
   });
   expect(h.stripe).not.toHaveBeenCalled();
 });

@@ -29,7 +29,7 @@ export function MemberCardReturn() {
         else finish(result.message);
       })
       .catch(() =>
-        finish("We could not move your renewal to the new card. Choose Update your card again."),
+        finish("We could not move your renewal to the new payment method. Choose Update your payment method again."),
       );
   }, [announce, router]);
 

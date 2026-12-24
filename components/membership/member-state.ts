@@ -14,6 +14,8 @@ import { firstChargeTooFar } from "@/lib/membership/first-charge";
 import { easternSameDayAt } from "@/lib/relays/eastern-time";
 import { programStart } from "@/lib/membership/features";
 import {
+  CARD_OFF,
+  cardOffRenewalOn,
   MONTHLY_RENEWAL_HELD,
   payOtherWay,
   RENEWAL_HELD,
@@ -55,6 +57,8 @@ export interface WaitingOrder {
   id: string;
   number: string;
   reportedAt: string | null;
+  /** The sentence on an access start later than our confirmation, or null. */
+  laterStart?: string | null;
 }
 
 /** How the order behind a period was paid. */
@@ -88,6 +92,8 @@ export interface MemberInput {
   suspended?: boolean;
   /** A payment dispute with the member's bank is open, so nothing renews by card. */
   disputeOpen?: boolean;
+  /** A lost payment dispute turned card payments off, and no admin has allowed them since. */
+  cardBlocked?: boolean;
   /** "PayPal or Venmo", when a plan can be bought that way now. Empty when not. */
   manualMethods?: string;
 }
@@ -154,13 +160,28 @@ const unrevoked = (periods: MembershipPeriod[]) => periods.filter((p) => !p.revo
 const isHeld = (sub: MemberSubscription | null): boolean =>
   isLiveRenewal(sub) && sub.held === true && sub.cancelAtPeriodEnd && sub.status !== "past_due";
 
+/** Nothing that charges a card may be started or changed now. */
+const noCardNow = (input: MemberInput): boolean =>
+  input.disputeOpen === true || input.cardBlocked === true;
+
 function disputeSentence(input: MemberInput): string | null {
-  if (!input.disputeOpen) return null;
   const sub = input.subscription;
+  // An open dispute has more to say about a renewal it is stopping, so it goes first.
+  const stopping = input.disputeOpen && isLiveRenewal(sub) && (isHeld(sub) || !sub.cancelAtPeriodEnd);
+  if (input.cardBlocked && !stopping) {
+    if (isLiveRenewal(sub)) {
+      // Its own plan cannot be bought again while it is there, so no other way to pay
+      // is promised.
+      if (sub.cancelAtPeriodEnd) return CARD_OFF;
+      return cardOffRenewalOn(sub.status !== "past_due" && !sub.stopsAt);
+    }
+    return `${CARD_OFF}${payOtherWay(input.manualMethods ?? "")}`;
+  }
+  if (!input.disputeOpen) return null;
   const noCard = `A payment dispute with your bank is open. You cannot start a plan that renews by card until it is closed.${payOtherWay(input.manualMethods ?? "")}`;
   if (!isLiveRenewal(sub)) return noCard;
   if (sub.status === "past_due") {
-    return "A payment dispute with your bank is open, so this renewal is being ended and will not come back. Updating your card does not change that.";
+    return "A payment dispute with your bank is open, so this renewal is being ended and will not come back. Updating your payment method does not change that.";
   }
   // With a season pass renewal to come as well, the sentence says which one it means.
   const waiting = !!input.waitingRenewal;
@@ -250,7 +271,7 @@ export function accessAhead(
 /** "renews August 1, 2028 for $44.99", for the season pass's own renewal. */
 export function seasonRenewalWords({ renewsAt, amountCents }: SeasonRenewal): string {
   return amountCents === null
-    ? `renews ${day(renewsAt)}, and your card is charged that day`
+    ? `renews ${day(renewsAt)}, and you are charged that day`
     : `renews ${day(renewsAt)} for ${formatMoney(amountCents)}`;
 }
 
@@ -315,14 +336,14 @@ export function scheduledMoveFrom(
 export function paidWithWord(input: MemberInput): string {
   const period = describedPeriod(input.periods, input.now);
   if (period?.plan === "comp") return "Nothing to pay";
-  if (isLiveRenewal(input.subscription)) return "Card";
+  if (isLiveRenewal(input.subscription)) return "Stripe";
   const order = period?.orderId ? input.orders[period.orderId] : undefined;
   if (!order || order.amountCents === 0 || order.method === "complimentary") {
     return "Nothing to pay";
   }
   if (order.method === "paypal") return "PayPal";
   if (order.method === "venmo") return "Venmo";
-  return "Card";
+  return "Stripe";
 }
 
 export function memberState(input: MemberInput): MemberState {
@@ -353,7 +374,7 @@ export function memberState(input: MemberInput): MemberState {
     !stopsAt &&
     renewsAt &&
     live.status !== "past_due" &&
-    !input.disputeOpen
+    !noCardNow(input)
       ? { sentence: `If you turn renewal back on, you pay ${amount} on ${day(renewsAt)}.` }
       : null;
 
@@ -402,16 +423,16 @@ export function memberState(input: MemberInput): MemberState {
       : `your access ends that day.${later ? ` ${runStarts(periods, later.startsAt)}` : ""}`;
     const part = declinedPartMonth(live, now);
     const failed = part
-      ? `We could not charge your card for the days up to ${day(live.stopsAt as string)}.`
-      : `We could not charge your card for ${amount}.`;
+      ? `We could not charge your payment method for the days up to ${day(live.stopsAt as string)}.`
+      : `We could not charge your payment method for ${amount}.`;
     // An open dispute ends the renewal, so a new card would keep nothing.
     const disputed = input.disputeOpen === true;
     return make(
       "payment-failed",
       { word: "Payment failed", tone: "danger" },
       end && !input.suspended && !disputed
-        ? `Your card was declined. Update it by ${end} to keep ${beyond ? "your plan renewing" : "Beacon Plus"}.`
-        : "Your card was declined.",
+        ? `Your payment was declined. Update your payment method by ${end} to keep ${beyond ? "your plan renewing" : "Beacon Plus"}.`
+        : "Your payment was declined.",
       {
         hasAccess: access || inGrace,
         alert: end && !disputed
@@ -856,7 +877,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
   const { periods, subscription, now, settings, offers, prices, canSell, graceEnd } = input;
   const live = isLiveRenewal(subscription) ? subscription : null;
   const rows: ChangeRow[] = [];
-  const byHand = input.disputeOpen ? ` Pay with ${input.manualMethods}.` : "";
+  const byHand = noCardNow(input) ? ` Pay with ${input.manualMethods}.` : "";
   const access = hasAccess(periods, now);
   const through = coveredThrough(periods, now);
   const throughWords = through ? lastCoveredDay(through.toISOString()) : null;
@@ -876,7 +897,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
       key: "scheduled",
       title: `Changing to ${PLAN_IN_SENTENCE[live.plan]}`,
       sentence: `Your plan changes on ${day(live.currentPeriodEnd)}. You pay ${formatMoney(live.renewalAmountCents)} that day.${accessAhead(periods, now, { until: new Date(live.currentPeriodEnd) })}`,
-      control: keep && !input.disputeOpen
+      control: keep && !noCardNow(input)
         ? {
             type: "confirm",
             plan: movedFrom.plan,
@@ -902,13 +923,13 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
 
   // A renewal being processed is charged already, so nothing is sold beside it.
   const underway = input.renewing === true && live !== null && !access;
-  // Paying by card waits for a dispute to close, so another way has to be on.
+  // Paying by card is off with a dispute open or lost, so another way has to be on.
   const sells =
     canSell &&
     !scheduled &&
     !underway &&
     live?.status !== "past_due" &&
-    (!input.disputeOpen || !!input.manualMethods);
+    (!noCardNow(input) || !!input.manualMethods);
 
   if (sells && !live) {
     const plan = basePlan === "comp" ? null : basePlan;
@@ -921,12 +942,12 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
         control: { type: "link", label: "Add more time", href: checkoutHref(plan) },
       });
       const paidWith = paidWithWord(input);
-      if ((paidWith === "PayPal" || paidWith === "Venmo") && !input.disputeOpen) {
+      if ((paidWith === "PayPal" || paidWith === "Venmo") && !noCardNow(input)) {
         rows.push({
           key: "card",
-          title: "Renew by card",
-          sentence: "Pay by card and your plan renews on its own until you cancel.",
-          control: { type: "link", label: "Set up card renewal", href: checkoutHref(plan) },
+          title: "Renew on its own",
+          sentence: "Pay by card or bank and your plan renews on its own until you cancel.",
+          control: { type: "link", label: "Set up automatic renewal", href: checkoutHref(plan) },
         });
       }
     } else if (basePlan === "comp") {
@@ -1001,7 +1022,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     live.status === "active" &&
     !live.cancelAtPeriodEnd &&
     !scheduled &&
-    !input.disputeOpen &&
+    !noCardNow(input) &&
     access &&
     renewEnd
   ) {
@@ -1078,7 +1099,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
     const firstRun = accessTimeline(periods, now)[0];
     const laterRun = firstRun ? ` ${runStarts(periods, firstRun.startsAt, true)}` : "";
     // A declined renewal ends at once when canceled, so grace days go with it.
-    const declinedText = `We will stop trying your card. ${
+    const declinedText = `We will stop trying the payment. ${
       access && throughWords
         ? `Your access ends ${throughWords}. ${ahead}`.trim()
         : `Your access ends now.${laterRun}`
@@ -1155,7 +1176,7 @@ export function memberChanges(input: ChangeInput): ChangeRow[] {
         scope: "season",
         label: "Cancel season pass renewal",
         title: "Cancel season pass renewal?",
-        text: `Your season pass will not renew, and your card is not charged for it on ${day(waiting.renewsAt)}. You keep the season pass you already paid for.${monthlyOn} This renewal cannot be turned back on.`,
+        text: `Your season pass will not renew, and you are not charged for it on ${day(waiting.renewsAt)}. You keep the season pass you already paid for.${monthlyOn} This renewal cannot be turned back on.`,
         confirmLabel: "Cancel season pass renewal",
         keepLabel: "Keep it on",
       },

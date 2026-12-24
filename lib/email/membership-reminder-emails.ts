@@ -9,7 +9,7 @@ import {
   esc,
   EMAIL_SITE_URL,
 } from "./layout";
-import { payOtherWay } from "@/lib/membership/open-chargebacks";
+import { CARD_OFF, payOtherWay } from "@/lib/membership/open-chargebacks";
 import { gapWords } from "@/lib/membership/season-switch";
 import type { MembershipPlan } from "@/lib/membership/types";
 import { lastCoveredDay } from "./membership-change-emails";
@@ -39,6 +39,7 @@ function build(subject: string, paragraphs: string[]): BuiltEmail {
  * While a dispute is open (`disputeOpen`) no renewal can be turned back on and no
  * plan bought by card, so neither is advised. `manualMethods` ("PayPal or Venmo")
  * names what can still be used by a member with no renewal; empty when nothing can.
+ * `cardBlocked` says the same of an account whose card payments are off for good.
  */
 export function buildExpiryReminderEmail(
   accessEndsIso: string,
@@ -46,13 +47,25 @@ export function buildExpiryReminderEmail(
   {
     held = false,
     disputeOpen = false,
+    cardBlocked = false,
     manualMethods = "",
-  }: { held?: boolean; disputeOpen?: boolean; manualMethods?: string } = {},
+  }: {
+    held?: boolean;
+    disputeOpen?: boolean;
+    cardBlocked?: boolean;
+    manualMethods?: string;
+  } = {},
 ): BuiltEmail {
   const last = lastCoveredDay(accessEndsIso);
   const gap =
     canceledRenewalIso !== null &&
     Date.parse(canceledRenewalIso) - Date.parse(accessEndsIso) > 86_400_000;
+  if (cardBlocked && !held) {
+    return build(`Your Beacon Plus access ends on ${last}`, [
+      `The last day of your Beacon Plus access is ${last}. It will not renew on its own.`,
+      `${CARD_OFF}${payOtherWay(manualMethods)}`,
+    ]);
+  }
   if (disputeOpen && !held) {
     return build(`Your Beacon Plus access ends on ${last}`, [
       `The last day of your Beacon Plus access is ${last}. It will not renew on its own.`,
@@ -62,7 +75,7 @@ export function buildExpiryReminderEmail(
     ]);
   }
   const keep = !canceledRenewalIso
-    ? "To keep your access, pay for another period, or switch to a card so it renews."
+    ? "To keep your access, pay for another period, or pay by card or bank so it renews."
     : gap
       ? `You canceled renewal. To start again on ${day(canceledRenewalIso)}, turn renewal back on from your membership page before that day.`
       : "You canceled renewal. To keep your access, turn renewal back on from your membership page before that day.";
@@ -118,7 +131,7 @@ function buildScheduledChangeEmail(
   const over = isOver(accessEndsIso, args.now ?? new Date());
   const gap = gapWords(accessEndsIso, args.renewsAtIso);
   return build(`Your Beacon Plus plan changes on ${date}`, [
-    `Your ${from} ${over ? "ended" : "ends"} ${lastCoveredDay(accessEndsIso)}. Your ${to} starts ${date}, and your card will be charged ${formatMoney(args.amountCents)} that day.`,
+    `Your ${from} ${over ? "ended" : "ends"} ${lastCoveredDay(accessEndsIso)}. Your ${to} starts ${date}, and you will be charged ${formatMoney(args.amountCents)} that day.`,
     ...(gap ? [over ? `You have no access until ${date}.` : `You have ${gap}.`] : []),
     over
       ? "To cancel, open your membership page before that day."
@@ -135,7 +148,7 @@ export function buildRenewalReminderEmail(args: RenewalReminderArgs): BuiltEmail
       ? `Your access ${isOver(ends, args.now ?? new Date()) ? "ended" : "ends"} ${lastCoveredDay(ends)}. It starts again ${date}, when the ${PLAN_NAME[args.plan]} renews.`
       : null;
   return build(`Your Beacon Plus renews on ${date}`, [
-    `Your Beacon Plus ${PLAN_NAME[args.plan]} renews on ${date}. Your card will be charged ${formatMoney(args.amountCents)}.`,
+    `Your Beacon Plus ${PLAN_NAME[args.plan]} renews on ${date}. You will be charged ${formatMoney(args.amountCents)}.`,
     ...(gap ? [gap] : []),
     "You do not need to do anything to keep it. To cancel, open your membership page before that day. You keep the access you have already paid for.",
   ]);
