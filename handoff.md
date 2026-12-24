@@ -1159,6 +1159,21 @@ Read this block first; it is newer than everything above.
   NEXT: the owner's Step 3, push and deploy, then item 6 of the list
   above. Test rows and Stripe test objects: see the session report; the
   one delete step was left waiting for the owner's confirmation.
+  OPEN, RAISED BY THE OWNER 2026-12-24: the emails he received for the
+  test membership orders spoke of order details and when to expect the
+  review. In the code a membership order never places a review order:
+  the grant makes one PLUS code and E14 (buildReviewCode in
+  lib/email/order-emails.ts) tells the member to place the review
+  themselves. buildMembershipReceipt has no review timing in it. The
+  wording he saw ("when to expect the review") exists only in the
+  review receipt (buildReceipt, same file). NOT YET EXPLAINED. Lead
+  theory, unproven: the local server had no Resend key, so the live
+  site, still on older code and reading the same database, sent the
+  test orders' emails. TO DO before launch: get one of those emails
+  from the owner (subject and first lines), find which builder wrote
+  it, then read every membership string in checkout, the order page,
+  the receipt, E14 and the reminder emails for the same promise: the
+  member gets a code, and the review is ordered when they choose.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead
