@@ -28,8 +28,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "December 23, 2026";
-const EFFECTIVE_DATE_ISO = "2026-12-23";
+const EFFECTIVE_DATE = "December 24, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-24";
 const OPERATOR = SITE.author.legalName;
 const CONTACT = SITE.legalContactEmail;
 
@@ -276,7 +276,7 @@ export default async function PrivacyPage() {
             </p>
             <p className="mt-2">
               If a payment is refunded, we record the amount, the date and any note we made. If
-              a card payment is disputed, Stripe tells us, and we record the dispute&apos;s id,
+              a payment is disputed, Stripe tells us, and we record the dispute&apos;s id,
               date and outcome. A code you use at checkout is recorded on the order.
             </p>
 

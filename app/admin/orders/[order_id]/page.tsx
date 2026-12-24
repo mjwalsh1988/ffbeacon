@@ -36,6 +36,7 @@ import {
   paymentChip,
   progressStep,
   TEST_CHIP,
+  workChipBeside,
 } from "@/lib/commerce/transitions";
 import type { Order, OrderEvent } from "@/lib/commerce/types";
 import { Panel } from "@/components/dashboard-panel";
@@ -136,7 +137,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   const { context, intake, product_snapshot: product } = order;
   const membership = isMembershipContext(context) ? context : null;
   const team = isMembershipContext(context) || isTradeReviewContext(context) ? null : context;
-  const fulfillment = fulfillmentChip(order.fulfillment_status, membership != null);
+  const payment = paymentChip(order, "admin");
+  const fulfillment = workChipBeside(payment, fulfillmentChip(order.fulfillment_status, membership != null));
   let perk: OrderPerk = null;
   if (membership && order.user_id) {
     try {
@@ -207,7 +209,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
         Order {order.order_number}
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <StatusChip chip={paymentChip(order, "admin")} />
+        <StatusChip chip={payment} />
         {fulfillment && <StatusChip chip={fulfillment} />}
         {dispute && <StatusChip chip={dispute} />}
         {order.amount_cents === 0 && <StatusChip chip={FREE_CHIP} />}

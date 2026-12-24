@@ -89,7 +89,7 @@ export function buildMembershipEndedEmail(
       [
         "Your Beacon Plus membership has ended and it will not renew.",
         stops,
-        `${cardHold === "lost" ? CARD_OFF : "A payment dispute with your bank is open. You can start a plan by card once it closes."}${payOtherWay(manualMethods)}`,
+        `${cardHold === "lost" ? CARD_OFF : "A payment dispute with your bank is open. You can start a plan by card or bank once it closes."}${payOtherWay(manualMethods)}`,
       ],
       manualMethods ? "See the plans" : null,
       PLANS_URL,

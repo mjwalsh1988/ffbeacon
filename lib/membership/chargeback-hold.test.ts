@@ -1069,7 +1069,7 @@ describe("a change of plan while one is open", () => {
   });
 
   it.each([
-    ["customer" as const, "Beacon Plus card purchases and renewals are off on this account."],
+    ["customer" as const, "Beacon Plus card and bank purchases and renewals are off on this account."],
     ["admin" as const, "Allow card payments on the member's page first."],
   ])("after a lost one, until the admin allows it (%s)", async (actor, words) => {
     const lost = [order("first", { dispute_status: "lost", dispute_id: "dp_1" })];
@@ -1132,7 +1132,7 @@ describe("the end of the paid period", () => {
     await over();
     expect(row()).toMatchObject({ status: "canceled", cancel_reason: "admin", renewal_held_at: NOW });
     const { text, html } = h.send.mock.calls[0][0] as { text: string; html: string };
-    expect(text).toContain("You can start a plan by card once it closes.");
+    expect(text).toContain("You can start a plan by card or bank once it closes.");
     expect(text + html).not.toContain("Join again");
     // Sales are off here, so no other way to pay is named.
     expect(text).not.toContain("You can pay with");
@@ -1155,7 +1155,7 @@ describe("the end of the paid period", () => {
     expect(row()).toMatchObject({ status: "canceled", cancel_reason: "admin" });
     // Card payments are off after a loss, so the email does not send them to checkout.
     const { text } = h.send.mock.calls[0][0] as { text: string };
-    expect(text).toContain("Beacon Plus card purchases and renewals are off on this account.");
+    expect(text).toContain("Beacon Plus card and bank purchases and renewals are off on this account.");
     expect(text).not.toContain("Join again");
   });
 });

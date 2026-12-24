@@ -123,7 +123,7 @@ describe("loadCheckout while a payment dispute is open", () => {
     const state = await ask(db([disputed]));
     expect(state).toMatchObject({ ok: true, methods: ["paypal", "venmo"] });
     expect(state.ok && state.cardHeld).toBe(
-      "You cannot start a plan that renews by card while a payment dispute with your bank is open. Card payment opens again once it is closed. You can pay with PayPal or Venmo now.",
+      "You cannot start a plan that renews by card or bank while a payment dispute with your bank is open. Card and bank payments open again once it is closed. You can pay with PayPal or Venmo now.",
     );
   });
 
@@ -131,7 +131,7 @@ describe("loadCheckout while a payment dispute is open", () => {
     const state = await ask(db([{ ...disputed, dispute_status: "lost" }]));
     expect(state).toMatchObject({ ok: true, methods: ["paypal", "venmo"] });
     expect(state.ok && state.cardHeld).toBe(
-      "Beacon Plus card purchases and renewals are off on this account. To ask about it, reply to your order email or write to michael@ffbeacon.com. You can pay with PayPal or Venmo now.",
+      "Beacon Plus card and bank purchases and renewals are off on this account. To ask about it, reply to your order email or write to michael@ffbeacon.com. You can pay with PayPal or Venmo now.",
     );
   });
 

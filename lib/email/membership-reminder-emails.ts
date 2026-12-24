@@ -71,7 +71,7 @@ export function buildExpiryReminderEmail(
       `The last day of your Beacon Plus access is ${last}. It will not renew on its own.`,
       canceledRenewalIso
         ? "You canceled renewal. It cannot be turned back on while a payment dispute with your bank is open."
-        : `You cannot start a plan that renews by card while a payment dispute with your bank is open.${payOtherWay(manualMethods)}`,
+        : `You cannot start a plan that renews by card or bank while a payment dispute with your bank is open.${payOtherWay(manualMethods)}`,
     ]);
   }
   const keep = !canceledRenewalIso

@@ -178,7 +178,7 @@ function disputeSentence(input: MemberInput): string | null {
     return `${CARD_OFF}${payOtherWay(input.manualMethods ?? "")}`;
   }
   if (!input.disputeOpen) return null;
-  const noCard = `A payment dispute with your bank is open. You cannot start a plan that renews by card until it is closed.${payOtherWay(input.manualMethods ?? "")}`;
+  const noCard = `A payment dispute with your bank is open. You cannot start a plan that renews by card or bank until it is closed.${payOtherWay(input.manualMethods ?? "")}`;
   if (!isLiveRenewal(sub)) return noCard;
   if (sub.status === "past_due") {
     return "A payment dispute with your bank is open, so this renewal is being ended and will not come back. Updating your payment method does not change that.";

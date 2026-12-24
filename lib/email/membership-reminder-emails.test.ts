@@ -141,7 +141,7 @@ describe("the expiry reminder while a payment dispute is open", () => {
   it("advises neither a card nor turning renewal on once card payments are off", () => {
     for (const renewal of [ends, null]) {
       const { text } = buildExpiryReminderEmail(ends, renewal, { cardBlocked: true });
-      expect(text).toContain("Beacon Plus card purchases and renewals are off on this account.");
+      expect(text).toContain("Beacon Plus card and bank purchases and renewals are off on this account.");
       expect(text).not.toMatch(/turn renewal back on|switch to a card|dispute|You can pay with/);
     }
   });
@@ -149,7 +149,7 @@ describe("the expiry reminder while a payment dispute is open", () => {
   it("names the other ways to pay when there are some", () => {
     const manualMethods = "PayPal or Venmo";
     expect(buildExpiryReminderEmail(ends, null, { disputeOpen: true, manualMethods }).text).toContain(
-      "You cannot start a plan that renews by card while a payment dispute with your bank is open. You can pay with PayPal or Venmo now.",
+      "You cannot start a plan that renews by card or bank while a payment dispute with your bank is open. You can pay with PayPal or Venmo now.",
     );
   });
 });

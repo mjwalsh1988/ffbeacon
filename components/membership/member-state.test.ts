@@ -855,7 +855,7 @@ describe("a payment dispute", () => {
       offers: { monthly: offer(), yearly: offer() },
     });
     expect(keys(gone)).toEqual([]);
-    expect(memberState(gone).dispute).toContain("cannot start a plan that renews by card");
+    expect(memberState(gone).dispute).toContain("cannot start a plan that renews by card or bank");
   });
 
   it("does not tell a member who stopped it that it comes back", () => {
@@ -874,7 +874,7 @@ describe("a payment dispute", () => {
       manualMethods: "Venmo",
     });
     expect(memberState(kept).dispute).toBe(
-      "A payment dispute with your bank is open. You cannot start a plan that renews by card until it is closed. You can pay with Venmo now.",
+      "A payment dispute with your bank is open. You cannot start a plan that renews by card or bank until it is closed. You can pay with Venmo now.",
     );
     // Before its last charge it is still to be stopped, and it can come back.
     const charging = { ...kept, subscription: sub({ stopsAt: summer("2027-12-01") }), waitingRenewal };
@@ -909,7 +909,7 @@ describe("a payment dispute", () => {
 
 describe("card payments off after a lost dispute", () => {
   const OFF =
-    "Beacon Plus card purchases and renewals are off on this account. To ask about it, reply to your order email or write to michael@ffbeacon.com.";
+    "Beacon Plus card and bank purchases and renewals are off on this account. To ask about it, reply to your order email or write to michael@ffbeacon.com.";
   const offers = { yearly: offer(), season: offer(), monthly: offer() };
 
   it("says so in place of the control that turns renewal on", () => {
@@ -939,7 +939,7 @@ describe("card payments off after a lost dispute", () => {
     const running = input({ subscription: sub(), cardBlocked: true, offers });
     expect(keys(running)).toEqual(["cancel"]);
     expect(memberState(running).dispute).toBe(
-      "New card payments for Beacon Plus are off on this account, and so are plan changes by card. Your current renewal stays on until you cancel it. To ask about it, reply to your order email or write to michael@ffbeacon.com.",
+      "New card and bank payments for Beacon Plus are off on this account, and so are plan changes by card or bank. Your current renewal stays on until you cancel it. To ask about it, reply to your order email or write to michael@ffbeacon.com.",
     );
     // A move paid by PayPal is still on the page, and the words leave room for it.
     expect(keys({ ...running, manualMethods: "PayPal or Venmo" })).toContain("yearly");
@@ -950,7 +950,7 @@ describe("card payments off after a lost dispute", () => {
     ["stops for a season pass", { stopsAt: summer("2027-12-01") }],
   ])("does not say a renewal stays on when it %s", (_why, over) => {
     const { dispute } = memberState(input({ subscription: sub(over), cardBlocked: true }));
-    expect(dispute).toContain("New card payments for Beacon Plus are off");
+    expect(dispute).toContain("New card and bank payments for Beacon Plus are off");
     expect(dispute).not.toContain("stays on");
   });
 

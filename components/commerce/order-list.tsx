@@ -22,6 +22,7 @@ import {
   paymentChip,
   progressStep,
   TEST_CHIP,
+  workChipBeside,
 } from "@/lib/commerce/transitions";
 import type { PaymentMethod } from "@/lib/commerce/types";
 import { RULED } from "@/components/league-blueprint/sheet";
@@ -61,7 +62,7 @@ const ROW_LINK =
 function CustomerRow({ row }: { row: OrderListRow }) {
   const chip = paymentChip(row, "customer");
   const membership = isMembershipRow(row);
-  const fulfillment = fulfillmentChip(row.fulfillment_status, membership);
+  const fulfillment = workChipBeside(chip, fulfillmentChip(row.fulfillment_status, membership));
   return (
     <li>
       <Link href={`/my-beacon/orders/${row.id}` as Route} className={ROW_LINK}>
@@ -90,7 +91,8 @@ function CustomerRow({ row }: { row: OrderListRow }) {
 function AdminRow({ row, customer, now }: { row: OrderListRow; customer: Customer | undefined; now: Date }) {
   const dispute = disputeChip(row.dispute_status ?? null);
   const due = dueLine(row, now);
-  const fulfillment = fulfillmentChip(row.fulfillment_status, isMembershipRow(row));
+  const payment = paymentChip(row, "admin");
+  const fulfillment = workChipBeside(payment, fulfillmentChip(row.fulfillment_status, isMembershipRow(row)));
   return (
     <li>
       <Link
@@ -124,7 +126,7 @@ function AdminRow({ row, customer, now }: { row: OrderListRow; customer: Custome
         </span>
 
         <span className="flex flex-wrap items-center gap-1.5">
-          <StatusChip chip={paymentChip(row, "admin")} />
+          <StatusChip chip={payment} />
           {dispute && <StatusChip chip={dispute} />}
           {fulfillment && <StatusChip chip={fulfillment} />}
         </span>

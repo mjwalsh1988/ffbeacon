@@ -11,6 +11,7 @@ import { shownReviewCents, usedReviewSentence } from "./credit";
 import { hoursWords, type MembershipSettings } from "./default-settings";
 import { planPurchase, type PurchaseInput, type PurchasePlan } from "./eligibility";
 import { programStart } from "./features";
+import { firstChargeTooFar } from "./first-charge";
 import { seasonStopFor } from "./monthly-charges";
 import { nextPeriodWindow } from "./periods";
 import { quoteMembership } from "./pricing";
@@ -282,6 +283,16 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     if (review) base.reductionLine = [base.reductionLine, review].filter(Boolean).join(" ");
     if (quote.amountCents === 0) base.renewal = "With nothing to pay, it does not renew.";
     else if (!payments.card) base.renewal = "One payment for one period. It does not renew.";
+    else {
+      // Checkout's rule (buildContext): a first renewal too far ahead is not offered.
+      const renewsAt =
+        plan === "season" && purchase.seasonYear !== null
+          ? seasonWindow(purchase.seasonYear + 1, settings).startsAt
+          : bought.endsAt;
+      if (firstChargeTooFar(renewsAt, now.getTime())) {
+        base.renewal = "One payment for one period. It does not renew.";
+      }
+    }
     if (selling) {
       const labels: Record<MembershipPlan, string> = {
         monthly: purchase.kind === "extend" ? "Add a month" : "Start monthly",
@@ -346,12 +357,14 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
 
   const seasonReview = hasMethod && input.plans.season !== undefined && reviewPrices.basic !== null;
   const yearlyReview = hasMethod && input.plans.yearly !== undefined && reviewPrices.premium !== null;
+  // The same rule as perkCodeExpiry: before the program opens, a code's months count from that day.
+  const codeFrom = beforePaywall ? `, counted from ${paywallDate}, the day Beacon Plus starts` : "";
   const reviewIncluded =
     seasonReview || yearlyReview
       ? [
           seasonReview ? "A season pass at full price comes with one Basic Review." : null,
           yearlyReview ? "A yearly plan comes with one Premium Review." : null,
-          `We email you a code after you pay, and you order the review with it when you want it. The code works on any team of yours for ${monthsWords(settings.perks.validMonths)}.`,
+          `We email you a code after you pay, and you order the review with it when you want it. The code works on any team of yours for ${monthsWords(settings.perks.validMonths)}${codeFrom}.`,
           payments.card ? "You get a new one each time the plan renews." : null,
         ]
           .filter(Boolean)

@@ -314,7 +314,7 @@ it("does not open the card payment after a lost payment dispute", async () => {
   });
   expect(await startStripeCheckoutAction(ORDER_ID)).toMatchObject({
     ok: false,
-    message: expect.stringContaining("Beacon Plus card purchases and renewals are off on this account."),
+    message: expect.stringContaining("Beacon Plus card and bank purchases and renewals are off on this account."),
   });
   expect(h.stripe).not.toHaveBeenCalled();
 });

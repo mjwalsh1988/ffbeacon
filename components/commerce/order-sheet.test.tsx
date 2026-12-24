@@ -148,6 +148,19 @@ describe("order sheet", () => {
     expect(render(false)).toContain("Send your answers");
   });
 
+  it("says Canceled in one chip on a canceled order", () => {
+    const cancelled = {
+      ...detail,
+      order: { ...detail.order, payment_status: "cancelled", fulfillment_status: "cancelled" },
+    } as Parameters<typeof OrderSheet>[0]["detail"];
+    const html = renderToStaticMarkup(<OrderSheet detail={cancelled} methods={["stripe"]} payNotice={null} />);
+    expect(html.match(/>Canceled</g)).toHaveLength(1);
+    expect(html).toContain("This order was canceled.");
+    // The two states read differently on a live order, so both chips stay.
+    expect(render(false)).toContain(">Awaiting payment<");
+    expect(render(false)).toContain(">In the queue<");
+  });
+
   it("shows the order with neither control when read only", () => {
     const html = render(true);
     expect(html).toContain("FFB-100001");

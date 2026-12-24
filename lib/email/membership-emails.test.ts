@@ -36,7 +36,7 @@ describe("membership emails", () => {
     const now = new Date("2028-03-01T00:00:00Z");
     const byHand = buildMembershipEndedEmail(ENDS, now, null, "open", "PayPal or Venmo").text;
     expect(byHand).toContain(
-      "You can start a plan by card once it closes. You can pay with PayPal or Venmo now.",
+      "You can start a plan by card or bank once it closes. You can pay with PayPal or Venmo now.",
     );
     expect(byHand).toMatch(/See the plans: https?:\/\/[^\s]+\/plus$/m);
     const none = buildMembershipEndedEmail(ENDS, now, null, "open");
@@ -47,7 +47,7 @@ describe("membership emails", () => {
   it("does not promise card payment or invite back once card payments are off", () => {
     const now = new Date("2028-03-01T00:00:00Z");
     const { text, html } = buildMembershipEndedEmail(ENDS, now, null, "lost");
-    expect(text).toContain("Beacon Plus card purchases and renewals are off on this account.");
+    expect(text).toContain("Beacon Plus card and bank purchases and renewals are off on this account.");
     expect(text + html).not.toMatch(/Join again|See the plans|once it closes|dispute/);
     expect(buildMembershipEndedEmail(ENDS, now, null, "lost", "PayPal").text).toContain(
       "You can pay with PayPal now.",

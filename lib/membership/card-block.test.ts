@@ -100,7 +100,7 @@ describe("readCardHold", () => {
 
   it("words a loss plainly, with who to ask and the other ways to pay", () => {
     expect(CARD_OFF).toBe(
-      "Beacon Plus card purchases and renewals are off on this account. To ask about it, reply to your order email or write to michael@ffbeacon.com.",
+      "Beacon Plus card and bank purchases and renewals are off on this account. To ask about it, reply to your order email or write to michael@ffbeacon.com.",
     );
     expect(cardPurchaseRefusal("lost", "PayPal")).toBe(`${CARD_OFF} You can pay with PayPal now.`);
     expect(cardPurchaseRefusal("lost", "")).toBe(CARD_OFF);

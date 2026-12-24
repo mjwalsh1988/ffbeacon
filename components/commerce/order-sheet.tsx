@@ -19,6 +19,7 @@ import {
   FREE_CHIP,
   paymentChip,
   progressStep,
+  workChipBeside,
   type Chip,
 } from "@/lib/commerce/transitions";
 import {
@@ -262,6 +263,7 @@ export function OrderSheet({
   // here: the same rule as isRenewalOrder in app/actions/commerce.ts.
   const recording = payable && membership?.renewal === true;
   const showPay = payable && !readOnly && !recording;
+  const work = workChipBeside(paymentChip(order, "customer"), FULFILLMENT_LABEL[order.fulfillment_status]);
   const access = membership ? membershipAccessRow(order, membership) : null;
   // A paid order draws no Pay section, so a membership numbers what it does draw.
   const afterPay = showPay ? 3 : 2;
@@ -376,20 +378,21 @@ export function OrderSheet({
         </SheetSection>
       ) : (
         <SheetSection id="progress" number="01" title="Progress">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <StatusChip chip={FULFILLMENT_LABEL[order.fulfillment_status]} />
-          </div>
-          <div className="mt-4">
-            <OrderProgress
-              steps={progressStep(order)}
-              times={{
-                ordered: formatEasternShortDate(order.created_at),
-                paid: order.paid_at ? formatEasternShortDate(order.paid_at) : null,
-                in_progress: order.started_at ? formatEasternShortDate(order.started_at) : null,
-                delivered: order.delivered_at ? formatEasternShortDate(order.delivered_at) : null,
-              }}
-            />
-          </div>
+          {/* The amount box already shows the payment chip, so the same word is not drawn twice. */}
+          {work && (
+            <div className="mb-4 flex flex-wrap items-center gap-1.5">
+              <StatusChip chip={work} />
+            </div>
+          )}
+          <OrderProgress
+            steps={progressStep(order)}
+            times={{
+              ordered: formatEasternShortDate(order.created_at),
+              paid: order.paid_at ? formatEasternShortDate(order.paid_at) : null,
+              in_progress: order.started_at ? formatEasternShortDate(order.started_at) : null,
+              delivered: order.delivered_at ? formatEasternShortDate(order.delivered_at) : null,
+            }}
+          />
           <p className="mt-4 text-sm leading-relaxed text-ink-muted">{statusSentence(order)}</p>
         </SheetSection>
       )}

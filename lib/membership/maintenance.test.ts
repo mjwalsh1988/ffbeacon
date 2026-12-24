@@ -523,7 +523,7 @@ describe("expiry reminders", () => {
     });
     expect((await run(d)).expiryReminders).toBe(1);
     const { text } = h.sendEmail.mock.calls[0][0];
-    expect(text).toContain("Beacon Plus card purchases and renewals are off on this account.");
+    expect(text).toContain("Beacon Plus card and bank purchases and renewals are off on this account.");
     expect(text).not.toContain("pay by card or bank so it renews");
   });
 
@@ -1257,7 +1257,7 @@ describe("chargeback holds", () => {
     });
     await run(d);
     const { text } = h.sendEmail.mock.calls[0][0] as { text: string };
-    expect(text).toContain("You cannot start a plan that renews by card");
+    expect(text).toContain("You cannot start a plan that renews by card or bank");
     expect(text.includes("You can pay with PayPal or Venmo now.")).toBe(named);
   });
 

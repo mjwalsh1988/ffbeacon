@@ -31,6 +31,10 @@ vi.mock("@/lib/account-tracking/store", async (original) => ({
   ...(await original<object>()),
   LOGIN_EVENT_RETENTION_DAYS: 91,
 }));
+vi.mock("@/lib/membership/first-charge", async (original) => ({
+  ...(await original<object>()),
+  FIRST_CHARGE_MAX_DAYS: 611,
+}));
 
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
@@ -140,16 +144,42 @@ it("the terms say what a payment dispute does to a renewal", async () => {
   m.load.mockResolvedValue(settings());
   const terms = text(renderToStaticMarkup(await TermsPage()));
   expect(terms).toContain(
-    "During that time you cannot buy a plan by card, turn a renewal back on or change the plan it is for. If checkout offers PayPal or Venmo, you can still pay for a plan that way, unless the stopped renewal is for a bigger plan than the one you want.",
+    "During that time you cannot buy a plan by card or bank account, turn a renewal back on or change the plan it is for. If checkout offers PayPal or Venmo, you can still pay for a plan that way, unless the stopped renewal is for a bigger plan than the one you want.",
   );
   expect(terms).toContain("unless you canceled it yourself or the renewal date has passed");
   expect(terms).toContain("so does a season pass renewal that was still to start after monthly");
   expect(terms).toContain(
-    "Card purchases of Beacon Plus and changes to a renewal then stay off on your account until we turn them back on.",
+    "Card and bank purchases of Beacon Plus and changes to a renewal then stay off on your account until we turn them back on.",
   );
   expect(terms).toContain("Where checkout offers PayPal or Venmo, you can still buy a plan that way.");
   expect(terms).not.toContain("you can buy a plan again");
   expect(terms).toContain("A payment gives no credit while a dispute about it is open at your bank");
+});
+
+it("a dispute is of any payment, since a bank payment can be disputed too", async () => {
+  m.load.mockResolvedValue(settings());
+  const terms = text(renderToStaticMarkup(await TermsPage()));
+  expect(terms).toContain("If you dispute a payment with your bank while a review is in progress");
+  expect(terms).toContain("If you dispute a payment for a membership with your bank, your renewal is stopped");
+  expect(terms).not.toContain("dispute a card payment");
+  const privacy = text(renderToStaticMarkup(await PrivacyPage()));
+  expect(privacy).toContain("If a payment is disputed, Stripe tells us");
+  expect(privacy).not.toContain("card payment is disputed");
+});
+
+it("the terms say a purchase too far ahead to renew is one payment, by the code's limit", async () => {
+  m.load.mockResolvedValue(settings());
+  const terms = text(renderToStaticMarkup(await TermsPage()));
+  expect(terms).toContain(
+    "where the renewal price and date are shown. There is an exception. If you buy so far ahead that the first renewal would be more than 611 days away, such as a pass for a season after one you already have, the purchase is one payment that does not renew, and checkout says so.",
+  );
+});
+
+it("both legal pages carry the date of this change", async () => {
+  m.load.mockResolvedValue(settings());
+  for (const Page of [TermsPage, PrivacyPage]) {
+    expect(renderToStaticMarkup(await Page())).toContain('<time dateTime="2026-12-24">December 24, 2026</time>');
+  }
 });
 
 it("the privacy page is true for a member who pays from a bank account", async () => {

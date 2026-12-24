@@ -93,7 +93,7 @@ describe("the written answers", () => {
       }),
     });
     expect(answer(model, "Can I pay with PayPal or Venmo?")).toContain("up to 1 hour, and");
-    expect(model.reviewIncluded).toContain("for 1 month.");
+    expect(model.reviewIncluded).toContain("for 1 month, counted from");
   });
 });
 
@@ -118,6 +118,19 @@ describe("the included review", () => {
     expect(noPremium.reviewIncluded).toContain("one Basic Review");
     expect(noPremium.reviewIncluded).not.toContain("Premium");
     expect(page({ plans: { monthly: ALL.monthly, yearly: ALL.yearly } }).reviewIncluded).not.toContain("season pass");
+  });
+
+  it("counts a code's months from the program start until it arrives, by the settings", () => {
+    const settings = mergeMembershipSettings({
+      sales: { enabled: true },
+      programStartsOn: "2027-03-15",
+      perks: { validMonths: 9 },
+    });
+    const code = "The code works on any team of yours for 9 months";
+    expect(page({ settings }).reviewIncluded).toContain(`${code}, counted from March 15, 2027, the day Beacon Plus starts.`);
+    const after = page({ settings, now: new Date("2027-03-15T04:00:00Z") });
+    expect(after.reviewIncluded).toContain(`${code}.`);
+    expect(after.reviewIncluded).not.toContain("counted from");
   });
 
   it("is left out when there is none", () => {
@@ -166,6 +179,15 @@ describe("a signed-in account", () => {
     expect(model.accountNote).toContain("worked out for your account");
     // The same day, a reader who holds nothing gets the reduced current season.
     expect(row(page({ now: OCTOBER }), "season").price).toBe("$29.99");
+  });
+
+  it("says a pass too far ahead to renew is one payment, as checkout sells it", () => {
+    // Bought in December 2026, the 2028 pass would first renew in August 2029.
+    const season = row(page({ account: holding(season2027) }), "season");
+    expect(season.access).toBe("Access from August 1, 2028 through January 31, 2029.");
+    expect(season.renewal).toBe("One payment for one period. It does not renew.");
+    // Ten months on, the same renewal is near enough to offer.
+    expect(row(page({ now: OCTOBER, account: holding(season2027) }), "season").renewal).toContain("until you cancel.");
   });
 
   it("starts another month when the paid one ends", () => {

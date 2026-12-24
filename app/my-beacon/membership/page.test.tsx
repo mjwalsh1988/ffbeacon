@@ -150,7 +150,7 @@ it.each([
   const { MemberStatusPanel } = await import("@/components/membership/member-status-panel");
   const panel = find(await Page({ searchParams: Promise.resolve({}) }), MemberStatusPanel);
   expect(panel?.canSell).toBe(offered);
-  expect(panel?.state.dispute).toContain("Beacon Plus card purchases and renewals are off on this account.");
+  expect(panel?.state.dispute).toContain("Beacon Plus card and bank purchases and renewals are off on this account.");
 });
 
 it.each([

@@ -19815,3 +19815,16 @@ BP-53 | completed | Email logo and method-neutral payment wording (2026-12-24)
      | dashboard: five missing webhook event types added, branding set
      | to the site colors. Gate passed: typecheck, lint, tests
      | (13,338), build. No migration. Not pushed.
+
+BP-54 | completed | Live site check after the deploy and its wording fixes (2026-12-24)
+     | Read every new page on the live site: all load, no errors, no
+     | wrong prices or dates. Fixed: the Plus page now says the review
+     | code months count from the program start; a pass bought too far
+     | ahead to renew is shown as one payment on the Plus page and in
+     | the Terms; dispute wording says payment, and the block after a
+     | dispute says card and bank, since both are left out at checkout;
+     | one Canceled chip on a canceled order where there were two;
+     | Terms and Privacy dated December 24, 2026. One Opus review, five
+     | findings fixed. After deploy steps done: 0404 seed (nothing to
+     | correct), order snapshot backfill (1 of 2 filled), BP-05.
+     | Gate passed: typecheck, lint, tests (13,349), build.

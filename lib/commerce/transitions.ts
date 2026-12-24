@@ -113,6 +113,14 @@ export function fulfillmentChip(status: FulfillmentStatus, membership: boolean):
   return membership ? null : FULFILLMENT_LABEL[status];
 }
 
+/**
+ * The work chip to draw with a payment chip: none when both would read the same,
+ * as a canceled order's two do.
+ */
+export function workChipBeside(payment: Chip, work: Chip | null): Chip | null {
+  return work?.word === payment.word ? null : work;
+}
+
 const MEMBERSHIP_PLANS: readonly MembershipPlan[] = ["monthly", "season", "yearly"];
 
 /**

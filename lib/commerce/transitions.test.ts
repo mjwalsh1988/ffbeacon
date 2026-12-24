@@ -8,6 +8,7 @@ import {
   isMembershipRow,
   paymentChip,
   progressStep,
+  workChipBeside,
 } from "./transitions";
 import { membershipSummary } from "./describe";
 import type { FulfillmentStatus, PaymentStatus } from "./types";
@@ -142,6 +143,13 @@ describe("chips", () => {
   it("has no work chip on a membership, so a paid one never reads Delivered", () => {
     for (const s of FULFILLMENT) expect(fulfillmentChip(s, true)).toBeNull();
     expect(fulfillmentChip("delivered", false)?.word).toBe("Delivered");
+  });
+
+  it("drops the work chip only when it would repeat the payment chip", () => {
+    const cancelled = paymentChip({ payment_status: "cancelled", refunded_cents: 0 }, "customer");
+    expect(workChipBeside(cancelled, fulfillmentChip("cancelled", false))).toBeNull();
+    expect(workChipBeside(cancelled, fulfillmentChip("queued", false))?.word).toBe("In the queue");
+    expect(workChipBeside(cancelled, null)).toBeNull();
   });
 
   it("tells a membership row from a team or a trade", () => {

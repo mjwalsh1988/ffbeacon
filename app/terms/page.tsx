@@ -8,6 +8,7 @@ import {
   NWS_ATTRIBUTION_URL,
 } from "@/lib/nfl-weather";
 import { loadMembershipFacts } from "@/lib/legal/membership-facts";
+import { FIRST_CHARGE_MAX_DAYS } from "@/lib/membership/first-charge";
 import { SHARE_PICTURE_DAYS } from "@/lib/membership/share-picture-token";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
@@ -31,8 +32,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "December 23, 2026";
-const EFFECTIVE_DATE_ISO = "2026-12-23";
+const EFFECTIVE_DATE = "December 24, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-24";
 
 /** Every section, in order, for the contents list. Ids match the headings below. */
 const SECTIONS: Array<{ id: string; label: string }> = [
@@ -477,7 +478,7 @@ export default async function TermsPage() {
               </li>
               <li>
                 <strong className="text-ink">Disputed payments.</strong> If you dispute a
-                card payment with your bank while a review is in progress, we may pause
+                payment with your bank while a review is in progress, we may pause
                 the work until the dispute is resolved.
               </li>
               <li>
@@ -551,7 +552,10 @@ export default async function TermsPage() {
               renews automatically until you cancel it. A monthly plan renews each month, a season pass
               at the start of each season and a yearly plan once a year. Stripe saves your payment
               method and we charge it on the renewal date without asking you again. You agree to this
-              at checkout, where the renewal price and date are shown.
+              at checkout, where the renewal price and date are shown. There is an exception. If you
+              buy so far ahead that the first renewal would be more than {FIRST_CHARGE_MAX_DAYS} days
+              away, such as a pass for a season after one you already have, the purchase is one
+              payment that does not renew, and checkout says so.
             </p>
             <p className="mt-2">
               A renewal is charged at the price you agreed to at checkout, or when you moved to a smaller
@@ -644,8 +648,8 @@ export default async function TermsPage() {
               review code do not. A partial refund does not end access.
             </p>
             <p className="mt-2">
-              If you dispute a card payment for a membership with your bank, your renewal is
-              stopped while the dispute is open. During that time you cannot buy a plan by card,
+              If you dispute a payment for a membership with your bank, your renewal is
+              stopped while the dispute is open. During that time you cannot buy a plan by card or bank account,
               turn a renewal back on or change the plan it is for. If checkout offers PayPal or
               Venmo, you can still pay for a plan that way, unless the stopped renewal is for a
               bigger plan than the one you want. If the dispute is decided in our favor or withdrawn, and you have
@@ -654,8 +658,9 @@ export default async function TermsPage() {
               declined when the dispute opened ends at once and does not come back. If the bank
               decides for you, the access that payment covered ends. Every membership renewal on
               your account then stays off, and so does a season pass renewal that was still to
-              start after monthly. You keep any other time you paid for. Card purchases of Beacon
-              Plus and changes to a renewal then stay off on your account until we turn them back on.
+              start after monthly. You keep any other time you paid for. Card and bank purchases of
+              Beacon Plus and changes to a renewal then stay off on your account until we turn them
+              back on.
               Email {CONTACT} to ask about that. Where checkout offers PayPal or Venmo, you can
               still buy a plan that way.
             </p>

@@ -702,7 +702,7 @@ describe("after a lost payment dispute", () => {
     lost();
     expect(await run()).toMatchObject({
       code: "refused",
-      message: expect.stringContaining("Beacon Plus card purchases and renewals are off on this account."),
+      message: expect.stringContaining("Beacon Plus card and bank purchases and renewals are off on this account."),
     });
     expect(h.createOrder).not.toHaveBeenCalled();
   });

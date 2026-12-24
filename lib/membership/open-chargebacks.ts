@@ -36,7 +36,7 @@ export const payOtherWay = (words: string) => (words ? ` You can pay with ${word
 
 /** `words` names the switched on methods that charge no card (manual-words.ts). */
 export const cardPurchaseHeld = (words: string) =>
-  `You cannot start a plan that renews by card while a payment dispute with your bank is open. Card payment opens again once it is closed.${payOtherWay(words)}`;
+  `You cannot start a plan that renews by card or bank while a payment dispute with your bank is open. Card and bank payments open again once it is closed.${payOtherWay(words)}`;
 
 export const RENEWAL_HELD_ADMIN =
   "This account has a chargeback open on a membership payment, so its renewal stays off until the chargeback closes.";
@@ -44,13 +44,13 @@ export const RENEWAL_HELD_ADMIN =
 const ASK_US = `To ask about it, reply to your order email or write to ${SELLER_EMAIL}.`;
 
 /** The member's words once card payments are off. They blame nobody. */
-export const CARD_OFF = `Beacon Plus card purchases and renewals are off on this account. ${ASK_US}`;
+export const CARD_OFF = `Beacon Plus card and bank purchases and renewals are off on this account. ${ASK_US}`;
 /**
  * The same beside a renewal that still runs, which the block does not end. `stays` is
  * false for one that will not go on by itself: declined, or set to stop for a season.
  */
 export const cardOffRenewalOn = (stays: boolean) =>
-  `New card payments for Beacon Plus are off on this account, and so are plan changes by card. ${stays ? "Your current renewal stays on until you cancel it. " : ""}${ASK_US}`;
+  `New card and bank payments for Beacon Plus are off on this account, and so are plan changes by card or bank. ${stays ? "Your current renewal stays on until you cancel it. " : ""}${ASK_US}`;
 
 export const CARD_OFF_ADMIN =
   "This account lost a chargeback on a membership payment, so card payments are off. Allow card payments on the member's page first.";

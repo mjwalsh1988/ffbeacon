@@ -1267,6 +1267,25 @@ Read this block first; it is newer than everything above.
   BP-05; confirm https://ffbeacon.com/img/email/ff-beacon-logo.png
   loads and read one real email in Gmail light and dark; place one
   test membership order and read its emails; check the live site.
+  SESSION 9, LATER (2026-12-24): DEPLOYED AND LIVE. The owner pushed;
+  the after-deploy list is done: 0404 seed rerun (nothing to correct),
+  order snapshot backfill (1 of 2 filled), BP-05 applied as migration
+  0407, email logo loads on the live site, the owner removed the
+  GIPHY key from Vercel and the profiles sitemap from Search Console.
+  A read-only check of the live pages found wording only; fixed with
+  one Opus review (BP-54): Plus page code months counted from the
+  program start; a pass too far ahead to renew shown as one payment on
+  the Plus page and in the Terms; the block after a dispute says card
+  and bank because checkout leaves out the whole Stripe choice;
+  Terms and Privacy dated December 24, 2026.
+  LEFT FOR THE OWNER, his choice of when: one real membership purchase
+  to read the live emails and the logo in Gmail light and dark; a
+  Stripe run of the two chargeback rules; a year-two bank renewal.
+  Terms and Privacy promise a notice on the homepage or in the app
+  before material changes take effect; none was checked for.
+  NOT SEEN IN A BROWSER: the admin Card payments section (needs a
+  lost chargeback), the blocked member page, locked and signed-out
+  views after today's changes.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead
