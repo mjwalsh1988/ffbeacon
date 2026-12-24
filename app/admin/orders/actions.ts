@@ -65,6 +65,7 @@ import { buildLatePaymentEmail } from "@/lib/email/membership-late-payment-email
 import type { OrderEmailExtra, OrderEmailTemplate } from "@/lib/email/order-emails";
 import { sendEmail } from "@/lib/email/send";
 import type { JsonColumn } from "@/lib/json-column";
+import { manualDeadlineAfterNotFound } from "@/lib/membership/order-age";
 import { LATE_PAYMENT_EMAIL_KIND, loadCreditAlreadyGiven } from "./membership-order-reads";
 
 /**
@@ -171,10 +172,13 @@ export async function confirmManualPaymentAction(
   if (!isUuid(orderId)) return NOT_FOUND;
   const ref = typeof reference === "string" ? reference.trim() : "";
   if (ref.length > 120) return { ok: false, error: "Keep the reference under 120 characters." };
-  const paidAt =
-    typeof paidAtIso === "string" && paidAtIso && !Number.isNaN(Date.parse(paidAtIso))
-      ? new Date(paidAtIso).toISOString()
-      : new Date().toISOString();
+  const now = Date.now();
+  const typed = typeof paidAtIso === "string" && paidAtIso ? Date.parse(paidAtIso) : NaN;
+  // A minute of slack for an admin's clock that runs ahead of the server's.
+  if (typed > now + 60_000) {
+    return { ok: false, error: "The payment date is in the future. Enter when it arrived." };
+  }
+  const paidAt = new Date(Number.isNaN(typed) ? now : Math.min(typed, now)).toISOString();
 
   const admin = createAdminClient();
   const order = await readOrder(admin, orderId);
@@ -203,23 +207,25 @@ export async function confirmManualPaymentAction(
     }
   }
 
-  // A card membership confirmed by hand saved no card here, so it cannot renew.
-  // Written before the payment, which the receipt and the grant read after.
+  // Written before the payment, which the receipt and the grant read after. Access
+  // starts at this confirmation, never at an earlier typed date, and a grant that
+  // is retried reads the same instant. A card membership confirmed by hand saved no
+  // card here, so it cannot renew.
   const context = order.context;
+  const membership = isMembershipContext(context) ? context : null;
   const stopRenewal =
     order.payment_method === "stripe" &&
-    isMembershipContext(context) &&
-    !context.renewal &&
-    context.autoRenew;
-  if (stopRenewal) {
+    membership !== null &&
+    !membership.renewal &&
+    membership.autoRenew;
+  if (membership) {
     const { error } = await admin
       .from("orders")
       .update({
         context: {
-          ...context,
-          autoRenew: false,
-          renewsAt: null,
-          renewalCents: null,
+          ...membership,
+          accessFrom: new Date().toISOString(),
+          ...(stopRenewal ? { autoRenew: false, renewsAt: null, renewalCents: null } : {}),
         } as unknown as JsonColumn,
       })
       .eq("id", order.id)
@@ -240,14 +246,14 @@ export async function confirmManualPaymentAction(
     via: order.payment_method,
   });
   if (!marked.won) {
-    if (stopRenewal) {
-      // Nothing was paid, so the order keeps the renewal it was placed with.
+    if (membership) {
+      // Nothing was paid, so the order goes back to how it was placed.
       const { error } = await admin
         .from("orders")
         .update({ context: context as unknown as JsonColumn })
         .eq("id", order.id)
         .in("payment_status", ["unpaid", "awaiting_confirmation", "expired"]);
-      if (error) console.error("[orders] renewal restore failed", order.id, error.message);
+      if (error) console.error("[orders] context restore failed", order.id, error.message);
     }
     return {
       ok: false,
@@ -284,8 +290,10 @@ export async function markPaymentNotFoundAction(
   // The customer gets a fresh window: the cron must not close this order an hour
   // after the email asking them to check the payment.
   const settings = await loadCommerceSettings(admin);
-  const expiresAt = new Date(
-    Date.now() + settings.payments.manualExpiryDays * 24 * 60 * 60 * 1000,
+  const expiresAt = manualDeadlineAfterNotFound(
+    order,
+    new Date(),
+    settings.payments.manualExpiryDays,
   ).toISOString();
   const { data: moved, error } = await admin
     .from("orders")
@@ -831,8 +839,8 @@ export async function sendOrderEmailAction(
 }
 
 /**
- * Decision B: tell the customer their late season payment covers the next
- * season. Sent only on the press, and once per order.
+ * Decision B: tell the customer their season payment covers a later season than
+ * the one they ordered. Sent only on the press, and once per order.
  */
 export async function sendLatePaymentEmailAction(orderId: unknown): Promise<ActionResult> {
   const { userId: adminId } = await requireAdmin(BASE);
@@ -872,6 +880,7 @@ export async function sendLatePaymentEmailAction(orderId: unknown): Promise<Acti
     orderId: order.id,
     orderNumber: order.order_number,
     fromSeasonYear: context.movedFromSeasonYear,
+    alreadyHeld: context.movedReason === "held",
     toSeasonYear: context.seasonYear,
     startsAt: context.windowStartsAt,
     endsAt: context.windowEndsAt,

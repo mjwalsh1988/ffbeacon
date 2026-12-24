@@ -19592,6 +19592,45 @@ BP-24 | completed | Member actions: cancel, resume and move to a smaller plan, w
      | app/actions/membership-manage.ts. A suspended account is refused for
      | now (owner question open). Not Opus reviewed.
 
+BP-25 | completed | /plus sales page and /plus/example (2026-12-23)
+     | States: sales on or off, before or after the paywall date, reduced
+     | mid-season pass, member, card or manual methods off. In the sitemap.
+
+BP-26 | completed | /plus/checkout (2026-12-23)
+     | Server quotes for every plan, upgrades on the same page, the reduced
+     | pass review add-back, the free-by-coupon review add-on, card with
+     | consent or a quiet PayPal and Venmo choice. Consent is not stored yet.
+
+BP-27 | completed | /my-beacon/membership (2026-12-23)
+     | Every member state, the access timeline, cancel, resume, move to a
+     | smaller plan, included review codes, payments. Menu entry and a block
+     | on the orders page.
+
+BP-28 | completed | Admin members: list, member page, grant, extend, remove, change (2026-12-23)
+     | /admin/membership with a sub menu for Members, Settings, Analytics.
+     | Every action is logged as a membership event with the admin and a note.
+
+BP-29 | completed | Admin membership settings (2026-12-23)
+     | Every field of the membership settings, with prices linked to the
+     | products page and a summary of what a buyer sees today.
+
+BP-30 | completed | Admin membership analytics (2026-12-23)
+     | Members now, recurring revenue, money in by month, movement, churn,
+     | coming renewals and endings, included reviews, recent activity.
+
+BP-31 | completed | Three Opus reviews of the money side and their fixes (2026-12-23)
+     | Accessibility 18 findings, implementation 21, data safety 16. Fixed
+     | by four Opus agents split by file. Left for the next agent:
+     | implementation M3 (a live smaller renewal replaced by any bigger
+     | purchase), built together with the owner's checkout choice.
+
+BP-32 | completed | Migration 0402: membership hardening (2026-12-23)
+     | grant_comp_period (admin free access under the per-account lock), a
+     | live renewal cannot be deleted, one ended or payment failed email per
+     | key, default grants removed from the admin-only tables. Applied,
+     | grants and policies checked, the function exercised on production in
+     | a rolled-back transaction (granted, overlap, granted).
+
 NOTE  | Stripe test keys (2026-12-23): .env.local holds TEST_STRIPE_SECRET_KEY
      | and TEST_STRIPE_PUBLISHABLE_KEY. Both are for Stage F testing, set in
      | the process environment of a test run, never by editing .env.local.

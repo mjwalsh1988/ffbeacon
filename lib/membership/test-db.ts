@@ -2,8 +2,9 @@
  * An in-memory stand-in for the parts of the Supabase client the membership
  * code uses, for tests only. It keeps rows per table, applies filters, holds the
  * unique columns named below and can be told to fail a table's next operation.
- * `rpc` imitates grant_membership_period (migration 0401); it fails as a whole,
- * writing nothing, when told to fail itself or the insert into the periods.
+ * `rpc` imitates grant_membership_period (migration 0401) and grant_comp_period
+ * (migration 0402); each fails as a whole, writing nothing, when told to fail
+ * itself or the insert into the periods.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -61,15 +62,45 @@ export function fakeDb(seed: Record<string, Row[]> = {}) {
     return at >= 0 ? failures.splice(at, 1)[0].error : null;
   };
 
+  function grantComp(rows: Row[], args: Row) {
+    const at = (value: unknown) => Date.parse(value as string);
+    const clash = rows.find(
+      (r) =>
+        r.user_id === args.p_user_id &&
+        r.revoked_at == null &&
+        at(r.starts_at) < at(args.p_ends_at) &&
+        at(r.ends_at) > at(args.p_starts_at),
+    );
+    if (clash) return { data: { status: "overlap", period: { ...clash } }, error: null };
+    const period: Row = {
+      id: `membership_periods-${(ids += 1)}`,
+      user_id: args.p_user_id,
+      plan: "comp",
+      starts_at: args.p_starts_at,
+      ends_at: args.p_ends_at,
+      season_year: args.p_season_year,
+      source: "admin",
+      order_id: null,
+      subscription_id: null,
+      revoked_at: null,
+      revoked_reason: null,
+      replaced_by_order_id: null,
+      ...stamp("membership_periods"),
+    };
+    rows.push(period);
+    return { data: { status: "granted", period: { ...period } }, error: null };
+  }
+
   async function rpc(name: string, args: Row) {
     log.push({ table: name, op: "rpc", value: args });
-    if (name !== "grant_membership_period") {
+    if (name !== "grant_membership_period" && name !== "grant_comp_period") {
       return { data: null, error: { message: `no function ${name}` } };
     }
     const error = takeFailure(name, "rpc") ?? takeFailure("membership_periods", "insert");
     if (error) return { data: null, error };
 
     const rows = (tables.membership_periods ??= []);
+    if (name === "grant_comp_period") return grantComp(rows, args);
     const existing = rows.find((r) => r.order_id === args.p_order_id);
     if (existing) return { data: { status: "existing", period: { ...existing } }, error: null };
 

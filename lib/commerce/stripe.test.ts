@@ -178,6 +178,24 @@ describe("stripe orders", () => {
       expect(fake.inserted).toHaveLength(0);
     });
 
+    it("never opens a membership payment past the order's day", async () => {
+      fetchMock.mockResolvedValueOnce(respond(200, { status: "expired" }));
+      fetchMock.mockResolvedValueOnce(respond(200, { id: "cs_test_new1234567890", url: "https://evil.example/" }));
+      const created = Date.now() - 23 * 3_600_000;
+      const order = {
+        ...ORDER,
+        user_id: null,
+        created_at: new Date(created).toISOString(),
+        context: { kind: "membership", plan: "yearly", autoRenew: false, summary: "Beacon Plus Yearly" },
+      } as unknown as Order;
+      const settings = structuredClone(DEFAULT_COMMERCE_SETTINGS);
+      settings.payments.stripeSessionMinutes = 1440;
+      await startStripeCheckout(fakeAdmin().admin, order, null, settings);
+      const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+      const expires = Number(new URLSearchParams(String(init.body)).get("expires_at"));
+      expect(expires * 1000).toBeLessThanOrEqual(created + 24 * 3_600_000);
+    });
+
     it("refuses a URL that is not Stripe's", async () => {
       fetchMock.mockResolvedValueOnce(respond(200, { status: "expired" }));
       fetchMock.mockResolvedValueOnce(
@@ -198,6 +216,15 @@ describe("sessionExpiresAt", () => {
     expect(sessionExpiresAt(60, now)).toBe(1_000_000_000 + 3600);
     expect(sessionExpiresAt(5, now)).toBe(1_000_000_000 + 30 * 60);
     expect(sessionExpiresAt(5000, now)).toBe(1_000_000_000 + 1440 * 60);
+  });
+
+  it("is shortened by a deadline, down to Stripe's 30 minutes", () => {
+    const now = 1_000_000_000_000;
+    const inMinutes = (minutes: number) => new Date(now + minutes * 60_000);
+    expect(sessionExpiresAt(600, now, inMinutes(45))).toBe(1_000_000_000 + 45 * 60);
+    expect(sessionExpiresAt(600, now, inMinutes(5))).toBe(1_000_000_000 + 30 * 60);
+    expect(sessionExpiresAt(60, now, inMinutes(600))).toBe(1_000_000_000 + 3600);
+    expect(sessionExpiresAt(60, now, null)).toBe(1_000_000_000 + 3600);
   });
 });
 

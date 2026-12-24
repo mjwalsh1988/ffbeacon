@@ -1,7 +1,7 @@
 /**
  * Whether the league menu marks Game Plan as part of Beacon Plus, and for whom.
- * The mark follows the feature's premium switch, before and after the paywall
- * date. A failed read means no mark.
+ * There is a mark only while the paywall is in force: the switch is on and its
+ * start date has passed. A failed read means no mark.
  */
 import { getMembershipAccess } from "@/lib/membership/access";
 import { isFeaturePremium } from "@/lib/membership/features";
@@ -18,11 +18,11 @@ export interface PlusMarkState {
 export async function readPlusMark(now: Date = new Date()): Promise<PlusMarkState> {
   try {
     const settings = await loadMembershipSettings(createAdminClient());
-    if (settings.features["game-plan"]?.premium !== true) return { paywallOn: false };
+    if (!isFeaturePremium(settings, "game-plan", now)) return { paywallOn: false };
     const access = await getMembershipAccess();
     return {
       mark: access.isAdmin || access.isMember ? "plus-included" : "plus-feature",
-      paywallOn: isFeaturePremium(settings, "game-plan", now),
+      paywallOn: true,
     };
   } catch {
     return { paywallOn: false };

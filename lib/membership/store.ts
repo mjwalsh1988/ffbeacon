@@ -98,9 +98,78 @@ export async function loadLiveSubscription(
 
 /** What an order paid for a period, which upgrade credit is worked out from. */
 export interface PeriodPayment {
-  /** The charge, plus the credit the order itself used, less any refund. */
+  /**
+   * What was paid for the time: the charge plus the credit the order itself used,
+   * less a review bought with it and any refund. Zero once another order was
+   * credited for the period.
+   */
   netPaidCents: number;
   paidAt: string | null;
+}
+
+interface PeriodOrder {
+  id: string;
+  amount_cents: number;
+  refunded_cents: number;
+  paid_at: string | null;
+  payment_status: string;
+  context: Partial<MembershipContext> | null;
+}
+
+/** The orders that bought these periods. */
+async function readPeriodOrders(
+  admin: Client,
+  periods: MembershipPeriod[],
+): Promise<PeriodOrder[]> {
+  const orderIds = periods.flatMap((p) => (p.orderId ? [p.orderId] : []));
+  const orders: PeriodOrder[] = [];
+  // Chunked so a long history cannot build an oversized `.in()` list.
+  for (let from = 0; from < orderIds.length; from += 100) {
+    const { data, error } = await admin
+      .from("orders")
+      .select("id, amount_cents, refunded_cents, paid_at, payment_status, context")
+      .in("id", orderIds.slice(from, from + 100));
+    if (error) throw new Error(error.message);
+    orders.push(...((data ?? []) as unknown as PeriodOrder[]));
+  }
+  return orders;
+}
+
+/**
+ * Periods whose unused time an order was already credited for, by period id. Most
+ * were ended by that order, but one it left running still reads as paid for. An
+ * order that was refunded gave its credit back.
+ */
+function creditedPeriods(orders: PeriodOrder[]): Map<string, string> {
+  const credited = new Map<string, string>();
+  for (const { id, payment_status: status, context } of orders) {
+    if (status === "refunded" || context?.kind !== "membership") continue;
+    if (!context.creditCents) continue;
+    for (const periodId of context.replacesPeriodIds ?? []) credited.set(periodId, id);
+  }
+  return credited;
+}
+
+/** The same, read for one account's periods. */
+export async function loadCreditedPeriods(
+  admin: Client,
+  periods: MembershipPeriod[],
+): Promise<Map<string, string>> {
+  return creditedPeriods(await readPeriodOrders(admin, periods));
+}
+
+/**
+ * The part of a payment that bought a review add-on. An upgrade never credits it
+ * and never switches its code off, used or not: the review stays the customer's.
+ * With a discount it is the add-on's share of the price, rounded up.
+ */
+function addOnPaidCents(context: Partial<MembershipContext>, chargedCents: number): number {
+  const addOn = context.reviewAddOnCents ?? 0;
+  if (addOn <= 0) return 0;
+  const price = (context.listCents ?? 0) - (context.seasonReductionCents ?? 0) + addOn;
+  // A membership that is free by coupon leaves only the add-on to pay for.
+  if (context.freeByCoupon || price <= 0) return chargedCents;
+  return Math.min(chargedCents, Math.ceil((chargedCents * addOn) / price));
 }
 
 /** Payments by period id, for the periods that an order bought. */
@@ -108,25 +177,19 @@ export async function loadPeriodPayments(
   admin: Client,
   periods: MembershipPeriod[],
 ): Promise<Record<string, PeriodPayment>> {
-  const orderIds = periods.flatMap((p) => (p.orderId ? [p.orderId] : []));
+  const orders = await readPeriodOrders(admin, periods);
+  const credited = creditedPeriods(orders);
   const paid: Record<string, PeriodPayment> = {};
-  // Chunked so a long history cannot build an oversized `.in()` list.
-  for (let from = 0; from < orderIds.length; from += 100) {
-    const { data, error } = await admin
-      .from("orders")
-      .select("id, amount_cents, refunded_cents, paid_at, context")
-      .in("id", orderIds.slice(from, from + 100));
-    if (error) throw new Error(error.message);
-    for (const order of data ?? []) {
-      const period = periods.find((p) => p.orderId === order.id);
-      if (!period) continue;
-      const context = order.context as unknown as Partial<MembershipContext> | null;
-      const creditUsed = context?.kind === "membership" ? (context.creditCents ?? 0) : 0;
-      paid[period.id] = {
-        netPaidCents: Math.max(0, order.amount_cents + creditUsed - order.refunded_cents),
-        paidAt: order.paid_at ?? null,
-      };
-    }
+  for (const order of orders) {
+    const period = periods.find((p) => p.orderId === order.id);
+    if (!period) continue;
+    const context = order.context?.kind === "membership" ? order.context : {};
+    const charged = order.amount_cents + (context.creditCents ?? 0);
+    const forTime = charged - addOnPaidCents(context, charged) - order.refunded_cents;
+    paid[period.id] = {
+      netPaidCents: credited.has(period.id) ? 0 : Math.max(0, forTime),
+      paidAt: order.paid_at ?? null,
+    };
   }
   return paid;
 }

@@ -173,6 +173,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
     membership.windowEndsAt
       ? {
           fromSeasonYear: membership.movedFromSeasonYear,
+          alreadyHeld: membership.movedReason === "held",
           toSeasonYear: membership.seasonYear,
           startsAt: membership.windowStartsAt,
           endsAt: membership.windowEndsAt,
@@ -182,6 +183,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   // Admin checked above. The full view is never on the order row for new orders.
   const view = team ? await loadOrderBlueprintView(admin, order.id, team.blueprint?.view) : null;
   const record = view?.header.record;
+  const standing = view?.standing.status?.label ?? snapshot?.statusLabel;
   const notes = events
     .filter((e) => e.kind === "note" && !e.visible_to_customer)
     .reverse()
@@ -345,7 +347,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 {snapshot ? (
                   <>
                     <Leader label="Overall grade">{`${snapshot.overall.toFixed(1)} of 10`}</Leader>
-                    {snapshot.statusLabel && <Leader label="Standing">{snapshot.statusLabel}</Leader>}
+                    {standing && <Leader label="Standing">{standing}</Leader>}
                   </>
                 ) : (
                   <Leader label="Game Plan">No Game Plan was built at order time</Leader>

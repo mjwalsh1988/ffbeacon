@@ -23,7 +23,7 @@ describe("loadAdWindow", () => {
 
   it("is before until the paywall date, then on", async () => {
     load.mockResolvedValue(settings(true));
-    expect((await loadAdWindow(BEFORE))?.state).toBe("before");
+    expect(await loadAdWindow(BEFORE)).toEqual({ state: "before", startDate: "February 1, 2027" });
     expect((await loadAdWindow(AFTER))?.state).toBe("on");
   });
 

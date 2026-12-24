@@ -3,14 +3,23 @@
  *
  * A renewing membership is never bought twice, and never bought under itself: a
  * downgrade is a change to the renewal. An upgrade is a bigger plan whose window
- * would overlap paid access on a smaller one; those periods are replaced and the
- * unused part of what was paid for them is credited.
+ * would overlap paid access on a smaller one. A smaller period is replaced, and
+ * the unused part of what was paid for it credited, only when all the time it has
+ * left falls inside the new window or later. One that gives access before the new
+ * window opens (a month running when a season pass is bought ahead) is kept whole
+ * and credits nothing: the buyer is never paid back for time they keep.
  */
 
 import { upgradeCreditCents } from "./credit";
 import type { MembershipSettings } from "./default-settings";
 import { programStart } from "./features";
-import { accessTimeline, heldSeasonYears, nextPeriodWindow, type AccessWindow } from "./periods";
+import {
+  accessTimeline,
+  heldSeasonYears,
+  nextPeriodWindow,
+  type AccessWindow,
+  type NextPeriodWindow,
+} from "./periods";
 import { seasonWindow, targetSeasonYear } from "./seasons";
 import type { LiveSubscription, PeriodPayment } from "./store";
 import { PLAN_RANK, type MembershipPeriod, type MembershipPlan } from "./types";
@@ -40,6 +49,44 @@ export type PurchasePlan =
 type PaidPeriod = MembershipPeriod & { plan: MembershipPlan };
 
 const refuse = (message: string): PurchasePlan => ({ ok: false, message });
+
+export interface Replacement {
+  window: NextPeriodWindow;
+  /** The candidates that end now, because nothing of them comes before the window. */
+  endedIds: string[];
+}
+
+/**
+ * The window a payment at `at` buys, and which of the candidate periods it ends.
+ * The quote and the grant both ask here, so time is credited by one rule and
+ * ended by the same one. Keeping a period can move the window later, so the two
+ * are settled together.
+ */
+export function replacementWindow(input: {
+  plan: MembershipPlan;
+  periods: MembershipPeriod[];
+  candidateIds: string[];
+  at: Date;
+  settings: MembershipSettings;
+  seasonYear: number | null;
+}): Replacement {
+  const { plan, periods, candidateIds, at, settings, seasonYear } = input;
+  let ended = periods.filter((p) => !p.revokedAt && candidateIds.includes(p.id));
+  for (;;) {
+    const window = nextPeriodWindow({
+      plan,
+      periods: periods.filter((p) => !ended.includes(p)),
+      paidAt: at,
+      settings,
+      seasonYear,
+    });
+    const lost = ended.filter(
+      (p) => Math.max(at.getTime(), Date.parse(p.startsAt)) >= window.startsAt.getTime(),
+    );
+    if (lost.length === ended.length) return { window, endedIds: ended.map((p) => p.id) };
+    ended = lost;
+  }
+}
 
 export function planPurchase(input: PurchaseInput): PurchasePlan {
   const { plan, periods, periodPayments, liveSubscription, now, settings } = input;
@@ -92,18 +139,28 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
     (p): p is PaidPeriod => p.plan !== "comp" && PLAN_RANK[p.plan] < PLAN_RANK[plan],
   );
   const without = windowWithout(new Set(lower.map((p) => p.id)));
-  const replaced = lower.filter(
+  const overlapping = lower.filter(
     (p) => new Date(p.startsAt) < without.endsAt && without.startsAt < new Date(p.endsAt),
   );
+  // Named even when its time is kept: its renewal must not charge beside this plan.
+  const upgradeFromPlan =
+    [...overlapping].sort((a, b) => PLAN_RANK[b.plan] - PLAN_RANK[a.plan])[0]?.plan ?? null;
+  const { window, endedIds } = replacementWindow({
+    plan,
+    periods,
+    candidateIds: overlapping.map((p) => p.id),
+    at: now,
+    settings,
+    seasonYear,
+  });
+  const replaced = overlapping.filter((p) => endedIds.includes(p.id));
 
   if (replaced.length > 0) {
-    const ids = replaced.map((p) => p.id);
-    const biggest = [...replaced].sort((a, b) => PLAN_RANK[b.plan] - PLAN_RANK[a.plan])[0];
     return {
       ok: true,
       kind: "upgrade",
       seasonYear,
-      window: windowWithout(new Set(ids)),
+      window: { startsAt: window.startsAt, endsAt: window.endsAt },
       creditCents: upgradeCreditCents(
         replaced.map((p) => ({
           startsAt: p.startsAt,
@@ -113,8 +170,8 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
         })),
         now,
       ),
-      replacesPeriodIds: ids,
-      upgradeFromPlan: biggest.plan,
+      replacesPeriodIds: endedIds,
+      upgradeFromPlan,
     };
   }
 
@@ -122,9 +179,9 @@ export function planPurchase(input: PurchaseInput): PurchasePlan {
     ok: true,
     kind: current.some((p) => p.plan === plan) ? "extend" : "purchase",
     seasonYear,
-    window: windowWithout(new Set()),
+    window: { startsAt: window.startsAt, endsAt: window.endsAt },
     creditCents: 0,
     replacesPeriodIds: [],
-    upgradeFromPlan: null,
+    upgradeFromPlan,
   };
 }

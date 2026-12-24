@@ -1,0 +1,192 @@
+/**
+ * The words and summary rows of the Beacon Plus checkout (design section 2),
+ * worked out from a server quote. Pure and client-safe. Nothing here prices
+ * anything: every amount comes from the quote, this only says it.
+ */
+
+import { formatMoney } from "@/lib/commerce/constants";
+import { formatEasternLongDate } from "@/lib/datetime";
+import type { MembershipPreview } from "@/lib/membership/checkout";
+import type { IncludedReview, MembershipPlan } from "@/lib/membership/types";
+
+export type CheckoutMethod = "stripe" | "paypal" | "venmo";
+
+export const PLAN_LABEL: Record<MembershipPlan, string> = {
+  monthly: "Monthly",
+  season: "Season pass",
+  yearly: "Yearly",
+};
+
+export const PLAN_IN_SENTENCE: Record<MembershipPlan, string> = {
+  monthly: "monthly",
+  season: "season pass",
+  yearly: "yearly",
+};
+
+export const REVIEW_NAME: Record<IncludedReview, string> = {
+  basic: "Basic Review",
+  premium: "Premium Review",
+};
+
+export const isManual = (method: CheckoutMethod | null): boolean =>
+  method === "paypal" || method === "venmo";
+
+/** The last full day of access: the end is exclusive. */
+export function throughDate(endsAt: string): string {
+  return formatEasternLongDate(new Date(Date.parse(endsAt) - 1).toISOString());
+}
+
+/** One plan's radio: its name and price, then its dates and its review. */
+export interface PlanChoice {
+  plan: MembershipPlan;
+  title: string;
+  access: string;
+  review: string | null;
+}
+
+export function planChoice(
+  plan: MembershipPlan,
+  quote: MembershipPreview,
+  reviewPrices: Record<IncludedReview, number | null>,
+): PlanChoice {
+  const price = formatMoney(quote.listCents - quote.seasonReductionCents);
+  const start = formatEasternLongDate(quote.startsAt);
+  const through = throughDate(quote.endsAt);
+  let access: string;
+  if (plan === "monthly") {
+    access = `Access from ${quote.startsNow ? "today" : start}, one month at a time.`;
+  } else {
+    access = `Access from ${quote.startsNow ? "today" : start} through ${through}.`;
+  }
+
+  let review: string | null = null;
+  if (plan === "season" && quote.seasonReductionCents > 0) {
+    review = "A reduced pass does not include a team review.";
+    if (quote.basicReviewCents !== null) {
+      const addOn = formatMoney(Math.min(quote.seasonReductionCents, quote.basicReviewCents));
+      review += ` You can add a Basic Review at checkout for ${addOn}.`;
+    }
+  } else if (plan !== "monthly") {
+    const kind: IncludedReview = plan === "yearly" ? "premium" : "basic";
+    const cents = reviewPrices[kind];
+    if (cents !== null) {
+      review = `Comes with one ${REVIEW_NAME[kind]}, sold on its own for ${formatMoney(cents)}.`;
+    }
+  }
+  return { plan, title: `${PLAN_LABEL[plan]}, ${price}`, access, review };
+}
+
+export function accessSentence(
+  plan: MembershipPlan,
+  quote: MembershipPreview,
+  method: CheckoutMethod | null,
+): string {
+  const through = throughDate(quote.endsAt);
+  const start = formatEasternLongDate(quote.startsAt);
+  const manual = quote.amountCents > 0 && isManual(method);
+  if (manual && quote.startsNow) {
+    if (plan === "season") {
+      return `Access from the time we confirm your payment through ${through}.`;
+    }
+    return `Access for one ${plan === "monthly" ? "month" : "year"} from the time we confirm your payment.`;
+  }
+  return quote.startsNow
+    ? `Access from today through ${through}.`
+    : `Access from ${start} through ${through}.`;
+}
+
+export function renewalSentence(
+  plan: MembershipPlan,
+  quote: MembershipPreview,
+  method: CheckoutMethod | null,
+  hasCode: boolean,
+): string {
+  if (quote.amountCents === 0) {
+    const cover = hasCode ? "Your code" : "Your credit";
+    return `${cover} covers this period. No card is needed and the plan does not renew.`;
+  }
+  if (isManual(method) || !quote.renewsAt || quote.renewalCents === null) {
+    return "This is one payment. It does not renew.";
+  }
+  const date = formatEasternLongDate(quote.renewsAt);
+  const amount = formatMoney(quote.renewalCents);
+  const every = plan === "monthly" ? "month" : plan === "season" ? "August 1" : "year";
+  return `Renews ${date} at ${amount}, then every ${every} until you cancel. Cancel any time in My Beacon. You keep access through the last day you paid for.`;
+}
+
+/** The words beside the required box for a renewing card payment. */
+export function consentSentence(plan: MembershipPlan, quote: MembershipPreview): string | null {
+  if (quote.amountCents === 0 || !quote.renewsAt || quote.renewalCents === null) return null;
+  const every = plan === "monthly" ? "month" : plan === "season" ? "August 1" : "year";
+  return `I agree that ${formatMoney(quote.renewalCents)} will be charged to my card on ${formatEasternLongDate(quote.renewsAt)} and every ${every} after that until I cancel.`;
+}
+
+/** The note under the payment choices while PayPal or Venmo is picked. */
+export function manualNote(plan: MembershipPlan, quote: MembershipPreview): string {
+  let middle: string;
+  if (plan === "season") {
+    middle = quote.startsNow
+      ? `Your pass still ends ${throughDate(quote.endsAt)}.`
+      : `Your pass starts ${formatEasternLongDate(quote.startsAt)}.`;
+  } else {
+    const period = plan === "monthly" ? "month" : "year";
+    middle = quote.startsNow
+      ? `Your ${period} counts from the moment we confirm it.`
+      : `Your ${period} starts ${formatEasternLongDate(quote.startsAt)}.`;
+  }
+  return `We confirm PayPal and Venmo payments by hand, so access can take up to 24 hours to start. ${middle} We will email you before it ends so you can pay again.`;
+}
+
+export interface SummaryRow {
+  label: string;
+  value: string;
+  /** A minus amount, which is followed by "off" for a screen reader. */
+  off: boolean;
+}
+
+export function summaryRows(
+  plan: MembershipPlan,
+  quote: MembershipPreview,
+  code: string,
+): SummaryRow[] {
+  const rows: SummaryRow[] = [
+    { label: `Beacon Plus ${PLAN_LABEL[plan]}`, value: formatMoney(quote.listCents), off: false },
+  ];
+  const less = (label: string, cents: number) => {
+    if (cents > 0) rows.push({ label, value: `-${formatMoney(cents)}`, off: true });
+  };
+  less("Part of the season has passed", quote.seasonReductionCents);
+  if (quote.reviewAddOnCents > 0 || quote.reviewAddOnKind) {
+    rows.push({
+      label: REVIEW_NAME[quote.reviewAddOnKind ?? "basic"],
+      value: formatMoney(quote.reviewAddOnCents),
+      off: false,
+    });
+  }
+  less(code ? `Code ${code}` : "Code", quote.couponDiscountCents);
+  less("Small balance waived", quote.waivedCents);
+  const old = quote.upgradeFromPlan ? PLAN_IN_SENTENCE[quote.upgradeFromPlan] : "plan";
+  less(`Credit for unused ${old} time`, quote.creditCents);
+  return rows;
+}
+
+export function appliedMessage(code: string, quote: MembershipPreview): string {
+  const off = formatMoney(quote.couponDiscountCents);
+  let message = `${code} applied: ${off} off this payment.`;
+  if (quote.amountCents > 0 && quote.renewalCents !== null) {
+    message = quote.couponRecurring
+      ? `${code} applied: ${off} off this payment and every renewal.`
+      : `${code} applied: ${off} off this payment. Renewals are ${formatMoney(quote.renewalCents)}.`;
+  }
+  if (quote.freeByCoupon) {
+    message += " This code makes the membership free, so it includes no team review.";
+  }
+  return message;
+}
+
+export function submitLabel(method: CheckoutMethod | null, totalCents: number): string {
+  if (totalCents === 0) return "Start Beacon Plus";
+  if (method === "paypal") return "Place order and pay with PayPal";
+  if (method === "venmo") return "Place order and pay with Venmo";
+  return `Pay ${formatMoney(totalCents)}`;
+}

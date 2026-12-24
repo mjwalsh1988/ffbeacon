@@ -29,7 +29,7 @@ const PLAYERS: { name: string; position: string; value: string; tag: ReactNode; 
 
 const TRADES = [
   {
-    title: "Pivot: one for one at a position you need",
+    title: "Example trade 1, pivot: one for one at a position you need",
     with: "With Fourth and Casserole",
     send: ["Veteran lead back, age 28 (RB, 4,180)"],
     get: ["Second-year receiver (WR, 4,330)"],
@@ -39,7 +39,7 @@ const TRADES = [
     why: "They are 3.1 points a week short at running back, where you have depth to spare.",
   },
   {
-    title: "Uptier: two pieces out, one difference-maker in",
+    title: "Example trade 2, uptier: two pieces out, one difference-maker in",
     with: "With Two Minute Warnings",
     send: ["Third running back (RB, 2,960)", "Slot receiver (WR, 3,020)"],
     get: ["Top-ten receiver, age 24 (WR, 6,050)"],
@@ -66,10 +66,20 @@ const GRADES: [string, number][] = [
   ["Draft capital", 4],
 ];
 
-function Part({ title, first = false, children }: { title: string; first?: boolean; children: ReactNode }) {
+function Part({
+  title,
+  level: Heading,
+  first = false,
+  children,
+}: {
+  title: string;
+  level: "h2" | "h3";
+  first?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section className={`py-8 ${first ? "" : "border-t border-line-soft"}`}>
-      <h3 className="ss-display text-[24px] text-ink sm:text-[28px]">{title}</h3>
+      <Heading className="ss-display text-[24px] text-ink sm:text-[28px]">{title}</Heading>
       {children}
     </section>
   );
@@ -88,12 +98,18 @@ function Side({ label, players }: { label: string; players: string[] }) {
   );
 }
 
-export function ExampleGamePlan() {
+/** `standalone` is for a page whose h1 already names the example, so every heading moves up one level. */
+export function ExampleGamePlan({ standalone = false }: { standalone?: boolean }) {
+  const level = standalone ? "h2" : "h3";
+  const TradeHeading = standalone ? "h3" : "h4";
+  const Wrapper = standalone ? "div" : "section";
   return (
-    <section aria-labelledby="example-title" className="ss-section mt-10">
-      <h2 id="example-title" tabIndex={-1} className="ss-display text-[32px] text-ink sm:text-[40px]">
-        An example Game Plan
-      </h2>
+    <Wrapper aria-labelledby={standalone ? undefined : "example-title"} className={standalone ? "" : "ss-section mt-10"}>
+      {!standalone && (
+        <h2 id="example-title" tabIndex={-1} className="ss-display text-[32px] text-ink sm:text-[40px]">
+          An example Game Plan
+        </h2>
+      )}
       <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
         This is a made-up team in a made-up 12-team dynasty league. Yours is written about your own roster.
       </p>
@@ -102,7 +118,7 @@ export function ExampleGamePlan() {
           Gravel Road Kings, overall grade <span className="ss-display text-[44px]">6.1</span> out of 10, Contender.
         </p>
 
-        <Part title="Example: the plan" first>
+        <Part level={level} title="Example: the plan" first>
           <p className="mt-2 text-sm text-ink-muted">Three priorities, in order.</p>
           <ol className="mt-3 list-decimal space-y-2 pl-6 marker:font-mono">
             {PRIORITIES.map((line, i) => (
@@ -113,7 +129,7 @@ export function ExampleGamePlan() {
           </ol>
         </Part>
 
-        <Part title="Example: buy, sell, hold">
+        <Part level={level} title="Example: buy, sell, hold">
           <ul role="list" className="mt-3 divide-y divide-line-soft">
             {PLAYERS.map((p) => (
               <li key={p.name} className="py-3">
@@ -132,11 +148,11 @@ export function ExampleGamePlan() {
           </ul>
         </Part>
 
-        <Part title="Example: trade strategy">
+        <Part level={level} title="Example: trade strategy">
           <div className="mt-4 grid gap-8 lg:grid-cols-2">
             {TRADES.map((t) => (
               <article key={t.title} className="min-w-0">
-                <h4 className="text-lg font-bold text-ink">{t.title}</h4>
+                <TradeHeading className="text-lg font-bold text-ink">{t.title}</TradeHeading>
                 <p className="mt-1 text-sm text-ink-muted">{t.with}</p>
                 <Side label="You send" players={t.send} />
                 <Side label="You get" players={t.get} />
@@ -161,14 +177,14 @@ export function ExampleGamePlan() {
           </div>
         </Part>
 
-        <Part title="Example: who to call">
+        <Part level={level} title="Example: who to call">
           <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-ink">
             <strong>Fourth and Casserole.</strong> They have wide receiver depth worth 4.4 points a week to you and
             need running back; you have the opposite.
           </p>
         </Part>
 
-        <Part title="Example: starting lineup">
+        <Part level={level} title="Example: starting lineup">
           <table className="ss-table mt-3">
             <caption className="sr-only">Example starting lineup: slot, player, value and call</caption>
             <thead>
@@ -195,7 +211,7 @@ export function ExampleGamePlan() {
           </table>
         </Part>
 
-        <Part title="Example: grades by position">
+        <Part level={level} title="Example: grades by position">
           <ul role="list" className="mt-3">
             {GRADES.map(([group, grade]) => (
               <li key={group} className="flex items-center gap-3 py-1.5">
@@ -214,6 +230,6 @@ export function ExampleGamePlan() {
 
         <p className="border-t border-line-soft py-4 text-sm text-ink-muted">End of the example.</p>
       </div>
-    </section>
+    </Wrapper>
   );
 }

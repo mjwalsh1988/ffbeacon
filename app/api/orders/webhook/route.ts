@@ -476,13 +476,15 @@ export async function POST(req: Request) {
     } else if (known.type === "charge.refunded") {
       result = await handleRefund(admin, known);
     } else if (RENEWALS.has(known.type)) {
-      const { followUp, ...renewal } = await handleRenewalEvent(
+      const { followUp, retry, ...renewal } = await handleRenewalEvent(
         admin,
         known,
         settings,
         redactStripeEvent(known),
       );
       if (followUp) after(followUp);
+      // The payment is recorded and its emails go out once. The rest is retried.
+      if (retry) throw new Error("A renewal was recorded but its subscription was not updated.");
       result = renewal;
     } else {
       result = await handleDispute(admin, known, settings);

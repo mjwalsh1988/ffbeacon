@@ -10,11 +10,12 @@ import "server-only";
 import { loadOfferState } from "@/lib/commerce/offer";
 import { loadMembershipProducts } from "@/lib/commerce/products";
 import type { Product } from "@/lib/commerce/types";
-import { formatEasternDate } from "@/lib/datetime";
+import { formatEasternLongDate } from "@/lib/datetime";
 import { getIsAdmin } from "@/lib/admin-auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isFeaturePremium, programStart } from "./features";
 import { effectiveEnd } from "./periods";
+import { loadRenewalUnderway } from "./renewing";
 import { loadMembershipSettings } from "./settings";
 import { loadPeriods } from "./store";
 
@@ -30,15 +31,16 @@ export async function loadAdWindow(now: Date = new Date()): Promise<AdWindow | n
     const settings = await loadMembershipSettings(createAdminClient());
     if (!settings.sales.enabled || settings.features["game-plan"]?.premium !== true) return null;
     const state = isFeaturePremium(settings, "game-plan", now) ? "on" : "before";
-    return { state, startDate: formatEasternDate(programStart(settings).toISOString()) };
+    return { state, startDate: formatEasternLongDate(programStart(settings).toISOString()) };
   } catch {
     return null;
   }
 }
 
 /**
- * Who is reading, for ads only. "member" covers an admin and a window that has
- * not started yet. "pending" is a membership order not yet paid or confirmed.
+ * Who is reading, for ads only. "member" covers an admin, a window that has not
+ * started yet, a renewal still being charged and a declined card still being
+ * retried. "pending" is a membership order not yet paid or confirmed.
  * Null is a failed read.
  */
 export type AdReader = "sell" | "member" | "pending" | null;
@@ -56,6 +58,17 @@ export async function loadAdReader(now: Date = new Date()): Promise<AdReader> {
     if (await getIsAdmin(supabase)) return "member";
     const periods = await loadPeriods(supabase, user.id);
     if (periods.some((p) => !p.revokedAt && effectiveEnd(p) > now)) return "member";
+    const settings = () => loadMembershipSettings(createAdminClient());
+    if (await loadRenewalUnderway(supabase, user.id, periods, settings, now)) return "member";
+    // A declined card is still being retried: fixing the card is the next step, not a new purchase.
+    const declined = await supabase
+      .from("membership_subscriptions")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("status", "past_due")
+      .limit(1);
+    if (declined.error) throw new Error(declined.error.message);
+    if (declined.data && declined.data.length > 0) return "member";
     const { data, error } = await supabase
       .from("orders")
       .select("id")

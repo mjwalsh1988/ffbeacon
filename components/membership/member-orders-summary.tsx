@@ -1,0 +1,57 @@
+/**
+ * The short Beacon Plus block on the Orders page. A plain async function, not a
+ * component, so a failed read only leaves the block out.
+ */
+
+import type { Route } from "next";
+import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { Panel } from "@/components/dashboard-panel";
+import { formatMoney } from "@/lib/commerce/constants";
+import type { Database } from "@/lib/database.types";
+import { formatEasternLongDate as day } from "@/lib/datetime";
+import { lastCoveredDay } from "@/lib/email/membership-change-emails";
+import { loadPeriods } from "@/lib/membership/store";
+import { readMemberSubscription } from "./member-data";
+import { coveredThrough, isLiveRenewal } from "./member-state";
+
+export async function memberOrdersSummary(session: SupabaseClient<Database>) {
+  let line: string;
+  try {
+    const {
+      data: { user },
+    } = await session.auth.getUser();
+    if (!user) return null;
+    const [periods, sub] = await Promise.all([
+      loadPeriods(session, user.id),
+      readMemberSubscription(session, user.id),
+    ]);
+    const now = new Date();
+    const through = coveredThrough(periods, now);
+    if (isLiveRenewal(sub) && sub.status === "past_due") {
+      line = "Your card was declined on your last Beacon Plus renewal.";
+    } else if (
+      isLiveRenewal(sub) &&
+      !sub.cancelAtPeriodEnd &&
+      sub.currentPeriodEnd &&
+      Date.parse(sub.currentPeriodEnd) > now.getTime()
+    ) {
+      line = `Your membership renews ${day(sub.currentPeriodEnd)} for ${formatMoney(sub.renewalAmountCents)}.`;
+    } else if (through) {
+      line = `Your access runs through ${lastCoveredDay(through.toISOString())}. It does not renew.`;
+    } else {
+      return null;
+    }
+  } catch (err) {
+    console.error("[membership] orders summary failed", err instanceof Error ? err.message : err);
+    return null;
+  }
+  return (
+    <Panel title="Beacon Plus">
+      <p className="text-base text-ink">{line}</p>
+      <Link href={"/my-beacon/membership" as Route} className="ss-btn ss-btn-outline ss-btn-sm mt-3">
+        Manage your membership
+      </Link>
+    </Panel>
+  );
+}

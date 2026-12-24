@@ -9,6 +9,7 @@ import {
   esc,
   EMAIL_SITE_URL,
 } from "./layout";
+import { lastCoveredDay } from "./membership-change-emails";
 import type { BuiltEmail } from "./order-emails";
 
 const MEMBERSHIP_URL = `${EMAIL_SITE_URL}/my-beacon/membership`;
@@ -26,12 +27,28 @@ function build(subject: string, paragraphs: string[]): BuiltEmail {
   return { subject, html, text };
 }
 
-/** `accessEndsIso` is the first moment without access, so the day before it can be the last. */
-export function buildExpiryReminderEmail(accessEndsIso: string): BuiltEmail {
-  const last = day(new Date(Date.parse(accessEndsIso) - 1).toISOString());
+/**
+ * `accessEndsIso` is the first moment without access. `canceledRenewalIso` is
+ * the next charge date of a card renewal the member turned off and can still
+ * turn back on. A season pass is charged months after its access ends, so
+ * turning it back on brings the access back that day and does not extend it.
+ */
+export function buildExpiryReminderEmail(
+  accessEndsIso: string,
+  canceledRenewalIso: string | null = null,
+): BuiltEmail {
+  const last = lastCoveredDay(accessEndsIso);
+  const gap =
+    canceledRenewalIso !== null &&
+    Date.parse(canceledRenewalIso) - Date.parse(accessEndsIso) > 86_400_000;
+  const keep = !canceledRenewalIso
+    ? "To keep your access, pay for another period, or switch to a card so it renews."
+    : gap
+      ? `You canceled renewal. To start again on ${day(canceledRenewalIso)}, turn renewal back on from your membership page before that day.`
+      : "You canceled renewal. To keep your access, turn renewal back on from your membership page before that day.";
   return build(`Your Beacon Plus access ends on ${last}`, [
     `The last day of your Beacon Plus access is ${last}. It will not renew on its own.`,
-    "To keep your access, pay for another period, or switch to a card so it renews.",
+    keep,
   ]);
 }
 

@@ -32,7 +32,9 @@ const READING_EXACT = new Set([
   "/reset-password",
   "/donate",
   "/donate/thanks",
+  "/plus/example",
   "/tools/trade-calculator/review",
+  "/plus/checkout",
 ]);
 
 /** The feed pages under /brief; everything else under /brief is an article. */

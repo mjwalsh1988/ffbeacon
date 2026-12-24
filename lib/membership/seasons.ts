@@ -66,8 +66,8 @@ export function targetSeasonYear(
 
 /**
  * The season a paid pass gives. Normally the one ordered. A payment that lands
- * once that season is over goes to the first later season that has not ended,
- * has access to give and is not already held.
+ * once that season is over, or when the account already holds it, goes to the
+ * first later season that has not ended, has access to give and is not held.
  */
 export function seasonForPayment(
   orderedYear: number,
@@ -75,7 +75,8 @@ export function seasonForPayment(
   heldSeasonYears: number[],
   settings: MembershipSettings,
 ): number {
-  if (seasonWindow(orderedYear, settings).endsAt > paidAt) return orderedYear;
+  const ended = seasonWindow(orderedYear, settings).endsAt <= paidAt;
+  if (!ended && !heldSeasonYears.includes(orderedYear)) return orderedYear;
   const opensAt = programStart(settings);
   let year = orderedYear + 1;
   for (; ; year += 1) {

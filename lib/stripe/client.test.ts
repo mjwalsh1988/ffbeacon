@@ -5,6 +5,8 @@ import {
   isCheckoutSessionId,
   retrieveCheckoutSession,
   stripeConfigured,
+  stripeMode,
+  stripeRequest,
 } from "./client";
 
 const OK_SESSION = {
@@ -89,6 +91,26 @@ describe("session calls", () => {
     expect(result).toEqual({ ok: false, reason: "error", detail: "stripe 500" });
   });
 
+  it("logs what went wrong and never the body", async () => {
+    const body = JSON.stringify({
+      error: {
+        type: "invalid_request_error",
+        code: "email_invalid",
+        param: "email",
+        message: "Invalid email address: a@example.com",
+      },
+    });
+    const headers = { "request-id": "req_1" };
+    fetchMock.mockResolvedValueOnce(new Response(body, { status: 400, headers }));
+    fetchMock.mockResolvedValueOnce(new Response("<a@example.com>", { status: 200 }));
+    await stripeRequest("/customers", { method: "POST" });
+    await stripeRequest("/customers", { method: "POST" });
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain("email_invalid");
+    expect(logged).toContain("req_1");
+    expect(logged).not.toContain("a@example.com");
+  });
+
   it("turns a network failure into a result rather than a throw", async () => {
     fetchMock.mockRejectedValueOnce(new Error("socket hang up"));
     const result = await retrieveCheckoutSession("cs_test_a1b2c3d4e5f6g7h8");
@@ -124,6 +146,18 @@ describe("key configuration", () => {
       expect(stripeConfigured(), junk).toBe(false);
     }
     expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["sk_live_abc", true, "same"],
+    ["sk_live_abc", false, "other"],
+    ["rk_test_abc", true, "other"],
+    ["rk_test_abc", false, "same"],
+    ["sk_live_abc", null, "unknown"],
+    ["", true, "unknown"],
+  ])("compares key %s with a row whose livemode is %s: %s", (key, livemode, mode) => {
+    process.env.STRIPE_SECRET_KEY = key;
+    expect(stripeMode(livemode)).toBe(mode);
   });
 
   it("is unconfigured when the variable is absent", () => {

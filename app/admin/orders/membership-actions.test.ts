@@ -43,7 +43,9 @@ vi.mock("@/lib/commerce/orders", () => ({
   insertEvent: vi.fn(),
   sendReceipt: vi.fn(),
 }));
-vi.mock("@/lib/commerce/settings", () => ({ loadCommerceSettings: async () => ({}) }));
+vi.mock("@/lib/commerce/settings", () => ({
+  loadCommerceSettings: async () => ({ payments: { manualExpiryDays: 7 } }),
+}));
 vi.mock("@/lib/commerce/stripe", () => ({ closeOpenSession: async () => "closed" }));
 vi.mock("@/lib/commerce/reconcile", () => ({ reconcileStripeOrder: vi.fn() }));
 vi.mock("@/lib/commerce/coupons", async (original) => ({
@@ -109,6 +111,16 @@ describe("sendLatePaymentEmailAction", () => {
     });
   });
 
+  it("has its own words for a season the account already had", async () => {
+    readOrder.mockResolvedValue(order({}, { movedReason: "held" }));
+    tables.membership_events = { data: [] };
+    await actions.sendLatePaymentEmailAction(ID);
+    const { text } = sendEmail.mock.calls[0][0];
+    expect(text).toContain("You already had a season pass for the 2027 season.");
+    expect(text).toContain("August 1, 2028 through January 31, 2029");
+    expect(text).not.toContain("had ended");
+  });
+
   it("does not send a second time, or when the check fails", async () => {
     readOrder.mockResolvedValue(order());
     tables.membership_events = { data: [{ id: "x" }] };
@@ -152,10 +164,42 @@ describe("confirming a card membership by hand", () => {
     expect(writes.at(-1)).toMatchObject({ value: { context: { autoRenew: true } } });
   });
 
-  it("leaves a PayPal order's context alone", async () => {
-    readOrder.mockResolvedValue(order({ payment_status: "unpaid", payment_method: "paypal" }));
+  it("starts access at the confirmation and keeps the typed date for the books", async () => {
+    readOrder.mockResolvedValue(order({ payment_status: "awaiting_confirmation", payment_method: "paypal" }));
+    const typed = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    const before = Date.now();
+    expect((await actions.confirmManualPaymentAction(ID, "", typed)).ok).toBe(true);
+    const { context } = writes[0].value as { context: { accessFrom: string; autoRenew: boolean } };
+    expect(Date.parse(context.accessFrom)).toBeGreaterThanOrEqual(before);
+    expect(context.autoRenew).toBe(true);
+    expect(markPaidIfWon.mock.calls[0][3]).toMatchObject({ paidAtIso: typed });
+  });
+
+  it("refuses a payment date in the future", async () => {
+    readOrder.mockResolvedValue(order({ payment_status: "awaiting_confirmation", payment_method: "paypal" }));
+    const typed = new Date(Date.now() + 86_400_000).toISOString();
+    expect((await actions.confirmManualPaymentAction(ID, "", typed)).ok).toBe(false);
+    expect(writes).toEqual([]);
+    expect(markPaidIfWon).not.toHaveBeenCalled();
+  });
+
+  it("does not write to a review order", async () => {
+    readOrder.mockResolvedValue(order({ payment_status: "unpaid", payment_method: "paypal" }, { kind: "team-review" }));
     await actions.confirmManualPaymentAction(ID, "");
     expect(writes).toEqual([]);
+  });
+});
+
+describe("marking a payment not found", () => {
+  it("gives a day to answer, and no fresh week past the order's own window", async () => {
+    const created_at = new Date(Date.now() - 6.5 * 86_400_000).toISOString();
+    readOrder.mockResolvedValue(order({ payment_status: "awaiting_confirmation", created_at }));
+    tables.orders = { data: { id: ID } };
+    expect((await actions.markPaymentNotFoundAction(ID, "", false)).ok).toBe(true);
+    const { expires_at } = writes[0].value as { expires_at: string };
+    const days = (Date.parse(expires_at) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(0.99);
+    expect(days).toBeLessThanOrEqual(1);
   });
 });
 

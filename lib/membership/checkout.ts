@@ -33,6 +33,8 @@ export interface MembershipDraft {
   quote: MembershipQuote;
   /** Filled only when the membership is free by coupon. */
   addOnOffers: AddOnOffer[];
+  /** The Basic Review's live price, or null when it is off sale. */
+  basicReviewCents: number | null;
 }
 
 export async function draftMembership(
@@ -81,7 +83,10 @@ export async function draftMembership(
   const offers = quote.freeByCoupon
     ? addOnOffers(reviewPrices, settings.perks.freeAddOnDiscountPercent)
     : [];
-  return { ok: true, draft: { product, purchase, quote, addOnOffers: offers } };
+  return {
+    ok: true,
+    draft: { product, purchase, quote, addOnOffers: offers, basicReviewCents: reviewPrices.basic },
+  };
 }
 
 export function membershipContext(
@@ -147,6 +152,21 @@ export interface MembershipPreview {
   seasonReductionCents: number;
   freeByCoupon: boolean;
   addOnOffers: AddOnOffer[];
+  /** The parts of the total, for the checkout's own summary rows. */
+  listCents: number;
+  reviewAddOnCents: number;
+  reviewAddOnKind: MembershipContext["includedReview"];
+  couponDiscountCents: number;
+  waivedCents: number;
+  basicReviewCents: number | null;
+  upgradeFromPlan: MembershipPlan | null;
+  seasonYear: number | null;
+  /** False when access starts later than the moment of payment. */
+  startsNow: boolean;
+  /** What a card payment would renew at, and when. */
+  renewsAt: string | null;
+  renewalCents: number | null;
+  couponRecurring: boolean;
 }
 
 export function membershipPreview(
@@ -175,5 +195,17 @@ export function membershipPreview(
     seasonReductionCents: context.seasonReductionCents,
     freeByCoupon: draft.quote.freeByCoupon,
     addOnOffers: draft.addOnOffers,
+    listCents: context.listCents,
+    reviewAddOnCents: context.reviewAddOnCents,
+    reviewAddOnKind: draft.quote.reviewAddOnKind,
+    couponDiscountCents: draft.quote.couponDiscountCents,
+    waivedCents: draft.quote.waivedCents,
+    basicReviewCents: draft.basicReviewCents,
+    upgradeFromPlan: context.upgradeFromPlan,
+    seasonYear: context.seasonYear,
+    startsNow: draft.purchase.window.startsAt.getTime() <= Date.now(),
+    renewsAt: context.renewsAt,
+    renewalCents: context.renewalCents,
+    couponRecurring: args.coupon?.applies_to === "recurring",
   };
 }

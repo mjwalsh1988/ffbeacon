@@ -9,6 +9,7 @@ import { Pager } from "@/components/admin/pager";
 import { FigureTile } from "@/components/commerce/figure-tile";
 import { OrderList } from "@/components/commerce/order-list";
 import { SuspendedOrderNote } from "@/components/commerce/suspended-order-note";
+import { memberOrdersSummary } from "@/components/membership/member-orders-summary";
 
 export const metadata: Metadata = {
   // Absolute: this page stays open to a suspended account, whose layout
@@ -33,6 +34,7 @@ export default async function OrdersPage({
   const supabase = await createClient();
   const [list, figures] = await Promise.all([listOrdersForOwner(supabase, page), loadOwnerFigures(supabase)]);
   const totalPages = Math.max(1, Math.ceil(list.total / list.pageSize));
+  const membership = await memberOrdersSummary(supabase);
 
   return (
     <>
@@ -42,6 +44,7 @@ export default async function OrdersPage({
           <SuspendedOrderNote>This account is suspended, so orders cannot be placed or changed.</SuspendedOrderNote>
         </>
       )}
+      {membership && <div className="mb-12">{membership}</div>}
       <Panel eyebrow="Yours" title="Orders" helper="Every review and membership you have bought, and where it is.">
         {list.total === 0 ? (
           suspended ? (

@@ -1,0 +1,262 @@
+"use client";
+
+/**
+ * Every Beacon Plus setting. The server validates; a refused save marks each
+ * bad field, announces the count and moves focus to the first one.
+ */
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { saveMembershipSettingsAction } from "@/app/admin/membership/settings/actions";
+import {
+  premiumField,
+  SALES_FIELD,
+  type FieldErrors,
+  type SettingsDraft,
+  type TextField,
+} from "@/app/admin/membership/settings/form-model";
+import { PREMIUM_FEATURES } from "@/lib/membership/features";
+import { MembershipSettingsField } from "./membership-settings-field";
+import { MembershipSettingsGroup } from "./membership-settings-group";
+import { MembershipSettingsToggle } from "./membership-settings-toggle";
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+].map((label, index) => ({ value: String(index + 1), label }));
+
+export interface ReviewChoice {
+  slug: string;
+  name: string;
+  onSale: boolean;
+}
+
+export function MembershipSettingsForm({
+  initial,
+  reviews,
+}: {
+  initial: SettingsDraft;
+  reviews: ReviewChoice[];
+}) {
+  const router = useRouter();
+  const [draft, setDraft] = useState(initial);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [status, setStatus] = useState("");
+  const [pending, startTransition] = useTransition();
+  const form = useRef<HTMLFormElement>(null);
+
+  // After the errors render, so the focused field already carries its message.
+  useEffect(() => {
+    const first = Array.from(form.current?.elements ?? []).find((el) => errors[el.getAttribute("name") ?? ""]);
+    if (first instanceof HTMLElement) first.focus();
+  }, [errors]);
+
+  const setText = (name: TextField, value: string) =>
+    setDraft((prev) => ({ ...prev, text: { ...prev.text, [name]: value } }));
+  const setFlag = (name: string, value: boolean) =>
+    setDraft((prev) => ({ ...prev, flags: { ...prev.flags, [name]: value } }));
+
+  const field = (name: TextField) => ({
+    name,
+    value: draft.text[name],
+    error: errors[name],
+    onChange: (value: string) => setText(name, value),
+  });
+
+  const reviewOptions = (selected: string) => {
+    const options = reviews.map((r) => ({
+      value: r.slug,
+      label: r.onSale ? r.name : `${r.name} (off sale)`,
+    }));
+    if (!reviews.some((r) => r.slug === selected)) {
+      options.unshift({ value: selected, label: `${selected} (no such product)` });
+    }
+    return options;
+  };
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (pending) return;
+    setStatus("Saving.");
+    startTransition(async () => {
+      try {
+        const result = await saveMembershipSettingsAction(draft);
+        if (result.ok) {
+          setErrors({});
+          setDraft(result.draft);
+          setStatus(result.message);
+          router.refresh();
+          return;
+        }
+        setErrors(result.fieldErrors ?? {});
+        setStatus(result.error);
+      } catch {
+        setStatus("The save did not finish. Check your connection and try again.");
+      }
+    });
+  };
+
+  return (
+    <form ref={form} onSubmit={submit} noValidate className="mt-6 space-y-8">
+      <MembershipSettingsGroup title="Sales" intro="Whether people can buy Beacon Plus.">
+        <MembershipSettingsToggle
+          name={SALES_FIELD}
+          label="Sell memberships"
+          help="When off, visitors cannot buy a membership and no membership ads show, but your admin account can still check out to test it."
+          checked={draft.flags[SALES_FIELD]}
+          onChange={(value) => setFlag(SALES_FIELD, value)}
+        />
+      </MembershipSettingsGroup>
+
+      <MembershipSettingsGroup
+        title="Premium features"
+        intro="A feature is for members only when its switch is on and the paywall start date has arrived. With the switch off it is free for everyone, whatever the date. The one date covers every feature."
+      >
+        <MembershipSettingsField
+          {...field("programStartsOn")}
+          type="date"
+          label="Paywall start date (Eastern)"
+          help="The paywall starts at midnight Eastern at the start of this day, and a membership bought earlier starts its time then."
+        />
+        {PREMIUM_FEATURES.map((feature) => (
+          <MembershipSettingsToggle
+            key={feature.key}
+            name={premiumField(feature.key)}
+            label={`${feature.name} is premium`}
+            help={`When on, ${feature.name} is for members only from the paywall start date.`}
+            checked={draft.flags[premiumField(feature.key)]}
+            onChange={(value) => setFlag(premiumField(feature.key), value)}
+          />
+        ))}
+      </MembershipSettingsGroup>
+
+      <MembershipSettingsGroup title="Season pass dates" intro="The stretch of each year a season pass gives access, in Eastern time.">
+        <MembershipSettingsField
+          {...field("season.startMonth")}
+          options={MONTHS}
+          label="Season start month"
+          help="The month a season pass begins each year."
+        />
+        <MembershipSettingsField
+          {...field("season.startDay")}
+          inputMode="numeric"
+          label="Season start day"
+          help="The first day of access in that month."
+        />
+        <MembershipSettingsField
+          {...field("season.endMonth")}
+          options={MONTHS}
+          label="Season end month"
+          help="The month a season pass ends, in the year after it starts."
+        />
+        <MembershipSettingsField
+          {...field("season.endDay")}
+          inputMode="numeric"
+          label="Season end day"
+          help="The last day of access in that month."
+        />
+      </MembershipSettingsGroup>
+
+      <MembershipSettingsGroup title="Mid-season price" intro="How the season pass gets cheaper as the season goes by.">
+        <MembershipSettingsField
+          {...field("season.stepDownCents")}
+          inputMode="decimal"
+          label="Reduction per month, in dollars"
+          help="Taken off the season pass price for each month of the season already gone by."
+        />
+        <MembershipSettingsField
+          {...field("season.stepFromMonth")}
+          options={MONTHS}
+          label="First reduced month"
+          help="The lower price starts on the 1st of this month and also counts the months gone by before it."
+        />
+        <MembershipSettingsField
+          {...field("season.minPriceCents")}
+          inputMode="decimal"
+          label="Lowest season pass price, in dollars"
+          help="The reductions never take the price below this."
+        />
+      </MembershipSettingsGroup>
+
+      <MembershipSettingsGroup title="Included team reviews" intro="The free review code that comes with a paid season pass or year.">
+        <MembershipSettingsField
+          {...field("perks.season")}
+          options={reviewOptions(draft.text["perks.season"])}
+          label="Review with a season pass"
+          help="The Basic Review a season pass code is for, and the one sold as the Basic add-on."
+        />
+        <MembershipSettingsField
+          {...field("perks.yearly")}
+          options={reviewOptions(draft.text["perks.yearly"])}
+          label="Review with a year"
+          help="The Premium Review a yearly code is for, and the one sold as the Premium add-on."
+        />
+        <MembershipSettingsField
+          {...field("perks.validMonths")}
+          inputMode="numeric"
+          label="Review code lasts, in months"
+          help="How long a new code works after it is issued; codes already sent keep their end date."
+        />
+        <MembershipSettingsField
+          {...field("perks.freeAddOnDiscountPercent")}
+          inputMode="numeric"
+          label="Add-on discount for a free membership, percent"
+          help="Taken off a review added at checkout to a membership that a coupon made free."
+        />
+      </MembershipSettingsGroup>
+
+      <MembershipSettingsGroup title="Reminder emails" intro="When members are emailed before a membership ends or renews.">
+        <MembershipSettingsField
+          {...field("reminders.expiryDays")}
+          label="Days before a season or year ends"
+          help="For a membership that will not renew, one email at each number of days, separated by commas."
+        />
+        <MembershipSettingsField
+          {...field("reminders.monthlyExpiryDays")}
+          label="Days before a single month ends"
+          help="The same reminders for a one month membership that will not renew."
+        />
+        <MembershipSettingsField
+          {...field("reminders.renewalDays")}
+          inputMode="numeric"
+          label="Days before a renewal"
+          help="How long before a card is charged again the member is told the date and amount."
+        />
+      </MembershipSettingsGroup>
+
+      <MembershipSettingsGroup title="Payments" intro="Declined cards and payments confirmed by hand.">
+        <MembershipSettingsField
+          {...field("graceDays")}
+          inputMode="numeric"
+          label="Grace days for a declined card"
+          help="How many days access continues after a renewal payment fails."
+        />
+        <MembershipSettingsField
+          {...field("manualActivationHours")}
+          inputMode="numeric"
+          label="PayPal and Venmo activation, in hours"
+          help="Changing this does not change the site yet: pages and emails say 24 hours in fixed text."
+        />
+      </MembershipSettingsGroup>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" aria-disabled={pending} className="ss-btn ss-btn-sm">
+          {pending ? "Saving..." : "Save settings"}
+        </button>
+        <p role="status" aria-live="polite" className="text-sm text-ink">
+          {status}
+        </p>
+      </div>
+    </form>
+  );
+}

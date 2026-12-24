@@ -65,6 +65,8 @@ describe("seasonForPayment", () => {
     ["the moment it ends", "2028-02-01T05:00:00Z", [], 2028],
     ["days after it ends", "2028-02-03T12:00:00Z", [], 2028],
     ["with the next season held", "2028-02-03T12:00:00Z", [2028], 2029],
+    ["in season, with that season held", "2027-10-01T12:00:00Z", [2027], 2028],
+    ["in season, with that and the next held", "2027-10-01T12:00:00Z", [2027, 2028], 2029],
     ["years later", "2030-03-01T12:00:00Z", [], 2030],
     ["with four seasons held", "2028-02-03T12:00:00Z", [2028, 2029, 2030, 2031], 2032],
   ])("%s", (_label, paidAt, held, year) => {

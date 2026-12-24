@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { DraftJobLeague, DraftJobState } from "@/components/league-shell/draft-job";
 import { LeagueRailSections } from "@/components/league-shell/league-rail-sections";
 import { readDraftJobState } from "@/components/league-shell/read-draft-job";
+import { readPlusMark } from "@/components/league-shell/read-plus-mark";
 import { leaguePath as buildLeaguePath } from "@/lib/league-links";
 import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
@@ -63,7 +64,7 @@ export async function LeagueSignInNotice({
   /** The already validated query string to come back to, with its leading ?. */
   returnQuery?: string;
 }) {
-  const { jobs, draft } = await readLeagueJobs(draftLeague);
+  const [{ jobs, draft }, plus] = await Promise.all([readLeagueJobs(draftLeague), readPlusMark()]);
   const leaguePath = buildLeaguePath(sleeperLeagueId);
   const returnTo = buildLeaguePath(sleeperLeagueId, `${page.path}${returnQuery}`);
   const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
@@ -80,6 +81,8 @@ export async function LeagueSignInNotice({
           jobs={jobs}
           guest
           draft={draft}
+          plusMark={plus.mark}
+          paywallOn={plus.paywallOn}
         />
       ) : null}
       <div className="ss-page ss-page-y flex min-h-[60vh] flex-col justify-center">

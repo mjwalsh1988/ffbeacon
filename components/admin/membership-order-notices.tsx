@@ -2,8 +2,8 @@
 
 /**
  * What the admin needs to know about one membership order: warnings recorded
- * against it, and a season payment that landed late, with the one button that
- * tells the customer. The email goes only when that button is pressed.
+ * against it, and a season payment applied to a later season (it landed late, or
+ * the season was already held), with the one button that tells the customer. The email goes only when that button is pressed.
  */
 
 import { sendLatePaymentEmailAction } from "@/app/admin/orders/actions";
@@ -15,6 +15,8 @@ import { ActionStatus, ADMIN_PRIMARY, useOrderAction } from "./order-action";
 export interface LatePayment {
   fromSeasonYear: number;
   toSeasonYear: number;
+  /** The account already had the season it paid for. */
+  alreadyHeld: boolean;
   startsAt: string;
   /** Exclusive, as stored. */
   endsAt: string;
@@ -30,13 +32,16 @@ function LatePaymentNotice({
   sentAt: string | null;
 }) {
   const { run, pending, status, failed } = useOrderAction();
+  const why = late.alreadyHeld
+    ? `This account already had the ${late.fromSeasonYear} season when this was paid.`
+    : `Paid after the ${late.fromSeasonYear} season ended.`;
   return (
     <div className="space-y-2 border-l-4 border-line pl-3">
       <p className="text-sm font-semibold leading-relaxed text-ink">
-        {`Paid after the ${late.fromSeasonYear} season ended. Access covers the ${late.toSeasonYear} season, ${formatEasternDate(late.startsAt)} through ${formatEasternDate(lastCoveredInstant(late.endsAt))}.`}
+        {`${why} Access covers the ${late.toSeasonYear} season, ${formatEasternDate(late.startsAt)} through ${formatEasternDate(lastCoveredInstant(late.endsAt))}.`}
       </p>
       {sentAt ? (
-        <p className="text-sm text-ink-muted">Late payment email sent {formatEastern(sentAt)}.</p>
+        <p className="text-sm text-ink-muted">Email about the later season sent {formatEastern(sentAt)}.</p>
       ) : (
         <button
             type="button"
@@ -44,7 +49,7 @@ function LatePaymentNotice({
             onClick={() => run(() => sendLatePaymentEmailAction(orderId))}
             className={ADMIN_PRIMARY}
           >
-            Email the customer about the late payment
+            Email the customer about the later season
           </button>
       )}
       <ActionStatus status={status} failed={failed} />

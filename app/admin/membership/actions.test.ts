@@ -1,0 +1,281 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeDb } from "@/lib/membership/test-db";
+
+const requireAdmin = vi.fn();
+const cancelSubscriptionNow = vi.fn();
+const changeRenewalPlan = vi.fn();
+let db = fakeDb();
+let lookup: { data: unknown; error: { message: string } | null } = { data: [], error: null };
+/** Runs as a free period is granted, to stand in for a paid grant arriving first. */
+let onGrant: (() => void) | null = null;
+
+/** The shared fake, plus the account search this code uses. */
+function client() {
+  const rpc = db.client.rpc.bind(db.client) as unknown as (
+    name: string,
+    args: unknown,
+  ) => Promise<unknown>;
+  return {
+    rpc: async (name: string, args: unknown) => {
+      if (name === "search_order_customers") return lookup;
+      const run = onGrant;
+      onGrant = null;
+      run?.();
+      return rpc(name, args);
+    },
+    from: db.client.from,
+  };
+}
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/lib/admin-auth", () => ({ requireAdmin }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: client }));
+vi.mock("@/lib/membership/stripe", () => ({
+  cancelSubscriptionNow,
+  cancelSubscriptionAtPeriodEnd: vi.fn(async () => true),
+  resumeSubscription: vi.fn(async () => true),
+  changeRenewalPlan,
+}));
+
+const actions = await import("./actions");
+
+const USER = "11111111-1111-4111-8111-111111111111";
+const PERIOD = "22222222-2222-4222-8222-222222222222";
+
+const period = (over: Record<string, unknown> = {}) => ({
+  id: PERIOD,
+  user_id: USER,
+  plan: "monthly",
+  starts_at: "2027-03-01T05:00:00.000Z",
+  ends_at: "2027-04-01T04:00:00.000Z",
+  season_year: null,
+  source: "order",
+  order_id: "o1",
+  subscription_id: "s1",
+  revoked_at: null,
+  revoked_reason: null,
+  updated_at: "2027-03-01T05:00:00.000Z",
+  ...over,
+});
+
+const renewal = (over: Record<string, unknown> = {}) => ({
+  id: "s1",
+  user_id: USER,
+  plan: "monthly",
+  status: "active",
+  cancel_at_period_end: false,
+  origin_order_id: "o1",
+  ...over,
+});
+
+const periods = () => db.tables.membership_periods ?? [];
+const events = () => db.tables.membership_events ?? [];
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2027-03-10T17:00:00Z"));
+  vi.clearAllMocks();
+  requireAdmin.mockResolvedValue({ userId: "admin-1" });
+  cancelSubscriptionNow.mockResolvedValue(true);
+  changeRenewalPlan.mockResolvedValue({ ok: true });
+  db = fakeDb();
+  lookup = { data: [{ user_id: USER, email: "Buyer@Example.com" }], error: null };
+  onGrant = null;
+});
+
+describe("granting free access", () => {
+  it("starts now for an account with no access", async () => {
+    const result = await actions.grantMembershipAction({
+      email: "buyer@example.com",
+      length: "month",
+      note: "thanks",
+    });
+    expect(result.ok).toBe(true);
+    expect(periods()[0]).toMatchObject({
+      plan: "comp",
+      source: "admin",
+      starts_at: "2027-03-10T17:00:00.000Z",
+      ends_at: "2027-04-10T16:00:00.000Z",
+    });
+    expect(events()[0]).toMatchObject({
+      kind: "comp_granted",
+      actor: "admin",
+      actor_user_id: "admin-1",
+      note: "thanks",
+    });
+  });
+
+  it("starts when the current access ends", async () => {
+    db = fakeDb({ membership_periods: [period()] });
+    expect((await actions.grantMembershipAction({ userId: USER, length: "month" })).ok).toBe(true);
+    expect(periods()[1]).toMatchObject({ starts_at: "2027-04-01T04:00:00.000Z" });
+  });
+
+  it("refuses custom dates that overlap", async () => {
+    db = fakeDb({ membership_periods: [period()] });
+    const result = await actions.grantMembershipAction({
+      userId: USER,
+      length: "custom",
+      startsOn: "2027-03-20",
+      endsOn: "2027-05-01",
+    });
+    expect(result.ok).toBe(false);
+    expect(periods()).toHaveLength(1);
+  });
+
+  it("goes after a period that arrived during the write", async () => {
+    onGrant = () => (db.tables.membership_periods ??= []).push(period());
+    expect((await actions.grantMembershipAction({ userId: USER, length: "month" })).ok).toBe(true);
+    expect(periods()).toHaveLength(2);
+    expect(periods().find((p) => p.plan === "comp")).toMatchObject({
+      starts_at: "2027-04-01T04:00:00.000Z",
+    });
+    expect(events()[0]).toMatchObject({ period_id: periods()[1].id });
+  });
+
+  it("names the clash when custom dates are taken during the write", async () => {
+    onGrant = () => (db.tables.membership_periods ??= []).push(period());
+    const result = await actions.grantMembershipAction({
+      userId: USER,
+      length: "custom",
+      startsOn: "2027-03-20",
+      endsOn: "2027-05-01",
+    });
+    expect(result).toMatchObject({ error: expect.stringContaining("Those dates overlap") });
+    expect(periods()).toHaveLength(1);
+    expect(events()).toHaveLength(0);
+  });
+
+  it("says so when the write fails", async () => {
+    db.failNext("grant_comp_period", "rpc");
+    expect(await actions.grantMembershipAction({ userId: USER, length: "month" })).toEqual({
+      ok: false,
+      error: "The access was not saved. Try again.",
+    });
+    expect(periods()).toHaveLength(0);
+  });
+
+  it("keeps a failed lookup apart from no match", async () => {
+    lookup = { data: null, error: { message: "down" } };
+    const input = { email: "buyer@example.com", length: "month" };
+    expect(await actions.grantMembershipAction(input)).toEqual({
+      ok: false,
+      error: "The account lookup failed. Try again.",
+    });
+    lookup = { data: [], error: null };
+    expect(await actions.grantMembershipAction(input)).toEqual({
+      ok: false,
+      error: "No account has that email address.",
+    });
+    expect(periods()).toHaveLength(0);
+  });
+});
+
+describe("extending", () => {
+  it("adds a free period after the last one", async () => {
+    db = fakeDb({ membership_periods: [period()] });
+    expect((await actions.extendMembershipAction({ userId: USER, by: "days", days: 10 })).ok).toBe(
+      true,
+    );
+    expect(periods()[1]).toMatchObject({
+      plan: "comp",
+      starts_at: "2027-04-01T04:00:00.000Z",
+      ends_at: "2027-04-11T04:00:00.000Z",
+    });
+    expect(events()[0]).toMatchObject({ kind: "comp_extended", actor: "admin" });
+  });
+
+  it("refuses while the card renewal is on", async () => {
+    db = fakeDb({ membership_periods: [period()], membership_subscriptions: [renewal()] });
+    const result = await actions.extendMembershipAction({ userId: USER, by: "days", days: 10 });
+    expect(result).toMatchObject({ error: expect.stringContaining("Grant free access") });
+    expect(periods()).toHaveLength(1);
+  });
+});
+
+describe("removing", () => {
+  const seed = () =>
+    fakeDb({
+      membership_periods: [period()],
+      membership_subscriptions: [renewal()],
+      coupons: [{ id: "c1", source_order_id: "o1", is_active: true }],
+    });
+
+  it("cancels the renewal, revokes the period and switches off its code", async () => {
+    db = seed();
+    const result = await actions.removeMembershipAction({ userId: USER, periodId: "all" });
+    expect(result.ok).toBe(true);
+    expect(cancelSubscriptionNow).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ id: "s1" }),
+      "admin",
+      { actor: "admin", actorUserId: "admin-1" },
+    );
+    expect(periods()[0]).toMatchObject({ revoked_reason: "admin" });
+    expect(db.tables.coupons[0]).toMatchObject({ is_active: false });
+    expect(events()[0]).toMatchObject({ kind: "period_revoked", actor: "admin" });
+  });
+
+  it("removes nothing when the renewal cannot be canceled", async () => {
+    db = seed();
+    cancelSubscriptionNow.mockResolvedValue(false);
+    expect((await actions.removeMembershipAction({ userId: USER, periodId: PERIOD })).ok).toBe(
+      false,
+    );
+    expect(periods()[0]).toMatchObject({ revoked_at: null });
+  });
+});
+
+describe("guards", () => {
+  const calls = () => [
+    actions.grantMembershipAction({ userId: USER, length: "month" }),
+    actions.extendMembershipAction({ userId: USER, by: "days", days: 1 }),
+    actions.removeMembershipAction({ userId: USER, periodId: "all" }),
+    actions.setMembershipRenewalAction({ userId: USER, on: false }),
+    actions.changeMembershipPlanAction({ userId: USER, plan: "monthly" }),
+  ];
+
+  it("lets no one but an admin through", async () => {
+    requireAdmin.mockRejectedValue(new Error("redirect"));
+    for (const call of calls()) await expect(call).rejects.toThrow("redirect");
+    expect(db.log).toEqual([]);
+  });
+
+  it("refuses bad input without reading or writing", async () => {
+    const bad = await Promise.all([
+      actions.grantMembershipAction({ userId: "x", length: "month" }),
+      actions.grantMembershipAction({ userId: USER, length: "until", endsOn: "2027-02-30" }),
+      actions.extendMembershipAction({ userId: USER, by: "days", days: 0 }),
+      actions.removeMembershipAction({ userId: USER, periodId: "nope" }),
+      actions.changeMembershipPlanAction({ userId: USER, plan: "comp" }),
+    ]);
+    for (const result of bad) expect(result.ok).toBe(false);
+    expect(db.log).toEqual([]);
+  });
+
+  it("shows why a plan change was refused", async () => {
+    db = fakeDb({ membership_subscriptions: [renewal({ plan: "season" })] });
+    const message = "That plan is not on sale right now.";
+    changeRenewalPlan.mockResolvedValue({ ok: false, reason: "failed", message });
+    const input = { userId: USER, plan: "monthly" };
+    expect(await actions.changeMembershipPlanAction(input)).toEqual({ ok: false, error: message });
+    changeRenewalPlan.mockResolvedValue({ ok: false, reason: "failed" });
+    expect(await actions.changeMembershipPlanAction(input)).toEqual({
+      ok: false,
+      error: "Stripe did not accept the change. Try again.",
+    });
+    expect(events()).toHaveLength(0);
+  });
+
+  it("writes the admin's note with a renewal change", async () => {
+    db = fakeDb({ membership_subscriptions: [renewal()] });
+    const result = await actions.setMembershipRenewalAction({
+      userId: USER,
+      on: false,
+      note: "asked by email",
+    });
+    expect(result.ok).toBe(true);
+    expect(events()[0]).toMatchObject({ kind: "admin_renewal_change", note: "asked by email" });
+  });
+});

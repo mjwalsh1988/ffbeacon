@@ -42,6 +42,9 @@ const RENEWS = "2028-04-10T16:00:00.000Z";
 
 let calls: { method: string; path: string; form: Record<string, string> }[];
 let stripeStatus: number;
+let renewalStatus: string;
+let invoices: Record<string, unknown>[];
+const writes = () => calls.filter((c) => c.method !== "GET");
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: "row-1",
@@ -54,6 +57,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   renewal_amount_cents: 8999,
   coupon_id: null,
   stripe_subscription_id: "sub_1",
+  livemode: false,
   stripe_customer_id: "cus_1",
   origin_order_id: "order-1",
   ...over,
@@ -93,13 +97,18 @@ beforeEach(() => {
   h.send.mockResolvedValue({ ok: true });
   calls = [];
   stripeStatus = 200;
+  renewalStatus = "active";
+  invoices = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const path = url.replace("https://api.stripe.com/v1", "");
     calls.push({
       method: init.method ?? "GET",
-      path: url.replace("https://api.stripe.com/v1", ""),
+      path,
       form: Object.fromEntries(new URLSearchParams((init.body as string) ?? "")),
     });
-    const body = { id: "sub_1", status: "active", items: { data: [{ id: "si_1" }] } };
+    const body = path.startsWith("/invoices?")
+      ? { data: invoices }
+      : { id: "sub_1", status: renewalStatus, items: { data: [{ id: "si_1" }] } };
     return new Response(JSON.stringify(body), { status: stripeStatus });
   });
   seed();
@@ -125,10 +134,19 @@ describe("the checks", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it.each(ALL)("%s is refused for a suspended account", async (_name, run) => {
+  it.each(ALL.filter(([name]) => name !== "cancel"))(
+    "%s is refused for a suspended account",
+    async (_name, run) => {
+      h.suspended = "Suspended.";
+      expect(await run()).toMatchObject({ ok: false, message: "Suspended." });
+      expect(calls).toHaveLength(0);
+    },
+  );
+
+  it("lets a suspended account cancel", async () => {
     h.suspended = "Suspended.";
-    expect(await run()).toMatchObject({ ok: false, message: "Suspended." });
-    expect(calls).toHaveLength(0);
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: true });
+    expect(mine()).toMatchObject({ cancel_at_period_end: true });
   });
 
   it.each(ALL)("%s never touches another account's renewal", async (_name, run) => {
@@ -162,7 +180,7 @@ describe("cancel", () => {
       changed: true,
       message: "Renewal canceled. You have Beacon Plus through April 10, 2028.",
     });
-    expect(calls[0].form).toEqual({ cancel_at_period_end: "true" });
+    expect(writes()[0].form).toEqual({ cancel_at_period_end: "true" });
     expect(mine()).toMatchObject({ cancel_at_period_end: true, status: "active" });
     await vi.waitFor(() => expect(kinds()).toEqual(["renewal_turned_off", "email_sent"]));
     expect(h.db.tables.membership_events[0]).toMatchObject({ actor: "customer" });
@@ -177,13 +195,58 @@ describe("cancel", () => {
     expect(h.claim).not.toHaveBeenCalled();
   });
 
+  it("ends a renewal whose charge has started, so the card is not charged", async () => {
+    vi.setSystemTime(new Date("2028-04-10T16:20:00.000Z"));
+    seed({ current_period_end: "2029-04-10T16:00:00.000Z" });
+    invoices = [{ id: "in_1", status: "draft", billing_reason: "subscription_cycle" }];
+    expect(await cancelMembershipRenewalAction()).toMatchObject({
+      ok: true,
+      message: "Renewal canceled. Your membership ended April 10, 2028.",
+    });
+    expect(writes().map((c) => `${c.method} ${c.path}`)).toEqual([
+      "DELETE /subscriptions/sub_1",
+      "POST /invoices/in_1",
+    ]);
+    expect(h.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("states the end of a year charged a moment ago", async () => {
+    vi.setSystemTime(new Date("2028-04-10T17:20:00.000Z"));
+    seed({ current_period_end: "2029-04-10T16:00:00.000Z" });
+    invoices = [{ id: "in_1", status: "paid", billing_reason: "subscription_cycle" }];
+    expect(await cancelMembershipRenewalAction()).toMatchObject({
+      message: "Renewal canceled. You have Beacon Plus through April 10, 2029.",
+    });
+  });
+
   it("ends a declined renewal at once, keyed as the ended email", async () => {
     seed({ status: "past_due" });
+    renewalStatus = "past_due";
     expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true });
-    expect(calls[0].method).toBe("DELETE");
+    expect(writes()[0].method).toBe("DELETE");
     expect(mine()).toMatchObject({ status: "canceled", cancel_reason: "customer" });
     expect(h.db.tables.membership_events.at(-1)?.data).toMatchObject({ key: "ended:row-1" });
     expect(h.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends no second ended email when the webhook's is already claimed", async () => {
+    seed({ status: "past_due" });
+    renewalStatus = "past_due";
+    h.db.tables.membership_events.push({
+      id: "webhook",
+      kind: "email_sent",
+      data: { key: "ended:row-1", status: "sending" },
+    });
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true });
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it("still reports the cancel when its email cannot be claimed", async () => {
+    seed({ status: "past_due" });
+    renewalStatus = "past_due";
+    h.db.failNext("membership_events", "select");
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: true });
+    expect(mine()).toMatchObject({ status: "canceled" });
   });
 
   it.each(["active", "past_due"])("leaves a %s row as it was when Stripe fails", async (status) => {
@@ -218,6 +281,17 @@ describe("resume", () => {
       message: expect.stringContaining("Your card was declined."),
     });
     expect(calls).toHaveLength(0);
+  });
+
+  it("counts the time left to fix a card from the decline", async () => {
+    seed({ status: "past_due", past_due_since: "2027-08-01T12:00:00.000Z" });
+    Object.assign(h.db.tables.membership_periods[0], {
+      order_id: "order-1",
+      ends_at: "2027-02-01T05:00:00.000Z",
+    });
+    expect(await resumeMembershipRenewalAction()).toMatchObject({
+      message: "Your card was declined. Update it by August 8, 2027 to keep Beacon Plus.",
+    });
   });
 
   it("says an ended membership has ended", async () => {
@@ -268,6 +342,15 @@ describe("change plan", () => {
   it("does nothing for the plan already set", async () => {
     expect(await changeMembershipPlanAction("yearly")).toMatchObject({ ok: true, changed: false });
     expect(calls).toHaveLength(0);
+  });
+
+  it("asks to try again while a renewal charge is in progress", async () => {
+    invoices = [{ id: "in_1", status: "open", billing_reason: "subscription_cycle" }];
+    expect(await changeMembershipPlanAction("monthly")).toMatchObject({
+      ok: false,
+      message: "Your renewal is being processed right now. Try again in about an hour.",
+    });
+    expect(writes()).toHaveLength(0);
   });
 
   it("asks for renewal to be on first", async () => {

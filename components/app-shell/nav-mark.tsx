@@ -4,12 +4,16 @@
  */
 import type { NavPlusMark } from "@/lib/nav-types";
 
-export function NavMark({ mark }: { mark: NavPlusMark }) {
+/** Under the label and narrow, for a phone tab about 43 px wide inside. */
+const COMPACT = "mx-auto mt-0.5 block w-fit px-[3px]";
+
+export function NavMark({ mark, compact = false }: { mark: NavPlusMark; compact?: boolean }) {
   const feature = mark === "plus-feature";
+  const place = compact ? COMPACT : "ml-2";
   return (
     <>
       <span className="sr-only">{feature ? ", Beacon " : ", included with your Beacon "}</span>
-      <span className={feature ? "ss-tag ss-tag-lamp ml-2" : "ss-tag ml-2"}>Plus</span>
+      <span className={`ss-tag ${feature ? "ss-tag-lamp " : ""}${place}`}>Plus</span>
       {feature && <span className="sr-only"> feature</span>}
     </>
   );

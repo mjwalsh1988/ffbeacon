@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMMERCE_SETTINGS } from "@/lib/commerce/default-settings";
 import type { CommerceSettings } from "@/lib/commerce/settings";
 import { handleRenewalEvent, type RenewalEvent } from "./renewals";
+import { sendMembershipEmail } from "./notify";
+import { STRIPE_PRODUCTS } from "./stripe";
 import { fakeDb } from "./test-db";
+import type { MembershipPlan } from "./types";
 
 const mocks = vi.hoisted(() => ({
   fulfill: vi.fn(),
@@ -59,9 +62,11 @@ function seed(
     membership_periods: periods,
   });
   (db.client as unknown as { rpc: unknown }).rpc = async (
-    _name: string,
+    name: string,
     args: Record<string, unknown>,
   ) => {
+    // The other call is the customer lookup for the receipt.
+    if (name !== "try_mark_order_paid") return { data: [], error: null };
     const order = db.tables.orders.find((o) => o.id === args.p_order_id)!;
     if (order.payment_status === "paid") return { data: false, error: null };
     Object.assign(order, {
@@ -118,6 +123,16 @@ const paid = async (patch: Record<string, unknown> = {}) => {
   };
   return handleRenewalEvent(db.client, event, settings, {});
 };
+
+/** The invoice line and the subscription item for a plan, as Stripe sends them. */
+const line = (plan: MembershipPlan, amount: number) => ({
+  amount,
+  pricing: { price_details: { product: STRIPE_PRODUCTS[plan].id } },
+});
+const item = (plan: MembershipPlan, amount: number) => ({
+  current_period_end: seconds("2027-09-01T12:00:00Z"),
+  price: { product: STRIPE_PRODUCTS[plan].id, unit_amount: amount },
+});
 
 const row = () => db.tables.membership_subscriptions[0];
 const kinds = () => (db.tables.membership_events ?? []).map((e) => e.kind);
@@ -287,6 +302,115 @@ describe("invoice.paid", () => {
   });
 });
 
+describe("a renewal that does not match the row", () => {
+  it("records a renewal whose plan is off sale", async () => {
+    db.tables.products.forEach((p) => (p.is_active = false));
+    await paid();
+    expect(db.tables.orders[0]).toMatchObject({ product_id: "p-monthly", payment_status: "paid" });
+  });
+
+  it.each([
+    ["the current line shape", line("monthly", 799)],
+    ["the older line shape", { amount: 799, price: { product: STRIPE_PRODUCTS.monthly.id } }],
+  ])("grants the plan that was billed, from %s", async (_name, billed) => {
+    seed({ plan: "yearly", renewal_list_cents: 8999, renewal_amount_cents: 8999 });
+    subscription = stripeSub({ items: { data: [item("monthly", 799)] } });
+    await paid({ amount_paid: 799, lines: { data: [billed] } });
+    expect(db.tables.orders[0]).toMatchObject({
+      product_id: "p-monthly",
+      amount_cents: 799,
+      list_price_cents: 799,
+      discount_cents: 0,
+      context: { plan: "monthly", includedReview: null },
+    });
+    expect(kinds()).toContain("renewal_plan_mismatch");
+    expect(kinds()).not.toContain("renewal_amount_mismatch");
+    expect(row()).toMatchObject({ plan: "monthly", renewal_amount_cents: 799 });
+  });
+
+  it("grants the year that was billed when the row has already moved to monthly", async () => {
+    subscription = stripeSub({ items: { data: [item("monthly", 999)] } });
+    await paid({ amount_paid: 8999, lines: { data: [line("yearly", 8999)] } });
+    expect(db.tables.orders[0]).toMatchObject({
+      product_id: "p-yearly",
+      amount_cents: 8999,
+      context: { plan: "yearly", includedReview: "premium" },
+    });
+    expect(row()).toMatchObject({ plan: "monthly", renewal_amount_cents: 999 });
+  });
+});
+
+describe("a failure after the payment is recorded", () => {
+  it("still hands back the emails, and the retry finishes the row", async () => {
+    seed({ status: "past_due", past_due_since: PAID_AT });
+    db.failNext("membership_subscriptions", "update");
+    const first = await paid();
+    expect(first).toMatchObject({ handled: true, retry: true });
+    expect(first.followUp).toBeTypeOf("function");
+    expect(row().status).toBe("past_due");
+
+    const again = await paid();
+    expect(again.retry).toBeUndefined();
+    expect(again.followUp).toBeUndefined();
+    expect(row()).toMatchObject({ status: "active", past_due_since: null });
+    expect(db.tables.orders).toHaveLength(1);
+  });
+
+  it("does not let an old paid invoice hide a later decline", async () => {
+    await paid();
+    Object.assign(row(), { status: "past_due", past_due_since: PAID_AT });
+    subscription = stripeSub({ status: "past_due" });
+    await paid();
+    expect(row()).toMatchObject({ status: "past_due", past_due_since: PAID_AT });
+  });
+});
+
+describe("a Stripe subscription no row names", () => {
+  const ROW_ID = "22222222-2222-4222-8222-222222222222";
+  const orphan = (metadata: Record<string, string> = {}) => ({
+    parent: {
+      subscription_details: {
+        subscription: "sub_x",
+        metadata: { product: "ffbeacon_membership", ...metadata },
+      },
+    },
+  });
+
+  it("finds the row by the id in the metadata and links it", async () => {
+    seed({ id: ROW_ID, stripe_subscription_id: null });
+    expect(await paid(orphan({ subscription_row_id: ROW_ID }))).toMatchObject({ reason: "renewed" });
+    expect(row().stripe_subscription_id).toBe("sub_x");
+    expect(db.tables.orders[0]).toMatchObject({ payment_status: "paid", subscription_id: ROW_ID });
+  });
+
+  it.each([
+    [{ status: "canceled", cancel_reason: "refund", stripe_subscription_id: null }, "subscription_cancel_failed"],
+    [{ stripe_subscription_id: "sub_other" }, "renewal_unrecognized"],
+  ])("records the payment and tells the admin for a row like %j", async (patch, kind) => {
+    seed({ id: ROW_ID, ...patch });
+    const before = row().status;
+    const result = await paid(orphan({ subscription_row_id: ROW_ID }));
+    // The database numbers an order; the stand-in does not.
+    db.tables.orders[0].order_number = "FFB-100001";
+    await result.followUp?.();
+    expect(db.tables.orders[0].payment_status).toBe("paid");
+    expect(row().status).toBe(before);
+    expect(kinds()).toContain(kind);
+    expect(mocks.send.mock.calls.some(([m]) => m.subject.startsWith("[Beacon Plus]"))).toBe(true);
+  });
+
+  it("reports a charge with no row at all, once", async () => {
+    const first = await paid(orphan({ subscription_row_id: ROW_ID }));
+    expect(first).toMatchObject({ handled: false, reason: "no-subscription" });
+    await first.followUp?.();
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+    expect(mocks.send.mock.calls[0][0].text).toContain("sub_x");
+    const again = await paid(orphan({ subscription_row_id: ROW_ID }));
+    expect(again.followUp).toBeUndefined();
+    expect(kinds()).toEqual(["renewal_unrecognized"]);
+  });
+});
+
 describe("invoice.payment_failed", () => {
   it("marks past due and emails once across retries", async () => {
     await run("invoice.payment_failed", invoice());
@@ -295,6 +419,25 @@ describe("invoice.payment_failed", () => {
     expect(row().past_due_since).toBe("2027-08-01T12:00:00.000Z");
     expect(mocks.send).toHaveBeenCalledTimes(1);
     expect(kinds().filter((k) => k === "payment_failed")).toHaveLength(1);
+  });
+
+  it("counts the grace days of a season pass from the decline, not from the season's end", async () => {
+    const pass = {
+      id: "m1",
+      user_id: "u1",
+      subscription_id: null,
+      order_id: "o1",
+      ends_at: "2027-02-01T05:00:00Z",
+      revoked_at: null,
+    };
+    seed({ plan: "season", origin_order_id: "o1" }, [pass]);
+    await run("invoice.payment_failed", invoice());
+    expect(mocks.send.mock.calls[0][0].text).toContain("Your access continues through August 8, 2027.");
+  });
+
+  it("names no date when no paid window stands", async () => {
+    await run("invoice.payment_failed", invoice());
+    expect(mocks.send.mock.calls[0][0].text).not.toContain("continues through");
   });
 
   it("tries the email again after a failed send", async () => {
@@ -315,12 +458,48 @@ describe("customer.subscription.updated", () => {
     ["past_due", "past_due"],
     ["unpaid", "canceled"],
   ])("maps %s to %s", async (from, to) => {
-    await run(
-      "customer.subscription.updated",
-      stripeSub({ status: from, cancel_at_period_end: true }),
-    );
+    subscription = stripeSub({ status: from, cancel_at_period_end: true });
+    await run("customer.subscription.updated", subscription);
     expect(row()).toMatchObject({ status: to, cancel_at_period_end: true });
     expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("writes what Stripe says now, not what a late event says", async () => {
+    seed({ status: "past_due", past_due_since: PAID_AT });
+    subscription = stripeSub({ status: "past_due", cancel_at_period_end: true });
+    await run("customer.subscription.updated", stripeSub({ status: "active" }));
+    expect(row()).toMatchObject({
+      status: "past_due",
+      past_due_since: PAID_AT,
+      cancel_at_period_end: true,
+    });
+    subscription = stripeSub();
+    await run("customer.subscription.updated", stripeSub({ status: "past_due" }));
+    expect(row()).toMatchObject({ status: "active", past_due_since: null, cancel_at_period_end: false });
+  });
+
+  it("dates a decline that arrives here before payment_failed", async () => {
+    subscription = stripeSub({ status: "past_due" });
+    await run("customer.subscription.updated", subscription);
+    expect(row().past_due_since).toBe("2027-08-01T12:00:00.000Z");
+  });
+
+  it("syncs the plan and the amount from the subscription item", async () => {
+    seed({ plan: "yearly", renewal_list_cents: 8999, renewal_amount_cents: 8999, coupon_code: "X" });
+    subscription = stripeSub({ items: { data: [item("monthly", 999)] } });
+    await run("customer.subscription.updated", stripeSub());
+    expect(row()).toMatchObject({
+      plan: "monthly",
+      renewal_list_cents: 999,
+      renewal_amount_cents: 999,
+      coupon_code: null,
+    });
+  });
+
+  it("asks for a retry when Stripe cannot be read", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 500 })));
+    await expect(run("customer.subscription.updated", stripeSub())).rejects.toThrow();
+    expect(row().status).toBe("active");
   });
 
   it("never revives a canceled row", async () => {
@@ -361,5 +540,24 @@ describe("customer.subscription.deleted", () => {
     expect(row()).toMatchObject({ status: "canceled", cancel_reason: reason });
     expect(mocks.send).toHaveBeenCalledTimes(emails);
     expect(kinds().filter((k) => k === "subscription_ended")).toHaveLength(1);
+  });
+});
+
+describe("sendMembershipEmail", () => {
+  it("sends once when two runs start together", async () => {
+    const args = {
+      userId: "u1",
+      subscriptionId: "s1",
+      template: "membership_ended" as const,
+      key: "ended:s1",
+      email: { subject: "Ended", html: "", text: "" },
+    };
+    await Promise.all([sendMembershipEmail(db.client, args), sendMembershipEmail(db.client, args)]);
+    await sendMembershipEmail(db.client, args);
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+    const sent = db.tables.membership_events.filter(
+      (e) => (e.data as { status: string }).status === "sent",
+    );
+    expect(sent).toHaveLength(1);
   });
 });

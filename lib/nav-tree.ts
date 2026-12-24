@@ -298,6 +298,13 @@ const ALL_SECTIONS: SiteNavNode[] = [
         icon: "receipt",
       },
       {
+        id: "/my-beacon/membership",
+        label: "Membership",
+        href: "/my-beacon/membership",
+        hint: "Your plan, dates and payments",
+        icon: "badgeCheck",
+      },
+      {
         id: "/my-beacon/draft-tracker",
         label: "Draft Tracker",
         href: "/my-beacon/draft-tracker",
@@ -396,6 +403,14 @@ const ALL_SECTIONS: SiteNavNode[] = [
           "/admin/orders/settings",
           "/admin/orders/new",
         ],
+      },
+      {
+        // Members, Settings and Analytics are linked inside the section.
+        id: "/admin/membership",
+        label: "Membership",
+        href: "/admin/membership",
+        hint: "Beacon Plus members",
+        icon: "badgeCheck",
       },
       {
         id: "/admin/market-signals",

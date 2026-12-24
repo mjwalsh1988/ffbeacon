@@ -12,7 +12,7 @@ import { GamePlanIncludes } from "./game-plan-includes";
 
 export type LockedGrade =
   | { kind: "grade"; overall: number }
-  /** No stored grade to show. */
+  /** No stored grade, and none could be worked out just now. */
   | { kind: "none" }
   /** No team matched the reader and none was asked for. */
   | { kind: "pick"; action: string; username: string | null; teams: { rosterId: number; name: string }[] }
@@ -43,6 +43,7 @@ export function LockedGamePlan({
   draftLine: boolean;
 }) {
   const picking = grade.kind === "pick";
+  const buyLabel = notice?.kind === "ended" ? "Start Beacon Plus again" : "Get Beacon Plus";
   return (
     <div className="mt-6">
       <section aria-labelledby="locked-title">
@@ -59,7 +60,6 @@ export function LockedGamePlan({
               <span className="ss-label"> out of 10</span>
             </p>
             <p className="mt-2 max-w-[65ch] text-[17px] leading-relaxed text-ink">
-              {notice?.kind === "ended" ? `Your membership ended on ${notice.through}. ` : ""}
               {own ? "This is your real grade." : `This is the real grade for ${teamName}.`} It measures{" "}
               {own ? "your" : "the"} roster against the other {teamCount - 1} teams in {leagueName}.
             </p>
@@ -67,7 +67,9 @@ export function LockedGamePlan({
           </>
         )}
         {grade.kind === "none" && (
-          <p className="mt-3 max-w-[65ch] text-[17px] text-ink">We do not have a grade for this team yet.</p>
+          <p className="mt-3 max-w-[65ch] text-[17px] text-ink">
+            We do not have a grade for this team yet. Reload the page to try again.
+          </p>
         )}
         {grade.kind === "empty" && (
           <p className="mt-3 text-[17px] text-ink">This team has no players yet, so it has no grade.</p>
@@ -97,8 +99,11 @@ export function LockedGamePlan({
           </form>
         )}
 
+        {grade.kind !== "no-coverage" && notice?.kind === "ended" && (
+          <p className="mt-3 text-[17px] text-ink">Your membership ended on {notice.through}.</p>
+        )}
         {grade.kind !== "no-coverage" && (
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="mt-5flex flex-wrap items-center gap-x-5 gap-y-2">
             {notice?.kind === "pending" ? (
               <>
                 <p className="max-w-[65ch] text-[15px] text-ink">
@@ -110,7 +115,7 @@ export function LockedGamePlan({
               </>
             ) : notice?.kind === "between" ? (
               <>
-                <p className="text-[15px] text-ink">Your season pass starts again on {notice.startsOn}.</p>
+                <p className="text-[15px] text-ink">Your season pass starts on {notice.startsOn}.</p>
                 <Link href={"/plus" as Route} className="ss-btn ss-btn-outline">
                   Get access before then
                 </Link>
@@ -118,10 +123,12 @@ export function LockedGamePlan({
             ) : (
               <>
                 <Link href={"/plus" as Route} className="ss-btn ss-btn-violet">
-                  {notice?.kind === "ended" ? "Start Beacon Plus again" : "Get Beacon Plus"}
+                  {buyLabel}
                 </Link>
                 <span className="text-sm text-ink-muted">
-                  {monthlyPrice ? `From ${monthlyPrice} a month. ` : ""}Cancel any time.
+                  {monthlyPrice
+                    ? `From ${monthlyPrice} a month by card. It renews each month until you cancel.`
+                    : "A card plan renews until you cancel."}
                 </span>
               </>
             )}
@@ -136,23 +143,33 @@ export function LockedGamePlan({
         <>
           <ExampleGamePlan />
           <GamePlanIncludes draftLine={draftLine} />
-          <section aria-labelledby="open-title" className="ss-section mt-10">
-            <h2 id="open-title" className="ss-display break-words text-[32px] text-ink sm:text-[40px]">
-              {picking ? "Open your Game Plan" : `Open ${teamName}'s Game Plan`}
-            </h2>
-            <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
-              {monthlyPrice ? `Beacon Plus is ${monthlyPrice} a month by card, and it ` : "Beacon Plus "}
-              covers every league on your account.
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link href={"/plus" as Route} className="ss-btn">
-                Get Beacon Plus
-              </Link>
-              <Link href={"/plus#plans-title" as Route} className={TEXT_LINK}>
-                Compare the three plans
-              </Link>
-            </div>
-          </section>
+          {/* A reader whose order is waiting is not asked to buy again. */}
+          {notice?.kind !== "pending" && (
+            <section aria-labelledby="open-title" className="ss-section mt-10">
+              <h2 id="open-title" className="ss-display break-words text-[32px] text-ink sm:text-[40px]">
+                {picking ? "Open your Game Plan" : `Open ${teamName}'s Game Plan`}
+              </h2>
+              <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
+                {monthlyPrice
+                  ? `Beacon Plus is ${monthlyPrice} a month by card and renews until you cancel. It covers every league on your account.`
+                  : "Beacon Plus covers every league on your account."}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                {notice?.kind === "between" ? (
+                  <Link href={"/plus" as Route} className="ss-btn ss-btn-outline">
+                    Get access before then
+                  </Link>
+                ) : (
+                  <Link href={"/plus" as Route} className="ss-btn">
+                    {buyLabel}
+                  </Link>
+                )}
+                <Link href={"/plus#plans-title" as Route} className={TEXT_LINK}>
+                  Compare the three plans
+                </Link>
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

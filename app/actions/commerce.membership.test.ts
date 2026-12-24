@@ -50,13 +50,15 @@ const ORDER_ID = "11111111-1111-1111-1111-111111111111";
 const stored = { kind: "membership", seasonYear: 2027, autoRenew: true, renewalCents: 4499 };
 const fresh = { kind: "membership", seasonYear: 2028, autoRenew: true, renewalCents: 4499 };
 
-function seed(status: string) {
+function seed(status: string, over: Record<string, unknown> = {}) {
   const order = {
     id: ORDER_ID,
     user_id: "u",
     payment_method: "stripe",
     payment_status: status,
+    created_at: new Date().toISOString(),
     context: stored,
+    ...over,
   };
   h.order = { ...order };
   h.db = fakeDb({ orders: [order] });
@@ -107,6 +109,41 @@ describe("reopening an expired membership order", () => {
     h.db.failNext("orders", "update", { code: "23505", message: "duplicate" });
     expect(await run()).toEqual({ ok: true, redirect: "/my-beacon/orders/open" });
     expect(h.stripe).not.toHaveBeenCalled();
+  });
+
+  describe("one still open after its day", () => {
+    const old = { created_at: new Date(Date.now() - 25 * 3_600_000).toISOString() };
+
+    it("is closed first, then takes its new quote", async () => {
+      seed("unpaid", old);
+      expect(await startStripeCheckoutAction(ORDER_ID)).toMatchObject({ ok: true });
+      expect(h.check.mock.calls[0][1]).toMatchObject({ payment_status: "expired" });
+      expect(h.db.tables.orders[0]).toMatchObject({ payment_status: "unpaid", context: fresh });
+    });
+
+    it("stays closed when its price has moved, so a new one can be started", async () => {
+      seed("unpaid", old);
+      h.check.mockResolvedValue({ ok: false, message: "The price of this order has changed." });
+      expect(await startStripeCheckoutAction(ORDER_ID)).toMatchObject({ ok: false });
+      expect(h.db.tables.orders[0].payment_status).toBe("expired");
+      expect(h.stripe).not.toHaveBeenCalled();
+    });
+
+    it("is left alone while its card page may still be paid", async () => {
+      seed("unpaid", old);
+      h.close.mockResolvedValue("pending");
+      expect(await switchPaymentMethodAction(ORDER_ID, "venmo")).toMatchObject({ ok: false });
+      expect(h.db.tables.orders[0].payment_status).toBe("unpaid");
+      expect(h.check).not.toHaveBeenCalled();
+    });
+  });
+
+  it("counts the PayPal window from the price, not from the switch", async () => {
+    const created = Date.now() - 20 * 3_600_000;
+    seed("unpaid", { created_at: new Date(created).toISOString() });
+    h.check.mockResolvedValue({ ok: true, rewrite: null });
+    await switchPaymentMethodAction(ORDER_ID, "paypal");
+    expect(h.db.tables.orders[0].expires_at).toBe(new Date(created + 7 * 86_400_000).toISOString());
   });
 
   it("leaves an order inside its payment window as it was", async () => {

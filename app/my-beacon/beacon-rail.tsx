@@ -89,6 +89,14 @@ export function BeaconRail({ facts }: { facts: BeaconRailFacts }) {
           {facts.sleeperUsername ? "Manage your leagues" : "Connect your Sleeper account"}
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
+        <br />
+        <Link
+          href="/my-beacon/membership"
+          className="inline-flex min-h-11 items-center gap-2 text-[15px] font-bold text-ink underline underline-offset-4"
+        >
+          Your Beacon Plus membership
+          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
       </Panel>
 
       {facts.isAdmin && (

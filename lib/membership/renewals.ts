@@ -1,31 +1,32 @@
 /**
  * What Stripe says about a running renewal: a paid renewal, a declined card, a
  * changed or ended subscription. Every handler is safe to run again. A thrown
- * error means a write must be retried.
+ * error means a write must be retried. Once a payment is recorded nothing throws:
+ * the emails are handed back, with `retry` set when a later write still has to
+ * be done.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import { createOrderResult, markPaidIfWon } from "@/lib/commerce/orders";
-import {
-  loadMembershipProducts,
-  snapshotProduct,
-} from "@/lib/commerce/products";
+import { formatMoney } from "@/lib/commerce/constants";
+import { loadAllProducts, snapshotProduct } from "@/lib/commerce/products";
 import type { CommerceSettings } from "@/lib/commerce/settings";
-import type { Order } from "@/lib/commerce/types";
+import type { Order, Product } from "@/lib/commerce/types";
 import {
   buildMembershipEndedEmail,
   buildPaymentFailedEmail,
 } from "@/lib/email/membership-emails";
 import { retrieveSubscription, stripeRequest } from "@/lib/stripe/client";
+import { graceEndsAt } from "./access";
 import { insertMembershipEvent } from "./events";
-import { sendMembershipEmail } from "./notify";
+import { notifyMembershipAdmin, sendMembershipEmail } from "./notify";
 import { includedReviewFor } from "./perks";
 import { MIN_CHARGE_CENTS } from "./pricing";
 import { seasonAt, seasonWindow } from "./seasons";
 import { loadMembershipSettings, loadMembershipSettingsStrict } from "./settings";
 import { loadPeriods } from "./store";
-import type { SubscriptionRow } from "./stripe";
+import { STRIPE_PRODUCTS, type SubscriptionRow } from "./stripe";
 import type { MembershipContext, MembershipPlan } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -52,6 +53,8 @@ export interface RenewalHandled {
   orderId?: string | null;
   /** Email work, for the route to run after it has answered. */
   followUp?: () => Promise<void>;
+  /** A write failed after the payment was recorded: run followUp, then try again. */
+  retry?: boolean;
 }
 
 type Ref = string | { id?: string } | null | undefined;
@@ -69,6 +72,14 @@ type Invoice = {
   subscription?: Ref;
   subscription_details?: { metadata?: Metadata } | null;
   payment_intent?: Ref;
+  lines?: { data?: InvoiceLine[] } | null;
+};
+
+/** Both line shapes: `pricing` since API 2025-03-31, `price` before it. */
+type InvoiceLine = {
+  amount?: number;
+  pricing?: { price_details?: { product?: Ref } | null } | null;
+  price?: { product?: Ref } | null;
 };
 
 type StripeSubscriptionObject = {
@@ -76,11 +87,17 @@ type StripeSubscriptionObject = {
   status?: string;
   cancel_at_period_end?: boolean;
   current_period_end?: number | null;
-  items?: { data?: Array<{ current_period_end?: number | null }> };
+  items?: {
+    data?: Array<{
+      current_period_end?: number | null;
+      price?: { product?: Ref; unit_amount?: number | null } | null;
+    }>;
+  };
   metadata?: Metadata;
 };
 
 const PRODUCT = "ffbeacon_membership";
+const UUID = /^[0-9a-f-]{36}$/;
 
 const idOf = (value: Ref) =>
   typeof value === "string" ? value : (value?.id ?? null);
@@ -113,6 +130,56 @@ function periodEndOf(sub: StripeSubscriptionObject): string | null {
   const seconds =
     sub.items?.data?.[0]?.current_period_end ?? sub.current_period_end;
   return seconds ? iso(seconds) : null;
+}
+
+/** The plan behind one of our fixed Stripe product ids. */
+function planOfProduct(product: Ref): MembershipPlan | null {
+  const id = idOf(product);
+  const plans = Object.keys(STRIPE_PRODUCTS) as MembershipPlan[];
+  return plans.find((plan) => STRIPE_PRODUCTS[plan].id === id) ?? null;
+}
+
+/** The plan and price the invoice billed, which the row can disagree with. */
+function billedBy(invoice: Invoice): { plan: MembershipPlan; amountCents: number | null } | null {
+  for (const line of invoice.lines?.data ?? []) {
+    const plan = planOfProduct(line.pricing?.price_details?.product ?? line.price?.product);
+    if (plan) return { plan, amountCents: line.amount ?? null };
+  }
+  return null;
+}
+
+/** A plan that is off sale stops new purchases, never a renewal already running. */
+async function productFor(admin: Client, plan: MembershipPlan): Promise<Product> {
+  const product = (await loadAllProducts(admin)).find((p) => p.membership_plan === plan);
+  if (!product) throw new Error(`There is no product for the ${plan} plan.`);
+  return product;
+}
+
+/** The plan and the amounts Stripe will charge next, where the row differs. */
+async function billingTerms(
+  admin: Client,
+  row: SubscriptionRow,
+  sub: StripeSubscriptionObject,
+): Promise<Update> {
+  const price = sub.items?.data?.[0]?.price;
+  const plan = planOfProduct(price?.product);
+  const amount = price?.unit_amount;
+  if (!plan || typeof amount !== "number") return {};
+  if (plan === row.plan) {
+    if (amount === row.renewal_amount_cents) return {};
+    return {
+      renewal_amount_cents: amount,
+      renewal_list_cents: Math.max(row.renewal_list_cents, amount),
+    };
+  }
+  const list = Math.max((await productFor(admin, plan)).price_cents, amount);
+  return {
+    plan,
+    renewal_amount_cents: amount,
+    renewal_list_cents: list,
+    // Charged in full, so the code did not follow the change of plan.
+    ...(amount === list ? { coupon_id: null, coupon_code: null } : {}),
+  };
 }
 
 async function findRow(
@@ -151,17 +218,121 @@ async function accessEnd(
   return periods.find((p) => !p.revokedAt)?.endsAt ?? null;
 }
 
-async function ourInvoice(
-  admin: Client,
-  invoice: Invoice,
-): Promise<{ row: SubscriptionRow; invoiceId: string } | RenewalHandled> {
+interface OurInvoice {
+  invoiceId: string;
+  stripeId: string;
+  metadata: NonNullable<Metadata>;
+}
+
+/** Null when the invoice is not for a membership of ours. */
+function ourInvoice(invoice: Invoice): OurInvoice | null {
   const details = invoice.parent?.subscription_details;
   const stripeId = idOf(details?.subscription ?? invoice.subscription);
   const metadata = details?.metadata ?? invoice.subscription_details?.metadata;
-  if (!invoice.id || !stripeId || metadata?.product !== PRODUCT)
-    return ignored("not-membership");
-  const row = await findRow(admin, stripeId);
-  return row ? { row, invoiceId: invoice.id } : ignored("no-subscription");
+  if (!invoice.id || !stripeId || metadata?.product !== PRODUCT) return null;
+  return { invoiceId: invoice.id, stripeId, metadata };
+}
+
+/**
+ * The row for an invoice, by its Stripe id or, when no row has that id, by the
+ * row id kept in the metadata. A row that never recorded an id takes this one.
+ * The row can still belong to another Stripe subscription; the caller checks.
+ */
+async function rowForInvoice(admin: Client, ours: OurInvoice): Promise<SubscriptionRow | null> {
+  const known = await findRow(admin, ours.stripeId);
+  if (known) return known;
+  const rowId = ours.metadata.subscription_row_id;
+  if (!rowId || !UUID.test(rowId)) return null;
+  const { data, error } = await admin
+    .from("membership_subscriptions")
+    .select("*")
+    .eq("id", rowId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data || data.stripe_subscription_id) return data;
+  const stored = await admin
+    .from("membership_subscriptions")
+    .update({ stripe_subscription_id: ours.stripeId })
+    .eq("id", rowId)
+    .is("stripe_subscription_id", null);
+  if (stored.error) throw new Error(stored.error.message);
+  return { ...data, stripe_subscription_id: ours.stripeId };
+}
+
+/** Stripe took a renewal payment that no row accounts for. Reported once. */
+async function unrecognizedRenewal(
+  admin: Client,
+  invoice: Invoice,
+  ours: OurInvoice,
+  settings: CommerceSettings,
+): Promise<RenewalHandled> {
+  const result = ignored("no-subscription");
+  const earlier = await admin
+    .from("membership_events")
+    .select("id")
+    .eq("kind", "renewal_unrecognized")
+    .eq("data->>invoiceId", ours.invoiceId)
+    .limit(1);
+  if (earlier.error) throw new Error(earlier.error.message);
+  if (earlier.data?.length) return result;
+  await insertMembershipEvent(admin, {
+    // The account may be gone, so its id is data and not a reference.
+    userId: null,
+    kind: "renewal_unrecognized",
+    title: "Stripe charged a renewal this site has no record of",
+    data: {
+      invoiceId: ours.invoiceId,
+      stripeSubscriptionId: ours.stripeId,
+      paidCents: invoice.amount_paid ?? 0,
+      userId: ours.metadata.user_id ?? null,
+    },
+  });
+  return {
+    ...result,
+    followUp: () =>
+      notifyMembershipAdmin(settings, {
+        subject: "A renewal was charged with no membership on record",
+        lines: [
+          `Stripe charged ${formatMoney(invoice.amount_paid ?? 0)} for a Beacon Plus renewal, and this site has no subscription that matches it. No access was given.`,
+          `Stripe subscription: ${ours.stripeId}. Invoice: ${ours.invoiceId}. Account: ${ours.metadata.user_id ?? "not named"}.`,
+          "Open the subscription in Stripe. Cancel it if it should not be running, and refund the payment if nothing was owed.",
+        ],
+      }),
+  };
+}
+
+/** A payment was recorded for a subscription this site had ended or never linked. */
+async function strayRenewal(
+  admin: Client,
+  row: SubscriptionRow,
+  ours: OurInvoice,
+  order: Order,
+  settings: CommerceSettings,
+): Promise<void> {
+  const linked = row.stripe_subscription_id === ours.stripeId;
+  await insertMembershipEvent(admin, {
+    userId: row.user_id,
+    // The cancel retry acts on the row's own subscription, so only that one is named so.
+    kind: linked ? "subscription_cancel_failed" : "renewal_unrecognized",
+    subscriptionId: row.id,
+    orderId: order.id,
+    title: linked
+      ? "A canceled renewal is still charging. Cancel it in Stripe."
+      : "A second Stripe subscription is charging this account. Cancel it in Stripe.",
+    data: {
+      invoiceId: ours.invoiceId,
+      stripeSubscriptionId: ours.stripeId,
+      reason: linked ? row.cancel_reason : null,
+    },
+  });
+  await notifyMembershipAdmin(settings, {
+    subject: "A renewal that should have stopped was charged",
+    lines: [
+      `Stripe charged a Beacon Plus renewal that this site does not have running. The payment is recorded as order ${order.order_number} and access was given for it.`,
+      `Stripe subscription: ${ours.stripeId}. Invoice: ${ours.invoiceId}.`,
+      "Open the subscription in Stripe and cancel it. Refund the order if the member had canceled.",
+    ],
+  });
 }
 
 /** Null when the invoice took no card payment, such as a waived amount. */
@@ -196,24 +367,34 @@ async function orderForInvoice(
 async function createRenewalOrder(
   admin: Client,
   row: SubscriptionRow,
+  invoice: Invoice,
   invoiceId: string,
-  paidCents: number,
   paidAtIso: string,
 ): Promise<Order> {
-  const plan = row.plan as MembershipPlan;
-  const product = (await loadMembershipProducts(admin))[plan];
-  if (!product)
-    throw new Error(`There is no active product for the ${plan} plan.`);
+  const paidCents = invoice.amount_paid ?? 0;
+  const billed = billedBy(invoice);
+  // What was billed is what was bought, whatever the row says.
+  const plan = billed?.plan ?? (row.plan as MembershipPlan);
+  const changed = plan !== row.plan;
+  const product = await productFor(admin, plan);
+  const expectedCents = changed
+    ? (billed?.amountCents ?? paidCents)
+    : row.renewal_amount_cents;
+  const rowListCents = changed
+    ? row.coupon_code
+      ? product.price_cents
+      : expectedCents
+    : row.renewal_list_cents;
   // Strict: a failed read throws, the webhook fails and Stripe sends the event again.
   const settings = await loadMembershipSettingsStrict(admin);
-  const listCents = Math.max(row.renewal_list_cents, paidCents);
+  const listCents = Math.max(rowListCents, paidCents);
   const discountCents = listCents - paidCents;
   const seasonYear =
     plan === "season" ? seasonAt(new Date(paidAtIso), settings).year : null;
 
   // Nothing was expected and nothing was taken: the recurring coupon covered it.
   const freeByCoupon =
-    row.renewal_amount_cents < MIN_CHARGE_CENTS && paidCents < MIN_CHARGE_CENTS;
+    expectedCents < MIN_CHARGE_CENTS && paidCents < MIN_CHARGE_CENTS;
 
   const context: MembershipContext = {
     kind: "membership",
@@ -268,17 +449,83 @@ async function createRenewalOrder(
     if (existing) return existing;
     throw new Error("The renewal order was not written.");
   }
-  if (paidCents !== row.renewal_amount_cents) {
+  if (changed) {
+    await insertMembershipEvent(admin, {
+      userId: row.user_id,
+      kind: "renewal_plan_mismatch",
+      subscriptionId: row.id,
+      orderId: created.order.id,
+      title: `A renewal billed the ${plan} plan while the membership said ${row.plan}`,
+      data: { invoiceId, billedPlan: plan, rowPlan: row.plan },
+    });
+  }
+  if (paidCents !== expectedCents) {
     await insertMembershipEvent(admin, {
       userId: row.user_id,
       kind: "renewal_amount_mismatch",
       subscriptionId: row.id,
       orderId: created.order.id,
       title: "A renewal charged a different amount than expected",
-      data: { invoiceId, paidCents, expectedCents: row.renewal_amount_cents },
+      data: { invoiceId, paidCents, expectedCents },
     });
   }
   return created.order;
+}
+
+/**
+ * Bring the row in line with Stripe after a paid renewal. `fresh` is false when
+ * the payment was recorded earlier: a later renewal may have been declined since,
+ * so then only Stripe can say the row is active.
+ */
+async function syncPaidRenewal(
+  admin: Client,
+  row: SubscriptionRow,
+  orderId: string,
+  paidAtIso: string,
+  fresh: boolean,
+): Promise<void> {
+  const read = await retrieveSubscription(row.stripe_subscription_id as string);
+  if (!read.ok) {
+    if (!fresh) throw new Error("Stripe could not read the renewed subscription.");
+    // customer.subscription.updated brings the other fields.
+    console.error(
+      "[membership] could not read the renewed subscription",
+      row.id,
+    );
+    await updateLive(admin, row.id, { status: "active", past_due_since: null });
+    return;
+  }
+  const sub = read.data as unknown as StripeSubscriptionObject;
+  const periodEnd = periodEndOf(sub);
+  const terms = await billingTerms(admin, row, sub);
+  const declinedSince = !fresh && statusOf(sub.status) === "past_due";
+  await updateLive(admin, row.id, {
+    ...(declinedSince ? {} : { status: "active", past_due_since: null }),
+    cancel_at_period_end: sub.cancel_at_period_end ?? false,
+    ...(periodEnd ? { current_period_end: periodEnd } : {}),
+    ...terms,
+  });
+  if ((terms.plan ?? row.plan) !== "season" || !periodEnd) return;
+  const membership = await loadMembershipSettings(admin);
+  const year = seasonAt(new Date(paidAtIso), membership).year;
+  const next = seasonWindow(year + 1, membership).startsAt;
+  // Within a day and a half counts as the same calendar day.
+  if (Math.abs(Date.parse(periodEnd) - next.getTime()) > 36 * 3_600_000) {
+    await insertMembershipEvent(admin, {
+      userId: row.user_id,
+      kind: "renewal_date_off",
+      subscriptionId: row.id,
+      orderId,
+      title: "The next season pass charge is not on the next season's first day",
+      data: { nextChargeAt: periodEnd, seasonStartsAt: next.toISOString() },
+    });
+  }
+}
+
+/** True when Stripe still runs this subscription. A failed read counts as running. */
+async function stillRuns(stripeId: string): Promise<boolean> {
+  const read = await retrieveSubscription(stripeId);
+  return !read.ok || statusOf(read.data.status) !== "canceled";
 }
 
 async function handleInvoicePaid(
@@ -288,23 +535,19 @@ async function handleInvoicePaid(
   metadata: Json,
 ): Promise<RenewalHandled> {
   const invoice = (event.data?.object ?? {}) as Invoice;
-  const found = await ourInvoice(admin, invoice);
-  if (!("row" in found)) return found;
+  const ours = ourInvoice(invoice);
+  if (!ours) return ignored("not-membership");
   if (invoice.billing_reason !== "subscription_cycle")
     return ignored("not-a-renewal");
-  const { row, invoiceId } = found;
+  const row = await rowForInvoice(admin, ours);
+  if (!row) return unrecognizedRenewal(admin, invoice, ours, settings);
+  const { invoiceId } = ours;
   const paidAt = invoice.status_transitions?.paid_at;
   const paidAtIso = paidAt ? iso(paidAt) : eventIso(event);
 
   const order =
     (await orderForInvoice(admin, invoiceId)) ??
-    (await createRenewalOrder(
-      admin,
-      row,
-      invoiceId,
-      invoice.amount_paid ?? 0,
-      paidAtIso,
-    ));
+    (await createRenewalOrder(admin, row, invoice, invoiceId, paidAtIso));
 
   let followUp: (() => Promise<void>) | undefined;
   if (order.payment_status === "unpaid") {
@@ -322,60 +565,56 @@ async function handleInvoicePaid(
     else if (marked.error) throw new Error(marked.error);
   }
 
-  const read = await retrieveSubscription(row.stripe_subscription_id as string);
-  if (!read.ok) {
-    // The order is paid and its emails must still go; customer.subscription.updated
-    // carries the same fields.
-    console.error(
-      "[membership] could not read the renewed subscription",
-      row.id,
-    );
-    await updateLive(admin, row.id, { status: "active", past_due_since: null });
-  } else {
-    const sub = read.data as unknown as StripeSubscriptionObject;
-    const periodEnd = periodEndOf(sub);
-    await updateLive(admin, row.id, {
-      status: "active",
-      past_due_since: null,
-      cancel_at_period_end: sub.cancel_at_period_end ?? false,
-      ...(periodEnd ? { current_period_end: periodEnd } : {}),
-    });
-    if (row.plan === "season" && periodEnd) {
-      const membership = await loadMembershipSettings(admin);
-      const year = seasonAt(new Date(paidAtIso), membership).year;
-      const next = seasonWindow(year + 1, membership).startsAt;
-      // Within a day and a half counts as the same calendar day.
-      if (Math.abs(Date.parse(periodEnd) - next.getTime()) > 36 * 3_600_000) {
-        await insertMembershipEvent(admin, {
-          userId: row.user_id,
-          kind: "renewal_date_off",
-          subscriptionId: row.id,
-          orderId: order.id,
-          title:
-            "The next season pass charge is not on the next season's first day",
-          data: { nextChargeAt: periodEnd, seasonStartsAt: next.toISOString() },
-        });
-      }
-    }
+  const result: RenewalHandled = {
+    handled: true,
+    reason: "renewed",
+    orderId: order.id,
+    followUp,
+  };
+  // From here the payment is recorded, and only this call has its emails.
+  if (row.status === "canceled" || row.stripe_subscription_id !== ours.stripeId) {
+    // The row is not this subscription's to update.
+    if (!followUp) return result;
+    const emails = followUp;
+    return {
+      ...result,
+      followUp: async () => {
+        try {
+          await emails();
+        } finally {
+          if (await stillRuns(ours.stripeId)) await strayRenewal(admin, row, ours, order, settings);
+        }
+      },
+    };
   }
-  return { handled: true, reason: "renewed", orderId: order.id, followUp };
+  try {
+    await syncPaidRenewal(admin, row, order.id, paidAtIso, followUp !== undefined);
+  } catch (err) {
+    console.error(
+      "[membership] renewal sync failed",
+      row.id,
+      err instanceof Error ? err.message : err,
+    );
+    return { ...result, retry: true };
+  }
+  return result;
 }
 
 async function handlePaymentFailed(
   admin: Client,
   event: RenewalEvent,
 ): Promise<RenewalHandled> {
-  const found = await ourInvoice(admin, (event.data?.object ?? {}) as Invoice);
-  if (!("row" in found)) return found;
-  const { row, invoiceId } = found;
+  const ours = ourInvoice((event.data?.object ?? {}) as Invoice);
+  if (!ours) return ignored("not-membership");
+  const row = await rowForInvoice(admin, ours);
+  if (!row || row.stripe_subscription_id !== ours.stripeId) return ignored("no-subscription");
+  const { invoiceId } = ours;
   if (row.status === "canceled") return ignored("canceled");
   // A late retry notice for an invoice that has since been paid.
   if (await orderForInvoice(admin, invoiceId)) return ignored("already-paid");
 
-  await updateLive(admin, row.id, {
-    status: "past_due",
-    past_due_since: row.past_due_since ?? eventIso(event),
-  });
+  const pastDueSince = row.past_due_since ?? eventIso(event);
+  await updateLive(admin, row.id, { status: "past_due", past_due_since: pastDueSince });
   const earlier = await admin
     .from("membership_events")
     .select("id")
@@ -392,10 +631,15 @@ async function handlePaymentFailed(
       data: { invoiceId },
     });
   }
-  const end = await accessEnd(admin, row.user_id);
+  const periods = await loadPeriods(admin, row.user_id);
   const { graceDays } = await loadMembershipSettings(admin);
-  const until = end
-    ? new Date(Date.parse(end) + graceDays * 86_400_000).toISOString()
+  // With no paid window standing there is nothing for the grace days to extend.
+  const until = periods.some((p) => !p.revokedAt)
+    ? (graceEndsAt(
+        { id: row.id, originOrderId: row.origin_order_id, pastDueSince },
+        periods,
+        graceDays,
+      )?.toISOString() ?? null)
     : null;
   return {
     handled: true,
@@ -420,18 +664,31 @@ async function subscriptionRow(
   return (await findRow(admin, sub.id)) ?? ignored("no-subscription");
 }
 
+/**
+ * Events can arrive late and out of order, so the event only says which
+ * subscription changed. What is written is what Stripe says now.
+ */
 async function handleUpdated(
   admin: Client,
   event: RenewalEvent,
 ): Promise<RenewalHandled> {
-  const sub = (event.data?.object ?? {}) as StripeSubscriptionObject;
-  const row = await subscriptionRow(admin, sub);
+  const named = (event.data?.object ?? {}) as StripeSubscriptionObject;
+  const row = await subscriptionRow(admin, named);
   if (!("user_id" in row)) return row;
   if (row.status === "canceled") return ignored("canceled");
+  const read = await retrieveSubscription(row.stripe_subscription_id as string);
+  if (!read.ok) throw new Error("Stripe could not read the changed subscription.");
+  const sub = read.data as unknown as StripeSubscriptionObject;
   const status = statusOf(sub.status);
   const periodEnd = periodEndOf(sub);
+  // The grace days are counted from this date, so an older event's is not used.
+  const declinedAt = named.status === "past_due" ? eventIso(event) : new Date().toISOString();
   await updateLive(admin, row.id, {
     ...(status ? { status } : {}),
+    ...(status === "past_due" ? { past_due_since: row.past_due_since ?? declinedAt } : {}),
+    // Paid again. A date left here would use up the next decline's grace days.
+    ...(status === "active" ? { past_due_since: null } : {}),
+    ...(await billingTerms(admin, row, sub)),
     cancel_at_period_end: sub.cancel_at_period_end ?? row.cancel_at_period_end,
     ...(periodEnd ? { current_period_end: periodEnd } : {}),
   });

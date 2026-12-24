@@ -15,12 +15,13 @@ import {
 } from "@/lib/email/membership-change-emails";
 import type { BuiltEmail } from "@/lib/email/order-emails";
 import { sendEmail } from "@/lib/email/send";
+import { graceEndsAt } from "@/lib/membership/access";
 import { insertMembershipEvent } from "@/lib/membership/events";
+import { sendMembershipEmail } from "@/lib/membership/notify";
 import { loadMembershipSettings } from "@/lib/membership/settings";
 import { loadPeriods } from "@/lib/membership/store";
 import {
-  cancelSubscriptionAtPeriodEnd,
-  cancelSubscriptionNow,
+  cancelRenewal,
   changeRenewalPlan,
   resumeSubscription,
   type SubscriptionRow,
@@ -120,12 +121,19 @@ async function noRenewal(admin: Admin, userId: string): Promise<ManageMembership
   );
 }
 
-async function declined(admin: Admin, userId: string): Promise<ManageMembershipResult> {
-  const end = await accessEnd(admin, userId);
+async function declined(admin: Admin, row: SubscriptionRow): Promise<ManageMembershipResult> {
+  const periods = await loadPeriods(admin, row.user_id);
   const { graceDays } = await loadMembershipSettings(admin);
-  if (!end) return refused("Your card was declined.");
-  const graceEnd = day(new Date(Date.parse(end) + graceDays * 86_400_000).toISOString());
-  return refused(`Your card was declined. Update it by ${graceEnd} to keep Beacon Plus.`);
+  const end = graceEndsAt(
+    { id: row.id, originOrderId: row.origin_order_id, pastDueSince: row.past_due_since },
+    periods,
+    graceDays,
+  );
+  // With no paid window standing there is nothing for the grace days to extend.
+  if (!end || !periods.some((p) => !p.revokedAt)) return refused("Your card was declined.");
+  return refused(
+    `Your card was declined. Update it by ${lastCoveredDay(end.toISOString())} to keep Beacon Plus.`,
+  );
 }
 
 /** One email for one change. A failure is recorded and never undoes the change. */
@@ -159,44 +167,48 @@ function logFailure(what: string, err: unknown): ManageMembershipResult {
 }
 
 /**
- * OPEN OWNER QUESTION (handoff.md): the design says a suspended account may
- * still cancel, because a person must always be able to stop a charge. That
- * needs an owner-approved exemption in suspension-coverage.test.ts, so until
- * the owner answers a suspended account is refused here like everywhere else.
+ * Open to a suspended account, unlike everything else here (owner decision,
+ * 2026-12-23): a person can always stop a charge.
  */
 export async function cancelMembershipRenewalAction(): Promise<ManageMembershipResult> {
   try {
     const user = await signedIn();
     if (!user) return signInFirst;
-    const suspended = await suspendedRefusal();
-    if (suspended) return refused(suspended);
     const admin = createAdminClient();
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
 
-    const end = (await accessEnd(admin, user.id)) ?? row.current_period_end;
-    const message = `Renewal canceled. ${accessSentence(end, new Date())}`;
-    if (row.cancel_at_period_end) return done(message, false);
+    const known = (await accessEnd(admin, user.id)) ?? row.current_period_end;
+    const message = (end: string | null) =>
+      `Renewal canceled. ${accessSentence(end, new Date())}`;
+    if (row.cancel_at_period_end) return done(message(known), false);
     if (!(await claimSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
-    // A declined card is still being retried, and a renewal not yet set up has
-    // nothing to set at Stripe. Both end at once; paid access is untouched.
-    const atOnce = row.status !== "active";
-    const ok = atOnce
-      ? await cancelSubscriptionNow(admin, row, "customer", by)
-      : await cancelSubscriptionAtPeriodEnd(admin, row, by);
-    if (!ok) return refused(FAILED);
+    const canceled = await cancelRenewal(admin, row, by);
+    if (!canceled.ok) return refused(FAILED);
 
+    // A renewal charged moments ago can be ahead of our own records.
+    const end = canceled.paidThrough ?? known;
     const email = buildRenewalCanceledEmail(end, new Date());
-    if (atOnce) {
-      // The key the webhook's "membership ended" email uses, so only one goes out.
-      // Sent before answering so it is recorded ahead of that event.
-      await tellMember(admin, row, "membership_ended", `ended:${row.id}`, email);
+    if (canceled.atOnce) {
+      // Claimed under the key the webhook's "membership ended" email uses, so only
+      // one goes out. Sent before answering, to be ahead of that event.
+      try {
+        await sendMembershipEmail(admin, {
+          userId: row.user_id,
+          subscriptionId: row.id,
+          template: "membership_ended",
+          key: `ended:${row.id}`,
+          email,
+        });
+      } catch (err) {
+        console.error("[membership] email failed", row.id, err instanceof Error ? err.message : err);
+      }
     } else {
       after(() => tellMember(admin, row, "renewal_canceled", `canceled:${row.id}`, email));
     }
-    return done(message);
+    return done(message(end));
   } catch (err) {
     return logFailure("cancel", err);
   }
@@ -211,7 +223,7 @@ export async function resumeMembershipRenewalAction(): Promise<ManageMembershipR
     const admin = createAdminClient();
     const row = await ownSubscription(admin, user.id);
     if (!row) return noRenewal(admin, user.id);
-    if (row.status === "past_due") return declined(admin, user.id);
+    if (row.status === "past_due") return declined(admin, row);
 
     const renews = row.current_period_end;
     if (!renews || Date.parse(renews) <= Date.now()) return refused(FAILED);
@@ -252,13 +264,13 @@ export async function changeMembershipPlanAction(raw: unknown): Promise<ManageMe
         message: `Move to ${PLAN_WORDS[plan]} at checkout. You see the price before anything is charged.`,
       };
     }
-    if (row.status === "past_due") return declined(admin, user.id);
+    if (row.status === "past_due") return declined(admin, row);
     if (row.cancel_at_period_end) return refused("Turn renewal back on first, then switch plans.");
     if (!(await claimSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
     const changed = await changeRenewalPlan(admin, row, plan, by);
-    if (!changed.ok) return refused(FAILED);
+    if (!changed.ok) return refused(changed.message ?? FAILED);
 
     // Read back: the date and the amount are what the change just stored.
     const next = await ownSubscription(admin, user.id);

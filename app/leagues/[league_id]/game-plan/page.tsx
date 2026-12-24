@@ -57,9 +57,9 @@ import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-read
 import { ChoppedState } from "@/components/league-season/chopped-state";
 import { isChoppedLeague } from "@/lib/chopped/league";
 import { blueprintBlock } from "@/lib/commerce/team-eligibility";
-import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
 import { getMembershipAccess, hasFeatureAccess } from "@/lib/membership/access";
 import { loadGamePlanPaywall, loadMonthlyPrice } from "@/lib/membership/game-plan-gate";
+import { loadLockedGrade } from "@/lib/membership/locked-grade";
 import { loadLockedNotice } from "@/lib/membership/locked-notice";
 import { loadAdWindow, loadCheapestReview } from "@/lib/membership/ad-state";
 import { OverviewReviewRow } from "@/components/membership/overview-review-row";
@@ -276,8 +276,8 @@ export default async function LeagueBlueprintPage({
     masthead: { ...leagueMastheadProps(league, context, pulseCached), sourceIsFixed: true },
   };
 
-  // Beacon Plus. A reader without access gets the locked page, and the full
-  // Game Plan is never read or built for them: only the stored overall grade.
+  // Beacon Plus. A reader without access gets the locked page, and the overall
+  // grade is the only thing that leaves the report (lib/membership/locked-grade.ts).
   if (!(await hasFeatureAccess("game-plan"))) {
     if (choppedWeek !== null) {
       return (
@@ -301,8 +301,7 @@ export default async function LeagueBlueprintPage({
     } else if (team.playerCount === 0) {
       grade = { kind: "empty" };
     } else {
-      const figure = await loadBlueprintCtaFigure(admin, league.id, rosterId, season, context.sourceSlug);
-      grade = figure ? { kind: "grade", overall: figure.overall } : { kind: "none" };
+      grade = await loadLockedGrade({ admin, league, rosterId, resynced: !pulseCached, season, context });
     }
     const [access, monthlyPrice] = await Promise.all([getMembershipAccess(), loadMonthlyPrice()]);
     const kind = leagueKindOf(league.metadata).kind;
@@ -311,8 +310,13 @@ export default async function LeagueBlueprintPage({
       block === null && context.coverage !== "none" && (await loadAdWindow())
         ? await loadCheapestReview("blueprint")
         : null;
+    // With no team chosen the link names no team either.
+    const copy =
+      grade.kind === "pick"
+        ? { copyHref: leaguePath(sleeperLeagueId, "/game-plan"), copyAriaLabel: "Copy link to this Game Plan page" }
+        : {};
     return (
-      <LeagueShell {...shell}>
+      <LeagueShell {...shell} {...copy}>
         <LockedGamePlan
           teamName={team.teamName}
           leagueName={league.name}

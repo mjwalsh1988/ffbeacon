@@ -37,6 +37,7 @@ export type MastheadChip = {
 export function PageMasthead({
   eyebrow,
   title,
+  titleLabel,
   description,
   chips = [],
   stats = [],
@@ -47,7 +48,9 @@ export function PageMasthead({
 }: {
   /** The area this page belongs to, e.g. "Tools" or "The Beacon Brief". */
   eyebrow: string;
-  title: string;
+  title: ReactNode;
+  /** The h1 read as one phrase, when the title holds markup. */
+  titleLabel?: string;
   description?: ReactNode;
   chips?: MastheadChip[];
   stats?: MastheadStat[];
@@ -68,6 +71,7 @@ export function PageMasthead({
           <p className="ss-kicker">{eyebrow}</p>
           <Heading
             id={titleId}
+            aria-label={titleLabel}
             className={`beacon-page-title mt-2 ${MASTHEAD_TITLE_SIZE}`}
           >
             {title}

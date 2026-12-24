@@ -1,0 +1,410 @@
+"use client";
+
+/**
+ * The Beacon Plus checkout form (design section 2). Every amount and date on it
+ * is a server quote: the page sends one per plan, and a code or a review add-on
+ * asks the server for another. The browser posts choices and the total it showed,
+ * and createMembershipOrderAction prices the order again.
+ */
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import { createMembershipOrderAction, previewMembershipQuoteAction } from "@/app/actions/membership";
+import { CHOICE } from "@/components/commerce/checkout-parts";
+import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { formatMoney } from "@/lib/commerce/constants";
+import { formatEasternLongDate } from "@/lib/datetime";
+import type { MembershipPreview } from "@/lib/membership/checkout";
+import type { IncludedReview, MembershipPlan } from "@/lib/membership/types";
+import { CheckoutCodeField } from "./checkout-code-field";
+import {
+  accessSentence,
+  appliedMessage,
+  consentSentence,
+  isManual,
+  manualNote,
+  planChoice,
+  PLAN_IN_SENTENCE,
+  PLAN_LABEL,
+  renewalSentence,
+  submitLabel,
+  summaryRows,
+  type CheckoutMethod,
+} from "./checkout-copy";
+import { CheckoutPaymentField } from "./checkout-payment-field";
+import { CheckoutPlanField } from "./checkout-plan-field";
+import { CheckoutReviewField } from "./checkout-review-field";
+import { CheckoutSummary } from "./checkout-summary";
+
+const STALE = "The price changed while this page was open. Check the new total and try again.";
+const FAILED = "That did not go through. Try again.";
+
+export interface CheckoutFormProps {
+  /** The server's quote for each plan offered, with no code and no add-on. */
+  quotes: Partial<Record<MembershipPlan, MembershipPreview>>;
+  initialPlan: MembershipPlan;
+  /** The review prices, for the sentences on the plans. */
+  reviewPrices: Record<IncludedReview, number | null>;
+  methods: CheckoutMethod[];
+  couponsEnabled: boolean;
+  startManual: boolean;
+  /** Said instead of the season pass while it cannot be switched to. */
+  seasonNote: { title: string; text: string } | null;
+}
+
+export function CheckoutForm({
+  quotes,
+  initialPlan,
+  reviewPrices,
+  methods,
+  couponsEnabled,
+  startManual,
+  seasonNote,
+}: CheckoutFormProps) {
+  const router = useRouter();
+  const firstManual = methods.find(isManual) ?? null;
+  const hasCard = methods.includes("stripe");
+
+  const [plan, setPlan] = useState(initialPlan);
+  const [code, setCode] = useState("");
+  const [addOn, setAddOn] = useState<IncludedReview | null>(null);
+  /** The quote for a code or an add-on; null means the page's own quote. */
+  const [override, setOverride] = useState<MembershipPreview | null>(null);
+  const [codeMessage, setCodeMessage] = useState("");
+  const [codeRefused, setCodeRefused] = useState(false);
+  const [removedNote, setRemovedNote] = useState("");
+  const [open, setOpen] = useState(startManual && firstManual !== null);
+  const [method, setMethod] = useState<CheckoutMethod | null>(
+    startManual && firstManual ? firstManual : hasCard ? "stripe" : firstManual,
+  );
+  /** The consent sentence the reader ticked; a change of terms unticks the box. */
+  const [agreed, setAgreed] = useState("");
+  const [consentError, setConsentError] = useState(false);
+  const [error, setError] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  const [quoting, startQuote] = useTransition();
+  const [placing, startPlacing] = useTransition();
+  const request = useRef(0);
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  const quote = override ?? (quotes[plan] as MembershipPreview);
+  const free = quote.amountCents === 0;
+  const access = accessSentence(plan, quote, method);
+  const renewal = renewalSentence(plan, quote, method, code !== "");
+  const consent = !free && method === "stripe" ? consentSentence(plan, quote) : null;
+  const agreedNow = consent !== null && agreed === consent;
+  const reducedPass =
+    plan === "season" && quote.seasonReductionCents > 0 && quote.basicReviewCents !== null;
+  const showReview = quote.freeByCoupon || reducedPass;
+
+  // One announcement after the choices settle, never on first render.
+  const changeKey = `${plan}|${addOn}|${code}|${method}|${quote.amountCents}|${access}`;
+  const announced = useRef(changeKey);
+  useEffect(() => {
+    if (announced.current === changeKey) return;
+    const timer = setTimeout(() => {
+      announced.current = changeKey;
+      setAnnouncement(`Total today ${formatMoney(quote.amountCents)}. ${access}`);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [changeKey, quote.amountCents, access]);
+
+  const showError = (message: string) => {
+    setError(message);
+    requestAnimationFrame(() => alertRef.current?.focus());
+  };
+
+  /** Ask the server for a quote; an answer overtaken by a later choice is dropped. */
+  const askQuote = (
+    forPlan: MembershipPlan,
+    forCode: string,
+    forAddOn: IncludedReview | null,
+    done: (result: Awaited<ReturnType<typeof previewMembershipQuoteAction>>) => void,
+  ) => {
+    const mine = ++request.current;
+    startQuote(async () => {
+      try {
+        const result = await previewMembershipQuoteAction(forPlan, forCode, forAddOn);
+        if (mine === request.current) done(result);
+      } catch {
+        if (mine === request.current) done({ ok: false, message: FAILED });
+      }
+    });
+  };
+
+  const resetQuote = () => {
+    request.current += 1;
+    setOverride(null);
+    setAddOn(null);
+    setCode("");
+    setCodeRefused(false);
+  };
+
+  const pickPlan = (next: MembershipPlan) => {
+    if (next === plan) return;
+    setRemovedNote(code ? `${code} was removed. Apply it again for this plan.` : "");
+    if (code) setCodeMessage("");
+    resetQuote();
+    setPlan(next);
+    setError("");
+    const url = new URL(window.location.href);
+    url.searchParams.set("plan", next);
+    window.history.replaceState(null, "", url);
+  };
+
+  const pickAddOn = (next: IncludedReview | null) => {
+    const before = addOn;
+    setAddOn(next);
+    setError("");
+    if (next === null && code === "") {
+      request.current += 1;
+      setOverride(null);
+      return;
+    }
+    askQuote(plan, code, next, (result) => {
+      if (result.ok) {
+        setOverride(result);
+      } else {
+        setAddOn(before);
+        showError(result.message);
+      }
+    });
+  };
+
+  const applyCode = (typed: string) => {
+    const clean = typed.trim().toUpperCase();
+    const keep = quote.freeByCoupon ? null : addOn;
+    setRemovedNote("");
+    setError("");
+    const applied = (result: MembershipPreview, withAddOn: IncludedReview | null) => {
+      setCode(clean);
+      setAddOn(withAddOn);
+      setOverride(result);
+      setCodeRefused(false);
+      setCodeMessage(appliedMessage(clean, result));
+    };
+    const refused = (message: string) => {
+      // With no code applied, the total on screen is still right: leave it be.
+      if (code) resetQuote();
+      setCodeRefused(true);
+      setCodeMessage(message);
+    };
+    // Priced without the add-on first: a free membership preselects no review.
+    askQuote(plan, clean, null, (result) => {
+      if (!result.ok) return refused(result.message);
+      if (result.freeByCoupon || keep === null) return applied(result, null);
+      askQuote(plan, clean, keep, (second) =>
+        second.ok ? applied(second, keep) : refused(second.message),
+      );
+    });
+  };
+
+  const removeCode = () => {
+    const keep = quote.freeByCoupon ? null : addOn;
+    resetQuote();
+    setCodeMessage("Code removed.");
+    if (keep) {
+      setAddOn(keep);
+      askQuote(plan, "", keep, (result) => {
+        if (result.ok) setOverride(result);
+        else setAddOn(null);
+      });
+    }
+  };
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (placing || quoting) return;
+    setError("");
+    setConsentError(false);
+    if (!free && method === null) return showError("No payment method is switched on right now. Check back shortly.");
+    if (consent !== null && !agreedNow) {
+      setConsentError(true);
+      return showError(
+        firstManual
+          ? "Check the box to agree to the renewal, or choose PayPal or Venmo to pay once."
+          : "Check the box to agree to the renewal.",
+      );
+    }
+
+    startPlacing(async () => {
+      let result: Awaited<ReturnType<typeof createMembershipOrderAction>>;
+      try {
+        result = await createMembershipOrderAction({
+          plan,
+          paymentMethod: free ? "none" : (method as CheckoutMethod),
+          couponCode: code,
+          reviewAddOn: showReview ? addOn : null,
+          expectedCents: quote.amountCents,
+        });
+      } catch {
+        return showError(FAILED);
+      }
+      if (result.ok) {
+        if (result.redirect.startsWith("https://")) window.location.assign(result.redirect);
+        else router.push(result.redirect as Route);
+        return;
+      }
+      if (result.code === "signin") {
+        const back = `/plus/checkout?plan=${plan}`;
+        router.push(`/login?next=${encodeURIComponent(back)}` as Route);
+        return;
+      }
+      if (result.code !== "stale") return showError(result.message);
+      showError(STALE);
+      router.refresh();
+      if (override) {
+        askQuote(plan, code, addOn, (next) => {
+          if (next.ok) setOverride(next);
+          else resetQuote();
+        });
+      }
+    });
+  };
+
+  const choices = (Object.keys(quotes) as MembershipPlan[]).map((p) => {
+    const choice = planChoice(p, quotes[p] as MembershipPreview, reviewPrices);
+    return p === plan && quote.freeByCoupon
+      ? { ...choice, review: "With your code this membership is free, so it includes no team review." }
+      : choice;
+  });
+
+  const upgrade = quote.kind === "upgrade";
+  let numbered = 0;
+  const next = () => String(++numbered).padStart(2, "0");
+  const planNumber = next();
+  // A reduced pass asks straight after the plan; a free code asks after the code.
+  const passReviewNumber = showReview && !quote.freeByCoupon ? next() : null;
+  const freeReviewNumber = quote.freeByCoupon ? next() : null;
+  const payNumber = next();
+
+  return (
+    <>
+      <PageMasthead
+        eyebrow="Beacon Plus"
+        title={upgrade ? `Move to ${PLAN_LABEL[plan]}` : "Check your dates and pay"}
+        description={
+          upgrade && quote.upgradeFromPlan
+            ? `Your new plan starts ${quote.startsNow ? "today" : formatEasternLongDate(quote.startsAt)}. What is left of your ${PLAN_IN_SENTENCE[quote.upgradeFromPlan]} comes off the price.`
+            : undefined
+        }
+      />
+      <form onSubmit={submit} noValidate className="ss-form-box mt-6">
+        <CheckoutPlanField
+          number={planNumber}
+          choices={choices}
+          plan={plan}
+          onPick={pickPlan}
+          note={seasonNote}
+        />
+
+        {passReviewNumber && (
+          <CheckoutReviewField number={passReviewNumber} quote={quote} addOn={addOn} onChange={pickAddOn} />
+        )}
+
+        {couponsEnabled && (
+          <>
+            <CheckoutCodeField
+              applied={code}
+              message={codeMessage}
+              invalid={codeRefused}
+              pending={quoting}
+              onApply={applyCode}
+              onRemove={removeCode}
+            />
+            {/* Outside the disclosure, so a closed field still says why the total moved. */}
+            <p role="status" className={removedNote ? "pb-2 text-sm text-ink-muted" : "sr-only"}>
+              {removedNote}
+            </p>
+          </>
+        )}
+
+        {freeReviewNumber && (
+          <CheckoutReviewField number={freeReviewNumber} quote={quote} addOn={addOn} onChange={pickAddOn} />
+        )}
+
+        <CheckoutPaymentField
+          number={payNumber}
+          free={free}
+          freeText={
+            code
+              ? "No payment needed. Your code covers this period."
+              : "No payment needed. Your credit covers this period."
+          }
+          available={methods}
+          method={method}
+          open={open}
+          onToggle={() => {
+            setOpen(!open);
+            if (open && hasCard) setMethod("stripe");
+            setError("");
+          }}
+          onChange={(m) => {
+            setMethod(m);
+            setError("");
+          }}
+          note={isManual(method) ? manualNote(plan, quote) : ""}
+        />
+
+        <CheckoutSummary
+          rows={summaryRows(plan, quote, code)}
+          totalCents={quote.amountCents}
+          access={access}
+          renewal={renewal}
+        />
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
+
+        <div className="py-6">
+          {consent !== null && (
+            <label className={CHOICE}>
+              <input
+                type="checkbox"
+                required
+                checked={agreedNow}
+                aria-invalid={consentError && !agreedNow ? true : undefined}
+                aria-describedby={consentError && !agreedNow ? "checkout-alert" : undefined}
+                onChange={(event) => {
+                  setAgreed(event.target.checked ? consent : "");
+                  setConsentError(false);
+                  setError("");
+                }}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-violet"
+              />
+              <span className="min-w-0 text-base text-ink">{consent}</span>
+            </label>
+          )}
+          <p className="mt-3 text-sm text-ink">
+            By ordering you agree to the{" "}
+            <Link href="/terms" className="inline-flex min-h-11 items-center text-accent underline underline-offset-2">
+              Terms of Service
+            </Link>
+            , including the memberships section.
+          </p>
+          <div
+            ref={alertRef}
+            id="checkout-alert"
+            role="alert"
+            tabIndex={-1}
+            className={error ? "mt-4 border border-flare-ink px-4 py-3 text-sm font-semibold text-ink" : ""}
+          >
+            {error}
+          </div>
+          <button
+            type="submit"
+            aria-disabled={placing || quoting}
+            className="ss-btn ss-btn-violet mt-4 w-full sm:w-auto"
+          >
+            {placing ? "Placing your order" : submitLabel(method, quote.amountCents)}
+          </button>
+          <p role="status" className="sr-only">
+            {placing ? "Placing your order" : ""}
+          </p>
+        </div>
+      </form>
+    </>
+  );
+}

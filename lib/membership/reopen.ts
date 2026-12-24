@@ -2,8 +2,9 @@
  * Whether an unpaid membership order may still be paid as it stands.
  *
  * An order still inside its payment window holds its price, so it is quoted as of
- * the moment it was placed (an upgrade's credit shrinks by the second). An
- * expired one is a new purchase, quoted now, with its code checked again, and
+ * the moment it was priced (an upgrade's credit shrinks by the second). An
+ * expired one, or one past the most a card order may last (order-age.ts), is a
+ * new purchase, quoted now, with its code checked again, and
  * the caller writes the new quote over the order when it reopens it: the season,
  * the credit, the replaced periods or the included review may all have moved
  * while the total stayed the same.
@@ -15,6 +16,7 @@ import { getIsAdmin } from "@/lib/admin-auth";
 import { resolveCoupon } from "@/lib/commerce/coupons";
 import type { Coupon, Order } from "@/lib/commerce/types";
 import { draftMembership, membershipContext } from "./checkout";
+import { isPastCardDeadline, orderQuotedAt } from "./order-age";
 import { loadMembershipSettingsStrict } from "./settings";
 import type { MembershipContext } from "./types";
 
@@ -49,7 +51,7 @@ export async function checkMembershipReopen(
   if (!settings.sales.enabled && !(await getIsAdmin())) {
     return refuse("Beacon Plus is not on sale right now.");
   }
-  const expired = order.payment_status === "expired";
+  const expired = order.payment_status === "expired" || isPastCardDeadline(order, now);
 
   let coupon: Coupon | null = null;
   if (order.coupon_id) {
@@ -84,7 +86,7 @@ export async function checkMembershipReopen(
     reviewAddOn: context.reviewAddOnKind ?? (context.reviewAddOnCents > 0 ? "basic" : null),
     coupon,
     settings,
-    now: expired ? now : new Date(order.created_at),
+    now: expired ? now : orderQuotedAt(order),
   });
   if (!drafted.ok) return refuse(`${drafted.message} ${AGAIN}`);
   const { quote, product } = drafted.draft;
@@ -95,12 +97,15 @@ export async function checkMembershipReopen(
   return {
     ok: true,
     rewrite: {
-      context: membershipContext(drafted.draft, {
-        plan: context.plan,
-        autoRenew: context.autoRenew,
-        coupon,
-        settings,
-      }),
+      context: {
+        ...membershipContext(drafted.draft, {
+          plan: context.plan,
+          autoRenew: context.autoRenew,
+          coupon,
+          settings,
+        }),
+        quotedAt: now.toISOString(),
+      },
       listCents: quote.orderListPriceCents,
       discountCents: quote.orderDiscountCents,
     },

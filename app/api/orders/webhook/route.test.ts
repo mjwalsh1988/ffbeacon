@@ -102,6 +102,13 @@ vi.mock("@/lib/commerce/orders", async (original) => ({
   emailCustomer,
 }));
 
+const renewal = vi.hoisted(() => ({ handle: vi.fn() }));
+vi.mock("@/lib/membership/renewals", async (original) => {
+  const real = await original<typeof import("@/lib/membership/renewals")>();
+  renewal.handle.mockImplementation(real.handleRenewalEvent);
+  return { ...real, handleRenewalEvent: renewal.handle };
+});
+
 import { POST } from "./route";
 
 function baseOrder(patch: Row = {}): Row {
@@ -222,6 +229,18 @@ describe("the event ledger", () => {
     expect(first.body).toMatchObject({ handled: false, reason: "not-membership" });
     const again = await deliver("invoice.paid", {}, "evt_invoice");
     expect(again.body).toMatchObject({ reason: "duplicate-event" });
+  });
+
+  it("sends a renewal's emails and still asks Stripe to retry an unfinished one", async () => {
+    renewal.handle.mockResolvedValueOnce({ handled: true, orderId: ORDER_ID, followUp, retry: true });
+    const first = await deliver("invoice.paid", {}, "evt_half");
+    expect(first.status).toBe(500);
+    expect(afterTasks).toEqual([followUp]);
+    expect(db.payment_webhook_events[0].completed_at).toBeUndefined();
+    renewal.handle.mockResolvedValueOnce({ handled: true, orderId: ORDER_ID });
+    const again = await deliver("invoice.paid", {}, "evt_half");
+    expect(again).toMatchObject({ status: 200, body: { handled: true } });
+    expect(afterTasks).toHaveLength(1);
   });
 
   it("answers a completed redelivery duplicate-event and touches nothing", async () => {

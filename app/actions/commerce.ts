@@ -32,7 +32,7 @@ import {
 } from "@/lib/commerce/orders";
 import { loadActiveProducts, snapshotProduct } from "@/lib/commerce/products";
 import { notifyOrderPlaced, notifyPaymentReported, notifyQuestionsAdded } from "@/lib/commerce/notify";
-import { reconcileStripeOrder } from "@/lib/commerce/reconcile";
+import { expireStripeOrder, reconcileStripeOrder } from "@/lib/commerce/reconcile";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { closeOpenSession, startStripeCheckout } from "@/lib/commerce/stripe";
 import { canTransitionPayment } from "@/lib/commerce/transitions";
@@ -45,6 +45,7 @@ import {
   type OrderIntake,
   type TradeReviewContext,
 } from "@/lib/commerce/types";
+import { isPastCardDeadline, manualDeadline } from "@/lib/membership/order-age";
 import { checkMembershipReopen, type MembershipRewrite } from "@/lib/membership/reopen";
 
 /**
@@ -491,10 +492,29 @@ async function answerFromSession(order: Order): Promise<ActionResult | null> {
   return null;
 }
 
+/**
+ * An unpaid membership order past its day is closed first, so the rest treats it
+ * as any expired order: priced again, its code checked again, and out of the way
+ * of a new purchase when the price has moved.
+ */
+async function closeIfTooOld(order: Order): Promise<Order | ActionResult> {
+  if (order.payment_status !== "unpaid" || !isPastCardDeadline(order, new Date())) return order;
+  const answer = await answerFromSession(order);
+  if (answer) return answer;
+  let closed = false;
+  try {
+    closed = await expireStripeOrder(createAdminClient(), order);
+  } catch (err) {
+    console.error("[orders] could not close an old order", order.id, err);
+  }
+  return closed ? { ...order, payment_status: "expired" } : { ok: false, message: OPEN_FAILED };
+}
+
 export async function startStripeCheckoutAction(orderId: unknown): Promise<ActionResult> {
   const owned = await ownedOrder(orderId);
   if ("ok" in owned) return owned;
-  const { order, email } = owned;
+  const { email } = owned;
+  let { order } = owned;
   if (
     order.payment_method !== "stripe" ||
     (order.payment_status !== "unpaid" && order.payment_status !== "expired")
@@ -512,6 +532,9 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
   if (!(await claimStripeRetry())) {
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
+  const current = await closeIfTooOld(order);
+  if ("ok" in current) return current;
+  order = current;
   const { refusal, rewrite } = await checkPayable(order, owned.userId);
   // A refused order may still have a session that is open or already paid.
   if (refusal) return (await answerFromSession(order)) ?? { ok: false, message: refusal };
@@ -565,7 +588,7 @@ export async function switchPaymentMethodAction(
   }
   const owned = await ownedOrder(orderId);
   if ("ok" in owned) return owned;
-  const { order } = owned;
+  let { order } = owned;
   if (
     order.payment_method !== "stripe" ||
     (order.payment_status !== "unpaid" && order.payment_status !== "expired")
@@ -583,16 +606,21 @@ export async function switchPaymentMethodAction(
   if (!(await claimStripeRetry())) {
     return { ok: false, message: "That is a lot of tries in one minute. Give it a moment." };
   }
+  const current = await closeIfTooOld(order);
+  if ("ok" in current) return current;
+  order = current;
   const { refusal, rewrite } = await checkPayable(order, owned.userId);
 
   const answer = await answerFromSession(order);
   if (answer) return answer;
   if (refusal) return { ok: false, message: refusal };
 
-  const expiresAt = new Date(
-    Date.now() + settings.payments.manualExpiryDays * 24 * 60 * 60 * 1000,
-  ).toISOString();
   const context = rewrite?.context ?? order.context;
+  const expiresAt = manualDeadline(
+    { ...order, context },
+    new Date(),
+    settings.payments.manualExpiryDays,
+  ).toISOString();
   const { data, error } = await admin
     .from("orders")
     .update({

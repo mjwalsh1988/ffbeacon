@@ -13,6 +13,7 @@ import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
 import { addMonthsEastern } from "./periods";
 import { generatePerkCode, perkProductSlug } from "./perks";
+import type { MembershipContext } from "./types";
 
 type Client = SupabaseClient<Database>;
 
@@ -140,7 +141,10 @@ export async function issuePerkCodeForOrder(
   throw new Error("No unused review code was found.");
 }
 
-/** An upgrade to a bigger review swaps out the unused codes of what it replaced. */
+/**
+ * An upgrade to a bigger review swaps out the unused codes of what it replaced. A
+ * review that was bought as an add-on stays: the upgrade gave no credit for it.
+ */
 async function replaceEarlierCodes(
   admin: Client,
   orderId: string,
@@ -154,7 +158,19 @@ async function replaceEarlierCodes(
     .eq("user_id", userId);
   if (error) throw new Error(error.message);
   const orderIds = (data ?? []).flatMap((p) => (p.order_id ? [p.order_id] : []));
-  const replaced = await deactivateUnusedPerkCodes(admin, orderIds);
+  if (orderIds.length === 0) return;
+  const orders = await admin.from("orders").select("id, context").in("id", orderIds);
+  if (orders.error) throw new Error(orders.error.message);
+  const bought = new Set(
+    (orders.data ?? []).flatMap((o) => {
+      const context = o.context as unknown as Partial<MembershipContext> | null;
+      return (context?.reviewAddOnCents ?? 0) > 0 ? [o.id] : [];
+    }),
+  );
+  const replaced = await deactivateUnusedPerkCodes(
+    admin,
+    orderIds.filter((id) => !bought.has(id)),
+  );
   if (replaced.length > 0) {
     await insertMembershipEvent(admin, {
       userId,

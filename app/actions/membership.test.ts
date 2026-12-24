@@ -278,13 +278,27 @@ describe("previewMembershipQuoteAction", () => {
     });
   });
 
-  it("returns the lines and meters only a typed code", async () => {
+  it("returns the lines, and meters a typed code apart from a plain quote", async () => {
     const preview = await previewMembershipQuoteAction("monthly", "", null);
     expect(preview).toMatchObject({ ok: true, kind: "purchase", amountCents: 799 });
-    expect(h.claim).not.toHaveBeenCalled();
+    expect(h.claim.mock.calls).toEqual([
+      [{ bucket: "membership-quote-preview", max: 60, windowSeconds: 60 }],
+    ]);
     seed({ coupons: [coupon()] });
     await previewMembershipQuoteAction("monthly", "HALF", null);
     expect(h.claim).toHaveBeenCalledWith(expect.objectContaining({ bucket: "order-coupon-preview" }));
+  });
+
+  it("refuses a loop of quotes, and settings it could not read", async () => {
+    h.claim.mockResolvedValue(false);
+    expect(await previewMembershipQuoteAction("monthly", "", null)).toMatchObject({
+      message: expect.stringContaining("a lot of changes"),
+    });
+    expect(h.db.log.some((entry) => entry.table === "membership_periods")).toBe(false);
+    h.claim.mockResolvedValue(true);
+    bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
+    h.db.failNext("membership_settings", "select");
+    expect(await previewMembershipQuoteAction("monthly", "", null)).toMatchObject({ ok: false });
   });
 
   it("says why a purchase is not possible", async () => {

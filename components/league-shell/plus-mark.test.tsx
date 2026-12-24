@@ -79,8 +79,11 @@ describe("the Beacon Plus mark", () => {
 });
 
 describe("readPlusMark", () => {
-  it("marks the feature before and after the paywall date", async () => {
-    expect(await readPlusMark(BEFORE)).toEqual({ mark: "plus-feature", paywallOn: false });
+  it("marks the feature only from the paywall date, for a member too", async () => {
+    expect(await readPlusMark(BEFORE)).toEqual({ paywallOn: false });
+    state.member = true;
+    expect(await readPlusMark(BEFORE)).toEqual({ paywallOn: false });
+    state.member = false;
     expect(await readPlusMark(AFTER)).toEqual({ mark: "plus-feature", paywallOn: true });
   });
 

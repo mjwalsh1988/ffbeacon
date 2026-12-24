@@ -4,9 +4,12 @@
  * An upgrade takes effect at once and credits the unused part, by time, of what
  * was actually paid. What was paid covers the window from the payment or the
  * start, whichever is later: a season pass bought in December paid for December
- * on, though its period starts in August. Each paid item is rounded down on its own, one that has not
- * started is credited in full, and one that has ended is worth nothing. A
- * downgrade waits for the end of the period and credits nothing.
+ * on, though its period starts in August. Each paid item is rounded down on its
+ * own, one that has not started is credited in full, and one that has ended is
+ * worth nothing. A downgrade waits for the end of the period and credits nothing.
+ *
+ * Which periods are credited at all is eligibility.ts's rule (only ones the
+ * upgrade ends), and what counts as paid for them is store.ts's (never a review).
  */
 
 import { PLAN_RANK, type MembershipPlan } from "./types";

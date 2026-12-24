@@ -61,7 +61,7 @@ beforeEach(() => {
 });
 
 describe("buildTeamReviewContext", () => {
-  it("keeps the view off the context and returns it separately", async () => {
+  it("keeps the view and its status label off the context, and returns the view separately", async () => {
     const league = { id: "row", sleeper_league_id: "1", name: "L", season: 2026, total_rosters: 12 };
     const built = await buildTeamReviewContext(
       fakeClient({ error: null }).client,
@@ -73,7 +73,6 @@ describe("buildTeamReviewContext", () => {
     expect(built?.context.blueprint).toEqual({
       generatedAt: "2026-12-01T00:00:00Z",
       overall: 6.4,
-      statusLabel: "Contender",
       modelVersion: 4,
     });
   });

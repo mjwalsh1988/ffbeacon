@@ -143,6 +143,53 @@ describe("planPurchase without a renewal", () => {
     expect(result).toMatchObject({ kind: "upgrade", creditCents: 6100 });
   });
 
+  it("credits nothing for a month that is kept until a season starts", () => {
+    const july = new Date("2027-07-20T16:00:00Z");
+    const month = held("monthly", july, {
+      startsAt: "2027-07-15T16:00:00Z",
+      endsAt: "2027-08-15T16:00:00Z",
+    });
+    const periodPayments = { [month.id]: { netPaidCents: 799, paidAt: month.startsAt } };
+    const result = buy("season", { now: july, periods: [month], periodPayments });
+    expect(result).toMatchObject({
+      ok: true,
+      kind: "purchase",
+      creditCents: 0,
+      replacesPeriodIds: [],
+      // Its renewal still has to stop.
+      upgradeFromPlan: "monthly",
+    });
+    // The kept month is still worth its own unused time to a later upgrade.
+    const yearly = buy("yearly", { now: july, periods: [month], periodPayments });
+    expect(yearly.ok && yearly.creditCents).toBeGreaterThan(600);
+  });
+
+  it("before the paywall date, replaces a period that has not started", () => {
+    const month = held("monthly", BEFORE_PAYWALL, {
+      startsAt: "2027-02-01T05:00:00Z",
+      endsAt: "2027-03-01T05:00:00Z",
+    });
+    const result = buy("yearly", {
+      now: BEFORE_PAYWALL,
+      periods: [month],
+      periodPayments: { [month.id]: { netPaidCents: 799, paidAt: BEFORE_PAYWALL.toISOString() } },
+    });
+    expect(result).toMatchObject({
+      kind: "upgrade",
+      creditCents: 799,
+      replacesPeriodIds: [month.id],
+      window: { startsAt: new Date("2027-02-01T05:00:00Z") },
+    });
+  });
+
+  it("keeps a month that runs out behind other access, and starts after both", () => {
+    const comp = held("comp", OFF_SEASON, { endsAt: "2027-04-20T16:00:00.000Z" });
+    const month = held("monthly", OFF_SEASON);
+    const result = buy("yearly", { periods: [comp, month] });
+    expect(result).toMatchObject({ kind: "purchase", creditCents: 0, replacesPeriodIds: [] });
+    expect(result.ok && result.window.startsAt.toISOString()).toBe(month.endsAt);
+  });
+
   it("sells the next season when this one is held", () => {
     const pass = held("season", OFF_SEASON, {
       startsAt: "2027-08-01T04:00:00Z",

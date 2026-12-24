@@ -14,7 +14,7 @@ describe("BlueprintCta before the paywall date", () => {
   it("says when the free period ends", () => {
     const out = renderToStaticMarkup(<BlueprintCta {...props} freeUntil="February 1, 2027" />);
     expect(out).toContain("Game Plan, free until February 1, 2027");
-    expect(out).toContain("After that it is part of Beacon Plus.");
+    expect(out).toContain("It is free until February 1, 2027, then it is part of Beacon Plus.");
     expect(out).toContain("About Beacon Plus");
   });
 

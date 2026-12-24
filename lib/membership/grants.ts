@@ -2,14 +2,18 @@
  * Giving and taking away access for an order.
  *
  * One period per order (a unique index), so running a grant twice is safe. The
- * window is worked out here, with the periods an upgrade replaces treated as
- * already ended, which is what lets the new one start now. The database function
+ * window is worked out here by the rule the quote used (replacementWindow): the
+ * periods an upgrade replaces count as already ended, which is what lets the new
+ * one start now, except one that would lose access before the new window opens.
+ * That one keeps running, and the order it was credited to is noted for the
+ * admin. The database function
  * grant_membership_period then ends those and writes the new period in one
  * transaction, and refuses when the account's periods changed since they were
  * read. The order's context records the window that was really granted, which the
  * receipt, the order page and the renewal read.
  *
- * A season pass paid for after its season ended is given the next season.
+ * A season pass paid for after its season ended, or for a season the account
+ * already holds, is given the next free season.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -19,12 +23,13 @@ import { formatMoney } from "@/lib/commerce/constants";
 import { membershipSummary } from "@/lib/commerce/describe";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
 import type { MembershipSettings } from "./default-settings";
+import { replacementWindow } from "./eligibility";
 import { insertMembershipEvent } from "./events";
 import { deactivatePerkCodes, reactivateUnusedPerkCodes } from "./perk-codes";
-import { heldSeasonYears, nextPeriodWindow } from "./periods";
+import { heldSeasonYears } from "./periods";
 import { seasonForPayment, seasonWindow } from "./seasons";
 import { loadMembershipSettingsStrict } from "./settings";
-import { loadPeriodBasis, toPeriod } from "./store";
+import { loadCreditedPeriods, loadPeriodBasis, toPeriod } from "./store";
 import { cancelRenewalForOrder } from "./stripe";
 import type { MembershipContext, MembershipPeriod } from "./types";
 
@@ -39,6 +44,9 @@ type GrantResult =
 
 const STALE_RETRIES = 3;
 
+/** On the order whose time was credited to another order and still runs. */
+export const CREDIT_KEPT_KIND = "credit_for_kept_access";
+
 /** The order was credited for time that something else has already ended. */
 export class CreditConflictError extends Error {}
 
@@ -52,14 +60,41 @@ async function periodForOrder(admin: Client, orderId: string): Promise<Membershi
   return data ? toPeriod(data) : null;
 }
 
+/**
+ * The instant access is worked out from: the payment, or for one confirmed by
+ * hand the confirmation, when that is later. Stored on the order, so a retry
+ * uses the same instant.
+ */
+function accessInstant(context: MembershipContext, paidAtIso: string): Date {
+  const paidAt = Date.parse(paidAtIso);
+  const confirmedAt = context.accessFrom ? Date.parse(context.accessFrom) : paidAt;
+  return new Date(Math.max(paidAt, confirmedAt));
+}
+
+/** Set when the period is for a later season than the one ordered. */
+function seasonMove(
+  context: MembershipContext,
+  period: MembershipPeriod,
+  settings: MembershipSettings,
+  at: Date,
+): Pick<MembershipContext, "movedFromSeasonYear" | "movedReason"> | null {
+  const ordered = context.seasonYear;
+  if (ordered === null || period.seasonYear === null || period.seasonYear === ordered) return null;
+  const ended = seasonWindow(ordered, settings).endsAt <= at;
+  return {
+    movedFromSeasonYear: context.movedFromSeasonYear ?? ordered,
+    movedReason: context.movedReason ?? (ended ? "ended" : "held"),
+  };
+}
+
 /** The order's context as the period makes it true. */
 function grantedContext(
   context: MembershipContext,
   period: MembershipPeriod,
   settings: MembershipSettings,
+  at: Date,
 ): MembershipContext {
   const { seasonYear } = period;
-  const moved = seasonYear !== null && seasonYear !== context.seasonYear;
   return {
     ...context,
     seasonYear: seasonYear ?? context.seasonYear,
@@ -72,7 +107,7 @@ function grantedContext(
         ? seasonWindow(seasonYear + 1, settings).startsAt.toISOString()
         : period.endsAt,
     summary: membershipSummary(context.plan, period.startsAt, period.endsAt),
-    ...(moved ? { movedFromSeasonYear: context.movedFromSeasonYear ?? context.seasonYear } : {}),
+    ...seasonMove(context, period, settings, at),
   };
 }
 
@@ -97,6 +132,7 @@ async function repairContext(
   orderId: string,
   context: MembershipContext,
   period: MembershipPeriod,
+  at: Date,
 ): Promise<void> {
   if (period.revokedAt) return;
   if (
@@ -106,7 +142,31 @@ async function repairContext(
     return;
   }
   const settings = await loadMembershipSettingsStrict(admin);
-  await writeContext(admin, orderId, grantedContext(context, period, settings));
+  await writeContext(admin, orderId, grantedContext(context, period, settings, at));
+}
+
+/**
+ * An order credited time that then kept running, because its own window starts
+ * later. The admin sees it on the order that bought that time, where a refund
+ * would pay the customer for it twice.
+ */
+async function noteKeptPeriods(
+  admin: Client,
+  order: Order,
+  creditCents: number,
+  kept: MembershipPeriod[],
+): Promise<void> {
+  for (const period of kept) {
+    await insertMembershipEvent(admin, {
+      userId: order.user_id,
+      kind: CREDIT_KEPT_KIND,
+      orderId: period.orderId,
+      periodId: period.id,
+      title: `Order ${order.order_number} was credited for this time, and it stayed on`,
+      note: `That order used ${formatMoney(creditCents)} of credit. A full refund here would pay it back a second time.`,
+      data: { creditedOrderId: order.id, creditCents },
+    });
+  }
 }
 
 export async function grantPeriodForOrder(admin: Client, order: Order): Promise<MembershipPeriod> {
@@ -118,30 +178,44 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
   }
   if (!userId) throw new Error("The order has no account.");
 
+  const at = accessInstant(context, paidAtIso);
   const existing = await periodForOrder(admin, order.id);
   if (existing) {
-    await repairContext(admin, order.id, context, existing);
+    await repairContext(admin, order.id, context, existing, at);
     return existing;
   }
 
   const settings = await loadMembershipSettingsStrict(admin);
-  const paidAt = new Date(paidAtIso);
+  let kept: MembershipPeriod[] = [];
 
   const attempt = async (): Promise<GrantResult> => {
     const basis = await loadPeriodBasis(admin, userId);
-    const periods = basis.periods.map((p) =>
-      context.replacesPeriodIds.includes(p.id) && !p.revokedAt
-        ? { ...p, revokedAt: paidAtIso, revokedReason: "upgrade" as const }
-        : p,
-    );
+    const { periods } = basis;
+    const credited = periods.filter((p) => context.replacesPeriodIds.includes(p.id));
+    if (credited.length > 0) {
+      // The database refuses a period something else ended. One that another order
+      // was credited for and left running is only visible on that order.
+      const elsewhere = await loadCreditedPeriods(admin, periods);
+      const periodIds = credited
+        .filter((p) => (elsewhere.get(p.id) ?? order.id) !== order.id)
+        .map((p) => p.id);
+      if (periodIds.length > 0) return { status: "replaced_elsewhere", periodIds };
+    }
     const seasonYear =
       context.plan === "season" && context.seasonYear !== null
-        ? seasonForPayment(context.seasonYear, paidAt, heldSeasonYears(periods, paidAt), settings)
+        ? seasonForPayment(context.seasonYear, at, heldSeasonYears(periods, at), settings)
         : context.seasonYear;
-    const window = nextPeriodWindow({ plan: context.plan, periods, paidAt, settings, seasonYear });
-    // A window that starts later (a season pass applied to a coming season)
-    // replaces nothing yet: ending the current access now would leave a gap.
-    const replaces = window.startsAt > paidAt ? [] : context.replacesPeriodIds;
+    const { window, endedIds } = replacementWindow({
+      plan: context.plan,
+      periods,
+      candidateIds: context.replacesPeriodIds,
+      at,
+      settings,
+      seasonYear,
+    });
+    kept = credited.filter((p) => !p.revokedAt && !endedIds.includes(p.id));
+    // One that is already ended is passed too, so the database refuses the grant.
+    const replaces = credited.filter((p) => !kept.includes(p)).map((p) => p.id);
     const args = {
       p_order_id: order.id,
       p_user_id: userId,
@@ -151,7 +225,7 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
       p_season_year: window.seasonYear,
       p_subscription_id: order.subscription_id,
       p_replaces: replaces,
-      p_revoked_at: paidAtIso,
+      p_revoked_at: at.toISOString(),
       p_basis_count: basis.count,
       p_basis_updated_at: basis.updatedAt,
     };
@@ -189,11 +263,11 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
 
   const period = toPeriod(result.period);
   if (result.status === "existing") {
-    await repairContext(admin, order.id, context, period);
+    await repairContext(admin, order.id, context, period, at);
     return period;
   }
 
-  const granted = grantedContext(context, period, settings);
+  const granted = grantedContext(context, period, settings, at);
   await insertMembershipEvent(admin, {
     userId,
     kind: "period_granted",
@@ -204,18 +278,23 @@ export async function grantPeriodForOrder(admin: Client, order: Order): Promise<
     data: {
       plan: context.plan,
       renewal: context.renewal,
-      replaced: context.replacesPeriodIds,
+      replaced: context.replacesPeriodIds.filter((id) => !kept.some((p) => p.id === id)),
       amountCents: order.amount_cents,
     },
   });
+  if (context.creditCents > 0) await noteKeptPeriods(admin, order, context.creditCents, kept);
   if (granted.seasonYear !== context.seasonYear) {
     await insertMembershipEvent(admin, {
       userId,
       kind: "payment_applied_late",
       orderId: order.id,
       periodId: period.id,
-      title: `Paid after the ${context.seasonYear} season ended, applied to ${granted.seasonYear}`,
+      title:
+        granted.movedReason === "held"
+          ? `The ${context.seasonYear} season was already held, applied to ${granted.seasonYear}`
+          : `Paid after the ${context.seasonYear} season ended, applied to ${granted.seasonYear}`,
       data: {
+        reason: granted.movedReason,
         fromSeasonYear: context.seasonYear,
         toSeasonYear: granted.seasonYear,
         startsAt: period.startsAt,
@@ -315,9 +394,11 @@ async function endPeriod(
   reason: "refund" | "dispute",
   atIso: string,
 ): Promise<void> {
+  // The customer can read this row, so a chargeback is stored as a refund there
+  // and named only in the event.
   const { data, error } = await admin
     .from("membership_periods")
-    .update({ revoked_at: atIso, revoked_reason: reason })
+    .update({ revoked_at: atIso, revoked_reason: "refund" })
     .eq("order_id", orderId)
     .is("revoked_at", null)
     .select("id, user_id")
@@ -330,6 +411,7 @@ async function endPeriod(
       orderId,
       periodId: data.id,
       title: reason === "refund" ? "Access ended by a refund" : "Access ended by a chargeback",
+      data: { reason },
     });
   } else {
     const earlier = await admin

@@ -27,10 +27,7 @@ import {
   PLAN_NOT_SOLD,
   type MembershipPreview,
 } from "@/lib/membership/checkout";
-import {
-  loadMembershipSettings,
-  loadMembershipSettingsStrict,
-} from "@/lib/membership/settings";
+import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 
 /**
  * Buying Beacon Plus. The order of the checks is createOrderAction's: validation
@@ -61,6 +58,9 @@ const SALES_OFF = "Beacon Plus is not on sale yet.";
 const BAD_CODE = "That code is not valid.";
 const READ_FAILED = "We could not check your membership. Try again in a moment.";
 const SIGN_IN = `/login?next=${encodeURIComponent("/plus")}`;
+const TOO_MANY_QUOTES = "That is a lot of changes in one minute. Give it a moment.";
+/** Far more than anyone picking a plan needs; it only stops a loop. */
+const QUOTES_PER_MINUTE = 60;
 const TOO_MANY_CODES = "That is a lot of tries. Give it a minute.";
 const NOT_PLACED = "We could not place that order. Try again in a moment.";
 
@@ -283,7 +283,8 @@ export type MembershipQuotePreview =
 
 /**
  * The lines the checkout page draws. Never trusted: the create action quotes
- * again. Only a typed code is metered, which is what stops codes being guessed.
+ * again. A typed code has the strict limit, which is what stops codes being
+ * guessed; a quote with no code has a generous one, since each costs several reads.
  */
 export async function previewMembershipQuoteAction(
   plan: unknown,
@@ -307,7 +308,8 @@ export async function previewMembershipQuoteAction(
   if (suspended) return { ok: false, message: suspended };
 
   const admin = createAdminClient();
-  const membership = await loadMembershipSettings(admin);
+  const membership = await loadMembershipSettingsStrict(admin).catch(() => null);
+  if (!membership) return { ok: false, message: READ_FAILED };
   if (!membership.sales.enabled && !(await getIsAdmin(supabase))) {
     return { ok: false, message: SALES_OFF };
   }
@@ -327,6 +329,13 @@ export async function previewMembershipQuoteAction(
     const resolved = await resolveCoupon(admin, code, product, user.id);
     if (!resolved.ok) return { ok: false, message: resolved.message };
     coupon = resolved.coupon;
+  } else {
+    const allowed = await claimRateLimitSlot({
+      bucket: "membership-quote-preview",
+      max: QUOTES_PER_MINUTE,
+      windowSeconds: 60,
+    });
+    if (!allowed) return { ok: false, message: TOO_MANY_QUOTES };
   }
 
   try {

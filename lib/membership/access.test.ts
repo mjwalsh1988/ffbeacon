@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Order } from "@/lib/commerce/types";
 import { bustMemo } from "@/lib/memo-ttl";
 import { getMembershipAccess, hasFeatureAccess } from "./access";
+import { loadAdReader } from "./ad-state";
 import { draftMembership, membershipContext } from "./checkout";
 import { DEFAULT_MEMBERSHIP_SETTINGS as settings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
@@ -99,6 +100,50 @@ describe("access", () => {
     h.db = seed(sub, { ...lapsed, revoked_at: ago(4) });
     expect(await hasFeatureAccess("game-plan")).toBe(false);
     h.db = seed(sub);
+    // Once for the renewal still being charged, once for the grace days.
+    h.db.failNext("membership_subscriptions", "select");
+    h.db.failNext("membership_subscriptions", "select");
+    expect(await hasFeatureAccess("game-plan")).toBe(false);
+  });
+
+  it("keeps a member in between the renewal date and its payment", async () => {
+    const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    const sub = {
+      id: "s",
+      user_id: "u",
+      plan: "monthly",
+      status: "active",
+      cancel_at_period_end: false,
+      origin_order_id: "o",
+      // Stripe has already moved this to the next period.
+      current_period_end: ago(-700),
+    };
+    const seed = (hours: number, patch: object = {}, period: object = {}) =>
+      fakeDb({
+        ...started,
+        membership_periods: [{ ...live, subscription_id: "s", ends_at: ago(hours), ...period }],
+        membership_subscriptions: [{ ...sub, ...patch }],
+      });
+
+    h.db = seed(1);
+    expect(await hasFeatureAccess("game-plan")).toBe(true);
+    expect(await getMembershipAccess()).toMatchObject({ isMember: true, activePeriod: null });
+    expect(await loadAdReader()).toBe("member");
+
+    for (const ended of [
+      seed(25),
+      seed(1, { cancel_at_period_end: true }),
+      seed(1, { status: "canceled" }),
+      seed(1, { user_id: "someone-else" }),
+      seed(1, {}, { revoked_at: ago(2) }),
+      seed(1, {}, { subscription_id: null, order_id: "another" }),
+    ]) {
+      h.db = ended;
+      expect(await hasFeatureAccess("game-plan")).toBe(false);
+      expect(await loadAdReader()).toBe("sell");
+    }
+
+    h.db = seed(1);
     h.db.failNext("membership_subscriptions", "select");
     expect(await hasFeatureAccess("game-plan")).toBe(false);
   });
@@ -134,6 +179,50 @@ describe("store", () => {
     ];
     const periods = await loadPeriods(h.db.client, "u");
     expect((await loadPeriodPayments(h.db.client, periods)).per.netPaidCents).toBe(4499);
+  });
+
+  describe("a review bought as an add-on", () => {
+    const net = async (order: Record<string, unknown>, context: Record<string, unknown>) => {
+      h.db.tables.orders = [
+        { id: "o", refunded_cents: 0, paid_at: null, ...order, context: { kind: "membership", ...context } },
+      ];
+      return (await loadPeriodPayments(h.db.client, await loadPeriods(h.db.client, "u"))).per.netPaidCents;
+    };
+
+    it("credits nothing of a membership that was free by coupon", async () => {
+      const free = { freeByCoupon: true, listCents: 4499, reviewAddOnCents: 2700 };
+      expect(await net({ amount_cents: 2700 }, free)).toBe(0);
+      expect(await net({ amount_cents: 1700 }, { ...free, creditCents: 1000 })).toBe(0);
+    });
+
+    it("takes the added back Basic Review off a reduced pass", async () => {
+      const pass = { listCents: 4499, seasonReductionCents: 1500, reviewAddOnCents: 995 };
+      expect(await net({ amount_cents: 3994 }, pass)).toBe(2999);
+      // Half off: half of each part was paid.
+      expect(await net({ amount_cents: 1997 }, pass)).toBe(1499);
+    });
+  });
+
+  it("counts a period once when an order was credited for it and left it running", async () => {
+    h.db.tables.membership_periods = [
+      { ...live, id: "month", order_id: "a" },
+      { ...live, id: "pass", order_id: "b" },
+    ];
+    const order = (id: string, over: object) => ({
+      id,
+      amount_cents: 1000,
+      refunded_cents: 0,
+      paid_at: null,
+      payment_status: "paid",
+      context: { kind: "membership" },
+      ...over,
+    });
+    const crediting = { context: { kind: "membership", creditCents: 200, replacesPeriodIds: ["month"] } };
+    const read = async () => loadPeriodPayments(h.db.client, await loadPeriods(h.db.client, "u"));
+    h.db.tables.orders = [order("a", {}), order("b", crediting)];
+    expect(await read()).toMatchObject({ month: { netPaidCents: 0 }, pass: { netPaidCents: 1200 } });
+    h.db.tables.orders = [order("a", {}), order("b", { ...crediting, payment_status: "refunded" })];
+    expect(await read()).toMatchObject({ month: { netPaidCents: 1000 } });
   });
 
   it("names the latest change without losing its microseconds", async () => {
@@ -176,7 +265,7 @@ describe("checkMembershipReopen", () => {
     is_active: true,
   };
 
-  async function placed(amount: number, status = "unpaid") {
+  async function placed(amount: number, status = "unpaid", ageHours = 0, quotedHoursAgo?: number) {
     h.db = fakeDb({ ...started, products: [product] });
     const drafted = await draftMembership(h.db.client, {
       userId: "u",
@@ -193,12 +282,15 @@ describe("checkMembershipReopen", () => {
       coupon: null,
       settings,
     });
+    const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+    if (quotedHoursAgo !== undefined) context.quotedAt = ago(quotedHoursAgo);
     const order = {
       payment_status: status,
       amount_cents: amount,
       product_id: "p",
       coupon_id: null,
-      created_at: new Date().toISOString(),
+      created_at: ago(ageHours),
+      context,
     } as unknown as Order;
     return checkMembershipReopen(h.db.client, order, context, "u");
   }
@@ -220,6 +312,17 @@ describe("checkMembershipReopen", () => {
         context: { kind: "membership", plan: "monthly", autoRenew: true },
       },
     });
+  });
+
+  it("prices an open order again once it is a day old", async () => {
+    expect(await placed(799, "unpaid", 23)).toEqual({ ok: true, rewrite: null });
+    expect(await placed(799, "unpaid", 25)).toMatchObject({
+      ok: true,
+      rewrite: { context: { quotedAt: expect.any(String) } },
+    });
+    expect(await placed(700, "unpaid", 25)).toMatchObject({ ok: false });
+    // The day runs from the last time it was priced.
+    expect(await placed(799, "unpaid", 100, 2)).toEqual({ ok: true, rewrite: null });
   });
 
   it("still refuses an expired order whose price moved", async () => {

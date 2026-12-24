@@ -8,23 +8,32 @@ import "server-only";
  * after it with a trial that ends on the renewal date, so Stripe charges nothing
  * until then. A Stripe failure leaves the pending row in place, and the next call
  * finishes it.
+ *
+ * A row made in test mode is never touched with a live key, nor the reverse:
+ * every Stripe call on an existing row or order checks stripeMode first.
  */
 
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
+import type { JsonColumn } from "@/lib/json-column";
+import { easternSameDayAt } from "@/lib/relays/eastern-time";
 import {
+  listSubscriptionInvoices,
   retrievePaymentIntent,
   retrieveSubscription,
   secretKey,
+  stripeMode,
   stripeRequest,
   type StripeResult,
   type Subscription,
+  type SubscriptionInvoice,
 } from "@/lib/stripe/client";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
 import { MIN_CHARGE_CENTS, renewalAmount } from "./pricing";
-import { seasonWindow } from "./seasons";
+import { seasonAt, seasonWindow } from "./seasons";
 import { loadMembershipSettingsStrict } from "./settings";
 import { PLAN_RANK, type MembershipPlan } from "./types";
 
@@ -32,13 +41,15 @@ type Client = SupabaseClient<Database>;
 
 export type SubscriptionRow = Database["public"]["Tables"]["membership_subscriptions"]["Row"];
 
-export type CancelReason =
-  | "customer"
-  | "admin"
-  | "payment_failed"
-  | "upgrade"
-  | "plan_change"
-  | "refund";
+export const CANCEL_REASONS = [
+  "customer",
+  "admin",
+  "payment_failed",
+  "upgrade",
+  "plan_change",
+  "refund",
+] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
 
 export interface Actor {
   actor: "system" | "admin" | "customer";
@@ -70,6 +81,10 @@ const isMissing = (result: StripeResult<unknown>) =>
 const idOf = (value: string | { id: string } | null | undefined) =>
   typeof value === "string" ? value : (value?.id ?? null);
 
+type Livemode = boolean | null | undefined;
+
+const OTHER_MODE = "The renewal belongs to the other Stripe mode.";
+
 function livemodeOfKey(): boolean {
   const key = secretKey();
   if (!key) throw new Error("Stripe is not configured.");
@@ -99,7 +114,10 @@ export async function ensureStripeCustomer(
   const created = need(
     await stripeRequest<{ id: string }>("/customers", {
       method: "POST",
-      idempotencyKey: `customer:${userId}:${email ?? ""}`,
+      // Hashed: Stripe asks for no personal data in these keys.
+      idempotencyKey: `customer:${userId}:${createHash("sha256")
+        .update(email ?? "")
+        .digest("hex")}`,
       body: { email, metadata: { user_id: userId } },
     }),
     "create the customer",
@@ -157,7 +175,7 @@ function projection(sub: Subscription, plan: MembershipPlan, amountCents: number
 async function renewalTerms(admin: Client, plan: MembershipPlan, couponId: string | null) {
   const { data: product, error } = await admin
     .from("products")
-    .select("id, price_cents")
+    .select("id, price_cents, is_active")
     .eq("membership_plan", plan)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -179,6 +197,7 @@ async function renewalTerms(admin: Client, plan: MembershipPlan, couponId: strin
     appliesTo: coupon ? "recurring" : null,
   });
   return {
+    onSale: product.is_active !== false,
     listCents,
     // A card cannot be charged a remainder this small, so it is waived.
     amountCents: amountCents < MIN_CHARGE_CENTS ? 0 : amountCents,
@@ -210,21 +229,88 @@ async function findAtStripe(customer: string, orderId: string): Promise<Subscrip
   );
 }
 
-async function deleteAtStripe(subscriptionId: string): Promise<boolean> {
+/** `livemode` is the row's: a 404 only means "already gone" when the modes match. */
+async function deleteAtStripe(subscriptionId: string, livemode: Livemode): Promise<boolean> {
+  if (stripeMode(livemode) === "other") return false;
   const result = await stripeRequest(`/subscriptions/${encodeURIComponent(subscriptionId)}`, {
     method: "DELETE",
   });
-  // Missing means already gone.
-  return result.ok || isMissing(result);
+  return result.ok || (isMissing(result) && stripeMode(livemode) === "same");
 }
 
+/** The renewal invoices of a subscription, newest first. Throws on a failed read. */
+export async function cycleInvoices(subscriptionId: string): Promise<SubscriptionInvoice[]> {
+  const list = await listSubscriptionInvoices(subscriptionId);
+  if (isMissing(list)) return [];
+  const { data } = need(list, "list the invoices");
+  return (data ?? []).filter((i) => i.billing_reason === "subscription_cycle");
+}
+
+/**
+ * A renewal invoice the card can still be charged for. Stripe drafts it on the
+ * renewal date and charges it about an hour later.
+ */
+const isUnsettled = (invoice: SubscriptionInvoice) =>
+  invoice.status === "draft" || invoice.status === "open";
+
+/**
+ * Make sure an ended subscription's renewal invoice is never collected. Stripe
+ * stops collecting finalized invoices itself, and does not promise it for a
+ * draft. A subscription's draft cannot be deleted, so it is held instead.
+ */
+async function stopInvoices(subscriptionId: string): Promise<boolean> {
+  try {
+    let stopped = true;
+    for (const invoice of await cycleInvoices(subscriptionId)) {
+      if (!isUnsettled(invoice) || invoice.auto_advance === false) continue;
+      const path = `/invoices/${encodeURIComponent(invoice.id)}`;
+      const result =
+        invoice.status === "draft"
+          ? await stripeRequest(path, { method: "POST", body: { auto_advance: false } })
+          : await stripeRequest(`${path}/void`, { method: "POST" });
+      if (!result.ok) stopped = false;
+    }
+    return stopped;
+  } catch (err) {
+    console.error("[membership] invoice stop failed", err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
+/** Leaves a renewal for the hourly run to cancel, with the reason it should record. */
+async function noteCancelFailed(
+  admin: Client,
+  args: {
+    userId: string | null;
+    subscriptionId: string | null;
+    orderId: string | null;
+    reason: CancelReason;
+  },
+): Promise<void> {
+  const { reason, ...ids } = args;
+  await insertMembershipEvent(admin, {
+    ...ids,
+    kind: "subscription_cancel_failed",
+    title: "A renewal could not be canceled. It is tried again every hour.",
+    data: { reason },
+  });
+}
+
+/**
+ * End a renewal at once. A row already canceled may be passed again, to finish
+ * at Stripe what an earlier call could not; its date and reason are kept.
+ */
 export async function cancelSubscriptionNow(
   admin: Client,
   row: SubscriptionRow,
   reason: CancelReason,
   by: Actor = { actor: "system" },
 ): Promise<boolean> {
+  const ended = row.status === "canceled";
+  const recorded = ended ? ((row.cancel_reason as CancelReason | null) ?? reason) : reason;
+  let invoicesStopped = true;
   try {
+    if (stripeMode(row.livemode) === "other") throw new Error(OTHER_MODE);
     let stripeId = row.stripe_subscription_id;
     if (!stripeId && row.stripe_customer_id && row.origin_order_id) {
       stripeId = (await findAtStripe(row.stripe_customer_id, row.origin_order_id))?.id ?? null;
@@ -233,30 +319,40 @@ export async function cancelSubscriptionNow(
       // Written before Stripe is asked: its deleted event can arrive before the
       // update below, and reads the reason from the row.
       const before = row.cancel_reason ?? null;
-      await updateRow(admin, row.id, { cancel_reason: reason });
-      if (!(await deleteAtStripe(stripeId))) {
+      await updateRow(admin, row.id, { cancel_reason: recorded });
+      if (!(await deleteAtStripe(stripeId, row.livemode))) {
         await updateRow(admin, row.id, { cancel_reason: before });
         return false;
       }
+      invoicesStopped = await stopInvoices(stripeId);
     }
     await updateRow(admin, row.id, {
       status: "canceled",
-      canceled_at: new Date().toISOString(),
-      cancel_reason: reason,
+      canceled_at: (ended && row.canceled_at) || new Date().toISOString(),
+      cancel_reason: recorded,
     });
   } catch (err) {
     console.error("[membership] cancel failed", row.id, err instanceof Error ? err.message : err);
     return false;
   }
+  // The hourly retry reads this event as "done" for an earlier failed cancel.
   await insertMembershipEvent(admin, {
     userId: row.user_id,
     kind: "subscription_canceled",
     subscriptionId: row.id,
     orderId: row.origin_order_id,
-    title: "Renewal canceled",
-    data: { reason },
+    title: ended ? "Renewal canceled at Stripe" : "Renewal canceled",
+    data: { reason: recorded },
     ...by,
   });
+  if (!invoicesStopped) {
+    await noteCancelFailed(admin, {
+      userId: row.user_id,
+      subscriptionId: row.id,
+      orderId: row.origin_order_id,
+      reason: recorded,
+    });
+  }
   return true;
 }
 
@@ -267,6 +363,10 @@ async function setCancelAtPeriodEnd(
   by: Actor,
 ): Promise<boolean> {
   if (!row.stripe_subscription_id || row.status === "canceled") return false;
+  if (stripeMode(row.livemode) === "other") {
+    console.error("[membership] renewal not changed", row.id, OTHER_MODE);
+    return false;
+  }
   const result = await stripeRequest<Subscription>(
     `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
     { method: "POST", body: { cancel_at_period_end: cancel } },
@@ -286,12 +386,107 @@ async function setCancelAtPeriodEnd(
   return true;
 }
 
-export function cancelSubscriptionAtPeriodEnd(
+/** When the subscription's current period ends, in ms, or null when it has none. */
+function periodEndMs(sub: Subscription, row: SubscriptionRow): number | null {
+  const seconds = sub.items?.data[0]?.current_period_end ?? sub.current_period_end ?? sub.trial_end;
+  if (seconds) return seconds * 1000;
+  return row.current_period_end ? Date.parse(row.current_period_end) : null;
+}
+
+/**
+ * The end of access a renewal has paid for that our records do not show yet,
+ * because its event has not arrived. Null when nothing is outstanding.
+ */
+async function unrecordedPaidThrough(
+  admin: Client,
+  row: SubscriptionRow,
+  invoices: SubscriptionInvoice[],
+  periodEnd: number,
+): Promise<string | null> {
+  const paid = invoices.find((i) => i.status === "paid");
+  if (!paid) return null;
+  const { data, error } = await admin
+    .from("orders")
+    .select("payment_status")
+    .eq("stripe_invoice_id", paid.id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data && data.payment_status !== "unpaid") return null;
+  if (row.plan !== "season") return new Date(periodEnd).toISOString();
+  // A season pass is charged a year at a time and ends with its season.
+  const settings = await loadMembershipSettingsStrict(admin);
+  const paidAt = new Date((paid.status_transitions?.paid_at ?? paid.created) * 1000);
+  return seasonWindow(seasonAt(paidAt, settings).year, settings).endsAt.toISOString();
+}
+
+export type CancelRenewalResult =
+  | { ok: false }
+  | {
+      ok: true;
+      /** Ended now. False when it stays on, unrenewed, to the end of its period. */
+      atOnce: boolean;
+      /** The end of access just paid for and not yet recorded here. */
+      paidThrough: string | null;
+    };
+
+/** A renewal date this close may have its invoice drafted while Stripe is asked. */
+const RENEWAL_MARGIN_MS = 60_000;
+
+/**
+ * Turn a renewal off so that nothing more is charged. "Cancel at the period end"
+ * does not stop an invoice already drafted for the new period, so a renewal
+ * whose charge has started, or was declined, ends at once. Paid access is never
+ * touched here.
+ */
+export async function cancelRenewal(
+  admin: Client,
+  row: SubscriptionRow,
+  by: Actor = { actor: "customer" },
+): Promise<CancelRenewalResult> {
+  if (row.status === "canceled") return { ok: false };
+  const now = async (): Promise<CancelRenewalResult> =>
+    (await cancelSubscriptionNow(admin, row, by.actor === "admin" ? "admin" : "customer", by))
+      ? { ok: true, atOnce: true, paidThrough: null }
+      : { ok: false };
+
+  const stripeId = row.stripe_subscription_id;
+  // Never set up at Stripe, so there is nothing to set there.
+  if (!stripeId) return now();
+
+  let paidThrough: string | null;
+  try {
+    if (stripeMode(row.livemode) === "other") throw new Error(OTHER_MODE);
+    const read = await retrieveSubscription(stripeId);
+    if (isMissing(read) && stripeMode(row.livemode) === "same") return now();
+    const sub = need(read, "read the subscription");
+    const invoices = await cycleInvoices(stripeId);
+    const end = periodEndMs(sub, row);
+    const running = sub.status === "active" || sub.status === "trialing";
+    if (
+      !running ||
+      end === null ||
+      end <= Date.now() + RENEWAL_MARGIN_MS ||
+      invoices.some(isUnsettled)
+    ) {
+      return now();
+    }
+    paidThrough = await unrecordedPaidThrough(admin, row, invoices, end);
+  } catch (err) {
+    console.error("[membership] cancel failed", row.id, err instanceof Error ? err.message : err);
+    return { ok: false };
+  }
+  return (await setCancelAtPeriodEnd(admin, row, true, by))
+    ? { ok: true, atOnce: false, paidThrough }
+    : { ok: false };
+}
+
+/** cancelRenewal, for a caller that only needs to know whether it worked. */
+export async function cancelSubscriptionAtPeriodEnd(
   admin: Client,
   row: SubscriptionRow,
   by: Actor = { actor: "customer" },
 ): Promise<boolean> {
-  return setCancelAtPeriodEnd(admin, row, true, by);
+  return (await cancelRenewal(admin, row, by)).ok;
 }
 
 export function resumeSubscription(
@@ -302,15 +497,31 @@ export function resumeSubscription(
   return setCancelAtPeriodEnd(admin, row, false, by);
 }
 
-/** The first season start on or after `at`. */
-function nextSeasonStart(at: Date, settings: MembershipSettings): Date {
-  let year = at.getUTCFullYear() - 1;
-  while (seasonWindow(year, settings).startsAt < at) year += 1;
-  return seasonWindow(year, settings).startsAt;
+/**
+ * The charge date of a move to the season pass: the first season start on or
+ * after the Eastern calendar day the paid period ends. A year bought during
+ * August 1 ends during a later August 1, and that season must not be skipped.
+ */
+function seasonChargeDate(periodEnd: Date, settings: MembershipSettings): Date {
+  const day = easternSameDayAt(periodEnd, 0);
+  let year = periodEnd.getUTCFullYear() - 1;
+  while (seasonWindow(year, settings).startsAt.getTime() < day) year += 1;
+  const { startsAt } = seasonWindow(year, settings);
+  // Stripe takes no date in the past, which midnight is once that day has begun.
+  return startsAt.getTime() > Date.now() ? startsAt : periodEnd;
 }
 
 export type PlanChangeResult =
-  { ok: true } | { ok: false; reason: "not-lower" | "not-active" | "failed" };
+  | { ok: true }
+  | {
+      ok: false;
+      reason: "not-lower" | "not-active" | "failed";
+      /** What to tell the reader when the reason alone does not say it. */
+      message?: string;
+    };
+
+const RENEWING_NOW = "Your renewal is being processed right now. Try again in about an hour.";
+const OFF_SALE = "That plan is not on sale right now.";
 
 /**
  * Move a renewal down to a smaller plan from the next charge. Stripe charges at
@@ -329,18 +540,26 @@ export async function changeRenewalPlan(
   if (row.status !== "active" || !row.stripe_subscription_id || !periodEnd) {
     return { ok: false, reason: "not-active" };
   }
-  if (periodEnd.getTime() <= Date.now()) return { ok: false, reason: "not-active" };
+  if (periodEnd.getTime() <= Date.now()) {
+    return { ok: false, reason: "not-active", message: RENEWING_NOW };
+  }
 
   try {
+    if (stripeMode(row.livemode) === "other") throw new Error(OTHER_MODE);
     const nextCharge =
       newPlan === "season"
-        ? nextSeasonStart(periodEnd, await loadMembershipSettingsStrict(admin))
+        ? seasonChargeDate(periodEnd, await loadMembershipSettingsStrict(admin))
         : periodEnd;
     const terms = await renewalTerms(admin, newPlan, row.coupon_id);
+    if (!terms.onSale) return { ok: false, reason: "failed", message: OFF_SALE };
     const current = need(
       await retrieveSubscription(row.stripe_subscription_id),
       "read the subscription",
     );
+    // The old plan's charge has started, and would be granted as the new plan.
+    if ((await cycleInvoices(row.stripe_subscription_id)).some(isUnsettled)) {
+      return { ok: false, reason: "failed", message: RENEWING_NOW };
+    }
     const itemId = current.items.data[0]?.id;
     if (!itemId) throw new Error("The subscription has no item.");
     const product = await ensureStripeProduct(newPlan);
@@ -407,14 +626,20 @@ async function rowForOrder(admin: Client, orderId: string): Promise<Subscription
 /**
  * Cancel the renewal an earlier purchase left behind, which a newer purchase
  * replaces. False when the live renewal belongs to a later purchase than this one.
+ * A failed cancel is left for the hourly run as well as thrown, because an order
+ * not paid by card is never run again for its renewal.
  */
 export async function replaceEarlierRenewal(
   admin: Client,
-  order: Pick<Order, "id" | "user_id" | "paid_at" | "context">,
+  order: Pick<Order, "id" | "user_id" | "paid_at" | "context" | "livemode">,
 ): Promise<boolean> {
   if (!order.user_id || !isMembershipContext(order.context)) return true;
   const old = await liveRow(admin, order.user_id);
   if (!old || old.origin_order_id === order.id) return true;
+  // A test purchase must never end a real renewal, now or in the hourly run.
+  if (order.livemode != null && old.livemode != null && order.livemode !== old.livemode) {
+    throw new Error(OTHER_MODE);
+  }
   if (old.origin_order_id) {
     const { data, error } = await admin
       .from("orders")
@@ -428,30 +653,60 @@ export async function replaceEarlierRenewal(
   }
   const reason = order.context.upgradeFromPlan ? "upgrade" : "plan_change";
   if (!(await cancelSubscriptionNow(admin, old, reason))) {
+    await noteCancelFailed(admin, {
+      userId: old.user_id,
+      subscriptionId: old.id,
+      orderId: order.id,
+      reason,
+    });
     throw new Error("The earlier renewal could not be canceled.");
   }
   return true;
 }
 
-/** Record once why an order will never get a renewal. */
+const SKIPS = {
+  renewal_no_card: { result: "no-card", title: "No renewal: the order has no saved card" },
+  renewal_date_passed: {
+    result: "past-renewal",
+    title: "No renewal: the renewal date had passed",
+  },
+  renewal_superseded: {
+    result: "superseded",
+    title: "No renewal: a later purchase has its own",
+  },
+} as const;
+
+/**
+ * Record once why an order will never get a renewal, and stop its page and
+ * emails promising one. The order comes first, so a failed write is run again.
+ */
 async function skipRenewal(
   admin: Client,
   order: Order,
-  kind: "renewal_no_card" | "renewal_date_passed",
-): Promise<void> {
+  kind: keyof typeof SKIPS,
+): Promise<RenewalResult> {
   const row = await rowForOrder(admin, order.id);
-  if (row && row.status === "pending") {
-    await cancelSubscriptionNow(admin, row, "payment_failed");
+  if (row?.status === "pending" && !(await cancelSubscriptionNow(admin, row, "payment_failed"))) {
+    await noteCancelFailed(admin, {
+      userId: row.user_id,
+      subscriptionId: row.id,
+      orderId: order.id,
+      reason: "payment_failed",
+    });
   }
+  const context = { ...order.context, autoRenew: false, renewsAt: null, renewalCents: null };
+  const { error } = await admin
+    .from("orders")
+    .update({ context: context as unknown as JsonColumn })
+    .eq("id", order.id);
+  if (error) throw new Error(error.message);
   await insertMembershipEvent(admin, {
     userId: order.user_id,
     kind,
     orderId: order.id,
-    title:
-      kind === "renewal_no_card"
-        ? "No renewal: the order has no saved card"
-        : "No renewal: the renewal date had passed",
+    title: SKIPS[kind].title,
   });
+  return SKIPS[kind].result;
 }
 
 async function earlierSkip(admin: Client, orderId: string): Promise<RenewalResult | null> {
@@ -459,12 +714,11 @@ async function earlierSkip(admin: Client, orderId: string): Promise<RenewalResul
     .from("membership_events")
     .select("kind")
     .eq("order_id", orderId)
-    .in("kind", ["renewal_no_card", "renewal_date_passed"])
+    .in("kind", Object.keys(SKIPS))
     .limit(1);
   if (error) throw new Error(error.message);
-  const kind = data?.[0]?.kind;
-  if (!kind) return null;
-  return kind === "renewal_no_card" ? "no-card" : "past-renewal";
+  const kind = data?.[0]?.kind as keyof typeof SKIPS | undefined;
+  return kind ? SKIPS[kind].result : null;
 }
 
 /**
@@ -490,6 +744,10 @@ export async function createSubscriptionForOrder(
   ) {
     return "not-needed";
   }
+  // Before the earlier renewal is touched: a test order must not end a real one.
+  if (stripeMode(order.livemode) === "other") {
+    throw new Error("The order belongs to the other Stripe mode.");
+  }
   const userId = order.user_id;
 
   let row = await rowForOrder(admin, order.id);
@@ -509,8 +767,7 @@ export async function createSubscriptionForOrder(
   if (!period.data) throw new Error("The period is not granted yet.");
   if (period.data.revoked_at) return "not-needed";
 
-  if (!(await replaceEarlierRenewal(admin, order))) return "superseded";
-
+  // Read first: it fails for an order of the other mode whose mode was not kept.
   let customer: string | null = null;
   let paymentMethod: string | null = null;
   if (order.stripe_payment_intent_id) {
@@ -523,17 +780,16 @@ export async function createSubscriptionForOrder(
       paymentMethod = idOf(intent.payment_method);
     }
   }
-  if (!customer || !paymentMethod) {
-    await skipRenewal(admin, order, "renewal_no_card");
-    return "no-card";
+  if (!(await replaceEarlierRenewal(admin, order))) {
+    return skipRenewal(admin, order, "renewal_superseded");
   }
+  if (!customer || !paymentMethod) return skipRenewal(admin, order, "renewal_no_card");
 
   const retry = row !== null;
   const found = retry ? await findAtStripe(customer, order.id) : null;
   const renewsAt = context.renewsAt ? Date.parse(context.renewsAt) : NaN;
   if (!found && !(renewsAt > Date.now())) {
-    await skipRenewal(admin, order, "renewal_date_passed");
-    return "past-renewal";
+    return skipRenewal(admin, order, "renewal_date_passed");
   }
 
   const plan = context.plan;
@@ -619,7 +875,20 @@ export async function createSubscriptionForOrder(
   if (!stored.data) {
     // Canceled, or finished by another call, while Stripe was answering.
     const latest = await rowForOrder(admin, order.id);
-    if (latest?.status === "canceled") await deleteAtStripe(sub.id);
+    if (latest?.status === "canceled" && !(await deleteAtStripe(sub.id, livemode))) {
+      // Kept on the row, so a charge finds its account and the hourly run can end it.
+      const kept = await admin
+        .from("membership_subscriptions")
+        .update({ stripe_subscription_id: sub.id })
+        .eq("id", latest.id);
+      if (kept.error) console.error("[membership] id not kept", latest.id, kept.error.message);
+      await noteCancelFailed(admin, {
+        userId,
+        subscriptionId: latest.id,
+        orderId: order.id,
+        reason: (latest.cancel_reason as CancelReason | null) ?? "customer",
+      });
+    }
     return "existing";
   }
 
@@ -669,15 +938,16 @@ export async function cancelRenewalForOrder(admin: Client, orderId: string): Pro
     }
     if (!row || !LIVE.includes(row.status)) return;
     if (!(await cancelSubscriptionNow(admin, row, "refund"))) {
-      await insertMembershipEvent(admin, {
+      await noteCancelFailed(admin, {
         userId: row.user_id,
-        kind: "subscription_cancel_failed",
-        orderId,
         subscriptionId: row.id,
-        title: "A refunded renewal could not be canceled. Cancel it in Stripe.",
+        orderId,
+        reason: "refund",
       });
     }
   } catch (err) {
     console.error("[membership] cancel failed", orderId, err instanceof Error ? err.message : err);
+    // The hourly run finds the renewal from the order.
+    await noteCancelFailed(admin, { userId: null, subscriptionId: null, orderId, reason: "refund" });
   }
 }

@@ -11,6 +11,9 @@ const state = {
   row: null as unknown,
   clientProps: [] as unknown[],
   fullReads: 0,
+  /** What a build answers. Null means a build is a mistake. */
+  build: null as null | (() => unknown),
+  builds: [] as Record<string, unknown>[],
 };
 
 const SECRET = "SECRETDETAIL";
@@ -89,8 +92,10 @@ vi.mock("@/lib/league-blueprint/cache", () => ({
   },
 }));
 vi.mock("@/lib/league-blueprint/data", () => ({
-  loadBlueprint: () => {
-    throw new Error("the full Game Plan must not be built");
+  loadBlueprint: async (args: Record<string, unknown>) => {
+    state.builds.push(args);
+    if (!state.build) throw new Error("the full Game Plan must not be built");
+    return state.build();
   },
 }));
 vi.mock("@/components/league-shell", () => ({
@@ -116,7 +121,7 @@ const locked = async (roster?: string) => renderToStaticMarkup(await Page(props(
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-03-01T12:00:00Z"));
-  Object.assign(state, { premium: true, user: { id: "u" }, admin: false, member: false, clientProps: [], fullReads: 0 });
+  Object.assign(state, { premium: true, user: { id: "u" }, admin: false, member: false, clientProps: [], fullReads: 0, build: null, builds: [] });
   state.row = {
     standing: { overall: 7.25, status: { label: SECRET }, rosterArchetype: SECRET, reasons: [SECRET] },
     model_version: BLUEPRINT_MODEL_VERSION,
@@ -154,19 +159,67 @@ describe("the locked page", () => {
     expect(html).not.toContain("CONTROLS");
     expect(JSON.stringify(state.clientProps)).not.toContain(SECRET);
     expect(state.fullReads).toBe(0);
+    expect(state.builds).toHaveLength(0);
   });
 
-  it("says so when there is no stored grade", async () => {
+  it.each(["fresh", "rebuilt"])("builds a missing grade and keeps only the grade (%s)", async (kind) => {
     state.row = null;
+    state.build = () => ({
+      kind,
+      view: { standing: { overall: 6.42, status: { label: SECRET }, reasons: [SECRET] }, priorities: [SECRET] },
+      context: { sourceSlug: "ffbeacon" },
+    });
+    const tree = await Page(props("1"));
+    const html = renderToStaticMarkup(tree);
+    expect(state.builds).toHaveLength(1);
+    expect(state.builds[0]).toMatchObject({ rosterId: 1, sourceSlug: "ffbeacon", resynced: false });
+    expect(html).toContain("6.4");
+    expect(html).not.toContain(SECRET);
+    expect(JSON.stringify(tree)).not.toContain(SECRET);
+    expect(JSON.stringify(state.clientProps)).not.toContain(SECRET);
+  });
+
+  it.each([
+    ["rate limited", () => ({ kind: "rate-limited" })],
+    ["failed", () => ({ kind: "failed", message: SECRET })],
+    ["an older stored view", () => ({ kind: "stale", view: { standing: { overall: 9.9 } }, reason: "failed" })],
+    [
+      "a throw",
+      () => {
+        throw new Error("down");
+      },
+    ],
+  ])("says there is no grade yet when the build answers %s", async (_name, build) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.row = null;
+    state.build = build;
     const html = await locked("1");
     expect(html).toContain("We do not have a grade for this team yet.");
     expect(html).not.toContain("Overall grade: </span>");
+    expect(html).not.toContain("9.9");
+    expect(html).not.toContain(SECRET);
+  });
+
+  it("says the team is empty when the build finds no players", async () => {
+    state.row = null;
+    state.build = () => ({ kind: "failed", reason: "empty-roster", message: SECRET });
+    expect(await locked("1")).toContain("This team has no players yet, so it has no grade.");
   });
 
   it("asks for a team when none matched", async () => {
     const html = await locked();
     expect(html).toContain("Pick your team to see its grade.");
     expect(html).not.toContain("7.3");
+    expect(state.builds).toHaveLength(0);
+    expect(state.clientProps[0]).toMatchObject({
+      copyHref: "/leagues/123/game-plan",
+      copyAriaLabel: "Copy link to this Game Plan page",
+    });
+  });
+
+  it("names the chosen team on its copy button", async () => {
+    await locked("1");
+    expect(state.clientProps[0]).toMatchObject({ copyAriaLabel: "Copy link to Team 1's Game Plan" });
   });
 });
 

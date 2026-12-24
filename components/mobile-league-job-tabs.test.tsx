@@ -50,6 +50,33 @@ beforeEach(() => {
   state.extra = [];
 });
 
+describe("MobileLeagueJobTabs Game Plan tab", () => {
+  const bar = (paid: boolean) => {
+    state.pathname = "/leagues/55";
+    state.extra = [
+      {
+        id: "league-sections",
+        label: "A league",
+        children: leagueRailRows({
+          sleeperLeagueId: "55",
+          viewer: null,
+          jobs: true,
+          guest: true,
+          ...(paid ? { plusMark: "plus-feature" as const, paywallOn: true } : {}),
+        }),
+      },
+    ];
+    const html = renderToStaticMarkup(<MobileLeagueJobTabs menuOpen={false} guest />);
+    const tabs = [...html.matchAll(/<a [^>]*>(.*?)<\/a>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
+    return tabs.find((t) => t.startsWith("Game Plan"));
+  };
+
+  it("says free account to a guest until the paywall is on, then the mark alone", () => {
+    expect(bar(false)).toBe("Game Plan, free account");
+    expect(bar(true)).toBe("Game Plan, Beacon Plus feature");
+  });
+});
+
 describe("MobileLeagueJobTabs current tab", () => {
   // Before the rows register the bar cannot know whether this league shows a
   // Draft Room job, and for a league whose draft is a recap, or a reader who is

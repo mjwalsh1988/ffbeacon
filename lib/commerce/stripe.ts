@@ -23,6 +23,7 @@ import {
   stripeRequest,
   type CheckoutSession,
 } from "@/lib/stripe/client";
+import { cardDeadline } from "@/lib/membership/order-age";
 import { ensureStripeCustomer } from "@/lib/membership/stripe";
 import type { CommerceSettings } from "./default-settings";
 import { orderSubjectDetail, productKindName } from "./describe";
@@ -70,9 +71,13 @@ export async function closeOpenSession(
   return "failed";
 }
 
-/** The session's life, in unix seconds, inside Stripe's own bounds. */
-export function sessionExpiresAt(minutes: number, nowMs: number): number {
-  const bounded = Math.min(1440, Math.max(30, minutes));
+/**
+ * The session's life, in unix seconds, inside Stripe's own bounds. A deadline
+ * shortens it, down to the 30 minutes Stripe requires.
+ */
+export function sessionExpiresAt(minutes: number, nowMs: number, deadline?: Date | null): number {
+  const left = deadline ? Math.floor((deadline.getTime() - nowMs) / 60_000) : Infinity;
+  const bounded = Math.min(1440, Math.max(30, Math.min(minutes, left)));
   return Math.floor(nowMs / 1000) + bounded * 60;
 }
 
@@ -174,7 +179,12 @@ export async function startStripeCheckout(
   }
 
   const attempt = order.stripe_session_attempts + 1;
-  const expiresAt = sessionExpiresAt(settings.payments.stripeSessionMinutes, Date.now());
+  // A membership order holds its price for a day at most, however often it is reopened.
+  const expiresAt = sessionExpiresAt(
+    settings.payments.stripeSessionMinutes,
+    Date.now(),
+    cardDeadline(order),
+  );
   const session = await stripeRequest<CheckoutSession>("/checkout/sessions", {
     method: "POST",
     idempotencyKey: `order:${order.id}:${attempt}`,

@@ -1,6 +1,6 @@
 /** The hourly membership housekeeping, step by step, on the fake database. */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bustMemo } from "@/lib/memo-ttl";
 import { MAINTENANCE_CAPS, runMembershipMaintenance } from "./maintenance";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   sendPerkCodeEmail: vi.fn(),
   fulfill: vi.fn(),
   cancel: vi.fn(),
+  invoices: vi.fn(),
+  resendCodes: vi.fn(),
   renewalEvent: vi.fn(),
   followUp: vi.fn(),
 }));
@@ -22,7 +24,12 @@ vi.mock("@/lib/commerce/orders", () => ({
   sendPerkCodeEmail: h.sendPerkCodeEmail,
 }));
 vi.mock("./fulfill", () => ({ fulfillMembershipOrder: h.fulfill }));
-vi.mock("./stripe", () => ({ cancelSubscriptionNow: h.cancel }));
+vi.mock("./stripe", () => ({
+  CANCEL_REASONS: ["customer", "admin", "payment_failed", "upgrade", "plan_change", "refund"],
+  cancelSubscriptionNow: h.cancel,
+  cycleInvoices: h.invoices,
+}));
+vi.mock("./perk-email", () => ({ resendMissedPerkCodeEmails: h.resendCodes }));
 vi.mock("./renewals", () => ({ handleRenewalEvent: h.renewalEvent }));
 vi.mock("./access", async () => {
   const real = await vi.importActual<typeof import("./access")>("./access");
@@ -83,6 +90,7 @@ const subscription = (id: string, over: Row = {}): Row => ({
   origin_order_id: null,
   stripe_subscription_id: `stripe-${id}`,
   past_due_since: null,
+  livemode: true,
   created_at: at(-300),
   ...over,
 });
@@ -103,20 +111,30 @@ type Db = ReturnType<typeof fakeDb>;
 const run = (d: Db) => runMembershipMaintenance(d.client, NOW);
 const nothing = {
   fulfilled: 0,
+  codeEmails: 0,
   expiryReminders: 0,
   renewalReminders: 0,
+  renewalsFound: 0,
   graceEnded: 0,
   cancelsRetried: 0,
   partial: false,
 };
 const subjects = () => h.sendEmail.mock.calls.map((c) => c[0].subject as string);
 
+const realKey = process.env.STRIPE_SECRET_KEY;
+afterEach(() => {
+  process.env.STRIPE_SECRET_KEY = realKey;
+});
+
 beforeEach(() => {
+  process.env.STRIPE_SECRET_KEY = "sk_live_abc123";
   bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   h.sendEmail.mockResolvedValue({ ok: true, id: "e" });
   h.fulfill.mockResolvedValue({ failed: [], perkCode: null, renewal: "created" });
+  h.invoices.mockResolvedValue([]);
+  h.resendCodes.mockResolvedValue(0);
   h.cancel.mockImplementation(async (_admin, row: Row) => {
     row.status = "canceled";
     return true;
@@ -177,6 +195,23 @@ describe("fulfillment repair", () => {
     expect(result.fulfilled).toBe(1);
   });
 
+  it("reruns an order whose last run failed at a step, until one completes", async () => {
+    const d = db({
+      orders: [order("o1")],
+      ...whole,
+      membership_events: [
+        { id: "1", order_id: "o1", kind: "fulfillment_failed", created_at: at(-2) },
+      ],
+    });
+    h.fulfill.mockResolvedValueOnce({ failed: ["code"], perkCode: null, renewal: "existing" });
+    expect((await run(d)).fulfilled).toBe(0);
+    expect((await run(d)).fulfilled).toBe(1);
+    expect(d.tables.membership_events.at(-1)).toMatchObject({ kind: "fulfillment_completed" });
+    d.tables.membership_events.at(-1)!.created_at = at(-1);
+    expect((await run(d)).fulfilled).toBe(0);
+    expect(h.fulfill).toHaveBeenCalledTimes(2);
+  });
+
   it("skips what a rerun cannot or must not finish", async () => {
     const d = db({
       orders: [
@@ -232,6 +267,28 @@ describe("fulfillment repair", () => {
   });
 });
 
+describe("review code emails", () => {
+  it("sends the missed ones after the fulfillment step, within the cap", async () => {
+    h.resendCodes.mockResolvedValue(3);
+    expect((await run(db({ orders: [order("o1")] }))).codeEmails).toBe(3);
+    expect(h.resendCodes).toHaveBeenCalledWith(expect.anything(), {
+      now: NOW,
+      cap: MAINTENANCE_CAPS.codeEmails,
+      outOfTime: expect.any(Function),
+    });
+    expect(h.fulfill.mock.invocationCallOrder[0]).toBeLessThan(
+      h.resendCodes.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("does not stop the other steps when it fails", async () => {
+    h.resendCodes.mockRejectedValue(new Error("no codes"));
+    const d = db({ membership_periods: [period("a")] });
+    await expect(run(d)).rejects.toThrow("membership review code emails: no codes");
+    expect(subjects()).toHaveLength(1);
+  });
+});
+
 describe("expiry reminders", () => {
   it("sends each reminder once", async () => {
     const d = db({ membership_periods: [period("a")] });
@@ -272,6 +329,12 @@ describe("expiry reminders", () => {
       });
     expect((await run(seed(false))).expiryReminders).toBe(0);
     expect((await run(seed(true))).expiryReminders).toBe(1);
+    expect(h.sendEmail.mock.calls[0][0].text).toContain("You canceled renewal.");
+  });
+
+  it("tells a member with no card renewal to pay again or use a card", async () => {
+    await run(db({ membership_periods: [period("a")] }));
+    expect(h.sendEmail.mock.calls[0][0].text).toContain("switch to a card");
   });
 
   it("tries again after a failed send", async () => {
@@ -314,6 +377,103 @@ describe("renewal reminders", () => {
   });
 });
 
+describe("the other Stripe mode", () => {
+  it("leaves test orders and renewals alone on the live site", async () => {
+    const test = { livemode: false };
+    const d = db({
+      orders: [order("o1", test)],
+      membership_subscriptions: [
+        subscription("reminder", test),
+        subscription("late", { ...test, user_id: "b", status: "past_due", past_due_since: at(-30) }),
+        subscription("missed", { ...test, user_id: "c", current_period_end: at(-1) }),
+      ],
+      membership_events: [
+        { id: "1", kind: "subscription_cancel_failed", subscription_id: "missed", created_at: at(-1) },
+      ],
+    });
+    expect(await run(d)).toEqual(nothing);
+    expect(h.fulfill).not.toHaveBeenCalled();
+    expect(h.cancel).not.toHaveBeenCalled();
+    expect(h.invoices).not.toHaveBeenCalled();
+    expect(h.sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("missed renewals", () => {
+  const paid = { id: "in_1", status: "paid", created: 1, status_transitions: { paid_at: 5 } };
+  // Stripe's "updated" event arrived and moved the date on; "paid" never did.
+  const seed = (over: Row = {}, periodOver: Row = {}) =>
+    db({
+      membership_periods: [
+        period("a", { subscription_id: "s", ends_at: at(-1), ...periodOver }),
+      ],
+      membership_subscriptions: [subscription("s", { current_period_end: at(300), ...over })],
+    });
+
+  it("records a paid renewal whose event never arrived", async () => {
+    h.invoices.mockResolvedValue([paid, { id: "in_0", status: "open", created: 0 }]);
+    const d = seed();
+    expect((await run(d)).renewalsFound).toBe(1);
+    expect(h.renewalEvent).toHaveBeenCalledTimes(1);
+    expect(h.renewalEvent.mock.calls[0][1]).toMatchObject({
+      type: "invoice.paid",
+      created: 5,
+      data: { object: { id: "in_1" } },
+    });
+    expect(h.followUp).toHaveBeenCalledTimes(1);
+    expect(d.tables.membership_events[0]).toMatchObject({ kind: "renewal_found" });
+  });
+
+  it("goes by the subscription's own date as well", async () => {
+    const d = seed({ current_period_end: at(-1) }, { ends_at: at(100) });
+    await run(d);
+    expect(h.invoices).toHaveBeenCalledWith("stripe-s");
+  });
+
+  it("leaves a recorded payment alone", async () => {
+    h.invoices.mockResolvedValue([paid]);
+    const d = seed();
+    d.tables.orders.push({ id: "r", stripe_invoice_id: "in_1", payment_status: "paid" });
+    expect((await run(d)).renewalsFound).toBe(0);
+    expect(h.renewalEvent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["inside three hours", {}, { ends_at: new Date(NOW.getTime() - 7_200_000).toISOString() }],
+    ["between seasons", { plan: "season" }, { plan: "season", season_year: 2026, ends_at: at(-130) }],
+  ])("does not ask Stripe %s", async (_what, over, periodOver) => {
+    await run(seed(over, periodOver));
+    expect(h.invoices).not.toHaveBeenCalled();
+  });
+
+  it("asks once more when the row was not brought in line", async () => {
+    h.invoices.mockResolvedValue([paid]);
+    h.renewalEvent.mockResolvedValueOnce({ handled: true, followUp: h.followUp, retry: true });
+    h.renewalEvent.mockResolvedValueOnce({ handled: true });
+    expect((await run(seed())).renewalsFound).toBe(1);
+    expect(h.renewalEvent).toHaveBeenCalledTimes(2);
+    expect(h.followUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a payment the handler would not take", async () => {
+    h.invoices.mockResolvedValue([paid]);
+    h.renewalEvent.mockResolvedValue({ handled: false, reason: "not-membership" });
+    await expect(run(seed())).rejects.toThrow("not recorded: not-membership");
+  });
+
+  it("caps a run and takes others the next hour", async () => {
+    const d = db({
+      membership_subscriptions: Array.from({ length: 40 }, (_, i) =>
+        subscription(`s${i}`, { user_id: `u${i}`, current_period_end: at(-1) }),
+      ),
+    });
+    await run(d);
+    expect(h.invoices).toHaveBeenCalledTimes(MAINTENANCE_CAPS.missedRenewals);
+    await runMembershipMaintenance(d.client, new Date(NOW.getTime() + 3_600_000));
+    expect(new Set(h.invoices.mock.calls.map((c) => c[0])).size).toBe(40);
+  });
+});
+
 describe("grace end", () => {
   const late = (days: number, over: Row = {}) =>
     subscription("s", { status: "past_due", past_due_since: at(-days), ...over });
@@ -336,6 +496,16 @@ describe("grace end", () => {
     expect(h.followUp).toHaveBeenCalledTimes(1);
     expect((await run(d)).graceEnded).toBe(0);
     expect(h.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts the grace days from now when the decline was never recorded", async () => {
+    const d = db({
+      membership_periods: [period("a", { subscription_id: "s", ends_at: at(-150) })],
+      membership_subscriptions: [late(0, { past_due_since: null })],
+    });
+    expect((await run(d)).graceEnded).toBe(0);
+    expect(h.cancel).not.toHaveBeenCalled();
+    expect(d.tables.membership_subscriptions[0].past_due_since).toBe(NOW.toISOString());
   });
 
   it("waits out the grace days, counted from the decline for a season pass", async () => {
@@ -376,12 +546,42 @@ describe("cancel retry", () => {
     d.tables.membership_events.push(failed("again", "s0"));
     h.cancel.mockImplementation(async () => {
       d.tables.membership_subscriptions[0].status = "canceled";
+      const done = { kind: "subscription_canceled", subscription_id: "s0", created_at: at(0) };
+      d.tables.membership_events.push({ id: "done", ...done });
       return true;
     });
     expect((await run(d)).cancelsRetried).toBe(1);
     expect((await run(d)).cancelsRetried).toBe(0);
     expect(h.cancel).toHaveBeenCalledTimes(1);
     expect(h.cancel.mock.calls[0][2]).toBe("refund");
+  });
+
+  it("keeps the reason of the failed cancel", async () => {
+    const d = seed(1);
+    d.tables.membership_events[0].data = { reason: "upgrade" };
+    await run(d);
+    expect(h.cancel.mock.calls[0][2]).toBe("upgrade");
+  });
+
+  it("finds the renewal of a failure that names only the order", async () => {
+    const d = seed(2);
+    d.tables.membership_events = [
+      { ...failed("a", ""), subscription_id: null, order_id: "first" },
+      { ...failed("b", ""), subscription_id: null, order_id: "renewal" },
+    ];
+    d.tables.membership_subscriptions[0].origin_order_id = "first";
+    d.tables.orders.push({ id: "renewal", subscription_id: "s1" });
+    expect((await run(d)).cancelsRetried).toBe(2);
+  });
+
+  it("retries a canceled renewal only while its failure is the last word", async () => {
+    const d = seed(1);
+    d.tables.membership_subscriptions[0].status = "canceled";
+    const canceled = { kind: "subscription_canceled", subscription_id: "s0" };
+    d.tables.membership_events.push({ ...canceled, id: "before", created_at: at(-2) });
+    expect((await run(d)).cancelsRetried).toBe(1);
+    d.tables.membership_events.push({ ...canceled, id: "after", created_at: NOW.toISOString() });
+    expect((await run(d)).cancelsRetried).toBe(0);
   });
 
   it("caps a run and reports one Stripe still refuses", async () => {

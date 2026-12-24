@@ -68,8 +68,12 @@ export interface MembershipContext {
   couponDiscountCents: number;
   creditCents: number;
   includedReview: IncludedReview | null;
+  /**
+   * The smaller plan this one overlaps, whose renewal it ends. Set with no
+   * replaced periods when that plan's paid time is kept.
+   */
   upgradeFromPlan: MembershipPlan | null;
-  /** The periods an upgrade revokes when this order is paid. */
+  /** The periods an upgrade credits, and revokes when this order is paid. */
   replacesPeriodIds: string[];
   /** When a card membership renews and what it costs then; null when it does not renew. */
   renewsAt: string | null;
@@ -86,10 +90,19 @@ export interface MembershipContext {
    */
   reviewAddOnKind?: IncludedReview | null;
   /**
-   * Set when a season pass payment arrived after its season had ended and was
-   * applied to the next season: the season year first ordered.
+   * Set when a season pass payment could not be used for the season ordered and
+   * was applied to a later one: the season year first ordered.
    */
   movedFromSeasonYear?: number | null;
+  /** Why it moved: that season had ended (also when absent), or was already held. */
+  movedReason?: "ended" | "held";
+  /**
+   * Set when a payment is confirmed by hand: access starts at the later of this
+   * and paid_at, which stays the date the admin typed.
+   */
+  accessFrom?: string;
+  /** When an order that was reopened was priced again; absent means when it was placed. */
+  quotedAt?: string;
 }
 
 /** What an order's `intake` json holds for a membership order. */

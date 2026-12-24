@@ -378,6 +378,15 @@ const PAGE_CARDS: Record<string, PageCard> = {
     path: "/donate",
     badge: "Donate",
   },
+  plus: {
+    eyebrow: "Beacon Plus",
+    headlineTop: "A Game Plan for",
+    headlineBottom: "every team you run",
+    subhead: "Grades, buy and sell calls, and trades to offer for your Sleeper teams.",
+    facts: ["Sleeper leagues", "Cancel any time"],
+    path: "/plus",
+    badge: "Beacon Plus",
+  },
 };
 
 /**

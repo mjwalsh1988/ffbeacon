@@ -30,7 +30,7 @@ describe("PlusOverviewBlock", () => {
     expect(after).toContain("from $7.77 a month");
     expect(after).toContain('href="/plus"');
     const before = html(<PlusOverviewBlock {...props} variant="before" headingLevel="h3" />);
-    expect(before).toContain("free until February 1, 2027");
+    expect(before).toContain("It is free until February 1, 2027, then it is part of Beacon Plus.");
     expect(before).toContain('href="/plus"');
     expect(before).toContain("<h3");
   });
@@ -48,7 +48,10 @@ describe("PlusLeagueNote", () => {
 
 describe("review ads", () => {
   it("take the price and link from props", () => {
-    expect(html(<ReviewRow basicPriceCents={321} href="/r" />)).toContain("$3.21");
+    expect(html(<ReviewRow basicPriceCents={321} href="/r" />)).toContain("A written team review starts at $3.21.");
+    expect(html(<ReviewRow basicPriceCents={321} href="/r" findLeague />)).toContain(
+      "Find your league to order a written team review, from $3.21.",
+    );
     const note = html(<ReviewLeagueNote heading="H" sentence="S" basicPriceCents={321} href="/r" headingLevel="h3" />);
     expect(note).toContain("$3.21");
     expect(note).toContain('href="/r"');

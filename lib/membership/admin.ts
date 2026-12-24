@@ -1,0 +1,643 @@
+import "server-only";
+
+/**
+ * The admin's side of Beacon Plus: finding members, reading one member, and
+ * giving, extending, removing and changing access by hand.
+ *
+ * A free period (source 'admin', plan 'comp') is written by grant_comp_period
+ * (migration 0402), because grant_membership_period (migration 0401) only grants
+ * for an order. The function takes the same per-account lock as a paid grant and
+ * writes nothing when the window overlaps access the account already has, so a
+ * period that appeared after the read makes the window be worked out again.
+ *
+ * Nothing here moves money. Every change writes a membership event with the
+ * admin's id, and the admin's note goes there and nowhere else.
+ */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
+import { formatEastern } from "@/lib/datetime";
+import { easternEpoch, easternParts } from "@/lib/relays/eastern-time";
+import type { MembershipSettings } from "./default-settings";
+import { insertMembershipEvent } from "./events";
+import { programStart } from "./features";
+import { deactivatePerkCodes } from "./perk-codes";
+import { accessTimeline, activePeriod, addMonthsEastern, coverageEnd, effectiveEnd } from "./periods";
+import { seasonWindow } from "./seasons";
+import { loadMembershipSettingsStrict } from "./settings";
+import { loadPeriodBasis, toPeriod } from "./store";
+import {
+  cancelSubscriptionAtPeriodEnd,
+  cancelSubscriptionNow,
+  changeRenewalPlan,
+  resumeSubscription,
+  type SubscriptionRow,
+} from "./stripe";
+import type { MembershipPeriod, MembershipPlan, PeriodPlan } from "./types";
+
+type Client = SupabaseClient<Database>;
+type CompArgs = Database["public"]["Functions"]["grant_comp_period"]["Args"];
+type CompResult = { status: "granted" | "overlap"; period: { id: string } };
+
+export type AdminResult = { ok: true; message: string } | { ok: false; error: string };
+
+export const PLAN_LABELS: Record<PeriodPlan, string> = {
+  monthly: "Monthly",
+  season: "Season pass",
+  yearly: "Yearly",
+  comp: "Free (granted by admin)",
+};
+
+const LIVE_STATUSES = ["pending", "active", "past_due"];
+const PAGE = 1000;
+const SEARCH_CAP = 50;
+const WRITE_ATTEMPTS = 3;
+
+/* -------------------------------------------------------------------------- */
+/* Accounts                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export type AccountLookup =
+  | { ok: true; userId: string }
+  | { ok: false; reason: "failed" | "none" | "too-many"; error: string };
+
+/** An account by its exact address, ignoring case. A failed search is not "no match". */
+export async function findAccountByEmail(admin: Client, email: string): Promise<AccountLookup> {
+  const wanted = email.trim().toLowerCase();
+  const { data, error } = await admin.rpc("search_order_customers", {
+    p_query: wanted,
+    p_limit: SEARCH_CAP,
+  });
+  if (error) {
+    console.error("[membership] account lookup failed", error.message);
+    return { ok: false, reason: "failed", error: "The account lookup failed. Try again." };
+  }
+  const match = (data ?? []).find((row) => row.email.toLowerCase() === wanted);
+  if (match) return { ok: true, userId: match.user_id };
+  if ((data ?? []).length >= SEARCH_CAP) {
+    return {
+      ok: false,
+      reason: "too-many",
+      error: "Too many addresses contain that text to check them all.",
+    };
+  }
+  return { ok: false, reason: "none", error: "No account has that email address." };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reads                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export const MEMBER_STATES = [
+  "active",
+  "renewing",
+  "canceled",
+  "declined",
+  "ended",
+  "comp",
+] as const;
+export type MemberState = (typeof MEMBER_STATES)[number];
+
+export const MEMBER_STATE_LABELS: Record<MemberState, string> = {
+  active: "Active",
+  renewing: "Renewing",
+  canceled: "Renewal canceled",
+  declined: "Card declined",
+  ended: "Ended",
+  comp: "Free access",
+};
+
+export interface MemberSummary {
+  userId: string;
+  plan: PeriodPlan | null;
+  states: MemberState[];
+  /** The current or next run of access; for an ended member, the last period. */
+  window: { startsAt: string; endsAt: string } | null;
+  renewal: SubscriptionRow | null;
+}
+
+type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+
+/** Every row of a read, a page at a time. The query must have a stable order. */
+async function readAll<T>(query: (from: number, to: number) => Page<T>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE) return rows;
+  }
+}
+
+export function summarizeMember(
+  userId: string,
+  periods: MembershipPeriod[],
+  renewal: SubscriptionRow | null,
+  now: Date,
+): MemberSummary {
+  const run = accessTimeline(periods, now)[0];
+  const current = activePeriod(periods, now);
+  const byEnd = [...periods].sort((a, b) => effectiveEnd(b).getTime() - effectiveEnd(a).getTime());
+  const upcoming = periods
+    .filter((p) => !p.revokedAt && new Date(p.startsAt) > now)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+  const shown = current ?? upcoming ?? byEnd[0] ?? null;
+
+  const states: MemberState[] = [];
+  if (current) states.push("active");
+  if (renewal?.status === "past_due") states.push("declined");
+  else if (renewal) states.push(renewal.cancel_at_period_end ? "canceled" : "renewing");
+  if (!run) states.push("ended");
+  if (periods.some((p) => p.plan === "comp" && !p.revokedAt && new Date(p.endsAt) > now)) {
+    states.push("comp");
+  }
+
+  return {
+    userId,
+    plan: shown?.plan ?? (renewal?.plan as PeriodPlan | undefined) ?? null,
+    states,
+    window: run
+      ? { startsAt: run.startsAt.toISOString(), endsAt: run.endsAt.toISOString() }
+      : byEnd[0]
+        ? { startsAt: byEnd[0].startsAt, endsAt: effectiveEnd(byEnd[0]).toISOString() }
+        : null,
+    renewal,
+  };
+}
+
+/**
+ * Every account that has ever had a period or has a live renewal, latest access
+ * end first. State is worked out from all of an account's rows, so the filters
+ * are applied after the read.
+ */
+export async function loadMembers(admin: Client, now: Date): Promise<MemberSummary[]> {
+  const [periodRows, renewals] = await Promise.all([
+    readAll((from, to) =>
+      admin
+        .from("membership_periods")
+        .select("*")
+        .order("ends_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+    readAll((from, to) =>
+      admin
+        .from("membership_subscriptions")
+        .select("*")
+        .in("status", LIVE_STATUSES)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+
+  const byUser = new Map<string, MembershipPeriod[]>();
+  for (const row of periodRows) {
+    const list = byUser.get(row.user_id) ?? [];
+    list.push(toPeriod(row));
+    byUser.set(row.user_id, list);
+  }
+  for (const renewal of renewals) {
+    if (!byUser.has(renewal.user_id)) byUser.set(renewal.user_id, []);
+  }
+  return [...byUser].map(([userId, periods]) =>
+    summarizeMember(userId, periods, renewals.find((r) => r.user_id === userId) ?? null, now),
+  );
+}
+
+export async function loadLiveRenewal(
+  admin: Client,
+  userId: string,
+): Promise<SubscriptionRow | null> {
+  const { data, error } = await admin
+    .from("membership_subscriptions")
+    .select("*")
+    .eq("user_id", userId)
+    .in("status", LIVE_STATUSES)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export const EVENTS_PAGE_SIZE = 50;
+
+export async function loadMemberDetail(admin: Client, userId: string, eventsPage: number) {
+  const from = (eventsPage - 1) * EVENTS_PAGE_SIZE;
+  const [basis, subscriptions, orders, events] = await Promise.all([
+    loadPeriodBasis(admin, userId),
+    readAll((start, end) =>
+      admin
+        .from("membership_subscriptions")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(start, end),
+    ),
+    readAll((start, end) =>
+      admin
+        .from("orders")
+        .select("id, order_number, payment_status, amount_cents, created_at, context")
+        .eq("user_id", userId)
+        .eq("context->>kind", "membership")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(start, end),
+    ),
+    admin
+      .from("membership_events")
+      .select("*", { count: "exact" })
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + EVENTS_PAGE_SIZE - 1),
+  ]);
+  if (events.error) throw new Error(events.error.message);
+  return {
+    periods: basis.periods,
+    subscriptions,
+    orders,
+    events: events.data ?? [],
+    eventCount: events.count ?? 0,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Writing a free period                                                       */
+/* -------------------------------------------------------------------------- */
+
+interface NewWindow {
+  startsAt: Date;
+  endsAt: Date;
+  seasonYear: number | null;
+}
+type Plan = { ok: true; window: NewWindow } | { ok: false; error: string };
+
+const span = (startsAt: Date | string, endsAt: Date | string) =>
+  `${formatEastern(new Date(startsAt).toISOString())} to ${formatEastern(new Date(endsAt).toISOString())}`;
+
+function overlapping(periods: MembershipPeriod[], window: NewWindow): MembershipPeriod | null {
+  return (
+    periods.find(
+      (p) =>
+        !p.revokedAt &&
+        new Date(p.startsAt) < window.endsAt &&
+        effectiveEnd(p) > window.startsAt,
+    ) ?? null
+  );
+}
+
+async function writeFreePeriod(
+  admin: Client,
+  userId: string,
+  plan: (periods: MembershipPeriod[]) => Plan,
+): Promise<{ ok: true; periodId: string; window: NewWindow } | { ok: false; error: string }> {
+  for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
+    const before = await loadPeriodBasis(admin, userId);
+    const planned = plan(before.periods);
+    if (!planned.ok) return planned;
+    const { window } = planned;
+    const clash = overlapping(before.periods, window);
+    if (clash) {
+      return {
+        ok: false,
+        error: `Those dates overlap access this account already has, ${span(clash.startsAt, clash.endsAt)}. Use custom dates that do not overlap it.`,
+      };
+    }
+    const args = {
+      p_user_id: userId,
+      p_starts_at: window.startsAt.toISOString(),
+      p_ends_at: window.endsAt.toISOString(),
+      p_season_year: window.seasonYear,
+    };
+    // The generated types do not say which arguments may be null.
+    const { data, error } = await admin.rpc("grant_comp_period", args as unknown as CompArgs);
+    if (error || !data) {
+      console.error("[membership] free period write failed", error?.message);
+      return { ok: false, error: "The access was not saved. Try again." };
+    }
+    const result = data as unknown as CompResult;
+    if (result.status === "granted") return { ok: true, periodId: result.period.id, window };
+  }
+  return { ok: false, error: "This account kept changing. Try again." };
+}
+
+/** Midnight Eastern at the start of a YYYY-MM-DD date, moved by whole days. */
+export function easternDay(date: string, plusDays = 0): Date {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(easternEpoch(year, month, day + plusDays));
+}
+
+/** The same Eastern wall-clock time, a number of calendar days later. */
+function addDaysEastern(date: Date, days: number): Date {
+  const p = easternParts(date);
+  return new Date(easternEpoch(p.year, p.month, p.day + days, p.hour, p.minute));
+}
+
+export type GrantLength =
+  | { length: "month" }
+  | { length: "year" }
+  | { length: "season"; seasonYear: number }
+  | { length: "until"; endsOn: string }
+  | { length: "custom"; startsOn: string; endsOn: string };
+
+/**
+ * Where a free period goes. Like a paid one, it starts when current access ends,
+ * or now, and never before the program opens. Custom dates are taken as typed.
+ */
+function planGrant(
+  grant: GrantLength,
+  periods: MembershipPeriod[],
+  now: Date,
+  settings: MembershipSettings,
+): Plan {
+  const opens = programStart(settings);
+  const earliest = now > opens ? now : opens;
+  const next = (from: Date) => coverageEnd(periods, from) ?? from;
+
+  let window: NewWindow;
+  if (grant.length === "custom") {
+    window = {
+      startsAt: easternDay(grant.startsOn),
+      endsAt: easternDay(grant.endsOn, 1),
+      seasonYear: null,
+    };
+  } else if (grant.length === "season") {
+    const season = seasonWindow(grant.seasonYear, settings);
+    window = {
+      startsAt: next(season.startsAt > earliest ? season.startsAt : earliest),
+      endsAt: season.endsAt,
+      seasonYear: grant.seasonYear,
+    };
+  } else {
+    const startsAt = next(earliest);
+    const endsAt =
+      grant.length === "until"
+        ? easternDay(grant.endsOn, 1)
+        : addMonthsEastern(startsAt, grant.length === "month" ? 1 : 12);
+    window = { startsAt, endsAt, seasonYear: null };
+  }
+
+  if (window.endsAt <= now) return { ok: false, error: "That access would already be over." };
+  if (window.endsAt <= window.startsAt) {
+    return {
+      ok: false,
+      error: `The end is not after the start. This access would start ${formatEastern(window.startsAt.toISOString())}.`,
+    };
+  }
+  return { ok: true, window };
+}
+
+interface Change {
+  userId: string;
+  adminId: string;
+  note: string | null;
+}
+
+export async function grantFreeAccess(
+  admin: Client,
+  change: Change,
+  grant: GrantLength,
+  now: Date = new Date(),
+): Promise<AdminResult> {
+  const settings = await loadMembershipSettingsStrict(admin);
+  const written = await writeFreePeriod(admin, change.userId, (periods) =>
+    planGrant(grant, periods, now, settings),
+  );
+  if (!written.ok) return written;
+  const { startsAt, endsAt } = written.window;
+  await insertMembershipEvent(admin, {
+    userId: change.userId,
+    kind: "comp_granted",
+    actor: "admin",
+    actorUserId: change.adminId,
+    periodId: written.periodId,
+    title: "Free access granted by the admin",
+    note: change.note,
+    data: {
+      length: grant.length,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+    },
+  });
+  const renewal = await loadLiveRenewal(admin, change.userId);
+  const charge =
+    renewal && !renewal.cancel_at_period_end
+      ? " This member's card still renews on its usual date."
+      : "";
+  return { ok: true, message: `Access granted, ${span(startsAt, endsAt)}.${charge}` };
+}
+
+export type Extension = { by: "days"; days: number } | { by: "date"; endsOn: string };
+
+/**
+ * More time after the last period, written as its own free period so a paid
+ * period (and the upgrade credit worked out from it) is never altered. Refused
+ * while a card renewal is on: its charge date would not move.
+ */
+export async function extendAccess(
+  admin: Client,
+  change: Change,
+  extension: Extension,
+  now: Date = new Date(),
+): Promise<AdminResult> {
+  const renewal = await loadLiveRenewal(admin, change.userId);
+  if (renewal && !renewal.cancel_at_period_end) {
+    return {
+      ok: false,
+      error:
+        "This member's card renewal is on, and extending would not move the charge date. Use Grant free access instead: it adds a free period after the current one.",
+    };
+  }
+  const written = await writeFreePeriod(admin, change.userId, (periods) => {
+    const last = periods
+      .filter((p) => !p.revokedAt)
+      .sort((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt))[0];
+    if (!last || new Date(last.endsAt) <= now) {
+      return { ok: false, error: "There is no current or coming access to extend. Grant access instead." };
+    }
+    const startsAt = new Date(last.endsAt);
+    const endsAt =
+      extension.by === "days"
+        ? addDaysEastern(startsAt, extension.days)
+        : easternDay(extension.endsOn, 1);
+    if (endsAt <= startsAt) {
+      return {
+        ok: false,
+        error: `Pick a date after the current end, ${formatEastern(last.endsAt)}.`,
+      };
+    }
+    return { ok: true, window: { startsAt, endsAt, seasonYear: null } };
+  });
+  if (!written.ok) return written;
+  const { startsAt, endsAt } = written.window;
+  await insertMembershipEvent(admin, {
+    userId: change.userId,
+    kind: "comp_extended",
+    actor: "admin",
+    actorUserId: change.adminId,
+    periodId: written.periodId,
+    title: "Access extended by the admin",
+    note: change.note,
+    data: { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
+  });
+  return { ok: true, message: `Access extended to ${formatEastern(endsAt.toISOString())}.` };
+}
+
+/**
+ * End access now: one period, or every current and coming one. The renewal is
+ * canceled first when it belongs to what is removed, so a removed member is not
+ * charged; if Stripe refuses, nothing is changed. No refund is made.
+ */
+export async function removeAccess(
+  admin: Client,
+  change: Change,
+  periodId: string | "all",
+  now: Date = new Date(),
+): Promise<AdminResult> {
+  const { periods } = await loadPeriodBasis(admin, change.userId);
+  const targets = periods.filter(
+    (p) => !p.revokedAt && new Date(p.endsAt) > now && (periodId === "all" || p.id === periodId),
+  );
+  const renewal = await loadLiveRenewal(admin, change.userId);
+  const cancel =
+    renewal !== null &&
+    (periodId === "all" ||
+      targets.some(
+        (p) =>
+          p.subscriptionId === renewal.id ||
+          (p.orderId !== null && p.orderId === renewal.origin_order_id),
+      ));
+  if (targets.length === 0 && !(periodId === "all" && renewal)) {
+    return { ok: false, error: "There is no current or coming access to remove." };
+  }
+
+  const by = { actor: "admin" as const, actorUserId: change.adminId };
+  if (renewal && cancel && !(await cancelSubscriptionNow(admin, renewal, "admin", by))) {
+    return {
+      ok: false,
+      error: "The card renewal could not be canceled, so nothing was removed. Try again.",
+    };
+  }
+
+  if (targets.length > 0) {
+    const { error } = await admin
+      .from("membership_periods")
+      .update({ revoked_at: now.toISOString(), revoked_reason: "admin" })
+      .eq("user_id", change.userId)
+      .in(
+        "id",
+        targets.map((p) => p.id),
+      )
+      .is("revoked_at", null);
+    if (error) {
+      console.error("[membership] remove failed", change.userId, error.message);
+      return {
+        ok: false,
+        error: cancel
+          ? "The renewal was canceled but the access was not removed. Try again."
+          : "The access was not removed. Try again.",
+      };
+    }
+  }
+
+  let codeFailed = false;
+  for (const period of targets) {
+    if (period.orderId) {
+      try {
+        await deactivatePerkCodes(admin, period.orderId);
+      } catch (err) {
+        codeFailed = true;
+        console.error(
+          "[membership] review code not switched off",
+          period.orderId,
+          err instanceof Error ? err.message : err,
+        );
+      }
+    }
+    await insertMembershipEvent(admin, {
+      userId: change.userId,
+      kind: "period_revoked",
+      ...by,
+      periodId: period.id,
+      orderId: period.orderId,
+      title: "Access ended by the admin",
+      note: change.note,
+    });
+  }
+  if (targets.length === 0) {
+    await insertMembershipEvent(admin, {
+      userId: change.userId,
+      kind: "admin_renewal_canceled",
+      ...by,
+      subscriptionId: renewal?.id,
+      title: "Renewal canceled by the admin",
+      note: change.note,
+    });
+  }
+
+  const removed = targets.length === 1 ? "1 period" : `${targets.length} periods`;
+  return {
+    ok: true,
+    message: [
+      `Removed ${removed}.`,
+      cancel ? "The card renewal was canceled." : "",
+      codeFailed ? "A review code could not be switched off: turn it off under Orders, Coupons." : "",
+      "No money was refunded.",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
+}
+
+export async function setMemberRenewal(
+  admin: Client,
+  change: Change,
+  on: boolean,
+): Promise<AdminResult> {
+  const renewal = await loadLiveRenewal(admin, change.userId);
+  if (!renewal) return { ok: false, error: "This account has no card renewal." };
+  if (renewal.cancel_at_period_end === !on) {
+    return { ok: false, error: `The renewal is already ${on ? "on" : "off"}.` };
+  }
+  const by = { actor: "admin" as const, actorUserId: change.adminId };
+  const done = await (on ? resumeSubscription : cancelSubscriptionAtPeriodEnd)(admin, renewal, by);
+  if (!done) return { ok: false, error: "Stripe did not accept the change. Nothing was changed." };
+  await insertMembershipEvent(admin, {
+    userId: change.userId,
+    kind: "admin_renewal_change",
+    ...by,
+    subscriptionId: renewal.id,
+    title: on ? "Admin turned renewal back on" : "Admin turned renewal off",
+    note: change.note,
+  });
+  return { ok: true, message: on ? "Renewal turned back on." : "Renewal turned off." };
+}
+
+export async function setMemberRenewalPlan(
+  admin: Client,
+  change: Change,
+  plan: MembershipPlan,
+): Promise<AdminResult> {
+  const renewal = await loadLiveRenewal(admin, change.userId);
+  if (!renewal) return { ok: false, error: "This account has no card renewal." };
+  const by = { actor: "admin" as const, actorUserId: change.adminId };
+  const result = await changeRenewalPlan(admin, renewal, plan, by);
+  if (!result.ok) {
+    const error = {
+      "not-lower": "A renewal can only move to a smaller plan.",
+      "not-active": "Only an active renewal with a coming charge date can change plan.",
+      failed: "Stripe did not accept the change. Try again.",
+    }[result.reason];
+    return { ok: false, error: result.message ?? error };
+  }
+  await insertMembershipEvent(admin, {
+    userId: change.userId,
+    kind: "admin_plan_change",
+    ...by,
+    subscriptionId: renewal.id,
+    title: `Admin changed the renewal to ${PLAN_LABELS[plan]}`,
+    note: change.note,
+  });
+  return { ok: true, message: `The renewal is now ${PLAN_LABELS[plan]}.` };
+}

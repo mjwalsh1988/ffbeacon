@@ -52,8 +52,7 @@ export function registeredDraftJob(extra: readonly NavNode[], leagueId: string):
   return own.some((row) => row.id === leagueJobRowId("draft"));
 }
 
-/** The league's registered Game Plan row, which holds the mark and label the
- *  menu resolved. */
+/** The league's registered Game Plan row, which holds the mark the menu resolved. */
 function registeredPlanRow(extra: readonly NavNode[], leagueId: string): NavNode | undefined {
   const rows = extra.find((section) => section.id === LEAGUE_RAIL_SECTION_ID)?.children ?? [];
   return rows.find(
@@ -82,8 +81,7 @@ export function MobileLeagueJobTabs({
   const { extra } = useRailSections();
   const registered = registeredDraftJob(extra, leagueId);
   // The league's own rows carry Game Plan's mark, so the bar needs no read.
-  const planRow = registeredPlanRow(extra, leagueId);
-  const mark = planRow?.mark;
+  const mark = registeredPlanRow(extra, leagueId)?.mark;
   const [last, setLast] = useState<{ leagueId: string; draftJob: boolean } | null>(null);
   useEffect(() => {
     if (registered !== null) setLast({ leagueId, draftJob: registered });
@@ -102,12 +100,12 @@ export function MobileLeagueJobTabs({
         }`;
         // Seven targets share 360 px, so the bar shows "free" and screen
         // readers hear "free account". The whole phrase wraps one line more.
+        // A mark means the paywall is on, so it replaces both.
         const label =
-          job.id === "team" && planRow && mark ? (
+          job.id === "team" && mark ? (
             <span>
               {job.label}
-              {planRow.label !== job.label && <span className="sr-only">, free account</span>}
-              <NavMark mark={mark} />
+              <NavMark mark={mark} compact />
             </span>
           ) : jobLinkLabel(job, guest) === job.label ? (
             job.label

@@ -50,7 +50,7 @@ export function BlueprintCta({
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Grades by position, buy and sell calls, three trade shapes with a grade on each, and the two best trade
             partners in this league, on one page you can share as a picture.
-            {freeUntil ? " After that it is part of Beacon Plus." : ""}
+            {freeUntil ? ` It is free until ${freeUntil}, then it is part of Beacon Plus.` : ""}
           </p>
           {freeUntil && (
             <Link href={"/plus" as Route} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">

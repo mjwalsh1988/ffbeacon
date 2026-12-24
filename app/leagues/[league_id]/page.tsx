@@ -1963,6 +1963,11 @@ async function BlueprintCtaSection({
     />
   ) : null;
   if (!(await hasFeatureAccess("game-plan"))) {
+    const gamePlanHref = leagueHref(
+      sleeperLeagueId,
+      viewerRosterId != null ? `/game-plan?roster=${viewerRosterId}` : "/game-plan",
+      linkUsername,
+    );
     if (plus) {
       const [reader, monthlyCents] = await Promise.all([loadAdReader(), loadMonthlyCents()]);
       if (reader === "sell" && monthlyCents !== null) {
@@ -1973,11 +1978,7 @@ async function BlueprintCtaSection({
             monthlyCents={monthlyCents}
             teamName={viewerTeamName}
             grade={figure ? figure.overall.toFixed(1) : null}
-            gamePlanHref={leagueHref(
-              sleeperLeagueId,
-              viewerRosterId != null ? `/game-plan?roster=${viewerRosterId}` : "/game-plan",
-              linkUsername,
-            )}
+            gamePlanHref={gamePlanHref}
           >
             {reviewRow}
           </PlusOverviewBlock>
@@ -1988,6 +1989,7 @@ async function BlueprintCtaSection({
       <LockedGamePlanCta
         teamName={viewerTeamName}
         overall={figure?.overall ?? null}
+        gamePlanHref={gamePlanHref}
         showPlusLink={!plus}
       >
         {reviewRow}

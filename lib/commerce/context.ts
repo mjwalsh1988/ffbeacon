@@ -4,8 +4,8 @@ import "server-only";
  * What an order remembers about the team it is for.
  *
  * Shared by the customer checkout and the admin's complimentary order, so both
- * store the same shape. The order row keeps only the Blueprint's grade and label,
- * because its customer can read it. The whole view is returned beside the context
+ * store the same shape. The order row keeps only the Blueprint's overall grade,
+ * because its customer can read it and may not be a member. The whole view is returned beside the context
  * for the caller to save to order_admin_snapshots (see order-snapshot.ts), so
  * Michael reviews what was true at order time; it is read from the cache and never
  * built here. Format comes from the league and source from the reader, through
@@ -175,7 +175,6 @@ export async function buildTeamReviewContext(
       ? {
           generatedAt: cached.generatedAt,
           overall: cached.view.standing.overall,
-          statusLabel: cached.view.standing.status?.label ?? null,
           modelVersion: cached.modelVersion,
         }
       : null,

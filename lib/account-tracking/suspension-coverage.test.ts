@@ -41,6 +41,9 @@ const EXEMPT_FOLDERS: Record<string, string> = {
 const EXEMPT: Record<string, string> = {
   "app/my-beacon/account/actions.ts#revokeOtherSessions":
     "Sign-out: it ends the account's other sessions.",
+  // The owner approved this one on 2026-12-23, so a person can always stop a charge.
+  "app/actions/membership-manage.ts#cancelMembershipRenewalAction":
+    "Owner rule: a suspended member can still cancel a renewal. Resume and plan change are refused.",
   "app/api/brief-desk/bundle/route.ts": "Desk token, not a reader session.",
   "app/api/brief-desk/drafts/route.ts": "Desk token, not a reader session.",
   "app/api/breakdown/search/route.ts": "Public read-only player search.",

@@ -24,8 +24,13 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@/components/league-shell/league-rail-sections", () => ({
-  LeagueRailSections: () => <nav data-rail="" />,
+  LeagueRailSections: ({ plusMark, paywallOn }: { plusMark?: string; paywallOn?: boolean }) => (
+    <nav data-rail="" data-mark={plusMark} data-paywall={String(paywallOn)} />
+  ),
 }));
+
+const plus = vi.hoisted(() => ({ state: { paywallOn: false } as { mark?: string; paywallOn: boolean } }));
+vi.mock("@/components/league-shell/read-plus-mark", () => ({ readPlusMark: async () => plus.state }));
 
 vi.mock("@/lib/site-layout/settings", () => ({
   loadSiteLayout: async () => ({ cockpit: { leagueJobs: false } }),
@@ -63,6 +68,15 @@ describe("LeagueSignInNotice", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain(">Power Pulse for Dynasty Degens</h1>");
     expect(html).toContain("Free account needed");
+  });
+
+  it("hands the menu the Beacon Plus mark once the paywall is on", async () => {
+    expect(await render(lockedLeaguePage("game-plan"))).toContain('data-paywall="false"');
+    plus.state = { mark: "plus-feature", paywallOn: true };
+    const html = await render(lockedLeaguePage("game-plan"));
+    plus.state = { paywallOn: false };
+    expect(html).toContain('data-mark="plus-feature"');
+    expect(html).toContain('data-paywall="true"');
   });
 
   it("reads the label alone when there is no league name", async () => {

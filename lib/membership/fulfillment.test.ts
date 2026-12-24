@@ -121,12 +121,15 @@ describe("settings", () => {
     expect(await loadMembershipSettingsStrict(d.client)).toEqual(settings);
   });
 
-  it("strict: throws on a document that does not parse, where display falls back", async () => {
+  it("strict: throws on a document that does not parse, where display keeps the last good one", async () => {
     const d = db(order(), {
-      membership_settings: [{ id: "global", settings: { programStartsOn: "soon" } }],
+      membership_settings: [{ id: "global", settings: { programStartsOn: "2026-11-01" } }],
     });
+    await loadMembershipSettings(d.client);
+    bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
+    d.tables.membership_settings[0].settings = { programStartsOn: "soon" };
     await expect(loadMembershipSettingsStrict(d.client)).rejects.toThrow("not valid");
-    expect(await loadMembershipSettings(d.client)).toEqual(settings);
+    expect((await loadMembershipSettings(d.client)).programStartsOn).toBe("2026-11-01");
   });
 });
 
@@ -221,6 +224,7 @@ describe("grantPeriodForOrder", () => {
       expect(contextOf(d)).toMatchObject({
         seasonYear: 2028,
         movedFromSeasonYear: 2027,
+        movedReason: "ended",
         windowStartsAt: "2028-08-01T04:00:00.000Z",
         windowEndsAt: "2029-02-01T05:00:00.000Z",
         renewsAt: "2029-08-01T04:00:00.000Z",
@@ -248,6 +252,125 @@ describe("grantPeriodForOrder", () => {
       expect(start.mock.lastCall?.[1].context).toMatchObject({
         renewsAt: "2029-08-01T04:00:00.000Z",
       });
+    });
+  });
+
+  it("gives the next season when the one ordered is already held", async () => {
+    const held = {
+      ...oldPeriod,
+      plan: "season",
+      season_year: 2027,
+      starts_at: "2027-08-01T04:00:00.000Z",
+      ends_at: "2028-02-01T05:00:00.000Z",
+    };
+    const o = {
+      ...order({ plan: "season", seasonYear: 2027 }),
+      paid_at: "2027-10-01T12:00:00.000Z",
+    } as Order;
+    const d = db(o, { membership_periods: [held] });
+    expect((await grantPeriodForOrder(d.client, o)).seasonYear).toBe(2028);
+    expect(contextOf(d)).toMatchObject({ movedFromSeasonYear: 2027, movedReason: "held" });
+    expect(d.tables.membership_events[1]).toMatchObject({
+      kind: "payment_applied_late",
+      title: "The 2027 season was already held, applied to 2028",
+    });
+  });
+
+  describe("a payment confirmed by hand", () => {
+    it("runs from the confirmation, and a retry does not move it", async () => {
+      const accessFrom = "2027-04-12T16:00:00.000Z";
+      const d = db(order({ plan: "monthly", includedReview: null, accessFrom }));
+      d.failNext("orders", "update");
+      await expect(grantPeriodForOrder(d.client, stored(d))).rejects.toThrow("not saved");
+      const period = await grantPeriodForOrder(d.client, stored(d));
+      expect(period.startsAt).toBe(accessFrom);
+      expect(contextOf(d).windowStartsAt).toBe(accessFrom);
+      expect(d.tables.orders[0].paid_at).toBe(PAID_AT);
+    });
+
+    it("gives the next season when confirmed after the one that was paid in time", async () => {
+      const o = {
+        ...order({ plan: "season", seasonYear: 2027, accessFrom: "2028-02-03T15:00:00.000Z" }),
+        paid_at: "2028-01-30T15:00:00.000Z",
+      } as Order;
+      const d = db(o);
+      expect((await grantPeriodForOrder(d.client, o)).seasonYear).toBe(2028);
+      expect(contextOf(d).movedReason).toBe("ended");
+    });
+  });
+
+  describe("an upgrade bought before the paywall date", () => {
+    const EARLY = "2027-01-10T16:00:00.000Z";
+    const month = {
+      ...oldPeriod,
+      starts_at: "2027-02-01T05:00:00.000Z",
+      ends_at: "2027-03-01T05:00:00.000Z",
+    };
+    const early = () =>
+      ({
+        ...order({ replacesPeriodIds: ["old"], upgradeFromPlan: "monthly", creditCents: 799 }),
+        paid_at: EARLY,
+      }) as Order;
+
+    it("ends the period it was credited for", async () => {
+      const d = db(early(), { membership_periods: [month] });
+      const period = await grantPeriodForOrder(d.client, early());
+      expect(period.startsAt).toBe("2027-02-01T05:00:00.000Z");
+      expect(d.tables.membership_periods[0]).toMatchObject({
+        revoked_reason: "upgrade",
+        replaced_by_order_id: "order-1",
+      });
+    });
+
+    it("refuses a second order credited for the same month", async () => {
+      const d = db(early(), { membership_periods: [month] });
+      await grantPeriodForOrder(d.client, early());
+      const second = { ...early(), id: "order-2" } as Order;
+      await expect(grantPeriodForOrder(d.client, second)).rejects.toThrow("already ended");
+      expect(d.tables.membership_periods).toHaveLength(2);
+    });
+  });
+
+  describe("credited time that has to keep running", () => {
+    const LATE = "2028-02-03T12:00:00.000Z";
+    const month = {
+      ...oldPeriod,
+      starts_at: "2028-01-20T05:00:00.000Z",
+      ends_at: "2028-02-20T05:00:00.000Z",
+    };
+    const late = () =>
+      ({
+        ...order({
+          plan: "season",
+          seasonYear: 2027,
+          replacesPeriodIds: ["old"],
+          upgradeFromPlan: "monthly",
+          creditCents: 300,
+        }),
+        paid_at: LATE,
+      }) as Order;
+
+    it("stays on, and is noted on the order that bought it", async () => {
+      const d = db(late(), { membership_periods: [month] });
+      expect((await grantPeriodForOrder(d.client, late())).seasonYear).toBe(2028);
+      expect(d.tables.membership_periods[0].revoked_at).toBeNull();
+      expect(d.tables.membership_events.find((e) => e.kind === "credit_for_kept_access")).toMatchObject({
+        order_id: "order-0",
+        period_id: "old",
+        data: { creditedOrderId: "order-1", creditCents: 300 },
+      });
+    });
+
+    it("is not credited to a second order", async () => {
+      const d = db(late(), { membership_periods: [month] });
+      await grantPeriodForOrder(d.client, late());
+      const yearly = {
+        ...order({ replacesPeriodIds: ["old"], upgradeFromPlan: "monthly", creditCents: 300 }),
+        id: "order-2",
+        paid_at: LATE,
+      } as Order;
+      await expect(grantPeriodForOrder(d.client, yearly)).rejects.toThrow("already ended");
+      expect(kinds(d)).toContain("credit_conflict");
     });
   });
 
@@ -284,9 +407,11 @@ describe("revokePeriodForOrder", () => {
       coupons: [{ id: "c", code: "PLUSX", source_order_id: "order-1", is_active: true }],
     });
     await revokePeriodForOrder(d.client, "order-1", reason, PAID_AT);
-    expect(d.tables.membership_periods[0].revoked_reason).toBe(reason);
+    // The customer can read the period, so only the event names a chargeback.
+    expect(d.tables.membership_periods[0].revoked_reason).toBe("refund");
     expect(d.tables.coupons[0].is_active).toBe(false);
     expect(kinds(d)).toEqual(["period_revoked"]);
+    expect(d.tables.membership_events[0].data).toEqual({ reason });
   });
 
   it("switches off a code an order already holds", async () => {
@@ -452,6 +577,17 @@ describe("issuePerkCodeForOrder", () => {
     await issuePerkCodeForOrder(d.client, o, settings);
     expect(d.tables.coupons.map((c) => c.is_active)).toEqual([false, true, true]);
     expect(kinds(d)).toContain("codes_replaced");
+  });
+
+  it("leaves the code of a review that was bought as an add-on", async () => {
+    const o = order({ replacesPeriodIds: ["old"], upgradeFromPlan: "season" });
+    const d = db(o, {
+      coupons: [{ id: "bought", code: "A", source_order_id: "order-0", is_active: true }],
+      membership_periods: [oldPeriod],
+    });
+    d.tables.orders.push({ id: "order-0", context: { kind: "membership", reviewAddOnCents: 995 } });
+    await issuePerkCodeForOrder(d.client, o, settings);
+    expect(d.tables.coupons[0].is_active).toBe(true);
   });
 
   it("finishes a failed code swap on the next run, keeping the code", async () => {

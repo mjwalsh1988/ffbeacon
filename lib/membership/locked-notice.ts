@@ -6,7 +6,8 @@ import "server-only";
  * has ended. It changes words only. It never grants access.
  */
 
-import { formatEasternDate } from "@/lib/datetime";
+import { formatEasternLongDate } from "@/lib/datetime";
+import { lastCoveredDay } from "@/lib/email/membership-change-emails";
 import { createClient } from "@/lib/supabase/server";
 import { effectiveEnd } from "./periods";
 import { loadPeriods } from "./store";
@@ -38,14 +39,13 @@ export async function loadLockedNotice(userId: string, now = new Date()): Promis
       .filter((p) => p.plan === "season" && !p.revokedAt && new Date(p.startsAt) > now)
       .map((p) => p.startsAt)
       .sort();
-    if (ahead.length > 0) return { kind: "between", startsOn: formatEasternDate(ahead[0]) };
+    if (ahead.length > 0) return { kind: "between", startsOn: formatEasternLongDate(ahead[0]) };
 
     const ended = periods
       .map((p) => effectiveEnd(p).getTime())
       .filter((end) => end <= now.getTime());
     if (ended.length === 0) return null;
-    // The end is exclusive, so the last day covered is the instant before it.
-    return { kind: "ended", through: formatEasternDate(new Date(Math.max(...ended) - 1).toISOString()) };
+    return { kind: "ended", through: lastCoveredDay(new Date(Math.max(...ended)).toISOString()) };
   } catch (err) {
     console.error("[membership] locked page read failed", err instanceof Error ? err.message : err);
     return null;

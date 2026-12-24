@@ -8,7 +8,9 @@ import "server-only";
  * is logged and denies for this request only: nothing is cached past it.
  *
  * A renewal whose card was declined keeps feature access for the grace days
- * (graceEndsAt), which the hourly run also uses to decide when to end it.
+ * (graceEndsAt), which the hourly run also uses to decide when to end it. A
+ * renewal whose date has just passed and whose payment is still on its way keeps
+ * the member a member (renewing.ts).
  */
 
 import { cache } from "react";
@@ -16,6 +18,7 @@ import { getIsAdmin } from "@/lib/admin-auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isFeaturePremium } from "./features";
 import { activePeriod } from "./periods";
+import { loadRenewalUnderway, paidBySubscription } from "./renewing";
 import { loadMembershipSettings } from "./settings";
 import { loadPeriods } from "./store";
 import type { FeatureKey, MembershipPeriod } from "./types";
@@ -34,12 +37,7 @@ export function graceEndsAt(
   graceDays: number,
 ): Date | null {
   const times = periods
-    .filter(
-      (p) =>
-        !p.revokedAt &&
-        (p.subscriptionId === subscription.id ||
-          (p.orderId !== null && p.orderId === subscription.originOrderId)),
-    )
+    .filter((p) => !p.revokedAt && paidBySubscription(p, subscription))
     .map((p) => Date.parse(p.endsAt));
   if (subscription.pastDueSince) times.push(Date.parse(subscription.pastDueSince));
   return times.length ? new Date(Math.max(...times) + graceDays * DAY_MS) : null;
@@ -76,7 +74,9 @@ export interface MembershipAccess {
   signedIn: boolean;
   userId: string | null;
   isAdmin: boolean;
+  /** In a paid period, or between a renewal date and its payment. */
   isMember: boolean;
+  /** Null for a member whose renewal is still being charged. */
   activePeriod: MembershipPeriod | null;
 }
 
@@ -90,17 +90,24 @@ export const getMembershipAccess = cache(async (): Promise<MembershipAccess> => 
   }
 
   const isAdmin = await getIsAdmin(supabase);
+  const now = new Date();
   let current: MembershipPeriod | null = null;
+  let renewing = false;
   try {
-    current = activePeriod(await loadPeriods(supabase, user.id), new Date());
+    const periods = await loadPeriods(supabase, user.id);
+    current = activePeriod(periods, now);
+    if (!current) {
+      const settings = () => loadMembershipSettings(createAdminClient());
+      renewing = await loadRenewalUnderway(supabase, user.id, periods, settings, now);
+    }
   } catch (err) {
-    console.error("[membership] period read failed", err instanceof Error ? err.message : err);
+    console.error("[membership] access read failed", err instanceof Error ? err.message : err);
   }
   return {
     signedIn: true,
     userId: user.id,
     isAdmin,
-    isMember: current !== null,
+    isMember: current !== null || renewing,
     activePeriod: current,
   };
 });

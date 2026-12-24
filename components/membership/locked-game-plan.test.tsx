@@ -1,0 +1,86 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ExampleGamePlan } from "./example-game-plan";
+import { LockedGamePlan } from "./locked-game-plan";
+import { LockedGamePlanCta } from "./locked-game-plan-cta";
+
+type Props = Parameters<typeof LockedGamePlan>[0];
+
+const page = (over: Partial<Props> = {}) =>
+  renderToStaticMarkup(
+    <LockedGamePlan
+      teamName="Owls"
+      leagueName="Home League"
+      teamCount={12}
+      own
+      grade={{ kind: "grade", overall: 6.1 }}
+      monthlyPrice="$7.77"
+      notice={null}
+      draftLine={false}
+      {...over}
+    />,
+  );
+const count = (html: string, text: string) => html.split(text).length - 1;
+
+describe("LockedGamePlan", () => {
+  it("says a card price renews in both places it has a button", () => {
+    const html = page();
+    expect(html).toContain("From $7.77 a month by card. It renews each month until you cancel.");
+    expect(html).toContain(
+      "Beacon Plus is $7.77 a month by card and renews until you cancel. It covers every league on your account.",
+    );
+    expect(count(html, "Get Beacon Plus")).toBe(2);
+  });
+
+  it("prints no price when there is none", () => {
+    const html = page({ monthlyPrice: null });
+    expect(html).toContain("A card plan renews until you cancel.");
+    expect(html).toContain("Beacon Plus covers every league on your account.");
+    expect(html).not.toContain("a month");
+  });
+
+  it("sells nothing to a reader whose order is waiting", () => {
+    const html = page({ notice: { kind: "pending", orderId: "o", orderNumber: "FB-1" } });
+    expect(html).toContain("We have your order FB-1.");
+    expect(html).not.toContain('href="/plus');
+    expect(html).not.toContain('id="open-title"');
+  });
+
+  it("offers a season pass holder earlier access in both places", () => {
+    const html = page({ notice: { kind: "between", startsOn: "August 1, 2027" } });
+    expect(html).toContain("Your season pass starts on August 1, 2027.");
+    expect(count(html, "Get access before then")).toBe(2);
+    expect(html).not.toContain("Get Beacon Plus");
+  });
+
+  it.each<Props["grade"]>([
+    { kind: "grade", overall: 6.1 },
+    { kind: "none" },
+    { kind: "empty" },
+    { kind: "pick", action: "/g", username: null, teams: [{ rosterId: 1, name: "Owls" }] },
+  ])("tells a former member when it ended, with grade state $kind", (grade) => {
+    const html = page({ grade, notice: { kind: "ended", through: "January 31, 2028" } });
+    expect(count(html, "Your membership ended on January 31, 2028.")).toBe(1);
+    expect(count(html, "Start Beacon Plus again")).toBe(2);
+    expect(html).not.toContain("Get Beacon Plus");
+  });
+});
+
+describe("LockedGamePlanCta", () => {
+  it.each([true, false])("always links to the locked page (plus link %s)", (showPlusLink) => {
+    const html = renderToStaticMarkup(
+      <LockedGamePlanCta teamName="Owls" overall={null} gamePlanHref="/g" showPlusLink={showPlusLink} />,
+    );
+    expect(html).toMatch(/<a [^>]*href="\/g"[^>]*>See your grade and an example<\/a>/);
+    expect(html.includes('href="/plus"')).toBe(showPlusLink);
+  });
+});
+
+describe("ExampleGamePlan", () => {
+  it.each([true, false])("says example in every heading (standalone %s)", (standalone) => {
+    const html = renderToStaticMarkup(<ExampleGamePlan standalone={standalone} />);
+    const headings = [...html.matchAll(/<h[2-4][^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(headings.length).toBeGreaterThan(7);
+    for (const heading of headings) expect(heading).toMatch(/example/i);
+  });
+});

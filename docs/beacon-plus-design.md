@@ -605,7 +605,7 @@ Built like the top of `Letterhead`.
 | `p.text-[17px].text-ink` | This is your real grade. It measures your roster against the other {teamCount - 1} teams in {league}. |
 | `p.text-[15px].text-ink-muted` | The rest of the Game Plan says why, and what to do about it. |
 | violet button, to /plus | Get Beacon Plus |
-| text beside the button, `text-sm text-ink-muted` | From {price.monthly} a month. Cancel any time. |
+| text beside the button, `text-sm text-ink-muted` | From {price.monthly} a month by card. It renews each month until you cancel. |
 | text link, to `#example-title` | Read an example first |
 
 If the grade is for a team that is not the reader's own (`?roster=` in the
@@ -750,7 +750,7 @@ Closing sentence, only in dynasty and keeper leagues:
 ### 3.6 Closing call to action
 
 h2: `Open {team}'s Game Plan`
-Text: `Beacon Plus is {price.monthly} a month by card, and it covers every league on your account.`
+Text: `Beacon Plus is {price.monthly} a month by card and renews until you cancel. It covers every league on your account.`
 Violet is already used, so: `ss-btn` `Get Beacon Plus`, then a text link
 `Compare the three plans` to `/plus#plans-title`.
 

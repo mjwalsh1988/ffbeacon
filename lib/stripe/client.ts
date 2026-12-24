@@ -76,6 +76,17 @@ export function secretKey(): string | null {
 }
 
 /**
+ * How a stored row's mode compares with the key in use. "other" means the row
+ * must not be touched: its ids do not exist for this key, so every read of them
+ * is a 404 that says nothing. "unknown" is a row with no mode or a missing key.
+ */
+export function stripeMode(livemode: boolean | null | undefined): "same" | "other" | "unknown" {
+  const key = secretKey();
+  if (!key || livemode == null) return "unknown";
+  return livemode === !/^(sk|rk)_test/.test(key) ? "same" : "other";
+}
+
+/**
  * Stripe reads its own API version from the account unless a request pins one.
  * `STRIPE_API_VERSION` pins it when set, and is deliberately not defaulted to a
  * literal in this file: a version string typed here that the account has never
@@ -116,6 +127,26 @@ export function encodeForm(input: Record<string, unknown>, prefix = ""): string[
   return out;
 }
 
+/**
+ * What a failed answer may leave in the log. Never the body or its message: they
+ * can repeat what was sent, such as a customer's email address.
+ */
+function logRefusal(res: Response, body: string): void {
+  let error: Record<string, unknown> = {};
+  try {
+    error = (JSON.parse(body) as { error?: Record<string, unknown> }).error ?? {};
+  } catch {
+    // Not JSON: the status and the request id still say enough.
+  }
+  const { type, code, param } = error;
+  console.error("[stripe] Stripe responded", res.status, {
+    type,
+    code,
+    param,
+    requestId: res.headers.get("request-id"),
+  });
+}
+
 export async function stripeRequest<T>(
   path: string,
   init: {
@@ -149,14 +180,13 @@ export async function stripeRequest<T>(
 
     const text = await res.text();
     if (!res.ok) {
-      // Stripe's message can name the account, the key mode, or the exact
-      // parameter that was wrong. Logged for us, never returned to the browser.
-      console.error("[stripe] Stripe responded", res.status, text.slice(0, 500));
+      logRefusal(res, text);
       return { ok: false, reason: "error", detail: `stripe ${res.status}` };
     }
     return { ok: true, data: JSON.parse(text) as T };
   } catch (err) {
-    console.error("[stripe] Stripe request failed", err);
+    // The name only: a parse error's message quotes the body.
+    console.error("[stripe] Stripe request failed", err instanceof Error ? err.name : "unknown");
     return { ok: false, reason: "error", detail: "request failed" };
   }
 }
@@ -245,13 +275,38 @@ export type Subscription = {
   livemode: boolean;
   customer: string;
   metadata: Record<string, string>;
-  items: { data: Array<{ id: string }> };
+  /** Unix seconds. On the item since API 2025-03-31, on the subscription before it. */
+  current_period_end?: number | null;
+  items: { data: Array<{ id: string; current_period_end?: number | null }> };
 };
 
 export async function retrieveSubscription(id: string): Promise<StripeResult<Subscription>> {
   return stripeRequest<Subscription>(`/subscriptions/${encodeURIComponent(id)}`, {
     method: "GET",
   });
+}
+
+/** The fields of an Invoice this codebase reads from a list. */
+export type SubscriptionInvoice = {
+  id: string;
+  status: "draft" | "open" | "paid" | "uncollectible" | "void" | null;
+  billing_reason: string | null;
+  /** False when Stripe will not finalize or collect it by itself. */
+  auto_advance?: boolean;
+  /** Unix seconds. */
+  created: number;
+  livemode?: boolean;
+  status_transitions?: { paid_at?: number | null } | null;
+};
+
+/** The newest invoices of one subscription, newest first. */
+export async function listSubscriptionInvoices(
+  subscriptionId: string,
+): Promise<StripeResult<{ data?: SubscriptionInvoice[] }>> {
+  return stripeRequest(
+    `/invoices?subscription=${encodeURIComponent(subscriptionId)}&limit=20`,
+    { method: "GET" },
+  );
 }
 
 /** Stripe's own id shape. Checked before a lookup so junk never leaves our server. */

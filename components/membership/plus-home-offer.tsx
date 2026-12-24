@@ -30,7 +30,7 @@ export function PlusHomeOffer({
         monthlyCents={monthlyCents}
         preview={<BlueprintPreview grades={EXAMPLE_GRADES} overall="6.1" />}
       />
-      {reviewCents !== null && <ReviewRow basicPriceCents={reviewCents} href="/tools/league-pulse" />}
+      {reviewCents !== null && <ReviewRow basicPriceCents={reviewCents} href="/tools/league-pulse" findLeague />}
     </div>
   );
 }

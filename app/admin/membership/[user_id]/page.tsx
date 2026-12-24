@@ -1,0 +1,273 @@
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MembershipExtendForm } from "@/components/admin/membership-extend-form";
+import { MembershipGrantForm } from "@/components/admin/membership-grant-form";
+import { MembershipRemovePanel } from "@/components/admin/membership-remove-panel";
+import { MembershipRenewalPanel } from "@/components/admin/membership-renewal-panel";
+import { membershipSeasonOptions } from "@/components/admin/membership-season-options";
+import { ORDER_HEADING_ID } from "@/components/admin/order-action";
+import { Pager } from "@/components/admin/pager";
+import { RULED } from "@/components/league-blueprint/sheet";
+import { requireAdmin } from "@/lib/admin-auth";
+import { formatMoney } from "@/lib/commerce/constants";
+import { lookupCustomers } from "@/lib/commerce/customers";
+import { formatEastern } from "@/lib/datetime";
+import {
+  EVENTS_PAGE_SIZE,
+  loadMemberDetail,
+  MEMBER_STATE_LABELS,
+  PLAN_LABELS,
+  summarizeMember,
+} from "@/lib/membership/admin";
+import { listPerkCodes } from "@/lib/membership/perk-codes";
+import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
+import { PLAN_RANK, type MembershipPeriod, type MembershipPlan, type PeriodPlan } from "@/lib/membership/types";
+import { createAdminClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Member" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const REVOKED_WORDS = {
+  refund: "refunded",
+  dispute: "charged back",
+  upgrade: "replaced by an upgrade",
+  admin: "removed by the admin",
+} as const;
+
+const LINK = "inline-flex min-h-11 items-center underline underline-offset-4";
+
+const planLabel = (plan: string) => PLAN_LABELS[plan as PeriodPlan] ?? plan;
+
+function periodLabel(period: MembershipPeriod): string {
+  return `${PLAN_LABELS[period.plan]}, ${formatEastern(period.startsAt)} to ${formatEastern(period.endsAt)}`;
+}
+
+function periodState(period: MembershipPeriod, now: Date): string {
+  if (period.revokedAt) {
+    const why = period.revokedReason ? REVOKED_WORDS[period.revokedReason] : "revoked";
+    return `Revoked ${formatEastern(period.revokedAt)}, ${why}`;
+  }
+  if (new Date(period.endsAt) <= now) return "Ended";
+  return new Date(period.startsAt) > now ? "Coming" : "Current";
+}
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="ss-rule-section mt-10 pt-4">
+      <h2 id={id} className="ss-display text-[32px]">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="py-3 text-sm text-ink-muted">{children}</p>;
+}
+
+export default async function AdminMemberPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ user_id: string }>;
+  searchParams: Promise<{ events?: string }>;
+}) {
+  const { user_id: userId } = await params;
+  await requireAdmin(`/admin/membership/${userId}`);
+  if (!UUID.test(userId)) notFound();
+  const eventsPage = Math.max(1, Number.parseInt((await searchParams).events ?? "1", 10) || 1);
+
+  const admin = createAdminClient();
+  const now = new Date();
+  const [detail, codes, customers, settings] = await Promise.all([
+    loadMemberDetail(admin, userId, eventsPage),
+    listPerkCodes(admin, userId, now),
+    lookupCustomers(admin, [userId]),
+    loadMembershipSettingsStrict(admin),
+  ]);
+  const email = customers.get(userId)?.email ?? null;
+  const { periods, subscriptions, orders, events, eventCount } = detail;
+  if (!email && periods.length === 0 && subscriptions.length === 0 && orders.length === 0) {
+    notFound();
+  }
+
+  const renewal = subscriptions.find((s) => s.status !== "canceled") ?? null;
+  const member = summarizeMember(userId, periods, renewal, now);
+  const open = periods.filter((p) => !p.revokedAt && new Date(p.endsAt) > now);
+  // Periods are read latest end first.
+  const lastEnd = open[0]?.endsAt ?? null;
+
+  const renewalPanel = renewal
+    ? {
+        off: renewal.cancel_at_period_end,
+        summary: [
+          `${planLabel(renewal.plan)} renewal.`,
+          renewal.status === "past_due" ? "The last card payment was declined." : "",
+          renewal.current_period_end
+            ? renewal.cancel_at_period_end
+              ? `Off. It would have charged ${formatEastern(renewal.current_period_end)}.`
+              : `Next charge ${formatMoney(renewal.renewal_amount_cents)} on ${formatEastern(renewal.current_period_end)}.`
+            : "No charge date is set.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+        smallerPlans:
+          renewal.status === "active"
+            ? (Object.keys(PLAN_RANK) as MembershipPlan[])
+                .filter((p) => PLAN_RANK[p] < PLAN_RANK[renewal.plan as MembershipPlan])
+                .map((value) => ({ value, label: PLAN_LABELS[value] }))
+            : [],
+      }
+    : null;
+
+  return (
+    <div>
+      <p className="ss-kicker">Member</p>
+      <h1
+        id={ORDER_HEADING_ID}
+        tabIndex={-1}
+        className="ss-display mt-1 break-all text-[clamp(32px,4vw,52px)]"
+      >
+        {email ?? "Email could not be read"}
+      </h1>
+      <p className="mt-4 text-sm text-ink-muted">
+        {member.plan ? `${PLAN_LABELS[member.plan]}. ` : "No membership yet. "}
+        {member.states.map((s) => MEMBER_STATE_LABELS[s]).join(", ")}
+      </p>
+      <p className="mt-1">
+        <Link href={"/admin/membership" as Route} className={LINK}>
+          Back to all members
+        </Link>
+      </p>
+
+      <Section id="periods-heading" title="Access periods">
+        {periods.length === 0 ? (
+          <Empty>No access yet.</Empty>
+        ) : (
+          <ul role="list" className={RULED}>
+            {periods.map((period) => (
+              <li key={period.id} className="py-3 text-sm">
+                <p className="font-semibold">{periodLabel(period)}</p>
+                <p className="text-ink-muted">
+                  {periodState(period, now)}.{" "}
+                  {period.source === "admin" ? "Granted by hand." : "Bought with an order."}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section id="grant-heading" title="Grant free access">
+        <MembershipGrantForm userId={userId} seasons={membershipSeasonOptions(now, settings)} />
+      </Section>
+
+      <Section id="extend-heading" title="Extend access">
+        <MembershipExtendForm
+          userId={userId}
+          currentEnd={lastEnd ? formatEastern(lastEnd) : null}
+          renewalOn={renewal !== null && !renewal.cancel_at_period_end}
+        />
+      </Section>
+
+      <Section id="renewal-heading" title="Card renewal">
+        <MembershipRenewalPanel userId={userId} renewal={renewalPanel} />
+        {subscriptions.length > 0 && (
+          <ul role="list" className={RULED}>
+            {subscriptions.map((s) => (
+              <li key={s.id} className="py-2 text-sm text-ink-muted">
+                {planLabel(s.plan)}, {s.status.replace("_", " ")}, started{" "}
+                {formatEastern(s.created_at)}
+                {s.canceled_at ? `, canceled ${formatEastern(s.canceled_at)}` : ""}
+                {s.cancel_reason ? ` (${s.cancel_reason.replace("_", " ")})` : ""}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section id="remove-heading" title="Remove access">
+        <MembershipRemovePanel
+          userId={userId}
+          periods={open.map((p) => ({ id: p.id, label: periodLabel(p) }))}
+          renewing={renewal !== null}
+        />
+      </Section>
+
+      <Section id="orders-heading" title="Membership orders">
+        {orders.length === 0 ? (
+          <Empty>No membership orders.</Empty>
+        ) : (
+          <ul role="list" className={RULED}>
+            {orders.map((order) => (
+              <li key={order.id} className="flex flex-wrap items-center gap-x-4 py-1 text-sm">
+                <Link href={`/admin/orders/${order.id}` as Route} className={LINK}>
+                  Order {order.order_number}
+                </Link>
+                <span className="text-ink-muted">
+                  {formatMoney(order.amount_cents)}, {order.payment_status.replace(/_/g, " ")},{" "}
+                  {formatEastern(order.created_at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section id="codes-heading" title="Included review codes">
+        {codes.length === 0 ? (
+          <Empty>No review codes.</Empty>
+        ) : (
+          <ul role="list" className={RULED}>
+            {codes.map((code) => (
+              <li key={code.couponId} className="py-3 text-sm">
+                <p>
+                  <span className="font-mono">{code.code}</span>, {code.productName}
+                </p>
+                <p className="text-ink-muted">
+                  {code.state === "replaced" ? "Switched off" : code.state}
+                  {code.usedOnOrderNumber ? ` on order ${code.usedOnOrderNumber}` : ""}
+                  {code.expiresAt ? `. Expires ${formatEastern(code.expiresAt)}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <section aria-labelledby="history-heading" id="history" className="ss-rule-section mt-10 pt-4">
+        <h2 id="history-heading" className="ss-display text-[32px]">
+          History
+        </h2>
+        {events.length === 0 ? (
+          <Empty>Nothing recorded.</Empty>
+        ) : (
+          <ul role="list" className={RULED}>
+            {events.map((event) => (
+              <li key={event.id} className="py-3 text-sm">
+                <p className="font-semibold">{event.title}</p>
+                <p className="text-ink-muted">
+                  {formatEastern(event.created_at)}, by {event.actor}
+                </p>
+                {event.note && <p className="whitespace-pre-wrap">Note: {event.note}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Pager
+          basePath={`/admin/membership/${userId}`}
+          paramName="events"
+          currentPage={eventsPage}
+          totalPages={Math.max(1, Math.ceil(eventCount / EVENTS_PAGE_SIZE))}
+          label="History pages"
+          hash="history"
+        />
+      </section>
+    </div>
+  );
+}

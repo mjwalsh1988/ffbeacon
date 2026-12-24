@@ -13,6 +13,18 @@ describe("membership reminder emails", () => {
     expect(email.html).toContain("/my-beacon/membership");
   });
 
+  it("tells a member who canceled a card renewal how to turn it back on", () => {
+    const ends = "2028-02-01T05:00:00.000Z";
+    expect(buildExpiryReminderEmail(ends).text).toContain("switch to a card so it renews");
+    const canceled = buildExpiryReminderEmail(ends, ends).text;
+    expect(canceled).toContain("You canceled renewal. To keep your access, turn renewal back on");
+    expect(canceled).not.toContain("switch to a card");
+    // A season pass is next charged in August, so its access has a gap.
+    const season = buildExpiryReminderEmail(ends, "2028-08-01T04:00:00.000Z").text;
+    expect(season).toContain("To start again on August 1, 2028, turn renewal back on");
+    expect(season).not.toContain("To keep your access");
+  });
+
   it("states the renewal date, the exact amount and how to cancel", () => {
     const email = buildRenewalReminderEmail({
       plan: "yearly",

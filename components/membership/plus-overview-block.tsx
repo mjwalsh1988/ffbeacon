@@ -45,7 +45,7 @@ export function PlusOverviewBlock({
           </Heading>
           <p className="mt-2 max-w-2xl text-ink-muted">
             The Game Plan shows which position is holding you back, who to sell while his price is up, and which managers
-            to call about a trade.{after ? "" : " After that it is part of Beacon Plus."}
+            to call about a trade.{after ? "" : ` It is free until ${startDate}, then it is part of Beacon Plus.`}
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">

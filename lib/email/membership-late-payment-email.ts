@@ -1,7 +1,7 @@
 /**
- * The email the admin sends, by hand, when a season pass payment arrived after
- * its season had ended and was applied to the next one. Same shell as the order
- * emails.
+ * The email the admin sends, by hand, when a season pass payment was applied to a
+ * later season: it was confirmed after its season had ended, or the account
+ * already had that season. Same shell as the order emails.
  */
 
 import { lastCoveredInstant } from "@/lib/commerce/describe";
@@ -20,14 +20,18 @@ export function buildLatePaymentEmail(args: {
   orderNumber: string;
   fromSeasonYear: number;
   toSeasonYear: number;
+  /** The account already had the season it paid for. */
+  alreadyHeld?: boolean;
   startsAt: string;
   /** Exclusive, as stored. */
   endsAt: string;
 }): BuiltEmail {
   const subject = `Your Beacon Plus season pass covers the ${args.toSeasonYear} season`;
   const paragraphs = [
-    `Your payment for order ${args.orderNumber} arrived after the ${args.fromSeasonYear} season had ended.`,
-    `We applied it to the next season. Your access covers the ${args.toSeasonYear} season, ${day(args.startsAt)} through ${day(lastCoveredInstant(args.endsAt))}.`,
+    args.alreadyHeld
+      ? `We received your payment for order ${args.orderNumber}. You already had a season pass for the ${args.fromSeasonYear} season.`
+      : `Your payment for order ${args.orderNumber} was confirmed after the ${args.fromSeasonYear} season had ended.`,
+    `We applied it to ${args.alreadyHeld ? "a later" : "the next"} season. Your access covers the ${args.toSeasonYear} season, ${day(args.startsAt)} through ${day(lastCoveredInstant(args.endsAt))}.`,
     "If you have questions, reply to this email.",
   ];
   const url = `${EMAIL_SITE_URL}/my-beacon/orders/${args.orderId}`;

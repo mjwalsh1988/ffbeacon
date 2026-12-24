@@ -107,7 +107,8 @@ export type ProductSnapshot = {
 export type TeamReviewBlueprintSnapshot = {
   generatedAt: string;
   overall: number;
-  statusLabel: string | null;
+  /** Legacy, on older orders only. A new order has it in the admin's copy of the view. */
+  statusLabel?: string | null;
   modelVersion: number;
   /**
    * Legacy. Orders placed before order_admin_snapshots carry the full view here

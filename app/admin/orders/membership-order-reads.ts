@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { CREDIT_KEPT_KIND } from "@/lib/membership/grants";
 import type { MembershipContext } from "@/lib/membership/types";
 
 type Client = SupabaseClient<Database>;
@@ -63,7 +64,12 @@ export async function loadMembershipNotices(
     .from("membership_events")
     .select("id, kind, title, note, created_at")
     .eq("order_id", orderId)
-    .in("kind", ["refund_after_upgrade", "credit_conflict", LATE_PAYMENT_EMAIL_KIND])
+    .in("kind", [
+      "refund_after_upgrade",
+      "credit_conflict",
+      CREDIT_KEPT_KIND,
+      LATE_PAYMENT_EMAIL_KIND,
+    ])
     .order("created_at")
     .order("id")
     .limit(50);
