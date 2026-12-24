@@ -166,7 +166,9 @@ Do not add feature documentation to this file.
 ## Workflow
 
 - The gate, in order: npm run typecheck, npm run lint, npm test, npm run
-  build. Lint finishes with zero errors and zero warnings. A lint exception is
+  build. Run the tests as npm test --silent with the default reporter. Never
+  add --reporter=dot or any reporter that prints one character per test: the
+  wall of dots has preceded a safeguard stop that ends the session. Lint finishes with zero errors and zero warnings. A lint exception is
   an eslint-disable-next-line comment with the reason on the line above it.
 - After a task, run review sub-agents for implementation, accessibility and
   security (RLS, auth checks, input handling, secrets, rate limits), and fix
