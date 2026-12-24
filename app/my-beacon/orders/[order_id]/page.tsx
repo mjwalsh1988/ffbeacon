@@ -1,6 +1,7 @@
 import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { loadOfferState } from "@/lib/commerce/offer";
 import { loadOrderForOwner } from "@/lib/commerce/orders";
@@ -93,6 +94,8 @@ export default async function OrderPage({
 
   return (
     <>
+      {/* The path ends in the order's id, so the page names itself by its number. */}
+      <SetBreadcrumbLabel value={order.order_number} />
       {suspended && (
         <>
           <h1 className="ss-display mb-4 text-[clamp(40px,5.5vw,72px)] text-ink">Your order</h1>

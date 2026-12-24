@@ -3,6 +3,7 @@ import { LeagueOpenLink } from "@/components/league-open-link";
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
+import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadSleeperHandleForUser } from "@/lib/sleeper-handle/resolve";
@@ -204,6 +205,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
 
   return (
     <div>
+      <SetBreadcrumbLabel value={order.order_number} />
       <p className="ss-kicker">Orders</p>
       <h1 id="order-heading" tabIndex={-1} className="ss-display text-[clamp(40px,5vw,64px)] mt-2">
         Order {order.order_number}

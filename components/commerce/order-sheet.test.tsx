@@ -142,6 +142,82 @@ describe("membership order sheet", () => {
   });
 });
 
+describe("section numbers", () => {
+  type Detail = Parameters<typeof OrderSheet>[0]["detail"];
+  const trade = {
+    kind: "trade-review",
+    summary: "A for B",
+    links: { share: null, calculator: "/tools/trade-calculator" },
+    trade: { verdictLabel: "Fair", formatDisplay: "PPR", sides: [] },
+  };
+  const delivered = [{ id: "d1", kind: "section", title: "Summary", body: "Text", published_at: null, updated_at: null }];
+
+  function render(order: Record<string, unknown>, deliverables: unknown[] = [], readOnly = false) {
+    const d = { ...detail, order: { ...detail.order, ...order }, deliverables } as unknown as Detail;
+    return renderToStaticMarkup(
+      <OrderSheet detail={d} methods={["stripe"]} payNotice={null} readOnly={readOnly} />,
+    );
+  }
+
+  /** Every numbered section drawn, as "01 Title" in page order. */
+  function headings(html: string) {
+    const found = [
+      ...html.matchAll(/<h2 id="[^"]+-title"[^>]*><span class="ss-kicker">([^<]*)<\/span><span>([^<]*)<\/span><\/h2>/g),
+    ];
+    // Every h2 but the order's own is a numbered section, so none slips past the match.
+    expect(found).toHaveLength((html.match(/<h2\b/g) ?? []).length - 1);
+    return found.map(([, number, title]) => `${number} ${title}`);
+  }
+  /** The titles numbered 01 up, so a blank, skipped or repeated number fails the comparison. */
+  const inOrder = (titles: string[]) => titles.map((title, i) => `0${i + 1} ${title}`);
+
+  const TEAM = ["Progress", "What you told us", "Timeline", "Help"];
+  const TEAM_TO_PAY = ["Progress", "Pay", "What you told us", "Timeline", "Help"];
+  const TEAM_DELIVERED = ["Progress", "Your review", "What you told us", "Timeline", "Help"];
+  const TRADE_TO_PAY = ["Progress", "Pay", "The trade", "What you told us", "Timeline", "Help"];
+  const TRADE_DELIVERED = ["Progress", "Your review", "The trade", "What you told us", "Timeline", "Help"];
+  const TRADE = ["Progress", "The trade", "What you told us", "Timeline", "Help"];
+  const paid = { payment_status: "paid", paid_at: "2026-12-02T12:00:00Z" };
+  const done = { ...paid, fulfillment_status: "delivered", delivered_at: "2026-12-03T12:00:00Z" };
+  const canceled = { payment_status: "cancelled", fulfillment_status: "cancelled" };
+  const free = { ...paid, amount_cents: 0, payment_method: "complimentary" };
+
+  it.each([
+    ["team review, to pay", {}, [], TEAM_TO_PAY],
+    ["team review, paid", paid, [], TEAM],
+    ["team review, delivered", done, delivered, TEAM_DELIVERED],
+    ["team review, canceled", canceled, [], TEAM],
+    ["team review, refunded", { ...paid, payment_status: "refunded", fulfillment_status: "cancelled" }, [], TEAM],
+    ["team review, complimentary", free, [], TEAM],
+    ["trade review, to pay", { context: trade, intake: { kind: "trade-review", notes: "" } }, [], TRADE_TO_PAY],
+    ["trade review, delivered", { ...done, context: trade, intake: { kind: "trade-review", notes: "" } }, delivered, TRADE_DELIVERED],
+    ["trade review, canceled", { ...canceled, context: trade, intake: { kind: "trade-review", notes: "" } }, [], TRADE],
+  ])("counts up with no gap: %s", (_name, order, deliverables, titles) => {
+    expect(headings(render(order, deliverables))).toEqual(inOrder(titles));
+  });
+
+  it("counts up with no Pay section on a read only order", () => {
+    expect(headings(render({}, [], true))).toEqual(inOrder(TEAM));
+  });
+
+  const PLAIN = ["Membership", "Price", "Timeline", "Help"];
+  const PERK = ["Membership", "Price", "Included review", "Timeline", "Help"];
+  const PLAIN_TO_PAY = ["Membership", "Pay", "Price", "Timeline", "Help"];
+  const PERK_TO_PAY = ["Membership", "Pay", "Price", "Included review", "Timeline", "Help"];
+
+  it.each([
+    ["to pay, with a review", { payment_status: "unpaid", paid_at: null }, { includedReview: "basic" }, PERK_TO_PAY],
+    ["to pay, without one", { payment_status: "unpaid", paid_at: null }, {}, PLAIN_TO_PAY],
+    ["paid, with a review", {}, { includedReview: "basic" }, PERK],
+    ["paid, without one", {}, {}, PLAIN],
+    ["canceled", { payment_status: "cancelled" }, {}, PLAIN],
+    ["refunded", { payment_status: "refunded" }, { includedReview: "basic" }, PERK],
+    ["complimentary", { amount_cents: 0, payment_method: "complimentary" }, {}, PLAIN],
+  ])("counts up with no gap on a membership: %s", (_name, order, context, titles) => {
+    expect(headings(renderMembership(order, context))).toEqual(inOrder(titles));
+  });
+});
+
 describe("order sheet", () => {
   it("has the pay and intake controls", () => {
     expect(render(false)).toContain("Pay now");

@@ -19828,3 +19828,13 @@ BP-54 | completed | Live site check after the deploy and its wording fixes (2026
      | findings fixed. After deploy steps done: 0404 seed (nothing to
      | correct), order snapshot backfill (1 of 2 filled), BP-05.
      | Gate passed: typecheck, lint, tests (13,349), build.
+
+ORD-FIX-01 | completed | Order page: section numbers with no gap, order number in the breadcrumb (2026-12-24)
+     | Found reading the live site. A canceled order's sections read 01,
+     | 03, 04, 05, 06, because the numbers were typed by hand and Pay
+     | was not drawn; they are now assigned to the sections that render.
+     | The breadcrumb showed the raw order id; it shows the order number
+     | on the customer and admin pages, and the word Order when it
+     | cannot be read. One Opus review, one test gap closed. Also
+     | corrected one help entry in the database that said a saved
+     | Sleeper username can be changed at any time.

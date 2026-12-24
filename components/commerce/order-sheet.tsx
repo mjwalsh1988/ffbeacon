@@ -14,6 +14,7 @@ import { REFUND_POLICY_SENTENCE, SELLER_EMAIL, formatMoney } from "@/lib/commerc
 import { laterStartSentence, membershipPlanName, membershipPriceLines } from "@/lib/commerce/describe";
 import { TEAM_REVIEW_QUESTIONS, TRADE_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import type { OrderDetail } from "@/lib/commerce/orders";
+import { sectionNumbers } from "@/lib/commerce/section-numbers";
 import {
   FULFILLMENT_LABEL,
   FREE_CHIP,
@@ -113,10 +114,20 @@ function AmountBox({ order, recording }: { order: Order; recording: boolean }) {
   );
 }
 
-function ReviewSection({ order, sections, attachments }: { order: Order; sections: OrderDeliverable[]; attachments: OrderDeliverable[] }) {
+function ReviewSection({
+  number,
+  order,
+  sections,
+  attachments,
+}: {
+  number: string;
+  order: Order;
+  sections: OrderDeliverable[];
+  attachments: OrderDeliverable[];
+}) {
   const premium = order.product_snapshot.family === "team-review" && order.product_snapshot.tier_rank >= 2;
   return (
-    <SheetSection id="your-review" number={isTradeReviewContext(order.context) ? "02" : "03"} title="Your review">
+    <SheetSection id="your-review" number={number} title="Your review">
       <div className="space-y-8">
         {sections.map((section) => {
           const updated =
@@ -170,12 +181,12 @@ function ReviewSection({ order, sections, attachments }: { order: Order; section
   );
 }
 
-function IntakeSection({ order, readOnly }: { order: Order; readOnly: boolean }) {
+function IntakeSection({ number, order, readOnly }: { number: string; order: Order; readOnly: boolean }) {
   const { intake } = order;
   if (intake.kind === "membership") return null;
   if (isTradeReviewIntake(intake)) {
     return (
-      <SheetSection id="what-you-told" number="04" title="What you told us">
+      <SheetSection id="what-you-told" number={number} title="What you told us">
         <dl className="space-y-3 text-sm">
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
@@ -195,7 +206,7 @@ function IntakeSection({ order, readOnly }: { order: Order; readOnly: boolean })
     TEAM_REVIEW_QUESTIONS.direction.options.find((o) => o.value === intake.direction)?.label ?? "Not sure";
   const fixed = order.fulfillment_status !== "queued" && intake.providedBy === "admin" && !intake.questions;
   return (
-    <SheetSection id="what-you-told" number="04" title="What you told us">
+    <SheetSection id="what-you-told" number={number} title="What you told us">
       {awaitingAnswers ? (
         readOnly ? (
           <p className="text-sm leading-relaxed text-ink-muted">
@@ -265,10 +276,7 @@ export function OrderSheet({
   const showPay = payable && !readOnly && !recording;
   const work = workChipBeside(paymentChip(order, "customer"), FULFILLMENT_LABEL[order.fulfillment_status]);
   const access = membership ? membershipAccessRow(order, membership) : null;
-  // A paid order draws no Pay section, so a membership numbers what it does draw.
-  const afterPay = showPay ? 3 : 2;
   const hasPerk = membership != null && (membership.includedReview != null || perk != null);
-  const numberAt = (offset: number) => String(afterPay + offset).padStart(2, "0");
   const paidOrder = order.payment_status === "paid" || order.payment_status === "refunded";
   const sections = deliverables.filter((d) => d.kind === "section");
   const attachments = deliverables.filter((d) => d.kind === "attachment");
@@ -276,6 +284,18 @@ export function OrderSheet({
     !membership &&
     (order.fulfillment_status === "delivered" || order.fulfillment_status === "in_progress") &&
     (sections.length > 0 || attachments.length > 0);
+  // In page order. A section that is not drawn is left out, so the numbers never skip.
+  const number = sectionNumbers([
+    membership ? "membership" : "progress",
+    showPay && "pay",
+    membership != null && "price",
+    hasPerk && "included-review",
+    showReview && "your-review",
+    isTradeReviewContext(context) && "the-trade",
+    order.intake.kind !== "membership" && "what-you-told",
+    "timeline",
+    "help",
+  ]);
 
   return (
     <Sheet labelledBy={TITLE_ID}>
@@ -343,7 +363,7 @@ export function OrderSheet({
       </header>
 
       {membership ? (
-        <SheetSection id="membership" number="01" title="Membership">
+        <SheetSection id="membership" number={number.membership} title="Membership">
           <div className="max-w-2xl space-y-2 text-sm leading-relaxed text-ink-muted">
             <p>
               {recording
@@ -377,7 +397,7 @@ export function OrderSheet({
           </div>
         </SheetSection>
       ) : (
-        <SheetSection id="progress" number="01" title="Progress">
+        <SheetSection id="progress" number={number.progress} title="Progress">
           {/* The amount box already shows the payment chip, so the same word is not drawn twice. */}
           {work && (
             <div className="mb-4 flex flex-wrap items-center gap-1.5">
@@ -398,7 +418,7 @@ export function OrderSheet({
       )}
 
       {showPay && (
-        <SheetSection id="pay" number="02" title="Pay">
+        <SheetSection id="pay" number={number.pay} title="Pay">
           <PayPanel
             orderId={order.id}
             orderNumber={order.order_number}
@@ -416,7 +436,7 @@ export function OrderSheet({
       )}
 
       {membership && (
-        <SheetSection id="price" number={numberAt(0)} title="Price">
+        <SheetSection id="price" number={number.price} title="Price">
           <dl className="max-w-2xl">
             {membershipPriceLines({ ...order, context: membership }).map((line) => (
               <Leader key={line.label} label={line.label}>
@@ -428,7 +448,7 @@ export function OrderSheet({
       )}
 
       {membership && hasPerk && (
-        <SheetSection id="included-review" number={numberAt(1)} title="Included review">
+        <SheetSection id="included-review" number={number["included-review"]} title="Included review">
           <IncludedReviewState
             included={membership.includedReview}
             perk={perk}
@@ -437,12 +457,14 @@ export function OrderSheet({
         </SheetSection>
       )}
 
-      {showReview && <ReviewSection order={order} sections={sections} attachments={attachments} />}
+      {showReview && (
+        <ReviewSection number={number["your-review"]} order={order} sections={sections} attachments={attachments} />
+      )}
 
       {isTradeReviewContext(context) && (
         <SheetSection
           id="the-trade"
-          number="03"
+          number={number["the-trade"]}
           title="The trade"
           helper="As Signal Check priced it when you ran it. The review is written about this exact deal."
         >
@@ -457,13 +479,13 @@ export function OrderSheet({
         </SheetSection>
       )}
 
-      <IntakeSection order={order} readOnly={readOnly} />
+      <IntakeSection number={number["what-you-told"]} order={order} readOnly={readOnly} />
 
-      <SheetSection id="timeline" number={membership ? numberAt(hasPerk ? 2 : 1) : "05"} title="Timeline">
+      <SheetSection id="timeline" number={number.timeline} title="Timeline">
         <OrderTimeline events={events} messages={messages} />
       </SheetSection>
 
-      <SheetSection id="help" number={membership ? numberAt(hasPerk ? 3 : 2) : "06"} title="Help">
+      <SheetSection id="help" number={number.help} title="Help">
         <div className="space-y-2 text-sm leading-relaxed text-ink-muted">
           <p>
             Something wrong with this order? Reply to any email about it, or write to{" "}

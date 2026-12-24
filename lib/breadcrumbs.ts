@@ -132,6 +132,13 @@ const ALL_CAPS = new Set([
 ]);
 
 /**
+ * Order pages end in a database id, which must never be read out. The page names
+ * itself by its order number once it has loaded the order (SetBreadcrumbLabel);
+ * until then, and when the order cannot be read, the crumb is the plain word.
+ */
+const ORDER_PATH = /^\/(?:my-beacon|admin)\/orders\/[0-9a-f-]{36}$/;
+
+/**
  * A slug turned back into something readable: hyphens become spaces, each word
  * is capitalized, and the handful of abbreviations we care about stay shouted.
  * A segment that is all digits (a Sleeper league id, a season) is left alone.
@@ -199,7 +206,8 @@ export function buildBreadcrumbs(pathname: string): Crumb[] {
       index === 1 && segments[0] === "rankings"
         ? formatPhraseFromSlug(segment)
         : null;
-    const label = ROUTE_LABELS[prefix] ?? formatLabel ?? humanizeSegment(segment);
+    const orderLabel = ORDER_PATH.test(prefix) ? "Order" : null;
+    const label = ROUTE_LABELS[prefix] ?? formatLabel ?? orderLabel ?? humanizeSegment(segment);
     crumbs.push({
       label,
       href: isLast

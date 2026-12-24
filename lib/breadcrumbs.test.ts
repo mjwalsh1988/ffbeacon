@@ -74,3 +74,18 @@ describe("ordinary trails", () => {
     ]);
   });
 });
+
+describe("order pages", () => {
+  const ID = "ce97f51a-9aa0-4711-879b-829db1a09739";
+
+  it.each(["/my-beacon/orders", "/admin/orders"])("never spell out the order id under %s", (base) => {
+    const crumbs = buildBreadcrumbs(`${base}/${ID}`);
+    expect(crumbs.at(-1)).toEqual({ label: "Order", href: undefined });
+    expect(crumbs.at(-2)).toEqual({ label: "Orders", href: base });
+    expect(items(`${base}/${ID}`).at(-1)?.name).toBe("Order");
+  });
+
+  it("leave the other admin order pages their own names", () => {
+    expect(buildBreadcrumbs("/admin/orders/settings").at(-1)?.label).toBe("Settings");
+  });
+});
