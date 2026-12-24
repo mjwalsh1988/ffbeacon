@@ -19695,3 +19695,10 @@ BP-41 | completed | Migration 0405: membership review fixes (2026-12-23)
      | unused grants removed; three indexes. Applied, grants and policies
      | checked, the Sleeper limit test run on production in a rolled-back
      | transaction (10 cases passed). Types regenerated: no change.
+
+BP-42 | completed | Twelve owner decisions recorded (2026-12-23)
+     | All answered, in the START HERE block of handoff.md. Three to
+     | build next: monthly bought while holding a coming season pass
+     | stops at the season start; a used included review comes off the
+     | credit; an open chargeback stops the next renewal. The On The
+     | Clock wording waits until after launch.

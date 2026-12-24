@@ -946,6 +946,39 @@ Read this block first; it is newer than everything above.
   room still says "your" for a looked-up team (NOT built, about 14
   components); lookup limits 20 a minute League Pulse, 10 Free Agent
   Finder (built); hourly job limit raised to 180 seconds (built).
+  OWNER DECISIONS, ALL ANSWERED 2026-12-23 (the owner took the lead's
+  pick on every one; these replace "OWNER DECISIONS TO BRING" above):
+  1. Monthly bought while holding a coming season pass that does not
+     renew: monthly runs until the season starts, then stops, with a
+     cheaper last part month. A first month that runs past the season
+     start is full price. TO BUILD (finding C1), with tests.
+  2. A refunded late upgrade does not give back the old plan's unused
+     review code. Already so; nothing to build (C2 closed).
+  3. A season pass whose included review was used, moving to yearly:
+     the review's value (4.95) comes off the credit. TO BUILD.
+  4. An open chargeback stops the next renewal until the dispute is
+     settled. TO BUILD (say what happens when the dispute is won).
+  5. The paywall date can move after sales, with a warning and a
+     confirm. Built.
+  6. Admin may turn a stopped renewal back on; the member is emailed.
+     Built.
+  7. Recurring revenue leaves out renewals set to stop; a membership
+     made free by a coupon is a member, not a payment. Built.
+  8. The Plus page is listed for search engines only while sales are
+     on. Built.
+  9. A non-member's stored free grade is shown with its date, not
+     rebuilt. Built.
+  10. The Game Plan direction saves only on the Save direction button.
+      Built.
+  11. On The Clock draft room "your" wording for a looked-up team:
+      AFTER LAUNCH. Do not build now.
+  12. Lookup limits stay: 20 a minute League Pulse, 10 a minute Free
+      Agent Finder. Built.
+  Build 1, 3 and 4 with Opus fix agents BEFORE the Stripe test run, so
+  the run covers them, then run the gate and commit.
+  SESSION 4 ENDED HERE: Step 1 committed (e66de88e), nothing pushed, no
+  Stripe test rows or objects were created. Next session starts at the
+  three builds above, then STEP 2.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead
