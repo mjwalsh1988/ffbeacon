@@ -1015,7 +1015,8 @@ Read this block first; it is newer than everything above.
   Known and left: if the server stops between Stripe accepting a stop
   date and our saving it, in the same moment a hold lands, nothing
   notices the stop was undone (very unlikely).
-  OWNER TO CONFIRM (built as an exception to decision 4): a renewal
+  CONFIRMED BY THE OWNER 2026-12-24, stays as built (an exception to
+  decision 4, nothing left to ask): a renewal
   that was already past due, or whose charge had already started, when
   the chargeback opened is ended at once and does not come back after a
   win; the member buys again. Reason in the header of

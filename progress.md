@@ -19756,3 +19756,8 @@ BP-48 | completed | Stripe test mode run, first part, and its fix (2026-12-24)
      | Gate passed: typecheck, lint, tests (13,170), build. All test rows
      | and Stripe test objects removed. Not yet done: the rest of the
      | Stripe run listed in handoff.md, Stripe dashboard, browser pass.
+
+BP-49 | completed | Owner decision on the chargeback exception (2026-12-24)
+     | The owner confirmed it stays as built: a renewal already past due,
+     | or whose charge had started, when a chargeback opened is ended at
+     | once and does not come back after a win; the member buys again.
