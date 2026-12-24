@@ -1286,6 +1286,17 @@ Read this block first; it is newer than everything above.
   NOT SEEN IN A BROWSER: the admin Card payments section (needs a
   lost chargeback), the blocked member page, locked and signed-out
   views after today's changes.
+  OPEN, found 2026-12-24 after the third deploy (ORD-FIX-01, live and
+  confirmed): the customer order page /my-beacon/orders/[order_id]
+  logged React error 418 (hydration mismatch, args "HTML" and empty)
+  on 2 of about 10 direct loads on the live site. The page looked and
+  read correctly each time. Cause NOT established, and it is not known
+  whether it predates the deploy. Leads: the args point at the html
+  element, which a browser extension or the edition attribute script
+  can change before hydration (the test browser runs an extension);
+  the breadcrumb label is guarded until hydration. TO DO: reload the
+  page repeatedly in npm run dev, read which element mismatches, and
+  try once in a browser profile with no extensions.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead
