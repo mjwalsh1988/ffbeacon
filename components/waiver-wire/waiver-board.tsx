@@ -82,6 +82,10 @@ const EMPTY_COPY: Record<BoardEmptyReason, { heading: string; body: string }> = 
     heading: "No ranked players for this format and source",
     body: "The board starts from the ranked player list for whichever format and source you have selected, and that combination currently has none. Switching the source in the header should bring it back.",
   },
+  "read-failed": {
+    heading: "The board could not be loaded",
+    body: "Something went wrong reading the players for this board. Reload the page in a minute to try again.",
+  },
 };
 
 function EmptyBoard({ reason }: { reason: BoardEmptyReason }) {

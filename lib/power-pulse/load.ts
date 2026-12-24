@@ -220,6 +220,8 @@ export type ProjectionRow = {
   playerId: string;
   week: number;
   opponent: string | null;
+  /** The team he was on when the row was stored. Absent on hand-built rows. */
+  team?: string | null;
   statLine: Record<string, unknown> | null;
   ppr: number | null;
   halfPpr: number | null;
@@ -679,7 +681,7 @@ async function loadProjectionsChunk(
     let q = supabase
       .from("player_weekly_projections")
       .select(
-        "id, player_id, week, opponent, stat_line, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, availability, injury_status",
+        "id, player_id, week, opponent, team, stat_line, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, availability, injury_status",
       )
       .eq("season", season)
       .eq("season_type", "regular")
@@ -700,6 +702,7 @@ async function loadProjectionsChunk(
         playerId: row.player_id,
         week: Number(row.week),
         opponent: row.opponent,
+        team: row.team,
         statLine: (row.stat_line as Record<string, unknown> | null) ?? null,
         ppr: numOrNull(row.projected_pts_ppr),
         halfPpr: numOrNull(row.projected_pts_half_ppr),

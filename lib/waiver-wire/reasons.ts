@@ -21,6 +21,7 @@
  */
 
 import { OFFENSE_POSITIONS, positionNounMap } from "@/lib/site";
+import { opponentClause, type BoardOpponent } from "./opponent";
 import type { BoardPosition, Opportunity, RosterRate } from "./types";
 
 /**
@@ -73,8 +74,8 @@ export type ReasonInput = {
   projectedPoints: number | null;
   /** Over the last startable player at his position. */
   pointsAboveReplacement: number | null;
-  /** The NFL team he faces this week. */
-  opponent: string | null;
+  /** Who he faces in the board's week. Null leaves the opponent unsaid. */
+  opponent: BoardOpponent | null;
   /** True when the board's week has already been played. */
   isPast: boolean;
 };
@@ -137,7 +138,7 @@ function projectionClause(input: ReasonInput): string | null {
   const { projectedPoints, pointsAboveReplacement, opponent, isPast } = input;
   if (projectedPoints == null) return null;
   const verb = isPast ? "projected" : "projects";
-  const opp = opponent ? ` against ${opponent}` : "";
+  const opp = opponent ? opponentClause(opponent) : "";
   if (pointsAboveReplacement == null) {
     return `${verb} for ${one(projectedPoints)} points${opp}`;
   }

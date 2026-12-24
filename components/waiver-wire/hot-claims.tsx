@@ -28,6 +28,7 @@ import Link from "next/link";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { injuryWords } from "@/lib/injury-reserve";
 import { positionNoun } from "@/lib/site";
+import { leftOutNote } from "@/lib/waiver-wire/hot-claim-words";
 import { claimWeeksText } from "@/lib/waiver-wire/weeks";
 import type { BoardPosition, HotClaim } from "@/lib/waiver-wire/types";
 import { POSITION_TAG } from "./player-card";
@@ -94,6 +95,7 @@ export function HotClaims({
   week,
   window,
   marketName,
+  currentWeek,
   headingId = "hot-claims-heading",
 }: {
   claims: HotClaim[];
@@ -105,6 +107,8 @@ export function HotClaims({
    * counts come from that league kind only, so the words have to say so.
    */
   marketName: string;
+  /** The live NFL week. A board before it leaves nobody out. */
+  currentWeek: number;
   headingId?: string;
 }) {
   // "redraft" or "dynasty": the lineup half of the name is not what a count
@@ -112,6 +116,7 @@ export function HotClaims({
   const pool = marketName.split(" ")[0];
   if (claims.length === 0 || !window) return null;
   const weeks = claimWeeksText(window);
+  const leftOut = leftOutNote({ week, currentWeek });
   const podium = claims.slice(0, 3);
   const rest = claims.slice(3);
 
@@ -129,7 +134,7 @@ export function HotClaims({
         </div>
         <p className="max-w-sm text-sm leading-relaxed text-ink-muted sm:text-right">
           Counted across the {pool} Sleeper leagues synced to FF Beacon. Bars show the middle half of
-          winning bids from 0 to 100% of budget; the tick is the median.
+          winning bids from 0 to 100% of budget; the tick is the median.{leftOut && ` ${leftOut}`}
         </p>
       </div>
 

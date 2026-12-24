@@ -796,3 +796,30 @@ describe("loadAdjustedProjections", () => {
     expect(on - off).toBe(2);
   });
 });
+
+describe("loadAdjustedProjections storedTeams", () => {
+  it("hands back the row's team even when the week has no points", async () => {
+    const supabase = fakeClient({
+      player_weekly_projections: [
+        projectionRow({ id: "1", player_id: "moved", week: 8, team: "MIN", availability: "unprojected" }),
+        projectionRow({ id: "2", player_id: "teamless", week: 8, team: null }),
+      ],
+    });
+    const { byPlayer, storedTeams } = await loadAdjustedProjections({
+      supabase,
+      playerIds: ["moved", "teamless"],
+      season: 2026,
+      fromWeek: 8,
+      toWeek: 8,
+      scoringSettings: null,
+      positionByPlayer: new Map([
+        ["moved", "QB"],
+        ["teamless", "WR"],
+      ]),
+      currentWeek: 16,
+      pulseSettings: DEFAULT_POWER_PULSE_SETTINGS,
+    });
+    expect(byPlayer.get("moved")?.byWeek.has(8)).toBe(false);
+    expect([...storedTeams]).toEqual([["moved", new Map([[8, "MIN"]])]]);
+  });
+});

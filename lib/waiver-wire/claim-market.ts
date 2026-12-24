@@ -15,10 +15,10 @@
  * describe the week it describes.
  *
  * NEVER A PARTIAL ANSWER, AND NEVER A CACHED FAILURE. A failed call throws
- * inside the cached function, so Next stores nothing, and the caller turns it
- * into an empty map, which the bid reads as "no auctions of his own" and prices
- * from the market cells alone. Returning the empty map from inside the cache
- * would have pinned one timeout to every reader for an hour.
+ * inside the cached function, so Next stores nothing, and this answers null. The
+ * board then prices from the market cells alone and is not cached either
+ * (./load.ts), so one timeout is not pinned to every reader for an hour. An
+ * empty map is the other answer: nobody was claimed.
  *
  * ONE POOL AT A TIME. The function takes the league kind (migration 0375) and
  * reads only auctions of that kind. A redraft board quotes what redraft rooms
@@ -84,12 +84,15 @@ async function loadClaimMarketUncached(
   ]);
 }
 
-/** Keyed by Sleeper player id. unstable_cache cannot hold a Map, so entries are cached. */
+/**
+ * Keyed by Sleeper player id, or null when the read failed. unstable_cache cannot
+ * hold a Map, so entries are cached.
+ */
 export async function loadClaimMarketCached(
   season: number,
   window: ClaimWindow,
   leagueKind: PriorLeagueKind,
-): Promise<Map<string, ClaimMarket>> {
+): Promise<Map<string, ClaimMarket> | null> {
   try {
     const entries = await unstable_cache(
       () => loadClaimMarketUncached(season, window, leagueKind),
@@ -101,6 +104,6 @@ export async function loadClaimMarketCached(
     return new Map(entries);
   } catch (error) {
     console.error("[waiver-wire] claim market unavailable", error);
-    return new Map();
+    return null;
   }
 }

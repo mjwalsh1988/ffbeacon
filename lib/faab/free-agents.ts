@@ -23,15 +23,25 @@
  * INJURED RESERVE. A player on a reserve list with no projection for the week is
  * not offered (lib/injury-reserve.ts). He is returned in `onReserve` so a
  * search for him by name can say why. A failed read of those rows throws.
+ *
+ * SUSPENDED OR WITHOUT A TEAM. Such a player is dropped when no week left in the
+ * season projects him above zero, and is returned in `onReserve` too. An Out player is week to week, so he stays and
+ * keeps his label. When those projections cannot be read nobody is dropped: a
+ * failed read is not a missing projection.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { NO_TEAM_STATUS } from "@/lib/injury-reserve";
 import { loadHiddenReserveIds } from "@/lib/injury-reserve-load";
 import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
+import { loadProjections } from "@/lib/power-pulse/load";
 import { startingSlots } from "@/lib/power-pulse/lineup";
+import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { PULSE_SLOT_ELIGIBILITY } from "@/lib/power-pulse/types";
+import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { createAdminClient } from "@/lib/supabase/server";
 import { loadRankedUniverseCached, type RankedUniverseEntry } from "./player-list";
 
 type ServiceClient = SupabaseClient<Database>;
@@ -55,10 +65,14 @@ export type FreeAgentOption = {
   injury_status?: string | null;
 };
 
-/** A free agent left out because he is on a reserve list with no projection. */
+/**
+ * A free agent left out for having no projection while on a reserve list,
+ * suspended or without a team.
+ */
 export type ReservedFreeAgent = {
   name: string;
   sleeper_id: string;
+  /** Sleeper injury_status, or NO_TEAM_STATUS. What reserveClause words. */
   status: string;
 };
 
@@ -101,7 +115,7 @@ export type FreeAgentListResult = {
   rostered: number;
   /** The positions this league actually starts, in a stable display order. */
   positions: string[];
-  /** Unrostered players left out for being on a reserve list. */
+  /** Unrostered players left out, and the status that says why. */
   onReserve: ReservedFreeAgent[];
   /**
    * The week they were judged on. Null when we hold no season to judge, or the
@@ -135,6 +149,55 @@ function startablePositions(rosterPositions: unknown): Set<string> | null {
     for (const position of PULSE_SLOT_ELIGIBILITY[slot] ?? []) positions.add(position);
   }
   return positions.size > 0 ? positions : null;
+}
+
+function isSuspended(status: string | null): boolean {
+  return status?.trim().toUpperCase() === "SUS";
+}
+
+/**
+ * The players who are suspended or have no team, and whom no week from `week`
+ * to the end of the regular season projects above zero.
+ */
+async function loadSeasonOverIds(
+  supabase: ServiceClient,
+  params: {
+    players: readonly RankedUniverseEntry[];
+    season: number;
+    week: number;
+  },
+): Promise<Set<string>> {
+  const { season, week } = params;
+  const ids = params.players
+    .filter((p) => !p.team?.trim() || isSuspended(p.injuryStatus))
+    .map((p) => p.playerId);
+  if (ids.length === 0) return new Set();
+
+  try {
+    // Resolved for this window. The caller's source was resolved for one week,
+    // and a source that covers one week may not cover the rest.
+    const source = await resolveProjectionSourceForWindow({
+      supabase,
+      season,
+      fromWeek: week,
+      toWeek: REGULAR_SEASON_WEEKS,
+      // The settings row is service role only.
+      settings: (await loadPowerPulseSettings(createAdminClient())).beaconProjections,
+    });
+    const rows = await loadProjections(supabase, ids, season, week, REGULAR_SEASON_WEEKS, source);
+    const projected = new Set(
+      rows
+        .filter(
+          (r) =>
+            r.availability === "projected" && Math.max(r.ppr ?? 0, r.halfPpr ?? 0, r.std ?? 0) > 0,
+        )
+        .map((r) => r.playerId),
+    );
+    return new Set(ids.filter((id) => !projected.has(id)));
+  } catch (error) {
+    console.error("[faab] rest of season projections read failed, nobody dropped", error);
+    return new Set();
+  }
 }
 
 /**
@@ -204,21 +267,29 @@ export async function loadLeagueFreeAgents(
   }
   // After the regular season there is no week to judge or to name.
   if (judged && judged.week > REGULAR_SEASON_WEEKS) judged = null;
-  const hidden = judged
-    ? await loadHiddenReserveIds({
-        supabase,
-        players: unowned,
-        season: judged.season,
-        week: judged.week,
-        source: projectionSource,
-      })
-    : new Set<string>();
+  const [hidden, seasonOver] = judged
+    ? await Promise.all([
+        loadHiddenReserveIds({
+          supabase,
+          players: unowned,
+          season: judged.season,
+          week: judged.week,
+          source: projectionSource,
+        }),
+        loadSeasonOverIds(supabase, { players: unowned, ...judged }),
+      ])
+    : [new Set<string>(), new Set<string>()];
 
   const players: FreeAgentOption[] = [];
   const onReserve: ReservedFreeAgent[] = [];
   for (const row of unowned) {
     if (hidden.has(row.playerId)) {
       onReserve.push({ name: row.name, sleeper_id: row.sleeperId, status: row.injuryStatus ?? "" });
+      continue;
+    }
+    if (seasonOver.has(row.playerId)) {
+      const status = isSuspended(row.injuryStatus) ? "SUS" : NO_TEAM_STATUS;
+      onReserve.push({ name: row.name, sleeper_id: row.sleeperId, status });
       continue;
     }
     players.push({

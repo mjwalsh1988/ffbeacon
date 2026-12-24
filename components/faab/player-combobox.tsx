@@ -54,8 +54,8 @@ export function matchStatusText(count: number): string {
 }
 
 /**
- * Why a typed name is not in the list: one sentence for each reserve player it
- * matches, three at most.
+ * Why a typed name is not in the list: one sentence for each left out player it
+ * matches (on a reserve list, suspended or without a team), three at most.
  */
 export function reserveMatchText(
   query: string,
@@ -118,7 +118,7 @@ export function PlayerCombobox({
   /** Overrides the default "top 300 ranked" line. League mode searches a
    * league's actual free agents, so that description would be wrong there. */
   helpText?: string;
-  /** Players left out of a league's list for being on a reserve list. */
+  /** Players left out of a league's list, with the status that says why. */
   onReserve?: readonly ReservedFreeAgent[];
   /** The week they were judged on, also used for the status words. */
   week?: number | null;

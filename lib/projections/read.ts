@@ -128,6 +128,12 @@ export async function loadAdjustedProjections(params: {
 }): Promise<{
   source: string;
   byPlayer: Map<string, AdjustedProjectionSummary>;
+  /**
+   * The team on each stored row, by player and then week. It includes the weeks
+   * byPlayer leaves out for having no points, because who he played for is still
+   * known. A week with no row or no team is absent.
+   */
+  storedTeams: Map<string, Map<number, string>>;
 }> {
   const {
     supabase,
@@ -147,7 +153,7 @@ export async function loadAdjustedProjections(params: {
   // so that is returned directly rather than spending a settings round trip
   // and two count probes on an empty answer.
   if (playerIds.length === 0) {
-    return { source: SLEEPER_SOURCE, byPlayer: new Map() };
+    return { source: SLEEPER_SOURCE, byPlayer: new Map(), storedTeams: new Map() };
   }
 
   const dbClient = supabase as SupabaseClient<Database>;
@@ -200,7 +206,13 @@ export async function loadAdjustedProjections(params: {
   // which is exactly the "no rows at all" case that must come back absent
   // from byPlayer rather than as a zero.
   const byPlayerWeek = new Map<string, Map<number, ProjectionRow>>();
+  const storedTeams = new Map<string, Map<number, string>>();
   for (const row of projections) {
+    if (row.team) {
+      const teams = storedTeams.get(row.playerId) ?? new Map<number, string>();
+      teams.set(row.week, row.team);
+      storedTeams.set(row.playerId, teams);
+    }
     const weekMap = byPlayerWeek.get(row.playerId) ?? new Map<number, ProjectionRow>();
     weekMap.set(row.week, row);
     byPlayerWeek.set(row.playerId, weekMap);
@@ -266,5 +278,5 @@ export async function loadAdjustedProjections(params: {
     });
   }
 
-  return { source, byPlayer };
+  return { source, byPlayer, storedTeams };
 }

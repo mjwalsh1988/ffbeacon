@@ -4,6 +4,8 @@ import {
   injuryWords,
   reserveProjectionFromRow,
   isOnReserve,
+  NO_TEAM_STATUS,
+  reserveClause,
   reserveRefusal,
 } from "./injury-reserve";
 
@@ -63,6 +65,11 @@ describe("the words", () => {
     expect(injuryWords("Sus", 16, true)).toBe("Suspended");
     expect(injuryWords("COV", 16, true)).toBe("On the COVID list");
     expect(injuryWords(null, 16, true)).toBeNull();
+  });
+
+  it("has a clause for a suspension and for having no team", () => {
+    expect(reserveClause("Sus")).toBe("is suspended");
+    expect(reserveClause(NO_TEAM_STATUS)).toBe("has no team");
   });
 
   it("matches the refusal to the status", () => {

@@ -29,6 +29,7 @@ import type { LucideIcon } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { NflTeamLogo } from "@/components/nfl-team-logo";
 import { injuryWords } from "@/lib/injury-reserve";
+import { opponentText } from "@/lib/waiver-wire/opponent";
 import type { BoardPosition, BoardRow } from "@/lib/waiver-wire/types";
 import { OFFENSE_POSITIONS, positionNounMap } from "@/lib/site";
 import {
@@ -184,7 +185,7 @@ export function TopPickup({
             label={isPast ? "Projected" : "This week"}
             value={projection ? one(projection.points) : "None"}
             srSuffix={projection ? "points" : "published"}
-            detail={projection?.opponent ? `vs ${projection.opponent}` : "No opponent yet"}
+            detail={opponentText(row.opponent)}
           />
           <HeroStat
             label="Over starter"

@@ -19,20 +19,21 @@
  * used. `lib/projections/raw-column-guard.test.ts` fails the suite if anything
  * here reaches for `projected_pts_*` directly, and it is right to.
  *
- * INJURED RESERVE. A player on a reserve list with no projection for the board's
- * week is on neither list (lib/injury-reserve.ts). An injury status is today's,
- * so this applies to the live week and later only: a past week hides nobody for
- * injury and carries no status.
+ * WHO CAN PLAY. For the live week and later, a player is on the board and the
+ * most-claimed list only with a projection above zero for that week. That leaves
+ * out anyone suspended, out, on reserve, on a bye or without a team, whatever
+ * his status says, and each week is judged by its own projections. A past week
+ * hides nobody and carries no injury status, because a status is today's.
  *
  * THE READ IS FOUR WAVES AND THE SHAPE IS DELIBERATE:
  *
  *   1. The clock, the format row, the source registry and the settings, all
  *      independent of each other.
- *   2. The ranked universe and the season's roster rates, then the week's row
- *      for anyone on a reserve list. These decide WHO is on the board, and
- *      nothing downstream can start without them.
- *   3. Projections for the shortlist plus the depth needed to find replacement
- *      level, and the recent stat lines. Both keyed on the same player set.
+ *   2. The ranked universe and the season's roster rates, then, for the live
+ *      week and later, the week's projections for that universe. These decide
+ *      WHO is on the board, and nothing downstream can start without them.
+ *   3. The shortlist's recent stat lines, and for a past week the projections
+ *      for the shortlist plus the depth needed to find replacement level.
  *   4. Assembly, which is arithmetic.
  *
  * CACHING. The whole board is memoized per (season, week, format, source,
@@ -41,7 +42,9 @@
  * Tuesday-morning crowd shares one computation. The projection engine is
  * resolved outside the cached function and carried in its key for the same
  * reason every other surface does: a flip that took an hour to show up would
- * be worse than no flip.
+ * be worse than no flip. The week's schedule is read outside it too and is in the
+ * key, so a board built while the schedule was unreadable is not served once it
+ * can be read again.
  */
 
 import "server-only";
@@ -50,20 +53,22 @@ import { createAdminClient, createCachedReadClient } from "@/lib/supabase/server
 import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { CACHE_TAGS, CACHE_TTL } from "@/lib/cache-tags";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
-import { loadHiddenReserveIds } from "@/lib/injury-reserve-load";
+import { MIN_COMPLETE_SLATE_TEAMS } from "@/lib/start-sit/load";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { loadPowerPulseSettings, type PowerPulseSettings } from "@/lib/power-pulse/settings";
 import { fingerprint } from "@/lib/league-activity/diff";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { closestScoringBase, scoringSettingsForFormat } from "@/lib/league-scoring";
-import { loadRankedUniverseCached } from "@/lib/faab/player-list";
+import { loadRankedUniverseCached, type RankedUniverseEntry } from "@/lib/faab/player-list";
 import { replacementRankFor } from "@/lib/faab/manual";
 import type { FaabSettings } from "@/lib/faab/types";
 import { loadPriorCellsCached } from "@/lib/faab/priors-read";
 import { claimWindowFor, loadClaimMarketCached } from "./claim-market";
 import { buildOpportunity, opportunitySwing, type StatLine } from "./opportunity";
+import { resolveOpponent, type WeekSlate } from "./opponent";
 import { boardScore, buildReason } from "./reasons";
+import { loadWeekSlateCached } from "./slate";
 import {
   AVAILABILITY_CEILING_PCT,
   STANDARD_LEAGUE,
@@ -77,18 +82,19 @@ import {
   type BoardEmptyReason,
   type BoardPosition,
   type BoardRow,
+  type ClaimMarket,
   type HotClaim,
   type RosterRate,
   type WaiverBoard,
 } from "./types";
 
 /**
- * How many candidates we take the trouble to project.
+ * How many candidates we take the trouble to price.
  *
  * The ranked universe is up to 2,000 players and most of them are rostered
- * everywhere or have no NFL job. Projecting all of them to publish 40 would be
- * paying for 1,960 answers nobody reads. 160 is comfortably past the depth any
- * board displays and leaves room for the ones a bye week knocks out.
+ * everywhere or have no NFL job. Reading stat lines and values for all of them
+ * would be paying for answers nobody reads. 160 is comfortably past the depth any
+ * board displays.
  */
 const CANDIDATE_LIMIT = 160;
 
@@ -154,6 +160,14 @@ function isBoardPosition(value: string): value is BoardPosition {
   return (BOARD_POSITIONS as readonly string[]).includes(value);
 }
 
+/**
+ * Is he projected to score this week? Judged on the one decimal the board
+ * prints, so nobody is recommended beside a "0.0".
+ */
+function projectedToScore(points: number | undefined): boolean {
+  return points !== undefined && Math.round(points * 10) > 0;
+}
+
 function numeric(value: unknown): number | null {
   if (value == null) return null;
   const n = typeof value === "number" ? value : Number(value);
@@ -162,30 +176,26 @@ function numeric(value: unknown): number | null {
 
 /**
  * Every roster-rate row for a season, paged. About 2,400 rows in practice.
- * A failed page returns nothing (the "no roster rates" board), never a
- * partial set: a missing row reads as "rostered nowhere".
+ * A failed page throws, so no board is built or cached on it: a missing row
+ * reads as "rostered nowhere". An empty answer means the rates have not been
+ * built, which is the "no roster rates" board.
  */
 async function loadRosterRates(
   supabase: ReturnType<typeof createCachedReadClient>,
   season: number,
 ): Promise<RosterRateRow[]> {
-  try {
-    const rows = await fetchAllRows("waiver board roster rates", (from, to) =>
-      supabase
-        .from("player_roster_rates")
-        .select(
-          "sleeper_player_id, player_id, leagues_rostered, leagues_total, dynasty_rostered, dynasty_total, redraft_rostered, redraft_total, computed_at",
-        )
-        .eq("season", season)
-        // (season, sleeper_player_id) is the primary key.
-        .order("sleeper_player_id", { ascending: true })
-        .range(from, to),
-    );
-    return rows as unknown as RosterRateRow[];
-  } catch (error) {
-    console.error("[waiver-wire] roster rates read failed", error);
-    return [];
-  }
+  const rows = await fetchAllRows("waiver board roster rates", (from, to) =>
+    supabase
+      .from("player_roster_rates")
+      .select(
+        "sleeper_player_id, player_id, leagues_rostered, leagues_total, dynasty_rostered, dynasty_total, redraft_rostered, redraft_total, computed_at",
+      )
+      .eq("season", season)
+      // (season, sleeper_player_id) is the primary key.
+      .order("sleeper_player_id", { ascending: true })
+      .range(from, to),
+  );
+  return rows as unknown as RosterRateRow[];
 }
 
 /**
@@ -210,26 +220,20 @@ async function loadStatLines(
 
   const columns = `player_id, week, rec_tgt, rush_att, off_snp, tm_off_snp, gp, ${params.scoringBase}`;
 
-  // Chunked and paged. A failed chunk empties the whole map rather than
-  // leaving some players with stat lines and others silently without.
-  let rows: Record<string, unknown>[];
-  try {
-    rows = (await fetchAllRowsInChunks("waiver board stat lines", params.playerIds, (chunk, from, to) =>
-      supabase
-        .from("player_stats")
-        .select(columns)
-        .eq("season", params.season)
-        .eq("season_type", "regular")
-        .gte("week", params.fromWeek)
-        .lte("week", params.toWeek)
-        .in("player_id", chunk)
-        .order("id", { ascending: true })
-        .range(from, to),
-    )) as unknown as Record<string, unknown>[];
-  } catch (error) {
-    console.error("[waiver-wire] stat lines read failed", error);
-    return byPlayer;
-  }
+  // Chunked and paged. A failed chunk throws: a player without his stat lines
+  // would read as one who has not played.
+  const rows = (await fetchAllRowsInChunks("waiver board stat lines", params.playerIds, (chunk, from, to) =>
+    supabase
+      .from("player_stats")
+      .select(columns)
+      .eq("season", params.season)
+      .eq("season_type", "regular")
+      .gte("week", params.fromWeek)
+      .lte("week", params.toWeek)
+      .in("player_id", chunk)
+      .order("id", { ascending: true })
+      .range(from, to),
+  )) as unknown as Record<string, unknown>[];
 
   for (const raw of rows) {
     const playerId = String(raw.player_id);
@@ -270,9 +274,9 @@ function emptyBoard(
 }
 
 /**
- * The board a page renders when it cannot build one at all: no format, or no
- * source with rankings for it. Shared by the hub and the weekly pages so the
- * two cannot describe the gap differently.
+ * The board a page renders when it cannot build one at all: no format, no
+ * source with rankings for it, or a read that failed. Shared by the hub and the
+ * weekly pages so the two cannot describe the gap differently.
  */
 export function unavailableBoard(params: {
   season: number | null;
@@ -280,8 +284,10 @@ export function unavailableBoard(params: {
   currentWeek: number;
   formatName: string | null;
   sourceName: string;
+  reason?: BoardEmptyReason;
 }): WaiverBoard {
-  return emptyBoard(params.season ?? 0, params.week, params.currentWeek, "no-rankings", {
+  const reason = params.reason ?? "no-rankings";
+  return emptyBoard(params.season ?? 0, params.week, params.currentWeek, reason, {
     teams: STANDARD_LEAGUE.teams,
     offensiveStarters: STANDARD_LEAGUE.offensiveStarters,
     marketName: "fantasy",
@@ -304,9 +310,20 @@ export type LoadBoardParams = {
   settings: FaabSettings;
 };
 
+/**
+ * Carries a board out of the cached function without it being stored. The bids
+ * fall back to a broader price when the market cells or the claim market cannot
+ * be read, which is worth showing once and not for an hour.
+ */
+class UncacheableBoard extends Error {
+  constructor(readonly board: WaiverBoard) {
+    super("waiver board built without its market reads");
+  }
+}
+
 async function loadWaiverBoardUncached(
   params: LoadBoardParams,
-  projectionSource: string,
+  slate: WeekSlate | null,
   pulseSettings: PowerPulseSettings,
 ): Promise<WaiverBoard> {
   const supabase = createCachedReadClient();
@@ -342,15 +359,16 @@ async function loadWaiverBoardUncached(
 
   /* ---- Wave 2: who could be on the board at all. ---- */
   const claimWindow = claimWindowFor(week);
-  const [universe, rateRows, cells, claimMarket] = await Promise.all([
+  const [universe, rateRows, cells, claims] = await Promise.all([
     loadRankedUniverseCached({ formatConfigId: format.id, source: sourceSlug }),
     loadRosterRates(supabase, season),
-    loadPriorCellsCached(params.settings.priors.minCellSamples).catch((error) => {
-      console.error("[waiver-wire] market cells read failed", error);
-      return [];
-    }),
+    loadPriorCellsCached(params.settings.priors.minCellSamples),
     loadClaimMarketCached(season, claimWindow, leagueKind),
   ]);
+  // The cells loader answers a failed read with no cells, and there is always at
+  // least one otherwise. The claim market answers with null.
+  const marketComplete = cells.length > 0 && claims !== null;
+  const claimMarket = claims ?? new Map<string, ClaimMarket>();
 
   if (universe.length === 0) {
     return emptyBoard(season, week, currentWeek, "no-rankings", baseAssumptions);
@@ -366,20 +384,32 @@ async function loadWaiverBoardUncached(
       null,
     ) ?? null;
 
-  // A player's injury status is today's, so it says nothing about a week that
-  // has been played: a past board is not filtered and prints no status words.
-  // Covers the most-claimed list too: its names all come from this universe. A
+  const projectable = universe.filter((p) => isBoardPosition(p.position));
+  const projectionsFor = (players: readonly RankedUniverseEntry[]) => {
+    const positionByPlayer = new Map(players.map((p) => [p.playerId, p.position]));
+    return loadAdjustedProjections({
+      supabase,
+      playerIds: [...positionByPlayer.keys()],
+      season,
+      fromWeek: week,
+      toWeek: week,
+      scoringSettings,
+      positionByPlayer,
+      currentWeek,
+      pulseSettings,
+    });
+  };
+
+  // An injury status is today's, so it says nothing about a week that has been
+  // played: a past board is not filtered and prints no status words. From the
+  // live week on, everyone is projected before the shortlist is cut, so the next
+  // players fill the places. The most-claimed list draws on the same set. A
   // failed read throws, so no board is built or cached on it.
   const statusApplies = week >= currentWeek;
-  const hiddenReserve = statusApplies
-    ? await loadHiddenReserveIds({
-        supabase,
-        players: universe.filter((p) => isBoardPosition(p.position)),
-        season,
-        week,
-        source: projectionSource,
-      })
-    : new Set<string>();
+  const upcoming = statusApplies ? await projectionsFor(projectable) : null;
+  const canPlay = (playerId: string): boolean =>
+    upcoming === null ||
+    projectedToScore(upcoming.byPlayer.get(playerId)?.byWeek.get(week)?.points);
 
   // The shortlist: ranked, at a position we can project, and not already gone.
   //
@@ -387,23 +417,28 @@ async function loadWaiverBoardUncached(
   // skipped. He is rostered in none of our leagues, which is the strongest
   // availability signal there is; the row is absent precisely because the
   // aggregate had nothing to count.
-  const candidates = universe
-    .filter((p) => isBoardPosition(p.position))
-    // Before the limit, so the next players fill the places.
-    .filter((p) => !hiddenReserve.has(p.playerId))
-    .filter((p) => {
-      if (!p.sleeperId) return false;
-      const rate = ratesBySleeperId.get(p.sleeperId);
-      if (!rate) return true;
-      const share = pct(rate.leagues_rostered, rate.leagues_total);
-      return share == null || share < AVAILABILITY_CEILING_PCT;
-    })
-    .slice(0, CANDIDATE_LIMIT);
+  const available = projectable.filter((p) => {
+    if (!p.sleeperId) return false;
+    const rate = ratesBySleeperId.get(p.sleeperId);
+    if (!rate) return true;
+    const share = pct(rate.leagues_rostered, rate.leagues_total);
+    return share == null || share < AVAILABILITY_CEILING_PCT;
+  });
 
-  if (candidates.length === 0) {
+  if (available.length === 0) {
     return emptyBoard(season, week, currentWeek, "no-rankings", {
       ...baseAssumptions,
       projectionSourceName: projectionSourceDisplay(null),
+    });
+  }
+
+  const candidates = available.filter((p) => canPlay(p.playerId)).slice(0, CANDIDATE_LIMIT);
+
+  // Players to list and not one of them projected: the week has not landed.
+  if (upcoming && candidates.length === 0) {
+    return emptyBoard(season, week, currentWeek, "no-projections", {
+      ...baseAssumptions,
+      projectionSourceName: projectionSourceDisplay(upcoming.source),
     });
   }
 
@@ -411,25 +446,11 @@ async function loadWaiverBoardUncached(
   // The curve set is the top of the board regardless of availability: finding
   // the last STARTABLE player at a position means looking at the players who
   // are started, nearly all of whom are rostered everywhere.
-  const curveSet = universe.filter((p) => isBoardPosition(p.position)).slice(0, CURVE_DEPTH);
-  const projectionTargets = new Map<string, string>();
-  for (const p of [...curveSet, ...candidates]) {
-    projectionTargets.set(p.playerId, p.position);
-  }
+  const curveSet = projectable.slice(0, CURVE_DEPTH);
 
   const lookbackFrom = Math.max(1, week - OPPORTUNITY_LOOKBACK);
   const [projections, statLines] = await Promise.all([
-    loadAdjustedProjections({
-      supabase,
-      playerIds: [...projectionTargets.keys()],
-      season,
-      fromWeek: week,
-      toWeek: week,
-      scoringSettings,
-      positionByPlayer: projectionTargets,
-      currentWeek,
-      pulseSettings,
-    }),
+    upcoming ?? projectionsFor([...curveSet, ...candidates]),
     loadStatLines(supabase, {
       playerIds: candidates.map((c) => c.playerId),
       season,
@@ -449,12 +470,13 @@ async function loadWaiverBoardUncached(
   const valueById = new Map<string, number>();
   const candidateIds = candidates.map((c) => c.playerId);
   for (let i = 0; i < candidateIds.length; i += 200) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("player_value_trends")
       .select("player_id, current_value")
       .eq("format_config_id", format.id)
       .eq("source", sourceSlug)
       .in("player_id", candidateIds.slice(i, i + 200));
+    if (error) throw new Error(`waiver board values read failed: ${error.message}`);
     for (const row of data ?? []) {
       const v = numeric((row as { current_value: unknown }).current_value);
       if (v != null) valueById.set(String((row as { player_id: string }).player_id), v);
@@ -495,6 +517,16 @@ async function loadWaiverBoardUncached(
     const summary = projections.byPlayer.get(candidate.playerId);
     const adjusted = summary?.byWeek.get(week) ?? null;
 
+    // A past week belongs to the team he was on then.
+    const storedTeam = projections.storedTeams.get(candidate.playerId)?.get(week) ?? null;
+    const opponent = resolveOpponent({
+      team: isPast ? storedTeam : candidate.team,
+      isPast,
+      projectedOpponent: adjusted?.opponent ?? null,
+      slate,
+      minCompleteTeams: MIN_COMPLETE_SLATE_TEAMS,
+    });
+
     const opportunity = buildOpportunity(
       statLines.get(candidate.playerId) ?? [],
       week,
@@ -519,7 +551,7 @@ async function loadWaiverBoardUncached(
       sleeperId: candidate.sleeperId,
       name: candidate.name,
       position,
-      team: candidate.team,
+      team: isPast ? (storedTeam ?? candidate.team) : candidate.team,
       injuryStatus: statusApplies ? candidate.injuryStatus : null,
       overallRank: candidate.overallRank,
       positionRank: candidate.positionRank,
@@ -530,10 +562,10 @@ async function loadWaiverBoardUncached(
         ? {
             points: Math.round(adjusted.points * 10) / 10,
             rawPoints: Math.round(adjusted.rawPoints * 10) / 10,
-            opponent: adjusted.opponent,
             beatRate: adjusted.beatRate,
           }
         : null,
+      opponent,
       pointsAboveReplacement,
       market,
       bid: boardBid({
@@ -554,7 +586,7 @@ async function loadWaiverBoardUncached(
         rosterRate,
         projectedPoints: adjusted ? Math.round(adjusted.points * 10) / 10 : null,
         pointsAboveReplacement,
-        opponent: adjusted?.opponent ?? null,
+        opponent,
         isPast,
       }),
       score: boardScore({
@@ -589,7 +621,7 @@ async function loadWaiverBoardUncached(
     .sort((a, b) => b[1].auctions - a[1].auctions || b[1].p50 - a[1].p50)
     .flatMap(([sleeperId, m]) => {
       const p = bySleeperId.get(sleeperId);
-      if (!p || !isBoardPosition(p.position) || hiddenReserve.has(p.playerId)) return [];
+      if (!p || !isBoardPosition(p.position) || !canPlay(p.playerId)) return [];
       const rate = ratesBySleeperId.get(sleeperId);
       return [
         {
@@ -616,7 +648,7 @@ async function loadWaiverBoardUncached(
     return emptyBoard(season, week, currentWeek, "no-projections", assumptions);
   }
 
-  return {
+  const board: WaiverBoard = {
     season,
     week,
     currentWeek,
@@ -626,6 +658,8 @@ async function loadWaiverBoardUncached(
     rosterRatesComputedAt,
     emptyReason: null,
   };
+  if (!marketComplete) throw new UncacheableBoard(board);
+  return board;
 }
 
 /**
@@ -651,26 +685,31 @@ export async function loadWaiverBoardCached(params: LoadBoardParams): Promise<Wa
     // The settings row is service role only, so the reader client cannot see it.
     loadPowerPulseSettings(createAdminClient()),
   ]);
-  const projectionSource =
+  const [projectionSource, slate] =
     clock.season != null
-      ? await resolveProjectionSourceForWindow({
-          supabase,
-          season: clock.season,
-          fromWeek: params.week,
-          toWeek: params.week,
-          settings: pulseSettings.beaconProjections,
-        })
-      : "none";
+      ? await Promise.all([
+          resolveProjectionSourceForWindow({
+            supabase,
+            season: clock.season,
+            fromWeek: params.week,
+            toWeek: params.week,
+            settings: pulseSettings.beaconProjections,
+          }),
+          loadWeekSlateCached(clock.season, params.week),
+        ])
+      : ["none", null];
 
-  return unstable_cache(
-    () => loadWaiverBoardUncached(params, projectionSource, pulseSettings),
+  const cached = unstable_cache(
+    () => loadWaiverBoardUncached(params, slate, pulseSettings),
     [
       // The row shape is part of the key. v2 is the percentage bid and the claim
       // market (migration 0331); an old entry would render with fields missing.
       // v3 is the one-pool read (migration 0375): a v2 entry holds prices
       // blended across league kinds and must not be served for another hour.
       // v4 leaves out reserve players with no projection and adds injuryStatus.
-      "waiver-board-v4",
+      // v5 lists only players projected above zero from the live week on, and
+      // moves the opponent from the projection to the row.
+      "waiver-board-v5",
       String(clock.season ?? "none"),
       String(params.week),
       // A week that has just ended must not be served its live, filtered board.
@@ -678,8 +717,41 @@ export async function loadWaiverBoardCached(params: LoadBoardParams): Promise<Wa
       params.format.id,
       params.sourceSlug,
       projectionSource,
+      slate ? fingerprint(slate) : "no-slate",
       fingerprint({ faab: params.settings, pulse: pulseSettings }),
     ],
-    { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerValues] },
-  )();
+    {
+      revalidate: CACHE_TTL.hourly,
+      tags: [CACHE_TAGS.playerValues, CACHE_TAGS.playerProjections],
+    },
+  );
+  try {
+    return await cached();
+  } catch (error) {
+    if (error instanceof UncacheableBoard) return error.board;
+    throw error;
+  }
+}
+
+/**
+ * The board for a page that has more on it than the board: a failed read becomes
+ * an empty board that says so, and nothing is cached.
+ */
+export async function loadWaiverBoardForPage(
+  params: LoadBoardParams & { season: number | null; currentWeek: number },
+): Promise<WaiverBoard> {
+  const { season, currentWeek, ...board } = params;
+  try {
+    return await loadWaiverBoardCached(board);
+  } catch (error) {
+    console.error("[waiver-wire] board failed", error);
+    return unavailableBoard({
+      season,
+      week: board.week,
+      currentWeek,
+      formatName: board.format.display_name,
+      sourceName: board.sourceName,
+      reason: "read-failed",
+    });
+  }
 }

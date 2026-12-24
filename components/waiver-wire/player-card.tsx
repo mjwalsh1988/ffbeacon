@@ -28,6 +28,7 @@ import type {
 } from "@/lib/waiver-wire/types";
 import { injuryWords } from "@/lib/injury-reserve";
 import { cardHighlights, type HighlightKind } from "@/lib/waiver-wire/highlights";
+import { opponentText } from "@/lib/waiver-wire/opponent";
 import { claimWeeksText } from "@/lib/waiver-wire/weeks";
 import { BidInDollars } from "./budget-context";
 
@@ -322,7 +323,7 @@ export function WaiverPlayerCard({
 
             <StatTile
               label={isPast ? "Projected" : "This week"}
-              sub={projection?.opponent ? `vs ${projection.opponent}` : "No opponent"}
+              sub={opponentText(row.opponent)}
             >
               {projection ? one(projection.points) : "None"}
               <span className="sr-only">{projection ? " points" : " published for this week"}</span>

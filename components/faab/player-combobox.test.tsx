@@ -84,6 +84,16 @@ describe("a typed name that is on a reserve list", () => {
   it("caps the answer at three names and is empty when nothing matches", () => {
     expect(reserveMatchText("test", onReserve, 16).match(/leaves the player out/g)).toHaveLength(3);
     expect(reserveMatchText("nobody", onReserve, 16)).toBe("");
+    const others = [
+      { name: "Test Hill", sleeper_id: "7", status: "SUS" },
+      { name: "Test Unsigned", sleeper_id: "8", status: "NO TEAM" },
+    ];
+    expect(reserveMatchText("hill", others, 16)).toBe(
+      "Test Hill is suspended and has no projection for week 16, so this list leaves the player out.",
+    );
+    expect(reserveMatchText("unsigned", others, 16)).toBe(
+      "Test Unsigned has no team and has no projection for week 16, so this list leaves the player out.",
+    );
     expect(reserveMatchText("  ", onReserve, 16)).toBe("");
     expect(reserveMatchText("achane", onReserve, null)).toBe("");
   });

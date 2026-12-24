@@ -26,6 +26,7 @@ function row(over: Partial<BoardRow> = {}): BoardRow {
       weeksPlayed: 0,
     },
     projection: null,
+    opponent: { kind: "unknown" },
     pointsAboveReplacement: null,
     market: null,
     bid: null,

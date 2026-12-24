@@ -28,7 +28,8 @@ import {
   WeekRail,
 } from "@/components/waiver-wire/board-rail";
 import { resolveWaiverContext } from "@/lib/waiver-wire/context";
-import { loadWaiverBoardCached, unavailableBoard } from "@/lib/waiver-wire/load";
+import { mostClaimedAnswer } from "@/lib/waiver-wire/hot-claim-words";
+import { loadWaiverBoardForPage, unavailableBoard } from "@/lib/waiver-wire/load";
 import { loadBudgetSpreadCached, type BudgetSpread } from "@/lib/waiver-wire/budgets";
 import { BudgetProvider } from "@/components/waiver-wire/budget-context";
 import { HotClaims } from "@/components/waiver-wire/hot-claims";
@@ -193,7 +194,7 @@ export async function generateMetadata({
 function faqFor(week: number, board: WaiverBoard, hero: WaiverBoard["rows"][number] | null): FaqAccordionItem[] {
   const top = hero ?? board.rows[0];
   const a = board.assumptions;
-  const hot = board.hotClaims[0];
+  const mostClaimed = mostClaimedAnswer(board);
   const heroBid = top?.bid
     ? top.bid.lowPct === top.bid.highPct
       ? `${top.bid.highPct} percent`
@@ -204,17 +205,19 @@ function faqFor(week: number, board: WaiverBoard, hero: WaiverBoard["rows"][numb
       question: `Who is the top waiver wire add in week ${week}?`,
       answer: top
         ? `${top.name}, the ${top.position} for ${top.team ?? "his team"}, leads this board. ${top.reason}${heroBid ? ` The suggested bid is ${heroBid} of your season budget.` : ""} Within each position the list is ordered by what a player adds over the last startable player there rather than by raw projected points, because ten points from a tight end and ten from a running back are not the same purchase.`
-        : `We have not published a ranked board for week ${week} yet. The page fills in once this week's projections land, which is usually a few days before the slate.`,
+        : board.emptyReason === "read-failed"
+          ? "The board could not be loaded just now. Reload the page in a minute to try again."
+          : `We have not published a ranked board for week ${week} yet. The page fills in once this week's projections land, which is usually a few days before the slate.`,
     },
     {
       question: `How much FAAB should I bid in week ${week}?`,
       answer: `Every player on this board carries a range as a percentage of your season budget, because budgets differ from league to league. The lower figure wins about 6 times in 10 and the higher about 9 in 10, read from what waiver claims have actually cleared at in ${a.marketName} leagues synced to FF Beacon${a.claimWeeks ? `, and pulled toward each player's own price where he was claimed in ${claimWeeksText(a.claimWeeks)}` : ""}. It prices winning him, not what he is worth to your roster, so pay it only if he would start for you. The FAAB calculator works out that second part against your actual roster.`,
     },
-    ...(hot
+    ...(mostClaimed
       ? [
           {
             question: `Who was the most-claimed player on waivers in ${claimWeeksText(a.claimWeeks ?? { from: week, to: week })}?`,
-            answer: `${hot.name} (${hot.position}${hot.team ? `, ${hot.team}` : ""}), claimed in ${hot.market.leagues} of the synced ${a.marketName.split(" ")[0]} leagues with ${hot.market.avgBidders.toFixed(1)} teams bidding on average. The median winning bid was ${Math.round(hot.market.p50)} percent of the season budget, and the middle half of winning bids ran from ${Math.round(hot.market.p25)} to ${Math.round(hot.market.p75)} percent.`,
+            answer: mostClaimed,
           },
         ]
       : []),
@@ -226,7 +229,7 @@ function faqFor(week: number, board: WaiverBoard, hero: WaiverBoard["rows"][numb
     },
     {
       question: "Why is a player I saw recommended elsewhere missing?",
-      answer: `Two reasons account for nearly all of them. He is rostered in ${a.availabilityCeilingPct} percent or more of the leagues we track, so he is not really a waiver claim, or he projects below the last startable player at his position this week, which makes him a bench add rather than an upgrade. The board is ranked on what a player changes about a lineup, not on how much he was talked about on Sunday.`,
+      answer: `${board.week >= board.currentWeek ? `He may have no projection above zero for week ${week}, which is the case for a player who is out, suspended or on a bye. Otherwise two` : "Two"} reasons account for nearly all of them. He is rostered in ${a.availabilityCeilingPct} percent or more of the leagues we track, so he is not really a waiver claim, or he projects below the last startable player at his position this week, which makes him a bench add rather than an upgrade. The board is ranked on what a player changes about a lineup, not on how much he was talked about on Sunday.`,
     },
     {
       question: "When do waivers process?",
@@ -260,7 +263,9 @@ export default async function WaiverWeekPage({
   const [isMember, board, spread] = await Promise.all([
     isDiscordMember(),
     context.format && context.sourceSlug
-      ? loadWaiverBoardCached({
+      ? loadWaiverBoardForPage({
+          season: context.season,
+          currentWeek: context.currentWeek,
           week,
           format: context.format,
           sourceSlug: context.sourceSlug,
@@ -525,6 +530,7 @@ export default async function WaiverWeekPage({
           week={week}
           window={board.assumptions.claimWeeks}
           marketName={board.assumptions.marketName}
+          currentWeek={board.currentWeek}
         />
 
         <WeekPager prev={prev} next={next} />

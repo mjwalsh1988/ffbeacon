@@ -214,11 +214,8 @@ async function loadRankedUniverse({
       // Tiebreak: overall_rank can tie, and pages over a tie repeat or skip rows.
       .order("id", { ascending: true })
       .range(from, from + size - 1);
-    if (error) {
-      // No universe rather than a partial one.
-      console.error("[faab] ranked universe read failed", error);
-      return [];
-    }
+    // Thrown, so a failed read is never cached as a list with nobody on it.
+    if (error) throw new Error(`ranked universe read failed: ${error.message}`);
     if (!data || data.length === 0) break;
 
     for (const row of data as unknown as RankedRow[]) {
@@ -243,7 +240,8 @@ async function loadRankedUniverse({
 }
 
 /**
- * The ranked universe for a (format, source), memoized.
+ * The ranked universe for a (format, source), memoized. Throws on a failed read;
+ * an empty list means the source ranks nobody in this format.
  *
  * Split out from the league free-agent list on purpose. The rankings half is
  * the same for everyone and changes nightly, so it caches well; the roster half

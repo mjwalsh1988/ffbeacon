@@ -51,6 +51,8 @@
  * is NOT a league view, so `resolveLeagueContext` does not apply here.
  */
 
+import type { BoardOpponent } from "./opponent";
+
 /** Sleeper publishes an 18-week regular season. */
 export const MAX_NFL_WEEK = 18;
 
@@ -111,8 +113,6 @@ export type BoardProjection = {
   points: number;
   /** Before our matchup and reliability multipliers. */
   rawPoints: number;
-  /** The NFL team he faces. Null when the slate has not been published. */
-  opponent: string | null;
   /** Share of weeks his raw projection was beaten. Null without history. */
   beatRate: number | null;
 };
@@ -196,6 +196,8 @@ export type BoardRow = {
   rosterRate: RosterRate | null;
   opportunity: Opportunity;
   projection: BoardProjection | null;
+  /** Who he faces in the board's week, or why there is nobody to name. */
+  opponent: BoardOpponent;
   /**
    * His projection minus the last startable player at his position, in a
    * league of the board's stated size. Null when he has no projection.
@@ -288,4 +290,6 @@ export type BoardEmptyReason =
   | "no-season"
   | "no-projections"
   | "no-roster-rates"
-  | "no-rankings";
+  | "no-rankings"
+  /** A read failed. Set by the page, never cached. */
+  | "read-failed";

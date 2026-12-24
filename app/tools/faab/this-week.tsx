@@ -40,6 +40,7 @@ import { resolveSeasonClock } from "@/lib/start-sit/clock";
 import { injuryWords } from "@/lib/injury-reserve";
 import { loadWaiverBoardCached } from "@/lib/waiver-wire/load";
 import { resolveWaiverContext, type WaiverContext } from "@/lib/waiver-wire/context";
+import { opponentText } from "@/lib/waiver-wire/opponent";
 import { weekPath } from "@/lib/waiver-wire/weeks";
 import type { BoardPosition, BoardRow } from "@/lib/waiver-wire/types";
 import type { FaabSettings } from "@/lib/faab/types";
@@ -399,7 +400,7 @@ function WireCard({
                 label="This week"
                 value={projection ? one(projection.points) : "None"}
                 srSuffix={projection ? "projected points" : "published"}
-                detail={projection?.opponent ? `vs ${projection.opponent}` : "No opponent yet"}
+                detail={opponentText(row.opponent)}
               />
               <Stat
                 row={!featured}

@@ -89,7 +89,7 @@ describe("buildReason", () => {
 
   it("quotes the projection against replacement, not the raw number alone", () => {
     const reason = buildReason(
-      input({ projectedPoints: 12.2, pointsAboveReplacement: 3.4, opponent: "NYJ" }),
+      input({ projectedPoints: 12.2, pointsAboveReplacement: 3.4, opponent: { kind: "game", team: "NYJ", isHome: true } }),
     );
     expect(reason).toContain("rojects for 12.2 points against NYJ");
     expect(reason).toContain("3.4 more than the last startable running back");
@@ -109,6 +109,18 @@ describe("buildReason", () => {
       input({ projectedPoints: 5.1, pointsAboveReplacement: -2.2, rosterRate: rate({ pct: 45 }) }),
     );
     expect(reason).toContain("ostered in 45 percent");
+  });
+
+  it("says away, bye, no team and a failed schedule read in words", () => {
+    const said = (opponent: ReasonInput["opponent"]) =>
+      buildReason(input({ projectedPoints: 5.1, opponent }));
+    expect(said({ kind: "game", team: "CHI", isHome: false })).toBe("Projects for 5.1 points at CHI.");
+    expect(said({ kind: "game", team: "CHI", isHome: null })).toBe(
+      "Projects for 5.1 points against CHI.",
+    );
+    expect(said({ kind: "bye" })).toBe("Projects for 5.1 points (bye).");
+    expect(said({ kind: "no-team" })).toBe("Projects for 5.1 points (no team).");
+    expect(said({ kind: "unknown" })).toBe("Projects for 5.1 points (opponent not available).");
   });
 
   it("switches to the past tense for a week that has been played", () => {
@@ -160,7 +172,7 @@ describe("buildReason", () => {
         },
         projectedPoints: 13,
         pointsAboveReplacement: 4,
-        opponent: "DAL",
+        opponent: { kind: "game", team: "DAL", isHome: true },
         rosterRate: rate({ pct: 9 }),
       }),
     );

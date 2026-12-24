@@ -1,15 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cache = new Map<string, unknown>();
+const cacheTags = new Map<string, string[]>();
 
 vi.mock("next/cache", () => ({
   // Stores only what resolved, keyed like the real one.
-  unstable_cache: (fn: () => Promise<unknown>, keys: string[]) => async () => {
+  unstable_cache: (
+    fn: () => Promise<unknown>,
+    keys: string[],
+    options: { tags?: string[] },
+  ) => async () => {
     const key = keys.join("|");
+    cacheTags.set(key, options.tags ?? []);
     if (!cache.has(key)) cache.set(key, await fn());
     return cache.get(key);
   },
 }));
+
+/** The week's games as stored, or a failed read. */
+const schedule = vi.hoisted(() => ({
+  games: [] as { home_team: string; away_team: string }[],
+  error: null as { message: string } | null,
+}));
+/** Tables whose reads fail. */
+const failing = new Set<string>();
 
 /** Every read the loader makes directly returns these rows, on any chain. */
 function fakeClient() {
@@ -27,12 +41,14 @@ function fakeClient() {
   ];
   return {
     from(table: string) {
-      const data = table === "player_roster_rates" ? rates : [];
+      const games = table === "nfl_game_odds";
+      const data = games ? schedule.games : table === "player_roster_rates" ? rates : [];
+      const error = failing.has(table) ? { message: `${table} down` } : games ? schedule.error : null;
       const chain: Record<string, unknown> = {};
       for (const method of ["select", "eq", "gte", "lte", "in", "order", "range"]) {
         chain[method] = () => chain;
       }
-      chain.then = (resolve: (v: unknown) => unknown) => resolve({ data, error: null });
+      chain.then = (resolve: (v: unknown) => unknown) => resolve({ data: error ? null : data, error });
       return chain;
     },
   };
@@ -47,12 +63,12 @@ vi.mock("@/lib/start-sit/clock", () => ({
   resolveSeasonClock: async () => ({ season: 2026, currentWeek: 16, gradedSeason: 2026 }),
 }));
 vi.mock("@/lib/faab/player-list", () => ({ loadRankedUniverseCached: vi.fn() }));
-vi.mock("@/lib/faab/priors-read", () => ({ loadPriorCellsCached: async () => [] }));
+vi.mock("@/lib/faab/priors-read", () => ({ loadPriorCellsCached: vi.fn() }));
 vi.mock("./claim-market", () => ({
   claimWindowFor: () => ({ from: 13, to: 15 }),
   loadClaimMarketCached: vi.fn(),
 }));
-vi.mock("@/lib/power-pulse/load", () => ({ loadProjections: vi.fn() }));
+vi.mock("@/lib/start-sit/load", () => ({ MIN_COMPLETE_SLATE_TEAMS: 4 }));
 vi.mock("@/lib/projections/read", () => ({ loadAdjustedProjections: vi.fn() }));
 vi.mock("@/lib/projections/source", () => ({
   resolveProjectionSourceForWindow: async () => "sleeper",
@@ -64,15 +80,27 @@ vi.mock("@/lib/power-pulse/settings", () => ({
   },
 }));
 
-import { loadWaiverBoardCached, type LoadBoardParams } from "./load";
+import { CACHE_TAGS } from "@/lib/cache-tags";
+import { loadPriorCellsCached } from "@/lib/faab/priors-read";
+import { loadWaiverBoardCached, loadWaiverBoardForPage, type LoadBoardParams } from "./load";
 import { loadClaimMarketCached } from "./claim-market";
+import { opponentText } from "./opponent";
 import { loadRankedUniverseCached } from "@/lib/faab/player-list";
-import { loadProjections } from "@/lib/power-pulse/load";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { DEFAULT_FAAB_SETTINGS } from "@/lib/faab/default-settings";
 
 /** The first three players are on injured reserve; the third is expected back. */
-const universe = Array.from({ length: 200 }, (_, i) => ({
+const universe: {
+  playerId: string;
+  slug: string;
+  name: string;
+  position: string;
+  team: string | null;
+  sleeperId: string;
+  injuryStatus: string | null;
+  overallRank: number;
+  positionRank: number;
+}[] = Array.from({ length: 200 }, (_, i) => ({
   playerId: `p${i + 1}`,
   slug: `p${i + 1}`,
   name: `Player ${i + 1}`,
@@ -114,8 +142,43 @@ function params(week: number): LoadBoardParams {
   };
 }
 
+type Stored = { points: number; opponent?: string | null };
+
+/** The team on each stored row, by week and player. NYG for everyone not named. */
+let storedTeam: Record<number, Record<string, string | null>>;
+
+const boards = () => [...cache.keys()].filter((key) => key.startsWith("waiver-board"));
+
+/**
+ * What the projection engine answers, per week and player. Everyone not named
+ * projects for 5; null is no projection at all.
+ */
+let projected: Record<number, Record<string, Stored | null>>;
+/** Weeks with no projections for anybody. */
+let unpublished: Set<number>;
+
+const ids = (rows: { playerId: string }[]) => new Set(rows.map((r) => r.playerId));
+
+function withPlayers(overrides: Record<string, Partial<(typeof universe)[number]>>) {
+  vi.mocked(loadRankedUniverseCached).mockResolvedValue(
+    universe.map((p) => ({ ...p, ...overrides[p.playerId] })) as never,
+  );
+}
+
 beforeEach(() => {
   cache.clear();
+  failing.clear();
+  storedTeam = {};
+  // One cell of another league kind: the market was read and prices nobody here.
+  vi.mocked(loadPriorCellsCached).mockResolvedValue([{ leagueKind: "chopped" }] as never);
+  schedule.error = null;
+  schedule.games = [
+    { home_team: "NYG", away_team: "CHI" },
+    { home_team: "DAL", away_team: "PHI" },
+  ];
+  unpublished = new Set();
+  // p1 is stored as out, p2 has no row, p3 is expected back.
+  projected = { 16: { p1: { points: 0 }, p2: null }, 17: {} };
   vi.mocked(loadRankedUniverseCached).mockResolvedValue(universe as never);
   vi.mocked(loadClaimMarketCached).mockResolvedValue(
     new Map([
@@ -124,25 +187,27 @@ beforeEach(() => {
       ["4", market],
     ]) as never,
   );
-  vi.mocked(loadProjections).mockReset();
-  vi.mocked(loadProjections).mockImplementation(
-    async () =>
-      [
-        { playerId: "p1", availability: "out", ppr: 0, halfPpr: 0, std: 0 },
-        { playerId: "p3", availability: "projected", ppr: 8, halfPpr: 7, std: 6 },
-      ] as never,
-  );
+  vi.mocked(loadAdjustedProjections).mockReset();
   vi.mocked(loadAdjustedProjections).mockImplementation(async ({ playerIds, fromWeek }) => ({
     source: "sleeper",
+    storedTeams: new Map(
+      playerIds.flatMap((id) => {
+        const team = storedTeam[fromWeek]?.[id];
+        return team === null ? [] : [[id, new Map([[fromWeek, team ?? "NYG"]])] as const];
+      }),
+    ),
     byPlayer: new Map(
-      playerIds.map((id) => [
-        id,
-        {
-          byWeek: new Map([
-            [fromWeek, { points: 5, rawPoints: 5, opponent: null, beatRate: null }],
-          ]),
-        },
-      ]),
+      playerIds.flatMap((id) => {
+        const named = projected[fromWeek]?.[id];
+        if (named === null || unpublished.has(fromWeek)) return [];
+        const { points, opponent = null } = named ?? { points: 5 };
+        return [
+          [
+            id,
+            { byWeek: new Map([[fromWeek, { points, rawPoints: points, opponent, beatRate: null }]]) },
+          ] as const,
+        ];
+      }),
     ) as never,
   }));
 });
@@ -150,13 +215,13 @@ beforeEach(() => {
 describe("the waiver board and injured reserve", () => {
   it("leaves out reserve players with no projection and fills their places", async () => {
     const board = await loadWaiverBoardCached(params(16));
-    const ids = new Set(board.rows.map((r) => r.playerId));
-    expect(ids.has("p1")).toBe(false);
-    expect(ids.has("p2")).toBe(false);
-    expect(ids.has("p3")).toBe(true);
+    const listed = ids(board.rows);
+    expect(listed.has("p1")).toBe(false);
+    expect(listed.has("p2")).toBe(false);
+    expect(listed.has("p3")).toBe(true);
     expect(board.rows).toHaveLength(160);
-    expect(ids.has("p162")).toBe(true);
-    expect(ids.has("p163")).toBe(false);
+    expect(listed.has("p162")).toBe(true);
+    expect(listed.has("p163")).toBe(false);
     expect(board.rows.find((r) => r.playerId === "p3")?.injuryStatus).toBe("IR");
     expect(board.rows.find((r) => r.playerId === "p4")?.injuryStatus).toBe("Questionable");
   });
@@ -170,16 +235,20 @@ describe("the waiver board and injured reserve", () => {
   });
 
   it("judges a later week by that week's rows", async () => {
-    await loadWaiverBoardCached(params(17));
-    const [, , season, fromWeek, toWeek, source] = vi.mocked(loadProjections).mock.calls[0];
-    expect([season, fromWeek, toWeek, source]).toEqual([2026, 17, 17, "sleeper"]);
+    const board = await loadWaiverBoardCached(params(17));
+    const call = vi.mocked(loadAdjustedProjections).mock.calls[0][0];
+    expect([call.season, call.fromWeek, call.toWeek]).toEqual([2026, 17, 17]);
+    expect([...cache.keys()].some((key) => key.includes("|17|live|f1|ktc|sleeper|"))).toBe(true);
+    // Out in week 16, projected in week 17.
+    expect(ids(board.rows).has("p1")).toBe(true);
+    expect(ids((await loadWaiverBoardCached(params(16))).rows).has("p1")).toBe(false);
   });
 
   it("hides nobody for injury and carries no status on a past week", async () => {
+    projected[15] = projected[16];
     const board = await loadWaiverBoardCached(params(15));
-    expect(loadProjections).not.toHaveBeenCalled();
-    const ids = new Set(board.rows.map((r) => r.playerId));
-    expect([ids.has("p1"), ids.has("p2"), ids.has("p3")]).toEqual([true, true, true]);
+    const listed = ids(board.rows);
+    expect([listed.has("p1"), listed.has("p2"), listed.has("p3")]).toEqual([true, true, true]);
     expect(board.rows.every((r) => r.injuryStatus === null)).toBe(true);
     expect(board.hotClaims.map((c) => [c.playerId, c.injuryStatus])).toEqual([
       ["p1", null],
@@ -196,11 +265,159 @@ describe("the waiver board and injured reserve", () => {
     });
   });
 
-  it("throws and caches nothing when the reserve read fails", async () => {
-    vi.mocked(loadProjections).mockRejectedValueOnce(new Error("read failed"));
+  it("throws and caches no board when the projections read fails", async () => {
+    vi.mocked(loadAdjustedProjections).mockRejectedValueOnce(new Error("read failed"));
     await expect(loadWaiverBoardCached(params(16))).rejects.toThrow("read failed");
-    expect(cache.size).toBe(0);
+    expect(boards()).toEqual([]);
     const board = await loadWaiverBoardCached(params(16));
     expect(board.rows).toHaveLength(160);
+  });
+});
+
+describe("the waiver board and players who will not play", () => {
+  it("leaves out everyone not projected to score and fills their places", async () => {
+    withPlayers({
+      p5: { injuryStatus: "Sus", team: null },
+      p6: { injuryStatus: "Out" },
+      p7: { injuryStatus: null },
+      p8: { injuryStatus: "Questionable" },
+    });
+    Object.assign(projected[16], {
+      p5: null, // Suspended, no team, no row.
+      p6: { points: 0 }, // Out with a stored zero.
+      p7: null, // Healthy and unprojected.
+      p8: { points: 0 }, // Questionable, and the row says out.
+      p9: { points: 0.04 }, // Would print as 0.0.
+    });
+    const board = await loadWaiverBoardCached(params(16));
+    const listed = ids(board.rows);
+    for (const id of ["p5", "p6", "p7", "p8", "p9"]) expect(listed.has(id)).toBe(false);
+    expect(board.rows).toHaveLength(160);
+    expect(listed.has("p167")).toBe(true);
+    expect(listed.has("p168")).toBe(false);
+    expect(board.rows.every((r) => (r.projection?.points ?? 0) > 0)).toBe(true);
+  });
+
+  it("holds the most-claimed list to the same rule", async () => {
+    withPlayers({ p4: { injuryStatus: "Out" } });
+    projected[16].p4 = { points: 0 };
+    const board = await loadWaiverBoardCached(params(16));
+    expect(board.hotClaims.map((c) => c.playerId)).toEqual(["p3"]);
+  });
+
+  it("keeps a kicker and a defense who are projected to score", async () => {
+    withPlayers({ p20: { position: "K" }, p21: { position: "DEF" }, p22: { position: "DEF" } });
+    projected[16].p22 = { points: 0 };
+    const rows = (await loadWaiverBoardCached(params(16))).rows;
+    expect(rows.find((r) => r.playerId === "p20")?.position).toBe("K");
+    expect(rows.find((r) => r.playerId === "p21")?.position).toBe("DEF");
+    expect(ids(rows).has("p22")).toBe(false);
+  });
+
+  it("says the projections have not landed when the week has none", async () => {
+    unpublished.add(17);
+    const board = await loadWaiverBoardCached(params(17));
+    expect([board.emptyReason, board.rows, board.hotClaims]).toEqual(["no-projections", [], []]);
+  });
+});
+
+describe("the waiver board's opponent", () => {
+  const opponentOf = async (week: number, id: string) =>
+    (await loadWaiverBoardCached(params(week))).rows.find((r) => r.playerId === id)?.opponent;
+
+  it("fills a blank from the schedule, home and away, and names a bye", async () => {
+    withPlayers({ p10: { team: "CHI" }, p11: { team: "SEA" }, p12: { team: null } });
+    const board = await loadWaiverBoardCached(params(16));
+    const row = (id: string) => board.rows.find((r) => r.playerId === id)!;
+    expect(opponentText(row("p4").opponent)).toBe("vs CHI");
+    expect(opponentText(row("p10").opponent)).toBe("at NYG");
+    expect(opponentText(row("p11").opponent)).toBe("Bye");
+    expect(opponentText(row("p12").opponent)).toBe("No team");
+    expect(row("p10").reason).toContain("points at NYG");
+  });
+
+  it("names the game of an out player on a past week", async () => {
+    projected[15] = { p1: { points: 0 } };
+    expect(await opponentOf(15, "p1")).toEqual({ kind: "game", team: "CHI", isHome: true });
+  });
+
+  it("keeps the projection's own opponent, with a venue only when the schedule agrees", async () => {
+    projected[16].p4 = { points: 5, opponent: "CHI" };
+    projected[16].p5 = { points: 5, opponent: "DAL" };
+    expect(await opponentOf(16, "p4")).toEqual({ kind: "game", team: "CHI", isHome: true });
+    expect(await opponentOf(16, "p5")).toEqual({ kind: "game", team: "DAL", isHome: null });
+  });
+
+  it("judges a past week by the team he was on then", async () => {
+    // Traded since: on CHI in week 15, on SEA (idle that week) today.
+    withPlayers({ p10: { team: "SEA" }, p11: { team: null }, p12: { team: "SEA" } });
+    projected[15] = { p10: null, p11: null, p12: null };
+    storedTeam[15] = { p10: "CHI", p11: "DAL", p12: null };
+    const rows = (await loadWaiverBoardCached(params(15))).rows;
+    const row = (id: string) => rows.find((r) => r.playerId === id)!;
+    expect([row("p10").team, opponentText(row("p10").opponent)]).toEqual(["CHI", "at NYG"]);
+    expect([row("p11").team, opponentText(row("p11").opponent)]).toEqual(["DAL", "vs PHI"]);
+    // No team stored for that week: never today's bye, never "No team".
+    expect(opponentText(row("p12").opponent)).toBe("Opponent not available");
+  });
+
+  it("claims no bye from part of a slate", async () => {
+    withPlayers({ p11: { team: "SEA" } });
+    schedule.games = schedule.games.slice(0, 1);
+    expect(await opponentOf(16, "p11")).toEqual({ kind: "unknown" });
+  });
+
+  it("says so when the schedule cannot be read, and recovers with it", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    schedule.error = { message: "down" };
+    const opponent = await opponentOf(16, "p4");
+    expect(opponent && opponentText(opponent)).toBe("Opponent not available");
+    schedule.error = null;
+    expect(await opponentOf(16, "p4")).toEqual({ kind: "game", team: "CHI", isHome: true });
+    logged.mockRestore();
+  });
+});
+
+describe("the waiver board's failed reads", () => {
+  it.each(["player_roster_rates", "player_value_trends", "player_stats"])(
+    "throws and caches no board when %s cannot be read",
+    async (table) => {
+      failing.add(table);
+      await expect(loadWaiverBoardCached(params(16))).rejects.toThrow();
+      expect(boards()).toEqual([]);
+      failing.clear();
+      expect((await loadWaiverBoardCached(params(16))).rows).toHaveLength(160);
+      expect(boards()).toHaveLength(1);
+    },
+  );
+
+  it("shows a board built without the claim market or the cells, and does not keep it", async () => {
+    vi.mocked(loadClaimMarketCached).mockResolvedValueOnce(null);
+    expect((await loadWaiverBoardCached(params(16))).rows).toHaveLength(160);
+    expect(boards()).toEqual([]);
+    vi.mocked(loadPriorCellsCached).mockResolvedValueOnce([]);
+    expect((await loadWaiverBoardCached(params(16))).rows).toHaveLength(160);
+    expect(boards()).toEqual([]);
+    await loadWaiverBoardCached(params(16));
+    expect(boards()).toHaveLength(1);
+  });
+
+  it("gives a page an empty board that says the read failed", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(loadRankedUniverseCached).mockRejectedValueOnce(new Error("rankings down"));
+    const page = () => loadWaiverBoardForPage({ ...params(16), season: 2026, currentWeek: 16 });
+    const board = await page();
+    expect([board.emptyReason, board.week, board.rows]).toEqual(["read-failed", 16, []]);
+    expect(boards()).toEqual([]);
+    expect((await page()).emptyReason).toBeNull();
+    logged.mockRestore();
+  });
+
+  it("is refreshed by a values sync and by a projections sync", async () => {
+    await loadWaiverBoardCached(params(16));
+    expect(cacheTags.get(boards()[0])).toEqual([
+      CACHE_TAGS.playerValues,
+      CACHE_TAGS.playerProjections,
+    ]);
   });
 });

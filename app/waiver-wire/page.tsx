@@ -65,7 +65,7 @@ import {
 } from "@/components/waiver-wire/board-rail";
 import { resolveWaiverContext } from "@/lib/waiver-wire/context";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
-import { loadWaiverBoardCached, unavailableBoard } from "@/lib/waiver-wire/load";
+import { loadWaiverBoardForPage, unavailableBoard } from "@/lib/waiver-wire/load";
 import { loadBudgetSpreadCached, type BudgetSpread } from "@/lib/waiver-wire/budgets";
 import { weekPath } from "@/lib/waiver-wire/weeks";
 import { BOARD_POSITIONS, type BoardPosition } from "@/lib/waiver-wire/types";
@@ -438,7 +438,9 @@ export default async function WaiverWirePage({
       ? loadBudgetSpreadCached(context.season)
       : Promise.resolve<BudgetSpread>({ total: 0, buckets: [], otherLeagues: 0 }),
     !offseason && context.format && context.sourceSlug
-      ? loadWaiverBoardCached({
+      ? loadWaiverBoardForPage({
+          season: context.season,
+          currentWeek: context.currentWeek,
           week,
           format: context.format,
           sourceSlug: context.sourceSlug,
@@ -717,6 +719,7 @@ export default async function WaiverWirePage({
               week={week}
               window={board.assumptions.claimWeeks}
               marketName={board.assumptions.marketName}
+              currentWeek={board.currentWeek}
             />
 
             <Link

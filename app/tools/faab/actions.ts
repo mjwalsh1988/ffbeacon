@@ -271,7 +271,7 @@ export type FreeAgentsResult =
        * source does not publish values for this league's own scoring.
        */
       valueBoard: FreeAgentsValueBoard | null;
-      /** Unrostered players left out for being on a reserve list. */
+      /** Unrostered players left out, and the status that says why. */
       onReserve: ReservedFreeAgent[];
       /** The week they were judged on. Null when it is not known. */
       week: number | null;

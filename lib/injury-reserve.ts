@@ -103,9 +103,12 @@ export function injuryWords(
   }
 }
 
+/** Stands in for a status when the reason a player is left out is having no team. */
+export const NO_TEAM_STATUS = "NO TEAM";
+
 /**
- * The clause that follows a player's name for a reserve status, e.g. "is on
- * injured reserve". Only meaningful when isOnReserve(status) is true.
+ * The clause that follows a player's name, e.g. "is on injured reserve". Only
+ * meaningful for a reserve status, a suspension or NO_TEAM_STATUS.
  */
 export function reserveClause(status: string | null | undefined): string {
   switch (normalize(status)) {
@@ -114,6 +117,10 @@ export function reserveClause(status: string | null | undefined): string {
     case "NA":
     case "DNR":
       return "is not on an active roster";
+    case "SUS":
+      return "is suspended";
+    case NO_TEAM_STATUS:
+      return "has no team";
     default:
       return "is on injured reserve";
   }
