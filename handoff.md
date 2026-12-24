@@ -1297,6 +1297,21 @@ Read this block first; it is newer than everything above.
   the breadcrumb label is guarded until hydration. TO DO: reload the
   page repeatedly in npm run dev, read which element mismatches, and
   try once in a browser profile with no extensions.
+  CORRECTION to the 418 lead above: in React the "HTML" argument means
+  an element did not match (the other value is "text"). It does not point
+  at the html tag, so which element mismatched is still unknown.
+  BROWSER ERROR REPORTS (2026-12-24, migration 0408): uncaught browser
+  errors, hydration mismatches included, are caught by
+  instrumentation-client.ts (production builds only), sent to
+  /api/client-errors and saved in client_error_reports (service role
+  only). The owner is emailed at most once per message and page per 6
+  hours and about 10 times a day. To read them in the SQL editor:
+  select created_at, kind, path, message, noise, user_agent, details
+  from client_error_reports order by created_at desc limit 50;
+  Also 2 emails a day per network, one "limit reached" email a day, and
+  rows are deleted after 90 days (the league-view-alerts run).
+  details.extensionDetected, extensionIds, htmlTags and bodyTags say
+  whether something we did not ship was on the page.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead

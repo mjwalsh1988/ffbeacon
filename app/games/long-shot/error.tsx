@@ -11,6 +11,8 @@ import Link from "next/link";
 export default function LongShotError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error("[long-shot]", error);
+    // A caught error never reaches window; this is what reports it.
+    if (typeof reportError === "function") reportError(error);
   }, [error]);
 
   return (

@@ -23,6 +23,8 @@ export default function WouldYouRatherError({
 }) {
   useEffect(() => {
     console.error("[would-you-rather]", error);
+    // A caught error never reaches window; this is what reports it.
+    if (typeof reportError === "function") reportError(error);
   }, [error]);
 
   return (

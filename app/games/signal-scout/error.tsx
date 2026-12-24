@@ -26,6 +26,8 @@ export default function SignalScoutError({
 }) {
   useEffect(() => {
     console.error("[signal-scout]", error);
+    // A caught error never reaches window; this is what reports it.
+    if (typeof reportError === "function") reportError(error);
   }, [error]);
 
   return (

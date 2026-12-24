@@ -60,3 +60,14 @@ export async function resolveRateLimitActorKey(req: Request): Promise<string> {
     .digest("hex");
   return `ip:${hash}`;
 }
+
+/**
+ * The salted hash of the trusted client IP on its own, for a limit or a row
+ * that must follow the network and never the account. The purpose is part of
+ * the input, so the value matches nothing hashed for another purpose.
+ */
+export function hashClientIp(req: Request, purpose: string): string {
+  return createHash("sha256")
+    .update(`${purpose}:${resolveIpSalt()}:${getTrustedClientIp(req)}`)
+    .digest("hex");
+}

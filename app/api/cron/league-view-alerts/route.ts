@@ -12,6 +12,7 @@ import {
   recordAlertSend,
 } from "@/lib/league-view-alert-store";
 import { loadMostActiveAccounts, pruneLoginEvents } from "@/lib/account-tracking/store";
+import { pruneClientErrorReports } from "@/lib/client-errors/prune";
 import {
   LEAGUE_VIEW_ALERT_TOP_ACCOUNTS,
   LEAGUE_VIEW_ALERT_TOP_LEAGUES,
@@ -39,6 +40,8 @@ type RunResult = {
   pruned: number;
   /** Login events deleted for being older than 90 days. */
   prunedLoginEvents: number;
+  /** Browser error reports deleted for being older than 90 days. */
+  prunedClientErrorReports: number;
   failedSteps?: string[];
 };
 
@@ -55,7 +58,8 @@ type RunResult = {
  * It also deletes counter rows older than 7 days on every run, which is the
  * table's only retention, and login events older than 90 days
  * (account_login_events, migration 0383), which is that table's only
- * retention too. An alert for a signed-in cap lists the up to five accounts
+ * retention too, and browser error reports older than 90 days
+ * (client_error_reports, migration 0408), likewise. An alert for a signed-in cap lists the up to five accounts
  * most active on league pages in the last day.
  *
  * This is not the per-league cron the League Pulse rules forbid. It reads a
@@ -187,6 +191,15 @@ export async function GET(req: Request) {
             `prune login events: ${err instanceof Error ? err.message : String(err)}`,
           );
         }
+        // Browser error reports' only retention (lib/client-errors/prune.ts).
+        let prunedClientErrorReports = 0;
+        try {
+          prunedClientErrorReports = await pruneClientErrorReports(admin, nowMs);
+        } catch (err) {
+          failedSteps.push(
+            `prune client errors: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
 
         return {
           ok: true,
@@ -196,6 +209,7 @@ export async function GET(req: Request) {
           emailed,
           pruned,
           prunedLoginEvents,
+          prunedClientErrorReports,
           ...(failedSteps.length > 0 ? { failedSteps } : {}),
         };
       },
@@ -208,6 +222,7 @@ export async function GET(req: Request) {
           r.emailed.length === 0 &&
           r.pruned === 0 &&
           r.prunedLoginEvents === 0 &&
+          r.prunedClientErrorReports === 0 &&
           !r.failedSteps,
       },
     );

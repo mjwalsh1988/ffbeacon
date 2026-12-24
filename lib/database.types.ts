@@ -1323,6 +1323,49 @@ export type Database = {
           },
         ];
       };
+      client_error_reports: {
+        Row: {
+          created_at: string;
+          deployment_id: string | null;
+          details: NonNullable<Json>;
+          emailed_at: string | null;
+          id: string;
+          ip_hash: string | null;
+          kind: string;
+          message: string;
+          noise: string | null;
+          path: string;
+          user_agent: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          deployment_id?: string | null;
+          details?: NonNullable<Json>;
+          emailed_at?: string | null;
+          id?: string;
+          ip_hash?: string | null;
+          kind: string;
+          message: string;
+          noise?: string | null;
+          path: string;
+          user_agent?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          deployment_id?: string | null;
+          details?: NonNullable<Json>;
+          emailed_at?: string | null;
+          id?: string;
+          ip_hash?: string | null;
+          kind?: string;
+          message?: string;
+          noise?: string | null;
+          path?: string;
+          user_agent?: string | null;
+        };
+        Relationships: [];
+      };
       commerce_settings: {
         Row: {
           created_at: string;

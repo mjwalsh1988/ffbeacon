@@ -80,6 +80,8 @@ describe("the middleware matcher", () => {
       // auth request before the signature check runs.
       "/api/donate/webhook",
       "/api/orders/webhook",
+      // A browser error report. Nothing to refresh.
+      "/api/client-errors",
       // CRON_SECRET.
       "/api/cron/league-sync-worker",
       // Renders from an id in the path, through the service-role client.
@@ -124,6 +126,7 @@ describe("the middleware matcher", () => {
       "/brief/rss.xmlx",
       "/api/ogsomething",
       "/api/cronx",
+      "/api/client-errorsx",
       "/api/donate/webhookx",
       "/api/orders/webhookx",
     ]) {

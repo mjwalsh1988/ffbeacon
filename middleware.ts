@@ -43,6 +43,10 @@ export const config = {
     // cron routes (which authenticate with CRON_SECRET). None of them is ever
     // the landing spot for the stray OAuth `?code=` the handler above catches.
     //
+    // api/client-errors is skipped too: an error report is fire and forget, and
+    // a burst of them must not cost a refresh each. Its suspension check
+    // verifies the token itself.
+    //
     // api/og/breakdown IS excluded from that exclusion, because it is the one
     // OG route that does not fit the sentence above. Its nine siblings build a
     // service-role client; that one builds the cookie-bound client and resolves
@@ -65,6 +69,6 @@ export const config = {
     // path. Without that, `/llms.txt.php` and `/sitemap.xml.bak` are excluded
     // too, which is inert today only because nothing is routed under those
     // prefixes.
-    "/((?!api/donate/webhook$|api/orders/webhook$|api/cron/|api/og/(?!breakdown/)|sitemap\\.xml$|sitemaps/|brief/rss\\.xml$|llms(?:-full)?\\.txt$|_next/static|_next/image|favicon\\.ico$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/donate/webhook$|api/orders/webhook$|api/cron/|api/client-errors$|api/og/(?!breakdown/)|sitemap\\.xml$|sitemaps/|brief/rss\\.xml$|llms(?:-full)?\\.txt$|_next/static|_next/image|favicon\\.ico$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

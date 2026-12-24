@@ -38,6 +38,8 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error("[app error boundary]", error);
+    // A caught error never reaches window; this is what reports it.
+    if (typeof reportError === "function") reportError(error);
   }, [error]);
 
   return (

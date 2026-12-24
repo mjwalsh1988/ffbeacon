@@ -380,6 +380,14 @@ export default async function PrivacyPage() {
               reversed back to an IP.
             </p>
             <p className="mt-2">
+              When a page on our site hits an error in your browser, we save the error message
+              and where in the code it happened, the page address without anything after a
+              question mark, your browser&apos;s user agent and window width, how long the page had
+              been open, signs that a browser extension or outside script was involved, including
+              an extension&apos;s id, and a salted one-way hash
+              of your IP address. We delete these after 90 days.
+            </p>
+            <p className="mt-2">
               To spot accounts made in bulk or used to harvest data, we keep a record for each
               account. It holds how you signed up and last signed in, the domain of your email
               address, the same kind of hash of your IP address, the country and network number
@@ -703,6 +711,9 @@ export default async function PrivacyPage() {
                 Google Analytics: visit-level and event-level detail for 14 months,
                 aggregate totals after that. Its cookies in your browser expire two
                 years after your last visit unless you clear them.
+              </li>
+              <li>
+                Error reports: 90 days.
               </li>
               <li>
                 Hosting request logs: retained by our hosting provider on a rolling
