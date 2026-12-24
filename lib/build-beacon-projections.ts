@@ -413,22 +413,39 @@ async function loadSleeperProjections(
   toWeek: number,
 ): Promise<SleeperProjectionRow[]> {
   const out: SleeperProjectionRow[] = [];
+  // ONE WEEK AT A TIME, BECAUSE OF THE INDEX. The unique key is (source,
+  // season_type, season, week, sleeper_player_id), so with the first four held
+  // equal a page is read straight off it in sleeper_player_id order, which is
+  // unique inside one week. Walking the whole window by id instead made the
+  // database pass over every other season and source to find these rows, and
+  // ran into the statement timeout.
+  for (let week = fromWeek; week <= toWeek; week++) {
+    await loadSleeperWeek(supabase, season, week, out);
+  }
+  return out;
+}
+
+async function loadSleeperWeek(
+  supabase: ServiceClient,
+  season: number,
+  week: number,
+  out: SleeperProjectionRow[],
+): Promise<void> {
   let cursor: string | null = null;
   for (;;) {
     let q = supabase
       .from("player_weekly_projections")
       .select(
-        "id, player_id, sleeper_player_id, week, opponent, team, stat_line, availability, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std",
+        "player_id, sleeper_player_id, week, opponent, team, stat_line, availability, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std",
       )
       .eq("source", SLEEPER_SOURCE)
-      .eq("season", season)
       .eq("season_type", "regular")
-      .gte("week", fromWeek)
-      .lte("week", toWeek)
+      .eq("season", season)
+      .eq("week", week)
       .not("player_id", "is", null)
-      .order("id", { ascending: true })
+      .order("sleeper_player_id", { ascending: true })
       .limit(PAGE);
-    if (cursor !== null) q = q.gt("id", cursor);
+    if (cursor !== null) q = q.gt("sleeper_player_id", cursor);
     const { data, error } = await q;
     if (error) throw new Error(`beacon projections sleeper load failed: ${error.message}`);
     if (!data || data.length === 0) break;
@@ -456,10 +473,9 @@ async function loadSleeperProjections(
         },
       });
     }
-    cursor = data[data.length - 1].id;
+    cursor = data[data.length - 1].sleeper_player_id;
     if (data.length < PAGE) break;
   }
-  return out;
 }
 
 async function loadSubjects(

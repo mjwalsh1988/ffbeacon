@@ -638,6 +638,40 @@ describe("requests", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  const cachedCell = { ...stadium, nwsGrid: { office: "OKX", gridX: 30, gridY: 46 } };
+
+  it("retries a National Weather Service 403 once and takes the answer that follows", async () => {
+    vi.useFakeTimers();
+    fetchMock
+      .mockResolvedValueOnce(json({}, 403))
+      .mockResolvedValueOnce(json(nwsHourly))
+      .mockResolvedValueOnce(json(nwsGrid));
+    const pending = getNwsKickoffForecast(cachedCell, "2026-10-04T17:00:00Z");
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await pending).status).toBe("ok");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("fails after a second National Weather Service 403, so the caller can fall back", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async () => json({}, 403));
+    const pending = getNwsKickoffForecast(cachedCell, "2026-10-04T17:00:00Z");
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await pending).toEqual({ status: "failed", reason: "hourly forecast HTTP 403 after one retry" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry a MET Norway 403", async () => {
+    fetchMock.mockImplementation(async () => json({}, 403));
+    expect(await getMetNorwayKickoffForecast(london, "2026-10-04T13:30:00Z")).toEqual({
+      status: "failed",
+      reason: "HTTP 403",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("gives up after the one retry", async () => {
     vi.useFakeTimers();
     fetchMock.mockImplementation(async () => json({}, 503));

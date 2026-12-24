@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
  * providers answer in well under a second, so the run is about twenty seconds.
  *
  * The ceiling is for the bad night. lib/nfl-weather.ts gives every request 20
- * seconds and retries a 429 or a 5xx once after five, so a provider that is
+ * seconds and retries a 429 or a 5xx once after five (and a National Weather
+ * Service 403 the same way), so a provider that is
  * slow rather than down can hold one game for most of a minute. Two guards
  * keep that from ending in a platform kill, which skips the finalize in
  * lib/cron-runs.ts and leaves a "running" row behind: the sync stops starting

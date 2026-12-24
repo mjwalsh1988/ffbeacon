@@ -160,11 +160,19 @@ function forecast(overrides: Partial<KickoffForecast> = {}): KickoffForecast {
   };
 }
 
-function fakeSupabase(state: { games?: ScheduleRow[]; stadiums?: WeatherStadiumRow[]; indoorKeys?: string[] }) {
+function fakeSupabase(state: {
+  games?: ScheduleRow[];
+  stadiums?: WeatherStadiumRow[];
+  indoorKeys?: string[];
+  /** nwsOutcome of the previous ledger run that asked the NWS. Null: none. */
+  previousNws?: string | null;
+  ledgerError?: boolean;
+}) {
   const inserts: WeatherInsert[] = [];
   const stadiumUpdates: Array<{ id: unknown; values: Record<string, unknown> }> = [];
   const scheduleFilters: Array<{ op: string; column: string; value: unknown }> = [];
   const reads: string[] = [];
+  const ledgerCalls: unknown[][] = [];
 
   const client = {
     from(table: string) {
@@ -172,12 +180,23 @@ function fakeSupabase(state: { games?: ScheduleRow[]; stadiums?: WeatherStadiumR
       let payload: unknown = null;
       const builder = {
         select: () => builder,
-        order: () => builder,
-        in: () => builder,
+        order: (column: string, options?: unknown) => {
+          if (table === "cron_runs") ledgerCalls.push(["order", column, options]);
+          return builder;
+        },
+        in: (column: string, values: unknown) => {
+          if (table === "cron_runs") ledgerCalls.push(["in", column, values]);
+          return builder;
+        },
+        limit: (count: number) => {
+          if (table === "cron_runs") ledgerCalls.push(["limit", count]);
+          return builder;
+        },
         eq: (column: string, value: unknown) => {
           if (op === "update" && column === "id") {
             stadiumUpdates.push({ id: value, values: payload as Record<string, unknown> });
           }
+          if (table === "cron_runs") ledgerCalls.push(["eq", column, value]);
           if (table === "nfl_game_odds") scheduleFilters.push({ op: "eq", column, value });
           return builder;
         },
@@ -210,6 +229,11 @@ function fakeSupabase(state: { games?: ScheduleRow[]; stadiums?: WeatherStadiumR
             reads.push(table);
             if (table === "nfl_game_odds") result = { data: state.games ?? [], error: null };
             else if (table === "nfl_stadiums") result = { data: state.stadiums ?? [], error: null };
+            else if (table === "cron_runs") {
+              result = state.ledgerError
+                ? { data: null, error: { message: "ledger unavailable" } }
+                : { data: state.previousNws ? [{ nws_outcome: state.previousNws }] : [], error: null };
+            }
             else result = { data: (state.indoorKeys ?? []).map((game_key) => ({ game_key })), error: null };
           }
           return Promise.resolve(result).then(resolve, reject);
@@ -225,6 +249,7 @@ function fakeSupabase(state: { games?: ScheduleRow[]; stadiums?: WeatherStadiumR
     stadiumUpdates,
     scheduleFilters,
     reads,
+    ledgerCalls,
   };
 }
 
@@ -572,10 +597,65 @@ describe("runNflWeatherSync", () => {
       },
     ]);
     expect(db.inserts.map((row) => row.provider)).toEqual(["met-norway"]);
-    // Every NWS request failed, so the ledger records an error and alerts.
-    expect(result.failedSteps).toEqual([
-      "nws: every request failed for 1 game(s), 1 filled by the met-norway fallback. Reasons: hourly forecast HTTP 403",
+    // Every NWS request failed once and the fallback covered it: no alert yet.
+    expect(result.nwsOutcome).toBe("filled-by-fallback");
+    expect(result.failedSteps).toEqual([]);
+  });
+
+  const REFUSED = "nws: every request failed for 1 game(s), 1 filled by the met-norway fallback. Reasons: hourly forecast HTTP 403";
+  const refusedRun = async (state: { previousNws?: string | null; ledgerError?: boolean }) => {
+    nwsMock.mockResolvedValue({ status: "failed", reason: "hourly forecast HTTP 403" });
+    metMock.mockResolvedValue({ status: "ok", forecast: forecast({ provider: "met-norway" }) });
+    const db = fakeSupabase({ games: [NYG()], stadiums: [METLIFE()], ...state });
+    return runNflWeatherSync(db.client, { scope: "nightly", now: NOW, pauseMs: 0 });
+  };
+
+  it.each(["filled-by-fallback", "unfilled"])(
+    "raises the failed step when the previous NWS run was %s too",
+    async (previousNws) => {
+      expect((await refusedRun({ previousNws })).failedSteps).toEqual([REFUSED]);
+    },
+  );
+
+  it("reads only the newest finished run of this job that asked the NWS", async () => {
+    nwsMock.mockResolvedValue({ status: "failed", reason: "hourly forecast HTTP 403" });
+    metMock.mockResolvedValue({ status: "ok", forecast: forecast({ provider: "met-norway" }) });
+    const db = fakeSupabase({ games: [NYG()], stadiums: [METLIFE()] });
+    await runNflWeatherSync(db.client, { scope: "nightly", now: NOW, pauseMs: 0 });
+
+    expect(db.ledgerCalls).toEqual([
+      ["eq", "job_name", "sync-nfl-weather"],
+      ["in", "status", ["success", "error"]],
+      ["in", "result->>nwsOutcome", ["answered", "filled-by-fallback", "unfilled"]],
+      ["order", "started_at", { ascending: false }],
+      ["limit", 1],
     ]);
+  });
+
+  it("stays quiet when the previous NWS run was answered", async () => {
+    expect((await refusedRun({ previousNws: "answered" })).failedSteps).toEqual([]);
+  });
+
+  it("raises the failed step when the previous run cannot be read", async () => {
+    expect((await refusedRun({ ledgerError: true })).failedSteps).toEqual([REFUSED]);
+  });
+
+  it("raises the failed step at once when a game is left with no forecast", async () => {
+    nwsMock.mockResolvedValue({ status: "failed", reason: "hourly forecast HTTP 403" });
+    metMock.mockImplementation(async (_stadium, kickoff) =>
+      kickoff === "2026-10-04T17:00:00Z"
+        ? { status: "failed", reason: "HTTP 503" }
+        : { status: "ok", forecast: forecast({ provider: "met-norway" }) },
+    );
+    const late = scheduleRow({ home_team: "BUF", away_team: "NE", venue_id: "11938", kickoff_at: "2026-10-04T20:25:00Z" });
+    const buffalo = stadium({ id: "BUF01", home_teams: ["BUF"], external_ids: { espn: "11938" } });
+    const db = fakeSupabase({ games: [NYG(), late], stadiums: [METLIFE(), buffalo] });
+    const result = await runNflWeatherSync(db.client, { scope: "nightly", now: NOW, pauseMs: 0 });
+
+    expect(result.failedGames).toEqual(["2026_04_ARI_NYG"]);
+    expect(result.nwsOutcome).toBe("unfilled");
+    expect(result.failedSteps).toHaveLength(1);
+    expect(db.reads).not.toContain("cron_runs");
   });
 
   it("does not raise a failed step when NWS answered for at least one game", async () => {

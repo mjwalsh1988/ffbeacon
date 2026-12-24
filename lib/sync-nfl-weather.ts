@@ -52,6 +52,12 @@
  * lib/cron-runs.ts records as an error and emails, with the fallback rows kept:
  * a provider that refuses us every night must not read as a healthy run.
  *
+ * ONE EXCEPTION: when the fallback filled every one of those games and no game
+ * of the run was left without a forecast, a single such run is recorded as a
+ * success. It is an error only when the previous run that asked the National
+ * Weather Service was refused for every game too. Every result says what
+ * happened in nwsOutcome, and that stored field is what the next run reads.
+ *
  * A game the provider has not published yet (beyondHorizonGames) is not a
  * failure and never counts toward that throw. A game whose stadium cannot be
  * found (unresolvedGames) is skipped: a forecast for the wrong city is worse
@@ -154,8 +160,19 @@ export type WeatherGameStatus =
   | "beyond-horizon"
   | "unresolved";
 
+/**
+ * What the National Weather Service did in one run. "filled-by-fallback" and
+ * "unfilled" both mean every request to it failed.
+ */
+export type NwsOutcome = "not-asked" | "answered" | "filled-by-fallback" | "unfilled";
+
 export type NflWeatherSyncResult = {
   ok: boolean;
+  /**
+   * Kept near the front: lib/cron-runs.ts trims a large stored result from the
+   * end, and the next run reads this field back.
+   */
+  nwsOutcome: NwsOutcome;
   skipped: boolean;
   reason?: string;
   scope: NflWeatherSyncScope;
@@ -173,8 +190,10 @@ export type NflWeatherSyncResult = {
   fallbackGames: string[];
   /**
    * Set when the National Weather Service failed for every US game that asked
-   * it, even though MET Norway filled in. lib/cron-runs.ts records a run with
-   * failed steps as an error and alerts, so a lasting NWS block is not silent.
+   * it: at once when a game was left with no forecast, and on the second such
+   * run in a row when MET Norway filled them all. lib/cron-runs.ts records a
+   * run with failed steps as an error and alerts, so a lasting NWS block is not
+   * silent.
    */
   failedSteps: string[];
   /** Every provider a row was written under this run. */
@@ -400,6 +419,45 @@ async function loadUpcomingGames(
   return games;
 }
 
+/**
+ * Whether the previous run that asked the National Weather Service anything was
+ * refused for every game. Read from the cron ledger: the newest finished
+ * sync-nfl-weather row (success or error) whose result says it asked. Skipped
+ * runs, runs with only roofed or foreign venues, and runs that threw (which
+ * store no result, and have already alerted) say nothing either way and are
+ * passed over. The current run is still "running", so it is never its own
+ * predecessor.
+ *
+ * A read that fails counts as yes: an unknown history must not hold back an
+ * alert.
+ */
+async function previousNwsRunFailed(supabase: SupabaseClient<Database>): Promise<boolean> {
+  try {
+    const rows = await withRetry(
+      async () => {
+        const { data, error } = await supabase
+          .from("cron_runs")
+          .select("nws_outcome:result->>nwsOutcome")
+          .eq("job_name", "sync-nfl-weather")
+          .in("status", ["success", "error"])
+          .in("result->>nwsOutcome", ["answered", "filled-by-fallback", "unfilled"])
+          .order("started_at", { ascending: false })
+          .limit(1);
+        if (error) throw error;
+        return (data ?? []) as unknown as Array<{ nws_outcome: NwsOutcome }>;
+      },
+      { label: "cron_runs previous weather run" },
+    );
+    return rows.length > 0 && rows[0].nws_outcome !== "answered";
+  } catch (err) {
+    console.warn(
+      "  could not read the previous weather run, alerting as if it had failed too:",
+      err instanceof Error ? err.message : err,
+    );
+    return true;
+  }
+}
+
 function pause(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -423,6 +481,7 @@ export async function runNflWeatherSync(
   const nwsFailureReasons: string[] = [];
   const failedSteps: string[] = [];
   let nwsRequests = 0;
+  let nwsOutcome: NwsOutcome = "not-asked";
   const perGame: NflWeatherSyncResult["perGame"] = [];
   const providers = new Set<string>();
   let indoorRowsWritten = 0;
@@ -434,6 +493,7 @@ export async function runNflWeatherSync(
     const finished = Date.now();
     return {
       ok: true,
+      nwsOutcome,
       scope,
       season,
       targetedGames,
@@ -630,11 +690,18 @@ export async function runNflWeatherSync(
   }
 
   // Every NWS request failed. Forecasts may still have come from the fallback,
-  // but a provider that refuses us every time has to reach the owner.
+  // but a provider that refuses us every time has to reach the owner. One run
+  // that the fallback covered completely waits for a second. See the header.
+  if (nwsRequests > 0) nwsOutcome = "answered";
   if (nwsRequests > 0 && nwsFailureReasons.length === nwsRequests) {
-    failedSteps.push(
-      `nws: every request failed for ${nwsRequests} game(s), ${fallbackGames.length} filled by the met-norway fallback. Reasons: ${[...new Set(nwsFailureReasons)].join(" | ")}`,
-    );
+    const covered = failedGames.length === 0 && fallbackGames.length === nwsRequests;
+    nwsOutcome = covered ? "filled-by-fallback" : "unfilled";
+    const summary = `nws: every request failed for ${nwsRequests} game(s), ${fallbackGames.length} filled by the met-norway fallback. Reasons: ${[...new Set(nwsFailureReasons)].join(" | ")}`;
+    if (!covered || (await previousNwsRunFailed(supabase))) {
+      failedSteps.push(summary);
+    } else {
+      console.warn(`  ${summary} First such run, not recorded as a failure.`);
+    }
   }
 
   return finish({ skipped: false });

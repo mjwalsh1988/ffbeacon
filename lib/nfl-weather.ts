@@ -53,7 +53,8 @@
  *
  * FAILURE POSTURE. A fetch helper never throws. It returns null when the
  * request failed (timeout, non-2xx, oversized or unparseable body), after one
- * retry five seconds later for a 429 or a 5xx. The two provider functions
+ * retry five seconds later for a 429 or a 5xx, and for a 403 from the National
+ * Weather Service only. The two provider functions
  * return a status rather than a bare null because "the request failed" and
  * "the provider answered and has not published that hour yet" are different
  * facts: the first is retried and counted as a failure, the second is a game
@@ -68,7 +69,7 @@ const MET_NORWAY_FORECAST_URL = "https://api.met.no/weatherapi/locationforecast/
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 
-/** One retry, this long after a 429 or a 5xx. */
+/** One retry, this long after a 429, a 5xx or a National Weather Service 403. */
 const RETRY_DELAY_MS = 5_000;
 
 /** The gridpoints document is about 200 KB; nothing here is near this. */
@@ -727,6 +728,7 @@ async function attemptJson(
   url: string,
   headers: Record<string, string>,
   timeoutMs: number,
+  retryForbidden: boolean,
 ): Promise<Attempt> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -740,7 +742,7 @@ async function attemptJson(
       redirect: "manual",
       signal: controller.signal,
     });
-    if (response.status === 429 || response.status >= 500) {
+    if (response.status === 429 || response.status >= 500 || (retryForbidden && response.status === 403)) {
       return { kind: "retry", reason: `HTTP ${response.status}` };
     }
     if (!response.ok) return { kind: "failed", reason: `HTTP ${response.status}` };
@@ -766,13 +768,21 @@ async function attemptJson(
  * not JSON. A 429 or a 5xx is tried once more after RETRY_DELAY_MS, and only
  * once: a provider that is still refusing five seconds later is left alone
  * until the next run.
+ *
+ * `retryForbidden` gives a 403 the same one retry. The National Weather Service
+ * sets it: it has refused requests that went through moments later. MET Norway
+ * does not, because its 403 means our identification was rejected.
  */
-async function fetchWeather(url: string, headers: Record<string, string>): Promise<FetchOutcome> {
-  const first = await attemptJson(url, headers, DEFAULT_TIMEOUT_MS);
+async function fetchWeather(
+  url: string,
+  headers: Record<string, string>,
+  retryForbidden = false,
+): Promise<FetchOutcome> {
+  const first = await attemptJson(url, headers, DEFAULT_TIMEOUT_MS, retryForbidden);
   if (first.kind === "ok") return { ok: true, body: first.body };
   if (first.kind === "failed") return { ok: false, reason: first.reason };
   await pause(RETRY_DELAY_MS);
-  const second = await attemptJson(url, headers, DEFAULT_TIMEOUT_MS);
+  const second = await attemptJson(url, headers, DEFAULT_TIMEOUT_MS, retryForbidden);
   if (second.kind === "ok") return { ok: true, body: second.body };
   return { ok: false, reason: `${second.reason} after one retry` };
 }
@@ -789,7 +799,7 @@ function nwsHeaders(): Record<string, string> {
 export async function lookupNwsGrid(latitude: number, longitude: number): Promise<NwsGrid | null> {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   const url = `${NWS_BASE_URL}/points/${forecastCoordinate(latitude)},${forecastCoordinate(longitude)}`;
-  const outcome = await fetchWeather(url, nwsHeaders());
+  const outcome = await fetchWeather(url, nwsHeaders(), true);
   if (!outcome.ok) {
     console.warn(`  NWS grid lookup failed: ${outcome.reason}`);
     return null;
@@ -816,9 +826,9 @@ export async function getNwsKickoffForecast(
     return { status: "failed", reason: "invalid grid cell" };
   }
   const gridUrl = `${NWS_BASE_URL}/gridpoints/${grid.office}/${grid.gridX},${grid.gridY}`;
-  const hourly = await fetchWeather(`${gridUrl}/forecast/hourly`, nwsHeaders());
+  const hourly = await fetchWeather(`${gridUrl}/forecast/hourly`, nwsHeaders(), true);
   if (!hourly.ok) return { status: "failed", reason: `hourly forecast ${hourly.reason}` };
-  const gridData = await fetchWeather(gridUrl, nwsHeaders());
+  const gridData = await fetchWeather(gridUrl, nwsHeaders(), true);
   if (!gridData.ok) return { status: "failed", reason: `grid data ${gridData.reason}` };
 
   const forecast = parseNwsKickoffForecast(hourly.body, gridData.body, kickoffIso);
