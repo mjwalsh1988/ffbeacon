@@ -37,7 +37,6 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => client() }));
 vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: h.claim }));
 vi.mock("@/lib/sleeper", () => ({
   getSleeperUser: h.sleeper,
-  getSleeperLeagues: h.sleeper,
   getSleeperLeaguesOrNull: h.sleeper,
   currentNflSeason: () => "2026",
 }));

@@ -22,7 +22,7 @@ vi.mock("@/lib/sleeper", async () => {
     if (user === "no-answer") return { status: "failed" };
     return user ? { status: "found", user } : { status: "not_found" };
   };
-  return { ...mocks.sleeper, lookupSleeperUser, getSleeperLeaguesOrNull: step("getSleeperLeagues") };
+  return { ...mocks.sleeper, lookupSleeperUser };
 });
 vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
 vi.mock("@/lib/league-on-demand-sync", async () => (await import("@/test/tool-action-kit")).mocks.onDemandSync);
@@ -97,7 +97,7 @@ const REFUSED = {
 
 /** Four leagues in Sleeper's order, three of them stored, one with a team. */
 function seedLeagues() {
-  fn("getSleeperLeagues").mockResolvedValue([
+  fn("getSleeperLeaguesOrNull").mockResolvedValue([
     sleeperLeague("L1", "beta"),
     sleeperLeague("L2", "Alpha", { total_rosters: undefined, avatar: "av2" }),
     sleeperLeague("L3", "alpha"),
@@ -190,15 +190,15 @@ describe("connectSleeperLeagues, the claim", () => {
   it("on the saved path, claims after the handle read and before the id backfill", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
     fn("ensureSleeperUserId").mockResolvedValue({ ...SAVED, sleeperUserId: "sid-1" });
-    fn("getSleeperLeagues").mockResolvedValue([]);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue([]);
     await connectSleeperLeagues({ season: "2026", saved: true });
     expect(kit.events).toEqual([
       "loadSavedSleeperHandle",
       "rpc:faab_connect",
       "ensureSleeperUserId",
-      "getSleeperLeagues",
+      "getSleeperLeaguesOrNull",
     ]);
-    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("sid-1", "2026");
+    expect(fn("getSleeperLeaguesOrNull")).toHaveBeenCalledWith("sid-1", "2026");
   });
 });
 
@@ -242,7 +242,7 @@ describe("connectSleeperLeagues, identity and Sleeper", () => {
 
   it("skips the user lookup when the saved id is cached", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
-    fn("getSleeperLeagues").mockResolvedValue([]);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue([]);
     expect(await connectSleeperLeagues({ season: "2026", saved: true })).toEqual({
       ok: false,
       error: "No 2026 leagues found for alice.",
@@ -251,13 +251,13 @@ describe("connectSleeperLeagues, identity and Sleeper", () => {
     expect(kit.events).toEqual([
       "loadSavedSleeperHandle",
       "rpc:faab_connect",
-      "getSleeperLeagues",
+      "getSleeperLeaguesOrNull",
     ]);
   });
 
   it("does not call a request Sleeper did not answer an empty account", async () => {
     fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
-    fn("getSleeperLeagues").mockResolvedValue(null);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue(null);
     expect(await connectSleeperLeagues({ season: "2026", username: "alice" })).toEqual({
       ok: false,
       error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
@@ -268,13 +268,13 @@ describe("connectSleeperLeagues, identity and Sleeper", () => {
 
   it("answers no-leagues without a stored read", async () => {
     fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
-    fn("getSleeperLeagues").mockResolvedValue([]);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue([]);
     expect(await connectSleeperLeagues({ season: "2026", username: "alice" })).toEqual({
       ok: false,
       error: "No 2026 leagues found for alice.",
       reason: "no-leagues",
     });
-    expect(kit.events).toEqual(["rpc:faab_connect", "getSleeperUser", "getSleeperLeagues"]);
+    expect(kit.events).toEqual(["rpc:faab_connect", "getSleeperUser", "getSleeperLeaguesOrNull"]);
   });
 });
 
@@ -298,7 +298,7 @@ describe("connectSleeperLeagues, the stored join", () => {
     expect(kit.events).toEqual([
       "rpc:faab_connect",
       "getSleeperUser",
-      "getSleeperLeagues",
+      "getSleeperLeaguesOrNull",
       "db:leagues",
       "db:rosters",
     ]);

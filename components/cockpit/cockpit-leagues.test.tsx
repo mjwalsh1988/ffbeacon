@@ -7,6 +7,15 @@ vi.mock("@/app/tools/league-pulse/league-results", () => ({
   ),
 }));
 
+// Records what it was given and draws nothing, so the table is alone in the html.
+const refreshOutcomes = vi.hoisted(() => [] as string[]);
+vi.mock("@/components/league-list-refresh", () => ({
+  LeagueListRefresh: ({ outcome }: { outcome: string }) => {
+    refreshOutcomes.push(outcome);
+    return null;
+  },
+}));
+
 vi.mock("@/components/sleeper-handle/identity-card", () => ({
   SleeperIdentityCard: ({
     children,
@@ -55,6 +64,7 @@ vi.mock("@/lib/sleeper-handle/resolve", () => ({
   ensureSleeperUserId: vi.fn(),
 }));
 beforeEach(() => {
+  refreshOutcomes.length = 0;
   limitRead.mockReset().mockImplementation(async (id: string) => (id === "user-1" ? LIMIT : null));
 });
 
@@ -325,6 +335,30 @@ describe("CockpitLeagues", () => {
     expect(html).toMatch(/<a href="\/"[^>]*>.*Try again<\/a>/);
     expect(html).not.toContain("No active leagues found");
     expect(html).not.toContain("league-results");
+  });
+});
+
+describe("the refresh button on the home page", () => {
+  const LAYOUTS: [string, () => Promise<MemberLeagues | null>][] = [
+    ["listed", async () => result()],
+    ["empty", async () => result({ leagues: [] })],
+    ["failed", async () => result({ leagues: [], leaguesFailed: true })],
+    ["failed", async () => Promise.reject(new Error("boom"))],
+  ];
+
+  it.each(LAYOUTS)("is there when the list is %s, always in the same place", async (outcome, load) => {
+    const tree = (await CockpitLeagues({ data: load() })) as React.ReactElement<{
+      children: React.ReactElement<{ outcome: string }>[];
+    }>;
+    // The same slot of the same fragment keeps it mounted, and so focused.
+    expect(tree.props.children).toHaveLength(3);
+    expect(tree.props.children[1]!.props.outcome).toBe(outcome);
+  });
+
+  it("is absent with no saved account or no session", async () => {
+    await leaguesHtml(result({ handle: null, sleeperUserId: null, leagues: [] }));
+    await leaguesHtml(null);
+    expect(refreshOutcomes).toEqual([]);
   });
 });
 

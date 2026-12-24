@@ -11,10 +11,19 @@ const h = vi.hoisted(() => ({
   rpc: [] as { name: string; args: Record<string, unknown> }[],
   sleeper: vi.fn(),
   revalidated: [] as string[],
+  tags: [] as string[],
+  clearFails: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: (path: string) => void h.revalidated.push(path) }));
+vi.mock("next/cache", () => ({
+  revalidatePath: (path: string) => void h.revalidated.push(path),
+  revalidateTag: (tag: string) => {
+    if (h.clearFails) throw new Error("no store");
+    h.tags.push(tag);
+  },
+  unstable_cache: vi.fn(),
+}));
 vi.mock("@/lib/rate-limit-actor", () => ({ resolveRateLimitActorKey: async () => "user:u1" }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedRefusal: async () => null }));
 vi.mock("@/lib/sleeper", () => ({ lookupSleeperUser: h.sleeper }));
@@ -40,6 +49,8 @@ beforeEach(() => {
   h.slot = true;
   h.rpc = [];
   h.revalidated = [];
+  h.tags = [];
+  h.clearFails = false;
   h.answer = { status: "saved", change: false, next_change_at: null };
   h.sleeper.mockReset().mockResolvedValue({ status: "found", user: USER });
 });
@@ -65,6 +76,13 @@ describe("saveSleeperHandle", () => {
     expect(h.revalidated).toContain("/my-beacon/sleeper-leagues");
   });
 
+  it("clears the new account's league list, and saves even when that clear fails", async () => {
+    expect(await saveSleeperHandle({ username: "beacon" })).toMatchObject({ ok: true });
+    expect(h.tags).toEqual(["sleeper-league-list:777"]);
+    h.clearFails = true;
+    expect(await saveSleeperHandle({ username: "beacon" })).toMatchObject({ ok: true });
+  });
+
   it("asks before a change, then saves the exact account agreed to", async () => {
     h.answer = { status: "confirm", next_change_at: OPENS };
     const asked = await saveSleeperHandle({ username: "beacon" });
@@ -76,6 +94,7 @@ describe("saveSleeperHandle", () => {
       nextChangeAt: OPENS,
     });
     expect(h.revalidated).toEqual([]);
+    expect(h.tags).toEqual([]);
 
     h.answer = { status: "saved", change: true, next_change_at: OPENS };
     const saved = await saveSleeperHandle({ username: "beacon", confirmSleeperUserId: "777" });

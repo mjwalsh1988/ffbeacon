@@ -9,11 +9,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", async () => (await import("@/test/tool-action-kit")).mocks.nextHeaders);
 vi.mock("@/lib/supabase/server", async () => (await import("@/test/tool-action-kit")).mocks.supabaseServer);
 vi.mock("@/lib/rate-limit-actor", async () => (await import("@/test/tool-action-kit")).mocks.rateLimitActor);
-// The league list asks through getSleeperLeaguesOrNull. It shares the step name,
-// so null stands for a request Sleeper did not answer.
+// getSleeperLeaguesOrNull is the fresh request. Null stands for one Sleeper did
+// not answer.
 vi.mock("@/lib/sleeper", async () => {
   const { mocks, step } = await import("@/test/tool-action-kit");
-  return { ...mocks.sleeper, getSleeperLeaguesOrNull: step("getSleeperLeagues"), lookupSleeperUser: step("lookupSleeperUser") };
+  return { ...mocks.sleeper, lookupSleeperUser: step("lookupSleeperUser") };
+});
+// The shared list has its own step, so a stored answer and a fresh one can differ.
+vi.mock("@/lib/sleeper-leagues/cached-league-list", async () => {
+  const { step } = await import("@/test/tool-action-kit");
+  return { getMemberLeagueListOrNull: step("sharedLeagueList") };
 });
 vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
 vi.mock("@/lib/league-category", async () => (await import("@/test/tool-action-kit")).mocks.leagueCategory);
@@ -138,7 +143,7 @@ describe("listImportLeagues", () => {
 
   it("returns the current season's leagues in Sleeper's order with the handle, unsorted", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
-    fn("getSleeperLeagues").mockResolvedValue([
+    fn("sharedLeagueList").mockResolvedValue([
       sleeperLeague("L1", "beta"),
       sleeperLeague("L2", "Alpha", { avatar: "av2", season: undefined }),
       sleeperLeague("L3", undefined as unknown as string),
@@ -152,21 +157,21 @@ describe("listImportLeagues", () => {
         { sleeperLeagueId: "L3", name: "League", season: "2026", avatar: null, categoryKey: "category-of-L3" },
       ],
     });
-    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("sid-1", "2026");
+    expect(fn("sharedLeagueList")).toHaveBeenCalledWith("sid-1", "2026");
   });
 
   it("fills a missing id once and returns it on the handle", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
     fn("ensureSleeperUserId").mockResolvedValue({ ...SAVED, sleeperUserId: "sid-9" });
-    fn("getSleeperLeagues").mockResolvedValue([]);
+    fn("sharedLeagueList").mockResolvedValue([]);
     const result = await listImportLeagues();
     expect(result).toEqual({ ok: true, handle: { ...SAVED, sleeperUserId: "sid-9" }, leagues: [] });
-    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("sid-9", "2026");
+    expect(fn("sharedLeagueList")).toHaveBeenCalledWith("sid-9", "2026");
   });
 
   it("makes no rate-limit claim and no stored read, and an empty list is a success", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
-    fn("getSleeperLeagues").mockResolvedValue([]);
+    fn("sharedLeagueList").mockResolvedValue([]);
     expect(await listImportLeagues()).toEqual({ ok: true, handle: SAVED, leagues: [] });
     expect(kit.rpcCalls).toEqual([]);
     expect(kit.actorUrls).toEqual([]);
@@ -175,13 +180,13 @@ describe("listImportLeagues", () => {
       "loadSignalCheckSettings",
       "session",
       "loadSavedSleeperHandle",
-      "getSleeperLeagues",
+      "sharedLeagueList",
     ]);
   });
 
   it("does not return an empty list when Sleeper did not answer", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
-    fn("getSleeperLeagues").mockResolvedValue(null);
+    fn("sharedLeagueList").mockResolvedValue(null);
     expect(await listImportLeagues()).toEqual({
       ok: false,
       error: "Sleeper did not answer, so we could not load those leagues. Try again in a moment.",
@@ -190,7 +195,7 @@ describe("listImportLeagues", () => {
 
   it("makes no claim and no stored read when there are leagues either", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
-    fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("L1", "beta")]);
+    fn("sharedLeagueList").mockResolvedValue([sleeperLeague("L1", "beta")]);
     await listImportLeagues();
     expect(kit.rpcCalls).toEqual([]);
     expect(kit.queries).toEqual([]);
@@ -198,7 +203,7 @@ describe("listImportLeagues", () => {
       "loadSignalCheckSettings",
       "session",
       "loadSavedSleeperHandle",
-      "getSleeperLeagues",
+      "sharedLeagueList",
     ]);
   });
 });
@@ -209,14 +214,14 @@ describe("a looked-up username", () => {
 
   it("lists that person's leagues and never reads or saves the reader's own account", async () => {
     fn("lookupSleeperUser").mockResolvedValue(FOUND);
-    fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("L1", "beta")]);
+    fn("sharedLeagueList").mockResolvedValue([sleeperLeague("L1", "beta")]);
     expect(await listImportLeagues(lookup)).toMatchObject({
       ok: true,
       handle: { username: "rival_1", sleeperUserId: "555" },
       leagues: [{ sleeperLeagueId: "L1" }],
     });
     expect(fn("lookupSleeperUser")).toHaveBeenCalledWith("rival_1");
-    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("555", "2026");
+    expect(fn("sharedLeagueList")).toHaveBeenCalledWith("555", "2026");
     expect(kit.events).not.toContain("loadSavedSleeperHandle");
     expect(kit.events).not.toContain("ensureSleeperUserId");
     expect(kit.queries).toEqual([]);
@@ -235,12 +240,13 @@ describe("a looked-up username", () => {
   });
 
   it("checks the league against the looked-up account", async () => {
-    fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("999", "Other")]);
+    fn("sharedLeagueList").mockResolvedValue([sleeperLeague("999", "Other")]);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue([sleeperLeague("999", "Other")]);
     expect(await listLeagueTrades("123", "555")).toEqual({
       ok: false,
       error: "That league is not linked to the Sleeper account you looked up.",
     });
-    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("555", "2026");
+    expect(fn("sharedLeagueList")).toHaveBeenCalledWith("555", "2026");
   });
 
   it("spends the reader's own limit before Sleeper is asked about any league", async () => {
@@ -251,7 +257,7 @@ describe("a looked-up username", () => {
       await importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "4", lookupUserId: "555" }),
     ).toEqual(slow);
     expect(kit.rpcCalls).toHaveLength(2);
-    expect(fn("getSleeperLeagues")).not.toHaveBeenCalled();
+    expect(fn("sharedLeagueList")).not.toHaveBeenCalled();
   });
 
   it("refuses an id that is not digits before anything else", async () => {
@@ -297,7 +303,7 @@ describe("the rate-limit claim in the two metered import actions", () => {
       beforeEach(() => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
-        fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("123", "Home league")]);
+        fn("sharedLeagueList").mockResolvedValue([sleeperLeague("123", "Home league")]);
         fn("pulseLeague").mockResolvedValue({ ok: false });
       });
 
@@ -307,21 +313,46 @@ describe("the rate-limit claim in the two metered import actions", () => {
       });
 
       it("claims before asking about a league Sleeper does not list under the handle", async () => {
-        fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("999", "Other league")]);
+        fn("sharedLeagueList").mockResolvedValue([sleeperLeague("999", "Other league")]);
+        fn("getSleeperLeaguesOrNull").mockResolvedValue([sleeperLeague("999", "Other league")]);
         expect(await site.run()).toEqual({
           ok: false,
           error: "That league is not linked to your Sleeper account.",
         });
-        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`, "getSleeperLeagues"]);
+        expect(kit.events).toEqual([
+          ...BEFORE_CLAIM,
+          `rpc:${site.bucket}`,
+          "sharedLeagueList",
+          "getSleeperLeaguesOrNull",
+        ]);
       });
 
-      it("refuses, without saying the league is not theirs, when Sleeper did not answer", async () => {
-        fn("getSleeperLeagues").mockResolvedValue(null);
+      it("asks Sleeper once more before refusing, so a league joined just now is accepted", async () => {
+        fn("sharedLeagueList").mockResolvedValue([sleeperLeague("999", "Other league")]);
+        fn("getSleeperLeaguesOrNull").mockResolvedValue([sleeperLeague("123", "New league")]);
+        await site.run();
+        expect(fn("getSleeperLeaguesOrNull")).toHaveBeenCalledTimes(1);
+        expect(fn("getSleeperLeaguesOrNull")).toHaveBeenCalledWith("sid-1", "2026");
+        expect(kit.events).toContain("pulseLeague");
+      });
+
+      it("does not say the league is not theirs when that second request fails", async () => {
+        fn("sharedLeagueList").mockResolvedValue([sleeperLeague("999", "Other league")]);
+        fn("getSleeperLeaguesOrNull").mockResolvedValue(null);
         expect(await site.run()).toEqual({
           ok: false,
           error: "Sleeper did not answer, so we could not check that league. Try again in a moment.",
         });
-        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`, "getSleeperLeagues"]);
+        expect(kit.events).not.toContain("pulseLeague");
+      });
+
+      it("refuses, without saying the league is not theirs, when Sleeper did not answer", async () => {
+        fn("sharedLeagueList").mockResolvedValue(null);
+        expect(await site.run()).toEqual({
+          ok: false,
+          error: "Sleeper did not answer, so we could not check that league. Try again in a moment.",
+        });
+        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`, "sharedLeagueList"]);
       });
 
       it("refuses a missing id fill the same way, before Sleeper is asked", async () => {
@@ -357,7 +388,7 @@ describe("the rate-limit claim in the two metered import actions", () => {
         expect(kit.events).toEqual([
           ...BEFORE_CLAIM,
           `rpc:${site.bucket}`,
-          "getSleeperLeagues",
+          "sharedLeagueList",
           "pulseLeague",
         ]);
       });
@@ -377,7 +408,7 @@ describe("a saved account that could not be read", () => {
     };
     expect(await listImportLeagues()).toEqual(unread);
     expect(await listLeagueTrades("123456789")).toEqual(unread);
-    expect(kit.events).not.toContain("getSleeperLeagues");
+    expect(kit.events).not.toContain("sharedLeagueList");
     expect(kit.events).not.toContain("pulseLeague");
   });
 });

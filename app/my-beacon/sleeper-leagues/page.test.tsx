@@ -14,10 +14,8 @@ import { renderToStaticMarkup } from "react-dom/server";
  * export and renders the element it returns. The children are stubs that
  * record the props they were given.
  *
- * Both league list functions of lib/sleeper are wired to ONE mock request, so
- * the count is right whichever of the two the code under test calls: a failed
- * request is null from getSleeperLeaguesOrNull and [] from getSleeperLeagues,
- * exactly as in lib/sleeper.ts.
+ * The league list request is one mock: null is a failed request and [] is an
+ * account with no leagues, as in lib/sleeper.ts.
  */
 
 const h = vi.hoisted(() => ({
@@ -45,8 +43,6 @@ vi.mock("@/lib/supabase/server", () => ({
 
 vi.mock("@/lib/sleeper", () => ({
   currentNflSeason: () => "2026",
-  getSleeperLeagues: async (userId: string, season: string) =>
-    (await h.leagueRequest(userId, season)) ?? [],
   getSleeperLeaguesOrNull: async (userId: string, season: string) =>
     h.leagueRequest(userId, season),
 }));
@@ -100,6 +96,10 @@ vi.mock("@/app/tools/league-pulse/league-results", () => ({
     h.rendered.results.push(props);
     return <div data-stub="league-results" />;
   },
+}));
+
+vi.mock("@/components/league-list-refresh", () => ({
+  LeagueListRefresh: ({ outcome }: { outcome: string }) => <div data-refresh={outcome} />,
 }));
 
 vi.mock("@/components/league-quick-links", () => ({
@@ -223,6 +223,7 @@ describe("/my-beacon/sleeper-leagues, no saved handle", () => {
     expect(html).toContain("No Sleeper username saved yet.");
     expect(html).toContain("Your 2026 season");
     expect(html).not.toContain("No active leagues found");
+    expect(html).not.toContain("data-refresh");
     expect(h.rendered.card).toEqual([]);
     expect(h.rendered.form).toEqual([{ username: null, limit: LIMIT }]);
     expect(h.rendered.results).toEqual([]);
@@ -310,6 +311,7 @@ describe("/my-beacon/sleeper-leagues, a handle with no leagues", () => {
   it("says so with the season and renders no table", async () => {
     const html = await render();
     expect(html).toContain("No active leagues found for 2026.");
+    expect(html).toContain('data-refresh="empty"');
     expect(html).toContain(
       "If you joined a league after this page loaded, refresh to pick it up.",
     );
@@ -331,7 +333,9 @@ describe("/my-beacon/sleeper-leagues, a handle with no leagues", () => {
   it("says a FAILED league request failed, never that there are no leagues", async () => {
     h.leagueRequest.mockResolvedValue(null);
     const html = await render();
-    expect(html).toContain('role="status"');
+    // The refresh button's status line is the only live region for this.
+    expect(html).toContain('data-refresh="failed"');
+    expect(html).not.toContain('role="status"');
     expect(html).toContain("Sleeper did not answer, so we could not load your leagues.");
     expect(html).toContain("Reload the page in a minute.");
     expect(html).not.toContain("No active leagues found");
@@ -352,6 +356,7 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
 
   it("hands the league table the leagues, statuses, source and bulk sync", async () => {
     const html = await render();
+    expect(html).toContain('data-refresh="listed"');
     expect(html).not.toContain("No active leagues found");
     expect(html).not.toContain("No Sleeper username saved yet.");
     expect(h.rendered.results).toEqual([

@@ -46,10 +46,9 @@ const DEFAULT_POLL_INTERVAL_MS = 2_000;
  * Floor between page refreshes while a batch runs.
  *
  * Standings come from the server render, so seeing a league fill in means asking
- * for a new one. The page re-resolves the league list from Sleeper when it
- * renders, so refreshing on every completed job would spend two Sleeper calls per
- * league to watch a list update. Once every half minute keeps it moving without
- * that.
+ * for a new one. Each one is a full page render with its database reads, so
+ * refreshing on every completed job would be a lot of work to watch a list
+ * update. Once every half minute keeps it moving without that.
  */
 const REFRESH_FLOOR_MS = 30_000;
 

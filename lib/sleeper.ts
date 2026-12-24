@@ -294,27 +294,14 @@ export async function lookupSleeperUser(
     : { status: "failed" };
 }
 
-export async function getSleeperLeagues(
-  userId: string,
-  season: string,
-): Promise<SleeperLeague[]> {
-  // Encoded to match getSleeperLeaguesOrNull below. The id used to arrive only
-  // from a Sleeper response; since the saved handle started carrying a cached
-  // one, it can also arrive from a jsonb column the account owner can write, so
-  // an unencoded segment would let a stored string steer the request onto a
-  // different path (and safeFetch follows redirects).
-  return (
-    (await safeFetch<SleeperLeague[]>(
-      `${BASE}/user/${encodeURIComponent(userId)}/leagues/nfl/${season}`,
-    )) ?? []
-  );
-}
-
 /** Null when the REQUEST failed; [] when Sleeper answered with no leagues. */
 export async function getSleeperLeaguesOrNull(
   userId: string,
   season: string,
 ): Promise<SleeperLeague[] | null> {
+  // Encoded because the id can come from a stored value or a request as well as
+  // from Sleeper, and an unencoded segment could steer the request onto a
+  // different path (safeFetch follows redirects).
   return safeFetch<SleeperLeague[]>(`${BASE}/user/${encodeURIComponent(userId)}/leagues/nfl/${season}`);
 }
 

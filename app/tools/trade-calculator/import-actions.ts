@@ -10,6 +10,7 @@ import {
   lookupSleeperUser,
   type SleeperLeague,
 } from "@/lib/sleeper";
+import { getMemberLeagueListOrNull } from "@/lib/sleeper-leagues/cached-league-list";
 import { listMemberLeagues } from "@/lib/sleeper-leagues/list-member-leagues";
 import { formatTeamLabel } from "@/lib/team-label";
 import {
@@ -275,8 +276,8 @@ export async function listImportLeagues(
     sleeperUserId = resolved.id;
   }
   const season = currentNflSeason();
-  // The shared list core with no stored join: one Sleeper call, no database
-  // read, no claim, and Sleeper's own order. An empty list is a success here;
+  // The shared list core with no stored join: one league list read, no
+  // database read, no claim, and Sleeper's own order. An empty list is a success here;
   // a request Sleeper did not answer is not one.
   const { leagues, failed } = await listMemberLeagues({ sleeperUserId, season });
   if (failed) {
@@ -300,14 +301,24 @@ export async function listImportLeagues(
   };
 }
 
-/** Null when Sleeper did not answer, which is neither owned nor "not yours". */
+/**
+ * Null when Sleeper did not answer, which is neither owned nor "not yours".
+ *
+ * The list can be 15 minutes old, so it is trusted for a yes and never for a
+ * no: a league joined since then gets one fresh request before a refusal.
+ */
 async function userOwnsLeague(
   sleeperUserId: string,
   sleeperLeagueId: string,
 ): Promise<boolean | null> {
-  const leagues = await getSleeperLeaguesOrNull(sleeperUserId, currentNflSeason());
-  if (!leagues) return null;
-  return leagues.some((l) => l.league_id === sleeperLeagueId);
+  const season = currentNflSeason();
+  const isListed = (leagues: SleeperLeague[]) =>
+    leagues.some((l) => l.league_id === sleeperLeagueId);
+  const listed = await getMemberLeagueListOrNull(sleeperUserId, season);
+  if (!listed) return null;
+  if (isListed(listed)) return true;
+  const fresh = await getSleeperLeaguesOrNull(sleeperUserId, season);
+  return fresh ? isListed(fresh) : null;
 }
 
 const OWNERSHIP_UNANSWERED =

@@ -1,7 +1,8 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
-import { getSleeperLeaguesOrNull, type SleeperLeague } from "@/lib/sleeper";
+import type { SleeperLeague } from "@/lib/sleeper";
+import { getMemberLeagueListOrNull } from "@/lib/sleeper-leagues/cached-league-list";
 import { pickOwnRoster } from "@/lib/league-viewer";
 
 /**
@@ -20,7 +21,8 @@ import { pickOwnRoster } from "@/lib/league-viewer";
  *   Sleeper says WHICH leagues the account is in. Our tables say which of those
  *   we hold rosters for and which roster is theirs. The FAAB and Who Should I
  *   Start lists need that; the import list does not and never read it, so
- *   without `stored` this makes one Sleeper call and no database read. With
+ *   without `stored` this makes one league list read (at most one Sleeper
+ *   call, see cached-league-list.ts) and no database read. With
  *   `stored`, an empty Sleeper answer still makes no read: both callers answer
  *   "no leagues" before they would have opened a client.
  *
@@ -97,7 +99,7 @@ export async function listMemberLeagues(params: {
   stored?: StoredJoinOptions;
 }): Promise<MemberLeagues> {
   const { sleeperUserId, season, stored } = params;
-  const answer = await getSleeperLeaguesOrNull(sleeperUserId, season);
+  const answer = await getMemberLeagueListOrNull(sleeperUserId, season);
   const failed = answer === null;
   const leagues = answer ?? [];
   if (!stored || leagues.length === 0) {

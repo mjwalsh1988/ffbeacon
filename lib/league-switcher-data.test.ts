@@ -1,14 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react", () => ({ cache: <T>(fn: T) => fn }));
-vi.mock("@/lib/sleeper", () => ({
-  getSleeperLeagues: async () => [{ league_id: "222", name: "Other", season: "2026" }],
-}));
+const shared = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock("@/lib/sleeper-leagues/cached-league-list", () => ({ getMemberLeagueListOrNull: shared.read }));
 
 import { loadUserOtherLeagues } from "@/lib/league-switcher-data";
 
 describe("loadUserOtherLeagues", () => {
+  it("shows no switcher when Sleeper did not answer", async () => {
+    shared.read.mockResolvedValue(null);
+    const chain = { select: () => chain, eq: () => chain, then: (done: (v: unknown) => unknown) => done({ count: 1 }) };
+    const supabase = { from: () => chain } as unknown as Parameters<typeof loadUserOtherLeagues>[0];
+    const viewer = { username: "me", sleeperUserId: "u-me" } as Parameters<typeof loadUserOtherLeagues>[3];
+    expect(await loadUserOtherLeagues(supabase, "row-1", "111", viewer, "2026")).toEqual([]);
+    expect(shared.read).toHaveBeenCalledWith("u-me", "2026");
+  });
+
   it("lets in a reader who is only a co-owner", async () => {
+    shared.read.mockResolvedValue([{ league_id: "222", name: "Other", season: "2026" }]);
     const containsArgs: unknown[] = [];
     const supabase = {
       from: () => {

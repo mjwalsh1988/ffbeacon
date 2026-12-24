@@ -2,11 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import {
-  currentNflSeason,
-  getSleeperLeaguesOrNull,
-  type SleeperLeague,
-} from "@/lib/sleeper";
+import { currentNflSeason, type SleeperLeague } from "@/lib/sleeper";
+import { getMemberLeagueListOrNull } from "@/lib/sleeper-leagues/cached-league-list";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
@@ -36,8 +33,10 @@ import {
  *   fetched straight from it: one request. There is none when no handle is
  *   saved or the handle has no id. `ensureSleeperUserId` fills the id in for a
  *   row saved before migration 0268 (one metered lookup, written back, so the
- *   next visit skips it). Nothing here is cached, so a caller that needs the
- *   result in two places starts this ONCE and shares the promise.
+ *   next visit skips it). The league list itself is kept for 15 minutes
+ *   (lib/sleeper-leagues/cached-league-list.ts), so most visits make no
+ *   request. Nothing else here is cached, so a caller that needs the result in
+ *   two places starts this ONCE and shares the promise.
  *
  * A FAILED REQUEST IS NOT AN EMPTY LIST
  *   `leaguesFailed` is true when Sleeper did not answer the league request.
@@ -154,8 +153,8 @@ export async function loadMemberLeagues(
   let exposure: PlayerExposure = EMPTY_PLAYER_EXPOSURE;
 
   if (sleeperUserId) {
-    // The one Sleeper request. Null is a failed request, [] is an answer.
-    const answer = await getSleeperLeaguesOrNull(sleeperUserId, season);
+    // At most one Sleeper request. Null is a failed request, [] is an answer.
+    const answer = await getMemberLeagueListOrNull(sleeperUserId, season);
     leaguesFailed = answer === null;
     leagues = answer ?? [];
     if (leagues.length > 0) {

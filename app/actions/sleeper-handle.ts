@@ -35,6 +35,7 @@ import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { lookupSleeperUser, type SleeperUserLookup } from "@/lib/sleeper";
+import { clearMemberLeagueList } from "@/lib/sleeper-leagues/cached-league-list";
 import { clearSleeperAccount, saveSleeperAccount } from "@/lib/sleeper-league-settings-write";
 import { changeOpensAt } from "@/components/sleeper-handle/save-rules-copy";
 import {
@@ -254,6 +255,12 @@ export async function saveSleeperHandle(input: {
   }
 
   revalidateIdentitySurfaces();
+  try {
+    clearMemberLeagueList(sleeperUser.user_id);
+  } catch (err) {
+    // A list up to 15 minutes old, never a failed save.
+    console.error("[sleeper-handle] league list clear failed", err);
+  }
 
   return {
     ok: true,

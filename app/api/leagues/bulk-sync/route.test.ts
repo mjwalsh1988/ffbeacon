@@ -1,8 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ fails: false, enqueue: vi.fn(), state: vi.fn() }));
+const m = vi.hoisted(() => ({
+  fails: false,
+  saved: null as { username: string; sleeperUserId: string } | null,
+  enqueue: vi.fn(),
+  state: vi.fn(),
+  leagues: vi.fn(),
+  clear: vi.fn(),
+}));
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: vi.fn() }));
+vi.mock("@/lib/sleeper-leagues/cached-league-list", () => ({ clearMemberLeagueList: m.clear }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedJson: async () => null }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({}),
@@ -12,10 +21,10 @@ vi.mock("@/lib/sleeper-handle/resolve", () => ({
   ensureSleeperUserId: vi.fn(),
   loadSavedSleeperHandle: async (_client: unknown, options?: { onReadFailed: () => void }) => {
     if (m.fails) options?.onReadFailed();
-    return null;
+    return m.saved;
   },
 }));
-vi.mock("@/lib/sleeper", () => ({ currentNflSeason: () => "2026", getSleeperLeagues: vi.fn() }));
+vi.mock("@/lib/sleeper", () => ({ currentNflSeason: () => "2026", getSleeperLeaguesOrNull: m.leagues }));
 vi.mock("@/lib/league-bulk-sync", () => ({
   BULK_SYNC_COOLDOWN_SECONDS: 1,
   enqueueBulkLeagueSync: m.enqueue,
@@ -33,7 +42,9 @@ const post = async () => {
 };
 
 beforeEach(() => {
+  vi.resetAllMocks();
   m.fails = false;
+  m.saved = null;
 });
 
 describe("Sync all with no saved account to use", () => {
@@ -45,6 +56,44 @@ describe("Sync all with no saved account to use", () => {
       error: "We could not read your saved Sleeper account right now. Try again in a moment.",
     });
     expect(m.state).not.toHaveBeenCalled();
+    expect(m.enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe("Sync all and the league list", () => {
+  beforeEach(() => {
+    m.saved = { username: "beacon", sleeperUserId: "777" };
+    m.state.mockResolvedValue({ canStart: true });
+    m.enqueue.mockResolvedValue({ ok: true, queued: 1 });
+  });
+
+  it("asks Sleeper itself, clears the shared list, then queues", async () => {
+    m.leagues.mockResolvedValue([{ league_id: "1", name: "Home" }]);
+    expect((await post()).status).toBe(200);
+    expect(m.leagues).toHaveBeenCalledWith("777", "2026");
+    expect(m.clear).toHaveBeenCalledWith("777");
+    expect(m.enqueue).toHaveBeenCalledWith({}, "u1", [{ sleeperLeagueId: "1", leagueName: "Home" }]);
+  });
+
+  it("still queues when the clear fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.leagues.mockResolvedValue([{ league_id: "1", name: "Home" }]);
+    m.clear.mockImplementation(() => {
+      throw new Error("no store");
+    });
+    expect((await post()).status).toBe(200);
+    expect(m.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("never says there are no leagues when Sleeper did not answer", async () => {
+    m.leagues.mockResolvedValue(null);
+    expect(await post()).toEqual({
+      status: 503,
+      error: "Sleeper did not answer, so nothing was queued. Try again in a minute.",
+    });
+    expect(m.clear).not.toHaveBeenCalled();
+    m.leagues.mockResolvedValue([]);
+    expect(await post()).toEqual({ status: 400, error: "No active leagues found for 2026." });
     expect(m.enqueue).not.toHaveBeenCalled();
   });
 });

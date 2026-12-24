@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Trophy } from "lucide-react";
 import {
   handleUnconfirmedMessage,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/cockpit/member-home";
 import { leaguePhaseLabels, leaguePlayoffFlags } from "@/lib/cockpit/league-phase";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
+import { LeagueListRefresh, type LeagueListOutcome } from "@/components/league-list-refresh";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
 import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
 import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
@@ -147,6 +149,31 @@ async function draftJobIds(leagues: MemberLeagues["leagues"]): Promise<string[]>
   }
 }
 
+/**
+ * The list, no leagues and Sleeper not answering share this one shape, so the
+ * refresh button is the same element in all three. A refresh that moves between
+ * them then keeps its focus and its status line.
+ */
+function leagueArea(
+  outcome: LeagueListOutcome,
+  body: ReactNode,
+  attention: ReactNode = null,
+) {
+  return (
+    <>
+      {attention}
+      <LeagueListRefresh outcome={outcome} />
+      {body}
+    </>
+  );
+}
+
+const unavailable = () =>
+  leagueArea(
+    "failed",
+    <SleeperUnavailable href="/" headingId="cockpit-unavailable-heading" />,
+  );
+
 export async function CockpitLeagues({
   data,
 }: {
@@ -159,7 +186,7 @@ export async function CockpitLeagues({
     // The load threw. That says nothing about the reader's leagues, so it is
     // the same retry block a failed Sleeper request gets. Letting it through
     // would replace the whole home page with the error page.
-    return <SleeperUnavailable href="/" headingId="cockpit-unavailable-heading" />;
+    return unavailable();
   }
   // The session went away between the page's check and this read. There is
   // nothing of the reader's to show and nothing is guessed, but the area is
@@ -218,12 +245,11 @@ export async function CockpitLeagues({
     );
   }
 
-  if (state === "leagues-failed") {
-    return <SleeperUnavailable href="/" headingId="cockpit-unavailable-heading" />;
-  }
+  if (state === "leagues-failed") return unavailable();
 
   if (state === "empty") {
-    return (
+    return leagueArea(
+      "empty",
       <div className="flex items-start gap-4 border-y border-line py-5">
         <Trophy aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
         <div>
@@ -235,7 +261,7 @@ export async function CockpitLeagues({
             up.
           </p>
         </div>
-      </div>
+      </div>,
     );
   }
 
@@ -249,33 +275,32 @@ export async function CockpitLeagues({
     ? attentionItems(result, draftLeagueIds, phaseLinks, kickoffs)
     : null;
 
-  return (
-    <>
-      {/* Renders nothing with no item, so the home is then as it was. */}
-      {attention && (
-        <AttentionList
-          items={attention}
-          jobStatuses={result.bulkSync?.jobStatuses}
-        />
-      )}
-      <LeagueResults
-        variant="dashboard"
-        leagues={result.leagues}
-        season={result.season}
-        sleeperUsername={null}
-        teamStatuses={result.teamStatuses}
-        teamStatusesFailed={result.teamStatusesFailed}
-        sourceSlug={result.sourceSlug}
-        bulkSync={result.bulkSync}
-        // The phase tag (CK-T133): "Week 7", "Drafting now". Only this page
-        // passes it. The status is the league's own; the week is the calendar's.
-        phaseLabels={leaguePhaseLabels(result.leagues, liveWeek)}
-        playoffFlags={leaguePlayoffFlags(result.leagues, liveWeek)}
-        // The same cached read as above. lib/league-links-phase.test.ts pins
-        // this exact expression, so the switch is read here by name.
-        phaseLinks={await leagueJobsOn()}
-        draftJobLeagueIds={draftLeagueIds}
+  return leagueArea(
+    "listed",
+    <LeagueResults
+      variant="dashboard"
+      leagues={result.leagues}
+      season={result.season}
+      sleeperUsername={null}
+      teamStatuses={result.teamStatuses}
+      teamStatusesFailed={result.teamStatusesFailed}
+      sourceSlug={result.sourceSlug}
+      bulkSync={result.bulkSync}
+      // The phase tag (CK-T133): "Week 7", "Drafting now". Only this page
+      // passes it. The status is the league's own; the week is the calendar's.
+      phaseLabels={leaguePhaseLabels(result.leagues, liveWeek)}
+      playoffFlags={leaguePlayoffFlags(result.leagues, liveWeek)}
+      // The same cached read as above. lib/league-links-phase.test.ts pins
+      // this exact expression, so the switch is read here by name.
+      phaseLinks={await leagueJobsOn()}
+      draftJobLeagueIds={draftLeagueIds}
+    />,
+    // Renders nothing with no item, so the home is then as it was.
+    attention && (
+      <AttentionList
+        items={attention}
+        jobStatuses={result.bulkSync?.jobStatuses}
       />
-    </>
+    ),
   );
 }

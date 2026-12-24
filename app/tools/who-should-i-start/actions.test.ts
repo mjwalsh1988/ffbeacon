@@ -19,7 +19,7 @@ vi.mock("@/lib/sleeper", async () => {
     if (user === "no-answer") return { status: "failed" };
     return user ? { status: "found", user } : { status: "not_found" };
   };
-  return { ...mocks.sleeper, lookupSleeperUser, getSleeperLeaguesOrNull: step("getSleeperLeagues") };
+  return { ...mocks.sleeper, lookupSleeperUser };
 });
 vi.mock("@/lib/sleeper-handle/resolve", async () => (await import("@/test/tool-action-kit")).mocks.handleResolve);
 vi.mock("@/lib/league-on-demand-sync", async () => (await import("@/test/tool-action-kit")).mocks.onDemandSync);
@@ -43,7 +43,7 @@ const REFUSED = {
 
 /** The same four leagues and stored rows the FAAB test seeds. */
 function seedLeagues() {
-  fn("getSleeperLeagues").mockResolvedValue([
+  fn("getSleeperLeaguesOrNull").mockResolvedValue([
     sleeperLeague("L1", "beta"),
     sleeperLeague("L2", "Alpha", { total_rosters: undefined, avatar: "av2" }),
     sleeperLeague("L3", "alpha"),
@@ -141,7 +141,7 @@ describe("connectBreakdownLeagues, the claim", () => {
 describe("connectBreakdownLeagues, identity and Sleeper", () => {
   it("does not run a saved handle through the username pattern (FAAB does)", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, username: "a..b" });
-    fn("getSleeperLeagues").mockResolvedValue([]);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue([]);
     expect(await connectBreakdownLeagues({ season: "2026", saved: true })).toEqual({
       ok: false,
       reason: "empty",
@@ -150,15 +150,15 @@ describe("connectBreakdownLeagues, identity and Sleeper", () => {
     expect(kit.events).toEqual([
       "loadSavedSleeperHandle",
       "rpc:breakdown_connect",
-      "getSleeperLeagues",
+      "getSleeperLeaguesOrNull",
     ]);
-    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("sid-1", "2026");
+    expect(fn("getSleeperLeaguesOrNull")).toHaveBeenCalledWith("sid-1", "2026");
   });
 
   it("fills a missing saved id after the claim, and names the filled handle", async () => {
     fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
     fn("ensureSleeperUserId").mockResolvedValue({ ...SAVED, username: "alice2", sleeperUserId: "sid-9" });
-    fn("getSleeperLeagues").mockResolvedValue([]);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue([]);
     expect(await connectBreakdownLeagues({ season: "2026", saved: true })).toEqual({
       ok: false,
       reason: "empty",
@@ -168,9 +168,9 @@ describe("connectBreakdownLeagues, identity and Sleeper", () => {
       "loadSavedSleeperHandle",
       "rpc:breakdown_connect",
       "ensureSleeperUserId",
-      "getSleeperLeagues",
+      "getSleeperLeaguesOrNull",
     ]);
-    expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("sid-9", "2026");
+    expect(fn("getSleeperLeaguesOrNull")).toHaveBeenCalledWith("sid-9", "2026");
   });
 
   it("answers not-found when the saved id cannot be filled, with no username lookup (FAAB falls back to one)", async () => {
@@ -225,7 +225,7 @@ describe("connectBreakdownLeagues, identity and Sleeper", () => {
 
   it("does not call a request Sleeper did not answer an empty account", async () => {
     fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
-    fn("getSleeperLeagues").mockResolvedValue(null);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue(null);
     expect(await connectBreakdownLeagues({ season: "2026", username: "alice" })).toEqual({
       ok: false,
       reason: "lookup-failed",
@@ -236,13 +236,13 @@ describe("connectBreakdownLeagues, identity and Sleeper", () => {
 
   it("answers empty without a stored read", async () => {
     fn("getSleeperUser").mockResolvedValue({ user_id: "sid-1" });
-    fn("getSleeperLeagues").mockResolvedValue([]);
+    fn("getSleeperLeaguesOrNull").mockResolvedValue([]);
     expect(await connectBreakdownLeagues({ season: "2026", username: "alice" })).toEqual({
       ok: false,
       reason: "empty",
       error: "No 2026 leagues found for alice.",
     });
-    expect(kit.events).toEqual(["rpc:breakdown_connect", "getSleeperUser", "getSleeperLeagues"]);
+    expect(kit.events).toEqual(["rpc:breakdown_connect", "getSleeperUser", "getSleeperLeaguesOrNull"]);
   });
 });
 
@@ -264,7 +264,7 @@ describe("connectBreakdownLeagues, the stored join", () => {
     expect(kit.events).toEqual([
       "rpc:breakdown_connect",
       "getSleeperUser",
-      "getSleeperLeagues",
+      "getSleeperLeaguesOrNull",
       "db:leagues",
       "db:rosters",
     ]);

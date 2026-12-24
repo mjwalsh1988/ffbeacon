@@ -19838,3 +19838,33 @@ ORD-FIX-01 | completed | Order page: section numbers with no gap, order number i
      | cannot be read. One Opus review, one test gap closed. Also
      | corrected one help entry in the database that said a saved
      | Sleeper username can be changed at any time.
+
+WW-FIX-01 | completed | Waiver board lists only players projected to play (2026-12-24)
+     | Bug reports: Tyreek Hill (suspended, no team), Will Shipley (out)
+     | and MarShawn Lloyd (unprojected) shown as claims with no opponent.
+     | The board needs a projection above zero for the week; opponent
+     | comes from the schedule; league free agent lists drop suspended
+     | and teamless players with no projected week left. Failed reads
+     | are no longer cached as an empty board. One Opus review.
+
+CRON-FIX-01 | completed | Projections build timeout and weather alert noise (2026-12-24)
+     | build-beacon-projections failed Dec 22 to 24 on the 8 second
+     | statement limit; it now reads one week at a time on the unique
+     | index. Weather sync retries a Weather Service 403 once and emails
+     | for a fully covered run only two runs in a row. One Opus review.
+
+LL-CACHE-01 | completed | Member league list cached for 15 minutes (2026-12-24)
+     | One shared cache for the home page, My Sleeper Leagues, the
+     | league switcher, League Pulse, Free Agent Finder and the tool
+     | league pickers. Sync all, On The Clock and Manager Pulse ask
+     | fresh. Failures and empty lists are never stored. Refresh my
+     | leagues button; saving a username clears the list. Sync all says
+     | Sleeper did not answer where it said no leagues. One Opus review.
+
+ERR-LOG-01 | completed | Browser errors recorded and emailed (2026-12-24)
+     | Migration 0408, client_error_reports, service role only. Listener
+     | in instrumentation-client.ts, route /api/client-errors, throttled
+     | email to the alert address, 90 day prune in the daily cron,
+     | Privacy page sentence. Built to find the cause of the hydration
+     | error seen on the order page. One Opus review.
+     | Gate for all four: typecheck, lint, tests (13,533), build.

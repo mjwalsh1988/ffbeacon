@@ -32,7 +32,7 @@ vi.mock("next/headers", () => ({
 vi.mock("@/lib/sleeper", () => ({
   currentNflSeason: () => "2026",
   getSleeperUser: m.sleeperUser,
-  getSleeperLeagues: m.sleeperLeagues,
+  getSleeperLeaguesOrNull: m.sleeperLeagues,
 }));
 vi.mock("@/components/app-shell/page-body", () => ({
   PageBody: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

@@ -5,7 +5,8 @@ import {
   loadSavedSleeperHandle,
 } from "@/lib/sleeper-handle/resolve";
 import { ACCOUNT_UNREAD_RETRY } from "@/lib/sleeper-handle/types";
-import { currentNflSeason, getSleeperLeagues } from "@/lib/sleeper";
+import { currentNflSeason, getSleeperLeaguesOrNull } from "@/lib/sleeper";
+import { clearMemberLeagueList } from "@/lib/sleeper-leagues/cached-league-list";
 import {
   BULK_SYNC_COOLDOWN_SECONDS,
   enqueueBulkLeagueSync,
@@ -108,8 +109,24 @@ export async function POST(req: Request) {
   }
 
   const season = currentNflSeason();
-  const leagues = await getSleeperLeagues(handle.sleeperUserId, season);
-  const toQueue: LeagueToQueue[] = (leagues ?? [])
+  // Asked fresh, never from the 15 minute list: a press here is worth one per 12
+  // hours, so it must cover a league joined a minute ago.
+  const leagues = await getSleeperLeaguesOrNull(handle.sleeperUserId, season);
+  if (leagues === null) {
+    return NextResponse.json(
+      { error: "Sleeper did not answer, so nothing was queued. Try again in a minute." },
+      { status: 503 },
+    );
+  }
+  // The page should list the leagues being queued. The clear may land just after
+  // this response, so the first redraw can still show the older list; the next
+  // refresh picks the new one up.
+  try {
+    clearMemberLeagueList(handle.sleeperUserId);
+  } catch (err) {
+    console.error("[bulk-sync] league list clear failed", err);
+  }
+  const toQueue: LeagueToQueue[] = leagues
     .filter((l) => l.league_id)
     .map((l) => ({ sleeperLeagueId: l.league_id, leagueName: l.name ?? null }));
 

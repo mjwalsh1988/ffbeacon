@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getSleeperLeagues } from "@/lib/sleeper";
+import { getMemberLeagueListOrNull } from "@/lib/sleeper-leagues/cached-league-list";
 import type { Database } from "@/lib/database.types";
 import type { SwitcherLeague } from "@/components/league-switcher";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
@@ -31,18 +31,21 @@ import type { SleeperViewer } from "@/lib/sleeper-handle/types";
  * shut. `rosters.owner_user_id` is checked as well as `league_users`, because a
  * co-owner is a member the members table can miss.
  *
- * Sleeper is hit live for the user's league list. Empty on any failure, so the
+ * The user's league list is the shared one, up to 15 minutes old
+ * (lib/sleeper-leagues/cached-league-list.ts). Empty on any failure, so the
  * switcher simply does not render.
  */
 /**
- * One Sleeper league-list fetch per (user, season) per request.
+ * One league-list read per (user, season) per request.
  *
  * The deep view renders a shell around a page, and more than one thing in that
- * tree can ask for the switcher. Without the memo each ask is a live Sleeper
- * request drawing on the shared budget in lib/sleeper-budget.ts.
+ * tree can ask for the switcher. The memo also covers the answers the shared
+ * list never stores: a failed request and an empty list. A failure becomes []
+ * only here, after the shared read, so it is never kept as an answer.
  */
 const leaguesForUser = cache(
-  async (userId: string, season: string) => getSleeperLeagues(userId, season),
+  async (userId: string, season: string) =>
+    (await getMemberLeagueListOrNull(userId, season)) ?? [],
 );
 
 /** Is this Sleeper user in this league, as an owner or a co-owner? */

@@ -193,7 +193,7 @@ export const mocks = {
   },
   sleeper: {
     getSleeperUser: step("getSleeperUser"),
-    getSleeperLeagues: step("getSleeperLeagues"),
+    getSleeperLeaguesOrNull: step("getSleeperLeaguesOrNull"),
     currentNflSeason: () => "2026",
   },
   handleResolve: {

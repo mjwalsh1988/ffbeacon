@@ -11,6 +11,7 @@ import {
 } from "@/lib/cockpit/member-leagues";
 import type { ProjectionInput } from "@/lib/league-projections";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
+import { LeagueListRefresh } from "@/components/league-list-refresh";
 import { LeagueQuickLinks } from "@/components/league-quick-links";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
 import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
@@ -220,10 +221,20 @@ export default async function SleeperLeaguesPage() {
           />
         )}
 
+        {/* Outside the branches below, so a refresh that ends with no list
+            keeps the button focused and its status line on the page. That line
+            is the one that speaks, so the message under it is not a live one. */}
+        {sleeperUserId && (
+          <div className="mt-4">
+            <LeagueListRefresh
+              outcome={leaguesFailed ? "failed" : leagues.length === 0 ? "empty" : "listed"}
+            />
+          </div>
+        )}
+
         {/* A request Sleeper did not answer is not an empty list. */}
         {leaguesFailed && (
           <EmptyState
-            role="status"
             title="Sleeper did not answer, so we could not load your leagues."
             body="Reload the page in a minute."
           />
@@ -273,14 +284,12 @@ export default async function SleeperLeaguesPage() {
 function EmptyState({
   title,
   body,
-  role,
 }: {
   title: string;
   body: string;
-  role?: "status";
 }) {
   return (
-    <div role={role} className="mt-6 flex items-start gap-4 border-y border-line py-5">
+    <div className="mt-6 flex items-start gap-4 border-y border-line py-5">
       <Trophy aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
       <div>
         <p className="text-base font-bold text-ink">{title}</p>

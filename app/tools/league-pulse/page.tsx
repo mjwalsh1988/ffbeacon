@@ -17,10 +17,10 @@ import { StepRail } from "./step-rail";
 import { WrittenSections } from "./written-sections";
 import {
   currentNflSeason,
-  getSleeperLeaguesOrNull,
   lookupSleeperUser,
   type SleeperLeague,
 } from "@/lib/sleeper";
+import { getMemberLeagueListOrNull } from "@/lib/sleeper-leagues/cached-league-list";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -219,7 +219,7 @@ export default async function LeaguePulsePage({
     if (error) {
       sleeperUserId = null;
     } else if (sleeperUserId) {
-      const answer = await getSleeperLeaguesOrNull(sleeperUserId, season);
+      const answer = await getMemberLeagueListOrNull(sleeperUserId, season);
       leaguesFailed = answer === null;
       leagues = answer ?? [];
       if (leagues.length > 0) {
@@ -367,9 +367,9 @@ export default async function LeaguePulsePage({
                   </div>
                 </div>
                 <p className="mt-2 text-[15px] leading-normal text-ink-muted">
-                  Paste your Sleeper handle and pick a season. We hit Sleeper
-                  directly and return every active league for that user, no
-                  account required.
+                  Paste your Sleeper handle and pick a season. We get the
+                  leagues from Sleeper and list every active one for that user,
+                  no account required.
                 </p>
 
                 <div className="mt-5">
@@ -463,7 +463,8 @@ export default async function LeaguePulsePage({
                     <span className="text-accent">{viewerLabel}</span>
                   </h2>
                   <p className="mt-2 text-sm text-ink-muted">
-                    {season} season. Sourced live from Sleeper.
+                    {season} season. From Sleeper, never more than 15
+                    minutes old.
                   </p>
                 </div>
               </div>
@@ -610,8 +611,8 @@ function Intro({
       >
         <HeroBullet
           icon={Sparkles}
-          title="Live data"
-          body="Hits Sleeper on every search, no stale cache."
+          title="Sleeper data"
+          body="Your league list comes from Sleeper and is never more than 15 minutes old."
         />
         <HeroBullet
           icon={Workflow}

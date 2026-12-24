@@ -52,7 +52,7 @@ export const dynamic = "force-dynamic";
  * by `ensureSleeperUserId`, and every later visit is back to one call.
  *
  * To avoid over-hitting Sleeper, league detection uses ONLY the league objects from
- * one getSleeperLeagues call (which carry status + draft_id). We do NOT fan out a
+ * one getSleeperLeaguesOrNull call (which carry status + draft_id). We do NOT fan out a
  * per-league drafts fetch. Every league with a draft id is returned, staged for
  * the picker: actively drafting first, then pre-draft, then completed/in-season
  * drafts (openable for after-the-fact review; those load in snapshot mode).

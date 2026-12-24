@@ -40,7 +40,8 @@ import {
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { ScrollToResults } from "@/app/tools/league-pulse/scroll-to-results";
 import { LookedUpUnavailable } from "@/app/tools/league-pulse/looked-up-unavailable";
-import { currentNflSeason, getSleeperLeaguesOrNull, lookupSleeperUser } from "@/lib/sleeper";
+import { currentNflSeason, lookupSleeperUser } from "@/lib/sleeper";
+import { getMemberLeagueListOrNull } from "@/lib/sleeper-leagues/cached-league-list";
 import { countSyncedLeagues } from "@/lib/free-agent-finder";
 import { SetupSteps } from "./setup-steps";
 import { FinderHandleGate } from "./finder-handle-gate";
@@ -226,7 +227,7 @@ export default async function FreeAgentFinderPage({
   // Null means the REQUEST failed, which is never evidence of zero leagues.
   let leaguesFailed = false;
   if (sleeperUserId) {
-    const leagues = await getSleeperLeaguesOrNull(
+    const leagues = await getMemberLeagueListOrNull(
       sleeperUserId,
       currentNflSeason(),
     );
