@@ -41,8 +41,9 @@ import {
 } from "./figures";
 import { fulfillMembershipOrder, type MembershipFulfillment } from "@/lib/membership/fulfill";
 import { revokePeriodForOrder } from "@/lib/membership/grants";
+import { loadMembershipSettings } from "@/lib/membership/settings";
 import { COUPON_NOT_VALID } from "./coupons";
-import { lookupCustomers, searchCustomers } from "./customers";
+import { lookupCustomers } from "./customers";
 import { notifyOrderPaid } from "./notify";
 import type {
   DisputeStatus,
@@ -73,10 +74,10 @@ export const CUSTOMER_ORDER_PAGE_SIZE = 20;
  * The columns a list row draws. `context` stays out; see the header. A team review
  * fills `team_name` and `league_name`; a trade review fills `summary` instead.
  */
-const OWNER_LIST_COLUMNS =
+export const OWNER_LIST_COLUMNS =
   "id, order_number, user_id, amount_cents, refunded_cents, payment_method, payment_status, fulfillment_status, livemode, due_at, delivered_at, created_at, product_name:product_snapshot->>name, team_name:context->>teamName, league_name:context->>leagueName, summary:context->>summary";
 
-const LIST_COLUMNS =
+export const LIST_COLUMNS =
   "id, order_number, user_id, amount_cents, refunded_cents, payment_method, payment_status, fulfillment_status, dispute_status, livemode, due_at, delivered_at, created_at, product_name:product_snapshot->>name, team_name:context->>teamName, league_name:context->>leagueName, summary:context->>summary";
 
 export type OrderListRow = {
@@ -298,7 +299,7 @@ export type OrderDetail = {
  * What an owner may select (migration 0353). Chargeback, duplicate, mismatch, refund
  * note and receipt delivery columns are for the admin alone.
  */
-const OWNER_ORDER_COLUMNS =
+export const OWNER_ORDER_COLUMNS =
   "id, order_number, user_id, product_id, product_snapshot, origin, list_price_cents, discount_cents, amount_cents, currency, payment_method, payment_status, fulfillment_status, stripe_session_id, stripe_session_attempts, stripe_session_expires_at, stripe_payment_intent_id, livemode, external_payment_reference, customer_reported_paid_at, paid_at, paid_via, due_at, started_at, delivered_at, expires_at, reminder_sent_at, cancelled_at, refunded_cents, refunded_at, context, intake, coupon_id, coupon_code, created_at, updated_at";
 
 async function loadDetail(
@@ -342,6 +343,13 @@ export function loadOrderForAdmin(admin: Client, orderId: string): Promise<Order
 export async function readOrder(admin: Client, orderId: string): Promise<Order | null> {
   const { data, error } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (error) console.error("[orders] read failed", orderId, error.message);
+  return (data as unknown as Order | null) ?? null;
+}
+
+/** readOrder, but a failed read throws: null here only ever means no such order. */
+export async function readOrderStrict(admin: Client, orderId: string): Promise<Order | null> {
+  const { data, error } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+  if (error) throw new Error(`The order read failed: ${error.message}`);
   return (data as unknown as Order | null) ?? null;
 }
 
@@ -471,52 +479,6 @@ export function searchKind(q: string): OrderSearchKind | null {
   if (ORDER_NUMBER_RE.test(trimmed.toUpperCase())) return "order-number";
   if (/^[0-9a-f-]{36}$/.test(trimmed.toLowerCase())) return "id";
   return trimmed.length >= 2 ? "email" : null;
-}
-
-export type OrderSearchResult = OrderPage & { noCustomer: boolean };
-
-/**
- * Order number, id, or part of an email. Display names are not searched: a name is
- * derived at render time from several sources and is stored nowhere, so a search
- * over it would have to load every user, which is what this design avoids.
- */
-export async function searchOrders(
-  admin: Client,
-  q: string,
-  page: number,
-): Promise<OrderSearchResult> {
-  const kind = searchKind(q);
-  const empty = { rows: [], total: 0, pageSize: ORDER_PAGE_SIZE };
-  if (!kind) return { ...empty, noCustomer: false };
-
-  const trimmed = q.trim();
-  const [from, to] = pageRange(page, ORDER_PAGE_SIZE);
-  let query = admin.from("orders").select(LIST_COLUMNS, { count: "exact" });
-
-  if (kind === "order-number") {
-    query = query.eq("order_number", trimmed.toUpperCase());
-  } else if (kind === "id") {
-    query = query.eq("id", trimmed.toLowerCase());
-  } else {
-    const customers = await searchCustomers(admin, trimmed, 50);
-    if (customers.length === 0) return { ...empty, noCustomer: true };
-    query = query.in(
-      "user_id",
-      customers.map((c) => c.userId),
-    );
-  }
-
-  const { data, count, error } = await query
-    .order("created_at", { ascending: false })
-    .order("id")
-    .range(from, to);
-  if (error) console.error("[orders] search failed", error.message);
-  return {
-    rows: (data ?? []) as unknown as OrderListRow[],
-    total: count ?? 0,
-    pageSize: ORDER_PAGE_SIZE,
-    noCustomer: false,
-  };
 }
 
 export type AdminFigures = {
@@ -734,7 +696,10 @@ export async function emailCustomer(
   actor: EventActor = "system",
   actorUserId: string | null = null,
 ): Promise<EmailCustomerResult> {
-  const built = renderOrderEmail(template, order, extra);
+  // A membership email states how long confirming a payment takes, which the admin sets.
+  const settings =
+    order.context?.kind === "membership" ? await loadMembershipSettings(admin) : undefined;
+  const built = renderOrderEmail(template, order, extra, settings);
   const to = await customerEmailFor(admin, order.user_id);
 
   let result: EmailCustomerResult;
@@ -998,6 +963,10 @@ export type RecordRefundResult =
 /**
  * Apply one refund. The update is conditional on the total it read, so the webhook
  * and the button racing each other cannot both add to it.
+ *
+ * The refund is written before the access is taken back, so a run that died in
+ * between left a refunded order with its access and its renewal still on. A repeat
+ * of a full refund therefore records no money and takes the access back again.
  */
 export async function recordRefund(
   admin: Client,
@@ -1005,7 +974,17 @@ export async function recordRefund(
   args: RecordRefundArgs,
 ): Promise<RecordRefundResult> {
   const decision = refundDecision(order, args.deltaCents);
-  if (!decision.apply) return { applied: false, error: null };
+  if (!decision.apply) {
+    if (order.payment_status === "refunded" && order.context?.kind === "membership") {
+      await revokePeriodForOrder(
+        admin,
+        order.id,
+        order.refund_note === CHARGEBACK_NOTE ? "dispute" : "refund",
+        order.refunded_at ?? args.refundedAtIso,
+      );
+    }
+    return { applied: false, error: null };
+  }
 
   const { data, error } = await admin
     .from("orders")
@@ -1041,7 +1020,7 @@ export async function recordRefund(
     data: { deltaCents: decision.deltaCents, totalCents: decision.totalCents },
   });
   // Every full refund comes through here, the lost chargeback included, so this
-  // is the one place a membership's access is taken back.
+  // function is the one place a refund takes a membership's access back.
   if (decision.full && order.context?.kind === "membership") {
     await revokePeriodForOrder(
       admin,

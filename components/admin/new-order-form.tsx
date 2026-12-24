@@ -26,6 +26,7 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<CustomerMatch[] | null>(null);
+  const [searchError, setSearchError] = useState("");
   const [userId, setUserId] = useState("");
   const [slug, setSlug] = useState(products[0]?.slug ?? "");
   const [leagueId, setLeagueId] = useState("");
@@ -38,9 +39,18 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
   const [pending, startTransition] = useTransition();
 
   const find = () => {
+    // Cleared first, so the same answer twice is announced twice.
+    setMatches(null);
+    setSearchError("");
+    setUserId("");
     startTransition(async () => {
-      setMatches(await searchCustomersAction(query));
-      setUserId("");
+      try {
+        const result = await searchCustomersAction(query);
+        if (result.ok) setMatches(result.matches);
+        else setSearchError(result.error);
+      } catch {
+        setSearchError("The search could not be completed. Try again.");
+      }
     });
   };
 
@@ -98,6 +108,9 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
         <div role="status" className="mt-2">
           {matches?.length === 0 && (
             <p className="text-sm text-ink-muted">No account has an email containing that.</p>
+          )}
+          {searchError && (
+            <p className="text-sm font-medium text-signal-danger">{searchError}</p>
           )}
         </div>
         {matches && matches.length > 0 && (

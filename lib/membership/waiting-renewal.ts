@@ -9,7 +9,11 @@
  * step or later. Stopping it never touches the pass already paid for.
  *
  * `loadWaitingRenewal` takes the session client as well: the reader's own orders,
- * periods and subscriptions are all it reads.
+ * periods and subscriptions are all it reads. A signed-in account may select only
+ * some columns of orders (OWNER_ORDER_COLUMNS in lib/commerce/orders.ts), and
+ * naming any other one, such as subscription_id, fails the whole read. A renewal
+ * already set up is found by its origin_order_id instead, which is written with
+ * the renewal's row and before the order is linked to it.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -44,7 +48,7 @@ export async function loadWaitingRenewal(
 ): Promise<WaitingRenewal | null> {
   const orders = await client
     .from("orders")
-    .select("id, context, livemode, subscription_id")
+    .select("id, context, livemode")
     .eq("user_id", userId)
     .eq("context->>kind", "membership")
     .eq("context->>plan", "season")
@@ -61,7 +65,6 @@ export async function loadWaitingRenewal(
       context.monthlyEnding?.choice === "until-season" &&
       context.renewsAt !== null &&
       Date.parse(context.renewsAt) > now.getTime() &&
-      !order.subscription_id &&
       stripeMode(order.livemode) !== "other"
     );
   });

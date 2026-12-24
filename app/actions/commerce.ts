@@ -7,7 +7,7 @@ import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { leaguePath } from "@/lib/league-links";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
-import { stripeConfigured } from "@/lib/stripe/client";
+import { stripeConfigured, stripeMode } from "@/lib/stripe/client";
 import { normalizeCode, resolveCoupon } from "@/lib/commerce/coupons";
 import {
   buildTeamReviewContext,
@@ -45,8 +45,10 @@ import {
   type OrderIntake,
   type TradeReviewContext,
 } from "@/lib/commerce/types";
+import { monthlyEndingByHand } from "@/lib/membership/checkout";
 import { isPastCardDeadline, manualDeadline } from "@/lib/membership/order-age";
 import { checkMembershipReopen, type MembershipRewrite } from "@/lib/membership/reopen";
+import type { MonthlySwitch } from "@/lib/membership/season-switch";
 
 /**
  * Everything a customer can do to an order.
@@ -71,6 +73,8 @@ const UUID = /^[0-9a-f-]{36}$/;
 const NOT_YOURS = "We could not find that order.";
 const RESET_FAILED = "We could not reset the card payment page. Try again in a minute.";
 const SETTLING = "Your bank is still confirming the payment. Nothing more to do; this page updates when it lands.";
+const RENEWAL_ORDER =
+  "This order is a renewal your card has already paid for, and we are still recording it. There is nothing to pay or cancel here. Refresh the page in a few minutes.";
 const OPEN_FAILED = "We could not open the card payment page. Try again, or pay with PayPal or Venmo.";
 
 export type CreateOrderResult =
@@ -269,6 +273,8 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
     const marked = await markPaidIfWon(admin, order, settings, {
       paidVia: "coupon",
       reference: coupon?.code ?? null,
+      // No Stripe event names the mode of a free order, so the key in use does.
+      livemode: { same: true, other: false, unknown: null }[stripeMode(true)],
       actor: "system",
       title: "No payment needed",
       via: "coupon",
@@ -375,6 +381,16 @@ async function ownedOrder(orderId: unknown): Promise<Owned | Refused> {
   return { userId: user.id, email: user.email ?? null, order };
 }
 
+/**
+ * A renewal order is written after Stripe charged the card, and reads "unpaid"
+ * until the payment is recorded. Canceling it then would lose the payment for
+ * good, because only an unpaid order is ever marked paid, and paying it would
+ * charge twice.
+ */
+function isRenewalOrder(order: Order): boolean {
+  return isMembershipContext(order.context) && order.context.renewal;
+}
+
 export type ActionResult = { ok: true; redirect?: string } | { ok: false; message: string };
 
 /**
@@ -425,20 +441,25 @@ async function unpaidTeamRefusal(order: Order): Promise<string | null> {
 
 /**
  * Why an order may not be paid, and for an expired membership order what it is
- * rewritten with when it reopens.
+ * rewritten with when it reopens. `monthly` is what a monthly renewal its buyer
+ * chose to end still charges.
  */
 async function checkPayable(
   order: Order,
   userId: string,
-): Promise<{ refusal: string | null; rewrite: MembershipRewrite | null }> {
+): Promise<{
+  refusal: string | null;
+  rewrite: MembershipRewrite | null;
+  monthly: MonthlySwitch | null;
+}> {
   if (isMembershipContext(order.context)) {
     const check = await checkMembershipReopen(createAdminClient(), order, order.context, userId);
     return check.ok
-      ? { refusal: null, rewrite: check.rewrite }
-      : { refusal: check.message, rewrite: null };
+      ? { refusal: null, rewrite: check.rewrite, monthly: check.monthly ?? null }
+      : { refusal: check.message, rewrite: null, monthly: null };
   }
   const refusal = (await reopenRefusal(order, userId)) ?? (await unpaidTeamRefusal(order));
-  return { refusal, rewrite: null };
+  return { refusal, rewrite: null, monthly: null };
 }
 
 /** The columns a reopened membership order takes from its new quote. */
@@ -522,6 +543,7 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
   ) {
     return { ok: false, message: "This order is not waiting for a card payment." };
   }
+  if (isRenewalOrder(order)) return { ok: false, message: RENEWAL_ORDER };
 
   const admin = createAdminClient();
   const settings = await loadCommerceSettings(admin);
@@ -596,6 +618,7 @@ export async function switchPaymentMethodAction(
   ) {
     return { ok: false, message: "This order cannot switch payment method now." };
   }
+  if (isRenewalOrder(order)) return { ok: false, message: RENEWAL_ORDER };
 
   const admin = createAdminClient();
   const settings = await loadCommerceSettings(admin);
@@ -610,7 +633,7 @@ export async function switchPaymentMethodAction(
   const current = await closeIfTooOld(order);
   if ("ok" in current) return current;
   order = current;
-  const { refusal, rewrite } = await checkPayable(order, owned.userId);
+  const { refusal, rewrite, monthly } = await checkPayable(order, owned.userId);
 
   const answer = await answerFromSession(order);
   if (answer) return answer;
@@ -637,6 +660,8 @@ export async function switchPaymentMethodAction(
               autoRenew: false,
               renewsAt: null,
               renewalCents: null,
+              // Monthly now stops at the confirmation, not when the card is paid.
+              monthlyEnding: monthlyEndingByHand(context, monthly),
               // Its dates are set when the payment is confirmed.
               summary: membershipPlanName(context.plan),
             } as unknown as JsonColumn,
@@ -679,6 +704,7 @@ export async function cancelOwnOrderAction(orderId: unknown): Promise<ActionResu
   if (!canTransitionPayment(order.payment_status, "cancelled")) {
     return { ok: false, message: "This order cannot be canceled here." };
   }
+  if (isRenewalOrder(order)) return { ok: false, message: RENEWAL_ORDER };
   // A reported PayPal or Venmo payment may already be on its way. Cancelling here
   // would leave money with nowhere to land, so the admin decides instead.
   if (order.customer_reported_paid_at) {

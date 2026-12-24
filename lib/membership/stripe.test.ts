@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildSessionBody } from "@/lib/commerce/stripe";
+import { DEFAULT_COMMERCE_SETTINGS } from "@/lib/commerce/default-settings";
 import { sendEmail } from "@/lib/email/send";
 import type { Order } from "@/lib/commerce/types";
 import { bustMemo } from "@/lib/memo-ttl";
@@ -17,9 +18,13 @@ import {
   createSubscriptionForOrder,
   ensureStripeCustomer,
   ensureStripeProduct,
+  followCustomerDefaultCard,
+  restoreRenewalPlan,
+  resumeRenewal,
   resumeSubscription,
   type SubscriptionRow,
 } from "./stripe";
+import { handleRenewalEvent } from "./renewals";
 import { fakeDb } from "./test-db";
 import type { MembershipContext, MembershipPlan } from "./types";
 
@@ -148,6 +153,13 @@ function db(o: Order = order(), more: Record<string, Rows> = {}) {
 
 type Db = ReturnType<typeof db>;
 
+/** Stripe does the matching request but its answer never arrives. */
+const timesOut = (method: string, path: string) => {
+  onCall = (call) => {
+    if (call.method === method && call.path === path) throw new Error("timed out");
+  };
+};
+
 /** What an order's context says once its renewal is given up. */
 const noRenewal = { autoRenew: false, renewsAt: null, renewalCents: null };
 const failedCancels = (d: Db) =>
@@ -184,12 +196,42 @@ function row(over: Partial<SubscriptionRow> = {}): SubscriptionRow {
 }
 
 describe("ensureStripeCustomer", () => {
-  it("returns the stored customer without asking Stripe", async () => {
-    const d = db(order(), {
+  const KNOWN = "/customers/cus_known";
+  const known = () =>
+    db(order(), {
       stripe_customers: [{ user_id: "u", livemode: false, stripe_customer_id: "cus_known" }],
     });
-    expect(await ensureStripeCustomer(d.client, "u", "a@example.com")).toBe("cus_known");
-    expect(calls).toHaveLength(0);
+
+  it.each([
+    ["the same email", "a@example.com", [200, { id: "cus_known", email: "A@example.com" }]],
+    ["no email of ours", null, [200, { id: "cus_known", email: "a@example.com" }]],
+    ["no answer from Stripe", "a@example.com", [500, {}]],
+  ])("keeps the stored customer with %s", async (_name, email, reply) => {
+    const d = known();
+    queued[`GET ${KNOWN}`] = [reply as Reply];
+    expect(await ensureStripeCustomer(d.client, "u", email)).toBe("cus_known");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("sends a changed email to Stripe", async () => {
+    const d = known();
+    queued[`GET ${KNOWN}`] = [[200, { id: "cus_known", email: "old@example.com" }]];
+    expect(await ensureStripeCustomer(d.client, "u", "new@example.com")).toBe("cus_known");
+    expect(posts(KNOWN).map((c) => c.form)).toEqual([{ email: "new@example.com" }]);
+  });
+
+  it.each([
+    ["missing", [404, {}]],
+    ["deleted", [200, { id: "cus_known", deleted: true }]],
+  ])("replaces a stored customer that is %s", async (_name, reply) => {
+    const d = known();
+    queued[`GET ${KNOWN}`] = [reply as Reply];
+    expect(await ensureStripeCustomer(d.client, "u", "a@example.com")).toBe("cus_new");
+    expect(d.tables.stripe_customers).toEqual([
+      { user_id: "u", livemode: false, stripe_customer_id: "cus_new" },
+    ]);
+    // Not the first customer's key, which Stripe would answer with that customer.
+    expect(posts("/customers")[0].key).toMatch(/^customer:u:[0-9a-f]{64}:cus_known$/);
   });
 
   it("creates and stores one, in the key's mode", async () => {
@@ -581,11 +623,180 @@ describe("ending a renewal", () => {
     expect(subs(d)[0]).toMatchObject({ status: "canceled", canceled_at: NOW });
   });
 
-  it("keeps the row when Stripe fails", async () => {
+  it("keeps the row, and its old reason, when Stripe refuses", async () => {
     const d = seeded();
     queued["DELETE /subscriptions/sub_old"] = [[500, {}]];
     expect(await cancelSubscriptionNow(d.client, subs(d)[0], "admin")).toBe(false);
-    expect(subs(d)[0].status).toBe("active");
+    expect(subs(d)[0]).toMatchObject({ status: "active", cancel_reason: null });
+  });
+
+  it("keeps the new reason when the answer is lost, for the event that follows", async () => {
+    const d = seeded();
+    timesOut("DELETE", "/subscriptions/sub_old");
+    expect(await cancelSubscriptionNow(d.client, { ...subs(d)[0] }, "upgrade")).toBe(false);
+    expect(subs(d)[0]).toMatchObject({ status: "active", cancel_reason: "upgrade" });
+
+    const deleted = {
+      id: "evt_1",
+      type: "customer.subscription.deleted",
+      created: unix(NOW),
+      data: { object: { id: "sub_old", metadata: { product: "ffbeacon_membership" } } },
+    } as unknown as Parameters<typeof handleRenewalEvent>[1];
+    const handled = await handleRenewalEvent(d.client, deleted, DEFAULT_COMMERCE_SETTINGS, {});
+    expect(subs(d)[0]).toMatchObject({ status: "canceled", cancel_reason: "upgrade" });
+    // No "membership ended" email to a member who just upgraded.
+    expect(handled.followUp).toBeUndefined();
+  });
+});
+
+describe("a change that may have gone through", () => {
+  const PATH = "/subscriptions/sub_old";
+  const seeded = (over: Partial<SubscriptionRow> = {}) =>
+    db(order(), { membership_subscriptions: [row(over)] as unknown as Rows });
+  /** Moved down to monthly, with the yearly period still running. */
+  const moved = () =>
+    seeded({ plan: "monthly", renewal_amount_cents: 799, renewal_list_cents: 799 });
+
+  const changes: Array<[string, () => Db, string, (d: Db) => Promise<{ ok: boolean }>]> = [
+    ["cancel at the period end", seeded, "POST", (d) => cancelRenewal(d.client, row())],
+    [
+      "cancel now",
+      () => seeded({ current_period_end: NOW }),
+      "DELETE",
+      (d) => cancelRenewal(d.client, row({ current_period_end: NOW })),
+    ],
+    ["resume", seeded, "POST", (d) => resumeRenewal(d.client, row())],
+    ["change plan", seeded, "POST", (d) => changeRenewalPlan(d.client, row(), "monthly")],
+    [
+      "keep plan",
+      moved,
+      "POST",
+      (d) => restoreRenewalPlan(d.client, row({ plan: "monthly" }), "yearly", NEXT_YEAR),
+    ],
+  ];
+
+  it.each(changes)("%s: says so when no answer came back", async (_name, make, method, act) => {
+    const d = make();
+    timesOut(method, PATH);
+    expect(await act(d)).toMatchObject({ ok: false, unconfirmed: true });
+  });
+
+  it.each(changes)("%s: says so when our own write failed", async (_name, make, method, act) => {
+    const d = make();
+    onCall = (call) => {
+      if (call.method === method && call.path === PATH) {
+        d.failNext("membership_subscriptions", "update");
+      }
+    };
+    expect(await act(d)).toMatchObject({ ok: false, unconfirmed: true });
+  });
+
+  it.each(changes)("%s: a refusal is a plain failure", async (_name, make, method, act) => {
+    const d = make();
+    queued[`${method} ${PATH}`] = [[402, {}]];
+    const result = await act(d);
+    expect(result.ok).toBe(false);
+    expect(result).not.toHaveProperty("unconfirmed");
+  });
+
+  it("still keeps yearly at the agreed price once the lost move is known", async () => {
+    const d = seeded({ renewal_amount_cents: 6999, renewal_list_cents: 6999 });
+    d.failNext("membership_subscriptions", "update");
+    expect(await changeRenewalPlan(d.client, { ...subs(d)[0] }, "monthly")).toEqual({
+      ok: false,
+      reason: "failed",
+      unconfirmed: true,
+    });
+    // What Stripe's event then writes.
+    Object.assign(subs(d)[0], { plan: "monthly", renewal_amount_cents: 799 });
+    calls = [];
+    expect(
+      await restoreRenewalPlan(d.client, { ...subs(d)[0] }, "yearly", NEXT_YEAR),
+    ).toEqual({ ok: true, amountCents: 6999, chargeAt: NEXT_YEAR });
+    expect(posts(PATH)[0].form["items[0][price_data][unit_amount]"]).toBe("6999");
+  });
+
+  it("asks nothing of Stripe when the old terms could not be kept", async () => {
+    const d = seeded();
+    d.failNext("membership_events", "insert");
+    expect(await changeRenewalPlan(d.client, row(), "monthly")).toEqual({
+      ok: false,
+      reason: "failed",
+    });
+    expect(posts(PATH)).toHaveLength(0);
+  });
+});
+
+describe("restoreRenewalPlan on a renewal set to stop", () => {
+  it("refuses, and asks nothing of Stripe", async () => {
+    const stopping = row({
+      plan: "monthly",
+      metadata: { cancel_at: unix("2027-08-01T04:00:00.000Z") },
+    });
+    const d = db(order(), { membership_subscriptions: [stopping] as unknown as Rows });
+    expect(await restoreRenewalPlan(d.client, stopping, "yearly", NEXT_YEAR)).toEqual({
+      ok: false,
+      message: expect.stringContaining("August 1, 2027"),
+    });
+    expect(calls).toHaveLength(0);
+    expect(subs(d)[0]).toMatchObject({ plan: "monthly", metadata: stopping.metadata });
+  });
+});
+
+describe("followCustomerDefaultCard", () => {
+  const CUSTOMER = "/customers/cus_1?expand%5B%5D=invoice_settings.default_payment_method";
+  const SUB = "/subscriptions/sub_old?expand%5B%5D=default_payment_method";
+  const seeded = (over: Partial<SubscriptionRow> = {}, livemode = false) =>
+    db(order(), {
+      stripe_customers: [{ user_id: "u", livemode, stripe_customer_id: "cus_1" }],
+      membership_subscriptions: [row(over)] as unknown as Rows,
+    });
+  const cards = (saved: unknown, own: unknown) => {
+    queued[`GET ${CUSTOMER}`] = [
+      [200, { invoice_settings: { default_payment_method: saved } }],
+    ];
+    queued[`GET ${SUB}`] = [[200, { customer: "cus_1", default_payment_method: own }]];
+  };
+  const old = { id: "pm_old", created: 100 };
+
+  it.each(["active", "past_due"])("moves an %s renewal to the new card", async (status) => {
+    const d = seeded({ status });
+    cards({ id: "pm_new", created: 200 }, old);
+    expect(await followCustomerDefaultCard(d.client, "cus_1")).toBe("updated");
+    expect(posts("/subscriptions/sub_old").map((c) => c.form)).toEqual([
+      { default_payment_method: "pm_new" },
+    ]);
+  });
+
+  it.each([
+    ["the same card", old, old],
+    ["no default card", null, old],
+    // Paid with a new card at checkout since; an email change must not undo that.
+    ["a default older than the renewal's card", { id: "pm_older", created: 50 }, old],
+    ["a renewal that names no card", old, null],
+  ])("changes nothing for %s", async (_name, saved, own) => {
+    const d = seeded();
+    cards(saved, own);
+    expect(await followCustomerDefaultCard(d.client, "cus_1")).toBe("unchanged");
+    expect(posts("/subscriptions/sub_old")).toHaveLength(0);
+  });
+
+  it.each([
+    ["a customer we do not hold", () => db()],
+    ["a customer of the other mode", () => seeded({ livemode: true }, true)],
+    ["a renewal of the other mode", () => seeded({ livemode: true })],
+    ["an ended renewal", () => seeded({ status: "canceled" })],
+    ["a renewal not set up yet", () => seeded({ status: "pending", stripe_subscription_id: null })],
+    ["a renewal of another customer", () => seeded({ stripe_customer_id: "cus_before" })],
+  ])("knows nothing of %s", async (_name, make) => {
+    expect(await followCustomerDefaultCard(make().client, "cus_1")).toBe("unknown");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("throws when Stripe fails, so the event is sent again", async () => {
+    const d = seeded();
+    queued[`GET ${CUSTOMER}`] = [[500, {}]];
+    await expect(followCustomerDefaultCard(d.client, "cus_1")).rejects.toThrow();
   });
 });
 
@@ -859,22 +1070,27 @@ describe("what a season buyer chose for monthly", () => {
     }
   });
 
-  it("charges the newest card: the customer's own, then monthly's, then the first one", async () => {
-    const card = async (customer: unknown, sub: unknown) => {
-      calls = [];
-      const o = waited();
-      const d = seeded(o, { status: "canceled" });
-      queued["GET /customers/cus_1"] = [[200, customer]];
-      queued[`GET ${PATH}`] = [[200, sub]];
-      await createSubscriptionForOrder(d.client, o);
-      queued = {};
-      return createdForm().default_payment_method;
-    };
-    const moved = { customer: "cus_1", default_payment_method: "pm_monthly" };
-    const own = { invoice_settings: { default_payment_method: "pm_new" } };
-    expect(await card(own, moved)).toBe("pm_new");
-    expect(await card({}, moved)).toBe("pm_monthly");
-    expect(await card({}, { customer: "cus_1" })).toBe("pm_1");
+  // Seconds before or after the pass was paid; null for no card there.
+  it.each([
+    ["older cards on both", -500, -900, "pm_1"],
+    ["a newer default card", 500, -900, "pm_default"],
+    ["a newer card on monthly", -500, 900, "pm_monthly"],
+    ["newer cards on both, monthly's the newest", 500, 900, "pm_monthly"],
+    ["newer cards on both, the default the newest", 900, 500, "pm_default"],
+    ["no other card", null, null, "pm_1"],
+  ])("charges the card that paid for the pass unless one was added since: %s", async (_name, own, sub, used) => {
+    const card = (id: string, after: number | null) =>
+      after === null ? null : { id, created: unix(NOW) + after };
+    const o = waited();
+    const d = seeded(o, { status: "canceled" });
+    queued["GET /customers/cus_1?expand%5B%5D=invoice_settings.default_payment_method"] = [
+      [200, { invoice_settings: { default_payment_method: card("pm_default", own) } }],
+    ];
+    queued[`GET ${PATH}?expand%5B%5D=default_payment_method`] = [
+      [200, { customer: "cus_1", default_payment_method: card("pm_monthly", sub) }],
+    ];
+    expect(await createSubscriptionForOrder(d.client, o)).toBe("created");
+    expect(createdForm().default_payment_method).toBe(used);
   });
 
   it("makes nothing when the renewal is turned off while it is being set up", async () => {

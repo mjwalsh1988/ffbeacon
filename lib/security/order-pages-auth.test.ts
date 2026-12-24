@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Static guards for the Beacon Store: every admin page and action is behind
+ * Static guards for the Beacon Store and Beacon Plus: every admin page and action is behind
  * requireAdmin, the customer pages read through the session client so RLS is what
  * scopes them, nothing pages the Auth user list, and no email address reaches a log
  * line. Same shape as lib/security/league-refresh-public.test.ts.
@@ -59,6 +59,37 @@ describe("admin order actions", () => {
   });
 });
 
+const membershipFiles = walk("app/admin/membership");
+const membershipPages = membershipFiles.filter((p) => p.endsWith("page.tsx"));
+const membershipActions = membershipFiles
+  .filter((p) => !p.endsWith(".test.ts") && /^"use server"/.test(read(p)))
+  .flatMap((path) =>
+    read(path)
+      .split(/^export async function /m)
+      .slice(1)
+      .map((body) => [body.slice(0, body.indexOf("(")), body]),
+  );
+
+describe("admin membership pages and actions", () => {
+  it("finds the four pages and every action", () => {
+    expect(membershipPages.length).toBeGreaterThanOrEqual(4);
+    expect(membershipActions.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(membershipPages)("%s calls requireAdmin before it reads anything", (page) => {
+    const source = read(page);
+    const guard = source.indexOf("await requireAdmin(");
+    const client = source.indexOf("createAdminClient()");
+    expect(guard).toBeGreaterThan(0);
+    if (client >= 0) expect(guard).toBeLessThan(client);
+  });
+
+  it.each(membershipActions)("%s calls requireAdmin first", (_name, body) => {
+    const opening = body.indexOf("{\n");
+    expect(body.slice(opening, opening + 120)).toContain("await requireAdmin(");
+  });
+});
+
 describe("customer order pages", () => {
   const pages = ["app/my-beacon/orders/page.tsx", "app/my-beacon/orders/[order_id]/page.tsx"];
 
@@ -94,6 +125,23 @@ describe("the store as a whole", () => {
   it.each(storeSources)("%s logs no email address", (path) => {
     const logs = read(path).match(/console\.(log|warn|error)\([^;]*;/g) ?? [];
     for (const line of logs) expect(line).not.toMatch(/\bemail\b|customerEmail|\.to\b/i);
+  });
+});
+
+const membershipSources = [...walk("lib/membership"), ...membershipFiles].filter(
+  (p) => !/\.test\.tsx?$/.test(p),
+);
+
+describe("Beacon Plus as a whole", () => {
+  it.each(membershipSources)("%s never lists Auth users and logs no email address", (path) => {
+    const code = read(path).replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).not.toMatch(/\.listUsers\s*\(/);
+    // A fixed message may say "email". What is logged beside it may not be one.
+    const logs = code.match(/console\.(log|warn|error)\([^;]*;/g) ?? [];
+    for (const line of logs) {
+      const values = line.replace(/"[^"\n]*"/g, "");
+      expect(values).not.toMatch(/email|customerEmail|\.to\b/i);
+    }
   });
 });
 

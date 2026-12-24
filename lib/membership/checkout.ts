@@ -15,11 +15,17 @@ import {
 } from "@/lib/commerce/describe";
 import { loadMembershipProducts } from "@/lib/commerce/products";
 import type { Coupon, Product } from "@/lib/commerce/types";
+import { formatEasternLongDate } from "@/lib/datetime";
 import type { MembershipSettings } from "./default-settings";
 import { planPurchase, type PurchasePlan } from "./eligibility";
 import { quoteMembership, renewalAmount, type MembershipQuote } from "./pricing";
 import type { RenewalConsent } from "./consent";
-import { addOnOffers, readReviewPrices, type AddOnOffer } from "./review-prices";
+import {
+  addOnOffers,
+  readReviewPrices,
+  type AddOnOffer,
+  type ReviewPrices,
+} from "./review-prices";
 import {
   gapWords,
   monthlyChoiceText,
@@ -28,8 +34,19 @@ import {
   type MonthlySwitch,
 } from "./season-switch";
 import { seasonWindow } from "./seasons";
-import { loadLiveSubscription, loadPeriodPayments, loadPeriods } from "./store";
-import type { IncludedReview, MembershipContext, MembershipPlan } from "./types";
+import {
+  loadLiveSubscription,
+  loadPeriodPayments,
+  loadPeriods,
+  type LiveSubscription,
+  type PeriodPayment,
+} from "./store";
+import type {
+  IncludedReview,
+  MembershipContext,
+  MembershipPeriod,
+  MembershipPlan,
+} from "./types";
 
 type Client = SupabaseClient<Database>;
 
@@ -45,27 +62,58 @@ export interface MembershipDraft {
   basicReviewCents: number | null;
 }
 
-export async function draftMembership(
-  admin: Client,
-  args: {
-    userId: string;
-    plan: MembershipPlan;
-    reviewAddOn: IncludedReview | null;
-    coupon: Coupon | null;
-    settings: MembershipSettings;
-    now: Date;
-  },
-): Promise<{ ok: true; draft: MembershipDraft } | { ok: false; message: string }> {
-  const { userId, plan, settings, now, coupon } = args;
-  const product = (await loadMembershipProducts(admin))[plan];
-  if (!product) return { ok: false, message: PLAN_NOT_SOLD };
+export type MembershipDrafted =
+  | { ok: true; draft: MembershipDraft }
+  | { ok: false; message: string };
 
-  const periods = await loadPeriods(admin, userId);
-  const [periodPayments, liveSubscription, reviewPrices] = await Promise.all([
-    loadPeriodPayments(admin, periods),
+/** The rows every plan is priced from. */
+export interface MembershipFacts {
+  products: Partial<Record<MembershipPlan, Product>>;
+  periods: MembershipPeriod[];
+  periodPayments: Record<string, PeriodPayment>;
+  liveSubscription: LiveSubscription | null;
+  reviewPrices: ReviewPrices;
+}
+
+/** One read of an account's rows, however many plans are then priced from them. */
+export async function loadMembershipFacts(
+  admin: Client,
+  userId: string,
+  settings: MembershipSettings,
+): Promise<MembershipFacts> {
+  const [products, [periods, periodPayments], liveSubscription, reviewPrices] = await Promise.all([
+    loadMembershipProducts(admin),
+    loadPeriods(admin, userId).then(
+      async (rows) => [rows, await loadPeriodPayments(admin, rows)] as const,
+    ),
     loadLiveSubscription(admin, userId),
     readReviewPrices(admin, settings),
   ]);
+  return { products, periods, periodPayments, liveSubscription, reviewPrices };
+}
+
+interface DraftArgs {
+  plan: MembershipPlan;
+  reviewAddOn: IncludedReview | null;
+  coupon: Coupon | null;
+  settings: MembershipSettings;
+  now: Date;
+}
+
+export async function draftMembership(
+  admin: Client,
+  args: DraftArgs & { userId: string },
+): Promise<MembershipDrafted> {
+  return draftFromFacts(await loadMembershipFacts(admin, args.userId, args.settings), args);
+}
+
+/** One plan priced from rows already read. It reads nothing itself. */
+export function draftFromFacts(facts: MembershipFacts, args: DraftArgs): MembershipDrafted {
+  const { plan, settings, now, coupon } = args;
+  const { periods, periodPayments, liveSubscription, reviewPrices } = facts;
+  const product = facts.products[plan];
+  if (!product) return { ok: false, message: PLAN_NOT_SOLD };
+
   const purchase = planPurchase({
     plan,
     periods,
@@ -109,6 +157,30 @@ function monthlyEnding(
     subscriptionId: monthly.subscriptionId,
     stopsAt: choice === "until-season" ? monthly.stopsAt : null,
     text: monthlyChoiceText(choice, monthly, manual),
+  };
+}
+
+/**
+ * The kept choice, worded for an order that has moved to PayPal or Venmo. Only
+ * month-end changes: monthly stops when the payment is confirmed, so a charge due
+ * before then still happens. `monthly` is null when the renewal it was chosen for
+ * no longer has a charge to name.
+ */
+export function monthlyEndingByHand(
+  context: MembershipContext,
+  monthly: MonthlySwitch | null,
+): MonthlyEnding | null {
+  const ending = context.monthlyEnding ?? null;
+  if (ending?.choice !== "month-end") return ending;
+  if (monthly?.subscriptionId === ending.subscriptionId) {
+    return { ...ending, text: monthlyChoiceText("month-end", monthly, true) };
+  }
+  const starts = context.windowStartsAt
+    ? ` Your season pass starts ${formatEasternLongDate(context.windowStartsAt)}.`
+    : "";
+  return {
+    ...ending,
+    text: `Monthly stops when we confirm your payment. If your card is due for a monthly charge before then, that charge still happens and adds a month of access.${starts}`,
   };
 }
 

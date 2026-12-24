@@ -79,18 +79,20 @@ export function PlusPageView({ model }: { model: PlusPageModel }) {
             </p>
           </section>
 
-          <section aria-labelledby="reviews-title" id="reviews" className="ss-section">
-            <h2 id="reviews-title" className={H2}>
-              The review that comes with it
-            </h2>
-            <div className="mt-4 max-w-[65ch] space-y-4 text-base leading-relaxed text-ink">
-              <p>
-                A Game Plan is built by our model. A team review is written by a person who reads your roster and answers
-                your questions.
-              </p>
-              <p>{model.reviewIncluded}</p>
-            </div>
-          </section>
+          {model.reviewIncluded && (
+            <section aria-labelledby="reviews-title" id="reviews" className="ss-section">
+              <h2 id="reviews-title" className={H2}>
+                The review that comes with it
+              </h2>
+              <div className="mt-4 max-w-[65ch] space-y-4 text-base leading-relaxed text-ink">
+                <p>
+                  A Game Plan is built by our model. A team review is written by a person who reads your roster and
+                  answers your questions.
+                </p>
+                <p>{model.reviewIncluded}</p>
+              </div>
+            </section>
+          )}
 
           <section aria-labelledby="questions-title" id="questions" className="ss-section">
             <h2 id="questions-title" className={`${H2} mb-6`}>

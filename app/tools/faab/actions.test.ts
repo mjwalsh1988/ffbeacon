@@ -536,6 +536,17 @@ describe("decision tool: the request's source never reaches pricing", () => {
     );
   });
 
+  it("passes on whether the team is the reader's own, which only changes wording", async () => {
+    fn("calculateLeagueFaab").mockResolvedValue({ ok: false, error: "x" });
+    fn("calculateAcrossLeagues").mockResolvedValue({ rows: [], notChecked: 0 });
+    const player = { candidateSleeperId: "4046", needLevel: "high" };
+    await runLeagueBid({ ...player, ownTeam: false, sleeperLeagueId: "L1", sleeperRosterId: 3 });
+    await runAllLeagueBids({ ...player, ownTeam: false, sleeperUserId: "sid-1", sleeperLeagueIds: ["L1"] });
+    for (const name of ["calculateLeagueFaab", "calculateAcrossLeagues"]) {
+      expect(fn(name)).toHaveBeenLastCalledWith(kit.admin, expect.objectContaining({ ownTeam: false }));
+    }
+  });
+
   it("runAllLeagueBids prices on FF Beacon values", async () => {
     fn("calculateAcrossLeagues").mockResolvedValue({ rows: [], notChecked: 0 });
     await runAllLeagueBids({
@@ -663,5 +674,20 @@ describe("syncConnectedLeague, the steps", () => {
         range: null,
       },
     ]);
+  });
+});
+
+describe("connectSleeperLeagues, a saved account that could not be read", () => {
+  it("asks for another try, before any claim, and does not say none is saved", async () => {
+    fn("loadSavedSleeperHandle").mockImplementation(async (_client: unknown, options?: { onReadFailed: () => void }) => {
+      options?.onReadFailed();
+      return null;
+    });
+    expect(await connectSleeperLeagues({ season: "2026", saved: true })).toEqual({
+      ok: false,
+      reason: "lookup-failed",
+      error: "We could not read your saved Sleeper account right now. Try again in a moment.",
+    });
+    expect(kit.events).toEqual(["loadSavedSleeperHandle"]);
   });
 });

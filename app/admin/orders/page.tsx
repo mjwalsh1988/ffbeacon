@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/commerce/constants";
-import { lookupCustomers } from "@/lib/commerce/customers";
+import { lookupCustomers, lookupCustomersStrict } from "@/lib/commerce/customers";
 import {
   ADMIN_VIEWS,
   listOrdersForAdmin,
   loadAdminFigures,
+  ORDER_PAGE_SIZE,
   searchKind,
-  searchOrders,
   type AdminView,
 } from "@/lib/commerce/orders";
 import { Pager } from "@/components/admin/pager";
@@ -19,7 +19,7 @@ import { SearchResultLine } from "@/components/admin/search-result-line";
 import { FigureTile } from "@/components/commerce/figure-tile";
 import { OrderList } from "@/components/commerce/order-list";
 import { RevenueBars } from "@/components/commerce/revenue-bars";
-import { customerIdsFrom, loadCustomerOrders } from "./customer-orders";
+import { customerIdsFrom, findOrder, loadCustomerOrders, SEARCH_FAILED } from "./customer-orders";
 import { findOrdersAction } from "./search-action";
 
 export const dynamic = "force-dynamic";
@@ -56,7 +56,8 @@ export default async function AdminOrdersPage({
   // An order number or id only. An email is looked up by findOrdersAction and
   // arrives here as account ids, so no address ever holds one.
   const typed = (sp.q ?? "").trim();
-  const q = searchKind(typed) === "email" ? "" : typed;
+  const kind = searchKind(typed);
+  const q = kind === "order-number" || kind === "id" ? typed : "";
   const customerIds = q ? [] : customerIdsFrom(sp.customer);
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
 
@@ -68,15 +69,20 @@ export default async function AdminOrdersPage({
   const view: AdminView = requested ?? (figures.attention > 0 ? "attention" : "queue");
 
   // A search ignores the tab: the reader is looking for one person or one order.
-  let search = q ? await searchOrders(admin, q, page) : null;
-  if (customerIds.length > 0) {
-    search = { ...(await loadCustomerOrders(admin, customerIds, page)), noCustomer: false };
-  }
-  const list = search ?? (await listOrdersForAdmin(admin, view, page, now));
-  const customers = await lookupCustomers(admin, [
-    ...customerIds.slice(0, 1),
-    ...list.rows.map((row) => row.user_id),
-  ]);
+  const search = q !== "" || customerIds.length > 0;
+  let found = null;
+  if (q) found = await findOrder(admin, q);
+  else if (search) found = await loadCustomerOrders(admin, customerIds, page);
+  const searchFailed = search && !found;
+  const list = search
+    ? (found ?? { rows: [], total: 0, pageSize: ORDER_PAGE_SIZE })
+    : await listOrdersForAdmin(admin, view, page, now);
+  const listed = [...customerIds.slice(0, 1), ...list.rows.map((row) => row.user_id)];
+  let customersUnread = false;
+  const customers = await lookupCustomersStrict(admin, listed).catch(() => {
+    customersUnread = true;
+    return lookupCustomers(admin, listed);
+  });
   const totalPages = Math.max(1, Math.ceil(list.total / list.pageSize));
 
   let searchedFor = q;
@@ -85,7 +91,11 @@ export default async function AdminOrdersPage({
   } else if (customerIds.length > 1) {
     searchedFor = `${customerIds.length} customers with a matching email address`;
   }
-  const emptyMessage = search ? `No orders for ${searchedFor}.` : EMPTY[view];
+  const emptyMessage = searchFailed
+    ? SEARCH_FAILED
+    : search
+      ? `No orders for ${searchedFor}.`
+      : EMPTY[view];
   const searchParamsKept: Record<string, string> = q ? { q } : { customer: customerIds.join(",") };
 
   return (
@@ -150,13 +160,19 @@ export default async function AdminOrdersPage({
       <div className="mt-4">
         {search && (
           <SearchResultLine
-            key={q || customerIds.join(",")}
+            key={`${q || customerIds.join(",")} ${searchFailed}`}
             text={
               list.total === 0
                 ? emptyMessage
                 : `${list.total} ${list.total === 1 ? "order" : "orders"} for ${searchedFor}.`
             }
           />
+        )}
+        {customersUnread && list.rows.length > 0 && (
+          <p className="mb-3 text-sm font-semibold text-signal-danger">
+            Customer names and email addresses could not be read just now. Reload the page to try
+            again.
+          </p>
         )}
         {list.rows.length === 0 && search ? null : list.rows.length === 0 ? (
           <p className="py-6 text-sm text-ink-muted">{emptyMessage}</p>

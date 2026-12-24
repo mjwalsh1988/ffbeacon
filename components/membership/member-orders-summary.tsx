@@ -15,6 +15,7 @@ import { loadPeriods } from "@/lib/membership/store";
 import { loadWaitingRenewal } from "@/lib/membership/waiting-renewal";
 import { readMemberSubscription, readRenewing } from "./member-data";
 import {
+  accessAhead,
   coveredThrough,
   isLiveRenewal,
   keptUntil,
@@ -53,10 +54,10 @@ export async function memberOrdersSummary(session: SupabaseClient<Database>) {
     ) {
       line = `Your membership renews ${day(sub.currentPeriodEnd)} for ${formatMoney(sub.renewalAmountCents)}.`;
     } else if (waiting) {
-      const runs = through ? `Your access runs through ${lastCoveredDay(through.toISOString())}. ` : "";
+      const runs = through ? `Your access runs through ${lastCoveredDay(through.toISOString())}.${accessAhead(periods, now)} ` : "";
       line = `${runs}Your season pass ${seasonRenewalWords(waiting)}.`;
     } else if (through) {
-      line = `Your access runs through ${lastCoveredDay(through.toISOString())}. It does not renew.`;
+      line = `Your access runs through ${lastCoveredDay(through.toISOString())}. It does not renew.${accessAhead(periods, now)}`;
     } else {
       return null;
     }

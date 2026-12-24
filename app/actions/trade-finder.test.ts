@@ -31,9 +31,10 @@ vi.mock("@/lib/trade-finder-cross-league", () => ({
   MAX_CROSS_LEAGUES: 4,
   findCrossLeagueTrade: (...args: unknown[]) => findCrossLeagueTrade(...args),
 }));
+const loadDeclinedKeysForLeagues = vi.fn();
 vi.mock("@/lib/trade-finder-declines", () => ({
-  loadDeclinedKeys: vi.fn(),
-  loadDeclinedKeysForLeagues: async () => ({}),
+  readDeclinedKeys: vi.fn(),
+  loadDeclinedKeysForLeagues: (...args: unknown[]) => loadDeclinedKeysForLeagues(...args),
   recordDecline: vi.fn(),
 }));
 const savedDealLimits = vi.fn();
@@ -54,6 +55,8 @@ vi.mock("@/lib/signal-check/settings", () => ({
 import { findLeagueTrade, findPortfolioTrade } from "./trade-finder";
 
 beforeEach(() => {
+  loadDeclinedKeysForLeagues.mockReset();
+  loadDeclinedKeysForLeagues.mockResolvedValue(new Map());
   savedDealLimits.mockReset();
   savedDealLimits.mockResolvedValue(null);
   loadTradeFinderLeague.mockReset();
@@ -99,7 +102,7 @@ describe("findLeagueTrade, saved choices", () => {
   const A = "11111111-1111-4111-8111-111111111111";
   const B = "22222222-2222-4222-8222-222222222222";
   const limits = { neverGiveIds: new Set([A]), neverGetPlayerIds: new Set([B]) };
-  const search = async (over: object = {}) => {
+  const search = async (over: object = {}, passes: () => Promise<string[]> = async () => ["passed on the game plan"]) => {
     loadTradeFinderLeague.mockResolvedValue({
       myRosterId: 1,
       teams: [
@@ -114,10 +117,10 @@ describe("findLeagueTrade, saved choices", () => {
     });
     const { findTrades } = await import("@/lib/trade-finder/engine");
     const { loadTendencyContext } = await import("@/lib/trade-finder-tendency-context");
-    const { loadDeclinedKeys } = await import("@/lib/trade-finder-declines");
+    const { readDeclinedKeys } = await import("@/lib/trade-finder-declines");
     const { gradeSuggestions } = await import("@/lib/trade-finder-grade");
     vi.mocked(loadTendencyContext).mockResolvedValue({} as never);
-    vi.mocked(loadDeclinedKeys).mockResolvedValue(["passed on the game plan"]);
+    vi.mocked(readDeclinedKeys).mockImplementation(passes);
     vi.mocked(gradeSuggestions).mockResolvedValue([]);
     vi.mocked(findTrades).mockReset();
     vi.mocked(findTrades).mockReturnValue({ suggestions: [], consideredTeams: 1, lineupUnavailable: false, notice: null });
@@ -160,6 +163,26 @@ describe("findLeagueTrade, saved choices", () => {
     expect(unwanted.input).toBeUndefined();
   });
 
+  it("refuse a search that names a player on a team left out", async () => {
+    savedDealLimits.mockResolvedValue({ skipRosterIds: new Set([2]) });
+    const { result, input } = await search({ targetPlayerIds: [B] });
+    expect(result).toEqual({
+      ok: false,
+      error: "Unwanted Player is on a team you left out. Remove that team from your list to search for a deal.",
+    });
+    expect(input).toBeUndefined();
+    expect((await search({ targetPlayerIds: [B], standardPlan: true })).result.ok).toBe(true);
+  });
+
+  it("stop the search when the passes cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { result, input } = await search({}, async () => {
+      throw new Error("down");
+    });
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("you passed on could not be read") });
+    expect(input).toBeUndefined();
+  });
+
   it("stop the search when they cannot be read", async () => {
     savedDealLimits.mockRejectedValue(new Error("down"));
     const { result, input } = await search();
@@ -169,6 +192,13 @@ describe("findLeagueTrade, saved choices", () => {
 });
 
 describe("findPortfolioTrade", () => {
+  it("searches nothing when the passes cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    loadDeclinedKeysForLeagues.mockRejectedValue(new Error("down"));
+    expect((await findPortfolioTrade({ sleeperLeagueIds: ["123"], sleeperUserId: "456" })).ok).toBe(false);
+    expect(findCrossLeagueTrade).not.toHaveBeenCalled();
+  });
+
   it("names the leagues whose saved choices could not be read", async () => {
     const choicesUnread = [{ sleeperLeagueId: "123", name: "Home" }];
     findCrossLeagueTrade.mockResolvedValue({ suggestions: [], nextCursor: 0, examined: 1, remaining: 0, unreadable: 1, customized: [], choicesUnread });

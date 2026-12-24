@@ -1,4 +1,4 @@
-import { loadBlueprintImage, renderPortrait } from "../card";
+import { described, loadBlueprintImage, renderPortrait } from "../card";
 
 export const runtime = "nodejs";
 
@@ -22,5 +22,5 @@ export async function GET(
   const { league_id, roster_id } = await params;
   const load = await loadBlueprintImage(request, league_id, roster_id, { signedLinks: true });
   if (load.kind === "response") return load.response;
-  return renderPortrait(load.card, load.bands, load.cache);
+  return described(await renderPortrait(load.card, load.bands, load.cache), load.description);
 }

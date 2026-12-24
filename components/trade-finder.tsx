@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import {
@@ -36,6 +36,7 @@ import {
   saveSuggestion,
   type TradeFinderMeta,
 } from "@/app/actions/trade-finder";
+import { focusLost } from "@/components/game-plan-choices/focus-lost";
 import { CHOICES_PANEL_ID, PASSED_EVENT, PASSES_CLEARED_EVENT } from "@/components/game-plan-choices/ids";
 import { leaguePath } from "@/lib/league-links";
 import type { SavedTrade } from "@/lib/trade-finder-saves";
@@ -49,6 +50,7 @@ import {
   MAX_NAMED_PLAYERS,
   TRADE_POSITION_LABEL,
   TRADE_STRATEGIES,
+  strategyLabel,
   type SuggestionAsset,
   type TradePosition,
   type TradeStrategy,
@@ -122,6 +124,12 @@ import type { CrossLeagueSuggestion } from "@/lib/trade-finder-cross-league";
  *   moves to the card's heading. That is what makes the arrows and the pass
  *   usable without a mouse: press, and the next deal is where the cursor is.
  *   Save deliberately does NOT move focus, because saving is not navigation.
+ *
+ * WHEN A SAVED CHOICE REFRESHES THE PAGE
+ *   The choices panel above refreshes this page a moment after each save, while
+ *   the reader may already be working in here. So this stays mounted and takes
+ *   the new suggestions in place: the reader's own filters, open tab and focus
+ *   are left alone, and a line says the filters still need a Search.
  */
 
 /**
@@ -229,6 +237,11 @@ type TradeFinderProps = {
   choicesNote?: string | null;
   /** League mode: the page's standard view, which leaves saved choices out. */
   standardPlan?: boolean;
+  /**
+   * League mode: changes when the choices behind `initial` do. A refresh that
+   * leaves it alone keeps what the reader has on screen.
+   */
+  choicesVersion?: string;
   /** portfolio mode */
   sleeperLeagueIds?: string[];
   sleeperUserId?: string | null;
@@ -245,36 +258,27 @@ type TradeFinderProps = {
   positionalWarByPlayer?: Map<string, PositionalWarContext>;
 };
 
-/**
- * Starts the browser over once a cleared pass list has reached the page.
- *
- * The page keys this component on the number of passes it loaded with. A pass
- * made and then cleared in one visit leaves that number where it was, so the
- * shortlist would stay short. The first fresh suggestions after a clear start a
- * new one instead.
- */
-export function TradeFinder(props: TradeFinderProps) {
-  const [starts, setStarts] = useState(0);
-  const initial = useRef(props.initial);
-  const cleared = useRef(false);
-  useEffect(() => {
-    const clear = () => {
-      cleared.current = true;
-    };
-    window.addEventListener(PASSES_CLEARED_EVENT, clear);
-    return () => window.removeEventListener(PASSES_CLEARED_EVENT, clear);
-  }, []);
-  useEffect(() => {
-    if (props.initial === initial.current) return;
-    initial.current = props.initial;
-    if (!cleared.current) return;
-    cleared.current = false;
-    setStarts((n) => n + 1);
-  }, [props.initial]);
-  return <TradeBrowser key={starts} {...props} />;
+/** The side of the toggle a visit opens on. */
+function openingStrategy(props: TradeFinderProps): TradeStrategy {
+  if (props.isDynasty === false) return "contender";
+  if (props.seasonComplete === true) return "value";
+  return props.defaultStrategy ?? "contender";
 }
 
-function TradeBrowser(props: TradeFinderProps) {
+const samePositions = (a: TradePosition[], b: TradePosition[]) =>
+  a.length === b.length && a.every((p) => b.includes(p));
+
+/** What the answer on screen was asked, whatever the controls say by now. */
+type Question = {
+  /** Positions wanted back, with no named player to stand them down. */
+  wanted: boolean;
+  /** Those positions are the ones the member saved. */
+  wantedIsSaved: boolean;
+  positions: boolean;
+  package: boolean;
+};
+
+export function TradeFinder(props: TradeFinderProps) {
   const isLeague = props.mode === "league";
 
   /**
@@ -287,13 +291,7 @@ function TradeBrowser(props: TradeFinderProps) {
    * "contender" for the whole visit.
    */
   const seasonOver = props.seasonComplete === true;
-  const [strategy, setStrategy] = useState<TradeStrategy>(
-    props.isDynasty === false
-      ? "contender"
-      : seasonOver
-        ? "value"
-        : (props.defaultStrategy ?? "contender"),
-  );
+  const [strategy, setStrategy] = useState<TradeStrategy>(openingStrategy(props));
   /**
    * The mode the suggestions on screen were ranked under. The toggle moves
    * `strategy` at once, but nothing is re-ranked until Search, so the full
@@ -304,6 +302,7 @@ function TradeBrowser(props: TradeFinderProps) {
   const [offerPlayerIds, setOfferPlayerIds] = useState<string[]>([]);
   const [wantPositions, setWantPositions] = useState<TradePosition[]>(props.defaultWantPositions ?? []);
   const [givePositions, setGivePositions] = useState<TradePosition[]>([]);
+  const [question, setQuestion] = useState<Question>(openingQuestion(props));
 
   const [tab, setTab] = useState<Tab>("suggestions");
   const [suggestions, setSuggestions] = useState<AnySuggestion[]>(
@@ -323,7 +322,14 @@ function TradeBrowser(props: TradeFinderProps) {
   const [leaguesLeft, setLeaguesLeft] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState("");
+  // Numbered, so a sentence said twice is a new one in the page both times.
+  const [status, setStatus] = useReducer(
+    (last: { text: string; n: number }, text: string) => ({ text, n: last.n + 1 }),
+    { text: "", n: 0 },
+  );
+  /** The last pass was not stored, so the deal is hidden for this visit only. */
+  const [passFailed, setPassFailed] = useState(false);
+  const [savedError, setSavedError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [savePending, setSavePending] = useState(false);
   /** Passes held for this visit. The only pass list a guest gets. */
@@ -334,8 +340,14 @@ function TradeBrowser(props: TradeFinderProps) {
   const [choicesUnread, setChoicesUnread] = useState<{ sleeperLeagueId: string; name: string }[]>([]);
   /** Where the last portfolio search started, so a failed read can be tried again. */
   const searchedFrom = useRef(0);
+  /** Passes were cleared, so the next suggestions to arrive are taken. */
+  const cleared = useRef(false);
   useEffect(() => {
-    const clear = () => setSessionExcluded([]);
+    const clear = () => {
+      cleared.current = true;
+      setSessionExcluded([]);
+      setPassFailed(false);
+    };
     window.addEventListener(PASSES_CLEARED_EVENT, clear);
     return () => window.removeEventListener(PASSES_CLEARED_EVENT, clear);
   }, []);
@@ -351,26 +363,119 @@ function TradeBrowser(props: TradeFinderProps) {
     setSimulatedByKey((prev) => ({ ...prev, [key]: simulatedFrom(impact) }));
   }, []);
 
+  /** Said beside the filters after a refresh, in place of the page's own note. */
+  const [refreshNote, setRefreshNote] = useState<string | null>(null);
+  /** The controls still hold what the saved choices filled in. */
+  const [filledIn, setFilledIn] = useState(true);
+  /** What the page last sent, to tell the reader's own filters from its own. */
+  const taken = useRef({
+    initial: props.initial,
+    version: props.choicesVersion,
+    strategy: openingStrategy(props),
+    positions: props.defaultWantPositions ?? [],
+  });
+  const live = useRef({ props, strategy, wantPositions, givePositions, targetPlayerIds, offerPlayerIds, sessionExcluded });
+  live.current = { props, strategy, wantPositions, givePositions, targetPlayerIds, offerPlayerIds, sessionExcluded };
+  useEffect(() => {
+    const now = live.current;
+    const before = taken.current;
+    const fresh = now.props.initial;
+    if (fresh === before.initial) return;
+    if (!fresh || (now.props.choicesVersion === before.version && !cleared.current)) {
+      taken.current = { ...before, initial: fresh };
+      return;
+    }
+    cleared.current = false;
+    const opening = openingStrategy(now.props);
+    const positions = now.props.defaultWantPositions ?? [];
+    taken.current = { initial: fresh, version: now.props.choicesVersion, strategy: opening, positions };
+
+    const kept = fresh.suggestions.flatMap((s, i) =>
+      now.sessionExcluded.includes(s.key) ? [] : [{ s, grade: fresh.grades[i] ?? null }],
+    );
+    setSuggestions(kept.map((k) => k.s));
+    setGrades(kept.map((k) => k.grade));
+    setIndex(0);
+    setSavedKeys(fresh.savedKeys);
+    setMeta(fresh.meta);
+    setAppliedStrategy(opening);
+    setQuestion(openingQuestion(now.props));
+    setError(null);
+    setCopied(false);
+
+    // A control the reader has not touched follows the new choices. One they
+    // have moved is theirs.
+    const nextStrategy = now.strategy === before.strategy ? opening : now.strategy;
+    const nextWant = samePositions(now.wantPositions, before.positions) ? positions : now.wantPositions;
+    const stillOffered = (ids: string[], players: PlayerOption[] | undefined) =>
+      ids.filter((id) => (players ?? []).some((p) => p.playerId === id));
+    const targets = stillOffered(now.targetPlayerIds, now.props.theirPlayers);
+    const offers = stillOffered(now.offerPlayerIds, now.props.myPlayers);
+    setStrategy(nextStrategy);
+    setWantPositions(nextWant);
+    setTargetPlayerIds(targets);
+    setOfferPlayerIds(offers);
+    setFilledIn(nextStrategy === opening && samePositions(nextWant, positions));
+
+    const gone = now.targetPlayerIds.length + now.offerPlayerIds.length - targets.length - offers.length;
+    const own =
+      nextStrategy !== opening ||
+      !samePositions(nextWant, positions) ||
+      now.givePositions.length + targets.length + offers.length > 0;
+    const note = [
+      gone > 0
+        ? `${gone} ${gone === 1 ? "player you named is" : "players you named are"} not on offer now, so ${gone === 1 ? "that name was" : "those names were"} taken off.`
+        : null,
+      own ? "Your filters are still set, and these trades do not use them yet. Press Search to apply them." : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    setRefreshNote(note || null);
+    if (note) setStatus(note);
+  }, [props.initial]);
+
   const headingId = useId();
+  const errorId = useId();
+  const passFailedId = useId();
   const filtersId = useId();
   const strategyLabelId = useId();
   const passNoteId = useId();
   const evaluationId = useId();
   const cardRef = useRef<HTMLElement>(null);
-  /** The retry button goes once it has worked, so focus needs somewhere to land. */
+  /** Where focus lands when an answer has no card in it. */
   const emptyRef = useRef<HTMLDivElement>(null);
-  const retried = useRef(false);
-  /** Set when the next render should move focus onto the card. */
+  const rootRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const filtersRef = useRef<HTMLHeadingElement>(null);
+  const wantRow = useRef<HTMLDivElement>(null);
+  const giveRow = useRef<HTMLDivElement>(null);
+  /** Set when the next render should move focus onto the answer. */
   const focusNext = useRef(false);
 
   useEffect(() => {
     if (!focusNext.current || pending) return;
     focusNext.current = false;
     const heading = cardRef.current?.querySelector<HTMLElement>("[data-card-focus]");
-    if (heading) heading.focus();
-    else if (retried.current) emptyRef.current?.focus();
-    retried.current = false;
+    // Neither is there after an error, and the control that was pressed is.
+    (heading ?? emptyRef.current)?.focus();
   }, [suggestions, index, saved, savedIndex, tab, pending]);
+
+  /**
+   * The net under every other focus move: a refresh can take away the control
+   * the reader is on. Runs after each render and does nothing unless the last
+   * thing focused in here has left the page and taken focus with it.
+   */
+  const lastFocus = useRef<{ el: Element; inForm: boolean } | null>(null);
+  useEffect(() => {
+    const last = lastFocus.current;
+    if (!last || pending || rootRef.current?.contains(last.el)) return;
+    lastFocus.current = null;
+    if (!focusLost()) return;
+    const answer = last.inForm
+      ? null
+      : (cardRef.current?.querySelector<HTMLElement>("[data-card-focus]") ?? emptyRef.current);
+    (answer ?? filtersRef.current)?.focus();
+  });
 
   const savedSet = useMemo(() => new Set(savedKeys), [savedKeys]);
 
@@ -389,6 +494,7 @@ function TradeBrowser(props: TradeFinderProps) {
       setPending(true);
       setError(null);
       setCopied(false);
+      setRefreshNote(null);
       setHasSearched(true);
       setTab("suggestions");
       focusNext.current = true;
@@ -396,6 +502,17 @@ function TradeBrowser(props: TradeFinderProps) {
       // seconds of silence after pressing a button is indistinguishable from a
       // button that did nothing.
       setStatus("Searching for trades.");
+      const wanted = wantPositions.length > 0 && targetPlayerIds.length === 0;
+      const asking: Question = {
+        wanted,
+        wantedIsSaved: wanted && samePositions(wantPositions, taken.current.positions),
+        positions: wantPositions.length + givePositions.length > 0,
+        // A package is more than one name on ONE side. One player wanted and
+        // one offered is an ordinary two-sided ask, and telling that reader to
+        // "send them in separate deals" is advice about a question they did
+        // not ask.
+        package: targetPlayerIds.length > 1 || offerPlayerIds.length > 1,
+      };
 
       try {
         if (isLeague) {
@@ -427,6 +544,8 @@ function TradeBrowser(props: TradeFinderProps) {
           setIndex(0);
           setMeta(res.meta);
           setAppliedStrategy(strategy);
+          setQuestion(asking);
+          const narrowed = res.meta.limited || asking.wantedIsSaved;
           // On an empty result the notice is the ONLY sentence that says
           // anything the reader can act on: which chip to move, or that the
           // package is too big to price. Announcing the generic line instead
@@ -434,8 +553,8 @@ function TradeBrowser(props: TradeFinderProps) {
           // user the half that does not help.
           setStatus(
             res.suggestions.length === 0 && res.meta.notice
-              ? `${res.meta.notice}${res.meta.limited ? ` ${CHOICES_NARROW}` : ""}`
-              : describeFound(res.suggestions.length, res.meta.limited),
+              ? `${res.meta.notice}${narrowed ? ` ${CHOICES_NARROW}` : ""}`
+              : describeFound(res.suggestions.length, narrowed),
           );
         } else {
           const res = await findPortfolioTrade({
@@ -605,6 +724,9 @@ function TradeBrowser(props: TradeFinderProps) {
    * and looking broken. The suggestion is spliced out of what we already hold
    * rather than triggering a fresh search, so a pass is instant and the reader
    * keeps their place in the ranking instead of being sent back to the top.
+   *
+   * What is said waits for the answer when there is one to wait for. A pass that
+   * was not stored comes back, so it is never called passed.
    */
   const decline = useCallback(async () => {
     if (!current) return;
@@ -619,17 +741,22 @@ function TradeBrowser(props: TradeFinderProps) {
     setGrades(remainingGrades);
     setIndex((i) => Math.min(i, Math.max(0, remaining.length - 1)));
     setCopied(false);
-    focusNext.current = remaining.length > 0;
-    setStatus(
+    focusNext.current = true;
+    const left =
       remaining.length > 0
-        ? `Passed. Showing trade ${Math.min(index + 1, remaining.length)} of ${remaining.length}.`
-        : "Passed. That was the last one we found.",
-    );
+        ? `Showing trade ${Math.min(index + 1, remaining.length)} of ${remaining.length}.`
+        : "That was the last one we found.";
 
-    if (props.isSignedIn && leagueId) {
-      const { stored } = await declineSuggestion({ sleeperLeagueId: leagueId, suggestionKey: current.key });
-      if (stored) window.dispatchEvent(new Event(PASSED_EVENT));
+    if (!props.isSignedIn || !leagueId) {
+      setStatus(`Passed. ${left}`);
+      return;
     }
+    const { stored } = await declineSuggestion({ sleeperLeagueId: leagueId, suggestionKey: current.key }).catch(
+      () => ({ stored: false }),
+    );
+    setPassFailed(!stored);
+    setStatus(stored ? `Passed. ${left}` : `${PASS_NOT_SAVED} ${left}`);
+    if (stored) window.dispatchEvent(new Event(PASSED_EVENT));
   }, [current, grades, index, leagueIdOf, props.isSignedIn, sessionExcluded, suggestions]);
 
   /**
@@ -664,6 +791,8 @@ function TradeBrowser(props: TradeFinderProps) {
         );
         setSaved(nextSaved);
         setSavedIndex((i) => Math.max(0, Math.min(i, nextSaved.length - 1)));
+        // The Remove button goes with the last card.
+        focusNext.current = tab === "saved" && nextSaved.length === 0;
         setStatus(
           nextSaved.length > 0
             ? "Removed from your saved trades."
@@ -720,8 +849,16 @@ function TradeBrowser(props: TradeFinderProps) {
       return;
     }
     setStatus("Loading your saved trades.");
-    const res = await listSavedSuggestions();
-    const list = res.ok ? res.saved : [];
+    setSavedError(null);
+    const res = await listSavedSuggestions().catch(
+      () => ({ ok: false, error: "Your saved trades could not be loaded. Press Saved to try again." }) as const,
+    );
+    if (!res.ok) {
+      setSavedError(res.error);
+      setStatus(res.error);
+      return;
+    }
+    const list = res.saved;
     setSaved(list);
     focusNext.current = list.length > 0;
     setStatus(
@@ -828,11 +965,24 @@ function TradeBrowser(props: TradeFinderProps) {
     );
   };
 
+  /** A failed search is about the suggestions, never about the saved trades. */
+  const searchError = tab === "suggestions" ? error : null;
+  const filterNote = refreshNote ?? (filledIn ? props.choicesNote : null);
+  const firstChip = (row: HTMLDivElement | null) => row?.querySelector<HTMLElement>("button[aria-pressed]")?.focus();
+
   return (
-    <div className="space-y-4">
+    <div
+      ref={rootRef}
+      className="space-y-4"
+      onFocus={(e) => {
+        lastFocus.current = { el: e.target, inForm: formRef.current?.contains(e.target) === true };
+      }}
+    >
       <form
+        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
+          if (pending) return;
           void search(sessionExcluded, isLeague ? 0 : cursor);
         }}
       >
@@ -852,15 +1002,17 @@ function TradeBrowser(props: TradeFinderProps) {
             />
             <h3
               id={filtersId}
-              className="text-[13px] font-bold uppercase tracking-[0.16em] text-ink"
+              ref={filtersRef}
+              tabIndex={-1}
+              className="text-[13px] font-bold uppercase tracking-[0.16em] text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               What you are after
             </h3>
           </div>
 
           <div className="divide-y divide-line-soft">
-            {props.choicesNote && (
-              <p className="px-4 py-3 text-sm leading-relaxed text-ink">{props.choicesNote}</p>
+            {filterNote && (
+              <p className="px-4 py-3 text-sm leading-relaxed text-ink">{filterNote}</p>
             )}
             {/* Both answers are about the season ahead, so neither is asked
                 once it is over. */}
@@ -989,6 +1141,7 @@ function TradeBrowser(props: TradeFinderProps) {
                 independent asks and a reader routinely sets only one of them. */}
             {showPositions && (
               <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
+                <div ref={wantRow}>
                 <PositionFilter
                   side="in"
                   positions={positionsAvailable}
@@ -999,10 +1152,14 @@ function TradeBrowser(props: TradeFinderProps) {
                     announceToggle(position, next.includes(position), "get");
                   }}
                   onClear={() => {
+                    // The Clear button goes with the last position.
+                    firstChip(wantRow.current);
                     setWantPositions([]);
                     setStatus("Cleared the positions you want. Press Search to apply.");
                   }}
                 />
+                </div>
+                <div ref={giveRow}>
                 <PositionFilter
                   side="out"
                   positions={positionsAvailable}
@@ -1013,12 +1170,14 @@ function TradeBrowser(props: TradeFinderProps) {
                     announceToggle(position, next.includes(position), "give");
                   }}
                   onClear={() => {
+                    firstChip(giveRow.current);
                     setGivePositions([]);
                     setStatus(
                       "Cleared the positions you would send. Press Search to apply.",
                     );
                   }}
                 />
+                </div>
               </div>
             )}
 
@@ -1072,9 +1231,11 @@ function TradeBrowser(props: TradeFinderProps) {
                   handed back the trade already on screen. The sentence that sat
                   beside it explained the arrows, which are their own labeled
                   controls twenty pixels lower. */}
+              {/* aria-disabled: a disabled button drops focus while it works. */}
               <button
                 type="submit"
-                disabled={pending}
+                aria-disabled={pending}
+                aria-describedby={!pending && searchError ? errorId : undefined}
                 className="ss-btn ss-btn-violet"
               >
                 {pending ? (
@@ -1098,7 +1259,7 @@ function TradeBrowser(props: TradeFinderProps) {
       {/* Every result, move, pass, and save lands here. Polite so it waits for
           the reader to finish what they were reading rather than cutting in. */}
       <p aria-live="polite" className="sr-only">
-        {status}
+        <span key={status.n}>{status.text}</span>
       </p>
 
       {/* Two toggles over one region, drawn as a segmented strip so they read as
@@ -1169,7 +1330,6 @@ function TradeBrowser(props: TradeFinderProps) {
             aria-disabled={pending}
             onClick={() => {
               if (pending) return;
-              retried.current = true;
               void search(sessionExcluded, searchedFrom.current);
             }}
             className="ss-btn ss-btn-outline ss-btn-sm mt-2"
@@ -1186,16 +1346,27 @@ function TradeBrowser(props: TradeFinderProps) {
         </p>
       )}
 
-      {!pending && error && (
+      {/* Not an alert: the live region above has already said it. */}
+      {!pending && searchError && (
         <p
-          role="alert"
+          id={errorId}
           className="border-l-2 border-line pl-3 text-sm text-signal-danger"
         >
-          {error}
+          {searchError}
         </p>
       )}
 
-      {!pending && !error && shownSuggestion && (
+      {tab === "saved" && savedError && (
+        <p className="border-l-2 border-line pl-3 text-sm text-signal-danger">{savedError}</p>
+      )}
+
+      {tab === "suggestions" && passFailed && (
+        <p id={passFailedId} className="border-l-2 border-line pl-3 text-sm text-signal-danger">
+          {PASS_NOT_SAVED}
+        </p>
+      )}
+
+      {!pending && !searchError && shownSuggestion && (
         // A named region, labeled by the card's own headline, so the deal is
         // one thing a screen reader can jump to and step out of rather than a
         // run of paragraphs between two buttons.
@@ -1324,7 +1495,7 @@ function TradeBrowser(props: TradeFinderProps) {
               <button
                 type="button"
                 onClick={() => void toggleSave()}
-                disabled={savePending}
+                aria-disabled={savePending}
                 aria-label={
                   tab === "saved"
                     ? "Remove this trade from your saved trades"
@@ -1360,7 +1531,7 @@ function TradeBrowser(props: TradeFinderProps) {
                 type="button"
                 onClick={() => void decline()}
                 aria-label="Pass on this trade"
-                aria-describedby={passNoteId}
+                aria-describedby={passFailed ? `${passNoteId} ${passFailedId}` : passNoteId}
                 className="ss-btn ss-btn-outline ss-btn-sm"
               >
                 <ThumbsDown aria-hidden="true" className="h-4 w-4" />
@@ -1418,8 +1589,8 @@ function TradeBrowser(props: TradeFinderProps) {
         </section>
       )}
 
-      {!pending && !error && !shownSuggestion && tab === "saved" && saved !== null && (
-        <div className="py-12">
+      {!pending && !shownSuggestion && tab === "saved" && saved !== null && (
+        <div ref={emptyRef} tabIndex={-1} className="py-12">
           <p className="flex items-center gap-2 text-base font-semibold text-ink">
             <Bookmark aria-hidden="true" className="h-4 w-4 text-ink-subtle" />
             No saved trades yet.
@@ -1430,27 +1601,29 @@ function TradeBrowser(props: TradeFinderProps) {
         </div>
       )}
 
-      {!pending && !error && !shownSuggestion && tab === "suggestions" && hasSearched && (
+      {!pending && !searchError && !shownSuggestion && tab === "suggestions" && hasSearched && (
         <EmptyState
           rootRef={emptyRef}
           customized={customized.length > 0}
           mode={props.mode}
           meta={meta}
           seasonComplete={seasonOver}
-          strategy={strategy}
+          strategy={appliedStrategy}
           leaguesLeft={leaguesLeft}
           declinedAll={sessionExcluded.length > 0}
-          positionAsk={wantPositions.length + givePositions.length > 0}
-          // A package is more than one name on ONE side. One player wanted and
-          // one offered is an ordinary two-sided ask, and telling that reader
-          // to "send them in separate deals" is advice about a question they
-          // did not ask.
-          packageAsk={targetPlayerIds.length > 1 || offerPlayerIds.length > 1}
+          question={question}
         />
       )}
     </div>
   );
 }
+
+function openingQuestion(props: TradeFinderProps): Question {
+  const wanted = (props.defaultWantPositions?.length ?? 0) > 0;
+  return { wanted, wantedIsSaved: wanted, positions: wanted, package: false };
+}
+
+const PASS_NOT_SAVED = "Hidden for this visit only. Your pass could not be saved, so that trade may come back.";
 
 /** Said beside an empty answer that saved choices had a part in. */
 const CHOICES_NARROW = "Your saved choices narrow this search, so removing one may open something up.";
@@ -1543,8 +1716,7 @@ function EmptyState({
   strategy,
   leaguesLeft,
   declinedAll,
-  positionAsk,
-  packageAsk,
+  question,
 }: {
   rootRef: React.Ref<HTMLDivElement>;
   /** Portfolio mode: saved choices were used in at least one league searched. */
@@ -1564,25 +1736,13 @@ function EmptyState({
   leaguesLeft: number | null;
   declinedAll: boolean;
   /**
-   * Whether a position filter was part of the question.
-   *
-   * A fifth reason, and the newest one. Asking for a kicker back and a
-   * quarterback out is a question a real league can answer with nothing, and a
-   * reader who has just pressed four chips deserves to be pointed at them rather
-   * than at a generic suggestion to ask for something else.
+   * The question this answers, so the reader is pointed at the control that
+   * narrowed it: the positions, or more than one name on a side. A league can
+   * hold no level deal for two players together and several for either alone.
    */
-  positionAsk: boolean;
-  /**
-   * Whether the reader pinned MORE THAN ONE player to the search.
-   *
-   * A package is a much narrower question than a single name, and a league can
-   * quite honestly hold no level deal for two specific players moving
-   * together while holding several for either of them alone. Pointing at the
-   * chips is more use than a generic suggestion to ask for something else.
-   */
-  packageAsk: boolean;
+  question: Question;
 }) {
-  const limited = mode === "league" ? meta?.limited === true : customized;
+  const limited = mode === "league" ? meta?.limited === true || question.wantedIsSaved : customized;
   return (
     <div ref={rootRef} tabIndex={-1} className="py-12">
       <p className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -1605,14 +1765,18 @@ function EmptyState({
               // chips looking for a cause somewhere else. They can co-occur:
               // the position gate runs BEFORE the lineup floor, so a floored
               // deal did satisfy the chips.
-              `${meta.notice}${positionAsk ? " The positions you picked narrow it further, so clearing one may open something up." : ""}`
+              `${meta.notice}${question.positions ? ` ${question.wantedIsSaved ? "Your saved positions" : "The positions you picked"} narrow it further, so clearing them may open something up.` : ""}`
             : declinedAll
               ? "Search again for a fresh set, or change what you are after."
+              : meta && meta.consideredTeams === 0 && question.wanted
+                ? // The positions come first: a team can have plenty it would
+                  // move and none of it where the reader asked.
+                  `No other team has a player at ${question.wantedIsSaved ? "your saved positions" : "those positions"} that it would move. Clear the positions above, or add another, to look wider.`
               : meta && meta.consideredTeams === 0
                 ? `No other team has a piece it would move ${limited ? "once your saved choices are applied" : "yet"}.`
-                : packageAsk
+                : question.package
                   ? "Nothing comes back level for those players as one package. Remove one of them, or send them in separate deals."
-                  : positionAsk
+                  : question.positions
                     ? "Nothing that fits those positions comes back level. Widen them, or clear one side."
                     : "Nothing we could build helps you or would be accepted. Name a player above to see what he would cost, or what he would bring back."}
         </p>
@@ -1626,7 +1790,7 @@ function EmptyState({
                 // do know: which question was asked. Without it this is the
                 // exact "no trade to suggest" that the league page's own notice
                 // exists to avoid.
-                "Every league we can read has been searched, and nothing in them adds points to your starting lineup. Switch to Value to see the deals that win on what the pieces are worth."
+                `Every league we can read has been searched, and nothing in them adds points to your starting lineup. Switch to ${strategyLabel("value")} to see the deals that win on what the pieces are worth.`
               : "Every league we can read has been searched."}
         </p>
       )}

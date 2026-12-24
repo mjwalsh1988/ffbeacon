@@ -2,6 +2,10 @@ import type { LockedLeaguePage } from "@/lib/league-locked-pages";
 import { ExampleGamePlan } from "./example-game-plan";
 import { GamePlanIncludes } from "./game-plan-includes";
 
+/** Ends the signed-out link preview: a free account opens the grade, not the plan. */
+export const PREMIUM_PREVIEW_CLOSING =
+  "The overall grade is free to see with an account. The full plan is part of Beacon Plus.";
+
 /**
  * The sign-in notice for the Game Plan once it is part of Beacon Plus. A
  * signed-out reader gets no league work and no grade; the example and the list

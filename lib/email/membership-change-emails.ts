@@ -47,6 +47,25 @@ export const chargeWords = ({ renewsAt, amountCents }: Charge): string =>
 export const seasonStillRenews = (season: Charge): string =>
   `You still have a season pass renewal: ${chargeWords(season)}. You canceled monthly only.`;
 
+/** Both were to stop, and the season pass renewal could not be. */
+export const seasonNotStopped = (season: Charge): string =>
+  `We could not cancel your season pass renewal. It is still on: ${chargeWords(season)}.`;
+
+/** A monthly renewal left on when the season pass renewal alone is canceled. */
+export interface MonthlyStillOn {
+  /** When it is set to stop, or null when no stop date is set. */
+  stopsAt: string | null;
+  /** Its next charge, or null when that date is not known. */
+  charge: Charge | null;
+}
+
+export const monthlyStillRenews = ({ stopsAt, charge }: MonthlyStillOn): string => {
+  if (stopsAt) return `Your monthly renewal is still on. It stops ${day(stopsAt)}.`;
+  return charge
+    ? `Your monthly renewal is still on: ${chargeWords(charge)}.`
+    : "Your monthly renewal is still on.";
+};
+
 function build(subject: string, paragraphs: string[]): BuiltEmail {
   const { html, text } = buildBrandedEmail({
     title: subject,
@@ -65,14 +84,22 @@ export interface CanceledRenewal {
   access: AccessOutline;
   /** The season pass renewal that is still on after this, or null. */
   seasonStillOn: Charge | null;
-  /** For "season" alone: when the monthly renewal that is still on stops, or null. */
-  monthlyUntil?: string | null;
+  /** For "season" alone: the monthly renewal that is still on after this, or null. */
+  monthlyStillOn?: MonthlyStillOn | null;
 }
 
 export function buildRenewalCanceledEmail(canceled: CanceledRenewal, now: Date): BuiltEmail {
-  const { scope, seasonStillOn, monthlyUntil } = canceled;
+  const { scope, seasonStillOn, monthlyStillOn } = canceled;
   const access = accessSentence(canceled.access, now);
   const lines = (...all: string[]) => all.filter(Boolean);
+  if (seasonStillOn && scope === "both") {
+    return build("Your season pass renewal is still on", [
+      "Your monthly renewal is canceled. Monthly will not be charged again.",
+      seasonNotStopped(seasonStillOn),
+      "To cancel it, open your membership page and cancel the season pass renewal there. You keep the season pass you already paid for.",
+      ...lines(access),
+    ]);
+  }
   if (seasonStillOn) {
     return build(
       "Your monthly Beacon Plus renewal is canceled",
@@ -89,9 +116,7 @@ export function buildRenewalCanceledEmail(canceled: CanceledRenewal, now: Date):
       "Your season pass renewal is canceled",
       lines(
         "Your season pass renewal is canceled. You keep the season pass you already paid for.",
-        monthlyUntil
-          ? `Your monthly renewal is still on. It stops ${day(monthlyUntil)}.`
-          : "You will not be charged again.",
+        monthlyStillOn ? monthlyStillRenews(monthlyStillOn) : "You will not be charged again.",
         access,
       ),
     );

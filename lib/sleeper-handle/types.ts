@@ -64,17 +64,44 @@ export type SleeperViewer = {
  *   member-unsaved     signed in, no handle              form + a separate save form
  *   member-saved       signed in, handle, clean URL      card, auto-run, no form
  *   member-overridden  signed in, handle, ?username=x    card in "from this link" mode
+ *
+ * `readFailed` on the first two means the saved account could not be read, so
+ * the state is not known to be true: the lookup form shows, with a line saying
+ * so, and nothing asks the reader to sign in or to save an account.
  */
 export type HandleGateState =
-  | { kind: "guest" }
+  | { kind: "guest"; readFailed?: true }
   /** `limit` is left out when it could not be read. */
-  | { kind: "member-unsaved"; limit?: SleeperSaveLimit }
+  | { kind: "member-unsaved"; limit?: SleeperSaveLimit; readFailed?: true }
   | { kind: "member-saved"; handle: SavedSleeperHandle }
   | {
       kind: "member-overridden";
       handle: SavedSleeperHandle;
       viewer: SleeperViewer;
     };
+
+/** What a reader is told when their saved account could not be read. */
+export const ACCOUNT_UNREAD_MESSAGE =
+  "We could not read your saved Sleeper account right now. Reload the page.";
+
+/** The same, as the answer to something the reader can press again. */
+export const ACCOUNT_UNREAD_RETRY =
+  "We could not read your saved Sleeper account right now. Try again in a moment.";
+
+/**
+ * A resolved gate state, marked when `onReadFailed` was called on the way. A
+ * state that carries a saved account was read, so it is never marked.
+ */
+export function withReadFailed(state: HandleGateState, failed: boolean): HandleGateState {
+  return failed && (state.kind === "guest" || state.kind === "member-unsaved")
+    ? { ...state, readFailed: true }
+    : state;
+}
+
+/** True when a gate state says nothing about the reader because a read failed. */
+export function gateReadFailed(state: HandleGateState): boolean {
+  return (state.kind === "guest" || state.kind === "member-unsaved") && state.readFailed === true;
+}
 
 /** The viewer a gate state is acting for, or null when there is none. */
 export function gateViewer(state: HandleGateState): SleeperViewer | null {

@@ -6,6 +6,9 @@
  * timeline row here is internal. The fulfillment status is left alone, because the
  * admin decides and a delivered review is not undelivered.
  *
+ * EVENTS CAN ARRIVE OUT OF ORDER. A "created" event that Stripe retries after the
+ * dispute closed adds its timeline row and never reopens it.
+ *
  * `disputeOutcome` is the pure decision; `applyDisputeEvent` makes the writes.
  */
 
@@ -58,12 +61,23 @@ export type DisputeOutcome = {
   notify: "opened" | "closed" | null;
 };
 
+/** Whether the order already holds the result of this dispute. */
+function alreadyClosed(
+  order: Pick<Order, "dispute_id" | "dispute_status">,
+  dispute: StripeDispute,
+): boolean {
+  if (!order.dispute_status || order.dispute_status === "open") return false;
+  // A result with no id was stored by a closed event that came first.
+  return !order.dispute_id || order.dispute_id === dispute.id;
+}
+
 /** The decision for one event. Pure. */
 export function disputeOutcome(
   type: DisputeEventType,
   dispute: StripeDispute,
   target: DisputeTarget,
   eventIso: string,
+  order: Pick<Order, "dispute_id" | "dispute_status">,
 ): DisputeOutcome {
   if (target === "duplicate") {
     return {
@@ -76,6 +90,17 @@ export function disputeOutcome(
 
   switch (type) {
     case "charge.dispute.created":
+      if (alreadyClosed(order, dispute)) {
+        return {
+          columns: { disputed_at: eventIso },
+          event: {
+            kind: "dispute_opened",
+            title: "Chargeback opened (this notice arrived after it closed)",
+          },
+          refundCents: 0,
+          notify: null,
+        };
+      }
       return {
         columns: {
           dispute_id: dispute.id ?? null,
@@ -103,7 +128,8 @@ export function disputeOutcome(
     case "charge.dispute.closed": {
       const status = closedStatus(dispute.status);
       return {
-        columns: { dispute_status: status },
+        // The id is what a late "created" event is matched against.
+        columns: { ...(dispute.id ? { dispute_id: dispute.id } : {}), dispute_status: status },
         event: { kind: "dispute_closed", title: `Chargeback closed: ${closedWord(status)}` },
         refundCents: status === "lost" ? (dispute.amount ?? 0) : 0,
         notify: "closed",
@@ -133,11 +159,21 @@ export async function applyDisputeEvent(
   eventIso: string,
   settings: CommerceSettings,
 ): Promise<DisputeNotice | null> {
-  const outcome = disputeOutcome(type, dispute, target, eventIso);
+  const outcome = disputeOutcome(type, dispute, target, eventIso, order);
 
   if (Object.keys(outcome.columns).length > 0) {
-    const { error } = await admin.from("orders").update(outcome.columns).eq("id", order.id);
+    const write = admin.from("orders").update(outcome.columns).eq("id", order.id);
+    // Conditional on the status the decision was made from, so a closed event handled
+    // at the same moment is not overwritten. Thrown, so Stripe sends this one again.
+    const { data, error } = await (
+      order.dispute_status
+        ? write.eq("dispute_status", order.dispute_status)
+        : write.is("dispute_status", null)
+    )
+      .select("id")
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (!data) throw new Error("The chargeback status changed. Try again.");
   }
 
   await insertEvent(admin, {

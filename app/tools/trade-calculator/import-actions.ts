@@ -21,7 +21,7 @@ import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
 } from "@/lib/sleeper-handle/resolve";
-import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
+import { ACCOUNT_UNREAD_RETRY, type SavedSleeperHandle } from "@/lib/sleeper-handle/types";
 import { INVALID_HANDLE_MESSAGE, normalizeSleeperHandle } from "@/lib/sleeper-handle/validate";
 import {
   deriveLeagueFormat,
@@ -122,18 +122,23 @@ type ImportIdentity = {
 };
 
 /**
- * The signed-in reader and the Sleeper handle they saved, or null.
+ * The signed-in reader and the Sleeper handle they saved, or null. "unread" is
+ * a failed read, which says nothing about whether one is saved.
  *
  * The handle comes from `lib/sleeper-handle/resolve.ts`, which is the one
  * module allowed to read it (D1).
  */
-async function savedIdentity(): Promise<ImportIdentity | null> {
+async function savedIdentity(): Promise<ImportIdentity | "unread" | null> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const handle = await loadSavedSleeperHandle(supabase);
+  let accountUnread = false;
+  const handle = await loadSavedSleeperHandle(supabase, {
+    onReadFailed: () => void (accountUnread = true),
+  });
+  if (accountUnread) return "unread";
   if (!handle) return null;
   return { supabase, userId: user.id, handle };
 }
@@ -175,19 +180,31 @@ type ImportSubject =
  * or their saved one. A looked-up id comes back from the browser, and that is
  * safe: it only decides which public Sleeper league list is read, and nothing
  * is unlocked or saved on the strength of it. Either way a session is needed.
+ *
+ * `claim` runs once the session is known and before anything asks Sleeper, so
+ * a caller repeating a refused request spends its own limit and not the shared
+ * Sleeper budget.
  */
-async function importSubject(lookupUserId: string | undefined): Promise<ImportSubject> {
+async function importSubject(
+  lookupUserId: string | undefined,
+  claim: () => Promise<boolean>,
+): Promise<ImportSubject> {
   if (lookupUserId !== undefined) {
     const { data } = await (await createClient()).auth.getUser();
     if (!data.user) return { ok: false, error: "Sign in to import a trade." };
+    if (!(await claim())) return { ok: false, error: SLOW_DOWN };
     return { ok: true, userId: data.user.id, sleeperUserId: lookupUserId };
   }
   const id = await savedIdentity();
+  if (id === "unread") return { ok: false, error: ACCOUNT_UNREAD_RETRY };
   if (!id) return { ok: false, error: "Sign in and save your Sleeper username first." };
+  if (!(await claim())) return { ok: false, error: SLOW_DOWN };
   const { id: sleeperUserId, error } = await sleeperUserIdFor(id);
   if (!sleeperUserId) return { ok: false, error: error! };
   return { ok: true, userId: id.userId, sleeperUserId };
 }
+
+const SLOW_DOWN = "Slow down a moment and try that again.";
 
 const notLinked = (lookupUserId: string | undefined) =>
   lookupUserId === undefined
@@ -205,7 +222,7 @@ async function lookedUpIdentity(raw: unknown): Promise<SavedSleeperHandle | { er
   const { data } = await (await createClient()).auth.getUser();
   if (!data.user) return { error: "Sign in to import a trade." };
   if (!(await claimImportSlot("signal_check_import_lookup", IMPORT_LOOKUP_MAX))) {
-    return { error: "Slow down a moment and try that again." };
+    return { error: SLOW_DOWN };
   }
   const found = await lookupSleeperUser(username);
   if (found.status === "failed") {
@@ -244,6 +261,7 @@ export async function listImportLeagues(
     sleeperUserId = found.sleeperUserId!;
   } else {
     const id = await savedIdentity();
+    if (id === "unread") return { ok: false, error: ACCOUNT_UNREAD_RETRY };
     if (!id) {
       return {
         ok: false,
@@ -375,18 +393,14 @@ export async function listLeagueTrades(
   if (!settings.enabled || !settings.sleeperImportsEnabled) {
     return { ok: false, error: "Sleeper imports are currently unavailable." };
   }
-  const subject = await importSubject(lookupUserId);
+  // One slot covers the ownership request and pulseLeague after it.
+  const subject = await importSubject(lookupUserId, () =>
+    claimImportSlot("signal_check_import_trades", IMPORT_TRADES_MAX),
+  );
   if (!subject.ok) return subject;
   const owns = await userOwnsLeague(subject.sleeperUserId, sleeperLeagueId);
   if (owns === null) return { ok: false, error: OWNERSHIP_UNANSWERED };
   if (!owns) return { ok: false, error: notLinked(lookupUserId) };
-
-  // After the cheap checks, before pulseLeague, which is the expensive half.
-  if (
-    !(await claimImportSlot("signal_check_import_trades", IMPORT_TRADES_MAX))
-  ) {
-    return { ok: false, error: "Slow down a moment and try that again." };
-  }
 
   const pulse = await pulseLeague(admin, sleeperLeagueId);
   if (!pulse.ok)
@@ -511,20 +525,15 @@ export async function importAndAnalyze(args: {
     return { ok: false, error: "Sleeper imports are currently unavailable." };
   }
 
-  const subject = await importSubject(lookupUserId);
+  // Same reasoning as listLeagueTrades. Lower than the trade list's limit,
+  // because this one also runs a full analysis.
+  const subject = await importSubject(lookupUserId, () =>
+    claimImportSlot("signal_check_import_analyze", IMPORT_ANALYZE_MAX),
+  );
   if (!subject.ok) return subject;
   const owns = await userOwnsLeague(subject.sleeperUserId, sleeperLeagueId);
   if (owns === null) return { ok: false, error: OWNERSHIP_UNANSWERED };
   if (!owns) return { ok: false, error: notLinked(lookupUserId) };
-
-  // Same reasoning as listLeagueTrades: the ownership check above rests on a
-  // self-asserted id, so the meter is the guard that actually holds. Lower
-  // than the trade list's, because this one also runs a full analysis.
-  if (
-    !(await claimImportSlot("signal_check_import_analyze", IMPORT_ANALYZE_MAX))
-  ) {
-    return { ok: false, error: "Slow down a moment and try that again." };
-  }
 
   const pulse = await pulseLeague(admin, sleeperLeagueId);
   if (!pulse.ok)

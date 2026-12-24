@@ -4,6 +4,7 @@ import { useId } from "react";
 import { CircleDollarSign, ShieldAlert } from "lucide-react";
 import type { BidView } from "./bid-view";
 import type { MarketRead } from "@/lib/faab/types";
+import { teamWords } from "@/lib/faab/team-words";
 
 /**
  * The money in the room, spelled out. League mode only.
@@ -17,24 +18,25 @@ import type { MarketRead } from "@/lib/faab/types";
 export function MarketCard({ view, market }: { view: BidView; market: MarketRead }) {
   const headingId = `${useId()}-market`;
   const lines: string[] = [];
+  const w = teamWords(view.ownTeam);
 
   if (market.richestRivalBudget === null) {
-    lines.push(`You have ${market.yourBudget} FAAB left.`);
+    lines.push(`${w.You} ${w.have} ${market.yourBudget} FAAB left.`);
   } else if (market.everyoneAtFullBudget) {
     lines.push(
-      `Every team still holds the full ${market.leagueTotalBudget ?? market.yourBudget}, you included. Nobody can be priced out yet.`,
+      `Every team still holds the full ${market.leagueTotalBudget ?? market.yourBudget}, ${w.you} included. Nobody can be priced out yet.`,
     );
   } else if (market.richestRivalBudget > market.yourBudget) {
     lines.push(
-      `You have ${market.yourBudget} FAAB and ${market.rivalsAtLeastAsRich} of the other teams can match or beat that, the richest with ${market.richestRivalBudget}.`,
+      `${w.You} ${w.have} ${market.yourBudget} FAAB and ${market.rivalsAtLeastAsRich} of the other teams can match or beat that, the richest with ${market.richestRivalBudget}.`,
     );
   } else if (market.richestRivalBudget === market.yourBudget) {
     lines.push(
-      `You have ${market.yourBudget} FAAB and so does the richest rival. Nobody here can outspend anybody.`,
+      `${w.You} ${w.have} ${market.yourBudget} FAAB and so does the richest rival. Nobody here can outspend anybody.`,
     );
   } else {
     lines.push(
-      `You have ${market.yourBudget} FAAB and the richest rival has ${market.richestRivalBudget}, so nobody can take him past ${market.richestRivalBudget}.`,
+      `${w.You} ${w.have} ${market.yourBudget} FAAB and the richest rival has ${market.richestRivalBudget}, so nobody can take him past ${market.richestRivalBudget}.`,
     );
   }
 
@@ -48,7 +50,7 @@ export function MarketCard({ view, market }: { view: BidView; market: MarketRead
 
   if (view.heat && view.heat.samples > 0) {
     lines.push(
-      `Your league pays ${view.heat.value.toFixed(1)} times the usual price for contested adds, measured over ${view.heat.samples} past auction${view.heat.samples === 1 ? "" : "s"}.`,
+      `${w.YourLeague} pays ${view.heat.value.toFixed(1)} times the usual price for contested adds, measured over ${view.heat.samples} past auction${view.heat.samples === 1 ? "" : "s"}.`,
     );
   }
 
@@ -96,7 +98,7 @@ export function MarketCard({ view, market }: { view: BidView; market: MarketRead
           />
           <span>
             {view.rosteredBy} already has him here, so this is what he would be
-            worth to you rather than what you can bid.
+            worth to {w.you} rather than what {view.ownTeam === false ? "it" : "you"} can bid.
           </span>
         </p>
       )}

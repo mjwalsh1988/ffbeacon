@@ -5,7 +5,9 @@
  * A member email is claimed before it is sent: its "email_sent" membership event
  * is written first with status "sending" and finished after. Two runs for one
  * occasion can both pass the first read, so each looks again after claiming and
- * the earliest claim sends. A failed attempt gives the occasion back.
+ * the earliest claim sends. A failed attempt gives the occasion back, and so does a
+ * claim whose run died before it finished. The hourly run tries the declined card
+ * and membership ended emails again (unsentMembershipEmails).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -20,14 +22,28 @@ import type { BuiltEmail } from "@/lib/email/order-emails";
 type Client = SupabaseClient<Database>;
 type EmailStatus = "sending" | "sent" | "failed" | "skipped";
 
+/** The two the hourly run builds and sends again. */
+type RetriedTemplate = "payment_failed" | "membership_ended";
+
 export interface MembershipEmailArgs {
   userId: string;
-  subscriptionId: string;
-  template: "payment_failed" | "membership_ended";
+  /** Null when the email is about a renewal that has not been set up yet. */
+  subscriptionId: string | null;
+  /** An admin_ email that fails is not sent again: the admin is told to write. */
+  template: RetriedTemplate | "admin_renewal_on" | "admin_renewal_off" | "admin_plan_change";
   /** The occasion, such as an invoice id. A sent or skipped one is never repeated. */
   key: string;
   email: BuiltEmail;
 }
+
+const DAY_MS = 86_400_000;
+const PAGE = 500;
+/** No run lives this long, so whatever claimed the email is gone. */
+const STALE_CLAIM_MS = 15 * 60 * 1000;
+/** The hourly run leaves a claim alone for this long. */
+const RETRY_CLAIM_AFTER_MS = 60 * 60 * 1000;
+/** An email is tried again for this many days after its first attempt. */
+const RETRY_DAYS = 3;
 
 const title = (status: EmailStatus, subject: string) => `Email ${status}: ${subject}`.slice(0, 160);
 
@@ -36,20 +52,38 @@ const record = (args: MembershipEmailArgs, status: EmailStatus, error: string | 
   data: { template: args.template, key: args.key, status, error } as Json,
 });
 
+interface Attempt {
+  id: string;
+  title: string;
+  data: { status?: string } | null;
+  created_at: string;
+}
+
 /** The attempts for one occasion that did not fail, earliest first. */
-async function standingAttempts(admin: Client, key: string): Promise<string[]> {
+async function standingAttempts(admin: Client, key: string): Promise<Attempt[]> {
   const { data, error } = await admin
     .from("membership_events")
-    .select("id, data")
+    .select("id, title, data, created_at")
     .eq("kind", "email_sent")
     .eq("data->>key", key)
     .order("created_at")
     .order("id")
     .limit(100);
   if (error) throw new Error(error.message);
-  return (data ?? [])
-    .filter((row) => (row.data as { status?: string } | null)?.status !== "failed")
-    .map((row) => row.id);
+  return ((data ?? []) as Attempt[]).filter((row) => row.data?.status !== "failed");
+}
+
+/** Mark a claim whose run died as failed, which gives the occasion back. */
+async function releaseClaim(admin: Client, claim: Attempt): Promise<void> {
+  const { error } = await admin
+    .from("membership_events")
+    .update({
+      title: claim.title.replace(/^Email sending:/, "Email failed:"),
+      data: { ...claim.data, status: "failed", error: "The run sending it stopped" } as Json,
+    })
+    .eq("id", claim.id)
+    .eq("data->>status", "sending");
+  if (error) throw new Error(error.message);
 }
 
 async function finish(
@@ -68,7 +102,12 @@ async function finish(
 
 /** The id of the claim that may send, or null when another run has the occasion. */
 async function claimEmail(admin: Client, args: MembershipEmailArgs): Promise<string | null> {
-  if ((await standingAttempts(admin, args.key)).length > 0) return null;
+  for (const attempt of await standingAttempts(admin, args.key)) {
+    const stale = Date.now() - Date.parse(attempt.created_at) > STALE_CLAIM_MS;
+    if (attempt.data?.status !== "sending" || !stale) return null;
+    // It may have gone out just before the run died. Twice is better than never.
+    await releaseClaim(admin, attempt);
+  }
   const { data, error } = await admin
     .from("membership_events")
     .insert({
@@ -83,7 +122,7 @@ async function claimEmail(admin: Client, args: MembershipEmailArgs): Promise<str
   // A unique index on the key refuses the second claim outright.
   if (error?.code === "23505") return null;
   if (error || !data) throw new Error(error?.message ?? "The email was not claimed.");
-  if ((await standingAttempts(admin, args.key))[0] === data.id) return data.id;
+  if ((await standingAttempts(admin, args.key))[0]?.id === data.id) return data.id;
   await finish(admin, data.id, args, "failed", "Another run was already sending it");
   return null;
 }
@@ -109,6 +148,50 @@ export async function sendMembershipEmail(
     error = err instanceof Error ? err.message : String(err);
   }
   await finish(admin, claim, args, status, error);
+}
+
+export interface UnsentEmail {
+  key: string;
+  template: RetriedTemplate;
+  subscriptionId: string;
+}
+
+/** The emails whose every attempt so far failed or was cut off, oldest first. */
+export async function unsentMembershipEmails(admin: Client, now: Date): Promise<UnsentEmail[]> {
+  const ago = (ms: number) => now.getTime() - ms;
+  const found = new Map<string, UnsentEmail & { firstAt: number; settled: boolean }>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin
+      .from("membership_events")
+      .select("id, subscription_id, data, created_at")
+      .eq("kind", "email_sent")
+      .in("data->>template", ["payment_failed", "membership_ended"])
+      // Twice as far back, so a retry is not taken for the first attempt.
+      .gte("created_at", new Date(ago(2 * RETRY_DAYS * DAY_MS)).toISOString())
+      .order("created_at")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) {
+      const { key, status, template } = (row.data ?? {}) as Record<string, string | undefined>;
+      if (!key || !row.subscription_id) continue;
+      const at = Date.parse(row.created_at);
+      const email = found.get(key) ?? {
+        key,
+        template: template as UnsentEmail["template"],
+        subscriptionId: row.subscription_id,
+        firstAt: at,
+        settled: false,
+      };
+      const cutOff = status === "sending" && at < ago(RETRY_CLAIM_AFTER_MS);
+      if (status !== "failed" && !cutOff) email.settled = true;
+      found.set(key, email);
+    }
+    if ((data?.length ?? 0) < PAGE) break;
+  }
+  return [...found.values()]
+    .filter((email) => !email.settled && email.firstAt > ago(RETRY_DAYS * DAY_MS))
+    .map(({ key, template, subscriptionId }) => ({ key, template, subscriptionId }));
 }
 
 /** A renewal the admin has to look at in Stripe. Always sent; never throws. */

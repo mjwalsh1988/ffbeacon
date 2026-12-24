@@ -72,12 +72,12 @@ describe("the bar hears a league picked inside a tool", () => {
     expect(strip).toMatch(/action: null,\s*tradeLine: undefined,/);
   });
 
-  it("the FAAB panel never refreshes the page for it and stays quiet on a shared link", () => {
+  it("the FAAB panel never refreshes the page for it and stays quiet on somebody else's leagues", () => {
     const panel = read("app", "tools", "faab", "league-panel.tsx");
     const at = panel.indexOf("void rememberCurrentLeague(id)");
     const block = panel.slice(at - 300, at + 300);
     expect(block).not.toContain("router.refresh");
-    expect(block).toContain('urlViewer?.source !== "url"');
-    expect(block).toContain("if (leagueName && ownLeagues) announceCurrentLeague(");
+    expect(block).toContain("if (!ownList) return;");
+    expect(block).toContain("if (leagueName) announceCurrentLeague(");
   });
 });

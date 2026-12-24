@@ -6,7 +6,7 @@ import { bustMemo } from "@/lib/memo-ttl";
 import { DEFAULT_MEMBERSHIP_SETTINGS as settings } from "./default-settings";
 import { planPurchase } from "./eligibility";
 import { fulfillMembershipOrder } from "./fulfill";
-import { grantPeriodForOrder, revokePeriodForOrder } from "./grants";
+import { grantPeriodForOrder, revokePeriodForOrder, type RenewalContext } from "./grants";
 import { issuePerkCodeForOrder, listPerkCodes } from "./perk-codes";
 import { startRenewalForOrder } from "./renewal-start";
 import {
@@ -19,7 +19,8 @@ import { loadPeriodPayments, loadPeriods } from "./store";
 import { fakeDb } from "./test-db";
 import type { MembershipContext } from "./types";
 
-vi.mock("@/lib/email/send", () => ({ sendEmail: vi.fn() }));
+const sendEmail = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/email/send", () => ({ sendEmail }));
 
 const PAID_AT = "2027-04-10T16:00:00.000Z";
 
@@ -103,6 +104,7 @@ function beforeGrant(d: Db, times: number, change: () => unknown) {
 
 beforeEach(() => {
   bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
+  sendEmail.mockReset().mockResolvedValue({ ok: true, id: "re_1" });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -183,6 +185,33 @@ describe("grantPeriodForOrder", () => {
       order_id: "order-1",
       data: { periodIds: ["old"], creditCents: 500 },
     });
+    // The admin is told once, however often the hourly run tries again.
+    await fulfillMembershipOrder(d.client, "order-1");
+    expect(kinds(d).filter((k) => k === "credit_conflict")).toHaveLength(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail.mock.calls[0][0].text).toContain("FFB-100001");
+  });
+
+  it("grants a conflicted order once the time it was credited for is back", async () => {
+    const o = order({ replacesPeriodIds: ["old"], upgradeFromPlan: "monthly", creditCents: 500 });
+    const ended = { ...oldPeriod, revoked_at: PAID_AT, revoked_reason: "upgrade", replaced_by_order_id: "other" };
+    const d = db(o, { membership_periods: [ended] });
+    sendEmail.mockRejectedValueOnce(new Error("down"));
+    expect((await fulfillMembershipOrder(d.client, "order-1"))?.failed).toEqual(["grant"]);
+    Object.assign(d.tables.membership_periods[0], { revoked_at: null, replaced_by_order_id: null });
+    const again = await fulfillMembershipOrder(d.client, "order-1");
+    expect(again?.failed).toEqual([]);
+    expect(again?.periodId).not.toBeNull();
+  });
+
+  it("gives nothing, and records no failure, when the order was refunded meanwhile", async () => {
+    const d = db();
+    const client = d.client as unknown as { rpc: unknown };
+    client.rpc = async () => ({ data: { status: "not_paid" }, error: null });
+    expect(await fulfillMembershipOrder(d.client, "order-1")).toBeNull();
+    expect(d.tables.membership_periods).toHaveLength(0);
+    expect(d.tables.coupons).toHaveLength(0);
+    expect(kinds(d)).toEqual([]);
   });
 
   it("leaves the old access alone when the write fails", async () => {
@@ -361,6 +390,20 @@ describe("grantPeriodForOrder", () => {
       });
     });
 
+    it("is noted by the next run when the first one died after the grant", async () => {
+      const d = db(late(), { membership_periods: [month] });
+      await grantPeriodForOrder(d.client, late());
+      const written = kinds(d);
+      expect(written).toEqual(["period_granted", "credit_for_kept_access", "payment_applied_late"]);
+      // As the process left it: the period, and nothing after it.
+      d.tables.membership_events.length = 0;
+      d.tables.orders[0].context = late().context;
+      await grantPeriodForOrder(d.client, stored(d));
+      expect(kinds(d)).toEqual(written);
+      await grantPeriodForOrder(d.client, stored(d));
+      expect(kinds(d)).toEqual(written);
+    });
+
     it("is not credited to a second order", async () => {
       const d = db(late(), { membership_periods: [month] });
       await grantPeriodForOrder(d.client, late());
@@ -432,6 +475,14 @@ describe("revokePeriodForOrder", () => {
     await revokePeriodForOrder(d.client, "order-1", "refund", PAID_AT);
     expect(kinds(d)).toEqual(["revoke_failed"]);
     expect(d.tables.coupons[0].is_active).toBe(false);
+    // Enough for the hourly run to find the order and finish the work.
+    expect(d.tables.membership_events[0]).toMatchObject({
+      user_id: "u",
+      order_id: "order-1",
+      data: { step: "access", reason: "refund", atIso: PAID_AT },
+    });
+    expect(await revokePeriodForOrder(d.client, "order-1", "refund", PAID_AT)).toBe(true);
+    expect(d.tables.membership_periods[0].revoked_at).toBe(PAID_AT);
   });
 
   describe("around upgrades", () => {
@@ -479,6 +530,16 @@ describe("revokePeriodForOrder", () => {
       expect(kinds(d)).toEqual(["period_revoked", "period_restored"]);
     });
 
+    it("finishes on the next run when the code could not be given back", async () => {
+      const d = chain("paid");
+      // The first read of the codes is the one that turns the old code back on.
+      d.failNext("coupons", "select");
+      expect(await revokePeriodForOrder(d.client, "order-1", "refund", REFUNDED_AT)).toBe(false);
+      expect(await revokePeriodForOrder(d.client, "order-1", "refund", REFUNDED_AT)).toBe(true);
+      expect(liveIds(d)).toEqual(["pb"]);
+      expect(d.tables.coupons[0].is_active).toBe(true);
+    });
+
     it("leaves a replaced period that has ended", async () => {
       const d = chain("paid");
       await revokePeriodForOrder(d.client, "order-1", "refund", "2027-06-01T00:00:00.000Z");
@@ -498,6 +559,7 @@ describe("revokePeriodForOrder", () => {
       d.tables.orders[0].context = context({ creditCents: 4300 });
       await revokePeriodForOrder(d.client, "b", "refund", REFUNDED_AT);
       expect(liveIds(d)).toEqual(["pc"]);
+      await revokePeriodForOrder(d.client, "b", "refund", REFUNDED_AT);
       expect(kinds(d)).toEqual(["refund_after_upgrade"]);
       expect(d.tables.membership_events[0]).toMatchObject({
         order_id: "b",
@@ -669,6 +731,62 @@ describe("fulfillMembershipOrder", () => {
   it("needs no renewal for PayPal", async () => {
     const paypal = { ...order(), payment_method: "paypal" } as Order;
     expect(await startRenewalForOrder(db(paypal).client, paypal)).toBe("not-needed");
+  });
+});
+
+describe("a monthly renewal billed from the end of the month", () => {
+  // Stripe's documented dates: back to the anchor day after a short month.
+  it.each([
+    [
+      "January 31 at noon Eastern",
+      ["2028-01-31T17:00:00.000Z", "2028-02-29T17:00:00.000Z", "2028-03-31T17:00:00.000Z", "2028-04-30T17:00:00.000Z", "2028-05-31T17:00:00.000Z"],
+    ],
+    [
+      "the evening of January 31 Eastern, February 1 in UTC",
+      ["2028-03-01T03:00:00.000Z", "2028-04-01T03:00:00.000Z", "2028-05-01T03:00:00.000Z", "2028-06-01T03:00:00.000Z"],
+    ],
+    [
+      "January 31 in a year with 28 days in February",
+      ["2029-01-31T17:00:00.000Z", "2029-02-28T17:00:00.000Z", "2029-03-31T17:00:00.000Z", "2029-04-30T17:00:00.000Z"],
+    ],
+  ])("reaches every next charge, from %s", async (_name, charges) => {
+    const d = db(order(), {
+      membership_periods: [
+        { ...oldPeriod, starts_at: "2027-12-31T17:00:00.000Z", ends_at: charges[0] },
+      ],
+    });
+    for (let n = 0; n + 1 < charges.length; n += 1) {
+      // Paid about an hour after the date, as Stripe does it.
+      const paidAt = new Date(Date.parse(charges[n]) + 3_600_000);
+      const renewal: RenewalContext = {
+        ...context({ plan: "monthly", renewal: true, includedReview: null }),
+        paidThrough: charges[n + 1],
+      };
+      const o = {
+        ...order(),
+        id: `renewal-${n}`,
+        paid_at: paidAt.toISOString(),
+        context: renewal,
+      } as Order;
+      d.tables.orders.push(o as unknown as Record<string, unknown>);
+      const period = await grantPeriodForOrder(d.client, o);
+      expect(Date.parse(period.startsAt)).toBeLessThanOrEqual(paidAt.getTime());
+      expect(Date.parse(period.endsAt)).toBeGreaterThanOrEqual(Date.parse(charges[n + 1]));
+    }
+  });
+
+  it("still gives a full month for a late payment, and stops at a season pass", async () => {
+    const at = (over: Partial<RenewalContext>) => {
+      const o = order({ plan: "monthly", renewal: true });
+      return { ...o, context: { ...o.context, ...over } } as Order;
+    };
+    const late = at({ paidThrough: "2027-05-01T16:00:00.000Z" });
+    expect((await grantPeriodForOrder(db(late).client, late)).endsAt).toBe("2027-05-10T16:00:00.000Z");
+    const last = at({
+      paidThrough: "2027-05-12T16:00:00.000Z",
+      accessUntil: "2027-05-11T04:00:00.000Z",
+    });
+    expect((await grantPeriodForOrder(db(last).client, last)).endsAt).toBe("2027-05-11T04:00:00.000Z");
   });
 });
 

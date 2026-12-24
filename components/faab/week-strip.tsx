@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { MarginalWeek } from "@/lib/faab/types";
+import { teamWords } from "@/lib/faab/team-words";
 
 /**
  * Week by week.
@@ -15,9 +16,12 @@ import type { MarginalWeek } from "@/lib/faab/types";
 export function WeekStrip({
   weeks,
   mode,
+  ownTeam,
 }: {
   weeks: MarginalWeek[];
   mode: "league" | "manual";
+  /** False when the team belongs to an account the reader looked up. */
+  ownTeam?: boolean;
 }) {
   const headingId = `${useId()}-weeks`;
 
@@ -63,7 +67,7 @@ export function WeekStrip({
                   ) : (
                     <>
                       bench
-                      <span className="sr-only">, he does not crack your lineup</span>
+                      <span className="sr-only">, he does not crack {teamWords(ownTeam).your} lineup</span>
                     </>
                   )
                 ) : (

@@ -69,7 +69,7 @@ export function SleeperAccountManager({
     });
   }
 
-  const copy = username ? disconnectCopy(username) : null;
+  const copy = username ? disconnectCopy(username, limit) : null;
 
   return (
     <div ref={wrapperRef}>

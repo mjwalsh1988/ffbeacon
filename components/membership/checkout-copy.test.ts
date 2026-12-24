@@ -4,12 +4,14 @@ import {
   accessSentence,
   appliedMessage,
   consentSentence,
+  coverSentence,
   earlierRenewalSentence,
   manualNote,
   planChoice,
   renewalSentence,
   submitLabel,
   summaryRows,
+  upgradeDescription,
 } from "./checkout-copy";
 
 const quote = (over: Partial<MembershipPreview> = {}): MembershipPreview => ({
@@ -58,21 +60,21 @@ describe("the access and renewal sentences", () => {
     expect(accessSentence("season", season, "stripe")).toBe(
       "Access from August 1, 2027 through January 31, 2028.",
     );
-    expect(renewalSentence("season", season, "stripe", false)).toMatch(
+    expect(renewalSentence("season", season, "stripe")).toMatch(
       /^Renews August 1, 2028 at \$44\.99, then every August 1 until you cancel\. Cancel any time/,
     );
   });
 
   it("takes the yearly day of a season renewal from its date", () => {
     const moved = { ...season, renewsAt: "2028-09-01T04:00:00Z" };
-    expect(renewalSentence("season", moved, "stripe", false)).toContain("then every September 1 until");
+    expect(renewalSentence("season", moved, "stripe")).toContain("then every September 1 until");
   });
 
   it("says a manual payment is one period from confirmation", () => {
     expect(accessSentence("monthly", quote(), "paypal")).toBe(
       "Access for one month from the time we confirm your payment.",
     );
-    expect(renewalSentence("monthly", quote(), "venmo", false)).toBe(
+    expect(renewalSentence("monthly", quote(), "venmo")).toBe(
       "This is one payment. It does not renew.",
     );
     const note = manualNote("season", season, 24, "paypal");
@@ -83,11 +85,35 @@ describe("the access and renewal sentences", () => {
   });
 
   it("asks for no card when nothing is due", () => {
-    const free = quote({ amountCents: 0, renewsAt: null, renewalCents: null });
-    expect(renewalSentence("monthly", free, "stripe", true)).toMatch(/^Your code covers this period/);
-    expect(renewalSentence("monthly", free, "stripe", false)).toMatch(/^Your credit covers/);
+    const free = quote({ amountCents: 0, renewsAt: null, renewalCents: null, couponDiscountCents: 799 });
+    expect(renewalSentence("monthly", free, "stripe")).toMatch(/^Your code covers this period/);
     expect(consentSentence("monthly", free)).toBeNull();
     expect(submitLabel("stripe", 0)).toBe("Start Beacon Plus");
+  });
+
+  it("credits a zero total to what paid for it", () => {
+    const paidBy = (couponDiscountCents: number, creditCents: number) =>
+      coverSentence(quote({ amountCents: 0, couponDiscountCents, creditCents }));
+    expect(paidBy(799, 0)).toBe("Your code covers this period.");
+    expect(paidBy(0, 799)).toBe("Your credit covers this period.");
+    expect(paidBy(80, 719)).toBe("Your code and credit cover this period.");
+  });
+
+  it("says a renewal a code makes free charges nothing", () => {
+    const text = renewalSentence("monthly", quote({ renewalCents: 0 }), "stripe");
+    expect(text).toMatch(/^Renews April 10, 2027 free with your code, then every month/);
+    expect(text).not.toContain("$0.00");
+  });
+
+  it("says when a bigger plan starts, and names credit only when there is some", () => {
+    const up = quote({ kind: "upgrade", upgradeFromPlan: "monthly", creditCents: 500 });
+    const credit = "What is left of your monthly plan comes off the price.";
+    expect(upgradeDescription(up, "stripe")).toBe(`Your new plan starts today. ${credit}`);
+    expect(upgradeDescription(up, "paypal")).toBe(
+      `Your new plan starts when we confirm your payment. ${credit}`,
+    );
+    expect(upgradeDescription({ ...up, creditCents: 0 }, "stripe")).toBe("Your new plan starts today.");
+    expect(upgradeDescription({ ...up, startsNow: false }, "venmo")).toContain("on March 10, 2027.");
   });
 
   it("states the amount and date the box agrees to", () => {
@@ -135,12 +161,34 @@ describe("the summary", () => {
   });
 
   it("says what renews after a first-payment code and warns when it is free", () => {
-    expect(appliedMessage("HALF", quote({ couponDiscountCents: 400, amountCents: 399 }))).toBe(
+    expect(appliedMessage("HALF", quote({ couponDiscountCents: 400, amountCents: 399 }), "stripe")).toBe(
       "HALF applied: $4.00 off this payment. Renewals are $7.99.",
     );
     expect(
-      appliedMessage("ALL", quote({ couponDiscountCents: 799, amountCents: 0, freeByCoupon: true })),
+      appliedMessage(
+        "ALL",
+        quote({ couponDiscountCents: 799, amountCents: 0, freeByCoupon: true }),
+        "stripe",
+      ),
     ).toContain("it includes no team review");
+  });
+
+  it("gives a recurring code's renewal its own amount, and a payment by hand none", () => {
+    const reduced = quote({
+      listCents: 4499,
+      seasonReductionCents: 1500,
+      couponDiscountCents: 600,
+      amountCents: 2399,
+      renewalCents: 3599,
+      couponRecurring: true,
+    });
+    expect(appliedMessage("SAVE20", reduced, "stripe")).toBe(
+      "SAVE20 applied: $6.00 off this payment. Renewals are $35.99.",
+    );
+    expect(appliedMessage("SAVE20", reduced, "paypal")).toBe("SAVE20 applied: $6.00 off this payment.");
+    expect(appliedMessage("FREE", { ...reduced, renewalCents: 0 }, "stripe")).toContain(
+      "Renewals are free with this code.",
+    );
   });
 });
 

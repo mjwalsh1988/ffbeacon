@@ -803,6 +803,8 @@ export type FaabConfidence = "high" | "medium" | "low";
 
 /** One connected-league recommendation, start to finish. */
 export interface LeagueFaabReport {
+  /** False when the team belongs to an account the reader looked up. Wording only. */
+  ownTeam?: boolean;
   league: {
     sleeperLeagueId: string;
     name: string;

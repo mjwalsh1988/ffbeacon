@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Panel } from "@/components/dashboard-panel";
 import { MemberAccessPanel } from "@/components/membership/member-access-panel";
 import { MemberAnnouncer } from "@/components/membership/member-announcer";
 import { MemberCardReturn } from "@/components/membership/member-card-return";
@@ -37,7 +38,7 @@ import { loadMembershipProducts } from "@/lib/commerce/products";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import { lastCoveredDay } from "@/lib/email/membership-change-emails";
 import { graceEndsAt } from "@/lib/membership/access";
-import { draftMembership } from "@/lib/membership/checkout";
+import { draftFromFacts, loadMembershipFacts } from "@/lib/membership/checkout";
 import { programStart } from "@/lib/membership/features";
 import { effectiveEnd } from "@/lib/membership/periods";
 import { listPerkCodes, type PerkCodeListItem } from "@/lib/membership/perk-codes";
@@ -66,7 +67,7 @@ export default async function MembershipPage({
   searchParams: Promise<{ page?: string; welcome?: string; card?: string }>;
 }) {
   const sp = await searchParams;
-  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
+  const askedPage = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const supabase = await createClient();
   const {
     data: { user },
@@ -86,7 +87,7 @@ export default async function MembershipPage({
       loadPeriods(supabase, user.id),
       readMemberSubscription(supabase, user.id),
       readWaitingOrder(supabase, user.id),
-      readMembershipPayments(supabase, user.id, page),
+      readMembershipPayments(supabase, user.id, askedPage),
       loadMembershipSettings(admin),
       loadMembershipProducts(admin),
       getIsAdmin(supabase),
@@ -118,6 +119,7 @@ export default async function MembershipPage({
     now,
     renewing,
     waitingRenewal,
+    suspended,
   };
   const state = memberState(input);
   const canSell = !suspended && (settings.sales.enabled || isAdmin);
@@ -140,31 +142,23 @@ export default async function MembershipPage({
   // Priced by the checkout's own rules, only for an account with time to change.
   const offers: Partial<Record<MembershipPlan, PlanOffer | null>> = {};
   if (canSell && (isLiveRenewal(subscription) || periods.some((p) => !p.revokedAt && effectiveEnd(p) > now))) {
-    await Promise.all(
-      PLANS.map(async (plan) => {
-        try {
-          const result = await draftMembership(admin, {
-            userId: user.id,
-            plan,
-            reviewAddOn: null,
-            coupon: null,
-            settings,
-            now,
-          });
-          if (!result.ok) return;
-          const { purchase, quote } = result.draft;
-          offers[plan] = {
-            startsAt: purchase.window.startsAt.toISOString(),
-            endsAt: purchase.window.endsAt.toISOString(),
-            amountCents: quote.amountCents,
-            creditCents: quote.creditCents,
-            asksMonthly: purchase.monthlySwitch !== null,
-          };
-        } catch (err) {
-          console.error("[membership] offer failed", plan, err instanceof Error ? err.message : err);
-        }
-      }),
-    );
+    try {
+      const facts = await loadMembershipFacts(admin, user.id, settings);
+      for (const plan of PLANS) {
+        const result = draftFromFacts(facts, { plan, reviewAddOn: null, coupon: null, settings, now });
+        if (!result.ok) continue;
+        const { purchase, quote } = result.draft;
+        offers[plan] = {
+          startsAt: purchase.window.startsAt.toISOString(),
+          endsAt: purchase.window.endsAt.toISOString(),
+          amountCents: quote.amountCents,
+          creditCents: quote.creditCents,
+          asksMonthly: purchase.monthlySwitch !== null,
+        };
+      }
+    } catch (err) {
+      console.error("[membership] offers failed", err instanceof Error ? err.message : err);
+    }
   }
 
   // What "Keep my current plan" would restore, when a move down is waiting.
@@ -230,7 +224,7 @@ export default async function MembershipPage({
   const newest = payments.rows[0];
   const justBought =
     sp.welcome === "1" &&
-    page === 1 &&
+    payments.page === 1 &&
     newest !== undefined &&
     now.getTime() - Date.parse(newest.created_at) < 86_400_000 &&
     ["unpaid", "awaiting_confirmation", "paid"].includes(newest.payment_status);
@@ -250,6 +244,7 @@ export default async function MembershipPage({
         {justBought && (
           <MemberWelcome
             confirmed={confirmed}
+            started={state.hasAccess}
             sentence={state.sentence}
             review={included === "premium" ? "Premium" : included === "basic" ? "Basic" : null}
           />
@@ -280,11 +275,19 @@ export default async function MembershipPage({
             failed={codesFailed}
             canUse={!suspended}
           />
-          <MemberPaymentsPanel
-            rows={paymentRows}
-            page={page}
-            totalPages={Math.max(1, Math.ceil(payments.total / PAYMENTS_PAGE_SIZE))}
-          />
+          {payments.failed ? (
+            <Panel id="payments" title="Payments">
+              <p className="text-base text-ink">
+                Your payments could not be loaded. Refresh the page to try again.
+              </p>
+            </Panel>
+          ) : (
+            <MemberPaymentsPanel
+              rows={paymentRows}
+              page={payments.page}
+              totalPages={Math.max(1, Math.ceil(payments.total / PAYMENTS_PAGE_SIZE))}
+            />
+          )}
         </div>
       </MemberAnnouncer>
     </>

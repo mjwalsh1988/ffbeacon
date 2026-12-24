@@ -35,6 +35,7 @@ export function LeagueDetailSheet({
   open,
   onClose,
   sleeperUsername,
+  lookedUpUsername = null,
   phaseLinks = false,
   draftJob = false,
   statusDisplay,
@@ -49,6 +50,8 @@ export function LeagueDetailSheet({
   /** Forwarded to the Open League server action so the deep view can
    * default its team-filter chip bar to the user's roster. */
   sleeperUsername: string | null;
+  /** Whose team this is, when it is not the reader's own. */
+  lookedUpUsername?: string | null;
   /** Cockpit home with the league jobs switch on: Open goes to the section
    * for the time of year. Absent or false leaves the link unchanged. */
   phaseLinks?: boolean;
@@ -154,7 +157,7 @@ export function LeagueDetailSheet({
               id="standing-heading"
               className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle"
             >
-              Your team
+              {lookedUpUsername ? `Team of @${lookedUpUsername}` : "Your team"}
             </h3>
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               {standingState ? (
@@ -199,7 +202,7 @@ export function LeagueDetailSheet({
                 ? standingStateReason(standingState)
                 : teamStatus
                 ? teamStatus.reason
-                : "We have never loaded this league, so there is nothing to compare your roster against yet. Sync it here, or open it, and Power Pulse calculates."}
+                : `We have never loaded this league, so there is nothing to compare ${lookedUpUsername ? "this" : "your"} roster against yet. Sync it here, or open it, and Power Pulse calculates.`}
             </p>
           </section>
         </div>

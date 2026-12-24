@@ -98,6 +98,14 @@ describe("buildDonationReceiptEmail", () => {
     }
   });
 
+  it("does not say the whole site is free, because a membership is sold", () => {
+    const mail = buildDonationReceiptEmail(RECEIPT);
+    for (const body of [mail.html, mail.text]) {
+      expect(body).not.toMatch(/nothing to buy|was already free|everything on/i);
+      expect(body).toContain("does not buy a feature");
+    }
+  });
+
   // The reference is Stripe's and the amount is ours, but the shell escapes
   // interpolated values, and a receipt is not the place to find out otherwise.
   it("escapes a hostile reference rather than emitting markup", () => {

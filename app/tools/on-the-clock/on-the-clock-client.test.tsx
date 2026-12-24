@@ -374,6 +374,18 @@ describe("the standalone tool", () => {
       expect(byId("otc-step-panel")!.getAttribute("aria-label")).toBe("Drafts for @abnav21");
     });
 
+    it("goes back to the reader's own drafts with focus on the panel", async () => {
+      await mount(element({ handleGate: SAVED }));
+      await tick(50);
+      await lookUp("abnav21");
+      await click(byRole("button", "Show my own drafts"));
+      await tick(50);
+      expect(pageText()).toContain("Using On The Clock as @reader");
+      expect(pageText()).not.toContain("Show my own drafts");
+      expect(byId("otc-step-panel")!.getAttribute("aria-label")).toBe("Your drafts");
+      expect(active()).toBe(byId("otc-step-panel"));
+    });
+
     it("says the new list when it is as long as the old one", async () => {
       vi.mocked(fetchLeagues).mockResolvedValue({
         ok: true,

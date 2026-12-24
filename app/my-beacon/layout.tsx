@@ -75,6 +75,7 @@ export default async function MyBeaconLayout({
     );
   }
 
+  let sleeperUnread = false;
   // Everything the masthead and the rail need, in one pass. The registry reads
   // and the preference resolvers are React.cache'd, so a page that needs the
   // same values shares these Promises rather than running them again.
@@ -104,7 +105,7 @@ export default async function MyBeaconLayout({
     resolveSourceSlug(supabase, undefined),
     // The reader's Sleeper identity, through the one module allowed to read it
     // (D1).
-    loadSavedSleeperHandle(supabase),
+    loadSavedSleeperHandle(supabase, { onReadFailed: () => void (sleeperUnread = true) }),
   ]);
 
   // Greeting name priority: the auth display name, then the saved first name,
@@ -140,6 +141,7 @@ export default async function MyBeaconLayout({
     boardCount: boardCount ?? 0,
     sleeperUsername: savedHandle?.username ?? null,
     sleeperAvatar: savedHandle?.avatar ?? null,
+    ...(sleeperUnread ? { sleeperUnread } : {}),
     memberSince,
     isAdmin: Boolean(prefs?.is_admin),
   };

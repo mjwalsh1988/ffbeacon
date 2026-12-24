@@ -106,7 +106,11 @@ export interface RecentEvent {
   order_id: string | null;
   subscription_id: string | null;
   actor: string;
+  /** With the title, what eventWords puts in plain words. */
+  kind: string;
   title: string;
+  note: string | null;
+  data: unknown;
   created_at: string;
 }
 
@@ -114,7 +118,7 @@ export interface RecentEvent {
 export async function loadRecentEvents(admin: Client): Promise<RecentEvent[]> {
   const { data, error } = await admin
     .from("membership_events")
-    .select("id, user_id, order_id, subscription_id, actor, title, created_at")
+    .select("id, user_id, order_id, subscription_id, actor, kind, title, note, data, created_at")
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(RECENT_LIMIT);

@@ -117,7 +117,7 @@ import { startSitLeagueBarAction } from "./league-bar-action";
 import { BoardHeadingFocus } from "./board-heading-focus";
 import { LeagueBar } from "@/components/cockpit/league-bar";
 import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
-import { gateViewer } from "@/lib/sleeper-handle/types";
+import { gateHandle, gateViewer, withReadFailed } from "@/lib/sleeper-handle/types";
 import { matchViewerRoster } from "@/lib/league-viewer";
 import { loadStartSitLeagueInputs } from "./league-inputs";
 import { ClosestMatchNote } from "@/components/faab/closest-match-note";
@@ -895,8 +895,11 @@ async function BoardSection({
     const rosterId = rosterIdRaw ? Number(rosterIdRaw) : NaN;
     const wantsLeague = Boolean(leagueId) && Number.isInteger(rosterId) && rosterId > 0;
 
-    const [handleGate, leagueAvatar, stats, tradesEntries, leagueMode] = await Promise.all([
-      resolveHandleGate(supabase, undefined),
+    let accountUnread = false;
+    const [resolvedGate, leagueAvatar, stats, tradesEntries, leagueMode] = await Promise.all([
+      resolveHandleGate(supabase, undefined, {
+        onReadFailed: () => void (accountUnread = true),
+      }),
       wantsLeague && leagueId ? loadLeagueAvatar(leagueId) : Promise.resolve(null),
       loadBreakdownStats(
         supabase,
@@ -917,8 +920,13 @@ async function BoardSection({
         : Promise.resolve<LeagueModeResult>({ report: null, notice: null }),
     ]);
 
+    const handleGate = withReadFailed(resolvedGate, accountUnread);
     const tradesById = new Map(tradesEntries);
     const leagueReport = leagueMode.report;
+    // "Your" is only said of a team the saved account owns. A link or a lookup
+    // can open anybody's.
+    const savedSleeperId = gateHandle(handleGate)?.sleeperUserId ?? null;
+    const ownTeam = savedSleeperId !== null && leagueReport?.team.ownerUserId === savedSleeperId;
 
     const metricSides: MetricSide[] = group.sides.map((player, i) => ({
       player,
@@ -952,12 +960,13 @@ async function BoardSection({
     if (leagueReport) {
       tabs.push({
         id: "your-lineup",
-        label: "Your lineup",
+        label: ownTeam ? "Your lineup" : "Lineup",
         icon: <Users className="h-4 w-4" />,
         content: (
           <LeagueTab
             sides={group.sides.map((p, i) => ({ player: p, impact: leagueReport.impacts[i] ?? null }))}
             report={leagueReport}
+            ownTeam={ownTeam}
           />
         ),
       });

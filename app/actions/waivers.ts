@@ -33,6 +33,7 @@ import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { loadSavedSleeperHandle, resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
+import { ACCOUNT_UNREAD_RETRY } from "@/lib/sleeper-handle/types";
 import { findFreeAgentLeagues } from "@/lib/free-agent-finder";
 import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { fetchOwnedRosters } from "@/lib/owned-rosters";
@@ -102,7 +103,11 @@ async function deriveReaderRoster(
     const supabase = await createClient();
     // The reader's own saved handle only. A `?username=` link names somebody
     // else's handle, and a bid is priced for the reader's own roster.
-    const viewer = await resolveSleeperViewer(supabase, undefined);
+    let accountUnread = false;
+    const viewer = await resolveSleeperViewer(supabase, undefined, {
+      onReadFailed: () => void (accountUnread = true),
+    });
+    if (!viewer && accountUnread) return { ok: false, error: ACCOUNT_UNREAD_RETRY };
     if (!viewer) {
       return {
         ok: false,
@@ -133,6 +138,14 @@ async function deriveReaderRoster(
       viewer.sleeperUserId,
     );
     if (rosterId === null) {
+      // With no confirmed Sleeper id only the name was compared, which misses a
+      // team whose owner shows another name.
+      if (accountUnread) {
+        return {
+          ok: false,
+          error: `We could not confirm "${viewer.username}" with Sleeper just now, so we could not find your team. Try again in a moment.`,
+        };
+      }
       return {
         ok: false,
         error: `We could not find a team owned by ${viewer.username} in this league.`,
@@ -268,7 +281,12 @@ export async function findAlsoFreeLeagues(input: {
 
     const supabase = await createClient();
     // The stored id only. Resolving a handle would be a Sleeper request.
-    const sleeperUserId = (await loadSavedSleeperHandle(supabase))?.sleeperUserId;
+    let accountUnread = false;
+    const saved = await loadSavedSleeperHandle(supabase, {
+      onReadFailed: () => void (accountUnread = true),
+    });
+    if (accountUnread) return { ok: false, error: ACCOUNT_UNREAD_RETRY };
+    const sleeperUserId = saved?.sleeperUserId;
     if (!sleeperUserId) {
       return {
         ok: false,

@@ -9,8 +9,12 @@ import type { CheckoutFormProps } from "@/components/membership/checkout-form";
 import type { CheckoutMethod } from "@/components/membership/checkout-copy";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import type { Database } from "@/lib/database.types";
-import { draftMembership, membershipPreview, PLAN_NOT_SOLD } from "@/lib/membership/checkout";
-import { readReviewPrices } from "@/lib/membership/review-prices";
+import {
+  draftFromFacts,
+  loadMembershipFacts,
+  membershipPreview,
+  PLAN_NOT_SOLD,
+} from "@/lib/membership/checkout";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 import { PLAN_RANK, type MembershipPlan } from "@/lib/membership/types";
 import { stripeConfigured } from "@/lib/stripe/client";
@@ -58,6 +62,8 @@ export async function loadCheckout(
       .eq("user_id", args.userId)
       .eq("context->>kind", "membership")
       .in("payment_status", ["unpaid", "awaiting_confirmation"])
+      // A renewal order is written after its card was charged: nothing to finish.
+      .is("stripe_invoice_id", null)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -69,19 +75,12 @@ export async function loadCheckout(
       });
     }
 
-    const drafts = await Promise.all(
-      PLANS.map(async (plan) => ({
-        plan,
-        drafted: await draftMembership(admin, {
-          userId: args.userId,
-          plan,
-          reviewAddOn: null,
-          coupon: null,
-          settings,
-          now,
-        }),
-      })),
-    );
+    // Read once: the three plans are priced from the same rows.
+    const facts = await loadMembershipFacts(admin, args.userId, settings);
+    const drafts = PLANS.map((plan) => ({
+      plan,
+      drafted: draftFromFacts(facts, { plan, reviewAddOn: null, coupon: null, settings, now }),
+    }));
     const quotes: CheckoutFormProps["quotes"] = {};
     for (const { plan, drafted } of drafts) {
       if (drafted.ok) quotes[plan] = membershipPreview(drafted.draft, { plan, coupon: null, settings });
@@ -113,7 +112,7 @@ export async function loadCheckout(
       ok: true,
       quotes,
       initialPlan: args.plan,
-      reviewPrices: await readReviewPrices(admin, settings),
+      reviewPrices: facts.reviewPrices,
       methods,
       couponsEnabled: commerce.coupons.enabled,
       manualActivationHours: settings.manualActivationHours,

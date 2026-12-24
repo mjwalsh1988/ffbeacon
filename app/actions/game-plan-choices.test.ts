@@ -12,6 +12,11 @@ const h = vi.hoisted(() => ({
   passes: [] as string[],
   recorded: [] as unknown[],
   cleared: 0,
+  clearFails: false,
+  unread: false,
+  writeFails: false,
+  /** The access answer handed to each read of the saved choices. */
+  proven: [] as unknown[],
   writes: [] as unknown[],
   claims: 0,
   /** Writes that another tab beats. `theirs` is what that tab stored. */
@@ -29,24 +34,29 @@ vi.mock("@/lib/rate-limit-claim", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => {
   const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: h.league, error: null }) };
-  return { createAdminClient: () => ({ from: () => q }), createClient: async () => ({}) };
+  return { createAdminClient: () => ({ name: "service", from: () => q }), createClient: async () => ({ name: "session" }) };
 });
 vi.mock("@/lib/trade-finder-declines", () => ({
-  recordDecline: async (_c: unknown, row: { suggestionKey: string }) => {
+  recordDecline: async (c: { name: string }, row: { suggestionKey: string }) => {
+    if (c.name !== "session") throw new Error("a pass goes through the reader's session");
     h.recorded.push(row);
-    h.passes = [...h.passes, row.suggestionKey];
+    h.passes = [...new Set([...h.passes, row.suggestionKey])];
     return true;
   },
   clearDeclines: async () => {
+    if (h.clearFails) return false;
     h.cleared += 1;
     h.passes = [];
     return true;
   },
-  loadDeclinedKeys: async () => h.passes,
 }));
 vi.mock("@/lib/league-blueprint/choices-store", () => ({
   choicesAccess: async () => h.access,
-  loadMemberChoices: async () => ({ kind: "ready", userId: "u1", choices: h.saved, passedKeys: h.passes, version: `v${h.version}` }),
+  loadMemberChoices: async (_a: unknown, _l: unknown, _r: unknown, proven: unknown) => {
+    h.proven.push(proven);
+    if (h.unread) return { kind: "failed" };
+    return { kind: "ready", userId: "u1", choices: h.saved, passedKeys: h.passes, version: `v${h.version}` };
+  },
   loadChoiceOptions: async () => ({
     isDynasty: false,
     players: [
@@ -57,7 +67,9 @@ vi.mock("@/lib/league-blueprint/choices-store", () => ({
     teams: [{ rosterId: 2, label: "Two" }],
     positions: ["QB", "RB"],
   }),
-  writeChoices: async (_c: unknown, key: unknown, choices: unknown, version: string) => {
+  writeChoices: async (c: { name: string }, key: unknown, choices: unknown, version: string) => {
+    if (c.name !== "service") throw new Error("a signed-in account cannot write this table");
+    if (h.writeFails) throw new Error("down");
     if (h.beaten > 0) {
       h.beaten -= 1;
       h.version += 1;
@@ -86,6 +98,10 @@ beforeEach(() => {
     passes: [],
     recorded: [],
     cleared: 0,
+    clearFails: false,
+    unread: false,
+    writeFails: false,
+    proven: [],
     writes: [],
     claims: 0,
     beaten: 0,
@@ -99,6 +115,7 @@ describe("saveGamePlanChoice refuses", () => {
     ["not-member", "These choices are part of Beacon Plus."],
     ["not-own-team", "You can set choices for your own team only."],
     ["unknown-team", "We could not tell which team in this league is yours. Save your Sleeper username in My Beacon, then try again."],
+    ["access-unread", "We could not check your membership right now. Nothing was saved. Try again in a minute."],
     ["team-unread", "We could not check which team is yours just now. Nothing was saved. Try again in a minute."],
   ])("%s, before spending a rate limit slot", async (reason, error) => {
     h.access = { ok: false, reason };
@@ -134,6 +151,7 @@ describe("saveGamePlanChoice refuses", () => {
     ["a malformed id", { kind: "add", list: "never-trade-player", id: "x'; drop" }],
     ["an unknown list", { kind: "add", list: "grade", id: PLAYER }],
     ["an unknown direction", { kind: "direction", direction: "tank" }],
+    ["a pick key longer than any real one", { kind: "add", list: "never-trade-pick", id: `pick:2027:1:${"1".repeat(600)}` }],
     ["a malformed pick", { kind: "add", list: "never-trade-pick", id: "2027 first" }],
   ])("%s without a read", async (_name, change) => {
     expect((await save(change)).ok).toBe(false);
@@ -159,7 +177,55 @@ describe("saveGamePlanChoice refuses", () => {
   });
 });
 
+describe("saveGamePlanChoice when a step fails", () => {
+  const pass = { kind: "pass", key: "tf1-2-1x1-0a1b2c3d" };
+  const notSaved = { ok: false, error: "That was not saved. Try again." };
+
+  it("changes nothing when the saved choices or passes cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.unread = true;
+    for (const change of [keep, pass, { kind: "restore-passes" }, { kind: "reset" }]) {
+      expect(await save(change)).toEqual(notSaved);
+    }
+    expect([h.writes, h.recorded, h.cleared]).toEqual([[], [], 0]);
+  });
+
+  it("keeps the passes when a reset cannot clear the choices", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.writeFails = true;
+    expect(await save({ kind: "reset" })).toEqual(notSaved);
+    h.writeFails = false;
+    h.beaten = 2;
+    expect(await save({ kind: "reset" })).toEqual(notSaved);
+    expect(h.cleared).toBe(0);
+  });
+
+  it("says which half of a reset was done", async () => {
+    h.passes = ["deal"];
+    h.clearFails = true;
+    expect(await save({ kind: "reset" })).toEqual({
+      ok: false,
+      error: "Your choices were cleared, but the trade ideas you passed on were not. Try again.",
+      stored: { choices: EMPTY_CHOICES, passes: 1 },
+    });
+  });
+
+  it("refuses to add to a pick list longer than the table holds", async () => {
+    h.saved = { ...EMPTY_CHOICES, neverTradePickKeys: ["x".repeat(600)] };
+    expect((await save(keep)).ok).toBe(false);
+    expect(h.writes).toEqual([]);
+  });
+});
+
 describe("saveGamePlanChoice saves", () => {
+  it("with the access it proved once, and the passes it read", async () => {
+    h.passes = ["a", "b"];
+    expect(await save(keep)).toMatchObject({ ok: true, passes: 2 });
+    expect(h.proven).toEqual([h.access]);
+    expect(await save({ kind: "pass", key: "tf1-2-1x1-0a1b2c3d" })).toMatchObject({ passes: 3 });
+    expect(await save({ kind: "pass", key: "tf1-2-1x1-0a1b2c3d" })).toMatchObject({ passes: 3 });
+  });
+
   it("one change onto the stored row, for the session's own account", async () => {
     h.saved = { ...EMPTY_CHOICES, wantPositions: ["QB"] };
     const choices = { ...EMPTY_CHOICES, wantPositions: ["QB"], neverTradePlayerIds: [PLAYER] };

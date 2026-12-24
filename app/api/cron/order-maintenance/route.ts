@@ -8,7 +8,14 @@ import { runMembershipMaintenance } from "@/lib/membership/maintenance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 180;
+
+/**
+ * No membership row is started after this. The rest of maxDuration is for the last
+ * one: a renewal can take several Stripe calls and emails of up to 10 seconds each.
+ * The order housekeeping before it has a budget of 45 seconds of its own.
+ */
+const MEMBERSHIP_DEADLINE_MS = 90_000;
 
 /**
  * GET /api/cron/order-maintenance
@@ -30,8 +37,7 @@ export async function GET(req: Request) {
   }
 
   const admin = createAdminClient();
-  // Inside maxDuration, leaving room to write the ledger row.
-  const membershipDeadline = Date.now() + 52_000;
+  const membershipDeadline = Date.now() + MEMBERSHIP_DEADLINE_MS;
   try {
     const result = await recordCronRun(admin, "order-maintenance", async () => {
       const [orders] = await Promise.allSettled([

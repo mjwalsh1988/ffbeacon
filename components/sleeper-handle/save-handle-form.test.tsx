@@ -97,6 +97,14 @@ describe("SaveHandleForm", () => {
     expect(text).toContain("A lookup never changes your saved account");
   });
 
+  it("never offers a free first save to somebody who has an account saved", async () => {
+    await mount(
+      createElement(SaveHandleForm, { currentUsername: "old", limit: { firstSave: true, nextChangeAt: null } }),
+    );
+    expect(description(input())).toContain("You have one change available now");
+    expect(pageText()).not.toContain("first save");
+  });
+
   it("saves a first account without asking, and says so once", async () => {
     save.mockResolvedValue({ ok: true, handle, changed: false, nextChangeAt: null });
     await mount(createElement(SaveHandleForm, { limit: { firstSave: true, nextChangeAt: null } }));
@@ -121,7 +129,7 @@ describe("SaveHandleForm", () => {
     await submit();
     const dialog = byRole("dialog");
     expect(dialog.getAttribute("aria-label")).toBe("Change your Sleeper account to @newname?");
-    expect(dialog.textContent).toContain("This uses your one change. The next change opens on January 22, 2027.");
+    expect(dialog.textContent).toContain("This uses your one change. The next change opens 30 days after you agree, on about Jan 22, 2027, 10:00 AM EST.");
     await click(byRole("button", "Keep @old"));
     expect(queryRole("dialog")).toBeNull();
     expect(save).toHaveBeenCalledTimes(1);
@@ -132,7 +140,7 @@ describe("SaveHandleForm", () => {
     save.mockResolvedValueOnce({ ok: true, handle, changed: true, nextChangeAt: OPENS });
     await click(byRole("button", "Change to @newname"));
     expect(save).toHaveBeenLastCalledWith({ username: "newname", confirmSleeperUserId: "2" });
-    expect(status()).toContain("The next change opens on January 22, 2027.");
+    expect(status()).toContain("The next change opens on Jan 22, 2027, 10:00 AM EST.");
     // The rules above the field already show the used change.
     expect(description(input())).toContain("You have used your one change");
   });
@@ -142,7 +150,7 @@ describe("SaveHandleForm", () => {
     await mount(
       createElement(SaveHandleForm, { currentUsername: "old", limit: { firstSave: false, nextChangeAt: OPENS } }),
     );
-    expect(pageText()).toContain("The next change opens on January 22, 2027.");
+    expect(pageText()).toContain("The next change opens on Jan 22, 2027, 10:00 AM EST.");
     expect(all().some((el) => el.getAttribute("href") === "/contact")).toBe(true);
     await type(input(), "newname");
     await submit();
@@ -158,7 +166,7 @@ describe("SleeperAccountManager", () => {
       createElement(SleeperAccountManager, { username: "old", limit: { firstSave: false, nextChangeAt: null } }),
     );
     await click(byRole("button", "Disconnect @old"));
-    expect(byRole("dialog").textContent).toContain("disconnecting does not reset the 30 days");
+    expect(byRole("dialog").textContent).toContain("disconnecting does not give you another one");
     expect(clearSleeperHandle).not.toHaveBeenCalled();
     await click(byRole("button", "Disconnect"));
     expect(clearSleeperHandle).toHaveBeenCalledTimes(1);

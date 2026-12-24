@@ -34,6 +34,7 @@ import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { LinkTile } from "@/components/link-tile";
 import { Panel } from "@/components/dashboard-panel";
 import { isDiscordMember } from "@/lib/discord-membership";
+import { loadGamePlanCost } from "@/lib/membership/ad-state";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead, type MastheadStat } from "@/components/app-shell/page-masthead";
 
@@ -41,12 +42,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
   title: "About FF Beacon",
   description:
-    "Why a fantasy football site that works with a screen reader had to be built from scratch, and what it costs to use. Nothing.",
+    "Why a fantasy football site that works with a screen reader had to be built from scratch, who builds it, and how it is paid for.",
   ...pageShareMetadata({
     key: "about",
     title: "About FF Beacon",
     description:
-      "Why a fantasy football site that works with a screen reader had to be built from scratch, and what it costs to use. Nothing.",
+      "Why a fantasy football site that works with a screen reader had to be built from scratch, who builds it, and how it is paid for.",
     path: "/about",
   }),
 };
@@ -124,13 +125,17 @@ function listSentence(items: string[]): string {
 export default async function AboutPage() {
   // Confirmed Discord members already have the community; point the closing CTA
   // at the product instead of the invite.
-  const [isMember, counts] = await Promise.all([isDiscordMember(), loadSiteCounts()]);
+  const [isMember, counts, gamePlanCost] = await Promise.all([
+    isDiscordMember(),
+    loadSiteCounts(),
+    loadGamePlanCost(),
+  ]);
 
   const stats: MastheadStat[] = [
     {
       label: "Free tools",
       value: String(TOOLS_NAV.length),
-      detail: "No paid tier",
+      detail: "Some need a free account",
       accent: "cyan",
     },
   ];
@@ -153,7 +158,7 @@ export default async function AboutPage() {
   stats.push({
     label: "Cost",
     value: "$0",
-    detail: "All of it",
+    detail: "Rankings, games and guides",
     accent: "purple",
   });
 
@@ -230,7 +235,7 @@ export default async function AboutPage() {
                   href="/donate"
                   icon={HeartHandshake}
                   title="Support the work"
-                  body="Nothing here is paywalled and nothing will be. A donation pays the hosting bill."
+                  body="A one-time donation helps pay the hosting bill."
                 />
               </div>
             </Panel>
@@ -261,7 +266,7 @@ export default async function AboutPage() {
         <Panel
           eyebrow="The product"
           title="What you can do here"
-          helper="All of it free. Most works with no account; some league pages, live draft help and Manager Pulse need a free one."
+          helper="Most of it is free, and most works with no account. Some league pages, live draft help and Manager Pulse need a free one."
         >
           <div className="grid gap-0">
             <LinkTile
@@ -431,7 +436,7 @@ export default async function AboutPage() {
             below. */}
         <Panel
           eyebrow="Support"
-          title="Free to use, funded by one person"
+          title="Mostly free, funded by one person"
           helper="One person builds it and pays for it. There is no company behind it."
         >
           <div className="space-y-4 text-[18px] leading-[1.6] text-ink-muted">
@@ -443,7 +448,7 @@ export default async function AboutPage() {
             </p>
             <p>
               The rankings, the tools, the Brief, the guides, and the help you get in
-              Discord are free. The Game Plan is part of Beacon Plus, a paid membership that helps cover the bills, from February 1, 2027. A donation is a gift and does not add any features.
+              Discord are free. {gamePlanCost} A donation is a gift and does not add any features.
             </p>
             <p>
               If it has saved you from a bad trade, or made a draft easier to follow by

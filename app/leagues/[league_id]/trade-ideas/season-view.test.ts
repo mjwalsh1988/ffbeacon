@@ -76,7 +76,7 @@ describe("finderChoicesNotice", () => {
     finderChoicesNotice({ choices: compete, passes: 0, isDynasty: true, gamesDone: false, standard: false, ...over });
 
   it("names a saved direction as in effect while there are games left", () => {
-    expect(said({}).notice).toEqual({ kind: "applied", summary: "In effect: your plan to compete." });
+    expect(said({}).notice).toEqual({ kind: "applied", summary: "Your saved choices: your plan to compete." });
   });
 
   it("never calls it in effect once the games are done", () => {
@@ -85,8 +85,21 @@ describe("finderChoicesNotice", () => {
     expect(only.inEffect).toEqual(EMPTY_CHOICES);
     expect(said({ gamesDone: true, choices: { ...compete, neverTradeWithRosterIds: [2] } }).notice).toEqual({
       kind: "applied",
-      summary: "In effect: 1 team left out.",
+      summary: "Your saved choices: 1 team left out.",
       note: DIRECTION_UNUSED,
+    });
+  });
+
+  it("says saved positions limit the trades here, and never calls that a lean", () => {
+    const te = { ...EMPTY_CHOICES, wantPositions: ["TE" as const] };
+    expect(said({ choices: te }).notice).toEqual({
+      kind: "applied",
+      summary: "This page starts with only the trades that bring back tight ends.",
+    });
+    expect(said({ choices: { ...te, wantPositions: ["QB", "TE"], neverTradeWithRosterIds: [2] } }).notice).toEqual({
+      kind: "applied",
+      summary:
+        "Your saved choices: 1 team left out. This page starts with only the trades that bring back quarterbacks or tight ends.",
     });
   });
 

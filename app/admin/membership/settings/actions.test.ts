@@ -17,11 +17,13 @@ const good = (): SettingsDraft => draftFromSettings(DEFAULT_MEMBERSHIP_SETTINGS)
 const rows = () => db.tables.membership_settings ?? [];
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-01-10T17:00:00Z"));
   requireAdmin.mockReset().mockResolvedValue({ userId: "admin-1" });
   db = fakeDb({
     products: [
-      { slug: "team-review-basic", family: "team-review" },
-      { slug: "team-review-premium", family: "team-review" },
+      { slug: "team-review-basic", name: "Basic Review", family: "team-review", price_cents: 495, is_active: true },
+      { slug: "team-review-premium", name: "Premium Review", family: "team-review", price_cents: 1995, is_active: true },
       { slug: "beacon-plus-season", family: "beacon-plus" },
     ],
   });
@@ -75,6 +77,111 @@ describe("saveMembershipSettingsAction", () => {
         sales: { enabled: true },
         season: { ...DEFAULT_MEMBERSHIP_SETTINGS.season, stepDownCents: 500 },
       },
+    });
+  });
+
+  it("refuses an off-sale review only while memberships are sold", async () => {
+    db.tables.products[1].is_active = false;
+    const draft = good();
+    expect((await saveMembershipSettingsAction(draft)).ok).toBe(true);
+    draft.flags["sales.enabled"] = true;
+    expect(await saveMembershipSettingsAction(draft)).toMatchObject({
+      ok: false,
+      fieldErrors: { "perks.yearly": expect.stringContaining("off sale") },
+    });
+  });
+
+  it("refuses the same review for a season pass and a year", async () => {
+    const draft = good();
+    draft.text["perks.yearly"] = "team-review-basic";
+    expect(await saveMembershipSettingsAction(draft)).toMatchObject({
+      ok: false,
+      fieldErrors: { "perks.yearly": expect.stringContaining("different review") },
+    });
+    expect(rows()).toEqual([]);
+  });
+
+  it("refuses the two reviews chosen the wrong way round", async () => {
+    const draft = good();
+    draft.text["perks.season"] = "team-review-premium";
+    draft.text["perks.yearly"] = "team-review-basic";
+    expect(await saveMembershipSettingsAction(draft)).toMatchObject({
+      ok: false,
+      fieldErrors: { "perks.yearly": expect.stringContaining("the two look swapped") },
+    });
+    expect(rows()).toEqual([]);
+  });
+
+  describe("moving the paywall date", () => {
+    const sold = (id: string, over: Record<string, unknown> = {}) => ({
+      id,
+      source: "order",
+      starts_at: "2027-02-01T05:00:00.000Z",
+      ends_at: "2027-03-01T05:00:00.000Z",
+      revoked_at: null,
+      ...over,
+    });
+    const moved = (date: string) => {
+      const draft = good();
+      draft.text.programStartsOn = date;
+      return draft;
+    };
+    const question = async (date: string) => {
+      const result = await saveMembershipSettingsAction(moved(date));
+      if (result.ok || !result.question) throw new Error("no question was asked");
+      expect(rows()).toEqual([]);
+      return result.question;
+    };
+    beforeEach(() => {
+      db.tables.membership_periods = [
+        sold("a"),
+        sold("season", { starts_at: "2027-08-01T04:00:00.000Z", ends_at: "2028-02-01T05:00:00.000Z" }),
+        sold("refunded", { revoked_at: "2027-01-05T00:00:00.000Z" }),
+        sold("free", { source: "admin" }),
+      ];
+    });
+
+    it("says who is locked out by an earlier date, and saves only once agreed", async () => {
+      const asked = await question("2027-01-15");
+      expect(asked.title).toBe("Move the paywall date to January 15, 2027?");
+      expect(asked.body).toContain("2 sold membership periods are running or still to come");
+      expect(asked.body).toContain(
+        "1 of them starts on February 1, 2027, the old date. From January 15, 2027 until then the premium features are locked",
+      );
+      expect(await saveMembershipSettingsAction(moved("2027-01-15"), asked.key)).toMatchObject({ ok: true });
+      expect(rows()[0].settings).toMatchObject({ programStartsOn: "2027-01-15" });
+    });
+
+    it("says whose paid days are used up by a later date", async () => {
+      expect((await question("2027-03-01")).body).toContain(
+        "free for everyone until March 1, 2027. 1 of them starts before that",
+      );
+    });
+
+    it("asks again when a membership was sold in the meantime", async () => {
+      const { key } = await question("2027-01-15");
+      db.tables.membership_periods.push(sold("b"));
+      expect(await saveMembershipSettingsAction(moved("2027-01-15"), key)).toMatchObject({
+        ok: false,
+        question: { body: expect.stringContaining("3 sold membership periods") },
+      });
+      expect(rows()).toEqual([]);
+    });
+
+    it("asks nothing when the date stays or nothing was sold", async () => {
+      expect((await saveMembershipSettingsAction(good())).ok).toBe(true);
+      db.tables.membership_settings = [];
+      db.tables.membership_periods = [];
+      expect((await saveMembershipSettingsAction(moved("2027-01-15"))).ok).toBe(true);
+    });
+
+    it("saves nothing when the count cannot be read", async () => {
+      db.failNext("membership_periods", "select");
+      expect(await saveMembershipSettingsAction(moved("2027-01-15"))).toMatchObject({
+        ok: false,
+        error: expect.stringContaining("nothing was saved"),
+      });
+      expect(rows()).toEqual([]);
     });
   });
 });

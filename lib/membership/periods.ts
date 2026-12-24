@@ -144,6 +144,16 @@ export function addMonthsEastern(date: Date, months: number): Date {
   return new Date(wallClock + parts.second * 1000 + milliseconds);
 }
 
+/**
+ * The end of a renewed month or year, moved to Stripe's next charge date when
+ * that is later. Stripe goes back to its anchor day after a short month (January
+ * 31, February 28, March 31), which a calendar month from the payment does not.
+ */
+export function endThroughNextCharge(endsAt: Date, paidThrough: string | null | undefined): Date {
+  const next = paidThrough ? new Date(paidThrough) : null;
+  return next && next > endsAt ? next : endsAt;
+}
+
 export interface NextPeriodInput {
   plan: MembershipPlan;
   periods: MembershipPeriod[];

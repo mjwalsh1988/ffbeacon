@@ -59,9 +59,30 @@ describe("membership change emails", () => {
       "Your monthly renewal and your season pass renewal are canceled. You will not be charged again.",
     );
     expect(canceled({ scope: "season" }).text).toContain("You will not be charged again.");
-    const beside = canceled({ scope: "season", monthlyUntil: "2028-08-01T04:00:00.000Z" }).text;
+    const stopsAt = "2028-08-01T04:00:00.000Z";
+    const beside = canceled({ scope: "season", monthlyStillOn: { stopsAt, charge: null } }).text;
     expect(beside).toContain("Your monthly renewal is still on. It stops August 1, 2028.");
     expect(beside).not.toContain("You will not be charged again");
+  });
+
+  it("names a monthly renewal with no stop date, with its charge when it is known", () => {
+    const charge = { renewsAt: "2027-10-10T16:00:00.000Z", amountCents: 799 };
+    const known = canceled({ scope: "season", monthlyStillOn: { stopsAt: null, charge } }).text;
+    expect(known).toContain(
+      "Your monthly renewal is still on: $7.99 will be charged on October 10, 2027.",
+    );
+    const unknown = canceled({ scope: "season", monthlyStillOn: { stopsAt: null, charge: null } }).text;
+    expect(unknown).toContain("Your monthly renewal is still on.");
+    for (const text of [known, unknown]) expect(text).not.toContain("You will not be charged again");
+  });
+
+  it("says which part of cancel both failed", () => {
+    const seasonStillOn = { renewsAt: "2028-08-01T04:00:00.000Z", amountCents: 4499 };
+    const { subject, text } = canceled({ scope: "both", seasonStillOn });
+    expect(subject).toBe("Your season pass renewal is still on");
+    expect(text).toContain("Your monthly renewal is canceled.");
+    expect(text).toContain("We could not cancel your season pass renewal.");
+    expect(text).not.toContain("You canceled monthly only");
   });
 
   it("states the next payment when renewal is back on", () => {

@@ -1,6 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ORDER_PAGE_SIZE, type OrderListRow, type OrderPage } from "@/lib/commerce/orders";
+import {
+  ORDER_PAGE_SIZE,
+  searchKind,
+  type OrderListRow,
+  type OrderPage,
+} from "@/lib/commerce/orders";
 import type { Database } from "@/lib/database.types";
+
+/** Said and shown for a search whose read failed, which is not "nothing found". */
+export const SEARCH_FAILED = "The search could not be completed. Try again.";
 
 /** The most accounts one email search carries in an address. */
 export const MAX_SEARCH_CUSTOMERS = 50;
@@ -17,12 +25,38 @@ export function customerIdsFrom(raw: string | undefined): string[] {
   return [...new Set(ids)].slice(0, MAX_SEARCH_CUSTOMERS);
 }
 
-/** These accounts' orders, newest first. Service role, admin pages only. */
+/**
+ * The order with this number or id, as a page of one or none; null when the read
+ * failed. Service role, admin pages only.
+ */
+export async function findOrder(
+  admin: SupabaseClient<Database>,
+  q: string,
+): Promise<OrderPage | null> {
+  const text = q.trim();
+  const byNumber = searchKind(text) === "order-number";
+  const { data, error } = await admin
+    .from("orders")
+    .select(COLUMNS)
+    .eq(byNumber ? "order_number" : "id", byNumber ? text.toUpperCase() : text.toLowerCase())
+    .limit(1);
+  if (error) {
+    console.error("[orders] search failed", error.message);
+    return null;
+  }
+  const rows = (data ?? []) as unknown as OrderListRow[];
+  return { rows, total: rows.length, pageSize: ORDER_PAGE_SIZE };
+}
+
+/**
+ * These accounts' orders, newest first; null when the read failed. Service role,
+ * admin pages only.
+ */
 export async function loadCustomerOrders(
   admin: SupabaseClient<Database>,
   customerIds: string[],
   page: number,
-): Promise<OrderPage> {
+): Promise<OrderPage | null> {
   const from = (page - 1) * ORDER_PAGE_SIZE;
   const { data, count, error } = await admin
     .from("orders")
@@ -31,7 +65,10 @@ export async function loadCustomerOrders(
     .order("created_at", { ascending: false })
     .order("id")
     .range(from, from + ORDER_PAGE_SIZE - 1);
-  if (error) console.error("[orders] customer orders failed", error.message);
+  if (error) {
+    console.error("[orders] customer orders failed", error.message);
+    return null;
+  }
   return {
     rows: (data ?? []) as unknown as OrderListRow[],
     total: count ?? 0,

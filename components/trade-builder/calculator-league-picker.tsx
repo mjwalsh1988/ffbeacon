@@ -11,6 +11,10 @@ import { SleeperUsernameForm } from "@/components/sleeper-handle/sleeper-usernam
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { requestFocusHandoff, takeFocusHandoff } from "./focus-handoff";
 
+/** Said when the lookup never came back, so a dropped connection keeps the page. */
+const UNREACHABLE =
+  "We could not reach the server. Check your connection and try again.";
+
 type Found = {
   /** Counts successful lookups, so each new list takes focus again. */
   lookup: number;
@@ -67,7 +71,10 @@ export function CalculatorLeaguePicker({
     if (typed.length === 0 || finding) return;
     setLookupError(null);
     startFinding(async () => {
-      const result = await findCalculatorLeagues({ username: typed });
+      const result = await findCalculatorLeagues({ username: typed }).catch(() => ({
+        ok: false as const,
+        error: UNREACHABLE,
+      }));
       if (!result.ok) {
         setFound(null);
         setSelectedId("");
@@ -131,10 +138,10 @@ export function CalculatorLeaguePicker({
       {found && (
         <div className="max-w-3xl border-t border-line pt-4">
           <ListHeading id={listHeadingId} className="ss-display scroll-mt-4 text-[28px] text-ink">
-            Pick your league
+            Pick a league of @{found.username}
           </ListHeading>
           <LeagueChoiceList
-            label="Your league"
+            label={`Leagues for @${found.username}`}
             choices={found.leagues.map((l) => ({
               sleeperLeagueId: l.sleeperLeagueId,
               name: l.name,

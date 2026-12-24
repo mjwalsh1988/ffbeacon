@@ -766,7 +766,7 @@ function Closing() {
         second read from the real Sleeper drafts synced through League Pulse and On The Clock.
       </p>
       <p className="mt-3 leading-relaxed text-ink-muted">
-        Everything here is free.{" "}
+        The rankings and the draft tools are free.{" "}
         <Link
           href="/rankings"
           className="font-semibold text-accent underline underline-offset-2 hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"

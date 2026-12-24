@@ -84,7 +84,10 @@ export function SaveHandleForm({
   // What the last save answered, until the refreshed page sends the new state.
   const [answered, setAnswered] = useState<SleeperSaveLimit | null>(null);
   useEffect(() => setAnswered(null), [limit]);
-  const standing = answered ?? limit;
+  const known = answered ?? limit;
+  // With an account saved, the first save is behind them, whatever the limit
+  // record says: the database counts a different account as a change.
+  const standing = known?.firstSave && currentUsername ? { ...known, firstSave: false } : known;
 
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const savedRef = useRef(false);

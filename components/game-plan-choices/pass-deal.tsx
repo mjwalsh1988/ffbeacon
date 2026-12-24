@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveGamePlanChoice } from "@/app/actions/game-plan-choices";
+import { focusLost } from "./focus-lost";
 
 /**
  * "Not interested, show me another" under one trade idea on the Game Plan.
@@ -10,7 +11,9 @@ import { saveGamePlanChoice } from "@/app/actions/game-plan-choices";
  * The pass goes into the same store Trade Ideas uses, for two weeks, and the
  * page is refreshed in place so another idea takes its seat. This stays mounted
  * when the seat ends up empty, because the sentence saying so lives here; focus
- * then goes to the shape's own heading, since the button has gone.
+ * then goes to the shape's own heading, since the button has gone. The sentence
+ * is about the idea on screen, so it goes when that idea is replaced by a
+ * change made somewhere else.
  */
 export function PassDeal({
   sleeperLeagueId,
@@ -41,9 +44,25 @@ export function PassDeal({
   const [saving, setSaving] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+  const messageId = useId();
   /** The deal just passed on, while its replacement is on the way. */
   const passed = useRef<string | null>(null);
   const started = useRef(false);
+  /** The button had focus last, so its going leaves the reader nowhere. */
+  const held = useRef(false);
+  const lastKey = useRef(dealKey);
+
+  useEffect(() => {
+    if (lastKey.current === dealKey) return;
+    lastKey.current = dealKey;
+    if (dealKey === null && held.current && focusLost()) document.getElementById(headingId)?.focus();
+    if (dealKey === null) held.current = false;
+    // A pass of our own writes its sentence below.
+    if (passed.current !== null) return;
+    setMessage("");
+    setFailed(false);
+  }, [dealKey, headingId]);
 
   useEffect(() => {
     if (refreshing) {
@@ -54,7 +73,6 @@ export function PassDeal({
     const before = passed.current;
     passed.current = null;
     started.current = false;
-    if (dealKey === null) document.getElementById(headingId)?.focus();
     if (!isNew || dealKey === before) {
       setMessage("Passed. Another one could not be found just now. Reload the page in a minute.");
     } else if (dealKey === null) {
@@ -62,13 +80,14 @@ export function PassDeal({
     } else {
       setMessage(`Passed. Here is another: ${headline ?? ""}`);
     }
-  }, [refreshing, dealKey, isNew, headline, shape, headingId]);
+  }, [refreshing, dealKey, isNew, headline, shape]);
 
   const busy = saving || refreshing;
 
   async function pass() {
     if (!dealKey || busy) return;
     setSaving(true);
+    setFailed(false);
     setMessage(`Finding another ${shape}.`);
     const result = await saveGamePlanChoice({
       sleeperLeagueId,
@@ -78,6 +97,7 @@ export function PassDeal({
     setSaving(false);
     if (!result.ok) {
       setMessage(result.error);
+      setFailed(true);
       return;
     }
     passed.current = dealKey;
@@ -90,7 +110,11 @@ export function PassDeal({
         <button
           type="button"
           onClick={pass}
+          onFocus={() => {
+            held.current = true;
+          }}
           aria-disabled={busy}
+          aria-describedby={failed ? messageId : undefined}
           className="ss-btn ss-btn-outline ss-btn-sm min-h-11 w-full sm:w-auto"
         >
           Not interested, show me another
@@ -101,7 +125,11 @@ export function PassDeal({
           </span>
         </button>
       )}
-      <p role="status" className="mt-1 text-sm text-ink-muted">
+      <p
+        role="status"
+        id={messageId}
+        className={`mt-1 text-sm ${failed ? "font-bold text-signal-danger" : "text-ink-muted"}`}
+      >
         {message}
       </p>
     </div>

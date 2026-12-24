@@ -1,30 +1,37 @@
 /**
  * The Game Plan page for a signed-in reader without access, and for a member on
- * a team that is not theirs (`member`), who is sold nothing. The one thing it
- * takes from the reader's real report is the overall grade. It sits inside
- * LeagueShell, whose h1 is the league, so headings here start at h2.
+ * a team that is not theirs, or a reader whose membership could not be checked
+ * (`member`), who are sold nothing. The one thing it takes from the reader's
+ * real report is the overall grade. It sits inside LeagueShell, whose h1 is the
+ * league, so headings here start at h2.
  */
 
+import { Suspense } from "react";
 import Link from "next/link";
 import type { Route } from "next";
+import type { LoadedGrade } from "@/lib/membership/locked-grade";
 import type { LockedNotice } from "@/lib/membership/locked-notice";
 import { ExampleGamePlan } from "./example-game-plan";
 import { GamePlanIncludes } from "./game-plan-includes";
+import { LockedGradeText } from "./locked-grade-text";
 
 export type LockedGrade =
-  | { kind: "grade"; overall: number }
-  /** No stored grade, and none could be worked out just now. */
-  | { kind: "none" }
+  | LoadedGrade
+  /** Being worked out. The rest of the page does not wait for it. */
+  | { kind: "loading"; load: Promise<LoadedGrade> }
   /** No team matched the reader and none was asked for. */
   | { kind: "pick"; action: string; username: string | null; teams: { rosterId: number; name: string }[] }
-  | { kind: "empty" }
   | { kind: "no-coverage" };
 
-/** Why a member cannot open this team's plan. */
+/** Why this team's plan does not open for a reader who has, or may have, Beacon Plus. */
 export type MemberLock =
+  /** A read failed, so we do not know whether they are a member. */
+  | { kind: "unchecked" }
+  /** A read failed, so we do not know which team is theirs. */
+  | { kind: "team-unread" }
   /** Someone else's team. The link is to the member's own team here, when they have one. */
   | { kind: "other-team"; ownHref: string | null }
-  /** We could not tell which team is theirs. */
+  /** No Sleeper account is saved, so we cannot tell which team is theirs. */
   | { kind: "unknown-team" };
 
 const TEXT_LINK = "inline-flex min-h-11 items-center text-[15px] text-ink underline underline-offset-4";
@@ -50,10 +57,11 @@ export function LockedGamePlan({
   notice: LockedNotice;
   /** Dynasty and keeper leagues also cover picks and age. */
   draftLine: boolean;
-  /** Set for a reader who has Beacon Plus. */
+  /** Set for a reader who has, or may have, Beacon Plus. */
   member?: MemberLock | null;
 }) {
   const picking = grade.kind === "pick";
+  const about = { teamName, leagueName, teamCount, own };
   const buyLabel = notice?.kind === "ended" ? "Start Beacon Plus again" : "Get Beacon Plus";
   return (
     <div className="mt-6">
@@ -63,27 +71,16 @@ export function LockedGamePlan({
           {picking ? "Game Plan" : teamName}
         </h2>
 
-        {grade.kind === "grade" && (
-          <>
-            <p className="mt-3">
-              <span className="ss-label">Overall grade: </span>
-              <span className="ss-display mx-1 text-[clamp(56px,6vw,76px)] text-ink">{grade.overall.toFixed(1)}</span>
-              <span className="ss-label"> out of 10</span>
-            </p>
-            <p className="mt-2 max-w-[65ch] text-[17px] leading-relaxed text-ink">
-              {own ? "This is your real grade." : `This is the real grade for ${teamName}.`} It measures{" "}
-              {own ? "your" : "the"} roster against the other {teamCount - 1} teams in {leagueName}.
-            </p>
-            <p className="mt-2 text-[15px] text-ink-muted">The rest of the Game Plan says why, and what to do about it.</p>
-          </>
+        {(grade.kind === "grade" || grade.kind === "none" || grade.kind === "empty") && (
+          <LockedGradeText grade={grade} {...about} />
         )}
-        {grade.kind === "none" && (
-          <p className="mt-3 max-w-[65ch] text-[17px] text-ink">
-            We do not have a grade for this team yet. Reload the page to try again.
-          </p>
-        )}
-        {grade.kind === "empty" && (
-          <p className="mt-3 text-[17px] text-ink">This team has no players yet, so it has no grade.</p>
+        {grade.kind === "loading" && (
+          // The live region stays put, so the grade is announced once when it arrives.
+          <div aria-live="polite">
+            <Suspense fallback={<p className="mt-3 text-[17px] text-ink">Working out this team&apos;s grade.</p>}>
+              <AwaitedGrade load={grade.load} {...about} />
+            </Suspense>
+          </div>
         )}
         {grade.kind === "no-coverage" && (
           <p className="mt-3 max-w-[65ch] text-[17px] text-ink">
@@ -116,10 +113,15 @@ export function LockedGamePlan({
         )}
         {!member && grade.kind !== "no-coverage" && (
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-            {notice?.kind === "pending" ? (
+            {notice?.kind === "unread" ? (
+              <p className="max-w-[65ch] text-[17px] leading-relaxed text-ink">
+                We could not check your orders and membership right now. Reload the page.
+              </p>
+            ) : notice?.kind === "pending" ? (
               <>
                 <p className="max-w-[65ch] text-[15px] text-ink">
-                  We have your order {notice.orderNumber}. We confirm PayPal and Venmo by hand, within 24 hours.
+                  We have your order {notice.orderNumber}. We confirm PayPal and Venmo by hand, within{" "}
+                  {notice.withinHours === 1 ? "1 hour" : `${notice.withinHours} hours`}.
                 </p>
                 <Link href={`/my-beacon/orders/${notice.orderId}` as Route} className={TEXT_LINK}>
                   Open your order
@@ -155,8 +157,8 @@ export function LockedGamePlan({
         <>
           <ExampleGamePlan />
           <GamePlanIncludes draftLine={draftLine} />
-          {/* A member, and a reader whose order is waiting, are not asked to buy. */}
-          {!member && notice?.kind !== "pending" && (
+          {/* A member, and a reader whose order is or may be waiting, are not asked to buy. */}
+          {!member && notice?.kind !== "pending" && notice?.kind !== "unread" && (
             <section aria-labelledby="open-title" className="ss-section mt-10">
               <h2 id="open-title" className="ss-display break-words text-[32px] text-ink sm:text-[40px]">
                 {picking ? "Open your Game Plan" : `Open ${teamName}'s Game Plan`}
@@ -188,8 +190,30 @@ export function LockedGamePlan({
   );
 }
 
-/** What a member reads in place of the offer. */
+async function AwaitedGrade({
+  load,
+  ...about
+}: { load: Promise<LoadedGrade> } & Omit<Parameters<typeof LockedGradeText>[0], "grade">) {
+  return <LockedGradeText grade={await load} {...about} />;
+}
+
+/** What a member, or a reader who may be one, reads in place of the offer. */
 function MemberLockNote({ member, teamName }: { member: MemberLock; teamName: string | null }) {
+  if (member.kind === "unchecked") {
+    return (
+      <p className="mt-5 max-w-[65ch] text-[17px] leading-relaxed text-ink">
+        We could not check your membership right now. Reload the page.
+      </p>
+    );
+  }
+  if (member.kind === "team-unread") {
+    return (
+      <p className="mt-5 max-w-[65ch] text-[17px] leading-relaxed text-ink">
+        You have Beacon Plus, and it opens the Game Plan for every team you run. We could not check which team in this
+        league is yours right now. Reload the page.
+      </p>
+    );
+  }
   if (member.kind === "unknown-team") {
     return (
       <div className="mt-5">

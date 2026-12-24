@@ -1,5 +1,9 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
+import { focusLost } from "./focus-lost";
 import { CHOICES_PANEL_ID } from "./ids";
 
 const LINK =
@@ -25,6 +29,10 @@ const UNAVAILABLE = {
 /**
  * Says whether the member's choices shaped what they are about to read. Drawn
  * above the advice on both pages, so filtered advice never goes unannounced.
+ *
+ * Switching between the two views changes only the address, so the page title
+ * stays the same and nothing announces it. One link therefore stays in place
+ * through the switch, keeping focus, and the line below it says what happened.
  */
 export function ChoicesNotice({
   state,
@@ -39,8 +47,42 @@ export function ChoicesNotice({
   standardHref: string | null;
   customHref: string;
 }) {
+  const standard = state.kind === "standard";
+  const switchHref = standard ? customHref : state.kind === "applied" ? standardHref : null;
+  const standardName = noun === "plan" ? "standard plan" : "standard search";
+  const root = useRef<HTMLDivElement>(null);
+  const [said, setSaid] = useState("");
+  /** The reader has asked for the other view and has not been shown it yet. */
+  const asked = useRef(false);
+
+  useEffect(() => {
+    if (!asked.current) return;
+    asked.current = false;
+    setSaid(
+      standard
+        ? `This is the ${standardName}. Your choices are still saved.`
+        : state.kind === "applied"
+          ? `${noun === "plan" ? "This is your plan" : "These are your trade ideas"}, with your choices used.`
+          : "Your choices could not be used. The reason is above.",
+    );
+    // The link is not drawn in every state it can lead to.
+    if (focusLost()) root.current?.focus();
+  }, [state.kind, standard, standardName, noun]);
+
+  // The view can also come back with no notice at all, when it was refused.
+  useEffect(
+    () => () => {
+      if (asked.current && focusLost()) document.getElementById(CHOICES_PANEL_ID)?.focus();
+    },
+    [],
+  );
+
   return (
-    <div className="mt-6 border-y border-line py-3">
+    <div
+      ref={root}
+      tabIndex={-1}
+      className="mt-6 border-y border-line py-3 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
       {state.kind === "applied" && (
         <p className="text-[15px] leading-relaxed text-ink">
           <strong className="font-bold">Customized by you.</strong> {state.summary}
@@ -72,16 +114,24 @@ export function ChoicesNotice({
             Try again
           </a>
         )}
-        {state.kind === "applied" && standardHref && (
-          <Link href={standardHref as Route} className={LINK}>
-            See the standard {noun}
+        {switchHref && (
+          <Link
+            key="switch"
+            href={switchHref as Route}
+            className={LINK}
+            onClick={(e) => {
+              // A new tab leaves this page as it is.
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              asked.current = true;
+              setSaid(standard ? `Loading your ${noun}.` : `Loading the ${standardName}.`);
+            }}
+          >
+            {standard ? `Go back to your ${noun}` : `See the standard ${noun}`}
           </Link>
         )}
-        {state.kind === "standard" && (
-          <Link href={customHref as Route} className={LINK}>
-            Go back to your {noun}
-          </Link>
-        )}
+      </p>
+      <p role="status" className="sr-only">
+        {said}
       </p>
     </div>
   );

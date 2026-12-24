@@ -11,9 +11,9 @@ import "server-only";
  * always the shared row's.
  *
  * COST. A member with no choices, and no pass on a deal their plan shows, gets
- * the shared view and one or two small reads. Otherwise the stored result is
- * used while its fingerprint matches, and one build runs when it does not. A
- * build claims the same per-reader slot a shared rebuild does.
+ * the shared view and no read here. Otherwise two small reads: the stored
+ * result is used while its fingerprint matches, and one build runs when it does
+ * not. A failed read builds and stores nothing. A build claims the same per-reader slot a shared rebuild does.
  */
 
 import { createHash } from "node:crypto";
@@ -25,7 +25,6 @@ import { coalesce } from "@/lib/request-coalesce";
 import { adviceFor, choicesKey, isEmptyChoices, type GamePlanChoices } from "./choices";
 import { isDynastyLeague } from "./choices-store";
 import { buildPersonalView, type LoadBlueprintArgs } from "./data";
-import { readCachedBlueprint } from "./cache";
 import { claimBlueprintBuildSlot } from "./rate-limit";
 import type { BlueprintView } from "./types";
 
@@ -85,6 +84,25 @@ export function showsPassedDeal(view: BlueprintView, passedKeys: readonly string
 
 type Key = { userId: string; leagueRowId: string; rosterId: number; source: string };
 
+/** Which shared row this is, without its view: the page has read that already. */
+async function readSharedStamp(
+  admin: Client,
+  key: Key,
+  season: string,
+): Promise<{ fingerprint: string; generatedAt: string } | null> {
+  const { data, error } = await admin
+    .from("league_blueprint_cache")
+    .select("fingerprint, generated_at")
+    .eq("league_id", key.leagueRowId)
+    .eq("roster_id", key.rosterId)
+    .eq("season", season)
+    .eq("source", key.source)
+    .maybeSingle();
+  if (error) throw new Error(`league_blueprint_cache stamp read failed: ${error.message}`);
+  return data ? { fingerprint: data.fingerprint, generatedAt: data.generated_at } : null;
+}
+
+/** Null when nothing is stored. A failed read throws, so a good row is never built over. */
 async function readPersonal(admin: Client, key: Key): Promise<{ fingerprint: string; advice: PersonalAdvice } | null> {
   const { data, error } = await admin
     .from("game_plan_personal_results")
@@ -94,7 +112,8 @@ async function readPersonal(admin: Client, key: Key): Promise<{ fingerprint: str
     .eq("roster_id", key.rosterId)
     .eq("source", key.source)
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw new Error(`game_plan_personal_results read failed: ${error.message}`);
+  if (!data) return null;
   return { fingerprint: data.fingerprint, advice: data.advice as unknown as PersonalAdvice };
 }
 
@@ -146,12 +165,7 @@ export async function loadPersonalPlan(args: {
   if (isEmptyChoices(choices) && !showsPassedDeal(shared, passedKeys)) return { kind: "standard" };
   const key = { userId, leagueRowId: league.id, rosterId, source: context.sourceSlug };
   try {
-    const row = await readCachedBlueprint(admin, {
-      leagueRowId: league.id,
-      rosterId,
-      season,
-      source: context.sourceSlug,
-    });
+    const row = await readSharedStamp(admin, key, season);
     if (!row) return { kind: "unavailable", reason: "failed" };
     const fingerprint = personalFingerprint(row, choices, passedKeys);
     const stored = await readPersonal(admin, key);

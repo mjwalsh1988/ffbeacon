@@ -49,6 +49,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { currentSection, trackEvent } from "@/lib/analytics";
+import { fetchPicture } from "@/lib/picture-description";
 
 /**
  * How long to wait for the card before giving up on the image and offering the
@@ -82,7 +83,8 @@ export function CopyImageButton({
    * What is on the picture, in a sentence. Announced alongside the
    * confirmation, so a reader who cannot see the image they just copied still
    * knows what it says. A picture is the one thing a reader cannot check for
-   * themselves after the fact.
+   * themselves after the fact. When the route names what it drew
+   * (lib/picture-description.ts), its words are said instead of these.
    */
   description: string;
   label?: string;
@@ -96,6 +98,8 @@ export function CopyImageButton({
 }) {
   const [status, setStatus] = useState<Status>("idle");
   const [resolvedUrl, setResolvedUrl] = useState("");
+  /** The route's own description of the picture last fetched, when it sent one. */
+  const [drawn, setDrawn] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fallbackInputRef = useRef<HTMLInputElement | null>(null);
   const prewarmedRef = useRef(false);
@@ -124,8 +128,7 @@ export function CopyImageButton({
   }, [status]);
 
   // Rendering the card is the slow half of copying it, and it only has to
-  // happen once per (league, week, roster): the route caches for an hour at the
-  // edge. Starting it the moment somebody reaches for the button usually means
+  // happen once per (league, week, roster): the routes cache at the edge. Starting it the moment somebody reaches for the button usually means
   // the bytes are already sitting there when they press it.
   const prewarm = () => {
     if (prewarmedRef.current || !resolvedUrl) return;
@@ -170,6 +173,7 @@ export function CopyImageButton({
     if (!resolvedUrl || status === "working") return;
     prewarm();
     setStatus("working");
+    setDrawn(null);
 
     const canWriteImage =
       typeof window !== "undefined" &&
@@ -183,21 +187,10 @@ export function CopyImageButton({
 
     // Started inside the gesture, awaited inside the ClipboardItem. See the
     // header for why the order matters.
-    const blobPromise = fetch(resolvedUrl, {
-      cache: "force-cache",
-      signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
-    }).then(
-      async (response) => {
-        if (!response.ok) throw new Error(`Image request failed: ${response.status}`);
-        const blob = await response.blob();
-        // The route answers with PNG. Anything else is an error page dressed as
-        // a response, and pasting it would put a broken attachment in a chat.
-        if (!blob.type.startsWith("image/png")) {
-          throw new Error(`Unexpected type: ${blob.type}`);
-        }
-        return blob;
-      },
-    );
+    const blobPromise = fetchPicture(resolvedUrl, IMAGE_TIMEOUT_MS).then((picture) => {
+      setDrawn(picture.description);
+      return picture.blob;
+    });
 
     try {
       await navigator.clipboard.write([
@@ -239,13 +232,14 @@ export function CopyImageButton({
               ? "Copy failed"
               : label;
 
+  const shown = drawn ?? description;
   const announcement =
     status === "working"
       ? "Building the image."
       : status === "copied-image"
-        ? `Image copied to the clipboard. ${description}`
+        ? `Image copied to the clipboard. ${shown}`
         : status === "copied-link"
-          ? `The image could not be copied on this browser, so its link was copied instead. ${description}`
+          ? `The image could not be copied on this browser, so its link was copied instead. ${shown}`
           : status === "manual"
             ? "Clipboard access was refused. The image link is selected in the field below. Press Control C to copy it."
             : status === "failed"

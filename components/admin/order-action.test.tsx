@@ -3,9 +3,13 @@ import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const { rethrow } = vi.hoisted(() => ({ rethrow: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  unstable_rethrow: rethrow,
+}));
 
-const { ActionStatus, ORDER_HEADING_ID, useOrderAction } = await import("./order-action");
+const { ActionStatus, ORDER_HEADING_ID, OUTCOME_UNKNOWN, useOrderAction } = await import("./order-action");
 
 let unmount: (() => Promise<void>) | null = null;
 async function mount(element: ReactElement): Promise<FakeElement> {
@@ -33,8 +37,12 @@ afterEach(async () => {
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
-function Panel({ result, heading }: { result: Result; heading: boolean }) {
+function Panel({ result, heading }: { result: Result | Error; heading: boolean }) {
   const { run, status, failed } = useOrderAction();
+  const work = async () => {
+    if (result instanceof Error) throw result;
+    return result;
+  };
   return (
     <>
       {heading && (
@@ -42,7 +50,7 @@ function Panel({ result, heading }: { result: Result; heading: boolean }) {
           Order
         </h1>
       )}
-      <button type="button" onClick={() => run(async () => result)}>
+      <button type="button" onClick={() => run(work)}>
         Go
       </button>
       <ActionStatus status={status} failed={failed} />
@@ -50,7 +58,7 @@ function Panel({ result, heading }: { result: Result; heading: boolean }) {
   );
 }
 
-async function press(result: Result, heading: boolean) {
+async function press(result: Result | Error, heading: boolean) {
   const container = await mount(<Panel result={result} heading={heading} />);
   const button = container.querySelector("button")!;
   button.focus();
@@ -76,6 +84,16 @@ describe("an admin result", () => {
     await press({ ok: false, error: "That did not save." }, true);
     expect(fakeDocument.activeElement.getAttribute("role")).toBe("alert");
     expect(fakeDocument.activeElement.textContent).toBe("That did not save.");
+  });
+
+  it("keeps the page and says the outcome is unknown when no answer arrives", async () => {
+    const lost = new Error("Failed to fetch");
+    const { container } = await press(lost, true);
+    expect(rethrow).toHaveBeenCalledWith(lost);
+    expect(container.querySelector("h1")?.textContent).toBe("Order");
+    expect(fakeDocument.activeElement.getAttribute("role")).toBe("alert");
+    expect(fakeDocument.activeElement.textContent).toBe(OUTCOME_UNKNOWN);
+    expect(OUTCOME_UNKNOWN).toContain("may or may not have been made. Reload the page");
   });
 
   it("does not take focus for progress", async () => {

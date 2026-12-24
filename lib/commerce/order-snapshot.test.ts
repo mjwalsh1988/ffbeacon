@@ -210,6 +210,12 @@ describe("loadOrderBlueprintView", () => {
     expect(await loadOrderBlueprintView(client, "order-1", legacy)).toBe(legacy);
     expect(await loadOrderBlueprintView(client, "order-1")).toBeNull();
   });
+
+  it("tells a failed read from no copy, and still uses the legacy field", async () => {
+    const { client } = fakeClient({ error: { message: "down" } });
+    expect(await loadOrderBlueprintView(client, "order-1")).toBe("unavailable");
+    expect(await loadOrderBlueprintView(client, "order-1", legacy)).toBe(legacy);
+  });
 });
 
 describe("splitBlueprintView", () => {

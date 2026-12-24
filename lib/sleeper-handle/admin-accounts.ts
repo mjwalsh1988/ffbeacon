@@ -14,7 +14,7 @@ import { loadSavedUsernames } from "./resolve";
 
 type Client = SupabaseClient<Database>;
 
-const MAX_FOUND = 20;
+export const MAX_FOUND = 20;
 
 export type SleeperAccountEntry = {
   userId: string;
@@ -74,13 +74,22 @@ export async function loadSleeperAccountEntries(
   });
 }
 
-/** Accounts whose email contains the text, or whose saved Sleeper username is the text. */
-export async function findSleeperAccounts(admin: Client, text: string): Promise<SleeperAccountEntry[]> {
+/**
+ * Accounts whose email contains the text, or whose saved Sleeper username is the
+ * text. `more` is true when the list was cut at MAX_FOUND.
+ */
+export async function findSleeperAccounts(
+  admin: Client,
+  text: string,
+): Promise<{ entries: SleeperAccountEntry[]; more: boolean }> {
   const [byEmail, byUsername] = await Promise.all([
-    admin.rpc("search_order_customers", { p_query: text, p_limit: MAX_FOUND }),
+    admin.rpc("search_order_customers", { p_query: text, p_limit: MAX_FOUND + 1 }),
     loadSavedUsernames(admin, { username: text.replace(/^@/, "") }),
   ]);
   if (byEmail.error) throw new Error(byEmail.error.message);
   const ids = new Set([...byUsername.keys(), ...(byEmail.data ?? []).map((row) => row.user_id)]);
-  return loadSleeperAccountEntries(admin, [...ids].slice(0, MAX_FOUND));
+  return {
+    entries: await loadSleeperAccountEntries(admin, [...ids].slice(0, MAX_FOUND)),
+    more: ids.size > MAX_FOUND,
+  };
 }

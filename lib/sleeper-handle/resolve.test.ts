@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/sleeper", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/sleeper")>();
-  return { ...actual, getSleeperUser: vi.fn(), lookupSleeperUser: vi.fn() };
+  return { ...actual, lookupSleeperUser: vi.fn() };
 });
 
 // The pre-0268 backfill is metered, so the resolver reaches for request
@@ -39,10 +39,12 @@ vi.mock("@/lib/sleeper-league-settings-write", () => ({
 const limits = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("./limit", () => ({ loadSleeperSaveLimit: async () => limits.value }));
 
-import { getSleeperUser, lookupSleeperUser } from "@/lib/sleeper";
+import { AuthRetryableFetchError } from "@supabase/supabase-js";
+import { lookupSleeperUser } from "@/lib/sleeper";
 import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
+  loadSleeperHandleForUser,
   signedInUserId,
   isSignedIn,
   resolveHandleGate,
@@ -50,10 +52,11 @@ import {
 } from "./resolve";
 import { viewerLinkUsername, type SavedSleeperHandle } from "./types";
 
-const mockGetSleeperUser = vi.mocked(getSleeperUser);
+const mockLookup = vi.mocked(lookupSleeperUser);
 
 beforeEach(() => {
-  mockGetSleeperUser.mockReset();
+  mockLookup.mockReset();
+  vi.spyOn(console, "error").mockImplementation(() => {});
   writes.length = 0;
   answer.status = "saved";
   limits.value = null;
@@ -69,13 +72,15 @@ function stubClient(opts: {
   user?: { id: string } | null;
   settings?: Record<string, unknown> | null;
   authThrows?: boolean;
+  authError?: unknown;
+  readError?: boolean;
 }) {
   const updates: Record<string, unknown>[] = [];
   const client = {
     auth: {
       getUser: async () => {
         if (opts.authThrows) throw new Error("session broken");
-        return { data: { user: opts.user ?? null } };
+        return { data: { user: opts.user ?? null }, error: opts.authError ?? null };
       },
     },
     from() {
@@ -88,9 +93,10 @@ function stubClient(opts: {
         eq: () => builder,
         maybeSingle: async () => ({
           data:
-            opts.settings === undefined
+            opts.settings === undefined || opts.readError
               ? null
               : { sleeper_league_settings: opts.settings },
+          error: opts.readError ? { message: "down" } : null,
         }),
         // The update chain is awaited without maybeSingle().
         then: (resolve: (value: unknown) => unknown) =>
@@ -161,6 +167,53 @@ describe("loadSavedSleeperHandle", () => {
   it("returns null rather than throwing when the session read breaks", async () => {
     const { client } = stubClient({ authThrows: true });
     expect(await loadSavedSleeperHandle(client)).toBeNull();
+  });
+});
+
+// A failed read and "nothing saved" give the same null, so the caller is told.
+describe("a saved account that could not be read", () => {
+  const user = { id: "u1" };
+  const asked = async (opts: Parameters<typeof stubClient>[0]) => {
+    const onReadFailed = vi.fn();
+    const { client } = stubClient(opts);
+    const handle = await loadSavedSleeperHandle(client, { onReadFailed });
+    return { handle, failed: onReadFailed.mock.calls.length > 0 };
+  };
+
+  it.each([
+    ["the preferences read fails", { user, settings: SAVED, readError: true }],
+    ["the session read throws", { authThrows: true }],
+    ["the session could not be reached", { user: null, authError: new AuthRetryableFetchError("down", 503) }],
+  ])("is reported when %s", async (_why, opts) => {
+    expect(await asked(opts)).toEqual({ handle: null, failed: true });
+  });
+
+  it.each([
+    ["nobody is signed in", { user: null }],
+    ["nothing is saved", { user, settings: {} }],
+    ["the account is suspended", { user: { id: "suspended" }, settings: SAVED }],
+  ])("is not reported when %s", async (_why, opts) => {
+    expect(await asked(opts)).toEqual({ handle: null, failed: false });
+  });
+
+  it("reaches the viewer and the gate", async () => {
+    const { client } = stubClient({ user, settings: SAVED, readError: true });
+    const viewer = vi.fn();
+    expect(await resolveSleeperViewer(client, undefined, { onReadFailed: viewer })).toBeNull();
+    expect(viewer).toHaveBeenCalled();
+    const gate = vi.fn();
+    expect(await resolveHandleGate(client, undefined, { onReadFailed: gate })).toEqual({ kind: "member-unsaved" });
+    expect(gate).toHaveBeenCalled();
+  });
+
+  it("is reported for one account by id", async () => {
+    const onReadFailed = vi.fn();
+    const down = stubClient({ settings: SAVED, readError: true });
+    expect(await loadSleeperHandleForUser(down.client, "u1", { onReadFailed })).toBeNull();
+    expect(onReadFailed).toHaveBeenCalledTimes(1);
+    const up = stubClient({ settings: SAVED });
+    expect((await loadSleeperHandleForUser(up.client, "u1", { onReadFailed }))?.sleeperUserId).toBe("111");
+    expect(onReadFailed).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -313,17 +366,17 @@ describe("ensureSleeperUserId", () => {
     const { client, updates } = stubClient({ user: { id: "u1" } });
     const filled = { ...legacy, sleeperUserId: "111" };
     expect(await ensureSleeperUserId(client, filled)).toBe(filled);
-    expect(mockGetSleeperUser).not.toHaveBeenCalled();
+    expect(mockLookup).not.toHaveBeenCalled();
     expect(updates).toHaveLength(0);
   });
 
   it("resolves and writes the identity back on success", async () => {
-    mockGetSleeperUser.mockResolvedValue({
+    mockLookup.mockResolvedValue({ status: "found", user: {
       user_id: "111",
       username: "beacon",
       display_name: "Beacon Mike",
       avatar: "abc",
-    });
+    } });
     const { client, updates } = stubClient({
       user: { id: "u1" },
       settings: { username: "beacon" },
@@ -349,19 +402,47 @@ describe("ensureSleeperUserId", () => {
   // write failed: the reader never acts as an id that was not saved.
   it.each(["taken", "stale", "failed"])("keeps the handle without an id when the save is %s", async (status) => {
     answer.status = status;
-    mockGetSleeperUser.mockResolvedValue({
+    mockLookup.mockResolvedValue({ status: "found", user: {
       user_id: "111",
       username: "beacon",
       display_name: "Beacon Mike",
       avatar: "abc",
-    });
-    const { client } = stubClient({ user: { id: "u1" }, settings: { username: "beacon" } });
-    expect(await ensureSleeperUserId(client, legacy)).toEqual(legacy);
+    } });
+    // Its own username: one that was taken is remembered for a while.
+    const mine = { ...legacy, username: `owned_${status}` };
+    const { client } = stubClient({ user: { id: "u1" }, settings: { username: mine.username } });
+    const onTaken = vi.fn();
+    const onLookupFailed = vi.fn();
+    expect(await ensureSleeperUserId(client, mine, { onTaken, onLookupFailed })).toEqual(mine);
     expect(writes).toHaveLength(1);
+    expect(onTaken).toHaveBeenCalledTimes(status === "taken" ? 1 : 0);
+    // Sleeper did answer.
+    expect(onLookupFailed).not.toHaveBeenCalled();
+  });
+
+  it("does not ask Sleeper again about a username another account has saved", async () => {
+    answer.status = "taken";
+    mockLookup.mockResolvedValue({ status: "found", user: {
+      user_id: "111",
+      username: "beacon",
+      display_name: "Beacon Mike",
+      avatar: "abc",
+    } });
+    const mine = { ...legacy, username: "asked_once" };
+    const { client } = stubClient({ user: { id: "u1" }, settings: { username: "asked_once" } });
+    const onTaken = vi.fn();
+    await ensureSleeperUserId(client, mine, { onTaken });
+    await ensureSleeperUserId(client, mine, { onTaken });
+    const onReadFailed = vi.fn();
+    expect((await resolveSleeperViewer(client, undefined, { onReadFailed }))?.sleeperUserId).toBeNull();
+    expect(mockLookup).toHaveBeenCalledTimes(1);
+    expect(onTaken).toHaveBeenCalledTimes(2);
+    // Known, and not a failure.
+    expect(onReadFailed).not.toHaveBeenCalled();
   });
 
   it("writes nothing and keeps the handle when Sleeper does not answer", async () => {
-    mockGetSleeperUser.mockResolvedValue(null);
+    mockLookup.mockResolvedValue({ status: "failed" });
     const { client, updates } = stubClient({
       user: { id: "u1" },
       settings: { username: "beacon" },
@@ -374,16 +455,17 @@ describe("ensureSleeperUserId", () => {
     ["failed", 1],
     ["not_found", 0],
   ] as const)("with onLookupFailed, keeps the handle for a %s lookup", async (status, calls) => {
-    vi.mocked(lookupSleeperUser).mockResolvedValueOnce({ status });
+    mockLookup.mockResolvedValueOnce({ status });
     const onLookupFailed = vi.fn();
+    const mine = { ...legacy, username: `lookup_${status}` };
     const { client } = stubClient({ user: { id: "u1" } });
-    expect(await ensureSleeperUserId(client, legacy, { onLookupFailed })).toEqual(legacy);
+    expect(await ensureSleeperUserId(client, mine, { onLookupFailed })).toEqual(mine);
     expect(onLookupFailed).toHaveBeenCalledTimes(calls);
     expect(writes).toHaveLength(0);
   });
 
   it("writes nothing when the Sleeper call throws", async () => {
-    mockGetSleeperUser.mockRejectedValue(new Error("network"));
+    mockLookup.mockRejectedValue(new Error("network"));
     const { client, updates } = stubClient({
       user: { id: "u1" },
       settings: { username: "beacon" },
@@ -396,7 +478,7 @@ describe("ensureSleeperUserId", () => {
     const { client, updates } = stubClient({ user: { id: "u1" } });
     const bad: SavedSleeperHandle = { ...legacy, username: "not a handle" };
     expect(await ensureSleeperUserId(client, bad)).toBe(bad);
-    expect(mockGetSleeperUser).not.toHaveBeenCalled();
+    expect(mockLookup).not.toHaveBeenCalled();
     expect(updates).toHaveLength(0);
   });
 });
@@ -416,12 +498,12 @@ describe("the pre-0268 backfill reaches the league deep views", () => {
    * So the fill has to happen inside the resolver, not at each caller.
    */
   it("fills the id for a legacy row so the viewer carries one", async () => {
-    mockGetSleeperUser.mockResolvedValue({
+    mockLookup.mockResolvedValue({ status: "found", user: {
       user_id: "222",
       username: "beacon",
       display_name: "Beacon Mike",
       avatar: "abc",
-    });
+    } });
     const { client, updates } = stubClient({
       user: { id: "u1" },
       settings: { username: "beacon" },
@@ -437,13 +519,15 @@ describe("the pre-0268 backfill reaches the league deep views", () => {
   });
 
   it("still resolves a viewer when Sleeper cannot fill the id", async () => {
-    mockGetSleeperUser.mockResolvedValue(null);
+    mockLookup.mockResolvedValue({ status: "failed" });
     const { client, updates } = stubClient({
       user: { id: "u1" },
       settings: { username: "beacon" },
     });
 
-    const viewer = await resolveSleeperViewer(client, undefined);
+    const onReadFailed = vi.fn();
+    const viewer = await resolveSleeperViewer(client, undefined, { onReadFailed });
+    expect(onReadFailed).toHaveBeenCalled();
     // The handle still works; only the id-first match is unavailable, which is
     // the pre-existing display-name behavior rather than a broken page.
     expect(viewer?.username).toBe("beacon");
@@ -455,6 +539,6 @@ describe("the pre-0268 backfill reaches the league deep views", () => {
     const { client } = stubClient({ user: null });
     const viewer = await resolveSleeperViewer(client, "someone_else");
     expect(viewer?.username).toBe("someone_else");
-    expect(mockGetSleeperUser).not.toHaveBeenCalled();
+    expect(mockLookup).not.toHaveBeenCalled();
   });
 });

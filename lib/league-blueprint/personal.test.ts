@@ -3,13 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   row: { fingerprint: "f1", generatedAt: "2026-12-01T00:00:00Z" } as { fingerprint: string; generatedAt: string } | null,
   stored: null as null | { fingerprint: string; advice: unknown },
+  /** The table whose read fails. */
+  down: null as string | null,
+  selects: [] as string[],
   writes: [] as { table: string; row: Record<string, unknown> }[],
   slot: true,
   build: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("./cache", () => ({ readCachedBlueprint: async () => h.row }));
 vi.mock("./rate-limit", () => ({ claimBlueprintBuildSlot: async () => h.slot }));
 vi.mock("./data", () => ({ buildPersonalView: h.build }));
 vi.mock("./choices-store", () => ({ isDynastyLeague: () => true }));
@@ -21,9 +23,16 @@ import type { BlueprintView } from "./types";
 const admin = {
   from: (table: string) => {
     const q = {
-      select: () => q,
+      select: (columns: string) => {
+        h.selects.push(`${table}: ${columns}`);
+        return q;
+      },
       eq: () => q,
-      maybeSingle: async () => ({ data: h.stored, error: null }),
+      maybeSingle: async () => {
+        if (h.down === table) return { data: null, error: { message: "down" } };
+        if (table !== "league_blueprint_cache") return { data: h.stored, error: null };
+        return { data: h.row && { fingerprint: h.row.fingerprint, generated_at: h.row.generatedAt }, error: null };
+      },
       upsert: async (row: Record<string, unknown>) => {
         h.writes.push({ table, row });
         return { error: null };
@@ -65,7 +74,7 @@ const load = (over: object = {}) =>
   });
 
 beforeEach(() => {
-  Object.assign(h, { row: { fingerprint: "f1", generatedAt: "g1" }, stored: null, writes: [], slot: true });
+  Object.assign(h, { row: { fingerprint: "f1", generatedAt: "g1" }, stored: null, down: null, selects: [], writes: [], slot: true });
   h.build.mockReset();
   h.build.mockResolvedValue(
     view({ standing: { overall: 1 }, grades: ["other"], calls: { a: "hold" }, priorities: ["mine"], players: { a: { value: 99 }, b: { value: 5 } } }),
@@ -118,6 +127,19 @@ describe("loadPersonalPlan", () => {
     h.row = { fingerprint: "f2", generatedAt: "g1" };
     await load();
     expect(h.build).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks which shared row it stands on without reading that row's view again", async () => {
+    await load();
+    expect(h.selects).toContain("league_blueprint_cache: fingerprint, generated_at");
+  });
+
+  it.each(["game_plan_personal_results", "league_blueprint_cache"])("builds and stores nothing over a failed read of %s", async (table) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.down = table;
+    expect(await load()).toEqual({ kind: "unavailable", reason: "failed" });
+    expect(h.build).not.toHaveBeenCalled();
+    expect(h.writes).toEqual([]);
   });
 
   it("says so when the build is refused, fails, or has nothing current to stand on", async () => {

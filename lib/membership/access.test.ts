@@ -74,6 +74,11 @@ describe("access", () => {
     h.db.failNext("membership_periods", "select");
     expect(await hasFeatureAccess("game-plan")).toBe(false);
     expect(await hasFeatureAccess("game-plan")).toBe(true);
+    h.db.failNext("membership_periods", "select");
+    expect(await getMembershipAccess()).toMatchObject({ isMember: false, checkFailed: true });
+    expect(await getMembershipAccess()).not.toHaveProperty("checkFailed");
+    h.db = fakeDb(started);
+    expect(await getMembershipAccess()).not.toHaveProperty("checkFailed");
   });
 
   it("keeps a declined renewal in for the grace days, and no longer", async () => {
@@ -89,6 +94,8 @@ describe("access", () => {
 
     h.db = seed(sub);
     expect(await hasFeatureAccess("game-plan")).toBe(true);
+    // One answer for every page: a member in the grace days is a member.
+    expect(await getMembershipAccess()).toMatchObject({ isMember: true, activePeriod: null });
     h.db = seed({ ...sub, past_due_since: ago(8) }, { ...lapsed, ends_at: ago(8) });
     expect(await hasFeatureAccess("game-plan")).toBe(false);
     // A season pass is charged long after its season ended.
@@ -105,6 +112,12 @@ describe("access", () => {
     h.db.failNext("membership_subscriptions", "select");
     h.db.failNext("membership_subscriptions", "select");
     expect(await hasFeatureAccess("game-plan")).toBe(false);
+    h.db.failNext("membership_subscriptions", "select");
+    h.db.failNext("membership_subscriptions", "select");
+    expect(await getMembershipAccess()).toMatchObject({ isMember: false, checkFailed: true });
+    // One failed read does not undo the other's yes.
+    h.db.failNext("membership_subscriptions", "select");
+    expect(await getMembershipAccess()).toMatchObject({ isMember: true });
   });
 
   it("keeps a member in between the renewal date and its payment", async () => {

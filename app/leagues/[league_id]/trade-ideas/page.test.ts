@@ -26,6 +26,23 @@ describe("Trade Ideas page choices panel", () => {
     expect(page.match(/<>\s*<ChoicesSection\s/g)).toHaveLength(2);
     expect(page.match(/<ChoicesSection\s/g)).toHaveLength(2);
   });
+
+  it("keeps the suggestion browser in the same place too, under the same team key", () => {
+    expect(page.match(/<div className=\{member\.kind === "none" \? "" : "mt-6"\}>\s*<KeptTradeFinder\s/g)).toHaveLength(2);
+    expect(page).toMatch(/<KeptTradeFinder key=\{rosterId\} finder=\{null\} refused=\{state\}/);
+  });
+});
+
+describe("Trade Ideas page after a saved choice", () => {
+  it("keeps the suggestion browser mounted, so the reader's filters and focus stay", () => {
+    const finder = page.slice(page.lastIndexOf("<KeptTradeFinder\n"));
+    expect(finder).toMatch(/\bkey=\{myRosterId\}/);
+    expect(finder).toMatch(/choicesVersion: member\.kind === "ready" \? .*choicesKey\(member\.choices\)/);
+  });
+
+  it("uses the passes that came with a member's choices", () => {
+    expect(page).toMatch(/member\.kind === "ready"\s*\? member\.passedKeys\s*: isSignedIn/);
+  });
 });
 
 describe("Trade Ideas page value source", () => {
@@ -49,7 +66,9 @@ describe("Trade Ideas page value source", () => {
     const linkProps = page.match(/linkSource=\{sp\.source \?\? null\}/g) ?? [];
     expect(linkProps).toHaveLength(2);
     expect(page).not.toMatch(/qs\.set\("source", sourceSlug\)/);
-    expect(page).not.toMatch(/source: sourceSlug/);
+    // The one is the source the suggestion browser searches with, not a link.
+    expect(page.match(/source: sourceSlug/g)).toHaveLength(1);
+    expect(page.slice(page.lastIndexOf("<KeptTradeFinder\n"))).toMatch(/source: sourceSlug/);
     expect(page).not.toMatch(/linkSource=\{decisionSource/);
     expect(page).toMatch(/qs\.set\("source", linkSource\)/);
     expect(page).toMatch(/linkSource=\{linkSource\}/);

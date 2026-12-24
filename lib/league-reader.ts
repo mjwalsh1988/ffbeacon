@@ -199,11 +199,15 @@ async function storedMetadataOnly(): Promise<boolean> {
  * A link preview crawler is a signed-out reader, and the preview is the part of
  * a locked page that still has to work for everyone: the title names the league
  * and the card carries the page's share image. Nothing here syncs or computes.
+ *
+ * `closing` is the last sentence of the description, for a page that a free
+ * account does not open.
  */
 export async function lockedLeagueMetadata(
   sleeperLeagueId: string,
   page: LockedLeaguePage,
   ogPath: string | null,
+  closing = "Sign in with a free FF Beacon account to open it.",
 ): Promise<Metadata | null> {
   const missing = await missingLeagueMetadata(sleeperLeagueId);
   if (missing) return missing;
@@ -211,7 +215,7 @@ export async function lockedLeagueMetadata(
   const name = (await storedLeagueFacts(sleeperLeagueId))?.name ?? null;
   const subject = page.id === "matchup" ? "Matchup" : page.label;
   const title = name ? `${name} ${subject}` : subject;
-  const description = `${page.summary} Sign in with a free FF Beacon account to open it.`;
+  const description = `${page.summary} ${closing}`;
   return {
     title,
     description,

@@ -15,8 +15,9 @@ import "server-only";
  *   2. coalesce on (league, roster, source) so two tabs share one build,
  *   3. run pulseLeagueDerived with Positional WAR and the Manager Ledger OFF
  *      (this page computes neither; it only reads what is cached),
- *   4. read every input, run the trade finder at most three times, grade the
- *      chosen deals in one batch, assemble the view (build.ts),
+ *   4. read every input, run the trade finder at most strategy.maxRuns times
+ *      (an admin setting, three at most), grade the chosen deals in one batch,
+ *      assemble the view (build.ts),
  *   5. fingerprint AFTER the derived sync so the stored row describes what it
  *      read, write the cache row and the day's age history row.
  * A rebuild that throws leaves the old row in place; the page renders it with
@@ -25,9 +26,10 @@ import "server-only";
  * VIEWER INDEPENDENT (types.ts rule 3): no tendency, no declined keys, no
  * username enters a build that is stored here. A member's own choices go
  * through buildPersonalView at the foot of this file, whose answer is kept by
- * personal.ts in a table of its own and never in the shared row. The format is the league's own (CLAUDE.md League
- * Pulse Format Resolution); the source is the reader's resolved one, which is
- * part of the cache key.
+ * personal.ts in a table of its own and never in the shared row. With wanted
+ * positions saved it may use twice the finder runs (strategy.ts). The format is
+ * the league's own (CLAUDE.md League Pulse Format Resolution); the source is the
+ * reader's resolved one, which is part of the cache key.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";

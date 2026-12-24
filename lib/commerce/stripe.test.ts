@@ -109,9 +109,11 @@ describe("stripe orders", () => {
   });
 
   describe("startStripeCheckout", () => {
-    function fakeAdmin() {
+    /** `held` is the attempt number the stored order has, which every update must match. */
+    function fakeAdmin(held = 1) {
       const updates: Array<Record<string, unknown>> = [];
       const inserted: unknown[] = [];
+      const state = { attempts: held, failStore: false };
       const admin = {
         from: (table: string) =>
           table === "order_events"
@@ -123,19 +125,91 @@ describe("stripe orders", () => {
               }
             : {
                 update: (row: Record<string, unknown>) => {
-                  updates.push(row);
+                  let hit = true;
                   const chain = {
-                    eq: () => chain,
+                    eq: (column: string, value: unknown) => {
+                      if (column === "stripe_session_attempts") hit = value === state.attempts;
+                      return chain;
+                    },
                     in: () => chain,
                     select: () => chain,
-                    maybeSingle: async () => ({ data: { id: "o" }, error: null }),
+                    maybeSingle: async () => {
+                      if (state.failStore && "stripe_session_id" in row) {
+                        return { data: null, error: { message: "boom" } };
+                      }
+                      if (!hit) return { data: null, error: null };
+                      updates.push(row);
+                      if (typeof row.stripe_session_attempts === "number") {
+                        state.attempts = row.stripe_session_attempts;
+                      }
+                      return { data: { id: "o" }, error: null };
+                    },
                   };
                   return chain;
                 },
               },
       };
-      return { admin: admin as never, updates, inserted };
+      return { admin: admin as never, updates, inserted, state };
     }
+
+    const opened = () =>
+      respond(200, { id: "cs_test_new1234567890", url: "https://checkout.stripe.com/c/pay/x" });
+    const FIRST = { ...ORDER, stripe_session_id: null, stripe_session_attempts: 0 } as Order;
+    const keys = () =>
+      fetchMock.mock.calls.flatMap(([, init]) => {
+        const key = ((init as RequestInit).headers as Record<string, string>)["Idempotency-Key"];
+        return key ? [key] : [];
+      });
+    const start = (fake: ReturnType<typeof fakeAdmin>, order: Order) =>
+      startStripeCheckout(fake.admin, order, null, DEFAULT_COMMERCE_SETTINGS);
+
+    it.each([
+      ["times out", () => fetchMock.mockRejectedValueOnce(new Error("timed out"))],
+      ["is answered with a 500", () => fetchMock.mockResolvedValueOnce(respond(500, {}))],
+    ])("uses a new key after a create that %s", async (_name, fail) => {
+      const fake = fakeAdmin(0);
+      fail();
+      expect(await start(fake, FIRST)).toEqual({ kind: "failed" });
+      fetchMock.mockResolvedValueOnce(opened());
+      const again = { ...FIRST, stripe_session_attempts: fake.state.attempts };
+      expect(await start(fake, again)).toMatchObject({ kind: "redirect" });
+      expect(keys()).toEqual([`order:${ORDER.id}:1`, `order:${ORDER.id}:2`]);
+      // The first session that opened is the one on the timeline.
+      expect(fake.inserted).toHaveLength(1);
+    });
+
+    it("closes a session it could not store, and uses a new key after it", async () => {
+      const fake = fakeAdmin(0);
+      fake.state.failStore = true;
+      fetchMock.mockResolvedValueOnce(opened());
+      fetchMock.mockResolvedValueOnce(respond(200, { status: "expired" }));
+      expect(await start(fake, FIRST)).toEqual({ kind: "failed" });
+      expect(String(fetchMock.mock.calls[1][0])).toContain("/cs_test_new1234567890/expire");
+
+      fake.state.failStore = false;
+      fetchMock.mockResolvedValueOnce(opened());
+      await start(fake, { ...FIRST, stripe_session_attempts: fake.state.attempts });
+      expect(keys()).toEqual([`order:${ORDER.id}:1`, `order:${ORDER.id}:2`]);
+    });
+
+    it("opens one session for two tabs that read the same order", async () => {
+      const fake = fakeAdmin(0);
+      fetchMock.mockResolvedValueOnce(opened());
+      const results = await Promise.all([start(fake, FIRST), start(fake, FIRST)]);
+      expect(results.map((r) => r.kind).sort()).toEqual(["failed", "redirect"]);
+      expect(keys()).toHaveLength(1);
+    });
+
+    it("closes its session when a newer attempt was claimed meanwhile", async () => {
+      const fake = fakeAdmin(0);
+      fetchMock.mockImplementationOnce(async () => {
+        fake.state.attempts = 2;
+        return opened();
+      });
+      fetchMock.mockResolvedValueOnce(respond(200, { status: "expired" }));
+      expect(await start(fake, FIRST)).toEqual({ kind: "failed" });
+      expect(String(fetchMock.mock.calls[1][0])).toContain("/expire");
+    });
 
     it("creates no session when the old one was paid", async () => {
       fetchMock.mockResolvedValueOnce(respond(400, {}));
@@ -167,9 +241,9 @@ describe("stripe orders", () => {
       expect((init.headers as Record<string, string>)["Idempotency-Key"]).toBe(
         `order:${ORDER.id}:2`,
       );
-      expect(fake.updates[0]).toMatchObject({
+      expect(fake.updates[0]).toEqual({ stripe_session_attempts: 2 });
+      expect(fake.updates[1]).toMatchObject({
         stripe_session_id: "cs_test_new1234567890",
-        stripe_session_attempts: 2,
         payment_status: "unpaid",
         stripe_session_expires_at: new Date(1_800_000_000_000).toISOString(),
         expires_at: new Date(1_800_000_300_000).toISOString(),
@@ -205,7 +279,7 @@ describe("stripe orders", () => {
       expect(
         await startStripeCheckout(fake.admin, ORDER, null, DEFAULT_COMMERCE_SETTINGS),
       ).toEqual({ kind: "failed" });
-      expect(fake.updates).toHaveLength(0);
+      expect(fake.updates).toEqual([{ stripe_session_attempts: 2 }]);
     });
   });
 });
@@ -214,15 +288,15 @@ describe("sessionExpiresAt", () => {
   it("is minutes from now, inside Stripe's bounds", () => {
     const now = 1_000_000_000_000;
     expect(sessionExpiresAt(60, now)).toBe(1_000_000_000 + 3600);
-    expect(sessionExpiresAt(5, now)).toBe(1_000_000_000 + 30 * 60);
+    expect(sessionExpiresAt(5, now)).toBe(1_000_000_000 + 31 * 60);
     expect(sessionExpiresAt(5000, now)).toBe(1_000_000_000 + 1440 * 60);
   });
 
-  it("is shortened by a deadline, down to Stripe's 30 minutes", () => {
+  it("is shortened by a deadline, down to a minute over Stripe's 30", () => {
     const now = 1_000_000_000_000;
     const inMinutes = (minutes: number) => new Date(now + minutes * 60_000);
     expect(sessionExpiresAt(600, now, inMinutes(45))).toBe(1_000_000_000 + 45 * 60);
-    expect(sessionExpiresAt(600, now, inMinutes(5))).toBe(1_000_000_000 + 30 * 60);
+    expect(sessionExpiresAt(600, now, inMinutes(5))).toBe(1_000_000_000 + 31 * 60);
     expect(sessionExpiresAt(60, now, inMinutes(600))).toBe(1_000_000_000 + 3600);
     expect(sessionExpiresAt(60, now, null)).toBe(1_000_000_000 + 3600);
   });

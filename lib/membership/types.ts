@@ -120,6 +120,8 @@ export interface MembershipContext {
    * because the season pass covers the time from then on.
    */
   accessUntil?: string | null;
+  /** On a monthly or yearly renewal order: the end of the time Stripe billed for. */
+  paidThrough?: string | null;
 }
 
 /** What an order's `intake` json holds for a membership order. */

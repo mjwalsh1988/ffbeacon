@@ -31,5 +31,9 @@ export function consentSentence(
   quote: { amountCents: number; renewsAt: string | null; renewalCents: number | null },
 ): string | null {
   if (quote.amountCents === 0 || !quote.renewsAt || quote.renewalCents === null) return null;
+  // A code that covers every renewal leaves no amount to agree to.
+  if (quote.renewalCents === 0) {
+    return `I agree that this plan renews free with my code on ${formatEasternLongDate(quote.renewsAt)} and every ${renewsEvery(plan, quote.renewsAt)} after that until I cancel. My card is not charged for these renewals.`;
+  }
   return `I agree that ${formatMoney(quote.renewalCents)} will be charged to my card on ${formatEasternLongDate(quote.renewsAt)} and every ${renewsEvery(plan, quote.renewsAt)} after that until I cancel.`;
 }

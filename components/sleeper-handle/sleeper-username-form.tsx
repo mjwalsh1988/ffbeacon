@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 
 export type SleeperUsernameFormProps = {
@@ -38,10 +39,26 @@ export function SleeperUsernameForm({
   submitLabel = "Find my leagues",
   season,
 }: SleeperUsernameFormProps) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const submitted = useRef(false);
+
+  // A failed lookup leaves the reader on the box to correct, unless they have
+  // moved on while it ran. Only an error their own submit caused does this.
+  useEffect(() => {
+    if (!error || !submitted.current) return;
+    submitted.current = false;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !formRef.current?.contains(focused)) return;
+    document.getElementById(`${idPrefix}-username`)?.focus();
+  }, [error, idPrefix]);
+
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => {
         event.preventDefault();
+        if (busy) return;
+        submitted.current = true;
         onSubmit();
       }}
       className={
@@ -92,7 +109,9 @@ export function SleeperUsernameForm({
       )}
       <button
         type="submit"
-        disabled={busy || value.trim().length === 0}
+        // aria-disabled while busy: a disabled button drops focus to the page.
+        disabled={!busy && value.trim().length === 0}
+        aria-disabled={busy || undefined}
         className="ss-btn ss-btn-violet"
       >
         {pending && (

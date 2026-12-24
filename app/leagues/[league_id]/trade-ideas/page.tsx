@@ -30,7 +30,8 @@ import { loadLeagueSeasonView } from "@/lib/league-season/load";
 import { Panel } from "@/components/dashboard-panel";
 import { ChoppedState } from "@/components/league-season/chopped-state";
 import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
-import { TradeFinder, type PlayerOption } from "@/components/trade-finder";
+import type { PlayerOption } from "@/components/trade-finder";
+import { KeptTradeFinder } from "@/components/trade-ideas/kept-trade-finder";
 import {
   ModeTabs,
   type TradeIdeasMode,
@@ -652,19 +653,23 @@ async function tendenciesFromRosterOwners(
  * never take away the panel the member is working in. The team is matched from
  * two small reads, the same rule the full league read uses. The panel stays the
  * first child of the section, as it is beside the suggestions, so it keeps its
- * place, its message and the reader's focus.
+ * place, its message and the reader's focus. The suggestion browser keeps its
+ * place the same way, with the reader's filters (KeptTradeFinder), and `state`
+ * shows only when there is no earlier list.
  */
 async function choicesWithState({
   league,
   rosterParam,
   searchedUsername,
   viewerSleeperUserId,
+  standard,
   state,
 }: {
   league: ChoiceLeague;
   rosterParam: number | null;
   searchedUsername: string | null;
   viewerSleeperUserId: string | null;
+  standard: boolean;
   state: React.ReactNode;
 }) {
   const candidates = [...(await loadViewerCandidates(await createClient(), league.id))].sort(
@@ -684,7 +689,9 @@ async function choicesWithState({
         modelRead={null}
       />
       {null}
-      <div className={member.kind === "none" ? "" : "mt-6"}>{state}</div>
+      <div className={member.kind === "none" ? "" : "mt-6"}>
+        <KeptTradeFinder key={rosterId} finder={null} refused={state} standardPlan={standard} />
+      </div>
       <ChoicesResult outcome="refused" />
     </>
   );
@@ -751,7 +758,7 @@ async function TradeFinderSection({
   // and `force-dynamic` guarantees no CDN absorbs it. Matched to the action's
   // own ceiling, because it is the same work.
   const instead = (state: React.ReactNode) =>
-    choicesWithState({ league, rosterParam, searchedUsername, viewerSleeperUserId, state });
+    choicesWithState({ league, rosterParam, searchedUsername, viewerSleeperUserId, standard, state });
   const suggestAllowed = await claimTradeSuggestionSlot();
   if (!suggestAllowed) {
     return instead(
@@ -839,12 +846,16 @@ async function TradeFinderSection({
   const member = await loadMemberChoices(adminClient, choiceLeague, myRosterId);
   const choices = member.kind === "ready" && !standard ? member.choices : null;
 
-  // Stored passes are read through the reader's own session client, so the owner
-  // policies scope them. A signed-out reader has none, and their passes live in
-  // the component for the visit.
-  const declined = isSignedIn
-    ? await loadDeclinedKeys(supabase, sleeperLeagueId)
-    : [];
+  // A member's passes came with their choices. Any other signed-in reader's are
+  // read through their own session client, so the owner policies scope them. A
+  // signed-out reader has none, and their passes live in the component for the
+  // visit.
+  const declined =
+    member.kind === "ready"
+      ? member.passedKeys
+      : isSignedIn
+        ? await loadDeclinedKeys(supabase, sleeperLeagueId)
+        : [];
 
   // The consolidation model, read from the same admin settings Signal Check and
   // the search action use. Without it this first paint would be assembled by
@@ -1053,59 +1064,56 @@ async function TradeFinderSection({
       />
     )}
     <div className={member.kind === "none" ? "" : "mt-6"}>
-    <TradeFinder
-      // Its filters and shortlist start from the saved choices, so a new set of
-      // choices is a new start.
-      key={member.kind === "ready" ? `${standard}|${choicesKey(member.choices)}|${member.passedKeys.length}` : "standard"}
-      defaultWantPositions={wantPositions}
-      choicesNote={choicesNote}
+    <KeptTradeFinder
+      // Another team is a new start. A new set of choices is not: the reader may
+      // be in here when the refresh lands, so it is taken in place.
+      key={myRosterId}
       standardPlan={standard}
-      mode="league"
-      isSignedIn={isSignedIn}
-      sleeperLeagueId={sleeperLeagueId}
-      searchedUsername={searchedUsername}
-      linkUsername={linkUsername}
-      source={sourceSlug}
-      linkSource={linkSource}
-      // What makes "Open in builder" possible on a card: the builder needs to
-      // know whose side of the deal is whose, and only the page knows that.
-      myRosterId={myRosterId}
-      myTeamName={
-        finderLeague.teams.find((t) => t.rosterId === myRosterId)?.teamName ??
-        null
-      }
-      myPlayers={myPlayers}
-      theirPlayers={theirPlayers}
-      isDynasty={finderLeague.isDynasty}
-      seasonComplete={seasonComplete}
-      defaultStrategy={defaultStrategy}
-      strategyReason={strategyReason}
-      availablePositions={availablePositions}
-      positionalWarByPlayer={positionalWarByPlayer}
-      initial={{
-        suggestions: initialSuggestions,
-        grades: initialGrades,
-        savedKeys: initialSavedKeys,
-        meta: {
-          leagueName: finderLeague.leagueName,
-          formatDisplay: finderLeague.formatDisplay,
-          sourceDisplay: finderLeague.sourceDisplay,
-          pickSourceDisplay: finderLeague.pickSourceDisplay,
-          consideredTeams: initialResult.consideredTeams,
-          lineupUnavailable: initialResult.lineupUnavailable,
-          beyondWindow: Math.max(
-            0,
-            initialResult.suggestions.length - initialSuggestions.length,
-          ),
-          // The first paint names no player, so it can never hit one of the
-          // reasons a named package fails. It CAN hit the contender floor,
-          // though: a redraft league where nothing on the board improves this
-          // lineup opens with an empty panel, and the reason is the only thing
-          // on it worth reading. Taken from the result rather than hardcoded,
-          // so the tab's first answer explains itself exactly as its own Search
-          // button would.
-          notice: noticeText(initialResult.notice),
-          limited: limits !== null,
+      finder={{
+        choicesVersion: member.kind === "ready" ? `${standard}|${choicesKey(member.choices)}` : member.kind,
+        defaultWantPositions: wantPositions,
+        choicesNote,
+        mode: "league",
+        isSignedIn,
+        sleeperLeagueId,
+        searchedUsername,
+        linkUsername,
+        source: sourceSlug,
+        linkSource,
+        // What makes "Open in builder" possible on a card: the builder needs to
+        // know whose side of the deal is whose, and only the page knows that.
+        myRosterId,
+        myTeamName: finderLeague.teams.find((t) => t.rosterId === myRosterId)?.teamName ?? null,
+        myPlayers,
+        theirPlayers,
+        isDynasty: finderLeague.isDynasty,
+        seasonComplete,
+        defaultStrategy,
+        strategyReason,
+        availablePositions,
+        positionalWarByPlayer,
+        initial: {
+          suggestions: initialSuggestions,
+          grades: initialGrades,
+          savedKeys: initialSavedKeys,
+          meta: {
+            leagueName: finderLeague.leagueName,
+            formatDisplay: finderLeague.formatDisplay,
+            sourceDisplay: finderLeague.sourceDisplay,
+            pickSourceDisplay: finderLeague.pickSourceDisplay,
+            consideredTeams: initialResult.consideredTeams,
+            lineupUnavailable: initialResult.lineupUnavailable,
+            beyondWindow: Math.max(0, initialResult.suggestions.length - initialSuggestions.length),
+            // The first paint names no player, so it can never hit one of the
+            // reasons a named package fails. It CAN hit the contender floor,
+            // though: a redraft league where nothing on the board improves this
+            // lineup opens with an empty panel, and the reason is the only thing
+            // on it worth reading. Taken from the result rather than hardcoded,
+            // so the tab's first answer explains itself exactly as its own Search
+            // button would.
+            notice: noticeText(initialResult.notice),
+            limited: limits !== null,
+          },
         },
       }}
     />

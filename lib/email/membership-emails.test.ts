@@ -15,6 +15,12 @@ describe("membership emails", () => {
     expect(buildPaymentFailedEmail(ENDS.endsAt).text).toContain("Your access continues through January 31, 2028.");
   });
 
+  it("promises no days in the declined card email when there is no access", () => {
+    const { text } = buildPaymentFailedEmail(null);
+    expect(text).toContain("You do not have Beacon Plus access right now.");
+    expect(text).not.toContain("continues");
+  });
+
   it("never says it will not renew while a season pass renewal is still to come", () => {
     const { text } = buildMembershipEndedEmail(ENDS, new Date("2027-12-01T00:00:00Z"), {
       renewsAt: "2028-08-01T04:00:00.000Z",

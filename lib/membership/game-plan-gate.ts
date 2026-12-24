@@ -39,15 +39,16 @@ export async function loadMonthlyPrice(): Promise<string | null> {
 export const GRADE_ONLY_CACHE = "public, max-age=300, s-maxage=3600";
 
 /**
- * The cache header for a FULL share picture drawn before the paywall: no copy
- * may stay fresh or be served stale past the start of the program.
+ * The cache header for a FULL share picture drawn before the paywall: no copy may
+ * stay fresh past the start of the program. The admin can move that start earlier
+ * or turn the switch on, and a copy already handed out cannot be called back, so
+ * it is kept for minutes only and never served stale.
  */
 export function fullPictureCache(now: Date, startsAt: Date): string {
   const left = Math.floor((startsAt.getTime() - now.getTime()) / 1000);
   // Already past the start and still not premium: the switch is off.
   const room = left > 0 ? left : Number.POSITIVE_INFINITY;
   const maxAge = Math.min(300, room);
-  const shared = Math.min(3600, room);
-  const stale = Math.min(86400, room - shared);
-  return `public, max-age=${maxAge}, s-maxage=${shared}, stale-while-revalidate=${stale}`;
+  const shared = Math.min(600, room);
+  return `public, max-age=${maxAge}, s-maxage=${shared}`;
 }

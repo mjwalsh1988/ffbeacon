@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * What the admin needs to know about one membership order: warnings recorded
- * against it, and a season payment applied to a later season (it landed late, or
+ * What the admin needs to know about one membership order: a payment that gave no
+ * access, a refund that did not end it, warnings recorded against it, and a season payment applied to a later season (it landed late, or
  * the season was already held), with the one button that tells the customer. The email goes only when that button is pressed.
  */
 
+import type { Route } from "next";
+import Link from "next/link";
 import { sendLatePaymentEmailAction } from "@/app/admin/orders/actions";
 import type { MembershipNotice } from "@/app/admin/orders/membership-order-reads";
 import { lastCoveredInstant } from "@/lib/commerce/describe";
@@ -59,10 +61,13 @@ function LatePaymentNotice({
 
 export function MembershipOrderNotices({
   orderId,
+  userId,
   notices,
   late,
 }: {
   orderId: string;
+  /** Null for a deleted account, which has no member page. */
+  userId: string | null;
   /** Null when they could not be read, so nothing is offered to send. */
   notices: MembershipNotice[] | null;
   late: LatePayment | null;
@@ -82,7 +87,15 @@ export function MembershipOrderNotices({
       {warnings.map((warning) => (
         <div key={warning.id} className="border-l-4 border-line pl-3 text-sm leading-relaxed">
           <p className="font-semibold text-signal-danger">{warning.title}</p>
-          {warning.note && <p className="text-ink">{warning.note}</p>}
+          {warning.note && <p className="break-words text-ink">{warning.note}</p>}
+          {warning.onMemberPage && userId && (
+            <Link
+              href={`/admin/membership/${userId}` as Route}
+              className="ss-link inline-flex min-h-11 items-center"
+            >
+              Open the member&apos;s page
+            </Link>
+          )}
         </div>
       ))}
       {late && <LatePaymentNotice orderId={orderId} late={late} sentAt={sent?.created_at ?? null} />}

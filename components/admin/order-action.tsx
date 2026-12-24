@@ -14,10 +14,14 @@
  * focus stays. After a failure the alert itself takes focus. The live regions are
  * persistent and separate, because some readers only announce an alert inserted
  * into an element that already had the role.
+ *
+ * An action whose answer never arrives (a lost connection, a timeout) may or may
+ * not have been done. That is said in the alert, and the page and what was typed
+ * stay as they are.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import type { ActionResult } from "@/app/admin/orders/actions";
 
 export const ADMIN_BUTTON =
@@ -38,6 +42,8 @@ export const ADMIN_LABEL = "block text-xs font-semibold text-ink-subtle";
 export const ORDER_HEADING_ID = "order-heading";
 
 export const WORKING = "Working on it.";
+export const OUTCOME_UNKNOWN =
+  "The answer did not arrive, so the change may or may not have been made. Reload the page to check before you try again.";
 const focusHeading = () => document.getElementById(ORDER_HEADING_ID)?.focus();
 
 export function useOrderAction() {
@@ -50,7 +56,14 @@ export function useOrderAction() {
     setFailed(false);
     setStatus(WORKING);
     startTransition(async () => {
-      const result = await work();
+      let result: ActionResult;
+      try {
+        result = await work();
+      } catch (err) {
+        // A redirect or a not found from the server is Next's to handle.
+        unstable_rethrow(err);
+        result = { ok: false, error: OUTCOME_UNKNOWN };
+      }
       if (result.ok) {
         setStatus(result.message ?? "Done.");
         onDone?.();

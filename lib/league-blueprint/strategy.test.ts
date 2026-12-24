@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SHAPE_LABEL, bestByShape, buildStrategy, classifyShape, readerVerdict } from "./strategy";
 import type { SuggestionAsset, TradeFinderResult, TradeSuggestion } from "@/lib/trade-finder/types";
 
@@ -193,6 +193,25 @@ describe("buildStrategy for a member", () => {
     expect(await board({ run: () => result([pivot("any", 9)]), runWanted: () => result([pivot("wanted")]) })).toMatchObject({
       pivot: "wanted",
     });
+  });
+
+  it("skips the ordinary search once every shape has a fresh deal at a wanted position", async () => {
+    const run = vi.fn(() => result([]));
+    const up = sug("up", [pl("u1", "WR", 4000), pl("u2", "WR", 3500)], [pl("u3", "RB", 4600)]);
+    const all = result([pivot("p"), down("d"), up]);
+    expect(await board({ run, runWanted: () => all })).toEqual({ pivot: "p", downtier: "d", uptier: "up" });
+    expect(run).not.toHaveBeenCalled();
+    await board({ run, runWanted: () => ({ ...all, repeatKeys: ["p"] }) });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([[1, 2], [2, 4], [3, 6]])("holds each search to the run limit: %i allows %i in all", async (maxRuns, most) => {
+    const run = vi.fn(() => result([]));
+    const runWanted = vi.fn(() => result([]));
+    const out = await buildStrategy({ run, runWanted, grade: async () => [], myRosterId: 1, picks: new Map(), maxRuns, pivotGapPct: 0.12 });
+    expect(run).toHaveBeenCalledTimes(maxRuns);
+    expect(runWanted).toHaveBeenCalledTimes(maxRuns);
+    expect(out.runs).toBe(most);
   });
 
   it("takes a fresh deal over a repeat at a wanted position, and the repeat when nothing is fresh", async () => {

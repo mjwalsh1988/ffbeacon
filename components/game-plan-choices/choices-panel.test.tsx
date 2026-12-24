@@ -36,7 +36,7 @@ const panel = (choices: GamePlanChoices, passes = 0, headingLevel: 2 | 3 = 2) =>
   );
 const controls = (choices: GamePlanChoices, over: Partial<ChoiceOptions> = {}) =>
   renderToStaticMarkup(
-    <ChoiceControls place="game-plan" choices={choices} options={{ ...options, ...over }} rosterId={1} modelRead="Contender" onChange={() => {}} />,
+    <ChoiceControls place="game-plan" choices={choices} options={{ ...options, ...over }} rosterId={1} modelRead="Contender" errors={{}} onChange={() => {}} onSay={() => {}} />,
   );
 
 describe("ChoicesPanel", () => {
@@ -83,10 +83,28 @@ describe("ChoiceControls", () => {
     expect(controls({ ...EMPTY_CHOICES, neverTradeWithRosterIds: [2], wantPositions: ["TE"], direction: "compete" }).match(/checked=""/g)).toHaveLength(3);
   });
 
+  it("counts draft picks as picks", () => {
+    expect(controls(EMPTY_CHOICES)).toContain("2 players and picks in the list.");
+    expect(controls(EMPTY_CHOICES, { isDynasty: false, picks: [] })).toContain("1 player in the list.");
+  });
+
   it("replaces a full list's picker with a sentence", () => {
     const html = controls({ ...EMPTY_CHOICES, neverTradePlayerIds: Array.from({ length: 25 }, (_, i) => `p${i}`) });
     expect(html).toContain("holds 25, and it is full");
     expect(html).not.toContain("Find a player or pick you will not trade");
+  });
+});
+
+describe("a panel with something it could not read", () => {
+  const partial = (initial: null | { choices: GamePlanChoices; passes: number }) =>
+    renderToStaticMarkup(
+      <ChoicesPanel place="game-plan" headingLevel={2} sleeperLeagueId="123" rosterId={1} initial={initial} options={null} leftoverNames={{}} modelRead={null} />,
+    );
+  it("says which, under the heading both pages link to", () => {
+    expect(partial(null)).toContain("could not be read just now. Nothing was changed.");
+    expect(partial({ choices: EMPTY_CHOICES, passes: 0 })).toContain("Your choices are saved, but the lists to change them could not be loaded.");
+    expect(partial(null)).toContain('id="my-choices"');
+    expect(partial(null)).not.toContain("<button");
   });
 });
 

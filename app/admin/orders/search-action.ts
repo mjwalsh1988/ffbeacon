@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { searchCustomers } from "@/lib/commerce/customers";
 import { searchKind } from "@/lib/commerce/orders";
 import { createAdminClient } from "@/lib/supabase/server";
-import { MAX_SEARCH_CUSTOMERS } from "./customer-orders";
+import { MAX_SEARCH_CUSTOMERS, SEARCH_FAILED } from "./customer-orders";
 
 const BASE = "/admin/orders";
 
@@ -21,7 +21,13 @@ export async function findOrdersAction(raw: unknown): Promise<LookupResult> {
     return { error: "Type an order number, or at least two characters of an email address." };
   }
   if (kind !== "email") return { href: `${BASE}?q=${encodeURIComponent(text)}` };
-  const customers = await searchCustomers(createAdminClient(), text, MAX_SEARCH_CUSTOMERS);
+  let customers;
+  try {
+    customers = await searchCustomers(createAdminClient(), text, MAX_SEARCH_CUSTOMERS);
+  } catch {
+    // Logged where it failed. A failed read is not "no such customer".
+    return { error: SEARCH_FAILED };
+  }
   if (customers.length === 0) return { error: "No customer has an email address containing that." };
   return { href: `${BASE}?customer=${customers.map((c) => c.userId).join(",")}` };
 }

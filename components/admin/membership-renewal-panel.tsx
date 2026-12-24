@@ -3,6 +3,9 @@
 /**
  * Turn a member's card renewal off or on, or move it to a smaller plan. A season
  * pass renewal that waits for monthly to stop is turned off here as well.
+ *
+ * What starts charges again, changes the next one or ends access at once is asked
+ * about first.
  */
 
 import { useId, useState } from "react";
@@ -10,6 +13,7 @@ import {
   changeMembershipPlanAction,
   setMembershipRenewalAction,
 } from "@/app/admin/membership/actions";
+import { MembershipConfirmDialog } from "./membership-confirm-dialog";
 import { MembershipNoteField } from "./membership-note-field";
 import {
   ActionStatus,
@@ -18,6 +22,17 @@ import {
   ADMIN_LABEL,
   useOrderAction,
 } from "./order-action";
+
+interface Question {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  go: () => void;
+}
+
+const ENDS_NOW =
+  "The last card payment was declined, so turning this renewal off ends it at once, along with any grace days of access.";
 
 export function MembershipRenewalPanel({
   userId,
@@ -31,6 +46,8 @@ export function MembershipRenewalPanel({
     off: boolean;
     /** Set to stop for a season pass, so it cannot be turned back on. */
     stopping: boolean;
+    /** The last payment was declined, so turning it off ends grace access now. */
+    declined: boolean;
     /** The renewal in words: plan, next charge and amount. */
     summary: string;
     smallerPlans: Array<{ value: string; label: string }>;
@@ -39,6 +56,7 @@ export function MembershipRenewalPanel({
   const id = useId();
   const [plan, setPlan] = useState("");
   const [note, setNote] = useState("");
+  const [question, setQuestion] = useState<Question | null>(null);
   const { run, pending, status, failed } = useOrderAction();
   const chosen = plan || renewal?.smallerPlans[0]?.value || "";
   const done = () => {
@@ -48,6 +66,16 @@ export function MembershipRenewalPanel({
 
   const turn = (on: boolean, scope: "current" | "season" | "both") =>
     run(() => setMembershipRenewalAction({ userId, on, scope, note }), done);
+  const turnOff = (scope: "current" | "both") => {
+    if (!renewal?.declined) return turn(false, scope);
+    setQuestion({
+      title: "End the renewal now?",
+      body: `${ENDS_NOW} The member is emailed.`,
+      confirmLabel: "End it now",
+      cancelLabel: "Leave it on",
+      go: () => turn(false, scope),
+    });
+  };
   const canTurnOff = renewal !== null && (!renewal.off || renewal.stopping);
 
   return (
@@ -58,13 +86,26 @@ export function MembershipRenewalPanel({
         <>
           {renewal && <p className="text-sm text-ink-muted">{renewal.summary}</p>}
           {seasonRenewal && <p className="text-sm text-ink-muted">{seasonRenewal}</p>}
+          {renewal?.declined && <p className="text-sm">{ENDS_NOW}</p>}
+          <p className="text-sm text-ink-muted">
+            Each change here emails the member what changed, the next charge if there is one, and
+            how to cancel.
+          </p>
           <MembershipNoteField value={note} onChange={setNote} />
           <div className="flex flex-wrap gap-3">
             {renewal?.off && !renewal.stopping && (
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => turn(true, "current")}
+                onClick={() =>
+                  setQuestion({
+                    title: "Turn renewal back on?",
+                    body: "The member's card will be charged again on the next charge date. The member is emailed the date and the amount.",
+                    confirmLabel: "Turn it back on",
+                    cancelLabel: "Leave it off",
+                    go: () => turn(true, "current"),
+                  })
+                }
                 className={`${ADMIN_BUTTON} min-h-11`}
               >
                 Turn renewal back on
@@ -74,7 +115,7 @@ export function MembershipRenewalPanel({
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => turn(false, "current")}
+                onClick={() => turnOff("current")}
                 className={`${ADMIN_BUTTON} min-h-11`}
               >
                 {seasonRenewal ? "Turn monthly renewal off" : "Turn renewal off"}
@@ -84,7 +125,7 @@ export function MembershipRenewalPanel({
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => turn(false, "both")}
+                onClick={() => turnOff("both")}
                 className={`${ADMIN_BUTTON} min-h-11`}
               >
                 Turn both renewals off
@@ -106,7 +147,15 @@ export function MembershipRenewalPanel({
               className="flex flex-wrap items-end gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
-                run(() => changeMembershipPlanAction({ userId, plan: chosen, note }), done);
+                const label = renewal.smallerPlans.find((p) => p.value === chosen)?.label ?? chosen;
+                setQuestion({
+                  title: `Change the renewal to ${label}?`,
+                  body: "The next charge will be for this plan. You cannot undo it here, but the member can keep their current plan from their membership page. The member is emailed the date and the amount.",
+                  confirmLabel: "Change the plan",
+                  cancelLabel: "Keep the current plan",
+                  go: () =>
+                    run(() => changeMembershipPlanAction({ userId, plan: chosen, note }), done),
+                });
               }}
             >
               <div>
@@ -134,6 +183,15 @@ export function MembershipRenewalPanel({
         </>
       )}
       <ActionStatus status={status} failed={failed} />
+      <MembershipConfirmDialog
+        open={question !== null}
+        title={question?.title ?? ""}
+        body={question?.body ?? ""}
+        confirmLabel={question?.confirmLabel ?? ""}
+        cancelLabel={question?.cancelLabel}
+        onClose={() => setQuestion(null)}
+        onConfirm={() => question?.go()}
+      />
     </div>
   );
 }

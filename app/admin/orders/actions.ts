@@ -16,7 +16,7 @@ import {
 } from "@/lib/commerce/order-snapshot";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { couponInputSchema, saveCoupon } from "@/lib/commerce/coupons";
-import { lookupCustomers, searchCustomers } from "@/lib/commerce/customers";
+import { lookupCustomers, lookupCustomersStrict, searchCustomers } from "@/lib/commerce/customers";
 import {
   beginAttachment,
   deleteDeliverable,
@@ -29,7 +29,6 @@ import {
 import { OFFER_MEMO_KEY } from "@/lib/commerce/offer";
 import {
   createOrder,
-  customerEmailFor,
   emailCustomer,
   insertEvent,
   markPaidIfWon,
@@ -69,7 +68,13 @@ import type { OrderEmailExtra, OrderEmailTemplate } from "@/lib/email/order-emai
 import { sendEmail } from "@/lib/email/send";
 import type { JsonColumn } from "@/lib/json-column";
 import { manualDeadlineAfterNotFound } from "@/lib/membership/order-age";
-import { LATE_PAYMENT_EMAIL_KIND, loadCreditAlreadyGiven } from "./membership-order-reads";
+import { stripeMode } from "@/lib/stripe/client";
+import { SEARCH_FAILED } from "./customer-orders";
+import {
+  LATE_PAYMENT_EMAIL_KIND,
+  loadCreditAlreadyGiven,
+  loadOrderPeriod,
+} from "./membership-order-reads";
 
 /**
  * Every admin action. Each calls requireAdmin first, then validates, then writes.
@@ -166,6 +171,40 @@ export async function setFulfillmentStatusAction(
   return { ok: true, message: `Status updated to ${FULFILLMENT_LABEL[target].word}.` };
 }
 
+/**
+ * Whether a card order is real money, for one Stripe never reported to us. Test
+ * payments are left out of every figure by this. The session id names the mode it
+ * was opened in; without one, the key in use decides.
+ */
+function cardLivemode(order: Order): boolean | null {
+  if (order.livemode != null) return order.livemode;
+  if (order.stripe_session_id?.startsWith("cs_test_")) return false;
+  if (order.stripe_session_id?.startsWith("cs_live_")) return true;
+  return keyLivemode();
+}
+
+/** The mode of the Stripe key in use, null with no key. */
+function keyLivemode(): boolean | null {
+  const live = stripeMode(true);
+  return live === "unknown" ? null : live === "same";
+}
+
+/** What the admin hears after a payment is recorded: whether it gave access too. */
+async function paymentMessage(
+  admin: ReturnType<typeof createAdminClient>,
+  order: Order,
+  message: string,
+): Promise<string> {
+  if (!isMembershipContext(order.context)) return message;
+  try {
+    if (await loadOrderPeriod(admin, order.id)) return message;
+  } catch (err) {
+    console.error("[orders] access read failed", order.id, err);
+    return `${message} We could not check that access was given. Reload the page and check.`;
+  }
+  return `${message} It gave no access. The Membership section of this page says what to do.`;
+}
+
 export async function confirmManualPaymentAction(
   orderId: unknown,
   reference: unknown,
@@ -196,7 +235,10 @@ export async function confirmManualPaymentAction(
       const result = await reconcileStripeOrder(admin, order, settings);
       if (result === "paid") {
         refresh(order.id);
-        return { ok: true, message: "Stripe had this payment. Recorded." };
+        return {
+          ok: true,
+          message: await paymentMessage(admin, order, "Stripe had this payment. Recorded."),
+        };
       }
       // Stripe says the session is paid but the read-back declined (outside its
       // window, or throttled). The admin is looking at the payment, so the manual
@@ -243,6 +285,11 @@ export async function confirmManualPaymentAction(
     // A card order confirmed by hand still needs its intent, or a later refund or
     // chargeback could not find the order.
     paymentIntentId: ref.startsWith("pi_") ? ref : null,
+    // PayPal and Venmo have no test mode. A free order takes the key's.
+    livemode:
+      order.payment_method === "stripe" || order.payment_method === "complimentary"
+        ? cardLivemode(order)
+        : null,
     actor: "admin",
     actorUserId: userId,
     title: "Payment confirmed",
@@ -267,9 +314,13 @@ export async function confirmManualPaymentAction(
   refresh(order.id);
   return {
     ok: true,
-    message: stopRenewal
-      ? "Payment confirmed. No card was saved, so this membership does not renew."
-      : "Payment confirmed.",
+    message: await paymentMessage(
+      admin,
+      order,
+      stopRenewal
+        ? "Payment confirmed. No card was saved, so this membership does not renew."
+        : "Payment confirmed.",
+    ),
   };
 }
 
@@ -342,6 +393,15 @@ export async function cancelOrderAction(
   if (!order) return NOT_FOUND;
   if (!canTransitionPayment(order.payment_status, "cancelled")) {
     return { ok: false, error: "A paid order cannot be canceled. Record a refund instead." };
+  }
+  // Stripe already charged for this one. Canceled, its payment would never be
+  // recorded and its access never given. The customer's own cancel refuses it too.
+  if (isMembershipContext(order.context) && order.context.renewal) {
+    return {
+      ok: false,
+      error:
+        "This order is a card renewal, and the card may already have been charged, so it cannot be canceled. The hourly check records the payment. To stop later renewals, turn the renewal off on the member's page.",
+    };
   }
 
   if (order.payment_method === "stripe") {
@@ -843,7 +903,9 @@ export async function sendOrderEmailAction(
 
 /**
  * Decision B: tell the customer their season payment covers a later season than
- * the one they ordered. Sent only on the press, and once per order.
+ * the one they ordered. Sent only on the press, and once per order: the event is
+ * written before the email as the claim, and a unique index lets one order have
+ * only one. A send that fails gives the claim back.
  */
 export async function sendLatePaymentEmailAction(orderId: unknown): Promise<ActionResult> {
   const { userId: adminId } = await requireAdmin(BASE);
@@ -877,7 +939,13 @@ export async function sendLatePaymentEmailAction(orderId: unknown): Promise<Acti
     return { ok: false, error: "This email was already sent." };
   }
 
-  const to = await customerEmailFor(admin, order.user_id);
+  let to: string | null;
+  try {
+    const customers = await lookupCustomersStrict(admin, [order.user_id]);
+    to = (order.user_id && customers.get(order.user_id)?.email) || null;
+  } catch {
+    return { ok: false, error: "We could not read the account's email address. Try again." };
+  }
   if (!to) return { ok: false, error: "There is no email address on the account." };
   const { subject, html, text } = buildLatePaymentEmail({
     orderId: order.id,
@@ -888,30 +956,39 @@ export async function sendLatePaymentEmailAction(orderId: unknown): Promise<Acti
     startsAt: context.windowStartsAt,
     endsAt: context.windowEndsAt,
   });
-  const sent = await sendEmail({ to, subject, html, text });
-  if (!sent.ok) {
-    return {
-      ok: false,
-      error: sent.skipped ? "Email is not configured, so nothing was sent." : sent.error,
-    };
+
+  const claim = await admin
+    .from("membership_events")
+    .insert({
+      user_id: order.user_id,
+      order_id: order.id,
+      kind: LATE_PAYMENT_EMAIL_KIND,
+      actor: "admin",
+      actor_user_id: adminId,
+      title: "Late payment email sent",
+    })
+    .select("id")
+    .maybeSingle();
+  // Another tab or another admin has it.
+  if (claim.error?.code === "23505") return { ok: false, error: "This email was already sent." };
+  if (claim.error || !claim.data) {
+    console.error("[orders] late payment record failed", order.id, claim.error?.message);
+    return { ok: false, error: "We could not record the email, so nothing was sent. Try again." };
   }
 
-  const { error } = await admin.from("membership_events").insert({
-    user_id: order.user_id,
-    order_id: order.id,
-    kind: LATE_PAYMENT_EMAIL_KIND,
-    actor: "admin",
-    actor_user_id: adminId,
-    title: "Late payment email sent",
-  });
-  refresh(order.id);
-  if (error) {
-    console.error("[orders] late payment record failed", order.id, error.message);
+  const sent = await sendEmail({ to, subject, html, text });
+  if (!sent.ok) {
+    const why = sent.skipped ? "Email is not configured, so nothing was sent." : sent.error;
+    const { error } = await admin.from("membership_events").delete().eq("id", claim.data.id);
+    if (!error) return { ok: false, error: why };
+    console.error("[orders] late payment claim not given back", order.id, error.message);
+    refresh(order.id);
     return {
       ok: false,
-      error: "The email was sent, but we could not record it. Do not send it again.",
+      error: `${why} This page now says it was sent, and it was not. Write to the customer with the email form on this page.`,
     };
   }
+  refresh(order.id);
   return { ok: true, message: "Email sent." };
 }
 
@@ -1047,17 +1124,30 @@ export async function createCouponAction(raw: unknown): Promise<ActionResult> {
 
 export type CustomerMatch = { userId: string; email: string; displayName: string };
 
-export async function searchCustomersAction(q: unknown): Promise<CustomerMatch[]> {
+export type CustomerSearch =
+  | { ok: true; matches: CustomerMatch[] }
+  | { ok: false; error: string };
+
+export async function searchCustomersAction(q: unknown): Promise<CustomerSearch> {
   await requireAdmin(`${BASE}/new`);
-  if (typeof q !== "string") return [];
+  if (typeof q !== "string") return { ok: true, matches: [] };
   const admin = createAdminClient();
-  const matches = await searchCustomers(admin, q, 20);
+  let matches;
+  try {
+    matches = await searchCustomers(admin, q, 20);
+  } catch {
+    // Logged where it failed. A failed read is not "no such customer".
+    return { ok: false, error: SEARCH_FAILED };
+  }
   const customers = await lookupCustomers(admin, matches.map((m) => m.userId));
-  return matches.map((m) => ({
-    userId: m.userId,
-    email: m.email,
-    displayName: customers.get(m.userId)?.displayName ?? m.email,
-  }));
+  return {
+    ok: true,
+    matches: matches.map((m) => ({
+      userId: m.userId,
+      email: m.email,
+      displayName: customers.get(m.userId)?.displayName ?? m.email,
+    })),
+  };
 }
 
 export type LeagueTeams =
@@ -1145,7 +1235,12 @@ export async function createComplimentaryOrderAction(
   const input = parsed.data;
 
   const admin = createAdminClient();
-  const customers = await lookupCustomers(admin, [input.userId]);
+  let customers;
+  try {
+    customers = await lookupCustomersStrict(admin, [input.userId]);
+  } catch {
+    return { ok: false, error: "We could not read that customer's account. Try again." };
+  }
   if (!customers.get(input.userId)?.email) {
     return { ok: false, error: "That customer was not found." };
   }
@@ -1203,6 +1298,8 @@ export async function createComplimentaryOrderAction(
   const settings = await loadCommerceSettings(admin);
   const marked = await markPaidIfWon(admin, order, settings, {
     paidVia: "complimentary",
+    // No Stripe event names the mode of a free order, so the key in use does.
+    livemode: keyLivemode(),
     actor: "admin",
     actorUserId: adminId,
     title: "Complimentary, no payment needed",

@@ -74,7 +74,11 @@ function opening(pitch: string): string {
   return taken.join(" ");
 }
 
-export function buildLlmsTxt(data: LlmsData): string {
+export function buildLlmsTxt(
+  data: LlmsData,
+  /** /plus is listed only while memberships are on sale, the same rule as the sitemap. */
+  { membershipsOnSale = false }: { membershipsOnSale?: boolean } = {},
+): string {
   const u = (path: string) => `${SITE.url}${path}`;
   const out: string[] = [];
   const section = (heading: string, entries: string[]) => {
@@ -101,7 +105,7 @@ export function buildLlmsTxt(data: LlmsData): string {
     "",
   );
   out.push(
-    "Pages under /leagues/, /tools/manager-pulse/ and any reader's own account are generated from one person's Sleeper data. They are not site content, they are not listed below, and they should not be crawled or quoted as ours. Everything that is listed is free and needs no account to read.",
+    "Pages under /leagues/, /tools/manager-pulse/ and any reader's own account are generated from one person's Sleeper data. They are not site content, they are not listed below, and they should not be crawled or quoted as ours. Every page that is listed can be read for free with no account.",
     "",
   );
   out.push(
@@ -125,11 +129,15 @@ export function buildLlmsTxt(data: LlmsData): string {
       u("/tools"),
       "Every tool on one page, each with what it does and what you get from it",
     ),
-    link(
-      "Beacon Plus",
-      u("/plus"),
-      "The paid membership that opens the Game Plan for your Sleeper teams, with its plans, prices and common questions",
-    ),
+    ...(membershipsOnSale
+      ? [
+          link(
+            "Beacon Plus",
+            u("/plus"),
+            "The paid membership that opens the Game Plan for your Sleeper teams, with its plans, prices and common questions",
+          ),
+        ]
+      : []),
     link(
       "Full machine-readable context",
       u("/llms-full.txt"),

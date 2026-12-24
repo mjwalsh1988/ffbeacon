@@ -5,6 +5,7 @@ import {
   memberChanges,
   memberState,
   memberTimeline,
+  scheduledMoveFrom,
   type ChangeInput,
   type MemberSubscription,
 } from "./member-state";
@@ -101,7 +102,7 @@ describe("memberState", () => {
     const state = memberState(input({ subscription: sub({ cancelAtPeriodEnd: true }) }));
     expect(state.kind).toBe("canceled");
     expect(state.sentence).toContain("through September 30, 2027. You will not be charged again.");
-    expect(state.resume?.sentence).toBe("Renews October 1, 2027 for $7.99 if you do.");
+    expect(state.resume?.sentence).toBe("If you turn renewal back on, you pay $7.99 on October 1, 2027.");
   });
 
   it("treats a renewal the member ended at once the same, with no resume", () => {
@@ -156,6 +157,23 @@ describe("memberState", () => {
     );
     expect(state.kind).toBe("refunded");
     expect(state.sentence).toContain("September 10, 2027 because the payment was returned");
+  });
+
+  it("does not say a later refund ended a membership that had run out", () => {
+    const state = memberState(
+      input({
+        periods: [
+          period({
+            startsAt: summer("2027-04-11"),
+            endsAt: summer("2027-05-11"),
+            revokedAt: summer("2027-06-20"),
+            revokedReason: "refund",
+          }),
+        ],
+        subscription: null,
+      }),
+    );
+    expect(state.sentence).toBe("Your membership ended May 10, 2027.");
   });
 
   it("says access has not started, before the paywall date or a season", () => {
@@ -243,6 +261,195 @@ describe("memberState", () => {
     const { items } = memberTimeline(i);
     expect(items.some((item) => item.type === "gap")).toBe(false);
     expect(items.find((item) => item.now)?.line).toContain("Your renewal is being processed.");
+  });
+});
+
+describe("a season pass bought ahead of a break in access", () => {
+  const monthly = period({ startsAt: summer("2027-04-10"), endsAt: summer("2027-05-11") });
+  const pass = period({
+    id: "p2",
+    plan: "season",
+    seasonYear: 2027,
+    orderId: "o2",
+    subscriptionId: "s2",
+    startsAt: summer("2027-08-01"),
+    endsAt: at("2028-02-01"),
+  });
+  const renewal = sub({
+    id: "s2",
+    plan: "season",
+    originOrderId: "o2",
+    renewalAmountCents: 4499,
+    currentPeriodEnd: summer("2028-08-01"),
+  });
+  const ahead = (over: Partial<ChangeInput> = {}) =>
+    input({
+      now: new Date("2027-04-20T16:00:00.000Z"),
+      periods: [monthly, pass],
+      subscription: renewal,
+      ...over,
+    });
+  const BREAK =
+    "You will not have access from May 11, 2027 through July 31, 2027. Your season pass starts August 1, 2027.";
+
+  it("names the season between now and the renewal", () => {
+    const state = memberState(ahead());
+    expect(state.sentence).toBe(
+      "You have Beacon Plus. Your season pass renews August 1, 2028 for $44.99.",
+    );
+    expect(state.detail).toBe(
+      `Your access runs through May 10, 2027. ${BREAK} You will not have access from February 1, 2028 through July 31, 2028.`,
+    );
+    expect(state.facts?.[0].value).toBe("Monthly");
+  });
+
+  it("names it when the renewal is off, was never on, or follows a grant", () => {
+    const off = memberState(ahead({ subscription: { ...renewal, cancelAtPeriodEnd: true } }));
+    expect(off).toMatchObject({ kind: "canceled", detail: BREAK });
+    const once = memberState(ahead({ subscription: null }));
+    expect(once).toMatchObject({ kind: "active-once", detail: BREAK });
+    const grant = { ...monthly, plan: "comp" as const, orderId: null, subscriptionId: null };
+    expect(memberState(ahead({ periods: [grant, pass] })).detail).toContain(BREAK);
+  });
+
+  it("moves down from the end of the pass, not of the month", () => {
+    const row = memberChanges(ahead()).find((r) => r.key === "switch-monthly");
+    const gap = "You will not have access from February 1, 2028 through July 31, 2028.";
+    expect(row?.sentence).toBe(
+      `Your season pass runs through January 31, 2028. ${gap} Monthly then starts August 1, 2028 for $7.99 a month.`,
+    );
+    expect(row?.control).toMatchObject({
+      text: `Your season pass still runs through January 31, 2028. ${gap} On August 1, 2028 you pay $7.99 and monthly starts.`,
+    });
+  });
+
+  it("says the pass stays when the renewal is canceled", () => {
+    const row = memberChanges(ahead()).find((r) => r.key === "cancel");
+    expect(row?.control).toMatchObject({
+      text: "You will not be charged on August 1, 2028. You keep Beacon Plus through May 10, 2027. You will not have access from May 11, 2027 through July 31, 2027. Your season pass stays and starts August 1, 2027. This does not refund your last payment.",
+    });
+  });
+});
+
+describe("a declined card", () => {
+  const paid = period({ startsAt: summer("2027-04-11"), endsAt: summer("2027-05-11") });
+  const declined = (over: Partial<ChangeInput> = {}) =>
+    input({
+      now: new Date("2027-05-12T16:00:00.000Z"),
+      periods: [paid],
+      subscription: sub({ status: "past_due", currentPeriodEnd: summer("2027-06-11") }),
+      graceEnd: new Date(summer("2027-05-18")),
+      ...over,
+    });
+
+  it("names the access that outlasts the grace days", () => {
+    const grant = period({
+      id: "p2",
+      plan: "comp",
+      orderId: null,
+      subscriptionId: null,
+      startsAt: summer("2027-05-01"),
+      endsAt: at("2027-12-01"),
+    });
+    const state = memberState(declined({ periods: [paid, grant] }));
+    expect(state.alert).toBe(
+      "We could not charge your card for $7.99. We will try again before May 17, 2027. If it still fails, your plan stops renewing that day. Your access runs through November 30, 2027.",
+    );
+    expect(state.sentence).toBe(
+      "Your card was declined. Update it by May 17, 2027 to keep your plan renewing.",
+    );
+    expect(state.facts?.[1].value).toBe("November 30, 2027");
+  });
+
+  it("does not tell a suspended member to update the card", () => {
+    const state = memberState(declined({ suspended: true }));
+    expect(state.sentence).toBe("Your card was declined.");
+    expect(state.alert).toContain("your access ends that day");
+  });
+
+  const pass = period({
+    id: "p2",
+    plan: "season",
+    seasonYear: 2027,
+    orderId: "o2",
+    subscriptionId: null,
+    startsAt: summer("2027-08-01"),
+    endsAt: at("2028-02-01"),
+  });
+  // Monthly kept until the season, declined on its last, shorter month.
+  const lastPart = (over: Partial<MemberSubscription> = {}) =>
+    declined({
+      now: new Date("2027-07-11T16:00:00.000Z"),
+      periods: [period({ startsAt: summer("2027-06-10"), endsAt: summer("2027-07-10") }), pass],
+      subscription: sub({
+        status: "past_due",
+        cancelAtPeriodEnd: true,
+        currentPeriodEnd: summer("2027-08-01"),
+        stopsAt: summer("2027-08-01"),
+        ...over,
+      }),
+      graceEnd: new Date(summer("2027-07-18")),
+    });
+
+  it.each([
+    ["once the date has moved on", {}],
+    ["before it has", { cancelAtPeriodEnd: false, currentPeriodEnd: summer("2027-07-10") }],
+  ])("gives no amount for the last part month, %s", (_when, over) => {
+    const state = memberState(lastPart(over));
+    expect(state.alert).toBe(
+      "We could not charge your card for the days up to August 1, 2027. We will try again before July 17, 2027. If it still fails, your access ends that day. Your season pass starts August 1, 2027.",
+    );
+    expect(state.facts?.[2].value).toBe("Declined");
+  });
+
+  it("still gives the amount of a full month of a kept renewal", () => {
+    const state = memberState(
+      lastPart({ cancelAtPeriodEnd: false, currentPeriodEnd: summer("2027-07-20") }),
+    );
+    expect(state.alert).toContain("We could not charge your card for $7.99.");
+  });
+
+  it("can always be stopped, with or without a season renewal waiting", () => {
+    const text =
+      "We will stop trying your card. Your access ends now. Your season pass stays and starts August 1, 2027.";
+    const [only] = memberChanges(lastPart()).filter((r) => r.key === "cancel");
+    expect(only.sentence).toBe("Canceling ends your access now.");
+    expect(only.control).toMatchObject({ label: "Cancel renewal", text });
+    const waitingRenewal = { renewsAt: summer("2028-08-01"), amountCents: 4499 };
+    const [both] = memberChanges({ ...lastPart(), waitingRenewal }).filter((r) => r.key === "cancel");
+    expect(both.control).toMatchObject({
+      bothLabel: "Cancel both",
+      text: expect.stringContaining(text),
+    });
+  });
+});
+
+describe("a move down that is waiting", () => {
+  const yearly = period({ plan: "yearly", startsAt: at("2027-03-01"), endsAt: at("2028-03-01") });
+  const moved = sub({ currentPeriodEnd: at("2028-03-01") });
+
+  it("keeps naming the plan running now", () => {
+    const state = memberState(input({ periods: [yearly], subscription: moved }));
+    expect(state.facts?.[0].value).toBe("Yearly");
+    expect(state.sentence).toBe(
+      "You have Beacon Plus. Your plan changes to monthly on March 1, 2028. You pay $7.99 that day.",
+    );
+  });
+
+  it("cannot be undone once the renewal is set to stop for a season pass", () => {
+    const stopping = { ...moved, stopsAt: summer("2028-08-01") };
+    expect(scheduledMoveFrom([yearly], moved, NOW)?.plan).toBe("yearly");
+    expect(scheduledMoveFrom([yearly], stopping, NOW)).toBeNull();
+    const rows = keys(
+      input({
+        periods: [yearly],
+        subscription: stopping,
+        keep: { amountCents: 8999, chargeAt: at("2028-03-01") },
+        offers: { yearly: offer() },
+      }),
+    );
+    expect(rows).not.toContain("scheduled");
+    expect(rows).not.toContain("yearly");
   });
 });
 

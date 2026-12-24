@@ -60,6 +60,8 @@
  *                       the same reason, from the same read (hasPublishedEditions).
  *   /rankings/community While no format's community board is published. The page
  *                       is noindex until one is; see communityRankingPaths.
+ *   /plus               While memberships are not on sale. Listed from the hour sales
+ *                       are switched on; see membershipSitemapUrls.
  *   Defender profiles   Every DL, LB and DB profile sets noindex (no value source
  *                       prices a defender, so the page is a stat table). They are
  *                       reached from search, /rankings/idp and League Pulse.
@@ -68,6 +70,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { memoTtl } from "@/lib/memo-ttl";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { loadMembershipSettings } from "@/lib/membership/settings";
 import { SITE } from "@/lib/site";
 import { PUBLISHED_GUIDES } from "@/lib/guides/published";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
@@ -129,7 +132,6 @@ const STATIC_PATHS: Array<{ path: string; priority: number }> = [
   // /donate is listed; /donate/thanks deliberately is not. A receipt is
   // per-visit, carries a session id, and is marked noindex on the page itself.
   { path: "/donate", priority: 0.3 },
-  { path: "/plus", priority: 0.5 },
   { path: "/privacy", priority: 0.2 },
   { path: "/terms", priority: 0.2 },
 ];
@@ -140,6 +142,11 @@ const STATIC_PATHS: Array<{ path: string; priority: number }> = [
  */
 export function staticSitemapPaths(): Array<{ path: string; priority: number }> {
   return STATIC_PATHS.map((entry) => ({ ...entry }));
+}
+
+/** The Beacon Plus sales page, listed only while memberships are on sale. */
+export function membershipSitemapUrls(onSale: boolean): SitemapUrl[] {
+  return onSale ? [{ loc: `${SITE.url}/plus`, priority: 0.5 }] : [];
 }
 
 /**
@@ -401,6 +408,7 @@ async function coreSection(supabase: Admin): Promise<SitemapUrl[]> {
       loc: `${SITE.url}${path}`,
       priority,
     })),
+    ...membershipSitemapUrls((await loadMembershipSettings(supabase)).sales.enabled),
   ];
 
   // Every published Brief edition by season and week (plan 11.1), dated from

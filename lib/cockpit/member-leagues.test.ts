@@ -43,6 +43,7 @@ vi.mock("@/lib/player-exposure", () => ({
 }));
 
 import {
+  handleUnconfirmedMessage,
   loadMemberLeagues,
   memberRosterMatchName,
 } from "./member-leagues";
@@ -158,6 +159,25 @@ describe("loadMemberLeagues", () => {
     expect(h.getSleeperLeaguesOrNull).not.toHaveBeenCalled();
   });
 
+  it("says when another account has the Sleeper account, or the saved one could not be read", async () => {
+    h.loadSavedSleeperHandle.mockResolvedValue({ ...SAVED, sleeperUserId: null });
+    h.ensureSleeperUserId.mockImplementation(
+      async (_supabase: unknown, handle: unknown, options: { onTaken: () => void }) => {
+        options.onTaken();
+        return handle;
+      },
+    );
+    expect(await loadMemberLeagues(supabase, "user-1")).toMatchObject({ handleLookupFailed: true, handleTaken: true });
+
+    h.loadSavedSleeperHandle.mockImplementation(async (_supabase: unknown, options: { onReadFailed: () => void }) => {
+      options.onReadFailed();
+      return null;
+    });
+    const unread = await loadMemberLeagues(supabase, "user-1");
+    expect(unread).toMatchObject({ handle: null, handleReadFailed: true });
+    expect(unread).not.toHaveProperty("handleTaken");
+  });
+
   it("leaves player exposure unread unless the option is on", async () => {
     const off = await loadMemberLeagues(supabase, "user-1");
     expect(h.loadPlayerExposure).not.toHaveBeenCalled();
@@ -178,6 +198,15 @@ describe("loadMemberLeagues", () => {
       "sleeper-9",
     ]);
     expect(on.exposure).toEqual(EXPOSURE);
+  });
+});
+
+describe("handleUnconfirmedMessage", () => {
+  it("does not say to reload when another account has it", () => {
+    expect(handleUnconfirmedMessage("walsh")).toContain("reload the page in a minute");
+    const taken = handleUnconfirmedMessage("walsh", true);
+    expect(taken).toContain("already saved on another FF Beacon account");
+    expect(taken).not.toContain("reload");
   });
 });
 

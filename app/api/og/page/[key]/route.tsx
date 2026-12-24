@@ -43,8 +43,8 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineTop: "Your signal through",
     headlineBottom: "the fantasy noise",
     subhead:
-      "Rankings, trade grades, draft help, and league tools, free to use and built to work by ear as well as by eye.",
-    facts: ["Free to use", "Most need no signup", "Screen reader ready"],
+      "Rankings, trade grades, draft help, and league tools. Most of it is free, and it is built to work by ear as well as by eye.",
+    facts: ["Mostly free", "Most need no signup", "Screen reader ready"],
     path: "/",
     badge: "Start here",
   },
@@ -54,7 +54,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineBottom: "can actually use it",
     subhead:
       "A fantasy football site where the screen reader is not an afterthought. Every number on the page is a number you can hear.",
-    facts: ["Accessibility first", "Free", "Independent"],
+    facts: ["Accessibility first", "Mostly free", "Independent"],
     path: "/about",
     badge: "Our story",
   },

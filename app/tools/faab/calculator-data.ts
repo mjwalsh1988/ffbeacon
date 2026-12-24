@@ -16,7 +16,11 @@ import {
   resolveHandleGate,
   resolveSleeperViewer,
 } from "@/lib/sleeper-handle/resolve";
-import type { HandleGateState, SleeperViewer } from "@/lib/sleeper-handle/types";
+import {
+  withReadFailed,
+  type HandleGateState,
+  type SleeperViewer,
+} from "@/lib/sleeper-handle/types";
 import { loadFaabPlayerListCached } from "@/lib/faab/player-list";
 import { loadManualDefendersCached } from "@/lib/faab/manual-defenders";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
@@ -80,11 +84,14 @@ export async function loadFaabCalculatorData(params: {
   // acting for, the reader's Discord membership, and the market cells behind
   // the "what leagues actually pay" section. The market read is cached daily
   // and shared with the FAQ, which quotes it.
-  const [registry, allFormats, handleGate, urlViewer, isMember, marketFacts] =
+  let accountUnread = false;
+  const [registry, allFormats, resolvedGate, urlViewer, isMember, marketFacts] =
     await Promise.all([
     getAvailableSources(supabase),
     getActiveFormats(supabase),
-    resolveHandleGate(supabase, params.username),
+    resolveHandleGate(supabase, params.username, {
+      onReadFailed: () => void (accountUnread = true),
+    }),
     // The gate answers "guest" for a signed-out reader without ever consulting
     // the URL, so on its own a shared `?username=` link would do nothing for
     // the readers most likely to be following one. This is the same
@@ -93,6 +100,8 @@ export async function loadFaabCalculatorData(params: {
     isDiscordMember(),
     loadMarketFacts(settings.priors.minCellSamples),
   ]);
+
+  const handleGate = withReadFailed(resolvedGate, accountUnread);
 
   const readerSourceName =
     sourceResolution.slug && sourceResolution.slug !== FFBEACON_SOURCE_SLUG

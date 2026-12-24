@@ -184,6 +184,21 @@ describe("recurring revenue", () => {
     });
   });
 
+  it("leaves out monthly kept until a season, and shows it as set to cancel", () => {
+    const ending = sub({ metadata: { cancel_at: Date.parse("2027-08-01T04:00:00Z") / 1000 } });
+    expect(recurringFigures([ending])).toMatchObject({
+      count: 0,
+      monthlyCents: null,
+      yearlyCents: null,
+    });
+    expect(recurringFigures([ending, sub({ id: "s2" })])).toMatchObject({
+      count: 1,
+      yearlyCents: 12000,
+    });
+    const now = nowFigures(data({ periods: [period()], subscriptions: [ending] }), NOW, 7);
+    expect(now).toMatchObject({ renewing: 0, setToCancel: 1, renewalsSetToCancel: 1 });
+  });
+
   it("is null, not zero, with no renewal", () => {
     expect(recurringFigures([])).toMatchObject({ monthlyCents: null, yearlyCents: null });
   });
@@ -220,6 +235,57 @@ describe("money in", () => {
     });
     expect(months[1]).toMatchObject({ netCents: 1000, couponCents: 100 });
     expect(allTime).toMatchObject({ payments: 4, netCents: 3700 });
+  });
+});
+
+describe("a membership a code made free", () => {
+  const free = order({
+    id: "free",
+    amount_cents: 0,
+    payment_method: "none",
+    paid_at: "2027-04-10T12:00:00Z",
+    context: { plan: "monthly", autoRenew: false, freeByCoupon: true, couponDiscountCents: 900 },
+  });
+
+  it("is a member on its own line", () => {
+    const figures = nowFigures(
+      data({
+        orders: [free, order({ id: "o2", user_id: "u2" })],
+        periods: [
+          period({ orderId: "free" }),
+          period({ id: "p2", userId: "u2", orderId: "o2" }),
+        ],
+      }),
+      NOW,
+      7,
+    );
+    expect(figures).toMatchObject({ members: 2, freeByCode: 1, oneTime: 1 });
+  });
+
+  it("is no payment and no money, and its discount is still shown", () => {
+    expect(moneyFigures([free], NOW).allTime).toMatchObject({
+      payments: 0,
+      netCents: 0,
+      couponCents: 900,
+    });
+  });
+
+  it("is a new member only in the month it first pays", () => {
+    const orders = [order({ id: "o2" }), free, order({ id: "o3" })];
+    const [may, april] = movementFigures(data({ orders }), NOW, 7);
+    expect(april).toMatchObject({ joinedFree: 1, newMembers: 0 });
+    expect(may).toMatchObject({ joinedFree: 0, newMembers: 1 });
+  });
+
+  it("is not a one-time purchase that could be bought again", () => {
+    const month = period({ orderId: "free", endsAt: "2027-04-12T12:00:00Z" });
+    const rows = oneTimeChurn(data({ orders: [free], periods: [month] }), NOW);
+    expect(rows.every((r) => r.ended === 0 && r.waiting === 0)).toBe(true);
+  });
+
+  it("does not count a renewal of nothing as a renewal paid", () => {
+    const renewal = order({ amount_cents: 0, context: { plan: "monthly", renewal: true } });
+    expect(movementFigures(data({ orders: [renewal] }), NOW, 7)[0].renewalsPaid).toBe(0);
   });
 });
 
@@ -403,6 +469,26 @@ describe("card churn", () => {
     );
     expect(april).toMatchObject({ renewed: 1, share: 1 });
     expect(may).toMatchObject({ renewed: 0, declined: 1, turnedOff: 1, retrying: 1, share: 0 });
+  });
+
+  it("counts a declined renewal the member then canceled as lost to the card", () => {
+    // Stripe moved the period on when it drafted the renewal that was declined.
+    const declined = (cancel_reason: string) =>
+      sub({
+        status: "canceled",
+        cancel_reason,
+        past_due_since: "2027-03-01T12:00:00Z",
+        canceled_at: "2027-03-03T12:00:00Z",
+        current_period_end: "2027-04-01T12:00:00Z",
+      });
+    const paid = order({
+      paid_at: "2027-03-05T12:00:00Z",
+      context: { plan: "monthly", renewal: true },
+    });
+    for (const reason of ["customer", "admin", "payment_failed"]) {
+      const rows = cardChurn(data({ orders: [paid], subscriptions: [declined(reason)] }), NOW);
+      expect(rows[2]).toMatchObject({ month: "2027-03", declined: 1, turnedOff: 0, share: 0.5 });
+    }
   });
 
   it("is null when nothing came due", () => {

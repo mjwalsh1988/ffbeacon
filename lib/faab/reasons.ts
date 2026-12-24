@@ -14,7 +14,11 @@
  * Pure.
  */
 
+import { teamWords } from "./team-words";
+
 export type ReasonInput = {
+  /** False when the team belongs to an account the reader looked up. Wording only. */
+  ownTeam?: boolean;
   /** Rivals whose lineup he would crack. */
   interestedRivals: number | null;
   /** How many of those have a starter out at his position this week. */
@@ -76,7 +80,7 @@ const TEMPLATES: Array<(r: ReasonInput) => string | null> = [
   // The upgrade itself.
   (r) => {
     if (r.netPointsPerWeek === null || r.netPointsPerWeek === undefined) return null;
-    const over = r.dropName ? r.dropName : "your current lineup";
+    const over = r.dropName ? r.dropName : `${teamWords(r.ownTeam).your} current lineup`;
     const playoffs = r.includesPlayoffWeeks ? ", playoffs included" : "";
     return `Adds ${one(r.netPointsPerWeek)} points a week over ${over}${playoffs}.`;
   },
@@ -89,13 +93,13 @@ const TEMPLATES: Array<(r: ReasonInput) => string | null> = [
     // of a reason that would have told the reader something.
     if (r.choppedBefore != null && r.choppedAfter != null) {
       if (Math.round(r.choppedBefore) === Math.round(r.choppedAfter)) {
-        return `He barely moves your chance of being chopped this week, which sits at ${pct(r.choppedBefore)}.`;
+        return `He barely moves ${teamWords(r.ownTeam).your} chance of being chopped this week, which sits at ${pct(r.choppedBefore)}.`;
       }
-      return `Cuts your chance of being chopped this week from ${pct(r.choppedBefore)} to ${pct(r.choppedAfter)}.`;
+      return `Cuts ${teamWords(r.ownTeam).your} chance of being chopped this week from ${pct(r.choppedBefore)} to ${pct(r.choppedAfter)}.`;
     }
     if (r.playoffOddsBefore != null && r.playoffOddsAfter != null) {
       if (Math.round(r.playoffOddsBefore) === Math.round(r.playoffOddsAfter)) {
-        return `Your playoff odds stay at ${pct(r.playoffOddsBefore)} either way.`;
+        return `${teamWords(r.ownTeam).Your} playoff odds stay at ${pct(r.playoffOddsBefore)} either way.`;
       }
       return `Playoff odds ${pct(r.playoffOddsBefore)} to ${pct(r.playoffOddsAfter)}.`;
     }
@@ -107,7 +111,8 @@ const TEMPLATES: Array<(r: ReasonInput) => string | null> = [
     if (r.aliveCount == null || r.moneyLeftInLeague == null || r.yourShareOfMoney == null) {
       return null;
     }
-    return `${r.aliveCount} teams left, holding ${r.moneyLeftInLeague} between them; you hold ${pct(r.yourShareOfMoney * 100)}.`;
+    const w = teamWords(r.ownTeam);
+    return `${r.aliveCount} teams left, holding ${r.moneyLeftInLeague} between them; ${w.you} ${w.hold} ${pct(r.yourShareOfMoney * 100)}.`;
   },
 
   // The room's own price level, but only when we have seen enough of it and
@@ -115,17 +120,19 @@ const TEMPLATES: Array<(r: ReasonInput) => string | null> = [
   (r) => {
     if (r.heat == null || (r.heatSamples ?? 0) < 10) return null;
     if (Math.abs(r.heat - 1) < 0.15) return null;
+    const league = teamWords(r.ownTeam).YourLeague;
     return r.heat > 1
-      ? `Your league pays ${r.heat.toFixed(1)} times the usual price for contested adds.`
-      : `Your league pays ${r.heat.toFixed(1)} times the usual price for contested adds, so this one is cheaper than most.`;
+      ? `${league} pays ${r.heat.toFixed(1)} times the usual price for contested adds.`
+      : `${league} pays ${r.heat.toFixed(1)} times the usual price for contested adds, so this one is cheaper than most.`;
   },
 
   // Who can outbid you.
   (r) => {
     if (r.richestRivalBudget == null || r.yourBudget == null) return null;
+    const w = teamWords(r.ownTeam);
     return r.richestRivalBudget > r.yourBudget
-      ? `The richest rival holds ${r.richestRivalBudget}; you hold ${r.yourBudget}.`
-      : `You hold ${r.yourBudget}, and nobody left in the league can outbid you.`;
+      ? `The richest rival holds ${r.richestRivalBudget}; ${w.you} ${w.hold} ${r.yourBudget}.`
+      : `${w.You} ${w.hold} ${r.yourBudget}, and nobody left in the league can outbid ${r.ownTeam === false ? "it" : "you"}.`;
   },
 
   // The teammate whose absence made the opening.

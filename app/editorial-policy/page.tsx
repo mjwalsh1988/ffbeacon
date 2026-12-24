@@ -121,14 +121,14 @@ export default function EditorialPolicyPage() {
 
           <Section id="independence" title="2. Independence and money">
             <p>
-              The site is self funded. Today the money it takes in comes from two
-              places: donations, and the Personal Team Review, a written review of one
-              team that a reader can buy. Neither buys a better ranking, a kinder
-              trade grade or a mention anywhere on the site, and the rest of the site
-              is free to use.
+              The site is self funded. The money it takes in comes from donations and
+              from what a reader can buy here: written reviews, and Beacon Plus, a paid
+              membership, while it is on sale. None of these buys a better ranking, a
+              kinder trade grade or a mention anywhere on the site. Most of the site is
+              free to use.
             </p>
             <p>
-              Advertising would be a third source if it runs. An ad on a page is
+              Advertising would be another source if it runs. An ad on a page is
               served by Google, which chooses it. An advertiser has no say in what is
               written and never sees a page before it is published. The{" "}
               <PageLink href="/privacy">Privacy Policy</PageLink> says what serving

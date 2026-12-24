@@ -26,6 +26,12 @@ export const PLAN_IN_SENTENCE: Record<MembershipPlan, string> = {
   yearly: "yearly",
 };
 
+const PLAN_NAME: Record<MembershipPlan, string> = {
+  monthly: "monthly plan",
+  season: "season pass",
+  yearly: "yearly plan",
+};
+
 export const REVIEW_NAME: Record<IncludedReview, string> = {
   basic: "Basic Review",
   premium: "Premium Review",
@@ -98,20 +104,41 @@ export function accessSentence(
     : `Access from ${start} through ${through}.`;
 }
 
+/** What brought a total to zero: the code, the credit for an earlier plan, or both. */
+export function coverSentence(quote: MembershipPreview): string {
+  if (quote.couponDiscountCents === 0) return "Your credit covers this period.";
+  if (quote.creditCents === 0) return "Your code covers this period.";
+  return "Your code and credit cover this period.";
+}
+
+/** The line under the page title for a move to a bigger plan. */
+export function upgradeDescription(quote: MembershipPreview, method: CheckoutMethod | null): string {
+  const byHand = quote.amountCents > 0 && isManual(method);
+  let starts = `on ${formatEasternLongDate(quote.startsAt)}`;
+  if (quote.startsNow) starts = byHand ? "when we confirm your payment" : "today";
+  // Time a code paid for is worth no credit, so nothing comes off the price.
+  const credit =
+    quote.creditCents > 0 && quote.upgradeFromPlan
+      ? ` What is left of your ${PLAN_NAME[quote.upgradeFromPlan]} comes off the price.`
+      : "";
+  return `Your new plan starts ${starts}.${credit}`;
+}
+
 export function renewalSentence(
   plan: MembershipPlan,
   quote: MembershipPreview,
   method: CheckoutMethod | null,
-  hasCode: boolean,
 ): string {
   if (quote.amountCents === 0) {
-    const cover = hasCode ? "Your code" : "Your credit";
-    return `${cover} covers this period. No card is needed and the plan does not renew.`;
+    return `${coverSentence(quote)} No card is needed and the plan does not renew.`;
   }
   if (isManual(method) || !quote.renewsAt || quote.renewalCents === null) {
     return "This is one payment. It does not renew.";
   }
   const date = formatEasternLongDate(quote.renewsAt);
+  if (quote.renewalCents === 0) {
+    return `Renews ${date} free with your code, then every ${renewsEvery(plan, quote.renewsAt)} until you cancel. Your card is not charged for these renewals. Cancel any time in My Beacon.`;
+  }
   const amount = formatMoney(quote.renewalCents);
   return `Renews ${date} at ${amount}, then every ${renewsEvery(plan, quote.renewsAt)} until you cancel. Cancel any time in My Beacon. You keep access through the last day you paid for.`;
 }
@@ -202,13 +229,21 @@ export function summaryRows(
   return rows;
 }
 
-export function appliedMessage(code: string, quote: MembershipPreview): string {
-  const off = formatMoney(quote.couponDiscountCents);
-  let message = `${code} applied: ${off} off this payment.`;
-  if (quote.amountCents > 0 && quote.renewalCents !== null) {
-    message = quote.couponRecurring
-      ? `${code} applied: ${off} off this payment and every renewal.`
-      : `${code} applied: ${off} off this payment. Renewals are ${formatMoney(quote.renewalCents)}.`;
+/**
+ * What the applied code does to this quote. The renewal is its own amount: a code
+ * that recurs takes its share of the full price then, not of a reduced pass.
+ */
+export function appliedMessage(
+  code: string,
+  quote: MembershipPreview,
+  method: CheckoutMethod | null,
+): string {
+  let message = `${code} applied: ${formatMoney(quote.couponDiscountCents)} off this payment.`;
+  if (quote.amountCents > 0 && quote.renewalCents !== null && !isManual(method)) {
+    message +=
+      quote.renewalCents === 0
+        ? " Renewals are free with this code."
+        : ` Renewals are ${formatMoney(quote.renewalCents)}.`;
   }
   if (quote.freeByCoupon) {
     message += " This code makes the membership free, so it includes no team review.";

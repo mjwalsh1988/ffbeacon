@@ -92,6 +92,12 @@ describe("memberHomeState", () => {
     ).toBe("unsaved");
   });
 
+  it("does not call an account that could not be read unsaved", () => {
+    const unread = { ...base, handle: null, handleReadFailed: true as const };
+    expect(memberHomeState(unread)).toBe("unread");
+    expect(leagueCountLineFor(unread)).toBeNull();
+  });
+
   it("keeps a failed handle lookup apart from a failed league request", () => {
     expect(memberHomeState({ ...base, handleLookupFailed: true })).toBe(
       "handle-failed",

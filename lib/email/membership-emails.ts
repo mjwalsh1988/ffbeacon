@@ -33,6 +33,7 @@ function build(
 }
 
 export function buildPaymentFailedEmail(
+  /** Null only when there is no access now. */
   accessUntilIso: string | null,
 ): BuiltEmail {
   return build(
@@ -41,7 +42,7 @@ export function buildPaymentFailedEmail(
       "Your card was declined when we tried to renew your Beacon Plus membership.",
       accessUntilIso
         ? `Your access continues through ${lastCoveredDay(accessUntilIso)}.`
-        : "Your access continues for a few more days.",
+        : "You do not have Beacon Plus access right now.",
       "To fix it, check with your bank that the card is valid and can be charged. We will try it again automatically. To use a different card, open your membership page and choose Update your card.",
     ],
     "View your membership",

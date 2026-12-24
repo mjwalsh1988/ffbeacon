@@ -79,6 +79,19 @@ describe("renewalSentence", () => {
     expect(renewalSentence(context)).toContain("for less than a full month's price");
     expect(renewalSentence({ ...context, autoRenew: false })).toContain("It does not renew");
   });
+
+  it("says in words that a renewal a code covers is free", () => {
+    const context = {
+      autoRenew: true,
+      renewsAt: "2027-07-10T16:00:00Z",
+      renewalCents: 0,
+      windowEndsAt: "2027-07-10T16:00:00Z",
+    } as unknown as Parameters<typeof renewalSentence>[0];
+    expect(renewalSentence(context)).toBe(
+      "It renews automatically on Jul 10, 2027, free with your code. Your card is not charged for that renewal.",
+    );
+    expect(renewalSentence({ ...context, renewalCents: 799 })).toContain("for $7.99.");
+  });
 });
 
 describe("tradeLine", () => {

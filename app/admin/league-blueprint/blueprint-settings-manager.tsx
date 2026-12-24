@@ -310,6 +310,7 @@ export function BlueprintSettingsManager({ initialSettings }: { initialSettings:
           label="Trade finder runs per build"
           value={settings.strategy.maxRuns}
           onChange={(v) => patch("strategy", { maxRuns: Math.trunc(v) })}
+          hint="A member who saved positions they want can use up to twice this many."
           step="1"
           min={1}
           max={3}

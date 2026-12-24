@@ -23,6 +23,7 @@ import { PageBody } from "@/components/app-shell/page-body";
 import { PageColumns } from "@/components/app-shell/page-columns";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { ORG_ID, serializeJsonLd } from "@/lib/json-ld";
+import { loadGamePlanCost } from "@/lib/membership/ad-state";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
 
@@ -42,6 +43,9 @@ export const metadata: Metadata = {
     path: "/contact",
   }),
 };
+
+/** The one answer that reads a setting (what the Game Plan costs) follows it within the hour. */
+export const revalidate = 3600;
 
 /**
  * /contact
@@ -158,11 +162,11 @@ const INCLUDE: Array<{ title: string; body: string }> = [
 
 type Answer = { question: string; answer: string; link?: { href: string; label: string } };
 
-const ANSWERS: Answer[] = [
+const answers = (gamePlanCost: string): Answer[] => [
   {
     question: "Is FF Beacon free?",
     answer:
-      "Most of it is. The rankings, the tools, the guides, the games and the Beacon Brief are free. The Game Plan is part of Beacon Plus, a paid membership, from February 1, 2027. The site also takes donations, which are gifts and do not add any features.",
+      `Most of it is. The rankings, the tools, the guides, the games and the Beacon Brief are free. ${gamePlanCost} The site also takes donations, which are gifts and do not add any features.`,
     link: { href: "/donate", label: "How donations work" },
   },
   {
@@ -218,7 +222,8 @@ const AFTER: Array<{ title: string; body: string }> = [
 const LINK_CLASS =
   "text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const gamePlanCost = await loadGamePlanCost();
   const contactJsonLd = {
     "@context": "https://schema.org",
     "@type": "ContactPage",
@@ -314,7 +319,7 @@ export default function ContactPage() {
                   href="/about"
                   icon={BookOpen}
                   title="About FF Beacon"
-                  body="What the site is, who it is for, and what it costs. Nothing."
+                  body="What the site is, who it is for, and how it is paid for."
                 />
                 <LinkTile
                   href="/author/michael"
@@ -378,7 +383,7 @@ export default function ContactPage() {
           helper="The quickest reply is the one already on the page."
         >
           <div className="divide-y divide-line-soft">
-            {ANSWERS.map((item) => (
+            {answers(gamePlanCost).map((item) => (
               <div key={item.question} className="py-4 first:pt-0 last:pb-0">
                 <h3 className="text-sm font-semibold text-ink">{item.question}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink-muted">

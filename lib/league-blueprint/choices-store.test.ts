@@ -13,6 +13,14 @@ const h = vi.hoisted(() => ({
   declines: [] as Record<string, unknown>[],
   readError: null as null | { message: string },
   passes: ["deal"],
+  passesDown: false,
+  suspended: null as string | null,
+  accountReads: 0,
+  /** The session could not be read. */
+  accessFails: false,
+  handleReadFails: false,
+  /** Which client each write to game_plan_choices came through. */
+  writers: [] as string[],
   handle: null as unknown,
   positions: [] as unknown[],
   /** Runs once, just before the next write lands: another tab saving first. */
@@ -20,13 +28,22 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/membership/access", () => ({ getMembershipAccess: async () => ({ userId: h.userId }) }));
+vi.mock("@/lib/membership/access", () => ({ getMembershipAccess: async () => {
+  h.accountReads += 1;
+  return { userId: h.userId, ...(h.accessFails ? { checkFailed: true } : {}) };
+} }));
+vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedRefusal: async () => h.suspended }));
 vi.mock("@/lib/membership/game-plan-reader", () => ({ loadGamePlanReader: async () => h.reader }));
 vi.mock("@/lib/membership/own-team", async (original) => ({
   ...(await original<typeof import("@/lib/membership/own-team")>()),
   loadOwnTeam: async (leagueRowId: string) => (leagueRowId === "old" ? h.oldTeam : h.team),
 }));
-vi.mock("@/lib/sleeper-handle/resolve", () => ({ loadSleeperHandleForUser: async () => h.handle }));
+vi.mock("@/lib/sleeper-handle/resolve", () => ({
+  loadSleeperHandleForUser: async (_admin: unknown, _userId: unknown, options?: { onReadFailed: () => void }) => {
+    if (h.handleReadFails) options?.onReadFailed();
+    return h.handleReadFails ? null : h.handle;
+  },
+}));
 vi.mock("@/lib/power-pulse/load", () => ({
   loadRosters: async () => [
     { sleeperRosterId: 1, teamName: "One", ownerHandle: null, playerSleeperIds: h.rosters.length ? ["11", "12"] : [] },
@@ -43,17 +60,23 @@ vi.mock("@/lib/power-pulse/load", () => ({
     );
   },
 }));
-vi.mock("@/lib/trade-finder-declines", () => ({ loadDeclinedKeys: async () => h.passes }));
+vi.mock("@/lib/trade-finder-declines", () => ({
+  readDeclinedKeys: async () => {
+    if (h.passesDown) throw new Error("passes down");
+    return h.passes;
+  },
+}));
 /** Enough of PostgREST to filter, insert once and update over a version. */
-const db = vi.hoisted(() => ({
+const client = vi.hoisted(() => (name: string) => ({
   from: (table: string) => {
     const all = () =>
       table === "game_plan_choices" ? h.rows : table === "rosters" ? h.rosters : table === "trade_suggestion_declines" ? h.declines : [];
     const filters: [string, unknown][] = [];
-    const hits = () => all().filter((r) => filters.every(([k, v]) => r[k] === v));
+    const hits = () => all().filter((r) => filters.every(([k, v]) => (Array.isArray(v) ? v.includes(r[k]) : r[k] === v)));
     let run = () => ({ data: hits() as unknown, error: h.readError, count: hits().length });
     const write = (apply: () => unknown[]) => {
       run = () => {
+        h.writers.push(name);
         h.beforeWrite?.();
         h.beforeWrite = null;
         return { data: apply(), error: null, count: 0 };
@@ -63,6 +86,10 @@ const db = vi.hoisted(() => ({
       select: () => q,
       gt: () => q,
       eq: (k: string, v: unknown) => {
+        filters.push([k, v]);
+        return q;
+      },
+      in: (k: string, v: unknown[]) => {
         filters.push([k, v]);
         return q;
       },
@@ -88,7 +115,7 @@ const db = vi.hoisted(() => ({
     return q;
   },
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => db }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client("session") }));
 
 import { EMPTY_CHOICES } from "./choices";
 import {
@@ -113,7 +140,7 @@ const league: ChoiceLeague = {
   metadata: { settings: { type: 2 } },
 };
 const mine: OwnTeam = { status: "known", rosterIds: [1] };
-const admin = db as never;
+const admin = client("service") as never;
 const row = {
   user_id: "u1",
   league_id: "L",
@@ -139,6 +166,10 @@ beforeEach(() => {
     rosters: [{ league_id: "L", sleeper_roster_id: 1, owner_user_id: "s1", co_owners: null }],
     declines: [],
     readError: null,
+    passesDown: false,
+    suspended: null,
+    accountReads: 0,
+    writers: [],
     handle: { sleeperUserId: "s1" },
     positions: [],
     beforeWrite: null,
@@ -149,9 +180,9 @@ describe("who may set choices", () => {
   it.each([
     ["a guest", { userId: null }, 1, "signed-out"],
     ["a reader who is not a member", { reader: { kind: "not-member" } }, 1, "not-member"],
-    ["a member on another team", { reader: { kind: "member", team: mine } }, 2, "not-own-team"],
-    ["an admin on another team", { reader: { kind: "admin", team: mine } }, 2, "not-own-team"],
-    ["an account with no Sleeper team", { reader: { kind: "member", team: { status: "unknown", reason: "no-account" } } }, 1, "unknown-team"],
+    ["a member on another team", { reader: { kind: "member", userId: "u1", team: mine } }, 2, "not-own-team"],
+    ["an admin on another team", { reader: { kind: "admin", userId: "u1", team: mine } }, 2, "not-own-team"],
+    ["an account with no Sleeper team", { reader: { kind: "member", userId: "u1", team: { status: "unknown", reason: "no-account" } } }, 1, "unknown-team"],
     ["a free reader on another team", {}, 2, "not-own-team"],
   ])("refuses %s, and gives them no choices", async (_name, over, rosterId, reason) => {
     Object.assign(h, over);
@@ -160,8 +191,8 @@ describe("who may set choices", () => {
   });
 
   it.each([
-    ["a member", { reader: { kind: "member", team: mine } }],
-    ["an admin", { reader: { kind: "admin", team: mine } }],
+    ["a member", { reader: { kind: "member", userId: "u1", team: mine } }],
+    ["an admin", { reader: { kind: "admin", userId: "u1", team: mine } }],
     ["anyone signed in while the plan is free", {}],
   ])("allows %s on their own team", async (_name, over) => {
     Object.assign(h, over);
@@ -176,13 +207,39 @@ describe("who may set choices", () => {
   });
 
   it("refuses a team that could not be read, and says so instead of giving no choices", async () => {
-    for (const reader of [{ kind: "free" }, { kind: "member", team: { status: "unknown", reason: "failed" } }]) {
+    for (const reader of [{ kind: "free" }, { kind: "member", userId: "u1", team: { status: "unknown", reason: "failed" } }]) {
       Object.assign(h, { reader, team: { status: "unknown", reason: "failed" } });
       expect(await choicesAccess("L", 1)).toEqual({ ok: false, reason: "team-unread" });
       expect(await loadMemberChoices(admin, league, 1)).toEqual({ kind: "failed" });
     }
     const finder = { leagueRowId: "L", sleeperLeagueId: "123", season: league.season, myRosterId: 1, sleeperLeague: {} };
     await expect(savedDealLimits(admin, finder as never)).rejects.toThrow("unreadable");
+  });
+
+  it.each([
+    ["the membership", { reader: { kind: "not-member", checkFailed: true } }],
+    ["the session", { userId: null, reader: { kind: "not-member" }, accessFails: true }],
+  ])("does not call the reader a non-member when %s could not be read", async (_name, over) => {
+    Object.assign(h, over);
+    expect(await choicesAccess("L", 1)).toEqual({ ok: false, reason: "access-unread" });
+    expect(await loadMemberChoices(admin, league, 1)).toEqual({ kind: "failed" });
+    const finder = { leagueRowId: "L", sleeperLeagueId: "123", season: league.season, myRosterId: 1, sleeperLeague: {} };
+    await expect(savedDealLimits(admin, finder as never)).rejects.toThrow("unreadable");
+  });
+
+  it("asks who the account is once, and not at all when the caller has just proven it", async () => {
+    const reader = { kind: "member", userId: "u1", team: mine };
+    h.reader = reader;
+    const access = await choicesAccess("L", 1);
+    expect(h.accountReads).toBe(0);
+    h.reader = { kind: "not-member" };
+    expect(await loadMemberChoices(admin, league, 1, access)).toMatchObject({ kind: "ready", userId: "u1" });
+    expect(await loadMemberChoices(admin, league, 1, { ok: false, reason: "not-own-team" })).toEqual({ kind: "none" });
+  });
+
+  it("is a failure, and never no passes, when the passes cannot be read", async () => {
+    h.passesDown = true;
+    expect(await loadMemberChoices(admin, league, 1)).toEqual({ kind: "failed" });
   });
 
   it("tells a failed read apart from no choices", async () => {
@@ -199,16 +256,16 @@ describe("saving over another tab", () => {
   const next = { ...EMPTY_CHOICES, wantPositions: ["QB" as const] };
 
   it("writes only over the version it was read from", async () => {
-    expect(await writeChoices(db as never, key, next, "v0")).toBe(false);
-    expect((await readChoices(db as never, key))?.choices.wantPositions).toEqual(["TE"]);
-    expect(await writeChoices(db as never, key, next, "v1")).toBe(true);
-    expect((await readChoices(db as never, key))?.choices.wantPositions).toEqual(["QB"]);
+    expect(await writeChoices(admin, key, next, "v0")).toBe(false);
+    expect((await readChoices(admin, key))?.choices.wantPositions).toEqual(["TE"]);
+    expect(await writeChoices(admin, key, next, "v1")).toBe(true);
+    expect((await readChoices(admin, key))?.choices.wantPositions).toEqual(["QB"]);
   });
 
   it("does not replace a first row another tab has just stored", async () => {
-    expect(await writeChoices(db as never, key, next, null)).toBe(false);
+    expect(await writeChoices(admin, key, next, null)).toBe(false);
     h.rows = [];
-    expect(await writeChoices(db as never, key, next, null)).toBe(true);
+    expect(await writeChoices(admin, key, next, null)).toBe(true);
   });
 });
 
@@ -244,6 +301,9 @@ describe("one customer's choices, for an order the admin sets up", () => {
     h.handle = null;
     await expect(read()).rejects.toThrow();
     h.handle = { sleeperUserId: "s1" };
+    h.handleReadFails = true;
+    await expect(read()).rejects.toThrow("could not be read");
+    h.handleReadFails = false;
     h.readError = { message: "down" };
     await expect(read()).rejects.toThrow();
   });
@@ -267,9 +327,56 @@ describe("the first visit in a new season", () => {
     });
     expect(stored()).toHaveLength(1);
     expect(first).toMatchObject({ version: stored()[0].updated_at });
+    // A signed-in account has no write access to the table.
+    expect(h.writers).toEqual(["service"]);
     h.rows[0].direction = "compete";
     expect(await visit()).toMatchObject({ choices: { direction: "rebuild" } });
     expect(stored()).toHaveLength(1);
+  });
+
+  it("shows a suspended account its choices and stores nothing", async () => {
+    h.suspended = "suspended";
+    expect(await visit()).toMatchObject({ kind: "ready", choices: { direction: "rebuild" }, version: null });
+    expect(h.writers).toEqual([]);
+  });
+
+  describe("other teams follow their manager, never their number", () => {
+    const year = Number(league.season) + 1;
+    const pick = (original: number) => ({ season: year, round: 1, original_roster_id: original });
+    const team = (league_id: string, id: number, owner: string | null, over: object = {}) => ({
+      league_id,
+      sleeper_roster_id: id,
+      owner_user_id: owner,
+      co_owners: null,
+      ...over,
+    });
+    const held = { draft_pick_assets: [pick(1), pick(2)] };
+    const keys = (...originals: number[]) => originals.map((o) => `pick:${year}:1:${o}`);
+
+    it("when the whole league was renumbered", async () => {
+      Object.assign(h, {
+        // Bob ran 3 and runs 2 now. Whoever ran 2 has left. Roster 4 had no manager.
+        rows: [{ ...old, roster_id: 7, never_trade_with_roster_ids: [3, 2, 4], never_trade_pick_keys: keys(7, 3, 2, 4) }],
+        oldTeam: { status: "known", rosterIds: [7] },
+        rosters: [
+          team("old", 7, "s1"), team("old", 3, "bob"), team("old", 2, "gone"), team("old", 4, null),
+          team("L", 1, "s1", held), team("L", 2, "bob"),
+        ],
+      });
+      expect(await visit()).toMatchObject({
+        choices: { neverTradeWithRosterIds: [2], neverTradePickKeys: keys(1, 2) },
+      });
+    });
+
+    it("when only the other teams were renumbered", async () => {
+      Object.assign(h, {
+        rows: [{ ...old, never_trade_with_roster_ids: [2], never_trade_pick_keys: keys(1, 2) }],
+        rosters: [team("old", 1, "s1"), team("old", 2, "bob"), team("L", 1, "s1", held), team("L", 2, "carol"), team("L", 5, "bob")],
+      });
+      expect(await visit()).toMatchObject({
+        choices: { neverTradeWithRosterIds: [], neverTradePickKeys: keys(1), direction: "rebuild" },
+      });
+    });
   });
 
   it("leaves a row another tab stored first alone", async () => {
@@ -326,15 +433,17 @@ describe("carrying choices into a new season", () => {
   };
   const old = {
     neverTradePlayerIds: ["kept", "gone", "retired"],
-    neverTradePickKeys: ["pick:2027:1:1", "pick:2028:1:1"],
+    neverTradePickKeys: ["pick:2027:1:4", "pick:2028:1:4"],
     neverTargetPlayerIds: ["kept", "gone"],
-    neverTradeWithRosterIds: [2, 9],
+    neverTradeWithRosterIds: [3, 9],
     direction: "rebuild" as const,
     wantPositions: ["RB" as const, "TE" as const],
   };
 
+  const rosterNow = new Map([[4, 1], [3, 2]]);
+
   it("drops what is no longer true", () => {
-    expect(carryChoices(old, options, 1)).toEqual({
+    expect(carryChoices(old, options, 1, rosterNow)).toEqual({
       neverTradePlayerIds: ["kept"],
       neverTradePickKeys: ["pick:2028:1:1"],
       neverTargetPlayerIds: ["gone"],
@@ -342,6 +451,6 @@ describe("carrying choices into a new season", () => {
       direction: "rebuild",
       wantPositions: ["RB"],
     });
-    expect(carryChoices(old, { ...options, isDynasty: false }, 1).direction).toBeNull();
+    expect(carryChoices(old, { ...options, isDynasty: false }, 1, rosterNow).direction).toBeNull();
   });
 });

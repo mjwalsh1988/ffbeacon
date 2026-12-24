@@ -7,7 +7,6 @@ import { ADMIN_FIELD, ADMIN_LABEL, ADMIN_PRIMARY, ORDER_HEADING_ID } from "@/com
 import { Pager } from "@/components/admin/pager";
 import { RULED } from "@/components/league-blueprint/sheet";
 import { requireAdmin } from "@/lib/admin-auth";
-import { formatMoney } from "@/lib/commerce/constants";
 import { lookupCustomers } from "@/lib/commerce/customers";
 import { formatEastern } from "@/lib/datetime";
 import {
@@ -15,7 +14,7 @@ import {
   MEMBER_STATE_LABELS,
   MEMBER_STATES,
   PLAN_LABELS,
-  type MemberSummary,
+  renewalChargeWords,
 } from "@/lib/membership/admin";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 import type { PeriodPlan } from "@/lib/membership/types";
@@ -28,17 +27,6 @@ export const metadata: Metadata = { title: "Members" };
 
 const PAGE_SIZE = 50;
 const PLANS = Object.keys(PLAN_LABELS) as PeriodPlan[];
-
-function renewalWords({ renewal }: MemberSummary): string {
-  if (!renewal) return "No renewal";
-  const when = renewal.current_period_end
-    ? formatEastern(renewal.current_period_end)
-    : "date not set";
-  if (renewal.status === "past_due") return "Card declined, being retried";
-  if (renewal.cancel_at_period_end) return `Renewal off, ends ${when}`;
-  if (renewal.status === "pending") return `Renewal being set up for ${when}`;
-  return `Next charge ${formatMoney(renewal.renewal_amount_cents)} on ${when}`;
-}
 
 export default async function AdminMembersPage({
   searchParams,
@@ -87,7 +75,7 @@ export default async function AdminMembersPage({
         Members
       </h1>
       <p className="mt-4 max-w-2xl text-sm text-ink-muted">
-        Everyone who has had Beacon Plus access. Times are Eastern.
+        Everyone who has or had Beacon Plus access, or has it coming. Times are Eastern.
       </p>
 
       <div className="mt-6">
@@ -166,15 +154,19 @@ export default async function AdminMembersPage({
                 <p className="text-sm">
                   {member.plan ? PLAN_LABELS[member.plan] : "No plan"}
                   <span className="block text-ink-muted">
-                    {member.states.map((s) => MEMBER_STATE_LABELS[s]).join(", ") || "Starts later"}
+                    {member.states.map((s) => MEMBER_STATE_LABELS[s]).join(", ")}
                   </span>
                 </p>
                 <p className="text-sm">
                   {member.window
                     ? `Access ${formatEastern(member.window.startsAt)} to ${formatEastern(member.window.endsAt)}`
-                    : "No access window"}
+                    : member.states.includes("never-started")
+                      ? "Access ended before it started"
+                      : "No access dates"}
                 </p>
-                <p className="text-sm">{renewalWords(member)}</p>
+                <p className="text-sm">
+                  {member.renewal ? `Renewal: ${renewalChargeWords(member.renewal)}` : "No renewal"}
+                </p>
               </li>
             );
           })}

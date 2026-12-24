@@ -9,6 +9,8 @@ import {
   esc,
   EMAIL_SITE_URL,
 } from "./layout";
+import { gapWords } from "@/lib/membership/season-switch";
+import type { MembershipPlan } from "@/lib/membership/types";
 import { lastCoveredDay } from "./membership-change-emails";
 import type { BuiltEmail } from "./order-emails";
 
@@ -52,15 +54,65 @@ export function buildExpiryReminderEmail(
   ]);
 }
 
-export function buildRenewalReminderEmail(args: {
-  plan: "season" | "yearly";
+const PLAN_NAME: Record<MembershipPlan, string> = {
+  monthly: "monthly membership",
+  season: "season pass",
+  yearly: "yearly membership",
+};
+
+/** A move to a smaller plan that the next charge puts in place. */
+export interface ScheduledPlanChange {
+  /** The plan the member has now. The new one is the reminder's `plan`. */
+  fromPlan: MembershipPlan;
+  /** The first moment without the access already paid for. */
+  accessEndsIso: string;
+}
+
+export interface RenewalReminderArgs {
+  /** The plan the next charge pays for. */
+  plan: MembershipPlan;
   renewsAtIso: string;
   amountCents: number;
-}): BuiltEmail {
+  /**
+   * The first moment without the access already paid for. When the charge is
+   * later than that, as with a season pass, the email states the days between.
+   */
+  accessEndsIso?: string | null;
+  /** Set when the charge starts a smaller plan: the email then says what changes. */
+  scheduledChange?: ScheduledPlanChange | null;
+  now?: Date;
+}
+
+const isOver = (iso: string, now: Date) => Date.parse(iso) <= now.getTime();
+
+function buildScheduledChangeEmail(
+  args: RenewalReminderArgs,
+  { fromPlan, accessEndsIso }: ScheduledPlanChange,
+): BuiltEmail {
   const date = day(args.renewsAtIso);
-  const name = args.plan === "season" ? "season pass" : "yearly membership";
+  const [from, to] = [PLAN_NAME[fromPlan], PLAN_NAME[args.plan]];
+  const over = isOver(accessEndsIso, args.now ?? new Date());
+  const gap = gapWords(accessEndsIso, args.renewsAtIso);
+  return build(`Your Beacon Plus plan changes on ${date}`, [
+    `Your ${from} ${over ? "ended" : "ends"} ${lastCoveredDay(accessEndsIso)}. Your ${to} starts ${date}, and your card will be charged ${formatMoney(args.amountCents)} that day.`,
+    ...(gap ? [over ? `You have no access until ${date}.` : `You have ${gap}.`] : []),
+    over
+      ? "To cancel, open your membership page before that day."
+      : `To keep your ${from}, or to cancel, open your membership page before that day. You keep the access you have already paid for.`,
+  ]);
+}
+
+export function buildRenewalReminderEmail(args: RenewalReminderArgs): BuiltEmail {
+  if (args.scheduledChange) return buildScheduledChangeEmail(args, args.scheduledChange);
+  const date = day(args.renewsAtIso);
+  const ends = args.accessEndsIso;
+  const gap =
+    ends && gapWords(ends, args.renewsAtIso)
+      ? `Your access ${isOver(ends, args.now ?? new Date()) ? "ended" : "ends"} ${lastCoveredDay(ends)}. It starts again ${date}, when the ${PLAN_NAME[args.plan]} renews.`
+      : null;
   return build(`Your Beacon Plus renews on ${date}`, [
-    `Your Beacon Plus ${name} renews on ${date}. Your card will be charged ${formatMoney(args.amountCents)}.`,
+    `Your Beacon Plus ${PLAN_NAME[args.plan]} renews on ${date}. Your card will be charged ${formatMoney(args.amountCents)}.`,
+    ...(gap ? [gap] : []),
     "You do not need to do anything to keep it. To cancel, open your membership page before that day. You keep the access you have already paid for.",
   ]);
 }

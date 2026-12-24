@@ -72,12 +72,15 @@ export async function closeOpenSession(
 }
 
 /**
- * The session's life, in unix seconds, inside Stripe's own bounds. A deadline
- * shortens it, down to the 30 minutes Stripe requires.
+ * The shortest life we ask for. Stripe requires 30 minutes from when it creates
+ * the session, which is a little after our clock is read.
  */
+const MIN_SESSION_MINUTES = 31;
+
+/** The session's life, in unix seconds, inside Stripe's own bounds. A deadline shortens it. */
 export function sessionExpiresAt(minutes: number, nowMs: number, deadline?: Date | null): number {
   const left = deadline ? Math.floor((deadline.getTime() - nowMs) / 60_000) : Infinity;
-  const bounded = Math.min(1440, Math.max(30, Math.min(minutes, left)));
+  const bounded = Math.min(1440, Math.max(MIN_SESSION_MINUTES, Math.min(minutes, left)));
   return Math.floor(nowMs / 1000) + bounded * 60;
 }
 
@@ -154,9 +157,11 @@ export type StartCheckoutResult =
 /**
  * Close any open session, create a fresh one, and store it.
  *
- * The idempotency key uses attempts + 1 and the column moves in the same update
- * that stores the session, so a retry makes a new session rather than replaying an
- * old key with a different body, which Stripe refuses.
+ * The idempotency key holds an attempt number that is claimed on the order before
+ * Stripe is asked. A create that fails or times out has used its number up, so the
+ * next try never sends an old key with a different body, which Stripe refuses. The
+ * session is stored only while its number is still the order's newest, so of two
+ * tabs only one is left with a session that can be paid.
  */
 export async function startStripeCheckout(
   admin: Client,
@@ -181,6 +186,19 @@ export async function startStripeCheckout(
   }
 
   const attempt = order.stripe_session_attempts + 1;
+  const claim = await admin
+    .from("orders")
+    .update({ stripe_session_attempts: attempt })
+    .eq("id", order.id)
+    .eq("stripe_session_attempts", order.stripe_session_attempts)
+    .in("payment_status", ["unpaid", "expired"])
+    .select("id")
+    .maybeSingle();
+  if (claim.error || !claim.data) {
+    // Paid, canceled or opened in another tab since the order was read.
+    console.error("[orders] session not claimed", order.order_number, claim.error?.message);
+    return { kind: "failed" };
+  }
   // A membership order holds its price for a day at most, however often it is reopened.
   const expiresAt = sessionExpiresAt(
     settings.payments.stripeSessionMinutes,
@@ -203,24 +221,25 @@ export async function startStripeCheckout(
     .from("orders")
     .update({
       stripe_session_id: session.data.id,
-      stripe_session_attempts: attempt,
       stripe_session_expires_at: new Date(stripeExpiry * 1000).toISOString(),
       payment_status: "unpaid",
       expires_at: new Date((stripeExpiry + ORDER_EXPIRY_GRACE_SECONDS) * 1000).toISOString(),
     })
     .eq("id", order.id)
+    .eq("stripe_session_attempts", attempt)
     .in("payment_status", ["unpaid", "expired"])
     .select("id")
     .maybeSingle();
   if (error || !stored) {
-    // Paid or cancelled while Stripe was answering, so the new session must not
-    // stay payable.
+    // Paid, canceled or opened again while Stripe was answering, so the new
+    // session must not stay payable.
     console.error("[orders] session write failed", order.order_number, error?.message);
     await expireCheckoutSession(session.data.id);
     return { kind: "failed" };
   }
 
-  if (attempt === 1) {
+  // The first session this order has had; an earlier try may have failed.
+  if (!order.stripe_session_id) {
     await insertEvent(admin, {
       orderId: order.id,
       kind: "payment_pending",

@@ -165,7 +165,7 @@ describe("FAAB username form", () => {
               "2026"
             <option>
               "2025"
-        <button class="ss-btn ss-btn-violet" disabled="" type="submit">
+        <button aria-disabled="true" class="ss-btn ss-btn-violet" type="submit">
           <svg aria-hidden="true" class="lucide lucide-loader-circle h-4 w-4 animate-spin motion-reduce:animate-none" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
             <path d="M21 12a9 9 0 1 1-6.219-8.56">
           "Finding"
@@ -232,7 +232,7 @@ describe("FAAB username form", () => {
             <option>
               "2025"
         <button class="ss-btn ss-btn-violet" type="submit">
-          "Find my leagues"
+          "Find their leagues"
       "
     `);
   });

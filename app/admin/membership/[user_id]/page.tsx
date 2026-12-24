@@ -14,18 +14,20 @@ import { formatMoney } from "@/lib/commerce/constants";
 import { lookupCustomers } from "@/lib/commerce/customers";
 import { formatEastern } from "@/lib/datetime";
 import {
-  EVENTS_PAGE_SIZE,
   loadMemberDetail,
   MEMBER_STATE_LABELS,
   PLAN_LABELS,
+  renewalChargeWords,
+  smallerRenewalPlans,
   summarizeMember,
 } from "@/lib/membership/admin";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { scheduledEnd } from "@/lib/membership/season-switch";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
-import { PLAN_RANK, type MembershipPeriod, type MembershipPlan, type PeriodPlan } from "@/lib/membership/types";
+import type { MembershipPeriod, PeriodPlan } from "@/lib/membership/types";
 import { loadWaitingRenewal } from "@/lib/membership/waiting-renewal";
 import { createAdminClient } from "@/lib/supabase/server";
+import { eventWords } from "../event-words";
 
 export const dynamic = "force-dynamic";
 
@@ -82,19 +84,19 @@ export default async function AdminMemberPage({
   const { user_id: userId } = await params;
   await requireAdmin(`/admin/membership/${userId}`);
   if (!UUID.test(userId)) notFound();
-  const eventsPage = Math.max(1, Number.parseInt((await searchParams).events ?? "1", 10) || 1);
+  const wantedPage = Math.max(1, Number.parseInt((await searchParams).events ?? "1", 10) || 1);
 
   const admin = createAdminClient();
   const now = new Date();
   const [detail, codes, customers, settings, waiting] = await Promise.all([
-    loadMemberDetail(admin, userId, eventsPage),
+    loadMemberDetail(admin, userId, wantedPage),
     listPerkCodes(admin, userId, now),
     lookupCustomers(admin, [userId]),
     loadMembershipSettingsStrict(admin),
     loadWaitingRenewal(admin, userId, now),
   ]);
   const email = customers.get(userId)?.email ?? null;
-  const { periods, subscriptions, orders, events, eventCount } = detail;
+  const { periods, subscriptions, orders, events, eventsPage, eventPages } = detail;
   if (!email && periods.length === 0 && subscriptions.length === 0 && orders.length === 0) {
     notFound();
   }
@@ -105,36 +107,19 @@ export default async function AdminMemberPage({
   // Periods are read latest end first.
   const lastEnd = open[0]?.endsAt ?? null;
 
-  const stopsAt = renewal ? scheduledEnd(renewal) : null;
   const seasonRenewal = waiting
     ? `Season pass renewal, set up when monthly stops. First charge ${waiting.amountCents === null ? "" : `${formatMoney(waiting.amountCents)} `}on ${formatEastern(waiting.renewsAt)}.`
     : null;
-  let charge = "No charge date is set.";
-  if (stopsAt) {
-    charge = `Set to stop ${formatEastern(stopsAt)} for a season pass. Any charge before then is at most a month's price.`;
-  } else if (renewal?.current_period_end) {
-    const when = formatEastern(renewal.current_period_end);
-    charge = renewal.cancel_at_period_end
-      ? `Off. It would have charged ${when}.`
-      : `Next charge ${formatMoney(renewal.renewal_amount_cents)} on ${when}.`;
-  }
   const renewalPanel = renewal
     ? {
         off: renewal.cancel_at_period_end,
-        stopping: stopsAt !== null,
-        summary: [
-          `${planLabel(renewal.plan)} renewal.`,
-          renewal.status === "past_due" ? "The last card payment was declined." : "",
-          charge,
-        ]
-          .filter(Boolean)
-          .join(" "),
-        smallerPlans:
-          renewal.status === "active"
-            ? (Object.keys(PLAN_RANK) as MembershipPlan[])
-                .filter((p) => PLAN_RANK[p] < PLAN_RANK[renewal.plan as MembershipPlan])
-                .map((value) => ({ value, label: PLAN_LABELS[value] }))
-            : [],
+        stopping: scheduledEnd(renewal) !== null,
+        declined: renewal.status === "past_due",
+        summary: `${planLabel(renewal.plan)} renewal. ${renewalChargeWords(renewal)}`,
+        smallerPlans: smallerRenewalPlans(renewal).map((value) => ({
+          value,
+          label: PLAN_LABELS[value],
+        })),
       }
     : null;
 
@@ -150,7 +135,8 @@ export default async function AdminMemberPage({
       </h1>
       <p className="mt-4 text-sm text-ink-muted">
         {member.plan ? `${PLAN_LABELS[member.plan]}. ` : "No membership yet. "}
-        {member.states.map((s) => MEMBER_STATE_LABELS[s]).join(", ")}
+        {member.states.length > 0 &&
+          `${member.states.map((s) => MEMBER_STATE_LABELS[s]).join(", ")}.`}
       </p>
       <p className="mt-1">
         <Link href={"/admin/membership" as Route} className={LINK}>
@@ -265,22 +251,25 @@ export default async function AdminMemberPage({
           <Empty>Nothing recorded.</Empty>
         ) : (
           <ul role="list" className={RULED}>
-            {events.map((event) => (
-              <li key={event.id} className="py-3 text-sm">
-                <p className="font-semibold">{event.title}</p>
-                <p className="text-ink-muted">
-                  {formatEastern(event.created_at)}, by {event.actor}
-                </p>
-                {event.note && <p className="whitespace-pre-wrap">Note: {event.note}</p>}
-              </li>
-            ))}
+            {events.map((event) => {
+              const { title, note } = eventWords(event);
+              return (
+                <li key={event.id} className="py-3 text-sm">
+                  <p className="font-semibold">{title}</p>
+                  <p className="text-ink-muted">
+                    {formatEastern(event.created_at)}, by {event.actor}
+                  </p>
+                  {note && <p className="whitespace-pre-wrap">Note: {note}</p>}
+                </li>
+              );
+            })}
           </ul>
         )}
         <Pager
           basePath={`/admin/membership/${userId}`}
           paramName="events"
           currentPage={eventsPage}
-          totalPages={Math.max(1, Math.ceil(eventCount / EVENTS_PAGE_SIZE))}
+          totalPages={eventPages}
           label="History pages"
           hash="history"
         />

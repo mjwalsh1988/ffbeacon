@@ -52,10 +52,16 @@ describe("SleeperUsernameForm", () => {
 
   it("holds the button while pending, busy or empty", () => {
     expect(button(render())).not.toContain("disabled");
-    expect(button(render({ pending: true }))).toContain("disabled");
+    expect(button(render({ pending: true }))).toContain('aria-disabled="true"');
     expect(button(render({ pending: true }))).toContain("Finding");
-    expect(button(render({ busy: true }))).toContain("disabled");
+    expect(button(render({ busy: true }))).toContain('aria-disabled="true"');
     expect(button(render({ busy: true }))).toContain("Find my leagues");
-    expect(button(render({ value: "   " }))).toContain("disabled");
+    expect(button(render({ value: "   " }))).toContain(' disabled=""');
+  });
+
+  it("never uses the native disabled attribute while busy, so focus is kept", () => {
+    for (const props of [{ pending: true }, { busy: true }, { busy: true, value: "" }]) {
+      expect(button(render(props))).not.toContain(' disabled=""');
+    }
   });
 });

@@ -108,6 +108,8 @@ export type LeagueImpactReport = {
     rosterId: number;
     name: string;
     record: string;
+    /** Whose team it is on Sleeper, to tell the reader's own from a looked-up one. */
+    ownerUserId: string | null;
   };
   /**
    * Impact per candidate, same length and order as
@@ -549,15 +551,15 @@ export async function calculateLeagueImpact(
     const missingCount = impacts.length - measuredCount;
     notices.push(
       impacts.length === 2
-        ? "We could only measure one of these two against your roster. The other has no weekly projections on file from here on."
-        : `We could only measure ${measuredCount} of these ${impacts.length} against your roster. ${
+        ? "We could only measure one of these two against this roster. The other has no weekly projections on file from here on."
+        : `We could only measure ${measuredCount} of these ${impacts.length} against this roster. ${
             missingCount === 1 ? "The other has" : "The rest have"
           } no weekly projections on file from here on.`,
     );
   }
   if (rosterFull) {
     notices.push(
-      "Your roster is full, so each number below is after cutting whoever costs you least.",
+      "This roster is full, so each number below is after cutting whoever costs it least.",
     );
   }
 
@@ -580,6 +582,7 @@ export async function calculateLeagueImpact(
         rosterId: mine.sleeperRosterId,
         name: mine.teamName,
         record,
+        ownerUserId: mine.ownerUserId,
       },
       impacts,
       notices,

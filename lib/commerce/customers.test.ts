@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { lookupCustomers, searchCustomers } from "./customers";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { lookupCustomers, lookupCustomersStrict, searchCustomers } from "./customers";
 
 function fakeAdmin(identities: unknown[], prefs: unknown[]) {
   const rpc = vi.fn(async () => ({ data: identities, error: null }));
@@ -40,6 +40,49 @@ describe("lookupCustomers", () => {
     const fake = fakeAdmin([], []);
     expect((await lookupCustomers(fake.admin, [])).size).toBe(0);
     expect(fake.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("a failed read", () => {
+  const failing = (what: "identities" | "preferences") =>
+    ({
+      rpc: async () =>
+        what === "identities"
+          ? { data: null, error: { message: "timeout" } }
+          : { data: [{ user_id: "a", email: "a@example.com" }], error: null },
+      from: () => ({
+        select: () => ({
+          in: async () =>
+            what === "preferences"
+              ? { data: null, error: { message: "timeout" } }
+              : { data: [], error: null },
+        }),
+      }),
+    }) as never;
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("shows as a customer with no email on a page", async () => {
+    expect((await lookupCustomers(failing("identities"), ["a"])).get("a")?.email).toBeNull();
+  });
+
+  it.each(["identities", "preferences"] as const)("throws from the strict lookup: %s", async (what) => {
+    await expect(lookupCustomersStrict(failing(what), ["a"])).rejects.toThrow("lookup failed");
+  });
+
+  it("throws from a search, so it is never read as no customer", async () => {
+    await expect(searchCustomers(failing("identities"), "exam")).rejects.toThrow("search failed");
+  });
+});
+
+describe("lookupCustomersStrict", () => {
+  it("answers like the other one when the reads work", async () => {
+    const fake = fakeAdmin([{ user_id: "a", email: "a@example.com", created_at: "t" }], []);
+    expect(await lookupCustomersStrict(fake.admin, ["a", null])).toEqual(
+      await lookupCustomers(fake.admin, ["a"]),
+    );
   });
 });
 

@@ -108,7 +108,7 @@ export function buildLlmsFullTxt(
   h2("Tools");
   source("/tools");
   p(
-    "Every tool is free. The On The Clock draft helper and Manager Pulse need a free account. Each has its own page, and each respects the reader's chosen value source and league format unless it is inside a synced league, where the league's own scoring settings take over.",
+    "Every tool listed here is free. The Game Plan, which is reached from inside a synced league, is the one feature that belongs to Beacon Plus. The On The Clock draft helper and Manager Pulse need a free account. Each has its own page, and each respects the reader's chosen value source and league format unless it is inside a synced league, where the league's own scoring settings take over.",
   );
   for (const tool of TOOL_CATALOG) {
     h3(tool.title);

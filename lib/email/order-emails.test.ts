@@ -318,6 +318,55 @@ describe("membership orders", () => {
     expect(email.html).toContain("Mid-season price");
   });
 
+  it("says how to cancel on every receipt of something that renews, in both parts", () => {
+    const url = "/my-beacon/membership";
+    for (const [template, order] of [
+      ["E1", member()],
+      ["E1", member({}, { renewal: true })],
+      ["E1", member({}, { plan: "monthly", seasonYear: null })],
+      ["E13", member({ origin: "admin" } as Partial<Order>)],
+    ] as const) {
+      const email = renderOrderEmail(template, order);
+      expect(email.text, template).toMatch(
+        /To cancel, open your membership page in My Beacon: https?:\/\/\S+\/my-beacon\/membership\n/,
+      );
+      expect(email.html, template).toMatch(
+        /To cancel, open <a href="https?:\/\/[^"]+\/my-beacon\/membership"[^>]*>your membership page in My Beacon<\/a>\./,
+      );
+    }
+    for (const email of [
+      renderOrderEmail("E3", oneTime("paypal")),
+      renderOrderEmail("E1", member({}, { autoRenew: false, renewsAt: null })),
+      renderOrderEmail("E13", member({ amount_cents: 0 }, { autoRenew: false })),
+    ]) {
+      for (const body of [email.text, email.html]) {
+        expect(body).not.toContain("To cancel");
+        expect(body).not.toContain(url);
+      }
+    }
+  });
+
+  it("states the months between a season pass ending and its next charge", () => {
+    const email = renderOrderEmail("E1", member());
+    for (const body of [email.text, email.html]) {
+      expect(body).toContain(
+        "Your season pass access ends Jan 31, 2028. It starts again Aug 1, 2028, when the pass renews.",
+      );
+    }
+    // The dates are the order's own, and a pass with no days between says nothing.
+    const moved = member({}, { windowEndsAt: "2028-03-01T05:00:00Z", renewsAt: "2028-07-15T04:00:00Z" });
+    expect(renderOrderEmail("E1", moved).text).toContain(
+      "access ends Feb 29, 2028. It starts again Jul 15, 2028",
+    );
+    for (const order of [
+      member({}, { windowEndsAt: "2028-08-01T04:00:00Z" }),
+      member({}, { windowEndsAt: null, windowStartsAt: null }),
+      member({}, { autoRenew: false, renewsAt: null }),
+    ]) {
+      expect(renderOrderEmail("E1", order).text).not.toContain("starts again");
+    }
+  });
+
   it("says a renewal renewed", () => {
     const email = renderOrderEmail("E1", member({}, { renewal: true }));
     expect(email.subject).toBe("Order FFB-100001: your Beacon Plus Season Pass membership has renewed");
@@ -354,6 +403,17 @@ describe("membership orders", () => {
       expect(renderOrderEmail(template, manual("venmo")).text).not.toContain("Beacon Plus");
     }
     expect(renderOrderEmail("E7", member(), { failure: "card" }).text).not.toContain("one-time");
+  });
+
+  it("states the confirmation hours the settings have", () => {
+    for (const template of ["E2", "E6", "E7"] as const) {
+      const at = (hours: number) =>
+        renderOrderEmail(template, oneTime("venmo"), {}, { manualActivationHours: hours });
+      expect(at(48).text, template).toContain("up to 48 hours.");
+      expect(at(48).html, template).toContain("up to 48 hours.");
+      expect(at(48).text, template).not.toContain("24 hours");
+      expect(at(1).text, template).toContain("up to 1 hour.");
+    }
   });
 
   it("sends an expired order back to the Beacon Plus page", () => {

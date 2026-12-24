@@ -53,8 +53,8 @@ import {
   type CrossLeagueSuggestion,
 } from "@/lib/trade-finder-cross-league";
 import {
-  loadDeclinedKeys,
   loadDeclinedKeysForLeagues,
+  readDeclinedKeys,
   recordDecline,
 } from "@/lib/trade-finder-declines";
 import { savedDealLimits } from "@/lib/league-blueprint/choices-store";
@@ -145,6 +145,9 @@ async function loadTradeQualityConfig(
  * pretended away.
  */
 const SUGGESTION_WINDOW = 12;
+
+/** Unread passes are not "no passes": a refused deal would come back unannounced. */
+const PASSES_UNREAD = "The trade ideas you passed on could not be read, so nothing was searched. Try again.";
 
 export type TradeFinderMeta = {
   leagueName: string;
@@ -388,7 +391,13 @@ export async function findLeagueTrade(input: {
   const closed = league.seasonGate ? tradeGateCopy(league.seasonGate) : null;
   if (closed) return { ok: false, error: closed.error };
 
-  const stored = user ? await loadDeclinedKeys(supabase, sleeperLeagueId) : [];
+  let stored: string[] = [];
+  try {
+    if (user) stored = await readDeclinedKeys(supabase, sleeperLeagueId);
+  } catch (err) {
+    console.error("[trade-finder] passes read failed", err instanceof Error ? err.message : err);
+    return { ok: false, error: PASSES_UNREAD };
+  }
   const sessionExcluded = readKeys(input.sessionExcluded);
   const admin = createAdminClient();
   // The reader's saved choices for their own team. They are always enforced and
@@ -413,6 +422,16 @@ export async function findLeagueTrade(input: {
       return {
         ok: false,
         error: `${names.get(unwanted) ?? "One of those players"} is on your list of players you do not want. Remove them from that list to search for a deal.`,
+      };
+    }
+    const leftOut = league.teams
+      .filter((t) => limits?.skipRosterIds?.has(t.rosterId))
+      .flatMap((t) => t.players)
+      .find((p) => targetPlayerIds.includes(p.playerId));
+    if (leftOut) {
+      return {
+        ok: false,
+        error: `${leftOut.name} is on a team you left out. Remove that team from your list to search for a deal.`,
       };
     }
   }
@@ -530,7 +549,13 @@ export async function findPortfolioTrade(input: {
 
   // Same owner rule: FF Beacon values whatever `input.source` says.
   const resolvedSource = { slug: FFBEACON_SOURCE_SLUG };
-  const excludeByLeague = await loadDeclinedKeysForLeagues(supabase, sleeperLeagueIds);
+  let excludeByLeague: Map<string, string[]>;
+  try {
+    excludeByLeague = await loadDeclinedKeysForLeagues(supabase, sleeperLeagueIds);
+  } catch (err) {
+    console.error("[trade-finder] passes read failed", err instanceof Error ? err.message : err);
+    return { ok: false, error: PASSES_UNREAD };
+  }
   // One admin client for the walk: the quality config and the grade both need
   // service-role reads, and building two of them per press buys nothing.
   const admin = createAdminClient();

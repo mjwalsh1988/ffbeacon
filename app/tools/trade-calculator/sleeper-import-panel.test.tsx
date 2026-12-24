@@ -17,7 +17,7 @@ import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SleeperImportPanel } from "./sleeper-import-panel";
 import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
-import { listImportLeagues, listLeagueTrades } from "./import-actions";
+import { importAndAnalyze, listImportLeagues, listLeagueTrades } from "./import-actions";
 
 vi.mock("./import-actions", () => ({
   listImportLeagues: vi.fn(),
@@ -116,5 +116,154 @@ describe("Sleeper import panel, looking somebody else up", () => {
     // Every later request says whose league it is.
     expect(listLeagueTrades).toHaveBeenCalledWith("9", "555");
     expect(saveSleeperHandle).not.toHaveBeenCalled();
+  });
+});
+
+const MINE = { username: "sleeperfan", sleeperUserId: "1", displayName: null, avatar: null, verifiedAt: null };
+const THEIRS = { ...MINE, username: "rival", sleeperUserId: "555" };
+const LEAGUE = (id: string) => ({
+  sleeperLeagueId: id,
+  name: `League ${id}`,
+  season: "2026",
+  avatar: null,
+  categoryKey: "redraft",
+});
+const TRADE = {
+  sleeperTransactionId: "77",
+  week: 3,
+  label: "Week 3: A and B",
+  teams: [
+    { rosterId: 1, teamName: "A", playerCount: 1, pickCount: 0 },
+    { rosterId: 2, teamName: "B", playerCount: 1, pickCount: 0 },
+  ],
+};
+const TRADE_BUTTON = "Analyze trade. Week 3. A gets 1 player. B gets 1 player.";
+const DROPPED = "We could not reach the server. Check your connection and try again.";
+
+function deferred<T>() {
+  let finish!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => {
+    finish = resolve;
+  });
+  return { promise, finish };
+}
+
+describe("Sleeper import panel, loading a league's trades", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("self", globalThis);
+    vi.stubGlobal("FormData", class {});
+    vi.stubGlobal("cancelAnimationFrame", clearTimeout);
+    vi.mocked(listImportLeagues).mockReset();
+    vi.mocked(listLeagueTrades).mockReset();
+    vi.mocked(importAndAnalyze).mockReset();
+  });
+  afterEach(async () => {
+    await unmount();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const lists = (handle: typeof MINE, ...ids: string[]) =>
+    vi.mocked(listImportLeagues).mockResolvedValueOnce({ ok: true, handle, leagues: ids.map(LEAGUE) } as never);
+  const open = () =>
+    mount(createElement(SleeperImportPanel, { signedIn: true, initialUsername: "sleeperfan", onBack: () => {} }));
+  const radio = (at: number) =>
+    all().filter((el) => el.nodeName === "INPUT" && el.getAttribute("type") === "radio")[at]!;
+  const alerts = () => all().filter((el) => el.getAttribute("role") === "alert").map((el) => el.textContent);
+  const lookUpRival = async () => {
+    await click(byRole("button", "Look up a username"));
+    await type(all().find((el) => el.id.endsWith("-username"))!, "rival");
+    await fire(all().find((el) => el.nodeName === "FORM")!, "submit");
+    await tick();
+  };
+
+  it("says it is loading, then says why it failed, and keeps focus on the button", async () => {
+    lists(MINE, "1", "2");
+    await open();
+    await click(radio(0));
+    const load = deferred<{ ok: false; error: string }>();
+    vi.mocked(listLeagueTrades).mockReturnValueOnce(load.promise);
+    await click(byRole("button", "Load this league"));
+    const button = byRole("button", "Loading trades...");
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(pageText()).toContain("Loading trades from this league...");
+    await click(button);
+    expect(listLeagueTrades).toHaveBeenCalledTimes(1);
+
+    load.finish({ ok: false, error: "Sleeper is down." });
+    await tick();
+    expect(alerts()).toEqual(["Sleeper is down."]);
+    expect(active()).toBe(byRole("button", "Load this league"));
+  });
+
+  it("says why an automatic single league load failed", async () => {
+    vi.mocked(listLeagueTrades).mockResolvedValue({ ok: false, error: "Slow down." });
+    lists(MINE, "1");
+    await open();
+    await tick();
+    expect(alerts()).toEqual(["Slow down."]);
+  });
+
+  it("drops trades that arrive after the reader went back to their own leagues", async () => {
+    lists(MINE, "1", "2");
+    await open();
+    lists(THEIRS, "8", "9");
+    await lookUpRival();
+    expect(pageText()).toContain("Showing leagues for @rival");
+    await click(radio(0));
+    const load = deferred<{ ok: true; trades: (typeof TRADE)[] }>();
+    vi.mocked(listLeagueTrades).mockReturnValueOnce(load.promise);
+    await click(byRole("button", "Load this league"));
+
+    lists(MINE, "1", "2");
+    await click(byRole("button", "Show my own leagues"));
+    await tick();
+    load.finish({ ok: true, trades: [TRADE] });
+    await tick();
+    expect(pageText()).toContain("Your Sleeper league");
+    expect(queryRole("button", TRADE_BUTTON)).toBeNull();
+    expect(byRole("button", "Load this league").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("keeps focus in the panel when the reader's own list then fails", async () => {
+    lists(MINE, "1", "2");
+    await open();
+    lists(THEIRS, "8", "9");
+    await lookUpRival();
+    vi.mocked(listImportLeagues).mockResolvedValueOnce(FAILED);
+    await click(byRole("button", "Show my own leagues"));
+    await tick();
+    expect(alerts()).toEqual([SENTENCE]);
+    expect(active().textContent).toBe("Your Sleeper league");
+  });
+
+  it("analyzes with the league that was loaded and survives a dropped connection", async () => {
+    lists(MINE, "1", "2");
+    await open();
+    await click(radio(1));
+    vi.mocked(listLeagueTrades).mockResolvedValueOnce({ ok: true, trades: [TRADE] });
+    await click(byRole("button", "Load this league"));
+    await tick();
+    vi.mocked(importAndAnalyze).mockRejectedValueOnce(new Error("offline"));
+    await click(byRole("button", TRADE_BUTTON));
+    await tick();
+    expect(importAndAnalyze).toHaveBeenCalledWith(
+      expect.objectContaining({ sleeperLeagueId: "2", sleeperTransactionId: "77" }),
+    );
+    expect(alerts()).toEqual([DROPPED]);
+    expect(active()).toBe(byRole("button", TRADE_BUTTON));
+  });
+
+  it("keeps the list on screen when a lookup never comes back", async () => {
+    lists(MINE, "1", "2");
+    await open();
+    vi.mocked(listImportLeagues).mockRejectedValueOnce(new Error("offline"));
+    await lookUpRival();
+    expect(alerts()).toEqual([DROPPED]);
+    expect(active().id).toMatch(/-username$/);
+    expect(pageText()).toContain("Your Sleeper league");
+    expect(pageText()).toContain("League 1");
   });
 });

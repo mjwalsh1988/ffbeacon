@@ -47,6 +47,7 @@ import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
 } from "@/lib/sleeper-handle/resolve";
+import { ACCOUNT_UNREAD_RETRY } from "@/lib/sleeper-handle/types";
 import { loadFaabSettings } from "@/lib/faab/settings";
 import {
   categorizeLeague,
@@ -512,7 +513,13 @@ export async function connectSleeperLeagues(
     // Server-side, always. A handle the browser sent us is a handle anyone can
     // send us, and this branch exists precisely because it is not one.
     const supabase = await createClient();
-    const handle = await loadSavedSleeperHandle(supabase);
+    let accountUnread = false;
+    const handle = await loadSavedSleeperHandle(supabase, {
+      onReadFailed: () => void (accountUnread = true),
+    });
+    if (accountUnread) {
+      return { ok: false, error: ACCOUNT_UNREAD_RETRY, reason: "lookup-failed" };
+    }
     if (!handle) {
       return {
         ok: false,
@@ -711,6 +718,8 @@ export type LeagueBidResult =
 
 /** Price one bid in one league. */
 export async function runLeagueBid(input: {
+  /** False for an account the reader looked up. It changes wording and nothing else. */
+  ownTeam?: boolean;
   sleeperLeagueId: string;
   sleeperRosterId: number;
   candidateSleeperId: string;
@@ -777,6 +786,7 @@ export async function runLeagueBid(input: {
 
   try {
     const outcome = await calculateLeagueFaab(admin, {
+      ownTeam: input.ownTeam !== false,
       leagueRowId: league.id,
       sleeperRosterId: rosterId,
       candidateSleeperId,
@@ -803,6 +813,8 @@ export type AllLeaguesResult =
 
 /** Price the same bid in every league the reader is in. */
 export async function runAllLeagueBids(input: {
+  /** False for an account the reader looked up. It changes wording and nothing else. */
+  ownTeam?: boolean;
   sleeperUserId: string;
   sleeperLeagueIds: string[];
   candidateSleeperId: string;
@@ -858,6 +870,7 @@ export async function runAllLeagueBids(input: {
 
   try {
     const outcome = await calculateAcrossLeagues(admin, {
+      ownTeam: input.ownTeam !== false,
       sleeperLeagueIds,
       sleeperUserId,
       candidateSleeperId,

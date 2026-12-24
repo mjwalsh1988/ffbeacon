@@ -31,10 +31,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/admin-auth", () => ({ requireAdmin }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: client }));
+vi.mock("@/lib/commerce/orders", () => ({ customerEmailFor: async () => "buyer@example.com" }));
+vi.mock("@/lib/email/send", () => ({ sendEmail: async () => ({ ok: true, id: "e" }) }));
 vi.mock("@/lib/membership/stripe", () => ({
   cancelSubscriptionNow,
-  cancelSubscriptionAtPeriodEnd: vi.fn(async () => true),
-  resumeSubscription: vi.fn(async () => true),
+  cancelRenewal: vi.fn(async () => ({ ok: true, atOnce: false, paidThrough: null })),
+  resumeRenewal: vi.fn(async () => ({ ok: true })),
   changeRenewalPlan,
 }));
 
@@ -179,6 +181,23 @@ describe("granting free access", () => {
     expect(periods()).toHaveLength(0);
   });
 
+  it("stays a success when the renewal cannot be read after the write", async () => {
+    db.failNext("membership_subscriptions", "select");
+    expect(await actions.grantMembershipAction({ userId: USER, length: "month" })).toEqual({
+      ok: true,
+      message: expect.stringContaining("could not be checked"),
+    });
+    expect(periods()).toHaveLength(1);
+  });
+
+  it("says so when the history entry, and the note in it, was lost", async () => {
+    db.failNext("membership_events", "insert");
+    expect(await actions.grantMembershipAction({ userId: USER, length: "month", note: "x" })).toEqual({
+      ok: true,
+      message: expect.stringContaining("The history entry could not be saved"),
+    });
+  });
+
   it("keeps a failed lookup apart from no match", async () => {
     lookup = { data: null, error: { message: "down" } };
     const input = { email: "buyer@example.com", length: "month" };
@@ -207,6 +226,21 @@ describe("extending", () => {
       ends_at: "2027-04-11T04:00:00.000Z",
     });
     expect(events()[0]).toMatchObject({ kind: "comp_extended", actor: "admin" });
+  });
+
+  it("adds time up to a new last day, and refuses one before the current end", async () => {
+    db = fakeDb({ membership_periods: [period()] });
+    const extend = (endsOn: string) => actions.extendMembershipAction({ userId: USER, by: "date", endsOn });
+    expect(await extend("2027-03-20")).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("after the current end"),
+    });
+    expect(periods()).toHaveLength(1);
+    expect((await extend("2027-04-15")).ok).toBe(true);
+    expect(periods()[1]).toMatchObject({
+      starts_at: "2027-04-01T04:00:00.000Z",
+      ends_at: "2027-04-16T04:00:00.000Z",
+    });
   });
 
   it("refuses while the card renewal is on", async () => {
@@ -238,6 +272,29 @@ describe("removing", () => {
     expect(periods()[0]).toMatchObject({ revoked_reason: "admin" });
     expect(db.tables.coupons[0]).toMatchObject({ is_active: false });
     expect(events()[0]).toMatchObject({ kind: "period_revoked", actor: "admin" });
+  });
+
+  it("leaves the renewal on when the period removed is not the renewal's", async () => {
+    const other = "33333333-3333-4333-8333-333333333333";
+    db = fakeDb({
+      membership_periods: [
+        period(),
+        period({ id: other, plan: "comp", source: "admin", order_id: null, subscription_id: null }),
+      ],
+      membership_subscriptions: [renewal()],
+    });
+    expect((await actions.removeMembershipAction({ userId: USER, periodId: other })).ok).toBe(true);
+    expect(cancelSubscriptionNow).not.toHaveBeenCalled();
+    expect(periods()[0]).toMatchObject({ revoked_at: null });
+  });
+
+  it("says the renewal was canceled when the access then could not be removed", async () => {
+    db = seed();
+    db.failNext("membership_periods", "update");
+    expect(await actions.removeMembershipAction({ userId: USER, periodId: "all" })).toEqual({
+      ok: false,
+      error: "The renewal was canceled but the access was not removed. Try again.",
+    });
   });
 
   it("removes nothing when the renewal cannot be canceled", async () => {

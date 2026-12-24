@@ -11,31 +11,48 @@ import "server-only";
  * period that appeared after the read makes the window be worked out again.
  *
  * Nothing here moves money. Every change writes a membership event with the
- * admin's id, and the admin's note goes there and nowhere else.
+ * admin's id, and the admin's note goes there and nowhere else, so a failed write
+ * is said in the result. A change to a renewal also emails the member.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { formatMoney } from "@/lib/commerce/constants";
 import { formatEastern, formatEasternLongDate } from "@/lib/datetime";
+import {
+  buildAdminPlanChangeEmail,
+  buildAdminRenewalOffEmail,
+  buildAdminRenewalOnEmail,
+  type AdminRenewalOff,
+} from "@/lib/email/membership-admin-change-emails";
 import { chargeWords } from "@/lib/email/membership-change-emails";
+import type { BuiltEmail } from "@/lib/email/order-emails";
 import { easternEpoch, easternParts } from "@/lib/relays/eastern-time";
 import type { MembershipSettings } from "./default-settings";
-import { insertMembershipEvent } from "./events";
+import { recordMembershipEvent } from "./events";
 import { programStart } from "./features";
+import { sendMembershipEmail, type MembershipEmailArgs } from "./notify";
 import { deactivatePerkCodes } from "./perk-codes";
-import { accessTimeline, activePeriod, addMonthsEastern, coverageEnd, effectiveEnd } from "./periods";
+import {
+  accessOutline,
+  accessTimeline,
+  activePeriod,
+  addMonthsEastern,
+  coverageEnd,
+  effectiveEnd,
+} from "./periods";
 import { seasonWindow } from "./seasons";
 import { loadMembershipSettingsStrict } from "./settings";
-import { loadPeriodBasis, toPeriod } from "./store";
+import { loadPeriodBasis, loadPeriods, toPeriod } from "./store";
 import {
-  cancelSubscriptionAtPeriodEnd,
+  cancelRenewal,
   cancelSubscriptionNow,
   changeRenewalPlan,
-  resumeSubscription,
+  resumeRenewal,
   type SubscriptionRow,
 } from "./stripe";
 import { scheduledEnd } from "./season-switch";
-import type { MembershipPeriod, MembershipPlan, PeriodPlan } from "./types";
+import { PLAN_RANK, type MembershipPeriod, type MembershipPlan, type PeriodPlan } from "./types";
 import {
   loadWaitingRenewal,
   stopWaitingRenewal,
@@ -98,30 +115,76 @@ export async function findAccountByEmail(admin: Client, email: string): Promise<
 
 export const MEMBER_STATES = [
   "active",
+  "starts-later",
   "renewing",
+  "stopping",
   "canceled",
   "declined",
   "ended",
+  "never-started",
   "comp",
 ] as const;
 export type MemberState = (typeof MEMBER_STATES)[number];
 
 export const MEMBER_STATE_LABELS: Record<MemberState, string> = {
   active: "Active",
+  "starts-later": "Starts later",
   renewing: "Renewing",
+  stopping: "Renewal set to stop",
   canceled: "Renewal canceled",
   declined: "Card declined",
   ended: "Ended",
+  "never-started": "Never started",
   comp: "Free access",
 };
+
+/** The part of a renewal these pages describe. */
+export type RenewalSummary = Pick<
+  SubscriptionRow,
+  | "plan"
+  | "status"
+  | "cancel_at_period_end"
+  | "current_period_end"
+  | "renewal_amount_cents"
+  | "metadata"
+>;
 
 export interface MemberSummary {
   userId: string;
   plan: PeriodPlan | null;
   states: MemberState[];
-  /** The current or next run of access; for an ended member, the last period. */
+  /**
+   * The current or next run of access; for an ended member, the last period. Null
+   * when the member never had access.
+   */
   window: { startsAt: string; endsAt: string } | null;
-  renewal: SubscriptionRow | null;
+  renewal: RenewalSummary | null;
+}
+
+/** Where a live renewal stands, in words. Never promises a charge that will not come. */
+export function renewalChargeWords(renewal: RenewalSummary): string {
+  const declined = renewal.status === "past_due" ? "The last card payment was declined." : "";
+  const stops = scheduledEnd(renewal);
+  if (stops) {
+    const words = `Set to stop ${formatEastern(stops)} for a season pass. Any charge before then is at most a month's price.`;
+    return [declined, words].filter(Boolean).join(" ");
+  }
+  if (declined) return `${declined} It is being retried.`;
+  if (!renewal.current_period_end) return "No charge date is set.";
+  const when = formatEastern(renewal.current_period_end);
+  if (renewal.cancel_at_period_end) return `Off. It would have charged ${when}.`;
+  const charge = `${formatMoney(renewal.renewal_amount_cents)} on ${when}`;
+  return renewal.status === "pending"
+    ? `Being set up. First charge ${charge}.`
+    : `Next charge ${charge}.`;
+}
+
+/** The plans a renewal can move down to. Stripe refuses one that is off. */
+export function smallerRenewalPlans(renewal: RenewalSummary): MembershipPlan[] {
+  if (renewal.status !== "active" || renewal.cancel_at_period_end) return [];
+  return (Object.keys(PLAN_RANK) as MembershipPlan[]).filter(
+    (plan) => PLAN_RANK[plan] < PLAN_RANK[renewal.plan as MembershipPlan],
+  );
 }
 
 type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
@@ -140,22 +203,27 @@ async function readAll<T>(query: (from: number, to: number) => Page<T>): Promise
 export function summarizeMember(
   userId: string,
   periods: MembershipPeriod[],
-  renewal: SubscriptionRow | null,
+  renewal: RenewalSummary | null,
   now: Date,
 ): MemberSummary {
   const run = accessTimeline(periods, now)[0];
   const current = activePeriod(periods, now);
-  const byEnd = [...periods].sort((a, b) => effectiveEnd(b).getTime() - effectiveEnd(a).getTime());
+  // A coming period that was revoked ended before it started, so it gave nothing.
+  const past = periods
+    .filter((p) => effectiveEnd(p) > new Date(p.startsAt))
+    .sort((a, b) => effectiveEnd(b).getTime() - effectiveEnd(a).getTime())[0];
   const upcoming = periods
     .filter((p) => !p.revokedAt && new Date(p.startsAt) > now)
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
-  const shown = current ?? upcoming ?? byEnd[0] ?? null;
+  const shown = current ?? upcoming ?? past ?? periods[0] ?? null;
 
   const states: MemberState[] = [];
   if (current) states.push("active");
+  else if (run) states.push("starts-later");
   if (renewal?.status === "past_due") states.push("declined");
+  else if (renewal && scheduledEnd(renewal)) states.push("stopping");
   else if (renewal) states.push(renewal.cancel_at_period_end ? "canceled" : "renewing");
-  if (!run) states.push("ended");
+  if (!run && periods.length > 0) states.push(past ? "ended" : "never-started");
   if (periods.some((p) => p.plan === "comp" && !p.revokedAt && new Date(p.endsAt) > now)) {
     states.push("comp");
   }
@@ -166,8 +234,8 @@ export function summarizeMember(
     states,
     window: run
       ? { startsAt: run.startsAt.toISOString(), endsAt: run.endsAt.toISOString() }
-      : byEnd[0]
-        ? { startsAt: byEnd[0].startsAt, endsAt: effectiveEnd(byEnd[0]).toISOString() }
+      : past
+        ? { startsAt: past.startsAt, endsAt: effectiveEnd(past).toISOString() }
         : null,
     renewal,
   };
@@ -183,7 +251,9 @@ export async function loadMembers(admin: Client, now: Date): Promise<MemberSumma
     readAll((from, to) =>
       admin
         .from("membership_periods")
-        .select("*")
+        .select(
+          "id, user_id, plan, starts_at, ends_at, season_year, source, order_id, subscription_id, revoked_at, revoked_reason",
+        )
         .order("ends_at", { ascending: false })
         .order("id")
         .range(from, to),
@@ -191,7 +261,9 @@ export async function loadMembers(admin: Client, now: Date): Promise<MemberSumma
     readAll((from, to) =>
       admin
         .from("membership_subscriptions")
-        .select("*")
+        .select(
+          "user_id, plan, status, cancel_at_period_end, current_period_end, renewal_amount_cents, metadata",
+        )
         .in("status", LIVE_STATUSES)
         .order("created_at", { ascending: false })
         .order("id")
@@ -202,14 +274,16 @@ export async function loadMembers(admin: Client, now: Date): Promise<MemberSumma
   const byUser = new Map<string, MembershipPeriod[]>();
   for (const row of periodRows) {
     const list = byUser.get(row.user_id) ?? [];
-    list.push(toPeriod(row));
+    list.push(toPeriod(row as Parameters<typeof toPeriod>[0]));
     byUser.set(row.user_id, list);
   }
+  const renewalOf = new Map<string, RenewalSummary>();
   for (const renewal of renewals) {
+    if (!renewalOf.has(renewal.user_id)) renewalOf.set(renewal.user_id, renewal);
     if (!byUser.has(renewal.user_id)) byUser.set(renewal.user_id, []);
   }
   return [...byUser].map(([userId, periods]) =>
-    summarizeMember(userId, periods, renewals.find((r) => r.user_id === userId) ?? null, now),
+    summarizeMember(userId, periods, renewalOf.get(userId) ?? null, now),
   );
 }
 
@@ -229,9 +303,32 @@ export async function loadLiveRenewal(
 
 export const EVENTS_PAGE_SIZE = 50;
 
-export async function loadMemberDetail(admin: Client, userId: string, eventsPage: number) {
+/**
+ * One page of an account's history. Counted first: the database answers a page
+ * past the last row with an error, so the page asked for is brought into range.
+ */
+async function loadHistory(admin: Client, userId: string, wanted: number) {
+  const { count, error } = await admin
+    .from("membership_events")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
+  const eventPages = Math.max(1, Math.ceil((count ?? 0) / EVENTS_PAGE_SIZE));
+  const eventsPage = Math.min(Math.max(1, wanted), eventPages);
   const from = (eventsPage - 1) * EVENTS_PAGE_SIZE;
-  const [basis, subscriptions, orders, events] = await Promise.all([
+  const events = await admin
+    .from("membership_events")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(from, from + EVENTS_PAGE_SIZE - 1);
+  if (events.error) throw new Error(events.error.message);
+  return { events: events.data ?? [], eventsPage, eventPages };
+}
+
+export async function loadMemberDetail(admin: Client, userId: string, eventsPage: number) {
+  const [basis, subscriptions, orders, history] = await Promise.all([
     loadPeriodBasis(admin, userId),
     readAll((start, end) =>
       admin
@@ -252,22 +349,9 @@ export async function loadMemberDetail(admin: Client, userId: string, eventsPage
         .order("id")
         .range(start, end),
     ),
-    admin
-      .from("membership_events")
-      .select("*", { count: "exact" })
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(from, from + EVENTS_PAGE_SIZE - 1),
+    loadHistory(admin, userId, eventsPage),
   ]);
-  if (events.error) throw new Error(events.error.message);
-  return {
-    periods: basis.periods,
-    subscriptions,
-    orders,
-    events: events.data ?? [],
-    eventCount: events.count ?? 0,
-  };
+  return { periods: basis.periods, subscriptions, orders, ...history };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -402,6 +486,12 @@ interface Change {
   note: string | null;
 }
 
+/** Added to a result whose history entry, and the admin's note in it, was lost. */
+const historyWords = (saved: boolean) =>
+  saved ? "" : "The history entry could not be saved, so the history does not show this or your note.";
+
+const joined = (...sentences: string[]) => sentences.filter(Boolean).join(" ");
+
 export async function grantFreeAccess(
   admin: Client,
   change: Change,
@@ -414,7 +504,7 @@ export async function grantFreeAccess(
   );
   if (!written.ok) return written;
   const { startsAt, endsAt } = written.window;
-  await insertMembershipEvent(admin, {
+  const saved = await recordMembershipEvent(admin, {
     userId: change.userId,
     kind: "comp_granted",
     actor: "admin",
@@ -428,12 +518,22 @@ export async function grantFreeAccess(
       endsAt: endsAt.toISOString(),
     },
   });
-  const renewal = await loadLiveRenewal(admin, change.userId);
-  const charge =
-    renewal && !renewal.cancel_at_period_end
-      ? " This member's card still renews on its usual date."
-      : "";
-  return { ok: true, message: `Access granted, ${span(startsAt, endsAt)}.${charge}` };
+  // The access is given by now, so a failed read here must not read as a failure:
+  // granting again would give the time twice.
+  let charge = "";
+  try {
+    const renewal = await loadLiveRenewal(admin, change.userId);
+    if (renewal && !renewal.cancel_at_period_end) {
+      charge = "This member's card still renews on its usual date.";
+    }
+  } catch (err) {
+    console.error("[membership] renewal read failed", err instanceof Error ? err.message : err);
+    charge = "Whether a card renewal is on could not be checked: reload the page to see.";
+  }
+  return {
+    ok: true,
+    message: joined(`Access granted, ${span(startsAt, endsAt)}.`, charge, historyWords(saved)),
+  };
 }
 
 export type Extension = { by: "days"; days: number } | { by: "date"; endsOn: string };
@@ -479,7 +579,7 @@ export async function extendAccess(
   });
   if (!written.ok) return written;
   const { startsAt, endsAt } = written.window;
-  await insertMembershipEvent(admin, {
+  const saved = await recordMembershipEvent(admin, {
     userId: change.userId,
     kind: "comp_extended",
     actor: "admin",
@@ -489,7 +589,10 @@ export async function extendAccess(
     note: change.note,
     data: { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
   });
-  return { ok: true, message: `Access extended to ${formatEastern(endsAt.toISOString())}.` };
+  return {
+    ok: true,
+    message: joined(`Access extended to ${formatEastern(endsAt.toISOString())}.`, historyWords(saved)),
+  };
 }
 
 /**
@@ -524,7 +627,7 @@ export async function removeAccess(
   if (renewal && cancel && !(await cancelSubscriptionNow(admin, renewal, "admin", by))) {
     return {
       ok: false,
-      error: "The card renewal could not be canceled, so nothing was removed. Try again.",
+      error: "The card renewal is not confirmed as canceled, so no access was removed. Try again.",
     };
   }
 
@@ -550,6 +653,7 @@ export async function removeAccess(
   }
 
   let codeFailed = false;
+  let saved = true;
   for (const period of targets) {
     if (period.orderId) {
       try {
@@ -563,7 +667,7 @@ export async function removeAccess(
         );
       }
     }
-    await insertMembershipEvent(admin, {
+    const recorded = await recordMembershipEvent(admin, {
       userId: change.userId,
       kind: "period_revoked",
       ...by,
@@ -572,9 +676,10 @@ export async function removeAccess(
       title: "Access ended by the admin",
       note: change.note,
     });
+    saved = saved && recorded;
   }
   if (targets.length === 0) {
-    await insertMembershipEvent(admin, {
+    saved = await recordMembershipEvent(admin, {
       userId: change.userId,
       kind: "admin_renewal_canceled",
       ...by,
@@ -602,14 +707,82 @@ export async function removeAccess(
       season ? seasonStillOnWords(season) : "",
       codeFailed ? "A review code could not be switched off: turn it off under Orders, Coupons." : "",
       "No money was refunded.",
+      historyWords(saved),
     ]
       .filter(Boolean)
       .join(" "),
   };
 }
 
+/* -------------------------------------------------------------------------- */
+/* Changing a renewal                                                          */
+/* -------------------------------------------------------------------------- */
+
 const seasonStillOnWords = (season: WaitingRenewal) =>
   `The season pass renewal is still on: ${chargeWords(season)}.`;
+
+/** Stripe may still have made a change that is unconfirmed, so it never reads as "nothing changed". */
+const UNCONFIRMED =
+  "We could not confirm that change. Reload this page to see where it stands.";
+
+const notChanged = ({ unconfirmed }: { unconfirmed?: true }): AdminResult => ({
+  ok: false,
+  error: unconfirmed ? UNCONFIRMED : "Stripe did not accept the change. Nothing was changed.",
+});
+
+/**
+ * Email the member about a change the admin made, once per change, and say in
+ * words whether it went out. `key` names the change. The change stands whatever
+ * happens here, so nothing is thrown.
+ */
+async function tellMember(
+  admin: Client,
+  args: {
+    userId: string;
+    subscriptionId: string | null;
+    template: MembershipEmailArgs["template"];
+    key: string;
+    email: () => BuiltEmail | Promise<BuiltEmail>;
+  },
+): Promise<string> {
+  try {
+    const { key } = args;
+    await sendMembershipEmail(admin, { ...args, email: await args.email() });
+    const { data, error } = await admin
+      .from("membership_events")
+      .select("data")
+      .eq("kind", "email_sent")
+      .eq("data->>key", key)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .limit(20);
+    if (error) throw new Error(error.message);
+    const statuses = (data ?? []).map((row) => (row.data as { status?: string } | null)?.status);
+    if (statuses.includes("sent")) return "The member was emailed.";
+    if (statuses.includes("sending")) return "An email to the member is being sent.";
+  } catch (err) {
+    console.error("[membership] admin change email failed", err instanceof Error ? err.message : err);
+  }
+  return "No email to the member is confirmed, so tell them yourself.";
+}
+
+/** Names one change: a renewal's row gets a new updated_at with every change to it. */
+const changeKey = (what: string, renewal: SubscriptionRow) =>
+  `admin-${what}:${renewal.id}:${renewal.updated_at}`;
+
+/** What monthly still charges after the season pass renewal alone was stopped. */
+function monthlyLeftOn(renewal: SubscriptionRow | null): AdminRenewalOff["monthlyStillOn"] {
+  if (!renewal || renewal.plan !== "monthly") return null;
+  const stopsAt = scheduledEnd(renewal);
+  if (!stopsAt && renewal.cancel_at_period_end) return null;
+  const next = renewal.status === "past_due" ? null : renewal.current_period_end;
+  const ahead =
+    next !== null && Date.parse(next) > Date.now() && (!stopsAt || Date.parse(next) < Date.parse(stopsAt));
+  return {
+    stopsAt,
+    charge: ahead ? { renewsAt: next, amountCents: renewal.renewal_amount_cents } : null,
+  };
+}
 
 /**
  * Turn the card renewal on or off. Turning it off follows the member's own rule:
@@ -624,8 +797,9 @@ export async function setMemberRenewal(
 ): Promise<AdminResult> {
   const renewal = await loadLiveRenewal(admin, change.userId);
   const by = { actor: "admin" as const, actorUserId: change.adminId };
-  const record = (title: string, orderId: string | null = null) =>
-    insertMembershipEvent(admin, {
+  let saved = true;
+  const record = async (title: string, orderId: string | null = null) => {
+    const recorded = await recordMembershipEvent(admin, {
       userId: change.userId,
       kind: "admin_renewal_change",
       ...by,
@@ -634,9 +808,7 @@ export async function setMemberRenewal(
       title,
       note: change.note,
     });
-  const notChanged: AdminResult = {
-    ok: false,
-    error: "Stripe did not accept the change. Nothing was changed.",
+    saved = saved && recorded;
   };
   if (on) {
     if (!renewal) return { ok: false, error: "This account has no card renewal." };
@@ -648,19 +820,68 @@ export async function setMemberRenewal(
       };
     }
     if (!renewal.cancel_at_period_end) return { ok: false, error: "The renewal is already on." };
-    if (!(await resumeSubscription(admin, renewal, by))) return notChanged;
+    const renewsAt = renewal.current_period_end;
+    // The member is told the next charge, so one must be coming.
+    if (!renewsAt || Date.parse(renewsAt) <= Date.now()) {
+      return {
+        ok: false,
+        error: "This renewal has no coming charge date, so it cannot be turned back on. The member can buy a plan again.",
+      };
+    }
+    const resumed = await resumeRenewal(admin, renewal, by);
+    if (!resumed.ok) return notChanged(resumed);
     await record("Admin turned renewal back on");
-    return { ok: true, message: "Renewal turned back on." };
+    const charge = { renewsAt, amountCents: renewal.renewal_amount_cents };
+    const emailed = await tellMember(admin, {
+      userId: change.userId,
+      subscriptionId: renewal.id,
+      template: "admin_renewal_on",
+      key: changeKey("on", renewal),
+      email: () => buildAdminRenewalOnEmail(charge),
+    });
+    return {
+      ok: true,
+      message: joined(
+        `Renewal turned back on. ${chargeWords(charge)}.`,
+        emailed,
+        historyWords(saved),
+      ),
+    };
   }
 
   const season = await loadWaitingRenewal(admin, change.userId);
-  if (season && (scope === "season" || (scope === "both" && !renewal))) {
-    if (!(await stopWaitingRenewal(admin, change.userId, season.orderId, by))) {
-      return { ok: false, error: "The season pass renewal was not turned off. Try again." };
+  const offEmail = async (
+    off: AdminRenewalOff["off"],
+    left: Pick<AdminRenewalOff, "seasonStillOn" | "seasonUnconfirmed" | "monthlyStillOn">,
+    paidThrough: string | null = null,
+  ) => {
+    const now = new Date();
+    const access = accessOutline(await loadPeriods(admin, change.userId), now, paidThrough);
+    return buildAdminRenewalOffEmail({ off, access, ...left }, now);
+  };
+  const stopSeasonAlone = async (waiting: WaitingRenewal): Promise<AdminResult> => {
+    if (!(await stopWaitingRenewal(admin, change.userId, waiting.orderId, by))) {
+      return {
+        ok: false,
+        error: "The season pass renewal is not confirmed as turned off. Try again.",
+      };
     }
-    await record("Admin turned the season pass renewal off", season.orderId);
-    return { ok: true, message: "Season pass renewal turned off." };
-  }
+    await record("Admin turned the season pass renewal off", waiting.orderId);
+    const emailed = await tellMember(admin, {
+      userId: change.userId,
+      subscriptionId: renewal?.id ?? null,
+      template: "admin_renewal_off",
+      // It is turned off once and for good, so the order names the change.
+      key: `admin-season-off:${waiting.orderId}`,
+      email: () => offEmail("season", { seasonStillOn: null, monthlyStillOn: monthlyLeftOn(renewal) }),
+    });
+    return {
+      ok: true,
+      message: joined("Season pass renewal turned off.", emailed, historyWords(saved)),
+    };
+  };
+
+  if (season && (scope === "season" || (scope === "both" && !renewal))) return stopSeasonAlone(season);
   if (!renewal || (scope === "season" && renewal.plan !== "season")) {
     return {
       ok: false,
@@ -669,27 +890,70 @@ export async function setMemberRenewal(
         : "This account has no card renewal to turn off.",
     };
   }
-  const alreadyOff = renewal.cancel_at_period_end && !scheduledEnd(renewal);
-  const stopSeason = season !== null && scope === "both";
-  if (alreadyOff && !stopSeason) {
+  if (renewal.cancel_at_period_end && !scheduledEnd(renewal)) {
+    if (season && scope === "both") return stopSeasonAlone(season);
     return {
       ok: false,
-      error: ["The renewal is already off.", season ? seasonStillOnWords(season) : ""]
-        .filter(Boolean)
-        .join(" "),
+      error: joined("The renewal is already off.", season ? seasonStillOnWords(season) : ""),
     };
   }
-  if (!alreadyOff) {
-    if (!(await cancelSubscriptionAtPeriodEnd(admin, renewal, by))) return notChanged;
-    await record("Admin turned renewal off");
-  }
-  if (!season) return { ok: true, message: "Renewal turned off." };
-  if (stopSeason && (await stopWaitingRenewal(admin, change.userId, season.orderId, by))) {
+
+  const canceled = await cancelRenewal(admin, renewal, by);
+  if (!canceled.ok) return notChanged(canceled);
+  await record("Admin turned renewal off");
+  const stopSeason = season !== null && scope === "both";
+  let seasonLeft = season;
+  if (season && stopSeason && (await stopWaitingRenewal(admin, change.userId, season.orderId, by))) {
     await record("Admin turned the season pass renewal off", season.orderId);
-    return { ok: true, message: "Monthly and season pass renewals turned off." };
+    seasonLeft = null;
   }
-  return { ok: true, message: `Monthly renewal turned off. ${seasonStillOnWords(season)}` };
+
+  // The stop may have gone through, so neither message says the season pass is still on.
+  const seasonUnconfirmed = stopSeason && seasonLeft !== null;
+  const off = !season ? "renewal" : seasonLeft ? "monthly" : "both";
+  const emailed = await tellMember(admin, {
+    userId: change.userId,
+    subscriptionId: renewal.id,
+    // Ended at once, Stripe's own event also sends a "membership ended" email.
+    // Claiming that one's key means the member gets one email and not two.
+    ...(canceled.atOnce
+      ? { template: "membership_ended" as const, key: `ended:${renewal.id}` }
+      : { template: "admin_renewal_off" as const, key: changeKey("off", renewal) }),
+    email: () =>
+      offEmail(
+        off,
+        { seasonStillOn: seasonLeft, seasonUnconfirmed, monthlyStillOn: null },
+        canceled.paidThrough,
+      ),
+  });
+  return {
+    ok: true,
+    message: joined(
+      off === "renewal"
+        ? "Renewal turned off."
+        : off === "both"
+          ? "Monthly and season pass renewals turned off."
+          : "Monthly renewal turned off.",
+      renewal.status === "past_due"
+        ? "The card had been declined, so the renewal ended at once and any grace days of access are over."
+        : "",
+      seasonUnconfirmed
+        ? "We could not confirm that the season pass renewal was turned off. Reload this page to see where it stands."
+        : seasonLeft
+          ? seasonStillOnWords(seasonLeft)
+          : "",
+      emailed,
+      historyWords(saved),
+    ),
+  };
 }
+
+/** Plans as they read in an email's sentence. */
+const PLAN_WORDS: Record<MembershipPlan, string> = {
+  monthly: "monthly",
+  season: "the season pass",
+  yearly: "yearly",
+};
 
 export async function setMemberRenewalPlan(
   admin: Client,
@@ -701,6 +965,7 @@ export async function setMemberRenewalPlan(
   const by = { actor: "admin" as const, actorUserId: change.adminId };
   const result = await changeRenewalPlan(admin, renewal, plan, by);
   if (!result.ok) {
+    if (result.unconfirmed) return { ok: false, error: UNCONFIRMED };
     const error = {
       "not-lower": "A renewal can only move to a smaller plan.",
       "not-active": "Only an active renewal with a coming charge date can change plan.",
@@ -708,7 +973,7 @@ export async function setMemberRenewalPlan(
     }[result.reason];
     return { ok: false, error: result.message ?? error };
   }
-  await insertMembershipEvent(admin, {
+  const saved = await recordMembershipEvent(admin, {
     userId: change.userId,
     kind: "admin_plan_change",
     ...by,
@@ -716,5 +981,31 @@ export async function setMemberRenewalPlan(
     title: `Admin changed the renewal to ${PLAN_LABELS[plan]}`,
     note: change.note,
   });
-  return { ok: true, message: `The renewal is now ${PLAN_LABELS[plan]}.` };
+  // Read back: the date and the amount are what the change just stored.
+  const next = await loadLiveRenewal(admin, change.userId).catch((err) => {
+    console.error("[membership] renewal read failed", err instanceof Error ? err.message : err);
+    return null;
+  });
+  const charge = next?.current_period_end
+    ? { renewsAt: next.current_period_end, amountCents: next.renewal_amount_cents }
+    : null;
+  const emailed = await tellMember(admin, {
+    userId: change.userId,
+    subscriptionId: renewal.id,
+    template: "admin_plan_change",
+    key: changeKey("plan", renewal),
+    email: () => {
+      if (!charge) throw new Error("The next charge could not be read.");
+      return buildAdminPlanChangeEmail({ plan: PLAN_WORDS[plan], ...charge });
+    },
+  });
+  return {
+    ok: true,
+    message: joined(
+      `The renewal is now ${PLAN_LABELS[plan]}.`,
+      charge ? `${chargeWords(charge)}.` : "",
+      emailed,
+      historyWords(saved),
+    ),
+  };
 }

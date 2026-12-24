@@ -39,6 +39,7 @@ import {
   type LeagueChoice,
 } from "@/components/league-choice-list";
 import {
+  gateHandle,
   gateViewer,
   type HandleGateState,
   type SleeperViewer,
@@ -134,6 +135,11 @@ type Props = {
 /** Who a lookup should run for, decided by the gate rather than by a form. */
 type LookupSubject = { saved: true } | { username: string };
 
+/** Said when a request never came back, so a dropped connection keeps the tool. */
+const UNREACHABLE =
+  "We could not reach the server. Check your connection and try again.";
+const unreachable = () => ({ ok: false as const, error: UNREACHABLE });
+
 export function LeaguePanel({
   formatName,
   needLevel,
@@ -169,8 +175,8 @@ export function LeaguePanel({
   const [sleeperUserId, setSleeperUserId] = useState<string | null>(null);
   /** The handle the loaded list actually belongs to, as the server resolved it. */
   const [actingUsername, setActingUsername] = useState<string | null>(null);
-  /** True once a lookup the reader pressed has run. Gates the step scroll. */
-  const [lookupWasPressed, setLookupWasPressed] = useState(false);
+  /** Counts the lists the reader asked for. Each one moves them to it. */
+  const [requestedLists, setRequestedLists] = useState(0);
   const [cardStatus, setCardStatus] = useState<IdentityCardStatus>("idle");
   const [cardMessage, setCardMessage] = useState<string | null>(null);
   const [leagues, setLeagues] = useState<ConnectedLeague[]>([]);
@@ -265,6 +271,18 @@ export function LeaguePanel({
   // needs.
   const savedIdentity =
     gate.kind === "member-saved" || gate.kind === "member-overridden";
+  // Whose leagues are on screen. A lookup never changes the saved account, so
+  // the two are told apart by name, and "your" is only said when they match.
+  const savedName = gateHandle(gate)?.username.toLowerCase() ?? null;
+  const ownList =
+    actingUsername !== null && actingUsername.toLowerCase() === savedName;
+  const theirName = ownList ? null : actingUsername;
+  // The card already names the saved account, or the one in the page address.
+  const cardName = gateViewer(gate)?.username.toLowerCase() ?? null;
+  const showing =
+    actingUsername !== null && actingUsername.toLowerCase() !== cardName
+      ? { username: actingUsername, what: "leagues" }
+      : null;
   // The COMMITTED league, not the highlighted one. Everything downstream of
   // this (the free agent list, the bid priced against a roster) belongs to the
   // league that was actually loaded. Pricing against a row the reader has
@@ -301,15 +319,17 @@ export function LeaguePanel({
   // player step below the username form; a bid reveals the number underneath
   // that. Neither changes the URL, so nothing moves the page on its own, and
   // on a phone the new block can open entirely below the fold. Going back to
-  // disconnected or clearing a result passes null and moves nobody.
+  // disconnected or clearing a result passes null and moves nobody. Focus goes
+  // to the league heading, which says whose leagues arrived.
   //
   // The auto-run is the exception, and it has to be. A list that arrives
   // because the reader pressed a button is an answer they asked for; the same
   // list arriving on page load is not, and moving scroll and focus onto it
   // would take the page away from someone who came for the manual calculator
   // and never touched a control.
-  useStepScroll(connected && lookupWasPressed ? "connected" : null, {
+  useStepScroll(connected && requestedLists > 0 ? requestedLists : null, {
     id: `${ids}-league-step`,
+    focusId: `${ids}-league-heading`,
   });
   useStepScroll(report ? report.headline : null, { id: `${ids}-result` });
 
@@ -343,17 +363,17 @@ export function LeaguePanel({
   // the sync the free agent load starts. The press leaves the league id here
   // and the load's success branch spends it. The bar is told by a browser
   // event, never by a page refresh: a refresh drew the whole tool again in
-  // the middle of the load and left the list stuck. A reader on a ?username=
-  // link is looking at someone else's leagues, so nothing is announced then
-  // (the action refuses that write anyway).
+  // the middle of the load and left the list stuck. Only a list that belongs
+  // to the saved account counts, whether the other name was typed or came in
+  // the page address: somebody else's league is not the member's current one.
   const rememberPressedRef = useRef<string | null>(null);
   const rememberLeagueRef = useRef<(id: string) => void>(() => {});
   rememberLeagueRef.current = (id: string) => {
     const leagueName = leaguesRef.current.find((l) => l.sleeperLeagueId === id)?.name ?? null;
-    const ownLeagues = urlViewer?.source !== "url";
+    if (!ownList) return;
     void rememberCurrentLeague(id)
       .then(() => {
-        if (leagueName && ownLeagues) announceCurrentLeague({ sleeperLeagueId: id, leagueName });
+        if (leagueName) announceCurrentLeague({ sleeperLeagueId: id, leagueName });
       })
       .catch(() => {});
   };
@@ -409,7 +429,7 @@ export function LeaguePanel({
         const synced = await syncConnectedLeague({
           sleeperLeagueId: committedLeagueId,
           sleeperUserId: userId,
-        });
+        }).catch(unreachable);
         if (!current) return;
         setSyncingLeague(false);
         if (!synced.ok) {
@@ -448,7 +468,7 @@ export function LeaguePanel({
         sleeperLeagueId: committedLeagueId,
         formatSlug,
         sourceSlug,
-      });
+      }).catch(unreachable);
       if (!current) return;
       if (!result.ok) {
         setFreeAgentError(result.error);
@@ -469,38 +489,38 @@ export function LeaguePanel({
     return () => {
       current = false;
     };
-    // `leagues`, `sleeperUserId` and the acting handle all come through refs
-    // above, so none of them belongs here.
-  }, [committedLeagueId, formatSlug, sourceSlug]);
-
-  // Any lookup at all, auto-run or pressed, counts as the auto-run having
-  // happened. Without this a save that refreshes the page into the saved state
-  // would immediately spend a second lookup on the list already on screen.
-  const autoRanRef = useRef(false);
+    // `leagues` and the acting handle come through refs above, so neither
+    // belongs here. The account does: two people can share a league, and the
+    // same league under another name is another roster.
+  }, [committedLeagueId, sleeperUserId, formatSlug, sourceSlug]);
 
   /**
    * One lookup.
    *
-   * `announce` is true only for the auto-run and its Retry, because the
-   * identity card's status region is the auto-run's line. A lookup the reader
-   * pressed reports through the error text beside the form they pressed it in,
-   * and saying the same thing twice is worse than saying it once.
+   * `announce` is true for the page's own lookups (the auto-run, its Retry and
+   * "Show my own leagues"), because the identity card's status region is their
+   * line. A username the reader typed reports through the error text beside the
+   * form, and saying the same thing twice is worse than saying it once.
+   *
+   * `focus` is true when the reader asked for this list, and moves them to it.
+   *
+   * A failure leaves the list on screen alone. It is still named for whoever it
+   * belongs to, so a misspelled name costs the reader nothing.
    */
+  const lookupRun = useRef(0);
   const performLookup = useCallback(
-    async (who: LookupSubject, announce: boolean) => {
-      autoRanRef.current = true;
+    async (who: LookupSubject, announce: boolean, focus: boolean) => {
+      // Saving an account can start its lookup while a typed one is still out.
+      // Only the newest answer is used.
+      const run = ++lookupRun.current;
       const result = await connectSleeperLeagues(
         "saved" in who
           ? { saved: true, season }
           : { username: who.username, season },
-      );
+      ).catch(() => ({ ...unreachable(), reason: "lookup-failed" as const }));
+      if (run !== lookupRun.current) return;
 
       if (!result.ok) {
-        setLeagues([]);
-        setSleeperUserId(null);
-        setActingUsername(null);
-        setSelectedLeagueId("");
-        setCommittedLeagueId("");
         if (announce) {
           const throttled = result.reason === "rate-limited";
           // Neither says anything about the saved handle, so both keep the
@@ -509,19 +529,25 @@ export function LeaguePanel({
           setCardStatus(retryable ? "throttled" : "failed");
           setCardMessage(throttled ? LOOKUP_THROTTLED_MESSAGE : result.error);
         } else {
-          setCardStatus("idle");
-          setCardMessage(null);
           setConnectError(result.error);
         }
         return;
       }
+
+      // Every answer on screen was about the last list's rosters.
+      setReport(null);
+      setAllRows(null);
+      setBidError(null);
+      setAllError(null);
+      rememberPressedRef.current = null;
+      if (focus) setRequestedLists((n) => n + 1);
 
       setSleeperUserId(result.sleeperUserId);
       setActingUsername(result.username);
       setLeagues(result.leagues);
       setCardStatus("idle");
       setCardMessage(
-        `Loaded ${result.leagues.length} league${result.leagues.length === 1 ? "" : "s"}.`,
+        `Loaded ${result.leagues.length} league${result.leagues.length === 1 ? "" : "s"}${"saved" in who ? "" : ` for @${result.username}`}.`,
       );
       // The first usable league, or the league named in the page URL when it
       // is one of these (league-pick.ts). That league is highlighted only.
@@ -544,17 +570,16 @@ export function LeaguePanel({
   );
 
   const startLookup = useCallback(
-    (who: LookupSubject, announce: boolean) => {
+    (who: LookupSubject, focus = false) => {
       setConnectError(null);
-      // `announce` is exactly the auto-run, so its negation is exactly the
-      // lookups a reader pressed.
-      if (!announce) setLookupWasPressed(true);
-      if (announce) {
-        setCardStatus("loading");
-        setCardMessage("Loading your leagues.");
-      }
+      setCardStatus("loading");
+      setCardMessage(
+        "saved" in who
+          ? "Loading your leagues."
+          : `Loading leagues for @${who.username}.`,
+      );
       startConnecting(async () => {
-        await performLookup(who, announce);
+        await performLookup(who, true, focus);
       });
     },
     [performLookup],
@@ -565,9 +590,8 @@ export function LeaguePanel({
     const typed = username.trim();
     if (typed.length === 0) return;
     setConnectError(null);
-    setLookupWasPressed(true);
     startConnecting(async () => {
-      await performLookup({ username: typed }, false);
+      await performLookup({ username: typed }, false, true);
     });
   }, [username, performLookup]);
 
@@ -579,17 +603,21 @@ export function LeaguePanel({
     return null;
   }, [gate]);
 
-  // D8. Runs once, and the ref is what makes that true under React's
-  // development double-invocation as well as under a router refresh.
+  // D8. Runs once for each account the page acts for, and the ref is what
+  // makes that true under React's development double-invocation as well as under
+  // a router refresh. Saving an account refreshes the page into the saved
+  // state, so this then loads it, unless its leagues are already on screen.
+  const autoRanForRef = useRef<string | null>(null);
   useEffect(() => {
-    if (autoRanRef.current || !autoSubject) return;
-    autoRanRef.current = true;
-    startLookup(autoSubject, true);
-  }, [autoSubject, startLookup]);
+    if (!autoSubject || !cardName || autoRanForRef.current === cardName) return;
+    autoRanForRef.current = cardName;
+    if (actingUsernameRef.current?.toLowerCase() === cardName) return;
+    startLookup(autoSubject);
+  }, [autoSubject, cardName, startLookup]);
 
   const retryAutoLookup = useCallback(() => {
     if (!autoSubject) return;
-    startLookup(autoSubject, true);
+    startLookup(autoSubject);
   }, [autoSubject, startLookup]);
 
   const priceOne = useCallback(() => {
@@ -597,13 +625,14 @@ export function LeaguePanel({
     setBidError(null);
     startPricing(async () => {
       const result = await runLeagueBid({
+        ownTeam: ownList,
         sleeperLeagueId: selected.sleeperLeagueId,
         sleeperRosterId: selected.rosterId as number,
         candidateSleeperId: player.sleeper_id as string,
         needLevel,
         fallbackBudget,
         sourceSlug,
-      });
+      }).catch(unreachable);
       if (!result.ok) {
         setBidError(result.error);
         setReport(null);
@@ -621,20 +650,21 @@ export function LeaguePanel({
       });
       setReport(result.report);
     });
-  }, [player, selected, needLevel, fallbackBudget, sourceSlug]);
+  }, [ownList, player, selected, needLevel, fallbackBudget, sourceSlug]);
 
   const priceAll = useCallback(() => {
     if (!player?.sleeper_id || !sleeperUserId) return;
     setAllError(null);
     startCheckingAll(async () => {
       const result = await runAllLeagueBids({
+        ownTeam: ownList,
         sleeperUserId,
         sleeperLeagueIds: priceable.map((l) => l.sleeperLeagueId),
         candidateSleeperId: player.sleeper_id as string,
         needLevel,
         fallbackBudget,
         sourceSlug,
-      });
+      }).catch(unreachable);
       if (!result.ok) {
         setAllError(result.error);
         setAllRows(null);
@@ -644,9 +674,10 @@ export function LeaguePanel({
       setAllRows(result.rows);
       setAllNotChecked(result.notChecked);
     });
-  }, [player, sleeperUserId, priceable, needLevel, fallbackBudget, sourceSlug]);
+  }, [ownList, player, sleeperUserId, priceable, needLevel, fallbackBudget, sourceSlug]);
 
-  const busy = connecting || pricing || checkingAll || loadingAgents;
+  const answering = connecting || pricing || checkingAll;
+  const busy = answering || loadingAgents;
 
   const view = useMemo(
     () => (report ? viewFromLeagueReport(report) : null),
@@ -676,8 +707,12 @@ export function LeaguePanel({
     priceable.length > 1 ? (
       <button
         type="button"
-        onClick={priceAll}
-        disabled={busy || !player?.sleeper_id}
+        onClick={() => {
+          if (!busy) priceAll();
+        }}
+        // aria-disabled while busy: a disabled button drops focus to the page.
+        disabled={!busy && !player?.sleeper_id}
+        aria-disabled={busy || undefined}
         className="ss-btn ss-btn-outline ss-btn-sm"
       >
         {checkingAll && (
@@ -686,7 +721,9 @@ export function LeaguePanel({
         <Users aria-hidden="true" className="h-4 w-4" />
         {checkingAll
           ? "Checking"
-          : `Check this bid in all ${priceable.length} of my leagues`}
+          : theirName
+            ? `Check this bid in all ${priceable.length} leagues of @${theirName}`
+            : `Check this bid in all ${priceable.length} of my leagues`}
       </button>
     ) : null;
 
@@ -736,6 +773,22 @@ export function LeaguePanel({
           statusMessage={cardMessage}
           onRetry={retryAutoLookup}
           clearHref={pagePath}
+          showing={showing}
+          // On a shared address the card has its own link back.
+          actions={
+            gate.kind === "member-saved" && theirName ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!answering) startLookup({ saved: true }, true);
+                }}
+                aria-disabled={answering || undefined}
+                className="ss-btn ss-btn-outline ss-btn-sm"
+              >
+                Show my own leagues
+              </button>
+            ) : null
+          }
           compact={savedIdentity}
           className="max-w-3xl"
           renderForm={() => (
@@ -747,6 +800,7 @@ export function LeaguePanel({
               pending={connecting}
               busy={busy}
               error={connectError}
+              submitLabel={savedIdentity ? "Find their leagues" : undefined}
               season={{ value: season, options: seasons, onChange: setSeason }}
             />
           )}
@@ -762,29 +816,30 @@ export function LeaguePanel({
             id={`${ids}-league-step`}
             onSubmit={(e) => {
               e.preventDefault();
-              priceOne();
+              if (!busy) priceOne();
             }}
             className="scroll-mt-4 border-t border-line pt-6"
           >
             <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
-              {/* Pick your league */}
+              {/* Pick a league */}
               <section
                 aria-labelledby={`${ids}-league-heading`}
                 className="min-w-0"
               >
                 <h3
                   id={`${ids}-league-heading`}
+                  tabIndex={-1}
                   className="ss-display flex items-center gap-2 text-[28px] text-ink"
                 >
                   <Trophy aria-hidden="true" className="h-5 w-5 shrink-0" />
-                  Pick your league
+                  {theirName ? `Pick a league of @${theirName}` : "Pick your league"}
                 </h3>
 
                 {/* A list rather than a select, because a select cannot show
                     the league's own logo. Native radios inside it, so arrow
                     keys move between leagues exactly as they did before. */}
                 <LeagueChoiceList
-                  label="Your league"
+                  label={theirName ? `Leagues for @${theirName}` : "Your league"}
                   choices={leagueChoices}
                   value={selectedLeagueId}
                   onChange={(id) => {
@@ -909,7 +964,8 @@ export function LeaguePanel({
                   one thing the reader came here to press looks like it. */}
               <button
                 type="submit"
-                disabled={busy || !player?.sleeper_id || !selected?.rosterId}
+                disabled={!busy && (!player?.sleeper_id || !selected?.rosterId)}
+                aria-disabled={busy || undefined}
                 className="ss-btn ss-btn-violet"
               >
                 {pricing ? (
@@ -963,7 +1019,7 @@ export function LeaguePanel({
                 need off it rather than asking, so this says what we read. */}
             <p className="border-t border-line pt-3 text-base leading-normal text-ink-muted">
               {report.injuredStarters.length === 0
-                ? "No starters out. We read your need off your lineup rather than asking for it."
+                ? `No starters out. We read ${theirName ? "the need off this" : "your need off your"} lineup rather than asking for it.`
                 : `${report.injuredStarters.length} starter${report.injuredStarters.length === 1 ? "" : "s"} out this week: ${report.injuredStarters
                     .map(
                       (starter) =>
@@ -986,6 +1042,7 @@ export function LeaguePanel({
             rows={allRows}
             notChecked={allNotChecked}
             playerName={player?.name ?? null}
+            username={theirName}
           />
         )}
       </div>
@@ -1003,18 +1060,22 @@ function MultiLeagueList({
   rows,
   notChecked,
   playerName,
+  username,
 }: {
   rows: MultiLeagueRow[];
   notChecked: number;
   playerName: string | null;
+  /** Whose leagues these are, when they are not the reader's own. */
+  username: string | null;
 }) {
+  const title = `${playerName ?? "This player"} across ${username ? `the leagues of @${username}` : "your leagues"}`;
   return (
     <section
-      aria-label={`${playerName ?? "This player"} across your leagues`}
+      aria-label={title}
       className="border-t border-line pt-6"
     >
       <h3 className="ss-display text-[28px] text-ink">
-        {playerName ?? "This player"} across your leagues
+        {title}
       </h3>
 
       <ul role="list" className="mt-3">
@@ -1039,7 +1100,7 @@ function MultiLeagueList({
             {row.status === "ok" && row.report ? (
               <p className="mt-1 text-base leading-normal text-ink-muted">
                 {row.report.marginal?.isBenchOnly
-                  ? "Does not crack your lineup here. Bench value only."
+                  ? `Does not crack ${username ? "the" : "your"} lineup here. Bench value only.`
                   : `+${row.report.marginal?.netPointsPerWeek.toFixed(1) ?? "0.0"} a week, starts ${row.report.marginal?.weeksStarting ?? 0} of ${row.report.marginal?.weeksConsidered ?? 0} weeks.` +
                     (row.report.marginal?.playoffOddsBefore != null &&
                     row.report.marginal?.playoffOddsAfter != null

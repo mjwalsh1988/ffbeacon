@@ -58,6 +58,7 @@ export function leagueCountLine(count: number): string {
 /**
  * What the league area of the cockpit home shows.
  *
+ * - unread: the saved username could not be read. Says so, and offers no form.
  * - unsaved: no Sleeper username saved. The one-step form.
  * - handle-failed: a username is saved but Sleeper could not confirm an id for
  *   it. No league request was made.
@@ -67,6 +68,7 @@ export function leagueCountLine(count: number): string {
  * - list: the league table.
  */
 export type MemberHomeState =
+  | "unread"
   | "unsaved"
   | "handle-failed"
   | "leagues-failed"
@@ -75,11 +77,12 @@ export type MemberHomeState =
 
 export function memberHomeState(result: {
   handle: unknown | null;
+  handleReadFailed?: true;
   handleLookupFailed: boolean;
   leaguesFailed: boolean;
   leagues: readonly unknown[];
 }): MemberHomeState {
-  if (!result.handle) return "unsaved";
+  if (!result.handle) return result.handleReadFailed ? "unread" : "unsaved";
   if (result.handleLookupFailed) return "handle-failed";
   if (result.leaguesFailed) return "leagues-failed";
   return result.leagues.length === 0 ? "empty" : "list";
@@ -87,7 +90,7 @@ export function memberHomeState(result: {
 
 /**
  * The count line for a loader result, or null when there is no count to give:
- * nothing saved, a failed handle lookup, or a failed league request. A failure
+ * nothing saved, a saved handle that could not be read, a failed handle lookup, or a failed league request. A failure
  * is never counted as zero leagues.
  */
 export function leagueCountLineFor(

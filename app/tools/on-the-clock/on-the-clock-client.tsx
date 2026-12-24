@@ -2652,6 +2652,24 @@ export function OnTheClockClient({
                 ? { username: otherUsername, what: "drafts" }
                 : null
             }
+            // On a shared address the card has its own link back.
+            actions={
+              otherUsername && handleGate.kind === "member-saved" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (connecting || refreshing) return;
+                    // The press removes this button, as Retry does.
+                    focusContainer(STEP_PANEL_ID);
+                    void runAutoLookup();
+                  }}
+                  aria-disabled={connecting || refreshing || undefined}
+                  className="ss-btn ss-btn-outline ss-btn-sm"
+                >
+                  Show my own drafts
+                </button>
+              ) : null
+            }
             status={autoStatus}
             statusMessage={autoMessage}
             // The press removes the button, so focus waits on the panel, where

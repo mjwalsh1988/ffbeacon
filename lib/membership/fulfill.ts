@@ -3,7 +3,8 @@
  * and the renewal. Each step is its own: one failing is logged and the code still
  * goes out, and all three are safe to run again. The renewal waits for the grant,
  * which can move the renewal date. A credit conflict stops everything, because
- * the admin has to settle the payment first.
+ * the admin has to settle the payment first. So does an order refunded meanwhile,
+ * which is not a failure.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -11,7 +12,7 @@ import type { Database } from "@/lib/database.types";
 import { readOrder } from "@/lib/commerce/orders";
 import { isMembershipContext } from "@/lib/commerce/types";
 import { insertMembershipEvent } from "./events";
-import { CreditConflictError, grantPeriodForOrder } from "./grants";
+import { CreditConflictError, grantPeriodForOrder, OrderNotPaidError } from "./grants";
 import { issuePerkCodeForOrder, type IssuedPerkCode } from "./perk-codes";
 import { startRenewalForOrder, type RenewalStart } from "./renewal-start";
 import { loadMembershipSettingsStrict } from "./settings";
@@ -42,10 +43,15 @@ export async function fulfillMembershipOrder(
     failed: [],
   };
   let conflict = false;
+  let notPaid = false;
   const step = async (name: FulfillmentStep, work: () => Promise<void>) => {
     try {
       await work();
     } catch (err) {
+      if (err instanceof OrderNotPaidError) {
+        notPaid = true;
+        return;
+      }
       if (err instanceof CreditConflictError) conflict = true;
       const message = err instanceof Error ? err.message : String(err);
       console.error(`[membership] ${name} failed`, orderId, message);
@@ -63,6 +69,7 @@ export async function fulfillMembershipOrder(
   await step("grant", async () => {
     result.periodId = (await grantPeriodForOrder(admin, order)).id;
   });
+  if (notPaid) return null;
   if (conflict) return result;
 
   // The grant wrote the window and the renewal date it really gave.

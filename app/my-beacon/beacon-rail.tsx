@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
+import { ACCOUNT_UNREAD_MESSAGE } from "@/lib/sleeper-handle/types";
 
 export type BeaconRailFacts = {
   /** Short format name, e.g. "Dynasty PPR SF". */
@@ -26,6 +27,8 @@ export type BeaconRailFacts = {
   boardCount: number;
   /** The saved Sleeper handle, or null when none is connected. */
   sleeperUsername: string | null;
+  /** The saved handle could not be read, so null does not mean none is saved. */
+  sleeperUnread?: true;
   /** Sleeper avatar id captured when the handle was saved, or null. */
   sleeperAvatar: string | null;
   /** Month and year the account was created, already formatted. */
@@ -60,7 +63,13 @@ export function BeaconRail({ facts }: { facts: BeaconRailFacts }) {
           />
           <RailFact
             label="Sleeper"
-            value={facts.sleeperUsername ? `@${facts.sleeperUsername}` : "Not connected"}
+            value={
+              facts.sleeperUnread
+                ? "Could not be read"
+                : facts.sleeperUsername
+                  ? `@${facts.sleeperUsername}`
+                  : "Not connected"
+            }
             /* Decorative: the handle is right beside it as text, so an
                alt-texted second copy would only say the same thing twice. */
             icon={
@@ -73,9 +82,11 @@ export function BeaconRail({ facts }: { facts: BeaconRailFacts }) {
               ) : null
             }
             hint={
-              facts.sleeperUsername
-                ? "Your leagues sync from this handle"
-                : "Add your handle to sync your leagues"
+              facts.sleeperUnread
+                ? ACCOUNT_UNREAD_MESSAGE
+                : facts.sleeperUsername
+                  ? "Your leagues sync from this handle"
+                  : "Add your handle to sync your leagues"
             }
             accent={facts.sleeperUsername ? "cyan" : "muted"}
           />
@@ -86,7 +97,11 @@ export function BeaconRail({ facts }: { facts: BeaconRailFacts }) {
           href="/my-beacon/sleeper-leagues"
           className="mt-4 inline-flex min-h-11 items-center gap-2 text-[15px] font-bold text-ink underline underline-offset-4"
         >
-          {facts.sleeperUsername ? "Manage your leagues" : "Connect your Sleeper account"}
+          {facts.sleeperUnread
+            ? "Open your Sleeper leagues"
+            : facts.sleeperUsername
+              ? "Manage your leagues"
+              : "Connect your Sleeper account"}
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
         <br />

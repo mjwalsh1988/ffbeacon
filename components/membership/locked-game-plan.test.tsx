@@ -14,7 +14,7 @@ const page = (over: Partial<Props> = {}) =>
       leagueName="Home League"
       teamCount={12}
       own
-      grade={{ kind: "grade", overall: 6.1 }}
+      grade={{ kind: "grade", overall: 6.1, generatedAt: "2027-01-15T12:00:00Z" }}
       monthlyPrice="$7.77"
       notice={null}
       draftLine={false}
@@ -40,11 +40,45 @@ describe("LockedGamePlan", () => {
     expect(html).not.toContain("a month");
   });
 
+  it("dates the grade and does not call it current", () => {
+    const html = page();
+    expect(html).toContain("This is your real grade as of January 15, 2027.");
+    expect(html).toContain("Changes made since then are not counted.");
+    expect(page({ own: false })).toContain("This is the real grade for Owls as of January 15, 2027.");
+  });
+
+  it.each([
+    [1, "within 1 hour."],
+    [48, "within 48 hours."],
+  ])("gives the wait for a hand-confirmed payment from the settings (%d)", (withinHours, words) => {
+    const html = page({ notice: { kind: "pending", orderId: "o", orderNumber: "FB-1", withinHours } });
+    expect(html.replace(/<!--.*?-->/g, "")).toContain(words);
+  });
+
+  it.each([
+    [{ kind: "unchecked" }, "We could not check your membership right now. Reload the page."],
+    [{ kind: "team-unread" }, "We could not check which team in this league is yours right now. Reload the page."],
+  ] as const)("sells nothing and blames no setting when a read failed (%j)", (member, words) => {
+    const html = page({ member, monthlyPrice: null });
+    expect(html).toContain(words);
+    expect(html).not.toContain('href="/plus');
+    expect(html).not.toContain('href="/my-beacon');
+  });
+
   it("sells nothing to a reader whose order is waiting", () => {
-    const html = page({ notice: { kind: "pending", orderId: "o", orderNumber: "FB-1" } });
+    const html = page({ notice: { kind: "pending", orderId: "o", orderNumber: "FB-1", withinHours: 24 } });
     expect(html).toContain("We have your order FB-1.");
     expect(html).not.toContain('href="/plus');
     expect(html).not.toContain('id="open-title"');
+  });
+
+  it("sells nothing when the reader's orders could not be read", () => {
+    const html = page({ notice: { kind: "unread" } });
+    expect(html).toContain("We could not check your orders and membership right now. Reload the page.");
+    expect(html).not.toContain('href="/plus');
+    expect(html).not.toContain('id="open-title"');
+    expect(html).not.toContain("$7.77");
+    expect(html).toContain("6.1");
   });
 
   it("offers a season pass holder earlier access in both places", () => {
@@ -55,7 +89,7 @@ describe("LockedGamePlan", () => {
   });
 
   it.each<Props["grade"]>([
-    { kind: "grade", overall: 6.1 },
+    { kind: "grade", overall: 6.1, generatedAt: "2027-01-15T12:00:00Z" },
     { kind: "none" },
     { kind: "empty" },
     { kind: "pick", action: "/g", username: null, teams: [{ rosterId: 1, name: "Owls" }] },
@@ -75,10 +109,34 @@ describe("MemberGamePlanCta", () => {
   });
 });
 
+describe("when a read failed", () => {
+  it("the member block says so and offers no setting to fix", () => {
+    const html = renderToStaticMarkup(<MemberGamePlanCta known={false} readFailed />);
+    expect(html).toContain("could not check");
+    expect(html).not.toContain('href="/my-beacon');
+    expect(html).not.toContain("/plus");
+  });
+
+  it("the locked block sells nothing", () => {
+    const html = renderToStaticMarkup(
+      <LockedGamePlanCta teamName="Owls" figure={null} gamePlanHref="/g" showPlusLink checkFailed />,
+    );
+    expect(html).toContain("We could not check your membership right now. Reload the page.");
+    expect(html).not.toContain('href="/plus"');
+  });
+});
+
 describe("LockedGamePlanCta", () => {
+  it("dates the grade", () => {
+    const html = renderToStaticMarkup(
+      <LockedGamePlanCta teamName="Owls" figure={{ overall: 6.1, generatedAt: "2027-01-15T12:00:00Z" }} gamePlanHref="/g" />,
+    );
+    expect(html.replace(/<[^>]*>/g, "")).toContain("Overall grade: 6.1 out of 10, as of January 15, 2027");
+  });
+
   it.each([true, false])("always links to the locked page (plus link %s)", (showPlusLink) => {
     const html = renderToStaticMarkup(
-      <LockedGamePlanCta teamName="Owls" overall={null} gamePlanHref="/g" showPlusLink={showPlusLink} />,
+      <LockedGamePlanCta teamName="Owls" figure={null} gamePlanHref="/g" showPlusLink={showPlusLink} />,
     );
     expect(html).toMatch(/<a [^>]*href="\/g"[^>]*>See your grade and an example<\/a>/);
     expect(html.includes('href="/plus"')).toBe(showPlusLink);

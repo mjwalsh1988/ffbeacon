@@ -242,7 +242,7 @@ export default async function AuthorMichaelPage() {
         <Panel
           eyebrow="The work"
           title="What I have built here"
-          helper="Every one of these is free, and every one started as something I needed for my own leagues."
+          helper="Most of this is free, and every one of these started as something I needed for my own leagues."
         >
           <div className="grid gap-0">
             <LinkTile

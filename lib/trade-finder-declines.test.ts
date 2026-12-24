@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { DECLINE_LIMITS, loadDeclinedKeysForLeagues } from "./trade-finder-declines";
+import { DECLINE_LIMITS, loadDeclinedKeys, loadDeclinedKeysForLeagues, readDeclinedKeys } from "./trade-finder-declines";
 
 type Row = { sleeper_league_id: string; suggestion_key: string };
 
@@ -32,6 +32,26 @@ function fakeClient(rows: Row[], failAt?: number): SupabaseClient<Database> {
   return { from: () => builder() } as unknown as SupabaseClient<Database>;
 }
 
+describe("one league's passes", () => {
+  const client = (answer: object) => {
+    const q = { select: () => q, eq: () => q, gt: () => q, order: () => q, limit: async () => answer };
+    return { from: () => q } as unknown as SupabaseClient<Database>;
+  };
+
+  it("are never none when the read failed", async () => {
+    const down = client({ data: null, error: { message: "timeout" } });
+    await expect(readDeclinedKeys(down, "L1")).rejects.toThrow("timeout");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await loadDeclinedKeys(down, "L1")).toEqual([]);
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it("are the stored keys", async () => {
+    expect(await readDeclinedKeys(client({ data: [{ suggestion_key: "k" }], error: null }), "L1")).toEqual(["k"]);
+  });
+});
+
 describe("loadDeclinedKeysForLeagues", () => {
   it("pages past 1000 rows and caps each league at the per-league ceiling", async () => {
     const cap = DECLINE_LIMITS.MAX_DECLINES_PER_LEAGUE;
@@ -48,12 +68,11 @@ describe("loadDeclinedKeysForLeagues", () => {
     expect(out.get("L3")).toEqual(["c0"]);
   });
 
-  it("returns nothing, not a partial map, when a later page fails", async () => {
+  it("throws, and gives no partial map, when a later page fails", async () => {
     const rows: Row[] = Array.from({ length: 1500 }, (_, i) => ({
       sleeper_league_id: i < 1000 ? "L1" : "L2",
       suggestion_key: `k${i}`,
     }));
-    const out = await loadDeclinedKeysForLeagues(fakeClient(rows, 1000), ["L1", "L2"]);
-    expect(out.size).toBe(0);
+    await expect(loadDeclinedKeysForLeagues(fakeClient(rows, 1000), ["L1", "L2"])).rejects.toThrow();
   });
 });

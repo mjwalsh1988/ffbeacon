@@ -130,7 +130,7 @@ export function LeaguePicker({
   // found; the filter's own count below says how much of it is on screen.
   const activeCount = leagues.filter((l) => stageOf(l) === "drafting").length;
   const heading = loading
-    ? "Finding your drafts"
+    ? "Finding drafts"
     : activeCount > 0
       ? `${activeCount} active ${activeCount === 1 ? "draft" : "drafts"}, ${leagues.length} total`
       : `${leagues.length} ${leagues.length === 1 ? "league" : "leagues"} found`;
@@ -152,8 +152,11 @@ export function LeaguePicker({
         </h2>
         <button
           type="button"
-          onClick={onRefresh}
-          disabled={loading || refreshing}
+          onClick={() => {
+            if (!loading && !refreshing) onRefresh();
+          }}
+          // Not natively disabled, which would drop focus.
+          aria-disabled={loading || refreshing || undefined}
           className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <RefreshCw
@@ -185,14 +188,14 @@ export function LeaguePicker({
             query,
             typeLabel,
           )}
-          label="Filter your drafts"
+          label="Filter these drafts"
           className="mt-4 max-w-xl"
         />
       )}
 
       {loading ? (
         <div className="mt-6">
-          <LoadingCard label="Finding your drafts..." />
+          <LoadingCard label="Finding drafts..." />
         </div>
       ) : error ? (
         <div className="mt-6">
@@ -212,7 +215,7 @@ export function LeaguePicker({
               their drafts went away. */}
           <EmptyCard
             title={describeLeagueFilter(0, leagues.length, query, typeLabel)}
-            body="Clear the filter to see all of your drafts again."
+            body="Clear the filter to see all of the drafts again."
           />
         </div>
       ) : (

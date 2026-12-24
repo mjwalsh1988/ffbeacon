@@ -4,7 +4,14 @@ import type { Order } from "./types";
 const sendEmail = vi.fn();
 vi.mock("@/lib/email/send", () => ({ sendEmail: (...args: unknown[]) => sendEmail(...args) }));
 
-import { markPaidIfWon, receiptTemplate, sendReceipt } from "./orders";
+const loadMembershipSettings = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/membership/settings", async (original) => ({
+  ...(await original<typeof import("@/lib/membership/settings")>()),
+  loadMembershipSettings,
+}));
+
+import { DEFAULT_MEMBERSHIP_SETTINGS } from "@/lib/membership/default-settings";
+import { emailCustomer, markPaidIfWon, receiptTemplate, sendReceipt } from "./orders";
 import { DEFAULT_COMMERCE_SETTINGS } from "./default-settings";
 
 const ORDER = {
@@ -79,6 +86,7 @@ function fakeAdmin(options: { email?: string | null; rpc?: boolean } = {}) {
 
 beforeEach(() => {
   sendEmail.mockReset();
+  loadMembershipSettings.mockReset();
 });
 
 describe("sendReceipt", () => {
@@ -127,6 +135,33 @@ describe("sendReceipt", () => {
     sendEmail.mockResolvedValue({ ok: true, id: "re_1" });
     await sendReceipt(fakeAdmin().admin, "o1");
     expect((sendEmail.mock.calls[0][0] as { replyTo?: unknown }).replyTo).toBeUndefined();
+  });
+});
+
+describe("emailCustomer", () => {
+  it("states the confirmation hours the admin set on a membership email", async () => {
+    sendEmail.mockResolvedValue({ ok: true, id: "re_1" });
+    loadMembershipSettings.mockResolvedValue({
+      ...DEFAULT_MEMBERSHIP_SETTINGS,
+      manualActivationHours: 48,
+    });
+    const membership = {
+      ...ORDER,
+      payment_method: "venmo",
+      expires_at: "2026-11-08T12:00:00Z",
+      product_snapshot: { name: "Beacon Plus Monthly", tier_rank: 1 },
+      context: { kind: "membership", plan: "monthly", autoRenew: false, addon: null, creditCents: 0 },
+    } as unknown as Order;
+    await emailCustomer(fakeAdmin().admin, membership, "E2");
+    const { text } = sendEmail.mock.calls[0][0] as { text: string };
+    expect(text).toContain("up to 48 hours");
+    expect(text).not.toContain("24 hours");
+  });
+
+  it("does not read the membership settings for a review", async () => {
+    sendEmail.mockResolvedValue({ ok: true, id: "re_1" });
+    await emailCustomer(fakeAdmin().admin, ORDER, "E1");
+    expect(loadMembershipSettings).not.toHaveBeenCalled();
   });
 });
 

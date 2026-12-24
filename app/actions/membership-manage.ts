@@ -9,12 +9,15 @@ import { customerEmailFor } from "@/lib/commerce/orders";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import {
   accessSentence,
+  monthlyStillRenews,
+  seasonNotStopped,
   seasonStillRenews,
   buildPlanChangeEmail,
   buildPlanKeptEmail,
   buildRenewalCanceledEmail,
   buildRenewalResumedEmail,
   lastCoveredDay,
+  type MonthlyStillOn,
 } from "@/lib/email/membership-change-emails";
 import type { BuiltEmail } from "@/lib/email/order-emails";
 import { sendEmail } from "@/lib/email/send";
@@ -31,7 +34,7 @@ import {
   changeRenewalPlan,
   createCardUpdateSession,
   restoreRenewalPlan,
-  resumeSubscription,
+  resumeRenewal,
   storedStripeCustomer,
   type SubscriptionRow,
 } from "@/lib/membership/stripe";
@@ -88,6 +91,8 @@ const PLAN_WORDS: Record<MembershipPlan, string> = {
 };
 
 const FAILED = "That did not go through. Nothing changed. Try again.";
+const UNCONFIRMED =
+  "We could not confirm that change. Reload this page to see where it stands.";
 const NEVER = "You do not have Beacon Plus yet.";
 const TOO_MANY = "That is a lot of tries. Give it a minute.";
 const SIGN_IN = `/login?next=${encodeURIComponent("/my-beacon/membership")}`;
@@ -103,6 +108,16 @@ const done = (message: string, changed = true): ManageMembershipResult => ({
   changed,
   message,
 });
+
+/** What the Stripe functions answer: some a yes or no, some with more to say. */
+type StripeAnswer = boolean | { ok: boolean; unconfirmed?: boolean };
+
+const worked = (answer: StripeAnswer): boolean =>
+  typeof answer === "boolean" ? answer : answer.ok;
+
+/** A change Stripe accepted, or may have, is never called "nothing changed". */
+const notDone = (answer: StripeAnswer, message = FAILED): ManageMembershipResult =>
+  refused(typeof answer !== "boolean" && answer.unconfirmed === true ? UNCONFIRMED : message);
 
 function claimSlot() {
   return claimRateLimitSlot({
@@ -190,9 +205,10 @@ async function tellMember(
   }
 }
 
-function logFailure(what: string, err: unknown): ManageMembershipResult {
+/** `asked` is true once the change was sent, so it may have been made. */
+function logFailure(what: string, err: unknown, asked = false): ManageMembershipResult {
   console.error(`[membership] ${what} failed`, err instanceof Error ? err.message : err);
-  return refused(FAILED);
+  return refused(asked ? UNCONFIRMED : FAILED);
 }
 
 const seasonFact = (season: WaitingRenewal, stillOn: boolean): SeasonRenewalFact => ({
@@ -214,6 +230,21 @@ function accessBeside(
   return { endsAt: row?.current_period_end ?? null, next: null };
 }
 
+/** What monthly still charges once the season pass renewal is off, or null when it is off too. */
+function monthlyLeftOn(row: SubscriptionRow | null): MonthlyStillOn | null {
+  if (!row) return null;
+  const stopsAt = scheduledEnd(row);
+  // A declined card is still being tried, whatever the flag says.
+  const declinedNow = row.status === "past_due";
+  if (!stopsAt && row.cancel_at_period_end && !declinedNow) return null;
+  const next = declinedNow ? null : row.current_period_end;
+  const ahead = next !== null && Date.parse(next) > Date.now();
+  return {
+    stopsAt,
+    charge: ahead ? { renewsAt: next, amountCents: row.renewal_amount_cents } : null,
+  };
+}
+
 /** Stop only the season pass renewal that waits for monthly to end. */
 async function cancelWaiting(
   admin: Admin,
@@ -222,11 +253,13 @@ async function cancelWaiting(
   row: SubscriptionRow | null,
 ): Promise<ManageMembershipResult> {
   const by = { actor: "customer" as const, actorUserId: userId };
-  if (!(await stopWaitingRenewal(admin, userId, season.orderId, by))) return refused(FAILED);
+  // Read first: a failed read here must not hide a renewal that was stopped.
   const access = accessBeside(await loadPeriods(admin, userId), row, null);
-  const monthlyUntil = row ? scheduledEnd(row) : null;
+  const stopped = await stopWaitingRenewal(admin, userId, season.orderId, by);
+  if (!worked(stopped)) return notDone(stopped);
+  const monthlyStillOn = monthlyLeftOn(row);
   const email = buildRenewalCanceledEmail(
-    { scope: "season", access, seasonStillOn: null, monthlyUntil },
+    { scope: "season", access, seasonStillOn: null, monthlyStillOn },
     new Date(),
   );
   after(() =>
@@ -237,7 +270,7 @@ async function cancelWaiting(
     changed: true,
     message: joined(
       "Season pass renewal canceled. You keep the season pass you already paid for.",
-      monthlyUntil ? `Your monthly renewal is still on. It stops ${day(monthlyUntil)}.` : "",
+      monthlyStillOn ? monthlyStillRenews(monthlyStillOn) : "",
       accessSentence(access, new Date()),
     ),
     seasonRenewal: seasonFact(season, false),
@@ -261,6 +294,7 @@ export async function cancelMembershipRenewalAction(
   const parsed = cancelSchema.safeParse(raw);
   if (!parsed.success) return refused("Check the form and try again.");
   const { scope } = parsed.data;
+  let asked = false;
   try {
     const user = await signedIn();
     if (!user) return signInFirst;
@@ -281,15 +315,19 @@ export async function cancelMembershipRenewalAction(
 
     const periods = await loadPeriods(admin, user.id);
     // The last part month of a renewal set to stop is still charged, so that one
-    // is not off yet whatever this flag says.
-    const alreadyOff = row.cancel_at_period_end && !scheduledEnd(row);
+    // is not off yet whatever this flag says. Nor is a declined one, whose card is
+    // still being tried.
+    const alreadyOff =
+      row.cancel_at_period_end && !scheduledEnd(row) && row.status !== "past_due";
     const stopSeason = season !== null && scope === "both";
     const answer = (access: AccessOutline, changed: boolean, seasonOn: boolean) => {
       const words = accessSentence(access, new Date());
       const message = !season
         ? joined("Renewal canceled.", words)
         : seasonOn
-          ? joined("Monthly renewal canceled.", words, seasonStillRenews(season))
+          ? stopSeason
+            ? joined("Monthly renewal canceled.", seasonNotStopped(season), "Try again.", words)
+            : joined("Monthly renewal canceled.", words, seasonStillRenews(season))
           : joined("Monthly and season pass renewals canceled.", words);
       return {
         ...done(message, changed),
@@ -302,11 +340,12 @@ export async function cancelMembershipRenewalAction(
     if (!(await claimSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
+    asked = true;
     const canceled = alreadyOff
       ? { ok: true as const, atOnce: false, paidThrough: null }
       : await cancelRenewal(admin, row, by);
-    if (!canceled.ok) return refused(FAILED);
-    // Monthly is off by now, so a failure here is told as "monthly only".
+    if (!canceled.ok) return notDone(canceled);
+    // Monthly is off by now, so a failure here is told beside what did stop.
     const seasonOn =
       season !== null &&
       !(stopSeason && (await stopWaitingRenewal(admin, user.id, season.orderId, by)));
@@ -336,11 +375,12 @@ export async function cancelMembershipRenewalAction(
     }
     return answer(access, true, seasonOn);
   } catch (err) {
-    return logFailure("cancel", err);
+    return logFailure("cancel", err, asked);
   }
 }
 
 export async function resumeMembershipRenewalAction(): Promise<ManageMembershipResult> {
+  let asked = false;
   try {
     const user = await signedIn();
     if (!user) return signInFirst;
@@ -366,12 +406,14 @@ export async function resumeMembershipRenewalAction(): Promise<ManageMembershipR
     if (!(await claimSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
-    if (!(await resumeSubscription(admin, row, by))) return refused(FAILED);
+    asked = true;
+    const resumed = await resumeRenewal(admin, row, by);
+    if (!worked(resumed)) return notDone(resumed);
     const email = buildRenewalResumedEmail(renews, row.renewal_amount_cents);
     after(() => tellMember(admin, row, "renewal_resumed", `resumed:${row.id}`, email));
     return done(message);
   } catch (err) {
-    return logFailure("resume", err);
+    return logFailure("resume", err, asked);
   }
 }
 
@@ -379,6 +421,7 @@ export async function changeMembershipPlanAction(raw: unknown): Promise<ManageMe
   const parsed = planSchema.safeParse(raw);
   if (!parsed.success) return refused("Check the form and try again.");
   const plan = parsed.data;
+  let asked = false;
   try {
     const user = await signedIn();
     if (!user) return signInFirst;
@@ -403,8 +446,9 @@ export async function changeMembershipPlanAction(raw: unknown): Promise<ManageMe
     if (!(await claimSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
+    asked = true;
     const changed = await changeRenewalPlan(admin, row, plan, by);
-    if (!changed.ok) return refused(changed.message ?? FAILED);
+    if (!changed.ok) return notDone(changed, changed.message);
 
     // Read back: the date and the amount are what the change just stored.
     const next = await ownSubscription(admin, user.id);
@@ -417,12 +461,13 @@ export async function changeMembershipPlanAction(raw: unknown): Promise<ManageMe
     after(() => tellMember(admin, next, "plan_change", `plan:${next.id}:${plan}`, email));
     return done(`Your plan changes to ${PLAN_WORDS[plan]} on ${day(next.current_period_end)}.`);
   } catch (err) {
-    return logFailure("plan change", err);
+    return logFailure("plan change", err, asked);
   }
 }
 
 /** Undo a scheduled move down. The plan restored is the one paid for now. */
 export async function keepMembershipPlanAction(): Promise<ManageMembershipResult> {
+  let asked = false;
   try {
     const user = await signedIn();
     if (!user) return signInFirst;
@@ -440,6 +485,7 @@ export async function keepMembershipPlanAction(): Promise<ManageMembershipResult
         plan: row.plan as MembershipPlan,
         status: row.status as "active" | "pending",
         originOrderId: row.origin_order_id,
+        stopsAt: scheduledEnd(row),
       },
       new Date(),
     );
@@ -448,8 +494,9 @@ export async function keepMembershipPlanAction(): Promise<ManageMembershipResult
     if (!(await claimSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
+    asked = true;
     const kept = await restoreRenewalPlan(admin, row, period.plan, period.endsAt, by);
-    if (!kept.ok) return refused(kept.message ?? FAILED);
+    if (!kept.ok) return notDone(kept, kept.message);
 
     const email = buildPlanKeptEmail({
       plan: PLAN_WORDS[period.plan],
@@ -461,7 +508,7 @@ export async function keepMembershipPlanAction(): Promise<ManageMembershipResult
       `You are keeping ${PLAN_WORDS[period.plan]}. Your next payment is ${formatMoney(kept.amountCents)} on ${day(kept.chargeAt)}.`,
     );
   } catch (err) {
-    return logFailure("keep plan", err);
+    return logFailure("keep plan", err, asked);
   }
 }
 

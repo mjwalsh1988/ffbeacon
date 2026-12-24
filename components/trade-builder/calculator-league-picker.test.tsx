@@ -94,7 +94,8 @@ describe("CalculatorLeaguePicker", () => {
 
     await look("  a fan ");
     expect(findCalculatorLeagues).toHaveBeenCalledWith({ username: "a fan" });
-    expect(active().textContent).toBe("Pick your league");
+    expect(active().textContent).toBe("Pick a league of @a fan");
+    expect(pageText()).not.toContain("Your league");
 
     await click(all().filter((el) => el instanceof FakeInput && el.type === "radio")[1]!);
     expect(syncCalculatorLeague).not.toHaveBeenCalled();
@@ -137,6 +138,15 @@ describe("CalculatorLeaguePicker", () => {
     expect(input().getAttribute("aria-describedby")).toContain("-connect-error");
     expect(byRole("alert").textContent).toBe("Nope.");
     expect(queryRole("button", "Use this league")).toBeNull();
+  });
+
+  it("says so when the lookup never comes back", async () => {
+    vi.mocked(findCalculatorLeagues).mockRejectedValue(new Error("offline"));
+    await look("fan");
+    expect(byRole("alert").textContent).toBe(
+      "We could not reach the server. Check your connection and try again.",
+    );
+    expect(active()).toBe(input());
   });
 
   it.each([

@@ -19,6 +19,7 @@ import {
   FREE_CHIP,
   paymentChip,
   progressStep,
+  type Chip,
 } from "@/lib/commerce/transitions";
 import {
   isMembershipContext,
@@ -56,6 +57,10 @@ const METHOD_WORD: Record<PaymentMethod, string> = {
   complimentary: "No payment needed",
 };
 
+const RECORDING_CHIP: Chip = { word: "Recording payment", tone: "warning" };
+const RECORDING =
+  "This order is a renewal, and we are recording its payment. There is nothing to pay or cancel here. Check this page again in a few minutes.";
+
 function statusSentence(order: Order): string {
   const word = order.payment_method === "venmo" ? "Venmo" : "PayPal";
   switch (order.payment_status) {
@@ -92,7 +97,7 @@ function fileSize(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function AmountBox({ order }: { order: Order }) {
+function AmountBox({ order, recording }: { order: Order; recording: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center border-t border-line px-0 py-4 text-center sm:w-56">
       <p className="ss-kicker">Amount</p>
@@ -100,7 +105,7 @@ function AmountBox({ order }: { order: Order }) {
         {formatMoney(order.amount_cents)}
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-        <StatusChip chip={paymentChip(order, "customer")} />
+        <StatusChip chip={recording ? RECORDING_CHIP : paymentChip(order, "customer")} />
         {order.amount_cents === 0 && <StatusChip chip={FREE_CHIP} />}
       </div>
     </div>
@@ -253,9 +258,13 @@ export function OrderSheet({
     order.payment_status === "awaiting_confirmation" ||
     order.payment_status === "expired";
   const membership = isMembershipContext(context) ? context : null;
+  // A renewal order is written after Stripe charged the card, so it is never paid
+  // here: the same rule as isRenewalOrder in app/actions/commerce.ts.
+  const recording = payable && membership?.renewal === true;
+  const showPay = payable && !readOnly && !recording;
   const access = membership ? membershipAccessRow(order, membership) : null;
   // A paid order draws no Pay section, so a membership numbers what it does draw.
-  const afterPay = payable && !readOnly ? 3 : 2;
+  const afterPay = showPay ? 3 : 2;
   const hasPerk = membership != null && (membership.includedReview != null || perk != null);
   const numberAt = (offset: number) => String(afterPay + offset).padStart(2, "0");
   const paidOrder = order.payment_status === "paid" || order.payment_status === "refunded";
@@ -327,14 +336,18 @@ export function OrderSheet({
               )}
             </dl>
           </div>
-          <AmountBox order={order} />
+          <AmountBox order={order} recording={recording} />
         </div>
       </header>
 
       {membership ? (
         <SheetSection id="membership" number="01" title="Membership">
           <div className="max-w-2xl space-y-2 text-sm leading-relaxed text-ink-muted">
-            <p>{membershipStatusSentence(order, formatEastern(order.refunded_at), activationHours)}</p>
+            <p>
+              {recording
+                ? RECORDING
+                : membershipStatusSentence(order, formatEastern(order.refunded_at), activationHours)}
+            </p>
             {(payable || order.payment_status === "paid") && (
               <>
                 <p>
@@ -376,7 +389,7 @@ export function OrderSheet({
         </SheetSection>
       )}
 
-      {payable && !readOnly && (
+      {showPay && (
         <SheetSection id="pay" number="02" title="Pay">
           <PayPanel
             orderId={order.id}

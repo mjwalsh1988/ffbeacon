@@ -17,6 +17,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
+import { formatEasternLongDate } from "@/lib/datetime";
 import type { JsonColumn } from "@/lib/json-column";
 import { easternSameDayAt } from "@/lib/relays/eastern-time";
 import {
@@ -31,7 +32,7 @@ import {
   type SubscriptionInvoice,
 } from "@/lib/stripe/client";
 import type { MembershipSettings } from "./default-settings";
-import { insertMembershipEvent } from "./events";
+import { insertMembershipEvent, recordMembershipEvent } from "./events";
 import { MIN_CHARGE_CENTS, renewalAmount } from "./pricing";
 import { scheduledEnd, type MonthlyEnding } from "./season-switch";
 import { seasonAt, seasonWindow } from "./seasons";
@@ -72,6 +73,9 @@ const LIVE = ["pending", "active", "past_due"];
 /** The event of a season pass whose renewal waits for monthly to stop. */
 export const RENEWAL_WAITING = "renewal_waiting";
 
+/** Written before Stripe is asked for a move down, with the terms it moves from. */
+const PLAN_CHANGE_ASKED = "plan_change_asked";
+
 export const STRIPE_PRODUCTS: Record<MembershipPlan, { id: string; name: string }> = {
   monthly: { id: "ffbeacon_beacon_plus_monthly", name: "Beacon Plus Monthly" },
   season: { id: "ffbeacon_beacon_plus_season", name: "Beacon Plus Season Pass" },
@@ -89,6 +93,10 @@ function need<T>(result: StripeResult<T>, what: string): T {
 const isMissing = (result: StripeResult<unknown>) =>
   !result.ok && result.reason === "error" && result.detail === "stripe 404";
 
+/** No answer came back, so Stripe may or may not have done what was asked. */
+const isUnanswered = (result: StripeResult<unknown>) =>
+  !result.ok && result.reason === "error" && result.detail === "request failed";
+
 const idOf = (value: string | { id: string } | null | undefined) =>
   typeof value === "string" ? value : (value?.id ?? null);
 
@@ -100,6 +108,24 @@ function livemodeOfKey(): boolean {
   const key = secretKey();
   if (!key) throw new Error("Stripe is not configured.");
   return !/^(sk|rk)_test/.test(key);
+}
+
+/**
+ * Whether a stored customer still exists at Stripe, giving it the account's
+ * present email when that changed: Checkout shows Stripe's copy and does not let
+ * the buyer edit it. A read or an update that fails is not a reason to stop a
+ * purchase, so the stored id is then used as it is.
+ */
+async function customerStands(customerId: string, email: string | null): Promise<boolean> {
+  const path = `/customers/${encodeURIComponent(customerId)}`;
+  const read = await stripeRequest<{ deleted?: boolean; email?: string | null }>(path, {
+    method: "GET",
+  });
+  if (isMissing(read) || (read.ok && read.data.deleted)) return false;
+  if (read.ok && email && read.data.email?.toLowerCase() !== email.toLowerCase()) {
+    await stripeRequest(path, { method: "POST", body: { email } });
+  }
+  return true;
 }
 
 export async function ensureStripeCustomer(
@@ -120,19 +146,33 @@ export async function ensureStripeCustomer(
   };
 
   const known = await stored();
-  if (known) return known;
+  if (known && (await customerStands(known, email))) return known;
 
   const created = need(
     await stripeRequest<{ id: string }>("/customers", {
       method: "POST",
-      // Hashed: Stripe asks for no personal data in these keys.
+      // Hashed: Stripe asks for no personal data in these keys. A replacement names
+      // the customer it replaces, or Stripe would answer with that one again.
       idempotencyKey: `customer:${userId}:${createHash("sha256")
         .update(email ?? "")
-        .digest("hex")}`,
+        .digest("hex")}${known ? `:${known}` : ""}`,
       body: { email, metadata: { user_id: userId } },
     }),
     "create the customer",
   );
+  if (known) {
+    const replaced = await admin
+      .from("stripe_customers")
+      .update({ stripe_customer_id: created.id })
+      .eq("user_id", userId)
+      .eq("livemode", livemode)
+      .eq("stripe_customer_id", known)
+      .select("stripe_customer_id")
+      .maybeSingle();
+    if (replaced.error) throw new Error(replaced.error.message);
+    // Another request replaced it first.
+    return replaced.data ? created.id : ((await stored()) ?? created.id);
+  }
   const { error } = await admin
     .from("stripe_customers")
     .insert({ user_id: userId, livemode, stripe_customer_id: created.id });
@@ -170,9 +210,20 @@ function priceData(plan: MembershipPlan, product: string, amountCents: number) {
   };
 }
 
-/** The allow-listed projection kept on the row. */
-function projection(sub: Subscription, plan: MembershipPlan, amountCents: number) {
+/**
+ * The allow-listed projection kept on the row. `row` is the one it replaces: a day
+ * it is set to stop on is ours to keep. Stripe's own cancel_at is not read, because
+ * it is also set by a plain "cancel at the period end".
+ */
+function projection(
+  sub: Subscription,
+  plan: MembershipPlan,
+  amountCents: number,
+  row?: Pick<SubscriptionRow, "metadata">,
+) {
+  const cancelAt = (row?.metadata as { cancel_at?: unknown } | null | undefined)?.cancel_at;
   return {
+    ...(typeof cancelAt === "number" ? { cancel_at: cancelAt } : {}),
     subscription_id: sub.id,
     status: sub.status,
     trial_end: sub.trial_end,
@@ -266,13 +317,17 @@ async function findAtStripe(customer: string, orderId: string): Promise<Subscrip
   );
 }
 
+/** "unconfirmed" when Stripe gave no answer, or our own record of it failed. */
+type EndResult = "ended" | "refused" | "unconfirmed";
+
 /** `livemode` is the row's: a 404 only means "already gone" when the modes match. */
-async function deleteAtStripe(subscriptionId: string, livemode: Livemode): Promise<boolean> {
-  if (stripeMode(livemode) === "other") return false;
+async function deleteAtStripe(subscriptionId: string, livemode: Livemode): Promise<EndResult> {
+  if (stripeMode(livemode) === "other") return "refused";
   const result = await stripeRequest(`/subscriptions/${encodeURIComponent(subscriptionId)}`, {
     method: "DELETE",
   });
-  return result.ok || (isMissing(result) && stripeMode(livemode) === "same");
+  if (result.ok || (isMissing(result) && stripeMode(livemode) === "same")) return "ended";
+  return isUnanswered(result) ? "unconfirmed" : "refused";
 }
 
 /** The renewal invoices of a subscription, newest first. Throws on a failed read. */
@@ -343,7 +398,17 @@ export async function cancelSubscriptionNow(
   reason: CancelReason,
   by: Actor = { actor: "system" },
 ): Promise<boolean> {
+  return (await endSubscription(admin, row, reason, by)) === "ended";
+}
+
+async function endSubscription(
+  admin: Client,
+  row: SubscriptionRow,
+  reason: CancelReason,
+  by: Actor,
+): Promise<EndResult> {
   const ended = row.status === "canceled";
+  let gone = false;
   const recorded = ended ? ((row.cancel_reason as CancelReason | null) ?? reason) : reason;
   let invoicesStopped = true;
   try {
@@ -357,10 +422,11 @@ export async function cancelSubscriptionNow(
       // update below, and reads the reason from the row.
       const before = row.cancel_reason ?? null;
       await updateRow(admin, row.id, { cancel_reason: recorded });
-      if (!(await deleteAtStripe(stripeId, row.livemode))) {
-        await updateRow(admin, row.id, { cancel_reason: before });
-        return false;
-      }
+      const answer = await deleteAtStripe(stripeId, row.livemode);
+      // With no answer the reason stays: the deleted event may still be coming.
+      if (answer === "refused") await updateRow(admin, row.id, { cancel_reason: before });
+      if (answer !== "ended") return answer;
+      gone = true;
       invoicesStopped = await stopInvoices(stripeId);
     }
     await updateRow(admin, row.id, {
@@ -370,7 +436,7 @@ export async function cancelSubscriptionNow(
     });
   } catch (err) {
     console.error("[membership] cancel failed", row.id, err instanceof Error ? err.message : err);
-    return false;
+    return gone ? "unconfirmed" : "refused";
   }
   // The hourly retry reads this event as "done" for an earlier failed cancel.
   await insertMembershipEvent(admin, {
@@ -390,29 +456,47 @@ export async function cancelSubscriptionNow(
       reason: recorded,
     });
   }
-  return true;
+  return "ended";
 }
+
+/**
+ * A change that did not succeed. `unconfirmed` is set when it may still have gone
+ * through: Stripe gave no answer, or accepted it and our own write failed. Stripe's
+ * event then corrects the row. Without it, nothing changed.
+ */
+export interface ChangeFailed {
+  ok: false;
+  unconfirmed?: true;
+}
+
+const changeFailed = (unconfirmed: boolean): ChangeFailed =>
+  unconfirmed ? { ok: false, unconfirmed: true } : { ok: false };
 
 async function setCancelAtPeriodEnd(
   admin: Client,
   row: SubscriptionRow,
   cancel: boolean,
   by: Actor,
-): Promise<boolean> {
-  if (!row.stripe_subscription_id || row.status === "canceled") return false;
+): Promise<{ ok: true } | ChangeFailed> {
+  if (!row.stripe_subscription_id || row.status === "canceled") return { ok: false };
   if (stripeMode(row.livemode) === "other") {
     console.error("[membership] renewal not changed", row.id, OTHER_MODE);
-    return false;
+    return { ok: false };
   }
   const result = await stripeRequest<Subscription>(
     `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
     { method: "POST", body: { cancel_at_period_end: cancel } },
   );
-  if (!result.ok) return false;
-  await updateRow(admin, row.id, {
-    cancel_at_period_end: cancel,
-    cancel_requested_at: cancel ? new Date().toISOString() : null,
-  });
+  if (!result.ok) return changeFailed(isUnanswered(result));
+  try {
+    await updateRow(admin, row.id, {
+      cancel_at_period_end: cancel,
+      cancel_requested_at: cancel ? new Date().toISOString() : null,
+    });
+  } catch (err) {
+    console.error("[membership] renewal write failed", row.id, err instanceof Error ? err.message : err);
+    return changeFailed(true);
+  }
   await insertMembershipEvent(admin, {
     userId: row.user_id,
     kind: cancel ? "renewal_turned_off" : "renewal_turned_on",
@@ -420,7 +504,7 @@ async function setCancelAtPeriodEnd(
     title: cancel ? "Renewal turned off" : "Renewal turned back on",
     ...by,
   });
-  return true;
+  return { ok: true };
 }
 
 /** When the subscription's current period ends, in ms, or null when it has none. */
@@ -457,7 +541,7 @@ async function unrecordedPaidThrough(
 }
 
 export type CancelRenewalResult =
-  | { ok: false }
+  | ChangeFailed
   | {
       ok: true;
       /** Ended now. False when it stays on, unrenewed, to the end of its period. */
@@ -481,10 +565,13 @@ export async function cancelRenewal(
   by: Actor = { actor: "customer" },
 ): Promise<CancelRenewalResult> {
   if (row.status === "canceled") return { ok: false };
-  const now = async (): Promise<CancelRenewalResult> =>
-    (await cancelSubscriptionNow(admin, row, by.actor === "admin" ? "admin" : "customer", by))
+  const now = async (): Promise<CancelRenewalResult> => {
+    const reason = by.actor === "admin" ? "admin" : "customer";
+    const result = await endSubscription(admin, row, reason, by);
+    return result === "ended"
       ? { ok: true, atOnce: true, paidThrough: null }
-      : { ok: false };
+      : changeFailed(result === "unconfirmed");
+  };
 
   const stripeId = row.stripe_subscription_id;
   // Never set up at Stripe, so there is nothing to set there.
@@ -515,9 +602,8 @@ export async function cancelRenewal(
     console.error("[membership] cancel failed", row.id, err instanceof Error ? err.message : err);
     return { ok: false };
   }
-  return (await setCancelAtPeriodEnd(admin, row, true, by))
-    ? { ok: true, atOnce: false, paidThrough }
-    : { ok: false };
+  const set = await setCancelAtPeriodEnd(admin, row, true, by);
+  return set.ok ? { ok: true, atOnce: false, paidThrough } : set;
 }
 
 /** cancelRenewal, for a caller that only needs to know whether it worked. */
@@ -529,15 +615,24 @@ export async function cancelSubscriptionAtPeriodEnd(
   return (await cancelRenewal(admin, row, by)).ok;
 }
 
-export function resumeSubscription(
+export async function resumeRenewal(
+  admin: Client,
+  row: SubscriptionRow,
+  by: Actor = { actor: "customer" },
+): Promise<{ ok: true } | ChangeFailed> {
+  // Set to stop for a season pass. It is never restarted, not even once that pass
+  // is refunded: the member buys a plan again instead (eligibility.ts).
+  if (scheduledEnd(row)) return { ok: false };
+  return setCancelAtPeriodEnd(admin, row, false, by);
+}
+
+/** resumeRenewal, for a caller that only needs to know whether it worked. */
+export async function resumeSubscription(
   admin: Client,
   row: SubscriptionRow,
   by: Actor = { actor: "customer" },
 ): Promise<boolean> {
-  // Set to stop for a season pass. It is never restarted, not even once that pass
-  // is refunded: the member buys a plan again instead (eligibility.ts).
-  if (scheduledEnd(row)) return Promise.resolve(false);
-  return setCancelAtPeriodEnd(admin, row, false, by);
+  return (await resumeRenewal(admin, row, by)).ok;
 }
 
 /**
@@ -561,6 +656,8 @@ export type PlanChangeResult =
       reason: "not-lower" | "not-active" | "failed";
       /** What to tell the reader when the reason alone does not say it. */
       message?: string;
+      /** See ChangeFailed. */
+      unconfirmed?: true;
     };
 
 const RENEWING_NOW = "Your renewal is being processed right now. Try again in about an hour.";
@@ -592,6 +689,17 @@ export async function changeRenewalPlan(
     return { ok: false, reason: "not-active", message: RENEWING_NOW };
   }
 
+  // What the renewal was before, so a move down can be undone at the same price.
+  const change = {
+    from: oldPlan,
+    to: newPlan,
+    previousAmountCents: row.renewal_amount_cents,
+    previousListCents: row.renewal_list_cents,
+    previousCouponId: row.coupon_id,
+    previousCouponCode: row.coupon_code,
+    previousPeriodEnd: row.current_period_end,
+  };
+  let accepted = false;
   try {
     if (stripeMode(row.livemode) === "other") throw new Error(OTHER_MODE);
     const nextCharge =
@@ -611,21 +719,31 @@ export async function changeRenewalPlan(
     const itemId = current.items.data[0]?.id;
     if (!itemId) throw new Error("The subscription has no item.");
     const product = await ensureStripeProduct(newPlan);
-    const updated = need(
-      await stripeRequest<Subscription>(
-        `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
-        {
-          method: "POST",
-          body: {
-            items: [{ id: itemId, price_data: priceData(newPlan, product, terms.amountCents) }],
-            proration_behavior: "none",
-            trial_end: Math.floor(nextCharge.getTime() / 1000),
-            metadata: { plan: newPlan },
-          },
+    // Kept first, and nothing is asked of Stripe without it: when the answer or our
+    // own write is lost, Stripe's event moves the row and the agreed price is gone.
+    const kept = await recordMembershipEvent(admin, {
+      userId: row.user_id,
+      kind: PLAN_CHANGE_ASKED,
+      subscriptionId: row.id,
+      title: `A move from ${oldPlan} to ${newPlan} was sent to Stripe`,
+      data: change,
+      ...by,
+    });
+    if (!kept) throw new Error("The present terms could not be kept.");
+    const result = await stripeRequest<Subscription>(
+      `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
+      {
+        method: "POST",
+        body: {
+          items: [{ id: itemId, price_data: priceData(newPlan, product, terms.amountCents) }],
+          proration_behavior: "none",
+          trial_end: Math.floor(nextCharge.getTime() / 1000),
+          metadata: { plan: newPlan },
         },
-      ),
-      "change the plan",
+      },
     );
+    accepted = result.ok || isUnanswered(result);
+    const updated = need(result, "change the plan");
     await updateRow(admin, row.id, {
       plan: newPlan,
       renewal_list_cents: terms.listCents,
@@ -633,27 +751,18 @@ export async function changeRenewalPlan(
       coupon_id: terms.couponId,
       coupon_code: terms.couponCode,
       current_period_end: nextCharge.toISOString(),
-      metadata: projection(updated, newPlan, terms.amountCents),
+      metadata: projection(updated, newPlan, terms.amountCents, row),
     });
   } catch (err) {
     console.error("[membership] plan change failed", row.id, err instanceof Error ? err.message : err);
-    return { ok: false, reason: "failed" };
+    return { ...changeFailed(accepted), reason: "failed" };
   }
   await insertMembershipEvent(admin, {
     userId: row.user_id,
     kind: "plan_changed",
     subscriptionId: row.id,
     title: `Renewal changed from ${oldPlan} to ${newPlan}`,
-    // What the renewal was before, so a move down can be undone at the same price.
-    data: {
-      from: oldPlan,
-      to: newPlan,
-      previousAmountCents: row.renewal_amount_cents,
-      previousListCents: row.renewal_list_cents,
-      previousCouponId: row.coupon_id,
-      previousCouponCode: row.coupon_code,
-      previousPeriodEnd: row.current_period_end,
-    },
+    data: change,
     ...by,
   });
   return { ok: true };
@@ -669,8 +778,8 @@ export interface KeptRenewal {
 }
 
 /**
- * The price and date the renewal had before the move down, from the plan change
- * event. A move made before those were recorded gets today's terms for the plan.
+ * The price and date the renewal had before the move down, from the events a plan
+ * change writes. A move made before those were recorded gets today's terms.
  * Null when only today's terms are left and the plan is off sale.
  * `paidThrough` is the end of the period the member is in, on `keptPlan`.
  */
@@ -684,7 +793,7 @@ export async function keptRenewalTerms(
     .from("membership_events")
     .select("data")
     .eq("subscription_id", row.id)
-    .eq("kind", "plan_changed")
+    .in("kind", ["plan_changed", PLAN_CHANGE_ASKED])
     .order("created_at", { ascending: false })
     .order("id")
     .limit(20);
@@ -725,7 +834,7 @@ export async function keptRenewalTerms(
 
 export type KeepPlanResult =
   | { ok: true; amountCents: number; chargeAt: string }
-  | { ok: false; message?: string };
+  | (ChangeFailed & { message?: string });
 
 /**
  * Undo a scheduled move down. Nothing is charged: the next charge date is sent as
@@ -741,6 +850,15 @@ export async function restoreRenewalPlan(
 ): Promise<KeepPlanResult> {
   const fromPlan = row.plan as MembershipPlan;
   if (PLAN_RANK[keptPlan] <= PLAN_RANK[fromPlan]) return { ok: false };
+  // Set to stop for a season pass. A bigger plan with that stop date inside its
+  // period would be charged in part at once.
+  const stops = scheduledEnd(row);
+  if (stops) {
+    return {
+      ok: false,
+      message: `Your monthly renewal is set to stop on ${formatEasternLongDate(stops)}, so this plan change cannot be undone.`,
+    };
+  }
   if (row.status !== "active" || !row.stripe_subscription_id || row.cancel_at_period_end) {
     return { ok: false };
   }
@@ -749,6 +867,7 @@ export async function restoreRenewalPlan(
   }
 
   let kept: KeptRenewal;
+  let accepted = false;
   try {
     if (stripeMode(row.livemode) === "other") throw new Error(OTHER_MODE);
     const found = await keptRenewalTerms(admin, row, keptPlan, paidThrough);
@@ -765,21 +884,20 @@ export async function restoreRenewalPlan(
     const itemId = current.items.data[0]?.id;
     if (!itemId) throw new Error("The subscription has no item.");
     const product = await ensureStripeProduct(keptPlan);
-    const updated = need(
-      await stripeRequest<Subscription>(
-        `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
-        {
-          method: "POST",
-          body: {
-            items: [{ id: itemId, price_data: priceData(keptPlan, product, kept.amountCents) }],
-            proration_behavior: "none",
-            trial_end: Math.floor(kept.chargeAt.getTime() / 1000),
-            metadata: { plan: keptPlan },
-          },
+    const result = await stripeRequest<Subscription>(
+      `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
+      {
+        method: "POST",
+        body: {
+          items: [{ id: itemId, price_data: priceData(keptPlan, product, kept.amountCents) }],
+          proration_behavior: "none",
+          trial_end: Math.floor(kept.chargeAt.getTime() / 1000),
+          metadata: { plan: keptPlan },
         },
-      ),
-      "keep the plan",
+      },
     );
+    accepted = result.ok || isUnanswered(result);
+    const updated = need(result, "keep the plan");
     await updateRow(admin, row.id, {
       plan: keptPlan,
       renewal_list_cents: kept.listCents,
@@ -787,11 +905,11 @@ export async function restoreRenewalPlan(
       coupon_id: kept.couponId,
       coupon_code: kept.couponCode,
       current_period_end: kept.chargeAt.toISOString(),
-      metadata: projection(updated, keptPlan, kept.amountCents),
+      metadata: projection(updated, keptPlan, kept.amountCents, row),
     });
   } catch (err) {
     console.error("[membership] keep plan failed", row.id, err instanceof Error ? err.message : err);
-    return { ok: false };
+    return changeFailed(accepted);
   }
   await insertMembershipEvent(admin, {
     userId: row.user_id,
@@ -841,6 +959,37 @@ export function createCardUpdateSession(
 /** A card older than this was not just added on the hosted page. */
 const NEW_CARD_WINDOW_MS = 86_400_000;
 
+type Card = { id: string; created: number };
+
+/** The customer's default card, or null when none is set. */
+async function defaultCard(customerId: string): Promise<StripeResult<Card | null>> {
+  const read = await stripeRequest<{
+    invoice_settings?: { default_payment_method?: Card | null } | null;
+  }>(
+    `/customers/${encodeURIComponent(customerId)}?expand%5B%5D=invoice_settings.default_payment_method`,
+    { method: "GET" },
+  );
+  return read.ok
+    ? { ok: true, data: read.data.invoice_settings?.default_payment_method ?? null }
+    : read;
+}
+
+/** A subscription with the card it names read in full. */
+function readWithCard(
+  subscriptionId: string,
+): Promise<StripeResult<{ customer?: string; default_payment_method?: Card | null }>> {
+  return stripeRequest(
+    `/subscriptions/${encodeURIComponent(subscriptionId)}?expand%5B%5D=default_payment_method`,
+    { method: "GET" },
+  );
+}
+
+const setCard = (subscriptionId: string, cardId: string) =>
+  stripeRequest(`/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+    method: "POST",
+    body: { default_payment_method: cardId },
+  });
+
 /**
  * Point the renewal at the card just added. Stripe's page saves it as the
  * customer's default, but the renewal names its own card, which wins.
@@ -850,20 +999,51 @@ export async function applyNewCard(
   customerId: string,
 ): Promise<"applied" | "none" | "failed"> {
   if (!row.stripe_subscription_id || stripeMode(row.livemode) === "other") return "failed";
-  const customer = await stripeRequest<{
-    invoice_settings?: { default_payment_method?: { id: string; created: number } | null };
-  }>(
-    `/customers/${encodeURIComponent(customerId)}?expand%5B%5D=invoice_settings.default_payment_method`,
-    { method: "GET" },
-  );
-  if (!customer.ok) return "failed";
-  const card = customer.data.invoice_settings?.default_payment_method;
+  const read = await defaultCard(customerId);
+  if (!read.ok) return "failed";
+  const card = read.data;
   if (!card?.id || card.created * 1000 < Date.now() - NEW_CARD_WINDOW_MS) return "none";
-  const updated = await stripeRequest(
-    `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
-    { method: "POST", body: { default_payment_method: card.id } },
-  );
-  return updated.ok ? "applied" : "failed";
+  return (await setCard(row.stripe_subscription_id, card.id)).ok ? "applied" : "failed";
+}
+
+/**
+ * Move a live renewal to the card its customer now has as default, for a member
+ * who saved a card on Stripe's page and never came back to ours. "unknown" when we
+ * hold no such customer in this mode, or it has no live renewal set up. Throws
+ * when Stripe or the database fails, so the event is sent again.
+ *
+ * Only a card newer than the renewal's own is followed. The event also comes for
+ * changes that are not about a card, such as an email, and a renewal paid with a
+ * new card at checkout must not go back to an older default.
+ */
+export async function followCustomerDefaultCard(
+  admin: Client,
+  stripeCustomerId: string,
+): Promise<"updated" | "unchanged" | "unknown"> {
+  const owner = await admin
+    .from("stripe_customers")
+    .select("user_id")
+    .eq("stripe_customer_id", stripeCustomerId)
+    .eq("livemode", livemodeOfKey())
+    .maybeSingle();
+  if (owner.error) throw new Error(owner.error.message);
+  const row = owner.data ? await liveRow(admin, owner.data.user_id) : null;
+  if (
+    !row?.stripe_subscription_id ||
+    stripeMode(row.livemode) === "other" ||
+    // The renewal of a customer this one replaced: its cards are not shared.
+    (row.stripe_customer_id && row.stripe_customer_id !== stripeCustomerId)
+  ) {
+    return "unknown";
+  }
+  const card = need(await defaultCard(stripeCustomerId), "read the customer's card");
+  if (!card) return "unchanged";
+  const sub = need(await readWithCard(row.stripe_subscription_id), "read the renewal's card");
+  const own = sub.default_payment_method;
+  // A renewal that names no card is already charged to the customer's default.
+  if (!own || own.id === card.id || !(card.created > own.created)) return "unchanged";
+  need(await setCard(row.stripe_subscription_id, card.id), "change the renewal's card");
+  return "updated";
 }
 
 async function liveRow(admin: Client, userId: string): Promise<SubscriptionRow | null> {
@@ -1023,25 +1203,33 @@ export async function keepMonthlyUntilSeason(
 }
 
 /**
- * The card to charge for a renewal that waited months for monthly to stop: the
- * member may have changed cards since. Stripe's page saves a new one as the
- * customer's default, and the monthly renewal was moved to it. Null when neither
- * names one, and then the card of the original payment is used.
+ * A card added after the season pass was paid, for a renewal that waited months
+ * for monthly to stop. Stripe's page saves a new one as the customer's default,
+ * and the monthly renewal was moved to it. The newest of the two, or null when
+ * neither is newer than the payment: the buyer agreed to the card they paid with,
+ * so an older one is never charged instead.
  */
-async function latestCard(
+async function cardAddedSince(
   admin: Client,
   customer: string,
   ending: MonthlyEnding,
+  paidAt: string | null,
 ): Promise<string | null> {
-  const saved = need(
-    await stripeRequest<{
-      invoice_settings?: { default_payment_method?: string | { id: string } | null } | null;
-    }>(`/customers/${encodeURIComponent(customer)}`, { method: "GET" }),
-    "read the customer's card",
-  );
-  const chosen = idOf(saved.invoice_settings?.default_payment_method);
-  if (chosen) return chosen;
+  if (!paidAt) return null;
+  const since = Date.parse(paidAt) / 1000;
+  const saved = need(await defaultCard(customer), "read the customer's card");
+  const monthly = await monthlyCard(admin, customer, ending);
+  const [newest] = [saved, monthly]
+    .filter((card): card is Card => !!card && card.created > since)
+    .sort((a, b) => b.created - a.created);
+  return newest?.id ?? null;
+}
 
+async function monthlyCard(
+  admin: Client,
+  customer: string,
+  ending: MonthlyEnding,
+): Promise<Card | null> {
   const { data, error } = await admin
     .from("membership_subscriptions")
     .select("stripe_subscription_id")
@@ -1049,10 +1237,10 @@ async function latestCard(
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data?.stripe_subscription_id) return null;
-  const read = await retrieveSubscription(data.stripe_subscription_id);
+  const read = await readWithCard(data.stripe_subscription_id);
   if (isMissing(read)) return null;
   const monthly = need(read, "read the monthly renewal's card");
-  return monthly.customer === customer ? idOf(monthly.default_payment_method) : null;
+  return monthly.customer === customer ? (monthly.default_payment_method ?? null) : null;
 }
 
 /** An account has one live renewal, so the season's own is set up after monthly. */
@@ -1201,7 +1389,9 @@ export async function createSubscriptionForOrder(
     return skipRenewal(admin, order, "renewal_superseded");
   }
   if (customer && context.monthlyEnding?.choice === "until-season") {
-    paymentMethod = (await latestCard(admin, customer, context.monthlyEnding)) ?? paymentMethod;
+    paymentMethod =
+      (await cardAddedSince(admin, customer, context.monthlyEnding, order.paid_at)) ??
+      paymentMethod;
   }
   if (!customer || !paymentMethod) return skipRenewal(admin, order, "renewal_no_card");
 
@@ -1305,7 +1495,7 @@ export async function createSubscriptionForOrder(
   if (!stored.data) {
     // Canceled, or finished by another call, while Stripe was answering.
     const latest = await rowForOrder(admin, order.id);
-    if (latest?.status === "canceled" && !(await deleteAtStripe(sub.id, livemode))) {
+    if (latest?.status === "canceled" && (await deleteAtStripe(sub.id, livemode)) !== "ended") {
       // Kept on the row, so a charge finds its account and the hourly run can end it.
       const kept = await admin
         .from("membership_subscriptions")

@@ -6,7 +6,7 @@ import { getIsAdmin } from "@/lib/admin-auth";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { stripeConfigured } from "@/lib/stripe/client";
+import { stripeConfigured, stripeMode } from "@/lib/stripe/client";
 import { normalizeCode, resolveCoupon } from "@/lib/commerce/coupons";
 import {
   checkPrice,
@@ -92,6 +92,8 @@ function readOpenOrder(admin: ReturnType<typeof createAdminClient>, userId: stri
     .eq("user_id", userId)
     .eq("context->>kind", "membership")
     .in("payment_status", ["unpaid", "awaiting_confirmation"])
+    // A renewal order is written after its card was charged: nothing to finish.
+    .is("stripe_invoice_id", null)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -191,7 +193,10 @@ export async function createMembershipOrderAction(
       message: "The price changed while this page was open. Check the new total and try again.",
     };
   }
-  if (draft.purchase.monthlySwitch && !input.monthlyChoice) return refused(NO_CHOICE);
+  // "stale", so a page drawn before there was a choice to make reloads and asks.
+  if (draft.purchase.monthlySwitch && !input.monthlyChoice) {
+    return { ok: false, code: "stale", message: NO_CHOICE };
+  }
 
   // A card that will be charged again needs its owner's agreement to exactly that.
   const sentence =
@@ -255,6 +260,9 @@ export async function createMembershipOrderAction(
     const marked = await markPaidIfWon(admin, order, settings, {
       paidVia: coupon ? "coupon" : "complimentary",
       reference: coupon?.code ?? null,
+      // No Stripe event names the mode of a free order, so the key in use does. A
+      // test one would otherwise count as a member in the figures.
+      livemode: { same: true, other: false, unknown: null }[stripeMode(true)],
       actor: "system",
       title: "No payment needed",
       via: coupon ? "coupon" : "complimentary",

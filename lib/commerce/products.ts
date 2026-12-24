@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { parseDonationAmount } from "@/lib/donate/amounts";
+import { bustMemo, memoTtl } from "@/lib/memo-ttl";
 import type { MembershipPlan } from "@/lib/membership/types";
 import type { IntakeForm, Product, ProductPlacement, ProductSnapshot } from "./types";
 
@@ -37,13 +38,19 @@ function toProduct(row: Database["public"]["Tables"]["products"]["Row"]): Produc
 
 /** The active rows, cheapest tier first. Family narrows it to one line of products. */
 export async function loadActiveProducts(client: Client, family?: string): Promise<Product[]> {
+  try {
+    return await readActiveProducts(client, family);
+  } catch (err) {
+    console.error("[orders] product read failed", err instanceof Error ? err.message : err);
+    return [];
+  }
+}
+
+async function readActiveProducts(client: Client, family?: string): Promise<Product[]> {
   let query = client.from("products").select(COLUMNS).eq("is_active", true);
   if (family) query = query.eq("family", family);
   const { data, error } = await query.order("tier_rank").order("display_order");
-  if (error) {
-    console.error("[orders] product read failed", error.message);
-    return [];
-  }
+  if (error) throw new Error(error.message);
   return (data ?? []).map(toProduct);
 }
 
@@ -59,6 +66,20 @@ export async function loadMembershipProducts(
     if (product.membership_plan) byPlan[product.membership_plan] = product;
   }
   return byPlan;
+}
+
+const MONTHLY_PRICE_MEMO_KEY = "commerce:monthly-price";
+
+/**
+ * The monthly price for ads, memoized for a minute and cleared by saveProduct.
+ * Null when the plan is off sale. Throws on a failed read, which is not kept.
+ * Checkout and /plus never use it: they price from the live row.
+ */
+export async function loadMonthlyPriceCents(admin: Client): Promise<number | null> {
+  return memoTtl(MONTHLY_PRICE_MEMO_KEY, 60_000, async () => {
+    const products = await readActiveProducts(admin, MEMBERSHIP_FAMILY);
+    return products.find((p) => p.membership_plan === "monthly")?.price_cents ?? null;
+  });
 }
 
 /** Every row, active or not. Admin pages only. */
@@ -138,7 +159,9 @@ export async function saveProduct(
         updated_at: new Date().toISOString(),
       })
       .eq("slug", input.slug);
-    return error ? { ok: false, error: error.message } : { ok: true };
+    if (error) return { ok: false, error: error.message };
+    bustMemo(MONTHLY_PRICE_MEMO_KEY);
+    return { ok: true };
   }
   if (input.family === MEMBERSHIP_FAMILY) {
     return {

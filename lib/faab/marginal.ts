@@ -25,6 +25,7 @@ import {
   type SlotEligibilityMap,
 } from "@/lib/power-pulse/lineup";
 import type { PulsePosition } from "@/lib/power-pulse/types";
+import { teamWords } from "./team-words";
 import type {
   DropCandidate,
   DropCost,
@@ -41,6 +42,8 @@ export type CandidateWeek = {
 };
 
 export type LineupSwapInput = {
+  /** False when the team belongs to an account the reader looked up. Wording only. */
+  ownTeam?: boolean;
   /** The league's startable slot tokens, in the league's own order. */
   slots: string[];
   /** Remaining regular season weeks, ascending. */
@@ -363,7 +366,10 @@ function chooseDrop(input: LineupSwapInput): {
     return {
       drop: null,
       options: [],
-      note: "There is nobody on your roster we would tell you to release for him. Winning this claim means giving up somebody you would rather keep, and that call is yours to make.",
+      note:
+        input.ownTeam === false
+          ? "There is nobody on this team's roster we would name to release for him. Winning this claim means this team gives up somebody worth keeping."
+          : "There is nobody on your roster we would tell you to release for him. Winning this claim means giving up somebody you would rather keep, and that call is yours to make.",
     };
   }
 
@@ -378,7 +384,7 @@ function chooseDrop(input: LineupSwapInput): {
         team: meta?.team ?? null,
         pointsPerWeek: cost,
         injuryStatus: meta?.injuryStatus ?? null,
-        note: candidateNote(cost, meta?.injuryStatus ?? null),
+        note: candidateNote(cost, meta?.injuryStatus ?? null, input.ownTeam),
       };
     })
     // Sort is stable, so players who cost the same land in healthy-board order.
@@ -402,10 +408,12 @@ function chooseDrop(input: LineupSwapInput): {
         ? `${passedName} projects for nothing while he is on ${passedMeta.injuryStatus}`
         : `${passedName} projects for the least of anyone here`;
       const because = input.protectedIds?.has(naive.id)
-        ? "but your lineup starts him most weeks, and no value source prices defensive players to say otherwise"
+        ? `but ${teamWords(input.ownTeam).your} lineup starts him most weeks, and no value source prices defensive players to say otherwise`
         : refusedSet.has(naive.id)
           ? input.isKeeperLeague
-            ? "but you keep this team, and he is nowhere near the bottom of it"
+            ? input.ownTeam === false
+              ? "but this team carries over to next season, and he is nowhere near the bottom of it"
+              : "but you keep this team, and he is nowhere near the bottom of it"
             : "but the market still rates him above this claim"
           : "but he is only projecting low because he is hurt";
       notes.push(`${projectsFor}, ${because}, so we left him off this list.`);
@@ -420,14 +428,19 @@ function chooseDrop(input: LineupSwapInput): {
  * not want to work out what "0.4 points a week" means. The figure itself sits
  * beside it for anyone who does.
  */
-function candidateNote(costPerWeek: number, injuryStatus: string | null): string {
+function candidateNote(
+  costPerWeek: number,
+  injuryStatus: string | null,
+  ownTeam: boolean | undefined,
+): string {
+  const w = teamWords(ownTeam);
   if (isLongTermStatus(injuryStatus)) {
-    return `Out on ${injuryStatus}, so he is not scoring for you.`;
+    return `Out on ${injuryStatus}, so he is not scoring for ${w.you}.`;
   }
-  if (costPerWeek <= 0.05) return "Never cracks your best lineup.";
-  if (costPerWeek < 1) return "Sneaks in occasionally. You would barely notice.";
-  if (costPerWeek < 3) return "Starts some weeks. You would feel this one.";
-  return "A real part of your lineup. Only cut him if you are sure.";
+  if (costPerWeek <= 0.05) return `Never cracks ${w.your} best lineup.`;
+  if (costPerWeek < 1) return `Sneaks in occasionally. ${w.You} would barely notice.`;
+  if (costPerWeek < 3) return `Starts some weeks. ${w.You} would feel this one.`;
+  return `A real part of ${w.your} lineup. Only cut him if you are sure.`;
 }
 
 type Scored = { id: string; cost: number; rawPoints: number };

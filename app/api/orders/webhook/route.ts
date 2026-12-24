@@ -14,6 +14,7 @@ import {
   insertEvent,
   markPaidIfWon,
   readOrder,
+  readOrderStrict,
   recordRefund,
 } from "@/lib/commerce/orders";
 import { notifyDuplicatePayment } from "@/lib/commerce/notify";
@@ -24,6 +25,7 @@ import {
   recordMismatch,
 } from "@/lib/commerce/reconcile";
 import { handleRenewalEvent, RENEWAL_EVENTS } from "@/lib/membership/renewals";
+import { followCustomerDefaultCard } from "@/lib/membership/stripe";
 import { stripeDashboardUrl } from "@/lib/commerce/stripe";
 import type { Order } from "@/lib/commerce/types";
 
@@ -45,10 +47,26 @@ import type { Order } from "@/lib/commerce/types";
  * currency differs from the order is recorded and reported, and the admin decides.
  *
  * WHAT THE CODES MEAN. Stripe retries every non-2xx with backoff for three days. 400
- * says this request was never valid, 500 says try us again and is used only for a
- * database write that must be retried, and 200 says we are finished with this
- * event. Anything answered 200 is never retried, so a 200 must never hide work that
- * could still be recovered.
+ * says this request was never valid, 500 says try us again and is used for work that
+ * must be retried, a failed database read included, and 200 says we are finished
+ * with this event. Anything answered 200 is never retried, so a 200 must never hide
+ * work that could still be recovered: "no-order" means the read worked and found none.
+ *
+ * THE EVENT TYPES THE STRIPE ENDPOINT MUST SEND (14; any other is ignored):
+ *   checkout.session.completed
+ *   checkout.session.async_payment_succeeded
+ *   checkout.session.async_payment_failed
+ *   checkout.session.expired
+ *   charge.refunded
+ *   charge.dispute.created
+ *   charge.dispute.closed
+ *   charge.dispute.funds_withdrawn
+ *   charge.dispute.funds_reinstated
+ *   invoice.paid
+ *   invoice.payment_failed
+ *   customer.subscription.updated
+ *   customer.subscription.deleted
+ *   customer.updated
  */
 
 // The signature is over the raw body, so this must run on Node with the body read
@@ -68,6 +86,7 @@ const HANDLED_EVENTS = new Set<string>([
   "charge.refunded",
   ...DISPUTE_EVENTS,
   ...RENEWAL_EVENTS,
+  "customer.updated",
 ]);
 
 const RENEWALS = new Set<string>(RENEWAL_EVENTS);
@@ -148,21 +167,26 @@ async function finish(admin: Admin, eventId: string, result: Handled): Promise<N
   return NextResponse.json({ received: true, ...body });
 }
 
+/** Throws when a read fails, because "no such order" is answered 200 and never retried. */
 async function findOrderForSession(admin: Admin, session: StripeSession): Promise<Order | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("orders")
     .select("*")
     .eq("stripe_session_id", session.id as string)
     .maybeSingle();
+  if (error) throw new Error(`The order lookup failed: ${error.message}`);
   if (data) return data as unknown as Order;
 
   // A retried session: the stored id has moved on. Checked as a uuid before it
   // goes anywhere near a query, because the metadata is a free-form map.
   const fallback = session.metadata?.order_id;
-  if (typeof fallback === "string" && UUID.test(fallback)) return readOrder(admin, fallback);
+  if (typeof fallback === "string" && UUID.test(fallback)) {
+    return readOrderStrict(admin, fallback);
+  }
   return null;
 }
 
+/** Throws when a read fails, for the same reason. */
 async function findOrderByIntent(
   admin: Admin,
   paymentIntentId: string,
@@ -173,6 +197,7 @@ async function findOrderByIntent(
     .eq("stripe_payment_intent_id", paymentIntentId)
     .limit(1)
     .maybeSingle();
+  if (primary.error) throw new Error(`The order lookup failed: ${primary.error.message}`);
   if (primary.data) return { order: primary.data as unknown as Order, target: "primary" };
 
   const duplicate = await admin
@@ -181,6 +206,7 @@ async function findOrderByIntent(
     .eq("duplicate_payment_intent_id", paymentIntentId)
     .limit(1)
     .maybeSingle();
+  if (duplicate.error) throw new Error(`The order lookup failed: ${duplicate.error.message}`);
   if (duplicate.data) return { order: duplicate.data as unknown as Order, target: "duplicate" };
   return null;
 }
@@ -223,7 +249,9 @@ async function handlePaidSession(
   }
   if (marked.error) throw new Error(marked.error);
 
-  const fresh = (await readOrder(admin, order.id)) ?? order;
+  // A failed read must not fall back to the older copy: it has no payment id yet, and
+  // this same payment would be reported as a second one.
+  const fresh = (await readOrderStrict(admin, order.id)) ?? order;
 
   // The admin confirmed this card order by hand before the event landed. This is
   // that same payment, and the id is what a later refund or chargeback is found by.
@@ -323,13 +351,14 @@ async function handleSessionEvent(
   }
 
   // A delayed method: Checkout finished and the money has not arrived.
-  const { data: latest } = await admin
+  const { data: latest, error: latestError } = await admin
     .from("order_events")
     .select("kind, body")
     .eq("order_id", order.id)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (latestError) throw new Error(latestError.message);
   const body = "Your bank is still confirming the payment.";
   if (!(latest?.kind === "payment_pending" && latest?.body === body)) {
     await insertEvent(admin, {
@@ -384,6 +413,8 @@ async function handleRefund(
   });
   if (!result.applied) {
     if (result.error) throw new Error(result.error);
+    // recordRefund has taken a membership's access back again, in case the delivery
+    // that recorded this refund died before it could.
     return { handled: false, reason: "refund-already-recorded", orderId: order.id };
   }
   after(async () => {
@@ -420,6 +451,16 @@ async function handleDispute(
   );
   if (notice) after(notice);
   return { handled: true, reason: event.type, orderId: found.order.id };
+}
+
+/** A new default card on the customer: the renewal charges it from now on. */
+async function handleCustomerUpdated(admin: Admin, event: StripeEvent): Promise<Handled> {
+  const customer = (event.data?.object ?? {}) as { id?: unknown };
+  if (typeof customer.id !== "string" || !customer.id) {
+    return { handled: false, reason: "no-customer" };
+  }
+  const outcome = await followCustomerDefaultCard(admin, customer.id);
+  return { handled: outcome === "updated", reason: `customer-card-${outcome}` };
 }
 
 export async function POST(req: Request) {
@@ -475,6 +516,8 @@ export async function POST(req: Request) {
       result = await handleSessionEvent(admin, known, settings);
     } else if (known.type === "charge.refunded") {
       result = await handleRefund(admin, known);
+    } else if (known.type === "customer.updated") {
+      result = await handleCustomerUpdated(admin, known);
     } else if (RENEWALS.has(known.type)) {
       const { followUp, retry, ...renewal } = await handleRenewalEvent(
         admin,

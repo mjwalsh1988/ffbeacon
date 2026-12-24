@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   notify: vi.fn(),
   stripe: vi.fn(),
   claim: vi.fn(),
+  mode: "unknown",
 }));
 
 vi.mock("next/server", () => ({ after: (work: () => unknown) => void work() }));
@@ -33,7 +34,7 @@ vi.mock("@/lib/account-tracking/reader-access", () => ({
   suspendedRefusal: async () => h.suspended,
 }));
 vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: h.claim }));
-vi.mock("@/lib/stripe/client", () => ({ stripeConfigured: () => true }));
+vi.mock("@/lib/stripe/client", () => ({ stripeConfigured: () => true, stripeMode: () => h.mode }));
 vi.mock("@/lib/commerce/settings", () => ({ loadCommerceSettings: async () => h.settings }));
 vi.mock("@/lib/commerce/stripe", () => ({ startStripeCheckout: h.stripe }));
 vi.mock("@/lib/commerce/notify", () => ({ notifyOrderPlaced: h.notify }));
@@ -189,6 +190,21 @@ describe("createMembershipOrderAction refusals", () => {
     expect(h.createOrder).not.toHaveBeenCalled();
   });
 
+  it("does not take a renewal still being recorded for an open order", async () => {
+    seed({
+      orders: [
+        {
+          id: "renewal",
+          user_id: "u",
+          context: { kind: "membership", renewal: true },
+          payment_status: "unpaid",
+          stripe_invoice_id: "in_1",
+        },
+      ],
+    });
+    expect(await run()).toEqual({ ok: true, redirect: "https://checkout.stripe.com/x" });
+  });
+
   it("refuses a code locked to another account, and allows the owner", async () => {
     seed({ coupons: [coupon({ locked_user_id: "someone-else" })] });
     const input = { couponCode: "HALF", paymentMethod: "none", expectedCents: 0 };
@@ -236,6 +252,17 @@ describe("createMembershipOrderAction endings", () => {
       freeByCoupon: true,
       includedReview: null,
     });
+  });
+
+  it.each([
+    ["a live key", "same", true],
+    ["a test key", "other", false],
+    ["no key", "unknown", null],
+  ])("marks a free membership real or test by the key in use: %s", async (_key, mode, livemode) => {
+    h.mode = mode;
+    seed({ coupons: [coupon()] });
+    await run({ couponCode: "HALF", paymentMethod: "none", expectedCents: 0 });
+    expect(h.markPaid.mock.calls[0][3]).toMatchObject({ livemode });
   });
 
   it("charges a free membership's add-on at its discounted price", async () => {
@@ -394,7 +421,8 @@ describe("a season pass bought while monthly renews", () => {
   it("is refused until the member picks", async () => {
     member();
     expect(await run(input)).toMatchObject({
-      code: "refused",
+      // The page may have been drawn before there was a choice, so it reloads.
+      code: "stale",
       message: "Pick what happens to your monthly plan before you pay.",
     });
     expect(h.createOrder).not.toHaveBeenCalled();

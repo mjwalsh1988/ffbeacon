@@ -3,6 +3,15 @@
  * the locked Game Plan page and the sales page can both use it.
  */
 
+/** What the Game Plan costs a reader today, for pages that explain what the site charges for. */
+export function gamePlanCostSentence(state: "free" | "before" | "on", startDate: string): string {
+  if (state === "free") return "The Game Plan is free with an account.";
+  if (state === "before") {
+    return `The Game Plan is free until ${startDate}. From that date it is part of Beacon Plus, a paid membership.`;
+  }
+  return "The Game Plan is part of Beacon Plus, a paid membership.";
+}
+
 export const GAME_PLAN_INCLUDES: readonly { title: string; text: string }[] = [
   {
     title: "Three things to do first",

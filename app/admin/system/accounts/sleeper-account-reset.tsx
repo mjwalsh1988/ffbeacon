@@ -37,7 +37,13 @@ export function SleeperAccountReset() {
         if (!result.ok) return fail(result.error);
         setEntries(result.entries);
         const count = result.entries.length;
-        say(count === 0 ? "No account found." : `${count} ${count === 1 ? "account" : "accounts"} found.`);
+        say(
+          result.more
+            ? `More than ${count} accounts match. The first ${count} are shown. Type more of the email address to narrow it.`
+            : count === 0
+              ? "No account found."
+              : `${count} ${count === 1 ? "account" : "accounts"} found.`,
+        );
       } catch {
         fail("The search did not finish. Try again.");
       }

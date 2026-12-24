@@ -32,7 +32,9 @@ export function MemberConfirmButton({
   const [pending, startTransition] = useTransition();
   const [both, setBoth] = useState(false);
 
+  // The request goes on whatever the dialog does, so it stays open for the answer.
   const close = () => {
+    if (pending) return;
     setOpen(false);
     setError("");
   };
@@ -59,7 +61,10 @@ export function MemberConfirmButton({
         } else if (result.code === "checkout") {
           router.push(result.redirect as Route);
         } else {
-          setError(result.message);
+          // The refresh can remove this control and its dialog, so the reason is
+          // read from the announcer, which stays.
+          setOpen(false);
+          announce(result.message);
           router.refresh();
         }
       } catch {
@@ -115,7 +120,12 @@ export function MemberConfirmButton({
               {pending && both ? "Working" : control.bothLabel}
             </button>
           )}
-          <button type="button" onClick={close} className="ss-btn ss-btn-outline ss-btn-sm">
+          <button
+            type="button"
+            onClick={close}
+            aria-disabled={pending}
+            className="ss-btn ss-btn-outline ss-btn-sm"
+          >
             {control.keepLabel}
           </button>
         </div>

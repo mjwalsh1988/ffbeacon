@@ -37,6 +37,74 @@ describe("membership reminder emails", () => {
     expect(email.text).toContain("/my-beacon/membership");
   });
 
+  it("states the months a season pass has no access before it renews", () => {
+    const season = {
+      plan: "season" as const,
+      renewsAtIso: "2028-08-01T04:00:00.000Z",
+      amountCents: 4499,
+      now: new Date("2028-07-25T16:00:00.000Z"),
+    };
+    const { text, html } = buildRenewalReminderEmail({
+      ...season,
+      accessEndsIso: "2028-02-01T05:00:00.000Z",
+    });
+    for (const body of [text, html]) {
+      expect(body).toContain(
+        "Your access ended January 31, 2028. It starts again August 1, 2028, when the season pass renews.",
+      );
+    }
+    // Other season dates give other words, and no days between gives none.
+    expect(
+      buildRenewalReminderEmail({ ...season, accessEndsIso: "2028-07-29T04:00:00.000Z" }).text,
+    ).toContain("Your access ends July 28, 2028.");
+    expect(
+      buildRenewalReminderEmail({ ...season, accessEndsIso: season.renewsAtIso }).text,
+    ).not.toContain("starts again");
+    expect(buildRenewalReminderEmail(season).text).not.toContain("starts again");
+  });
+
+  it("words a scheduled move to a smaller plan as a change, not a renewal", () => {
+    const ends = "2028-04-10T16:00:00.000Z";
+    const now = new Date("2028-04-03T16:00:00.000Z");
+    const monthly = buildRenewalReminderEmail({
+      plan: "monthly",
+      renewsAtIso: ends,
+      amountCents: 799,
+      scheduledChange: { fromPlan: "yearly", accessEndsIso: ends },
+      now,
+    });
+    expect(monthly.subject).toBe("Your Beacon Plus plan changes on April 10, 2028");
+    expect(monthly.text).toContain(
+      "Your yearly membership ends April 10, 2028. Your monthly membership starts April 10, 2028, and your card will be charged $7.99 that day.",
+    );
+    expect(monthly.text).not.toContain("no access");
+    expect(monthly.html).toContain("/my-beacon/membership");
+
+    const season = buildRenewalReminderEmail({
+      plan: "season",
+      renewsAtIso: "2028-08-01T04:00:00.000Z",
+      amountCents: 4499,
+      scheduledChange: { fromPlan: "yearly", accessEndsIso: ends },
+      now,
+    });
+    expect(season.text).toContain("Your season pass starts August 1, 2028");
+    expect(season.text).toContain("You have no access from April 11, 2028 through July 31, 2028.");
+    expect(`${season.subject} ${season.text}`).not.toContain("renews");
+    expect(season.text).toContain("To keep your yearly membership, or to cancel");
+
+    // Months after a season pass ended, the pass can no longer be kept.
+    const later = buildRenewalReminderEmail({
+      plan: "monthly",
+      renewsAtIso: "2028-08-01T04:00:00.000Z",
+      amountCents: 799,
+      scheduledChange: { fromPlan: "season", accessEndsIso: "2028-02-01T05:00:00.000Z" },
+      now: new Date("2028-07-25T16:00:00.000Z"),
+    }).text;
+    expect(later).toContain("Your season pass ended January 31, 2028.");
+    expect(later).toContain("You have no access until August 1, 2028.");
+    expect(later).not.toContain("To keep");
+  });
+
   it("uses plain ASCII punctuation", () => {
     const emails = [
       buildExpiryReminderEmail("2028-02-01T05:00:00.000Z"),

@@ -26,16 +26,23 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 export type OwnTeam =
   /** `rosterIds` is every Sleeper roster id this account runs here, main team first. Empty when none. */
   | { status: "known"; rosterIds: readonly number[] }
-  /** No Sleeper account is saved, or a read failed. */
+  /**
+   * No Sleeper account is saved or it cannot be used, or a read failed: ours, or
+   * Sleeper's answer about a saved account that has no id yet.
+   */
   | { status: "unknown"; reason: "no-account" | "failed" };
 
 /** The signed-in account's own team in one league. Never throws. */
 export const loadOwnTeam = cache(async (leagueRowId: string): Promise<OwnTeam> => {
   try {
     // No username is passed, so this is the saved account or nothing.
-    const saved = await resolveSleeperViewer(await createClient(), undefined);
-    const sleeperUserId = saved?.sleeperUserId;
-    return await teamOf(sleeperUserId, leagueRowId);
+    let failed = false;
+    const saved = await resolveSleeperViewer(await createClient(), undefined, {
+      onReadFailed: () => void (failed = true),
+    });
+    // The reads that failed are logged where they happen.
+    if (failed && !saved?.sleeperUserId) return { status: "unknown", reason: "failed" };
+    return await teamOf(saved?.sleeperUserId, leagueRowId);
   } catch (err) {
     return readFailed(err);
   }
@@ -47,7 +54,11 @@ export const loadOwnTeam = cache(async (leagueRowId: string): Promise<OwnTeam> =
  */
 export async function loadOwnTeamForUser(userId: string, leagueRowId: string): Promise<OwnTeam> {
   try {
-    const saved = await loadSleeperHandleForUser(createAdminClient(), userId);
+    let failed = false;
+    const saved = await loadSleeperHandleForUser(createAdminClient(), userId, {
+      onReadFailed: () => void (failed = true),
+    });
+    if (failed) return { status: "unknown", reason: "failed" };
     return await teamOf(saved?.sleeperUserId, leagueRowId);
   } catch (err) {
     return readFailed(err);

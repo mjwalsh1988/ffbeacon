@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bustMemo } from "@/lib/memo-ttl";
-import { hasFeatureAccessForUser } from "./access";
+import { hasFeatureAccessForUser, readFeatureAccessForUser } from "./access";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
 import { fakeDb } from "./test-db";
 
@@ -83,11 +83,20 @@ describe("hasFeatureAccessForUser", () => {
     expect(await ask()).toBe(false);
   });
 
-  it("is no when a read fails", async () => {
+  it("is no when a read fails, and says the read failed to a caller that asks", async () => {
+    const read = (userId = "u") => readFeatureAccessForUser(userId, "game-plan");
     h.db.failNext("membership_periods", "select");
     expect(await ask()).toBe(false);
+    h.db.failNext("membership_periods", "select");
+    expect(await read()).toBe("unknown");
+    // Only the admin question failed, so a member is still a yes.
     h.db.failNext("user_preferences", "select");
-    expect(await ask()).toBe(false);
+    expect(await read()).toBe("yes");
+    h.db.failNext("user_preferences", "select");
+    expect(await ask("other")).toBe(false);
+    h.db.failNext("user_preferences", "select");
+    expect(await read("other")).toBe("unknown");
+    expect(await read("other")).toBe("no");
   });
 
   it("is yes for everyone before the feature is premium", async () => {

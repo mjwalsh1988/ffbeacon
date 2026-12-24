@@ -26,7 +26,9 @@ export function MemberResumeButton() {
         } else if (result.code === "signin") {
           router.push(result.next as Route);
         } else {
-          setError(result.message);
+          // The refresh can remove this button, so the reason is read from the
+          // announcer, which stays.
+          announce(result.message);
           router.refresh();
         }
       } catch {

@@ -305,3 +305,18 @@ describe("GET /api/on-the-clock/leagues saved mode order", () => {
     expect(claimIpBudgetMock).not.toHaveBeenCalled();
   });
 });
+
+describe("GET /api/on-the-clock/leagues, a saved account that could not be read", () => {
+  it("answers 503 and does not ask the reader to sign in or save one", async () => {
+    loadSavedMock.mockImplementation(async (_client: unknown, options?: { onReadFailed: () => void }) => {
+      options?.onReadFailed();
+      return null;
+    });
+    const res = await GET(req("?saved=1&season=2026"));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error: "We could not read your saved Sleeper account right now. Try again in a moment.",
+    });
+    expect(getSleeperLeaguesMock).not.toHaveBeenCalled();
+  });
+});

@@ -23,6 +23,7 @@
  * Pure.
  */
 
+import { teamWords } from "./team-words";
 import type {
   ComparableBids,
   FaabSettings,
@@ -32,6 +33,8 @@ import type {
 } from "./types";
 
 export type MarketInput = {
+  /** False when the team belongs to an account the reader looked up. Wording only. */
+  ownTeam?: boolean;
   yourBudget: number;
   /** Every other team's remaining budget. */
   rivalBudgets: number[];
@@ -120,6 +123,8 @@ function rivalBudgetSignal(input: MarketInput, read: MarketRead): FaabSignal | n
   const cfg = input.settings.rivalBudget;
   if (!cfg.enabled || input.rivalBudgets.length === 0) return null;
 
+  const w = teamWords(input.ownTeam);
+  const own = input.ownTeam !== false;
   const yours = Math.max(1, input.yourBudget);
   const richest = read.richestRivalBudget ?? 0;
   const medianRival = read.medianRivalBudget ?? 0;
@@ -145,7 +150,7 @@ function rivalBudgetSignal(input: MarketInput, read: MarketRead): FaabSignal | n
     return {
       id: "rival-budget",
       label: "Budgets are level",
-      detail: `You have ${input.yourBudget} and the richest rival has ${richest}. Nobody at this table can outspend anybody.`,
+      detail: `${w.You} ${w.have} ${input.yourBudget} and the richest rival has ${richest}. Nobody at this table can outspend anybody.`,
       tone: "neutral",
       multiplier: 1,
       spread: 0,
@@ -157,8 +162,8 @@ function rivalBudgetSignal(input: MarketInput, read: MarketRead): FaabSignal | n
     const canOutbid = read.rivalsAtLeastAsRich;
     return {
       id: "rival-budget",
-      label: "Your rivals have money",
-      detail: `${canOutbid} of ${input.rivalBudgets.length} rivals can match or beat anything you bid, and the richest holds ${richest} against your ${input.yourBudget}. You are the one stretching.`,
+      label: own ? "Your rivals have money" : "The rivals have money",
+      detail: `${canOutbid} of ${input.rivalBudgets.length} rivals can match or beat anything ${own ? "you bid" : "this team bids"}, and the richest holds ${richest} against ${w.your} ${input.yourBudget}. ${own ? "You are" : "This team is"} the one stretching.`,
       tone: "bad",
       multiplier: toMultiplier(strength, cfg.maxAdjustPct),
       spread: 0,
@@ -170,8 +175,8 @@ function rivalBudgetSignal(input: MarketInput, read: MarketRead): FaabSignal | n
   // anybody else is able to pay.
   return {
     id: "rival-budget",
-    label: "Your rivals are short of money",
-    detail: `The richest rival holds ${richest} against your ${input.yourBudget}, so nobody can take him past ${richest}. You do not need to pay full price to win this.`,
+    label: own ? "Your rivals are short of money" : "The rivals are short of money",
+    detail: `The richest rival holds ${richest} against ${w.your} ${input.yourBudget}, so nobody can take him past ${richest}. ${own ? "You do" : "This team does"} not need to pay full price to win this.`,
     tone: "good",
     multiplier: toMultiplier(strength, cfg.maxAdjustPct),
     spread: 0,
@@ -302,7 +307,8 @@ export function urgencySignal(input: MarketInput): FaabSignal | null {
   const ratio = current / cheapest;
   const times = (Math.round(ratio * 10) / 10).toFixed(1);
   const weeksLeft = Math.max(0, input.lastRegularWeek - input.currentWeek + 1);
-  const shared = "Already counted in what we expect rivals to bid, so it does not move your number twice.";
+  const w = teamWords(input.ownTeam);
+  const shared = `Already counted in what we expect rivals to bid, so it does not move ${input.ownTeam === false ? "the bid" : "your number"} twice.`;
 
   if (current === cheapest) {
     return {
@@ -335,7 +341,7 @@ export function urgencySignal(input: MarketInput): FaabSignal | null {
     : {
         id: "urgency",
         label: "Early-season bidding runs hot",
-        detail: `Week ${input.currentWeek}. Winning bids now run about ${times} times the ${cheapWeeks} level, and budget you hold can still buy whoever breaks out later. ${shared}`,
+        detail: `Week ${input.currentWeek}. Winning bids now run about ${times} times the ${cheapWeeks} level, and budget ${w.you} ${w.hold} can still buy whoever breaks out later. ${shared}`,
         tone: "neutral",
         multiplier: 1,
         spread: 0,

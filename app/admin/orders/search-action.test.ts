@@ -11,7 +11,22 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/commerce/customers", () => ({ searchCustomers }));
 
 const { findOrdersAction } = await import("./search-action");
-const { customerIdsFrom } = await import("./customer-orders");
+const { customerIdsFrom, findOrder, loadCustomerOrders } = await import("./customer-orders");
+
+/** A client whose every read answers this, and the filters it was asked for. */
+function client(answer: { data?: unknown; count?: number; error?: { message: string } | null }) {
+  const filters: unknown[][] = [];
+  const query: Record<string, unknown> = {
+    then: (resolve: (v: unknown) => unknown) =>
+      resolve({ data: null, count: null, error: null, ...answer }),
+  };
+  for (const name of ["select", "in", "order", "range", "limit"]) query[name] = () => query;
+  query.eq = (...args: unknown[]) => {
+    filters.push(args);
+    return query;
+  };
+  return { filters, admin: { from: () => query } as unknown as Parameters<typeof findOrder>[0] };
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -41,8 +56,39 @@ describe("findOrdersAction", () => {
     expect(await findOrdersAction({ a: 1 })).toHaveProperty("error");
   });
 
-  it("puts an order id in the address as it is", async () => {
+  it("does not call a failed search no customer", async () => {
+    searchCustomers.mockRejectedValue(new Error("down"));
+    expect(await findOrdersAction("buyer@example.com")).toEqual({
+      error: "The search could not be completed. Try again.",
+    });
+  });
+
+  it("puts an order number or id in the address as it is", async () => {
     expect(await findOrdersAction(A)).toEqual({ href: `/admin/orders?q=${A}` });
+    expect(await findOrdersAction(" FFB-100001 ")).toEqual({ href: "/admin/orders?q=FFB-100001" });
+    expect(searchCustomers).not.toHaveBeenCalled();
+  });
+});
+
+describe("the orders a search leads to", () => {
+  const down = { error: { message: "down" } };
+
+  it("are null when the read failed, and empty when there are none", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await loadCustomerOrders(client(down).admin, [A], 1)).toBeNull();
+    expect(await findOrder(client(down).admin, A)).toBeNull();
+    const none = client({ data: [], count: 0 }).admin;
+    expect(await loadCustomerOrders(none, [A], 1)).toMatchObject({ rows: [], total: 0 });
+    expect(await findOrder(none, A)).toMatchObject({ rows: [], total: 0 });
+  });
+
+  it("looks one order up by its number or its id", async () => {
+    const number = client({ data: [{ id: A }] });
+    expect(await findOrder(number.admin, "ffb-100001")).toMatchObject({ total: 1 });
+    expect(number.filters).toEqual([["order_number", "FFB-100001"]]);
+    const id = client({ data: [] });
+    await findOrder(id.admin, A.toUpperCase());
+    expect(id.filters).toEqual([["id", A]]);
   });
 });
 

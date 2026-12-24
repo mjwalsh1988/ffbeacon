@@ -60,7 +60,11 @@ export function SleeperIdentityCard({
   /** "League Pulse", "On The Clock", "the FAAB Calculator". */
   toolName: string;
   handle: SavedSleeperHandle;
-  /** Present and `source: "url"` when a shareable link overrode the handle. */
+  /**
+   * Present and `source: "url"` when the page address names somebody else. A
+   * lookup by hand opens the same kind of address as a shared link, so the card
+   * cannot say which one it was.
+   */
   viewer?: SleeperViewer | null;
   headingLevel?: 1 | 2 | 3;
   status?: IdentityCardStatus;
@@ -77,7 +81,7 @@ export function SleeperIdentityCard({
    * page itself, where the link would point at the page the reader is on.
    */
   manageHref?: string | null;
-  /** Where "Switch to your saved handle" goes, when the URL won. */
+  /** Where "Switch to your saved username" goes, when the URL won. */
   clearHref?: string;
   /**
    * Set when the list under the card belongs to neither the saved handle nor
@@ -233,9 +237,8 @@ export function SleeperIdentityCard({
               </>
             ) : acting ? (
               <>
-                Viewing as{" "}
-                <span className="text-accent">@{acting.username}</span> from
-                this link
+                Showing{" "}
+                <span className="text-accent">@{acting.username}</span>
               </>
             ) : (
               <>
@@ -264,10 +267,10 @@ export function SleeperIdentityCard({
                   href={clearHref}
                   className="text-violet-ink underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
-                  Switch to your saved handle, @{handle.username}
+                  Switch to your saved username, @{handle.username}
                 </Link>
               ) : (
-                <>Your saved handle is @{handle.username}.</>
+                <>Your saved username is @{handle.username}.</>
               )}
             </p>
           )}

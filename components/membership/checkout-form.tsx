@@ -12,11 +12,10 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { createMembershipOrderAction, previewMembershipQuoteAction } from "@/app/actions/membership";
-import { CHOICE } from "@/components/commerce/checkout-parts";
+import { CHOICE, useLeaving } from "@/components/commerce/checkout-parts";
 import { manualWords } from "@/components/commerce/manual-words";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { formatMoney } from "@/lib/commerce/constants";
-import { formatEasternLongDate } from "@/lib/datetime";
 import type { MembershipPreview } from "@/lib/membership/checkout";
 import type { MonthlyChoice } from "@/lib/membership/season-switch";
 import type { IncludedReview, MembershipPlan } from "@/lib/membership/types";
@@ -25,15 +24,16 @@ import {
   accessSentence,
   appliedMessage,
   consentSentence,
+  coverSentence,
   earlierRenewalSentence,
   isManual,
   manualNote,
   planChoice,
-  PLAN_IN_SENTENCE,
   PLAN_LABEL,
   renewalSentence,
   submitLabel,
   summaryRows,
+  upgradeDescription,
   type CheckoutMethod,
 } from "./checkout-copy";
 import { CheckoutMonthlyField } from "./checkout-monthly-field";
@@ -76,7 +76,8 @@ export function CheckoutForm({
   const [addOn, setAddOn] = useState<IncludedReview | null>(null);
   /** The quote for a code or an add-on; null means the page's own quote. */
   const [override, setOverride] = useState<MembershipPreview | null>(null);
-  const [codeMessage, setCodeMessage] = useState("");
+  /** A refusal or a removal; without one the field says what the code does. */
+  const [codeNote, setCodeNote] = useState("");
   const [codeRefused, setCodeRefused] = useState(false);
   const [removedNote, setRemovedNote] = useState("");
   const [open, setOpen] = useState(startManual && firstManual !== null);
@@ -94,7 +95,10 @@ export function CheckoutForm({
   const [early, setEarly] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [quoting, startQuote] = useTransition();
-  const [placing, startPlacing] = useTransition();
+  const [sending, startPlacing] = useTransition();
+  const { leaving, leave } = useLeaving();
+  /** Still true while the browser moves on, so a second press does nothing. */
+  const placing = sending || leaving;
   const request = useRef(0);
   const alertRef = useRef<HTMLDivElement>(null);
   const monthlyRef = useRef<HTMLInputElement>(null);
@@ -102,8 +106,10 @@ export function CheckoutForm({
   const quote = override ?? (quotes[plan] as MembershipPreview);
   const free = quote.amountCents === 0;
   const access = accessSentence(plan, quote, method);
-  const renewal = renewalSentence(plan, quote, method, code !== "");
+  const renewal = renewalSentence(plan, quote, method);
   const earlier = earlierRenewalSentence(quote, monthly, method);
+  // From the quote on screen, so an add-on or another way to pay rewords it.
+  const codeMessage = codeNote || (code ? appliedMessage(code, quote, method) : "");
   const consent = !free && method === "stripe" ? consentSentence(plan, quote) : null;
   const agreedNow = consent !== null && agreed === consent;
   // New terms untick the box, which nothing on screen near the reader says.
@@ -164,7 +170,7 @@ export function CheckoutForm({
   const pickPlan = (next: MembershipPlan) => {
     if (next === plan) return;
     setRemovedNote(code ? `${code} was removed. Apply it again for this plan.` : "");
-    if (code) setCodeMessage("");
+    setCodeNote("");
     resetQuote();
     setPlan(next);
     setMonthlyError("");
@@ -203,13 +209,12 @@ export function CheckoutForm({
       setAddOn(withAddOn);
       setOverride(result);
       setCodeRefused(false);
-      setCodeMessage(appliedMessage(clean, result));
+      setCodeNote("");
     };
     const refused = (message: string) => {
-      // With no code applied, the total on screen is still right: leave it be.
-      if (code) resetQuote();
+      // The total on screen is still right, with any code and add-on in it.
       setCodeRefused(true);
-      setCodeMessage(message);
+      setCodeNote(code ? `${message} ${code} is still applied.` : message);
     };
     // Priced without the add-on first: a free membership preselects no review.
     askQuote(plan, clean, null, (result) => {
@@ -224,7 +229,7 @@ export function CheckoutForm({
   const removeCode = () => {
     const keep = quote.freeByCoupon ? null : addOn;
     resetQuote();
-    setCodeMessage("Code removed.");
+    setCodeNote("Code removed.");
     if (keep) {
       setAddOn(keep);
       askQuote(plan, "", keep, (result) => {
@@ -273,6 +278,7 @@ export function CheckoutForm({
         return showError(FAILED);
       }
       if (result.ok) {
+        leave();
         if (result.redirect.startsWith("https://")) window.location.assign(result.redirect);
         else router.push(result.redirect as Route);
         return;
@@ -288,7 +294,11 @@ export function CheckoutForm({
       if (override) {
         askQuote(plan, code, addOn, (next) => {
           if (next.ok) setOverride(next);
-          else resetQuote();
+          else {
+            if (code) setRemovedNote(`${code} was removed. ${next.message}`);
+            setCodeNote("");
+            resetQuote();
+          }
         });
       }
     });
@@ -317,9 +327,7 @@ export function CheckoutForm({
         eyebrow="Beacon Plus"
         title={upgrade ? `Move to ${PLAN_LABEL[plan]}` : "Check your dates and pay"}
         description={
-          upgrade && quote.upgradeFromPlan
-            ? `Your new plan starts ${quote.startsNow ? "today" : formatEasternLongDate(quote.startsAt)}. What is left of your ${PLAN_IN_SENTENCE[quote.upgradeFromPlan]} comes off the price.`
-            : undefined
+          upgrade && quote.upgradeFromPlan ? upgradeDescription(quote, method) : undefined
         }
       />
       <form onSubmit={submit} noValidate className="ss-form-box mt-6">
@@ -374,11 +382,7 @@ export function CheckoutForm({
         <CheckoutPaymentField
           number={payNumber}
           free={free}
-          freeText={
-            code
-              ? "No payment needed. Your code covers this period."
-              : "No payment needed. Your credit covers this period."
-          }
+          freeText={`No payment needed. ${coverSentence(quote)}`}
           available={methods}
           method={method}
           open={open}

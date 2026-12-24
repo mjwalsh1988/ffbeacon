@@ -74,6 +74,16 @@ export type MemberLeagues = {
    * HANDLE lookup, not the league request: no league request was made.
    */
   handleLookupFailed: boolean;
+  /**
+   * Set beside `handleLookupFailed` when Sleeper did confirm the account and
+   * another FF Beacon account has it saved. Reloading does not help.
+   */
+  handleTaken?: true;
+  /**
+   * The saved handle could not be read. `handle` is then null, and it does not
+   * mean the reader has saved nothing.
+   */
+  handleReadFailed?: true;
   /** The NFL season the list is for, as Sleeper names it ("2026"). */
   season: string;
   /**
@@ -112,9 +122,10 @@ export async function loadMemberLeagues(
 ): Promise<MemberLeagues> {
   const includeExposure = options.includeExposure ?? false;
 
+  let handleReadFailed = false;
   // None of these needs another's answer, so they go together.
   const [saved, resolvedSource, bulkSync] = await Promise.all([
-    loadSavedSleeperHandle(supabase),
+    loadSavedSleeperHandle(supabase, { onReadFailed: () => void (handleReadFailed = true) }),
     resolveSourceSlug(supabase, undefined),
     // The reader's newest Sync all batch, read through their own session client
     // (the owner-select policies on both queue tables are what scope it).
@@ -126,9 +137,10 @@ export async function loadMemberLeagues(
   // A row written before migration 0268 has no id yet. One lookup fills it in
   // and stores it; a failed lookup returns the handle unchanged, which is the
   // "no longer resolves" state, never a reason to clear anything.
+  let handleTaken = false;
   const handle =
     saved && !saved.sleeperUserId
-      ? await ensureSleeperUserId(supabase, saved)
+      ? await ensureSleeperUserId(supabase, saved, { onTaken: () => void (handleTaken = true) })
       : saved;
   const sleeperUserId = handle?.sleeperUserId ?? null;
   const handleLookupFailed = Boolean(handle) && !sleeperUserId;
@@ -176,6 +188,8 @@ export async function loadMemberLeagues(
     handle,
     sleeperUserId,
     handleLookupFailed,
+    ...(handleTaken ? { handleTaken } : {}),
+    ...(handleReadFailed ? { handleReadFailed } : {}),
     season,
     leagues,
     leaguesFailed,
@@ -189,9 +203,14 @@ export async function loadMemberLeagues(
 
 /**
  * What a reader is told when their saved handle could not be confirmed. The
- * lookup may only have timed out, so it never says the account is gone.
+ * lookup may only have timed out, so it never says the account is gone. Pass
+ * `handleTaken` for the one case where Sleeper did answer: the words are the
+ * save form's own.
  */
-export function handleUnconfirmedMessage(username: string): string {
+export function handleUnconfirmedMessage(username: string, taken = false): string {
+  if (taken) {
+    return `The Sleeper account "${username}" is already saved on another FF Beacon account. If it is yours, contact us.`;
+  }
   return `We could not confirm "${username}" with Sleeper just now. If you have changed your Sleeper username, save the new one here. If not, Sleeper may be slow, so reload the page in a minute.`;
 }
 

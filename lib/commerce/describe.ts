@@ -92,6 +92,9 @@ export function membershipSummary(
 export function renewalSentence(context: MembershipContext): string {
   if (context.autoRenew && context.renewsAt) {
     const date = formatEasternDate(context.renewsAt);
+    if (context.renewalCents === 0) {
+      return `It renews automatically on ${date}, free with your code. Your card is not charged for that renewal.`;
+    }
     // Monthly kept until a season: Stripe works out the price of its last part month.
     return context.renewalCents != null
       ? `It renews automatically on ${date} for ${formatMoney(context.renewalCents)}.`

@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { TrendingUp } from "lucide-react";
 import type { BidView } from "./bid-view";
+import { teamWords } from "@/lib/faab/team-words";
 
 /**
  * The measured impact, as figures rather than adjectives.
@@ -23,7 +24,7 @@ export function ImpactGrid({ view }: { view: BidView }) {
       value: `+${m.netPointsPerWeek.toFixed(1)}`,
       extra:
         view.mode === "league"
-          ? " added to your starting lineup"
+          ? ` added to ${teamWords(view.ownTeam).your} starting lineup`
           : " over a replacement-level starter",
     },
   ];
@@ -92,7 +93,7 @@ export function ImpactGrid({ view }: { view: BidView }) {
       >
         <TrendingUp aria-hidden="true" className="h-5 w-5 shrink-0" />
         {view.mode === "league"
-          ? "What he adds to your team"
+          ? `What he adds to ${view.ownTeam === false ? "this" : "your"} team`
           : "What he adds over replacement"}
       </h4>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">

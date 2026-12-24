@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMMERCE_SETTINGS } from "@/lib/commerce/default-settings";
 import type { CommerceSettings } from "@/lib/commerce/settings";
 import { handleRenewalEvent, type RenewalEvent } from "./renewals";
@@ -26,6 +26,9 @@ const NEXT_SEASON = "2028-08-01T04:00:00Z";
 
 let db: ReturnType<typeof fakeDb>;
 let subscription: Record<string, unknown>;
+/** The refunds Stripe lists for the payment. */
+let refunds: Record<string, unknown>[];
+let stripeCalls: string[];
 
 function seed(
   row: Record<string, unknown> = {},
@@ -72,6 +75,8 @@ function seed(
     Object.assign(order, {
       payment_status: "paid",
       paid_at: args.p_paid_at,
+      // The column's default, which the stand-in does not fill in.
+      refunded_cents: 0,
       stripe_payment_intent_id: args.p_payment_intent_id ?? null,
     });
     return { data: true, error: null };
@@ -139,19 +144,23 @@ const kinds = () => (db.tables.membership_events ?? []).map((e) => e.kind);
 
 beforeEach(() => {
   subscription = stripeSub();
+  refunds = [];
+  stripeCalls = [];
   seed();
   mocks.fulfill.mockReset().mockResolvedValue(null);
   mocks.send.mockReset().mockResolvedValue({ ok: true, id: "re_1" });
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) =>
-      Response.json(
-        url.includes("/invoice_payments")
-          ? { data: [{ payment: { payment_intent: "pi_1" } }] }
-          : subscription,
-      ),
-    ),
+    vi.fn(async (url: string, init?: { method?: string }) => {
+      stripeCalls.push(`${init?.method} ${new URL(url).pathname}`);
+      if (url.includes("/invoice_payments")) {
+        return Response.json({ data: [{ payment: { payment_intent: "pi_1" } }] });
+      }
+      if (url.includes("/refunds")) return Response.json({ data: refunds });
+      if (url.includes("/invoices?")) return Response.json({ data: [] });
+      return Response.json(subscription);
+    }),
   );
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -302,6 +311,101 @@ describe("invoice.paid", () => {
   });
 });
 
+describe("the date a renewal is paid through", () => {
+  const end = seconds("2027-08-31T12:00:00Z");
+  it.each([
+    ["the current line shape", { ...line("monthly", 999), period: { end } }],
+    [
+      "the older line shape",
+      { amount: 999, price: { product: STRIPE_PRODUCTS.monthly.id }, period: { end } },
+    ],
+  ])("comes from the invoice, in %s", async (_name, billed) => {
+    await paid({ lines: { data: [billed] } });
+    expect(db.tables.orders[0].context).toMatchObject({
+      paidThrough: "2027-08-31T12:00:00.000Z",
+    });
+  });
+
+  it("is not kept for a season pass, which has its season's dates", async () => {
+    seed({ plan: "season" });
+    await paid({ lines: { data: [{ ...line("season", 999), period: { end } }] } });
+    expect(db.tables.orders[0].context).not.toHaveProperty("paidThrough");
+  });
+});
+
+describe("a renewal refunded before it was recorded", () => {
+  const REFUNDED = "2027-08-01T15:00:00.000Z";
+  const refund = (amount: number, status = "succeeded") => ({
+    amount,
+    status,
+    created: seconds(REFUNDED),
+  });
+  const standing = () => [
+    {
+      id: "m1",
+      user_id: "u1",
+      order_id: db.tables.orders[0].id,
+      subscription_id: "s1",
+      starts_at: PAID_AT,
+      ends_at: "2027-09-01T12:00:00Z",
+      revoked_at: null,
+    },
+  ];
+  /** The grant is stood in for, so the period it would write is written here. */
+  const grants = () =>
+    mocks.fulfill.mockImplementation(async () => {
+      db.tables.membership_periods = standing();
+      return null;
+    });
+
+  it("ends as a refunded order with no access and no more charges", async () => {
+    refunds = [refund(999)];
+    grants();
+    const result = await paid();
+    expect(db.tables.orders[0]).toMatchObject({
+      payment_status: "refunded",
+      refunded_cents: 999,
+      refunded_at: REFUNDED,
+    });
+    expect(db.tables.membership_periods[0].revoked_at).toBe(REFUNDED);
+    expect(stripeCalls).toContain("DELETE /v1/subscriptions/sub_1");
+    expect(row()).toMatchObject({ status: "canceled", cancel_reason: "refund" });
+    expect(result.retry).toBeUndefined();
+    // One email, about the refund. No receipt and no review code for what was undone.
+    db.tables.orders[0].order_number = "FFB-100001";
+    await result.followUp?.();
+    const emails = db.tables.order_events.filter((e) => e.kind === "email_sent");
+    expect(emails.map((e) => (e.data as { template: string }).template)).toEqual(["E8"]);
+  });
+
+  it("records a part refund and leaves the access", async () => {
+    refunds = [refund(300), refund(200, "failed")];
+    grants();
+    await paid();
+    expect(db.tables.orders[0]).toMatchObject({ payment_status: "paid", refunded_cents: 300 });
+    expect(db.tables.membership_periods[0].revoked_at).toBeNull();
+    expect(row().status).toBe("active");
+  });
+
+  it("asks for a retry when the refunds cannot be read, and the retry records them", async () => {
+    refunds = [refund(999)];
+    grants();
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      url.includes("/refunds")
+        ? Promise.resolve(new Response("down", { status: 500 }))
+        : real(url, init),
+    );
+    const first = await paid();
+    expect(first).toMatchObject({ handled: true, retry: true });
+    expect(first.followUp).toBeTypeOf("function");
+    vi.stubGlobal("fetch", real);
+    expect((await paid()).retry).toBeUndefined();
+    expect(db.tables.orders[0].payment_status).toBe("refunded");
+    expect(db.tables.membership_periods[0].revoked_at).toBe(REFUNDED);
+  });
+});
+
 describe("a renewal that does not match the row", () => {
   it("records a renewal whose plan is off sale", async () => {
     db.tables.products.forEach((p) => (p.is_active = false));
@@ -412,6 +516,14 @@ describe("a Stripe subscription no row names", () => {
 });
 
 describe("invoice.payment_failed", () => {
+  // The email names a date only when it is still to come.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(PAID_AT) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("marks past due and emails once across retries", async () => {
     await run("invoice.payment_failed", invoice());
     await run("invoice.payment_failed", invoice());
@@ -437,7 +549,52 @@ describe("invoice.payment_failed", () => {
 
   it("names no date when no paid window stands", async () => {
     await run("invoice.payment_failed", invoice());
-    expect(mocks.send.mock.calls[0][0].text).not.toContain("continues through");
+    const { text } = mocks.send.mock.calls[0][0];
+    expect(text).toContain("You do not have Beacon Plus access right now.");
+    expect(text).not.toContain("continues");
+  });
+
+  const access = (patch: Record<string, unknown>) => ({
+    id: "m1",
+    user_id: "u1",
+    plan: "monthly",
+    subscription_id: "s1",
+    order_id: "o1",
+    starts_at: "2027-07-01T12:00:00Z",
+    ends_at: PAID_AT,
+    revoked_at: null,
+    ...patch,
+  });
+  const comp = {
+    id: "m2",
+    plan: "comp",
+    subscription_id: null,
+    order_id: null,
+    ends_at: "2028-01-01T05:00:00Z",
+  };
+
+  it.each([
+    ["other access that runs longer", [access({}), access(comp)], "December 31, 2027"],
+    [
+      "a season pass that starts inside the grace days",
+      [access({}), access({ ...comp, plan: "season", starts_at: "2027-08-03T04:00:00Z" })],
+      "December 31, 2027",
+    ],
+    ["the grace days alone", [access({})], "August 8, 2027"],
+  ])("gives the true end with %s", async (_name, periods, day) => {
+    seed({}, periods);
+    await run("invoice.payment_failed", invoice());
+    expect(mocks.send.mock.calls[0][0].text).toContain(`Your access continues through ${day}.`);
+  });
+
+  it.each([
+    ["every period was taken back", [access({ revoked_at: PAID_AT })], PAID_AT],
+    ["the notice arrives after the grace days", [access({})], "2027-08-20T12:00:00Z"],
+  ])("promises nothing when %s", async (_name, periods, now) => {
+    vi.setSystemTime(new Date(now));
+    seed({}, periods);
+    await run("invoice.payment_failed", invoice());
+    expect(mocks.send.mock.calls[0][0].text).toContain("You do not have Beacon Plus access right now.");
   });
 
   it("tries the email again after a failed send", async () => {
@@ -456,12 +613,49 @@ describe("customer.subscription.updated", () => {
   it.each([
     ["trialing", "active"],
     ["past_due", "past_due"],
-    ["unpaid", "canceled"],
   ])("maps %s to %s", async (from, to) => {
     subscription = stripeSub({ status: from, cancel_at_period_end: true });
     await run("customer.subscription.updated", subscription);
     expect(row()).toMatchObject({ status: to, cancel_at_period_end: true });
     expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("ends an unpaid subscription at Stripe, with one email", async () => {
+    seed({ status: "past_due", past_due_since: PAID_AT });
+    subscription = stripeSub({ status: "unpaid" });
+    await run("customer.subscription.updated", subscription);
+    expect(stripeCalls).toContain("DELETE /v1/subscriptions/sub_1");
+    expect(row()).toMatchObject({ status: "canceled", cancel_reason: "payment_failed" });
+    expect(row().canceled_at).toBeTruthy();
+    // The deleted event that canceling causes.
+    await run("customer.subscription.deleted", stripeSub({ status: "canceled" }));
+    expect(kinds().filter((k) => k === "subscription_ended")).toHaveLength(1);
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for a retry when an unpaid subscription cannot be canceled", async () => {
+    subscription = stripeSub({ status: "unpaid" });
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      init?.method === "DELETE"
+        ? Promise.resolve(new Response("down", { status: 500 }))
+        : real(url, init),
+    );
+    await expect(run("customer.subscription.updated", subscription)).rejects.toThrow("unpaid");
+    expect(row()).toMatchObject({ status: "active", cancel_reason: null });
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("ends one that is already over at Stripe, dated when it stopped", async () => {
+    subscription = stripeSub({ status: "canceled", ended_at: seconds("2027-07-30T12:00:00Z") });
+    await run("customer.subscription.updated", stripeSub());
+    expect(row()).toMatchObject({
+      status: "canceled",
+      cancel_reason: "customer",
+      canceled_at: "2027-07-30T12:00:00.000Z",
+    });
+    expect(kinds()).toContain("subscription_ended");
+    expect(mocks.send).toHaveBeenCalledTimes(1);
   });
 
   it("writes what Stripe says now, not what a late event says", async () => {

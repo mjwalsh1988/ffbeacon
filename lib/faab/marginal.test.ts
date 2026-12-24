@@ -375,6 +375,9 @@ describe("cut guards", () => {
     expect(result.dropCost).toBeNull();
     expect(result.dropOptions).toEqual([]);
     expect(result.dropNote).toMatch(/nobody on your roster/i);
+    expect(computeLineupSwap(guardInput({ candidateValue: 100, ownTeam: false })).dropNote).toMatch(
+      /nobody on this team's roster/i,
+    );
     // Deliberately names no one: the cheapest player to lose is the one the
     // guards just protected, so printing him would read as the suggestion we
     // refused to make.

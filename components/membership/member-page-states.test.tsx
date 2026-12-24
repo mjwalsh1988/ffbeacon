@@ -71,16 +71,29 @@ describe("the card button", () => {
 describe("the welcome", () => {
   it("names the review and links to League Pulse once confirmed", () => {
     const html = renderToStaticMarkup(
-      <MemberWelcome confirmed sentence="You have Beacon Plus. It renews." review="Basic" />,
+      <MemberWelcome confirmed started sentence="You have Beacon Plus. It renews." review="Basic" />,
     );
     expect(html).toContain(">You have Beacon Plus</h2>");
     expect(html).toContain("Your Basic Review code is on its way by email.");
     expect(html).toContain("Open League Pulse");
   });
 
+  it("does not say the buyer has access that has not begun", () => {
+    const html = renderToStaticMarkup(
+      <MemberWelcome
+        confirmed
+        started={false}
+        sentence="Your membership starts February 1, 2027."
+        review={null}
+      />,
+    );
+    expect(html).toContain(">Your payment went through</h2>");
+    expect(html).not.toContain("You have Beacon Plus");
+  });
+
   it("says the payment is going through before it is confirmed", () => {
     const html = renderToStaticMarkup(
-      <MemberWelcome confirmed={false} sentence="" review={null} />,
+      <MemberWelcome confirmed={false} started={false} sentence="" review={null} />,
     );
     expect(html).toContain("Your payment is going through");
     expect(html).toContain('href="/my-beacon/membership?welcome=1"');

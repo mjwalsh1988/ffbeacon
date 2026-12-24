@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   periods: [] as unknown[],
   declined: null as null | Record<string, unknown>,
   underway: false,
+  liveFails: false,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -30,7 +31,14 @@ vi.mock("@/lib/membership/renewing", async (original) => ({
   ...(await original<typeof import("@/lib/membership/renewing")>()),
   loadRenewalUnderway: async () => h.underway,
 }));
-vi.mock("@/lib/membership/store", () => ({ loadPeriods: async () => h.periods }));
+vi.mock("@/lib/membership/store", () => ({
+  loadPeriods: async () => h.periods,
+  loadPeriodPayments: async () => ({}),
+  loadLiveSubscription: async () => {
+    if (h.liveFails) throw new Error("down");
+    return null;
+  },
+}));
 vi.mock("@/lib/membership/settings", () => ({
   loadMembershipSettings: async () => mergeMembershipSettings({ sales: { enabled: true } }),
 }));
@@ -68,6 +76,20 @@ beforeEach(() => {
   h.periods = [];
   h.declined = null;
   h.underway = false;
+  h.liveFails = false;
+});
+
+describe("the plans", () => {
+  it("are dated from what the account already holds", async () => {
+    h.periods = [period("2027-03-01T05:00:00.000Z", "2027-04-01T04:00:00.000Z")];
+    expect((await loadPlusPage(NOW)).plans[0].access).toBe("Access from April 1, 2027, one month at a time.");
+  });
+
+  it("say they are for a new membership when the account cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.liveFails = true;
+    expect((await loadPlusPage(NOW)).accountNote).toContain("for a new membership");
+  });
 });
 
 describe("the member line", () => {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("@/app/tools/league-pulse/league-results", () => ({
@@ -41,6 +41,22 @@ vi.mock("@/lib/season-schedule", () => ({
     weeksCovered: [],
   })),
 }));
+
+const LIMIT = { firstSave: false, nextChangeAt: "2027-01-22T15:00:00.000Z" };
+const limitRead = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/sleeper-handle/limit", () => ({ loadSleeperSaveLimit: limitRead }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({}),
+  createAdminClient: () => ({}),
+}));
+vi.mock("@/lib/sleeper-handle/resolve", () => ({
+  signedInUserId: async () => "user-1",
+  loadSavedSleeperHandle: vi.fn(),
+  ensureSleeperUserId: vi.fn(),
+}));
+beforeEach(() => {
+  limitRead.mockReset().mockImplementation(async (id: string) => (id === "user-1" ? LIMIT : null));
+});
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -262,7 +278,20 @@ describe("CockpitLeagues", () => {
     expect(html).not.toContain("no longer has an account");
     expect(html).toContain('data-stub="save-handle-form"');
     expect(html).toContain('"defaultUsername":"beacon"');
+    // A saved username is a first save already made, so the real standing is said.
+    expect(html).toContain(`"limit":${JSON.stringify(LIMIT)}`);
     expect(html).not.toContain("league-results");
+  });
+
+  it("still shows the form when the standing cannot be read", async () => {
+    limitRead.mockRejectedValue(new Error("down"));
+    const html = unescape(await leaguesHtml(result({ handle: null, sleeperUserId: null, leagues: [] })));
+    expect(html).toContain('"limit":null');
+  });
+
+  it("does not read the standing when no save form is shown", async () => {
+    await leaguesHtml(result());
+    expect(limitRead).not.toHaveBeenCalled();
   });
 
   it("shows the one-step form when nothing is saved", async () => {
@@ -272,6 +301,7 @@ describe("CockpitLeagues", () => {
     expect(html).toContain("One step and your Signal is ready");
     expect(html).toContain('"label":"Your own Sleeper username"');
     expect(html).toContain('"submitLabel":"Save and open my Signal"');
+    expect(html).toContain(`"limit":${JSON.stringify(LIMIT)}`);
     expect(html).toContain(
       "We ask once. After this, every tool opens with your leagues loaded.",
     );
@@ -396,5 +426,23 @@ describe("CockpitLeagueCount", () => {
     ).toBe("");
     expect(await countHtml(Promise.resolve(null))).toBe("");
     expect(await countHtml(Promise.reject(new Error("boom")))).toBe("");
+  });
+});
+
+describe("CockpitLeagues, what a failed read may say", () => {
+  it("says the saved account could not be read, with no save form", async () => {
+    const html = await leaguesHtml(result({ handle: null, sleeperUserId: null, leagues: [], handleReadFailed: true }));
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("We could not read your saved Sleeper account right now. Reload the page.");
+    expect(html).not.toContain("save-handle-form");
+    expect(limitRead).not.toHaveBeenCalled();
+  });
+
+  it("points to contact only when another account holds the Sleeper account", async () => {
+    const failed = { sleeperUserId: null, handleLookupFailed: true, leagues: [] };
+    expect(await leaguesHtml(result(failed))).not.toContain('href="/contact"');
+    const html = await leaguesHtml(result({ ...failed, handleTaken: true }));
+    expect(html).toContain("If it is yours, contact us.");
+    expect(html).toContain('href="/contact"');
   });
 });

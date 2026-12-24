@@ -88,9 +88,9 @@ export function buildDonationReceiptEmail(receipt: DonationReceipt): {
     ),
     emailSubheading("What it does, and what it does not"),
     emailParagraph(
-      `It does not buy a feature, because there is nothing to buy. Everything on ` +
-        `${esc(SITE.name)} was already free, and it stays that way for you and for ` +
-        `everyone else.`,
+      `It does not buy a feature, and it does not change what your account can do. ` +
+        `It helps pay for the parts of ${esc(SITE.name)} that ` +
+        `are free.`,
     ),
     emailParagraph(
       `A donation is a gift rather than a purchase, so it is final and is not ` +
@@ -120,7 +120,7 @@ export function buildDonationReceiptEmail(receipt: DonationReceipt): {
     "",
     "What it does, and what it does not",
     "",
-    `It does not buy a feature, because there is nothing to buy. Everything on ${SITE.name} was already free, and it stays that way for you and for everyone else.`,
+    `It does not buy a feature, and it does not change what your account can do. It helps pay for the parts of ${SITE.name} that are free.`,
     "",
     `A donation is a gift rather than a purchase, so it is final and is not refunded, and it is not tax deductible. That does not affect any right you have under your local consumer law or your card network's rules. The full wording is in the Terms of Service: ${EMAIL_SITE_URL}/terms`,
     "",

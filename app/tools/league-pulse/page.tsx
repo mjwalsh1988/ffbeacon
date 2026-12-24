@@ -11,19 +11,32 @@ import { guestListNoticeCount } from "./guest-list-notice";
 import { SaveHandleNotice } from "@/components/sleeper-handle/save-handle-notice";
 import { noticeNextPath as buildNoticeNextPath } from "@/components/sleeper-handle/notice-next-path";
 import { ScrollToResults } from "./scroll-to-results";
+import { LookedUpUnavailable } from "./looked-up-unavailable";
+import { SleeperUnavailable } from "@/components/sleeper-unavailable";
 import { StepRail } from "./step-rail";
 import { WrittenSections } from "./written-sections";
 import {
-  getSleeperUser,
-  getSleeperLeagues,
   currentNflSeason,
+  getSleeperLeaguesOrNull,
+  lookupSleeperUser,
+  type SleeperLeague,
 } from "@/lib/sleeper";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createClient } from "@/lib/supabase/server";
 import {
   resolveHandleGate,
   resolveSleeperViewer,
 } from "@/lib/sleeper-handle/resolve";
-import { gateViewer, viewerLinkUsername } from "@/lib/sleeper-handle/types";
+import {
+  gateHandle,
+  gateViewer,
+  viewerLinkUsername,
+  withReadFailed,
+} from "@/lib/sleeper-handle/types";
+import {
+  INVALID_HANDLE_MESSAGE,
+  normalizeSleeperHandle,
+} from "@/lib/sleeper-handle/validate";
 import { deriveStatusVariant } from "@/lib/sleeper-to-format";
 import { resolveSourceSlug } from "@/lib/preferences";
 import {
@@ -55,14 +68,32 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+const PATH = "/tools/league-pulse";
+const ERROR_ID = "league-pulse-error";
+
+/** Address lookups per visitor per minute, signed out included. */
+const LOOKUP_MAX = 20;
+const LOOKUP_WINDOW_SECONDS = 60;
+
+/** Nothing about the username: the limit was reached. */
+const THROTTLED_MESSAGE =
+  "That was a lot of lookups in a short time. Wait a minute, then reload the page.";
+
 export default async function LeaguePulsePage({
   searchParams,
 }: {
-  searchParams: Promise<{ username?: string; season?: string }>;
+  searchParams: Promise<{
+    username?: string | string[];
+    season?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
-  const usernameInput = params.username?.trim();
-  const season = params.season?.trim() || currentNflSeason();
+  const usernameInput = [params.username].flat()[0]?.trim();
+  // The season goes into a Sleeper address, so only four digits are taken from
+  // the page's own. Anything else is the current season.
+  const seasonParam = [params.season].flat()[0]?.trim() ?? "";
+  const requestedSeason = /^\d{4}$/.test(seasonParam) ? seasonParam : null;
+  const season = requestedSeason ?? currentNflSeason();
 
   // Before any lookup: a suspended account reads as a guest to the resolver
   // below, which would let a `?username=` link spend Sleeper requests for it.
@@ -87,7 +118,11 @@ export default async function LeaguePulsePage({
   // was a second `getSleeperUser` in the same render whenever the first one
   // failed, on a page that is force-dynamic and has no boundary in front of
   // it, and the lookup further down would then make a third.
-  const gate = await resolveHandleGate(supabase, params.username);
+  let accountUnread = false;
+  const resolvedGate = await resolveHandleGate(supabase, params.username, {
+    onReadFailed: () => void (accountUnread = true),
+  });
+  const gate = withReadFailed(resolvedGate, accountUnread);
 
   // D2: the URL wins, then the saved handle, then nothing. `gateViewer` answers
   // that for the two states carrying an identity; a signed-out reader following
@@ -96,8 +131,9 @@ export default async function LeaguePulsePage({
   const viewer =
     gateViewer(gate) ?? (await resolveSleeperViewer(supabase, params.username));
 
-  // Drives the "sign in to save" copy and the bottom CTA, nothing else.
-  const isLoggedIn = gate.kind !== "guest";
+  // Drives the "sign in to save" copy and the bottom CTA, nothing else. A reader
+  // we could not check may well be signed in, so they are not asked to.
+  const isLoggedIn = gate.kind !== "guest" || accountUnread;
 
   // What we actually look up. A signed-in reader who has already told us their
   // handle should not have to press a button to be told what we already know,
@@ -112,17 +148,29 @@ export default async function LeaguePulsePage({
   // Where the save notice's sign-in link comes back to: this page with the
   // username and season it was opened with, so a guest who creates an account
   // lands on the leagues they were looking at.
-  const noticeNextPath = buildNoticeNextPath("/tools/league-pulse", {
+  const noticeNextPath = buildNoticeNextPath(PATH, {
     username: usernameInput,
-    season: params.season,
+    season: requestedSeason,
   });
+  // Set when the leagues on screen are not the reader's own saved account, so
+  // every label can name the person they belong to.
+  const lookedUp =
+    usernameInput &&
+    usernameInput.toLowerCase() !== gateHandle(gate)?.username.toLowerCase()
+      ? usernameInput
+      : null;
 
   // The saved identity already carries these for a reader who saved one, which
   // is what lets the lookup below be a single Sleeper call.
   let sleeperUserId = viewer?.sleeperUserId ?? null;
   let sleeperDisplayName = viewer?.displayName ?? null;
-  let leagues: Awaited<ReturnType<typeof getSleeperLeagues>> = [];
+  let leagues: SleeperLeague[] = [];
+  // The league list request failed, which is never evidence of zero leagues.
+  let leaguesFailed = false;
   let error: string | null = null;
+  // True when Sleeper answered that the saved account is not there any more,
+  // the one failure the reader has to act on.
+  let savedHandleGone = false;
 
   // Where this user's own team stands in each league, for the leagues we have
   // already pulsed. Read-only: the entry point never syncs on render, so leagues
@@ -133,23 +181,47 @@ export default async function LeaguePulsePage({
   const resolvedSource = await resolveSourceSlug(supabase, undefined);
 
   if (lookupUsername) {
-    // D3: with the cached id in hand this is ONE Sleeper call, not two. A
-    // Sleeper user id never changes, so it stays correct even for a reader who
-    // renamed themselves after saving.
-    if (!sleeperUserId) {
-      const user = await getSleeperUser(lookupUsername);
-      if (user) {
-        sleeperUserId = user.user_id;
-        sleeperDisplayName = user.display_name ?? null;
+    // Validate, then claim a slot, then ask Sleeper. A lookup from the address
+    // works signed out and costs a script nothing to repeat, so it is metered.
+    // A plain visit with a stored id is one call and is not.
+    const name = normalizeSleeperHandle(lookupUsername);
+    if (searchWasRequested && !name) {
+      error = INVALID_HANDLE_MESSAGE;
+    } else if (
+      (searchWasRequested || !sleeperUserId) &&
+      !(await claimRateLimitSlot({
+        bucket: "league_pulse_lookup",
+        max: LOOKUP_MAX,
+        windowSeconds: LOOKUP_WINDOW_SECONDS,
+      }))
+    ) {
+      error = THROTTLED_MESSAGE;
+    } else if (!sleeperUserId) {
+      // D3: with the cached id in hand this is ONE Sleeper call, not two. A
+      // Sleeper user id never changes, so it stays correct even for a reader
+      // who renamed themselves after saving.
+      const lookup = name
+        ? await lookupSleeperUser(name)
+        : ({ status: "not_found" } as const);
+      if (lookup.status === "found") {
+        sleeperUserId = lookup.user.user_id;
+        sleeperDisplayName = lookup.user.display_name ?? null;
+      } else if (lookup.status === "failed") {
+        error = `Sleeper did not answer, so we could not look up "${lookupUsername}". Reload the page in a minute.`;
+      } else if (searchWasRequested) {
+        error = `No Sleeper user found for "${lookupUsername}".`;
+      } else {
+        savedHandleGone = true;
+        error = `Sleeper has no user called "${lookupUsername}" now. If you changed your Sleeper username, save the new one under Change my Sleeper account.`;
       }
     }
 
-    if (!sleeperUserId) {
-      error = searchWasRequested
-        ? `No Sleeper user found for "${lookupUsername}".`
-        : `We could not load your saved Sleeper handle, "${lookupUsername}". Sleeper may be down, or the account may have been renamed. Search below to try another.`;
-    } else {
-      leagues = await getSleeperLeagues(sleeperUserId, season);
+    if (error) {
+      sleeperUserId = null;
+    } else if (sleeperUserId) {
+      const answer = await getSleeperLeaguesOrNull(sleeperUserId, season);
+      leaguesFailed = answer === null;
+      leagues = answer ?? [];
       if (leagues.length > 0) {
         const statusMap = await loadSearchedTeamStatuses(
           supabase,
@@ -183,9 +255,17 @@ export default async function LeaguePulsePage({
   // The card is on screen for these two states, so it carries the "your saved
   // handle no longer resolves" sentence and opens its own form (D3). The page
   // does not also print it underneath: one failure, said once.
+  // Only an account that is gone opens the form. A Sleeper that did not answer
+  // says nothing about the saved username.
   const savedHandleFailed =
-    gate.kind === "member-saved" && Boolean(lookupUsername) && !sleeperUserId;
+    gate.kind === "member-saved" && !searchWasRequested && error !== null;
+  const savedHandleStatus = savedHandleGone ? "failed" : "idle";
   const pageError = savedHandleFailed ? null : error;
+  // The same lookup again, for a retry.
+  const retryHref = buildNoticeNextPath(PATH, {
+    username: usernameInput,
+    season: requestedSeason,
+  });
 
   // A reader with a handle on file has already done the connecting, so the
   // cockpit around the card (icon badge, eyebrow, blurb, step rail, panel
@@ -249,25 +329,20 @@ export default async function LeaguePulsePage({
                   label has to resolve to a real node, and the document outline
                   still needs the h2 above the card's h3. */}
               <h2 id="sync-heading" className="sr-only">
-                Your Sleeper account
+                {lookedUp ? "Sleeper account" : "Your Sleeper account"}
               </h2>
               <PulseHandleGate
                 state={gate}
                 defaultUsername={lookupUsername}
                 defaultSeason={season}
                 nextPath={noticeNextPath}
-                status={savedHandleFailed ? "failed" : "idle"}
+                status={savedHandleStatus}
                 statusMessage={savedHandleFailed ? error : null}
                 clearHref={`/tools/league-pulse?season=${encodeURIComponent(season)}`}
                 compact
               />
               {pageError && (
-                <p
-                  role="alert"
-                  className="mt-4 border-l-2 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger"
-                >
-                  {pageError}
-                </p>
+                <LookupError className="mt-4">{pageError}</LookupError>
               )}
             </div>
           ) : (
@@ -306,7 +381,7 @@ export default async function LeaguePulsePage({
                     // A guest with a league list gets the notice above that
                     // list instead, so it is on the page once.
                     hideNotice={guestNoticeCount !== null}
-                    status={savedHandleFailed ? "failed" : "idle"}
+                    status={savedHandleStatus}
                     statusMessage={savedHandleFailed ? error : null}
                     // Dropping the param is what hands the page back to the saved
                     // handle, so the way out of a shared link is a plain link.
@@ -315,12 +390,7 @@ export default async function LeaguePulsePage({
                 </div>
 
                 {pageError && (
-                  <p
-                    role="alert"
-                    className="mt-6 border-l-2 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger"
-                  >
-                    {pageError}
-                  </p>
+                  <LookupError className="mt-6">{pageError}</LookupError>
                 )}
               </div>
               <div className="mt-6">
@@ -330,7 +400,36 @@ export default async function LeaguePulsePage({
           )}
         </section>
 
-        {sleeperUserId && (
+        {/* A lookup is a full page load, so the page takes the reader to what
+            it found: this message, or the heading further down. */}
+        {searchWasRequested && pageError && (
+          <ScrollToResults targetId={ERROR_ID} headingId={ERROR_ID} />
+        )}
+
+        {sleeperUserId && leaguesFailed && (
+          <div id="league-results" className="scroll-mt-4 pt-10">
+            {searchWasRequested && (
+              <ScrollToResults
+                targetId="league-results"
+                headingId="results-heading"
+              />
+            )}
+            {lookedUp ? (
+              <LookedUpUnavailable
+                username={lookedUp}
+                href={retryHref}
+                headingId="results-heading"
+              />
+            ) : (
+              <SleeperUnavailable
+                href={retryHref}
+                headingId="results-heading"
+              />
+            )}
+          </div>
+        )}
+
+        {sleeperUserId && !leaguesFailed && (
           <section
             id="league-results"
             aria-labelledby="results-heading"
@@ -352,7 +451,9 @@ export default async function LeaguePulsePage({
             >
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <SectionEyebrow>Your leagues</SectionEyebrow>
+                  <SectionEyebrow>
+                    {lookedUp ? `Leagues of @${lookedUp}` : "Your leagues"}
+                  </SectionEyebrow>
                   <h2
                     id="results-heading"
                     className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"
@@ -392,6 +493,7 @@ export default async function LeaguePulsePage({
                     leagues={leagues}
                     season={season}
                     sleeperUsername={viewerLinkUsername(viewer)}
+                    lookedUpUsername={lookedUp}
                     teamStatuses={teamStatuses}
                     teamStatusesFailed={teamStatusesFailed}
                     sourceSlug={resolvedSource.slug}
@@ -402,7 +504,7 @@ export default async function LeaguePulsePage({
           </section>
         )}
 
-        <Intro isMember={isMember} showSaveHint={!showsIdentityCard} />
+        <Intro isMember={isMember} showSaveHint={!isLoggedIn} />
 
         {!isLoggedIn && <CtaSection />}
 
@@ -449,7 +551,7 @@ function Intro({
   showSaveHint,
 }: {
   isMember: boolean;
-  /** False once a handle is on file: the pitch has already been taken up. */
+  /** For guests only. A signed-in reader has the save form or a saved account. */
   showSaveHint: boolean;
 }) {
   return (
@@ -586,6 +688,27 @@ function CtaSection() {
 }
 
 /* ---------- Shared ---------- */
+
+/**
+ * Why a lookup from the address found nothing. No alert role: it is in the
+ * first HTML, where one is not reliably read, and focus moves here instead.
+ */
+function LookupError({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <p
+      id={ERROR_ID}
+      className={`${className} scroll-mt-4 border-l-2 border-signal-danger pl-3 text-[15px] font-semibold text-signal-danger`}
+    >
+      {children}
+    </p>
+  );
+}
 
 function SectionEyebrow({ children }: { children: React.ReactNode }) {
   return (

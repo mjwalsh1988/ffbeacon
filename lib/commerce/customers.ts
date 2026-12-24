@@ -22,9 +22,28 @@ export type Customer = {
   memberSince: string | null;
 };
 
-export async function lookupCustomers(
+type UserIds = Array<string | null | undefined>;
+
+/** For a page: a failed read is logged and shows as a customer with no email. */
+export function lookupCustomers(admin: Client, userIds: UserIds): Promise<Map<string, Customer>> {
+  return readCustomers(admin, userIds, false);
+}
+
+/**
+ * The same answer, but a failed read throws. For a sender that would otherwise take
+ * the failure for an account with no email address and never try again.
+ */
+export function lookupCustomersStrict(
   admin: Client,
-  userIds: Array<string | null | undefined>,
+  userIds: UserIds,
+): Promise<Map<string, Customer>> {
+  return readCustomers(admin, userIds, true);
+}
+
+async function readCustomers(
+  admin: Client,
+  userIds: UserIds,
+  strict: boolean,
 ): Promise<Map<string, Customer>> {
   const ids = [...new Set(userIds.filter((id): id is string => Boolean(id)))];
   const result = new Map<string, Customer>();
@@ -36,6 +55,7 @@ export async function lookupCustomers(
   ]);
   if (identities.error) console.error("[orders] identity lookup failed", identities.error.message);
   if (prefs.error) console.error("[orders] preferences lookup failed", prefs.error.message);
+  if (strict && (identities.error || prefs.error)) throw new Error("The customer lookup failed.");
 
   const auth = new Map((identities.data ?? []).map((row) => [row.user_id, row]));
   const names = new Map((prefs.data ?? []).map((row) => [row.user_id, row]));
@@ -62,7 +82,10 @@ export async function lookupCustomers(
   return result;
 }
 
-/** Accounts whose email contains `q`, newest first. */
+/**
+ * Accounts whose email contains `q`, newest first. Throws when the read fails, so a
+ * failure is never reported as "no customer has that address".
+ */
 export async function searchCustomers(
   admin: Client,
   q: string,
@@ -76,7 +99,7 @@ export async function searchCustomers(
   });
   if (error) {
     console.error("[orders] customer search failed", error.message);
-    return [];
+    throw new Error("The customer search failed.");
   }
   return (data ?? []).map((row) => ({ userId: row.user_id, email: row.email }));
 }

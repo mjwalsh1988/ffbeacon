@@ -3,6 +3,7 @@
 import { Target } from "lucide-react";
 import { rungsForGoal, winPercent, type BidView } from "./bid-view";
 import type { GoalKey } from "@/lib/faab/types";
+import { teamWords } from "@/lib/faab/team-words";
 
 /**
  * The answer, in three numbers and two sentences.
@@ -25,6 +26,7 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
   const other =
     goal === "value" ? view.ladder.bidsByGoal.sure : view.ladder.bidsByGoal.value;
   const otherWin = winPercent(other);
+  const w = teamWords(view.ownTeam);
 
   return (
     <div className="mt-4">
@@ -40,17 +42,17 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
       </p>
 
       <p className="mt-2 text-sm text-ink-subtle">
-        {pctOfTotal}% of the league&apos;s full budget. Leaves you{" "}
+        {pctOfTotal}% of the league&apos;s full budget. Leaves {w.you}{" "}
         {rungs.budgetAfterBid} FAAB.
       </p>
 
       <p className="mt-3 text-base leading-normal text-ink">
-        Worth up to {rungs.walkAway.dollars} FAAB to you. Above that, let him go.
+        Worth up to {rungs.walkAway.dollars} FAAB to {w.you}. Above that, let him go.
       </p>
 
       {goal === "sure" && overWorth > 0 && (
         <p className="mt-1.5 text-base leading-normal text-ink-muted">
-          That is {overWorth} over his worth to you, the price of making sure.
+          That is {overWorth} over his worth to {w.you}, the price of making sure.
         </p>
       )}
 
@@ -58,7 +60,7 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
         <p className="mt-4 flex items-start gap-2 text-base leading-normal text-ink">
           <Target aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
           <span>
-            He will likely cost more than he is worth to you. Bid{" "}
+            He will likely cost more than he is worth to {w.you}. Bid{" "}
             {rungs.walkAway.dollars} and let him go above it.
           </span>
         </p>

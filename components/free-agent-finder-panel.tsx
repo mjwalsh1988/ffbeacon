@@ -51,7 +51,8 @@ type FinderProps = {
   syncedLeagueCount: number;
   /**
    * Set only when these are the leagues of a username the reader looked up. It
-   * goes on the league links, and names that person's team.
+   * goes on the league links, and names that person's team and leagues in place
+   * of "your".
    */
   sleeperUsername: string | null;
 };
@@ -124,7 +125,7 @@ export function FreeAgentFinder({
     // guessing by name would put a wrong answer under a confident heading.
     if (!next.sleeperId) {
       setError(
-        `We do not have a Sleeper id for ${next.name}, so we cannot check him against your rosters.`,
+        `We do not have a Sleeper id for ${next.name}, so we cannot check him against any roster.`,
       );
       return;
     }
@@ -160,10 +161,11 @@ export function FreeAgentFinder({
         synced={syncedLeagueCount}
         total={totalLeagues}
         placement={placement}
+        sleeperUsername={sleeperUsername}
       />
 
       {syncedLeagueCount === 0 ? (
-        <EmptyState placement={placement} />
+        <EmptyState placement={placement} sleeperUsername={sleeperUsername} />
       ) : (
         <>
           <PlayerCombobox onSelect={runSearch} />
@@ -193,6 +195,7 @@ export function FreeAgentFinder({
                 report={report}
                 playerName={player.name}
                 reserveNotice={reserveNotice}
+                sleeperUsername={sleeperUsername}
               />
             ) : null}
           </div>
@@ -210,8 +213,31 @@ export function FreeAgentFinder({
   );
 }
 
-/** Where to send a reader who needs to sync a league, by placement. */
-function SyncHint({ placement }: { placement: FinderPlacement }) {
+/**
+ * Where to send a reader who needs to sync a league, by placement. Sync all
+ * reads the reader's own saved account only, so a looked-up username gets a way
+ * to open that person's leagues in its place.
+ */
+function SyncHint({
+  placement,
+  sleeperUsername,
+}: {
+  placement: FinderPlacement;
+  sleeperUsername: string | null;
+}) {
+  if (sleeperUsername) {
+    return (
+      <>
+        <Link
+          href={`/tools/league-pulse?username=${encodeURIComponent(sleeperUsername)}`}
+          className="font-medium text-accent underline underline-offset-2 hover:text-accent/80 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          Find the leagues of @{sleeperUsername} in League Pulse
+        </Link>
+        , and each one you open there joins the next search.
+      </>
+    );
+  }
   if (placement === "panel") {
     return <>Press Sync all, or open a league, and it joins the next search.</>;
   }
@@ -241,10 +267,12 @@ function SyncNotice({
   synced,
   total,
   placement,
+  sleeperUsername,
 }: {
   synced: number;
   total: number;
   placement: FinderPlacement;
+  sleeperUsername: string | null;
 }) {
   const missing = Math.max(0, total - synced);
   const share = total > 0 ? Math.min(100, Math.round((synced / total) * 100)) : 0;
@@ -261,7 +289,9 @@ function SyncNotice({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-ink">
-          This searches your synced leagues only.
+          {sleeperUsername
+            ? `This searches the synced leagues of @${sleeperUsername} only.`
+            : "This searches your synced leagues only."}
         </p>
         {/* The bar repeats the "N of M" sentence beside it, so it is decorative. */}
         <div
@@ -283,8 +313,13 @@ function SyncNotice({
               {" "}
               The other {missing} {missing === 1 ? "one has" : "ones have"} no
               rosters stored, so this cannot say who is on them.{" "}
-              <SyncHint placement={placement} />
+              <SyncHint
+                placement={placement}
+                sleeperUsername={sleeperUsername}
+              />
             </>
+          ) : sleeperUsername ? (
+            ` Every league @${sleeperUsername} is in can be answered.`
           ) : (
             " Every league you are in can be answered."
           )}
@@ -574,10 +609,12 @@ export function SearchAnswer({
   report,
   playerName,
   reserveNotice,
+  sleeperUsername = null,
 }: {
   report: FreeAgentReport;
   playerName: string;
   reserveNotice: string | null;
+  sleeperUsername?: string | null;
 }) {
   return (
     <>
@@ -586,7 +623,11 @@ export function SearchAnswer({
           {reserveNotice}
         </p>
       )}
-      <ReportSummary report={report} playerName={playerName} />
+      <ReportSummary
+        report={report}
+        playerName={playerName}
+        sleeperUsername={sleeperUsername}
+      />
     </>
   );
 }
@@ -595,16 +636,19 @@ export function SearchAnswer({
 function ReportSummary({
   report,
   playerName,
+  sleeperUsername,
 }: {
   report: FreeAgentReport;
   playerName: string;
+  sleeperUsername: string | null;
 }) {
   const { leagues, freeCount, rosteredCount } = report;
 
   if (leagues.length === 0) {
     return (
       <p className="border border-dashed border-line bg-ground/40 px-4 py-4 text-sm leading-relaxed text-ink-muted">
-        We could not read your rosters just now, so there is no answer to give.
+        We could not read {sleeperUsername ? "those" : "your"} rosters just now,
+        so there is no answer to give.
         Close this and open it again, and if it keeps happening the leagues
         probably need a sync.
       </p>
@@ -617,6 +661,7 @@ function ReportSummary({
       freeCount={freeCount}
       rosteredCount={rosteredCount}
       total={leagues.length}
+      sleeperUsername={sleeperUsername}
     />
   );
 }
@@ -634,11 +679,14 @@ export function AvailabilityMeter({
   freeCount,
   rosteredCount,
   total,
+  sleeperUsername = null,
 }: {
   playerName: string;
   freeCount: number;
   rosteredCount: number;
   total: number;
+  /** Whose leagues were searched, when they are not the reader's own. */
+  sleeperUsername?: string | null;
 }) {
   const cells = Math.min(total, 40);
   // Rounded to the cell count, but never so far that a real free league draws
@@ -653,8 +701,9 @@ export function AvailabilityMeter({
         <span className="font-mono text-lg font-bold tabular-nums text-signal-success">
           {freeCount}
         </span>{" "}
-        of your {total} searched {total === 1 ? "league" : "leagues"}, and
-        rostered in{" "}
+        of {sleeperUsername ? "the" : "your"} {total} searched{" "}
+        {total === 1 ? "league" : "leagues"}
+        {sleeperUsername ? ` of @${sleeperUsername}` : ""}, and rostered in{" "}
         <span className="font-mono font-bold tabular-nums text-ink">
           {rosteredCount}
         </span>
@@ -695,7 +744,7 @@ function ReportList({
     <>
       <ul
         role="list"
-        aria-label={`Your leagues, and whether ${playerName} is a free agent in each. Free agents first.`}
+        aria-label={`${sleeperUsername ? `The leagues of @${sleeperUsername}` : "Your leagues"}, and whether ${playerName} is a free agent in each. Free agents first.`}
         className="mt-3 space-y-2"
       >
         {leagues.map((league) => (
@@ -807,14 +856,20 @@ function LeagueRow({
   );
 }
 
-function EmptyState({ placement }: { placement: FinderPlacement }) {
+function EmptyState({
+  placement,
+  sleeperUsername,
+}: {
+  placement: FinderPlacement;
+  sleeperUsername: string | null;
+}) {
   return (
     <div className="border border-dashed border-line bg-ground/40 p-5">
       <p className="text-sm font-semibold text-ink">Nothing to search yet.</p>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
         Availability is worked out from the rosters we have already stored, so a
         league has to be synced before it can be searched.{" "}
-        <SyncHint placement={placement} />
+        <SyncHint placement={placement} sleeperUsername={sleeperUsername} />
       </p>
     </div>
   );

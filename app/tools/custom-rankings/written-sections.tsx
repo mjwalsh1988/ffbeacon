@@ -67,7 +67,7 @@ export function buildRankerFaq(p: RankerWrittenProps): FaqAccordionItem[] {
     },
     {
       question: "Is it free?",
-      answer: "Yes. Everything on FF Beacon is free.",
+      answer: "Yes. Building and saving your own rankings is free.",
     },
   ];
 }

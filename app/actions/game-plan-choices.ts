@@ -9,6 +9,9 @@
  * in, entitled, and the team proven to be theirs), the save limit, then the ids
  * against the league as stored. Nothing in the request is taken as proof of who
  * is asking or whose team it is.
+ *
+ * The choices are written with the service role client, behind all of the above.
+ * The passes are written with the reader's own session client.
  */
 
 import { z } from "zod";
@@ -18,6 +21,7 @@ import {
   EMPTY_CHOICES,
   listLength,
   MAX_CHOICES_PER_LIST,
+  MAX_PICK_KEYS_LENGTH,
   type ChoiceChange,
   type GamePlanChoices,
 } from "@/lib/league-blueprint/choices";
@@ -33,7 +37,7 @@ import { BLUEPRINT_POSITIONS } from "@/lib/league-blueprint/default-settings";
 import { isFrozenSeason } from "@/lib/league-blueprint/league-kind";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { clearDeclines, loadDeclinedKeys, recordDecline } from "@/lib/trade-finder-declines";
+import { clearDeclines, recordDecline } from "@/lib/trade-finder-declines";
 import { isValidSuggestionKey } from "@/lib/trade-finder/fingerprint";
 
 const SAVES_PER_MINUTE = 30;
@@ -61,7 +65,8 @@ export type SaveChoiceInput = { sleeperLeagueId: string; rosterId: number; chang
 
 export type SaveChoiceResult =
   | { ok: true; choices: GamePlanChoices; passes: number }
-  | { ok: false; error: string };
+  /** `stored` is what is saved now, when part of the change went through. */
+  | { ok: false; error: string; stored?: { choices: GamePlanChoices; passes: number } };
 
 const ACCESS_ERROR = {
   "signed-out": "Sign in to save choices for your team.",
@@ -69,10 +74,12 @@ const ACCESS_ERROR = {
   "not-own-team": "You can set choices for your own team only.",
   "unknown-team":
     "We could not tell which team in this league is yours. Save your Sleeper username in My Beacon, then try again.",
+  "access-unread": "We could not check your membership right now. Nothing was saved. Try again in a minute.",
   "team-unread": "We could not check which team is yours just now. Nothing was saved. Try again in a minute.",
 } as const;
 
 const NOT_SAVED = "That was not saved. Try again.";
+const PASSES_KEPT = "Your choices were cleared, but the trade ideas you passed on were not. Try again.";
 const refuse = (error: string): SaveChoiceResult => ({ ok: false, error });
 
 /** Why an addition is not allowed in this league, or null when it is. */
@@ -130,14 +137,6 @@ export async function saveGamePlanChoice(raw: SaveChoiceInput): Promise<SaveChoi
 
     const session = await createClient();
     const { userId } = access;
-    if (change.kind === "pass") {
-      if (!(await recordDecline(session, { userId, sleeperLeagueId, suggestionKey: change.key }))) {
-        return refuse(NOT_SAVED);
-      }
-    } else if (change.kind === "restore-passes" || change.kind === "reset") {
-      if (!(await clearDeclines(session, { userId, sleeperLeagueId }))) return refuse(NOT_SAVED);
-    }
-
     if (change.kind === "add" || change.kind === "direction") {
       const bad = badAddition(change, await loadChoiceOptions(admin, league, rosterId), rosterId);
       if (bad) return refuse(bad);
@@ -145,20 +144,35 @@ export async function saveGamePlanChoice(raw: SaveChoiceInput): Promise<SaveChoi
     // Twice, because another tab can save between the read and the write. The
     // change is then redone on what that tab stored.
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      // Read after the passes moved, so the count handed back is the new one.
-      const saved = await loadMemberChoices(admin, league, rosterId);
+      // Read before anything is written, so a failed read is a plain "not saved"
+      // and the count handed back is never a guess.
+      const saved = await loadMemberChoices(admin, league, rosterId, access);
       if (saved.kind !== "ready") return refuse(NOT_SAVED);
-      if (change.kind === "pass" || change.kind === "restore-passes") {
-        return { ok: true, choices: saved.choices, passes: saved.passedKeys.length };
+      const passes = saved.passedKeys.length;
+      if (change.kind === "pass") {
+        if (!(await recordDecline(session, { userId, sleeperLeagueId, suggestionKey: change.key }))) {
+          return refuse(NOT_SAVED);
+        }
+        const again = saved.passedKeys.includes(change.key);
+        return { ok: true, choices: saved.choices, passes: again ? passes : passes + 1 };
+      }
+      if (change.kind === "restore-passes") {
+        if (!(await clearDeclines(session, { userId, sleeperLeagueId }))) return refuse(NOT_SAVED);
+        return { ok: true, choices: saved.choices, passes: 0 };
       }
       const next = change.kind === "reset" ? EMPTY_CHOICES : applyChange(saved.choices, change);
       if (change.kind === "add" && listLength(next, change.list) > MAX_CHOICES_PER_LIST) {
         return refuse(`That list holds ${MAX_CHOICES_PER_LIST}. Remove one to add another.`);
       }
-      // A reset keeps an empty row, so last season's choices do not come back.
-      if (await writeChoices(session, { userId, leagueRowId: league.id, rosterId }, next, saved.version)) {
-        return { ok: true, choices: next, passes: (await loadDeclinedKeys(session, sleeperLeagueId)).length };
+      if (change.kind === "add" && next.neverTradePickKeys.join(",").length > MAX_PICK_KEYS_LENGTH) {
+        return refuse("Your list of draft picks is too long. Remove one, then try again.");
       }
+      // A reset keeps an empty row, so last season's choices do not come back.
+      if (!(await writeChoices(admin, { userId, leagueRowId: league.id, rosterId }, next, saved.version))) continue;
+      if (change.kind !== "reset") return { ok: true, choices: next, passes };
+      // Passes cannot be brought back, so they go only once the choices are cleared.
+      if (await clearDeclines(session, { userId, sleeperLeagueId })) return { ok: true, choices: next, passes: 0 };
+      return { ok: false, error: PASSES_KEPT, stored: { choices: next, passes } };
     }
     return refuse(NOT_SAVED);
   } catch (err) {

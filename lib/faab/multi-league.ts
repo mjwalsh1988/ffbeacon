@@ -36,6 +36,8 @@ type ServiceClient = SupabaseClient<Database>;
 export const MAX_PRICED_LEAGUES = 10;
 
 export type MultiLeagueInput = {
+  /** False when the leagues belong to an account the reader looked up. Wording only. */
+  ownTeam?: boolean;
   /** Sleeper league ids to consider, in the reader's own order. */
   sleeperLeagueIds: string[];
   sleeperUserId: string;
@@ -107,12 +109,13 @@ export async function calculateAcrossLeagues(
         status: "error",
         report: null,
         rosteredBy: null,
-        message: "We could not find your team in this league.",
+        message: `We could not find ${input.ownTeam === false ? "that" : "your"} team in this league.`,
       });
       continue;
     }
 
     const outcome = await calculateLeagueFaab(supabase, {
+      ownTeam: input.ownTeam,
       leagueRowId: league.rowId,
       sleeperRosterId: Number(ownRoster.sleeper_roster_id),
       candidateSleeperId: input.candidateSleeperId,

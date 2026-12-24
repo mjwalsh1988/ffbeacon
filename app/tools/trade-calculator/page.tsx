@@ -10,6 +10,7 @@ import { FFBEACON_SOURCE_SLUG, supportedFormats } from "@/lib/signal-check/forma
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import { describeSource, getAvailableSources } from "@/lib/source";
 import { isSignedIn, loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
+import { ACCOUNT_UNREAD_MESSAGE } from "@/lib/sleeper-handle/types";
 import { CalculatorSlot } from "./calculator-slot";
 import { loadOfferState, publicOffer } from "@/lib/commerce/offer";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
@@ -102,7 +103,10 @@ export default async function SignalCheckPage({
   // link that named someone else's handle would not change what it imports.
   const cookieClient = await createClient();
   const signedIn = await isSignedIn(cookieClient);
-  const savedHandle = signedIn ? await loadSavedSleeperHandle(cookieClient) : null;
+  let accountUnread = false;
+  const savedHandle = await loadSavedSleeperHandle(cookieClient, {
+    onReadFailed: () => void (accountUnread = true),
+  });
   const savedUsername = savedHandle?.username ?? null;
 
   // The builder opens on the format the reader already has selected in the
@@ -144,7 +148,10 @@ export default async function SignalCheckPage({
       ? describeSource(registry, sourceResolution.slug)
       : null;
 
-  const showImport = settings.enabled && settings.sleeperImportsEnabled;
+  // With the saved account unread, the import panel would ask the reader to sign
+  // in or save a username, so it is left out and a line says why.
+  const importsOn = settings.enabled && settings.sleeperImportsEnabled;
+  const showImport = importsOn && !accountUnread;
 
   // Confirmed Discord members skip the invite: the hero button scrolls to the
   // builder and the bottom CTA points them at the rest of the toolkit.
@@ -237,6 +244,11 @@ export default async function SignalCheckPage({
               </p>
             ) : (
               <>
+              {importsOn && accountUnread && (
+                <p role="alert" className="mb-6 max-w-[65ch] text-base leading-relaxed text-ink">
+                  {ACCOUNT_UNREAD_MESSAGE} Importing a trade from Sleeper is not available until then.
+                </p>
+              )}
               {/* A reader on another source gets the fuller notice under the
                   builder instead, so it is said once. */}
               {readerSourceName ? null : (

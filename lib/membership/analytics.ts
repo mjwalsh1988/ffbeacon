@@ -5,6 +5,8 @@
  *   - A month is a calendar month in America/New_York.
  *   - Money is cents. Money received is amount less refunds, placed in the month
  *     the payment landed (the same rule as lib/commerce/figures.ts).
+ *   - A payment is an order that took money. A membership a code made free is no
+ *     payment, but its account is a member, on a line of its own.
  *   - A null means there is nothing to work a figure out from. The page says so
  *     in words and never draws it as zero.
  */
@@ -153,7 +155,20 @@ export function recentMonths(now: Date, count = 12): string[] {
 /* --------------------------------- Now ---------------------------------- */
 
 const isRunning = (s: AnalyticsSubscription) => s.status === "active" || s.status === "past_due";
+/** Charged again at its next date. Monthly kept until a season still is, for a while. */
 const willRenew = (s: AnalyticsSubscription) => isRunning(s) && !s.cancel_at_period_end;
+/** Stripe reports a stop at a season start as a date, not as "at the period end". */
+const isSetToStop = (s: AnalyticsSubscription) =>
+  s.cancel_at_period_end || scheduledEnd(s) !== null;
+
+/**
+ * The one rule for what recurring revenue counts: a running card renewal with no
+ * stop date. Monthly kept until a season is left out, and so is a season pass
+ * renewal that is still waiting to be set up, because no renewal exists yet.
+ */
+export function countsAsRecurring(s: AnalyticsSubscription): boolean {
+  return isRunning(s) && !isSetToStop(s);
+}
 
 function byUser<T>(rows: T[], userOf: (row: T) => string | null): Map<string, T[]> {
   const map = new Map<string, T[]>();
@@ -170,10 +185,11 @@ function byUser<T>(rows: T[], userOf: (row: T) => string | null): Map<string, T[
 export interface NowFigures {
   members: number;
   byPlan: Record<PeriodPlan, number>;
-  /** These four add up to members. */
+  /** These five add up to members. */
   renewing: number;
   setToCancel: number;
   oneTime: number;
+  freeByCode: number;
   granted: number;
   renewalsSetToCancel: number;
   cardsDeclined: number;
@@ -186,16 +202,17 @@ export function nowFigures(data: AnalyticsData, now: Date, graceDays: number): N
     renewing: 0,
     setToCancel: 0,
     oneTime: 0,
+    freeByCode: 0,
     granted: 0,
-    renewalsSetToCancel: data.subscriptions.filter(
-      (s) => isRunning(s) && s.cancel_at_period_end,
-    ).length,
+    renewalsSetToCancel: data.subscriptions.filter((s) => isRunning(s) && isSetToStop(s)).length,
     cardsDeclined: data.subscriptions.filter((s) => s.status === "past_due").length,
   };
+  const freeOrders = new Set(data.orders.filter(isFreeByCode).map((o) => o.id));
   const subs = byUser(data.subscriptions.filter(isRunning), (s) => s.user_id);
   for (const [userId, periods] of byUser(data.periods, (p) => p.userId)) {
     const sub = subs.get(userId)?.[0];
-    let plan: PeriodPlan | null = activePeriod(periods, now)?.plan ?? null;
+    const active = activePeriod(periods, now);
+    let plan: PeriodPlan | null = active?.plan ?? null;
     // A declined card keeps access for the grace days, as the site itself does.
     if (!plan && sub?.status === "past_due" && periods.some((p) => !p.revokedAt)) {
       const end = graceEndsAt(
@@ -209,8 +226,9 @@ export function nowFigures(data: AnalyticsData, now: Date, graceDays: number): N
     figures.members += 1;
     figures.byPlan[plan] += 1;
     if (plan === "comp") figures.granted += 1;
+    else if (!sub && active?.orderId && freeOrders.has(active.orderId)) figures.freeByCode += 1;
     else if (!sub) figures.oneTime += 1;
-    else if (sub.cancel_at_period_end) figures.setToCancel += 1;
+    else if (isSetToStop(sub)) figures.setToCancel += 1;
     else figures.renewing += 1;
   }
   return figures;
@@ -226,7 +244,7 @@ const BILLING_MONTHS: Record<MembershipPlan, number> = { monthly: 1, season: 12,
 export interface RecurringFigures {
   byPlan: Record<MembershipPlan, { count: number; renewalCents: number; monthlyCents: number }>;
   count: number;
-  /** Null with no live card renewal. */
+  /** Null with no renewal that counts. */
   monthlyCents: number | null;
   yearlyCents: number | null;
   /** The part of the monthly figure whose card is currently declined. */
@@ -234,7 +252,7 @@ export interface RecurringFigures {
 }
 
 export function recurringFigures(subscriptions: AnalyticsSubscription[]): RecurringFigures {
-  const live = subscriptions.filter(willRenew);
+  const live = subscriptions.filter(countsAsRecurring);
   const sum = (rows: AnalyticsSubscription[]) =>
     rows.reduce((total, s) => total + s.renewal_amount_cents, 0);
   const monthly = (rows: AnalyticsSubscription[]) =>
@@ -296,6 +314,16 @@ export function isPaidOrder(order: AnalyticsOrder): boolean {
   );
 }
 
+/** A paid order that took money. One a code or credit brought to nothing did not. */
+export function isPayment(order: AnalyticsOrder): boolean {
+  return isPaidOrder(order) && order.amount_cents > 0;
+}
+
+/** The membership itself cost nothing; a review bought with it may still have. */
+export function isFreeByCode(order: AnalyticsOrder): boolean {
+  return isPaidOrder(order) && order.context.freeByCoupon === true;
+}
+
 export function paymentKind(order: AnalyticsOrder): PaymentKind {
   if (order.context.renewal) return "renewal";
   if (order.context.upgradeFromPlan || order.context.replacesPeriodIds?.length) return "upgrade";
@@ -310,7 +338,7 @@ function methodKey(method: string): MethodKey {
 
 function addPayment(row: MoneyRow, order: AnalyticsOrder): void {
   const net = order.amount_cents - order.refunded_cents;
-  row.payments += 1;
+  if (isPayment(order)) row.payments += 1;
   row.netCents += net;
   row.refundedCents += order.refunded_cents;
   row.byKind[paymentKind(order)] += net;
@@ -441,7 +469,10 @@ export function accessEndings(
 
 export interface MovementRow {
   month: string;
+  /** Accounts making their first payment. */
   newMembers: number;
+  /** Accounts whose first membership a code made free, with nothing to pay. */
+  joinedFree: number;
   renewalsPaid: number;
   renewalsFailed: number;
   cancels: Record<CancelSource, number>;
@@ -461,6 +492,7 @@ export function movementFigures(
   const rows: MovementRow[] = recentMonths(now).map((month) => ({
     month,
     newMembers: 0,
+    joinedFree: 0,
     renewalsPaid: 0,
     renewalsFailed: 0,
     cancels: { customer: 0, admin: 0, payment_failed: 0, refund: 0 },
@@ -474,18 +506,20 @@ export function movementFigures(
   const index = new Map(rows.map((row) => [row.month, row]));
   const at = (iso: string) => index.get(monthKey(iso));
 
-  const firstPaid = new Map<string, string>();
-  for (const order of data.orders.filter(isPaidOrder)) {
-    const paidAt = order.paid_at as string;
-    const row = at(paidAt);
-    if (row && paymentKind(order) === "renewal") row.renewalsPaid += 1;
+  const paid = data.orders.filter(isPaidOrder);
+  for (const order of paid) {
+    const row = at(order.paid_at as string);
+    if (row && paymentKind(order) === "renewal" && isPayment(order)) row.renewalsPaid += 1;
     if (row && paymentKind(order) === "upgrade") row.upgrades += 1;
-    if (!order.user_id) continue;
-    const first = firstPaid.get(order.user_id);
-    if (!first || Date.parse(paidAt) < Date.parse(first)) firstPaid.set(order.user_id, paidAt);
   }
-  for (const paidAt of firstPaid.values()) {
-    const row = at(paidAt);
+  for (const orders of byUser(paid, (o) => o.user_id).values()) {
+    const [first, ...later] = orders.sort(
+      (a, b) => Date.parse(a.paid_at as string) - Date.parse(b.paid_at as string),
+    );
+    const joined = at(first.paid_at as string);
+    if (joined && isFreeByCode(first) && !isPayment(first)) joined.joinedFree += 1;
+    const payment = [first, ...later].find(isPayment);
+    const row = payment && at(payment.paid_at as string);
     if (row) row.newMembers += 1;
   }
   for (const order of data.orders) {
@@ -572,10 +606,13 @@ export function cardChurn(data: AnalyticsData, now: Date): CardChurnRow[] {
   for (const sub of data.subscriptions) {
     if (sub.status === "past_due" && sub.past_due_since) count(sub.past_due_since, "retrying");
     if (sub.status !== "canceled") continue;
-    if (sub.cancel_reason === "payment_failed") {
+    const calledOff = sub.cancel_reason === "customer" || sub.cancel_reason === "admin";
+    // A paid renewal clears past_due_since, so one still set is a renewal that came
+    // due and was never paid, whoever then called it off.
+    if (sub.cancel_reason === "payment_failed" || (calledOff && sub.past_due_since)) {
       const due = sub.past_due_since ?? sub.canceled_at;
       if (due) count(due, "declined");
-    } else if (sub.cancel_reason === "customer" || sub.cancel_reason === "admin") {
+    } else if (calledOff) {
       // Only a renewal that ran to its charge date came due. One canceled at once
       // ended before it.
       const due = sub.current_period_end;
@@ -610,7 +647,8 @@ export function oneTimeChurn(data: AnalyticsData, now: Date): OneTimeChurnRow[] 
     share: null,
   }));
   const index = new Map(rows.map((row) => [row.month, row]));
-  const paid = data.orders.filter(isPaidOrder);
+  // Someone who used a free code paid nothing, so there is nothing to buy again.
+  const paid = data.orders.filter((o) => isPayment(o) && !isFreeByCode(o));
   const orders = new Map(paid.map((o) => [o.id, o]));
   const purchases = byUser(paid, (o) => o.user_id);
 

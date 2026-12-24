@@ -277,16 +277,18 @@ export default async function HomePage() {
     }
   }
 
-  const { latestBrief, relays, formats, sources } = await content;
+  // Beacon Plus replaces the free Game Plan strip only once it is on sale and
+  // premium. It reads memoized settings and prices, never the reader, and runs
+  // beside the content read so the ad adds no wait of its own.
+  const [{ latestBrief, relays, formats, sources }, plusAd] = await Promise.all([
+    content,
+    layout.homepage.blueprintStrip.enabled ? loadHomeAd() : null,
+  ]);
 
   // Started here, not awaited: Hero and CtaSection each read this same promise
   // from their own Suspense boundary, so the auth check and the Discord call
   // run exactly once and the static sections below don't wait on either of them.
   const memberContext = loadMemberContext();
-
-  // Beacon Plus replaces the free Game Plan strip only once it is on sale and
-  // premium. It reads settings and prices, never the reader.
-  const plusAd = layout.homepage.blueprintStrip.enabled ? await loadHomeAd() : null;
 
   return (
     <main id="main">

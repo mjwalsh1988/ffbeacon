@@ -34,9 +34,9 @@ import { createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
-import { getSleeperUser } from "@/lib/sleeper";
+import { lookupSleeperUser, type SleeperUserLookup } from "@/lib/sleeper";
 import { clearSleeperAccount, saveSleeperAccount } from "@/lib/sleeper-league-settings-write";
-import { formatEasternLongDate } from "@/lib/datetime";
+import { changeOpensAt } from "@/components/sleeper-handle/save-rules-copy";
 import {
   INVALID_HANDLE_MESSAGE,
   normalizeSleeperHandle,
@@ -145,8 +145,8 @@ export async function saveSleeperHandle(input: {
   /** The Sleeper account the person agreed to change to, from a "confirm" answer. */
   confirmSleeperUserId?: string;
 }): Promise<SaveHandleResult> {
-  const username = normalizeSleeperHandle(input?.username);
-  if (!username) {
+  const typed = normalizeSleeperHandle(input?.username);
+  if (!typed) {
     return { ok: false, reason: "invalid", error: INVALID_HANDLE_MESSAGE };
   }
 
@@ -172,21 +172,34 @@ export async function saveSleeperHandle(input: {
     };
   }
 
-  let sleeperUser: Awaited<ReturnType<typeof getSleeperUser>> = null;
+  let lookup: SleeperUserLookup;
   try {
-    sleeperUser = await getSleeperUser(username);
+    lookup = await lookupSleeperUser(typed);
   } catch {
-    sleeperUser = null;
+    lookup = { status: "failed" };
   }
-  if (!sleeperUser?.user_id) {
+  if (lookup.status === "failed") {
+    // No answer says nothing about the username, so it is never called wrong.
+    return {
+      ok: false,
+      reason: "failed",
+      error: "We could not reach Sleeper, so nothing was saved. Try again in a minute.",
+    };
+  }
+  if (lookup.status === "not_found") {
     // The message quotes the NORMALIZED handle, never the raw input, so
     // nothing a caller typed is echoed back onto a page.
     return {
       ok: false,
       reason: "not-found",
-      error: `Sleeper has no account called "${username}". Check the spelling and try again.`,
+      error: `Sleeper has no account called "${typed}". Check the spelling and try again.`,
     };
   }
+
+  const sleeperUser = lookup.user;
+  // Sleeper answers for a user id as well as a username, so its own username is
+  // the one to store.
+  const username = normalizeSleeperHandle(sleeperUser.username) ?? typed;
 
   const handle: SavedSleeperHandle = {
     username,
@@ -224,7 +237,7 @@ export async function saveSleeperHandle(input: {
         ok: false,
         reason: "locked",
         nextChangeAt: result.nextChangeAt,
-        error: `You have used your one change. You can change your Sleeper account again on ${formatEasternLongDate(result.nextChangeAt)}. Until then you can still look up any username. If you saved the wrong account by mistake, contact us.`,
+        error: `You have used your one change. You can change your Sleeper account again on ${changeOpensAt(result.nextChangeAt)}. Until then you can still look up any username. If you saved the wrong account by mistake, contact us.`,
       };
     case "taken":
       return {

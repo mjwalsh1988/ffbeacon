@@ -13,6 +13,16 @@ describe("consentSentence", () => {
     expect(renewsEvery("yearly", "2028-07-15T04:00:00.000Z")).toBe("year");
   });
 
+  it("names no charge when a code makes every renewal free", () => {
+    const free = { amountCents: 1796, renewalCents: 0, renewsAt: "2028-03-10T17:00:00.000Z" };
+    const sentence = consentSentence("yearly", free);
+    expect(sentence).toBe(
+      "I agree that this plan renews free with my code on March 10, 2028 and every year after that until I cancel. My card is not charged for these renewals.",
+    );
+    // The action takes at most this much back from the form.
+    expect(sentence!.length).toBeLessThan(400);
+  });
+
   it("asks for nothing when nothing renews", () => {
     expect(consentSentence("season", { ...quote, renewsAt: null })).toBeNull();
   });

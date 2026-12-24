@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   suspended: null as string | null,
   claim: vi.fn(),
   send: vi.fn(),
+  /** Stands in for the Stripe side of the four changes; null runs the real one. */
+  stripeSide: null as null | (() => Promise<unknown>),
 }));
 
 vi.mock("next/server", () => ({ after: (work: () => unknown) => void work() }));
@@ -27,6 +29,20 @@ vi.mock("@/lib/account-tracking/reader-access", () => ({
 }));
 vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: h.claim }));
 vi.mock("@/lib/email/send", () => ({ sendEmail: h.send }));
+vi.mock("@/lib/membership/stripe", async (original) => {
+  const real = await original<typeof import("@/lib/membership/stripe")>();
+  const wrap =
+    (run: (...args: never[]) => Promise<unknown>) =>
+    (...args: never[]) =>
+      h.stripeSide ? h.stripeSide() : run(...args);
+  return {
+    ...real,
+    cancelRenewal: wrap(real.cancelRenewal),
+    resumeRenewal: wrap(real.resumeRenewal),
+    changeRenewalPlan: wrap(real.changeRenewalPlan),
+    restoreRenewalPlan: wrap(real.restoreRenewalPlan),
+  };
+});
 vi.mock("@/lib/commerce/orders", async (original) => ({
   ...(await original<typeof import("@/lib/commerce/orders")>()),
   customerEmailFor: async () => "u@example.com",
@@ -72,7 +88,12 @@ function seed(over: Record<string, unknown> | null = {}) {
   h.db = fakeDb({
     membership_subscriptions: [
       ...(over ? [row(over)] : []),
-      row({ id: "row-other", user_id: "other", stripe_subscription_id: "sub_other" }),
+      row({
+        id: "row-other",
+        user_id: "other",
+        stripe_subscription_id: "sub_other",
+        origin_order_id: "order-other",
+      }),
     ],
     membership_periods: [
       { id: "p1", user_id: "u", starts_at: "2027-04-10T15:00:00.000Z", ends_at: RENEWS, revoked_at: null },
@@ -100,6 +121,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   h.user = { id: "u" };
   h.suspended = null;
+  h.stripeSide = null;
   h.claim.mockResolvedValue(true);
   h.send.mockResolvedValue({ ok: true });
   calls = [];
@@ -241,6 +263,14 @@ describe("cancel", () => {
     expect(mine()).toMatchObject({ status: "canceled", cancel_reason: "customer" });
     expect(h.db.tables.membership_events.at(-1)?.data).toMatchObject({ key: "ended:row-1" });
     expect(h.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends a declined renewal already set not to renew, whose card is still tried", async () => {
+    seed({ status: "past_due", cancel_at_period_end: true });
+    renewalStatus = "past_due";
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: true });
+    expect(writes()[0]).toMatchObject({ method: "DELETE", path: "/subscriptions/sub_1" });
+    expect(mine()).toMatchObject({ status: "canceled" });
   });
 
   it("sends no second ended email when the webhook's is already claimed", async () => {
@@ -417,14 +447,51 @@ describe("cancel with a season pass renewal still to come", () => {
     expect(passOrder()).toMatchObject({ autoRenew: true });
   });
 
-  it("says monthly only when the season's could not be stopped", async () => {
+  it("says so when both were asked for and the season's could not be stopped", async () => {
     kept();
     h.db.failNext("orders", "update");
-    expect(await cancelMembershipRenewalAction({ scope: "both" })).toMatchObject({
+    const failed =
+      "We could not cancel your season pass renewal. It is still on: $44.99 will be charged on August 1, 2028.";
+    expect(await cancelMembershipRenewalAction({ scope: "both" })).toEqual({
       ok: true,
-      message: expect.stringContaining(STILL_ON),
+      changed: true,
+      message: `Monthly renewal canceled. ${failed} Try again. ${ACCESS}`,
       seasonRenewal: fact(true),
     });
+    const { subject, text } = h.send.mock.calls[0][0];
+    expect(subject).toBe("Your season pass renewal is still on");
+    expect(text).toContain(failed);
+    expect(text).not.toContain("monthly only");
+    expect(text).not.toContain("You will not be charged again");
+  });
+
+  it("names the next monthly charge when monthly has no stop date yet", async () => {
+    kept({ metadata: {} });
+    const on = "Your monthly renewal is still on: $7.99 will be charged on May 10, 2027.";
+    expect(await cancelMembershipRenewalAction({ scope: "season" })).toMatchObject({
+      ok: true,
+      message: expect.stringContaining(on),
+    });
+    await vi.waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+    const { text } = h.send.mock.calls[0][0];
+    expect(text).toContain(on);
+    expect(text).not.toContain("You will not be charged again");
+  });
+
+  it("does not say so while a declined monthly charge is still being tried", async () => {
+    kept({ metadata: {}, cancel_at_period_end: true, status: "past_due" });
+    await cancelMembershipRenewalAction({ scope: "season" });
+    await vi.waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+    const { text } = h.send.mock.calls[0][0];
+    expect(text).toContain("Your monthly renewal is still on.");
+    expect(text).not.toContain("You will not be charged again");
+  });
+
+  it("says nothing more is charged when monthly is already off", async () => {
+    kept({ metadata: {}, cancel_at_period_end: true });
+    await cancelMembershipRenewalAction({ scope: "season" });
+    await vi.waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+    expect(h.send.mock.calls[0][0].text).toContain("You will not be charged again.");
   });
 
   it("stops the last part month, whose flag is already set while its charge is prepared", async () => {
@@ -619,6 +686,16 @@ describe("keep my current plan", () => {
     await vi.waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
   });
 
+  it("refuses a renewal set to stop for a season pass", async () => {
+    scheduled({ metadata: { cancel_at: Date.parse("2028-08-01T04:00:00.000Z") / 1000 } });
+    expect(await keepMembershipPlanAction()).toMatchObject({
+      ok: false,
+      message: "There is no plan change to undo.",
+    });
+    expect(calls).toHaveLength(0);
+    expect(h.claim).not.toHaveBeenCalled();
+  });
+
   it("uses today's price when the move recorded none", async () => {
     scheduled({}, null);
     expect(await keepMembershipPlanAction()).toMatchObject({ ok: true });
@@ -678,6 +755,44 @@ describe("keep my current plan", () => {
     seed(null);
     expect(await keepMembershipPlanAction()).toMatchObject({ ok: false });
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("a change Stripe took that could not be confirmed here", () => {
+  const UNCONFIRMED = "We could not confirm that change. Reload this page to see where it stands.";
+  const CHANGES = [
+    ["cancel", () => cancelMembershipRenewalAction(), () => seed()],
+    ["resume", () => resumeMembershipRenewalAction(), () => seed({ cancel_at_period_end: true })],
+    ["change", () => changeMembershipPlanAction("monthly"), () => seed()],
+    ["keep", () => keepMembershipPlanAction(), () => scheduled()],
+  ] as const;
+
+  it.each(CHANGES)("%s never says nothing changed", async (_name, run, prepare) => {
+    prepare();
+    h.stripeSide = async () => ({ ok: false, reason: "failed", unconfirmed: true });
+    expect(await run()).toEqual({ ok: false, code: "refused", message: UNCONFIRMED });
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it.each(CHANGES)("%s still says so when nothing did change", async (_name, run, prepare) => {
+    prepare();
+    h.stripeSide = async () => ({ ok: false, reason: "failed" });
+    expect(await run()).toMatchObject({ ok: false, message: expect.stringContaining("Nothing changed") });
+  });
+
+  it.each(CHANGES)("%s says so when Stripe accepts and our own write fails", async (name, run, prepare) => {
+    prepare();
+    h.db.failNext("membership_subscriptions", "update");
+    expect(await run(), name).toMatchObject({ ok: false, message: UNCONFIRMED });
+    expect(writes().length).toBeGreaterThan(0);
+  });
+
+  it("covers a failed read after the change went through", async () => {
+    h.stripeSide = async () => {
+      h.db.failNext("membership_subscriptions", "select");
+      return { ok: true };
+    };
+    expect(await changeMembershipPlanAction("monthly")).toMatchObject({ ok: false, message: UNCONFIRMED });
   });
 });
 

@@ -10,9 +10,14 @@ import {
 import { leaguePhaseLabels, leaguePlayoffFlags } from "@/lib/cockpit/league-phase";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
+import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
 import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
 import { SleeperUnavailable } from "@/components/sleeper-unavailable";
 import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
+import { createClient } from "@/lib/supabase/server";
+import { loadSleeperSaveLimit } from "@/lib/sleeper-handle/limit";
+import { signedInUserId } from "@/lib/sleeper-handle/resolve";
+import type { SleeperSaveLimit } from "@/lib/sleeper-handle/types";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { readDraftJobLeagueIds } from "@/components/league-shell/read-draft-job";
 import { AttentionList } from "@/components/cockpit/attention-list";
@@ -37,6 +42,7 @@ import { liveWeekFromKickoffs } from "@/lib/nfl-week";
  * - handle-failed: Sleeper could not confirm the saved username. The lookup
  *   may only have timed out, so the message never says the account is gone:
  *   the Free Agent Finder's words, with the form to save a new one.
+ * - unread: the saved username could not be read. It says so, with no form.
  * - empty: Sleeper answered with no leagues for the season.
  * - unsaved: the one-step form (the page normally catches this before the
  *   loader starts; this is the same block if the handle went away in between).
@@ -56,6 +62,20 @@ import { liveWeekFromKickoffs } from "@/lib/nfl-week";
  *   With cockpit.attentionList on, AttentionList sits above the league table.
  *   With the switch off, or with no item, the area is the table alone.
  */
+/**
+ * How many changes the reader has, for the words around the save form. Read only
+ * in the two states that show that form. The client and the id are this render's
+ * own memoized ones. A failed read is null: the form gives the rules alone.
+ */
+async function saveLimit(): Promise<SleeperSaveLimit | null> {
+  try {
+    const userId = await signedInUserId(await createClient());
+    return userId ? await loadSleeperSaveLimit(userId) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function leagueJobsOn(): Promise<boolean> {
   try {
     return (await loadSiteLayout()).cockpit.leagueJobs === true;
@@ -161,7 +181,13 @@ export async function CockpitLeagues({
 
   const state = memberHomeState(result);
 
-  if (state === "unsaved" || !result.handle) return <CockpitSaveHandle />;
+  if (state === "unread") {
+    return <AccountUnreadNote className="border-y border-line py-5" />;
+  }
+
+  if (state === "unsaved" || !result.handle) {
+    return <CockpitSaveHandle limit={await saveLimit()} />;
+  }
 
   if (state === "handle-failed") {
     return (
@@ -174,11 +200,19 @@ export async function CockpitLeagues({
         changeLabel="Change my Sleeper account"
         // The lookup may only have timed out, so this never says the account
         // is gone. The same words the Free Agent Finder uses for this state.
-        statusMessage={handleUnconfirmedMessage(result.handle.username)}
+        statusMessage={handleUnconfirmedMessage(result.handle.username, result.handleTaken)}
       >
+        {result.handleTaken && (
+          <p className="mb-4">
+            <a href="/contact" className="ss-link inline-flex min-h-11 items-center">
+              Contact us
+            </a>
+          </p>
+        )}
         <SaveHandleForm
           defaultUsername={result.handle.username}
           currentUsername={result.handle.username}
+          limit={await saveLimit()}
         />
       </SleeperIdentityCard>
     );

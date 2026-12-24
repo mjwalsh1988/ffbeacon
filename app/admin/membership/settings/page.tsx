@@ -9,6 +9,7 @@ import { mergeMembershipSettings, type MembershipSettings } from "@/lib/membersh
 import { loadMembershipSettingsStrict, MEMBERSHIP_SETTINGS_MEMO_KEY } from "@/lib/membership/settings";
 import { createAdminClient } from "@/lib/supabase/server";
 import { buyerView } from "./buyer-view";
+import { countSoldPeriods, soldPeriodsWarning } from "./date-change";
 import { draftFromSettings } from "./form-model";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,13 @@ export default async function MembershipSettingsPage() {
     settings = mergeMembershipSettings(undefined);
     readFailed = true;
   }
-  const products = await loadAllProducts(admin);
+  const [products, sold] = await Promise.all([
+    loadAllProducts(admin),
+    countSoldPeriods(admin, new Date()).catch((err) => {
+      console.error("[membership] sold period count failed", err instanceof Error ? err.message : err);
+      return null;
+    }),
+  ]);
   const plans = products.filter((p) => p.family === MEMBERSHIP_FAMILY && p.membership_plan);
   const season = plans.find((p) => p.membership_plan === "season");
   const reviews = products
@@ -53,7 +60,11 @@ export default async function MembershipSettingsPage() {
         </p>
       )}
 
-      <MembershipSettingsForm initial={draftFromSettings(settings)} reviews={reviews} />
+      <MembershipSettingsForm
+        initial={draftFromSettings(settings)}
+        reviews={reviews}
+        dateWarning={soldPeriodsWarning(sold)}
+      />
 
       <section aria-labelledby="membership-prices" className="ss-rule-section mt-8 pt-4">
         <h2 id="membership-prices" className="ss-display text-[clamp(22px,2.5vw,28px)]">

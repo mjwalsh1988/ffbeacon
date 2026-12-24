@@ -120,6 +120,20 @@ describe("membership order sheet", () => {
     expect(html).toContain(text);
   });
 
+  it("asks for no payment on a renewal that is still being recorded", () => {
+    const unpaid = { payment_status: "unpaid", paid_at: null };
+    const html = renderMembership(unpaid, { renewal: true, windowStartsAt: null, windowEndsAt: null });
+    expect(html).toContain("we are recording its payment. There is nothing to pay or cancel here.");
+    expect(html).toContain("Recording payment");
+    for (const gone of ["Pay now", "Awaiting card payment", "Waiting for your card payment"]) {
+      expect(html).not.toContain(gone);
+    }
+    // The sections still count up with no Pay section between them.
+    expect(html.match(/>0[1-9]</g)).toEqual([">01<", ">02<", ">03<", ">04<"]);
+    expect(renderMembership(unpaid)).toContain("Pay now");
+    expect(renderMembership({}, { renewal: true })).not.toContain("Recording payment");
+  });
+
   it("never says a PayPal or Venmo order renews", () => {
     const html = renderMembership({ payment_method: "venmo", payment_status: "awaiting_confirmation", paid_at: null });
     expect(html).toContain("It does not renew");

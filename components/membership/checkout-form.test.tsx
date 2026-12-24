@@ -1,4 +1,4 @@
-import { fakeDocument, FakeEvent, type FakeElement } from "@/app/tools/trade-calculator/characterization-dom";
+import { fakeDocument, FakeEvent, FakeInput, type FakeElement } from "@/app/tools/trade-calculator/characterization-dom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
@@ -19,7 +19,13 @@ vi.mock("@/app/actions/membership", () => ({
 vi.mock("@/app/actions/commerce", () => ({ createOrderAction: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+// React reads the form it submits, which the fake DOM's form is not enough for.
+vi.stubGlobal("FormData", class {});
+
 const { CheckoutForm } = await import("./checkout-form");
+const actions = await import("@/app/actions/membership");
+const create = vi.mocked(actions.createMembershipOrderAction);
+const preview = vi.mocked(actions.previewMembershipQuoteAction);
 
 const quote = {
   kind: "purchase",
@@ -74,6 +80,43 @@ async function submitted(element: React.ReactElement, check: (focused: FakeEleme
   fakeDocument.body.removeChild(container);
 }
 
+/** A mounted form with the few things a test does to it. */
+async function mounted(element: React.ReactElement) {
+  const container = fakeDocument.createElement("div");
+  fakeDocument.body.appendChild(container);
+  const root = createRoot(container as unknown as Element);
+  await act(async () => root.render(element));
+  const settle = () => new Promise((done) => setTimeout(done, 5));
+  const fire = (target: FakeElement, type: string) =>
+    act(async () => {
+      target.dispatchEvent(new FakeEvent(type));
+      await settle();
+    });
+  /** Through the prototype's setter, past React's own tracker, as a person would. */
+  const set = (input: FakeElement, property: "value" | "checked", value: unknown) =>
+    Object.getOwnPropertyDescriptor(FakeInput.prototype, property)!.set!.call(input, value);
+  return {
+    container,
+    submit: () => fire(container.querySelector("form")!, "submit"),
+    tick: (selector: string) => {
+      const box = container.querySelector(selector)!;
+      set(box, "checked", true);
+      return fire(box, "click");
+    },
+    applyCode: async (typed: string) => {
+      const input = container.querySelector('input[type="text"]')!;
+      set(input, "value", typed);
+      await fire(input, "input");
+      await fire(container.querySelector("details")!.querySelector("button")!, "click");
+    },
+    codeStatus: () => container.querySelector("details")!.querySelector('[role="status"]')!.textContent,
+    done: async () => {
+      await act(async () => root.unmount());
+      fakeDocument.body.removeChild(container);
+    },
+  };
+}
+
 const monthlySwitch = {
   subscriptionId: "s",
   accessEndsAt: "2027-07-10T16:00:00Z",
@@ -124,6 +167,69 @@ describe("CheckoutForm", () => {
         "Pick what happens to your monthly plan before you pay.",
       );
     });
+  });
+
+  it("titles an upgrade by hand without promising today or credit there is none of", () => {
+    const html = render(true, { kind: "upgrade", upgradeFromPlan: "monthly", creditCents: 0 });
+    expect(html).toContain("Your new plan starts when we confirm your payment.");
+    expect(html).not.toContain("comes off the price");
+  });
+
+  it("takes one press while the browser moves to the next page", async () => {
+    create.mockReset();
+    create.mockResolvedValue({ ok: true, redirect: "/my-beacon/orders/o" });
+    const page = await mounted(form(true));
+    await page.submit();
+    await page.submit();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(page.container.querySelector('button[type="submit"]')!.textContent).toBe(
+      "Placing your order",
+    );
+    await page.done();
+  });
+
+  it("keeps the applied code and review when a second code is refused", async () => {
+    const pass = { seasonReductionCents: 1500, listCents: 4499, amountCents: 2999 };
+    const coded = {
+      ...quote,
+      ...pass,
+      ok: true as const,
+      couponDiscountCents: 600,
+      amountCents: 2399,
+    };
+    const both = { ...coded, couponDiscountCents: 900, amountCents: 3599, reviewAddOnCents: 1500 };
+    preview.mockReset();
+    preview.mockImplementation(async (_plan, code, addOn) => {
+      if (code !== "SAVE20") return { ok: false, message: "That code is not valid." };
+      return addOn ? { ...both, reviewAddOnKind: "basic" } : coded;
+    });
+    create.mockReset();
+    create.mockResolvedValue({ ok: false, code: "refused", message: "no" });
+    const page = await mounted(
+      <CheckoutForm
+        quotes={{ season: { ...quote, ...pass } }}
+        initialPlan="season"
+        reviewPrices={{ basic: 1500, premium: 3000 }}
+        methods={["stripe", "paypal"]}
+        couponsEnabled
+        startManual
+        manualActivationHours={24}
+      />,
+    );
+    await page.applyCode("save20");
+    expect(page.codeStatus()).toBe("SAVE20 applied: $6.00 off this payment.");
+    await page.tick('input[type="checkbox"]');
+    expect(page.codeStatus()).toBe("SAVE20 applied: $9.00 off this payment.");
+
+    await page.applyCode("wrong");
+    expect(page.codeStatus()).toBe("That code is not valid. SAVE20 is still applied.");
+    await page.submit();
+    expect(create.mock.calls[0][0]).toMatchObject({
+      couponCode: "SAVE20",
+      reviewAddOn: "basic",
+      expectedCents: 3599,
+    });
+    await page.done();
   });
 
   it("goes to one plain message, naming only the methods that are on", async () => {

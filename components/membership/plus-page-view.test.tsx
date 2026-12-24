@@ -95,6 +95,13 @@ describe("PlusPageView", () => {
     expect(none).not.toContain("/plus/checkout");
   });
 
+  it("leaves the review section out when no review is on sale", () => {
+    expect(render()).toContain("The review that comes with it");
+    const html = render({ reviewPrices: { basic: null, premium: null } });
+    expect(html).not.toContain("The review that comes with it");
+    expect(html).not.toContain("which team review comes with them");
+  });
+
   it("follows the payment methods that are on", () => {
     const noManual = render({ payments: { card: true, paypal: false, venmo: false } });
     expect(noManual).not.toContain("PayPal");

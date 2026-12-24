@@ -14,20 +14,36 @@ const db = {
 };
 
 let rpcResult = true;
+
+/** The next reads of a table that fail, after `skip` that work. */
+const failing = { table: null as string | null, skip: 0 };
 const rpc = vi.fn();
 
 function makeBuilder(table: keyof typeof db) {
   const filters: Array<[string, unknown]> = [];
   let mode: "select" | "update" = "select";
   let patch: Row = {};
+  const readError = () => {
+    if (mode !== "select" || failing.table !== table) return null;
+    if (failing.skip > 0) {
+      failing.skip -= 1;
+      return null;
+    }
+    failing.table = null;
+    return { message: "timeout" };
+  };
   const matches = () =>
-    db[table].filter((row) => filters.every(([col, value]) => row[col] === value));
+    db[table].filter((row) => filters.every(([col, value]) => (row[col] ?? null) === value));
 
   const builder = {
     select: () => builder,
     order: () => builder,
     limit: () => builder,
     eq: (col: string, value: unknown) => {
+      filters.push([col, value]);
+      return builder;
+    },
+    is: (col: string, value: unknown) => {
       filters.push([col, value]);
       return builder;
     },
@@ -45,6 +61,8 @@ function makeBuilder(table: keyof typeof db) {
       return { error: null };
     },
     maybeSingle: async () => {
+      const error = readError();
+      if (error) return { data: null, error };
       const rows = matches();
       if (mode === "update") rows.forEach((r) => Object.assign(r, patch));
       return { data: rows[rows.length - 1] ?? null, error: null };
@@ -108,6 +126,18 @@ vi.mock("@/lib/membership/renewals", async (original) => {
   renewal.handle.mockImplementation(real.handleRenewalEvent);
   return { ...real, handleRenewalEvent: renewal.handle };
 });
+
+const followCard = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/membership/stripe", async (original) => ({
+  ...(await original<typeof import("@/lib/membership/stripe")>()),
+  followCustomerDefaultCard: followCard,
+}));
+
+const revoke = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/membership/grants", async (original) => ({
+  ...(await original<typeof import("@/lib/membership/grants")>()),
+  revokePeriodForOrder: revoke,
+}));
 
 import { POST } from "./route";
 
@@ -175,6 +205,10 @@ beforeEach(() => {
   db.orders.push(baseOrder());
   afterTasks.length = 0;
   rpcResult = true;
+  failing.table = null;
+  failing.skip = 0;
+  followCard.mockReset();
+  revoke.mockReset();
   rpc.mockReset();
   rpc.mockImplementation(async (name: string, args: Row) => {
     if (name !== "try_mark_order_paid") return { data: [], error: null };
@@ -265,6 +299,95 @@ describe("the event ledger", () => {
     const row = db.payment_webhook_events.find((r) => r.event_id === "evt_stamp");
     expect(row?.completed_at).toEqual(expect.any(String));
     expect(row?.order_id).toBe(ORDER_ID);
+  });
+});
+
+describe("a failed order read", () => {
+  /** Answers 500, leaves the ledger row open, and the redelivery does the work. */
+  async function failsThenWorks(type: string, object: Row, skip = 0) {
+    Object.assign(failing, { table: "orders", skip });
+    const first = await deliver(type, object, "evt_retry");
+    expect(first.status).toBe(500);
+    expect(db.payment_webhook_events[0].completed_at).toBeUndefined();
+    const again = await deliver(type, object, "evt_retry");
+    expect(again).toMatchObject({ status: 200, body: { handled: true } });
+    expect(db.payment_webhook_events[0].completed_at).toEqual(expect.any(String));
+  }
+  const paid = () =>
+    Object.assign(order(), {
+      payment_status: "paid",
+      fulfillment_status: "queued",
+      stripe_payment_intent_id: "pi_first",
+    });
+
+  it("is retried for a completed checkout", async () => {
+    await failsThenWorks("checkout.session.completed", session());
+    expect(order().payment_status).toBe("paid");
+  });
+
+  it("is retried for a session found through its metadata", async () => {
+    await failsThenWorks("checkout.session.completed", session({ id: "cs_test_older" }), 1);
+    expect(order().payment_status).toBe("paid");
+  });
+
+  it("is retried for a refund", async () => {
+    paid();
+    await failsThenWorks("charge.refunded", { payment_intent: "pi_first", amount_refunded: 1995 });
+    expect(order().payment_status).toBe("refunded");
+  });
+
+  it("is retried for a refund of a duplicate payment", async () => {
+    paid();
+    order().duplicate_payment_intent_id = "pi_second";
+    const charge = { payment_intent: "pi_second", amount_refunded: 1995 };
+    await failsThenWorks("charge.refunded", charge, 1);
+    expect(order().duplicate_resolved_at).toEqual(expect.any(String));
+  });
+
+  it("is retried for a closed chargeback", async () => {
+    paid();
+    await failsThenWorks("charge.dispute.closed", {
+      id: "dp_1",
+      amount: 1995,
+      payment_intent: "pi_first",
+      status: "lost",
+    });
+    expect(order()).toMatchObject({ dispute_status: "lost", refunded_cents: 1995 });
+  });
+
+  it("never reports the same payment as a second one", async () => {
+    await deliver("checkout.session.completed", session());
+    // The lookup works and the re-read after the lost transition fails.
+    Object.assign(failing, { table: "orders", skip: 1 });
+    const { status } = await deliver("checkout.session.async_payment_succeeded", session());
+    expect(status).toBe(500);
+    expect(order().duplicate_payment_intent_id).toBeNull();
+  });
+});
+
+describe("customer.updated", () => {
+  it.each([
+    ["updated", true],
+    ["unchanged", false],
+    ["unknown", false],
+  ])("hands the customer to the renewal: %s", async (outcome, handled) => {
+    followCard.mockResolvedValueOnce(outcome);
+    const { status, body } = await deliver("customer.updated", { id: "cus_1" });
+    expect(followCard).toHaveBeenCalledWith(fakeAdmin, "cus_1");
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ handled, reason: `customer-card-${outcome}` });
+  });
+
+  it("asks Stripe to retry when it fails", async () => {
+    followCard.mockRejectedValueOnce(new Error("timeout"));
+    expect((await deliver("customer.updated", { id: "cus_1" })).status).toBe(500);
+    expect(db.payment_webhook_events[0].completed_at).toBeUndefined();
+  });
+
+  it("ignores one with no customer id", async () => {
+    const { body } = await deliver("customer.updated", {});
+    expect(body).toMatchObject({ handled: false, reason: "no-customer" });
+    expect(followCard).not.toHaveBeenCalled();
   });
 });
 
@@ -416,6 +539,20 @@ describe("charge.refunded", () => {
     expect(db.order_events.filter((e) => e.kind === "refunded")).toHaveLength(count);
   });
 
+  it("takes a membership back when the first delivery died after the refund write", async () => {
+    order().context = { kind: "membership" };
+    revoke.mockRejectedValueOnce(new Error("killed"));
+    const first = await deliver("charge.refunded", charge(1995), "evt_died");
+    expect(first.status).toBe(500);
+    expect(order().payment_status).toBe("refunded");
+
+    const again = await deliver("charge.refunded", charge(1995), "evt_died");
+    expect(again.body).toMatchObject({ reason: "refund-already-recorded" });
+    expect(revoke).toHaveBeenCalledTimes(2);
+    expect(revoke).toHaveBeenLastCalledWith(fakeAdmin, ORDER_ID, "refund", expect.any(String));
+    expect(db.order_events.filter((e) => e.kind === "refunded")).toHaveLength(1);
+  });
+
   it("emails the customer the delta", async () => {
     await deliver("charge.refunded", charge(500));
     for (const task of afterTasks) await task();
@@ -496,6 +633,14 @@ describe("chargebacks", () => {
     for (const task of afterTasks) await task();
     expect(notify.closed).toHaveBeenCalledTimes(1);
     expect(emailCustomer).not.toHaveBeenCalled();
+  });
+
+  it("keeps a closed one closed when the created event arrives late", async () => {
+    await deliver("charge.dispute.closed", dispute({ status: "lost" }));
+    afterTasks.length = 0;
+    await deliver("charge.dispute.created", dispute());
+    expect(order()).toMatchObject({ dispute_id: "dp_1", dispute_status: "lost" });
+    expect(afterTasks).toHaveLength(0);
   });
 
   it("leaves money alone on a win", async () => {

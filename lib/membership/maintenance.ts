@@ -1,23 +1,27 @@
 import "server-only";
 
 /**
- * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Eight
+ * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Ten
  * steps over memberships, never leagues. Each is safe to run again, capped per
  * run and oldest first. A row or a step that fails does not stop the next one;
- * the run reports the failures at the end.
+ * the run reports the failures at the end. What decides who has access and who is
+ * charged comes first, so a long list of emails cannot take its time.
  *
  *   1. Finish a paid order that is missing its period, review code or renewal, or
  *      whose last fulfillment failed.
- *   2. Email an included review code whose own email never went out.
- *   3. Remind a member whose access ends and will not renew
- *      (membership_periods.reminders_sent).
- *   4. Remind a season or yearly member before the card is charged again
- *      (membership_subscriptions.renewal_reminder_sent_for).
- *   5. Record a renewal Stripe charged and never told us about.
- *   6. End a declined renewal whose grace days have run out. After step 5, so one
+ *   2. Bring a renewal whose date has passed in line with Stripe: record a payment
+ *      whose event never arrived, or a decline or an ending.
+ *   3. End a declined renewal whose grace days have run out. After step 2, so one
  *      that was paid is not ended.
- *   7. Try again to cancel a renewal Stripe could not cancel.
- *   8. Set up the renewal of a season pass that waited for monthly to stop.
+ *   4. Try again to cancel a renewal Stripe could not cancel.
+ *   5. Finish taking back a refunded membership.
+ *   6. Set up the renewal of a season pass that waited for monthly to stop.
+ *   7. Email an included review code whose own email never went out.
+ *   8. Try the declined card and membership ended emails that failed again.
+ *   9. Remind a member whose access ends and will not renew
+ *      (membership_periods.reminders_sent).
+ *  10. Remind a season or yearly member, and one moving to a smaller plan, before
+ *      the card is charged (membership_subscriptions.renewal_reminder_sent_for).
  *
  * Orders and subscriptions of the other Stripe mode are left alone (stripeMode):
  * the live site never works on a test purchase, nor a test server on a real one.
@@ -25,8 +29,9 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { lookupCustomersStrict } from "@/lib/commerce/customers";
 import { DEFAULT_COMMERCE_SETTINGS } from "@/lib/commerce/default-settings";
-import { customerEmailFor, sendPerkCodeEmail } from "@/lib/commerce/orders";
+import { CHARGEBACK_NOTE, sendPerkCodeEmail } from "@/lib/commerce/orders";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
 import { redactStripeEvent } from "@/lib/donate/redact";
@@ -36,18 +41,20 @@ import {
 } from "@/lib/email/membership-reminder-emails";
 import type { BuiltEmail } from "@/lib/email/order-emails";
 import { sendEmail } from "@/lib/email/send";
-import { stripeMode } from "@/lib/stripe/client";
+import { retrieveSubscription, stripeMode, type SubscriptionInvoice } from "@/lib/stripe/client";
 import { graceEndsAt } from "./access";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
 import { fulfillMembershipOrder } from "./fulfill";
-import { coverageEnd, effectiveEnd } from "./periods";
+import { revokePeriodForOrder } from "./grants";
+import { unsentMembershipEmails } from "./notify";
+import { accessOutline, coverageEnd, effectiveEnd } from "./periods";
 import { resendMissedPerkCodeEmails } from "./perk-email";
 import { perkProductSlug } from "./perks";
-import { handleRenewalEvent } from "./renewals";
+import { handleRenewalEvent, type RenewalEvent } from "./renewals";
 import { seasonWindow } from "./seasons";
 import { loadMembershipSettingsStrict } from "./settings";
-import { loadLiveSubscription, loadPeriods } from "./store";
+import { loadPeriods, toPeriod } from "./store";
 import {
   CANCEL_REASONS,
   cancelSubscriptionNow,
@@ -57,14 +64,14 @@ import {
   type CancelReason,
   type SubscriptionRow,
 } from "./stripe";
-import type { MembershipPeriod } from "./types";
+import { PLAN_RANK, type MembershipPeriod, type MembershipPlan } from "./types";
 
 type Client = SupabaseClient<Database>;
 type PeriodRow = Database["public"]["Tables"]["membership_periods"]["Row"];
 
 const DAY_MS = 86_400_000;
 const PAGE = 500;
-/** Orders looked at together, so no `.in()` list grows past this. */
+/** Orders or accounts looked at together, so no `.in()` list grows past this. */
 const ORDER_PAGE = 100;
 const LOOK_BACK_DAYS = 30;
 /** A payment this fresh is still being fulfilled by the request that took it. */
@@ -73,14 +80,22 @@ const HOUR_MS = 3_600_000;
 /** Stripe charges about an hour after the renewal date, and then sends the event. */
 const MISSED_AFTER_MS = 3 * HOUR_MS;
 
+/** Fulfillment slots kept for orders that have their period and miss something else. */
+const FULFILL_RESERVED = 2;
+const LIVE = ["pending", "active", "past_due"];
+/** How the handlers in renewals.ts know a subscription is ours. */
+const OURS = { product: "ffbeacon_membership" };
+
 export const MAINTENANCE_CAPS = {
   fulfill: 10,
   codeEmails: 20,
+  memberEmails: 20,
   expiryReminders: 40,
   renewalReminders: 40,
   missedRenewals: 20,
   graceEnded: 20,
   cancelRetries: 10,
+  refunds: 10,
   waitingRenewals: 20,
 };
 
@@ -88,12 +103,18 @@ export type MembershipMaintenanceResult = {
   fulfilled: number;
   /** Review code emails tried again. */
   codeEmails: number;
+  /** Declined card and membership ended emails tried again. */
+  memberEmails: number;
   expiryReminders: number;
   renewalReminders: number;
   /** Renewal payments recorded without their event. */
   renewalsFound: number;
+  /** Declined or ended renewals found at Stripe without their event. */
+  renewalsCorrected: number;
   graceEnded: number;
   cancelsRetried: number;
+  /** Refunded memberships whose access, code or renewal was still on. */
+  refundsFinished: number;
   /** Season pass renewals set up after monthly stopped. */
   waitingRenewals: number;
   /** True when the deadline stopped a step before its rows ran out. */
@@ -136,9 +157,16 @@ async function readAll<T>(query: (from: number, to: number) => Page<T>): Promise
 /* Fulfillment                                                                 */
 /* -------------------------------------------------------------------------- */
 
+type PaidOrder = Pick<
+  Order,
+  "id" | "user_id" | "context" | "payment_method" | "subscription_id" | "livemode"
+>;
+
 interface Repair {
   orderId: string;
   userId: string | null;
+  /** Paid for, and no access at all yet. */
+  noPeriod: boolean;
   /** Its last run failed at some step, and none has completed since. */
   failedBefore: boolean;
 }
@@ -146,8 +174,8 @@ interface Repair {
 /** Which of a page of paid orders still miss something a rerun can give them. */
 async function missingFrom(
   { admin }: Run,
-  orders: Order[],
-  sellable: (order: Order) => boolean,
+  orders: PaidOrder[],
+  sellable: (order: PaidOrder) => boolean,
 ): Promise<Repair[]> {
   const ids = orders.map((o) => o.id);
   const [periods, coupons, subscriptions, events] = await Promise.all([
@@ -202,14 +230,14 @@ async function missingFrom(
   const unfinished = new Set<string>();
   for (const { order_id, kind } of events) {
     if (!order_id) continue;
-    if (kind === "fulfillment_failed") unfinished.add(order_id);
+    // A credit conflict is with the admin, who may settle it so that a rerun works.
+    if (kind === "fulfillment_failed" || kind === "credit_conflict") unfinished.add(order_id);
     if (kind === "fulfillment_completed") unfinished.delete(order_id);
   }
   return orders.flatMap((order) => {
     const context = order.context;
     const has = (kind: string) => seen.has(`${order.id}:${kind}`);
-    // A credit conflict waits for the admin.
-    if (!isMembershipContext(context) || has("credit_conflict")) return [];
+    if (!isMembershipContext(context)) return [];
     const period = periods.find((p) => p.order_id === order.id);
     // Access that was ended on purpose gets nothing more.
     if (period?.revoked_at) return [];
@@ -230,13 +258,40 @@ async function missingFrom(
       !has("renewal_no_card") &&
       !has("renewal_date_passed") &&
       !has("renewal_superseded") &&
-      // Step 8 has it.
+      // The waiting renewals step has it.
       !has(RENEWAL_WAITING);
 
     const failedBefore = unfinished.has(order.id);
     if (period && !noCode && !noRenewal && !failedBefore) return [];
-    return [{ orderId: order.id, userId: order.user_id, failedBefore }];
+    return [{ orderId: order.id, userId: order.user_id, noPeriod: !period, failedBefore }];
   });
+}
+
+/**
+ * This run's repairs: orders with no access first, and first tries before repeats.
+ * The repeats take turns, and a few slots are kept for the orders that do have
+ * their period, so no group that keeps failing can hold every slot.
+ */
+function pickRepairs(missing: Repair[], now: Date): Repair[] {
+  const cap = MAINTENANCE_CAPS.fulfill;
+  const inTurn = (rows: Repair[], step: number) => [
+    ...rows.filter((r) => !r.failedBefore),
+    ...rotated(
+      rows.filter((r) => r.failedBefore),
+      step,
+      now,
+    ),
+  ];
+  const urgent = inTurn(
+    missing.filter((r) => r.noPeriod),
+    cap - FULFILL_RESERVED,
+  );
+  const rest = inTurn(
+    missing.filter((r) => !r.noPeriod),
+    FULFILL_RESERVED,
+  );
+  const first = cap - Math.min(FULFILL_RESERVED, rest.length);
+  return [...urgent.slice(0, first), ...rest].slice(0, cap);
 }
 
 async function repairFulfillment(
@@ -252,7 +307,7 @@ async function repairFulfillment(
     .eq("is_active", true);
   if (error) throw new Error(error.message);
   const onSale = new Set((products ?? []).map((p) => p.slug));
-  const sellable = (order: Order) =>
+  const sellable = (order: PaidOrder) =>
     isMembershipContext(order.context) &&
     order.context.includedReview !== null &&
     onSale.has(perkProductSlug(order.context.includedReview, settings));
@@ -260,7 +315,7 @@ async function repairFulfillment(
   const read = (await readAll((from, to) =>
     admin
       .from("orders")
-      .select("*")
+      .select("id, user_id, context, payment_method, subscription_id, livemode")
       .eq("payment_status", "paid")
       .eq("context->>kind", "membership")
       .gte("paid_at", new Date(now.getTime() - LOOK_BACK_DAYS * DAY_MS).toISOString())
@@ -268,7 +323,7 @@ async function repairFulfillment(
       .order("paid_at")
       .order("id")
       .range(from, to),
-  )) as unknown as Order[];
+  )) as unknown as PaidOrder[];
   const paid = read.filter(ofThisMode);
 
   const missing: Repair[] = [];
@@ -276,10 +331,8 @@ async function repairFulfillment(
     if (run.outOfTime()) break;
     missing.push(...(await missingFrom(run, paid.slice(from, from + ORDER_PAGE), sellable)));
   }
-  // Ones that keep failing go last, so they cannot hold every slot.
-  missing.sort((a, b) => Number(a.failedBefore) - Number(b.failedBefore));
 
-  for (const { orderId, userId, failedBefore } of missing.slice(0, MAINTENANCE_CAPS.fulfill)) {
+  for (const { orderId, userId, failedBefore } of pickRepairs(missing, now)) {
     if (run.outOfTime()) return;
     await run.attempt(orderId, async () => {
       const result = await fulfillMembershipOrder(admin, orderId);
@@ -304,29 +357,32 @@ async function repairFulfillment(
 /* Reminders                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Send and record a reminder already claimed. False when the send failed and is
- * worth another try, so the caller gives the claim back.
- */
+type Delivery = "sent" | "failed" | "skipped" | "no-address";
+
+/** Send and record a reminder already claimed. `to` is read before the claim. */
 async function deliver(
   admin: Client,
   args: {
+    to: string | null;
     userId: string;
     template: "expiry_reminder" | "renewal_reminder";
     email: BuiltEmail;
     periodId?: string;
     subscriptionId?: string;
   },
-): Promise<boolean> {
+): Promise<Delivery> {
   const { subject, html, text } = args.email;
-  const to = await customerEmailFor(admin, args.userId);
-  let status: "sent" | "failed" | "skipped" = "failed";
+  let delivery: Delivery = "no-address";
   let error: string | null = "No email address on the account";
-  if (to) {
-    const sent = await sendEmail({ to, subject, html, text });
-    status = sent.ok ? "sent" : sent.skipped ? "skipped" : "failed";
-    error = sent.ok ? null : sent.skipped ? "RESEND_API_KEY is not configured" : sent.error;
+  if (args.to) {
+    const sent = await sendEmail({ to: args.to, subject, html, text });
+    // Email is not set up on this server. sendEmail logs it, and an event here
+    // would be written again every hour.
+    if (!sent.ok && sent.skipped) return "skipped";
+    delivery = sent.ok ? "sent" : "failed";
+    error = sent.ok ? null : sent.error;
   }
+  const status = delivery === "sent" ? "sent" : "failed";
   await insertMembershipEvent(admin, {
     userId: args.userId,
     kind: "email_sent",
@@ -335,7 +391,46 @@ async function deliver(
     title: `Email ${status}: ${subject}`,
     data: { template: args.template, status, error },
   });
-  return !(to && status === "failed");
+  return delivery;
+}
+
+/** The member's address. A failed read throws, so it is not taken for "no address". */
+async function addressOf(admin: Client, userId: string): Promise<string | null> {
+  return (await lookupCustomersStrict(admin, [userId])).get(userId)?.email ?? null;
+}
+
+/**
+ * Send a claimed reminder, and give the claim back unless it went out. An account
+ * with no address keeps its claim, so it is not asked about every hour. True only
+ * when the email was sent.
+ */
+async function sendClaimed(
+  send: () => Promise<Delivery>,
+  giveBack: () => PromiseLike<{ error: { message: string } | null }>,
+): Promise<boolean> {
+  let delivery: Delivery = "failed";
+  try {
+    delivery = await send();
+  } finally {
+    if (delivery === "failed" || delivery === "skipped") {
+      const { error } = await giveBack();
+      if (error) console.error("[membership] reminder claim not given back", error.message);
+    }
+  }
+  return delivery === "sent";
+}
+
+/** The standing periods of some accounts. At most ORDER_PAGE ids. */
+function standingPeriods(admin: Client, userIds: string[]): Promise<PeriodRow[]> {
+  return readAll((from, to) =>
+    admin
+      .from("membership_periods")
+      .select("*")
+      .in("user_id", userIds)
+      .is("revoked_at", null)
+      .order("id")
+      .range(from, to),
+  );
 }
 
 /** The reminder due now: the smallest day count the remaining time fits in. */
@@ -384,55 +479,108 @@ async function expiryReminders(
       .range(from, to),
   );
 
-  let claimed = 0;
   // Two periods can end at the same moment; the account gets one email.
   const done = new Set<string>();
+  const waiting: Array<{ row: PeriodRow; key: string }> = [];
   for (const row of ending) {
-    if (claimed >= MAINTENANCE_CAPS.expiryReminders || run.outOfTime()) return;
     const due = dueDay(reminderDays(row, settings), Date.parse(row.ends_at) - now.getTime());
-    if (due === null || done.has(row.user_id)) continue;
+    if (due === null) continue;
     const key = `expiry-${due}`;
-    const already = row.reminders_sent ?? [];
-    if (already.includes(key)) {
-      done.add(row.user_id);
-      continue;
-    }
-
-    await run.attempt(row.id, async () => {
-      if (!isLastCoverage(row, await loadPeriods(admin, row.user_id), now)) return;
-      const renewal = await loadLiveSubscription(admin, row.user_id);
-      if (renewal && !renewal.cancelAtPeriodEnd) return;
-      // Only an active renewal still ahead can be turned back on.
-      const next = renewal?.status === "active" ? renewal.currentPeriodEnd : null;
-      const canceledRenewal = next && Date.parse(next) > now.getTime() ? next : null;
-
-      // Claimed before the send, so a second run cannot remind twice.
-      const claim = await admin
-        .from("membership_periods")
-        .update({ reminders_sent: [...already, key] })
-        .eq("id", row.id)
-        .eq("updated_at", row.updated_at)
-        .select("id")
-        .maybeSingle();
-      if (claim.error) throw new Error(claim.error.message);
-      if (!claim.data) return;
-      claimed += 1;
-      done.add(row.user_id);
-
-      const delivered = await deliver(admin, {
-        userId: row.user_id,
-        periodId: row.id,
-        template: "expiry_reminder",
-        email: buildExpiryReminderEmail(row.ends_at, canceledRenewal),
-      });
-      if (delivered) return count();
-      const back = await admin
-        .from("membership_periods")
-        .update({ reminders_sent: already })
-        .eq("id", row.id);
-      if (back.error) throw new Error(back.error.message);
-    });
+    if (row.reminders_sent?.includes(key)) done.add(row.user_id);
+    else waiting.push({ row, key });
   }
+
+  let claimed = 0;
+  // Most of these will renew. They are dropped a page of accounts at a time, since
+  // every season pass ends on the same day.
+  for (let from = 0; from < waiting.length; from += ORDER_PAGE) {
+    if (claimed >= MAINTENANCE_CAPS.expiryReminders || run.outOfTime()) return;
+    const page = waiting.slice(from, from + ORDER_PAGE);
+    const { data, error } = await admin
+      .from("membership_subscriptions")
+      .select("user_id, status, cancel_at_period_end, current_period_end")
+      .in(
+        "user_id",
+        page.map(({ row }) => row.user_id),
+      )
+      .in("status", LIVE);
+    if (error) throw new Error(error.message);
+    // An account has at most one live renewal.
+    const renewals = new Map((data ?? []).map((s) => [s.user_id, s]));
+    const ends = page.filter(({ row }) => {
+      const renewal = renewals.get(row.user_id);
+      return !done.has(row.user_id) && (!renewal || renewal.cancel_at_period_end);
+    });
+    if (ends.length === 0) continue;
+    const periods = (
+      await standingPeriods(
+        admin,
+        ends.map(({ row }) => row.user_id),
+      )
+    ).map(toPeriod);
+
+    for (const { row, key } of ends) {
+      if (claimed >= MAINTENANCE_CAPS.expiryReminders || run.outOfTime()) return;
+      if (done.has(row.user_id)) continue;
+      const own = periods.filter((p) => p.userId === row.user_id);
+      if (!isLastCoverage(row, own, now)) continue;
+
+      await run.attempt(row.id, async () => {
+        const renewal = renewals.get(row.user_id);
+        // Only an active renewal still ahead can be turned back on.
+        const next = renewal?.status === "active" ? renewal.current_period_end : null;
+        const canceledRenewal = next && Date.parse(next) > now.getTime() ? next : null;
+        const to = await addressOf(admin, row.user_id);
+        const already = row.reminders_sent ?? [];
+
+        // Claimed before the send, so a second run cannot remind twice.
+        const claim = await admin
+          .from("membership_periods")
+          .update({ reminders_sent: [...already, key] })
+          .eq("id", row.id)
+          .eq("updated_at", row.updated_at)
+          .select("id")
+          .maybeSingle();
+        if (claim.error) throw new Error(claim.error.message);
+        if (!claim.data) return;
+        claimed += 1;
+        done.add(row.user_id);
+
+        const sent = await sendClaimed(
+          () =>
+            deliver(admin, {
+              to,
+              userId: row.user_id,
+              periodId: row.id,
+              template: "expiry_reminder",
+              email: buildExpiryReminderEmail(row.ends_at, canceledRenewal),
+            }),
+          () => admin.from("membership_periods").update({ reminders_sent: already }).eq("id", row.id),
+        );
+        if (sent) count();
+      });
+    }
+  }
+}
+
+/** The latest standing period this renewal, or the order that began it, paid for. */
+function newestPaid(row: SubscriptionRow, periods: PeriodRow[]): PeriodRow | null {
+  const linked = periods.filter(
+    (p) =>
+      p.subscription_id === row.id || (p.order_id !== null && p.order_id === row.origin_order_id),
+  );
+  if (linked.length === 0) return null;
+  return linked.reduce((a, b) => (Date.parse(b.ends_at) > Date.parse(a.ends_at) ? b : a));
+}
+
+/**
+ * The bigger plan the member still has, when the next charge starts a smaller one.
+ * The row holds the new plan from the day it was picked, so only the period says.
+ */
+function movingDownFrom(row: SubscriptionRow, newest: PeriodRow | null): MembershipPlan | null {
+  if (!newest || newest.plan === "comp") return null;
+  const from = newest.plan as MembershipPlan;
+  return PLAN_RANK[from] > PLAN_RANK[row.plan as MembershipPlan] ? from : null;
 }
 
 async function renewalReminders(
@@ -442,59 +590,140 @@ async function renewalReminders(
 ): Promise<void> {
   const { admin, now } = run;
   const horizon = new Date(now.getTime() + settings.reminders.renewalDays * DAY_MS);
-  const renewing = await readAll((from, to) =>
+  const renewing = (await readAll((from, to) =>
     admin
       .from("membership_subscriptions")
       .select("*")
       .eq("status", "active")
       .eq("cancel_at_period_end", false)
-      .in("plan", ["season", "yearly"])
       .gt("current_period_end", now.toISOString())
       .lte("current_period_end", horizon.toISOString())
       .order("current_period_end")
       .order("id")
       .range(from, to),
-  );
+  )) as SubscriptionRow[];
+  const waiting = renewing.filter((row) => {
+    const sentFor = row.renewal_reminder_sent_for;
+    return (
+      ofThisMode(row) &&
+      !(sentFor && Date.parse(sentFor) === Date.parse(row.current_period_end as string))
+    );
+  });
 
   let claimed = 0;
-  for (const row of renewing.filter(ofThisMode)) {
+  for (let from = 0; from < waiting.length; from += ORDER_PAGE) {
     if (claimed >= MAINTENANCE_CAPS.renewalReminders || run.outOfTime()) return;
-    const renewsAt = row.current_period_end as string;
-    const before = row.renewal_reminder_sent_for;
-    if (before && Date.parse(before) === Date.parse(renewsAt)) continue;
+    const page = waiting.slice(from, from + ORDER_PAGE);
+    const periods = await standingPeriods(
+      admin,
+      page.map((row) => row.user_id),
+    );
+    for (const row of page) {
+      if (claimed >= MAINTENANCE_CAPS.renewalReminders || run.outOfTime()) return;
+      const own = periods.filter((p) => p.user_id === row.user_id);
+      const newest = newestPaid(row, own);
+      const fromPlan = movingDownFrom(row, newest);
+      // Monthly gets no notice, unless this is its first charge after a bigger plan.
+      if (row.plan === "monthly" && !fromPlan) continue;
 
-    await run.attempt(row.id, async () => {
-      const update = admin
-        .from("membership_subscriptions")
-        .update({ renewal_reminder_sent_for: renewsAt })
-        .eq("id", row.id);
-      const claim = await (
-        before
-          ? update.eq("renewal_reminder_sent_for", before)
-          : update.is("renewal_reminder_sent_for", null)
-      )
-        .select("id")
-        .maybeSingle();
-      if (claim.error) throw new Error(claim.error.message);
-      if (!claim.data) return;
-      claimed += 1;
-
-      const delivered = await deliver(admin, {
-        userId: row.user_id,
-        subscriptionId: row.id,
-        template: "renewal_reminder",
-        email: buildRenewalReminderEmail({
-          plan: row.plan as "season" | "yearly",
+      await run.attempt(row.id, async () => {
+        const renewsAt = row.current_period_end as string;
+        const before = row.renewal_reminder_sent_for;
+        const email = buildRenewalReminderEmail({
+          plan: row.plan as MembershipPlan,
           renewsAtIso: renewsAt,
           amountCents: row.renewal_amount_cents,
-        }),
+          // Only a season pass is charged after days without access.
+          accessEndsIso:
+            row.plan === "season" ? accessOutline(own.map(toPeriod), now).endsAt : null,
+          scheduledChange: fromPlan && newest ? { fromPlan, accessEndsIso: newest.ends_at } : null,
+          now,
+        });
+        const to = await addressOf(admin, row.user_id);
+        const update = admin
+          .from("membership_subscriptions")
+          .update({ renewal_reminder_sent_for: renewsAt })
+          .eq("id", row.id);
+        const claim = await (
+          before
+            ? update.eq("renewal_reminder_sent_for", before)
+            : update.is("renewal_reminder_sent_for", null)
+        )
+          .select("id")
+          .maybeSingle();
+        if (claim.error) throw new Error(claim.error.message);
+        if (!claim.data) return;
+        claimed += 1;
+
+        const sent = await sendClaimed(
+          () =>
+            deliver(admin, {
+              to,
+              userId: row.user_id,
+              subscriptionId: row.id,
+              template: "renewal_reminder",
+              email,
+            }),
+          () =>
+            admin
+              .from("membership_subscriptions")
+              .update({ renewal_reminder_sent_for: before })
+              .eq("id", row.id),
+        );
+        if (sent) count();
       });
-      if (delivered) return count();
-      const back = await admin
+    }
+  }
+}
+
+/** The event Stripe sends when a subscription ends. */
+const deletedEvent = (stripeId: string): RenewalEvent => ({
+  type: "customer.subscription.deleted",
+  data: { object: { id: stripeId, metadata: OURS } },
+});
+
+/** Send again a declined card or membership ended email that never went out. */
+async function retryMemberEmails(run: Run, count: () => void): Promise<void> {
+  const { admin, now } = run;
+  const cap = MAINTENANCE_CAPS.memberEmails;
+  const unsent = await unsentMembershipEmails(admin, now);
+  for (const { key, template, subscriptionId } of rotated(unsent, cap, now).slice(0, cap)) {
+    if (run.outOfTime()) return;
+    await run.attempt(key, async () => {
+      const { data, error } = await admin
         .from("membership_subscriptions")
-        .update({ renewal_reminder_sent_for: before })
-        .eq("id", row.id);
-      if (back.error) throw new Error(back.error.message);
+        .select("*")
+        .eq("id", subscriptionId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      const row = data as SubscriptionRow | null;
+      if (!row?.stripe_subscription_id || !ofThisMode(row)) return;
+      const declined = template === "payment_failed";
+      // Paid or ended since, so the email would no longer be true.
+      if (row.status !== (declined ? "past_due" : "canceled")) return;
+
+      // The handler that wrote the email builds it again from what is true now,
+      // and sends it under the same key.
+      const stripeId = row.stripe_subscription_id;
+      const { followUp } = await handleRenewalEvent(
+        admin,
+        declined
+          ? {
+              type: "invoice.payment_failed",
+              data: {
+                object: {
+                  id: key,
+                  parent: { subscription_details: { subscription: stripeId, metadata: OURS } },
+                },
+              },
+            }
+          : deletedEvent(stripeId),
+        await loadCommerceSettings(admin),
+        {},
+      );
+      if (!followUp) return;
+      await followUp();
+      count();
     });
   }
 }
@@ -509,12 +738,8 @@ function chargeDueAt(
   periods: PeriodRow[],
   settings: MembershipSettings,
 ): number | null {
-  const linked = periods.filter(
-    (p) =>
-      p.subscription_id === row.id || (p.order_id !== null && p.order_id === row.origin_order_id),
-  );
-  if (linked.length === 0) return null;
-  const newest = linked.reduce((a, b) => (Date.parse(b.ends_at) > Date.parse(a.ends_at) ? b : a));
+  const newest = newestPaid(row, periods);
+  if (!newest) return null;
   // A season is over months before the next one is charged.
   if (newest.plan === "season" && newest.season_year !== null) {
     return seasonWindow(newest.season_year + 1, settings).startsAt.getTime();
@@ -524,8 +749,12 @@ function chargeDueAt(
 }
 
 /** Hand every paid renewal invoice with no paid order to the webhook's own handler. */
-async function recordPaidInvoices(admin: Client, row: SubscriptionRow): Promise<number> {
-  const paid = (await cycleInvoices(row.stripe_subscription_id as string))
+async function recordPaidInvoices(
+  admin: Client,
+  row: SubscriptionRow,
+  invoices: SubscriptionInvoice[],
+): Promise<number> {
+  const paid = invoices
     .filter((invoice) => invoice.status === "paid")
     .sort((a, b) => a.created - b.created);
   if (paid.length === 0) return 0;
@@ -575,10 +804,69 @@ async function recordPaidInvoices(admin: Client, row: SubscriptionRow): Promise<
   return found;
 }
 
+/**
+ * A late renewal with no payment to record: another event may have been lost. The
+ * renewals.ts handler reads what Stripe says now and records it, an ending
+ * included. True when that changed whether the renewal runs.
+ */
+async function catchUpWithStripe(
+  { admin, now }: Run,
+  row: SubscriptionRow,
+  invoices: SubscriptionInvoice[],
+): Promise<boolean> {
+  const stripeId = row.stripe_subscription_id as string;
+  const read = await retrieveSubscription(stripeId);
+  if (!read.ok) throw new Error("Stripe could not read a renewal that is late.");
+  const { status, livemode } = read.data;
+  // The date of a decline is not known, so its grace days are counted from now.
+  const created = Math.floor(now.getTime() / 1000);
+
+  const events: RenewalEvent[] = [];
+  const declined = invoices.find((invoice) => invoice.status === "open");
+  // First, because "updated" records the decline and sends no email about it.
+  if (status === "past_due" && row.status !== "past_due" && declined) {
+    events.push({
+      type: "invoice.payment_failed",
+      created,
+      livemode,
+      data: { object: declined },
+    });
+  }
+  events.push({
+    type: "customer.subscription.updated",
+    created,
+    livemode,
+    data: { object: { id: stripeId, status, metadata: OURS } },
+  });
+  const settings = await loadCommerceSettings(admin);
+  for (const event of events) {
+    const handled = await handleRenewalEvent(admin, event, settings, {});
+    await handled.followUp?.();
+  }
+
+  const after = await admin
+    .from("membership_subscriptions")
+    .select("status")
+    .eq("id", row.id)
+    .maybeSingle();
+  if (after.error) throw new Error(after.error.message);
+  if (!after.data || after.data.status === row.status) return false;
+  await insertMembershipEvent(admin, {
+    userId: row.user_id,
+    kind: "renewal_corrected",
+    subscriptionId: row.id,
+    title: `A renewal went from ${row.status} to ${after.data.status} without its Stripe event`,
+    note: "Check that the Stripe webhook is delivering renewal events.",
+    data: { from: row.status, to: after.data.status },
+  });
+  return true;
+}
+
 async function findMissedRenewals(
   run: Run,
   settings: MembershipSettings,
-  count: () => void,
+  countPaid: () => void,
+  countCorrected: () => void,
 ): Promise<void> {
   const { admin, now } = run;
   const rows = (
@@ -597,17 +885,9 @@ async function findMissedRenewals(
   for (let from = 0; from < rows.length; from += ORDER_PAGE) {
     if (run.outOfTime()) return;
     const page = rows.slice(from, from + ORDER_PAGE);
-    const periods = await readAll((a, b) =>
-      admin
-        .from("membership_periods")
-        .select("*")
-        .in(
-          "user_id",
-          page.map((row) => row.user_id),
-        )
-        .is("revoked_at", null)
-        .order("id")
-        .range(a, b),
+    const periods = await standingPeriods(
+      admin,
+      page.map((row) => row.user_id),
     );
     for (const row of page) {
       const due = [chargeDueAt(row, periods, settings)];
@@ -621,8 +901,10 @@ async function findMissedRenewals(
   for (const row of rotated(late, cap, now).slice(0, cap)) {
     if (run.outOfTime()) return;
     await run.attempt(row.id, async () => {
-      const found = await recordPaidInvoices(admin, row);
-      for (let i = 0; i < found; i += 1) count();
+      const invoices = await cycleInvoices(row.stripe_subscription_id as string);
+      const found = await recordPaidInvoices(admin, row, invoices);
+      for (let i = 0; i < found; i += 1) countPaid();
+      if (found === 0 && (await catchUpWithStripe(run, row, invoices))) countCorrected();
     });
   }
 }
@@ -682,15 +964,7 @@ async function endGrace(
       if (!row.stripe_subscription_id) return;
       const handled = await handleRenewalEvent(
         admin,
-        {
-          type: "customer.subscription.deleted",
-          data: {
-            object: {
-              id: row.stripe_subscription_id,
-              metadata: { product: "ffbeacon_membership" },
-            },
-          },
-        },
+        deletedEvent(row.stripe_subscription_id),
         DEFAULT_COMMERCE_SETTINGS,
         {},
       );
@@ -798,6 +1072,149 @@ async function retryCancels(run: Run, count: () => void): Promise<void> {
   }
 }
 
+interface RefundedOrder {
+  id: string;
+  user_id: string | null;
+  refunded_at: string | null;
+  refund_note: string | null;
+  subscription_id: string | null;
+  livemode: boolean | null;
+}
+
+const REVOKE_COMPLETED = "revoke_completed";
+
+/**
+ * Which of a page of refunded orders still have access, a review code or a renewal
+ * on (`stillOn`), and which have a failed step that no later run has completed
+ * (`failed`). At most ORDER_PAGE orders.
+ */
+async function refundsLeft(
+  admin: Client,
+  orders: RefundedOrder[],
+): Promise<{ stillOn: Set<string>; failed: Set<string> }> {
+  const ids = orders.map((o) => o.id);
+  const [periods, codes, started, linked, events] = await Promise.all([
+    admin
+      .from("membership_periods")
+      .select("order_id")
+      .in("order_id", ids)
+      .is("revoked_at", null),
+    admin
+      .from("coupons")
+      .select("source_order_id")
+      .in("source_order_id", ids)
+      .eq("is_active", true),
+    admin
+      .from("membership_subscriptions")
+      .select("origin_order_id")
+      .in("origin_order_id", ids)
+      .in("status", LIVE),
+    admin
+      .from("membership_subscriptions")
+      .select("id")
+      .in(
+        "id",
+        orders.flatMap((o) => (o.subscription_id ? [o.subscription_id] : [])),
+      )
+      .in("status", LIVE),
+    readAll((from, to) =>
+      admin
+        .from("membership_events")
+        .select("order_id, kind")
+        .in("order_id", ids)
+        .in("kind", ["revoke_failed", REVOKE_COMPLETED, "subscription_cancel_failed"])
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  for (const read of [periods, codes, started, linked]) {
+    if (read.error) throw new Error(read.error.message);
+  }
+
+  const failed = new Set<string>();
+  const cancelFailed = new Set<string>();
+  for (const { order_id, kind } of events) {
+    if (!order_id) continue;
+    if (kind === "revoke_failed") failed.add(order_id);
+    else if (kind === REVOKE_COMPLETED) failed.delete(order_id);
+    else cancelFailed.add(order_id);
+  }
+  const given = new Set([
+    ...(periods.data ?? []).map((p) => p.order_id),
+    ...(codes.data ?? []).map((c) => c.source_order_id),
+  ]);
+  const startedLive = new Set((started.data ?? []).map((s) => s.origin_order_id));
+  const linkedLive = new Set((linked.data ?? []).map((s) => s.id));
+  const stillOn = new Set<string>();
+  for (const { id, subscription_id } of orders) {
+    const renews =
+      startedLive.has(id) || (subscription_id !== null && linkedLive.has(subscription_id));
+    // The cancel retry already has a renewal whose cancel failed.
+    if (given.has(id) || (renews && !cancelFailed.has(id))) stillOn.add(id);
+  }
+  return { stillOn, failed };
+}
+
+/**
+ * A full refund is written first and the membership is taken back after it, so a
+ * run that died or failed in between leaves a refunded member with access and a
+ * renewal that charges again. Taking it back is safe to repeat.
+ */
+async function finishRefunds(run: Run, count: () => void): Promise<void> {
+  const { admin, now } = run;
+  const refunded = (
+    await readAll((from, to) =>
+      admin
+        .from("orders")
+        .select("id, user_id, refunded_at, refund_note, subscription_id, livemode")
+        .eq("payment_status", "refunded")
+        .eq("context->>kind", "membership")
+        .gte("refunded_at", new Date(now.getTime() - LOOK_BACK_DAYS * DAY_MS).toISOString())
+        .lte("refunded_at", new Date(now.getTime() - SETTLE_MS).toISOString())
+        .order("refunded_at")
+        .order("id")
+        .range(from, to),
+    )
+  ).filter(ofThisMode);
+
+  const open: Array<{ order: RefundedOrder; failedBefore: boolean }> = [];
+  for (let from = 0; from < refunded.length; from += ORDER_PAGE) {
+    if (run.outOfTime()) break;
+    const page = refunded.slice(from, from + ORDER_PAGE);
+    const { stillOn, failed } = await refundsLeft(admin, page);
+    for (const order of page) {
+      const failedBefore = failed.has(order.id);
+      if (failedBefore || stillOn.has(order.id)) open.push({ order, failedBefore });
+    }
+  }
+
+  const cap = MAINTENANCE_CAPS.refunds;
+  for (const { order, failedBefore } of rotated(open, cap, now).slice(0, cap)) {
+    if (run.outOfTime()) return;
+    await run.attempt(order.id, async () => {
+      const done = await revokePeriodForOrder(
+        admin,
+        order.id,
+        order.refund_note === CHARGEBACK_NOTE ? "dispute" : "refund",
+        order.refunded_at as string,
+      );
+      if (!done || (await refundsLeft(admin, [order])).stillOn.has(order.id)) {
+        throw new Error("A refunded membership could not be fully taken back.");
+      }
+      if (failedBefore) {
+        await insertMembershipEvent(admin, {
+          userId: order.user_id,
+          kind: REVOKE_COMPLETED,
+          orderId: order.id,
+          title: "The refunded membership is now fully taken back",
+        });
+      }
+      count();
+    });
+  }
+}
+
 const WAIT_OVER = "renewal_wait_over";
 
 /**
@@ -862,11 +1279,14 @@ export async function runMembershipMaintenance(
   const result: MembershipMaintenanceResult = {
     fulfilled: 0,
     codeEmails: 0,
+    memberEmails: 0,
     expiryReminders: 0,
     renewalReminders: 0,
     renewalsFound: 0,
+    renewalsCorrected: 0,
     graceEnded: 0,
     cancelsRetried: 0,
+    refundsFinished: 0,
     waitingRenewals: 0,
     partial: false,
   };
@@ -905,6 +1325,15 @@ export async function runMembershipMaintenance(
   await step("fulfillment", async (run) =>
     repairFulfillment(run, await settings(), count("fulfilled")),
   );
+  await step("missed renewals", async (run) =>
+    findMissedRenewals(run, await settings(), count("renewalsFound"), count("renewalsCorrected")),
+  );
+  await step("grace end", async (run) =>
+    endGrace(run, await settings(), count("graceEnded")),
+  );
+  await step("cancel retry", (run) => retryCancels(run, count("cancelsRetried")));
+  await step("refunds", (run) => finishRefunds(run, count("refundsFinished")));
+  await step("waiting renewals", (run) => startWaitingRenewals(run, count("waitingRenewals")));
   await step("review code emails", async (run) => {
     result.codeEmails = await resendMissedPerkCodeEmails(admin, {
       now,
@@ -912,20 +1341,13 @@ export async function runMembershipMaintenance(
       outOfTime: run.outOfTime,
     });
   });
+  await step("member emails", (run) => retryMemberEmails(run, count("memberEmails")));
   await step("expiry reminders", async (run) =>
     expiryReminders(run, await settings(), count("expiryReminders")),
   );
   await step("renewal reminders", async (run) =>
     renewalReminders(run, await settings(), count("renewalReminders")),
   );
-  await step("missed renewals", async (run) =>
-    findMissedRenewals(run, await settings(), count("renewalsFound")),
-  );
-  await step("grace end", async (run) =>
-    endGrace(run, await settings(), count("graceEnded")),
-  );
-  await step("cancel retry", (run) => retryCancels(run, count("cancelsRetried")));
-  await step("waiting renewals", (run) => startWaitingRenewals(run, count("waitingRenewals")));
 
   if (failures.length > 0) throw new Error(failures.join("; ").slice(0, 2000));
   return result;

@@ -76,6 +76,7 @@ import { buildSignals } from "./signals";
 import { buildMarket } from "./market";
 import { buildLadder, upgradeStrengthOf } from "./ladder";
 import { buildReasons } from "./reasons";
+import { teamWords } from "./team-words";
 import { simulateAuction, type AuctionRival } from "./auction";
 import {
   biddersKey,
@@ -135,6 +136,8 @@ function meanOf(values: number[]): number {
 }
 
 export type LeagueFaabInput = {
+  /** False when the team belongs to an account the reader looked up. Wording only. */
+  ownTeam?: boolean;
   leagueRowId: string;
   /** The reader's own Sleeper roster in this league. */
   sleeperRosterId: number;
@@ -338,7 +341,8 @@ export async function calculateLeagueFaab(
   supabase: ServiceClient,
   input: LeagueFaabInput,
 ): Promise<LeagueFaabOutcome> {
-  const { settings } = input;
+  const { settings, ownTeam } = input;
+  const words = teamWords(ownTeam);
 
   const league = await loadLeague(supabase, input.leagueRowId);
   if (!league) return { ok: false, error: "We do not have this league synced yet." };
@@ -349,7 +353,7 @@ export async function calculateLeagueFaab(
   }
 
   const mine = rosters.find((r) => r.sleeperRosterId === input.sleeperRosterId);
-  if (!mine) return { ok: false, error: "We could not find your team in this league." };
+  if (!mine) return { ok: false, error: `We could not find ${ownTeam === false ? "that" : "your"} team in this league.` };
 
   // Read here rather than with the other loaders below, beside the chopped
   // decision, because whether this is a chopped league decides which weeks we
@@ -369,7 +373,7 @@ export async function calculateLeagueFaab(
   if (chopped && !aliveSet.has(mine.sleeperRosterId)) {
     return {
       ok: false,
-      error: "Your team has been chopped in this league, so there is nothing left to bid on.",
+      error: `${ownTeam === false ? "This" : "Your"} team has been chopped in this league, so there is nothing left to bid on.`,
     };
   }
 
@@ -574,7 +578,7 @@ export async function calculateLeagueFaab(
   if (candidateByWeek.size === 0) {
     return {
       ok: false,
-      error: `We have no weekly projections stored for ${candidate.name} from week ${currentWeek} on, so there is nothing to measure against your roster.`,
+      error: `We have no weekly projections stored for ${candidate.name} from week ${currentWeek} on, so there is nothing to measure against ${words.your} roster.`,
     };
   }
 
@@ -602,6 +606,7 @@ export async function calculateLeagueFaab(
       : undefined;
 
   const swapArgs = {
+    ownTeam,
     slots,
     weeks: allWeeks,
     rosterByWeek: rosterWeeksById.get(mine.sleeperRosterId) ?? new Map(),
@@ -865,6 +870,7 @@ export async function calculateLeagueFaab(
   }
 
   const market = buildMarket({
+    ownTeam,
     yourBudget,
     rivalBudgets: money.totalBudget === null ? [] : rivalBudgets,
     interestedRivals,
@@ -1382,6 +1388,7 @@ export async function calculateLeagueFaab(
   const goalDefault = choppedOutcome?.goalDefault ?? settings.goal.defaultGoal;
 
   const ladder = buildLadder({
+    ownTeam,
     marginal,
     playerSignals,
     marketSignals: market.signals,
@@ -1468,6 +1475,7 @@ export async function calculateLeagueFaab(
   }
 
   const reasons = buildReasons({
+    ownTeam,
     interestedRivals,
     rivalsWithStarterOut,
     netPointsPerWeek: marginal.netPointsPerWeek,
@@ -1518,6 +1526,7 @@ export async function calculateLeagueFaab(
   return {
     ok: true,
     report: {
+      ownTeam: ownTeam !== false,
       league: {
         sleeperLeagueId: league.sleeperLeagueId,
         name: league.name,

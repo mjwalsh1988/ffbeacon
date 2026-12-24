@@ -44,7 +44,11 @@ vi.mock("@/lib/commerce/orders", async (original) => ({
 }));
 vi.mock("@/lib/membership/reopen", () => ({ checkMembershipReopen: h.check }));
 
-import { startStripeCheckoutAction, switchPaymentMethodAction } from "./commerce";
+import {
+  cancelOwnOrderAction,
+  startStripeCheckoutAction,
+  switchPaymentMethodAction,
+} from "./commerce";
 
 const ORDER_ID = "11111111-1111-1111-1111-111111111111";
 const stored = { kind: "membership", seasonYear: 2027, autoRenew: true, renewalCents: 4499 };
@@ -73,6 +77,84 @@ beforeEach(() => {
   });
   h.close.mockResolvedValue("proceed");
   h.stripe.mockResolvedValue({ kind: "redirect", url: "https://checkout.stripe.com/x" });
+});
+
+describe("a monthly plan set to end, on an order switched to PayPal or Venmo", () => {
+  const monthly = {
+    subscriptionId: "s",
+    accessEndsAt: "2027-04-20T16:00:00Z",
+    seasonStartsAt: "2027-08-01T04:00:00Z",
+    charges: [{ at: "2027-04-20T16:00:00Z", amountCents: 799, partial: false }],
+    stopsAt: "2027-08-01T04:00:00Z",
+  };
+  const byCard = {
+    choice: "month-end",
+    subscriptionId: "s",
+    stopsAt: null,
+    text: "Monthly is not charged again. You have access through April 19, 2027.",
+  };
+  const season = {
+    kind: "membership",
+    plan: "season",
+    autoRenew: true,
+    windowStartsAt: "2027-08-01T04:00:00Z",
+    monthlyEnding: byCard,
+  };
+  const ending = () =>
+    (h.db.tables.orders[0].context as { monthlyEnding: typeof byCard }).monthlyEnding;
+
+  it.each([
+    ["still open", "unpaid", null],
+    ["expired", "expired", { context: season, listCents: 4499, discountCents: 0 }],
+  ])("no longer says monthly is not charged again: %s", async (_name, status, rewrite) => {
+    seed(status, { context: season });
+    h.check.mockResolvedValue({ ok: true, rewrite, monthly });
+    expect(await switchPaymentMethodAction(ORDER_ID, "paypal")).toEqual({ ok: true });
+    expect(ending().text).toContain("Monthly stops when we confirm your payment.");
+    expect(ending().text).toContain("the next is April 20, 2027");
+    expect(ending().text).not.toContain("not charged again");
+    expect(ending()).toMatchObject({ choice: "month-end", subscriptionId: "s" });
+  });
+
+  it("says it without a date when monthly has no charge left to name", async () => {
+    seed("unpaid", { context: season });
+    h.check.mockResolvedValue({ ok: true, rewrite: null });
+    await switchPaymentMethodAction(ORDER_ID, "venmo");
+    expect(ending().text).toBe(
+      "Monthly stops when we confirm your payment. If your card is due for a monthly charge before then, that charge still happens and adds a month of access. Your season pass starts August 1, 2027.",
+    );
+  });
+
+  it("leaves monthly kept until the season as it was worded", async () => {
+    const kept = { ...byCard, choice: "until-season", stopsAt: monthly.stopsAt, text: "Kept." };
+    seed("unpaid", { context: { ...season, monthlyEnding: kept } });
+    h.check.mockResolvedValue({ ok: true, rewrite: null, monthly });
+    await switchPaymentMethodAction(ORDER_ID, "paypal");
+    expect(ending()).toEqual(kept);
+  });
+});
+
+describe("a renewal order whose payment is still being recorded", () => {
+  it.each([
+    ["cancel", () => cancelOwnOrderAction(ORDER_ID)],
+    ["pay by card", () => startStripeCheckoutAction(ORDER_ID)],
+    ["switch", () => switchPaymentMethodAction(ORDER_ID, "paypal")],
+  ])("refuses to %s", async (_name, run) => {
+    seed("unpaid", { stripe_invoice_id: "in_1", context: { ...stored, renewal: true } });
+    expect(await run()).toMatchObject({
+      ok: false,
+      message: expect.stringContaining("your card has already paid for"),
+    });
+    expect(h.db.tables.orders[0].payment_status).toBe("unpaid");
+    expect(h.stripe).not.toHaveBeenCalled();
+    expect(h.close).not.toHaveBeenCalled();
+  });
+
+  it("still lets a first order be canceled", async () => {
+    seed("unpaid");
+    expect(await cancelOwnOrderAction(ORDER_ID)).toEqual({ ok: true });
+    expect(h.db.tables.orders[0].payment_status).toBe("cancelled");
+  });
 });
 
 describe("reopening an expired membership order", () => {

@@ -12,10 +12,13 @@ import Link from "next/link";
 
 export function MemberWelcome({
   confirmed,
+  started,
   sentence,
   review,
 }: {
   confirmed: boolean;
+  /** False when the access just bought begins on a later day. */
+  started: boolean;
   /** The access sentence, used once the payment is confirmed. */
   sentence: string;
   /** "Basic" or "Premium" when the purchase includes a review. */
@@ -30,7 +33,11 @@ export function MemberWelcome({
   return (
     <div className="mb-6 border border-line px-4 py-4">
       <h2 ref={heading} tabIndex={-1} className="ss-display text-3xl text-ink">
-        {confirmed ? "You have Beacon Plus" : "Your payment is going through"}
+        {!confirmed
+          ? "Your payment is going through"
+          : started
+            ? "You have Beacon Plus"
+            : "Your payment went through"}
       </h2>
       <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-ink">
         {confirmed

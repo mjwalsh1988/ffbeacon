@@ -24,18 +24,18 @@ import { SITE } from "@/lib/site";
 
 /** The blockquote directly under the H1 of /llms.txt. One dense sentence set. */
 export const SITE_SUMMARY =
-  "FF Beacon is a free fantasy football site: player values and rankings across redraft, dynasty and best ball formats, tools for trades, drafts, waivers and Sleeper league analysis, The Beacon Brief (structured NFL news reports called Relays, and a weekly written Brief by Michael Walsh), plain-English guides, and a Discord community. Every page is built to work with a screen reader.";
+  "FF Beacon is a fantasy football site, most of it free: player values and rankings across redraft, dynasty and best ball formats, tools for trades, drafts, waivers and Sleeper league analysis, The Beacon Brief (structured NFL news reports called Relays, and a weekly written Brief by Michael Walsh), plain-English guides, and a Discord community. Every page is built to work with a screen reader.";
 
 /** The paragraphs that follow the blockquote. Short, and each says one thing. */
 export const SITE_CONTEXT: string[] = [
-  "Everything on the site is free and nothing is paywalled. The On The Clock draft helper, Manager Pulse and some league analysis pages need a free account. An account also saves things: a Sleeper username, bookmarks, and a vote in the trade game. Reading rankings, grading a trade, syncing a league, and every article need no account at all.",
+  "Most of the site is free. The Game Plan, a written plan for one team in a Sleeper league, is the one feature that belongs to Beacon Plus, a paid membership. The On The Clock draft helper, Manager Pulse and some league analysis pages need a free account. An account also saves things: a Sleeper username, bookmarks, and a vote in the trade game. Reading rankings, grading a trade, syncing a league, and every article need no account at all.",
   "Player values are always scoped to two things: a value source and a league format. A value quoted without both is incomplete. The reader picks both in the site header and the whole site follows that choice. Inside a synced league the format is instead derived from that league's own Sleeper scoring settings, because a trade only ever meant anything in the league it happened in.",
   "All times shown anywhere on the site are US Eastern with the zone label attached.",
 ];
 
 /** How the site is funded and what that means for a reader. From /donate and /about. */
 export const FUNDING: string[] = [
-  "FF Beacon is self funded by one person. Most of it is free. The Game Plan is part of Beacon Plus, a paid membership, from February 1, 2027. There is no company behind it.",
+  "FF Beacon is self funded by one person. Most of it is free. The Beacon Plus page at /plus gives the date the membership starts and what it costs. There is no company behind it.",
   "Donations are welcome and entirely optional. A donation is a gift rather than a purchase, so it buys no tier, no early access and no advantage anywhere on the site, and it is not refunded.",
 ];
 

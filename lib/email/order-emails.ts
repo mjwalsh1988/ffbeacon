@@ -36,6 +36,7 @@ import {
 } from "@/lib/commerce/constants";
 import {
   accessWindowWords,
+  lastCoveredInstant,
   membershipPlanName,
   membershipPriceLines,
   orderSubjectLabel,
@@ -46,6 +47,7 @@ import {
 } from "@/lib/commerce/describe";
 import { PAY_HANDLE_DISPLAY, manualPayUrl } from "@/lib/commerce/pay-links";
 import { blocksToText, parseRichText, type Block } from "@/lib/commerce/rich-text";
+import { DEFAULT_MEMBERSHIP_SETTINGS } from "@/lib/membership/default-settings";
 import type { MembershipContext, MembershipPlan } from "@/lib/membership/types";
 import {
   isMembershipContext,
@@ -90,7 +92,14 @@ export type OrderEmailExtra = {
   reviewName?: string;
 };
 
+/** Settings read when the email is built, so a resend states today's. Never stored. */
+export type OrderEmailSettings = {
+  /** Membership setting: the longest a PayPal or Venmo payment waits for us. */
+  manualActivationHours: number;
+};
+
 const DELIVERY_CLIP = 1200;
+const MEMBERSHIP_URL = `${EMAIL_SITE_URL}/my-beacon/membership`;
 
 /**
  * The shared refund sentence without its last clause, which is about work not
@@ -144,9 +153,38 @@ const PLAN_PERIOD: Record<MembershipPlan, string> = {
 };
 
 /** What a PayPal or Venmo payment buys, said before the money is sent. */
-function manualMembershipNote(context: MembershipContext): string {
-  return `This is a one-time payment for ${PLAN_PERIOD[context.plan]} of Beacon Plus. It does not renew on its own. We confirm these payments by hand, so activation can take up to 24 hours.`;
+function manualMembershipNote(context: MembershipContext, hours: number): string {
+  return `This is a one-time payment for ${PLAN_PERIOD[context.plan]} of Beacon Plus. It does not renew on its own. We confirm these payments by hand, so activation can take up to ${hours} ${hours === 1 ? "hour" : "hours"}.`;
 }
+
+/** What a membership email says about the next charge. The same sentences in both parts. */
+function renewalLines(context: MembershipContext): { sentences: string[]; cancels: boolean } {
+  const { autoRenew, renewsAt, windowEndsAt } = context;
+  const renews = autoRenew && renewsAt !== null;
+  // A season pass is charged again when the next season starts, months after it ends.
+  const gap =
+    renews &&
+    context.plan === "season" &&
+    windowEndsAt !== null &&
+    Date.parse(renewsAt) > Date.parse(windowEndsAt);
+  return {
+    sentences: [
+      renewalSentence(context),
+      ...(gap
+        ? [
+            `Your season pass access ends ${formatEasternDate(lastCoveredInstant(windowEndsAt))}. It starts again ${formatEasternDate(renewsAt)}, when the pass renews.`,
+          ]
+        : []),
+    ],
+    cancels: renews,
+  };
+}
+
+/** How to stop a renewal, for the receipt of anything that renews. */
+const CANCEL_HTML = emailParagraph(
+  `To cancel, open <a href="${esc(MEMBERSHIP_URL)}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:underline;">your membership page in My Beacon</a>.`,
+);
+const CANCEL_TEXT = `To cancel, open your membership page in My Beacon: ${MEMBERSHIP_URL}`;
 
 /** The plan and the dates it covers, as rows. A window not set yet has no row. */
 function membershipRows(context: MembershipContext): Array<{ label: string; value: string }> {
@@ -247,10 +285,13 @@ function buildMembershipReceipt(order: MembershipOrder, kind: "E1" | "E3"): Buil
     { label: "Payment", value: methodWord(order.payment_method) },
     { label: "Sold by", value: `${SELLER_NAME}, ${SELLER_EMAIL}` },
   ];
-  const lines = [
+  const { sentences, cancels } = renewalLines(context);
+  const renewal =
     kind === "E3"
-      ? `This was a one-time payment for ${PLAN_PERIOD[context.plan]} of Beacon Plus. ${renewalSentence(context)}`
-      : renewalSentence(context),
+      ? [`This was a one-time payment for ${PLAN_PERIOD[context.plan]} of Beacon Plus. ${renewalSentence(context)}`]
+      : sentences;
+  const howToCancel = cancels && kind === "E1";
+  const lines = [
     "Keep this email as your receipt.",
     ...(free ? [] : [`${MEMBERSHIP_REFUND_SENTENCE} Reply to this email and quote the order number.`]),
   ];
@@ -258,6 +299,8 @@ function buildMembershipReceipt(order: MembershipOrder, kind: "E1" | "E3"): Buil
   const innerHtml = [
     emailHeading(heading),
     emailQuoteCard(rows),
+    ...renewal.map((line) => emailParagraph(esc(line))),
+    howToCancel ? CANCEL_HTML : "",
     ...lines.map((line) => emailParagraph(esc(line))),
     cta.html,
   ].join("");
@@ -266,7 +309,7 @@ function buildMembershipReceipt(order: MembershipOrder, kind: "E1" | "E3"): Buil
     "",
     ...rows.map((r) => `${r.label}: ${r.value}`),
     "",
-    ...lines.flatMap((line) => [line, ""]),
+    ...[...renewal, ...(howToCancel ? [CANCEL_TEXT] : []), ...lines].flatMap((line) => [line, ""]),
     cta.text,
   ].join("\n");
   return wrap(subject, `${plan}. ${renewalSentence(context)}`, innerHtml, text);
@@ -363,7 +406,7 @@ function paySteps(order: Order): {
   return { word, html, lines };
 }
 
-function buildAwaitingManual(order: Order): BuiltEmail {
+function buildAwaitingManual(order: Order, hours: number): BuiltEmail {
   const steps = paySteps(order);
   const subject = `Order ${order.order_number}: how to finish paying with ${steps.word}`;
   const rows = [
@@ -380,7 +423,7 @@ function buildAwaitingManual(order: Order): BuiltEmail {
     ? `The order is held until ${formatEasternDate(order.expires_at)}.`
     : "The order is held for a limited time.";
   const closing = isMembershipOrder(order)
-    ? `${manualMembershipNote(order.context)} ${held}`
+    ? `${manualMembershipNote(order.context, hours)} ${held}`
     : `We confirm these by hand, usually within a day. ${held}`;
   const cta = button(order);
   const innerHtml = [
@@ -457,10 +500,10 @@ function buildDelivered(order: Order, extra: OrderEmailExtra): BuiltEmail {
   return wrap(subject, `Your ${name} is in your My Beacon portal.`, innerHtml, text);
 }
 
-function buildPaymentReminder(order: Order): BuiltEmail {
+function buildPaymentReminder(order: Order, hours: number): BuiltEmail {
   const steps = paySteps(order);
   const subject = `Order ${order.order_number} is waiting for your ${steps.word} payment`;
-  const note = isMembershipOrder(order) ? manualMembershipNote(order.context) : null;
+  const note = isMembershipOrder(order) ? manualMembershipNote(order.context, hours) : null;
   const closing = `If you have changed your mind, there is nothing to do: the order closes on its own on ${formatEasternDate(order.expires_at)}.`;
   const cta = button(order);
   const innerHtml = [
@@ -477,7 +520,7 @@ function buildPaymentReminder(order: Order): BuiltEmail {
   return wrap(subject, preheader, innerHtml, text);
 }
 
-function buildPaymentProblem(order: Order, extra: OrderEmailExtra): BuiltEmail {
+function buildPaymentProblem(order: Order, extra: OrderEmailExtra, hours: number): BuiltEmail {
   const card = extra.failure === "card";
   const subject = card
     ? `Order ${order.order_number}: the card payment did not go through`
@@ -487,7 +530,7 @@ function buildPaymentProblem(order: Order, extra: OrderEmailExtra): BuiltEmail {
   const manual = order.payment_method === "paypal" || order.payment_method === "venmo";
   const steps = manual ? paySteps(order) : null;
   const again = card ? "You can try again from your order." : null;
-  const terms = manual && isMembershipOrder(order) ? manualMembershipNote(order.context) : null;
+  const terms = manual && isMembershipOrder(order) ? manualMembershipNote(order.context, hours) : null;
 
   const innerHtml = [
     emailHeading(heading),
@@ -596,12 +639,14 @@ function buildComplimentaryMembership(order: MembershipOrder, extra: OrderEmailE
     ...membershipRows(context),
     ...(free ? [{ label: "Amount", value: "$0.00, complimentary" }] : membershipPriceLines(order)),
   ];
-  const lines = [...(extra.note ? [extra.note] : []), renewalSentence(context)];
+  const { sentences, cancels } = renewalLines(context);
+  const lines = [...(extra.note ? [extra.note] : []), ...sentences];
   const cta = button(order);
   const innerHtml = [
     emailHeading(heading),
     emailQuoteCard(rows),
     ...lines.map((line) => emailParagraph(esc(line))),
+    cancels ? CANCEL_HTML : "",
     cta.html,
   ].join("");
   const text = [
@@ -609,7 +654,7 @@ function buildComplimentaryMembership(order: MembershipOrder, extra: OrderEmailE
     "",
     ...rows.map((r) => `${r.label}: ${r.value}`),
     "",
-    ...lines.flatMap((line) => [line, ""]),
+    ...[...lines, ...(cancels ? [CANCEL_TEXT] : [])].flatMap((line) => [line, ""]),
     cta.text,
   ].join("\n");
   return wrap(
@@ -693,17 +738,23 @@ function buildComplimentary(order: Order, extra: OrderEmailExtra): BuiltEmail {
   return wrap(subject, `A ${reviewOf(order)}, with no payment needed.`, innerHtml, text);
 }
 
-/** The dispatcher. An order and a template name in, a finished email out. */
+/**
+ * The dispatcher. An order and a template name in, a finished email out. The
+ * caller passes the membership settings for a membership order; without them the
+ * default hours are stated.
+ */
 export function renderOrderEmail(
   template: OrderEmailTemplate,
   order: Order,
   extra: OrderEmailExtra = {},
+  settings: OrderEmailSettings = DEFAULT_MEMBERSHIP_SETTINGS,
 ): BuiltEmail {
+  const hours = settings.manualActivationHours;
   switch (template) {
     case "E1":
       return buildReceipt(order, "E1");
     case "E2":
-      return buildAwaitingManual(order);
+      return buildAwaitingManual(order, hours);
     case "E3":
       return buildReceipt(order, "E3");
     case "E4":
@@ -711,9 +762,9 @@ export function renderOrderEmail(
     case "E5":
       return buildDelivered(order, extra);
     case "E6":
-      return buildPaymentReminder(order);
+      return buildPaymentReminder(order, hours);
     case "E7":
-      return buildPaymentProblem(order, extra);
+      return buildPaymentProblem(order, extra, hours);
     case "E8":
       return buildRefunded(order, extra);
     case "E9":

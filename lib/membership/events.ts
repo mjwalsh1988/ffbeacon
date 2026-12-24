@@ -1,6 +1,7 @@
 /**
  * The membership audit trail and analytics feed. Service role only, so anything
- * here is for the admin. A failed write is logged and never stops the caller.
+ * here is for the admin. A failed write is logged and never stops the caller;
+ * recordMembershipEvent also says whether it worked.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -21,10 +22,11 @@ export interface MembershipEventInput {
   data?: Record<string, unknown> | null;
 }
 
-export async function insertMembershipEvent(
+/** Write one event. False when it could not be saved. */
+export async function recordMembershipEvent(
   admin: Client,
   event: MembershipEventInput,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const { error } = await admin.from("membership_events").insert({
       user_id: event.userId,
@@ -38,8 +40,17 @@ export async function insertMembershipEvent(
       note: event.note ? event.note.slice(0, 2000) : null,
       data: (event.data ?? null) as Json,
     });
-    if (error) console.error("[membership] event write failed", event.kind, error.message);
+    if (!error) return true;
+    console.error("[membership] event write failed", event.kind, error.message);
   } catch (err) {
     console.error("[membership] event write failed", event.kind, err);
   }
+  return false;
+}
+
+export async function insertMembershipEvent(
+  admin: Client,
+  event: MembershipEventInput,
+): Promise<void> {
+  await recordMembershipEvent(admin, event);
 }

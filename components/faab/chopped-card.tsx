@@ -4,6 +4,7 @@ import { useId } from "react";
 import { ShieldAlert } from "lucide-react";
 import { asPercent } from "./bid-view";
 import type { ChoppedRead } from "@/lib/faab/types";
+import { teamWords } from "@/lib/faab/team-words";
 
 /**
  * Survival, in a league with no playoffs and no opponent.
@@ -15,20 +16,22 @@ import type { ChoppedRead } from "@/lib/faab/types";
  * A description list rather than a table: these are one team's figures, not a
  * comparison across teams, and each one is a label and a value.
  */
-export function ChoppedCard({ chopped }: { chopped: ChoppedRead }) {
+export function ChoppedCard({ chopped, ownTeam }: { chopped: ChoppedRead; ownTeam?: boolean }) {
+  const w = teamWords(ownTeam);
+  const own = ownTeam !== false;
   const headingId = `${useId()}-chopped`;
 
   const rows: Array<{ term: string; detail: string }> = [
     {
       term: "Chopped this week",
-      detail: `${asPercent(chopped.before.pChoppedThisWeek)}% before this claim, ${asPercent(chopped.after.pChoppedThisWeek)}% after it. You are ranked ${chopped.dangerRank} for danger this week, where 1 is the team most likely to go.`,
+      detail: `${asPercent(chopped.before.pChoppedThisWeek)}% before this claim, ${asPercent(chopped.after.pChoppedThisWeek)}% after it. ${own ? "You are" : "This team is"} ranked ${chopped.dangerRank} for danger this week, where 1 is the team most likely to go.`,
     },
     {
-      term: "Chance you win the league",
+      term: own ? "Chance you win the league" : "Chance this team wins the league",
       detail: `${asPercent(chopped.before.pWin)}% before, ${asPercent(chopped.after.pWin)}% after.`,
     },
     {
-      term: "Weeks you last",
+      term: own ? "Weeks you last" : "Weeks this team lasts",
       detail: `${chopped.before.expectedWeeksAlive.toFixed(1)} before, ${chopped.after.expectedWeeksAlive.toFixed(1)} after, out of the ${Math.max(0, chopped.finalWeek - chopped.currentWeek + 1)} left to play.`,
     },
     {
@@ -37,11 +40,11 @@ export function ChoppedCard({ chopped }: { chopped: ChoppedRead }) {
     },
     {
       term: "Money left in the league",
-      detail: `${chopped.moneyLeftInLeague} FAAB across the teams still alive. You hold ${asPercent(chopped.yourShareOfMoney)}% of it, the ${ordinal(chopped.yourMoneyRank)} biggest pile.`,
+      detail: `${chopped.moneyLeftInLeague} FAAB across the teams still alive. ${w.You} ${w.hold} ${asPercent(chopped.yourShareOfMoney)}% of it, the ${ordinal(chopped.yourMoneyRank)} biggest pile.`,
     },
     {
-      term: "Your pace",
-      detail: `${Math.round(chopped.pace.holdPct)}% of your budget still held against a ${Math.round(chopped.pace.targetHoldPct)}% target for this week: ${paceWord(chopped.pace.status)}.`,
+      term: `${w.Your} pace`,
+      detail: `${Math.round(chopped.pace.holdPct)}% of ${w.your} budget still held against a ${Math.round(chopped.pace.targetHoldPct)}% target for this week: ${paceWord(chopped.pace.status, own)}.`,
     },
     {
       term: "Others who would do the same job",
@@ -86,9 +89,9 @@ export function ChoppedCard({ chopped }: { chopped: ChoppedRead }) {
   );
 }
 
-function paceWord(status: ChoppedRead["pace"]["status"]): string {
-  if (status === "ahead") return "you are holding more than most do by now";
-  if (status === "behind") return "you have spent faster than most do by now";
+function paceWord(status: ChoppedRead["pace"]["status"], own: boolean): string {
+  if (status === "ahead") return `${own ? "you are" : "this team is"} holding more than most do by now`;
+  if (status === "behind") return `${own ? "you have" : "this team has"} spent faster than most do by now`;
   return "about where most managers are by now";
 }
 

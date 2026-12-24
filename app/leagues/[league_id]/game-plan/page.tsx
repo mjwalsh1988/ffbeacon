@@ -68,13 +68,13 @@ import { loadGamePlanPaywall, loadMonthlyPrice } from "@/lib/membership/game-pla
 import { canOpenGamePlan, loadGamePlanReader, sharePictureFor } from "@/lib/membership/game-plan-reader";
 import { ownRosterId, ownsRoster } from "@/lib/membership/own-team";
 import { createSharePictureToken, SHARE_PICTURE_DAYS, sharePicturePath } from "@/lib/membership/share-picture-token";
-import { loadLockedGrade } from "@/lib/membership/locked-grade";
+import { buildLockedGrade, loadStoredGrade } from "@/lib/membership/locked-grade";
 import { loadLockedNotice } from "@/lib/membership/locked-notice";
 import { loadAdWindow, loadCheapestReview } from "@/lib/membership/ad-state";
 import { OverviewReviewRow } from "@/components/membership/overview-review-row";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { LockedGamePlan, type LockedGrade, type MemberLock } from "@/components/membership/locked-game-plan";
-import { premiumGamePlanLockedPage } from "@/components/membership/game-plan-locked-page";
+import { PREMIUM_PREVIEW_CLOSING, premiumGamePlanLockedPage } from "@/components/membership/game-plan-locked-page";
 
 export const dynamic = "force-dynamic";
 
@@ -167,6 +167,7 @@ export async function generateMetadata({
     lockedRoster !== null
       ? `/api/og/blueprint/${league_id}/${lockedRoster}`
       : `/api/og/league/${league_id}`,
+    premium ? PREMIUM_PREVIEW_CLOSING : undefined,
   );
   if (lockedMetadata) return lockedMetadata;
   const league = await storedLeagueForMetadata(league_id);
@@ -255,8 +256,12 @@ export default async function LeagueBlueprintPage({
   const matchedRosterId = viewerRosterId ?? provenRosterId;
   const rosterId = requested ?? matchedRosterId ?? teams[0].sleeperRosterId;
   const chosenByDefault = requested === null && matchedRosterId === null;
-  // A member is told a team is theirs only when the account says so.
-  const own = provenTeam ? ownsRoster(provenTeam, rosterId) : rosterId === viewerRosterId;
+  // A member is told a team is theirs only when the account says so. So is a
+  // reader without access: a friend's link names the friend, not the reader.
+  const viewerIsReader = viewer !== null && (viewer.source === "saved" || viewer.sleeperUserId !== null);
+  const own = provenTeam
+    ? ownsRoster(provenTeam, rosterId)
+    : rosterId === viewerRosterId && (reader.kind === "free" || viewerIsReader);
   const team = teams.find((t) => t.sleeperRosterId === rosterId)!;
 
   const context = await resolveLeagueContext(
@@ -320,7 +325,9 @@ export default async function LeagueBlueprintPage({
     } else if (team.playerCount === 0) {
       grade = { kind: "empty" };
     } else {
-      grade = await loadLockedGrade({ admin, league, rosterId, resynced: !pulseCached, season, context });
+      const args = { admin, league, rosterId, resynced: !pulseCached, season, context };
+      // A build can take many seconds, so the page does not wait for one.
+      grade = (await loadStoredGrade(args)) ?? { kind: "loading", load: buildLockedGrade(args) };
     }
     const kind = leagueKindOf(league.metadata).kind;
     const lockedProps = {
@@ -331,16 +338,18 @@ export default async function LeagueBlueprintPage({
       grade,
       draftLine: kind === "dynasty" || kind === "keeper",
     };
-    if (reader.kind === "member") {
-      // They have paid, so nothing here is for sale.
+    if (reader.kind === "member" || (reader.kind === "not-member" && reader.checkFailed)) {
+      // They have paid, or may have, so nothing here is for sale.
       const member: MemberLock =
-        reader.team.status === "unknown"
-          ? { kind: "unknown-team" }
-          : {
-              kind: "other-team",
-              ownHref:
-                provenRosterId !== null ? leaguePath(sleeperLeagueId, `/game-plan?roster=${provenRosterId}`) : null,
-            };
+        reader.kind === "not-member"
+          ? { kind: "unchecked" }
+          : reader.team.status === "unknown"
+            ? { kind: reader.team.reason === "failed" ? "team-unread" : "unknown-team" }
+            : {
+                kind: "other-team",
+                ownHref:
+                  provenRosterId !== null ? leaguePath(sleeperLeagueId, `/game-plan?roster=${provenRosterId}`) : null,
+              };
       return (
         <LeagueShell {...shell}>
           <LockedGamePlan {...lockedProps} monthlyPrice={null} notice={null} member={member} />
@@ -348,9 +357,11 @@ export default async function LeagueBlueprintPage({
       );
     }
     const [access, monthlyPrice] = await Promise.all([getMembershipAccess(), loadMonthlyPrice()]);
-    // The review row closes the locked page once Beacon Plus is on sale.
+    const notice = access.userId ? await loadLockedNotice(access.userId) : null;
+    // The review row closes the locked page once Beacon Plus is on sale. Nothing
+    // is for sale while an order of theirs may be waiting unseen.
     const review =
-      block === null && context.coverage !== "none" && (await loadAdWindow())
+      notice?.kind !== "unread" && block === null && context.coverage !== "none" && (await loadAdWindow())
         ? await loadCheapestReview("blueprint")
         : null;
     return (
@@ -358,7 +369,7 @@ export default async function LeagueBlueprintPage({
         <LockedGamePlan
           {...lockedProps}
           monthlyPrice={monthlyPrice}
-          notice={access.userId ? await loadLockedNotice(access.userId) : null}
+          notice={notice}
         />
         {review && (
           <OverviewReviewRow
@@ -417,11 +428,12 @@ export default async function LeagueBlueprintPage({
     share = token ? { kind: "signed", imageHref: sharePicturePath(sleeperLeagueId, rosterId, token) } : { kind: "none" };
   }
 
-  // Beacon Plus: a member has paid, so the page sells once, at its foot.
-  const access = (await loadAdWindow()) ? await getMembershipAccess() : null;
-  const memberView = access?.isMember === true;
+  // Beacon Plus: a member has paid, so the page sells once, at its foot. One we
+  // could not check may have paid, and is shown the same.
+  const access = reader.kind === "member" || (await loadAdWindow()) ? await getMembershipAccess() : null;
+  const memberView = access !== null && (access.isMember || access.checkFailed === true);
   const sellBeside = showOffer && !memberView;
-  const included = memberView && showOffer && access.userId ? await loadIncludedCode(admin, access.userId) : null;
+  const included = access?.isMember && showOffer && access.userId ? await loadIncludedCode(admin, access.userId) : null;
 
   return (
     <LeagueShell {...shell}>
@@ -449,7 +461,7 @@ export default async function LeagueBlueprintPage({
           />
         )}
 
-        <div className={sellBeside ?"grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" : ""}>
+        <div className={sellBeside ? "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]" : ""}>
           <div className="min-w-0">
             {choppedWeek !== null ? (
               <div className="mt-6">
@@ -571,7 +583,7 @@ function BlueprintShare({
       <ShareStrip
         {...picture}
         imageHref={share.imageHref}
-        helper={`Copy the picture itself or a link to it. Anyone with the link can see the picture, and it works for at least ${SHARE_PICTURE_DAYS} days. It stops sooner if your membership ends or you change your saved Sleeper account. This page opens only for you.${standardNote}`}
+        helper={`Copy the picture itself or a link to it. Anyone with the link can see the picture, and it works for at least ${SHARE_PICTURE_DAYS} days. It stops sooner if your membership ends or you change your saved Sleeper account. This page opens only for this team's managers who have Beacon Plus.${standardNote}`}
       />
     );
   }

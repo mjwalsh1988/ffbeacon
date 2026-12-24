@@ -834,6 +834,119 @@ Read this block first; it is newer than everything above.
   "on conflict (user_id) do update set sleeper_user_id =
   excluded.sleeper_user_id, updated_at = now();" (not "do nothing").
   GATE so far: typecheck clean, lint clean; npm test running.
+- ===== START HERE (written last, 2026-12-23; this note beats every older
+  note in this block) =====
+  STATE: all agents finished; everything is in ONE commit, 532e1ab1, on
+  main (the owner chose one commit over a separate Game Plan commit). NOT
+  PUSHED; never push unless the owner says so. Gate passed on that tree
+  (typecheck, lint, npm test, build). Migrations 0402, 0403 and 0404 are
+  live. No owner question is open. The review copies at the end of this
+  file are all FIXED; they are history, do not redo them.
+  NOT LEAD REVIEWED line by line (the session ran out of context): the
+  customizations (GP-2, GP-FIX), the Sleeper limits and share links
+  (GP-3), FIX-MONEY and FIX-PAGES. Start with one Opus review of each of
+  those three areas, fix what is real.
+  REMAINING WORK, in order:
+  1. Stripe test mode run. Keys: TEST_STRIPE_SECRET_KEY and
+     TEST_STRIPE_PUBLISHABLE_KEY in .env.local; pass them to the test
+     process as STRIPE_SECRET_KEY and NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+     never edit .env.local, never print values. Use Stripe test clocks.
+     Cases: buy each plan by card; renewal; declined card, grace, ended;
+     update your card (and the old card gap if the tab is closed; add a
+     customer.updated webhook if needed); upgrade by each payment method
+     cancels the smaller renewal; keep monthly until the season (last
+     part month amount, under 50 cents, the pass renewal created after);
+     cancel monthly only, cancel both, cancel the season renewal later;
+     cancel during the hour a renewal invoice is in draft; refund of a
+     pass; renewal at the agreed price after a price change; test and live
+     modes kept apart. Delete every test row afterward.
+  2. Stripe dashboard, through Chrome, in TEST and LIVE (owner approved
+     the lead doing this; report what changed): Settings, Billing,
+     Customer portal, save with payment method updates on. Check the live
+     webhook endpoint listens for every event the code handles (list them
+     from app/api/orders/webhook/route.ts) and add any missing.
+  3. Browser pass of every new page, signed out, signed in, member, admin,
+     at desktop and 360 px, keyboard only, both editions: /plus,
+     /plus/example, /plus/checkout (the monthly choice), 
+     /my-beacon/membership (every state, the cancel dialog choices),
+     the Game Plan as member on own team, on another team, locked; the
+     choices panel on the Game Plan and Trade Ideas (arrowing the player
+     list must save nothing; focus and announcements after add, remove,
+     reset, pass); saving and changing a Sleeper account with the confirm
+     dialog; lookups on League Pulse, On The Clock, FAAB, Who Should I
+     Start, Free Agent Finder, trade import; a real signed share picture;
+     admin membership pages, the Sleeper account reset, admin order page
+     choices block. See the memory notes on 360 px checks and the
+     signed-out cookie stash. Clean every test row afterward.
+  4. Terms: the own-team rule and the sharing rule. Privacy: a membership
+     data section, saved Game Plan choices, the saved Sleeper account.
+  5. Small code items: O6 length check on never_trade_pick_keys in the
+     next migration; keep a failed read apart from "no account" and "not
+     a member" in lib/sleeper-handle/resolve.ts and
+     lib/membership/access.ts; passes are per league so two teams in one
+     league share them (ask the owner before adding roster_id to
+     trade_suggestion_declines); export LIST_COLUMNS from
+     lib/commerce/orders.ts; "24 hours" still fixed in
+     lib/email/order-emails.ts and the locked Game Plan notice; stale
+     design document sections.
+  6. Only AFTER the owner pushes and the deploy is live: rerun the 0404
+     seed insert ending "on conflict (user_id) do update set
+     sleeper_user_id = excluded.sleeper_user_id, updated_at = now();";
+     npm run backfill:order-snapshots; then BP-05 (tell the owner first,
+     it deletes data).
+  SESSION 4 UPDATE (2026-12-23, later; read this before the list above):
+  STEP 1 of the owner's five steps is DONE except its commit. Fifteen
+  Opus slice reviews (168 findings, in "Session 4 review findings" at the
+  end of this file, each marked FIXED, PART, NOT REAL or OPEN), then
+  sixteen plus three Opus fix agents. Migration 0405 applied by the lead
+  and verified live (choices writes are server only, the grant step
+  rechecks paid, late email unique index, Sleeper re-save over a missing
+  id is free, grants tightened); the 10-case Sleeper limit test in
+  supabase/tests/security/sleeper_account_limits.test.sql passed in a
+  rolled-back transaction. Gate passed BEFORE 0405 and the last records
+  edits: typecheck, lint, npm test (12,913), build, verify:idp-invariant.
+  NEXT: rerun typecheck and npm test if lib/database.types.ts changed,
+  commit Step 1 (no push), then Step 2.
+  THE MEMBERSHIP PAGE BUG (B1/F15): /my-beacon/membership failed for every
+  signed-in user (orders.subscription_id is not granted). Fixed in
+  lib/membership/waiting-renewal.ts; the three reads were checked live as
+  role authenticated. Not yet seen in a browser: check it first in Step 4.
+  STEP 2 additions to the Stripe test clock list (do not change code for
+  these before trying them): A7 (trial_end over two years ahead, on
+  create and on update), A8 (session expiry floor, now 31 minutes), B3
+  (monthly still in its first month, kept until the season: is the part
+  month charged), F2 (last part month declined: status past_due with
+  cancel_at_period_end true), the customer.updated card follow, and
+  what Stripe does after all retries fail (set it to cancel).
+  STEP 3: the webhook route now handles 14 event types (listed in the
+  header of app/api/orders/webhook/route.ts); customer.updated is new and
+  must be added to the Stripe endpoint in test and live.
+  STEP 4 extra checks: Copy image click and its announcement; "See the
+  standard plan" and "Go back to your plan" links really change the
+  page; focus after a lookup on each tool; N2, N3, N4; every focus and
+  announcement fix in the choices panel and Trade Ideas.
+  STEP 5: Terms and Privacy lists T1-T8, P1-P8 and the points to add are
+  in the slice N group at the end of this file. app/terms/page.tsx
+  lines near 368 and 472 still say "free to use" and type the paywall
+  date. Check the account deletion path against a live renewal and the
+  Google Analytics setting that strips usernames from page addresses.
+  OWNER DECISIONS TO BRING (lead picks are built unless noted):
+  C1 monthly bought while holding a coming season pass with no renewal
+  (NOT built; choices a stop at season start, b one payment, c refuse;
+  also whether a first month running into the season is full price);
+  C2 unused review code after a refunded late upgrade (unchanged);
+  credit when an included review was used (unchanged); an open
+  chargeback does not stop the renewal (unchanged); G1 paywall date can
+  move after sales, with a warning and confirm (built); G2 admin may
+  turn a stopped renewal back on, member is emailed (built); H1 renewals
+  set to stop are left out of recurring revenue (built); H4 free by
+  code is a member, not a payment (built); I8 /plus listed only while
+  sales are on (built); J3 an old free grade is dated, not rebuilt
+  (built); L15 direction saves on a button (built); On The Clock draft
+  room still says "your" for a looked-up team (NOT built, about 14
+  components); lookup limits 20 a minute League Pulse, 10 Free Agent
+  Finder (built); hourly job limit raised to 180 seconds (built).
+  ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead
   pick: both), and whether a suspended account may update its card (lead
@@ -1847,3 +1960,1535 @@ NOT COVERED
 - The policies were read, not exercised with anon or signed-in sessions. Both new tables were empty.
 - lib/trade-finder/engine.ts was read in the changed parts and up to about line 860, not line by line to the end.
 - Membership checkout, renewal and member page files, as instructed.
+
+## Session 4 review findings (2026-12-23; fifteen slice reviews; mark each when fixed)
+
+Full detail for each finding was in the session scratchpad and may be gone, so
+each entry here must stand alone. Slice N was added.
+
+### Slice A: Stripe money core
+
+- [FIXED] A1 HIGH correctness. lib/membership/stripe.ts:1031-1056 (latestCard,
+  used at 1203-1205).
+  What: a season renewal that waited for monthly is put on the customer
+  default card, else monthly's card, before the card that paid the pass,
+  without checking either is newer. Monthly's card always exists, so an older
+  card A is charged though the member paid the pass with card B and agreed to
+  "my card".
+  Fix: use another card only when its "created" is later than order.paid_at
+  (expand the payment method on customer and subscription), else keep the
+  payment intent's card. Rewrite the undated test at stripe.test.ts:862 with
+  older default, older monthly and newer cards on each.
+
+- [FIXED] A2 MEDIUM correctness. lib/commerce/stripe.ts:183-221.
+  What: the Checkout Session idempotency key is order id plus attempts + 1, and
+  attempts moves only when the session is stored. After a timeout, a Stripe 500
+  or a failed store, the retry reuses the key with a new expires_at and Stripe
+  refuses it for about 24 hours, so card payment on that order is dead.
+  Fix: claim the attempt first (update stripe_session_attempts where it still
+  equals the old value, stop if no row), then call Stripe. Test a failed
+  create, a failed store write, and two calls reading the same attempts.
+
+- [FIXED] A3 MEDIUM correctness. lib/membership/stripe.ts:735-805
+  (restoreRenewalPlan).
+  What: "Keep yearly" after a move down never checks scheduledEnd(row). Stripe
+  keeps cancel_at (season start) while projection() drops it from our metadata,
+  so a yearly member who also bought a season pass is prorated about a third of
+  the yearly price, the renewal ends August 1 and our row says it renews.
+  Fix: refuse in restoreRenewalPlan when scheduledEnd is set, return null from
+  scheduledMoveFrom (components/membership/member-state.ts), and keep
+  cancel_at when metadata is rewritten. Test: a row with metadata.cancel_at
+  makes no Stripe call and returns ok false.
+  Confidence: likely (proration is from Stripe's docs)
+
+- [FIXED] A4 LOW correctness. lib/membership/stripe.ts:356-363
+  (cancelSubscriptionNow).
+  What: a timed out DELETE is treated as failed and cancel_reason is restored,
+  but Stripe may have done it. After an upgrade the deleted event then records
+  "customer", sends the "membership ended" email and counts a member cancel.
+  Fix: restore the old reason only on a clear HTTP refusal, or read the
+  subscription once and go by its status. Test: DELETE times out, the deleted
+  event arrives, reason stays "upgrade" and no email goes out.
+  Confidence: likely
+
+- [FIXED] A5 LOW copy. lib/membership/stripe.ts:407-415, 614-641, 768-795 and
+  app/actions/membership-manage.ts:90.
+  What: when Stripe accepted a cancel, resume, plan change or keep but our
+  write failed (or the request timed out), the member reads "Nothing changed".
+  The plan_changed event with the old price is also never written, so a later
+  "Keep my current plan" uses today's price.
+  Fix: say "We could not confirm that change. Reload this page to see where it
+  stands." and write previous terms before calling Stripe, or retry the row and
+  event writes. Test: POST 200 and the row write fails.
+
+- [FIXED] A6 LOW correctness. lib/membership/stripe.ts:105-145
+  (ensureStripeCustomer).
+  What: the stored Stripe customer id is used forever. A customer deleted in
+  the dashboard makes every renewing card checkout fail, and a changed account
+  email never reaches Stripe (Checkout prefills the old one, not editable).
+  Fix: send the current email when it differs, and replace the id when the
+  customer is missing or deleted. Test both.
+
+- [OPEN] A7 LOW correctness. lib/membership/stripe.ts:1268, 622, 776.
+  What: the next charge is always sent as trial_end. Stripe documents a two
+  year limit from the billing anchor on updates, so a far off move to monthly,
+  or a yearly renewal for an account holding two years of time, may be refused
+  every time.
+  Fix: try both on a Stripe test clock before changing code. If refused, use a
+  subscription schedule or move the anchor, and cap how far ahead a renewing
+  plan can be bought.
+  Confidence: unsure
+  Waits for the Stripe test clock run.
+
+- [FIXED] A8 LOW correctness. lib/commerce/stripe.ts:78-82 (sessionExpiresAt).
+  What: near the 24 hour deadline the session gets exactly 30 minutes, rounded
+  down, so Stripe may see slightly under its 30 minute minimum and refuse.
+  Fix: use a 31 minute floor, try the present value once in test mode, and
+  update the test "down to Stripe's 30 minutes" (lib/commerce/stripe.test.ts).
+  Confidence: unsure
+
+- Untested (A): real test clock runs of the last part month (cancel_at with
+  proration_behavior none, about 50 cents) and a cancel in the draft hour.
+
+### Slice B: renewals and seasons
+
+- [FIXED] B1 HIGH correctness. lib/membership/waiting-renewal.ts:47
+  (loadWaitingRenewal), called with the session client by
+  app/my-beacon/membership/page.tsx:104 and
+  components/membership/member-orders-summary.tsx:35.
+  What: it selects orders.subscription_id, which the authenticated role has no
+  SELECT grant on (checked live). The membership page, where members cancel,
+  errors for every signed-in account; the Orders block silently disappears.
+  Fix: do not select subscription_id (the membership_subscriptions
+  origin_order_id check already covers it), or grant it in a migration. Test:
+  a fake database that refuses ungranted orders columns for a session client.
+
+- [FIXED] B2 HIGH correctness. lib/membership/renewals.ts:445-472,
+  periods.ts:174-181 (nextPeriodWindow), grants.ts:216-218.
+  What: a monthly renewal is granted one calendar month from last access,
+  clamped to short months, while Stripe bills from a fixed anchor day. After
+  February a month-end buyer's access ends up to about 3 days before the next
+  charge (lockout past the 24 hour underway window); 30 day months leave about
+  24 hours.
+  Fix: put the billed line's period.end in the order context (paidThrough) and
+  extend the window end to it when later, never shorten, keeping the
+  accessUntil clamp. Tests: paidThrough from both invoice line shapes, and a
+  grant chain from January 31 through April, and the evening of January 31
+  Eastern.
+
+- [OPEN] B3 MEDIUM correctness. lib/membership/season-switch.ts:9-13,
+  monthly-charges.ts:50-58, stripe.ts:1002-1008.
+  What: the promised part month charge is assumed for every until-season
+  choice, but a first period after a trial shortened by cancel_at may invoice
+  in full (classic billing) or not at all (flexible). A first-month monthly
+  member could pay 7.99 for 12 days, or get no invoice and no access.
+  Fix: add this case (still trialing, season inside the first period after the
+  trial) to the Stripe test clock run; if wrong, set proration behavior and
+  billing_mode explicitly. Also have createRenewalOrder write
+  renewal_amount_mismatch on a full charge for a period cut by scheduledEnd.
+  Try on a Stripe test clock first.
+  Confidence: unsure
+  Waits for the Stripe test clock run.
+
+- [FIXED] B4 LOW correctness. lib/membership/renewals.ts:125-131, 734-742
+  (handleUpdated).
+  What: Stripe "unpaid" is stored as canceled with no canceled_at, reason,
+  event or email, and the subscription still exists at Stripe (no deleted event
+  follows). Depends on the account's retry setting, not read.
+  Fix: keep the row past_due so endGrace ends it, or call
+  cancelSubscriptionNow with payment_failed; check Stripe is set to cancel
+  after retries. Test: an unpaid update yields one ended email and canceled_at;
+  change "maps unpaid to canceled" (renewals.test.ts:459).
+
+- [FIXED] B5 LOW copy. lib/membership/renewals.ts:684-691,
+  lib/email/membership-emails.ts:41-44.
+  What: the declined card email says "access continues for a few more days"
+  when there is no paid window (access rule gives none), and gives an early end
+  date to a member whose other access runs longer.
+  Fix: omit the access sentence when until is null, else use the later of grace
+  end and coverageEnd(periods, now). Test both.
+
+### Slice C: grants and pricing
+
+- [OPEN] C1 MEDIUM correctness. lib/membership/eligibility.ts:137-160,
+  263-273; periods.ts:174-183; checkout.ts:134-137.
+  What: a renewing monthly can be bought while holding a coming season pass
+  with no card renewal (PayPal, Venmo or free code). No warning, monthly does
+  not stop at the season, so up to 20 days are paid twice and later months are
+  granted after the pass.
+  Fix: end the new month and renewal at the season start, or sell one payment
+  without renewal and say the pass starts then, or at least refuse naming the
+  season start. Test monthly with a held future pass, and a renewal grant
+  landing inside the season. Remedy may be the owner's choice.
+  Waits for the owner's decision; not built.
+
+- [OPEN] C2 MEDIUM correctness. lib/membership/grants.ts:340-358
+  (restoreReplacedPeriods).
+  What: refunding an upgrade restores the replaced plan's unused review code
+  only if its period still has time, so an ended season pass loses a paid,
+  unexpired Basic Review code.
+  Fix: reactivate codes of any replaced order not itself refunded, before the
+  ends_at test (expires_at still applies). Rewrite the test near
+  fulfillment.test.ts:482 to: period stays ended, code comes back. Confirm the
+  intent, since that test pins today's behavior.
+  Waits for the owner's decision; unchanged.
+
+- [FIXED] C3 MEDIUM correctness. lib/membership/grants.ts:253-265
+  (credit_conflict), fulfill.ts:48-66, maintenance.ts:211-212.
+  What: on a credit conflict (or a repeatedly failing grant) the customer has
+  paid and has nothing, the hourly repair skips it and the admin is never told;
+  only an event row is written and Confirm says "Payment confirmed."
+  Fix: notifyMembershipAdmin once when the conflict event is first written
+  (dynamic import), have confirm say access was not given, and add
+  fulfillment_failed with no later completion to loadMembershipNotices. Test
+  one notice on conflict, none on repeat.
+
+- [PART] C4 MEDIUM correctness. lib/membership/grants.ts:446-463
+  (revokePeriodForOrder).
+  What: a failed revoke after a refund is swallowed and never retried, its
+  event has userId null and no notice shows it, so a refunded customer keeps
+  access for the rest of the term.
+  Fix: put the account id on the event, add revoke_failed to order notices,
+  notify the admin, and have the hourly run revoke again for refunded orders
+  with a standing period. Test: fail the update once, run housekeeping, period
+  revoked.
+  Left: the admin is not emailed when a revoke fails; it shows on the order and the hourly run retries it.
+
+- [FIXED] C5 MEDIUM copy. lib/membership/checkout.ts:101-131, reopen.ts:122-131,
+  app/actions/commerce.ts:627-646 (switchPaymentMethodAction).
+  What: a card order switched to PayPal or Venmo, or rewritten on reopening,
+  keeps the card wording for the monthly choice ("Monthly is not charged
+  again"), though monthly stops only when payment is confirmed.
+  Fix: rebuild monthlyEnding.text with manual wording on switch (redraft, or
+  keep the needed monthlySwitch fields on the order). Test in
+  commerce.membership.test.ts that switching changes the stored sentence.
+
+- [FIXED] C6 LOW correctness. lib/membership/grants.ts:172-243; migration 0401
+  (grant_membership_period).
+  What: the database function does not check the order is still paid, so a full
+  refund landing during a grant leaves a refunded order with access.
+  Fix: new migration: select the order for update under the lock and return
+  "not_paid" unless paid. Test with the beforeGrant helper.
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] C7 LOW copy. lib/membership/consent.ts:29-35, pricing.ts:150-160,
+  components/membership/checkout-copy.ts (renewalSentence).
+  What: a free-forever code plus a paid review add-on makes the buyer consent
+  to "$0.00 will be charged to my card" and the summary reads "Renews at
+  $0.00".
+  Fix: when renewalCents is 0, say the plan renews free with this code and the
+  card is not charged, in the shared sentence the server compares. Test
+  consent.test.ts with 0.
+
+- [FIXED] C8 LOW correctness. lib/membership/grants.ts:130-146, 183-186,
+  268-271, 288-308.
+  What: grant events are written after the database step. A crash between means
+  repair never writes credit_for_kept_access or payment_applied_late, so the
+  admin can refund already credited time without the warning.
+  Fix: in repairContext write missing events (check by order id and kind).
+  Test: existing period, unrepaired context, kept credited period.
+
+- [FIXED] C9 LOW correctness. lib/membership/test-db.ts:17-24, 143-205.
+  What: the fake database has no 1,000 row cap, or() is a no-op, the one open
+  membership order index and the amount CHECK are not imitated, and uniqueness
+  is checked on insert only.
+  Fix: cap selects at 1,000, make or() throw, add the partial unique index and
+  check uniqueness on update.
+
+### Slice D: payment webhook and hourly housekeeping
+
+- [FIXED] D1 HIGH performance. lib/membership/maintenance.ts:390-404
+  (expiryReminders), 881-928 (step order).
+  What: each renewing member costs two reads every hour before being skipped,
+  and skips do not count toward the cap of 40. Near a season end about 1,000
+  renewing members exceed the 52 second deadline, so later steps (grace end,
+  cancel retries, missed renewals) never run.
+  Fix: read subscriptions and periods per page of 100 accounts and drop
+  renewing ones in memory; run money steps before reminders. Test 1,100
+  renewing plus one not: bounded queries, one reminder, cancel still retried.
+  Confidence: certain on the path; the member count is an estimate
+
+- [FIXED] D2 HIGH correctness. app/api/orders/webhook/route.ts:151-186
+  (findOrderForSession, findOrderByIntent), lib/commerce/orders.ts:342.
+  What: the lookups drop the database error, so a failed read answers 200
+  "no-order", stamps the event done and Stripe never resends. A lost refund or
+  chargeback keeps access and renewal; a lost completion loses a payment.
+  Fix: throw on error in both lookups and use a throwing read for the metadata
+  fallback (the catch answers 500). Test charge.refunded, dispute.closed and
+  session.completed with a failed read: 500, completed_at null, redelivery ok.
+
+- [FIXED] D3 HIGH correctness. app/api/orders/webhook/route.ts:376-388,
+  lib/commerce/orders.ts:1010-1052, lib/membership/grants.ts:440-464,
+  maintenance.ts:260-271.
+  What: a full refund is written first and access, code and renewal are taken
+  back after. A crash or failure between leaves them on: redelivery answers
+  "refund-already-recorded", the repair reads only paid orders and nothing
+  reads revoke_failed.
+  Fix: hourly step over membership orders refunded in 30 days with a standing
+  period or live subscription, calling revokePeriodForOrder (respect a "keep
+  access" choice if any), and revoke again from the webhook when the refund is
+  already recorded. Test both.
+
+- [FIXED] D4 MEDIUM correctness. lib/commerce/maintenance.ts:127-150
+  (expireStripe).
+  What: a first payment whose event never arrived is found only if a person
+  opens the order; the hourly job sees a complete session and moves on. Buyer
+  is charged with no access, receipt or email.
+  Fix: run the paid path of reconcileStripeOrder from the hourly job (amount
+  check first, no per-visitor rate limit, past 48 hours) and order the
+  limit-100 read. Test complete and paid becomes paid with one receipt;
+  complete but unpaid stays open.
+
+- [FIXED] D5 MEDIUM correctness. lib/membership/maintenance.ts:311-339
+  (deliver), lib/commerce/customers.ts:37.
+  What: a failed identity read returns a null email, taken as "no address", so
+  the reminder is counted sent and never retried (same for a throw or kill
+  after the claim). A yearly member can miss the pre-charge notice.
+  Fix: identity read that throws, release the claim in a catch, count only
+  sent. Test a failed read leaves renewal_reminder_sent_for and reminders_sent
+  unchanged and the next run sends.
+
+- [PART] D6 MEDIUM correctness. app/api/orders/webhook/route.ts:66 (no
+  customer.updated), lib/membership/stripe.ts:844-867 (applyNewCard).
+  What: a new card saved at Stripe is moved to the subscription only if the
+  member's browser returns to us, so a closed tab means retries use the old
+  card and the membership ends.
+  Fix: handle customer.updated (find the user in stripe_customers and set the
+  subscription's default card when it differs), add the event to the Stripe
+  endpoint. Test changed card, unrelated change, unknown customer.
+  Left: add customer.updated to the Stripe webhook endpoint (account setting).
+
+- [FIXED] D7 MEDIUM correctness. lib/membership/maintenance.ts:578-628
+  (findMissedRenewals).
+  What: lost-event recovery looks only for paid invoices. A lost deleted,
+  updated or payment_failed event is never recovered: a declined member gets no
+  email or grace, and an ended renewal stays active and is queried hourly.
+  Fix: for a late row with no paid invoice, pass a synthetic updated (or
+  deleted when canceled) event to handleRenewalEvent, and send the declined
+  email for past_due keyed by invoice. Test each case.
+
+- [FIXED] D8 MEDIUM correctness. lib/membership/renewals.ts:125-131 (statusOf),
+  734-742.
+  What: "unpaid" is stored canceled but nothing is canceled at Stripe, no date,
+  reason, event or ended email, and the member can buy again while the old
+  subscription exists (if the account marks unpaid before our grace ends).
+  Fix: on "unpaid" call cancelSubscriptionNow with payment_failed and follow
+  the deleted path; set Stripe to cancel after all retries. Test one ended
+  email.
+  Confidence: likely (account setting not read)
+
+- [FIXED] D9 LOW correctness. app/api/orders/webhook/route.ts:354-355,
+  lib/membership/maintenance.ts:527-576, renewals.ts:579-614.
+  What: a refund arriving before its renewal is recorded is dropped as
+  "no-order"; the later recording grants a period, receipt and review code.
+  Fix: when recording a renewal, read the charge and record the refund right
+  after. Test a fully refunded paid invoice ends refunded with no period.
+  Confidence: likely
+
+- [FIXED] D10 LOW correctness. lib/membership/maintenance.ts:279-282.
+  What: orders that failed once sort last and are not rotated, so ten stuck
+  orders push a new buyer's failed grant past the cap until they age out.
+  Fix: orders with no period first, then rotate repeat failures. Test ten
+  permanent failures plus one with no period.
+
+- [FIXED] D11 LOW performance. lib/membership/maintenance.ts:260-271.
+  What: every hour reads full rows (metadata and context) of every paid
+  membership order of 30 days, then four reads per 100.
+  Fix: select only id, user_id, context, payment_method, subscription_id,
+  livemode.
+
+- [FIXED] D12 LOW correctness. app/api/cron/order-maintenance/route.ts:34,
+  lib/membership/maintenance.ts:875.
+  What: the deadline is checked before a row at 52 of 60 seconds, but one row
+  can make several 10 second calls, so the run is killed, unrecorded, with a
+  lost reminder claim.
+  Fix: stop Stripe and email steps at about 35 seconds, or raise maxDuration.
+  Confidence: likely
+
+- [FIXED] D13 LOW correctness. lib/membership/notify.ts:91-112.
+  What: ended and declined-card emails are claimed "sending" and sent once; a
+  crash or provider outage means the member is never told.
+  Fix: hourly retry of failed ones and of "sending" older than an hour, for a
+  few days. Test a failed ended email goes on the next run, once.
+
+- [FIXED] D14 LOW correctness. lib/commerce/disputes.ts:78-88, 138-141.
+  What: a late charge.dispute.created overwrites a closed chargeback result
+  (lost or won goes back to open).
+  Fix: write "open" only when no closed status exists for that dispute id. Test
+  closed then created stays closed.
+
+- [FIXED] D15 LOW safety. Live table payment_webhook_events.
+  What: anon and authenticated still hold all table privileges including
+  TRUNCATE; row level security is the only guard.
+  Fix: migration revoking all from anon and authenticated.
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] D16 LOW copy. lib/cron-runs.ts:452.
+  What: the order-maintenance job description names only unpaid orders and the
+  PayPal and Venmo reminder, not the Beacon Plus housekeeping it runs.
+  Fix: add the membership work to the description.
+
+- Test gaps (D): the webhook route test's fake never returns a read error; no
+  refund or chargeback test uses a membership order; no maintenance test with
+  many renewing members or a failed identity read.
+
+### Slice E: checkout
+
+- [FIXED] E1 HIGH copy. app/actions/commerce.ts:613-645
+  (switchPaymentMethodAction); shown at components/commerce/order-sheet.tsx:344
+  and app/admin/orders/[order_id]/page.tsx:329.
+  What: switching a card order to PayPal or Venmo keeps the card wording of
+  monthlyEnding.text, so the order says monthly is not charged again although
+  it stops only on payment confirmation. Reopening has the same gap.
+  Fix: rebuild the text with manual wording (have checkMembershipReopen return
+  monthlySwitch, or store a manual text beside the card one). Test switching,
+  unexpired and expired, stores "Monthly stops when we confirm your payment."
+
+- [FIXED] E2 MEDIUM correctness. app/actions/membership.ts:88-98
+  (readOpenOrder), app/plus/checkout/load.ts:55-71,
+  app/actions/commerce.ts:674-728 (cancelOwnOrderAction).
+  What: both open-order reads omit .is("stripe_invoice_id", null), so an unpaid
+  renewal order (brief marking failure after the card was charged) blocks an
+  upgrade, and the member can cancel it; the retry then never marks it paid.
+  Fix: add the filter to both reads and refuse cancel when stripe_invoice_id is
+  set. Test in load.test.ts and membership.test.ts plus a cancel refusal.
+  Confidence: certain on the missing guards; likely on the end result
+
+- [FIXED] E3 MEDIUM copy. components/membership/checkout-copy.ts:205-217
+  (appliedMessage), checkout-form.tsx:177-194, 390-393.
+  What: the code message can state false amounts: a recurring percent code on a
+  reduced pass says today's discount also applies to renewals (it is off full
+  price), ticking the add-on does not rewrite it, and PayPal shows renewals.
+  Fix: derive it at render from the current quote and method; for recurring say
+  "$X off this payment. Renewals are $Y." from quote.renewalCents; no renewals
+  when manual. Test the three cases and the add-on tick.
+
+- [FIXED] E4 MEDIUM copy. components/membership/checkout-form.tsx:319-323.
+  What: the upgrade description says the new plan starts today and what is left
+  of "your monthly" comes off, which is false for PayPal or Venmo and when
+  credit is zero, and is ungrammatical.
+  Fix: for manual say it starts when payment is confirmed; add the credit
+  sentence only when creditCents > 0, "What is left of your monthly plan comes
+  off the price." Test kind upgrade with credit 0 and startManual.
+
+- [FIXED] E5 MEDIUM accessibility. components/membership/checkout-form.tsx:208-
+  213 and 156-162 (resetQuote).
+  What: a refused second code silently removes the applied code and unticks the
+  review add-on, so a screen reader user can pay without the review chosen.
+  Fix: on refusal keep code, add-on and quote and say "That code is not valid.
+  SAVE20 is still applied." Test good then bad code, submitted values same.
+
+- [FIXED] E6 LOW correctness. app/actions/membership.ts:194,
+  checkout-form.tsx:285-287.
+  What: a missing monthly choice is "refused", and only "stale" refreshes
+  quotes, so if the choice became needed after load the reader is told to pick
+  something not on the page, until a reload.
+  Fix: return code "stale" for NO_CHOICE; update the test in
+  app/actions/membership.test.ts that expects "refused".
+
+- [FIXED] E7 LOW correctness. components/membership/checkout-form.tsx:260-279.
+  What: placing turns false while the browser is still navigating, so a second
+  press can push to the order page over the move to Stripe, or show an error
+  after success (no double charge). checkout-parts.tsx has the same pattern.
+  Fix: set a "leaving" flag treated like placing. Test two submits call once.
+  Confidence: likely
+
+- [FIXED] E8 LOW performance. app/plus/checkout/load.ts:72-84,
+  lib/membership/checkout.ts:64-72.
+  What: each page view runs draftMembership per plan (repeating the same reads)
+  plus another review price read, unlimited, about three times a preview.
+  Fix: load the account facts once and quote purely per plan. Test loadCheckout
+  reads membership_periods once.
+
+- [FIXED] E9 LOW copy. components/membership/checkout-form.tsx:105, 377-381,
+  checkout-copy.ts:107-110.
+  What: a zero total is credited to the code even when upgrade credit did most
+  of it ("Your code covers this period").
+  Fix: name the code only when creditCents is 0, the credit only when the code
+  discount is 0, else "Your code and credit cover this period." Test.
+
+- Test gap (E): checkout-form.test.tsx never exercises "stale", the code field
+  or the add-on.
+
+### Slice F: member page
+
+- [FIXED] F15 HIGH correctness. lib/membership/waiting-renewal.ts:47, session
+  client at app/my-beacon/membership/page.tsx:104 and
+  components/membership/member-orders-summary.tsx:35.
+  What: confirmed live: selecting orders.subscription_id as authenticated gives
+  "permission denied", so the membership page should fail for every signed-in
+  user (no cancel, card update or welcome); Orders hides its block.
+  Fix: pass the admin client at both sites (user id is from the session and
+  queries filter on it), or grant the column in a migration; correct the header
+  comment. Test a guard comparing session-client columns with grants, then
+  load the page signed in.
+
+- [FIXED] F1 HIGH correctness. components/membership/member-state.ts:194, 384-
+  419, 740-960; also member-orders-summary.tsx (last "through" branch).
+  What: outside the waiting states only the first run of access is known.
+  Monthly now plus a paid season later tells the member they have no access
+  during the season they bought, in the status, move down and cancel dialogs.
+  Fix: compute gaps from every run in accessTimeline up to the renewal date and
+  name the later start; use the paid run's end for move down; keep the "season
+  pass stays" words whenever a later paid period exists (model:
+  accessSentence). Tests with live season renewal, cancelAtPeriodEnd, none, and
+  the three dialogs.
+
+- [FIXED] F2 HIGH correctness. components/membership/member-state.ts:906.
+  What: a kept monthly in its last part month with a declined card has
+  past_due and cancelAtPeriodEnd true, so no cancel row is drawn and the
+  member (also suspended) cannot stop retries.
+  Fix: also show the row when status is past_due. Test with and without a
+  waiting season renewal. Worth one Stripe test clock run.
+  Confidence: certain on our code, likely that Stripe reports this state
+
+- [FIXED] F3 MEDIUM accessibility. components/membership/member-confirm-
+  button.tsx and member-resume-button.tsx (refused branch).
+  What: a refusal writes its message in the dialog and refreshes at once; the
+  refresh removes the row, the message is lost and focus falls to the body.
+  Fix: for a refresh case close the dialog and send the message through
+  announce(); keep validation errors in place. Test in member-focus.test.tsx
+  that focus lands on the message.
+  Confidence: likely
+
+- [FIXED] F4 MEDIUM copy. components/membership/member-welcome.tsx,
+  app/my-beacon/membership/page.tsx:237-255.
+  What: every confirmed purchase gets the focused heading "You have Beacon
+  Plus", even before access begins (every launch period buyer).
+  Fix: for starts-later use "Your payment went through". Test in
+  member-page-states.test.tsx.
+
+- [FIXED] F5 MEDIUM copy. components/membership/member-state.ts:257, 268.
+  What: after a move down the Plan fact and sentence name the plan to come, not
+  the one the member is on.
+  Fix: use the current period's plan unless an admin grant, and say "Your plan
+  changes to monthly <date> for $7.99." Test Plan reads "Yearly".
+
+- [FIXED] F6 MEDIUM copy. components/membership/member-state.ts:298-315.
+  What: the declined text gives $7.99 for a part month charge, and says access
+  ends at grace end while other access (admin grant) runs later, contradicting
+  the cancel dialog.
+  Fix: leave the amount out for the part month with stopsAt; when
+  coveredThrough is after graceEnd say the plan stops renewing then and access
+  runs to the later date. Test both.
+
+- [FIXED] F7 MEDIUM performance. app/my-beacon/membership/page.tsx:140-168,
+  lib/membership/checkout.ts (draftMembership).
+  What: each load prices three plans, repeating 10 of 15 reads; one view is 25
+  to 35 reads and repeats after every action refresh.
+  Fix: load the account rows once and pass them in. Test three offers read each
+  table once.
+
+- [FIXED] F8 LOW correctness. components/membership/member-data.ts:176
+  (readMembershipPayments), page.tsx:69.
+  What: a failed read (or a page past the end) returns no rows, so Payments and
+  the welcome vanish silently.
+  Fix: return failed and say "Your payments could not be loaded. Refresh the
+  page to try again."; read the last page when past the end. Test both.
+  Confidence: certain for failed read, likely for page number
+
+- [FIXED] F9 LOW accessibility. components/membership/member-confirm-button.tsx.
+  What: while pending, Escape, Close and "Keep my plan" close the dialog though
+  the request continues, and a failure is set in the closed dialog, unheard.
+  Fix: ignore close while pending and announce() failures that land closed.
+  Test close during a pending action.
+
+- [FIXED] F10 LOW copy. app/actions/membership-manage.ts:293, 309-319,
+  lib/email/membership-change-emails.ts:48.
+  What: "Cancel both" with a failed season part says "You canceled monthly
+  only", as if the member chose that.
+  Fix: say monthly canceled, season pass renewal could not be canceled, try
+  again, with the charge, in message and email. Rewrite the pinning test at
+  membership-manage.test.ts:420.
+
+- [FIXED] F11 LOW copy. components/membership/member-state.ts:477-483.
+  What: refunding an already expired period says membership ended on the refund
+  day.
+  Fix: use that sentence only when revokedAt is before endsAt. Test.
+
+- [FIXED] F12 LOW accessibility. components/membership/member-state.ts:264,
+  member-status-panel.tsx.
+  What: the resume sentence now precedes the button but still ends "if you do",
+  pointing at nothing.
+  Fix: "If you turn renewal back on, you pay $7.99 on <date>." Update
+  member-state.test.ts:104.
+
+- [FIXED] F13 LOW copy. components/membership/member-state.ts:304-311,
+  member-status-panel.tsx.
+  What: a suspended member with a declined card is told to update it, but the
+  button is hidden and the action refuses.
+  Fix: for suspended show only "Your card was declined." with the access end.
+  Test member-page-states.test.tsx.
+
+- [FIXED] F14 LOW copy. app/actions/membership-manage.ts:227-233,
+  lib/email/membership-change-emails.ts:92-94.
+  What: canceling only the season renewal can say "You will not be charged
+  again" when setting monthly's stop date failed, though monthly still charges.
+  Fix: when a live row is not set to stop, say monthly renewal is still on with
+  its next charge. Test scope season with a live monthly row, no cancel_at.
+  Confidence: likely (narrow window)
+
+### Slice G: admin membership
+
+- [FIXED] G1 MEDIUM correctness. components/admin/membership-settings-form.tsx,
+  app/admin/membership/settings/actions.ts:19-60; effect in access.ts:105-107
+  and periods.ts:174-182.
+  What: period dates are fixed at grant time, but the paywall date can be moved
+  with no check, locking out paying members or burning paid months. The help
+  text claims otherwise.
+  Fix: when the date changes, count unended order periods starting at the old
+  date and refuse or require confirmation with the count; correct the help
+  text. Test in settings/actions.test.ts. Whether the date may move after sales
+  is an owner decision.
+
+- [FIXED] G2 MEDIUM correctness. lib/membership/admin.ts:619-720,
+  components/admin/membership-renewal-panel.tsx.
+  What: admin cancel, resume and plan change send no email and say nothing
+  about it; resume restarts card charges the member had stopped.
+  Fix: send the same three emails from admin paths (or say none is sent).
+  Test admin-renewal.test.ts for an email_sent event. Owner to say whether an
+  admin may resume a canceled renewal at all.
+
+- [FIXED] G3 MEDIUM accessibility. components/admin/order-action.tsx:55-75
+  (useOrderAction.run).
+  What: a rejected server action is uncaught, the general error page replaces
+  the member page, and whether the change happened is unknown.
+  Fix: catch, set failed, say the answer did not arrive, reload to check
+  (rethrow redirects). Test alert and focus.
+  Confidence: likely
+
+- [FIXED] G4 MEDIUM correctness. lib/membership/admin.ts:148, 167-171
+  (summarizeMember), app/admin/membership/page.tsx:173-175.
+  What: a revoked coming period gives a backward access range with "Ended",
+  which every pre-launch refund or removal produces.
+  Fix: skip periods whose effective end is at or before start; none left gives
+  window null and "Never started". Test summarizeMember.
+
+- [FIXED] G5 LOW correctness. components/admin/membership-season-options.ts:7-8,
+  membership-grant-form.tsx:30.
+  What: season options ignore the paywall date, so today "One season"
+  preselects 2026, which is always refused until February 2027.
+  Fix: advance the first year while seasonWindow(first).endsAt <= program
+  start. Test December 2026 gives 2027.
+
+- [FIXED] G6 LOW correctness. lib/membership/admin.ts:431 (grantFreeAccess).
+  What: a failed renewal read after the grant was written reports failure, and
+  pressing again grants twice the time.
+  Fix: read before writing or swallow that failure. Test.
+
+- [FIXED] G7 LOW correctness. app/admin/membership/page.tsx:32-41
+  (renewalWords), lib/membership/admin.ts:157.
+  What: the list ignores scheduledEnd and shows a monthly kept until a season
+  as renewing at full price on a date that may never be charged.
+  Fix: use scheduledEnd and share the member page sentence. Test a row with
+  metadata.cancel_at.
+
+- [FIXED] G8 LOW copy. lib/membership/admin.ts:154-161,
+  app/admin/membership/page.tsx:90, 169, [user_id]/page.tsx:151-154.
+  What: members whose access is still to come have no state, cannot be
+  filtered, and the intro says "Everyone who has had" access.
+  Fix: add a "starts-later" state and reword the intro to include coming
+  access. Test summarizeMember.
+
+- [FIXED] G9 LOW copy. components/admin/membership-settings-form.tsx ("Days
+  before a renewal" help).
+  What: it implies all renewals get a notice; only season and yearly do.
+  Fix: say season pass or yearly, monthly renewals get no reminder.
+
+- [FIXED] G10 LOW copy. lib/membership/admin.ts:682-686, stripe.ts:504-512,
+  access.ts:58-68.
+  What: turning renewal off for a declined member ends grace access at once
+  with no warning.
+  Fix: when past_due say so in panel and result. Test.
+
+- [FIXED] G11 LOW correctness. app/admin/membership/[user_id]/page.tsx:132-137.
+  What: smaller plans are offered when renewal is off (always refused), and a
+  plan change has no confirmation or undo.
+  Fix: require not cancel_at_period_end and confirm the change. Test.
+
+- [FIXED] G12 LOW correctness. app/admin/membership/[user_id]/page.tsx:85,
+  lib/membership/admin.ts:255-263.
+  What: an events page past the end errors and fails the whole member page.
+  Fix: count and clamp, or treat PGRST103 as empty. Test.
+  Confidence: likely
+
+- [FIXED] G13 LOW correctness. lib/membership/events.ts
+  (insertMembershipEvent), used by admin.ts.
+  What: a failed event write is only logged, so the admin note and audit record
+  are lost while success is reported.
+  Fix: return success and add "The history entry could not be saved". Test.
+
+- [FIXED] G14 LOW performance. lib/membership/admin.ts:181-214 (loadMembers).
+  What: every view reads all periods and live renewals and matches with find
+  per account to show 50.
+  Fix: index renewals in a Map and select needed columns. Test over 1,000
+  periods.
+
+- [FIXED] G15 LOW safety. lib/security/order-pages-auth.test.ts:24-86.
+  What: the admin guard still covers app/admin/orders only; nothing checks the
+  membership pages call requireAdmin or that lib/membership logs no email.
+  Fix: extend it to app/admin/membership (pages and actions) and
+  lib/membership.
+
+- [FIXED] G16 LOW correctness. app/admin/membership/settings/actions.ts:30-44.
+  What: an off-sale review product (no codes get issued) or the same product
+  twice can be saved.
+  Fix: refuse off-sale while sales are on and refuse duplicates. Test both.
+  Confidence: certain for off sale; likely for same or swapped
+
+- Test gaps (G): removeAccess with a period not of the renewal, and with a
+  failing update after cancel; extendAccess by a new or earlier last day;
+  direct tests of summarizeMember and loadMembers.
+
+### Slice H: admin analytics and admin orders
+
+- [FIXED] H1 MEDIUM correctness. lib/membership/analytics.ts:156 (willRenew),
+  182-263; app/admin/membership/analytics/page.tsx:171.
+  What: a monthly kept until a season counts in full as recurring and times 12
+  in the yearly run rate.
+  Fix: treat scheduledEnd rows as not recurring and count them as set to
+  cancel. Test recurringFigures. Say if a waiting season renewal should count.
+
+- [FIXED] H2 MEDIUM correctness. lib/membership/analytics.ts:572-586
+  (cardChurn).
+  What: a declined renewal then canceled by member or admin is counted nowhere
+  (current_period_end has moved on), so churn reads too low.
+  Fix: a canceled row (payment_failed, customer or admin) with past_due_since
+  set counts as declined that month, before the date test. Test.
+  Confidence: likely
+
+- [FIXED] H3 MEDIUM copy. app/admin/membership/analytics/page.tsx:255.
+  What: the definition says a season pass ends with its season even when it
+  renews; the code leaves out renewing or already held next seasons.
+  Fix: "A season pass counts as ended with its season only when no card
+  renewal is on and the next season is not already held."
+
+- [FIXED] H4 LOW correctness. lib/membership/analytics.ts:292-321, 477-490,
+  analytics/page.tsx:206, 255.
+  What: coupon-free $0 orders count as payments and new members, and hide a
+  later first real payment from "new members".
+  Fix: leave amount 0 out of payments, and out of firstPaid or say they are
+  included. Test. Definition is the owner's choice.
+
+- [FIXED] H5 LOW correctness. lib/membership/analytics.ts:89-111,
+  app/admin/orders/actions.ts:239-250.
+  What: a test mode card order confirmed by hand (or coupon-free test checkout)
+  is not marked livemode false and counts as real money.
+  Fix: pass livemode from the configured key's mode on hand confirm. Test in
+  membership-actions.test.ts.
+  Confidence: likely
+
+- [FIXED] H6 LOW correctness. app/admin/orders/actions.ts:867-915
+  (sendLatePaymentEmailAction).
+  What: check, send and record are unclaimed steps, so two tabs or admins (or a
+  failed record) email the customer twice.
+  Fix: migration with a partial unique index on membership_events (order_id)
+  for late_payment_email; insert as claim, 23505 means sent, delete on send
+  failure. Test.
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] H7 LOW correctness. app/admin/orders/search-action.ts:24-25,
+  lib/commerce/customers.ts:77-80, app/admin/orders/customer-orders.ts:34-39,
+  orders/page.tsx.
+  What: a failed search or order read says no customer or no orders.
+  Fix: throw or return failed and say "The search failed. Try again."; a
+  failed flag for orders. Test search-action.test.ts with an rpc error.
+
+- [FIXED] H8 LOW correctness. lib/commerce/order-snapshot.ts:141-153,
+  app/admin/orders/[order_id]/page.tsx:184-187, 357.
+  What: a failed snapshot read returns null, so the Record row silently
+  vanishes.
+  Fix: return "unavailable" and show "Could not be read just now". Test in
+  order-snapshot.test.ts.
+
+### Slice I: sales pages and ads
+
+- [FIXED] I1 MEDIUM correctness. lib/membership/plus-page.ts:104-193,
+  components/membership/plus-page-data.ts:71-101.
+  What: a signed-in member sees plans priced as if they held nothing: wrong
+  price and dates (held 2027 pass shows $29.99 from today; checkout quotes
+  2028 at $44.99) and buttons checkout refuses. Money is safe.
+  Fix: give members no buy control and point to the membership page, or, if
+  they must buy from /plus (member page links there), pass their periods to
+  buildPlusPage and use planPurchase. Test plus-page.test.ts.
+
+- [PART] I2 MEDIUM copy. app/games/would-you-rather/written-sections.tsx:65,
+  app/tools/custom-rankings/written-sections.tsx:70,
+  app/guides/fantasy-football-draft-guide/page.tsx:769,
+  app/terms/page.tsx:368.
+  What: "Everything on FF Beacon is free" (and similar) becomes false with the
+  paywall.
+  Fix: name the thing ("This game is free", "Custom rankings are free", "The
+  rankings and draft tools are free", "Most of FF Beacon is free to use") and
+  add a source test rejecting the blanket sentence.
+  Left: app/terms/page.tsx still says "FF Beacon is free to use" (with the Terms text, T1).
+
+- [FIXED] I3 MEDIUM correctness. components/league-shell/read-plus-mark.ts:22-33.
+  What: the mark uses isMember, ignoring grace, so a past_due member who can
+  open the Game Plan is told it is a Beacon Plus feature; a failed periods read
+  also shows the non-member mark.
+  Fix: use hasFeatureAccess("game-plan") and have getMembershipAccess report a
+  failed read so no mark shows. Test plus-mark.test.tsx for both.
+
+- [FIXED] I4 MEDIUM performance. app/page.tsx:287-289,
+  lib/membership/ad-state.ts:88-109, lib/commerce/products.ts:43-65.
+  What: with sales on the guest home awaits loadHomeAd before rendering, with
+  an uncached products read per request and sequential steps.
+  Fix: memoTtl the membership products for 60 s (clear on save), run loadHomeAd
+  beside loadHomeContent, skip the price read in "before". Test two calls, one
+  read.
+
+- [FIXED] I5 LOW performance. lib/membership/ad-state.ts:48-85,
+  league-plus-slot.tsx, app/leagues/[league_id]/page.tsx.
+  What: loadAdReader is uncached and repeats the access reads, about seven
+  sequential round trips for one note.
+  Fix: build on getMembershipAccess, parallel the past_due and pending order
+  reads, wrap in cache(), still null on failed read.
+
+- [FIXED] I6 LOW copy. lib/membership/plus-page.ts:138-157, 244-279.
+  What: with card off and PayPal on, the FAQ still offers card renewal and
+  cancel, and rows say access from today though confirmation takes hours.
+  Fix: with no card say each payment covers one period and access starts on
+  confirmation, keeping the cancel answer for existing card members. Test.
+
+- [FIXED] I7 LOW copy. lib/membership/plus-page.ts:70, 224-225, 305.
+  What: "not on sale yet" shows whenever sales are off, even after launch.
+  Fix: NOT_ON_SALE_YET before the paywall date, NOT_ON_SALE_NOW after. Test.
+
+- [FIXED] I8 LOW copy. lib/llms/context.ts:38, llms-txt.ts:128-132,
+  lib/sitemap/sections.ts:132, app/about/page.tsx:446,
+  app/contact/page.tsx:165, app/terms/page.tsx:472.
+  What: February 1, 2027 is typed into copy though the date is an admin
+  setting, and /plus is listed while sales are off.
+  Fix: pass the date from settings (or list Terms as a manual change in admin
+  help). Owner to say whether /plus is listed before sales.
+
+- [FIXED] I9 LOW copy. lib/membership/plus-page.ts:273, 317.
+  What: "up to 1 hours" and "for 1 months".
+  Fix: use hoursWords and a month helper. Test with both at 1.
+
+- [FIXED] I10 LOW copy. lib/membership/plus-page.ts:317,
+  components/membership/plus-page-view.tsx:82-93.
+  What: the review section always promises Basic and Premium codes even when a
+  review product or plan is off sale.
+  Fix: build from what is on sale, omit if none. Test premium price null.
+
+- [FIXED] I11 LOW copy. components/membership/league-plus-slot.tsx:28-63.
+  What: a chopped or empty team still gets "What to do about your ranking" on
+  other league tabs, leading to the chopped notice.
+  Fix: apply blueprintBlock to the viewer's roster before the note. Test.
+  Confidence: likely
+
+- Test gap (I): loadAdReader and loadHomeAd have no direct tests.
+
+### Slice J: Game Plan access and share links
+
+No path was found that sends the full Game Plan to a locked out reader.
+
+- [FIXED] J1 MEDIUM correctness. lib/membership/access.ts:75-131,
+  game-plan-reader.ts:30, app/leagues/[league_id]/game-plan/page.tsx:350-362.
+  What: a failed periods, renewal or grace read becomes "not a member", so a
+  paid member is shown buy buttons with no hint the check failed.
+  Fix: carry a checkFailed state, add reader kind "unknown" that opens and
+  shares nothing, render locked with no offer and "We could not check your
+  membership just now. Reload the page to try again." Handle it in the
+  overview BlueprintCtaSection too. Tests in access, game-plan-reader, locked.
+
+- [FIXED] J2 MEDIUM copy. app/leagues/[league_id]/game-plan/page.tsx:164-171,
+  lib/league-reader.ts:214.
+  What: signed-out metadata for the premium Game Plan says a free account opens
+  it, which shows in chat unfurls.
+  Fix: a metadataDescription on LockedLeaguePage ("The overall grade is free to
+  see with an account. The full plan is part of Beacon Plus."). Extend the
+  metadata test in locked.test.tsx to reject "to open it".
+
+- [FIXED] J3 MEDIUM correctness. lib/membership/locked-grade.ts:28-29,
+  lib/league-blueprint/cta-data.ts:34-53, locked-game-plan.tsx:73-76.
+  What: any stored grade of the current model is used however old, so a team
+  with no member keeps its first grade all season, called "your real grade".
+  Fix: pass the stored row to loadBlueprint (rebuild stale behind the rate
+  limit, fall back to stored), or show "As of <date>". Test stale rebuild and
+  refused rebuild; locked.test.tsx expectations change (keep the no-leak
+  check).
+
+- [FIXED] J4 MEDIUM correctness. components/copy-image-button.tsx:186-187,
+  share-strip.tsx:84, lib/membership/share-picture-token.ts:92-100.
+  What: Copy image fetches with force-cache, so an expired or grade-only answer
+  at the same daily signed address is copied while the announcement describes
+  the current full plan.
+  Fix: use cache "default" and mark a grade-only answer (response header) so
+  the button can say so. Test the fetch does not force-cache.
+  Confidence: likely
+
+- [FIXED] J5 LOW copy. app/leagues/[league_id]/game-plan/page.tsx:259,
+  components/membership/locked-game-plan.tsx:74-75.
+  What: for a non-member "own" follows ?username=, so a friend's team is
+  called theirs.
+  Fix: own only when the viewer is the saved account or the address names the
+  saved username. Test with member false.
+
+- [FIXED] J6 LOW correctness. app/leagues/[league_id]/game-plan/page.tsx:420-424,
+  access.ts:118.
+  What: in grace the reader is a member but isMember is false, so the page shows
+  review sales and hides their included unused review code.
+  Fix: memberView = reader.kind "member", or isMember while the plan is free.
+  Test a past_due member in grace.
+
+- [FIXED] J7 LOW copy. app/leagues/[league_id]/game-plan/page.tsx:574.
+  What: "This page opens only for you." is false for co-owners and admins.
+  Fix: "This page opens only for this team's managers who have Beacon Plus."
+
+- [FIXED] J8 LOW performance. app/leagues/[league_id]/game-plan/page.tsx:323.
+  What: a missing grade is built in the page body, holding back the whole
+  locked page including the buttons until the build ends.
+  Fix: async child under Suspense with "Working out this team's grade." in a
+  status region. Test the page returns with the build pending.
+
+- [FIXED] J9 LOW safety. lib/membership/game-plan-gate.ts:45-53,
+  app/admin/membership/settings/actions.ts:46.
+  What: full pictures drawn while free are cached up to about 25 hours and
+  never purged if the paywall date is moved earlier or the switch turned on.
+  Fix: shorten the stale time in fullPictureCache, or tell the admin it takes a
+  day. Update card.gate.test.ts.
+  Confidence: certain on headers; CDN not tested
+
+### Slice K: customizations engine
+
+- [FIXED] K1 MEDIUM correctness. lib/trade-finder-declines.ts:41-56
+  (loadDeclinedKeys); used by choices-store.ts:434-439,
+  app/actions/game-plan-choices.ts:149-160, personal.ts:156-171.
+  What: a failed passes read returns [], so a build without the passes is made
+  and cached over the good plan, spending a slot.
+  Fix: a throwing readDeclinedKeys for loadMemberChoices (returns "failed") and
+  do not report an unread count in the save action. Tests in choices-store and
+  trade-finder-declines.
+
+- [FIXED] K2 MEDIUM correctness. lib/league-blueprint/choices-store.ts:64-76,
+  426-431; access.ts:75-118; lib/sleeper-handle/resolve.ts:79-101.
+  What: a failed periods or preferences read looks like "not a member" or "no
+  account", so a search runs with no limits (kept players in deals) and saves
+  give false messages.
+  Fix: report failed reads (readIdentityRow, loadOwnTeam "failed", access
+  readFailed with a retry reason), still denying. Test each: "failed",
+  savedDealLimits throws, save says try again.
+
+- [FIXED] K3 MEDIUM correctness. lib/league-blueprint/choices-store.ts:289-342
+  (carryChoices, carryForward).
+  What: left-out teams and pick keys are carried to the new season by roster
+  number, so after renumbering a different team is left out and the intended
+  one returns.
+  Fix: map by owner_user_id between seasons (also pick original roster), drop
+  unmappable; at least drop both in the fallback branch. Extend "follows a
+  renumbered team".
+  Confidence: certain in code; renumbering frequency unsure
+
+- [FIXED] K4 LOW copy. lib/league-blueprint/choices.ts:158-178, personal.ts:146.
+  What: "In effect" counts items that no longer apply (traded kept player).
+  Fix: count only applying items or word it "Saved". Test.
+
+- [FIXED] K5 LOW copy. lib/trade-finder/engine.ts:1017-1033, 1322-1329,
+  app/actions/trade-finder.ts:404-417.
+  What: naming a player on a left-out team (stale tab) answers with a false
+  "no trade value" sentence.
+  Fix: in findLeagueTrade refuse with "<name> is on a team you left out.
+  Remove that team from your list to search for a deal." Test.
+
+- [FIXED] K6 LOW correctness. app/actions/game-plan-choices.ts:137-163.
+  What: reset deletes passes first; if the write fails the member is told
+  nothing was saved but the passes are gone.
+  Fix: write empty choices first, then clear; report a failed clear plainly.
+  Test cleared stays 0 on write failure.
+
+- [FIXED] K7 LOW performance. lib/league-blueprint/strategy.ts:223-253,
+  blueprint-settings-manager.tsx:310, data.ts:18.
+  What: a wanted position can make six finder searches per build, past the
+  admin setting of three.
+  Fix: skip the base run when every shape has a fresh wanted deal, count goal
+  runs against a limit, correct comments. Test runs.
+
+- [PART] K8 LOW performance. app/actions/game-plan-choices.ts:122, 149,
+  choices-store.ts:64-76, app/actions/trade-finder.ts:569.
+  What: React cache() does not dedupe in server actions, so one save repeats
+  auth, admin, period and ownership reads several times.
+  Fix: pass the proven access into the second read.
+  Confidence: likely (not measured)
+  Left: the cross-league trade search checks the reader once per league; extra work only, left for after launch.
+
+- [FIXED] K9 LOW safety. supabase/migrations/0403_game_plan_choices.sql:33.
+  What: never_trade_pick_keys has no length check live, so an account can write
+  25 huge strings to its own row by the API.
+  Fix: next migration: CHECK on length of array_to_string(keys, ','), 500
+  characters (see the earlier O6 entry above).
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] K10 LOW performance. lib/league-blueprint/personal.ts:149-156.
+  What: every personal plan load reads the whole shared view just for its
+  fingerprint and date.
+  Fix: select fingerprint and generated_at only.
+
+### Slice L: customizations panel and Trade Ideas
+
+- [FIXED] L1 MEDIUM accessibility. components/game-plan-choices/choices-
+  panel.tsx:150-153, 250-255.
+  What: a repeated save error leaves the live region text unchanged, so nothing
+  is spoken while the box unchecks.
+  Fix: set "" or "Saving." when a change starts (or key by attempt). Test two
+  refusals in a row in choices-behavior.test.tsx.
+
+- [FIXED] L2 MEDIUM correctness. components/game-plan-choices/choices-
+  panel.tsx:113-158.
+  What: a failed save's message is overwritten by the next success, so the item
+  silently reverts, and the error names nothing.
+  Fix: keep failures of a run until the next change, naming the item. Test
+  first of two refused is still named.
+
+- [FIXED] L3 MEDIUM accessibility. components/game-plan-choices/choices-
+  notice.tsx:75-84.
+  What: switching standard and personal plan removes the pressed link, so focus
+  falls to the body and nothing is announced.
+  Fix: a client component keeping one link mounted plus a status or focused
+  notice. Test focus and announcement.
+  Confidence: likely
+
+- [FIXED] L4 MEDIUM copy. app/leagues/[league_id]/trade-ideas/season-view.ts:87,
+  lib/league-blueprint/choices.ts:173-175.
+  What: Trade Ideas calls a saved position "a lean" though it is a hard filter.
+  Fix: say "only trades that bring back tight ends" there, keep "lean" for the
+  Game Plan. Test season-view.test.ts.
+
+- [FIXED] L5 MEDIUM copy. components/trade-finder.tsx:1611-1612 (EmptyState),
+  app/leagues/[league_id]/trade-ideas/page.tsx.
+  What: a position filter yielding zero teams says "No other team has a piece
+  it would move yet", which is false.
+  Fix: check positionAsk first or word that branch for positions, saying when
+  they came from saved choices. Test trade-finder.choices.test.tsx.
+
+- [FIXED] L6 MEDIUM accessibility. trade-ideas/page.tsx (TradeFinder key),
+  choices-panel.tsx:122-128.
+  What: each saved choice remounts the whole finder on refresh, dropping focus,
+  typed names, filters and tabs.
+  Fix: keep it mounted and apply new initial values by effect, leaving filters
+  and focus (or move focus to its heading and say so). Test focus survives.
+  Confidence: certain on remount, likely on frequency
+
+- [FIXED] L7 MEDIUM accessibility. components/trade-finder.tsx:366-373, 622,
+  1077-1079.
+  What: passing the last trade, or a Search with no result or error, drops
+  focus to the body.
+  Fix: focus emptyRef (or the error) whenever there is no card, set focusNext on
+  the last pass, aria-disabled on Search. Test.
+  Confidence: certain for pass, likely for search
+
+- [FIXED] L8 MEDIUM correctness. components/trade-finder.tsx:629-632.
+  What: stored false or a rejected declineSuggestion is ignored; the member
+  hears "Passed." and the deal returns.
+  Fix: catch and say "Passed for this visit only. It could not be saved, so it
+  may come back." Test both.
+
+- [FIXED] L9 LOW accessibility. choice-controls.tsx:24-36, 103-108,
+  choices-panel.tsx:147.
+  What: a refused 25th addition removes the focused full note, focus to body.
+  Fix: focus the picker filter or panel heading. Test refused save.
+
+- [FIXED] L10 LOW copy. choices-panel.tsx:113-120.
+  What: "Your plan is up to date." can be said while a later change is unsaved.
+  Fix: skip when waiting.current > 0 or owed. Test.
+  Confidence: likely
+
+- [FIXED] L11 LOW accessibility. components/trade-finder.tsx:1145-1161.
+  What: links to /trade-ideas#my-choices land at the top because the heading
+  streams later.
+  Fix: a plain anchor, or ChoicesPanel focuses its heading on that hash.
+  Confidence: likely
+
+- [FIXED] L12 LOW correctness. choices-panel.tsx:162-181, 223.
+  What: confirming stays on after choices empty another way, so the reset
+  question reappears on the next add.
+  Fix: clear confirming when nothingSet. Test.
+
+- [FIXED] L13 LOW copy. components/game-plan-choices/pass-deal.tsx:58-106.
+  What: "Passed. Here is another: X" stays after X is replaced.
+  Fix: clear when dealKey changes outside its own pass. Test.
+
+- [FIXED] L14 LOW accessibility. choices-panel.tsx:249-268.
+  What: a save result shows only above the long control column; at 360 px the
+  reason for a reverted box is off screen.
+  Fix: draw the error beside the failed group with aria-describedby, one live
+  region still speaking.
+  Confidence: certain on order, likely on distance
+
+- [FIXED] L15 LOW accessibility. choice-controls.tsx:184-202.
+  What: direction radios save on each arrow press, so hearing options stores
+  them and rebuilds.
+  Fix: pending pick with "Save direction", or save on leaving the group. Test.
+  Design call.
+
+- [FIXED] L16 LOW accessibility. components/game-plan-choices/choices-
+  section.tsx:43-66.
+  What: a failed read on the post-save refresh swaps the panel for Unreadable,
+  removing the live region and focus.
+  Fix: ChoicesPanel takes nullable options and draws the message itself.
+  Confidence: likely
+
+- [FIXED] L17 LOW copy. components/trade-finder.tsx:1627.
+  What: empty state says "Switch to Value"; the options are Compete and
+  Rebuild.
+  Fix: use strategyLabel("value") ("Rebuild").
+
+- [FIXED] L18 LOW copy. components/player-picker.tsx:247-260, 470-472,
+  choice-controls.tsx:109-122.
+  What: the list with draft picks counts them all as players.
+  Fix: optional noun prop, "players and picks" here.
+
+### Slice M: Sleeper account limits
+
+- [FIXED] M1 MEDIUM correctness. app/actions/sleeper-handle.ts:175-189.
+  What: a failed Sleeper request is reported as "no account called X".
+  Fix: use lookupSleeperUser (lib/sleeper.ts:282); "failed" returns "Sleeper
+  did not answer, so nothing was saved. Try again in a minute." Rewrite the
+  test that mocks null to not-found, covering found, not_found, failed.
+
+- [FIXED] M2 MEDIUM correctness. lib/sleeper-handle/resolve.ts:82-91, 129-136;
+  app/my-beacon/profile/page.tsx:101-103, sleeper-leagues/page.tsx:130-193,
+  handle-gate.tsx:177.
+  What: a failed preferences read says nothing is saved, hides disconnect, and
+  own-team reports "no-account", denying a paying member.
+  Fix: carry "failed" in both functions; pages and gate say it could not be
+  read, own-team returns "failed". Test resolve.test.ts and both pages.
+
+- [FIXED] M3 LOW copy. app/actions/sleeper-handle.ts:227,
+  components/sleeper-handle/save-rules-copy.ts:24, 37, 50.
+  What: the lock opens at an exact time but only a date is shown, so "change
+  again on January 22" is said on January 22.
+  Fix: date and time via formatEastern, or open at the start of the Eastern
+  day. Update limit.test.ts and add the opening day case.
+
+- [FIXED] M4 LOW correctness. supabase/migrations/
+  0404_sleeper_account_limits.sql:137-227, save-rules-copy.ts:59.
+  What: for 5 live accounts with a username but no id, disconnect then re-save
+  of the same name counts as a change, against the dialog's promise. The
+  promise is also false if another account saved it meanwhile.
+  Fix: keep the last username in sleeper_account_limits, or backfill the 5 ids
+  before launch; say "without using a change, unless another FF Beacon account
+  has saved it."
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] M5 LOW copy. components/cockpit/cockpit-leagues.tsx:179-182.
+  What: the "could not confirm" state says the first save is free to someone
+  already saved, hiding a lock date.
+  Fix: pass loadSleeperSaveLimit and make limitSentence(null) true for saved
+  users. Test cockpit-leagues.test.tsx.
+
+- [FIXED] M6 LOW copy. lib/sleeper-handle/resolve.ts:391-404,
+  lib/cockpit/member-leagues.ts:131, 194.
+  What: an id backfill refused as "taken" reads as a failed lookup, "reload in
+  a minute" forever, spending a Sleeper call each load.
+  Fix: pass "taken" back and show the save form sentence and contact link. Test.
+  Confidence: certain on path; no live row checked
+
+- [FIXED] M7 LOW correctness. app/actions/sleeper-handle.ts:191-206.
+  What: the typed text is stored, so a pasted numeric user id shows as the
+  username.
+  Fix: store sleeperUser.username when it passes normalizeSleeperHandle. Test.
+  Confidence: likely
+
+- [FIXED] M8 LOW copy. lib/sleeper-handle/admin-accounts.ts:17, 78-86,
+  app/admin/system/accounts/sleeper-account-reset.tsx:39-40.
+  What: a search capped at 20 says "20 accounts found".
+  Fix: return a cut flag and say the first 20 are shown, narrow it. Test.
+
+- [PART] M9 LOW correctness. migration 0404:96-203,
+  lib/sleeper-handle/limit.test.ts.
+  What: the save function has no behavior test (mocks and string checks only).
+  Fix: a rolled-back transaction test: clear then other is a change, clear then
+  same is not, locked inside 30 days, taken, backfill, admin clear.
+  Left: the SQL test supabase/tests/security/sleeper_account_limits.test.sql is written but no report says it was run.
+
+### Slice O: migrations and live database
+
+- [FIXED] O1 MEDIUM safety. supabase/migrations/0403_game_plan_choices.sql:44,
+  68-93; choices-store.ts:139 (writeChoices).
+  What: any signed-in account can write game_plan_choices via REST, skipping
+  membership, ownership and rate checks: unlimited rows and megabyte strings.
+  No access to the Game Plan is gained.
+  Fix: make writes server only (admin client, drop insert, update and delete
+  policies and grants, keep select own, note the departure in the access
+  matrix), or add roster_id range, no-null and length checks. Test that
+  authenticated cannot insert.
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] O2 LOW correctness. migration 0404 (save_sleeper_account,
+  clear_sleeper_account).
+  What: a username saved without an id, cleared and saved again, counts as a
+  change (5 live accounts).
+  Fix: when v_has_limit, v_id null and v_username empty, treat as no change, or
+  backfill the 5 ids after deploy. Test.
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] O3 LOW correctness. migration 0402:83-103
+  (membership_subscriptions_block_live_delete).
+  What: a canceled row whose Stripe cancel failed can be deleted with the auth
+  user, so Stripe may still charge the card.
+  Fix: also refuse a canceled row whose newest subscription_cancel_failed is
+  after its newest subscription_canceled. Rolled-back SQL check.
+  Confidence: likely
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] O4 LOW correctness. migration 0402:107-111,
+  lib/membership/notify.ts:68-116.
+  What: a "sending" claim is never released, so a crash blocks that email for
+  good.
+  Fix: mark a "sending" row over about 15 minutes failed before claiming. Test
+  old taken over, fresh not.
+
+- [FIXED] O5 LOW correctness. migration 0401 (grant_membership_period),
+  lib/membership/fulfill.ts:35-64, grants.ts (endPeriod).
+  What: the function does not recheck the order under its lock, so a refund
+  between read and grant leaves a refunded customer with access.
+  Fix: select the order for update, require paid and matching user, else
+  "not_paid". Test refund between read and RPC gives no period.
+  Confidence: likely
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] O6 LOW performance. migration 0398.
+  What: membership_events is filtered by order_id and subscription_id with no
+  index, nor membership_periods.subscription_id.
+  Fix: partial indexes where not null on those three.
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] O7 LOW safety. Live grants on coupons, payment_webhook_events,
+  league_blueprint_cache; also orders, products, order_events.
+  What: anon and authenticated keep default grants on internal tables, and
+  write grants on orders, products and order_events; only row level security
+  blocks them.
+  Fix: check no session-client code depends on them, then revoke all on the
+  internal tables and writes on the other three.
+  Database side: migration 0405, applied and verified by the lead.
+
+- [FIXED] O8 LOW performance. migration 0398
+  (membership_periods_select_own, membership_subscriptions_select_own).
+  What: bare auth.uid() in both policies.
+  Fix: recreate with (select auth.uid()).
+  Database side: migration 0405, applied and verified by the lead.
+
+- Note (O): 0403 and 0404 cannot be run twice (no drop policy if exists). The
+  order_admin_snapshots backfill is still to run after deploy, before the
+  paywall date.
+
+### Slice N: tool pages, emails, Terms and Privacy
+
+From reading the code only; line numbers are from HEAD 532e1ab1.
+
+- [FIXED] N1 MEDIUM copy. components/free-agent-finder-panel.tsx:214-229, 289,
+  810-821 (also 652-662, 698, ReportSummary, the 127 error).
+  What: the finder can act for a looked up username, but these parts still say
+  "your" leagues and rosters and say to press Sync all, which only syncs the
+  reader's own saved account, so it is a dead end.
+  Fix: pass the looked up username into those parts, name their leagues, and
+  point to /tools/league-pulse?username= in place of Sync all. Test that a
+  looked up render has no "Sync all" and no "your leagues".
+
+- [FIXED] N2 MEDIUM accessibility. app/tools/free-agent-finder/page.tsx:283-323,
+  finder-handle-gate.tsx (FinderLookupForm).
+  What: a lookup is a full page load to ?username=; focus does not move to the
+  result or error, the title does not change, and a role="alert" in the first
+  HTML is not reliably announced.
+  Fix: focus the search heading or error after a requested lookup, as League
+  Pulse does with ScrollToResults. Test both targets.
+  Confidence: likely (needs a screen reader check)
+
+- [FIXED] N3 MEDIUM accessibility. components/sleeper-handle/
+  sleeper-username-form.tsx:95; app/tools/who-should-i-start/
+  league-panel.tsx:424 and 393-402.
+  What: the submit button is natively disabled during a lookup, so focus drops
+  to the body (FAAB, finder, trade import, Breakdown). The Breakdown username
+  input also has no aria-invalid or aria-describedby link to its error.
+  Fix: use aria-disabled with a guard in the submit handler and link the
+  error. Test the button never gets the disabled attribute while busy.
+  Confidence: likely
+
+- [FIXED] N4 HIGH accessibility. app/tools/trade-calculator/
+  sleeper-import-panel.tsx:334-348 (loadLeagueTrades), 593-706.
+  What: the "Loading trades" status and the trades error render only when
+  loadedLeagueId is set, which happens only on success, so a failed or first
+  load shows and announces nothing. The bug predates this build.
+  Fix: render the loading status and error outside the loadedLeagueId block.
+  Test that a listLeagueTrades failure shows its sentence in a role="alert".
+
+- [FIXED] N5 MEDIUM safety. app/tools/trade-calculator/
+  import-actions.ts:378-386 and 514-524.
+  What: listLeagueTrades and importAndAnalyze take lookupUserId from the
+  browser and call userOwnsLeague (a Sleeper request) before claimImportSlot,
+  and a refusal spends no slot, so the calls are never limited.
+  Fix: claim the slot after validation and the session check, before
+  userOwnsLeague, in both. Test that a refused claim means no Sleeper read.
+  The saved path of listImportLeagues is also unmetered (older than build).
+
+- [FIXED] N6 MEDIUM correctness. app/tools/faab/league-panel.tsx:479-491 and
+  584-588 (autoRanRef).
+  What: the auto-run is skipped once any lookup has run, so after looking up
+  another name and then saving your own, the card names you while the leagues
+  and bids shown are still the other account's.
+  Fix: on a save, run the saved lookup unless the names match. Test lookup of
+  one name, save of another, list belongs to the saved one.
+  Confidence: likely
+
+- [PART] N7 MEDIUM copy. app/tools/faab/league-panel.tsx and
+  app/tools/who-should-i-start/league-panel.tsx (SleeperHandleGate).
+  What: neither passes `showing` to the gate, so after a lookup the card names
+  the saved account beside "Your league" labels for the other account, with no
+  way back to the reader's own leagues.
+  Fix: pass showing={{ username, what: "leagues" }}, reword labels for a looked
+  up account and add "Show my own leagues". Test the labels after a lookup.
+  Left: the On The Clock draft room wording for a looked-up team; waits for the owner's decision.
+
+- [FIXED] N8 LOW correctness. app/tools/faab/league-panel.tsx:351-359
+  (ownLeagues).
+  What: a typed lookup counts as the reader's own, so "Use this league" puts a
+  rival's league in the "Working in" bar until the next load.
+  Fix: announce only when the acting username equals the saved one. Test with a
+  typed lookup.
+  Confidence: likely
+
+- [FIXED] N9 LOW correctness. app/tools/trade-calculator/
+  sleeper-import-panel.tsx (loadLeagueTrades, selectLeague, showOwnLeagues,
+  pickTrade, focusPickerRef at 207).
+  What: a running trade load is not discarded when the reader switches league
+  or list, pickTrade sends leagueId instead of loadedLeagueId, and a failed
+  own-list load places focus nowhere.
+  Fix: ignore a response whose request is no longer current and send
+  loadedLeagueId. Test a late response.
+  Confidence: likely
+
+- [FIXED] N10 LOW correctness. app/tools/trade-calculator/
+  sleeper-import-panel.tsx (lookUp, loadLeagues); app/tools/faab/
+  league-panel.tsx (performLookup).
+  What: server action calls inside the transition have no try/catch, so a
+  dropped connection hits the error boundary and loses the tool and any trade
+  in progress.
+  Fix: catch and show the "could not reach" sentence. Test a rejected action.
+  Confidence: likely
+
+- [FIXED] N11 MEDIUM correctness. app/tools/league-pulse/page.tsx:139-152
+  (older than this build); app/tools/free-agent-finder/page.tsx:180-208.
+  What: a Sleeper failure reads as "not found" or no leagues, ?username= has no
+  per-visitor limit (League Pulse even signed out), and the season from the
+  address goes unvalidated into the Sleeper path.
+  Fix: use lookupSleeperUser and getSleeperLeaguesOrNull, accept a four digit
+  season only, validate the name, then claim a rate limit slot. Test failed vs
+  not found and a bad season.
+
+- [FIXED] N12 LOW copy. components/sleeper-handle/identity-card.tsx;
+  app/tools/free-agent-finder/page.tsx:292;
+  app/tools/league-pulse/page.tsx:463-470.
+  What: a typed lookup says "from this link", the finder's "try again" link
+  drops the looked up username, and a signed in reader with nothing saved is
+  told to sign in.
+  Fix: say "Showing @name", keep ?username= in the retry link and show the sign
+  in hint to guests only. Test each.
+
+- [FIXED] N13 HIGH copy. lib/commerce/order-emails.ts:228-273
+  (buildMembershipReceipt).
+  What: card and renewal receipts say it renews, with date and amount, but not
+  how to cancel, and the button goes to the order page. Monthly members get no
+  reminder, so no email ever says how to stop.
+  Fix: when the order renews, add "To cancel, open your membership page in My
+  Beacon" with the /my-beacon/membership link in HTML and text. Test both, and
+  that a one-time payment omits it.
+
+- [FIXED] N14 MEDIUM copy. lib/email/membership-emails.ts:40-42
+  (buildPaymentFailedEmail); lib/membership/renewals.ts:684-691.
+  What: with a null access date (no valid period) the email says "Your access
+  continues for a few more days."
+  Fix: say "You do not have Beacon Plus access right now." when the date is
+  null, and consider naming the declined amount. Test it.
+  Confidence: likely
+
+- [FIXED] N15 MEDIUM copy. lib/membership/maintenance.ts:438-499
+  (renewalReminders); lib/membership/stripe.ts:629-637 (changeRenewalPlan).
+  What: a move to a smaller plan stores the new plan at once, so a yearly to
+  monthly member gets no reminder though the Terms promise one, and yearly to
+  season is told a season pass "renews".
+  Fix: also select renewals with a scheduled change and word it as the change
+  (what ends, what starts, when, how much). Test both cases.
+  Confidence: likely
+
+- [FIXED] N16 LOW copy. lib/membership/maintenance.ts (expiryReminders);
+  lib/commerce/order-emails.ts.
+  What: a season pass ends January 31 and renews August 1, but a member with a
+  live renewal gets no expiry email and the receipt does not state the gap.
+  Fix: add "Your access ends January 31. It starts again August 1 when the pass
+  renews." to the season receipt and reminder, dates built from the period and
+  settings. Test it.
+  Confidence: likely
+
+- [PART] N17 LOW copy. lib/commerce/order-emails.ts:148;
+  components/membership/locked-game-plan.tsx:122; app/terms/page.tsx:472, 492,
+  496; app/about, app/contact.
+  What: "24 hours", "7 days" and "February 1, 2027" are fixed words though
+  admin can change the hours, grace days and start date.
+  Fix: pass settings.manualActivationHours into the email and locked page; in
+  the Terms read the settings or use wording true for any value. Test the email
+  with 48.
+  Left: the fixed hours, grace days and start date in app/terms/page.tsx (with the Terms text, T6).
+
+Terms statements that are false or incomplete (T1 to T8), app/terms/page.tsx,
+HIGH as a group:
+
+- [OPEN] T1 line 368 (and metadata, 98-101): "Free to use and is funded
+  personally" and section 9 being only donations are false once memberships
+  sell.
+- [OPEN] T2 "Nothing more is charged" after canceling is not always true: a
+  kept monthly canceled alone leaves the season pass to charge, and a charge
+  already processing can still go through (likely).
+- [OPEN] T3 Purchases (428-429 and nearby) is written for reviews only ("one
+  time", "the review and your receipt live there", seven day unpaid close,
+  which is set in admin).
+- [OPEN] T4 "All sales are final except where the law requires" conflicts with
+  "We consider refund requests case by case" on the page and in emails.
+- [OPEN] T5 season pass: access ends January 31, next charge August 1; the gap
+  is not stated.
+- [OPEN] T6 fixed numbers for confirmation hours, grace days and start date
+  (see N17).
+- [OPEN] T7 section 7 (340-346): "disconnect at any time by clearing" omits
+  that Beacon Plus stops with no saved account and the 30 day limit is not
+  reset.
+- [OPEN] T8 section 12: deletion mentions preferences and voting history only,
+  not a membership, a live renewal or payment records kept.
+
+Terms points to add (1 to 17):
+
+- [OPEN] 1. Full Game Plan only for teams owned by the member's own saved
+  Sleeper account, from the paywall date.
+- [OPEN] 2. A member shares a picture of their own team only; the link rechecks
+  membership and ownership when opened, so it can stop working.
+- [OPEN] 3. The saved Sleeper account must be the member's own; one Sleeper
+  account per FF Beacon account and the reverse.
+- [OPEN] 4. First save free, then one change, then once every 30 days;
+  disconnecting does not reset this; contact us for a mistake.
+- [OPEN] 5. Looking up any username stays free, never changes the saved account
+  and carries no Plus benefits; benefits follow the saved account.
+- [OPEN] 6. Season dates, the gap between seasons, the lower part-season price.
+- [OPEN] 7. A bigger plan is bought at checkout with credit for unused time and
+  ends the smaller renewal; a smaller plan starts at the next renewal.
+- [OPEN] 8. Buying a season pass ahead while monthly: end monthly with the
+  current month or run it to the season, and what the last charge covers.
+- [OPEN] 9. Two renewals can exist at once, canceled separately or together.
+- [OPEN] 10. Renewal is at the price agreed at purchase; how a price change
+  would be announced.
+- [OPEN] 11. The card is saved by Stripe and charged automatically; PayPal and
+  Venmo are one payment and never renew.
+- [OPEN] 12. Season and yearly members get a renewal reminder; monthly none.
+- [OPEN] 13. Included team review: one use, tied to the account, expires, not
+  included when a code makes the membership free.
+- [OPEN] 14. A season pass payment too late for its season moves to the next.
+- [OPEN] 15. What a refund or payment dispute does to access.
+- [OPEN] 16. What suspension does to a paid membership; a suspended account can
+  still cancel its renewal.
+- [OPEN] 17. Account deletion: whether the renewal is canceled for the person
+  or must be canceled first. Check what the delete path does in Stripe before
+  writing this.
+
+Privacy statements that are false or incomplete (P1 to P8),
+app/privacy/page.tsx, MEDIUM as a group:
+
+- [OPEN] P1 line 425: "Paying for the service without a paywall" is false once
+  the paywall starts.
+- [OPEN] P2 lines 143 and 463: Stripe is described for donations only; it also
+  handles purchases, memberships and renewals. Rename any "Donations" heading
+  covering purchases.
+- [OPEN] P3 "We do not store any payment instrument" is true of our database,
+  but Stripe now saves a member's card for renewals. Say so.
+- [OPEN] P4 lines 346-357: Google Analytics action list omits review checkout
+  started and order paid (tier, method, amount), review offer views, Long Shot
+  and FAAB events.
+- [OPEN] P5 Resend omits receipts, renewal reminders, declined payment and
+  membership ended emails.
+- [OPEN] P6 section 2 gives no legal basis for purchases and memberships.
+- [OPEN] P7 retention covers orders, not memberships, renewals, access periods
+  or membership history.
+- [OPEN] P8 preferences list has the Sleeper username but not the Sleeper id,
+  display name, avatar or Game Plan choices.
+
+Privacy points to add (1 to 9):
+
+- [OPEN] 1. Membership records: plan, status, renewal date and amount, access
+  periods, codes used, history of changes and emails sent.
+- [OPEN] 2. The stored Stripe customer and subscription ids; we send Stripe the
+  email and our account id to create the customer.
+- [OPEN] 3. Refund and dispute records.
+- [OPEN] 4. Game Plan choices (players and picks never to trade, players not
+  wanted, teams not to deal with, direction, positions wanted) and the personal
+  advice stored from them.
+- [OPEN] 5. The Game Plan copy saved with a review order, admin readable only.
+- [OPEN] 6. The last saved Sleeper account and when it changed, kept after
+  clearing to enforce limits, and any admin reset record; deleted with the
+  account.
+- [OPEN] 7. Signed share links: anyone with a working link can see the picture.
+- [OPEN] 8. Retention and what remains after deletion: per migration 0398,
+  renewal, access period and Stripe customer rows are deleted, history rows
+  stay without the user id, and Stripe keeps its own customer record.
+- [OPEN] 9. Unsure, outside this build: whether the hashed address and usage
+  counts in lib/account-tracking are described well enough.
+
+Slice N, not checked by the reviewer:
+
+- The Google Analytics property setting that strips usernames from page
+  addresses (nothing in code does it; the finder's ?username= depends on it).
+- The account deletion path and what it does to a live renewal at Stripe.
+- N2, N3 and N4 need confirming in a browser.
+
+### Same problem reported by more than one reviewer
+
+- B5 and N14: the declined card email promises days the member does not have.
+- B1 and F15: membership page reads an ungranted orders column.
+- C5 and E1: card wording of the monthly choice survives a payment switch.
+- C4 and D3: a failed or interrupted revoke after a refund is never retried.
+- B4 and D8: Stripe "unpaid" stored as canceled but not canceled at Stripe.
+- C6 and O5: the grant function does not recheck that the order is paid.
+- D13 and O4: a "sending" email claim is never released.
+- D15 and O7: default table grants on payment_webhook_events.
+- K9 and O1: game_plan_choices accepts junk written straight to the API.
+- K6 and a note in slice L: reset deletes passes before writing choices.
+- M4 and O2: clearing a username saved without an id counts as a change.
+- M2, K2 and J1: a failed read is treated as "not a member" or "no account"
+  (same root cause in access.ts and sleeper-handle/resolve.ts; I3 also).
+- I3 and J6: grace days are left out of isMember.
+- E8 and F7: draftMembership repeats the same reads per plan.
+- G7 and H1: scheduledEnd is ignored (admin list, analytics).
+
+### Owner decisions raised by reviewers
+
+- C1: whether monthly bought while holding a coming season pass should end at
+  the season, be sold as one payment, or be refused.
+- C2: confirm a refunded upgrade should give back the old plan's unused review
+  code even after that period ended.
+- Slice C, not counted: should a season pass moved to yearly be credited in
+  full when its included Basic Review was already used (worth 4.95)?
+- Slice D: should an open chargeback stop the renewal (today it does not, and
+  the admin is emailed)?
+- G1: whether the paywall date may be moved after memberships are sold.
+- G2: whether an admin may turn a canceled renewal back on at all.
+- H1: whether a season renewal waiting to be set up counts as recurring money.
+- H4: whether free coupon memberships count as payments and new members.
+- I1: whether members should be able to buy from the /plus page at all.
+- I8: whether /plus should be listed before sales open.
+- J3: whether an old locked page grade is rebuilt or shown with its date.
+- L15: whether the direction choice should save on each arrow press.
+
+### To try in the Stripe test run before changing code
+
+- A7: trial_end more than two years ahead, on create and on update.
+- A8: a Checkout Session with exactly the 30 minute expiry.
+- B3: monthly still trialing, season starts inside the first paid period.
+- F2 (worth one run): kept monthly, last part month declined, check status
+  past_due with cancel_at_period_end true.
+- Settings to read, not a code trial: what Stripe does after all retries fail
+  (B4, D8).
+
+### Session 4 status after the fix passes (2026-12-23)
+
+- FIXED: 157. PART: 7. NOT REAL: 0. OPEN: 46.
+- PART: C4, D6, I2, K8, M9, N7, N17.
+- OPEN findings: A7, B3, C1, C2.
+- OPEN Terms and Privacy items: T1 to T8, Terms points 1 to 17, P1 to P8, Privacy points 1 to 9.

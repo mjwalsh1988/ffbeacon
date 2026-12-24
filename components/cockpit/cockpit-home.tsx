@@ -17,6 +17,7 @@ import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { CockpitLeagueArea } from "@/components/cockpit/cockpit-league-area";
 import { CockpitLeagueCount } from "@/components/cockpit/cockpit-league-count";
 import { CockpitLeagues } from "@/components/cockpit/cockpit-leagues";
+import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
 import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
 import { PlusCockpitLine } from "@/components/membership/plus-cockpit-line";
 
@@ -50,9 +51,10 @@ export async function CockpitHome({
    */
   supabase: SupabaseClient<Database>;
 }) {
+  let accountUnread = false;
   const [firstName, saved, userId] = await Promise.all([
     loadFirstName(supabase),
-    loadSavedSleeperHandle(supabase),
+    loadSavedSleeperHandle(supabase, { onReadFailed: () => void (accountUnread = true) }),
     signedInUserId(supabase),
   ]);
 
@@ -66,7 +68,7 @@ export async function CockpitHome({
       : Promise.resolve(null)
     : null;
   // Only for the words around the save form, so only when it is shown.
-  const limit = !saved && userId ? await loadSleeperSaveLimit(userId) : null;
+  const limit = !saved && !accountUnread && userId ? await loadSleeperSaveLimit(userId) : null;
   // The two readers below each handle a failed load themselves. This only
   // keeps a load that fails before either has attached from being reported as
   // unhandled; it does not swallow the failure for them.
@@ -104,6 +106,8 @@ export async function CockpitHome({
             >
               <CockpitLeagues data={data} />
             </Suspense>
+          ) : accountUnread ? (
+            <AccountUnreadNote className="border-y border-line py-5" />
           ) : (
             <CockpitSaveHandle limit={limit} />
           )}

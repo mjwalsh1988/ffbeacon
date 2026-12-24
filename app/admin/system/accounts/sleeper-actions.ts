@@ -14,7 +14,8 @@ const PAGE = "/admin/system/accounts";
 const MAX_TEXT = 254;
 
 export type FindSleeperAccountsResult =
-  | { ok: true; entries: SleeperAccountEntry[] }
+  /** `more` means others match and are not in `entries`. */
+  | { ok: true; entries: SleeperAccountEntry[]; more: boolean }
   | { ok: false; error: string };
 
 /** Admin only. The text may be an email address, so it never goes in an address. */
@@ -25,7 +26,7 @@ export async function findSleeperAccountsAction(raw: unknown): Promise<FindSleep
     return { ok: false, error: "Enter at least 2 characters of an email address, or a Sleeper username." };
   }
   try {
-    return { ok: true, entries: await findSleeperAccounts(createAdminClient(), text) };
+    return { ok: true, ...(await findSleeperAccounts(createAdminClient(), text)) };
   } catch (err) {
     console.error("[admin/accounts] sleeper account search failed", err);
     return { ok: false, error: "The accounts could not be read. Try again." };

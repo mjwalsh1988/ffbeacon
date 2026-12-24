@@ -42,7 +42,8 @@ vi.mock("@/lib/og/assets",async (orig) => ({
 import { GET as preview } from "./route";
 import { GET as share } from "./share/route";
 import { buildBlueprintView } from "@/lib/league-blueprint/build";
-import { buildBlueprintShareCard } from "@/lib/league-blueprint/share";
+import { buildBlueprintShareCard, describeBlueprint } from "@/lib/league-blueprint/share";
+import { PICTURE_DESCRIPTION_HEADER } from "@/lib/picture-description";
 import { DEFAULT_LEAGUE_BLUEPRINT_SETTINGS } from "@/lib/league-blueprint/default-settings";
 import { SLOTS, buildCards, buildLeague } from "@/lib/league-blueprint/__fixtures__/league";
 
@@ -127,12 +128,14 @@ describe.each([
     expect(res.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=300");
   });
 
-  it("renders the stored view with the success cache", async () => {
+  it("renders the stored view and keeps it for minutes only", async () => {
     const view = fixtureView();
     state.cached = { view, fingerprint: "f", modelVersion: view.modelVersion, generatedAt: view.generatedAt };
     const res = await GET(new Request(base), params("123", "1"));
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=300, s-maxage=600");
+    const said = res.headers.get(PICTURE_DESCRIPTION_HEADER);
+    expect(said === null ? null : decodeURIComponent(said)).toBe(_name === "share" ? describeBlueprint(view) : null);
   });
 });
 

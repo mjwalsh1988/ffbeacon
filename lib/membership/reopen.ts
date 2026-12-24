@@ -19,6 +19,7 @@ import { draftMembership, membershipContext, membershipPreview } from "./checkou
 import { consentSentence } from "./consent";
 import { isPastCardDeadline, orderQuotedAt } from "./order-age";
 import { loadMembershipSettingsStrict } from "./settings";
+import type { MonthlySwitch } from "./season-switch";
 import type { MembershipContext } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -34,8 +35,13 @@ export interface MembershipRewrite {
 
 export type MembershipReopenCheck =
   | { ok: false; message: string }
-  /** `rewrite` is null for an order still inside its payment window. */
-  | { ok: true; rewrite: MembershipRewrite | null };
+  | {
+      ok: true;
+      /** Null for an order still inside its payment window. */
+      rewrite: MembershipRewrite | null;
+      /** What monthly still charges now, for wording the kept choice again. */
+      monthly?: MonthlySwitch;
+    };
 
 const refuse = (message: string): MembershipReopenCheck => ({ ok: false, message });
 
@@ -94,10 +100,10 @@ export async function checkMembershipReopen(
   if (quote.amountCents !== order.amount_cents || product.id !== order.product_id) {
     return refuse(`The price of this order has changed. ${AGAIN}`);
   }
-  if (!expired) return { ok: true, rewrite: null };
+  const { monthlySwitch } = drafted.draft.purchase;
+  if (!expired) return { ok: true, rewrite: null, monthly: monthlySwitch ?? undefined };
 
   // What happens to a monthly renewal was chosen for these dates, not for others.
-  const { monthlySwitch } = drafted.draft.purchase;
   const chosen = context.monthlyEnding ?? null;
   if (
     monthlySwitch &&
@@ -118,6 +124,7 @@ export async function checkMembershipReopen(
   }
   return {
     ok: true,
+    monthly: monthlySwitch ?? undefined,
     rewrite: {
       context: {
         ...membershipContext(drafted.draft, {

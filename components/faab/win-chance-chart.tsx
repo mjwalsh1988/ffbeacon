@@ -83,9 +83,10 @@ export function WinChanceChart({ view, goal }: { view: BidView; goal: GoalKey })
   const other =
     goal === "value" ? view.ladder.bidsByGoal.sure : view.ladder.bidsByGoal.value;
 
+  const own = view.ownTeam !== false;
   const marks: Mark[] = [
     {
-      label: "Your bid",
+      label: own ? "Your bid" : "This bid",
       dollars: rungs.bid.dollars,
       chance: rungs.bid.winChance,
       color: SERIES_A,
@@ -128,8 +129,8 @@ export function WinChanceChart({ view, goal }: { view: BidView; goal: GoalKey })
   return (
     <ChartFigure
       titleLevel={4}
-      title="Your chance to win at each bid"
-      description={`Every 5% of the ${Math.round(view.remainingBudget)} FAAB you hold, plus the three bids above.`}
+      title={own ? "Your chance to win at each bid" : "This team's chance to win at each bid"}
+      description={`Every 5% of the ${Math.round(view.remainingBudget)} FAAB ${own ? "you hold" : "this team holds"}, plus the three bids above.`}
       summary={summary}
       tableLabel="View the chance at each bid"
       table={
@@ -153,7 +154,7 @@ export function WinChanceChart({ view, goal }: { view: BidView; goal: GoalKey })
     >
       <svg
         role="img"
-        aria-label={`Step line of the chance to win against the size of the bid, from 0 to ${maxDollars} FAAB, with marks at your bid, the stretch bid and the walk-away figure.`}
+        aria-label={`Step line of the chance to win against the size of the bid, from 0 to ${maxDollars} FAAB, with marks at ${own ? "your" : "this"} bid, the stretch bid and the walk-away figure.`}
         viewBox={`0 0 ${W} ${H}`}
         className="h-auto w-full"
       >

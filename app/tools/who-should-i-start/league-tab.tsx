@@ -12,6 +12,9 @@
  * decision lives in league-tab-headline.ts as plain data, so it can be unit
  * tested without a DOM; this file only turns that decision into JSX.
  *
+ * "Your" is said only of the reader's own team. With `ownTeam` false the team
+ * belongs to an account they looked up, and every sentence says "this team".
+ *
  * N equals 2 is not a special case anywhere else in this file: every other
  * function below takes the full `sides` list and the two-player behavior
  * falls out of that list happening to have two entries.
@@ -27,6 +30,7 @@ import {
   type MeasuredSide,
   type Side,
 } from "./league-tab-headline";
+import { teamWords } from "@/lib/faab/team-words";
 
 export type { Side } from "./league-tab-headline";
 
@@ -42,9 +46,12 @@ function signed(v: number | null | undefined, digits = 1): string {
 export function LeagueTab({
   sides,
   report,
+  ownTeam = true,
 }: {
   sides: Side[];
   report: LeagueImpactReport;
+  /** False when the team is not the reader's own saved Sleeper account's. */
+  ownTeam?: boolean;
 }) {
   const measured = sides.filter(isMeasured);
 
@@ -81,20 +88,20 @@ export function LeagueTab({
         </ChartEmpty>
       ) : (
         <>
-          <Headline sides={sides} />
+          <Headline sides={sides} ownTeam={ownTeam} />
 
           <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {sides.map((side) => (
-              <ImpactCard key={side.player.slug} side={side} measured={measured} />
+              <ImpactCard key={side.player.slug} side={side} measured={measured} ownTeam={ownTeam} />
             ))}
           </div>
 
-          <WeeklyStartGrid sides={sides} />
+          <WeeklyStartGrid sides={sides} ownTeam={ownTeam} />
         </>
       )}
 
       <p className="text-xs leading-relaxed text-ink-subtle">
-        Nothing here is written to your league. We build your best possible lineup for every
+        Nothing here is written to {ownTeam ? "your" : "this"} league. We build {teamWords(ownTeam).your} best possible lineup for every
         remaining week without the player, build it again with that player, and take the difference. It
         is the same calculation the FAAB calculator prices a bid from.
       </p>
@@ -103,7 +110,8 @@ export function LeagueTab({
 }
 
 /** The one or two sentences the whole tab exists to produce. */
-function Headline({ sides }: { sides: Side[] }) {
+function Headline({ sides, ownTeam }: { sides: Side[]; ownTeam: boolean }) {
+  const w = teamWords(ownTeam);
   const plan = describeLeagueTabHeadline(sides);
 
   switch (plan.kind) {
@@ -113,8 +121,8 @@ function Headline({ sides }: { sides: Side[] }) {
     case "single":
       return (
         <p className="border-t border-line-soft pt-3 text-base leading-normal text-ink">
-          {plan.name} adds {signed(plan.net)} points a week to your starting lineup, starting for
-          you in {plan.weeksStarting} of {plan.weeksConsidered} weeks.
+          {plan.name} adds {signed(plan.net)} points a week to {w.your} starting lineup, starting for
+          {ownTeam ? " you" : " it"} in {plan.weeksStarting} of {plan.weeksConsidered} weeks.
         </p>
       );
 
@@ -124,12 +132,12 @@ function Headline({ sides }: { sides: Side[] }) {
           <p className="text-base leading-normal text-ink">
             {plan.pairwise ? (
               <>
-                Neither {listNames(plan.names)} cracks your starting lineup in any remaining
+                Neither {listNames(plan.names)} cracks {w.your} starting lineup in any remaining
                 week. On this roster they are both insurance rather than an upgrade.
               </>
             ) : (
               <>
-                None of {listNames(plan.names)} cracks your starting lineup in any remaining
+                None of {listNames(plan.names)} cracks {w.your} starting lineup in any remaining
                 week. On this roster they are all insurance rather than an upgrade.
               </>
             )}
@@ -141,7 +149,7 @@ function Headline({ sides }: { sides: Side[] }) {
       return (
         <div className="border-t border-line-soft pt-3">
           <p className="text-base leading-normal text-ink">
-            For your lineup they are effectively the same player: {signed(plan.leaderNet)}{" "}
+            For {w.your} lineup they are effectively the same player: {signed(plan.leaderNet)}{" "}
             against {signed(plan.trailerNet)} points a week. Decide it on the rest of the
             breakdown.
           </p>
@@ -154,7 +162,7 @@ function Headline({ sides }: { sides: Side[] }) {
           <p className="text-base leading-normal text-ink">
             <span className="font-semibold">{plan.leaderName}</span> is worth{" "}
             {plan.gap.toFixed(1)} more points a week to this roster: {signed(plan.leaderNet)}{" "}
-            against {plan.trailerName} at {signed(plan.trailerNet)}. That player starts for you in{" "}
+            against {plan.trailerName} at {signed(plan.trailerNet)}. That player starts for {w.you} in{" "}
             {plan.leaderWeeksStarting} of {plan.leaderWeeksConsidered} weeks, {plan.trailerName}{" "}
             in {plan.trailerWeeksStarting}.
           </p>
@@ -178,7 +186,7 @@ function Headline({ sides }: { sides: Side[] }) {
         <div className="border-t border-line-soft pt-3">
           <p className="text-base leading-normal text-ink">
             <span className="font-semibold">{plan.leaderName}</span> is worth the most to this
-            roster, {signed(plan.leaderNet)} points a week, starting for you in{" "}
+            roster, {signed(plan.leaderNet)} points a week, starting for {ownTeam ? "you" : "it"} in{" "}
             {plan.leaderWeeksStarting} of {plan.leaderWeeksConsidered} weeks. {plan.secondName} is
             next at {signed(plan.secondNet)}.
           </p>
@@ -192,7 +200,16 @@ function Headline({ sides }: { sides: Side[] }) {
   }
 }
 
-function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }) {
+function ImpactCard({
+  side,
+  measured,
+  ownTeam,
+}: {
+  side: Side;
+  measured: MeasuredSide[];
+  ownTeam: boolean;
+}) {
+  const w = teamWords(ownTeam);
   const { player, impact } = side;
 
   if (!impact) {
@@ -203,7 +220,7 @@ function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }
       >
         <p className="text-sm font-bold text-ink">{player.name}</p>
         <p className="mt-2 text-sm text-ink-muted">
-          No weekly projections on file from here on, so we cannot place that player in your lineup.
+          No weekly projections on file from here on, so we cannot place that player in {w.your} lineup.
         </p>
       </section>
     );
@@ -226,7 +243,7 @@ function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }
         <p className="text-sm font-bold text-ink">{player.name}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {isBest && <span className="ss-tag ss-tag-ink uppercase">Best fit</span>}
-          {impact.onYourRoster && <span className="ss-tag uppercase">On your roster</span>}
+          {impact.onYourRoster && <span className="ss-tag uppercase">On {ownTeam ? "your" : "this"} roster</span>}
           {!impact.onYourRoster && impact.rosteredBy && (
             <span className="ss-tag">Rostered by {impact.rosteredBy}</span>
           )}
@@ -235,7 +252,7 @@ function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }
 
       <dl className="mt-3 grid grid-cols-2 gap-2">
         <Stat
-          label={impact.onYourRoster ? "Worth to your lineup" : "Adds to your lineup"}
+          label={`${impact.onYourRoster ? "Worth" : "Adds"} to ${w.your} lineup`}
           value={`${signed(impact.netPointsPerWeek)}/wk`}
           tone={impact.netPointsPerWeek > 0.1 ? "good" : undefined}
         />
@@ -262,14 +279,14 @@ function ImpactCard({ side, measured }: { side: Side; measured: MeasuredSide[] }
       {impact.isBenchOnly && (
         <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-ink-muted">
           <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" />
-          This player never cracks your starting lineup in a remaining week. That makes this player depth, not an
+          This player never cracks {w.your} starting lineup in a remaining week. That makes this player depth, not an
           upgrade.
         </p>
       )}
 
       {impact.dropName && (
         <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
-          Room made by cutting {impact.dropName}, which costs you{" "}
+          Room made by cutting {impact.dropName}, which costs {w.you}{" "}
           {impact.dropCostPerWeek != null ? impact.dropCostPerWeek.toFixed(1) : "0.0"} points a
           week.
         </p>
@@ -310,7 +327,8 @@ function Stat({
 /* Week-by-week: does the player start, and what is added. One row per side. */
 /* ------------------------------------------------------------------ */
 
-function WeeklyStartGrid({ sides }: { sides: Side[] }) {
+function WeeklyStartGrid({ sides, ownTeam }: { sides: Side[]; ownTeam: boolean }) {
+  const w = teamWords(ownTeam);
   const rows = sides.filter(
     (s): s is MeasuredSide => s.impact !== null && s.impact.weeks.length > 0,
   );
@@ -323,14 +341,14 @@ function WeeklyStartGrid({ sides }: { sides: Side[] }) {
   const summary = rows
     .map(
       (s) =>
-        `${s.player.name} starts for you in ${s.impact.weeksStarting} of ${s.impact.weeksConsidered} remaining weeks`,
+        `${s.player.name} starts for ${w.you} in ${s.impact.weeksStarting} of ${s.impact.weeksConsidered} remaining weeks`,
     )
     .join(". ");
 
   return (
     <ChartFigure
-      title="Week by week, would this player be in your lineup?"
-      description="A filled cell is a week the player makes your optimal starting lineup, with the points added that week."
+      title={`Week by week, would this player be in ${w.your} lineup?`}
+      description={`A filled cell is a week the player makes ${w.your} optimal starting lineup, with the points added that week.`}
       summary={`${summary}.`}
       table={
         <DataTable

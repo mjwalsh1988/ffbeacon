@@ -248,6 +248,7 @@ export function LeagueResults({
   playoffFlags,
   phaseLinks = false,
   draftJobLeagueIds,
+  lookedUpUsername = null,
 }: {
   variant?: LeagueResultsVariant;
   leagues: SleeperLeague[];
@@ -257,6 +258,11 @@ export function LeagueResults({
   /** The Sleeper handle the user searched for. Forwarded into the deep
    * view's team-filter chip bar on "Open league". */
   sleeperUsername: string | null;
+  /**
+   * PUBLIC VARIANT ONLY: whose leagues these are when they are not the reader's
+   * own saved account. The labels then name that person in place of "your".
+   */
+  lookedUpUsername?: string | null;
   /** Contender / Rebuilder standing for this user's own team, for the
    * leagues we have already pulsed. Missing entries render as pending. */
   teamStatuses?: TeamStatusMap;
@@ -447,7 +453,9 @@ export function LeagueResults({
     <LeagueSyncProvider>
       <section aria-labelledby="leagues-heading" className="mt-8">
         <h2 id="leagues-heading" className="sr-only">
-          Your Sleeper leagues
+          {lookedUpUsername
+            ? `Sleeper leagues of @${lookedUpUsername}`
+            : "Your Sleeper leagues"}
         </h2>
 
         {/* Above the lists at EVERY width. A phone is where a long league list
@@ -530,11 +538,15 @@ export function LeagueResults({
           </>
         ) : (
           <>
-            <StandingOrderNote leagueCount={filteredLeagues.length} />
+            <StandingOrderNote
+              leagueCount={filteredLeagues.length}
+              lookedUp={lookedUpUsername !== null}
+            />
             <div className="space-y-8">
               {groups.map((group) => (
                 <LeagueCategorySection key={group.key} group={group}>
                   <DesktopPublicList
+                    lookedUpUsername={lookedUpUsername}
                     leagues={group.leagues}
                     sleeperUsername={sleeperUsername}
                     phaseLinks={phaseLinks}
@@ -545,6 +557,7 @@ export function LeagueResults({
                     sourceSlug={sourceSlug}
                   />
                   <MobilePublicList
+                    lookedUpUsername={lookedUpUsername}
                     leagues={group.leagues}
                     teamStatuses={teamStatuses}
                     standingsFailed={teamStatusesFailed}
@@ -571,6 +584,7 @@ export function LeagueResults({
             open={!!openLeague}
             onClose={() => setOpenLeagueId(null)}
             sleeperUsername={sleeperUsername}
+            lookedUpUsername={lookedUpUsername}
             phaseLinks={phaseLinks}
             draftJob={draftJobLeagueIds?.includes(openLeague.league_id)}
             statusDisplay={spokenStatus(
@@ -598,7 +612,13 @@ export function LeagueResults({
  *
  * A single league has no order to explain, so the line does not render there.
  */
-function StandingOrderNote({ leagueCount }: { leagueCount: number }) {
+function StandingOrderNote({
+  leagueCount,
+  lookedUp = false,
+}: {
+  leagueCount: number;
+  lookedUp?: boolean;
+}) {
   if (leagueCount < 2) return null;
   return (
     <p className="mb-4 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
@@ -606,7 +626,11 @@ function StandingOrderNote({ leagueCount }: { leagueCount: number }) {
         aria-hidden="true"
         className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
       />
-      <span>{STANDING_ORDER_NOTE}</span>
+      <span>
+        {lookedUp
+          ? STANDING_ORDER_NOTE.replace("your Contenders", "Contenders")
+          : STANDING_ORDER_NOTE}
+      </span>
     </p>
   );
 }
@@ -667,6 +691,7 @@ function TeamStandingCell({
   sourceSlug,
   bulkStatus = null,
   size = "md",
+  lookedUpUsername = null,
 }: {
   summary: LeagueTeamStatusSummary | null;
   /** Shown in place of the tag (shownStandingState). The Sync button goes with
@@ -681,6 +706,8 @@ function TeamStandingCell({
   /** Where this league sits in the reader's Sync all batch, if it is in one. */
   bulkStatus?: LeagueSyncJobStatus | null;
   size?: "sm" | "md";
+  /** Whose team this is, when it is not the reader's own. */
+  lookedUpUsername?: string | null;
 }) {
   const sync = useLeagueSync(sleeperLeagueId);
   const queued = bulkStatus === "pending" || bulkStatus === "processing";
@@ -704,7 +731,9 @@ function TeamStandingCell({
           // of a button that would reach the same answer.
           <span className="block max-w-[14rem] text-xs leading-snug text-ink-subtle">
             {state.kind === "no-team"
-              ? "Synced. We still see no team of yours in this league."
+              ? lookedUpUsername
+                ? `Synced. We still see no team of @${lookedUpUsername} in this league.`
+                : "Synced. We still see no team of yours in this league."
               : "Synced. If there is still no projection, open the league to calculate it."}
           </span>
         ) : (
@@ -792,7 +821,9 @@ function describeTeamStanding(
   state: LeagueStandingState | null,
   leagueTeamCount: number,
   bulkStatus: LeagueSyncJobStatus | null = null,
+  lookedUpUsername: string | null = null,
 ): string {
+  const team = lookedUpUsername ? `The team of @${lookedUpUsername}` : "Your team";
   // The batch state leads, because it answers the question a reader who just
   // pressed Sync all is actually asking about this row.
   const queueNote =
@@ -809,8 +840,8 @@ function describeTeamStanding(
 
   if (!summary?.status) {
     return queueNote
-      ? `${queueNote} Your team has no standing yet; it will appear once this league finishes.`
-      : "Your team has no standing yet. Use the Sync button on this row, or open the league, to calculate it.";
+      ? `${queueNote} ${team} has no standing yet; it will appear once this league finishes.`
+      : `${team} has no standing yet. Use the Sync button on this row, or open the league, to calculate it.`;
   }
   const figure = describeStandingFigure({
     statusKey: summary.status.key,
@@ -821,7 +852,7 @@ function describeTeamStanding(
     valueIsExact: summary.valueIsExact,
     leagueTeamCount,
   });
-  return `${queueNote ? `${queueNote} ` : ""}Your team: ${summary.status.label}. ${figure} ${summary.status.reason}`.trim();
+  return `${queueNote ? `${queueNote} ` : ""}${team}: ${summary.status.label}. ${figure} ${summary.status.reason}`.trim();
 }
 
 /* ---------- PUBLIC variant, desktop ---------- */
@@ -853,6 +884,7 @@ function describeTeamStanding(
  * column is the one you press things in now, so that is the right trade.
  */
 function DesktopPublicList({
+  lookedUpUsername,
   leagues,
   sleeperUsername,
   phaseLinks,
@@ -862,6 +894,7 @@ function DesktopPublicList({
   playoffFlags,
   sourceSlug,
 }: {
+  lookedUpUsername: string | null;
   leagues: SleeperLeague[];
   sleeperUsername: string | null;
   phaseLinks: boolean;
@@ -886,14 +919,18 @@ function DesktopPublicList({
         <span>League</span>
         <span className="text-center">Status</span>
         <span className="text-center">Teams</span>
-        <span>Your team</span>
+        <span>{lookedUpUsername ? "Their team" : "Your team"}</span>
         {/* Holds the bookmark track open. Says nothing, like the logo
             placeholder above, because the whole strip is aria-hidden. */}
         <span />
       </div>
       <ul
         role="list"
-        aria-label="Your Sleeper leagues. Each row gives the league name, its Sleeper status, team count, and how your own roster is doing."
+        aria-label={
+          lookedUpUsername
+            ? `Sleeper leagues of @${lookedUpUsername}. Each row gives the league name, its Sleeper status, team count, and how their roster is doing.`
+            : "Your Sleeper leagues. Each row gives the league name, its Sleeper status, team count, and how your own roster is doing."
+        }
         className="divide-y divide-line-soft"
       >
         {leagues.map((league) => {
@@ -912,7 +949,7 @@ function DesktopPublicList({
                   item would shift its tracks out of step with the parent's. */}
               <LeagueOpenLink
                 href={leagueHref(league, sleeperUsername, phaseLinks)}
-                ariaLabel={`Open ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters)}`}
+                ariaLabel={`Open ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters, null, lookedUpUsername)}`}
                 className="col-span-4 grid grid-cols-subgrid items-center py-4 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-2px] focus-visible:outline-focus"
               >
                 {/* Decorative, and the name is right beside it, so it adds
@@ -949,6 +986,7 @@ function DesktopPublicList({
               </LeagueOpenLink>
               <span className="flex min-w-0 justify-start py-4">
                 <TeamStandingCell
+                  lookedUpUsername={lookedUpUsername}
                   summary={summary}
                   state={shownStandingState(summary, standingsFailed, league.status)}
                   leagueName={league.name}
@@ -1002,6 +1040,7 @@ function DesktopPublicList({
  *   this would otherwise break.
  */
 function MobilePublicList({
+  lookedUpUsername,
   leagues,
   teamStatuses,
   standingsFailed,
@@ -1010,6 +1049,7 @@ function MobilePublicList({
   sourceSlug,
   onOpen,
 }: {
+  lookedUpUsername: string | null;
   leagues: SleeperLeague[];
   teamStatuses: TeamStatusMap;
   standingsFailed: boolean;
@@ -1030,11 +1070,15 @@ function MobilePublicList({
             track left and sat over the wrong column. It says nothing either
             way, because this whole strip is aria-hidden. */}
         <span />
-        <span>League and your team</span>
+        <span>{lookedUpUsername ? "League and their team" : "League and your team"}</span>
       </div>
       <ul
         role="list"
-        aria-label="Your Sleeper leagues. Each row gives the league and how your own roster is doing. Tap any row for that league's status and full details."
+        aria-label={
+          lookedUpUsername
+            ? `Sleeper leagues of @${lookedUpUsername}. Each row gives the league and how their roster is doing. Tap any row for that league's status and full details.`
+            : "Your Sleeper leagues. Each row gives the league and how your own roster is doing. Tap any row for that league's status and full details."
+        }
         className="divide-y divide-line-soft"
       >
         {leagues.map((league) => {
@@ -1063,7 +1107,7 @@ function MobilePublicList({
                 type="button"
                 onClick={() => onOpen(league.league_id)}
                 aria-haspopup="dialog"
-                aria-label={`Open details for ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters)}`}
+                aria-label={`Open details for ${league.name}, ${label}, ${league.total_rosters} teams${idpLabelPart(league)}. ${describeTeamStanding(summary, shownStandingState(summary, standingsFailed, league.status), league.total_rosters, null, lookedUpUsername)}`}
                 className={`grid w-full items-center gap-3 pt-4 text-left focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${MOBILE_GRID}`}
               >
                 <span className="min-w-0">
@@ -1087,6 +1131,7 @@ function MobilePublicList({
                   the league-status badge used to take now belongs to this. */}
               <div className="pb-3 pt-2">
                 <TeamStandingCell
+                  lookedUpUsername={lookedUpUsername}
                   summary={summary}
                   state={shownStandingState(summary, standingsFailed, league.status)}
                   leagueName={league.name}

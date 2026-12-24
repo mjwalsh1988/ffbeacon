@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   h.admin = true;
   h.reset.mockReset().mockResolvedValue("reset");
-  h.find.mockReset().mockResolvedValue([ENTRY]);
+  h.find.mockReset().mockResolvedValue({ entries: [ENTRY], more: true });
   h.load.mockReset().mockResolvedValue([ENTRY]);
 });
 
@@ -73,7 +73,7 @@ describe("resetSleeperAccountAction", () => {
 
 describe("findSleeperAccountsAction", () => {
   it("finds by the text given, and says when the read failed", async () => {
-    expect(await findSleeperAccountsAction(" beacon ")).toEqual({ ok: true, entries: [ENTRY] });
+    expect(await findSleeperAccountsAction(" beacon ")).toEqual({ ok: true, entries: [ENTRY], more: true });
     expect(h.find).toHaveBeenCalledWith({}, "beacon");
     expect((await findSleeperAccountsAction("b")).ok).toBe(false);
     h.find.mockRejectedValue(new Error("down"));

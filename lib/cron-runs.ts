@@ -449,7 +449,8 @@ export const CRON_JOBS: ReadonlyArray<CronJobEntry> = [
     name: "order-maintenance",
     label: "Order maintenance",
     schedule: "40 * * * *",
-    description: "Expires unpaid orders and sends the one PayPal and Venmo reminder.",
+    description:
+      "Expires unpaid orders, sends the one PayPal and Venmo reminder and retries receipts that did not go out. Then runs the Beacon Plus housekeeping: finishes paid memberships, records renewals whose Stripe event never arrived, ends declined renewals after the grace days, retries failed cancels, finishes taking back refunded memberships, sets up season pass renewals that waited for monthly to stop, and sends the reminders before access ends or a card is charged. While it fails, a refunded or canceled member can be charged again.",
   },
   {
     name: "league-view-alerts",

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
+import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
 import { SaveHandleForm } from "@/components/sleeper-handle/save-handle-form";
 import { SaveHandleNotice } from "@/components/sleeper-handle/save-handle-notice";
 import {
@@ -9,10 +10,11 @@ import {
   type IdentityCardStatus,
   type ShownIdentity,
 } from "@/components/sleeper-handle/identity-card";
-import type {
-  HandleGateState,
-  SavedSleeperHandle,
-  SleeperViewer,
+import {
+  gateReadFailed,
+  type HandleGateState,
+  type SavedSleeperHandle,
+  type SleeperViewer,
 } from "@/lib/sleeper-handle/types";
 
 /**
@@ -44,6 +46,10 @@ export function gateRenderPlan(
     hideNotice?: boolean;
   } = {},
 ): GateRenderPlan {
+  // Neither "sign in" nor "save yours" is known to be true. Looking up still works.
+  if (gateReadFailed(state)) {
+    return { card: false, form: true, notice: null, save: false };
+  }
   switch (state.kind) {
     case "guest":
       // No account, so nothing to save into. The notice carries the sign-in link.
@@ -208,6 +214,7 @@ export function SleeperHandleGate({
 
   return (
     <div className={className}>
+      {gateReadFailed(state) && <AccountUnreadNote className="mb-4" />}
       {form}
       {plan.notice && <SaveHandleNotice nextPath={nextPath} />}
     </div>

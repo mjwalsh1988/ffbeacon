@@ -11,7 +11,7 @@
  * is here, once, so the two can never disagree about how an order is placed.
  */
 
-import { useId, useRef, useState, useTransition, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -238,6 +238,24 @@ export function CheckoutFooter({
 }
 
 /**
+ * True from the moment an order is placed until the browser is on the next page.
+ * The action has answered by then, so without it the button would read "Pay" and
+ * take a second press. A page the reader comes back to starts again: the browser
+ * can restore it as it was left.
+ */
+export function useLeaving() {
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const back = (event: PageTransitionEvent) => {
+      if (event.persisted) setLeaving(false);
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
+  return { leaving, leave: () => setLeaving(true) };
+}
+
+/**
  * Posts the order and follows the answer: Stripe's page, the order page, or the
  * sign-in page with the way back. A stale price refreshes the page so the new one
  * is on screen under the alert. `buildInput` is given the method to post, which
@@ -254,7 +272,9 @@ export function useCheckoutSubmit(args: {
   const router = useRouter();
   const alertRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
+  const [sending, startTransition] = useTransition();
+  const { leaving, leave } = useLeaving();
+  const pending = sending || leaving;
 
   const showError = (message: string) => {
     setError(message);
@@ -273,6 +293,7 @@ export function useCheckoutSubmit(args: {
       const result = await createOrderAction(args.buildInput(method));
 
       if (result.ok) {
+        leave();
         if (method !== "none") {
           trackEvent("review_checkout_start", {
             tier: args.productSlug,

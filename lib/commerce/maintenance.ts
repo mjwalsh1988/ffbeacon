@@ -11,9 +11,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { CommerceSettings } from "./default-settings";
 import { clearAbandonedUploads } from "./deliverables";
-import { emailCustomer, insertEvent, sendReceipt } from "./orders";
-import { expireStripeOrder } from "./reconcile";
-import { retrieveCheckoutSession } from "@/lib/stripe/client";
+import { emailCustomer, insertEvent, markPaidIfWon, readOrderStrict, sendReceipt } from "./orders";
+import { amountMatches, expireStripeOrder, paymentIntentIdOf, recordMismatch } from "./reconcile";
+import { redactStripeEvent } from "@/lib/donate/redact";
+import { retrieveCheckoutSession, type CheckoutSession } from "@/lib/stripe/client";
+import { checkoutOutcome } from "@/lib/stripe/outcome";
 import type { Order } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -24,6 +26,8 @@ export type MaintenanceResult = {
   reminders: number;
   expiredManual: number;
   expiredStripe: number;
+  /** Card payments whose Stripe event never arrived, recorded by this run. */
+  paymentsRecovered: number;
   receiptsRetried: number;
   uploadsCleared: number;
   eventsPruned: number;
@@ -124,25 +128,81 @@ async function expireManual(admin: Client, now: Date, clock: Clock): Promise<num
   return expired;
 }
 
-/** Normally finds nothing: Stripe's own expired event gets there first. */
-async function expireStripe(admin: Client, now: Date, clock: Clock): Promise<number> {
+/**
+ * Record a payment Stripe took and never managed to tell us about. The same path as
+ * the webhook: amount first, then the one transition, whose winner sends the receipt.
+ */
+async function recordMissedPayment(
+  admin: Client,
+  settings: CommerceSettings,
+  orderId: string,
+  session: CheckoutSession,
+): Promise<boolean> {
+  const order = await readOrderStrict(admin, orderId);
+  if (!order || order.payment_status !== "unpaid") return false;
+
+  const livemode = typeof session.livemode === "boolean" ? session.livemode : null;
+  if (!amountMatches(order, session)) {
+    // Already recorded means already reported; the admin has been told.
+    if (order.mismatch_amount_cents == null) {
+      await recordMismatch(admin, order, settings, session, livemode);
+    }
+    return false;
+  }
+  const marked = await markPaidIfWon(admin, order, settings, {
+    paidVia: "stripe-reconcile",
+    paymentIntentId: paymentIntentIdOf(session.payment_intent),
+    livemode,
+    metadata: redactStripeEvent({
+      id: null,
+      type: "reconcile",
+      livemode,
+      data: { object: session },
+    }),
+    actor: "system",
+    title: "Payment received",
+    via: "stripe",
+  });
+  if (!marked.won) {
+    if (marked.error) throw new Error(marked.error);
+    return false;
+  }
+  await marked.followUp();
+  return true;
+}
+
+/** Normally finds nothing: Stripe's own events get there first. */
+async function settleStripe(
+  admin: Client,
+  settings: CommerceSettings,
+  now: Date,
+  clock: Clock,
+  tally: { recovered: number },
+): Promise<number> {
   const { data, error } = await admin
     .from("orders")
     .select("id, stripe_session_id")
     .eq("payment_method", "stripe")
     .eq("payment_status", "unpaid")
     .lt("expires_at", now.toISOString())
+    .order("expires_at")
+    .order("id")
     .limit(100);
   if (error) throw new Error(error.message);
 
   let expired = 0;
   for (const row of data ?? []) {
     if (clock.outOfTime()) break;
-    // A complete session is a delayed payment still settling, and a failed read
-    // says nothing. Either way the order stays open.
+    // A complete session with no payment yet is a delayed method still settling, and
+    // a failed read says nothing. Either way the order stays open.
     if (row.stripe_session_id) {
       const session = await retrieveCheckoutSession(row.stripe_session_id);
-      if (!session.ok || session.data.status !== "expired") continue;
+      if (!session.ok) continue;
+      if (checkoutOutcome(session.data) === "paid") {
+        if (await recordMissedPayment(admin, settings, row.id, session.data)) tally.recovered += 1;
+        continue;
+      }
+      if (session.data.status !== "expired") continue;
     }
     if (await expireStripeOrder(admin, row)) expired += 1;
   }
@@ -220,10 +280,15 @@ export async function runOrderMaintenance(
     }
   };
 
+  const tally = { recovered: 0 };
   const result: MaintenanceResult = {
     reminders: await step("reminders", () => sendReminders(admin, settings, now, clock)),
     expiredManual: await step("manual expiry", () => expireManual(admin, now, clock)),
-    expiredStripe: await step("stripe expiry", () => expireStripe(admin, now, clock)),
+    expiredStripe: await step("stripe expiry", () =>
+      settleStripe(admin, settings, now, clock, tally),
+    ),
+    // Read after the step above, which is what fills it.
+    paymentsRecovered: tally.recovered,
     receiptsRetried: await step("receipts", () => retryReceipts(admin, settings, now, clock)),
     uploadsCleared: await step("uploads", () => clearAbandonedUploads(admin, now)),
     eventsPruned: await step("ledger", () => pruneLedger(admin, now)),

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * A yes or no question before something that cannot be undone. The native modal
+ * A yes or no question before something with consequences. The native modal
  * dialog traps focus, closes on Escape, hides the page behind it from screen
  * readers and gives focus back to the button that opened it.
  */
@@ -14,6 +14,7 @@ export function MembershipConfirmDialog({
   title,
   body,
   confirmLabel,
+  cancelLabel = "Keep access",
   onConfirm,
   onClose,
 }: {
@@ -21,6 +22,8 @@ export function MembershipConfirmDialog({
   title: string;
   body: string;
   confirmLabel: string;
+  /** The safe answer, in words that fit the question. */
+  cancelLabel?: string;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -51,7 +54,7 @@ export function MembershipConfirmDialog({
       <div className="mt-6 flex flex-wrap gap-3">
         {/* First in the dialog, so showModal puts focus on the safe answer. */}
         <button type="button" onClick={onClose} className={`${ADMIN_BUTTON} min-h-11`}>
-          Keep access
+          {cancelLabel}
         </button>
         <button
           type="button"

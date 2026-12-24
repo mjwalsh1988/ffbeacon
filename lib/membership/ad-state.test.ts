@@ -1,26 +1,56 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { saveProduct, type ProductInput } from "@/lib/commerce/products";
+import { bustMemo } from "@/lib/memo-ttl";
 import { DEFAULT_MEMBERSHIP_SETTINGS } from "./default-settings";
+import { fakeDb } from "./test-db";
 
 const load = vi.fn();
+const h = vi.hoisted(() => ({
+  db: null as unknown as ReturnType<typeof import("./test-db").fakeDb>,
+  access: {} as Record<string, unknown>,
+}));
+vi.mock("server-only", () => ({}));
 vi.mock("./settings", () => ({ loadMembershipSettings: () => load() }));
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}), createClient: async () => ({}) }));
+vi.mock("./access", () => ({ getMembershipAccess: async () => h.access }));
+vi.mock("@/lib/commerce/offer", () => ({
+  loadOfferState: async () => ({ products: [], settings: {}, availability: { open: false, reason: "closed" } }),
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => h.db.client,
+  createClient: async () => h.db.client,
+}));
 
-import { loadAdWindow } from "./ad-state";
+import { loadAdReader, loadAdWindow, loadGamePlanCost, loadHomeAd } from "./ad-state";
 
-const settings = (sales: boolean, premium = true) => ({
+const settings = (sales: boolean, premium = true, programStartsOn = "2027-02-01") => ({
   ...structuredClone(DEFAULT_MEMBERSHIP_SETTINGS),
   sales: { enabled: sales },
-  programStartsOn: "2027-02-01",
+  programStartsOn,
   features: { "game-plan": { premium } },
 });
 const BEFORE = new Date("2027-01-15T12:00:00Z");
 const AFTER = new Date("2027-02-02T12:00:00Z");
 
-describe("loadAdWindow", () => {
-  beforeEach(() => {
-    load.mockReset();
-  });
+const monthlyRow = {
+  id: "m",
+  slug: "beacon-plus-monthly",
+  family: "beacon-plus",
+  membership_plan: "monthly",
+  features: [],
+  placements: [],
+  price_cents: 799,
+  is_active: true,
+};
 
+beforeEach(() => {
+  load.mockReset();
+  bustMemo("commerce:");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  h.db = fakeDb({ products: [monthlyRow] });
+  h.access = { signedIn: true, userId: "u", isAdmin: false, isMember: false };
+});
+
+describe("loadAdWindow", () => {
   it("is before until the paywall date, then on", async () => {
     load.mockResolvedValue(settings(true));
     expect(await loadAdWindow(BEFORE)).toEqual({ state: "before", startDate: "February 1, 2027" });
@@ -34,5 +64,88 @@ describe("loadAdWindow", () => {
     expect(await loadAdWindow(BEFORE)).toBeNull();
     load.mockRejectedValue(new Error("down"));
     expect(await loadAdWindow(BEFORE)).toBeNull();
+  });
+});
+
+describe("loadGamePlanCost", () => {
+  it("follows the switch and the date in the settings", async () => {
+    load.mockResolvedValue(settings(true, true, "2027-03-01"));
+    expect(await loadGamePlanCost(BEFORE)).toContain("free until March 1, 2027");
+    expect(await loadGamePlanCost(new Date("2027-03-02T12:00:00Z"))).toBe(
+      "The Game Plan is part of Beacon Plus, a paid membership.",
+    );
+    load.mockResolvedValue(settings(true, false));
+    expect(await loadGamePlanCost(AFTER)).toBe("The Game Plan is free with an account.");
+  });
+});
+
+describe("loadHomeAd", () => {
+  const productReads = () => h.db.log.filter((l) => l.table === "products" && l.op === "select").length;
+
+  it("reads the price once for many visits, and again after an admin save", async () => {
+    load.mockResolvedValue(settings(true, true, "2020-01-01"));
+    expect(await loadHomeAd()).toMatchObject({ variant: "after", monthlyCents: 799 });
+    await loadHomeAd();
+    expect(productReads()).toBe(1);
+    await saveProduct(h.db.client, {
+      slug: "beacon-plus-monthly",
+      name: "Monthly",
+      features: [],
+      priceCents: 899,
+      isActive: true,
+    } as unknown as ProductInput);
+    expect(await loadHomeAd()).toMatchObject({ monthlyCents: 899 });
+  });
+
+  it("reads no price before the paywall date, when none is shown", async () => {
+    load.mockResolvedValue(settings(true, true, "2099-01-01"));
+    expect(await loadHomeAd()).toMatchObject({ variant: "before" });
+    expect(productReads()).toBe(0);
+  });
+
+  it("shows nothing when the price cannot be read, and does not keep the failure", async () => {
+    load.mockResolvedValue(settings(true, true, "2020-01-01"));
+    h.db.failNext("products", "select");
+    expect(await loadHomeAd()).toBeNull();
+    expect(await loadHomeAd()).toMatchObject({ monthlyCents: 799 });
+  });
+});
+
+describe("loadAdReader", () => {
+  const seed = (tables: Parameters<typeof fakeDb>[0]) => {
+    h.db = fakeDb(tables);
+  };
+
+  it("sells to a signed-out reader and to an account with nothing", async () => {
+    expect(await loadAdReader()).toBe("sell");
+    h.access = { signedIn: false, userId: null, isAdmin: false, isMember: false };
+    expect(await loadAdReader()).toBe("sell");
+  });
+
+  it("sells nothing to an admin, a member or a reader who could not be checked", async () => {
+    h.access = { userId: "u", isAdmin: true, isMember: false };
+    expect(await loadAdReader()).toBe("member");
+    h.access = { userId: "u", isAdmin: false, isMember: true };
+    expect(await loadAdReader()).toBe("member");
+    h.access = { userId: "u", isAdmin: false, isMember: false, checkFailed: true };
+    expect(await loadAdReader()).toBeNull();
+  });
+
+  it("counts access not begun, a declined card and an open order", async () => {
+    seed({
+      membership_periods: [
+        { id: "p", user_id: "u", plan: "season", starts_at: "2098-08-01T04:00:00Z", ends_at: "2099-02-01T05:00:00Z" },
+      ],
+    });
+    expect(await loadAdReader()).toBe("member");
+    seed({ membership_subscriptions: [{ id: "s", user_id: "u", status: "past_due" }] });
+    expect(await loadAdReader()).toBe("member");
+    seed({ orders: [{ id: "o", user_id: "u", payment_status: "unpaid", context: { kind: "membership" } }] });
+    expect(await loadAdReader()).toBe("pending");
+  });
+
+  it("is null when a read fails", async () => {
+    h.db.failNext("orders", "select");
+    expect(await loadAdReader()).toBeNull();
   });
 });

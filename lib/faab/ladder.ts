@@ -39,8 +39,11 @@ import type {
   NeedLevel,
 } from "./types";
 import { combinedMultiplier } from "./signals";
+import { teamWords } from "./team-words";
 
 export type LadderInput = {
+  /** False when the team belongs to an account the reader looked up. Wording only. */
+  ownTeam?: boolean;
   marginal: MarginalValue | null;
   /** Player-quality signals. These move VALUE. */
   playerSignals: FaabSignal[];
@@ -228,6 +231,7 @@ function rungFor(
 export function buildLadder(input: LadderInput): LadderOutput {
   const { marginal, market, settings, remainingBudget } = input;
   const notices: string[] = [];
+  const w = teamWords(input.ownTeam);
 
   const budget = Math.max(0, Math.floor(remainingBudget || 0));
   const totalBudget = Math.max(1, Math.floor(input.totalBudget || budget || 1));
@@ -352,7 +356,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
 
   if (alreadyCooked && dumpCfg.enabled) {
     notices.push(
-      `Your playoff odds sit at ${marginal?.playoffOddsBefore?.toFixed(0)}%. One waiver claim does not fix that, so this is not the week to empty the budget no matter how good he looks.`,
+      `${w.Your} playoff odds sit at ${marginal?.playoffOddsBefore?.toFixed(0)}%. One waiver claim does not fix that, so this is not the week to empty the budget no matter how good he looks.`,
     );
   }
 
@@ -460,6 +464,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
   const aggressionLabel = aggressionFor(isDumpCandidate, bidPctOfRemaining);
 
   const { headline, explanation } = describe({
+    ownTeam: input.ownTeam,
     marginal,
     market,
     isDumpCandidate,
@@ -494,7 +499,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
       // The hard case: the room is expected to go past what he is worth here.
       notices.push(
         p75 !== null && p75 > walkAwayRung.dollars
-          ? `He is one of the few players a whole room chases rather than prices. He is worth ${walkAwayRung.dollars} to your lineup, and the top rival bid is more likely to land near ${p75}. Winning him means paying over his worth on purpose. That is a real choice rather than a mistake, and "Make sure I win" is the number for it.`
+          ? `He is one of the few players a whole room chases rather than prices. He is worth ${walkAwayRung.dollars} to ${w.your} lineup, and the top rival bid is more likely to land near ${p75}. Winning him means paying over his worth on purpose. That is a real choice rather than a mistake, and "Make sure I win" is the number for it.`
           : `He is one of the few players a whole room chases rather than prices, and bids on him run past what he adds to anyone's lineup. He is worth ${walkAwayRung.dollars} here, and you should expect to pay over that to win him.`,
       );
     } else if (p90 !== null && p90 > bid.dollars) {
@@ -547,6 +552,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
  * trust either.
  */
 function describe({
+  ownTeam,
   marginal,
   market,
   isDumpCandidate,
@@ -570,7 +576,9 @@ function describe({
   goal: GoalKey;
   overWorth: number;
   choppedHeadline: string | null;
+  ownTeam: boolean | undefined;
 }): { headline: string; explanation: string } {
+  const w = teamWords(ownTeam);
   if (!marginal) {
     return {
       headline: "Not enough to price him",
@@ -582,7 +590,7 @@ function describe({
   if (marginal.isBenchOnly) {
     return {
       headline: "Not an upgrade",
-      explanation: `He does not beat what you can already start across your ${marginal.weeksConsidered} remaining week${marginal.weeksConsidered === 1 ? "" : "s"}. That makes him insurance, which is a fine reason to add someone and a bad reason to spend. Bid what a bench spot is worth.`,
+      explanation: `He does not beat what ${w.you} can already start across ${ownTeam === false ? "its" : "your"} ${marginal.weeksConsidered} remaining week${marginal.weeksConsidered === 1 ? "" : "s"}. That makes him insurance, which is a fine reason to add someone and a bad reason to spend. Bid what a bench spot is worth.`,
     };
   }
 
@@ -596,7 +604,7 @@ function describe({
     parts.push(
       Math.abs(gain) >= 0.5
         ? `Playoff odds ${marginal.playoffOddsBefore.toFixed(0)}% to ${marginal.playoffOddsAfter.toFixed(0)}%.`
-        : `Playoff odds barely move from ${marginal.playoffOddsBefore.toFixed(0)}%, so your season is not riding on this.`,
+        : `Playoff odds barely move from ${marginal.playoffOddsBefore.toFixed(0)}%, so ${w.your} season is not riding on this.`,
     );
   }
 
@@ -604,7 +612,7 @@ function describe({
     parts.push(
       marginal.dropCost.pointsPerWeek > 0.1
         ? `Measured against cutting ${marginal.dropCost.name}, the cheapest spot to clear, which costs ${round1(marginal.dropCost.pointsPerWeek)} a week.`
-        : `Measured against cutting ${marginal.dropCost.name}, the cheapest spot to clear, which costs you nothing.`,
+        : `Measured against cutting ${marginal.dropCost.name}, the cheapest spot to clear, which costs ${w.you} nothing.`,
     );
   }
 
@@ -622,11 +630,11 @@ function describe({
     // worth; telling them in the same paragraph to bid the lower number
     // instead would contradict the figure at the top of the card.
     parts.push(
-      `${bid} is ${overWorth} over his worth to you, which is the price of making sure. Drop to ${walkAway} if you would rather keep the money.`,
+      `${bid} is ${overWorth} over his worth to ${w.you}, which is the price of making sure. Drop to ${walkAway} if you would rather keep the money.`,
     );
   } else if (priceAboveWorth) {
     parts.push(
-      `He is worth ${walkAway} to you and the room is likely to pay more than that. Bid ${walkAway} and let him go above it: there is no version of this where paying over his worth is the right move.`,
+      `He is worth ${walkAway} to ${w.you} and the room is likely to pay more than that. Bid ${walkAway} and let him go above it: there is no version of this where paying over his worth is the right move.`,
     );
   } else if (isDumpCandidate) {
     parts.push(`Spend. ${bid} gets it done; ${walkAway} is where even this stops being worth it.`);
@@ -639,7 +647,7 @@ function describe({
     : nobodyElseBids
       ? "Nobody else needs him"
       : priceAboveWorth
-        ? "He will likely cost more than he is worth to you"
+        ? `He will likely cost more than he is worth to ${w.you}`
         : isDumpCandidate
           ? "Empty the clip"
           : upgradeStrength >= 0.6

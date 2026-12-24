@@ -296,7 +296,7 @@ describe("calculateLeagueImpact: two candidates (pairwise parity)", () => {
     expect(outcome.report.impacts[0]).not.toBeNull();
     expect(outcome.report.impacts[1]).toBeNull();
     expect(outcome.report.notices).toContain(
-      "We could only measure one of these two against your roster. The other has no weekly projections on file from here on.",
+      "We could only measure one of these two against this roster. The other has no weekly projections on file from here on.",
     );
     // The unmatched candidate never reaches the swap calculation.
     expect(computeLineupSwap).toHaveBeenCalledTimes(1);
@@ -385,7 +385,7 @@ describe("calculateLeagueImpact: three to eight candidates", () => {
     expect(outcome.report.impacts[2]).toBeNull();
     expect(outcome.report.impacts[3]).toBeNull();
     expect(outcome.report.notices).toContain(
-      "We could only measure 2 of these 4 against your roster. The rest have no weekly projections on file from here on.",
+      "We could only measure 2 of these 4 against this roster. The rest have no weekly projections on file from here on.",
     );
   });
 
@@ -401,7 +401,7 @@ describe("calculateLeagueImpact: three to eight candidates", () => {
     expect(outcome.report.impacts).toEqual([null, null, expect.objectContaining({ rosteredBy: "Other Team" })]);
     // Two of the three are missing, not one, so this is the plural form.
     expect(outcome.report.notices).toContain(
-      "We could only measure 1 of these 3 against your roster. The rest have no weekly projections on file from here on.",
+      "We could only measure 1 of these 3 against this roster. The rest have no weekly projections on file from here on.",
     );
   });
 });

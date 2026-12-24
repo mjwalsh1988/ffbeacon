@@ -19671,3 +19671,27 @@ BP-38 | completed | Second round of reviews and their fixes (2026-12-23)
      | Admin searches keep emails out of the address; no Google tag on
      | admin pages. Gate passed: typecheck, lint, tests, build.
      | Not yet done: Stripe test mode run, browser pass, Terms and Privacy.
+
+BP-39 | completed | Full re-review of the Beacon Plus build: fifteen slice reviews (2026-12-23)
+     | 168 findings (correctness, access and data safety, performance,
+     | accessibility and copy), recorded in handoff.md with a marker each.
+     | Worst: the membership page failed for every signed-in account (an
+     | ungranted orders column); monthly billed on the 29th to 31st lost
+     | access after a short month; a refund could leave access standing.
+
+BP-40 | completed | Review fixes by file, in two passes (2026-12-23)
+     | Sixteen then three Opus fix agents, each with its own files and a
+     | test per fix. A failed read is now its own state (never "not a
+     | member" or "no saved account"). Waiting on the owner: monthly bought
+     | while holding a coming season pass; the On The Clock wording for a
+     | looked-up team. Waiting on a Stripe test clock: A7, B3.
+     | Gate passed: typecheck, lint, tests (12,913), build, idp invariant.
+
+BP-41 | completed | Migration 0405: membership review fixes (2026-12-23)
+     | Game Plan choices are written by the server only, with a bound on
+     | kept picks; the grant step rechecks the order is paid; a renewal
+     | whose cancel waits for a retry cannot be deleted; one late payment
+     | email per order; a Sleeper re-save over a missing id is free;
+     | unused grants removed; three indexes. Applied, grants and policies
+     | checked, the Sleeper limit test run on production in a rolled-back
+     | transaction (10 cases passed). Types regenerated: no change.

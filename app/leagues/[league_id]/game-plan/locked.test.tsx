@@ -1,6 +1,7 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { PassThrough } from "node:stream";
+import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 const state = {
   premium: true,
@@ -8,6 +9,16 @@ const state = {
   user: null as { id: string } | null,
   admin: false,
   member: false,
+  /** The renewal's card was declined yesterday, so the grace days are running. */
+  grace: false,
+  periodsFail: false,
+  /** The saved Sleeper account could not be read. */
+  handleReadFails: false,
+  sellsReviews: false,
+  /** Beacon Plus is on sale. */
+  salesOpen: false,
+  /** What the reader's orders say. */
+  notice: null as null | { kind: "unread" },
   row: null as unknown,
   /** The Sleeper id saved on the account. Rosters 1 and 2 are owned by s1 and s2. */
   savedSleeperId: "s1" as string | null,
@@ -28,23 +39,32 @@ vi.mock("@/lib/membership/settings", async () => {
     loadMembershipSettings: async () => ({
       ...DEFAULT_MEMBERSHIP_SETTINGS,
       programStartsOn: state.startsOn,
+      sales: { ...DEFAULT_MEMBERSHIP_SETTINGS.sales, enabled: state.salesOpen },
       features: { "game-plan": { premium: state.premium } },
     }),
   };
 });
 vi.mock("@/lib/admin-auth", () => ({ getIsAdmin: async () => state.admin }));
 vi.mock("@/lib/membership/store", () => ({
-  loadPeriods: async () =>
-    state.member
+  loadPeriods: async () => {
+    if (state.periodsFail) throw new Error("down");
+    if (state.grace) {
+      return [{ id: "p", plan: "monthly", startsAt: "2027-01-28T12:00:00Z", endsAt: "2027-02-28T12:00:00Z", revokedAt: null, orderId: "o" }];
+    }
+    return state.member
       ? [{ id: "p", plan: "monthly", startsAt: "2000-01-01T00:00:00Z", endsAt: "2099-01-01T00:00:00Z", revokedAt: null }]
-      : [],
+      : [];
+  },
 }));
-vi.mock("@/lib/membership/locked-notice", () => ({ loadLockedNotice: async () => null }));
+vi.mock("@/lib/membership/locked-notice", () => ({ loadLockedNotice: async () => state.notice }));
 vi.mock("@/lib/supabase/server", () => {
   const builder = (table: string) => {
     const b = {
       select: () => b,
       eq: () => b,
+      gt: () => b,
+      order: () => b,
+      limit: () => b,
       then: (resolve: (v: unknown) => unknown) =>
         resolve(
           table === "rosters" && !state.rosterReadFails
@@ -52,9 +72,19 @@ vi.mock("@/lib/supabase/server", () => {
                 data: [1, 2].map((n) => ({ sleeper_roster_id: n, owner_user_id: `s${n}`, co_owners: null })),
                 error: null,
               }
-            : { data: null, error: { message: "down" } },
+            : table === "trade_suggestion_declines"
+              ? { data: [], error: null }
+              : { data: null, error: { message: "down" } },
         ),
-      maybeSingle: async () => ({ data: table === "league_blueprint_cache" ? state.row : null, error: null }),
+      maybeSingle: async () => ({
+        data:
+          table === "league_blueprint_cache"
+            ? state.row
+            : table === "membership_subscriptions" && state.grace
+              ? { id: "s", origin_order_id: "o", past_due_since: "2027-02-28T12:00:00Z" }
+              : null,
+        error: null,
+      }),
     };
     return b;
   };
@@ -74,7 +104,12 @@ vi.mock("@/lib/league-pulse", () => ({
   }),
 }));
 vi.mock("@/lib/sleeper-handle/resolve", () => ({
-  resolveSleeperViewer: async (_client: unknown, username: string | undefined) => {
+  resolveSleeperViewer: async (
+    _client: unknown,
+    username: string | undefined,
+    options?: { onReadFailed: () => void },
+  ) => {
+    if (state.handleReadFails) options?.onReadFailed();
     if (username) return state.linkUser;
     return state.savedSleeperId ? { username: "me", sleeperUserId: state.savedSleeperId, source: "saved" } : null;
   },
@@ -103,7 +138,11 @@ vi.mock("@/lib/power-pulse/load", () => ({
     })),
 }));
 vi.mock("@/lib/commerce/offer", () => ({
-  loadOfferState: async () => ({ settings: { placements: {} }, availability: {}, products: [] }),
+  loadOfferState: async () => ({
+    settings: { placements: { blueprintSection: state.sellsReviews } },
+    availability: {},
+    products: state.sellsReviews ? [{ family: "team-review", placements: ["blueprint"] }] : [],
+  }),
 }));
 vi.mock("@/lib/league-format-resolution", () => ({
   resolveLeagueContext: async () => ({ coverage: "exact", sourceSlug: "ffbeacon" }),
@@ -140,13 +179,22 @@ const props = (roster?: string, username?: string) => ({
 /** The element tree, without rendering the unlocked page's async body. */
 const isLocked = async () => JSON.stringify(await Page(props("1"))).includes('"monthlyPrice"');
 const locked = async (roster?: string, username?: string) => renderToStaticMarkup(await Page(props(roster, username)));
+/** The page once everything it waits for has arrived. */
+const settled = (tree: ReactElement) =>
+  new Promise<string>((resolve, reject) => {
+    const out = new PassThrough();
+    let html = "";
+    out.on("data", (chunk) => (html += String(chunk)));
+    out.on("end", () => resolve(html.replace(/<!--.*?-->/g, "")));
+    const { pipe } = renderToPipeableStream(tree, { onAllReady: () => void pipe(out), onError: reject });
+  });
 const shareOf = async (roster: string) => /"share":(\{[^}]*\})/.exec(JSON.stringify(await Page(props(roster))))?.[1] ?? null;
 
 beforeEach(() => {
   vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-03-01T12:00:00Z"));
-  Object.assign(state, { premium: true, user: { id: "u" }, admin: false, member: false, savedSleeperId: "s1", rosterReadFails: false, linkUser: null, clientProps: [], fullReads: 0, build: null, builds: [] });
+  Object.assign(state, { premium: true, user: { id: "u" }, admin: false, member: false, grace: false, periodsFail: false, handleReadFails: false, sellsReviews: false, salesOpen: false, notice: null, savedSleeperId: "s1", rosterReadFails: false, linkUser: null, clientProps: [], fullReads: 0, build: null, builds: [] });
   state.row = {
     standing: { overall: 7.25, status: { label: SECRET }, rosterArchetype: SECRET, reasons: [SECRET] },
     model_version: BLUEPRINT_MODEL_VERSION,
@@ -175,6 +223,7 @@ describe("the locked page", () => {
   it("shows the grade and nothing else from the report", async () => {
     const html = await locked("1");
     expect(html).toContain("7.3");
+    expect(html).toContain("as of January 31, 2027.");
     expect(html).toContain("An example Game Plan");
     expect(html).toContain("What yours includes");
     expect(html).toContain("/plus");
@@ -191,17 +240,27 @@ describe("the locked page", () => {
     state.row = null;
     state.build = () => ({
       kind,
-      view: { standing: { overall: 6.42, status: { label: SECRET }, reasons: [SECRET] }, priorities: [SECRET] },
+      view: { generatedAt: "2027-03-01T12:00:00Z", standing: { overall: 6.42, status: { label: SECRET }, reasons: [SECRET] }, priorities: [SECRET] },
       context: { sourceSlug: "ffbeacon" },
     });
     const tree = await Page(props("1"));
-    const html = renderToStaticMarkup(tree);
+    const html = await settled(tree);
     expect(state.builds).toHaveLength(1);
     expect(state.builds[0]).toMatchObject({ rosterId: 1, sourceSlug: "ffbeacon", resynced: false });
     expect(html).toContain("6.4");
     expect(html).not.toContain(SECRET);
     expect(JSON.stringify(tree)).not.toContain(SECRET);
     expect(JSON.stringify(state.clientProps)).not.toContain(SECRET);
+  });
+
+  it("does not wait for a build before it shows the rest", async () => {
+    state.row = null;
+    state.build = () => new Promise(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const html = renderToStaticMarkup(await Page(props("1")));
+    expect(html).toContain("Working out this team&#x27;s grade.");
+    expect(html).toContain("An example Game Plan");
+    expect(html).toContain("/plus");
   });
 
   it.each([
@@ -218,7 +277,7 @@ describe("the locked page", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     state.row = null;
     state.build = build;
-    const html = await locked("1");
+    const html = await settled(await Page(props("1")));
     expect(html).toContain("We do not have a grade for this team yet.");
     expect(html).not.toContain("Overall grade: </span>");
     expect(html).not.toContain("9.9");
@@ -228,7 +287,7 @@ describe("the locked page", () => {
   it("says the team is empty when the build finds no players", async () => {
     state.row = null;
     state.build = () => ({ kind: "failed", reason: "empty-roster", message: SECRET });
-    expect(await locked("1")).toContain("This team has no players yet, so it has no grade.");
+    expect(await settled(await Page(props("1")))).toContain("This team has no players yet, so it has no grade.");
   });
 
   it("asks for a team when none matched", async () => {
@@ -236,6 +295,39 @@ describe("the locked page", () => {
     expect(html).toContain("Pick your team to see its grade.");
     expect(html).not.toContain("7.3");
     expect(state.builds).toHaveLength(0);
+  });
+
+  it("does not call a team from a friend's link the reader's own", async () => {
+    state.savedSleeperId = null;
+    state.linkUser = { username: "friend", sleeperUserId: null, source: "url" };
+    const html = await locked("2", "friend");
+    expect(html).toContain("This is the real grade for Team 2");
+    expect(html).not.toContain("This is your real grade");
+  });
+
+  it("sells nothing when the membership could not be read, and still opens nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    Object.assign(state, { member: true, periodsFail: true });
+    const tree = await Page(props("1"));
+    const html = renderToStaticMarkup(tree);
+    expect(html).toContain("We could not check your membership right now. Reload the page.");
+    expect(html).not.toContain('href="/plus');
+    expect(html).not.toContain("$4.99");
+    for (const text of [html, JSON.stringify(tree), JSON.stringify(state.clientProps)]) expect(text).not.toContain(SECRET);
+    expect(state.fullReads).toBe(0);
+  });
+
+  it("sells no plan and no review when the reader's orders could not be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    Object.assign(state, { sellsReviews: true, salesOpen: true });
+    // The row reads its own data, so its place in the tree is what is checked.
+    expect(JSON.stringify(await Page(props("1")))).toMatch(/"review":\{/);
+    state.notice = { kind: "unread" };
+    const tree = await Page(props("1"));
+    expect(JSON.stringify(tree)).not.toMatch(/"review":\{/);
+    const html = renderToStaticMarkup(tree);
+    expect(html).toContain("We could not check your orders and membership right now. Reload the page.");
+    expect(html).not.toContain('href="/plus');
   });
 
   it("has nothing to copy", async () => {
@@ -273,11 +365,20 @@ describe("a member on a team that is not theirs", () => {
   });
 
   it.each([
-    ["no Sleeper account is saved", { savedSleeperId: null }],
-    ["the read fails", { rosterReadFails: true }],
-  ])("is told to link Sleeper when %s", async (_name, over) => {
+    ["the rosters", { rosterReadFails: true }],
+    ["the saved Sleeper account", { savedSleeperId: null, handleReadFails: true }],
+  ])("is told to reload, not to link Sleeper, when %s could not be read", async (_name, over) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     Object.assign(state, over);
+    const html = await locked("1");
+    expect(html).toContain("We could not check which team in this league is yours right now. Reload the page.");
+    expect(html).not.toContain('href="/my-beacon/sleeper-leagues"');
+    expect(html).not.toContain('href="/plus');
+    expect(state.fullReads).toBe(0);
+  });
+
+  it("is told to link Sleeper when no Sleeper account is saved", async () => {
+    state.savedSleeperId = null;
     const html = await locked("1");
     expect(html).toContain("We could not tell which team in this league is yours.");
     expect(html).toContain('href="/my-beacon/sleeper-leagues"');
@@ -290,6 +391,22 @@ describe("a member on a team that is not theirs", () => {
     const html = await locked("1");
     expect(html).toContain("does not run a team in this league");
     expect(html).not.toContain("Open your own Game Plan");
+  });
+});
+
+describe("the review beside an open plan", () => {
+  const sold = async () => JSON.stringify(await Page(props("1"))).includes('"aria-label":"Personal Team Review"');
+
+  it("is not offered to a member, grace days included", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.sellsReviews = true;
+    state.admin = true;
+    expect(await sold()).toBe(true);
+    Object.assign(state, { admin: false, member: true });
+    expect(await sold()).toBe(false);
+    Object.assign(state, { member: false, grace: true });
+    expect(await isLocked()).toBe(false);
+    expect(await sold()).toBe(false);
   });
 });
 
@@ -351,6 +468,8 @@ describe("metadata", () => {
       state.user = user;
       const text = JSON.stringify(await generateMetadata(props("1")));
       expect(text).not.toContain("buy and sell calls");
+      // A free account no longer opens this page.
+      expect(text).not.toContain("to open it");
       expect(text).not.toContain(SECRET);
     }
   });

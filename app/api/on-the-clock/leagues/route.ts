@@ -4,7 +4,7 @@ import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
 } from "@/lib/sleeper-handle/resolve";
-import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
+import { ACCOUNT_UNREAD_RETRY, type SavedSleeperHandle } from "@/lib/sleeper-handle/types";
 import {
   lookupSleeperUser,
   getSleeperLeaguesOrNull,
@@ -121,7 +121,11 @@ export async function GET(req: Request) {
   let sessionClient: Awaited<ReturnType<typeof createClient>> | null = null;
   if (savedMode) {
     sessionClient = await createClient();
-    saved = await loadSavedSleeperHandle(sessionClient);
+    let accountUnread = false;
+    saved = await loadSavedSleeperHandle(sessionClient, {
+      onReadFailed: () => void (accountUnread = true),
+    });
+    if (accountUnread) return json({ error: ACCOUNT_UNREAD_RETRY }, 503);
     if (!saved) {
       return json(
         { error: "Sign in and save your Sleeper username first." },

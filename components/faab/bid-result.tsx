@@ -117,7 +117,7 @@ export function BidResult({
 
       <BidReasons reasons={view.reasons} />
 
-      {view.chopped && <ChoppedCard chopped={view.chopped} />}
+      {view.chopped && <ChoppedCard chopped={view.chopped} ownTeam={view.ownTeam} />}
 
       {view.mode === "league" && (
         <RivalTable
@@ -137,6 +137,7 @@ export function BidResult({
             options={view.marginal.dropOptions}
             note={view.marginal.dropNote}
             weeksConsidered={view.marginal.weeksConsidered}
+            ownTeam={view.ownTeam}
           />
         )}
 
@@ -152,7 +153,7 @@ export function BidResult({
           </summary>
           <div className="mt-6 space-y-6">
             {view.marginal && view.marginal.weeks.length > 0 && (
-              <WeekStrip weeks={view.marginal.weeks} mode={view.mode} />
+              <WeekStrip weeks={view.marginal.weeks} mode={view.mode} ownTeam={view.ownTeam} />
             )}
             <SignalList signals={view.signals} />
             {view.notices.map((note) => (
@@ -190,6 +191,7 @@ export function viewFromLeagueReport(report: LeagueFaabReport): BidView {
 
   return {
     mode: "league",
+    ownTeam: report.ownTeam,
     leagueKind: report.leagueKind,
     title: report.player.name,
     subtitle: `${report.league.name}, week ${report.league.currentWeek}`,

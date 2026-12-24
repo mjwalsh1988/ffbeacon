@@ -3,15 +3,18 @@ import type { OwnTeam } from "./own-team";
 
 const h = vi.hoisted(() => ({
   premium: true,
-  feature: true,
-  access: { userId: "u" as string | null, isAdmin: false },
+  access: { userId: "u", isAdmin: false, isMember: true } as {
+    userId: string | null;
+    isAdmin: boolean;
+    isMember: boolean;
+    checkFailed?: true;
+  },
   team: { status: "known", rosterIds: [2] } as unknown,
   teamReads: 0,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("./game-plan-gate", () => ({ loadGamePlanPaywall: async () => ({ premium: h.premium }) }));
 vi.mock("./access", () => ({
-  hasFeatureAccess: async () => h.feature,
   getMembershipAccess: async () => h.access,
 }));
 vi.mock("./own-team", async (original) => ({
@@ -36,8 +39,7 @@ const read = async () => {
 beforeEach(() => {
   Object.assign(h, {
     premium: true,
-    feature: true,
-    access: { userId: "u", isAdmin: false },
+    access: { userId: "u", isAdmin: false, isMember: true },
     team: { status: "known", rosterIds: [2] } satisfies OwnTeam,
     teamReads: 0,
   });
@@ -47,15 +49,21 @@ beforeEach(() => {
 describe("who opens and shares a Game Plan", () => {
   it("is everyone, on every team, before the paywall", async () => {
     h.premium = false;
-    h.feature = false;
+    h.access.isMember = false;
     expect(await read()).toEqual({ kind: "free", open: [true, true], share: [null, null] });
     expect(h.teamReads).toBe(0);
   });
   it("is nobody without access, own team or not", async () => {
-    h.feature = false;
+    h.access.isMember = false;
     expect(await read()).toEqual({ kind: "not-member", open: [false, false], share: [null, null] });
-    h.access = { userId: null, isAdmin: false };
+    expect(await loadGamePlanReader("L")).toEqual({ kind: "not-member" });
+    h.access = { userId: null, isAdmin: false, isMember: false };
     expect((await read()).kind).toBe("not-member");
+  });
+  it("opens nothing when the check failed, and says it failed", async () => {
+    h.access = { userId: "u", isAdmin: false, isMember: false, checkFailed: true };
+    expect(await loadGamePlanReader("L")).toEqual({ kind: "not-member", checkFailed: true });
+    expect(await read()).toEqual({ kind: "not-member", open: [false, false], share: [null, null] });
   });
   it("is a member on their own team only", async () => {
     expect(await read()).toEqual({ kind: "member", open: [false, true], share: [null, "u"] });
@@ -65,7 +73,7 @@ describe("who opens and shares a Game Plan", () => {
     expect(await read()).toEqual({ kind: "member", open: [false, false], share: [null, null] });
   });
   it("is an admin on every team, sharing only their own", async () => {
-    h.access = { userId: "u", isAdmin: true };
+    h.access = { userId: "u", isAdmin: true, isMember: false };
     expect(await read()).toEqual({ kind: "admin", open: [true, true], share: [null, "u"] });
   });
 });

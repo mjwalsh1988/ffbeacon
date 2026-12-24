@@ -1971,7 +1971,14 @@ async function BlueprintCtaSection({
     />
   ) : null;
   if (memberTeam && viewerRosterId === null) {
-    return <MemberGamePlanCta known={memberTeam.status === "known"}>{reviewRow}</MemberGamePlanCta>;
+    return (
+      <MemberGamePlanCta
+        known={memberTeam.status === "known"}
+        readFailed={memberTeam.status === "unknown" && memberTeam.reason === "failed"}
+      >
+        {reviewRow}
+      </MemberGamePlanCta>
+    );
   }
   if (reader.kind === "not-member") {
     const gamePlanHref = leagueHref(
@@ -1979,7 +1986,9 @@ async function BlueprintCtaSection({
       viewerRosterId != null ? `/game-plan?roster=${viewerRosterId}` : "/game-plan",
       linkUsername,
     );
-    if (plus) {
+    // A failed membership read sells nothing: they may be a member.
+    const checkFailed = reader.checkFailed === true;
+    if (plus && !checkFailed) {
       const [reader, monthlyCents] = await Promise.all([loadAdReader(), loadMonthlyCents()]);
       if (reader === "sell" && monthlyCents !== null) {
         return (
@@ -1989,6 +1998,7 @@ async function BlueprintCtaSection({
             monthlyCents={monthlyCents}
             teamName={viewerTeamName}
             grade={figure ? figure.overall.toFixed(1) : null}
+            gradedAt={figure?.generatedAt ?? null}
             gamePlanHref={gamePlanHref}
           >
             {reviewRow}
@@ -1999,9 +2009,10 @@ async function BlueprintCtaSection({
     return (
       <LockedGamePlanCta
         teamName={viewerTeamName}
-        overall={figure?.overall ?? null}
+        figure={figure}
         gamePlanHref={gamePlanHref}
         showPlusLink={!plus}
+        checkFailed={checkFailed}
       >
         {reviewRow}
       </LockedGamePlanCta>

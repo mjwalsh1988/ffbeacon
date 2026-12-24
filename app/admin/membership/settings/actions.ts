@@ -3,12 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
 import { bustMemo } from "@/lib/memo-ttl";
-import { MEMBERSHIP_SETTINGS_MEMO_KEY, saveMembershipSettings } from "@/lib/membership/settings";
+import { programStart } from "@/lib/membership/features";
+import {
+  loadMembershipSettingsStrict,
+  MEMBERSHIP_SETTINGS_MEMO_KEY,
+  saveMembershipSettings,
+} from "@/lib/membership/settings";
 import { createAdminClient } from "@/lib/supabase/server";
+import { dateChangeQuestion } from "./date-change";
 import {
   draftFromSettings,
   draftSchema,
   settingsFromDraft,
+  type DateChangeQuestion,
   type FieldErrors,
   type SaveMembershipSettingsResult,
 } from "./form-model";
@@ -16,7 +23,14 @@ import {
 const PATH = "/admin/membership/settings";
 const REVIEW_FIELDS = ["perks.season", "perks.yearly"] as const;
 
-export async function saveMembershipSettingsAction(raw: unknown): Promise<SaveMembershipSettingsResult> {
+/**
+ * Save the whole form. `agreed` is the key of the date question the admin said yes
+ * to; without it, a new paywall date that touches sold memberships is not saved.
+ */
+export async function saveMembershipSettingsAction(
+  raw: unknown,
+  agreed?: unknown,
+): Promise<SaveMembershipSettingsResult> {
   const { userId } = await requireAdmin(PATH);
 
   const draft = draftSchema.safeParse(raw);
@@ -29,18 +43,45 @@ export async function saveMembershipSettingsAction(raw: unknown): Promise<SaveMe
   const chosen = { "perks.season": settings.perks.season, "perks.yearly": settings.perks.yearly };
   const products = await admin
     .from("products")
-    .select("slug, family")
+    .select("slug, name, family, price_cents, is_active")
     .in("slug", Object.values(chosen));
   if (products.error) {
     console.error("[membership] review product check failed", products.error.message);
     return { ok: false, error: "The review products could not be checked, so nothing was saved. Try again." };
   }
-  const reviews = new Set(
-    (products.data ?? []).filter((p) => p.family === "team-review").map((p) => p.slug),
+  const problems: FieldErrors = {};
+  for (const field of REVIEW_FIELDS) {
+    const product = (products.data ?? []).find((p) => p.slug === chosen[field]);
+    if (product?.family !== "team-review") {
+      problems[field] = "Choose a team review product.";
+    } else if (settings.sales.enabled && !product.is_active) {
+      // perk-codes.ts issues no code for a product that is off sale.
+      problems[field] =
+        "This review is off sale, so buyers would not get their code. Choose another, or put it back on sale first.";
+    }
+  }
+  if (chosen["perks.season"] === chosen["perks.yearly"]) {
+    problems["perks.yearly"] ??=
+      "Choose a different review from the season pass one. A year comes with the Premium Review.";
+  }
+  // Nothing on a product says which review is the Premium one, but it is the dearer.
+  const [season, yearly] = REVIEW_FIELDS.map((field) =>
+    (products.data ?? []).find((p) => p.slug === chosen[field]),
   );
-  const missing = REVIEW_FIELDS.filter((field) => !reviews.has(chosen[field]));
-  if (missing.length > 0) {
-    return refused(Object.fromEntries(missing.map((f) => [f, "Choose a team review product."])));
+  if (season && yearly && season.price_cents > yearly.price_cents) {
+    problems["perks.yearly"] ??= `${yearly.name} costs less than ${season.name}, the season pass review. A year comes with the Premium Review, so the two look swapped.`;
+  }
+  if (Object.keys(problems).length > 0) return refused(problems);
+
+  let question: DateChangeQuestion | null;
+  try {
+    question = await dateChangeQuestion(admin, await savedStart(admin), programStart(settings), new Date());
+  } catch (err) {
+    console.error("[membership] sold period count failed", err instanceof Error ? err.message : err);
+    return { ok: false, error: "The memberships already sold could not be counted, so nothing was saved. Try again." };
+  }
+  if (question && question.key !== agreed) {
+    return { ok: false, error: "Nothing is saved yet. Answer the question about the paywall date.", question };
   }
 
   const saved = await saveMembershipSettings(admin, settings, userId);
@@ -57,6 +98,17 @@ export async function saveMembershipSettingsAction(raw: unknown): Promise<SaveMe
     message: "Saved. The change shows everywhere within a minute.",
     draft: draftFromSettings(settings),
   };
+}
+
+/** The paywall start as stored now, or null when the row cannot be read. */
+async function savedStart(admin: ReturnType<typeof createAdminClient>): Promise<Date | null> {
+  bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
+  try {
+    return programStart(await loadMembershipSettingsStrict(admin));
+  } catch (err) {
+    console.error("[membership] saved date read failed", err instanceof Error ? err.message : err);
+    return null;
+  }
 }
 
 function refused(fieldErrors: FieldErrors): SaveMembershipSettingsResult {

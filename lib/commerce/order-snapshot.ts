@@ -136,18 +136,21 @@ export async function loadOrderChoices(admin: Client, orderId: string): Promise<
 
 /**
  * `legacy` is context.blueprint.view, present only on an order the backfill has
- * not moved yet.
+ * not moved yet. Null when no copy was stored, "unavailable" when the read failed.
  */
 export async function loadOrderBlueprintView(
   admin: Client,
   orderId: string,
   legacy?: BlueprintView | null,
-): Promise<BlueprintView | null> {
+): Promise<BlueprintView | "unavailable" | null> {
   const { data, error } = await admin
     .from("order_admin_snapshots")
     .select("blueprint_view")
     .eq("order_id", orderId)
     .maybeSingle();
-  if (error) console.error("[orders] game plan copy read failed", orderId, error.message);
+  if (error) {
+    console.error("[orders] game plan copy read failed", orderId, error.message);
+    return legacy ?? "unavailable";
+  }
   return (data?.blueprint_view as unknown as BlueprintView | undefined) ?? legacy ?? null;
 }

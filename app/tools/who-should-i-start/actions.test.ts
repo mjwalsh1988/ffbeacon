@@ -429,3 +429,18 @@ describe("syncBreakdownLeague, the steps", () => {
     ]);
   });
 });
+
+describe("connectBreakdownLeagues, a saved account that could not be read", () => {
+  it("asks for another try, before any claim, and does not say none is saved", async () => {
+    fn("loadSavedSleeperHandle").mockImplementation(async (_client: unknown, options?: { onReadFailed: () => void }) => {
+      options?.onReadFailed();
+      return null;
+    });
+    expect(await connectBreakdownLeagues({ season: "2026", saved: true })).toEqual({
+      ok: false,
+      reason: "lookup-failed",
+      error: "We could not read your saved Sleeper account right now. Try again in a moment.",
+    });
+    expect(kit.events).toEqual(["loadSavedSleeperHandle"]);
+  });
+});

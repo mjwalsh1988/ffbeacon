@@ -7,9 +7,11 @@
 import { formatMoney } from "@/lib/commerce/constants";
 import { formatEasternLongDate } from "@/lib/datetime";
 import { easternParts } from "@/lib/relays/eastern-time";
-import type { MembershipSettings } from "./default-settings";
+import { hoursWords, type MembershipSettings } from "./default-settings";
+import { planPurchase, type PurchaseInput, type PurchasePlan } from "./eligibility";
 import { programStart } from "./features";
 import { nextPeriodWindow } from "./periods";
+import { quoteMembership } from "./pricing";
 import type { ReviewPrices } from "./review-prices";
 import { seasonPassPrice, seasonWindow, targetSeasonYear } from "./seasons";
 import type { MembershipPlan } from "./types";
@@ -22,6 +24,9 @@ export interface PlusMember {
   starts?: string;
 }
 
+/** What the reader's account holds, as checkout reads it. */
+export type PlusAccount = Pick<PurchaseInput, "periods" | "periodPayments" | "liveSubscription">;
+
 export interface PlusPageInput {
   now: Date;
   settings: MembershipSettings;
@@ -31,6 +36,11 @@ export interface PlusPageInput {
   /** The payment methods switched on. */
   payments: { card: boolean; paypal: boolean; venmo: boolean };
   member: PlusMember | null;
+  /**
+   * Set for a signed-in reader, so each plan is priced and dated as checkout will
+   * quote it to them. "failed" when it could not be read.
+   */
+  account?: PlusAccount | "failed" | null;
 }
 
 export interface PlusPlanRow {
@@ -43,9 +53,10 @@ export interface PlusPlanRow {
   access: string;
   accessNote: string | null;
   review: string | null;
-  renewal: string;
+  /** Null on a plan this account cannot buy. */
+  renewal: string | null;
   control: { label: string; href: string; violet: boolean } | null;
-  /** Covered cells of the 12-month bar; 0 is the season's first month. */
+  /** Covered cells of the 12-month bar; 0 is the season's first month. Empty draws no bar. */
   months: number[];
 }
 
@@ -55,13 +66,16 @@ export interface PlusPageModel {
   notice: string | null;
   /** Why nothing can be bought, when the plans still show. */
   offSale: string | null;
+  /** Whose prices and dates the rows show, when that needs saying. */
+  accountNote: string | null;
   plans: PlusPlanRow[];
   /** The one sentence that replaces the plans when none is for sale. */
   noPlans: string | null;
   /** The line under the masthead actions. */
   mastheadLine: string | null;
   manual: { lead: string; linkText: string; href: string } | null;
-  reviewIncluded: string;
+  /** Null when no plan on sale comes with a review on sale. */
+  reviewIncluded: string | null;
   faq: { question: string; answer: string }[];
   close: { text: string } | null;
   firstMonth: number;
@@ -79,6 +93,8 @@ export function lastDay(endsAt: Date): string {
   return formatEasternLongDate(new Date(endsAt.getTime() - 1).toISOString());
 }
 
+const NOTHING_HELD: PlusAccount = { periods: [], periodPayments: {}, liveSubscription: null };
+
 const long = (date: Date): string => formatEasternLongDate(date.toISOString());
 /** "August 1": the long date without its year. */
 const monthDay = (date: Date): string => long(date).replace(/, \d{4}$/, "");
@@ -86,6 +102,8 @@ const monthDay = (date: Date): string => long(date).replace(/, \d{4}$/, "");
 function monthName(month: number): string {
   return monthDay(new Date(Date.UTC(2027, (month - 1) % 12, 15, 12))).replace(/ \d+$/, "");
 }
+
+const monthsWords = (months: number): string => (months === 1 ? "1 month" : `${months} months`);
 
 export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   const { now, settings, reviewPrices, payments, member } = input;
@@ -101,6 +119,14 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   const hasMethod = payments.card || manualWords !== "";
   const selling = settings.sales.enabled && hasMethod;
 
+  const account = input.account && input.account !== "failed" ? input.account : NOTHING_HELD;
+  // Something held or renewing, so a plan can cost, start or be refused differently.
+  const holds =
+    account.liveSubscription !== null ||
+    account.periods.some((p) => !p.revokedAt && new Date(p.endsAt) > now);
+  const buying = (plan: MembershipPlan, held: PlusAccount): PurchasePlan =>
+    planPurchase({ plan, ...held, now, settings });
+
   // The season a buyer with nothing held would get.
   const year = targetSeasonYear(now, [], settings) ?? easternParts(now).year;
   const window = seasonWindow(year, settings);
@@ -111,20 +137,41 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   const seasonLength = ((season.endMonth - season.startMonth + 12) % 12) + 1;
 
   // Before its season, a pass starts later than the other plans do.
-  const passStart = nextPeriodWindow({ plan: "season", periods: [], paidAt: now, settings, seasonYear: year }).startsAt;
+  const pass = buying("season", account);
+  const passStart = pass.ok
+    ? pass.window.startsAt
+    : nextPeriodWindow({ plan: "season", periods: [], paidAt: now, settings, seasonYear: year }).startsAt;
   const passWaits = passStart > now && passStart > opensAt;
 
   const row = (plan: MembershipPlan): PlusPlanRow | null => {
     const product = input.plans[plan];
     if (!product) return null;
-    const bought = nextPeriodWindow({ plan, periods: [], paidAt: now, settings, seasonYear: plan === "season" ? year : null });
-    const from = bought.startsAt <= now ? "today" : long(bought.startsAt);
+    const own = buying(plan, account);
+    // A plan this account cannot buy still shows what it costs a new member.
+    const purchase = own.ok ? own : buying(plan, NOTHING_HELD);
+    if (!purchase.ok) return null;
+    const quote = quoteMembership({
+      plan,
+      listCents: product.priceCents,
+      now,
+      seasonYear: purchase.seasonYear,
+      settings,
+      reviewAddOn: null,
+      reviewPrices,
+      coupon: null,
+      creditCents: purchase.creditCents,
+    });
+    if (!quote) return null;
+    const bought = purchase.window;
+    const startsNow = bought.startsAt <= now;
+    // A payment confirmed by hand starts when it is confirmed.
+    const from = !startsNow ? long(bought.startsAt) : payments.card ? "today" : "when we confirm your payment";
     const through = lastDay(bought.endsAt);
     const base: PlusPlanRow = {
       plan,
       name: NAMES[plan],
       badge: product.badge,
-      price: formatMoney(product.priceCents),
+      price: formatMoney(quote.amountCents),
       unit: UNITS[plan],
       reductionLine: null,
       access: "",
@@ -135,27 +182,36 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       months: [],
     };
 
+    if (!own.ok) {
+      return { ...base, access: own.message, accessNote: "The price here is for a new membership.", renewal: null };
+    }
+
     if (plan === "monthly") {
-      base.access = beforePaywall
-        ? `Access from ${paywallDate}, one month at a time.`
-        : "Access from today, one month at a time.";
+      base.access = `Access from ${from}, one month at a time.`;
       base.renewal = "Renews each month by card until you cancel.";
       base.months = [cell(bought.startsAt)];
     } else if (plan === "yearly") {
-      base.access = beforePaywall
-        ? `Access from ${paywallDate} through ${through}.`
-        : `Access from today through ${through}.`;
+      base.access =
+        startsNow && !payments.card ? `Access for one year from ${from}.` : `Access from ${from} through ${through}.`;
       if (reviewPrices.premium !== null) {
         base.review = `Comes with one Premium Review, sold on its own for ${formatMoney(reviewPrices.premium)}.`;
       }
       base.renewal = "Renews once a year by card until you cancel.";
       base.months = Array.from({ length: 12 }, (_, i) => i);
     } else {
-      const price = seasonPassPrice(product.priceCents, now, year, settings);
+      const passYear = purchase.seasonYear ?? year;
+      const price = seasonPassPrice(product.priceCents, now, passYear, settings);
       if (!price) return null;
-      base.price = formatMoney(price.priceCents);
       base.access = `Access from ${from} through ${through}.`;
-      if (passWaits) {
+      if (holds) {
+        base.accessNote =
+          passYear !== year ? "You already have a season pass, so this one is for the next season after it." : null;
+        if (purchase.monthlySwitch) {
+          base.accessNote = [base.accessNote, "You choose at checkout what happens to your monthly plan until then."]
+            .filter(Boolean)
+            .join(" ");
+        }
+      } else if (passWaits) {
         const sooner = input.plans.monthly ? " For access before then, choose monthly." : "";
         base.accessNote = `The pass starts ${firstSeasonDay}.${sooner}`;
       }
@@ -166,7 +222,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
             ? ""
             : ` You can add a Basic Review at checkout for ${formatMoney(Math.min(price.reductionCents, reviewPrices.basic))}.`;
         base.review = `A reduced pass does not include a team review.${addOn}`;
-        base.renewal = `Renews ${long(seasonWindow(year + 1, settings).startsAt)} at the full ${formatMoney(product.priceCents)} until you cancel.`;
+        base.renewal = `Renews ${long(seasonWindow(passYear + 1, settings).startsAt)} at the full ${formatMoney(product.priceCents)} until you cancel.`;
       } else {
         if (reviewPrices.basic !== null) {
           base.review = `Comes with one Basic Review, sold on its own for ${formatMoney(reviewPrices.basic)}.`;
@@ -178,10 +234,20 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       base.months = Array.from({ length: Math.max(0, seasonLength - start) }, (_, i) => start + i);
     }
 
-    if (!payments.card) base.renewal = "One payment for one period. It does not renew.";
+    const creditedCents = quote.creditCents + quote.waivedCents;
+    if (creditedCents > 0) {
+      base.unit = "to pay now";
+      const full = `${formatMoney(quote.baseCents)} ${UNITS[plan]}`;
+      base.reductionLine = `${base.reductionLine ? `${base.reductionLine} ` : ""}The price is ${full}. ${formatMoney(creditedCents)} comes off for the unused part of what you paid.`;
+      if (!quote.seasonReductionCents) {
+        base.renewal = `${base.renewal.replace(" until you cancel.", "")} at ${formatMoney(product.priceCents)} until you cancel.`;
+      }
+    }
+    if (quote.amountCents === 0) base.renewal = "With nothing to pay, no card is taken and it does not renew.";
+    else if (!payments.card) base.renewal = "One payment for one period. It does not renew.";
     if (selling) {
       const labels: Record<MembershipPlan, string> = {
-        monthly: "Start monthly",
+        monthly: purchase.kind === "extend" ? "Add a month" : "Start monthly",
         season: "Choose the season pass",
         yearly: "Choose yearly",
       };
@@ -196,10 +262,12 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
 
   const rows = hasMethod ? ORDER.map(row).filter((r): r is PlusPlanRow => r !== null) : [];
   const monthly = rows.find((r) => r.plan === "monthly");
-  const offered = selling && rows.length > 0;
+  const offered = rows.some((r) => r.control !== null);
 
   let joining = "";
-  if (offered && passWaits && rows.some((r) => r.plan === "season")) {
+  // Each row says when it starts for an account that already holds something.
+  if (holds) joining = "";
+  else if (offered && passWaits && rows.some((r) => r.plan === "season")) {
     const sooner = rows.filter((r) => r.plan !== "season").map((r) => r.plan);
     const others =
       sooner.length > 0
@@ -214,6 +282,13 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       ? `Game Plan is free for everyone until ${paywallDate}.${joining}`
       : null;
 
+  const offSale =
+    rows.length === 0 || settings.sales.enabled
+      ? null
+      : beforePaywall && !member && !holds
+        ? NOT_ON_SALE_YET
+        : NOT_ON_SALE_NOW;
+
   let mastheadLine: string | null = null;
   if (member?.starts) {
     mastheadLine = `Your membership starts ${member.starts} and runs through ${member.through}.`;
@@ -221,9 +296,9 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     mastheadLine = member.through
       ? `You have Beacon Plus through ${member.through}.`
       : "You have Beacon Plus. Your renewal is being processed.";
-  } else if (rows.length > 0 && !settings.sales.enabled) {
-    mastheadLine = NOT_ON_SALE_YET;
-  } else if (offered && monthly) {
+  } else if (offSale) {
+    mastheadLine = offSale;
+  } else if (monthly?.control && !holds) {
     mastheadLine = payments.card
       ? `From ${monthly.price} a month by card. Cancel any time and keep the days you paid for.`
       : `From ${monthly.price} a month with ${manualWords}, one payment for one period.`;
@@ -231,6 +306,22 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
 
   const stepMonth = ((season.stepFromMonth - season.startMonth + 12) % 12) || 12;
   const includedMonths = Array.from({ length: stepMonth }, (_, i) => monthName(((season.startMonth - 1 + i) % 12) + 1));
+
+  const seasonReview = hasMethod && input.plans.season !== undefined && reviewPrices.basic !== null;
+  const yearlyReview = hasMethod && input.plans.yearly !== undefined && reviewPrices.premium !== null;
+  const reviewIncluded =
+    seasonReview || yearlyReview
+      ? [
+          seasonReview ? "A season pass at full price comes with one Basic Review." : null,
+          yearlyReview ? "A yearly plan comes with one Premium Review." : null,
+          `We email you a code after you pay. It works on any team of yours for ${monthsWords(settings.perks.validMonths)}.`,
+          payments.card ? "You get a new one each time the plan renews." : null,
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : null;
+  const upgradeStarts = payments.card ? "it starts right away" : "it starts when we confirm your payment";
+  const passStarts = payments.card ? "starts right away" : "starts when we confirm your payment";
 
   const faq = [
     ...(beforePaywall && premium
@@ -243,11 +334,16 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       : []),
     {
       question: "Does my plan renew?",
-      answer: `Yes, when you pay by card. Monthly renews each month, the season pass renews every ${firstSeasonDay}, and yearly renews once a year. We email you before a season pass or yearly renewal with the date and the amount.`,
+      answer: !payments.card
+        ? "No. Each payment covers one period and does not renew. We email you before it ends so you can pay again."
+        : `Yes, when you pay by card. Monthly renews each month, the season pass renews every ${firstSeasonDay}, and yearly renews once a year. We email you before a season pass or yearly renewal with the date and the amount.`,
     },
     {
       question: "How do I cancel?",
       answer:
+        (payments.card
+          ? ""
+          : "A payment made now does not renew, so there is nothing to cancel. If you have a plan that renews by card, you can cancel it. ") +
         "Open Membership in My Beacon and choose Cancel renewal. It takes effect right away, nothing more is charged, and you keep your access through the last day you paid for.",
     },
     {
@@ -256,28 +352,36 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     },
     {
       question: "When does the season pass run?",
-      answer: `${firstSeasonDay} through ${lastSeasonDay}. ${passWaits ? `A pass bought today starts ${long(passStart)}. Once that season is under way, a pass` : "A pass bought during the season"} starts right away and ends ${lastSeasonDay}. From ${stepFrom} the price drops on the first of each month.`,
+      answer: `${firstSeasonDay} through ${lastSeasonDay}. ${passWaits ? `A pass bought today starts ${long(passStart)}. Once that season is under way, a pass` : "A pass bought during the season"} ${passStarts} and ends ${lastSeasonDay}. From ${stepFrom} the price drops on the first of each month.`,
     },
-    {
-      question: "Is the free review included if I buy mid-season?",
-      answer: `It is included in ${includedMonths.join(" and ")}. From ${stepFrom} the pass costs less and does not include the review. You can add a Basic Review at checkout, and you never pay more for it than its normal price.`,
-    },
+    ...(seasonReview
+      ? [
+          {
+            question: "Is the free review included if I buy mid-season?",
+            answer: `It is included in ${includedMonths.join(" and ")}. From ${stepFrom} the pass costs less and does not include the review. You can add a Basic Review at checkout, and you never pay more for it than its normal price.`,
+          },
+        ]
+      : []),
     {
       question: "Can I switch plans later?",
-      answer: `Yes. When you move up to a longer plan it starts right away, and the unused part of what you paid comes off the price. A season pass bought between seasons is different: it starts ${firstSeasonDay} with nothing taken off, and if your monthly plan renews by card you choose at checkout what happens to it until then. When you move to a shorter plan, the plan you have runs out first, and your membership page gives the date the new one starts.`,
+      answer: `Yes. When you move up to a longer plan ${upgradeStarts}, and the unused part of what you paid comes off the price. A season pass bought between seasons is different: it starts ${firstSeasonDay} with nothing taken off, and if your monthly plan renews by card you choose at checkout what happens to it until then. When you move to a shorter plan, the plan you have runs out first, and your membership page gives the date the new one starts.`,
     },
     ...(manualWords
       ? [
           {
             question: `Can I pay with ${manualWords}?`,
-            answer: `Yes. It is a one-time payment for one month, one season or one year, and it does not renew. We confirm these payments by hand, so access can take up to ${settings.manualActivationHours} hours to start. We email you before it ends so you can pay again.`,
+            answer: `Yes. It is a one-time payment for one month, one season or one year, and it does not renew. We confirm these payments by hand, so access can take up to ${hoursWords(settings.manualActivationHours)} to start. We email you before it ends so you can pay again.`,
           },
         ]
       : []),
-    {
-      question: "Will my price go up?",
-      answer: "A card plan keeps the renewal price it started with for as long as it keeps renewing.",
-    },
+    ...(payments.card
+      ? [
+          {
+            question: "Will my price go up?",
+            answer: "A card plan keeps the renewal price it started with for as long as it keeps renewing.",
+          },
+        ]
+      : []),
     {
       question: "What stays free?",
       answer:
@@ -302,7 +406,15 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   return {
     member,
     notice,
-    offSale: rows.length > 0 && !settings.sales.enabled ? NOT_ON_SALE_YET : null,
+    offSale,
+    accountNote:
+      rows.length === 0
+        ? null
+        : input.account === "failed"
+          ? "We could not check what your account already has, so these prices and dates are for a new membership. Checkout works out yours before you pay."
+          : holds
+            ? "These prices and dates are worked out for your account, counting what you already have."
+            : null,
     plans: rows,
     noPlans: rows.length === 0 ? NOT_ON_SALE_NOW : null,
     mastheadLine,
@@ -311,13 +423,13 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
         ? {
             lead: payments.card ? "Cards renew on their own. You can also " : "You can ",
             linkText: `pay with ${manualWords}`,
-            href: "/plus/checkout?plan=monthly&pay=manual",
+            href: `/plus/checkout?plan=${(monthly?.control ? monthly : rows.find((r) => r.control))?.plan}&pay=manual`,
           }
         : null,
-    reviewIncluded: `A season pass at full price comes with one Basic Review. A yearly plan comes with one Premium Review. We email you a code after you pay, it works on any team of yours for ${settings.perks.validMonths} months, and you get a new one each time the plan renews.`,
+    reviewIncluded,
     faq,
     close:
-      offered && monthly && !member
+      monthly?.control && !member && !holds
         ? {
             text: payments.card
               ? `Monthly is ${monthly.price} a month by card and renews until you cancel. Try it on every team you have.`

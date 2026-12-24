@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   communityRankingPaths,
+  membershipSitemapUrls,
   newestWeatherQuery,
   seasonPulseSitemapUrls,
   staticSitemapPaths,
@@ -45,6 +46,14 @@ describe("staticSitemapPaths", () => {
 
   it("lists the IDP rankings at the format boards' priority", () => {
     expect(staticSitemapPaths()).toContainEqual({ path: "/rankings/idp", priority: 0.8 });
+  });
+});
+
+describe("the Beacon Plus page", () => {
+  it("is listed only while memberships are on sale", () => {
+    expect(staticSitemapPaths().map((entry) => entry.path)).not.toContain("/plus");
+    expect(membershipSitemapUrls(false)).toEqual([]);
+    expect(membershipSitemapUrls(true).map((u) => u.loc)).toEqual([expect.stringMatching(/\/plus$/)]);
   });
 });
 

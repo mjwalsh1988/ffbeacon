@@ -189,9 +189,9 @@ describe("the choices themselves", () => {
 
   it("says what is in effect in one sentence, or nothing", () => {
     expect(describeChoices(EMPTY_CHOICES, 0, true)).toBeNull();
-    expect(describeChoices(EMPTY_CHOICES, 1, true)).toBe("In effect: 1 trade idea you passed on.");
+    expect(describeChoices(EMPTY_CHOICES, 1, true)).toBe("Your saved choices: 1 trade idea you passed on.");
     expect(describeChoices(set({ neverTradePlayerIds: ["a", "b"], neverTradeWithRosterIds: [2], direction: "rebuild" }), 0, true)).toBe(
-      "In effect: 2 players you will not trade, 1 team left out, and your plan to rebuild.",
+      "Your saved choices: 2 players you will not trade, 1 team left out, and your plan to rebuild.",
     );
   });
 });

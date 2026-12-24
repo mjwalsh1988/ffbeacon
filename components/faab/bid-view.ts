@@ -74,6 +74,8 @@ export type BidView = {
   injuredStarters: InjuredStarter[];
   positionalWar: LeagueFaabReport["positionalWar"];
   chopped: ChoppedRead | null;
+  /** False when the team belongs to an account the reader looked up. Wording only. */
+  ownTeam?: boolean;
   heat: { value: number; samples: number } | null;
   priorsFallback: string | null;
   /** What the reader has left to spend. */

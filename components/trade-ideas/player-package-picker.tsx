@@ -290,8 +290,11 @@ export function PlayerPackagePicker({
   );
 }
 
-/** "2 of 4 players picked." Spoken and written from the same sentence. */
+/**
+ * "1 of 4 players picked." Spoken and written from the same sentence. The noun
+ * follows the limit, which is the number it stands beside.
+ */
 function describeCount(count: number, max: number): string {
   if (count === 0) return "No players picked.";
-  return `${count} of ${max} ${count === 1 ? "player" : "players"} picked.`;
+  return `${count} of ${max} ${max === 1 ? "player" : "players"} picked.`;
 }

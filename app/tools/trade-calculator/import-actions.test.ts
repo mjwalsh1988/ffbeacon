@@ -243,6 +243,17 @@ describe("a looked-up username", () => {
     expect(fn("getSleeperLeagues")).toHaveBeenCalledWith("555", "2026");
   });
 
+  it("spends the reader's own limit before Sleeper is asked about any league", async () => {
+    kit.rpc = { data: false, error: null };
+    const slow = { ok: false, error: "Slow down a moment and try that again." };
+    expect(await listLeagueTrades("123", "555")).toEqual(slow);
+    expect(
+      await importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "4", lookupUserId: "555" }),
+    ).toEqual(slow);
+    expect(kit.rpcCalls).toHaveLength(2);
+    expect(fn("getSleeperLeagues")).not.toHaveBeenCalled();
+  });
+
   it("refuses an id that is not digits before anything else", async () => {
     for (const bad of ["", "5 5", "../x"]) {
       expect((await listLeagueTrades("123", bad)).ok).toBe(false);
@@ -278,7 +289,6 @@ describe("the rate-limit claim in the two metered import actions", () => {
     "loadSignalCheckSettings",
     "session",
     "loadSavedSleeperHandle",
-    "getSleeperLeagues",
   ];
   const REFUSED = { ok: false, error: "Slow down a moment and try that again." };
 
@@ -296,13 +306,13 @@ describe("the rate-limit claim in the two metered import actions", () => {
         expect(kit.events).toEqual([]);
       });
 
-      it("makes no claim for a league Sleeper does not list under the handle", async () => {
+      it("claims before asking about a league Sleeper does not list under the handle", async () => {
         fn("getSleeperLeagues").mockResolvedValue([sleeperLeague("999", "Other league")]);
         expect(await site.run()).toEqual({
           ok: false,
           error: "That league is not linked to your Sleeper account.",
         });
-        expect(kit.events).toEqual(BEFORE_CLAIM);
+        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`, "getSleeperLeagues"]);
       });
 
       it("refuses, without saying the league is not theirs, when Sleeper did not answer", async () => {
@@ -311,10 +321,17 @@ describe("the rate-limit claim in the two metered import actions", () => {
           ok: false,
           error: "Sleeper did not answer, so we could not check that league. Try again in a moment.",
         });
-        expect(kit.events).toEqual(BEFORE_CLAIM);
+        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`, "getSleeperLeagues"]);
       });
 
-      it(`claims ${site.bucket} at ${site.max} per 60 seconds after the cheap checks, and a refusal does no work`, async () => {
+      it("refuses a missing id fill the same way, before Sleeper is asked", async () => {
+        fn("loadSavedSleeperHandle").mockResolvedValue({ ...SAVED, sleeperUserId: null });
+        kit.rpc = { data: false, error: null };
+        expect(await site.run()).toEqual(REFUSED);
+        expect(kit.events).not.toContain("ensureSleeperUserId");
+      });
+
+      it(`claims ${site.bucket} at ${site.max} per 60 seconds before Sleeper is asked, and a refusal does no work`, async () => {
         kit.rpc = { data: false, error: null };
         expect(await site.run()).toEqual(REFUSED);
         expect(kit.onlyClaim()).toEqual(claimOf(site.bucket, site.max));
@@ -337,8 +354,30 @@ describe("the rate-limit claim in the two metered import actions", () => {
           ok: false,
           error: "Could not load that league from Sleeper.",
         });
-        expect(kit.events).toEqual([...BEFORE_CLAIM, `rpc:${site.bucket}`, "pulseLeague"]);
+        expect(kit.events).toEqual([
+          ...BEFORE_CLAIM,
+          `rpc:${site.bucket}`,
+          "getSleeperLeagues",
+          "pulseLeague",
+        ]);
       });
     });
   }
+});
+
+describe("a saved account that could not be read", () => {
+  it("asks for another try, and never for a username", async () => {
+    fn("loadSavedSleeperHandle").mockImplementation(async (_client: unknown, options?: { onReadFailed: () => void }) => {
+      options?.onReadFailed();
+      return null;
+    });
+    const unread = {
+      ok: false,
+      error: "We could not read your saved Sleeper account right now. Try again in a moment.",
+    };
+    expect(await listImportLeagues()).toEqual(unread);
+    expect(await listLeagueTrades("123456789")).toEqual(unread);
+    expect(kit.events).not.toContain("getSleeperLeagues");
+    expect(kit.events).not.toContain("pulseLeague");
+  });
 });

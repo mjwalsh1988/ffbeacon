@@ -17,7 +17,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: (path: string) => void h.revalidated.push(path) }));
 vi.mock("@/lib/rate-limit-actor", () => ({ resolveRateLimitActorKey: async () => "user:u1" }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedRefusal: async () => null }));
-vi.mock("@/lib/sleeper", () => ({ getSleeperUser: h.sleeper }));
+vi.mock("@/lib/sleeper", () => ({ lookupSleeperUser: h.sleeper }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: h.user } }) } }),
 }));
@@ -32,6 +32,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 
 const OPENS = "2027-01-22T15:00:00.000Z";
+const USER = { user_id: "777", username: "beacon", display_name: "Beacon Mike", avatar: "a" };
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -40,12 +41,7 @@ beforeEach(() => {
   h.rpc = [];
   h.revalidated = [];
   h.answer = { status: "saved", change: false, next_change_at: null };
-  h.sleeper.mockReset().mockResolvedValue({
-    user_id: "777",
-    username: "beacon",
-    display_name: "Beacon Mike",
-    avatar: "a",
-  });
+  h.sleeper.mockReset().mockResolvedValue({ status: "found", user: USER });
 });
 
 describe("saveSleeperHandle", () => {
@@ -87,12 +83,12 @@ describe("saveSleeperHandle", () => {
     expect(h.rpc[1].args.p_confirmed_id).toBe("777");
   });
 
-  it("gives the date a locked change opens, and says lookups still work", async () => {
+  it("gives the date and time a locked change opens, and says lookups still work", async () => {
     h.answer = { status: "locked", next_change_at: OPENS };
     const result = await saveSleeperHandle({ username: "beacon" });
     expect(result).toMatchObject({ ok: false, reason: "locked", nextChangeAt: OPENS });
     const { error } = result as { error: string };
-    expect(error).toContain("January 22, 2027");
+    expect(error).toContain("again on Jan 22, 2027, 10:00 AM EST.");
     expect(error).toContain("look up any username");
     expect(error).toContain("contact us");
   });
@@ -121,9 +117,39 @@ describe("saveSleeperHandle", () => {
     h.slot = false;
     expect(await saveSleeperHandle({ username: "beacon" })).toMatchObject({ reason: "rate-limited" });
     h.slot = true;
-    h.sleeper.mockResolvedValue(null);
-    expect(await saveSleeperHandle({ username: "beacon" })).toMatchObject({ reason: "not-found" });
+    h.sleeper.mockResolvedValue({ status: "not_found" });
+    expect(await saveSleeperHandle({ username: "beacon" })).toMatchObject({
+      reason: "not-found",
+      error: expect.stringContaining('no account called "beacon"'),
+    });
     expect(h.rpc).toEqual([]);
+  });
+
+  it.each([
+    ["gave no answer", () => h.sleeper.mockResolvedValue({ status: "failed" })],
+    ["threw", () => h.sleeper.mockRejectedValue(new Error("down"))],
+  ])("never says the account does not exist when the lookup %s", async (_, arrange) => {
+    arrange();
+    const result = await saveSleeperHandle({ username: "beacon" });
+    expect(result).toEqual({
+      ok: false,
+      reason: "failed",
+      error: "We could not reach Sleeper, so nothing was saved. Try again in a minute.",
+    });
+    expect(h.rpc).toEqual([]);
+  });
+
+  it("stores Sleeper's own username when a user id was typed", async () => {
+    h.sleeper.mockResolvedValue({ status: "found", user: { ...USER, username: "Beacon" } });
+    const result = await saveSleeperHandle({ username: "777" });
+    expect(result).toMatchObject({ ok: true, handle: { username: "beacon", sleeperUserId: "777" } });
+    expect(h.rpc[0].args.p_username).toBe("beacon");
+  });
+
+  it("keeps the typed username when Sleeper sends none it can use", async () => {
+    h.sleeper.mockResolvedValue({ status: "found", user: { ...USER, username: null } });
+    await saveSleeperHandle({ username: "beacon" });
+    expect(h.rpc[0].args.p_username).toBe("beacon");
   });
 });
 

@@ -23,16 +23,25 @@ describe("PlusHomeStrip", () => {
 });
 
 describe("PlusOverviewBlock", () => {
-  const props = { startDate: date, monthlyCents: 777, teamName: "Owls", grade: "6", gamePlanHref: "/g" };
+  const props = { startDate: date, monthlyCents: 777, teamName: "Owls", grade: "6", gradedAt: "2027-01-15T12:00:00Z", gamePlanHref: "/g" };
   it("renders both variants, the price and the /plus link", () => {
     const after = html(<PlusOverviewBlock {...props} variant="after" />);
-    expect(after).toContain("Owls grades 6 out of 10");
+    expect(after).toContain("Owls graded 6 out of 10 on January 15, 2027");
+    expect(after).toContain("Changes made since then are not counted.");
     expect(after).toContain("from $7.77 a month");
     expect(after).toContain('href="/plus"');
     const before = html(<PlusOverviewBlock {...props} variant="before" headingLevel="h3" />);
     expect(before).toContain("It is free until February 1, 2027, then it is part of Beacon Plus.");
     expect(before).toContain('href="/plus"');
     expect(before).toContain("<h3");
+  });
+});
+
+describe("PlusOverviewBlock's grade", () => {
+  const props = { startDate: date, monthlyCents: 777, teamName: "Owls", gamePlanHref: "/g", variant: "after" as const };
+  it("is not called current without a date, and nothing is said of one there is not", () => {
+    expect(html(<PlusOverviewBlock {...props} grade="6" />)).toContain("Owls graded 6 out of 10 when we last checked");
+    expect(html(<PlusOverviewBlock {...props} grade={null} />)).not.toContain("Changes made since then");
   });
 });
 

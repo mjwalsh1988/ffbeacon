@@ -39,6 +39,7 @@ import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
 } from "@/lib/sleeper-handle/resolve";
+import { ACCOUNT_UNREAD_RETRY } from "@/lib/sleeper-handle/types";
 import { LOOKUP_THROTTLED_MESSAGE } from "@/lib/on-the-clock/lookup-failure";
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -126,7 +127,13 @@ async function resolveConnectIdentity(
     const suspended = await suspendedRefusal();
     if (suspended) return { ok: false, reason: "suspended", error: suspended };
     const supabase = await createClient();
-    const saved = await loadSavedSleeperHandle(supabase);
+    let accountUnread = false;
+    const saved = await loadSavedSleeperHandle(supabase, {
+      onReadFailed: () => void (accountUnread = true),
+    });
+    if (accountUnread) {
+      return { ok: false, reason: "lookup-failed", error: ACCOUNT_UNREAD_RETRY };
+    }
     if (!saved) {
       return {
         ok: false,

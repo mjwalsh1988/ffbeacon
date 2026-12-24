@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { loadSleeperHandleForUser } from "@/lib/sleeper-handle/resolve";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
 import { formatMoney } from "@/lib/commerce/constants";
-import { lookupCustomers } from "@/lib/commerce/customers";
+import { lookupCustomersStrict } from "@/lib/commerce/customers";
 import { isoToEasternLocal } from "@/lib/commerce/eastern-input";
 import { TEAM_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import { loadCustomerHistory, loadOrderForAdmin } from "@/lib/commerce/orders";
@@ -53,6 +53,8 @@ import { StatusChip } from "@/components/commerce/status-chip";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Order" };
+
+const UNREAD = "Could not be read just now";
 
 const LINK =
   "inline-flex min-h-11 items-center break-all font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -121,11 +123,11 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   const { order, events, messages, deliverables } = detail;
 
   const [customers, history, handle] = await Promise.all([
-    lookupCustomers(admin, [order.user_id]),
+    lookupCustomersStrict(admin, [order.user_id]).catch(() => null),
     loadCustomerHistory(admin, order.user_id, order.id),
     order.user_id ? loadSleeperHandleForUser(admin, order.user_id) : null,
   ]);
-  const customer = order.user_id ? customers.get(order.user_id) : undefined;
+  const customer = order.user_id ? customers?.get(order.user_id) : undefined;
 
   const now = new Date();
   const dispute = disputeChip(order.dispute_status);
@@ -152,7 +154,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   let creditGiven: CreditAlreadyGiven | "unavailable" | null = null;
   if (membership) {
     try {
-      notices = await loadMembershipNotices(admin, order.id);
+      notices = await loadMembershipNotices(admin, order, now);
     } catch (err) {
       console.error("[orders] membership events read failed", order.id, err);
       notices = null;
@@ -181,10 +183,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
       : null;
   const snapshot = team?.blueprint ?? null;
   // Admin checked above. The full view is never on the order row for new orders.
-  const view = team ? await loadOrderBlueprintView(admin, order.id, team.blueprint?.view) : null;
+  const stored = team ? await loadOrderBlueprintView(admin, order.id, team.blueprint?.view) : null;
+  const viewUnread = stored === "unavailable";
+  const view = stored === "unavailable" ? null : stored;
   const choices = team ? await loadOrderChoices(admin, order.id) : null;
   const record = view?.header.record;
-  const standing = view?.standing.status?.label ?? snapshot?.statusLabel;
+  const standing =
+    view?.standing.status?.label ?? snapshot?.statusLabel ?? (viewUnread ? UNREAD : undefined);
   const notes = events
     .filter((e) => e.kind === "note" && !e.visible_to_customer)
     .reverse()
@@ -216,14 +221,18 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Panel id="customer" title="Customer">
             <dl>
-              <Leader label="Name">{customer?.displayName ?? "Deleted account"}</Leader>
+              <Leader label="Name">
+                {customers ? (customer?.displayName ?? "Deleted account") : UNREAD}
+              </Leader>
               <Leader label="Email">
                 {customer?.email ? (
                   <a href={`mailto:${customer.email}`} className={LINK}>
                     {customer.email}
                   </a>
-                ) : (
+                ) : customers ? (
                   "No address"
+                ) : (
+                  UNREAD
                 )}
               </Leader>
               {handle && <Leader label="Sleeper">@{handle.username}</Leader>}
@@ -305,7 +314,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
 
           {membership && (
             <Panel id="membership" title="Membership">
-              <MembershipOrderNotices orderId={order.id} notices={notices} late={late} />
+              <MembershipOrderNotices
+                orderId={order.id}
+                userId={order.user_id}
+                notices={notices}
+                late={late}
+              />
               <dl>
                 <Leader label="Plan">{membershipPlanName(membership.plan)}</Leader>
                 {access && <Leader label={access.label}>{access.value}</Leader>}
@@ -357,6 +371,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 {record && (
                   <Leader label="Record">{`${record.wins}-${record.losses}${record.ties ? `-${record.ties}` : ""}`}</Leader>
                 )}
+                {/* An order with no Game Plan never had a stored record to read. */}
+                {viewUnread && snapshot && <Leader label="Record">{UNREAD}</Leader>}
                 <Leader label="Format">{team.formatDisplay}</Leader>
                 <Leader label="Values">{team.sourceDisplay}</Leader>
                 {snapshot ? (

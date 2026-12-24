@@ -46,9 +46,17 @@ export interface SettingsDraft {
 
 export type FieldErrors = Record<string, string>;
 
+/** Asked before a new paywall date is saved while sold memberships stand. */
+export interface DateChangeQuestion {
+  /** Sent back to agree. It names the dates and the counts that were shown. */
+  key: string;
+  title: string;
+  body: string;
+}
+
 export type SaveMembershipSettingsResult =
   | { ok: true; message: string; draft: SettingsDraft }
-  | { ok: false; error: string; fieldErrors?: FieldErrors };
+  | { ok: false; error: string; fieldErrors?: FieldErrors; question?: DateChangeQuestion };
 
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 

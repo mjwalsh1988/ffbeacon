@@ -75,6 +75,8 @@ const MAX_QUERY = 100;
  */
 const RESULT_LIMIT = 10;
 
+const PLAYERS = { one: "player", many: "players" };
+
 /**
  * Memoized. The parent sets state constantly (searching, paging, saving,
  * passing) and none of it changes this component's props, so without it every
@@ -93,6 +95,8 @@ export const PlayerPicker = memo(function PlayerPicker({
   excludeIds,
   resultVerb = "Choose",
   addButtonName,
+  noun = PLAYERS,
+  describedBy,
 }: {
   label: string;
   hint: string;
@@ -168,6 +172,14 @@ export const PlayerPicker = memo(function PlayerPicker({
    * "to players I will not trade". `value` is not used in this mode.
    */
   addButtonName?: string;
+  /**
+   * What the list holds, for the count and the "no match" sentences. A list
+   * that also holds draft picks is not a list of players. Pass a constant: this
+   * component is memoized.
+   */
+  noun?: { one: string; many: string };
+  /** Id of text about the whole control, such as why the last answer was refused. */
+  describedBy?: string;
 }) {
   const adding = addButtonName !== undefined;
   const [pending, setPending] = useState("");
@@ -246,17 +258,17 @@ export const PlayerPicker = memo(function PlayerPicker({
    */
   const status = (() => {
     if (!filtering) {
-      return `${total} ${total === 1 ? "player" : "players"} in the list.`;
+      return `${total} ${total === 1 ? noun.one : noun.many} in the list.`;
     }
     if (matched.length === 0) {
       return selected
-        ? "No players match. Only your current pick is left in the list."
-        : `No players match. Only the ${anyLabel} option is left in the list.`;
+        ? `No ${noun.many} match. Only your current pick is left in the list.`
+        : `No ${noun.many} match. Only the ${anyLabel} option is left in the list.`;
     }
     const kept = shown.length > matched.length ? ", plus your current pick" : "";
     return matched.length === 1
-      ? `1 of ${total} players matches${kept}.`
-      : `${matched.length} of ${total} players match${kept}.`;
+      ? `1 of ${total} ${noun.many} matches${kept}.`
+      : `${matched.length} of ${total} ${noun.many} match${kept}.`;
   })();
 
   /**
@@ -325,7 +337,7 @@ export const PlayerPicker = memo(function PlayerPicker({
     // form hears "Find a player to get, edit" then "Player you want, combo box"
     // and has no way to know the first narrows the second; a reader arriving at
     // the select from a form-controls list never learns the filter exists.
-    <div role="group" aria-labelledby={groupId}>
+    <div role="group" aria-labelledby={groupId} aria-describedby={describedBy}>
       <span id={groupId} className="sr-only">
         {label}
       </span>
@@ -468,7 +480,7 @@ export const PlayerPicker = memo(function PlayerPicker({
             // player you want. The screen reader user was told and they were
             // not.
             <p className="py-3 text-[15px] text-ink-muted">
-              No players match that. Try a surname, or a team.
+              No {noun.many} match that. Try a surname, or a team.
             </p>
           ) : (
             <ul

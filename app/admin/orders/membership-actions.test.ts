@@ -5,20 +5,29 @@ const markPaidIfWon = vi.fn();
 const recordRefund = vi.fn();
 const readOrder = vi.fn();
 const saveCoupon = vi.fn();
-let tables: Record<string, { data?: unknown; error?: { message: string } | null }> = {};
+const lookupCustomersStrict = vi.fn();
+type Answer = { data?: unknown; error?: { message: string; code?: string } | null };
+let tables: Record<string, Answer> = {};
+/** What an insert answers, when it differs from a read of the same table. */
+let inserts: Record<string, Answer> = {};
+/** What a delete answers. */
+let deletes: Record<string, Answer> = {};
 let rpcResult: { data: unknown; error: { message: string } | null } = { data: [], error: null };
 let writes: Array<{ table: string; op: string; value: unknown }> = [];
 
 function query(table: string) {
-  const result = () => ({ data: null, error: null, ...tables[table] });
+  let answer = () => tables[table];
+  const result = () => ({ data: null, error: null, ...answer() });
   const builder: Record<string, unknown> = {
     then: (resolve: (v: unknown) => unknown) => resolve(result()),
     maybeSingle: async () => result(),
   };
   for (const name of ["select", "eq", "in", "limit", "order"]) builder[name] = () => builder;
-  for (const op of ["insert", "update"]) {
+  for (const op of ["insert", "update", "delete"]) {
     builder[op] = (value: unknown) => {
       writes.push({ table, op, value });
+      if (op === "insert") answer = () => inserts[table] ?? { data: { id: "new" } };
+      if (op === "delete") answer = () => deletes[table];
       return builder;
     };
   }
@@ -37,11 +46,15 @@ vi.mock("@/lib/commerce/orders", () => ({
   readOrder,
   markPaidIfWon,
   recordRefund,
-  customerEmailFor: async () => "buyer@example.com",
   createOrder: vi.fn(),
   emailCustomer: vi.fn(),
   insertEvent: vi.fn(),
   sendReceipt: vi.fn(),
+}));
+vi.mock("@/lib/commerce/customers", async (original) => ({
+  ...(await original<typeof import("@/lib/commerce/customers")>()),
+  lookupCustomers: async () => new Map(),
+  lookupCustomersStrict,
 }));
 vi.mock("@/lib/commerce/settings", () => ({
   loadCommerceSettings: async () => ({ payments: { manualExpiryDays: 7 } }),
@@ -87,7 +100,12 @@ function order(over: Record<string, unknown> = {}, context: Record<string, unkno
 beforeEach(() => {
   vi.clearAllMocks();
   tables = {};
+  inserts = {};
+  deletes = {};
   writes = [];
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_abc123");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  lookupCustomersStrict.mockResolvedValue(new Map([["u1", { email: "buyer@example.com" }]]));
   rpcResult = { data: [], error: null };
   sendEmail.mockResolvedValue({ ok: true, id: "e1" });
   markPaidIfWon.mockResolvedValue({ won: true, followUp: async () => {} });
@@ -130,12 +148,48 @@ describe("sendLatePaymentEmailAction", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it("records nothing when the send fails", async () => {
+  it("claims before it sends, so a second tab sends nothing", async () => {
+    readOrder.mockResolvedValue(order());
+    tables.membership_events = { data: [] };
+    let before: string[] = [];
+    sendEmail.mockImplementation(async () => {
+      before = writes.map((w) => w.op);
+      return { ok: true, id: "e1" };
+    });
+    expect((await actions.sendLatePaymentEmailAction(ID)).ok).toBe(true);
+    expect(before).toEqual(["insert"]);
+    inserts.membership_events = { data: null, error: { message: "duplicate", code: "23505" } };
+    expect(await actions.sendLatePaymentEmailAction(ID)).toEqual({
+      ok: false,
+      error: "This email was already sent.",
+    });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing when the claim cannot be written, or the address cannot be read", async () => {
+    readOrder.mockResolvedValue(order());
+    tables.membership_events = { data: [] };
+    inserts.membership_events = { data: null, error: { message: "down" } };
+    expect(await actions.sendLatePaymentEmailAction(ID)).toMatchObject({
+      error: expect.stringContaining("nothing was sent"),
+    });
+    lookupCustomersStrict.mockRejectedValue(new Error("down"));
+    expect(await actions.sendLatePaymentEmailAction(ID)).toMatchObject({
+      error: expect.stringContaining("could not read the account's email address"),
+    });
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("gives the claim back when the send fails, and says so when it cannot", async () => {
     readOrder.mockResolvedValue(order());
     tables.membership_events = { data: [] };
     sendEmail.mockResolvedValue({ ok: false, skipped: false, error: "bounced" });
-    expect((await actions.sendLatePaymentEmailAction(ID)).ok).toBe(false);
-    expect(writes).toEqual([]);
+    expect(await actions.sendLatePaymentEmailAction(ID)).toEqual({ ok: false, error: "bounced" });
+    expect(writes.map((w) => w.op)).toEqual(["insert", "delete"]);
+    deletes.membership_events = { error: { message: "down" } };
+    expect(await actions.sendLatePaymentEmailAction(ID)).toMatchObject({
+      error: expect.stringContaining("it was not"),
+    });
   });
 
   it("refuses an order that was not moved to a later season", async () => {
@@ -155,6 +209,36 @@ describe("confirming a card membership by hand", () => {
       value: { context: { autoRenew: false, renewsAt: null, renewalCents: null } },
     });
     expect(markPaidIfWon).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the key in use", "sk_test_abc123", {}, false],
+    ["the key in use", "sk_live_abc123", {}, true],
+    ["the session it opened", "sk_live_abc123", { stripe_session_id: "cs_test_1" }, false],
+    ["what Stripe reported", "sk_live_abc123", { livemode: false }, false],
+    ["the key in use, for a free order", "sk_test_abc123", { payment_method: "complimentary" }, false],
+    ["nothing, for PayPal", "sk_test_abc123", { payment_method: "paypal" }, null],
+  ])("marks real or test money by %s (%s)", async (_by, key, over, livemode) => {
+    vi.stubEnv("STRIPE_SECRET_KEY", key);
+    readOrder.mockResolvedValue(order({ payment_status: "unpaid", livemode: null, ...over }));
+    await actions.confirmManualPaymentAction(ID, "");
+    expect(markPaidIfWon.mock.calls[0][3]).toMatchObject({ livemode });
+  });
+
+  it("says whether the payment gave access", async () => {
+    readOrder.mockResolvedValue(order({ payment_status: "unpaid", payment_method: "paypal" }));
+    const confirm = () => actions.confirmManualPaymentAction(ID, "");
+    expect(await confirm()).toMatchObject({
+      ok: true,
+      message: expect.stringContaining("It gave no access."),
+    });
+    tables.membership_periods = { data: { ends_at: "2029-02-01T05:00:00Z", revoked_at: null } };
+    expect(await confirm()).toEqual({ ok: true, message: "Payment confirmed." });
+    tables.membership_periods = { error: { message: "down" } };
+    expect(await confirm()).toMatchObject({
+      ok: true,
+      message: expect.stringContaining("could not check"),
+    });
   });
 
   it("puts renewal back when the payment was not recorded", async () => {
@@ -226,6 +310,42 @@ describe("refunding time an upgrade credited", () => {
     tables.membership_periods = { error: { message: "down" } };
     expect((await actions.recordRefundAction(ID, 4499, "", false)).ok).toBe(false);
     expect(recordRefund).not.toHaveBeenCalled();
+  });
+});
+
+describe("canceling an unpaid membership order", () => {
+  it("refuses a renewal, whose card may already have been charged", async () => {
+    const unpaid = { payment_status: "unpaid", stripe_invoice_id: "in_1" };
+    readOrder.mockResolvedValue(order(unpaid, { renewal: true }));
+    expect(await actions.cancelOrderAction(ID, "", false)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("may already have been charged"),
+    });
+    expect(writes).toEqual([]);
+  });
+
+  it("cancels any other", async () => {
+    readOrder.mockResolvedValue(order({ payment_status: "unpaid" }));
+    tables.orders = { data: { id: ID } };
+    expect((await actions.cancelOrderAction(ID, "", false)).ok).toBe(true);
+    expect(writes[0]).toMatchObject({ table: "orders", value: { payment_status: "cancelled" } });
+  });
+});
+
+describe("finding a customer for a new order", () => {
+  it("keeps a failed search apart from no match", async () => {
+    rpcResult = { data: null, error: { message: "down" } };
+    expect(await actions.searchCustomersAction("buyer")).toEqual({
+      ok: false,
+      error: "The search could not be completed. Try again.",
+    });
+    rpcResult = { data: [], error: null };
+    expect(await actions.searchCustomersAction("buyer")).toEqual({ ok: true, matches: [] });
+    rpcResult = { data: [{ user_id: "u1", email: "buyer@example.com" }], error: null };
+    expect(await actions.searchCustomersAction("buyer")).toMatchObject({
+      ok: true,
+      matches: [{ userId: "u1", email: "buyer@example.com" }],
+    });
   });
 });
 

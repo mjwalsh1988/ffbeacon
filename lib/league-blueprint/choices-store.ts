@@ -10,11 +10,14 @@ import "server-only";
  * Plan is free), and the roster is proven to be theirs (lib/membership/own-team.ts).
  * A team that cannot be proven is refused.
  *
- * Rows are read and written with the reader's own session client, so the row
- * policies on game_plan_choices are the second line behind that check.
+ * A member's rows are READ with their own session client, so the select policy on
+ * game_plan_choices is a second line behind that check. They are WRITTEN with the
+ * service role client only: a signed-in account has no write access to the table,
+ * so nothing can be stored without passing the checks here and in the save action.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import type { Database, Json } from "@/lib/database.types";
 import { isPickSeasonSpent } from "@/lib/league-pick-position";
 import { getMembershipAccess } from "@/lib/membership/access";
@@ -27,7 +30,7 @@ import { startingSlots } from "@/lib/power-pulse/lineup";
 import { PULSE_SLOT_ELIGIBILITY } from "@/lib/power-pulse/types";
 import { createClient } from "@/lib/supabase/server";
 import { formatTeamLabel } from "@/lib/team-label";
-import { loadDeclinedKeys } from "@/lib/trade-finder-declines";
+import { readDeclinedKeys } from "@/lib/trade-finder-declines";
 import { pickRoundLabel } from "@/lib/trade-ideas/pick-label";
 import type { TradeFinderLeague } from "@/lib/trade-finder-data";
 import type { TradeLimits } from "@/lib/trade-finder/types";
@@ -56,16 +59,24 @@ export type ChoicesAccess =
   | { ok: true; userId: string; rosterIds: readonly number[] }
   | {
       ok: false;
-      /** "unknown-team" is no saved Sleeper account. "team-unread" is a read that failed. */
-      reason: "signed-out" | "not-member" | "not-own-team" | "unknown-team" | "team-unread";
+      /**
+       * "unknown-team" is no saved Sleeper account. "team-unread" and
+       * "access-unread" are reads that failed: the team, or the membership.
+       */
+      reason: "signed-out" | "not-member" | "not-own-team" | "unknown-team" | "team-unread" | "access-unread";
     };
 
 /** May this account set choices for this roster? `leagueRowId` is leagues.id. */
 export async function choicesAccess(leagueRowId: string, rosterId: number): Promise<ChoicesAccess> {
-  const { userId } = await getMembershipAccess();
-  if (!userId) return { ok: false, reason: "signed-out" };
   const reader = await loadGamePlanReader(leagueRowId);
-  if (reader.kind === "not-member") return { ok: false, reason: "not-member" };
+  // The reader names the account it has proven. Asking for it again would repeat
+  // those reads in a server action, where React's cache() keeps nothing.
+  const { userId, checkFailed } =
+    reader.kind === "member" || reader.kind === "admin"
+      ? { userId: reader.userId, checkFailed: undefined }
+      : await getMembershipAccess();
+  if (!userId) return { ok: false, reason: checkFailed ? "access-unread" : "signed-out" };
+  if (reader.kind === "not-member") return { ok: false, reason: reader.checkFailed ? "access-unread" : "not-member" };
   const team = reader.kind === "free" ? await loadOwnTeam(leagueRowId) : reader.team;
   if (team.status === "unknown") {
     return { ok: false, reason: team.reason === "failed" ? "team-unread" : "unknown-team" };
@@ -132,9 +143,12 @@ export async function readChoices(client: SessionClient | Client, key: RowKey): 
  * Writes the whole row, but only over the version it was worked out from (null
  * when there was no row). False when another tab saved in between: read again
  * and redo the change.
+ *
+ * Service role, so nothing in the database checks who is asking. The caller must
+ * hold an ok choicesAccess for this very account, league and roster.
  */
 export async function writeChoices(
-  session: SessionClient,
+  admin: Client,
   key: RowKey,
   choices: GamePlanChoices,
   version: string | null,
@@ -142,14 +156,14 @@ export async function writeChoices(
   const row = { ...toRow(choices), updated_at: new Date().toISOString() };
   const { data, error } =
     version === null
-      ? await session
+      ? await admin
           .from("game_plan_choices")
           .upsert(
             { user_id: key.userId, league_id: key.leagueRowId, roster_id: key.rosterId, ...row },
             { onConflict: "user_id,league_id,roster_id", ignoreDuplicates: true },
           )
           .select("id")
-      : await session
+      : await admin
           .from("game_plan_choices")
           .update(row)
           .eq("user_id", key.userId)
@@ -285,16 +299,51 @@ function previousLeagueId(metadata: unknown): string | null {
   return typeof id === "string" && /^[1-9]\d{0,19}$/.test(id) ? id : null;
 }
 
-/** Pure: last season's choices, less anything that is no longer true in the new league. */
-export function carryChoices(old: GamePlanChoices, options: ChoiceOptions, rosterId: number): GamePlanChoices {
+type ManagedRoster = { sleeper_roster_id: number; owner_user_id: string | null };
+
+/**
+ * Pure: last season's roster ids, each with the id the same manager has now. A
+ * renewed league can renumber its rosters, so a number alone proves nothing. A
+ * manager who left, or a team with no owner, is absent.
+ */
+export function rostersByManager(then: readonly ManagedRoster[], now: readonly ManagedRoster[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const { sleeper_roster_id: old, owner_user_id: owner } of then) {
+    if (!owner || then.filter((r) => r.owner_user_id === owner).length !== 1) continue;
+    const theirs = now.filter((r) => r.owner_user_id === owner);
+    if (theirs.length === 1) out.set(old, theirs[0].sleeper_roster_id);
+  }
+  return out;
+}
+
+/**
+ * Pure: last season's choices, less anything that is no longer true in the new
+ * league. `rosterNow` turns an old roster id into the new one: a team left out
+ * and the team a kept pick came from follow the manager, and are dropped when
+ * the manager is not in it.
+ */
+export function carryChoices(
+  old: GamePlanChoices,
+  options: ChoiceOptions,
+  rosterId: number,
+  rosterNow: ReadonlyMap<number, number>,
+): GamePlanChoices {
   const holder = new Map(options.players.map((p) => [p.id, p.rosterId]));
   const picks = new Set(options.picks.map((p) => p.key));
   const teams = new Set(options.teams.map((t) => t.rosterId));
   return {
     neverTradePlayerIds: old.neverTradePlayerIds.filter((id) => holder.get(id) === rosterId),
-    neverTradePickKeys: old.neverTradePickKeys.filter((k) => picks.has(k)),
+    neverTradePickKeys: old.neverTradePickKeys
+      .map((k) => {
+        const cut = k.lastIndexOf(":") + 1;
+        return `${k.slice(0, cut)}${rosterNow.get(Number(k.slice(cut))) ?? ""}`;
+      })
+      .filter((k) => picks.has(k)),
     neverTargetPlayerIds: old.neverTargetPlayerIds.filter((id) => holder.get(id) !== rosterId),
-    neverTradeWithRosterIds: old.neverTradeWithRosterIds.filter((id) => teams.has(id)),
+    neverTradeWithRosterIds: old.neverTradeWithRosterIds.flatMap((id) => {
+      const now = rosterNow.get(id);
+      return now !== undefined && teams.has(now) ? [now] : [];
+    }),
     direction: options.isDynasty ? old.direction : null,
     wantPositions: old.wantPositions.filter((p) => options.positions.includes(p)),
   };
@@ -309,6 +358,10 @@ export function carryChoices(old: GamePlanChoices, options: ChoiceOptions, roste
  * renumbered its rosters has no such row, so the only row may follow instead,
  * but only when the account ran one team then and runs one now. With two teams
  * there is no telling whose choices they are.
+ *
+ * This writes while a page loads. It runs only after choicesAccess, it stores
+ * only what carryChoices keeps of the account's own old row, and it can add one
+ * row per team and never change one, so it needs no rate limit of its own.
  */
 async function carryForward(
   admin: Client,
@@ -316,7 +369,7 @@ async function carryForward(
   key: RowKey,
   league: ChoiceLeague,
   rosterIds: readonly number[],
-): Promise<StoredChoices | null> {
+): Promise<{ choices: GamePlanChoices; version: string | null } | null> {
   const previous = previousLeagueId(league.metadata);
   if (!previous) return null;
   const { data, error } = await session
@@ -337,9 +390,22 @@ async function carryForward(
 
   const options = await loadChoiceOptions(admin, league, key.rosterId);
   if (!options.players.some((p) => p.rosterId === key.rosterId)) return null;
-  const carried = carryChoices(old, options, key.rosterId);
+  const managers = await admin
+    .from("rosters")
+    .select("league_id, sleeper_roster_id, owner_user_id")
+    .in("league_id", [row.league_id, key.leagueRowId]);
+  if (managers.error) throw new Error(`rosters managers: ${managers.error.message}`);
+  const rosterNow = rostersByManager(
+    managers.data.filter((r) => r.league_id === row.league_id),
+    managers.data.filter((r) => r.league_id === key.leagueRowId),
+  );
+  // Their own team is already proven, a co-owned one included.
+  rosterNow.set(row.roster_id, key.rosterId);
+  const carried = carryChoices(old, options, key.rosterId, rosterNow);
+  // A suspended account saves nothing. It still sees its own choices.
+  if (await suspendedRefusal()) return { choices: carried, version: null };
   // Another tab may have saved first. Theirs stands.
-  await writeChoices(session, key, carried, null);
+  await writeChoices(admin, key, carried, null);
   const stored = await readChoices(session, key);
   if (!stored) throw new Error("game_plan_choices carry was not stored");
   return stored;
@@ -371,7 +437,11 @@ export async function readCustomerChoices(
   const passes = passed.count ?? 0;
   if (isEmptyChoices(choices) && passes === 0) return null;
 
-  const handle = await loadSleeperHandleForUser(admin, userId);
+  let accountUnread = false;
+  const handle = await loadSleeperHandleForUser(admin, userId, {
+    onReadFailed: () => void (accountUnread = true),
+  });
+  if (accountUnread) throw new Error("the customer's saved Sleeper account could not be read");
   if (!handle?.sleeperUserId) throw new Error("the customer's Sleeper account is not known");
   const { data, error } = await admin
     .from("rosters")
@@ -411,7 +481,7 @@ export async function savedDealLimits(admin: Client, league: TradeFinderLeague):
 export type MemberChoices =
   /** Not this account's team, not entitled, or a season that is over: nothing is offered. */
   | { kind: "none" }
-  /** The team or its saved choices could not be read, so choices may exist that are not applied. */
+  /** The membership, the team or its saved choices could not be read, so choices may exist that are not applied. */
   | { kind: "failed" }
   | {
       kind: "ready";
@@ -422,18 +492,29 @@ export type MemberChoices =
       version: string | null;
     };
 
-/** Never throws. */
-export async function loadMemberChoices(admin: Client, league: ChoiceLeague, rosterId: number): Promise<MemberChoices> {
+/**
+ * Never throws. `proven` is this request's own choicesAccess answer for this same
+ * league and roster, for a caller that has just asked.
+ */
+export async function loadMemberChoices(
+  admin: Client,
+  league: ChoiceLeague,
+  rosterId: number,
+  proven?: ChoicesAccess,
+): Promise<MemberChoices> {
   if (isFrozenSeason(String(league.season ?? ""))) return { kind: "none" };
   try {
-    const access = await choicesAccess(league.id, rosterId);
-    if (!access.ok) return { kind: access.reason === "team-unread" ? "failed" : "none" };
+    const access = proven ?? (await choicesAccess(league.id, rosterId));
+    if (!access.ok) {
+      const unread = access.reason === "team-unread" || access.reason === "access-unread";
+      return { kind: unread ? "failed" : "none" };
+    }
     const { userId } = access;
     const session = await createClient();
     const key = { userId, leagueRowId: league.id, rosterId };
     const [stored, passedKeys] = await Promise.all([
       readChoices(session, key),
-      loadDeclinedKeys(session, league.sleeper_league_id),
+      readDeclinedKeys(session, league.sleeper_league_id),
     ]);
     const kept = stored ?? (await carryForward(admin, session, key, league, access.rosterIds));
     return { kind: "ready", userId, choices: kept?.choices ?? EMPTY_CHOICES, passedKeys, version: kept?.version ?? null };

@@ -55,7 +55,7 @@ import {
   gateRenderPlan,
 } from "@/components/sleeper-handle/handle-gate";
 import type { IdentityCardStatus } from "@/components/sleeper-handle/identity-card";
-import type { HandleGateState } from "@/lib/sleeper-handle/types";
+import { gateHandle, type HandleGateState } from "@/lib/sleeper-handle/types";
 import {
   connectBreakdownLeagues,
   syncBreakdownLeague,
@@ -103,6 +103,8 @@ export function LeaguePanel({
   const [username, setUsername] = useState("");
   const [season, setSeason] = useState(defaultSeason);
   const [leagues, setLeagues] = useState<BreakdownLeague[] | null>(null);
+  /** Whose leagues those are and which season they were read for. */
+  const [listFor, setListFor] = useState<{ username: string; season: string } | null>(null);
   const [sleeperUserId, setSleeperUserId] = useState<string | null>(null);
   const [picked, setPicked] = useState<string>("");
   /** The league currently being pulled from Sleeper, so only its row spins. */
@@ -112,8 +114,10 @@ export function LeaguePanel({
    * hit that finishes in one query, so it is not announced as a Sleeper read.
    */
   const [syncingHeld, setSyncingHeld] = useState(false);
-  /** The lookup failed. In saved mode this is what opens the form. */
+  /** The saved lookup failed. This is what opens the form. */
   const [connectError, setConnectError] = useState<string | null>(null);
+  /** A username the reader typed failed. Said beside the box it was typed in. */
+  const [typedError, setTypedError] = useState<string | null>(null);
   /**
    * True when the last failure is one that trying again can fix: the rate
    * limit, or a saved-handle lookup Sleeper did not answer.
@@ -130,7 +134,11 @@ export function LeaguePanel({
   // page load. The card that replaces this one takes focus by its id.
   const [pending, setPending] = useFullPageLoad();
   const [connecting, setConnecting] = useState(false);
-  const listRef = useRef<HTMLDivElement | null>(null);
+  /** The lookup that is out is a username the reader typed, not the saved one. */
+  const [loadingTyped, setLoadingTyped] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const usernameRef = useRef<HTMLInputElement | null>(null);
   /**
    * True only when the reader pressed something to get this list.
    *
@@ -141,26 +149,43 @@ export function LeaguePanel({
    */
   const shiftFocusRef = useRef(false);
 
-  // Move focus to the results once they arrive so a screen reader lands on the
-  // list it just asked for rather than staying on the submit button.
+  const savedName = gateHandle(handleGate)?.username ?? null;
+  // A lookup never changes the saved account, so "your" is only said of a list
+  // that belongs to it. Everybody else's is named.
+  const theirName =
+    listFor && listFor.username.toLowerCase() !== savedName?.toLowerCase()
+      ? listFor.username
+      : null;
+
+  // Move focus to the list's heading once it arrives, so a screen reader hears
+  // whose leagues these are rather than staying on the submit button.
   useEffect(() => {
     if (!shiftFocusRef.current) return;
     if (leagues && leagues.length > 0) {
       shiftFocusRef.current = false;
-      listRef.current?.focus();
+      headingRef.current?.focus();
     }
   }, [leagues]);
 
+  const connectRun = useRef(0);
   const runConnect = useCallback(
     async (
       input: { username: string } | { saved: true },
       forSeason: string,
     ) => {
-      setConnectError(null);
-      setConnectRetryable(false);
+      // The list on screen stays, still named for whoever it belongs to, until
+      // another one arrives. A misspelled name then costs the reader nothing.
+      const typed = !("saved" in input);
+      // Saving an account can start its lookup while a typed one is still out.
+      // Only the newest answer is used.
+      const run = ++connectRun.current;
+      setLoadingTyped(typed);
+      setTypedError(null);
+      if (!typed) {
+        setConnectError(null);
+        setConnectRetryable(false);
+      }
       setPickError(null);
-      setLeagues(null);
-      setPicked("");
       setConnecting(true);
       try {
         const result = await connectBreakdownLeagues(
@@ -168,44 +193,77 @@ export function LeaguePanel({
             ? { saved: true, season: forSeason }
             : { username: input.username, season: forSeason },
         );
+        if (run !== connectRun.current) return;
         if (!result.ok) {
+          shiftFocusRef.current = false;
+          // Retry re-runs the SAVED lookup, so a typed one that failed stays on
+          // the form it was typed into.
+          if (typed) {
+            setTypedError(result.error);
+            return;
+          }
           setConnectError(result.error);
-          // Retry re-runs the SAVED lookup, so an unanswered lookup of a
-          // typed handle stays on the form it was typed into.
           setConnectRetryable(
             result.reason === "rate-limited" ||
-              (result.reason === "lookup-failed" && "saved" in input),
+              result.reason === "lookup-failed",
           );
           return;
         }
+        setConnectError(null);
+        setConnectRetryable(false);
         setSleeperUserId(result.sleeperUserId);
+        setPicked("");
+        setListFor({
+          username: "saved" in input ? (savedName ?? "") : input.username,
+          season: forSeason,
+        });
         setLeagues(result.leagues);
       } catch {
-        setConnectError(
+        if (run !== connectRun.current) return;
+        shiftFocusRef.current = false;
+        (typed ? setTypedError : setConnectError)(
           "Something went wrong reaching Sleeper. Try again in a moment.",
         );
+        if (!typed) setConnectRetryable(true);
       } finally {
-        setConnecting(false);
+        if (run === connectRun.current) setConnecting(false);
       }
     },
-    [],
+    [savedName],
   );
 
-  // The auto-run. Once per mount, which the ref is what guarantees: React
+  // A failed lookup leaves the reader on the box to correct, unless they have
+  // moved on while it ran.
+  useEffect(() => {
+    if (!typedError) return;
+    const focused = document.activeElement;
+    if (
+      focused &&
+      focused !== document.body &&
+      !formRef.current?.contains(focused)
+    )
+      return;
+    usernameRef.current?.focus();
+  }, [typedError]);
+
+  // The auto-run. Once per saved account, which the ref is what guarantees: React
   // mounts an effect twice in development strict mode, and two runs would spend
   // two of the reader's ten lookups a minute to learn the same thing.
-  const autoRanRef = useRef(false);
+  const autoRanForRef = useRef<string | null>(null);
   useEffect(() => {
     // `active` means a league is already applied and the early return below
     // renders that instead, so the list this would build is never shown. It
     // was spending a Sleeper call and a rate-limit slot per page load for it.
-    if (!savedMode || active || autoRanRef.current) return;
-    autoRanRef.current = true;
+    if (!savedMode || active || autoRanForRef.current === savedName) return;
+    autoRanForRef.current = savedName;
     void runConnect({ saved: true }, season);
-  }, [savedMode, active, season, runConnect]);
+  }, [savedMode, savedName, active, season, runConnect]);
+
+  const busy = connecting || pending || syncingLeagueId !== null;
 
   async function onConnect(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     shiftFocusRef.current = true;
     await runConnect({ username: username.trim() }, season);
   }
@@ -243,7 +301,7 @@ export function LeaguePanel({
         navigateTo(league, heldRosterId);
         return;
       }
-      setPickError("Find your leagues again, then pick this one.");
+      setPickError("Find the leagues again, then pick this one.");
       return;
     }
 
@@ -282,7 +340,9 @@ export function LeaguePanel({
       }
       if (result.rosterId == null) {
         setPickError(
-          `We read ${league.name} but could not find your team in it.`,
+          theirName
+            ? `We read ${league.name} but could not find a team of @${theirName} in it.`
+            : `We read ${league.name} but could not find your team in it.`,
         );
         return;
       }
@@ -310,7 +370,7 @@ export function LeaguePanel({
             <div className="min-w-0">
               <p className="ss-kicker flex items-center gap-1.5">
                 <Users aria-hidden="true" className="h-3.5 w-3.5" />
-                Comparing for your team
+                Comparing for this team
               </p>
               <p className="mt-1 text-sm font-semibold text-ink">
                 {active.teamName}
@@ -353,7 +413,6 @@ export function LeaguePanel({
 
   const pickedLeague =
     leagues?.find((l) => l.sleeperLeagueId === picked) ?? null;
-  const busy = connecting || pending || syncingLeagueId !== null;
 
   const choices: LeagueChoice[] = (leagues ?? []).map((league) => {
     const noTeam = league.synced && league.rosterId == null;
@@ -366,7 +425,11 @@ export function LeaguePanel({
       meta: league.synced ? size : `${size}, we read this one when you pick it`,
       // Only a league we read and found no team in is a dead end. One nobody
       // has read yet is not: picking it reads it.
-      disabledReason: noTeam ? "We could not find your team in it" : null,
+      disabledReason: noTeam
+        ? theirName
+          ? `We could not find a team of @${theirName} in it`
+          : "We could not find your team in it"
+        : null,
       busyLabel: syncing
         ? syncingHeld
           ? "Checking it for roster changes"
@@ -382,7 +445,7 @@ export function LeaguePanel({
   const resultsGap = savedMode ? "mt-2" : "mt-4";
 
   const connectForm = (
-    <form onSubmit={onConnect} className="flex flex-wrap items-end gap-3">
+    <form ref={formRef} onSubmit={onConnect} className="flex flex-wrap items-end gap-3">
       <div className="min-w-[12rem] flex-1">
         <label
           htmlFor={`${baseId}-username`}
@@ -391,14 +454,17 @@ export function LeaguePanel({
           Sleeper username
         </label>
         <input
+          ref={usernameRef}
           id={`${baseId}-username`}
           name="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
           required
+          aria-describedby={typedError ? `${baseId}-connect-error` : undefined}
+          aria-invalid={typedError ? true : undefined}
           className="ss-field"
-          placeholder="your Sleeper handle"
+          placeholder={savedMode ? "a Sleeper username" : "your Sleeper handle"}
         />
       </div>
       <div className="w-28">
@@ -421,21 +487,42 @@ export function LeaguePanel({
       </div>
       <button
         type="submit"
-        disabled={connecting}
+        // aria-disabled, not disabled: a disabled button drops focus.
+        aria-disabled={busy || undefined}
         className="ss-btn"
       >
         {connecting && (
           <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
         )}
-        {connecting ? "Finding leagues" : "Find my leagues"}
+        {connecting
+          ? "Finding leagues"
+          : savedMode
+            ? "Find their leagues"
+            : "Find my leagues"}
       </button>
-
+      {typedError && (
+        <p
+          id={`${baseId}-connect-error`}
+          role="alert"
+          className="w-full text-sm font-medium text-ink"
+        >
+          {typedError}
+        </p>
+      )}
     </form>
   );
 
+  // The season the list was read for, not the one now typed in the form.
+  const listLabel = theirName
+    ? `${listFor?.season ?? season} leagues for @${theirName}`
+    : `Your ${listFor?.season ?? season} leagues`;
+  const foundCount = leagues
+    ? `${leagues.length} ${leagues.length === 1 ? "league" : "leagues"}${theirName ? ` for @${theirName}` : ""}.`
+    : "";
+
   const results = (
     <>
-      <LeagueViewStatus sentence={pending ? "Loading the comparison for your team" : null} />
+      <LeagueViewStatus sentence={pending ? `Loading the comparison for ${theirName ? `the team of @${theirName}` : "your team"}` : null} />
       {pickError && (
         <p
           role="alert"
@@ -446,16 +533,16 @@ export function LeaguePanel({
       )}
 
       {leagues && leagues.length > 0 && (
-        <div
-          ref={listRef}
-          tabIndex={-1}
-          className={`${resultsGap} focus-visible:outline-none`}
-        >
-          <h4 className="ss-label font-semibold text-ink-subtle">
-            Your {season} leagues
+        <div className={resultsGap}>
+          <h4
+            ref={headingRef}
+            tabIndex={-1}
+            className="ss-label font-semibold text-ink-subtle"
+          >
+            {listLabel}
           </h4>
           <LeagueChoiceList
-            label={`Your ${season} leagues`}
+            label={listLabel}
             choices={choices}
             value={picked}
             onChange={setPicked}
@@ -497,7 +584,7 @@ export function LeaguePanel({
         : "Reading that league from Sleeper. This takes a few seconds.";
     } else if (connecting) {
       status = "loading";
-      statusMessage = "Loading your leagues.";
+      statusMessage = loadingTyped ? "Looking that username up." : "Loading your leagues.";
     } else if (connectError && connectRetryable) {
       // A failure that is not about the reader's handle. The card stays, the
       // form stays closed, and Retry re-runs the same lookup.
@@ -510,9 +597,10 @@ export function LeaguePanel({
       // leagues instead all end at the same box.
       status = "failed";
       statusMessage = connectError;
-    } else if (leagues && !pending) {
-      // Quiet while the page loads, so this is not announced a second time.
-      statusMessage = `Loaded ${leagues.length} ${leagues.length === 1 ? "league" : "leagues"}.`;
+    } else if (leagues && !pending && !typedError) {
+      // Quiet while the page loads and beside a typed name's own error, so the
+      // same count is not announced a second time.
+      statusMessage = `Loaded ${foundCount}`;
     }
 
     return (
@@ -530,6 +618,21 @@ export function LeaguePanel({
           status={status}
           statusMessage={statusMessage}
           onRetry={retry}
+          showing={theirName ? { username: theirName, what: "leagues" } : null}
+          actions={
+            theirName ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!busy) retry();
+                }}
+                aria-disabled={busy || undefined}
+                className="ss-btn ss-btn-outline ss-btn-sm"
+              >
+                Show my own leagues
+              </button>
+            ) : null
+          }
           compact
           renderForm={() => connectForm}
         />
@@ -589,23 +692,14 @@ export function LeaguePanel({
             />
 
             <p aria-live="polite" className="sr-only">
-              {connecting ? "Looking up your leagues." : ""}
-              {leagues && !connecting && !pending ? `Found ${leagues.length} leagues.` : ""}
+              {connecting ? "Looking that username up." : ""}
+              {leagues && !connecting && !pending && !typedError ? `Found ${foundCount}` : ""}
               {syncingLeagueId
                 ? syncingHeld
                   ? " Checking that league for roster changes."
                   : " Reading that league from Sleeper. This takes a few seconds."
                 : ""}
             </p>
-
-            {connectError && (
-              <p
-                role="alert"
-                className="mt-3 border-t border-line-soft pt-3 text-sm font-medium text-ink"
-              >
-                {connectError}
-              </p>
-            )}
 
             {results}
           </>

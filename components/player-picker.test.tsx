@@ -104,6 +104,18 @@ describe("with an Add button", () => {
   });
 });
 
+describe("a list that holds more than players", () => {
+  it("counts and names what it holds", async () => {
+    await mount({ noun: { one: "player or pick", many: "players and picks" }, describedBy: "why" });
+    expect(container.textContent).toContain("3 players and picks in the list.");
+    expect(container.querySelector('[role="group"]')!.getAttribute("aria-describedby")).toBe("why");
+    await type("nix");
+    expect(container.textContent).toContain("1 of 3 players and picks matches.");
+    await type("zzz");
+    expect(container.textContent).toContain("No players and picks match that.");
+  });
+});
+
 describe("without one, as Trade Ideas uses it", () => {
   beforeEach(() => mount());
 

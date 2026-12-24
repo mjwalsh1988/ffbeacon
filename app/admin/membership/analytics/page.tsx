@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { eventWords } from "@/app/admin/membership/event-words";
 import { MembershipAnalyticsSection as Section } from "@/components/admin/membership-analytics-section";
 import { MembershipAnalyticsTable as Table } from "@/components/admin/membership-analytics-table";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -152,6 +153,7 @@ export default async function MembershipAnalyticsPage() {
             { key: "renewing", cells: ["Renews by card", current.renewing] },
             { key: "off", cells: ["Card renewal set to cancel", current.setToCancel] },
             { key: "once", cells: ["One-time payment, no card renewal", current.oneTime] },
+            { key: "free", cells: ["Free by code, no payment", current.freeByCode] },
             { key: "comp", cells: ["Admin grant only", current.granted] },
           ]}
         />
@@ -159,7 +161,7 @@ export default async function MembershipAnalyticsPage() {
           caption="Card renewals that need watching, with or without access today"
           columns={["State", "Renewals"]}
           rows={[
-            { key: "off", cells: ["Set to cancel at the period end", current.renewalsSetToCancel] },
+            { key: "off", cells: ["Set to cancel, now or on a later date", current.renewalsSetToCancel] },
             { key: "declined", cells: ["Card currently declined", current.cardsDeclined] },
           ]}
         />
@@ -168,10 +170,12 @@ export default async function MembershipAnalyticsPage() {
       <Section
         id="recurring"
         title="Recurring revenue"
-        definition="Card renewals that are running and not set to cancel, each at its own renewal amount. Monthly recurring revenue counts a monthly renewal as is, and divides a yearly or a season pass renewal by 12, because each bills once a year. The yearly run rate is monthly renewals times 12 plus yearly and season renewals. One-time payments and admin grants are not recurring."
+        definition="Card renewals that are running and not set to cancel, each at its own renewal amount. Monthly kept only until a season starts has a stop date, so it is left out. A season pass renewal that is not set up yet is counted once it is. Monthly recurring revenue counts a monthly renewal as is, and divides a yearly or a season pass renewal by 12, because each bills once a year. The yearly run rate is monthly renewals times 12 plus yearly and season renewals. One-time payments and admin grants are not recurring."
       >
         {recurring.monthlyCents === null || recurring.yearlyCents === null ? (
-          <p className="mt-4 text-sm text-ink">No card renewal is running yet.</p>
+          <p className="mt-4 text-sm text-ink">
+            No card renewal is running without a stop date.
+          </p>
         ) : (
           <>
             <Table
@@ -203,9 +207,9 @@ export default async function MembershipAnalyticsPage() {
       <Section
         id="money"
         title="Money in"
-        definition="Membership payments received, less refunds, in the month the payment landed. A refund comes off that month, whenever it was made. A first or repeat purchase is any checkout that is neither a card renewal nor an upgrade. Coupon discounts and upgrade credit are money not charged, so they are not part of the amounts received."
+        definition="Membership payments received, less refunds, in the month the payment landed. A refund comes off that month, whenever it was made. A first or repeat purchase is any checkout that is neither a card renewal nor an upgrade. Coupon discounts and upgrade credit are money not charged, so they are not part of the amounts received. A membership with nothing to pay is not counted as a payment, but its discount or credit is included."
       >
-        {money.allTime.payments === 0 ? (
+        {money.allTime.payments + money.allTime.couponCents + money.allTime.creditCents === 0 ? (
           <p className="mt-4 text-sm text-ink">No membership payment has been received yet.</p>
         ) : (
           <>
@@ -252,13 +256,14 @@ export default async function MembershipAnalyticsPage() {
       <Section
         id="movement"
         title="Movement by month"
-        definition={`A new member is an account making its first membership payment. A failed renewal is one declined renewal charge, counted once however often it is retried. A cancellation is a card renewal being called off, counted once and by whoever caused it; upgrades and plan changes are not cancellations. A membership ended when paid access stopped and did not start again within ${graceDays} days, so it shows ${graceDays} days late, and a season pass ends with its season even when the card renews next August. A refund is counted in the month of the latest refund on an order.`}
+        definition={`A new member is an account making its first membership payment. An account that joined free by code is one whose first membership a code made free with nothing to pay; if it pays later, it is a new member in that month. A failed renewal is one declined renewal charge, counted once however often it is retried. A cancellation is a card renewal being called off, counted once and by whoever caused it; upgrades and plan changes are not cancellations. A membership ended when access that was bought or free by code stopped and did not start again within ${graceDays} days, so it shows ${graceDays} days late. A season pass counts as ended with its season only when no card renewal is on and the next season is not already held. A refund is counted in the month of the latest refund on an order.`}
       >
         <Table
           caption="Members joining, renewing and leaving"
           columns={[
             "Month",
             "New members",
+            "Joined free by code",
             "Renewals paid",
             "Renewals that failed",
             "Memberships ended",
@@ -272,6 +277,7 @@ export default async function MembershipAnalyticsPage() {
             cells: [
               month(row.month),
               row.newMembers,
+              row.joinedFree,
               row.renewalsPaid,
               row.renewalsFailed,
               row.ended,
@@ -309,7 +315,7 @@ export default async function MembershipAnalyticsPage() {
       <Section
         id="churn"
         title="Churn"
-        definition={`For card renewals, the share renewed is the renewals paid out of those that came due: paid, lost to a declined card, or turned off before the charge date. A card still being retried is listed but not counted in the share. For one-time payers, the share is those who bought again within ${REBUY_DAYS} days of their access ending, or before it ended. A month is measured once all of its ${REBUY_DAYS} day windows have closed.`}
+        definition={`For card renewals, the share renewed is the renewals paid out of those that came due: paid, lost to a declined card, or turned off before the charge date. A renewal called off while its card was declined counts as lost to the declined card. A card still being retried is listed but not counted in the share. For one-time payers, which leaves out memberships free by code, the share is those who bought again within ${REBUY_DAYS} days of their access ending, or before it ended. A month is measured once all of its ${REBUY_DAYS} day windows have closed.`}
       >
         <Table
           caption="Card renewals that came due"
@@ -454,12 +460,13 @@ export default async function MembershipAnalyticsPage() {
               const isTest =
                 test.orders.has(event.order_id ?? "") ||
                 test.subscriptions.has(event.subscription_id ?? "");
+              const { title } = eventWords(event);
               return {
                 key: event.id,
                 cells: [
                   formatEastern(event.created_at),
                   account(event.user_id),
-                  isTest ? `${event.title} (test mode)` : event.title,
+                  isTest ? `${title} (test mode)` : title,
                   event.actor === "admin"
                     ? "Admin"
                     : event.actor === "customer"

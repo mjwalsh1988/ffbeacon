@@ -444,3 +444,32 @@ describe("/my-beacon/sleeper-leagues, a handle with leagues", () => {
     ]);
   });
 });
+
+describe("/my-beacon/sleeper-leagues, when the saved account is not known", () => {
+  it("says a failed read is one, and offers no form and no empty state", async () => {
+    h.loadSavedSleeperHandle.mockImplementation(async (_client: unknown, options?: { onReadFailed: () => void }) => {
+      options?.onReadFailed();
+      return null;
+    });
+    const html = await render();
+    expect(html.split("We could not read your saved Sleeper account right now. Reload the page.")).toHaveLength(2);
+    expect(html).toContain("We could not load your leagues.");
+    expect(html).not.toContain("Link your Sleeper username.");
+    expect(html).not.toContain("No Sleeper username saved yet.");
+    expect(h.rendered.form).toEqual([]);
+    expect(h.leagueRequest).not.toHaveBeenCalled();
+  });
+
+  it("links to contact when another account holds the Sleeper account", async () => {
+    const waiting = { ...SAVED, sleeperUserId: null };
+    h.loadSavedSleeperHandle.mockResolvedValue(waiting);
+    expect(await render()).not.toContain('href="/contact"');
+    h.ensureSleeperUserId.mockImplementation(async (_c: unknown, handle: unknown, options?: Record<string, () => void>) => {
+      for (const call of Object.values(options ?? {})) call();
+      return handle;
+    });
+    const html = await render();
+    expect(html).toContain("If it is yours, contact us.");
+    expect(html).toContain('href="/contact"');
+  });
+});

@@ -6,6 +6,7 @@ import {
   addMonthsEastern,
   coverageEnd,
   effectiveEnd,
+  endThroughNextCharge,
   hasAccess,
   heldSeasonYears,
   isLive,
@@ -36,6 +37,15 @@ function period(
     ...extra,
   };
 }
+
+describe("endThroughNextCharge", () => {
+  const ends = at("2027-03-28T17:00:00Z");
+  it("moves the end later, never earlier", () => {
+    expect(endThroughNextCharge(ends, "2027-03-31T16:00:00Z")).toEqual(at("2027-03-31T16:00:00Z"));
+    expect(endThroughNextCharge(ends, "2027-03-20T16:00:00Z")).toEqual(ends);
+    expect(endThroughNextCharge(ends, null)).toEqual(ends);
+  });
+});
 
 const march = period("2027-03-01T05:00:00Z", "2027-04-01T04:00:00Z");
 const april = period("2027-04-01T04:00:00Z", "2027-05-01T04:00:00Z");

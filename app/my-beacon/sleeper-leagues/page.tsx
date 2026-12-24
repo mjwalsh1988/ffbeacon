@@ -13,6 +13,7 @@ import type { ProjectionInput } from "@/lib/league-projections";
 import { LeagueResults } from "@/app/tools/league-pulse/league-results";
 import { LeagueQuickLinks } from "@/components/league-quick-links";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
+import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
 import { SleeperAccountManager } from "@/components/sleeper-handle/account-manager";
 import { loadSleeperSaveLimit } from "@/lib/sleeper-handle/limit";
 
@@ -59,6 +60,8 @@ export default async function SleeperLeaguesPage() {
     handle,
     sleeperUserId,
     handleLookupFailed: lookupFailed,
+    handleTaken,
+    handleReadFailed,
     season,
     leagues,
     leaguesFailed,
@@ -122,11 +125,29 @@ export default async function SleeperLeaguesPage() {
           changeLabel="Change my Sleeper account"
           status={lookupFailed ? "failed" : "idle"}
           statusMessage={
-            lookupFailed ? handleUnconfirmedMessage(handle.username) : null
+            lookupFailed ? handleUnconfirmedMessage(handle.username, handleTaken) : null
           }
         >
+          {handleTaken && (
+            <p className="mb-4">
+              <Link href="/contact" className="ss-link inline-flex min-h-11 items-center">
+                Contact us
+              </Link>
+            </p>
+          )}
           <SleeperAccountManager username={handle.username} limit={limit} />
         </SleeperIdentityCard>
+      ) : handleReadFailed ? (
+        <section aria-labelledby="connect-heading">
+          <SectionEyebrow>Sleeper connection</SectionEyebrow>
+          <h2
+            id="connect-heading"
+            className="ss-display mt-2 text-[28px] sm:text-[32px]"
+          >
+            My Sleeper account.
+          </h2>
+          <AccountUnreadNote className="mt-4" />
+        </section>
       ) : (
         <section aria-labelledby="connect-heading">
           <SectionEyebrow>Sleeper connection</SectionEyebrow>
@@ -185,7 +206,14 @@ export default async function SleeperLeaguesPage() {
           </div>
         </div>
 
-        {!handle && (
+        {handleReadFailed && (
+          <EmptyState
+            title="We could not load your leagues."
+            body="They come from your saved Sleeper account, and we could not read it right now."
+          />
+        )}
+
+        {!handle && !handleReadFailed && (
           <EmptyState
             title="No Sleeper username saved yet."
             body="Add yours above and we'll pull every active league for the current season."

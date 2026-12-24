@@ -4,6 +4,7 @@ import {
   resolveHandleGate,
   resolveSleeperViewer,
 } from "@/lib/sleeper-handle/resolve";
+import { withReadFailed } from "@/lib/sleeper-handle/types";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { describeSource, getAvailableSources } from "@/lib/source";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
@@ -28,14 +29,18 @@ export async function loadRoomProps(
   // switched off, and the screen renders nothing for it.
   // The source reads are for the command bar: the board always prices on FF
   // Beacon values, and a reader who chose another source is told so.
-  const [handleGate, urlViewer, offerState, sourceResolution, sourceRegistry] =
+  let accountUnread = false;
+  const [resolvedGate, urlViewer, offerState, sourceResolution, sourceRegistry] =
     await Promise.all([
-      resolveHandleGate(supabase, username),
+      resolveHandleGate(supabase, username, {
+        onReadFailed: () => void (accountUnread = true),
+      }),
       resolveSleeperViewer(supabase, username),
       loadOfferState(admin),
       resolveSourceSlug(supabase, undefined),
       getAvailableSources(supabase),
     ]);
+  const handleGate = withReadFailed(resolvedGate, accountUnread);
   const reviewOffer = publicOffer(offerState, "on-the-clock");
   const readerSourceName =
     sourceResolution.slug && sourceResolution.slug !== FFBEACON_SOURCE_SLUG

@@ -3,19 +3,23 @@ import "server-only";
 /**
  * What the locked Game Plan page says about the reader's own membership: a
  * PayPal or Venmo order still waiting, a later window already held, or one that
- * has ended. It changes words only. It never grants access.
+ * has ended. It never grants access. "unread" is a failed read: an order may be
+ * waiting, so the page sells nothing.
  */
 
 import { formatEasternLongDate } from "@/lib/datetime";
 import { lastCoveredDay } from "@/lib/email/membership-change-emails";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { effectiveEnd } from "./periods";
+import { loadMembershipSettings } from "./settings";
 import { loadPeriods } from "./store";
 
 export type LockedNotice =
-  | { kind: "pending"; orderId: string; orderNumber: string }
+  /** `withinHours` is how long a payment confirmed by hand may take, from the membership settings. */
+  | { kind: "pending"; orderId: string; orderNumber: string; withinHours: number }
   | { kind: "between"; startsOn: string }
   | { kind: "ended"; through: string }
+  | { kind: "unread" }
   | null;
 
 export async function loadLockedNotice(userId: string, now = new Date()): Promise<LockedNotice> {
@@ -32,7 +36,15 @@ export async function loadLockedNotice(userId: string, now = new Date()): Promis
       .limit(1)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (order) return { kind: "pending", orderId: order.id, orderNumber: order.order_number };
+    if (order) {
+      const { manualActivationHours } = await loadMembershipSettings(createAdminClient());
+      return {
+        kind: "pending",
+        orderId: order.id,
+        orderNumber: order.order_number,
+        withinHours: manualActivationHours,
+      };
+    }
 
     const periods = await loadPeriods(supabase, userId);
     const ahead = periods
@@ -48,6 +60,6 @@ export async function loadLockedNotice(userId: string, now = new Date()): Promis
     return { kind: "ended", through: lastCoveredDay(new Date(Math.max(...ended)).toISOString()) };
   } catch (err) {
     console.error("[membership] locked page read failed", err instanceof Error ? err.message : err);
-    return null;
+    return { kind: "unread" };
   }
 }

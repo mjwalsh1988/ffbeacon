@@ -4,6 +4,7 @@ import {
   ensureSleeperUserId,
   loadSavedSleeperHandle,
 } from "@/lib/sleeper-handle/resolve";
+import { ACCOUNT_UNREAD_RETRY } from "@/lib/sleeper-handle/types";
 import { currentNflSeason, getSleeperLeagues } from "@/lib/sleeper";
 import {
   BULK_SYNC_COOLDOWN_SECONDS,
@@ -62,7 +63,13 @@ export async function POST(req: Request) {
   if (blocked) return blocked;
 
   // Resolved from the session, never from the body. See the header.
-  const saved = await loadSavedSleeperHandle(supabase);
+  let accountUnread = false;
+  const saved = await loadSavedSleeperHandle(supabase, {
+    onReadFailed: () => void (accountUnread = true),
+  });
+  if (accountUnread) {
+    return NextResponse.json({ error: ACCOUNT_UNREAD_RETRY }, { status: 503 });
+  }
   if (!saved) {
     return NextResponse.json(
       { error: "Save your Sleeper username first, then Sync all has something to sync." },

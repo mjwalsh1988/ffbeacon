@@ -5,8 +5,13 @@
  * shape kept. An empty downtier or uptier gets ONE more finder run with the
  * matching goal ("split-assets" or "consolidate", which the engine enforces
  * with the same TIER_JUMP this file classifies with); a pivot has no goal and
- * stays empty when the base run had none. At most `maxRuns` finder runs per
- * build. The chosen cards are graded in one Signal Check batch.
+ * stays empty when the base run had none. The chosen cards are graded in one
+ * Signal Check batch.
+ *
+ * FINDER RUNS. The shared plan takes at most `maxRuns`. A member's plan with
+ * wanted positions runs two searches, the narrowed one and the ordinary one,
+ * each held to `maxRuns`, so at most twice that. The ordinary one is skipped
+ * when the narrowed one filled every shape with a deal they have not passed on.
  *
  * THE BOARD RESPECTS THE CALLS. A player the calls section marks "Build
  * around" is the core, and the priorities say so in words ("Keep the core:
@@ -184,6 +189,7 @@ export type StrategyDeps = {
   grade: (suggestions: TradeSuggestion[]) => Promise<(SuggestionGrade | null)[]>;
   myRosterId: number;
   picks: ReadonlyMap<string, FinderPick>;
+  /** The most runs of `run`, and separately the most runs of `runWanted`. */
   maxRuns: number;
   pivotGapPct: number;
   /**
@@ -200,6 +206,7 @@ export type StrategyBuild = {
   entries: StrategyEntry[];
   /** Every player id the cards name, so data.ts can store them once. */
   playerIds: string[];
+  /** Finder runs made, both searches together. */
   runs: number;
 };
 
@@ -221,16 +228,25 @@ export async function buildStrategy(deps: StrategyDeps): Promise<StrategyBuild> 
     `No ${SHAPE_WORD[shape]} worth proposing this week${deps.limited ? " with your choices applied" : ""}.`;
 
   let wanted: Partial<Record<TradeShape, Found>> = {};
+  let wantedRuns = 0;
   if (deps.runWanted) {
+    wantedRuns = 1;
     wanted = best(deps.runWanted());
     for (const [shape, goal] of GOAL_OF) {
-      if (!wanted[shape] || wanted[shape].again) wanted[shape] = fresher(wanted[shape], best(deps.runWanted(goal))[shape]);
+      if (wantedRuns >= deps.maxRuns) break;
+      if (wanted[shape] && !wanted[shape].again) continue;
+      wantedRuns += 1;
+      wanted[shape] = fresher(wanted[shape], best(deps.runWanted(goal))[shape]);
     }
   }
 
-  let runs = 1;
-  const base = deps.run();
-  const chosen = best(base);
+  // Every shape already has a fresh deal at a wanted position: nothing below
+  // could replace one, so the ordinary search is not run.
+  const filled = SHAPES.every((shape) => wanted[shape] && !wanted[shape].again);
+  let runs = filled ? 0 : 1;
+  const base = filled ? null : deps.run();
+  const baseDeals = base?.suggestions ?? [];
+  const chosen = base ? best(base) : {};
   for (const shape of SHAPES) chosen[shape] = fresher(wanted[shape], chosen[shape]);
   const emptyTexts: Partial<Record<TradeShape, string | null>> = {};
   const blockedText = (suggestions: readonly TradeSuggestion[], shape: TradeShape) =>
@@ -239,22 +255,22 @@ export async function buildStrategy(deps: StrategyDeps): Promise<StrategyBuild> 
   for (const [shape, goal] of GOAL_OF) {
     if (chosen[shape] && !chosen[shape].again) continue;
     if (runs >= deps.maxRuns) {
-      emptyTexts[shape] = blockedText(base.suggestions, shape);
+      emptyTexts[shape] = blockedText(baseDeals, shape);
       continue;
     }
     runs += 1;
     const extra = deps.run(goal);
     chosen[shape] = fresher(chosen[shape], best(extra)[shape]);
     if (!chosen[shape]) {
-      const blocked = blockedText(extra.suggestions, shape) ?? blockedText(base.suggestions, shape);
+      const blocked = blockedText(extra.suggestions, shape) ?? blockedText(baseDeals, shape);
       const notice = noticeText(extra.notice);
       emptyTexts[shape] = blocked ?? `${nothing(shape)}${notice ? ` ${notice}` : ""}`;
     }
   }
   if (!chosen.pivot) {
-    const notice = noticeText(base.notice);
+    const notice = noticeText(base?.notice ?? null);
     emptyTexts.pivot =
-      blockedText(base.suggestions, "pivot") ?? `${nothing("pivot")}${notice ? ` ${notice}` : ""}`;
+      blockedText(baseDeals, "pivot") ?? `${nothing("pivot")}${notice ? ` ${notice}` : ""}`;
   }
 
   const picked = SHAPES.map((s) => chosen[s]?.deal).filter((s): s is TradeSuggestion => !!s);
@@ -298,5 +314,5 @@ export async function buildStrategy(deps: StrategyDeps): Promise<StrategyBuild> 
     };
     return { shape, label: SHAPE_LABEL[shape], card, emptyText: null };
   });
-  return { entries, playerIds: [...playerIds], runs };
+  return { entries, playerIds: [...playerIds], runs: runs + wantedRuns };
 }

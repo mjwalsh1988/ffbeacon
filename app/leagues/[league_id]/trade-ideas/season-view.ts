@@ -5,6 +5,7 @@
 import type { ChoicesNoticeState } from "@/components/game-plan-choices/choices-notice";
 import { categorizeLeague } from "@/lib/league-category";
 import { describeChoices, isEmptyChoices, type GamePlanChoices } from "@/lib/league-blueprint/choices";
+import { positionNoun } from "@/lib/site";
 import type { SleeperLeague } from "@/lib/sleeper";
 import type { TradeFinderLeague } from "@/lib/trade-finder-data";
 import { tradeLeagueKindOf } from "@/lib/trade-finder/types";
@@ -67,6 +68,19 @@ export const DIRECTION_UNUSED =
   "Your saved direction is not used here because your games are done for this season, so deals are ranked on value.";
 
 /**
+ * Saved positions, as this page uses them. The Game Plan leans toward them; the
+ * search here leaves out every trade that brings none of them back.
+ */
+function positionsSentence(choices: GamePlanChoices): string | null {
+  const nouns = choices.wantPositions.map((p) => positionNoun(p, "plural"));
+  if (nouns.length === 0) return null;
+  const last = nouns[nouns.length - 1];
+  const words =
+    nouns.length < 3 ? nouns.join(" or ") : `${nouns.slice(0, -1).join(", ")}, or ${last}`;
+  return `This page starts with only the trades that bring back ${words}.`;
+}
+
+/**
  * What the member is told about their saved choices above the suggestions, and
  * the choices really in effect. A saved direction only opens the Compete or
  * Rebuild control, and that control follows the season once the games are done,
@@ -84,7 +98,12 @@ export function finderChoicesNotice(input: {
   const unused = isDynasty && input.gamesDone && choices.direction !== null;
   const inEffect = unused ? { ...choices, direction: null } : choices;
   if (input.standard && !isEmptyChoices(choices)) return { notice: { kind: "standard" }, inEffect };
-  const summary = describeChoices(inEffect, input.passes, isDynasty);
+  const summary = [
+    describeChoices({ ...inEffect, wantPositions: [] }, input.passes, isDynasty),
+    positionsSentence(inEffect),
+  ]
+    .filter(Boolean)
+    .join(" ");
   if (summary) {
     return { notice: { kind: "applied", summary, ...(unused ? { note: DIRECTION_UNUSED } : {}) }, inEffect };
   }

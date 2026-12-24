@@ -24,14 +24,16 @@ const PLAN = {
   is_active: true,
 };
 
-function db(orders: Record<string, unknown>[] = [], salesOn = true) {
+const db = (orders: Record<string, unknown>[] = [], salesOn = true) => store(orders, salesOn).client;
+
+function store(orders: Record<string, unknown>[] = [], salesOn = true) {
   return fakeDb({
     membership_settings: [{ id: "global", settings: { sales: { enabled: salesOn } } }],
     products: [PLAN],
     orders,
     membership_periods: [],
     membership_subscriptions: [],
-  }).client;
+  });
 }
 
 const ask = (client: ReturnType<typeof db>, isAdmin = false) =>
@@ -57,6 +59,28 @@ describe("loadCheckout", () => {
     });
     bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
     expect(await ask(db([], false), true)).toMatchObject({ ok: true });
+  });
+
+  it("does not count a renewal still being recorded as an open order", async () => {
+    const renewal = {
+      id: "o1",
+      user_id: "u",
+      context: { kind: "membership", renewal: true },
+      payment_status: "unpaid",
+      stripe_invoice_id: "in_1",
+      created_at: "2027-03-01T00:00:00Z",
+    };
+    expect(await ask(db([renewal]))).toMatchObject({ ok: true });
+  });
+
+  it("reads the account once for all the plans", async () => {
+    const d = store();
+    await ask(d.client);
+    const reads = (table: string) => d.log.filter((entry) => entry.table === table).length;
+    expect(reads("membership_periods")).toBe(1);
+    expect(reads("membership_subscriptions")).toBe(1);
+    // The plans, and the review prices.
+    expect(reads("products")).toBe(2);
   });
 
   it("sends a reader with an open order to it", async () => {

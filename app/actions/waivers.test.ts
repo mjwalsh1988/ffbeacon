@@ -56,6 +56,7 @@ const loadSavedSleeperHandle = vi.fn(async (): Promise<{ sleeperUserId: string |
   calls.push("handle");
   return { sleeperUserId: "u-me" };
 });
+let accountReadFails = false;
 const findFreeAgentLeagues = vi.fn(async (client: unknown, input: unknown) => {
   void client;
   void input;
@@ -76,8 +77,14 @@ vi.mock("@/lib/rate-limit-claim", () => ({
 }));
 vi.mock("@/lib/site-layout/settings", () => ({ loadSiteLayout: () => loadSiteLayout() }));
 vi.mock("@/lib/sleeper-handle/resolve", () => ({
-  resolveSleeperViewer: () => resolveSleeperViewer(),
-  loadSavedSleeperHandle: () => loadSavedSleeperHandle(),
+  resolveSleeperViewer: async (_client: unknown, _name: unknown, options?: { onReadFailed: () => void }) => {
+    if (accountReadFails) options?.onReadFailed();
+    return resolveSleeperViewer();
+  },
+  loadSavedSleeperHandle: async (_client: unknown, options?: { onReadFailed: () => void }) => {
+    if (accountReadFails) options?.onReadFailed();
+    return loadSavedSleeperHandle();
+  },
 }));
 vi.mock("@/lib/free-agent-finder", () => ({
   findFreeAgentLeagues: (client: unknown, input: unknown) => findFreeAgentLeagues(client, input),
@@ -137,6 +144,7 @@ function expectNothingPriced() {
 
 beforeEach(() => {
   calls.length = 0;
+  accountReadFails = false;
   vi.clearAllMocks();
   leagueRow = { id: "row-1", metadata: { settings: { waiver_type: 2, waiver_budget: 100 } } };
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -369,5 +377,32 @@ describe("findAlsoFreeLeagues", () => {
   it("reports an unanswered search as a failure, never as not free", async () => {
     findFreeAgentLeagues.mockResolvedValueOnce({ leagues: [] });
     expect((await findAlsoFreeLeagues(ASK)).ok).toBe(false);
+  });
+});
+
+describe("a saved account that could not be read", () => {
+  const unread = {
+    ok: false,
+    error: "We could not read your saved Sleeper account right now. Try again in a moment.",
+  };
+  beforeEach(() => {
+    accountReadFails = true;
+  });
+
+  it("is not called unsaved, and prices and searches nothing", async () => {
+    resolveSleeperViewer.mockResolvedValueOnce(null);
+    expect(await priceWaiverBid(BID)).toEqual(unread);
+    loadSavedSleeperHandle.mockResolvedValueOnce(null);
+    expect(await findAlsoFreeLeagues({ sleeperLeagueId: "123456", playerId: "4046", playerName: "A Player" } as never)).toEqual(unread);
+    expect(findFreeAgentLeagues).not.toHaveBeenCalled();
+    expectNothingPriced();
+  });
+
+  it("does not say the reader has no team when only the name could be compared", async () => {
+    resolveSleeperViewer.mockResolvedValueOnce({ username: "stranger", sleeperUserId: null } as never);
+    const result = await priceWaiverBid(BID);
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("Try again in a moment.") });
+    expect(JSON.stringify(result)).not.toContain("team owned by");
+    expectNothingPriced();
   });
 });

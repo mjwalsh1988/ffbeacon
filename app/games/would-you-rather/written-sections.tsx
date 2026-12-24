@@ -62,7 +62,7 @@ export function buildWouldYouRatherFaq(discordEnabled: boolean): FaqAccordionIte
   faq.push({
     question: "Is it free?",
     answer:
-      "Yes. Everything on FF Beacon is free, and this game only asks for a sign-in so that a vote can be counted once per person.",
+      "Yes. Every game on FF Beacon is free, and this one only asks for a sign-in so that a vote can be counted once per person.",
   });
   return faq;
 }

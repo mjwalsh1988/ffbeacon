@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
 import { loadSleeperSaveLimit } from "@/lib/sleeper-handle/limit";
+import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
 import { SleeperAccountManager } from "@/components/sleeper-handle/account-manager";
 import { ProfileForm } from "./profile-form";
 import { AvatarUploader } from "./avatar-uploader";
@@ -24,15 +25,16 @@ export default async function ProfilePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: prefs } = await supabase
+  const { data: prefs, error: prefsError } = await supabase
     .from("user_preferences")
     .select("first_name, last_name, bio, avatar_path")
     .eq("user_id", user!.id)
     .maybeSingle();
 
   // The saved handle comes through the one module allowed to read it (D1).
+  let accountUnread = false;
   const [savedHandle, limit] = await Promise.all([
-    loadSavedSleeperHandle(supabase),
+    loadSavedSleeperHandle(supabase, { onReadFailed: () => void (accountUnread = true) }),
     loadSleeperSaveLimit(user!.id),
   ]);
   const displayName =
@@ -66,7 +68,13 @@ export default async function ProfilePage() {
         </p>
 
         <div className="mt-6">
-          <AvatarUploader initialAvatarUrl={avatarUrl} />
+          {prefsError ? (
+            <p className="text-base leading-relaxed text-ink">
+              We could not load your photo right now.
+            </p>
+          ) : (
+            <AvatarUploader initialAvatarUrl={avatarUrl} />
+          )}
         </div>
       </section>
 
@@ -80,12 +88,20 @@ export default async function ProfilePage() {
         </h2>
 
         <div className="mt-6">
-          <ProfileForm
-            initialFirstName={prefs?.first_name ?? ""}
-            initialLastName={prefs?.last_name ?? ""}
-            initialDisplayName={displayName}
-            initialBio={prefs?.bio ?? ""}
-          />
+          {/* Empty fields would read as nothing saved, and saving them would
+              clear what is. */}
+          {prefsError ? (
+            <p role="alert" className="text-base leading-relaxed text-ink">
+              We could not read your profile right now. Reload the page.
+            </p>
+          ) : (
+            <ProfileForm
+              initialFirstName={prefs?.first_name ?? ""}
+              initialLastName={prefs?.last_name ?? ""}
+              initialDisplayName={displayName}
+              initialBio={prefs?.bio ?? ""}
+            />
+          )}
         </div>
       </section>
 
@@ -97,17 +113,23 @@ export default async function ProfilePage() {
         >
           My Sleeper account.
         </h2>
-        <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
-          {savedHandle
-            ? `Your saved Sleeper account is @${savedHandle.username}.`
-            : "You have not saved a Sleeper account yet."}
-        </p>
-        <div className="mt-6">
-          <SleeperAccountManager
-            username={savedHandle?.username ?? null}
-            limit={limit}
-          />
-        </div>
+        {accountUnread ? (
+          <AccountUnreadNote className="mt-4" />
+        ) : (
+          <>
+            <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
+              {savedHandle
+                ? `Your saved Sleeper account is @${savedHandle.username}.`
+                : "You have not saved a Sleeper account yet."}
+            </p>
+            <div className="mt-6">
+              <SleeperAccountManager
+                username={savedHandle?.username ?? null}
+                limit={limit}
+              />
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

@@ -21,9 +21,10 @@ export function PlusPagePlans({ model }: { model: PlusPageModel }) {
           {model.plans.length > 1 && (
             <p className={`mt-3 max-w-[65ch] ${BODY}`}>
               {model.plans.length === 3 ? "All three plans" : "The plans"} open the same features. The difference is how
-              long they last and which team review comes with them.
+              long they last{model.reviewIncluded ? " and which team review comes with them" : ""}.
             </p>
           )}
+          {model.accountNote && <p className="mt-3 max-w-[65ch] text-base text-ink">{model.accountNote}</p>}
           {model.offSale && <p className="mt-3 max-w-[65ch] text-base font-bold text-ink">{model.offSale}</p>}
           <div className="mt-6 border-t border-line">
             {model.plans.map((plan) => (
@@ -46,7 +47,7 @@ export function PlusPagePlans({ model }: { model: PlusPageModel }) {
                   <p className="text-lg font-bold text-ink">{plan.access}</p>
                   {plan.accessNote && <p className={BODY}>{plan.accessNote}</p>}
                   {plan.review && <p className={BODY}>{plan.review}</p>}
-                  <p className={BODY}>{plan.renewal}</p>
+                  {plan.renewal && <p className={BODY}>{plan.renewal}</p>}
                 </div>
                 {plan.control && (
                   <div className="mt-4 lg:col-start-3 lg:row-start-1 lg:mt-0">
@@ -58,9 +59,11 @@ export function PlusPagePlans({ model }: { model: PlusPageModel }) {
                     </Link>
                   </div>
                 )}
-                <div className="lg:col-start-2 lg:row-start-2">
-                  <PlanMonths covered={plan.months} firstMonth={model.firstMonth} />
-                </div>
+                {plan.months.length > 0 && (
+                  <div className="lg:col-start-2 lg:row-start-2">
+                    <PlanMonths covered={plan.months} firstMonth={model.firstMonth} />
+                  </div>
+                )}
               </article>
             ))}
           </div>

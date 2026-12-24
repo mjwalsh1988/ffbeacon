@@ -5,11 +5,16 @@ const state = vi.hoisted(() => ({
   premium: true,
   member: false,
   fail: false,
+  checkFailed: false,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}), createClient: vi.fn() }));
 vi.mock("@/lib/membership/access", () => ({
-  getMembershipAccess: async () => ({ isAdmin: false, isMember: state.member }),
+  getMembershipAccess: async () => ({
+    isAdmin: false,
+    isMember: state.member,
+    ...(state.checkFailed ? { checkFailed: true } : {}),
+  }),
 }));
 vi.mock("@/lib/membership/settings", () => ({
   loadMembershipSettings: async () => {
@@ -41,7 +46,7 @@ function planRow(options: { jobs: boolean; guest?: boolean; paywallOn?: boolean;
 }
 
 beforeEach(() => {
-  Object.assign(state, { premium: true, member: false, fail: false });
+  Object.assign(state, { premium: true, member: false, fail: false, checkFailed: false });
 });
 
 describe("the Beacon Plus mark", () => {
@@ -90,6 +95,11 @@ describe("readPlusMark", () => {
   it("tells a member it is included", async () => {
     state.member = true;
     expect((await readPlusMark(AFTER)).mark).toBe("plus-included");
+  });
+
+  it("has no mark when the membership could not be checked", async () => {
+    state.checkFailed = true;
+    expect(await readPlusMark(AFTER)).toEqual({ paywallOn: true });
   });
 
   it("has no mark when the switch is off or the read fails", async () => {

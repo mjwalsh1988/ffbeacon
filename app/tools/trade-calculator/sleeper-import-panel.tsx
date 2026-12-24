@@ -48,6 +48,10 @@ import { importGateState } from "./import-gate-state";
 /** The trade list, named so choosing a league can land the reader on it. */
 const TRADE_LIST_ID = "sc-import-trades";
 
+/** Said when a request never came back, so a dropped connection keeps the panel. */
+const UNREACHABLE =
+  "We could not reach the server. Check your connection and try again.";
+
 function teamAssetsText(t: ImportTradeTeam): string {
   const parts: string[] = [];
   if (t.playerCount > 0)
@@ -136,7 +140,9 @@ export function SleeperImportPanel({
   const [loadedLeagueId, setLoadedLeagueId] = useState("");
   const [trades, setTrades] = useState<ImportTrade[]>([]);
   const [tradesError, setTradesError] = useState<string | null>(null);
-  const [loadingTrades, startTrades] = useTransition();
+  /** The league whose trades are on their way, or "". */
+  const [loadingTradesId, setLoadingTradesId] = useState("");
+  const loadingTrades = loadingTradesId !== "";
 
   const [selectedTradeId, setSelectedTradeId] = useState("");
   const [view, setView] = useState<BuilderView | null>(null);
@@ -150,7 +156,13 @@ export function SleeperImportPanel({
   const [runCount, setRunCount] = useState(0);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [analyzing, startAnalyze] = useTransition();
+  const [analyzing, setAnalyzing] = useState(false);
+
+  // Each counts up when the reader moves on, so an answer to a question they
+  // have left is dropped in place of landing under somebody else's list.
+  const listRun = useRef(0);
+  const tradesRun = useRef(0);
+  const analyzeRun = useRef(0);
 
   const resultRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -178,7 +190,7 @@ export function SleeperImportPanel({
     }
     if (analyzing || !selectedTradeId) return;
     setOrdering(true);
-    pickTrade(selectedTradeId, "order");
+    void pickTrade(selectedTradeId, "order");
   }
 
   // Choosing a league is a question being answered, so land on the trades it
@@ -188,8 +200,14 @@ export function SleeperImportPanel({
 
   function loadLeagues() {
     setLeaguesError(null);
+    const run = listRun.current;
     startLeagues(async () => {
-      const res = await listImportLeagues();
+      const res = await listImportLeagues().catch(() => ({
+        ok: false as const,
+        error: UNREACHABLE,
+        needsUsername: false,
+      }));
+      if (run !== listRun.current) return;
       setRetrying(false);
       if (res.ok) {
         // The server resolved the identity to make this call, so take the full
@@ -201,7 +219,7 @@ export function SleeperImportPanel({
         // key was involved, so the hazard the two-step exists for cannot apply.
         if (res.leagues.length === 1) {
           selectLeague(res.leagues[0].sleeperLeagueId);
-          loadLeagueTrades(res.leagues[0].sleeperLeagueId);
+          void loadLeagueTrades(res.leagues[0].sleeperLeagueId, undefined);
         }
       } else {
         focusPickerRef.current = false;
@@ -239,7 +257,7 @@ export function SleeperImportPanel({
   // The panel only mounts once the reader asks for it, so load the league list
   // as soon as we have a handle to load it with.
   useEffect(() => {
-    if (handle && !leaguesLoaded && !loadingLeagues) loadLeagues();
+    if (handle && !leaguesLoaded) loadLeagues();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handle?.username, leaguesLoaded]);
 
@@ -251,8 +269,13 @@ export function SleeperImportPanel({
       return;
     }
     setLookupError(null);
+    const run = listRun.current;
     startLookup(async () => {
-      const res = await listImportLeagues({ username: name });
+      const res = await listImportLeagues({ username: name }).catch(() => ({
+        ok: false as const,
+        error: UNREACHABLE,
+      }));
+      if (run !== listRun.current) return;
       if (!res.ok || !res.handle.sleeperUserId) {
         setLookupError(
           res.ok ? "We could not look up that username just now." : res.error,
@@ -266,7 +289,7 @@ export function SleeperImportPanel({
       focusPickerRef.current = true;
       if (res.leagues.length === 1) {
         selectLeague(res.leagues[0].sleeperLeagueId);
-        loadLeagueTrades(
+        void loadLeagueTrades(
           res.leagues[0].sleeperLeagueId,
           res.handle.sleeperUserId,
         );
@@ -279,9 +302,15 @@ export function SleeperImportPanel({
     clearList();
     setLookup(null);
     focusPickerRef.current = true;
+    // The pressed button goes away with the lookup, so focus waits on the
+    // list's name and moves to the list when it arrives.
+    requestAnimationFrame(() =>
+      pickerRef.current?.querySelector<HTMLElement>("p")?.focus(),
+    );
   }
 
   function clearList() {
+    listRun.current += 1;
     setLeagues([]);
     setLeaguesError(null);
     setLeaguesLoaded(false);
@@ -302,6 +331,9 @@ export function SleeperImportPanel({
   }
 
   function resetResult() {
+    analyzeRun.current += 1;
+    setAnalyzing(false);
+    setOrdering(false);
     setView(null);
     setAssetMeta(null);
     setShareUrl(null);
@@ -323,6 +355,12 @@ export function SleeperImportPanel({
    */
   function selectLeague(id: string) {
     setLeagueId(id);
+    clearTrades();
+  }
+
+  function clearTrades() {
+    tradesRun.current += 1;
+    setLoadingTradesId("");
     setLoadedLeagueId("");
     setTrades([]);
     setTradesError(null);
@@ -331,20 +369,21 @@ export function SleeperImportPanel({
   }
 
   /** The action. Only ever runs when the reader asked for it. */
-  function loadLeagueTrades(id: string, lookupUserId = lookup?.userId) {
+  async function loadLeagueTrades(id: string, lookupUserId: string | undefined) {
     if (!id) return;
-    setLoadedLeagueId("");
-    setTrades([]);
-    setTradesError(null);
-    setSelectedTradeId("");
-    resetResult();
-    startTrades(async () => {
-      const res = await listLeagueTrades(id, lookupUserId);
-      if (res.ok) {
-        setTrades(res.trades);
-        setLoadedLeagueId(id);
-      } else setTradesError(res.error);
-    });
+    clearTrades();
+    const run = tradesRun.current;
+    setLoadingTradesId(id);
+    const res = await listLeagueTrades(id, lookupUserId).catch(() => ({
+      ok: false as const,
+      error: UNREACHABLE,
+    }));
+    if (run !== tradesRun.current) return;
+    setLoadingTradesId("");
+    if (res.ok) {
+      setTrades(res.trades);
+      setLoadedLeagueId(id);
+    } else setTradesError(res.error);
   }
 
   /**
@@ -353,7 +392,8 @@ export function SleeperImportPanel({
    * A fresh run drops the previous trade's link and saved id, so neither can be
    * shown or ordered against a different trade.
    */
-  function pickTrade(tradeId: string, mode: "run" | "share" | "order" = "run") {
+  async function pickTrade(tradeId: string, mode: "run" | "share" | "order" = "run") {
+    if (analyzing) return;
     setSelectedTradeId(tradeId);
     setAnalyzeError(null);
     if (mode === "run") {
@@ -361,40 +401,41 @@ export function SleeperImportPanel({
       setSaved(null);
       setRunCount((n) => n + 1);
     }
-    startAnalyze(async () => {
-      const res = await importAndAnalyze({
-        sleeperLeagueId: leagueId,
-        sleeperTransactionId: tradeId,
-        makePublic: mode === "share",
-        savePrivate: mode === "order",
-        lookupUserId: lookup?.userId,
-      });
-      setOrdering(false);
-      if (res.ok) {
-        // The share-link and order requests re-run the same trade; count the first run only.
-        if (mode === "run") trackEvent("tool_use", { tool: "signal_check" });
-        setView(res.view);
-        setAssetMeta(res.assetMeta);
-        setEvidence(res.evidence);
-        setNotices(res.notices);
-        if (res.shareId) setSaved({ tradeId, shareId: res.shareId });
-        if (mode === "share") {
-          setShareUrl(res.shareUrl);
-          // TradeResult moves focus to the share input when the link appears.
-        } else if (mode === "order") {
-          if (res.shareId) router.push(tradeReviewHref(res.shareId) as Route);
-          else
-            setAnalyzeError(
-              "We could not save this trade for review right now.",
-            );
-        } else {
-          requestAnimationFrame(() => resultRef.current?.focus());
-        }
+    setAnalyzing(true);
+    const run = ++analyzeRun.current;
+    const res = await importAndAnalyze({
+      // The league the list on screen came from, not the highlighted row.
+      sleeperLeagueId: loadedLeagueId,
+      sleeperTransactionId: tradeId,
+      makePublic: mode === "share",
+      savePrivate: mode === "order",
+      lookupUserId: lookup?.userId,
+    }).catch(() => ({ ok: false as const, error: UNREACHABLE }));
+    if (run !== analyzeRun.current) return;
+    setAnalyzing(false);
+    setOrdering(false);
+    if (res.ok) {
+      // The share-link and order requests re-run the same trade; count the first run only.
+      if (mode === "run") trackEvent("tool_use", { tool: "signal_check" });
+      setView(res.view);
+      setAssetMeta(res.assetMeta);
+      setEvidence(res.evidence);
+      setNotices(res.notices);
+      if (res.shareId) setSaved({ tradeId, shareId: res.shareId });
+      if (mode === "share") {
+        setShareUrl(res.shareUrl);
+        // TradeResult moves focus to the share input when the link appears.
+      } else if (mode === "order") {
+        if (res.shareId) router.push(tradeReviewHref(res.shareId) as Route);
+        else
+          setAnalyzeError("We could not save this trade for review right now.");
       } else {
-        setView(null);
-        setAnalyzeError(res.error);
+        requestAnimationFrame(() => resultRef.current?.focus());
       }
-    });
+    } else {
+      setView(null);
+      setAnalyzeError(res.error);
+    }
   }
 
   async function copyShare() {
@@ -548,12 +589,16 @@ export function SleeperImportPanel({
               />
               <button
                 type="button"
-                onClick={() => loadLeagueTrades(leagueId)}
-                // Disabled only while the work is in flight, never because the
-                // league is already loaded: a browser blurs a focused element the
-                // moment it is disabled, and a button that disables itself in the
-                // same commit as its own click drops the reader at <body>.
-                disabled={!leagueId || loadingTrades}
+                onClick={() => {
+                  if (!loadingTrades)
+                    void loadLeagueTrades(leagueId, lookup?.userId);
+                }}
+                // aria-disabled while the work is in flight: a browser blurs a
+                // focused element the moment it is disabled, and a button that
+                // disables itself in the same commit as its own click drops the
+                // reader at <body>.
+                disabled={!leagueId}
+                aria-disabled={loadingTrades || undefined}
                 className="ss-btn ss-btn-outline ss-btn-sm mt-3"
               >
                 {loadingTrades ? "Loading trades..." : "Load this league"}
@@ -589,6 +634,29 @@ export function SleeperImportPanel({
             )}
         </div>
 
+        {/* Outside the trade list on purpose: that block exists only once a
+            league has loaded, and these two are what is said until then. */}
+        {loadingTrades && (
+          <div
+            role="status"
+            className="flex items-center gap-2 py-4 text-sm text-ink-muted"
+          >
+            <Loader2
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin motion-reduce:animate-none text-accent"
+            />
+            Loading trades from this league...
+          </div>
+        )}
+        {tradesError && (
+          <p
+            role="alert"
+            className="border-t border-flare py-3 text-sm font-semibold text-signal-danger"
+          >
+            {tradesError}
+          </p>
+        )}
+
         {/* Trade cards */}
         {loadedLeagueId && (
           <div id={TRADE_LIST_ID} className="scroll-mt-24">
@@ -602,25 +670,7 @@ export function SleeperImportPanel({
               )}
             </div>
 
-            {loadingTrades ? (
-              <div
-                role="status"
-                className="mt-2 flex items-center gap-2 py-4 text-sm text-ink-muted"
-              >
-                <Loader2
-                  aria-hidden="true"
-                  className="h-4 w-4 animate-spin motion-reduce:animate-none text-accent"
-                />
-                Loading trades from this league...
-              </div>
-            ) : tradesError ? (
-              <p
-                role="alert"
-                className="mt-2 border-t border-flare py-3 text-sm font-semibold text-signal-danger"
-              >
-                {tradesError}
-              </p>
-            ) : trades.length === 0 ? (
+            {trades.length === 0 ? (
               <p role="status" className="mt-2 py-4 text-sm text-ink-muted">
                 No completed trades found in this league yet.
               </p>
@@ -644,9 +694,9 @@ export function SleeperImportPanel({
                       type="button"
                       aria-pressed={selected}
                       aria-label={cardLabel}
-                      onClick={() => pickTrade(t.sleeperTransactionId)}
-                      disabled={analyzing}
-                      className={`min-h-11 w-full border-b border-line-soft px-1 py-4 text-left disabled:cursor-not-allowed ${
+                      onClick={() => void pickTrade(t.sleeperTransactionId)}
+                      aria-disabled={analyzing || undefined}
+                      className={`min-h-11 w-full border-b border-line-soft px-1 py-4 text-left aria-disabled:cursor-not-allowed ${
                         selected ? "bg-wash" : "hover:bg-wash"
                       }`}
                     >
@@ -762,8 +812,8 @@ export function SleeperImportPanel({
               {!shareUrl && (
                 <button
                   type="button"
-                  onClick={() => pickTrade(selectedTradeId, "share")}
-                  disabled={analyzing}
+                  onClick={() => void pickTrade(selectedTradeId, "share")}
+                  aria-disabled={analyzing || undefined}
                   className="ss-btn ss-btn-outline ss-btn-sm"
                 >
                   Create share link
@@ -790,7 +840,7 @@ export function SleeperImportPanel({
         </div>
 
         <p className="text-xs text-ink-subtle">
-          Your league and team details stay private. They are only shared if you
+          League and team details stay private. They are only shared if you
           create a public link, and even then only the trade summary is shown.
         </p>
 

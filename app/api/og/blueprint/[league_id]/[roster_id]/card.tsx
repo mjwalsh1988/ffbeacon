@@ -6,7 +6,7 @@
  * view.
  *
  * Both pictures are the page's report card in picture form: an FF Beacon
- * brand band first (the site is free, and a shared picture is where it gets
+ * brand band first (most of the site is free, and a shared picture is where it gets
  * seen), then a letterhead with the team and the grade box, then ruled
  * two-column sections with the label in a margin column and the content in
  * the body column, so every figure sits on the same two vertical lines.
@@ -19,18 +19,19 @@
 
 import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/server";
-import { formatEastern } from "@/lib/datetime";
+import { formatEastern, formatEasternLongDate } from "@/lib/datetime";
 import { ordinal } from "@/lib/league-team-status";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { readCachedBlueprint } from "@/lib/league-blueprint/cache";
 import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
 import { fullPictureCache, GRADE_ONLY_CACHE, loadGamePlanPaywall } from "@/lib/membership/game-plan-gate";
-import { hasFeatureAccessForUser } from "@/lib/membership/access";
+import { readFeatureAccessForUser } from "@/lib/membership/access";
 import { loadOwnTeamForUser, ownsRoster } from "@/lib/membership/own-team";
 import { signedPictureCache, verifySharePictureToken } from "@/lib/membership/share-picture-token";
 import { loadLeagueBlueprintSettings } from "@/lib/league-blueprint/settings";
-import { buildBlueprintShareCard, type BlueprintShareCard } from "@/lib/league-blueprint/share";
+import { buildBlueprintShareCard, describeBlueprint, type BlueprintShareCard } from "@/lib/league-blueprint/share";
+import { encodePictureDescription, PICTURE_DESCRIPTION_HEADER } from "@/lib/picture-description";
 import { SHARE_GAP, SHARE_WIDTH, shareLayout } from "@/lib/league-blueprint/share-layout";
 import { ringRowSvg, ringRowWidth } from "@/lib/league-blueprint/ring-geometry";
 import { gaugeGeometry, gaugeSvg } from "@/lib/league-blueprint/gauge-geometry";
@@ -41,9 +42,10 @@ import { renderHeadlineCard } from "@/lib/og/headline-card";
 import { svgToDataUri } from "@/app/api/og/war/[league_id]/card";
 import type { SleeperLeague } from "@/lib/sleeper";
 
-export const SUCCESS_CACHE = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";
 export const MISSING_ROW_CACHE = "public, max-age=60, s-maxage=300";
 export const MISSING_LEAGUE_CACHE = "public, max-age=0, s-maxage=60";
+/** A signed link whose checks could not be read: the next request asks again. */
+const UNCHECKED_CACHE = "private, no-store";
 
 /** The tools the brand band advertises, in the site's own display order. */
 export const SHARE_TOOLS = ["League Pulse", "Trade Calculator", "Rankings Builder", "Manager Pulse", "On The Clock", "Start / Sit"];
@@ -58,13 +60,20 @@ export type GaugeBands = [number, number];
 
 export type BlueprintImageLoad =
   | { kind: "response"; response: Response }
-  | { kind: "card"; card: BlueprintShareCard; bands: GaugeBands; cache: string };
+  /** `description` is what this picture shows, in words (lib/picture-description.ts). */
+  | { kind: "card"; card: BlueprintShareCard; bands: GaugeBands; cache: string; description: string };
 
 /** What each grade code is called on the picture; "Bench" and "Draft capital" are spelled out. */
 const GRADE_NAME: Record<string, string> = { BN: "Bench", DC: "Draft capital" };
 
 function withStatus(img: ImageResponse, status: number): Response {
   return new Response(img.body, { status, headers: img.headers });
+}
+
+/** Names what the picture shows, for the Copy image button to read out. */
+export function described(img: Response, description: string): Response {
+  img.headers.set(PICTURE_DESCRIPTION_HEADER, encodePictureDescription(description));
+  return img;
 }
 
 /**
@@ -124,10 +133,11 @@ export async function loadBlueprintImage(
   const season = String(league.season ?? new Date().getUTCFullYear());
   // Beacon Plus. A picture has no reader, so once the Game Plan is premium it
   // carries the overall grade and nothing else, unless the address is one a
-  // member was given for their own team and still has the right to. The full stored view is not even read.
+  // member was given for their own team and still has the right to. The full
+  // stored view is not even read.
   const paywall = await loadGamePlanPaywall();
-  const entitled = !paywall.premium || (signed !== null && (await linkStillGood(signed.userId, league.id, rosterId)));
-  if (!entitled) {
+  const link = paywall.premium && signed ? await checkLink(signed.userId, league.id, rosterId) : "stopped";
+  if (paywall.premium && link !== "good") {
     const figure =
       context.coverage === "none"
         ? null
@@ -138,14 +148,26 @@ export async function loadBlueprintImage(
         eyebrow: "Game Plan",
         headlineTop: clip(teamName, 30),
         headlineBottom: figure ? `Grade ${figure.overall.toFixed(1)} of 10` : "Game Plan",
-        subhead: "The overall grade is free with an account. The full Game Plan is part of Beacon Plus.",
+        subhead: `${figure ? `Graded ${formatEasternLongDate(figure.generatedAt)}. ` : ""}The overall grade is free with an account. The full Game Plan is part of Beacon Plus.`,
         footerLeft: "ffbeacon.com/tools/league-pulse",
         badge: "Game Plan",
       },
       // A stopped link can start again, so its answer is kept as briefly.
-      signed ? signedPictureCache(new Date(), signed.expiresAt) : figure ? GRADE_ONLY_CACHE : MISSING_ROW_CACHE,
+      link === "unread"
+        ? UNCHECKED_CACHE
+        : signed
+          ? signedPictureCache(new Date(), signed.expiresAt)
+          : figure
+            ? GRADE_ONLY_CACHE
+            : MISSING_ROW_CACHE,
     );
-    return { kind: "response", response: img };
+    const shows = figure
+      ? `${teamName}: only the overall grade, ${figure.overall.toFixed(1)} of 10, as of ${formatEasternLongDate(figure.generatedAt)}.`
+      : `${teamName}: no grade.`;
+    return {
+      kind: "response",
+      response: described(img, `${shows} The full Game Plan picture was not available.`),
+    };
   }
   const cached =
     context.coverage === "none"
@@ -164,7 +186,10 @@ export async function loadBlueprintImage(
       },
       MISSING_ROW_CACHE,
     );
-    return { kind: "response", response: img };
+    return {
+      kind: "response",
+      response: described(img, `${teamName}: no Game Plan is on the picture, because none is stored yet.`),
+    };
   }
   const settings = await loadLeagueBlueprintSettings(admin);
   return {
@@ -174,16 +199,22 @@ export async function loadBlueprintImage(
     cache: signed
       ? signedPictureCache(new Date(), signed.expiresAt)
       : fullPictureCache(new Date(), paywall.startsAt),
+    description: describeBlueprint(cached.view),
   };
 }
 
-/** Is the account a link was made for still entitled, and is this still its team? */
-async function linkStillGood(userId: string, leagueRowId: string, rosterId: number): Promise<boolean> {
+/**
+ * Is the account a link was made for still entitled, and is this still its team?
+ * "unread" is a failed read: it denies too, and must not be kept.
+ */
+async function checkLink(userId: string, leagueRowId: string, rosterId: number): Promise<"good" | "stopped" | "unread"> {
   const [entitled, team] = await Promise.all([
-    hasFeatureAccessForUser(userId, "game-plan"),
+    readFeatureAccessForUser(userId, "game-plan"),
     loadOwnTeamForUser(userId, leagueRowId),
   ]);
-  return entitled && ownsRoster(team, rosterId);
+  const teamUnread = team.status === "unknown" && team.reason === "failed";
+  if (entitled === "no" || (!teamUnread && !ownsRoster(team, rosterId))) return "stopped";
+  return entitled === "yes" && !teamUnread ? "good" : "unread";
 }
 
 async function rosterTeamName(
@@ -435,7 +466,7 @@ function metaLine(card: BlueprintShareCard, max: number): string {
 // ---- 1200 x 630 link preview -----------------------------------------------
 
 /** 1200 x 630 link preview (plan 11.2). */
-export function renderPreview(card: BlueprintShareCard, cacheControl = SUCCESS_CACHE): ImageResponse {
+export function renderPreview(card: BlueprintShareCard, cacheControl: string): ImageResponse {
   const W = 1200 - 80;
   const leftW = 700;
   const name = fitText(card.teamName, { width: leftW, maxSize: 58, minSize: 34, maxLines: 2 });
@@ -515,7 +546,7 @@ function Section({ label, height, width, children }: { label: string; height: nu
 }
 
 /** Portrait share card, 1080 wide, as tall as its sections (plan 11.3). */
-export async function renderPortrait(card: BlueprintShareCard, bands?: GaugeBands, cacheControl = SUCCESS_CACHE): Promise<ImageResponse> {
+export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands | undefined, cacheControl: string): Promise<ImageResponse> {
   const W = SHARE_WIDTH - PAD * 2;
   const CW = W - LABEL_W;
   const layout = shareLayout({

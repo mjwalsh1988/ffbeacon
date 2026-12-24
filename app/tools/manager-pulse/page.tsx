@@ -7,6 +7,7 @@ import { pageShareMetadata } from "@/lib/page-og";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import { createClient } from "@/lib/supabase/server";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
+import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
@@ -51,6 +52,7 @@ export default async function ManagerPulsePage() {
   // most common action (type a rival's handle) into "clear this, then type".
   // It buys the card above the form instead, whose one button is the reader's
   // own report (D9).
+  let accountUnread = false;
   let saved: Awaited<ReturnType<typeof loadSavedSleeperHandle>> = null;
   // The reader's own recent lookups, so the entry page is a way back into a
   // report as well as a way into a new one. Every one of these is warm in the
@@ -59,7 +61,7 @@ export default async function ManagerPulsePage() {
   let recent: Awaited<ReturnType<typeof listRecentLookups>> = [];
   if (user) {
     const [handle, lookups] = await Promise.all([
-      loadSavedSleeperHandle(supabase),
+      loadSavedSleeperHandle(supabase, { onReadFailed: () => void (accountUnread = true) }),
       listRecentLookups(supabase, user.id),
     ]);
     saved = handle;
@@ -121,7 +123,8 @@ export default async function ManagerPulsePage() {
               }
             />
           )}
-          {!saved && <SaveHandleHint />}
+          {accountUnread && <AccountUnreadNote className="mt-6" />}
+          {!saved && !accountUnread && <SaveHandleHint />}
           <div className="mt-8">
             <RecentLookups lookups={recent} />
           </div>

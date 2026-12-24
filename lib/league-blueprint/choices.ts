@@ -16,6 +16,9 @@ import { BLUEPRINT_POSITIONS, type BlueprintPosition } from "./default-settings"
 /** The most one list holds. The table checks the same number (migration 0403). */
 export const MAX_CHOICES_PER_LIST = 25;
 
+/** The most text the kept pick keys hold, joined by commas. The table checks the same number. */
+export const MAX_PICK_KEYS_LENGTH = 500;
+
 export type ChosenDirection = "compete" | "rebuild";
 
 export type GamePlanChoices = {
@@ -152,8 +155,13 @@ function listWords(parts: string[]): string {
 }
 
 /**
- * What is in effect, in one sentence. Null when nothing is.
- * "In effect: 2 players you will not trade, 1 team left out, and your plan to rebuild."
+ * What is saved, in one sentence. Null when nothing is.
+ * "Your saved choices: 2 players you will not trade, 1 team left out, and your plan to rebuild."
+ *
+ * "Saved" and not "in effect": a kept player may have been traded since, which
+ * the named list says and this count cannot know. A wanted position is a lean
+ * on the Game Plan only: Trade Ideas filters by it and words it for itself
+ * (app/leagues/[league_id]/trade-ideas/season-view.ts).
  */
 export function describeChoices(c: GamePlanChoices, passes: number, isDynasty: boolean): string | null {
   const parts: string[] = [];
@@ -174,5 +182,5 @@ export function describeChoices(c: GamePlanChoices, passes: number, isDynasty: b
     parts.push(`a lean toward ${listWords(c.wantPositions.map((p) => positionNoun(p, "plural")))}`);
   }
   if (passes > 0) parts.push(`${count(passes, "trade idea", "trade ideas")} you passed on`);
-  return parts.length > 0 ? `In effect: ${listWords(parts)}.` : null;
+  return parts.length > 0 ? `Your saved choices: ${listWords(parts)}.` : null;
 }

@@ -32,8 +32,14 @@ import { FreeAgentFinderDemo } from "@/components/free-agent-finder-demo";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { createClient } from "@/lib/supabase/server";
 import { resolveHandleGate } from "@/lib/sleeper-handle/resolve";
-import { gateHandle } from "@/lib/sleeper-handle/types";
-import { normalizeSleeperHandle } from "@/lib/sleeper-handle/validate";
+import { gateHandle, withReadFailed } from "@/lib/sleeper-handle/types";
+import {
+  INVALID_HANDLE_MESSAGE,
+  normalizeSleeperHandle,
+} from "@/lib/sleeper-handle/validate";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { ScrollToResults } from "@/app/tools/league-pulse/scroll-to-results";
+import { LookedUpUnavailable } from "@/app/tools/league-pulse/looked-up-unavailable";
 import { currentNflSeason, getSleeperLeaguesOrNull, lookupSleeperUser } from "@/lib/sleeper";
 import { countSyncedLeagues } from "@/lib/free-agent-finder";
 import { SetupSteps } from "./setup-steps";
@@ -74,6 +80,10 @@ import { FinderHandleGate } from "./finder-handle-gate";
 export const dynamic = "force-dynamic";
 
 const PATH = "/tools/free-agent-finder";
+
+/** Address lookups per reader per minute. */
+const LOOKUP_MAX = 10;
+const LOOKUP_WINDOW_SECONDS = 60;
 const META_TITLE = "Free Agent Finder: Is He Available in Any of My Leagues?";
 const META_DESCRIPTION =
   "Check one player against every Sleeper league you are in at once and see which ones still have him unowned. Free, and it never has to be asked league by league.";
@@ -160,31 +170,50 @@ export default async function FreeAgentFinderPage({
   // The shared four-state gate. It fills in a missing Sleeper id through the
   // METERED backfill, so a handle that never resolves cannot spend a Sleeper
   // call on every render of this page.
-  const [gate, isMember] = await Promise.all([
-    resolveHandleGate(supabase, params.username),
+  let accountUnread = false;
+  const [resolvedGate, isMember] = await Promise.all([
+    resolveHandleGate(supabase, params.username, {
+      onReadFailed: () => void (accountUnread = true),
+    }),
     isDiscordMember(),
   ]);
 
+  const gate = withReadFailed(resolvedGate, accountUnread);
   const handle = gateHandle(gate);
   // Somebody the reader looked up, by hand or through a link. Signed in only,
   // like the search itself.
+  const asked =
+    gate.kind === "guest" ? null : [params.username].flat()[0]?.trim() || null;
+  // Null when the name asked for is the reader's own saved one.
   const requested =
-    gate.kind === "member-overridden"
-      ? gate.viewer.username
-      : gate.kind === "member-unsaved"
-        ? [params.username].flat()[0]?.trim() || null
-        : null;
+    asked && asked.toLowerCase() !== handle?.username.toLowerCase()
+      ? asked
+      : null;
   let lookupUserId: string | null = null;
   let lookupError: string | null = null;
   if (requested) {
     const name = normalizeSleeperHandle(requested);
-    const found = name ? await lookupSleeperUser(name) : null;
-    if (found?.status === "found") lookupUserId = found.user.user_id;
-    else
+    // Validate, then claim a slot, then ask Sleeper.
+    if (!name) {
+      lookupError = INVALID_HANDLE_MESSAGE;
+    } else if (
+      !(await claimRateLimitSlot({
+        bucket: "free_agent_finder_lookup",
+        max: LOOKUP_MAX,
+        windowSeconds: LOOKUP_WINDOW_SECONDS,
+      }))
+    ) {
       lookupError =
-        found?.status === "failed"
-          ? `Sleeper did not answer, so we could not look up "${name}". Reload the page in a minute.`
-          : "Sleeper has no account with that username. Check the spelling and look it up again.";
+        "That was a lot of lookups in a short time. Wait a minute, then reload the page.";
+    } else {
+      const found = await lookupSleeperUser(name);
+      if (found.status === "found") lookupUserId = found.user.user_id;
+      else
+        lookupError =
+          found.status === "failed"
+            ? `Sleeper did not answer, so we could not look up "${name}". Reload the page in a minute.`
+            : `Sleeper has no account called "${name}". Check the spelling and look it up again.`;
+    }
   }
 
   const sleeperUserId = requested ? lookupUserId : (handle?.sleeperUserId ?? null);
@@ -209,6 +238,14 @@ export default async function FreeAgentFinderPage({
     }
   }
   const ready = Boolean(sleeperUserId) && !leaguesFailed;
+  // A lookup is a full page load, so the page takes the reader to its answer.
+  const answerId = lookupError
+    ? "faf-lookup-error"
+    : leaguesFailed
+      ? "faf-unavailable-heading"
+      : ready
+        ? "faf-search-heading"
+        : null;
 
   const jsonLd = [
     webApplicationJsonLd({
@@ -268,7 +305,9 @@ export default async function FreeAgentFinderPage({
             {/* The shared gate: the sign-in card for a guest, a lookup form
                 and a separate save form for a member with nothing saved, the
                 identity card for a saved one. */}
-            {gate.kind === "member-unsaved" && !lookupUserId && <ConnectIntro />}
+            {gate.kind === "member-unsaved" && !accountUnread && !lookupUserId && (
+              <ConnectIntro />
+            )}
             <FinderHandleGate
               state={gate}
               path={PATH}
@@ -278,21 +317,37 @@ export default async function FreeAgentFinderPage({
                   ? `We could not confirm "${handle.username}" with Sleeper just now. If you have changed your Sleeper username, save the new one under Change my Sleeper account. If not, Sleeper may be slow, so reload the page in a minute.`
                   : null
               }
-              signInCard={<SignInCard />}
+              // A failed read does not mean they are signed out.
+              signInCard={accountUnread ? null : <SignInCard />}
             />
+            {asked && answerId && (
+              <ScrollToResults targetId={answerId} headingId={answerId} />
+            )}
+            {/* No alert role: it is in the first HTML, where one is not
+                reliably read, and focus moves here instead. */}
             {lookupError && (
-              <p role="alert" className="text-base text-signal-danger">
+              <p
+                id="faf-lookup-error"
+                className="scroll-mt-4 text-base text-signal-danger"
+              >
                 {lookupError}
               </p>
             )}
             {(handle || lookupUserId) && (
               <>
-                {leaguesFailed && (
-                  <SleeperUnavailable
-                    href={PATH}
-                    headingId="faf-unavailable-heading"
-                  />
-                )}
+                {leaguesFailed &&
+                  (requested ? (
+                    <LookedUpUnavailable
+                      username={requested}
+                      href={`${PATH}?${new URLSearchParams({ username: requested })}`}
+                      headingId="faf-unavailable-heading"
+                    />
+                  ) : (
+                    <SleeperUnavailable
+                      href={PATH}
+                      headingId="faf-unavailable-heading"
+                    />
+                  ))}
                 {ready && (
                   <section
                     aria-labelledby="faf-search-heading"
@@ -300,7 +355,7 @@ export default async function FreeAgentFinderPage({
                   >
                     <h2
                       id="faf-search-heading"
-                      className="ss-display mb-6 text-[28px] sm:text-[32px]"
+                      className="ss-display mb-6 scroll-mt-4 text-[28px] sm:text-[32px]"
                     >
                       {requested
                         ? `Search the leagues of @${requested}`

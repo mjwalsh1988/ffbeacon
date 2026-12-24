@@ -6,10 +6,28 @@ const sendReceipt = vi.hoisted(() => vi.fn(async () => "sent"));
 const insertEvent = vi.hoisted(() => vi.fn(async () => {}));
 const clearAbandonedUploads = vi.hoisted(() => vi.fn(async () => 0));
 
-vi.mock("./orders", () => ({ emailCustomer, sendReceipt, insertEvent }));
+const paidFollowUp = vi.hoisted(() => vi.fn(async () => {}));
+const markPaidIfWon = vi.hoisted(() => vi.fn());
+const recordMismatch = vi.hoisted(() => vi.fn(async () => {}));
+const retrieveCheckoutSession = vi.hoisted(() => vi.fn());
+const stored = vi.hoisted(() => ({ orders: [] as Array<Record<string, unknown>> }));
+
+vi.mock("./orders", () => ({
+  emailCustomer,
+  sendReceipt,
+  insertEvent,
+  markPaidIfWon,
+  readOrderStrict: async (_admin: unknown, id: string) =>
+    stored.orders.find((row) => row.id === id) ?? null,
+}));
+vi.mock("@/lib/stripe/client", () => ({ retrieveCheckoutSession }));
 vi.mock("./deliverables", () => ({ clearAbandonedUploads }));
 vi.mock("./reconcile", () => ({
   expireStripeOrder: async () => true,
+  recordMismatch,
+  amountMatches: (order: { amount_cents: number }, session: { amount_total: number }) =>
+    order.amount_cents === session.amount_total,
+  paymentIntentIdOf: (value: unknown) => value,
 }));
 
 import { runOrderMaintenance } from "./maintenance";
@@ -20,6 +38,7 @@ const NOW = new Date("2026-11-10T12:00:00Z");
 /** Enough of PostgREST to evaluate the filters this module uses. */
 function fakeAdmin(orders: Row[], ledger: Row[] = []) {
   const limits: number[] = [];
+  const orderings: string[] = [];
   const admin = {
     from(table: string) {
       const rows = table === "orders" ? orders : ledger;
@@ -47,6 +66,7 @@ function fakeAdmin(orders: Row[], ledger: Row[] = []) {
         in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), builder),
         lt: (c: string, v: string | number) =>
           (filters.push((r) => r[c] != null && (r[c] as string) < v), builder),
+        order: (c: string) => (orderings.push(c), builder),
         limit: (n: number) => (limits.push(n), builder),
         maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
         then: (resolve: (v: { data: Row[]; count: number; error: null }) => void) => {
@@ -57,7 +77,7 @@ function fakeAdmin(orders: Row[], ledger: Row[] = []) {
       return builder;
     },
   };
-  return { admin: admin as never, limits };
+  return { admin: admin as never, limits, orderings };
 }
 
 const manual = (patch: Row = {}): Row => ({
@@ -78,6 +98,16 @@ beforeEach(() => {
   sendReceipt.mockClear();
   insertEvent.mockClear();
   clearAbandonedUploads.mockClear();
+  paidFollowUp.mockClear();
+  recordMismatch.mockClear();
+  retrieveCheckoutSession.mockReset();
+  markPaidIfWon.mockReset();
+  markPaidIfWon.mockImplementation(async (_admin: unknown, order: { id: string }) => {
+    const row = stored.orders.find((r) => r.id === order.id);
+    if (row?.payment_status !== "unpaid") return { won: false, error: null };
+    row.payment_status = "paid";
+    return { won: true, followUp: paidFollowUp };
+  });
 });
 
 describe("runOrderMaintenance", () => {
@@ -143,6 +173,85 @@ describe("runOrderMaintenance", () => {
       { id: "o2", payment_method: "stripe", payment_status: "unpaid", expires_at: "2026-11-09T00:00:00Z" },
     ]);
     expect((await run(admin)).expiredStripe).toBe(1);
+  });
+
+  describe("a card order past its time whose session finished", () => {
+    const cardOrder = (patch: Row = {}): Row => ({
+      id: "o3",
+      payment_method: "stripe",
+      payment_status: "unpaid",
+      amount_cents: 1995,
+      mismatch_amount_cents: null,
+      stripe_session_id: "cs_test_missed",
+      expires_at: "2026-11-09T00:00:00Z",
+      ...patch,
+    });
+    const answers = (patch: Row = {}) =>
+      retrieveCheckoutSession.mockResolvedValue({
+        ok: true,
+        data: {
+          id: "cs_test_missed",
+          status: "complete",
+          payment_status: "paid",
+          amount_total: 1995,
+          currency: "usd",
+          payment_intent: "pi_missed",
+          livemode: false,
+          ...patch,
+        },
+      });
+
+    it("records the payment once, with one receipt", async () => {
+      stored.orders = [cardOrder()];
+      answers();
+      const { admin, orderings } = fakeAdmin(stored.orders);
+      expect(await run(admin)).toMatchObject({ paymentsRecovered: 1, expiredStripe: 0 });
+      expect(stored.orders[0].payment_status).toBe("paid");
+      expect(markPaidIfWon).toHaveBeenCalledWith(
+        admin,
+        expect.objectContaining({ id: "o3" }),
+        DEFAULT_COMMERCE_SETTINGS,
+        expect.objectContaining({ paidVia: "stripe-reconcile", paymentIntentId: "pi_missed" }),
+      );
+      expect(orderings).toEqual(["expires_at", "id"]);
+      expect(await run(admin)).toMatchObject({ paymentsRecovered: 0 });
+      expect(paidFollowUp).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves a complete but unpaid one open", async () => {
+      stored.orders = [cardOrder()];
+      answers({ payment_status: "unpaid" });
+      const result = await run(fakeAdmin(stored.orders).admin);
+      expect(result).toMatchObject({ paymentsRecovered: 0, expiredStripe: 0 });
+      expect(stored.orders[0].payment_status).toBe("unpaid");
+      expect(markPaidIfWon).not.toHaveBeenCalled();
+    });
+
+    it("leaves the order open when Stripe cannot be read", async () => {
+      stored.orders = [cardOrder()];
+      retrieveCheckoutSession.mockResolvedValue({ ok: false, reason: "error" });
+      const result = await run(fakeAdmin(stored.orders).admin);
+      expect(result).toMatchObject({ paymentsRecovered: 0, expiredStripe: 0 });
+    });
+
+    it("reports a different amount once and never marks it paid", async () => {
+      stored.orders = [cardOrder()];
+      answers({ amount_total: 100 });
+      const { admin } = fakeAdmin(stored.orders);
+      await run(admin);
+      expect(recordMismatch).toHaveBeenCalledTimes(1);
+      stored.orders[0].mismatch_amount_cents = 100;
+      await run(admin);
+      expect(recordMismatch).toHaveBeenCalledTimes(1);
+      expect(markPaidIfWon).not.toHaveBeenCalled();
+    });
+
+    it("reports a failed paid write instead of hiding it", async () => {
+      stored.orders = [cardOrder()];
+      answers();
+      markPaidIfWon.mockResolvedValue({ won: false, error: "timeout" });
+      await expect(run(fakeAdmin(stored.orders).admin)).rejects.toThrow("stripe expiry: timeout");
+    });
   });
 
   it("retries a receipt inside the cap and after the delay, including skipped", async () => {

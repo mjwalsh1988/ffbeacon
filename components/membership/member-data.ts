@@ -1,7 +1,8 @@
 /**
  * The membership page's reads of the reader's own rows. Every function takes the
  * signed-in (session) client, so RLS scopes it, and names the user id as well.
- * A failed read throws: an empty answer would say "not a member".
+ * A failed read throws: an empty answer would say "not a member". The payments
+ * list alone says that it failed, so the rest of the page still opens.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -154,12 +155,23 @@ export interface MembershipOrderRow {
   summary: string | null;
 }
 
+export interface MembershipPayments {
+  rows: MembershipOrderRow[];
+  total: number;
+  /** The page read, which is the last one when the page asked for is past it. */
+  page: number;
+  failed: boolean;
+}
+
+/** PostgREST's answer to a range that starts past the last row. */
+const PAST_THE_END = "PGRST103";
+
 /** One page of membership orders, newest first. */
 export async function readMembershipPayments(
   session: Client,
   userId: string,
   page: number,
-): Promise<{ rows: MembershipOrderRow[]; total: number }> {
+): Promise<MembershipPayments> {
   const from = (page - 1) * PAYMENTS_PAGE_SIZE;
   const to = from + PAYMENTS_PAGE_SIZE - 1;
   const { data, count, error } = await session
@@ -173,8 +185,27 @@ export async function readMembershipPayments(
     .order("created_at", { ascending: false })
     .order("id")
     .range(from, to);
-  if (error) console.error("[membership] payments read failed", error.message);
-  return { rows: (data ?? []) as unknown as MembershipOrderRow[], total: count ?? 0 };
+  const rows = (data ?? []) as unknown as MembershipOrderRow[];
+  const pastEnd = page > 1 && (error ? error.code === PAST_THE_END : rows.length === 0);
+  if (pastEnd) {
+    const all = await session
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("product_snapshot->>intake_form", "membership");
+    if (!all.error) {
+      const last = Math.max(1, Math.ceil((all.count ?? 0) / PAYMENTS_PAGE_SIZE));
+      // Always an earlier page, so this ends even if rows change between reads.
+      return readMembershipPayments(session, userId, Math.min(last, page - 1));
+    }
+    console.error("[membership] payments count failed", all.error.message);
+    return { rows: [], total: 0, page, failed: true };
+  }
+  if (error) {
+    console.error("[membership] payments read failed", error.message);
+    return { rows: [], total: 0, page, failed: true };
+  }
+  return { rows, total: count ?? 0, page, failed: false };
 }
 
 /** The reader's orders that used review codes, by order number. */

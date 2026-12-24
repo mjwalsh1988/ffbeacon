@@ -641,8 +641,9 @@ function Closing() {
         format you play. The Signal Check trade calculator grades a trade and
         tells you its confidence. The FAAB calculator tells you what to bid on a
         waiver claim and when to walk away. League Pulse reads your actual
-        Sleeper league and scores every team in it. All free, all built to work
-        by keyboard and by screen reader.
+        Sleeper league and scores every team in it. The board and both
+        calculators are free, and so is most of League Pulse. All of them work by
+        keyboard and by screen reader.
       </p>
       <ul role="list" className="my-4 grid gap-2 sm:grid-cols-2">
         <ClosingLink

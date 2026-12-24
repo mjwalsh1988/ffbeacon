@@ -112,4 +112,45 @@ describe("refunding a membership", () => {
     await recordRefund(db().client, order, { ...args, deltaCents: 100 });
     expect(revoke).not.toHaveBeenCalled();
   });
+
+  it("takes access back again when the full refund is already recorded", async () => {
+    revoke.mockClear();
+    const refunded = {
+      ...order,
+      refunded_cents: 799,
+      refunded_at: "2027-03-31T00:00:00Z",
+      payment_status: "refunded",
+    } as Order;
+    const d = db();
+    expect(await recordRefund(d.client, refunded, { ...args, deltaCents: 0 })).toEqual({
+      applied: false,
+      error: null,
+    });
+    expect(revoke).toHaveBeenCalledTimes(1);
+    expect(revoke).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "o",
+      "refund",
+      "2027-03-31T00:00:00Z",
+    );
+    expect(d.tables.orders[0].refunded_cents).toBe(0);
+
+    const lost = { ...refunded, refund_note: "Chargeback lost" } as Order;
+    await recordRefund(d.client, lost, { ...args, deltaCents: 799 });
+    expect(revoke).toHaveBeenLastCalledWith(expect.anything(), "o", "dispute", expect.any(String));
+  });
+
+  it("does nothing on a repeated partial refund, or for a review", async () => {
+    revoke.mockClear();
+    const partly = { ...order, refunded_cents: 100 } as Order;
+    await recordRefund(db().client, partly, { ...args, deltaCents: 0 });
+    const review = {
+      ...order,
+      refunded_cents: 799,
+      payment_status: "refunded",
+      context: { kind: "team" },
+    } as unknown as Order;
+    await recordRefund(db().client, review, { ...args, deltaCents: 0 });
+    expect(revoke).not.toHaveBeenCalled();
+  });
 });

@@ -225,8 +225,8 @@ export function itemListJsonLd(
 /**
  * WebApplication schema for a free tool or game page (site SEO audit,
  * section 4.3 item 10). Every tool and game is free, so `offers` is fixed
- * at price "0" rather than taken as a parameter: there is no plan on this
- * site that costs money, so there is nothing for a caller to get wrong.
+ * at price "0" rather than taken as a parameter. What the site sells (Beacon
+ * Plus and the written reviews) is not a tool page and never uses this helper.
  *
  * `category` is the finished schema.org value, not a tool-vs-game flag:
  * pass "SportsApplication" from a page under app/tools/*, "GameApplication"

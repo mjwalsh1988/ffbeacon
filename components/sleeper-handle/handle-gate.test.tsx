@@ -1,6 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { gateRenderPlan } from "./handle-gate";
-import type { SavedSleeperHandle } from "@/lib/sleeper-handle/types";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("@/app/actions/sleeper-handle", () => ({ saveSleeperHandle: vi.fn() }));
+
+import { gateRenderPlan, SleeperHandleGate } from "./handle-gate";
+import {
+  ACCOUNT_UNREAD_MESSAGE,
+  withReadFailed,
+  type HandleGateState,
+  type SavedSleeperHandle,
+} from "@/lib/sleeper-handle/types";
 
 const handle: SavedSleeperHandle = {
   username: "beacon",
@@ -99,5 +109,31 @@ describe("gateRenderPlan", () => {
     expect(gateRenderPlan({ kind: "member-saved", handle }).save).toBe(
       false,
     );
+  });
+});
+
+describe("a saved account that could not be read", () => {
+  const show = (state: HandleGateState) =>
+    renderToStaticMarkup(
+      <SleeperHandleGate state={state} toolName="This tool" nextPath="/t" renderForm={() => <p>LOOKUP</p>} />,
+    );
+
+  it.each([{ kind: "guest" }, { kind: "member-unsaved" }] as const)("offers the lookup form alone for $kind", (state) => {
+    const failed = withReadFailed(state, true);
+    expect(gateRenderPlan(failed)).toEqual({ card: false, form: true, notice: null, save: false });
+    const html = show(failed);
+    expect(html).toContain(`role="alert"`);
+    expect(html.split(ACCOUNT_UNREAD_MESSAGE)).toHaveLength(2);
+    expect(html.indexOf(ACCOUNT_UNREAD_MESSAGE)).toBeLessThan(html.indexOf("LOOKUP"));
+    expect(html).not.toContain("Sign in");
+    expect(html).not.toMatch(/<form|<button/);
+  });
+
+  it("says nothing of it when the read worked, or an account was read", () => {
+    expect(withReadFailed({ kind: "guest" }, false)).toEqual({ kind: "guest" });
+    expect(withReadFailed({ kind: "member-saved", handle }, true)).toEqual({ kind: "member-saved", handle });
+    for (const state of [{ kind: "guest" }, { kind: "member-unsaved" }] as const) {
+      expect(show(state)).not.toContain(ACCOUNT_UNREAD_MESSAGE);
+    }
   });
 });
