@@ -1174,6 +1174,38 @@ Read this block first; it is newer than everything above.
   it, then read every membership string in checkout, the order page,
   the receipt, E14 and the reminder emails for the same promise: the
   member gets a code, and the review is ordered when they choose.
+  EMAIL QUESTION ANSWERED 2026-12-24 from the owner's screenshot: the
+  email for FFB-100015 had the subject "your Beacon Plus Yearly is paid
+  for" and the rows "Review" and "Team: undefined in undefined". That
+  is the review receipt (buildReceipt). This build's membership receipt
+  has the subject "your Beacon Plus Yearly membership is paid for" and
+  no Review or Team row, so the email came from the live site on older
+  code. It goes away with the deploy. STILL TO DO: after deploy, place
+  one test membership order and read the real emails; and the wording
+  read of every membership string (code, not an order) noted above.
+  OWNER DECISIONS 2026-12-24, NOT BUILT YET, each needs a test:
+  D1. No upgrade credit for a payment while its chargeback is open
+      (lib/membership/store.ts loadPeriodPayments; also an order priced
+      before the dispute opened needs a check at payment or grant).
+  D2. After a LOST chargeback the member cannot turn a renewal back on
+      or buy by card. An admin can lift the block for that member on
+      demand from the admin member page. Blocked by default. Needs a
+      place to store the lift (likely a migration) and an event.
+  D3. Season pass receipt dates: leave as is.
+  D4. The two year rule: keep as built.
+  D5. Program start is 2027-02-01. Memberships can be bought before
+      then and start that day; team reviews stay on sale throughout.
+      The settings row was deleted with the test data, so write
+      membership_settings "global" again with programStartsOn
+      2027-02-01 and sales enabled, and CHECK FIRST what a membership
+      bought before the start date gets (starts 2027-02-01, not
+      today) and what checkout, receipt and emails say about it.
+      Also wanted if it is not a large change: a small notice on the
+      Game Plan page that it becomes a paid feature after the 2026
+      season, with a link to buy ahead. Report back if it is large.
+  D6. Email logo: use a clean version of the logo with no black circle
+      and give it a tidy frame, so it reads well when the mail client
+      shows the email in light mode. Check dark and light in Gmail.
   ===== END START HERE =====
 - OPEN OWNER QUESTIONS at this note: when a kept-monthly member cancels,
   stop the season pass renewal too (lead pick: yes, both); the Sleeper identity limits (lead
