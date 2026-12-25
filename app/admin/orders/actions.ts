@@ -488,6 +488,8 @@ export async function cancelOrderAction(
       mismatch_amount_cents: null,
     })
     .eq("id", order.id)
+    // A card page the customer opened since the read is not canceled under them.
+    .eq("stripe_session_attempts", order.stripe_session_attempts)
     .in("payment_status", ["unpaid", "awaiting_confirmation", "expired"])
     .select("id")
     .maybeSingle();

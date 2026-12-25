@@ -96,6 +96,22 @@ describe("stripe orders", () => {
       expect(await closeOpenSession({ ...ORDER, payment_status: "expired" })).toBe("pending");
     });
 
+    const settling = { id: SESSION_ID, status: "complete", payment_status: "unpaid", payment_intent: "pi_1" };
+
+    it.each([
+      ["processing", 200, "pending"],
+      ["requires_action", 200, "pending"],
+      ["requires_payment_method", 200, "proceed"],
+      ["canceled", 200, "proceed"],
+      ["requires_payment_method", 500, "pending"],
+    ])("asks the payment itself: %s, answered %i, is %s", async (status, http, decision) => {
+      fetchMock.mockResolvedValueOnce(respond(400, {}));
+      fetchMock.mockResolvedValueOnce(respond(200, settling));
+      fetchMock.mockResolvedValueOnce(respond(http, { id: "pi_1", status }));
+      expect(await closeOpenSession(ORDER)).toBe(decision);
+      expect(String(fetchMock.mock.calls[2][0])).toContain("/payment_intents/pi_1");
+    });
+
     it("fails when a 400 was not really a closed session", async () => {
       fetchMock.mockResolvedValueOnce(respond(400, {}));
       fetchMock.mockResolvedValueOnce(respond(200, { id: SESSION_ID, status: "open" }));

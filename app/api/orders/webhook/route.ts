@@ -331,14 +331,45 @@ async function handleSessionEvent(
   }
 
   if (event.type === "checkout.session.async_payment_failed") {
-    if (order.payment_status !== "unpaid") {
+    // Expired too: a delayed payment can still be settling on an expired order.
+    if (order.payment_status !== "unpaid" && order.payment_status !== "expired") {
       return { handled: false, reason: "not-unpaid", orderId: order.id };
     }
+    // An old page's failure says nothing about the one the order holds now. No
+    // session at all still notifies: an earlier delivery may have cleared it and died.
+    if (order.stripe_session_id && order.stripe_session_id !== known.id) {
+      return { handled: false, reason: "not-current", orderId: order.id };
+    }
+    // Stripe leaves this session complete and unpaid for good, which reads as
+    // still settling (closeOpenSession). Taking it off the order is what lets the
+    // customer pay again, switch or cancel. Matched on the session, so a page
+    // opened since the read is never cleared. The event and email below do not
+    // depend on a match: a delivery that died after this write must still send them.
+    const { error } = await admin
+      .from("orders")
+      .update({ stripe_session_id: null, stripe_session_expires_at: null })
+      .eq("id", order.id)
+      .eq("stripe_session_id", known.id)
+      .in("payment_status", ["unpaid", "expired"]);
+    if (error) throw new Error(error.message);
+    // One notice and one email for each failed page, however often it is reported.
+    const { data: noted, error: notedError } = await admin
+      .from("order_events")
+      .select("id")
+      .eq("order_id", order.id)
+      .eq("kind", "payment_not_found")
+      .eq("data->>sessionId", known.id)
+      .limit(1)
+      .maybeSingle();
+    if (notedError) throw new Error(notedError.message);
+    if (noted) return { handled: false, reason: "already-noted", orderId: order.id };
     await insertEvent(admin, {
       orderId: order.id,
       kind: "payment_not_found",
       actor: "system",
       title: "The payment did not go through",
+      // The order no longer holds it, and this is where to look it up in Stripe.
+      data: { sessionId: known.id },
     });
     after(async () => {
       await emailCustomer(admin, order, "E7", { failure: "card" });
@@ -350,7 +381,12 @@ async function handleSessionEvent(
     return handlePaidSession(admin, event, known, order, settings);
   }
 
-  // A delayed method: Checkout finished and the money has not arrived.
+  // A delayed method: Checkout finished and the money has not arrived. A late copy
+  // for a session that has since failed or been replaced says nothing about now.
+  const waiting = order.payment_status === "unpaid" || order.payment_status === "expired";
+  if (!waiting || order.stripe_session_id !== session.id) {
+    return { handled: false, reason: "not-current", orderId: order.id };
+  }
   const { data: latest, error: latestError } = await admin
     .from("order_events")
     .select("kind, body")

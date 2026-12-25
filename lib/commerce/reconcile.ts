@@ -19,21 +19,15 @@ import { checkoutOutcome } from "@/lib/stripe/outcome";
 import type { CommerceSettings } from "./default-settings";
 import { insertEvent, markPaidIfWon, readOrder } from "./orders";
 import { notifyAmountMismatch } from "./notify";
+import { paymentIntentIdOf } from "./payment-intent-id";
 import { stripeDashboardUrl } from "./stripe";
 import type { Order } from "./types";
 
 type Client = SupabaseClient<Database>;
 
-const RECONCILE_WINDOW_MS = 48 * 60 * 60 * 1000;
+export { paymentIntentIdOf };
 
-export function paymentIntentIdOf(value: unknown): string | null {
-  if (typeof value === "string") return value;
-  if (value && typeof value === "object" && "id" in value) {
-    const id = (value as { id?: unknown }).id;
-    return typeof id === "string" ? id : null;
-  }
-  return null;
-}
+const RECONCILE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 /** The order must match what Stripe says was paid, in amount and currency. */
 export function amountMatches(
@@ -184,7 +178,10 @@ export async function expireStripeOrder(
     .update({ payment_status: "expired" })
     .eq("id", order.id)
     .eq("payment_status", "unpaid");
-  if (order.stripe_session_id) query = query.eq("stripe_session_id", order.stripe_session_id);
+  // A row read with no session must still have none: a page opened since is live.
+  query = order.stripe_session_id
+    ? query.eq("stripe_session_id", order.stripe_session_id)
+    : query.is("stripe_session_id", null);
   const { data, error } = await query.select("id").maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return false;

@@ -137,6 +137,23 @@ describe("a monthly plan set to end, on an order switched to PayPal or Venmo", (
   });
 });
 
+describe("a card page opened in another tab while this one acts", () => {
+  it.each([
+    ["switch", () => switchPaymentMethodAction(ORDER_ID, "paypal"), "We could not switch that."],
+    ["cancel", () => cancelOwnOrderAction(ORDER_ID), "We could not cancel that."],
+  ])("refuses to %s and leaves the order payable by card", async (_name, run, words) => {
+    seed("unpaid", { stripe_session_attempts: 1 });
+    h.check.mockResolvedValue({ ok: true, rewrite: null });
+    // The other tab claims its number after this one read the order.
+    h.close.mockImplementation(async () => {
+      h.db.tables.orders[0].stripe_session_attempts = 2;
+      return "proceed";
+    });
+    expect(await run()).toMatchObject({ ok: false, message: expect.stringContaining(words) });
+    expect(h.db.tables.orders[0]).toMatchObject({ payment_method: "stripe", payment_status: "unpaid" });
+  });
+});
+
 describe("a renewal order whose payment is still being recorded", () => {
   it.each([
     ["cancel", () => cancelOwnOrderAction(ORDER_ID)],

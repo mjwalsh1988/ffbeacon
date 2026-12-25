@@ -17,6 +17,8 @@ let rpcResult = true;
 
 /** The next reads of a table that fail, after `skip` that work. */
 const failing = { table: null as string | null, skip: 0 };
+/** The next update that is awaited on its own, with no row asked back, fails once. */
+let failNextWrite = false;
 const rpc = vi.fn();
 
 function makeBuilder(table: keyof typeof db) {
@@ -33,10 +35,15 @@ function makeBuilder(table: keyof typeof db) {
     failing.table = null;
     return { message: "timeout" };
   };
+  /** A column, or a key inside a json column. */
+  const read = (row: Row, col: string) => {
+    const [head, key] = col.split("->>");
+    return key ? (row[head] as Row | null | undefined)?.[key] : row[head];
+  };
   const matches = () =>
     db[table].filter(
       (row) =>
-        filters.every(([col, value]) => (row[col] ?? null) === value) &&
+        filters.every(([col, value]) => (read(row, col) ?? null) === value) &&
         lists.every(([col, values]) => values.includes(row[col])),
     );
 
@@ -76,7 +83,12 @@ function makeBuilder(table: keyof typeof db) {
       if (mode === "update") rows.forEach((r) => Object.assign(r, patch));
       return { data: rows[rows.length - 1] ?? null, error: null };
     },
-    then: (resolve: (v: { data: Row[]; error: null }) => void) => {
+    then: (resolve: (v: { data: Row[] | null; error: { message: string } | null }) => void) => {
+      if (mode === "update" && failNextWrite) {
+        failNextWrite = false;
+        resolve({ data: null, error: { message: "timeout" } });
+        return;
+      }
       const rows = matches();
       if (mode === "update") rows.forEach((r) => Object.assign(r, patch));
       resolve({ data: rows, error: null });
@@ -148,6 +160,7 @@ vi.mock("@/lib/membership/grants", async (original) => ({
   revokePeriodForOrder: revoke,
 }));
 
+import { closeOpenSession } from "@/lib/commerce/stripe";
 import { POST } from "./route";
 
 function baseOrder(patch: Row = {}): Row {
@@ -216,6 +229,7 @@ beforeEach(() => {
   rpcResult = true;
   failing.table = null;
   failing.skip = 0;
+  failNextWrite = false;
   followCard.mockReset();
   revoke.mockReset();
   rpc.mockReset();
@@ -501,6 +515,125 @@ describe("session events", () => {
     expect(body).toMatchObject({ reason: "async-failed" });
     for (const task of afterTasks) await task();
     expect(emailCustomer).toHaveBeenCalledTimes(1);
+  });
+
+  describe("a delayed payment that fails", () => {
+    const failed = () => session({ payment_status: "unpaid" });
+    const fail = (id?: string) => deliver("checkout.session.async_payment_failed", failed(), id);
+    const notices = () => db.order_events.filter((e) => e.kind === "payment_not_found");
+
+    it.each(["unpaid", "expired"])(
+      "takes the dead session off an %s order, so it can be paid, switched or canceled",
+      async (payment_status) => {
+        Object.assign(order(), { payment_status, stripe_session_expires_at: "2027-01-01" });
+        await deliver("checkout.session.completed", failed());
+        await fail();
+        expect(order()).toMatchObject({
+          payment_status,
+          stripe_session_id: null,
+          stripe_session_expires_at: null,
+        });
+        expect(notices()).toHaveLength(1);
+        expect(notices()[0].data).toEqual({ sessionId: "cs_test_current" });
+        // What every pay, switch and cancel button asks first. No Stripe call is made.
+        expect(await closeOpenSession(order() as Parameters<typeof closeOpenSession>[0])).toBe(
+          "proceed",
+        );
+      },
+    );
+
+    it("changes nothing when the same event arrives again", async () => {
+      await fail("evt_failed");
+      // The customer has opened a new payment page since.
+      order().stripe_session_id = "cs_test_next";
+      const again = await fail("evt_failed");
+      expect(again.body).toMatchObject({ reason: "duplicate-event" });
+      expect(order().stripe_session_id).toBe("cs_test_next");
+      expect(notices()).toHaveLength(1);
+      expect(afterTasks).toHaveLength(1);
+    });
+
+    it("says and sends nothing for an old page, and never clears a newer one", async () => {
+      order().stripe_session_id = "cs_test_next";
+      const { body } = await fail();
+      expect(body).toMatchObject({ handled: false, reason: "not-current" });
+      expect(order().stripe_session_id).toBe("cs_test_next");
+      expect(notices()).toHaveLength(0);
+      expect(afterTasks).toHaveLength(0);
+      expect(emailCustomer).not.toHaveBeenCalled();
+    });
+
+    it("writes one notice and sends one email for a failure reported twice", async () => {
+      await fail("evt_one");
+      const again = await fail("evt_two");
+      expect(again.body).toMatchObject({ reason: "already-noted" });
+      expect(notices()).toHaveLength(1);
+      expect(afterTasks).toHaveLength(1);
+    });
+
+    const succeed = () => deliver("checkout.session.async_payment_succeeded", session());
+
+    it("still records a success that follows, once", async () => {
+      await fail();
+      await succeed();
+      await succeed();
+      expect(order().payment_status).toBe("paid");
+      expect(db.order_events.filter((e) => e.kind === "paid")).toHaveLength(1);
+      expect(order().duplicate_payment_intent_id).toBeNull();
+    });
+
+    it("flags a success on a canceled order as a duplicate and tells the admin", async () => {
+      await fail();
+      order().payment_status = "cancelled";
+      rpcResult = false;
+      afterTasks.length = 0;
+      const { body } = await succeed();
+      expect(body).toMatchObject({ reason: "duplicate-payment" });
+      expect(order().duplicate_payment_intent_id).toBe("pi_first");
+      for (const task of afterTasks) await task();
+      expect(notify.duplicate).toHaveBeenCalledTimes(1);
+    });
+
+    it("writes no progress on a paid order when the completed event is late", async () => {
+      await succeed();
+      const { body } = await deliver("checkout.session.completed", failed());
+      expect(body).toMatchObject({ reason: "not-current" });
+      expect(db.order_events.filter((e) => e.kind === "payment_pending")).toHaveLength(0);
+    });
+
+    it("still tells the customer when the first delivery died after clearing", async () => {
+      order().stripe_session_id = null;
+      const { body } = await fail();
+      expect(body).toMatchObject({ reason: "async-failed" });
+      expect(notices()).toHaveLength(1);
+      for (const task of afterTasks) await task();
+      expect(emailCustomer).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks Stripe to retry when the session cannot be cleared", async () => {
+      failNextWrite = true;
+      expect((await fail("evt_retry")).status).toBe(500);
+      expect(notices()).toHaveLength(0);
+      expect(afterTasks).toHaveLength(0);
+      expect((await fail("evt_retry")).status).toBe(200);
+      expect(order().stripe_session_id).toBeNull();
+      expect(notices()).toHaveLength(1);
+    });
+
+    it("leaves a paid order alone", async () => {
+      order().payment_status = "paid";
+      const { body } = await fail();
+      expect(body).toMatchObject({ reason: "not-unpaid" });
+      expect(order().stripe_session_id).toBe("cs_test_current");
+      expect(notices()).toHaveLength(0);
+    });
+
+    it("says nothing is in progress when the completed event arrives afterwards", async () => {
+      await fail();
+      const { body } = await deliver("checkout.session.completed", failed());
+      expect(body).toMatchObject({ reason: "not-current" });
+      expect(db.order_events.filter((e) => e.kind === "payment_pending")).toHaveLength(0);
+    });
   });
 
   it("marks the current session expired, and no email", async () => {

@@ -710,6 +710,8 @@ export async function switchPaymentMethodAction(
         : {}),
     })
     .eq("id", order.id)
+    // A card page opened in another tab since the read has claimed a new number.
+    .eq("stripe_session_attempts", order.stripe_session_attempts)
     .in("payment_status", ["unpaid", "expired"])
     .select("*")
     .maybeSingle();
@@ -780,6 +782,8 @@ export async function cancelOwnOrderAction(orderId: unknown): Promise<ActionResu
       cancelled_at: new Date().toISOString(),
     })
     .eq("id", order.id)
+    // As for a switch: a card page opened since the read is not canceled under.
+    .eq("stripe_session_attempts", order.stripe_session_attempts)
     .in("payment_status", ["unpaid", "awaiting_confirmation", "expired"])
     .select("id")
     .maybeSingle();

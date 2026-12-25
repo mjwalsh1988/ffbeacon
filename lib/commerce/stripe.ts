@@ -20,6 +20,7 @@ import { SITE } from "@/lib/site";
 import {
   expireCheckoutSession,
   retrieveCheckoutSession,
+  retrievePaymentIntent,
   stripeRequest,
   type CheckoutSession,
 } from "@/lib/stripe/client";
@@ -28,6 +29,7 @@ import { ensureStripeCustomer } from "@/lib/membership/stripe";
 import type { CommerceSettings } from "./default-settings";
 import { orderSubjectDetail, productKindName } from "./describe";
 import { insertEvent } from "./orders";
+import { paymentIntentIdOf } from "./payment-intent-id";
 import { isMembershipContext, type Order } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -40,9 +42,23 @@ const ORDER_EXPIRY_GRACE_SECONDS = 5 * 60;
 export type CloseDecision = "proceed" | "paid" | "pending" | "failed";
 
 /**
+ * A failed delayed payment leaves its session complete and unpaid for good, and the
+ * event that says so may never arrive, so the payment itself is asked. A failed
+ * read is not an answer.
+ */
+async function delayedPaymentFailed(value: unknown): Promise<boolean> {
+  const id = paymentIntentIdOf(value);
+  if (!id) return false;
+  const intent = await retrievePaymentIntent(id);
+  if (!intent.ok) return false;
+  return intent.data.status === "requires_payment_method" || intent.data.status === "canceled";
+}
+
+/**
  * Close the order's open session, if it has one.
  *
- *   proceed  Nothing payable is left. A new session, a switch or a cancel may go on.
+ *   proceed  Nothing payable is left, a delayed payment that failed included. A new
+ *            session, a switch or a cancel may go on.
  *   paid     The session is complete and paid. Reconcile, do nothing else.
  *   pending  The session is complete and a delayed method has not settled. Do nothing.
  *   failed   Stripe gave no usable answer, so nothing may go on.
@@ -66,7 +82,8 @@ export async function closeOpenSession(
     const paid =
       session.data.payment_status === "paid" ||
       session.data.payment_status === "no_payment_required";
-    return paid ? "paid" : "pending";
+    if (paid) return "paid";
+    return (await delayedPaymentFailed(session.data.payment_intent)) ? "proceed" : "pending";
   }
   return "failed";
 }

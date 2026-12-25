@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { amountMatches, canReconcile, paymentIntentIdOf } from "./reconcile";
+import { fakeDb } from "@/lib/membership/test-db";
+import { amountMatches, canReconcile, expireStripeOrder, paymentIntentIdOf } from "./reconcile";
 
 const NOW = new Date("2026-11-04T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -67,5 +68,25 @@ describe("paymentIntentIdOf", () => {
     expect(paymentIntentIdOf({ id: 4 })).toBeNull();
     expect(paymentIntentIdOf(null)).toBeNull();
     expect(paymentIntentIdOf(undefined)).toBeNull();
+  });
+});
+
+describe("expireStripeOrder", () => {
+  const row = { id: "o1", stripe_session_id: null };
+  const held = (session: string | null) =>
+    fakeDb({ orders: [{ id: "o1", payment_status: "unpaid", stripe_session_id: session }] });
+
+  it("leaves a page stored after a read that saw none, and writes no event", async () => {
+    const db = held("cs_test_opened_since");
+    expect(await expireStripeOrder(db.client, row)).toBe(false);
+    expect(db.tables.orders[0].payment_status).toBe("unpaid");
+    expect(db.log.some((entry) => entry.table === "order_events")).toBe(false);
+  });
+
+  it("still expires an order that has no page", async () => {
+    const db = held(null);
+    expect(await expireStripeOrder(db.client, row)).toBe(true);
+    expect(db.tables.orders[0].payment_status).toBe("expired");
+    expect(db.tables.order_events).toHaveLength(1);
   });
 });
