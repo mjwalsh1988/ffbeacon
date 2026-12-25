@@ -155,6 +155,19 @@ describe("getMemberLeagueListOrNull", () => {
   });
 });
 
+describe("league chat", () => {
+  const chatty = [{ league_id: "1", name: "1", last_author_id: "9", last_message_time: 1 }];
+
+  it("is stripped from a fetched, an uncached and a handed list", async () => {
+    h.sleeper.mockResolvedValue(chatty);
+    expect(await read("7", "2026")).toEqual(list("1"));
+    expect(await read("7", "1999")).toEqual(list("1"));
+    clearMemberLeagueList("8", { season: "2026", answer: chatty as unknown as SleeperLeague[] });
+    expect(await read("8", "2026")).toEqual(list("1"));
+    expect(JSON.stringify([...h.store.values()])).not.toContain("last_");
+  });
+});
+
 describe("clearMemberLeagueList", () => {
   it("forgets every season for that account and no other", async () => {
     await read("7", "2026");

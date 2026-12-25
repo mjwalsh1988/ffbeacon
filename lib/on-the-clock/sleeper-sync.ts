@@ -23,14 +23,15 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
+import { withoutLeagueChat } from "@/lib/sleeper-league-chat";
 import {
   getSleeperDraft,
   getSleeperDraftAutopickers,
   getSleeperDraftPicksOrNull,
-  getSleeperLeague,
-  getSleeperLeagueUsers,
-  getSleeperRosters,
-  getSleeperTradedPicks,
+  getSleeperLeagueUsersOrNull,
+  getSleeperRostersOrNull,
+  getSleeperTradedPicksOrNull,
+  lookupSleeperLeague,
   type SleeperDraft,
 } from "@/lib/sleeper";
 import { mapSleeperToPlayerIds } from "@/lib/players/sleeper-map";
@@ -264,27 +265,22 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     const authoritativeLeagueId = binding.leagueId;
     const authoritativeSeason = binding.season;
 
-    // traded_picks is fetched alongside the rest; getSleeperTradedPicks returns []
-    // on any failure, so a traded-picks outage degrades to "no traded picks"
-    // (pick ownership falls back to the original draft order) without breaking the
-    // sync. All league fetches use the AUTHORITATIVE league id, never the hint.
+    // All league fetches use the AUTHORITATIVE league id, never the hint.
     // The LEAGUE object joins the fan-out because scoring_settings and
     // roster_positions are what every points-based feature scores through (Draft
     // Pulse, the marginal starting-lineup engine, draft grades). It is one extra
-    // request inside the existing per-draft cooldown and IP budget, and it
-    // returns null on failure, in which case we keep whatever league_metadata is
-    // already stored rather than blanking a good row with an empty object.
+    // request inside the existing per-draft cooldown and IP budget.
     //
-    // The picks fetch keeps its null: `[]` means Sleeper answered and the draft
-    // has no picks, `null` means the request failed and we know nothing. They
-    // are not the same thing, and the reverted-pick cleanup below deletes on the
-    // strength of that answer.
-    const [fetchedPicks, users, rosters, tradedPicks, league] = await Promise.all([
+    // Every fetch keeps its null: `[]` means Sleeper answered and there is
+    // nothing there, `null` means the request failed and we know nothing. A
+    // failed read never overwrites the stored copy, and the reverted-pick
+    // cleanup below deletes on the strength of the picks answer.
+    const [fetchedPicks, fetchedUsers, fetchedRosters, fetchedTradedPicks, lookup] = await Promise.all([
       getSleeperDraftPicksOrNull(draftId),
-      getSleeperLeagueUsers(authoritativeLeagueId),
-      getSleeperRosters(authoritativeLeagueId),
-      getSleeperTradedPicks(authoritativeLeagueId),
-      getSleeperLeague(authoritativeLeagueId),
+      getSleeperLeagueUsersOrNull(authoritativeLeagueId),
+      getSleeperRostersOrNull(authoritativeLeagueId),
+      getSleeperTradedPicksOrNull(authoritativeLeagueId),
+      lookupSleeperLeague(authoritativeLeagueId),
     ]);
     // No picks, no sync. Everything below writes on the strength of this answer:
     // pick_count, the pick rows themselves, and the reverted-pick cleanup that
@@ -298,13 +294,33 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     }
     const picks = fetchedPicks;
 
+    // A league Sleeper has removed still has a board: store the picks and status
+    // and leave every league column as it was. The snapshot builder never
+    // finalizes such a draft.
+    const leagueRemoved = lookup.status === "not_found";
+    const league = lookup.status === "found" ? lookup.league : null;
+    const users = leagueRemoved ? null : fetchedUsers;
+    const rosters = leagueRemoved ? null : fetchedRosters;
+    const tradedPicks = leagueRemoved ? null : fetchedTradedPicks;
+
+    // A finished draft is stamped complete only from a complete read: the
+    // snapshot is frozen from this row and never rebuilt. A live draft carries
+    // on, keeping whatever is stored for the part that did not answer.
+    if (
+      draftObj.status === "complete" &&
+      !leagueRemoved &&
+      (!users || !rosters || !tradedPicks || !league)
+    ) {
+      throw new Error(`sleeper league read incomplete for finished draft ${draftId}`);
+    }
+
     // Resolve every drafted player's id once, here.
     const sleeperPlayerIds = picks
       .map((p) => p.player_id)
       .filter((id): id is string => validPlayerId(id));
     const idMap = await mapSleeperToPlayerIds(admin, sleeperPlayerIds);
 
-    const leagueUsersJson = users.map((u) => ({
+    const leagueUsersJson = users?.map((u) => ({
       user_id: u.user_id,
       display_name: u.display_name ?? null,
       username: u.username ?? null,
@@ -314,7 +330,7 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
           : null,
       avatar: u.avatar ?? null,
     }));
-    const rostersJson = rosters.map((r) => ({
+    const rostersJson = rosters?.map((r) => ({
       roster_id: r.roster_id,
       owner_id: r.owner_id ?? null,
       co_owners: Array.isArray(r.co_owners) ? r.co_owners : [],
@@ -331,29 +347,6 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
       .eq("sleeper_draft_id", draftId)
       .maybeSingle();
     const existingPickCount = priorCache?.pick_count ?? 0;
-
-    const { error: draftErr } = await admin.from("on_the_clock_draft_cache").upsert(
-      {
-        sleeper_draft_id: draftId,
-        sleeper_league_id: authoritativeLeagueId,
-        season: authoritativeSeason,
-        draft_status: draftObj.status ?? null,
-        draft_type: draftObj.type ?? null,
-        pick_count: picks.length,
-        metadata: draftObj as unknown as JsonColumn,
-        league_users: leagueUsersJson as unknown as Json,
-        rosters: rostersJson as unknown as Json,
-        traded_picks: tradedPicks as unknown as JsonColumn,
-        // Only overwrite league_metadata when Sleeper actually answered. A failed
-        // league fetch must not blank a previously captured scoring map, which
-        // would silently switch every points-based feature into its degraded
-        // path until the next successful sync.
-        ...(league ? { league_metadata: league as unknown as JsonColumn } : {}),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "sleeper_draft_id" },
-    );
-    if (draftErr) throw new Error(`draft cache upsert failed: ${draftErr.message}`);
 
     const pickRows: PickInsert[] = picks.map((p) => {
       const sleeperPid = sanitizeSleeperPlayerId(p.player_id);
@@ -400,6 +393,33 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     if (staleErr) {
       console.error("[on-the-clock/sync] reverted-pick cleanup failed", staleErr.message);
     }
+
+    // The draft row goes last: it stamps the status and the pick count, and a
+    // finished draft must not say "complete" before its picks are stored. (The
+    // claim already created the row the pick rows reference.)
+    const { error: draftErr } = await admin.from("on_the_clock_draft_cache").upsert(
+      {
+        sleeper_draft_id: draftId,
+        sleeper_league_id: authoritativeLeagueId,
+        season: authoritativeSeason,
+        draft_status: draftObj.status ?? null,
+        draft_type: draftObj.type ?? null,
+        pick_count: picks.length,
+        metadata: withoutLeagueChat(draftObj) as unknown as JsonColumn,
+        // A column is written only when Sleeper actually answered for it. A
+        // failed fetch must not blank the team names, the ownership or the
+        // scoring map captured by an earlier sync.
+        ...(leagueUsersJson ? { league_users: leagueUsersJson as unknown as Json } : {}),
+        ...(rostersJson ? { rosters: rostersJson as unknown as Json } : {}),
+        ...(tradedPicks ? { traded_picks: tradedPicks as unknown as JsonColumn } : {}),
+        ...(league
+          ? { league_metadata: withoutLeagueChat(league) as unknown as JsonColumn }
+          : {}),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "sleeper_draft_id" },
+    );
+    if (draftErr) throw new Error(`draft cache upsert failed: ${draftErr.message}`);
 
     // Only the picks that are NEW since the last sync. A live room polls every
     // few seconds, and re-upserting the whole array each time meant a two-hour

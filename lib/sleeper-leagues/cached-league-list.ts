@@ -3,6 +3,7 @@ import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { currentNflSeason } from "@/lib/nfl-season";
 import { getSleeperLeaguesOrNull, type SleeperLeague } from "@/lib/sleeper";
+import { withoutLeagueChat } from "@/lib/sleeper-league-chat";
 
 /**
  * One Sleeper account's league list for a season, kept for 15 minutes and
@@ -71,6 +72,12 @@ function isCacheableSeason(season: string): boolean {
   return year >= FIRST_SEASON && year <= Number(currentNflSeason()) + 1;
 }
 
+/** The list as Sleeper sent it, less the league chat (lib/sleeper-league-chat.ts). */
+async function askForList(userId: string, season: string): Promise<SleeperLeague[] | null> {
+  const leagues = await getSleeperLeaguesOrNull(userId, season);
+  return leagues?.map(withoutLeagueChat) ?? null;
+}
+
 /**
  * Asks Sleeper, joining a request already running for the same list, or using
  * the answer a clear was handed a moment ago.
@@ -85,7 +92,7 @@ function askSleeper(userId: string, season: string): Promise<Answer> {
   const fetchedAt = Date.now();
   const request = (async (): Promise<Answer> => {
     try {
-      return { fetchedAt, leagues: await getSleeperLeaguesOrNull(userId, season) };
+      return { fetchedAt, leagues: await askForList(userId, season) };
     } catch (err) {
       console.error("[sleeper-league-list] request failed", err);
       return { fetchedAt, leagues: null };
@@ -108,7 +115,7 @@ export async function getMemberLeagueListOrNull(
   userId: string,
   season: string,
 ): Promise<SleeperLeague[] | null> {
-  if (!isCacheableSeason(season)) return getSleeperLeaguesOrNull(userId, season);
+  if (!isCacheableSeason(season)) return askForList(userId, season);
 
   // Set when this call's own read went to Sleeper. Holding it here means a list
   // that is served without being stored, and an expired one Next is refreshing,
@@ -122,8 +129,8 @@ export async function getMemberLeagueListOrNull(
   };
 
   try {
-    // Vercel's data cache survives a deploy: change v1 when Entry changes shape.
-    const entry = await unstable_cache(load, ["sleeper-league-list", "v1", userId, season], {
+    // Vercel's data cache survives a deploy: change v2 when Entry changes shape.
+    const entry = await unstable_cache(load, ["sleeper-league-list", "v2", userId, season], {
       revalidate: TTL_SECONDS,
       tags: [tagFor(userId)],
     })();
@@ -169,7 +176,7 @@ export function clearMemberLeagueList(
   clearedAt.set(userId, now);
   if (fresh) {
     handed.set(flightKey(userId, fresh.season), {
-      answer: { fetchedAt: now, leagues: fresh.answer },
+      answer: { fetchedAt: now, leagues: fresh.answer.map(withoutLeagueChat) },
       until: now + HANDED_MS,
     });
   }

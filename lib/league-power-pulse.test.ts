@@ -152,6 +152,7 @@ function makeFakeClient(
     leaguesRow?: Record<string, unknown> | null;
     cacheRow?: Record<string, unknown> | null;
     matchupRows?: Array<Record<string, unknown>>;
+    kickoffRows?: Array<{ week: number; kickoff_at: string }>;
   } = {},
 ) {
   const calls: string[] = [];
@@ -246,6 +247,14 @@ function makeFakeClient(
       if (table === "leagues") return leaguesBuilder();
       if (table === "league_power_pulse_cache") return cacheBuilder();
       if (table === "league_matchups") return matchupBuilder();
+      if (table === "nfl_game_odds") {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          not: async () => ({ data: opts.kickoffRows ?? [], error: null }),
+        };
+        return chain;
+      }
       throw new Error(`unexpected table in test stub: ${table}`);
     },
   };
@@ -533,11 +542,15 @@ describe("powerPulseIsStale for a finished league", () => {
 
   it.each([
     ["every played week is final", [week(16, 100, true), week(17, 100, true), week(18, 12, false)]],
-    ["only an old week that never scored is open", [week(9, 0, false), week(17, 100, true)]],
+    [
+      "only an old week that never scored is open, asked for after its games",
+      [{ ...week(9, 0, false), synced_at: "2026-11-20T12:00:00Z" }, week(17, 100, true)],
+    ],
   ])("keeps a settled verdict when %s, without asking for the week", async (_label, rows) => {
     const { client } = makeFakeClient({
       leaguesRow: settledInWeek17("complete"),
       matchupRows: rows,
+      kickoffRows: [{ week: 9, kickoff_at: "2026-11-10T01:15:00Z" }],
     });
     const getCurrentWeek = vi.fn().mockResolvedValue(18);
 
@@ -597,6 +610,99 @@ describe("powerPulseIsStale for a finished league", () => {
     expect(matchups.find((row) => row.week === 17)).toMatchObject({
       points: 120,
       is_final: true,
+    });
+    const getCurrentWeek = vi.fn();
+    expect(
+      await powerPulseIsStale(client, LEAGUE_ROW_ID, 2026, 15, getCurrentWeek, async () => "v1"),
+    ).toBe(false);
+    expect(getCurrentWeek).not.toHaveBeenCalled();
+  });
+
+  const storedEarly = [
+    { ...week(9, 0, false), synced_at: "2026-09-01T12:00:00Z" },
+    week(17, 100, true),
+  ];
+  const kickoffRows = [{ week: 9, kickoff_at: "2026-11-10T01:15:00Z" }];
+
+  it.each([
+    ["has not tried since", null, true],
+    ["tried a moment ago", new Date().toISOString(), false],
+  ])(
+    "rechecks a finished league with a week never collected, in the same NFL week, when it %s",
+    async (_label, attemptedAt, expected) => {
+      const { client } = makeFakeClient({
+        leaguesRow: { ...settledInWeek17("complete"), power_pulse_attempted_at: attemptedAt },
+        matchupRows: storedEarly,
+        kickoffRows,
+      });
+      const stale = await powerPulseIsStale(
+        client,
+        LEAGUE_ROW_ID,
+        2026,
+        15,
+        vi.fn().mockResolvedValue(17),
+        async () => "v1",
+      );
+      expect(stale).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["only the current week is open", [week(17, 50, false)], 17],
+    ["the NFL week reads as 1", storedEarly, 1],
+  ])("is not stale in the same week when %s", async (_label, rows, current) => {
+    const { client } = makeFakeClient({
+      leaguesRow: {
+        ...settledInWeek17("complete"),
+        power_pulse_detail: `no remaining games [settled season=2026 week=${current} playoffStart=15]`,
+      },
+      matchupRows: rows,
+      kickoffRows,
+    });
+    expect(
+      await powerPulseIsStale(
+        client,
+        LEAGUE_ROW_ID,
+        2026,
+        15,
+        vi.fn().mockResolvedValue(current),
+        async () => "v1",
+      ),
+    ).toBe(false);
+  });
+
+  it.each([
+    ["20 minutes", 20 * 60_000, false],
+    ["13 hours", 13 * 3_600_000, true],
+  ])(
+    "after a run %s ago that left the week open, though the league synced since",
+    async (_label, age, expected) => {
+      const { client } = makeFakeClient({
+        leaguesRow: {
+          ...settledInWeek17("complete"),
+          power_pulse_attempted_at: new Date(Date.now() - age).toISOString(),
+          last_pulsed_at: new Date().toISOString(),
+        },
+        matchupRows: storedEarly,
+        kickoffRows,
+      });
+      expect(
+        await powerPulseIsStale(
+          client,
+          LEAGUE_ROW_ID,
+          2026,
+          15,
+          vi.fn().mockResolvedValue(17),
+          async () => "v1",
+        ),
+      ).toBe(expected);
+    },
+  );
+
+  it("leaves a frozen league alone, whatever its stored slate looks like", async () => {
+    const { client } = makeFakeClient({
+      leaguesRow: { ...settledInWeek17("complete"), frozen_at: "2027-03-01T00:00:00Z" },
+      matchupRows: storedEarly,
     });
     const getCurrentWeek = vi.fn();
     expect(

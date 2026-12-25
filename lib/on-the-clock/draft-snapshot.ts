@@ -10,6 +10,11 @@
  *      shaped cache / trades / per-pick results / awards, persist, return.
  *   3. The draft is not complete -> report not-complete (live mode applies).
  *
+ * A snapshot is permanent, so a failed Sleeper read behind the draft, league or
+ * trades returns an error, saves nothing, and the next open tries again. The one
+ * exception: when projections are unavailable (which can include Sleeper's NFL
+ * state not answering) an empty pulse is still frozen on purpose.
+ *
  * The frozen board + cache + trades are the SAME shapes the live cockpit
  * consumes, so snapshot mode renders through the exact same components; the
  * calculations are deterministic functions of frozen inputs. Awards are ALSO
@@ -25,7 +30,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
-import { getAllSleeperTransactions, getSleeperLeague } from "@/lib/sleeper";
+import { getAllSleeperTransactions, lookupSleeperLeague } from "@/lib/sleeper";
 import {
   adpFormatKeyCandidates,
   attachAdpToPlayers,
@@ -40,12 +45,11 @@ import { tradeMarginsFor } from "./trade-margins";
 import type { DraftPulseResult } from "./draft-pulse";
 import { readDraftCache } from "./cache";
 import {
-  deriveDraftState,
   draftShapeFromMeta,
   excludeDrafted,
   inferPlayerPool,
 } from "./draft-derive";
-import { detectLeagueFormat, ffbeaconFormatCandidates } from "./format-detect";
+import { detectLeagueFormat, ffbeaconFormatCandidatesOrNull } from "./format-detect";
 import { positionColorKey } from "./position-colors";
 import {
   deriveSnapshotConfidence,
@@ -150,6 +154,21 @@ function injuryBaselineFrom(value: unknown): InjuryBySleeperId | null {
   return out;
 }
 
+/**
+ * Every league has members, rosters and roster positions, and the row records
+ * how many picks Sleeper returned. A cached draft short of any of them was
+ * written from a failed read or write and needs syncing again. More picks than
+ * counted is fine: the reverted-pick cleanup can leave extra rows.
+ */
+function isCompleteRead(cache: ShapedDraftCache): boolean {
+  return (
+    cache.users.length > 0 &&
+    cache.rosters.length > 0 &&
+    cache.draft.rosterPositions.length > 0 &&
+    cache.picks.length >= cache.draft.pickCount
+  );
+}
+
 function msFrom(value: unknown): number | null {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -206,27 +225,33 @@ export async function getOrCreateDraftSnapshot(
       created: false,
     };
 
-  // 2. Ensure the draft cache exists and reflects a completed draft. The sync
-  //    goes through the shared durable lock, so concurrent opens collapse.
+  // 2. Ensure the draft cache exists, reflects a completed draft and holds the
+  //    league's teams and every pick. The sync goes through the shared durable lock, so
+  //    concurrent opens collapse.
   let cache = await readDraftCache(admin, draftId);
-  if (!cache || cache.draft.draftStatus !== "complete") {
-    await performDraftSync(admin, {
+  let syncFailed = false;
+  if (!cache || cache.draft.draftStatus !== "complete" || !isCompleteRead(cache)) {
+    const synced = await performDraftSync(admin, {
       draftId,
       leagueId: cache?.draft.sleeperLeagueId,
       season: cache?.draft.season,
       cooldownSeconds: settings.sync.cooldownSeconds,
       lockSeconds: settings.sync.lockSeconds,
     });
+    syncFailed = synced.status === "error";
     cache = await readDraftCache(admin, draftId);
   }
-  if (!cache)
-    return {
-      status: "error",
-      message: "Could not load this draft from Sleeper.",
-    };
+  const loadFailed: DraftSnapshotOutcome = {
+    status: "error",
+    message: "Could not load this draft from Sleeper.",
+  };
+  if (!cache) return loadFailed;
 
-  const derived = deriveDraftState(cache, null);
-  if (!derived.complete) return { status: "not-complete" };
+  // Only the status a sync stored counts. A full board is not enough: the sync
+  // stamps "complete" only after every league read answered.
+  if (cache.draft.draftStatus !== "complete")
+    return syncFailed ? loadFailed : { status: "not-complete" };
+  if (!isCompleteRead(cache)) return loadFailed;
 
   const leagueId = cache.draft.sleeperLeagueId;
   const season = cache.draft.season;
@@ -234,30 +259,40 @@ export async function getOrCreateDraftSnapshot(
   const teams = Number(cache.draft.settings.teams ?? 0);
 
   // 3. Completion + start times from the raw Sleeper draft object we cached.
-  const { data: cacheRow } = await admin
+  const { data: cacheRow, error: cacheRowErr } = await admin
     .from("on_the_clock_draft_cache")
     .select("metadata, updated_at")
     .eq("sleeper_draft_id", draftId)
     .maybeSingle();
+  if (cacheRowErr)
+    return {
+      status: "error",
+      message: `draft cache read failed: ${cacheRowErr.message}`,
+    };
   const rawDraft = (cacheRow?.metadata ?? {}) as Record<string, unknown>;
   const completedAtMs = msFrom(rawDraft.last_picked);
   const draftStartAtMs = msFrom(rawDraft.start_time);
   const completedAtIso =
     completedAtMs !== null ? new Date(completedAtMs).toISOString() : null;
 
+  // A league Sleeper has removed is never finalized: its stored teams may date
+  // from mid-draft. A failed lookup saves nothing either.
+  const lookup = await lookupSleeperLeague(leagueId);
+  if (lookup.status !== "found") return loadFailed;
+
   // 4. Format: caller hint first, else re-detect from the Sleeper league.
   let formatSlug = params.formatSlug ?? null;
   let formatLabel = params.formatLabel ?? null;
   let leagueName = params.leagueName ?? null;
   if (!formatSlug) {
-    const league = await getSleeperLeague(leagueId);
-    if (league) {
-      leagueName = leagueName ?? league.name ?? null;
-      const candidates = await ffbeaconFormatCandidates(admin);
-      const detected = detectLeagueFormat(league, candidates);
-      formatSlug = detected?.slug ?? null;
-      formatLabel = detected?.label ?? null;
-    }
+    leagueName = leagueName ?? lookup.league.name ?? null;
+    // A failed read is not "no matching format": the fallback below would be
+    // frozen into the snapshot for good.
+    const candidates = await ffbeaconFormatCandidatesOrNull(admin);
+    if (!candidates) return loadFailed;
+    const detected = detectLeagueFormat(lookup.league, candidates);
+    formatSlug = detected?.slug ?? null;
+    formatLabel = detected?.label ?? null;
   }
   if (!formatSlug) {
     formatSlug = settings.sourceFormat.defaultFormatFallback;
@@ -396,9 +431,13 @@ export async function getOrCreateDraftSnapshot(
   //    (an in-season trade months later must never flip Most Active Trader).
   //    Trades with no timestamp are kept (dropping them could lose real draft
   //    trades); the cutoff is recorded in metadata for auditability.
-  const allTrades = shapeLeagueTrades(
-    await getAllSleeperTransactions(leagueId),
-  );
+  let allTrades: ReturnType<typeof shapeLeagueTrades>;
+  try {
+    allTrades = shapeLeagueTrades(await getAllSleeperTransactions(leagueId));
+  } catch (err) {
+    console.error("[on-the-clock/draft-snapshot] trade walk failed", err);
+    return loadFailed;
+  }
   const trades = (
     completedAtMs !== null
       ? allTrades.filter(

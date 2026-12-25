@@ -103,6 +103,12 @@ export async function GET(req: Request) {
     return json({ error: "We could not load that draft." }, 404);
   }
 
+  // A failed first sync leaves only the empty row the sync claim created. That
+  // is not a draft to show. 502, because the client reads 503 as switched off.
+  if (outcome.status === "error" && cache.draft.lastSyncedAt === null) {
+    return json({ error: outcome.error ?? "We could not load that draft." }, 502);
+  }
+
   const windows = syncWindows(cache.draft.lastSyncedAt, {
     manualCooldownSeconds: settings.sync.cooldownSeconds,
     autoRefreshSeconds: settings.sync.autoRefreshSeconds,

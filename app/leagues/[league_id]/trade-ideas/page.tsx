@@ -142,8 +142,8 @@ export const dynamic = "force-dynamic";
  * `resyncSettled` because a trade builder never opens on old rosters: a
  * finished dynasty or keeper league keeps trading all offseason. The 60 minute
  * cache still applies. A finished one-year league only shows the season-over
- * notice, so it stays on the stored copy: a resync drops the stored brackets,
- * and the notice path never runs the derived pass that puts them back.
+ * notice, so it stays on the stored copy: the notice path never runs the
+ * derived pass, and nothing it shows would change.
  */
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
   const stored = await storedLeagueForMetadata(sleeperLeagueId);

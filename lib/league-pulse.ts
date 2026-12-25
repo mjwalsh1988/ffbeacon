@@ -20,10 +20,12 @@ import {
 } from "@/lib/sleeper";
 import {
   matchupSlateIsSettled,
+  playedWeekIsMissing,
   MAX_MATCHUP_WEEK,
   resolveCurrentWeek,
   syncLeagueMatchups,
 } from "@/lib/league-matchups";
+import { withoutLeagueChat } from "@/lib/sleeper-league-chat";
 import { loadLastKickoffByWeek } from "@/lib/nfl-week";
 import {
   changedSince,
@@ -61,7 +63,10 @@ import {
   recordLeagueChanges,
   snapshotFromSleeper,
 } from "@/lib/league-activity/record";
-import { projectLeagueActivity } from "@/lib/league-activity/project";
+import {
+  projectResultActivity,
+  projectTransactionActivity,
+} from "@/lib/league-activity/project";
 import type { Database, Json } from "@/lib/database.types";
 
 export const LEAGUE_PULSE_TTL_MS = 60 * 60 * 1000; // 60 minutes
@@ -625,6 +630,21 @@ export async function pulseLeagueCore(
     }
 
     const season = Number(league.season);
+    // The stored playoff brackets live under metadata beside Sleeper's league
+    // object, so the fresh object carries them forward or this write erases
+    // them. Only captureLeagueBrackets replaces them. They are carried only
+    // while the league still has a started bracket: playoffs turned off or
+    // moved later leave no stage that would ever replace a stale one.
+    const storedBrackets = (existing?.metadata as Record<string, unknown> | null | undefined)
+      ?.brackets;
+    const bracketStart = bracketStartWeekOf(Number(league.settings?.playoff_week_start));
+    const keepsBrackets =
+      bracketStart !== null &&
+      (league.status === "complete" ||
+        isPastSeason(season) ||
+        Number(league.settings?.leg) >= bracketStart);
+    const leagueMetadata =
+      storedBrackets && keepsBrackets ? { ...league, brackets: storedBrackets } : league;
     const leagueRow = {
       sleeper_league_id: league.league_id,
       name: league.name,
@@ -635,7 +655,10 @@ export async function pulseLeagueCore(
       scoring_settings: (league.scoring_settings ?? {}) as Database["public"]["Tables"]["leagues"]["Insert"]["scoring_settings"],
       roster_positions: (league.roster_positions ?? []) as Database["public"]["Tables"]["leagues"]["Insert"]["roster_positions"],
       format_config_id: formatConfigId,
-      metadata: league as unknown as Database["public"]["Tables"]["leagues"]["Insert"]["metadata"],
+      // League chat is stripped before every save. See lib/sleeper-league-chat.ts.
+      metadata: withoutLeagueChat(
+        leagueMetadata,
+      ) as unknown as Database["public"]["Tables"]["leagues"]["Insert"]["metadata"],
       // Deliberately NOT marked complete here. See the doc comment above.
       // "syncing" is one of the four values leagues_sync_status_check allows;
       // the string "pulsing" this code used to write was rejected by that
@@ -1138,7 +1161,7 @@ async function runSharedDerivedPass(
         // to captureLeagueRawData as `meta` below, so a real resync does not
         // pay for a second primary-key select of the same row for the same
         // fields.
-        "id, sleeper_league_id, season, status, frozen_at, leg:metadata->settings->leg, playoff_week_start:metadata->settings->playoff_week_start, last_scored_leg:metadata->settings->last_scored_leg",
+        "id, sleeper_league_id, season, status, frozen_at, leg:metadata->settings->leg, playoff_week_start:metadata->settings->playoff_week_start, last_scored_leg:metadata->settings->last_scored_leg, start_week:metadata->settings->start_week",
       )
       .eq("id", leagueRowId)
       .maybeSingle(),
@@ -1165,17 +1188,30 @@ async function runSharedDerivedPass(
     }
   };
 
-  // The stages touch different tables and, with one exception, none reads
+  // Power Pulse: expected competitive performance under the league's own
+  // scoring. Independent of the value source, so no format/source loop. Named
+  // here because it is also what refreshes the matchup scores, which the
+  // result half of the activity log waits for.
+  const powerPulse = timed("power-pulse", () =>
+    refreshPowerPulse(supabase, leagueRowId, { force, rostersChangedAt }),
+  );
+  const logProjected = (kind: string, count: number) => {
+    if (count > 0) {
+      console.log(`[pulseLeague] activity projected for ${leagueRowId} (${kind}=${count})`);
+    }
+  };
+
+  // The stages touch different tables and, with two exceptions, none reads
   // another's output, so they run together rather than in a queue. Each owns
   // its own failure: a thrown calculation must not take the others down, and
   // none of them may fail the page.
   //
-  // THE ONE EXCEPTION IS THE PAIR BELOW. The activity projector reads the
-  // transactions the sync above it writes, so those two are sequential inside
-  // a single member of this list rather than two siblings of it. As siblings
-  // they raced, and the race had a visible symptom: a reader opening a cold
-  // league saw a log with no moves in it, because the projector read the
-  // table while the sync was still filling it.
+  // THE EXCEPTIONS ARE THE TWO HALVES OF THE ACTIVITY LOG. Moves are read from
+  // the transactions the capture writes, so they run after it inside one member
+  // of this list: as siblings they raced, and a reader opening a cold league saw
+  // a log with no moves in it. Results are read from the matchup scores Power
+  // Pulse refreshes, so they run after that: beside it, a score from Sunday
+  // afternoon was recorded as final. Moves do not wait for Power Pulse.
   await Promise.all([
     (async () => {
       // A frozen league never goes back to Sleeper; its stored rows are final.
@@ -1194,6 +1230,7 @@ async function runSharedDerivedPass(
                 leg: legValue,
                 playoffWeekStart: Number(league.playoff_week_start),
                 lastScoredLeg: Number(league.last_scored_leg),
+                startWeek: Number(league.start_week),
                 frozenAt: league.frozen_at ?? null,
               },
             },
@@ -1202,28 +1239,17 @@ async function runSharedDerivedPass(
         );
       }
 
-      // Turning transactions and played matchups into feed entries.
+      // Turning transactions into feed entries.
       //
       // Deliberately NOT gated on `syncs` like the sync above it, because
       // this reads OUR tables rather than Sleeper's: a league whose 60-minute
       // cache is warm still needs its back history projected the first time
       // anyone opens it after this shipped. The gates inside make a repeat run
       // a pair of indexed reads that write nothing.
-      try {
-        const projected = await timed("activity", () =>
-          projectLeagueActivity(supabase, leagueRowId, season, currentLeg),
-        );
-        if (projected.transactions > 0 || projected.results > 0) {
-          console.log(
-            `[pulseLeague] activity projected for ${leagueRowId} (transactions=${projected.transactions}, results=${projected.results})`,
-          );
-        }
-      } catch (err) {
-        console.warn(
-          `[pulseLeague] activity projection threw for league ${leagueRowId}:`,
-          (err as Error).message,
-        );
-      }
+      logProjected(
+        "transactions",
+        await timed("activity-moves", () => projectTransactionActivity(supabase, leagueRowId)),
+      );
     })(),
 
     // Power rankings track the nightly player-value sync, not the league TTL,
@@ -1256,11 +1282,21 @@ async function runSharedDerivedPass(
       }
     })(),
 
-    // Power Pulse: expected competitive performance under the league's own
-    // scoring. Independent of the value source, so no format/source loop.
-    timed("power-pulse", () =>
-      refreshPowerPulse(supabase, leagueRowId, { force, rostersChangedAt }),
-    ),
+    powerPulse,
+
+    // Results, once the scores have had their chance to refresh. When that
+    // failed or was skipped, nothing unsettled is marked final, so the week is
+    // left unrecorded and a later pass picks it up.
+    powerPulse
+      .catch(() => undefined)
+      .then(async () => {
+        logProjected(
+          "results",
+          await timed("activity-results", () =>
+            projectResultActivity(supabase, leagueRowId, season, currentLeg, { force }),
+          ),
+        );
+      }),
   ]);
 
   console.log(
@@ -1311,6 +1347,7 @@ export type CaptureRawLeagueMeta = {
   leg: number;
   playoffWeekStart: number;
   lastScoredLeg: number;
+  startWeek: number;
   /** leagues.frozen_at. A frozen league's capture makes no request at all. */
   frozenAt: string | null;
 };
@@ -1329,9 +1366,14 @@ async function finishedLeagueIsSettling(
   leagueRowId: string,
   season: number,
   lastScoredLeg: number,
+  startWeek: number,
 ): Promise<boolean> {
   try {
-    if (!(await matchupSlateIsSettled(supabase, leagueRowId, season, lastScoredLeg))) return true;
+    if (
+      !(await matchupSlateIsSettled(supabase, leagueRowId, season, lastScoredLeg, startWeek))
+    ) {
+      return true;
+    }
     const kickoff = (await loadLastKickoffByWeek(supabase, season)).get(lastScoredLeg);
     // A missing or unreadable kickoff compares false, so it is still settling.
     return !(Date.now() - Date.parse(kickoff ?? "") >= SETTLING_PERIOD_MS);
@@ -1386,16 +1428,17 @@ export async function captureLeagueRawData(
   let leg: number;
   let playoffWeekStart: number;
   let lastScoredLeg: number;
+  let startWeek: number;
   let frozenAt: string | null;
   if (league.meta) {
-    ({ status, leg, playoffWeekStart, lastScoredLeg, frozenAt } = league.meta);
+    ({ status, leg, playoffWeekStart, lastScoredLeg, startWeek, frozenAt } = league.meta);
   } else {
     // One read for everything the stages need to decide applicability, for a
     // caller that did not already have this row.
     const { data: row, error: rowErr } = await supabase
       .from("leagues")
       .select(
-        "status, frozen_at, leg:metadata->settings->leg, playoff_week_start:metadata->settings->playoff_week_start, last_scored_leg:metadata->settings->last_scored_leg",
+        "status, frozen_at, leg:metadata->settings->leg, playoff_week_start:metadata->settings->playoff_week_start, last_scored_leg:metadata->settings->last_scored_leg, start_week:metadata->settings->start_week",
       )
       .eq("id", leagueRowId)
       .maybeSingle();
@@ -1409,6 +1452,7 @@ export async function captureLeagueRawData(
     leg = Number(row?.leg);
     playoffWeekStart = Number(row?.playoff_week_start);
     lastScoredLeg = Number(row?.last_scored_leg);
+    startWeek = Number(row?.start_week);
     frozenAt = row?.frozen_at ?? null;
   }
 
@@ -1459,7 +1503,11 @@ export async function captureLeagueRawData(
   }
 
   if (playoffsStarted) {
-    const bracketsOk = await captureLeagueBrackets(supabase, leagueRowId, sleeperLeagueId);
+    // The final capture freezes the league, so it takes the winners bracket
+    // Sleeper answers with now: a stored one may date from mid-playoffs.
+    const bracketsOk = await captureLeagueBrackets(supabase, leagueRowId, sleeperLeagueId, {
+      requireFresh: finalCapture,
+    });
     result.brackets = bracketsOk ? "ok" : "failed";
   }
 
@@ -1520,13 +1568,23 @@ export async function captureLeagueRawData(
     // a Sleeper call of its own; it does not solve the race against a
     // Power Pulse run still in flight beside this one, it only refuses to
     // claim victory it cannot see, and a later pass picks it up once the
-    // slate lands.
+    // slate lands. The same goes for playedWeekIsMissing below: it runs beside
+    // the Power Pulse run that does the repair, so the first pass after a gap
+    // usually records "incomplete: matchups" once and heals on the next
+    // resync. That is expected.
     const { count: matchupRowCount } = await supabase
       .from("league_matchups")
       .select("id", { count: "exact", head: true })
       .eq("league_id", leagueRowId)
       .eq("season", season);
     if (!matchupRowCount) {
+      result.matchups = "failed";
+    } else if (
+      // A finished league is held back by the settled check below. One still
+      // playing is not stamped while a week it has played is missing.
+      !seasonComplete &&
+      (await playedWeekIsMissing(supabase, leagueRowId, season, { lastScoredLeg, startWeek }))
+    ) {
       result.matchups = "failed";
     }
   }
@@ -1541,7 +1599,7 @@ export async function captureLeagueRawData(
     result.complete &&
     !finalCapture &&
     status === "complete" &&
-    (await finishedLeagueIsSettling(supabase, leagueRowId, season, lastScoredLeg));
+    (await finishedLeagueIsSettling(supabase, leagueRowId, season, lastScoredLeg, startWeek));
 
   const now = new Date().toISOString();
   await supabase
@@ -1673,22 +1731,25 @@ export async function pulseLeagueFootprint(
  * league genuinely has no bracket yet (season not over, or no playoffs). Only
  * the second is written: writing null over a bracket already captured would
  * erase a real answer because of one timeout, so a failed fetch is skipped
- * and the prior value is left alone rather than cleared.
+ * and the prior value is left alone rather than cleared. pulseLeagueCore
+ * carries the stored key forward when it rewrites the league row.
  *
  * Read-modify-write rather than a blind overwrite, per the project's metadata
  * rule: `leagues.metadata` already carries the raw Sleeper league object
  * pulseLeagueCore wrote moments earlier, and this merges the brackets key
  * into it instead of clobbering those sibling keys.
  *
- * Returns true when at least one bracket was written this run, or when a
- * prior run already wrote the one this run's fetch could not confirm (the
- * merge preserves it, so the stored pair is complete either way). Returns
- * false only when both fetches failed and there is nothing to merge.
+ * Returns true when the winners bracket, where the champion is read from, was
+ * fetched this run or is already stored (`requireFresh` accepts only this run).
+ * The losers bracket is not required: a league whose losers endpoint never
+ * answers with a list must still be able to finish. Returns false on a failed
+ * database read or write.
  */
 async function captureLeagueBrackets(
   supabase: ServiceClient,
   leagueRowId: string,
   sleeperLeagueId: string,
+  options: { requireFresh?: boolean } = {},
 ): Promise<boolean> {
   const [winners, losers] = await Promise.all([
     getSleeperWinnersBracket(sleeperLeagueId),
@@ -1698,7 +1759,8 @@ async function captureLeagueBrackets(
   const patch: Record<string, unknown> = {};
   if (winners !== null) patch.winners = winners;
   if (losers !== null) patch.losers = losers;
-  if (Object.keys(patch).length === 0) return false;
+  const nothingFetched = Object.keys(patch).length === 0;
+  if (nothingFetched && options.requireFresh) return false;
 
   const { data: existing, error: readErr } = await supabase
     .from("leagues")
@@ -1714,6 +1776,10 @@ async function captureLeagueBrackets(
 
   const currentMetadata = (existing?.metadata ?? {}) as Record<string, unknown>;
   const currentBrackets = (currentMetadata.brackets ?? {}) as Record<string, unknown>;
+  const storedWinners =
+    Array.isArray(currentBrackets.winners) && currentBrackets.winners.length > 0;
+  const winnersOk = winners !== null || (!options.requireFresh && storedWinners);
+  if (nothingFetched) return winnersOk;
   const nextMetadata = {
     ...currentMetadata,
     brackets: { ...currentBrackets, ...patch },
@@ -1722,7 +1788,9 @@ async function captureLeagueBrackets(
   const { error: writeErr } = await supabase
     .from("leagues")
     .update({
-      metadata: nextMetadata as unknown as Database["public"]["Tables"]["leagues"]["Update"]["metadata"],
+      metadata: withoutLeagueChat(
+        nextMetadata,
+      ) as unknown as Database["public"]["Tables"]["leagues"]["Update"]["metadata"],
       updated_at: new Date().toISOString(),
     })
     .eq("id", leagueRowId);
@@ -1732,7 +1800,7 @@ async function captureLeagueBrackets(
     );
     return false;
   }
-  return true;
+  return winnersOk;
 }
 
 /**
@@ -2302,7 +2370,9 @@ async function upsertLeagueDrafts(
         slot_to_roster_id: (d.slot_to_roster_id ?? {}) as unknown as Database["public"]["Tables"]["league_drafts"]["Insert"]["slot_to_roster_id"],
         draft_order: ((d as unknown as { draft_order?: unknown }).draft_order ?? null) as Database["public"]["Tables"]["league_drafts"]["Insert"]["draft_order"],
         settings: (d.settings ?? null) as Database["public"]["Tables"]["league_drafts"]["Insert"]["settings"],
-        metadata: d as unknown as Database["public"]["Tables"]["league_drafts"]["Insert"]["metadata"],
+        metadata: withoutLeagueChat(
+          d,
+        ) as unknown as Database["public"]["Tables"]["league_drafts"]["Insert"]["metadata"],
         updated_at: new Date().toISOString(),
       };
     })

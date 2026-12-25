@@ -15,10 +15,10 @@ const sleeper = vi.hoisted(() => ({
   getSleeperDraft: vi.fn(),
   getSleeperDraftAutopickers: vi.fn(async () => null),
   getSleeperDraftPicksOrNull: vi.fn(async () => null),
-  getSleeperLeague: vi.fn(async () => null),
-  getSleeperLeagueUsers: vi.fn(async () => []),
-  getSleeperRosters: vi.fn(async () => []),
-  getSleeperTradedPicks: vi.fn(async () => []),
+  lookupSleeperLeague: vi.fn(async () => ({ status: "failed" })),
+  getSleeperLeagueUsersOrNull: vi.fn(async () => []),
+  getSleeperRostersOrNull: vi.fn(async () => []),
+  getSleeperTradedPicksOrNull: vi.fn(async () => []),
 }));
 vi.mock("@/lib/sleeper", () => sleeper);
 

@@ -11,6 +11,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import type { JsonColumn } from "@/lib/json-column";
 import { normalizeDraftPicks } from "@/lib/sleeper-draft-picks";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { writeActivity } from "./record";
@@ -56,18 +57,23 @@ const TRANSACTION_OVERLAP_MS = 7 * 24 * 60 * 60 * 1000;
 /** Sleeper's own ceiling. Matches MAX_MATCHUP_WEEK in lib/league-matchups.ts. */
 const MAX_PROJECTED_WEEK = 18;
 
-export interface ProjectionResult {
-  transactions: number;
-  results: number;
+/**
+ * The two halves of the projection. They are separate because they wait on
+ * different writers: moves on the transaction capture, results on the matchup
+ * refresh (see runSharedDerivedPass in lib/league-pulse.ts). Neither one ever
+ * fails the caller.
+ */
+export async function projectTransactionActivity(
+  supabase: ServiceClient,
+  leagueRowId: string,
+): Promise<number> {
+  return projectTransactions(supabase, leagueRowId).catch((err: Error) => {
+    console.warn(`[league-activity] transaction projection failed: ${err.message}`);
+    return 0;
+  });
 }
 
-/**
- * Project both, and never fail the caller.
- *
- * Runs after `pulseLeagueDerived` has persisted transactions and matchups, so
- * it always reads a settled table rather than one being written underneath it.
- */
-export async function projectLeagueActivity(
+export async function projectResultActivity(
   supabase: ServiceClient,
   leagueRowId: string,
   season: number,
@@ -75,22 +81,23 @@ export async function projectLeagueActivity(
    * The league's own current week, from Sleeper's `settings.leg`.
    *
    * Required, and not optional, because it is what decides whether a game has
-   * been played. Null means we do not know, and the result half is skipped
-   * rather than guessed at.
+   * been played. Null means we do not know, and results are skipped rather
+   * than guessed at.
    */
   currentWeek: number | null,
-): Promise<ProjectionResult> {
-  const [transactions, results] = await Promise.all([
-    projectTransactions(supabase, leagueRowId).catch((err: Error) => {
-      console.warn(`[league-activity] transaction projection failed: ${err.message}`);
-      return 0;
-    }),
-    projectMatchupResults(supabase, leagueRowId, season, currentWeek).catch((err: Error) => {
-      console.warn(`[league-activity] result projection failed: ${err.message}`);
-      return 0;
-    }),
-  ]);
-  return { transactions, results };
+  /** `force` (a Refresh) compares every week, so an old correction is picked up. */
+  options: { force?: boolean } = {},
+): Promise<number> {
+  return projectMatchupResults(
+    supabase,
+    leagueRowId,
+    season,
+    currentWeek,
+    options.force ?? false,
+  ).catch((err: Error) => {
+    console.warn(`[league-activity] result projection failed: ${err.message}`);
+    return 0;
+  });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -350,6 +357,7 @@ async function projectMatchupResults(
   leagueRowId: string,
   season: number,
   currentWeek: number | null,
+  force: boolean,
 ): Promise<number> {
   if (!Number.isFinite(season) || season <= 0) return 0;
   // We cannot tell a played week from an unplayed one without knowing where the
@@ -366,10 +374,14 @@ async function projectMatchupResults(
   // are MISSING has no such hole.
   //
   // The most recently played week is re-read even when it is recorded, because
-  // a game inside it can settle after we first saw the week.
+  // its scores can be corrected after we first recorded them. A forced pass
+  // refetched every week, so it compares every week.
+  //
+  // The current week is asked for too: a finished league's leg stays on its last
+  // week, usually the title game. An unfinished week is turned away below.
   const { data: recordedRows, error: recordedErr } = await supabase
     .from("league_activity")
-    .select("week")
+    .select("week, dedupe_key, payload")
     .eq("league_id", leagueRowId)
     .eq("kind", "matchup_result")
     .eq("season", season);
@@ -377,14 +389,14 @@ async function projectMatchupResults(
 
   const recorded = new Set((recordedRows ?? []).map((r) => Number(r.week)));
   const targets: number[] = [];
-  for (let week = 1; week < Math.min(currentWeek, MAX_PROJECTED_WEEK + 1); week += 1) {
-    if (!recorded.has(week) || week >= currentWeek - 1) targets.push(week);
+  for (let week = 1; week <= Math.min(currentWeek, MAX_PROJECTED_WEEK); week += 1) {
+    if (force || !recorded.has(week) || week >= currentWeek - 1) targets.push(week);
   }
   if (targets.length === 0) return 0;
 
   const { data: rows, error } = await supabase
     .from("league_matchups")
-    .select("week, matchup_id, sleeper_roster_id, points, starter_ids, player_points")
+    .select("week, matchup_id, sleeper_roster_id, points, starter_ids, player_points, is_final")
     .eq("league_id", leagueRowId)
     .eq("season", season)
     .in("week", targets)
@@ -392,9 +404,75 @@ async function projectMatchupResults(
   if (error) throw new Error(error.message);
   if (!rows || rows.length === 0) return 0;
 
-  const events = buildMatchupResultEvents(season, rows);
+  // Only weeks whose scores are settled. Judged by the week, not the row: a
+  // final row settles it, so a roster that scored nothing cannot hold back the
+  // game it played in. An unfinished row with points keeps it open, because a
+  // write split in two can leave a week part old and part new. An unsettled week
+  // stays unrecorded, so it is retried.
+  const open = new Set(
+    rows.filter((r) => !r.is_final && Number(r.points ?? 0) > 0).map((r) => Number(r.week)),
+  );
+  const finalWeeks = new Set(
+    rows.filter((r) => r.is_final && !open.has(Number(r.week))).map((r) => Number(r.week)),
+  );
+  const events = buildMatchupResultEvents(
+    season,
+    rows.filter((r) => finalWeeks.has(Number(r.week))),
+  );
 
-  return writeActivity(supabase, leagueRowId, events);
+  const stored = new Map((recordedRows ?? []).map((r) => [r.dedupe_key, r.payload]));
+  const fresh: PendingActivity[] = [];
+  const changed: PendingActivity[] = [];
+  for (const event of events) {
+    const key = `${leagueRowId}:${event.dedupeKey}`;
+    if (!stored.has(key)) fresh.push(event);
+    else if (scoreLine(stored.get(key)) !== scoreLine(event.payload)) changed.push(event);
+  }
+
+  const [written, corrected] = await Promise.all([
+    writeActivity(supabase, leagueRowId, fresh),
+    correctResults(supabase, leagueRowId, changed),
+  ]);
+  return written + corrected;
+}
+
+/** The scores a stored or rebuilt result states, in a comparable form. */
+function scoreLine(payload: unknown): string {
+  const sides = (payload as { sides?: unknown } | null)?.sides;
+  if (!Array.isArray(sides)) return "";
+  return (sides as Array<{ rosterId?: unknown; points?: unknown; benchPoints?: unknown }>)
+    .map((s) => `${s.rosterId}:${s.points}:${s.benchPoints}`)
+    .sort()
+    .join("|");
+}
+
+/**
+ * Rewrite results already recorded with other scores. `writeActivity` ignores a
+ * key it has seen, which is right for every other kind of event, so a changed
+ * result has its own write path.
+ */
+async function correctResults(
+  supabase: ServiceClient,
+  leagueRowId: string,
+  events: PendingActivity[],
+): Promise<number> {
+  let corrected = 0;
+  for (const event of events) {
+    const { error } = await supabase
+      .from("league_activity")
+      .update({
+        payload: event.payload as unknown as JsonColumn,
+        roster_ids: event.rosterIds,
+      })
+      .eq("league_id", leagueRowId)
+      .eq("dedupe_key", `${leagueRowId}:${event.dedupeKey}`);
+    if (error) {
+      console.warn(`[league-activity] result correction failed: ${error.message}`);
+    } else {
+      corrected += 1;
+    }
+  }
+  return corrected;
 }
 
 /** One row of `league_matchups` as the grouper needs it. */
@@ -414,19 +492,9 @@ export interface MatchupRow {
  * game arrive as two rows, and emitting an event per row is exactly the double
  * post this feature must not do.
  *
- * FINALITY IS DECIDED HERE, NOT READ OFF `is_final`.
- *
- * `league_matchups.is_final` is stamped at WRITE time as
- * `week < currentWeek && points > 0`, and `weeksToFetch` only refetches the
- * current week and the two ahead of it. Sleeper publishes the whole slate at
- * league creation, so after the first sync every week is already stored, and
- * week N's row is last written while N IS the current week. The flag is
- * therefore false forever for any league synced normally, and trusting it left
- * the Results category permanently empty.
- *
- * The same re-derivation fixes a second case the flag gets wrong: a manager who
- * starts nobody scores 0.0, which makes their own row non-final and would have
- * swallowed their opponent's win. A game counts as played when SOMEBODY scored.
+ * The caller passes only settled weeks (see projectMatchupResults). Within one,
+ * a game counts as played when SOMEBODY scored: a manager who starts nobody
+ * scores 0.0, and that must not swallow their opponent's win.
  */
 export function buildMatchupResultEvents(
   season: number,

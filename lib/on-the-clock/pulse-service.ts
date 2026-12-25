@@ -85,7 +85,8 @@ async function cachedNflState() {
   if (nflStateCache && Date.now() - nflStateCache.at < NFL_STATE_TTL_MS)
     return nflStateCache.state;
   const state = await getNflState();
-  nflStateCache = { at: Date.now(), state };
+  // A failed request is not an answer, so it is asked again next time.
+  if (state) nflStateCache = { at: Date.now(), state };
   return state;
 }
 

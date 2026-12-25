@@ -34,10 +34,14 @@
  *
  *   So an unsettled past week is refetched until it settles. The cost is
  *   bounded on both sides: a week that HAS points refetches until is_final
- *   flips, which happens on the first sync after Sleeper advances; a week with
- *   no points at all (a league that never played it) is chased only inside
- *   SETTLE_LOOKBACK_WEEKS and then left alone, so an abandoned league does not
- *   pay for eighteen requests on every load forever.
+ *   flips, which happens on the first sync after Sleeper advances. A week with
+ *   no points stored is one of two things. Sleeper publishes the slate early,
+ *   so it can be a week written before it was played, in a league nobody opened
+ *   since: between the league's start_week and last_scored_leg it is asked for
+ *   once more, however old, until it has been asked for after its games. Or it
+ *   is a week the league never played, which outside those bounds is chased
+ *   only inside SETTLE_LOOKBACK_WEEKS, so an abandoned league does not pay for
+ *   eighteen requests on every load forever.
  *
  * Failures are reported, never swallowed. `failedWeeks` lists weeks whose
  * request did not come back, which means the stored slate is incomplete and a
@@ -48,6 +52,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { getSleeperMatchups, mapLimit, SLEEPER_BATCH_SIZE, type SleeperMatchup } from "@/lib/sleeper";
+import { loadLastKickoffByWeek } from "@/lib/nfl-week";
 
 type ServiceClient = SupabaseClient<Database>;
 
@@ -58,11 +63,17 @@ export const MAX_MATCHUP_WEEK = 18;
 const LOOKAHEAD_WEEKS = 2;
 
 /**
- * How far back an unsettled, never-scored week is chased before we accept that
- * it is never going to settle. A week that DID score is chased regardless of
- * age, because that one is a real result waiting to be finalized.
+ * How far back an unsettled, never-scored week is chased when the league's own
+ * last scored week does not show it was played. A week that DID score is chased
+ * regardless of age, because that one is a real result waiting to be finalized.
  */
 const SETTLE_LOOKBACK_WEEKS = 3;
+
+/**
+ * How long after a week's last kickoff its scores must be on Sleeper. An answer
+ * fetched later than this with no points means the week has none.
+ */
+const PLAYED_GRACE_MS = 12 * 60 * 60 * 1000;
 
 export type MatchupSyncResult = {
   ok: boolean;
@@ -114,7 +125,59 @@ export type StoredWeekState = {
   settled: boolean;
   /** True when at least one roster has a non-zero score stored for the week. */
   scored: boolean;
+  /**
+   * True when the stored answer was fetched after the week had been played (see
+   * askedAfterPlayed below). Absent means unknown, which is read as not asked.
+   */
+  askedAfterPlayed?: boolean;
 };
+
+/**
+ * The span of weeks the league has really played, from its own Sleeper
+ * settings. Both may be missing: without a last scored week nothing is known to
+ * have been played, and without a start week the league started in week 1.
+ */
+export type SlateBounds = {
+  lastScoredLeg?: number | null;
+  startWeek?: number | null;
+};
+
+function readBounds(bounds: SlateBounds): { leg: number | null; start: number } {
+  const leg = Number(bounds.lastScoredLeg);
+  const start = Number(bounds.startWeek);
+  return {
+    leg: Number.isInteger(leg) && leg > 0 ? Math.min(leg, MAX_MATCHUP_WEEK) : null,
+    start: Number.isInteger(start) && start > 0 ? start : 1,
+  };
+}
+
+/** Whether the league's own settings say this week has been played. */
+function isPlayedLeagueWeek(week: number, bounds: SlateBounds): boolean {
+  const { leg, start } = readBounds(bounds);
+  return leg !== null && week >= start && week <= leg;
+}
+
+/** The later of two timestamps, ignoring one that cannot be read. */
+function laterOf(a: string | null, b: unknown): string | null {
+  if (typeof b !== "string" || !Number.isFinite(Date.parse(b))) return a;
+  return a === null || Date.parse(b) > Date.parse(a) ? b : a;
+}
+
+/** False whenever either time is unknown, so the week is asked for. */
+function askedAfterPlayed(syncedAt: string | null, lastKickoff: string | undefined): boolean {
+  return Date.parse(syncedAt ?? "") > Date.parse(lastKickoff ?? "") + PLAYED_GRACE_MS;
+}
+
+/**
+ * THE SETTLED RULE, shared by weeksToFetch and matchupSlateIsSettled: whether a
+ * week before the current one still waits for its score. `recentFrom` is the
+ * first week of the lookback window.
+ */
+function weekAwaitsScore(state: StoredWeekState, recentFrom: number, bounds: SlateBounds): boolean {
+  if (state.settled) return false;
+  if (state.scored || state.week >= recentFrom) return true;
+  return isPlayedLeagueWeek(state.week, bounds) && !state.askedAfterPlayed;
+}
 
 /**
  * Which weeks need a Sleeper call. Returns every week when the league has no
@@ -129,13 +192,15 @@ export type StoredWeekState = {
  *   2. Gaps. Any week of the season we hold no row for at all.
  *   3. The settle pass. Any week before currentWeek whose stored rows are not
  *      all final. Chased indefinitely when the week has points on the board
- *      (a real result caught mid-play), and only within SETTLE_LOOKBACK_WEEKS
- *      when it has none (a week that was never played).
+ *      (a real result caught mid-play). One with none is chased within
+ *      SETTLE_LOOKBACK_WEEKS, and at any age when the league has played it
+ *      (`bounds`) and it has not been asked for since its games.
  */
 export function weeksToFetch(
   stored: StoredWeekState[],
   currentWeek: number,
   force: boolean,
+  bounds: SlateBounds = {},
 ): number[] {
   const all = Array.from({ length: MAX_MATCHUP_WEEK }, (_, i) => i + 1);
   if (force || stored.length === 0) return all;
@@ -151,8 +216,7 @@ export function weeksToFetch(
   }
   for (const state of stored) {
     if (state.week >= currentWeek) continue;
-    if (state.settled) continue;
-    if (state.scored || state.week >= currentWeek - SETTLE_LOOKBACK_WEEKS) {
+    if (weekAwaitsScore(state, currentWeek - SETTLE_LOOKBACK_WEEKS, bounds)) {
       wanted.add(state.week);
     }
   }
@@ -163,31 +227,111 @@ export function weeksToFetch(
 /**
  * Whether the stored slate of a league that has stopped playing holds no week
  * still waiting for its final score. A week up to `lastScoredLeg` is waiting
- * when a row is not final and the week has points (a score caught mid-play) or
- * is one of the last few, which covers a week stored before its games began.
- * Weeks after the league's last scored week never settle and are ignored. A
- * failed read answers false, so the caller keeps checking.
+ * when a row is not final and the week has points (a score caught mid-play), or
+ * has none and has not been asked for since its games were played. Weeks after
+ * the league's last scored week never settle and are ignored, and so are weeks
+ * before its start week. A week Sleeper answered with no points after its games
+ * counts as settled however recent: it has no score to wait for. With
+ * `beforeWeek`, weeks from it on are ignored too: a sync cannot finalize them
+ * yet. A failed read answers false, so the caller keeps checking.
  */
 export async function matchupSlateIsSettled(
   supabase: ServiceClient,
   leagueRowId: string,
   season: number,
   lastScoredLeg: number | null,
+  startWeek: number | null = null,
+  beforeWeek: number | null = null,
 ): Promise<boolean> {
-  const leg = Number(lastScoredLeg);
-  const bounded = Number.isInteger(leg) && leg > 0;
+  const bounds: SlateBounds = { lastScoredLeg, startWeek };
+  const { leg, start } = readBounds(bounds);
   // At most 18 weeks of one league's rosters, well under the row cap.
   const { data, error } = await supabase
     .from("league_matchups")
-    .select("week, points")
+    .select("week, points, synced_at")
     .eq("league_id", leagueRowId)
     .eq("season", season)
     .eq("is_final", false)
-    .lte("week", bounded ? leg : MAX_MATCHUP_WEEK);
+    .lte("week", leg ?? MAX_MATCHUP_WEEK);
   if (error || !data) return false;
-  return !data.some(
-    (row) =>
-      Number(row.points ?? 0) > 0 || (bounded && Number(row.week) > leg - SETTLE_LOOKBACK_WEEKS),
+
+  // One state per week, from the rows that are not final.
+  const byWeek = new Map<number, { scored: boolean; syncedAt: string | null }>();
+  for (const row of data) {
+    const week = Number(row.week);
+    if (beforeWeek !== null && week >= beforeWeek) continue;
+    const prior = byWeek.get(week);
+    byWeek.set(week, {
+      scored: (prior?.scored ?? false) || Number(row.points ?? 0) > 0,
+      syncedAt: laterOf(prior?.syncedAt ?? null, row.synced_at),
+    });
+  }
+
+  // The calendar is read only when it could excuse a week.
+  const needsCalendar = [...byWeek].some(
+    ([week, s]) => !s.scored && s.syncedAt !== null && isPlayedLeagueWeek(week, bounds),
+  );
+  const kickoffs = needsCalendar
+    ? await loadLastKickoffByWeek(supabase, season)
+    : new Map<number, string>();
+
+  // Without a last scored week there is no lookback window to apply.
+  const recentFrom = leg === null ? Number.POSITIVE_INFINITY : leg - SETTLE_LOOKBACK_WEEKS + 1;
+  return ![...byWeek].some(([week, s]) => {
+    const asked = askedAfterPlayed(s.syncedAt, kickoffs.get(week));
+    // A week before the league started is excused even inside the lookback.
+    if (!s.scored && (asked || (leg !== null && week < start))) return false;
+    return weekAwaitsScore(
+      { week, settled: false, scored: s.scored, askedAfterPlayed: asked },
+      recentFrom,
+      bounds,
+    );
+  });
+}
+
+/**
+ * Whether a week the league has played, by its own start and last scored week,
+ * has no score stored and has not been asked for since its games. A week with
+ * no rows at all counts. A failed read answers true: the slate cannot be called
+ * complete without seeing it.
+ */
+export async function playedWeekIsMissing(
+  supabase: ServiceClient,
+  leagueRowId: string,
+  season: number,
+  bounds: SlateBounds,
+): Promise<boolean> {
+  const { leg, start } = readBounds(bounds);
+  if (leg === null || start > leg) return false;
+  // At most 18 weeks of one league's rosters, well under the row cap.
+  const { data, error } = await supabase
+    .from("league_matchups")
+    .select("week, points, is_final, synced_at")
+    .eq("league_id", leagueRowId)
+    .eq("season", season)
+    .lte("week", leg);
+  if (error || !data) return true;
+
+  const byWeek = new Map<number, { scored: boolean; syncedAt: string | null }>();
+  for (const row of data) {
+    const week = Number(row.week);
+    const prior = byWeek.get(week);
+    byWeek.set(week, {
+      scored: (prior?.scored ?? false) || Boolean(row.is_final) || Number(row.points ?? 0) > 0,
+      syncedAt: laterOf(prior?.syncedAt ?? null, row.synced_at),
+    });
+  }
+
+  const unscored: number[] = [];
+  for (let week = start; week <= leg; week += 1) {
+    const state = byWeek.get(week);
+    if (!state) return true;
+    if (!state.scored) unscored.push(week);
+  }
+  if (unscored.length === 0) return false;
+  const kickoffs = await loadLastKickoffByWeek(supabase, season);
+  return unscored.some(
+    (week) => !askedAfterPlayed(byWeek.get(week)?.syncedAt ?? null, kickoffs.get(week)),
   );
 }
 
@@ -208,10 +352,16 @@ export async function syncLeagueMatchups(
     await Promise.all([
       supabase
         .from("league_matchups")
-        .select("week, sleeper_roster_id, is_final, points")
+        .select("week, sleeper_roster_id, is_final, points, synced_at")
         .eq("league_id", leagueRowId)
         .eq("season", season),
-      supabase.from("leagues").select("frozen_at").eq("id", leagueRowId).maybeSingle(),
+      supabase
+        .from("leagues")
+        .select(
+          "frozen_at, last_scored_leg:metadata->settings->last_scored_leg, start_week:metadata->settings->start_week",
+        )
+        .eq("id", leagueRowId)
+        .maybeSingle(),
     ]);
   if (existingErr || leagueErr) {
     return {
@@ -231,7 +381,10 @@ export async function syncLeagueMatchups(
   // row for it is final, scored when any roster has points on the board. The
   // rows already final are remembered one by one, because a final row is never
   // written back as unfinished (see the upsert below).
-  const stateByWeek = new Map<number, { settled: boolean; scored: boolean }>();
+  const stateByWeek = new Map<
+    number,
+    { settled: boolean; scored: boolean; syncedAt: string | null }
+  >();
   const storedFinal = new Set<string>();
   for (const row of existing ?? []) {
     const week = Number(row.week);
@@ -242,13 +395,38 @@ export async function syncLeagueMatchups(
     stateByWeek.set(week, {
       settled: (prior?.settled ?? true) && Boolean(row.is_final),
       scored: (prior?.scored ?? false) || (Number.isFinite(points) && points > 0),
+      syncedAt: laterOf(prior?.syncedAt ?? null, row.synced_at),
     });
   }
+
+  const bounds: SlateBounds = {
+    lastScoredLeg: Number(leagueRow?.last_scored_leg),
+    startWeek: Number(leagueRow?.start_week),
+  };
+  // The calendar is read only when it could excuse a week: an old, played,
+  // unscored one.
+  const needsCalendar =
+    !force &&
+    [...stateByWeek].some(
+      ([week, s]) =>
+        !s.settled &&
+        !s.scored &&
+        week < currentWeek - SETTLE_LOOKBACK_WEEKS &&
+        isPlayedLeagueWeek(week, bounds),
+    );
+  const kickoffs = needsCalendar
+    ? await loadLastKickoffByWeek(supabase, season)
+    : new Map<number, string>();
   const storedState: StoredWeekState[] = [...stateByWeek.entries()]
-    .map(([week, state]) => ({ week, ...state }))
+    .map(([week, { settled, scored, syncedAt }]) => ({
+      week,
+      settled,
+      scored,
+      askedAfterPlayed: askedAfterPlayed(syncedAt, kickoffs.get(week)),
+    }))
     .sort((a, b) => a.week - b.week);
 
-  let targets = weeksToFetch(storedState, currentWeek, force);
+  let targets = weeksToFetch(storedState, currentWeek, force, bounds);
   if (targets.length === 0) {
     return { ok: true, weeksFetched: [], rowsWritten: 0, failedWeeks: [], noScheduleYet: false };
   }
@@ -259,10 +437,12 @@ export async function syncLeagueMatchups(
   const failed: number[] = [];
   const collected = new Map<number, SleeperMatchup[]>();
 
-  // Probe before committing to the full slate. Only worth it when we are about
-  // to ask for every week; a targeted refresh is already cheap.
+  // Probe before committing to the full slate. Only for a league with nothing
+  // stored, or a forced fetch: a repair of many old weeks also asks for more
+  // than a batch, and an empty first answer there must not read as "this league
+  // has no schedule", which makes the caller delete its Power Pulse rows.
   let noScheduleYet = false;
-  if (targets.length > SLEEPER_BATCH_SIZE) {
+  if (targets.length > SLEEPER_BATCH_SIZE && (force || storedState.length === 0)) {
     const probeWeek = targets[0];
     const probe = await getSleeperMatchups(sleeperLeagueId, probeWeek);
     if (probe === null) {
@@ -282,13 +462,20 @@ export async function syncLeagueMatchups(
   const results = await mapLimit(targets, SLEEPER_BATCH_SIZE, (week) =>
     getSleeperMatchups(sleeperLeagueId, week),
   );
+  // Played past weeks we hold rows for that Sleeper now answers with nothing.
+  const emptyPlayedWeeks: number[] = [];
   targets.forEach((week, i) => {
     const matchups = results[i];
     if (matchups === null) {
       failed.push(week);
       return;
     }
-    if (matchups.length === 0) return;
+    if (matchups.length === 0) {
+      if (week < currentWeek && stateByWeek.has(week) && isPlayedLeagueWeek(week, bounds)) {
+        emptyPlayedWeeks.push(week);
+      }
+      return;
+    }
     collected.set(week, matchups);
     fetched.push(week);
   });
@@ -337,6 +524,27 @@ export async function syncLeagueMatchups(
 
   fetched.sort((a, b) => a - b);
   failed.sort((a, b) => a - b);
+
+  // An empty answer writes no row, so only the time of asking is recorded.
+  // Without it askedAfterPlayed never turns true and the week is asked forever.
+  if (emptyPlayedWeeks.length > 0) {
+    const { error } = await supabase
+      .from("league_matchups")
+      .update({ synced_at: nowIso })
+      .eq("league_id", leagueRowId)
+      .eq("season", season)
+      .in("week", emptyPlayedWeeks);
+    if (error) {
+      return {
+        ok: false,
+        weeksFetched: fetched,
+        rowsWritten: 0,
+        failedWeeks: failed,
+        noScheduleYet,
+        error: error.message,
+      };
+    }
+  }
 
   if (rows.length === 0) {
     return {

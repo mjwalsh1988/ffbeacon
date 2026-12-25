@@ -2211,7 +2211,10 @@ export function OnTheClockClient({
       }
 
       return {
-        manualRemainingSeconds: data.cooldownRemainingSeconds,
+        manualRemainingSeconds:
+          status === "error"
+            ? Math.max(5, data.cooldownRemainingSeconds)
+            : data.cooldownRemainingSeconds,
         autoRemainingSeconds: data.autoRemainingSeconds,
         failed: status === "error",
         autoDisabled: !data.autoRefreshEnabled,

@@ -189,6 +189,11 @@ export function withinRetryBackoff(row: BackoffRow): boolean {
   return true;
 }
 
+/** Whether the last attempt is younger than `ms`. False when unreadable. */
+function attemptedWithin(attemptedAt: string | null, ms: number): boolean {
+  return Date.now() - Date.parse(attemptedAt ?? "") < ms;
+}
+
 /**
  * Whether this league needs a Power Pulse recompute.
  *
@@ -358,7 +363,7 @@ export async function powerPulseIsStale(
   const { data: backoffRow } = await supabase
     .from("leagues")
     .select(
-      "status, last_pulsed_at, power_pulse_status, power_pulse_detail, power_pulse_attempted_at, last_scored_leg:metadata->settings->last_scored_leg",
+      "status, frozen_at, last_pulsed_at, power_pulse_status, power_pulse_detail, power_pulse_attempted_at, last_scored_leg:metadata->settings->last_scored_leg, start_week:metadata->settings->start_week",
     )
     .eq("id", leagueRowId)
     .maybeSingle();
@@ -372,17 +377,21 @@ export async function powerPulseIsStale(
       if (stored) {
         // A finished league has no new week to wait for, so the NFL week
         // moving on does not reopen its verdict, once every played week is
-        // stored as final. Until then the week change below still rechecks:
-        // this run is what finalizes the last week's scores.
+        // stored as final. A frozen league is final as stored. Until then this
+        // run is what collects the missing scores, so it is stale even inside
+        // the same week.
+        const finishedThisSeason =
+          backoffRow.status === "complete" && stored.season === season;
         if (
-          backoffRow.status === "complete" &&
-          stored.season === season &&
-          (await matchupSlateIsSettled(
-            supabase,
-            leagueRowId,
-            season,
-            Number(backoffRow.last_scored_leg),
-          ))
+          finishedThisSeason &&
+          (backoffRow.frozen_at ||
+            (await matchupSlateIsSettled(
+              supabase,
+              leagueRowId,
+              season,
+              Number(backoffRow.last_scored_leg),
+              Number(backoffRow.start_week),
+            )))
         ) {
           return false;
         }
@@ -392,7 +401,22 @@ export async function powerPulseIsStale(
           stored.currentWeek === currentWeek &&
           stored.playoffWeekStart === playoffWeekStart
         ) {
-          return false;
+          // Only for a week before the current one, the only kind a run can
+          // finalize. A 'settled' verdict that left one open usually could not
+          // close it, so it waits out the TTL. last_pulsed_at is not read: the
+          // league relay advances it on every 15 minute tick.
+          return (
+            finishedThisSeason &&
+            !attemptedWithin(backoffRow.power_pulse_attempted_at, POWER_PULSE_TTL_MS) &&
+            !(await matchupSlateIsSettled(
+              supabase,
+              leagueRowId,
+              season,
+              Number(backoffRow.last_scored_leg),
+              Number(backoffRow.start_week),
+              currentWeek,
+            ))
+          );
         }
       }
     }
@@ -494,7 +518,8 @@ async function writeVerdict(
  * | error, skipped    | force:true, OR last_pulsed_at advanced since the attempt |
  * | settled           | force:true, OR (season, currentWeek, playoffWeekStart) changed |
  * |                   | (a complete league with every played week final: only force,   |
- * |                   | or the season changing)                                        |
+ * |                   | or the season changing. One with a week still unsettled:       |
+ * |                   | also once per TTL while a run could still finalize it)         |
  *
  * power_pulse_attempted_at is stamped before calculateLeaguePowerPulse runs,
  * so a crash mid-run still leaves an honest attempt and the retry window

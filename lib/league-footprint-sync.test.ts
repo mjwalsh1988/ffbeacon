@@ -43,6 +43,7 @@ vi.mock("@/lib/sleeper", async (importOriginal) => {
 
 vi.mock("@/lib/sleeper-to-format", () => ({
   deriveFormatSlug: vi.fn(() => null),
+  deriveLeagueFormat: vi.fn(() => ({})),
 }));
 
 // The whole point of pulseLeagueFootprint is that it never reaches these.
@@ -247,10 +248,13 @@ function makeFakeClient(
     kickoffRows?: Array<{ week: number; kickoff_at: string }>;
     /** Makes the rosters upsert fail with this message. */
     rosterUpsertError?: string;
+    /** Every row of the season up to the last scored week, as the gap check reads them. */
+    seasonMatchupRows?: Array<Record<string, unknown>>;
   } = {},
 ) {
   const calls: string[] = [];
   const leagueUpdates: Array<Record<string, unknown>> = [];
+  const leagueUpserts: Array<Record<string, unknown>> = [];
 
   const leaguesBuilder = () => ({
     select: (cols: string) => {
@@ -309,14 +313,17 @@ function makeFakeClient(
         }),
       };
     },
-    upsert: () => ({
-      select: () => ({
-        single: () => {
-          calls.push("leagues.upsert");
-          return Promise.resolve({ data: { id: LEAGUE_ROW_ID }, error: null });
-        },
-      }),
-    }),
+    upsert: (row: Record<string, unknown>) => {
+      leagueUpserts.push(row);
+      return {
+        select: () => ({
+          single: () => {
+            calls.push("leagues.upsert");
+            return Promise.resolve({ data: { id: LEAGUE_ROW_ID }, error: null });
+          },
+        }),
+      };
+    },
     update: (payload: Record<string, unknown>) => {
       let label = "leagues.update.other";
       if (payload.pulse_status === "syncing") label = "leagues.update.syncing";
@@ -363,6 +370,7 @@ function makeFakeClient(
                     eq: () => ({
                       lte: async () => ({ data: opts.openMatchupRows ?? [], error: null }),
                     }),
+                    lte: async () => ({ data: opts.seasonMatchupRows ?? [], error: null }),
                   };
                 }
                 calls.push("league_matchups.count");
@@ -384,7 +392,7 @@ function makeFakeClient(
     },
   };
 
-  return { client: client as never, calls, leagueUpdates };
+  return { client: client as never, calls, leagueUpdates, leagueUpserts };
 }
 
 /** Wires the Sleeper mocks to a clean, empty-roster first sync. */
@@ -619,9 +627,9 @@ describe("pulseLeagueFootprint: bracket null-vs-empty", () => {
     // success with brackets silently missing. The worker retries a failed
     // job; it never retries a "successful" one.
     expect(result.ok).toBe(false);
-    // No read-modify-write of metadata happened at all: a failed fetch is
-    // skipped outright rather than persisted as "no bracket".
-    expect(calls).not.toContain("leagues.select.metadata");
+    // Nothing is written: a failed fetch is skipped outright rather than
+    // persisted as "no bracket". The stored copy is only read, to see whether
+    // an earlier run already holds the winners bracket.
     expect(calls).not.toContain("leagues.update.brackets");
     expect(leagueUpdates.some((u) => "metadata" in u)).toBe(false);
   });
@@ -897,6 +905,7 @@ describe("captureLeagueRawData: leagues that run no bracket", () => {
     const { client, leagueUpdates } = makeFakeClient({
       captureRow: { status: "in_season", leg: 5, playoff_week_start: 0, last_scored_leg: 4 },
       matchupRowCount: 10,
+      seasonMatchupRows: [1, 2, 3, 4].map((week) => ({ week, points: 90, is_final: true })),
     });
 
     const result = await captureLeagueRawData(
@@ -1210,6 +1219,27 @@ describe("frozen past seasons", () => {
     expect(calls).not.toContain("leagues.update.capture");
   });
 
+  const storedWinners = [{ m: 1, r: 1, t1: 1, t2: 2, w: null, l: null, p: 1 }];
+  it.each([
+    ["does not freeze on a stored winners bracket", null, [], "failed", false],
+    ["freezes on a winners bracket fetched now", storedWinners, null, "ok", true],
+  ])("%s", async (_label, winners, losers, brackets, frozen) => {
+    wireFirstSyncPipeline();
+    vi.mocked(getSleeperWinnersBracket).mockResolvedValue(winners as never);
+    vi.mocked(getSleeperLosersBracket).mockResolvedValue(losers as never);
+    const { client, leagueUpdates } = makeFakeClient({
+      captureRow: { status: "complete", playoff_week_start: 15, last_scored_leg: 17 },
+      existingMetadata: { brackets: { winners: storedWinners } },
+    });
+    const result = await captureLeagueRawData(
+      client,
+      { leagueRowId: LEAGUE_ROW_ID, sleeperLeagueId: SLEEPER_LEAGUE_ID, season: 2024 },
+      { force: false, includeMatchups: false },
+    );
+    expect(result.brackets).toBe(brackets);
+    expect(leagueUpdates.some((u) => "frozen_at" in u)).toBe(frozen);
+  });
+
   it("runs a past season's last capture in full and freezes it when every stage lands", async () => {
     wireFirstSyncPipeline();
     const { client, leagueUpdates } = makeFakeClient({
@@ -1459,5 +1489,89 @@ describe("captureLeagueRawData: a finished league still settling", () => {
     const update = await capture(opts);
     expect(update).toBeDefined();
     expect(update).not.toHaveProperty("capture_completed_at");
+  });
+});
+
+describe("stored playoff brackets survive a sync", () => {
+  const winners = [{ m: 1, r: 1, t1: 1, t2: 2, w: 1, l: 2, p: 1 }];
+  const staleRow = (brackets: Record<string, unknown>) => ({
+    id: LEAGUE_ROW_ID,
+    season: 2026,
+    last_pulsed_at: "2020-01-01T00:00:00.000Z",
+    pulse_status: "complete",
+    metadata: { brackets },
+  });
+
+  it.each([
+    ["the playoffs are under way", { playoff_week_start: 15, leg: 15 }, "in_season", true],
+    ["the league is complete", { playoff_week_start: 15, leg: 1 }, "complete", true],
+    ["the playoffs were turned off", { playoff_week_start: 0, leg: 16 }, "complete", false],
+    ["the playoffs were moved later", { playoff_week_start: 16, leg: 15 }, "in_season", false],
+  ])("in the league row the core writes when %s", async (_label, settings, status, kept) => {
+    wireFirstSyncPipeline({ league: { settings, status } });
+    const { client, leagueUpserts } = makeFakeClient({ cacheRow: staleRow({ winners }) });
+    await pulseLeagueFootprint(client, SLEEPER_LEAGUE_ID);
+    expect((leagueUpserts[0].metadata as Record<string, unknown>).brackets).toEqual(
+      kept ? { winners } : undefined,
+    );
+  });
+
+  it("and the row the core writes carries no league chat", async () => {
+    wireFirstSyncPipeline({
+      league: { last_message_text_map: { en: "hi" }, last_author_id: "7" },
+    });
+    const { client, leagueUpserts } = makeFakeClient({ cacheRow: null });
+    await pulseLeagueFootprint(client, SLEEPER_LEAGUE_ID);
+    const metadata = leagueUpserts[0].metadata as Record<string, unknown>;
+    expect(Object.keys(metadata).filter((k) => /^last_(message|author)/.test(k))).toEqual([]);
+    expect(metadata.league_id).toBeDefined();
+  });
+
+  it("and the bracket merge writes no league chat back", async () => {
+    wireFirstSyncPipeline();
+    vi.mocked(getSleeperWinnersBracket).mockResolvedValue(winners as never);
+    const { client, leagueUpdates } = makeFakeClient({
+      cacheRow: null,
+      existingMetadata: { last_author_id: "7", settings: { leg: 15 } },
+    });
+    await pulseLeagueFootprint(client, SLEEPER_LEAGUE_ID);
+    const merged = leagueUpdates.filter((u) => "metadata" in u);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].metadata).toHaveProperty("brackets");
+    expect(merged[0].metadata).not.toHaveProperty("last_author_id");
+  });
+
+  it.each([
+    ["only the losers bracket answered and no winners bracket is stored", null, [], {}, false],
+    ["the winners bracket answered and the losers did not", winners, null, {}, true],
+    ["both requests failed and a winners bracket is stored", null, null, { winners }, true],
+  ])("when %s", async (_label, fetchedWinners, fetchedLosers, stored, ok) => {
+    wireFirstSyncPipeline();
+    vi.mocked(getSleeperWinnersBracket).mockResolvedValue(fetchedWinners as never);
+    vi.mocked(getSleeperLosersBracket).mockResolvedValue(fetchedLosers as never);
+    const { client } = makeFakeClient({
+      cacheRow: null,
+      existingMetadata: { brackets: stored },
+    });
+    const result = await pulseLeagueFootprint(client, SLEEPER_LEAGUE_ID);
+    expect(result.ok).toBe(ok);
+  });
+});
+
+describe("captureLeagueRawData: a played week still missing", () => {
+  it("fails the matchup stage for a league still playing", async () => {
+    wireFirstSyncPipeline();
+    const { client, leagueUpdates } = makeFakeClient({
+      matchupRowCount: 10,
+      captureRow: { status: "in_season", last_scored_leg: 2 },
+      seasonMatchupRows: [{ week: 1, points: 90, is_final: true }],
+    });
+    const result = await captureLeagueRawData(
+      client,
+      { leagueRowId: LEAGUE_ROW_ID, sleeperLeagueId: SLEEPER_LEAGUE_ID, season: 2026 },
+      { force: false, includeMatchups: false },
+    );
+    expect(result.matchups).toBe("failed");
+    expect(leagueUpdates.some((u) => "capture_completed_at" in u)).toBe(false);
   });
 });

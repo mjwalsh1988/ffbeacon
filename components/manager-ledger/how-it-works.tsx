@@ -10,6 +10,25 @@
  * one stops believing the rest of it.
  */
 
+/**
+ * The graded weeks in words. A break in the run is named, so the sentence never
+ * claims a week that was not graded.
+ */
+function describeWeeks(weeks: number[]): string {
+  if (weeks.length === 0) return "no weeks yet";
+  if (weeks.length === 1) return `week ${weeks[0]}`;
+  const runs: Array<{ from: number; to: number }> = [];
+  for (const week of [...weeks].sort((a, b) => a - b)) {
+    const last = runs[runs.length - 1];
+    if (last && week === last.to + 1) last.to = week;
+    else runs.push({ from: week, to: week });
+  }
+  const parts = runs.map(({ from, to }) => (from === to ? `${from}` : `${from} to ${to}`));
+  const head = parts.slice(0, -1).join(", ");
+  const tail = parts[parts.length - 1];
+  return `weeks ${head ? `${head} and ${tail}` : tail}`;
+}
+
 export function HowLedgerWorks({
   gradedWeeks,
   ungradableSlots,
@@ -17,12 +36,7 @@ export function HowLedgerWorks({
   gradedWeeks: number[];
   ungradableSlots: string[];
 }) {
-  const weekList =
-    gradedWeeks.length === 0
-      ? "no weeks yet"
-      : gradedWeeks.length === 1
-        ? `week ${gradedWeeks[0]}`
-        : `weeks ${gradedWeeks[0]} to ${gradedWeeks[gradedWeeks.length - 1]}`;
+  const weekList = describeWeeks(gradedWeeks);
 
   return (
     <details className="group border-t border-line">

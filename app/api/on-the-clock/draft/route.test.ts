@@ -124,6 +124,21 @@ describe("GET /api/on-the-clock/draft", () => {
     expect(res.status).toBe(404);
   });
 
+  it("answers 502 when the first sync fails and only the claim's placeholder row exists", async () => {
+    const placeholder = { ...CACHE, draft: { ...CACHE.draft, draftStatus: null, lastSyncedAt: null } };
+    readDraftCacheMock.mockResolvedValue(null);
+    performDraftSyncMock.mockResolvedValue({
+      status: "error",
+      error: "Sync failed. Try again shortly.",
+      cache: placeholder,
+      cooldownRemainingSeconds: 0,
+      lastSyncedAt: null,
+    });
+    const res = await GET(req("?draft_id=123"));
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "Sync failed. Try again shortly." });
+  });
+
   it("falls back to the existing cache when the resync attempt yields none", async () => {
     readDraftCacheMock.mockResolvedValue(CACHE);
     // A transient resync error still returns the cache the route pre-read.

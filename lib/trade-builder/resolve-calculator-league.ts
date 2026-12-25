@@ -126,8 +126,8 @@ export async function resolveCalculatorLeague(
   try {
     if (!(await reader.allowLeague(leagueId))) return open(BUSY_NOTICE);
     if (reader.userId) {
-      // The derived half runs too, as on Trade Ideas: the core half alone drops
-      // the stored playoff brackets and leaves transactions an hour behind.
+      // The derived half runs too, as on Trade Ideas: the core half alone
+      // leaves transactions an hour behind.
       // Never throws, and a failure leaves the stored row not fresh.
       await refreshStaleLeagues(createAdminClient(), [leagueId], {
         derived: true,
