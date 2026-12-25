@@ -49,6 +49,8 @@ export default async function BeaconBriefOverviewPage() {
     workerRun,
     recentLogs,
     xApiHealth,
+    aiHealthRow,
+    heldPosts,
   ] = await Promise.all([
     admin
       .from("news_sources")
@@ -112,10 +114,33 @@ export default async function BeaconBriefOverviewPage() {
       .select("status, error_kind, error_detail, failing_since, last_success_at")
       .eq("component", "x_api")
       .maybeSingle(),
+    admin
+      .from("beacon_brief_health")
+      .select(
+        "status, error_detail, failing_since, last_success_at, consecutive_failures",
+      )
+      .eq("component", "ai")
+      .maybeSingle(),
+    admin
+      .from("news_ingestions")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "new"),
   ]);
 
   const xHealth = xApiHealth.data;
   const xHealthDown = xHealth?.status === "outage";
+  const aiHealth = aiHealthRow.data;
+  const aiHealthDown = aiHealth?.status === "outage";
+  const aiState = !aiHealth
+    ? "not checked yet"
+    : aiHealthDown
+      ? "failing"
+      : aiHealth.consecutive_failures > 0
+        ? "having trouble"
+        : "working";
+  const heldLine = heldPosts.error
+    ? "Posts waiting to be sorted: count not available."
+    : `Posts waiting to be sorted: ${(heldPosts.count ?? 0).toLocaleString("en-US")}`;
 
   const lastRun = (r: {
     data: { status: string; started_at: string } | null;
@@ -129,7 +154,7 @@ export default async function BeaconBriefOverviewPage() {
   return (
     <BeaconBriefPageShell
       title="Pipeline health"
-      description="The curation pipeline that feeds the desk: source and article counts, queue health, the X API, and recent activity. Curation runs every 5 minutes; the worker drains the queue every minute."
+      description="The curation pipeline that feeds the desk: source and article counts, queue health, the X API, the AI service, and recent activity. Curation runs every 5 minutes; the worker drains the queue every minute."
     >
       <div className="ss-stack">
         <section aria-labelledby="bb-stats">
@@ -212,7 +237,7 @@ export default async function BeaconBriefOverviewPage() {
             id="bb-integrations"
             className="ss-display text-[28px] sm:text-[32px]"
           >
-            Source integration
+            Integrations
           </h2>
           <div
             className={`mt-6 ${
@@ -238,6 +263,36 @@ export default async function BeaconBriefOverviewPage() {
                 Last successful call {formatEastern(xHealth?.last_success_at)}.
               </p>
             )}
+          </div>
+          <div
+            className={`mt-6 ${
+              aiHealthDown ? "border-l-2 border-flare-ink pl-4" : ""
+            }`}
+          >
+            <p className="text-sm font-medium text-ink">
+              AI service:{" "}
+              <span
+                className={aiHealthDown ? "text-signal-danger" : "text-ink-muted"}
+              >
+                {aiState}
+              </span>
+            </p>
+            {aiHealthDown ? (
+              <p className="mt-1 text-sm text-ink-muted">
+                {aiHealth?.error_detail ?? "no detail recorded"}. Failing since{" "}
+                {formatEastern(aiHealth?.failing_since)}. New posts are held and
+                none are dropped for age.
+              </p>
+            ) : aiHealth?.last_success_at ? (
+              <p className="mt-1 text-sm text-ink-muted">
+                Last successful call {formatEastern(aiHealth.last_success_at)}.
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-ink-muted">
+                No call recorded yet.
+              </p>
+            )}
+            <p className="mt-1 text-sm text-ink-muted">{heldLine}</p>
           </div>
         </section>
 

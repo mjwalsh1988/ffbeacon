@@ -39,6 +39,15 @@ export interface BeaconBriefFailure {
 export async function sendBeaconBriefFailureEmail(
   failure: BeaconBriefFailure,
 ): Promise<void> {
+  // "categorize" is not a queue job: it is one post set aside by the curator.
+  const isPost = failure.jobType === "categorize";
+  const title = isPost
+    ? "A Beacon Brief post was set aside"
+    : "A Beacon Brief job failed";
+  const lead = isPost
+    ? "A post could not be sorted, so it was set aside and has not been published. It waits in the Moderation queue, where you can retry it or skip it."
+    : "A Beacon Brief queue job hit its maximum retry attempts and was marked failed. Details below. It now waits in the Moderation queue, where you can retry it or skip it.";
+  const idLabel = isPost ? "Post id" : "Job id";
   const moderationUrl = `${EMAIL_SITE_URL}/admin/beacon-brief/moderation`;
   const suppressed = failure.suppressedSince ?? 0;
   const alsoLine =
@@ -49,8 +58,8 @@ export async function sendBeaconBriefFailureEmail(
       : "";
 
   const rows = [
-    { label: "Job type", value: failure.jobType },
-    { label: "Job id", value: failure.jobId },
+    { label: "Job type", value: isPost ? "Sort the post" : failure.jobType },
+    { label: idLabel, value: failure.jobId },
     { label: "Attempts", value: String(failure.attempts) },
     { label: "Error", value: failure.error.slice(0, 400) },
   ];
@@ -62,19 +71,17 @@ export async function sendBeaconBriefFailureEmail(
   }
 
   const innerHtml = [
-    emailHeading("A Beacon Brief job failed"),
-    emailParagraph(
-      `A Beacon Brief queue job hit its maximum retry attempts and was marked failed. Details below. It now waits in the Moderation queue, where you can retry it or skip it.${alsoLine}`,
-    ),
+    emailHeading(title),
+    emailParagraph(`${lead}${alsoLine}`),
     emailQuoteCard(rows),
     emailButton("Retry or skip in Moderation", moderationUrl),
   ].join("");
 
   const textBody = [
-    "A Beacon Brief queue job failed after its maximum retry attempts.",
+    lead,
     "",
-    `Job type: ${failure.jobType}`,
-    `Job id: ${failure.jobId}`,
+    `Job type: ${isPost ? "Sort the post" : failure.jobType}`,
+    `${idLabel}: ${failure.jobId}`,
     `Attempts: ${failure.attempts}`,
     `Error: ${failure.error}`,
     suppressed > 0 ? `Other failures since last alert: ${suppressed}` : "",
@@ -85,15 +92,17 @@ export async function sendBeaconBriefFailureEmail(
     .join("\n");
 
   const { html, text } = buildBrandedEmail({
-    title: "Beacon Brief job failed",
-    preheader: `A ${failure.jobType} job failed after ${failure.attempts} attempts.`,
+    title: isPost ? "Beacon Brief post set aside" : "Beacon Brief job failed",
+    preheader: isPost
+      ? "One post could not be sorted and is waiting in Moderation."
+      : `A ${failure.jobType} job failed after ${failure.attempts} attempts.`,
     innerHtml,
     textBody,
   });
 
   await sendEmail({
     to: BEACON_BRIEF_ALERT_TO,
-    subject: "Beacon Brief: a job failed",
+    subject: isPost ? "Beacon Brief: a post was set aside" : "Beacon Brief: a job failed",
     html,
     text,
   });
@@ -349,6 +358,118 @@ export async function sendBeaconBriefRecoveryEmail(
   await sendEmail({
     to: BEACON_BRIEF_ALERT_TO,
     subject: `Beacon Brief: ${recovery.component} is back`,
+    html,
+    text,
+  });
+}
+
+/** What to do about each kind of AI failure (lib/beacon-brief/ai.ts). */
+const AI_GUIDANCE: Record<string, string> = {
+  billing:
+    "The Anthropic account is out of credit or has reached a spend limit. Add credit or raise the limit at console.anthropic.com. The reported error below says which.",
+  auth: "The AI service rejected the API key. Check ANTHROPIC_API_KEY in the Vercel environment, then redeploy.",
+  config:
+    "The AI service does not recognize the request, usually a model name that was retired or mistyped. Check the triage model on the Beacon Brief settings page.",
+  rate_limit:
+    "The AI service is refusing calls because of a rate or spend limit. Check the limits at console.anthropic.com.",
+  rejected:
+    "The AI service is refusing the request. Check the Logs page for the message, then the prompt and model on the settings page.",
+  transient:
+    "The AI service is unreachable, timing out or overloaded. No action is needed yet. If it lasts for hours, check status.anthropic.com.",
+};
+
+function heldPostsValue(count: number | null): string {
+  return count === null ? "Count not available" : String(count);
+}
+
+/** The AI service is failing and new posts are being held. */
+export async function sendBeaconBriefAiOutageEmail(input: {
+  kind: string;
+  detail: string;
+  failingSince: string | null;
+  heldPosts: number | null;
+  /** True for a reminder inside an outage already announced. */
+  alreadyDown: boolean;
+}): Promise<boolean> {
+  const logsUrl = `${EMAIL_SITE_URL}/admin/beacon-brief/logs`;
+  const headline = input.alreadyDown
+    ? "The AI service is still failing"
+    : "The AI service is failing";
+  const action = AI_GUIDANCE[input.kind] ?? AI_GUIDANCE.transient;
+  const explain =
+    "The Beacon Brief cannot sort new posts, so it is holding them. None are dropped for age. Once the service answers again they go through the normal checks and publish.";
+  const rows = [
+    { label: "What to do", value: action },
+    { label: "Reported error", value: input.detail.slice(0, 400) || "no detail" },
+    { label: "Failing since", value: formatEastern(input.failingSince) },
+    { label: "Posts held", value: heldPostsValue(input.heldPosts) },
+  ];
+
+  const { html, text } = buildBrandedEmail({
+    title: headline,
+    preheader: action,
+    innerHtml: [
+      emailHeading(headline),
+      emailParagraph(explain),
+      emailQuoteCard(rows),
+      emailButton("Open the Logs page", logsUrl),
+    ].join(""),
+    textBody: [
+      `${headline}.`,
+      "",
+      explain,
+      "",
+      ...rows.map((r) => `${r.label}: ${r.value}`),
+      "",
+      `Logs: ${logsUrl}`,
+    ].join("\n"),
+  });
+
+  const sent = await sendEmail({
+    to: BEACON_BRIEF_ALERT_TO,
+    subject: `Beacon Brief: ${headline.charAt(0).toLowerCase()}${headline.slice(1)}`,
+    html,
+    text,
+  });
+  return sent.ok;
+}
+
+/** The AI service answers again, so the incident visibly closes. */
+export async function sendBeaconBriefAiRecoveryEmail(input: {
+  downSince: string | null;
+  recoveredAt: string;
+  heldPosts: number | null;
+}): Promise<void> {
+  const headline = "The AI service is back";
+  const explain =
+    "The Beacon Brief is sorting posts again. Any posts still held go through the normal checks over the next few runs, oldest first.";
+  const rows = [
+    { label: "Down since", value: formatEastern(input.downSince) },
+    { label: "Recovered", value: formatEastern(input.recoveredAt) },
+    { label: "Posts still held", value: heldPostsValue(input.heldPosts) },
+  ];
+
+  const { html, text } = buildBrandedEmail({
+    title: headline,
+    preheader: explain,
+    innerHtml: [
+      emailHeading(headline),
+      emailParagraph(explain),
+      emailQuoteCard(rows),
+      emailButton("Open the Brief", `${EMAIL_SITE_URL}/brief`),
+    ].join(""),
+    textBody: [
+      `${headline}.`,
+      "",
+      explain,
+      "",
+      ...rows.map((r) => `${r.label}: ${r.value}`),
+    ].join("\n"),
+  });
+
+  await sendEmail({
+    to: BEACON_BRIEF_ALERT_TO,
+    subject: "Beacon Brief: the AI service is back",
     html,
     text,
   });

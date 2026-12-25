@@ -477,6 +477,11 @@ export async function findFollowupTarget(args: {
     sourceId: args.sourceId ?? null,
     ingestionId: args.ingestionId ?? null,
     maxTokens: 256,
+    // Bounded so a hung call cannot outlast the cron. A failure here fails
+    // open (a possible duplicate story) and is not tracked as an AI outage.
+    timeoutMs: 20_000,
+    maxRetries: 0,
+    retryOnce: true,
   });
 
   const id = matched?.matched_article_id?.trim();

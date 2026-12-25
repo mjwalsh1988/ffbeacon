@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   approveModeration,
   dismissMatch,
@@ -90,6 +90,11 @@ type RunFn = (
   okMsg: string,
 ) => void;
 
+/** The heading and hidden summary that tell one row's buttons from another's. */
+function rowDescribedBy(itemId: string): string {
+  return `mod-${itemId}-title mod-${itemId}-summary`;
+}
+
 const btnClass =
   "ss-btn ss-btn-outline ss-btn-sm";
 const inputClass =
@@ -172,7 +177,7 @@ function DeletionRow({
 }) {
   return (
     <>
-      <p className="font-medium text-ink">
+      <p id={`mod-${item.id}-title`} className="font-medium text-ink">
         {item.articleTitle ?? "(untitled article)"}
       </p>
       {item.articleSlug && (
@@ -198,6 +203,7 @@ function DeletionRow({
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
+          aria-describedby={rowDescribedBy(item.id)}
           disabled={pending}
           className={`${btnClass} hover:border-signal-danger`}
           onClick={() => {
@@ -214,6 +220,7 @@ function DeletionRow({
         </button>
         <button
           type="button"
+          aria-describedby={rowDescribedBy(item.id)}
           disabled={pending}
           className={btnClass}
           onClick={() =>
@@ -261,7 +268,7 @@ function MatchResolver({
 
   return (
     <>
-      <p className="font-medium text-ink">
+      <p id={`mod-${item.id}-title`} className="font-medium text-ink">
         Unmatched {kindLabel}:{" "}
         <span className="text-accent">{item.rawName}</span>
       </p>
@@ -307,6 +314,7 @@ function MatchResolver({
               <li key={c.id}>
                 <button
                   type="button"
+                  aria-describedby={rowDescribedBy(item.id)}
                   disabled={pending}
                   className={btnClass}
                   onClick={() =>
@@ -333,6 +341,7 @@ function MatchResolver({
             />
             <button
               type="button"
+              aria-describedby={rowDescribedBy(item.id)}
               disabled={searching}
               className={btnClass}
               onClick={doSearch}
@@ -354,6 +363,7 @@ function MatchResolver({
                 <li key={p.id}>
                   <button
                     type="button"
+                    aria-describedby={rowDescribedBy(item.id)}
                     disabled={pending}
                     className={btnClass}
                     onClick={() =>
@@ -394,6 +404,7 @@ function MatchResolver({
           </label>
           <button
             type="button"
+            aria-describedby={rowDescribedBy(item.id)}
             disabled={pending || !teamId}
             className={btnClass}
             onClick={() =>
@@ -408,6 +419,7 @@ function MatchResolver({
       <div className="mt-3">
         <button
           type="button"
+          aria-describedby={rowDescribedBy(item.id)}
           disabled={pending}
           className={btnClass}
           onClick={() =>
@@ -427,6 +439,7 @@ const JOB_TYPE_LABELS: Record<string, string> = {
   article_write: "Write the article",
   deletion_sweep: "Re-check whether source posts were deleted",
   deletion_check: "Check whether the source post was deleted",
+  categorize: "Sort the post",
 };
 
 function jobTypeLabel(jobType: string): string {
@@ -471,9 +484,10 @@ function FailedTaskRow({
 }) {
   // A Relay that failed grounding never reaches this list: it is reviewed on
   // the Relays page, and the Moderation page filters those rows out.
+  const isSetAsidePost = item.jobType === "categorize";
   return (
     <>
-      <p className="font-medium text-ink">
+      <p id={`mod-${item.id}-title`} className="font-medium text-ink">
         Failed task: {jobTypeLabel(item.jobType)}
       </p>
       {item.articleTitle && (
@@ -493,14 +507,22 @@ function FailedTaskRow({
           </Link>
         </p>
       )}
-      <p className="mt-1 text-sm text-ink-muted">
-        This task failed on every retry attempt
-        {item.attempts !== null ? ` (${item.attempts} attempts)` : ""}. Retry
-        sends only this task back to the queue; it does not repeat any part of
-        the pipeline that already succeeded (for example, a Discord post that
-        already went out will not be posted again). Skip leaves it failed and
-        removes it from this list.
-      </p>
+      {isSetAsidePost ? (
+        <p className="mt-1 text-sm text-ink-muted">
+          This post could not be sorted, so it was set aside and has not been
+          published. Retry puts it back in line for the next run. Skip leaves
+          it unpublished and removes it from this list.
+        </p>
+      ) : (
+        <p className="mt-1 text-sm text-ink-muted">
+          This task failed on every retry attempt
+          {item.attempts !== null ? ` (${item.attempts} attempts)` : ""}.
+          Retry sends only this task back to the queue; it does not repeat any
+          part of the pipeline that already succeeded (for example, a Discord
+          post that already went out will not be posted again). Skip leaves it
+          failed and removes it from this list.
+        </p>
+      )}
       {item.error && (
         <p className="mt-1 whitespace-pre-wrap text-xs text-signal-danger">
           {item.error}
@@ -512,16 +534,21 @@ function FailedTaskRow({
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
+          aria-describedby={rowDescribedBy(item.id)}
           disabled={pending}
           className={btnClass}
           onClick={() =>
-            run(() => retryModerationTask(item.id), "Task re-queued.")
+            run(
+              () => retryModerationTask(item.id),
+              isSetAsidePost ? "Post put back in line." : "Task re-queued.",
+            )
           }
         >
           Retry
         </button>
         <button
           type="button"
+          aria-describedby={rowDescribedBy(item.id)}
           disabled={pending}
           className={`${btnClass} hover:border-signal-danger`}
           onClick={() =>
@@ -544,6 +571,12 @@ export function ModerationManager({
 }) {
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<Status>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+
+  // A success removes the row that held focus, so focus moves to the result.
+  useEffect(() => {
+    if (status && !status.error) statusRef.current?.focus();
+  }, [status]);
 
   const run: RunFn = (fn, okMsg) =>
     startTransition(async () => {
@@ -556,17 +589,11 @@ export function ModerationManager({
       );
     });
 
-  if (items.length === 0) {
-    return (
-      <p className="text-sm text-ink-muted">
-        Nothing needs your attention right now.
-      </p>
-    );
-  }
-
   return (
     <div className="space-y-4">
       <p
+        ref={statusRef}
+        tabIndex={-1}
         role="status"
         aria-live="polite"
         className="min-h-[1.25rem] text-sm text-ink-muted"
@@ -580,6 +607,11 @@ export function ModerationManager({
       >
         {status && status.error ? status.msg : ""}
       </p>
+      {items.length === 0 ? (
+        <p className="text-sm text-ink-muted">
+          Nothing needs your attention right now.
+        </p>
+      ) : null}
       <ul className="space-y-3">
         {items.map((m) => (
           <li
@@ -587,6 +619,12 @@ export function ModerationManager({
             className="border-t border-line-soft pt-4"
           >
             <PostContext post={m.post} />
+            <span id={`mod-${m.id}-summary`} hidden>
+              {m.post
+                ? `Post by ${m.post.authorHandle ?? "unknown account"}: ${m.post.text.slice(0, 80)}. `
+                : ""}
+              {formatEastern(m.created_at)}
+            </span>
             {m.type === "deletion" ? (
               <DeletionRow item={m} pending={pending} run={run} />
             ) : m.type === "failed_task" ? (

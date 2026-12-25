@@ -99,6 +99,11 @@ export async function postAddsNewInformation(args: {
     schema: MERGE_GATE_SCHEMA as unknown as Record<string, unknown>,
     ingestionId,
     maxTokens: 256,
+    // Bounded so a hung call cannot outlast the cron. A failure here fails
+    // open (a possible duplicate) and is not tracked as an AI outage.
+    timeoutMs: 20_000,
+    maxRetries: 0,
+    retryOnce: true,
   });
 
   if (!verdict) {

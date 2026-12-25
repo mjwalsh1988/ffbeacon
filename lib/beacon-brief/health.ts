@@ -1,5 +1,6 @@
 /**
- * Circuit breaker and alert throttle for the Beacon Brief.
+ * Circuit breaker and alert throttle for the Beacon Brief, and the AI service
+ * health behind the post holding in ./held.ts.
  *
  * Backed by the beacon_brief_health table (migration 0154), one row per
  * component. It answers two questions the pipeline could not answer before:
@@ -25,13 +26,16 @@ import type { Database } from "@/lib/database.types";
 import { isXOutageKind, type XError } from "@/lib/x";
 import type { BeaconBriefSettings } from "./settings";
 import {
+  sendBeaconBriefAiOutageEmail,
+  sendBeaconBriefAiRecoveryEmail,
   sendBeaconBriefOutageEmail,
   sendBeaconBriefRecoveryEmail,
 } from "./email";
+import type { AiFailure } from "./ai";
 
 type Admin = SupabaseClient<Database>;
 
-export type HealthComponent = "x_api" | "queue_failures" | "article_volume";
+export type HealthComponent = "x_api" | "queue_failures" | "article_volume" | "ai";
 
 export interface HealthRow {
   component: string;
@@ -233,6 +237,108 @@ export async function recordXFailure(
   }
 
   return { outage };
+}
+
+/** Failing runs in a row before a passing kind of AI failure is alerted. */
+const AI_FAILURES_BEFORE_ALERT = 3;
+
+/** Shortest gap before a new outage is announced after an earlier alert. */
+const AI_NEW_OUTAGE_GAP_MINUTES = 60;
+
+/** Whether an alert has gone out for the outage that is open now. */
+function aiAnnounced(health: HealthRow | null): boolean {
+  return (
+    !!health?.last_alert_at &&
+    !!health.failing_since &&
+    Date.parse(health.last_alert_at) >= Date.parse(health.failing_since)
+  );
+}
+
+/**
+ * Record one curation run whose AI call failed. Account failures (no credit,
+ * bad key, unknown model, spend limit) alert at once; anything else alerts on
+ * the third run in a row. Once announced, a reminder goes out once per cooldown
+ * window. A new outage is not held back by the cooldown of an earlier one.
+ */
+export async function recordAiFailure(
+  admin: Admin,
+  settings: BeaconBriefSettings,
+  failure: AiFailure,
+  heldPosts: number | null,
+): Promise<void> {
+  const health = await loadHealth(admin, "ai");
+  const consecutive = (health?.consecutive_failures ?? 0) + 1;
+  const accountWide =
+    failure.kind === "auth" || failure.kind === "billing" || failure.kind === "config";
+  const alreadyDown = health?.status === "outage";
+  const outage =
+    alreadyDown || accountWide || consecutive >= AI_FAILURES_BEFORE_ALERT;
+  const failingSince = health?.failing_since ?? new Date().toISOString();
+  const cooldown =
+    settings.alertCooldownMinutes > 0 ? settings.alertCooldownMinutes : 360;
+  const announced = aiAnnounced(health);
+  const gap = announced ? cooldown : Math.min(AI_NEW_OUTAGE_GAP_MINUTES, cooldown);
+  const shouldAlert = outage && minutesSince(health?.last_alert_at) >= gap;
+
+  await upsertHealth(admin, "ai", {
+    status: outage ? "outage" : "ok",
+    error_kind: failure.kind,
+    error_detail: failure.detail.slice(0, 500),
+    http_status: failure.status,
+    failing_since: failingSince,
+    consecutive_failures: consecutive,
+    ...(outage && !shouldAlert
+      ? { suppressed_alerts: (health?.suppressed_alerts ?? 0) + 1 }
+      : {}),
+  });
+
+  if (!shouldAlert) return;
+  const sent = await sendBeaconBriefAiOutageEmail({
+    kind: failure.kind,
+    detail: failure.detail,
+    failingSince,
+    heldPosts,
+    alreadyDown: announced,
+  });
+  // Stamped only once it is sent, so a failed send is tried again next run.
+  if (sent) {
+    await upsertHealth(admin, "ai", {
+      last_alert_at: new Date().toISOString(),
+      suppressed_alerts: 0,
+    });
+  }
+}
+
+/**
+ * Record a run in which the AI service answered. The recovery email goes out
+ * only when this outage was announced, so a short flap inside the cooldown
+ * cannot send "back" notices for alerts nobody received.
+ */
+export async function recordAiSuccess(
+  admin: Admin,
+  heldPosts: number | null,
+): Promise<void> {
+  const health = await loadHealth(admin, "ai");
+  const announced = health?.status === "outage" && aiAnnounced(health);
+
+  await upsertHealth(admin, "ai", {
+    status: "ok",
+    error_kind: null,
+    error_detail: null,
+    http_status: null,
+    failing_since: null,
+    last_success_at: new Date().toISOString(),
+    consecutive_failures: 0,
+    suppressed_alerts: 0,
+  });
+
+  if (announced) {
+    await sendBeaconBriefAiRecoveryEmail({
+      downSince: health?.failing_since ?? null,
+      recoveredAt: new Date().toISOString(),
+      heldPosts,
+    });
+  }
 }
 
 /**

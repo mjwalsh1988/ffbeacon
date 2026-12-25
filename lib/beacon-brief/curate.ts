@@ -19,7 +19,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { fetchSourceItems } from "./ingest-x";
-import { logBeaconBrief, runStructuredCall } from "./ai";
+import { logBeaconBrief, runStructuredCall, type AiFailure } from "./ai";
+import {
+  countHeldPosts,
+  HELD_STATUS,
+  holdPost,
+  itemFromHeldRow,
+  loadHeldPosts,
+  noteReleaseFailure,
+  reclaimStaleClaims,
+  saveIngestion,
+  setAsideHeldPost,
+  type HeldClaim,
+} from "./held";
 import { loadBeaconBriefSettings } from "./settings";
 import { matchReferences } from "./match";
 import { matchBlockedKeywords, parseBlocklist } from "./keyword-filter";
@@ -35,7 +47,14 @@ import {
 } from "./followup";
 import { buildEventKey, classifyEventKind } from "./event-key";
 import { sendBeaconBriefMatchDigestEmail } from "./email";
-import { beginXCall, recordXFailure, recordXSuccess } from "./health";
+import {
+  beginXCall,
+  loadHealth,
+  recordAiFailure,
+  recordAiSuccess,
+  recordXFailure,
+  recordXSuccess,
+} from "./health";
 import { postAddsNewInformation } from "./merge";
 import { loadBriefDeskSettings } from "@/lib/brief-desk/settings";
 import { RELAY_SCHEMA_FRAGMENT, withRelaySection } from "@/lib/relays/extract";
@@ -134,6 +153,60 @@ async function nflStateOrNull(): Promise<NflStateLike | null> {
   }
 }
 
+/** One classify request may take this long before it counts as a failure. */
+const CLASSIFY_TIMEOUT_MS = 30_000;
+
+/**
+ * This far into a run no held post is started and new posts are held instead
+ * of classified, so the run stays inside the cron limit.
+ */
+const RUN_DEADLINE_MS = 120_000;
+
+/** What the probe sends in place of a post. */
+const PROBE_POST = {
+  text: "This is a routine check that the service is answering.",
+  author_handle: "ffbeacon",
+  media: [],
+  quoted: null,
+  retweeted: null,
+};
+
+/** Held posts that may fail in one run before the release stops. */
+const MAX_HELD_FAILURES = 5;
+
+/** The AI service failed the request: the post is held, never aged out. */
+class AiServiceError extends Error {
+  constructor(readonly failure: AiFailure) {
+    super(`AI service failure: ${failure.detail}`);
+  }
+}
+
+/** The service answered, but with nothing usable for this post. */
+class AiAnswerError extends Error {}
+
+/**
+ * The classify call. Throws AiServiceError when the request failed, so that is
+ * never read as an empty answer.
+ */
+async function classify(
+  args: Parameters<typeof runStructuredCall>[0],
+  summary?: CurationSummary,
+): Promise<CategorizeResultWithRelay | null> {
+  const seen: { failure?: AiFailure } = {};
+  const result = await runStructuredCall<CategorizeResultWithRelay>({
+    ...args,
+    timeoutMs: CLASSIFY_TIMEOUT_MS,
+    // The five minute cron is the retry.
+    maxRetries: 0,
+    onServiceError: (failure) => {
+      seen.failure = failure;
+    },
+  });
+  if (seen.failure) throw new AiServiceError(seen.failure);
+  if (result && summary) summary.aiAnswers += 1;
+  return result;
+}
+
 /** Compact, model-facing view of a post (keeps prompts small + stable). */
 function compactItem(item: BeaconBriefSourceItem) {
   return {
@@ -226,6 +299,12 @@ interface CurationSummary {
   revisions: number;
   filtered: number;
   errors: number;
+  /** Posts stored this run to be classified once the AI service answers. */
+  held: number;
+  /** Held posts classified and routed this run. */
+  released: number;
+  /** Classify calls the AI service answered this run. */
+  aiAnswers: number;
   /** Sources not polled because the X circuit breaker is open. */
   skippedForOutage?: number;
   skipped?: boolean;
@@ -234,6 +313,7 @@ interface CurationSummary {
 
 /** Entry point invoked by the curation cron and the CLI. */
 export async function runCuration(admin: Admin): Promise<CurationSummary> {
+  const deadline = Date.now() + RUN_DEADLINE_MS;
   const settings = await loadBeaconBriefSettings(admin);
   if (!settings.enabled) {
     return {
@@ -244,6 +324,9 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
       revisions: 0,
       filtered: 0,
       errors: 0,
+      held: 0,
+      released: 0,
+      aiAnswers: 0,
       skipped: true,
       reason: "bb_enabled is off",
     };
@@ -262,6 +345,9 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
     revisions: 0,
     filtered: 0,
     errors: 0,
+    held: 0,
+    released: 0,
+    aiAnswers: 0,
   };
   if (!sources || sources.length === 0) return summary;
 
@@ -278,8 +364,43 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
   const ageCutoffMs =
     settings.maxPostAgeMinutes > 0 ? settings.maxPostAgeMinutes * 60_000 : 0;
 
+  // A run that starts inside an AI failure ages nothing out.
+  const aiWasFailing =
+    ((await loadHealth(admin, "ai"))?.consecutive_failures ?? 0) > 0;
+  const sourceIds = (sources as NewsSource[]).map((s) => s.id);
+
+  // Recorded the moment it is first seen, so a run that is killed later has
+  // still counted it. alsoWaiting is the posts about to be held.
+  const outage = { seen: false };
+  const reportAiFailure = async (failure: AiFailure, alsoWaiting = 0) => {
+    if (outage.seen) return;
+    outage.seen = true;
+    const held = await countHeldPosts(admin, sourceIds);
+    await recordAiFailure(admin, settings, failure, held === null ? null : held + alsoWaiting);
+  };
+
+  await reclaimStaleClaims(admin, settings, sourceIds);
+
+  // Held posts go first, oldest first, and need no call to X.
+  const release = await releaseHeldPosts({
+    admin,
+    sources: sources as NewsSource[],
+    settings,
+    categorySlugs,
+    summary,
+    reviews,
+    limit: remaining,
+    deadline,
+    reportAiFailure,
+  });
+  remaining -= release.used;
+  // While the service is failing, or older posts are still waiting, new posts
+  // join the queue: that keeps their order and costs no AI call.
+  let holding = outage.seen || release.waiting;
+
   for (const source of sources as NewsSource[]) {
-    if (remaining <= 0) break; // budget exhausted; remaining sources next run
+    // Budget exhausted; remaining sources next run. Holding spends none.
+    if (!holding && remaining <= 0) break;
 
     // Ask the circuit breaker before spending a request. While X is down this
     // returns false for every source but one probe per interval, which is what
@@ -354,25 +475,56 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
     const chronological = items;
     const done = new Set<string>();
     let cursorId: string | null = null;
-    for (const item of orderForThreads(items)) {
-      if (remaining <= 0) break;
+    const ordered = orderForThreads(items);
+    for (const [index, item] of ordered.entries()) {
       // Age cutoff: stale posts are ingested for the audit/dedup record but never
       // routed to Discord or article creation.
       const skipStale =
+        !aiWasFailing &&
         ageCutoffMs > 0 &&
         Date.now() - new Date(item.created_at).getTime() > ageCutoffMs;
       let processed = false;
       try {
-        await processItem(
-          admin,
-          source,
-          item,
-          settings,
-          categorySlugs,
-          summary,
-          skipStale,
-          reviews,
-        );
+        let handled = false;
+        // Out of budget or time: the rest of this download is held, not
+        // dropped, so X is not asked for it again.
+        const defer =
+          holding || (!skipStale && (remaining <= 0 || Date.now() >= deadline));
+        if (!defer) {
+          remaining -= 1;
+          try {
+            await processItem(
+              admin,
+              source,
+              item,
+              settings,
+              categorySlugs,
+              summary,
+              skipStale,
+              reviews,
+            );
+            handled = true;
+          } catch (err) {
+            if (err instanceof AiServiceError) {
+              holding = true;
+              await reportAiFailure(err.failure, ordered.length - index);
+            } else if (!(err instanceof AiAnswerError)) {
+              throw err;
+            }
+            // An unusable answer holds this post only; the release sorts out
+            // whether the fault is the post's or the service's.
+            summary.errors += 1;
+            await logBeaconBrief(admin, {
+              stage: "error",
+              level: "warn",
+              sourceId: source.id,
+              message: err.message,
+            });
+          }
+        }
+        if (!handled && (await holdPost(admin, source.id, item))) {
+          summary.held += 1;
+        }
         processed = true;
       } catch (err) {
         summary.errors += 1;
@@ -384,7 +536,6 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
             err instanceof Error ? err.message : "item processing failed",
         });
       }
-      remaining -= 1;
       if (!processed) {
         // Do NOT advance the cursor past a failed item. Stop this source for the
         // run so the next poll re-fetches from the last success and retries the
@@ -430,12 +581,136 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
     await admin.from("news_sources").update(pollUpdate).eq("id", source.id);
   }
 
+  // Only the classify call is tracked. A failing follow-up or merge gate call
+  // fails open (a possible duplicate story) and is not reported as an outage.
+  if (!outage.seen && summary.aiAnswers > 0) {
+    await recordAiSuccess(admin, await countHeldPosts(admin, sourceIds));
+  }
+
   // One digest email per run listing every reference that needs manual review.
   if (reviews.length > 0) {
     await sendBeaconBriefMatchDigestEmail({ reviews });
   }
 
   return summary;
+}
+
+/**
+ * Classify and route held posts, oldest first, within this run's budget. The
+ * first one doubles as the test of whether the AI service is back.
+ *
+ * A post that fails on its own (refused, or an unusable answer) is set aside
+ * only when the service answered AFTER that failure, so an outage that starts
+ * mid-run sets nothing aside. When no later post gave that proof, one probe
+ * call does.
+ */
+async function releaseHeldPosts(args: {
+  admin: Admin;
+  sources: NewsSource[];
+  settings: Awaited<ReturnType<typeof loadBeaconBriefSettings>>;
+  categorySlugs: string;
+  summary: CurationSummary;
+  reviews: MatchReview[];
+  limit: number;
+  deadline: number;
+  reportAiFailure: (failure: AiFailure) => Promise<void>;
+}): Promise<{ used: number; waiting: boolean }> {
+  const { admin, sources, settings, categorySlugs, summary, reviews } = args;
+  const sourceIds = sources.map((s) => s.id);
+  const rows = await loadHeldPosts(admin, sourceIds, args.limit);
+  if (rows.length === 0) return { used: 0, waiting: false };
+
+  const byExternalId = new Map(rows.map((r) => [`${r.source_id}:${r.source_external_id}`, r]));
+  const failed: Array<{ row: Ingestion; error: unknown; answersBefore: number }> = [];
+  let used = 0;
+
+  for (const item of orderForThreads(rows.map(itemFromHeldRow))) {
+    if (Date.now() >= args.deadline) break;
+    const row = byExternalId.get(`${item.source_id}:${item.source_external_id}`);
+    const source = sources.find((s) => s.id === item.source_id);
+    if (!row || !source) continue;
+    used += 1;
+    const claim: HeldClaim = { id: row.id, lost: false };
+    try {
+      await processItem(admin, source, item, settings, categorySlugs, summary, false, reviews, claim);
+      if (!claim.lost) summary.released += 1;
+    } catch (err) {
+      summary.errors += 1;
+      failed.push({ row, error: err, answersBefore: summary.aiAnswers });
+      await logBeaconBrief(admin, {
+        stage: "error",
+        level: "error",
+        sourceId: source.id,
+        ingestionId: row.id,
+        message: err instanceof Error ? err.message : "held post failed",
+      });
+      const serviceDown = err instanceof AiServiceError && err.failure.kind !== "rejected";
+      if (serviceDown || failed.length >= MAX_HELD_FAILURES) break;
+    }
+  }
+
+  let outage: AiFailure | null = null;
+  const unproven: Array<{ id: string; message: string }> = [];
+  for (const { row, error, answersBefore } of failed) {
+    const message = error instanceof Error ? error.message : "held post failed";
+    if (error instanceof AiServiceError && error.failure.kind !== "rejected") {
+      outage = error.failure;
+    } else if (error instanceof AiServiceError || error instanceof AiAnswerError) {
+      if (summary.aiAnswers > answersBefore) {
+        await setAsideHeldPost(admin, settings, row.id, message);
+      } else {
+        unproven.push({ id: row.id, message });
+      }
+    } else {
+      await noteReleaseFailure(admin, settings, row, message);
+    }
+  }
+
+  if (!outage && unproven.length > 0) {
+    outage = await probeAiService(admin, settings, categorySlugs, summary);
+    if (!outage) {
+      for (const { id, message } of unproven) {
+        await setAsideHeldPost(admin, settings, id, message);
+      }
+    }
+  }
+  if (outage) await args.reportAiFailure(outage);
+
+  const left = await countHeldPosts(admin, sourceIds);
+  return { used, waiting: left === null || left > 0 };
+}
+
+/**
+ * One classify call on a fixed sentence, with the model, prompt and schema a
+ * real post gets. Null when it is answered; otherwise the service, the model or
+ * the request shape is at fault and no post should be blamed.
+ */
+async function probeAiService(
+  admin: Admin,
+  settings: Awaited<ReturnType<typeof loadBeaconBriefSettings>>,
+  categorySlugs: string,
+  summary: CurationSummary,
+): Promise<AiFailure | null> {
+  try {
+    const answer = await classify(
+      {
+        admin,
+        stage: "categorize",
+        model: settings.modelTriage,
+        system: await classifySystemPrompt(admin, settings, categorySlugs),
+        userContent: JSON.stringify(PROBE_POST),
+        schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
+        maxTokens: 1536,
+      },
+      summary,
+    );
+    return answer
+      ? null
+      : { kind: "rejected", status: null, detail: "the check call got no usable answer" };
+  } catch (err) {
+    if (err instanceof AiServiceError) return err.failure;
+    throw err;
+  }
 }
 
 async function activeCategorySlugs(admin: Admin): Promise<string> {
@@ -660,13 +935,15 @@ async function processRevision(
     nflState?: NflStateLike | null;
     /** The post as the pipeline received it, for the Relay write. */
     item?: BeaconBriefSourceItem;
+    /** The held row this post already has, when it is being released. */
+    claim?: HeldClaim | null;
   },
 ): Promise<void> {
   // Revisions insert immediately: the patch job needs the row id, and there is
   // no inline AI gate that could fail before the row is needed.
-  const { data: inserted, error: insErr } = await admin
-    .from("news_ingestions")
-    .insert({
+  const { data: inserted, error: insErr } = await saveIngestion(
+    admin,
+    {
       source_id: source.id,
       source_type: item.source_type,
       source_external_id: item.source_external_id,
@@ -683,9 +960,11 @@ async function processRevision(
       context_score: opts.contextScore,
       event_key: opts.eventKey ?? null,
       status: "processing",
-    })
-    .select("id")
-    .single();
+      // The claim time while 'processing' (./held.ts reclaimStaleClaims).
+      processed_at: new Date().toISOString(),
+    },
+    opts.claim ?? null,
+  );
   if (insErr || !inserted) {
     await logBeaconBrief(admin, {
       stage: "ingest",
@@ -871,21 +1150,25 @@ async function refreshRelayForNativeEdit(
   item: BeaconBriefSourceItem,
   settings: Awaited<ReturnType<typeof loadBeaconBriefSettings>>,
   priorIngestionId: string,
+  summary: CurationSummary,
 ): Promise<void> {
   const relay = await loadRelayForIngestion(admin, priorIngestionId);
   if (!relay) return;
   const categorySlugs = await activeCategorySlugs(admin);
-  const ai = await runStructuredCall<CategorizeResultWithRelay>({
-    admin,
-    stage: "categorize",
-    model: settings.modelTriage,
-    system: await classifySystemPrompt(admin, settings, categorySlugs),
-    userContent: JSON.stringify(compactItem(item)),
-    schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
-    ingestionId: priorIngestionId,
-    sourceId: source.id,
-    maxTokens: 1024,
-  });
+  const ai = await classify(
+    {
+      admin,
+      stage: "categorize",
+      model: settings.modelTriage,
+      system: await classifySystemPrompt(admin, settings, categorySlugs),
+      userContent: JSON.stringify(compactItem(item)),
+      schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
+      ingestionId: priorIngestionId,
+      sourceId: source.id,
+      maxTokens: 1024,
+    },
+    summary,
+  );
   const extraction = ai ? normalizeRelayExtraction(ai.relay) : null;
   if (!extraction) {
     await logBeaconBrief(admin, {
@@ -954,6 +1237,7 @@ async function findNativeEditPrior(
       .select("id, article_id, source_external_id")
       .eq("source_id", sourceId)
       .eq("source_external_id", item.edit_of_external_id)
+      .neq("status", HELD_STATUS)
       .maybeSingle();
     if (!data) return null;
     const { count } = await admin
@@ -969,6 +1253,7 @@ async function findNativeEditPrior(
     .select("id, article_id, source_external_id, is_revision, created_at")
     .eq("source_id", sourceId)
     .overlaps("source_external_ids", earlier)
+    .neq("status", HELD_STATUS)
     .order("created_at", { ascending: true })
     .limit(20);
   if (error || !rows || rows.length === 0) return exact();
@@ -1005,14 +1290,18 @@ async function processItem(
   summary: CurationSummary,
   skipStale: boolean,
   reviews: MatchReview[],
+  claim: HeldClaim | null = null,
 ): Promise<void> {
-  // Dedup: skip if we already ingested this source post.
-  const { data: existing } = await admin
-    .from("news_ingestions")
-    .select("id")
-    .eq("source_id", source.id)
-    .eq("source_external_id", item.source_external_id)
-    .maybeSingle();
+  // Dedup: skip if we already ingested this source post. A released post is its
+  // own row, so it is not looked up.
+  const { data: existing } = claim
+    ? { data: null }
+    : await admin
+        .from("news_ingestions")
+        .select("id")
+        .eq("source_id", source.id)
+        .eq("source_external_id", item.source_external_id)
+        .maybeSingle();
   if (existing) {
     await logBeaconBrief(admin, {
       stage: "dedupe",
@@ -1024,9 +1313,9 @@ async function processItem(
 
   // Age cutoff: record the post for audit/dedup but do not route it anywhere.
   if (skipStale) {
-    const { data: dropped } = await admin
-      .from("news_ingestions")
-      .insert({
+    const { data: dropped } = await saveIngestion(
+      admin,
+      {
         source_id: source.id,
         source_type: item.source_type,
         source_external_id: item.source_external_id,
@@ -1037,9 +1326,9 @@ async function processItem(
         status: "dropped_no_context",
         metadata: (item.raw as Json) ?? {},
         processed_at: new Date().toISOString(),
-      })
-      .select("id")
-      .single();
+      },
+      null,
+    );
     await logBeaconBrief(admin, {
       stage: "ingest",
       level: "info",
@@ -1077,13 +1366,14 @@ async function processItem(
       });
       // The Relay is corrected first so the discord_patch job queued by
       // processRevision renders the edited text rather than the old one.
-      await refreshRelayForNativeEdit(admin, source, item, settings, prior.id);
+      await refreshRelayForNativeEdit(admin, source, item, settings, prior.id, summary);
       await processRevision(admin, source, item, settings, summary, {
         revisionOfIngestionId: prior.id,
         revisionTargetArticleId: prior.article_id,
         aiStored: null,
         contextScore: null,
         nativeEdit: true,
+        claim,
       });
       return;
     }
@@ -1118,9 +1408,9 @@ async function processItem(
       .join("\n");
     const matched = matchBlockedKeywords(haystack, blocklist);
     if (matched.length > 0) {
-      const { data: inserted } = await admin
-        .from("news_ingestions")
-        .insert({
+      const { data: inserted } = await saveIngestion(
+        admin,
+        {
           ...baseRow,
           is_revision: false,
           revision_of_ingestion_id: null,
@@ -1128,9 +1418,9 @@ async function processItem(
           filter_reason: "keyword",
           filter_detail: { matched_terms: matched } as unknown as Json,
           processed_at: new Date().toISOString(),
-        })
-        .select("id")
-        .single();
+        },
+        claim,
+      );
       summary.filtered += 1;
       await logBeaconBrief(admin, {
         stage: "ingest",
@@ -1142,28 +1432,28 @@ async function processItem(
     }
   }
 
-  // New post: classify + context score BEFORE inserting the row. A transient AI
-  // failure throws, so the caller leaves the cursor untouched and the item is
-  // retried next run rather than being permanently inserted and downgraded to
-  // Discord-only with no article (F9). Because no row exists yet, the retry
-  // re-runs classification cleanly (the dedup net only matches inserted rows). A
-  // persistently failing item self-bounds: once it ages past the max-age cutoff it
-  // takes the skipStale path above instead, so it cannot block the source forever.
-  const ai = await runStructuredCall<CategorizeResultWithRelay>({
-    admin,
-    stage: "categorize",
-    model: settings.modelTriage,
-    system: await classifySystemPrompt(admin, settings, categorySlugs),
-    userContent: JSON.stringify(compactItem(item)),
-    schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
-    ingestionId: null,
-    sourceId: source.id,
-    // The relay object adds roughly 150 output tokens per post.
-    maxTokens: 1536,
-  });
+  // New post: classify + context score BEFORE inserting the row, so a post is
+  // never stored downgraded to Discord-only (F9). A failed AI request
+  // (AiServiceError) and an unusable answer (AiAnswerError) both make the caller
+  // hold the post (./held.ts), at no age limit.
+  const ai = await classify(
+    {
+      admin,
+      stage: "categorize",
+      model: settings.modelTriage,
+      system: await classifySystemPrompt(admin, settings, categorySlugs),
+      userContent: JSON.stringify(compactItem(item)),
+      schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
+      ingestionId: claim?.id ?? null,
+      sourceId: source.id,
+      // The relay object adds roughly 150 output tokens per post.
+      maxTokens: 1536,
+    },
+    summary,
+  );
   if (!ai) {
-    throw new Error(
-      `categorize failed for ${item.source_external_id}; leaving cursor for retry`,
+    throw new AiAnswerError(
+      `categorize failed for ${item.source_external_id}; will retry`,
     );
   }
 
@@ -1172,9 +1462,9 @@ async function processItem(
   // review queue: no Discord, no article. The AI result is kept for the reviewer.
   // Force-push from the review queue bypasses this gate.
   if (settings.nonFootballFilterEnabled && (ai.non_football ?? 0) === 1) {
-    const { data: inserted } = await admin
-      .from("news_ingestions")
-      .insert({
+    const { data: inserted } = await saveIngestion(
+      admin,
+      {
         ...baseRow,
         is_revision: false,
         revision_of_ingestion_id: null,
@@ -1183,9 +1473,9 @@ async function processItem(
         status: "filtered",
         filter_reason: "ai_non_football",
         processed_at: new Date().toISOString(),
-      })
-      .select("id")
-      .single();
+      },
+      claim,
+    );
     summary.filtered += 1;
     await logBeaconBrief(admin, {
       stage: "categorize",
@@ -1208,9 +1498,9 @@ async function processItem(
   // review queue bypasses this gate.
   const tier = ai.relevance_tier ?? 0;
   if (settings.relevanceFilterEnabled && tier < settings.relevanceThreshold) {
-    const { data: inserted } = await admin
-      .from("news_ingestions")
-      .insert({
+    const { data: inserted } = await saveIngestion(
+      admin,
+      {
         ...baseRow,
         is_revision: false,
         revision_of_ingestion_id: null,
@@ -1225,9 +1515,9 @@ async function processItem(
           stage: "categorize",
         } as unknown as Json,
         processed_at: new Date().toISOString(),
-      })
-      .select("id")
-      .single();
+      },
+      claim,
+    );
     summary.filtered += 1;
     await logBeaconBrief(admin, {
       stage: "categorize",
@@ -1249,9 +1539,9 @@ async function processItem(
   // reason gate 3 does, and ahead of the follow-up match so a recap can never
   // be folded into a live story as an update either.
   if (settings.lookBackFilterEnabled && (ai.look_back ?? 0) === 1) {
-    const { data: inserted } = await admin
-      .from("news_ingestions")
-      .insert({
+    const { data: inserted } = await saveIngestion(
+      admin,
+      {
         ...baseRow,
         is_revision: false,
         revision_of_ingestion_id: null,
@@ -1261,9 +1551,9 @@ async function processItem(
         filter_reason: "ai_look_back",
         filter_detail: { stage: "categorize" } as unknown as Json,
         processed_at: new Date().toISOString(),
-      })
-      .select("id")
-      .single();
+      },
+      claim,
+    );
     summary.filtered += 1;
     await logBeaconBrief(admin, {
       stage: "categorize",
@@ -1354,6 +1644,7 @@ async function processItem(
       refs: resolved,
       nflState,
       item,
+      claim,
     });
     return;
   }
@@ -1367,23 +1658,22 @@ async function processItem(
     settings.articleWriteEnabled && meetsThreshold && !item.retweet_unresolved;
 
   // New post insert, now carrying the AI result. Guarded by the unique constraint
-  // against a race; skip if a concurrent run beat us to it. 'published' means the
-  // post is live as a Relay; 'processing' means the legacy article job still has
-  // to run and will stamp 'published' itself.
-  const { data: inserted, error: insErr } = await admin
-    .from("news_ingestions")
-    .insert({
+  // against a race; skip if a concurrent run beat us to it. It is claimed as
+  // 'processing' until the Relay is written, so a killed run can be picked up.
+  const { data: inserted, error: insErr } = await saveIngestion(
+    admin,
+    {
       ...baseRow,
       is_revision: false,
       revision_of_ingestion_id: null,
       ai_result: aiStored,
       context_score: ai.context_score ?? 0,
       event_key: eventKey,
-      status: makeArticle ? "processing" : "published",
-      processed_at: makeArticle ? null : new Date().toISOString(),
-    })
-    .select("id")
-    .single();
+      status: "processing",
+      processed_at: new Date().toISOString(),
+    },
+    claim,
+  );
   if (insErr || !inserted) {
     await logBeaconBrief(admin, {
       stage: "ingest",
@@ -1412,6 +1702,7 @@ async function processItem(
   // later run, and still spending deletion-sweep budget. So the failure is
   // caught and recorded where a person will see it, rather than stopping the
   // source's run and then vanishing.
+  let relayFailed = false;
   try {
     const written = await writeRelay(admin, {
       ingestion: {
@@ -1433,6 +1724,7 @@ async function processItem(
     });
     if (written.discordQueued) summary.discordQueued += 1;
   } catch (err) {
+    relayFailed = true;
     const message = err instanceof Error ? err.message : String(err);
     await admin
       .from("news_ingestions")
@@ -1462,6 +1754,20 @@ async function processItem(
       mode: "create",
     });
     summary.articlesQueued += 1;
+  }
+
+  // Release the claim. 'published' means the post is live as a Relay; a legacy
+  // article row stays 'processing' for its job, which stamps 'published'.
+  if (!relayFailed) {
+    await admin
+      .from("news_ingestions")
+      .update(
+        makeArticle
+          ? { processed_at: null }
+          : { status: "published", processed_at: new Date().toISOString() },
+      )
+      .eq("id", ingestionId)
+      .eq("status", "processing");
   }
 
   // Non-confident names open moderation rows. Resolution links the chosen

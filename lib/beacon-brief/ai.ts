@@ -11,7 +11,9 @@
  *     incompatible with output_config.format in a single call.
  *
  * Calls never throw: any failure logs an error row and returns null so the
- * pipeline degrades gracefully.
+ * pipeline degrades gracefully. A caller that must tell "the service failed"
+ * apart from "the model gave nothing usable" passes onServiceError, which runs
+ * only when the request itself failed.
  *
  * runStructuredCall marks the system prompt for prompt caching when the model
  * will actually cache a prompt that size. Repeat calls inside the 5-minute
@@ -138,6 +140,47 @@ export function shouldCacheSystemPrompt(
   return system.length / CHARS_PER_TOKEN >= min;
 }
 
+/**
+ * Why a request to the AI service failed. "rejected" is a refusal of the
+ * request itself (400, 413, 422), which can be about one post only; every other
+ * kind is about the service or the account.
+ */
+export type AiFailureKind =
+  | "auth"
+  | "billing"
+  | "config"
+  | "rate_limit"
+  | "transient"
+  | "rejected";
+
+export interface AiFailure {
+  kind: AiFailureKind;
+  status: number | null;
+  detail: string;
+}
+
+export function classifyAiError(err: unknown): AiFailure {
+  const raw = (err as { status?: unknown } | null)?.status;
+  const status = typeof raw === "number" ? raw : null;
+  const detail = err instanceof Error ? err.message : "ai call failed";
+  let kind: AiFailureKind = "transient";
+  // An empty credit balance and a spend limit the account set both arrive as a
+  // plain 400, so read the message first. The tier spend cap is a 429 that only
+  // its error code tells apart from an ordinary rate limit.
+  const body = (err as { error?: { error?: { details?: { error_code?: unknown } } } } | null)?.error;
+  const spendCapped =
+    body?.error?.details?.error_code === "enforced_spend_limit_reached" ||
+    detail.includes("enforced_spend_limit_reached");
+  if (status === 402 || spendCapped || /credit balance|billing|API usage limits/i.test(detail)) kind = "billing";
+  else if (status === 401 || status === 403 || /authentication method|api[ _-]?key/i.test(detail)) kind = "auth";
+  else if (status === 404) kind = "config";
+  else if (status === 429) kind = "rate_limit";
+  else if (status === 400 || status === 413 || status === 422) kind = "rejected";
+  return { kind, status, detail };
+}
+
+const RETRY_ONCE_WAIT_MS = 2_000;
+
 interface StructuredArgs {
   admin: SupabaseClient<Database>;
   stage: BeaconLogStage;
@@ -156,6 +199,21 @@ interface StructuredArgs {
    * hatch if that pattern ever changes; it cannot affect the model's output.
    */
   cacheSystem?: boolean;
+  /** Per-attempt request timeout. The SDK default is ten minutes. */
+  timeoutMs?: number;
+  /**
+   * SDK retries. The default of 2 also sleeps for whatever retry-after says,
+   * which the timeout does not cover, so a caller inside a cron passes 0.
+   */
+  maxRetries?: number;
+  /**
+   * One more attempt after a fixed short wait when the failure is a passing one
+   * (transient or rate limit). For calls that fail open, where a single blip
+   * would otherwise publish a duplicate.
+   */
+  retryOnce?: boolean;
+  /** Called when the request failed, as opposed to answering unusably. */
+  onServiceError?: (failure: AiFailure) => void;
 }
 
 /**
@@ -188,23 +246,38 @@ export async function runStructuredCall<T>(
   };
 
   try {
-    const res = await client.messages.create({
-      model,
-      max_tokens: args.maxTokens ?? 2048,
-      // Same prompt either way. The block form only adds the cache marker, so
-      // the model sees byte-identical input and cannot respond differently.
-      system: cached
-        ? [
-            {
-              type: "text",
-              text: system,
-              cache_control: { type: "ephemeral" },
-            },
-          ]
-        : system,
-      messages: [{ role: "user", content: userContent }],
-      output_config: { format: { type: "json_schema", schema } },
-    });
+    const attempt = () =>
+      client.messages.create({
+        model,
+        max_tokens: args.maxTokens ?? 2048,
+        // Same prompt either way. The block form only adds the cache marker, so
+        // the model sees byte-identical input and cannot respond differently.
+        system: cached
+          ? [
+              {
+                type: "text",
+                text: system,
+                cache_control: { type: "ephemeral" },
+              },
+            ]
+          : system,
+        messages: [{ role: "user", content: userContent }],
+        output_config: { format: { type: "json_schema", schema } },
+      }, {
+        ...(args.timeoutMs ? { timeout: args.timeoutMs } : {}),
+        ...(args.maxRetries !== undefined ? { maxRetries: args.maxRetries } : {}),
+      });
+    let res: Anthropic.Message;
+    try {
+      res = await attempt();
+    } catch (err) {
+      const { kind } = classifyAiError(err);
+      if (!args.retryOnce || (kind !== "transient" && kind !== "rate_limit")) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, RETRY_ONCE_WAIT_MS));
+      res = await attempt();
+    }
     const text = textOf(res);
     const durationMs = Date.now() - started;
 
@@ -239,6 +312,7 @@ export async function runStructuredCall<T>(
       model,
       durationMs: Date.now() - started,
     });
+    args.onServiceError?.(classifyAiError(err));
     return null;
   }
 }
