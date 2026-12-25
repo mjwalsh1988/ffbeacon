@@ -6,7 +6,11 @@
  * Sleeper's per-week projections endpoint and OVERWRITES the stored row for each
  * (source, season_type, season, week, player). The table therefore always holds
  * the latest projection for every upcoming week, not a per-night history: re-runs
- * update the same rows in place via the unique key.
+ * update the same rows in place via the unique key. The exception is a game that
+ * has kicked off: an automatic run (no week given, or the game-day window)
+ * leaves its rows as stored, because a player hurt mid-game would otherwise come
+ * back "out" and drop out of accuracy grading. A hand run naming the week
+ * writes them.
  *
  * Season / week resolution: Sleeper's live state gives the season the app is
  * operating in (league_season, which is what drafts and the upcoming season run
@@ -45,8 +49,10 @@
  * The sweep at the end of each week is the last piece. The upsert can only fix a
  * row the payload still mentions, so a player Sleeper drops from the feed
  * entirely would keep his old numbers forever. Anything this run did not touch
- * therefore has its numbers cleared, guarded on the run having actually stored
- * something, and skipped entirely for backfills (see clearStale).
+ * therefore has its numbers cleared, except the rows of a team whose game has
+ * kicked off (on every run). The guard is on the fetch having produced rows,
+ * counted before kicked-off ones are dropped, and the sweep is skipped entirely
+ * for backfills (see clearStale).
  *
  * Failure posture (mirrors the stats sync, same Sleeper per-week endpoint family):
  * an individual empty week is NOT an error. Early in the off-season Sleeper may
@@ -67,7 +73,12 @@ import {
   type SleeperSeasonType,
   type SleeperWeeklyProjection,
 } from "./sleeper";
-import { firstUnplayedWeek, resolveDefaultStartWeek } from "./projection-run-window";
+import {
+  firstUnplayedWeek,
+  loadKickedOffTeams,
+  loadStoredTeams,
+  resolveDefaultStartWeek,
+} from "./projection-run-window";
 import { loadSleeperIdMap } from "./sync-sleeper-stats";
 import { withRetry } from "./supabase/retry";
 
@@ -259,6 +270,12 @@ export type WeeklyProjectionsSyncResult = {
     unprojected: number;
     /** Rows deliberately not stored because the player had no game that week. */
     bye: number;
+    /**
+     * Rows an automatic run did not write because the game had kicked off:
+     * stored rows left as they were, and players with no stored row, who are
+     * not added.
+     */
+    kept: number;
     /** Rows Sleeper dropped from the payload entirely, whose numbers we cleared. */
     cleared: number;
   }>;
@@ -291,6 +308,9 @@ export async function runWeeklyProjectionsSync(
   // (lib/projection-run-window.ts), with or without a season. A week given by
   // hand is obeyed.
   const isDefaultRun = fromWeek === null && seasonType === "regular";
+  // A run that chose its own weeks, or a cron passing the game-day window. It
+  // leaves a game that has kicked off as stored; a hand run with a week writes.
+  const isAutomatic = isDefaultRun || opts.skipPlayedWeeks === true;
   const state =
     season === null || fromWeek === null || clearStale || opts.skipPlayedWeeks
       ? await getNflState()
@@ -379,6 +399,7 @@ export async function runWeeklyProjectionsSync(
   let totalStored = 0;
   let totalOut = 0;
   let matchedPlayers = 0;
+  const unknownTeams: string[] = [];
 
   for (const week of weeks) {
     const fetched = await getSleeperWeeklyProjections(season as number, week, seasonType, opts.positions);
@@ -386,9 +407,6 @@ export async function runWeeklyProjectionsSync(
     const rows = dedupeProjectionRows(fetched);
 
     const inserts: WeeklyProjectionInsert[] = [];
-    let matchedThisWeek = 0;
-    let outThisWeek = 0;
-    let unprojectedThisWeek = 0;
     let byeThisWeek = 0;
     for (const row of rows) {
       const sleeperId = typeof row.player_id === "string" ? row.player_id.trim() : "";
@@ -403,11 +421,8 @@ export async function runWeeklyProjectionsSync(
       }
       const isOut = availability === "out";
       const isUnprojected = availability === "unprojected";
-      if (isOut) outThisWeek += 1;
-      if (isUnprojected) unprojectedThisWeek += 1;
 
       const playerId = idBySleeper.get(sleeperId) ?? null;
-      if (playerId) matchedThisWeek += 1;
 
       // A defender's stored pts_* are Sleeper's offensive-only figures and mean
       // nothing for him, so they stay null in every state, and his projected
@@ -456,8 +471,38 @@ export async function runWeeklyProjectionsSync(
       });
     }
 
-    for (let i = 0; i < inserts.length; i += UPSERT_BATCH_SIZE) {
-      const chunk = inserts.slice(i, i + UPSERT_BATCH_SIZE);
+    // Games already kicked off. Their projections are the record grading reads:
+    // a player hurt mid-game would otherwise come back "out", be stored as 0 and
+    // drop out of both graders.
+    const kickoffs =
+      seasonType === "regular" && (isAutomatic || clearStale)
+        ? await withRetry(() => loadKickedOffTeams(supabase, season as number, week, Date.now()), {
+            label: `kickoffs ${season} wk${week}`,
+          })
+        : { teams: new Set<string>(), unknownCodes: [] };
+    // A code we do not know means a team we cannot protect, so this week is
+    // neither written nor swept. The later weeks still run; the run fails after.
+    if (kickoffs.unknownCodes.length > 0) {
+      unknownTeams.push(`${kickoffs.unknownCodes.join(", ")} in week ${week}`);
+      continue;
+    }
+    const kickedOff = kickoffs.teams;
+    let writable = inserts;
+    if (isAutomatic && kickedOff.size > 0) {
+      // The stored team too: a player released or moved after his game no
+      // longer shows that team in the feed.
+      const stored = await withRetry(
+        () => loadStoredTeams(supabase, WEEKLY_PROJECTION_SOURCE_SLUG, season as number, week),
+        { label: `stored teams ${season} wk${week}` },
+      );
+      const storedTeam = new Map(stored.map((r) => [r.sleeper_player_id, r.team]));
+      writable = inserts.filter(
+        (r) => !kickedOff.has(r.team ?? "") && !kickedOff.has(storedTeam.get(r.sleeper_player_id) ?? ""),
+      );
+    }
+
+    for (let i = 0; i < writable.length; i += UPSERT_BATCH_SIZE) {
+      const chunk = writable.slice(i, i + UPSERT_BATCH_SIZE);
       await withRetry(
         async () => {
           const { error } = await supabase
@@ -483,15 +528,17 @@ export async function runWeeklyProjectionsSync(
     // to a thousand ids a week and would not survive a URL. Every row this run
     // wrote carries nowIso exactly; every row it did not is strictly older.
     //
-    // Guarded on having actually stored something. On a run that fetched
+    // Guarded on the fetch having produced rows, counted before the kicked-off
+    // ones are dropped. Those teams are left out of the sweep on every run; a
+    // null team is named because NOT IN never matches it. On a run that fetched
     // nothing, "untouched" would mean the whole week, and the sweep would erase
     // a good week's projections on the strength of one failed request.
     let cleared = 0;
     // Never on a played week, however the run was asked for: see clearStale.
     if (clearStale && inserts.length > 0 && firstUnplayed !== null && week >= firstUnplayed) {
       const { data: clearedRows, error: clearError } = await withRetry(
-        async () =>
-          await supabase
+        async () => {
+          let query = supabase
             .from("player_weekly_projections")
             .update({
               projected_pts_ppr: null,
@@ -505,21 +552,30 @@ export async function runWeeklyProjectionsSync(
             .eq("season", season as number)
             .eq("season_type", seasonType)
             .eq("week", week)
-            .lt("updated_at", nowIso)
-            .select("id"),
+            .lt("updated_at", nowIso);
+          if (kickedOff.size > 0) {
+            query = query.or(`team.is.null,team.not.in.(${[...kickedOff].join(",")})`);
+          }
+          return await query.select("id");
+        },
         { label: `player_weekly_projections clear-stale ${season} ${seasonType} wk${week}` },
       );
       if (clearError) throw clearError;
       cleared = clearedRows?.length ?? 0;
     }
 
-    totalStored += inserts.length;
+    const matchedThisWeek = writable.filter((r) => r.player_id).length;
+    const outThisWeek = writable.filter((r) => r.availability === "out").length;
+    const unprojectedThisWeek = writable.filter((r) => r.availability === "unprojected").length;
+    const kept = inserts.length - writable.length;
+    totalStored += writable.length;
     matchedPlayers += matchedThisWeek;
     totalOut += outThisWeek;
     perWeek.push({
       week,
       fetched: rows.length,
-      stored: inserts.length,
+      stored: writable.length,
+      kept,
       matched: matchedThisWeek,
       out: outThisWeek,
       unprojected: unprojectedThisWeek,
@@ -527,9 +583,15 @@ export async function runWeeklyProjectionsSync(
       cleared,
     });
     console.log(
-      `  ${season} ${seasonType} wk${week}: ${rows.length} fetched, ${inserts.length} stored ` +
+      `  ${season} ${seasonType} wk${week}: ${rows.length} fetched, ${writable.length} stored, ${kept} kicked off ` +
         `(${matchedThisWeek} matched, ${outThisWeek} out, ${unprojectedThisWeek} unprojected, ` +
         `${byeThisWeek} on bye, ${cleared} cleared)`,
+    );
+  }
+
+  if (unknownTeams.length > 0) {
+    throw new Error(
+      `unknown team code in nfl_game_odds: ${unknownTeams.join("; ")}. Those weeks were not written.`,
     );
   }
 

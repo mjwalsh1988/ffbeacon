@@ -27,7 +27,8 @@ const RUN_BUDGET_MS = 285_000;
  *
  * Vercel Cron entry point for the nightly weekly point-projection refresh.
  * Pulls Sleeper's per-week projections for the current season's upcoming weeks
- * and overwrites player_weekly_projections in place. When nothing is published
+ * and overwrites player_weekly_projections in place, except that a game that
+ * has kicked off keeps its stored rows. When nothing is published
  * yet (deep off-season), or the season is over, the sync returns
  * `skipped: true` with a reason (HTTP 200) rather than erroring, so the ledger
  * records a clean skip. If it cannot tell which weeks have been played it

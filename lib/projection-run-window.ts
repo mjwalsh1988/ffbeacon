@@ -14,12 +14,84 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { ODDS_SOURCE_SLUG } from "./nfl-game-environment";
+import { isNflTeamCode } from "./nfl-teams";
 import { REGULAR_SEASON_WEEKS, liveWeekFromKickoffs, readLastKickoffByWeek } from "./nfl-week";
 import type { SleeperNflState } from "./sleeper";
 import { withRetry } from "./supabase/retry";
 
 /** The "every week is played" answer. */
 const ALL_PLAYED = REGULAR_SEASON_WEEKS + 1;
+
+const PAGE = 1000;
+
+/**
+ * The teams whose game of a regular season week has kicked off. Throws on a
+ * failed read, which must not pass for "nobody has played". A code that is not
+ * one of our teams is returned in unknownCodes: that team would go unprotected,
+ * so the caller must leave the week alone. Only known codes reach `teams`,
+ * which is what makes it safe inside a PostgREST filter string.
+ */
+export async function loadKickedOffTeams(
+  supabase: SupabaseClient<Database>,
+  season: number,
+  week: number,
+  nowMs: number,
+): Promise<{ teams: Set<string>; unknownCodes: string[] }> {
+  const { data, error } = await supabase
+    .from("nfl_game_odds")
+    .select("home_team, away_team, kickoff_at")
+    .eq("season", season)
+    .eq("season_type", "regular")
+    .eq("source", ODDS_SOURCE_SLUG)
+    .eq("week", week);
+  if (error) throw new Error(`nfl_game_odds kickoff read failed: ${error.message}`);
+  if (!data || data.length === 0) {
+    console.warn(`no games stored for ${season} week ${week}, so no started game is protected`);
+  }
+  const teams = new Set<string>();
+  const unknownCodes: string[] = [];
+  for (const game of data ?? []) {
+    const codes = [game.home_team, game.away_team];
+    unknownCodes.push(...codes.filter((code) => !isNflTeamCode(code)));
+    if (!game.kickoff_at) {
+      console.warn(
+        `no kickoff time for ${codes.join(" and ")} in ${season} week ${week}, so that game is not protected`,
+      );
+      continue;
+    }
+    if (!(Date.parse(game.kickoff_at) <= nowMs)) continue;
+    for (const code of codes) {
+      if (isNflTeamCode(code)) teams.add(code);
+    }
+  }
+  return { teams, unknownCodes };
+}
+
+/** Every stored row of one source's week, with the team it was stored under. */
+export async function loadStoredTeams(
+  supabase: SupabaseClient<Database>,
+  source: string,
+  season: number,
+  week: number,
+): Promise<Array<{ sleeper_player_id: string; team: string | null }>> {
+  const out: Array<{ sleeper_player_id: string; team: string | null }> = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("player_weekly_projections")
+      .select("sleeper_player_id, team")
+      .eq("source", source)
+      .eq("season_type", "regular")
+      .eq("season", season)
+      .eq("week", week)
+      .order("sleeper_player_id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`stored projection team read failed: ${error.message}`);
+    out.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
+}
 
 /**
  * Whether we hold any completed regular season game for a season. Asked only

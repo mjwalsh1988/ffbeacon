@@ -48,7 +48,7 @@ import {
   currentNflSeason,
   getNflState,
 } from "./sleeper";
-import { firstUnplayedWeek, resolveDefaultStartWeek } from "./projection-run-window";
+import { firstUnplayedWeek, loadStoredTeams, resolveDefaultStartWeek } from "./projection-run-window";
 import { withRetry } from "./supabase/retry";
 import {
   DEFAULT_POWER_PULSE_SETTINGS,
@@ -354,7 +354,7 @@ export async function runBuildBeaconProjections(
   const storedTeams = new Map<string, string>();
   for (let week = Math.max(fromWeek as number, firstUnplayed ?? 0); week <= toWeek; week++) {
     if (!gameStarted(week)) continue;
-    for (const row of await loadStoredTeams(supabase, season as number, week)) {
+    for (const row of await loadStoredTeams(supabase, BEACON_SOURCE, season as number, week)) {
       if (row.team) storedTeams.set(`${row.sleeper_player_id}|${week}`, row.team);
     }
   }
@@ -777,30 +777,6 @@ async function loadEnvironment(
     });
   }
   return { environment: out, kickoffs };
-}
-
-/** Every stored FF Beacon row of one week, with the team it was built for. */
-async function loadStoredTeams(
-  supabase: ServiceClient,
-  season: number,
-  week: number,
-): Promise<Array<{ sleeper_player_id: string; team: string | null }>> {
-  const out: Array<{ sleeper_player_id: string; team: string | null }> = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from("player_weekly_projections")
-      .select("sleeper_player_id, team")
-      .eq("source", BEACON_SOURCE)
-      .eq("season_type", "regular")
-      .eq("season", season)
-      .eq("week", week)
-      .order("sleeper_player_id", { ascending: true })
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(`beacon projections stored team load failed: ${error.message}`);
-    out.push(...(data ?? []));
-    if (!data || data.length < PAGE) break;
-  }
-  return out;
 }
 
 /** Stored FF Beacon rows of one week that this run did not write. */

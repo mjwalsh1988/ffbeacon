@@ -333,7 +333,7 @@ export const CRON_JOBS: ReadonlyArray<CronJobEntry> = [
     schedule: "0 12 * * *",
     extraSchedules: PROJECTIONS_GAME_DAY_SCHEDULES,
     description:
-      "Refreshes Sleeper per-week projected points for the current season's upcoming weeks into player_weekly_projections (overwrite in place). Skips cleanly when nothing is published yet. The 12:00 UTC run covers every remaining week; the game-day runs on Sundays, Mondays and Thursdays in season (ten minutes after each player sync) refresh only the live week and the next one, which is all an inactive or an in-game injury can move.",
+      "Refreshes Sleeper per-week projected points for the current season's upcoming weeks into player_weekly_projections (overwrite in place). Skips cleanly when nothing is published yet. The 12:00 UTC run covers every remaining week; the game-day runs on Sundays, Mondays and Thursdays in season (ten minutes after each player sync) refresh only the live week and the next one. A game that has kicked off keeps its stored projection, so those runs carry inactives announced before kickoff, and an in-game injury changes next week only.",
   },
   {
     name: "sync-nfl-odds",

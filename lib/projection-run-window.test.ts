@@ -29,6 +29,8 @@ const WEEK_ONE = Date.parse("2026-09-15T00:15:00Z");
 function calendar(firstMs: number) {
   return Array.from({ length: 18 }, (_, i) => ({
     week: i + 1,
+    home_team: "ARI",
+    away_team: "ATL",
     kickoff_at: new Date(firstMs + i * WEEK).toISOString(),
   }));
 }
@@ -88,6 +90,8 @@ function fakeClient(opts: Data = {}) {
       },
       order: () => b,
       limit: () => b,
+      range: () => b,
+      or: () => b,
       maybeSingle: () => b,
       upsert(rows: Row[], options: { ignoreDuplicates: boolean }) {
         mode = "upsert";
