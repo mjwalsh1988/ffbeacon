@@ -8,9 +8,9 @@
  * missing fact drops its clause rather than printing a placeholder, and an
  * input carrying no facts at all renders nothing.
  *
- * Reuses the same phrasing helpers BEAM answers use (lib/beam/answers) so a
- * screen reader hears the same convention everywhere on the site: a position
- * is spelled out ("wide receiver"), never read as a two-letter code.
+ * Uses the shared phrasing helpers so a screen reader hears the same
+ * convention everywhere on the site: a position is spelled out ("wide
+ * receiver"), never read as a two-letter code.
  *
  * Rank and trend are computed by the caller from the page's resolved format
  * and source (never a hardcoded default); the projection engine name is
@@ -18,8 +18,8 @@
  * projectionSourceDisplay, never hardcoded here.
  */
 
-import { dec1, ordinal } from "@/lib/beam/answers/format";
-import { positionNoun } from "@/lib/beam/answers/templates";
+import { dec1, ordinal } from "@/lib/number-format";
+import { positionNoun } from "@/lib/site";
 
 export type PlayerSummaryFinish = {
   season: number;

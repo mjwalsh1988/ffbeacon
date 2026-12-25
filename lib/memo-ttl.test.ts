@@ -15,7 +15,7 @@ import { memoTtl, bustMemo } from "./memo-ttl";
 // in production: every caller across the whole process shares it. That means
 // tests share it too unless each test uses its own keys, so every key below is
 // suffixed with a counter that increments per test rather than reusing a
-// literal like "settings:beam" more than once.
+// literal like "settings:otc" more than once.
 let keyCounter = 0;
 function uniqueKey(base: string): string {
   keyCounter += 1;
@@ -94,30 +94,30 @@ describe("memoTtl", () => {
 describe("bustMemo", () => {
   it("removes every key starting with the given prefix", async () => {
     const run = uniqueKey("run");
-    const beamKey = `${run}:settings:beam`;
+    const otcKey = `${run}:settings:otc`;
     const fn = vi.fn().mockResolvedValue("value");
 
-    await memoTtl(beamKey, 60_000, fn);
+    await memoTtl(otcKey, 60_000, fn);
     expect(fn).toHaveBeenCalledTimes(1);
 
-    bustMemo(beamKey);
+    bustMemo(otcKey);
 
     // Busted key: fn runs again.
-    await memoTtl(beamKey, 60_000, fn);
+    await memoTtl(otcKey, 60_000, fn);
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
   it("leaves keys outside the prefix untouched", async () => {
     const run = uniqueKey("run");
-    const beamKey = `${run}:settings:beam`;
+    const otcKey = `${run}:settings:otc`;
     const faabKey = `${run}:settings:faab`;
-    const beamFn = vi.fn().mockResolvedValue("beam");
+    const otcFn = vi.fn().mockResolvedValue("otc");
     const faabFn = vi.fn().mockResolvedValue("faab");
 
-    await memoTtl(beamKey, 60_000, beamFn);
+    await memoTtl(otcKey, 60_000, otcFn);
     await memoTtl(faabKey, 60_000, faabFn);
 
-    bustMemo(beamKey);
+    bustMemo(otcKey);
 
     // Untouched key: still a hit, fn does not run again.
     await memoTtl(faabKey, 60_000, faabFn);

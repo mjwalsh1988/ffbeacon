@@ -325,7 +325,7 @@ type BreakdownCoreLookup =
        * Points added per projected reception in a TE-premium format, for the
        * extras loader's ExtrasContext. Deliberately not on BreakdownContext:
        * loadBreakdownPair's result.context must stay byte-for-byte what it was
-       * before this field existed, since BEAM and the OG route depend on it.
+       * before this field existed, since the OG route depends on it.
        */
       tePremiumPerReception: number;
     }
@@ -520,9 +520,8 @@ async function loadBreakdownCore(
  * The two-player Beacon Breakdown: resolve the shared (format, source)
  * context, load both players, and compute the composite for the requested
  * lens through computeEdge. This is the ORIGINAL loadBreakdown, kept under a
- * new name and unchanged in behavior: BEAM's player.compare.verdict capability
- * and the pair OG share-image route both depend on this exact shape and must
- * see byte-for-byte the same result they always have.
+ * new name and unchanged in behavior: the pair OG share-image route depends on
+ * this exact shape and must see byte-for-byte the same result it always has.
  */
 export async function loadBreakdownPair(
   supabase: AnySupabase,

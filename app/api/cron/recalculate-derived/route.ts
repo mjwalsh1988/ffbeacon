@@ -6,7 +6,6 @@ import { runSeedRankings } from "@/lib/seed-rankings";
 import { runCalculateTrends } from "@/lib/calculate-trends";
 import { recordCronRun } from "@/lib/cron-runs";
 import { CACHE_TAGS } from "@/lib/cache-tags";
-import { loadBeamSettings } from "@/lib/beam/settings";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { getActiveFormats } from "@/lib/source";
 import { submitIndexNow } from "@/lib/indexnow";
@@ -45,8 +44,8 @@ const RUN_BUDGET_MS = 280_000;
  * that weekly rebuild pushed this job past its time budget.
  *
  * It also carries the global, deletion-only retention prunes that have nowhere
- * better to live: the rate-limit ledgers, the BEAM question log, and the On The
- * Clock caches. Each is non-fatal and none of them recompute anything.
+ * better to live: the rate-limit ledgers and the On The Clock caches. Each is
+ * non-fatal and none of them recompute anything.
  *
  * The roster-exposure rebuild is one aggregate over every roster row and
  * ITERATES NO LEAGUES, which is why it belongs here rather than on demand. It
@@ -199,21 +198,6 @@ export async function GET(req: Request) {
         console.error("[cron/recalculate-derived] On The Clock cache prune failed", pruneErr);
       }
 
-      // Bounded retention prune for the BEAM question log. Same reasoning as the
-      // ledgers above: global, deletion-only, and non-fatal. The window comes
-      // from beam_settings so the admin control over it is real rather than
-      // decorative; a settings read failure falls back to the code default.
-      let beamQueryRowsDeleted: number | null = null;
-      try {
-        const beamSettings = await loadBeamSettings(supabase);
-        const { data } = await supabase.rpc("cleanup_beam_queries" as never, {
-          p_max_age_days: beamSettings.logging.retentionDays,
-        } as never);
-        beamQueryRowsDeleted = typeof data === "number" ? data : null;
-      } catch (pruneErr) {
-        console.error("[cron/recalculate-derived] BEAM query log prune failed", pruneErr);
-      }
-
       // Bounded retention prune for the shared Positional WAR curves.
       //
       // positional_war_curves is keyed by an input fingerprint that includes the
@@ -267,7 +251,6 @@ export async function GET(req: Request) {
         rosterRates,
         rateLimitLedgerRowsDeleted,
         onTheClockCacheRowsDeleted,
-        beamQueryRowsDeleted,
         positionalWarCurveRowsDeleted,
         durationMs: Date.now() - started,
       };

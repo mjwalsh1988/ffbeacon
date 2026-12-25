@@ -9,9 +9,9 @@ import { trackEvent } from "@/lib/analytics";
 /**
  * The Donate control in the site header, and the panel it opens.
  *
- * It sits to the RIGHT of search (and of Ask BEAM when that is switched on),
- * at the far end of the control cluster, because it is the one control there that is not part of using the
- * product. A reader reaching for search should hit search.
+ * It sits to the RIGHT of search, at the far end of the control cluster,
+ * because it is the one control there that is not part of using the product. A
+ * reader reaching for search should hit search.
  *
  * THE LABEL IS VISIBLE FROM `sm` UP AND IS AN ICON BELOW IT. Every other
  * control in that row is a 36px square, and a fourth square with a heart in it
@@ -22,9 +22,9 @@ import { trackEvent } from "@/lib/analytics";
  *
  * The panel is the house dialog: up from the bottom edge on a phone, in from
  * the right on a desktop, with the focus trap, the Escape handler and the
- * scroll lock that come with it. Unlike the BEAM panel it is UNMOUNTED on close
- * rather than kept alive, because a half-typed donation amount is not a
- * conversation worth preserving, and a fresh panel is a fresh, correct default.
+ * scroll lock that come with it. It is UNMOUNTED on close rather than kept
+ * alive, because a half-typed donation amount is not a conversation worth
+ * preserving, and a fresh panel is a fresh, correct default.
  */
 export function DonateLauncher({
   /** Resolved on the server from the Stripe key. See DonateForm. */

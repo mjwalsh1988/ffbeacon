@@ -16,8 +16,8 @@ const SWEEP_ABOVE = 256;
  * admin saves a form, and at no other time. This is what closes the gap
  * React's `cache()` leaves open: `cache()` dedupes calls within ONE render,
  * but a reference table like format_configs or a settings row like
- * beam_settings gets re-read from Postgres on every fresh request, at about
- * 45 to 50 ms each, for bytes that have not changed since the admin last
+ * on_the_clock_settings gets re-read from Postgres on every fresh request, at
+ * about 45 to 50 ms each, for bytes that have not changed since the admin last
  * saved. `memoTtl` holds the promise for `ttlMs` so the next miss on this
  * process is a plain in-memory read.
  *

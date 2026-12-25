@@ -9,7 +9,7 @@
  * and patches the DOM. Nothing visibly breaks, which is exactly why it sat
  * there unnoticed on the Value column since the board shipped.
  *
- * The rule is the one lib/beam/answers/format.ts already follows: pass
+ * The rule is the one lib/number-format.ts already follows: pass
  * "en-US" explicitly. Same reasoning as the timezone rule in CLAUDE.md, where
  * a bare toLocale* call picks up the viewer's zone on the client and the
  * server's on the server, and both are wrong.

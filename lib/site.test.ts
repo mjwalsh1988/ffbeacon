@@ -2,8 +2,8 @@
  * The position constants and the one position noun helper (plan IDP-102).
  *
  * The guard at the bottom exists because two copies of the same "QB means
- * quarterback" map drifted apart once already (BEAM had one returning the raw
- * code and one returning an empty string), and a third copy is exactly how a
+ * quarterback" map drifted apart once already (one returned the raw
+ * code and the other returned an empty string), and a third copy is exactly how a
  * defender ends up spoken as "LB" on one page and "linebacker" on the next.
  */
 

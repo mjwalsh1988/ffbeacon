@@ -168,7 +168,7 @@ function rankEntries(
 
 /**
  * The Beacon Edge for two to eight sides. computeEdge stays the pairwise engine
- * (BEAM and the head-to-head meter call it unchanged); this is the same idea
+ * (the head-to-head meter calls it unchanged); this is the same idea
  * generalized, for the background tabs once more than two players are being
  * compared.
  *

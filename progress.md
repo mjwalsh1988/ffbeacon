@@ -19886,3 +19886,36 @@ ERR-LOG-02 | completed | Hydration reports say which part of the page was rebuil
      | updated. Checked on a local production build with a page made
      | to mismatch; no measurable cost in the browser. One Opus review.
      | Gate for both: typecheck, lint, tests, build.
+
+AUDIT-01 | in progress | Full codebase audit, Phases 0 to 4 read-only (2026-12-24)
+     | Driven by the owner prompt codebase-audit.txt. No code changes
+     | until the owner approves issues from audit/report.html. Baseline in
+     | audit/recon/baseline.md. BEFORE FINALIZING: delete every item
+     | listed in audit/TEST-DATA-TO-DELETE.md, with the owner present.
+     | Report delivered 2026-12-24: 1,612 numbered issues in
+     | audit/FINDINGS.md and audit/report.html. Browser passes not yet
+     | run (blocked by auto mode, waiting on the owner). State and next
+     | steps in audit/RESUME.md.
+     | The owner approved all live tests but asked that no test item be
+     | deleted until the very end.
+BEAM-RM-01 | completed | Ask BEAM removed from the codebase (2026-12-25)
+     | Feature code, admin screens, tests, scripts, images and the privacy
+     | paragraphs removed. /tools/ask-beam redirects permanently to /tools.
+     | Database untouched: drop the beam_ tables, functions and the
+     | ask-beam guide page only after this is deployed. Keep
+     | players.search_name and its index (player search uses them).
+     | One Opus review, small follow-ups applied.
+
+AUDIT-FIX-01 | completed | Projection jobs never rewrite a played week or a started game (2026-12-25)
+     | Audit #5, #22, #19. One shared rule (lib/projection-run-window.ts)
+     | picks the weeks a run may write from the kickoff calendar and
+     | Sleeper. No week 1 fallback; a finished season is skipped; a failed
+     | calendar read stops the run. The FF Beacon build never rewrites or
+     | deletes a row once its game has kicked off. Freshness check covers
+     | January and idles after the regular season. Refilling a past
+     | season by hand now needs --from-week. Two Opus reviews.
+AUDIT-FIX-02 | completed | Next.js 15.5.31, sharp 0.35.6 (2026-12-25)
+     | Audit #31, #364. eslint-config-next 15.5.31 to match. audit/ added
+     | to the lint ignore list.
+     | Gate for AUDIT-FIX-01, AUDIT-FIX-02 and BEAM-RM-01: typecheck,
+     | lint, tests (13,534), build. State of the fix phase: audit/HANDOFF.md.

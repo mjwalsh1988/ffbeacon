@@ -6,7 +6,7 @@
  */
 
 import { isDefender, positionNoun } from "@/lib/site";
-import { ordinal } from "@/lib/beam/answers/format";
+import { ordinal } from "@/lib/number-format";
 import { SCORING_KEYS, type PositionalFinish, type ScoringKey } from "@/lib/player-profile";
 
 /** Position tags differ by fill and border style as well as letters. */

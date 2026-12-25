@@ -13,7 +13,7 @@
  * are followed by the words that give them meaning.
  */
 
-import { dec1 } from "@/lib/beam/answers/format";
+import { dec1 } from "@/lib/number-format";
 import { positionNoun } from "@/lib/site";
 
 export type DefenderSummaryFacts = {

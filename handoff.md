@@ -1,3 +1,13 @@
+# Current work: audit fix phase (started 2026-12-25)
+
+The live handoff for the code base audit fixes is audit/HANDOFF.md. Read it
+first when resuming. It holds what is done, what is running, what waits on the
+owner, and the database steps that wait for the push. The owner's decisions
+are in audit/DECISIONS.txt and each issue has a brief in audit/fix/issues/.
+Task lines: progress.md, entries AUDIT-01 and AUDIT-FIX-*.
+
+The Beacon Plus handoff below is kept because it still lists open items.
+
 # Handoff: Beacon Profile removal, Ask BEAM switch, Beacon Plus
 
 Started 2026-12-23 from the owner's prompt (Downloads/beacon-plus.txt). The

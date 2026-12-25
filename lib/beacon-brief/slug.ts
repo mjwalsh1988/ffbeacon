@@ -26,8 +26,8 @@
  * So every character is folded before any hyphenating happens:
  *
  *   1. Accents fold to their base letter, so both spellings of Andre slug the same.
- *   2. Apostrophes are DELETED rather than replaced, matching how normalizeName in
- *      lib/beam/interpret/normalize.ts treats the same names on the search side.
+ *   2. Apostrophes are DELETED rather than replaced, so a name with one does not
+ *      split into two words.
  *   3. Cyrillic and Greek letters drawn like Latin ones map to the letter they are
  *      drawn as. A model reaching for a lookalike meant the letter it looks like;
  *      there is no reading where the reader wanted a Cyrillic o in a URL.

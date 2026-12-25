@@ -12,13 +12,10 @@ import { headers } from "next/headers";
  * else on the site. Sniffing a user agent is a guess, and a guess is fine for
  * "should I run this query" and wrong for "should this element exist".
  *
- * TWO FEATURES DEPEND ON IT, both because the alternative was measurable waste:
- *   - The bookmark bar is desktop-only. Loading a reader's bookmarks on a
- *     phone would be a database round trip for a bar that is never painted;
- *     the mobile sheet fetches the same list on demand instead, once, when the
- *     reader opens it.
- *   - Ask BEAM is desktop-only. Its launcher pulled the BEAM settings row on
- *     every request at every width, and on a phone that row now buys nothing.
+ * THE BOOKMARK BAR DEPENDS ON IT, because the alternative was measurable waste:
+ * the bar is desktop-only, and loading a reader's bookmarks on a phone would be
+ * a database round trip for a bar that is never painted. The mobile sheet
+ * fetches the same list on demand instead, once, when the reader opens it.
  *
  * HOW A WRONG GUESS DEGRADES, in both directions:
  *   - Says handheld, viewport is wide: the bar is absent and the bookmarks

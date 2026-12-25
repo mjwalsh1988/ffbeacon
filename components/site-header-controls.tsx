@@ -1,8 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { loadBeamSettings } from "@/lib/beam/settings";
-import { starterExamples } from "@/lib/beam/examples";
+import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_FORMAT_SLUG } from "@/lib/site";
 import {
   readCookieSlug,
@@ -24,15 +22,13 @@ import { AppMobileNav } from "@/components/app-shell/app-mobile-nav";
 import { buildNavTree } from "@/lib/nav-tree";
 import { getNavViewer } from "@/lib/nav-viewer";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
-import { BeamLauncherLazy } from "@/components/beam/lazy";
 import { BookmarksLauncherSlot } from "@/components/bookmarks/bookmark-slots";
-import { isHandheldRequest } from "@/lib/device";
 import { DonateLauncher } from "@/components/donate/donate-launcher";
 import { stripeConfigured } from "@/lib/donate/stripe";
 
 /**
  * Everything in the header that needs a database or auth read: the format and
- * source toggles, search, Ask BEAM, donate, and the signed-in/signed-out
+ * source toggles, search, donate, and the signed-in/signed-out
  * account controls (including the mobile nav trigger, since its drawer needs
  * the same nav tree and viewer state). Split out of components/site-header.tsx
  * (PERF-T021) so the brand cell and rail toggle can paint before any of this
@@ -49,33 +45,18 @@ async function loadHeaderData(): Promise<{
   preferredFormatSlug: string | null;
   preferredSourceSlug: string | null;
   defaultSourceSlug: string | null;
-  /**
-   * Null means no Ask BEAM button: the feature is switched off, its settings
-   * could not be read, or this is a handheld, where it is not offered at all and
-   * the settings row is never read.
-   */
-  beamStarters: string[] | null;
 }> {
   try {
     const supabase = await createClient();
     // Cached helpers: page-level callers share these Promises with us.
-    // BEAM settings ride along in the same wave: the starter questions in the
-    // panel are generated from the capabilities that are actually switched on,
-    // so one an admin disables stops being advertised in the same request
-    // rather than at the next deploy.
     // The session and the saved defaults come from getNavViewer, which the root
     // layout also calls. It is React-cached, so the two of us share one auth
     // round trip and one user_preferences read per render rather than each
     // making our own.
-    // Ask BEAM is a desktop feature (see lib/device.ts). On a handheld its
-    // settings row is not read at all: the launcher is not rendered there, so
-    // the read would buy nothing.
-    const isHandheld = await isHandheldRequest();
-    const [formats, sources, viewer, beamSettings] = await Promise.all([
+    const [formats, sources, viewer] = await Promise.all([
       getActiveFormats(supabase),
       getAvailableSources(supabase),
       getNavViewer(),
-      isHandheld ? Promise.resolve(null) : loadBeamSettings(createAdminClient()),
     ]);
 
     let preferredFormatSlug: string | null = null;
@@ -128,9 +109,6 @@ async function loadHeaderData(): Promise<{
       preferredFormatSlug,
       preferredSourceSlug,
       defaultSourceSlug: pickDefaultSource(sources),
-      beamStarters: beamSettings?.feature.enabled
-        ? starterExamples(beamSettings.capabilities.disabled, 4)
-        : null,
     };
   } catch {
     return {
@@ -142,7 +120,6 @@ async function loadHeaderData(): Promise<{
       preferredFormatSlug: null,
       preferredSourceSlug: null,
       defaultSourceSlug: null,
-      beamStarters: null,
     };
   }
 }
@@ -167,7 +144,6 @@ export async function SiteHeaderControls() {
     preferredFormatSlug,
     preferredSourceSlug,
     defaultSourceSlug,
-    beamStarters,
   } = await loadHeaderData();
   const initialFormatSlug = preferredFormatSlug ?? DEFAULT_FORMAT_SLUG;
   // Mirror lib/preferences.ts resolveSourceSlug: a saved preference wins, else
@@ -224,10 +200,6 @@ export async function SiteHeaderControls() {
         controls={
           <div className="flex flex-wrap items-center gap-x-6">
             <SiteSearch />
-            {/* Ask BEAM: DESKTOP ONLY. `isHandheld` is a user-agent guess and
-                decides whether the settings row is read at all; the masthead
-                row is lg and up, which decides what is painted. */}
-            {beamStarters !== null && <BeamLauncherLazy starters={beamStarters} />}
             <Suspense fallback={null}>
               <BookmarksLauncherSlot />
             </Suspense>

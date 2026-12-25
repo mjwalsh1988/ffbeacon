@@ -1,18 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({
-  enabled: vi.fn(),
-  getContent: vi.fn(),
-}));
+const mocks = vi.hoisted(() => ({ getContent: vi.fn() }));
 
-vi.mock("@/lib/beam/enabled", () => ({ isBeamEnabled: mocks.enabled }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/lib/guide/queries", () => ({ getPublishedGuideContent: mocks.getContent }));
 
 import { GET } from "./route";
 
 const EMPTY = { page: null, questions: [], terms: [] };
-const CONTENT = { page: { pageKey: "x" }, questions: [], terms: [] };
+const CONTENT = { page: { pageKey: "rankings" }, questions: [], terms: [] };
 
 async function get(pageKey: string) {
   const res = await GET(new Request("https://example.test/api/guide/" + pageKey), {
@@ -21,28 +17,23 @@ async function get(pageKey: string) {
   return res.json();
 }
 
-describe("GET /api/guide/[pageKey] and the Ask BEAM switch", () => {
+describe("GET /api/guide/[pageKey]", () => {
   beforeEach(() => {
-    mocks.enabled.mockReset().mockResolvedValue(false);
     mocks.getContent.mockReset().mockResolvedValue(CONTENT);
   });
 
-  it("returns the empty payload for ask-beam when off", async () => {
-    const res = await GET(new Request("https://example.test/api/guide/ask-beam"), {
-      params: Promise.resolve({ pageKey: "ask-beam" }),
-    });
-    expect(await res.json()).toEqual(EMPTY);
-    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(mocks.getContent).not.toHaveBeenCalled();
-  });
-
-  it("serves ask-beam when on", async () => {
-    mocks.enabled.mockResolvedValue(true);
-    expect(await get("ask-beam")).toEqual(CONTENT);
-  });
-
-  it("leaves other pages alone", async () => {
+  it("returns the loader's content for a normal key", async () => {
     expect(await get("rankings")).toEqual(CONTENT);
-    expect(mocks.enabled).not.toHaveBeenCalled();
+    expect(mocks.getContent).toHaveBeenCalledWith({}, "rankings");
+  });
+
+  it("returns the empty payload when the loader has nothing", async () => {
+    mocks.getContent.mockResolvedValue(null);
+    expect(await get("rankings")).toEqual(EMPTY);
+  });
+
+  it.each(["Bad_Key", "a".repeat(61)])("never loads for the malformed key %s", async (key) => {
+    expect(await get(key)).toEqual(EMPTY);
+    expect(mocks.getContent).not.toHaveBeenCalled();
   });
 });

@@ -7,8 +7,8 @@
  * The old five takeaways (lib/breakdown/verdict.ts buildTakeaways) are a
  * pairwise-only function: they read raw reliability and projection fields off
  * exactly two MetricSide values and do not generalize to N sides, and that
- * file is out of scope for this change (it stays the pairwise engine BEAM
- * depends on, per lib/breakdown/edge.ts's own docs on computeGroupEdge).
+ * file is out of scope for this change (it stays the pairwise engine,
+ * per lib/breakdown/edge.ts's own docs on computeGroupEdge).
  * QuickTakeaways is rebuilt here instead, directly off the active lens's
  * GroupEdge, which is the SAME data the table and the meter render: every
  * sentence below cites a share, weight, or composite that is already on

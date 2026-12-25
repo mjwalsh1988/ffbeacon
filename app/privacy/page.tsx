@@ -8,11 +8,6 @@ import { LOGIN_EVENT_RETENTION_DAYS } from "@/lib/account-tracking/store";
 import { BLUEPRINT_CACHE_RETENTION_DAYS } from "@/lib/league-maintenance";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
-import { isBeamEnabledFresh } from "@/lib/beam/enabled";
-
-// The assistant paragraph follows an admin switch, so the page cannot be fixed
-// at build time. The admin save also revalidates it at once.
-export const revalidate = 3600;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
@@ -28,8 +23,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "December 24, 2026";
-const EFFECTIVE_DATE_ISO = "2026-12-24";
+const EFFECTIVE_DATE = "December 25, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-25";
 const OPERATOR = SITE.author.legalName;
 const CONTACT = SITE.legalContactEmail;
 
@@ -39,9 +34,9 @@ const CONTACT = SITE.legalContactEmail;
  * The rule this page is written to: it describes what the code actually does,
  * and nothing else. Every processor listed here is one this repository really
  * calls, every field named is one that is really stored, and where a thing that
- * looks like it should be happening is not happening (a language model reading
- * your questions) the page says so explicitly rather than staying quiet and
- * letting a reader assume the worse answer.
+ * looks like it should be happening is not happening the page says so
+ * explicitly rather than staying quiet and letting a reader assume the worse
+ * answer.
  *
  * That is also why it is specific about the boring parts. "We use analytics" is
  * true of a site that fingerprints every visitor and of one that counts page
@@ -92,9 +87,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   );
 }
 
-export default async function PrivacyPage() {
-  const beamEnabled = await isBeamEnabledFresh();
-
+export default function PrivacyPage() {
   return (
     <main id="main">
       <PageBody>
@@ -210,31 +203,6 @@ export default async function PrivacyPage() {
               rankings&quot; switch. Boards built without an account are deleted within
               48 hours of their last change.
             </p>
-
-            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
-              Assistant questions
-            </h3>
-            {beamEnabled ? (
-              <p className="mt-2">
-                When you ask BEAM a question, we log the question so we can see what the
-                assistant could not answer and improve it. The text is scrubbed of things
-                that look like contact details or long digit strings before it is stored,
-                and it is linked to your account only if you were signed in. BEAM answers
-                from our own data with our own code; your question is{" "}
-                <strong className="text-ink">not</strong> sent to an external language
-                model provider.
-              </p>
-            ) : (
-              <p className="mt-2">
-                The BEAM assistant is not currently offered. Questions asked while it
-                was available were logged, after scrubbing things that looked like
-                contact details or long digit strings, and were linked to an account
-                only if the person was signed in. We keep them for up to 180 days from
-                when they were asked and then delete them. They were{" "}
-                <strong className="text-ink">not</strong> sent to an external language
-                model provider.
-              </p>
-            )}
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Donations and purchases

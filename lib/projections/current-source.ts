@@ -25,11 +25,11 @@ import { SLEEPER_SOURCE } from "./source-constants";
  * noun.
  *
  * IT DOES FEED REAL READS, NOT ONLY LABELS. The player profile keys its two
- * projection caches on the value this returns, and BEAM scopes its reliability
- * rows by it. An hour of staleness therefore means an hour of the previous
- * engine after a switch, which is the same hour those caches would hold anyway;
- * it does not mean an hour of MIXED engines, because a stale answer here is
- * stale consistently for every surface that asks.
+ * projection caches on the value this returns. An hour of staleness therefore
+ * means an hour of the previous engine after a switch, which is the same hour
+ * those caches would hold anyway; it does not mean an hour of MIXED engines,
+ * because a stale answer here is stale consistently for every surface that
+ * asks.
  *
  * PASS THE WINDOW WHEN YOU KNOW IT. Coverage is checked per window
  * (availableProjectionSources), and our builder only ever writes weeks from the
@@ -109,9 +109,9 @@ export function currentProjectionSourceCached(window?: {
   );
 
   // unstable_cache throws "incrementalCache missing" outside a Next request, so
-  // a script (npm run beam:smoke) importing a surface that names the engine
-  // crashed on it. Same fallback as lib/faab/priors-read.ts: read uncached. Only
-  // that one error is caught; anything else is a real failure and surfaces.
+  // a script importing a surface that names the engine crashed on it. Same
+  // fallback as lib/faab/priors-read.ts: read uncached. Only that one error is
+  // caught; anything else is a real failure and surfaces.
   return cached().catch((error: unknown) => {
     if (
       error instanceof Error &&

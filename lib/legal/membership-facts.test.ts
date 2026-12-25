@@ -9,7 +9,6 @@ const m = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/membership/settings", () => ({ loadMembershipSettingsStrict: m.load }));
-vi.mock("@/lib/beam/enabled", () => ({ isBeamEnabledFresh: async () => false }));
 // Not the real values, so a number typed into a page by hand is caught.
 vi.mock("@/lib/sleeper-handle/limit", async (original) => ({
   ...(await original<object>()),
@@ -175,11 +174,10 @@ it("the terms say a purchase too far ahead to renew is one payment, by the code'
   );
 });
 
-it("both legal pages carry the date of this change", async () => {
+it("each legal page carries the date of its last change", async () => {
   m.load.mockResolvedValue(settings());
-  for (const Page of [TermsPage, PrivacyPage]) {
-    expect(renderToStaticMarkup(await Page())).toContain('<time dateTime="2026-12-24">December 24, 2026</time>');
-  }
+  expect(renderToStaticMarkup(await TermsPage())).toContain('<time dateTime="2026-12-24">December 24, 2026</time>');
+  expect(renderToStaticMarkup(await PrivacyPage())).toContain('<time dateTime="2026-12-25">December 25, 2026</time>');
 });
 
 it("the privacy page is true for a member who pays from a bank account", async () => {

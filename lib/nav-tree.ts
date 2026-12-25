@@ -441,13 +441,6 @@ const ALL_SECTIONS: SiteNavNode[] = [
         icon: "barChart",
       },
       {
-        id: "/admin/beam",
-        label: "Ask BEAM",
-        href: "/admin/beam",
-        hint: "Assistant settings and learning queue",
-        icon: "question",
-      },
-      {
         id: "/admin/on-the-clock",
         label: "On The Clock Settings",
         href: "/admin/on-the-clock",

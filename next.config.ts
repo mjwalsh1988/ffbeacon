@@ -123,6 +123,12 @@ const nextConfig: NextConfig = {
   // and bookmarks working by redirecting the legacy path to the new one.
   async redirects() {
     return [
+      // Ask BEAM was removed. Its old page lands on the tools index.
+      {
+        source: "/tools/ask-beam",
+        destination: "/tools",
+        permanent: true,
+      },
       // Team Blueprint became Game Plan. The query string is carried over.
       {
         source: "/leagues/:league_id/blueprint",

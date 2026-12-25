@@ -35,7 +35,7 @@ async function likelySignedIn(): Promise<boolean> {
 
 /**
  * The masthead's synchronous frame (PERF-T021). Everything that needs a
- * database or auth read (the strip, the section links, search, Ask BEAM,
+ * database or auth read (the strip, the section links, search,
  * donate, the account controls, the phone header and the navigation drawer)
  * lives in components/site-header-controls.tsx inside the Suspense boundary
  * below, and the fallback paints the logo straight away. Before this split the

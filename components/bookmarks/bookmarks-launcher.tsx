@@ -3,9 +3,8 @@
 /**
  * The header control that opens a reader's bookmarks, and the sheet it opens.
  *
- * IT STANDS WHERE ASK BEAM USED TO. BEAM is a desktop feature now, so the slot
- * in a phone's header that it occupied belongs to this: without a control here
- * there is no bar on a small screen and therefore no way in at all.
+ * IT HAS A SLOT IN THE PHONE HEADER because without a control here there is no
+ * bar on a small screen and therefore no way in at all.
  *
  * WHEN IT SHOWS, and there are three cases rather than one:
  *   - Below `lg`, always. There is no bar at that width.

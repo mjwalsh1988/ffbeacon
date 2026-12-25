@@ -129,11 +129,6 @@ export const BEACON_TERMS: Array<{ term: string; definition: string }> = [
     definition:
       `A written edition of The Beacon Brief covering one stated period (a week in season, longer in the off-season), by ${SITE.author.legalName}, founder of FF Beacon. It gathers the period's Relays, checks each against the site's own values, scores and projections, states the consequence for dynasty and for redraft, and says what to do. Every edition is listed at /brief/editions and the feed is at /brief/rss.xml.`,
   },
-  {
-    term: "BEAM",
-    definition:
-      "The site's built-in question answering assistant, available on desktop only. It answers questions about players and values from the same data the pages render, and says so when a question is outside what it can see.",
-  },
 ];
 
 /** What The Beacon Brief is. The per-category descriptions come from the database. */

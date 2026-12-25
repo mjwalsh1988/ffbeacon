@@ -57,8 +57,7 @@ import { buildPlayerSummary } from "@/lib/player-profile/summary";
  * Position rank from the resolved (format, source)'s current rankings row
  * (SEO-T972). Not already loaded anywhere on the profile: the overview sidebar
  * shows value and its trend but never the current rank, so this is one new,
- * single-row, indexed read (mirrors the same lookup lib/beam/capabilities/
- * player-rank.ts does for the same table). The rankings table can resolve a
+ * single-row, indexed read. The rankings table can resolve a
  * different source than the value tables for a given format, so it reads
  * context.rankingsSourceSlug rather than context.valueSourceSlug.
  */
