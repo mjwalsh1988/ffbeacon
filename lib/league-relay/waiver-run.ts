@@ -21,9 +21,10 @@
  *   scrolling past eleven embeds.
  *
  * WHY TIME AND NOT A BATCH ID. Sleeper does not give waiver results a batch id.
- * What it does give is `created_at_sleeper`, and every claim in one processing
- * run lands within seconds of the others, so a gap in the timeline is a real
- * boundary between runs rather than an inferred one.
+ * What it does give is the time each claim was processed (`status_updated`, see
+ * processed-time.ts), and every claim in one processing run lands within seconds
+ * of the others, so a gap in the timeline is a real boundary between runs rather
+ * than an inferred one. The time a claim was placed says nothing of the kind.
  *
  * WHY WAIVERS AND FREE AGENTS DO NOT SHARE A RUN. A waiver run is a scheduled
  * event that happened to everybody at once. A free agent pickup is one person
@@ -41,8 +42,8 @@ export interface RunnableMove {
   sleeperTransactionId: string;
   /** Sleeper's own word for it. */
   type: "waiver" | "free_agent";
-  /** ISO. Null sorts to the end and never joins a run. */
-  createdAtSleeper: string | null;
+  /** ISO, when the move went through. Null sorts to the end and never joins a run. */
+  processedAt: string | null;
   week: number | null;
 }
 
@@ -76,8 +77,8 @@ export interface MoveRun<T extends RunnableMove> {
 }
 
 function timeOf(move: RunnableMove): number {
-  if (!move.createdAtSleeper) return Number.POSITIVE_INFINITY;
-  const t = new Date(move.createdAtSleeper).getTime();
+  if (!move.processedAt) return Number.POSITIVE_INFINITY;
+  const t = new Date(move.processedAt).getTime();
   return Number.isFinite(t) ? t : Number.POSITIVE_INFINITY;
 }
 

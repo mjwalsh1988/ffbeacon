@@ -66,7 +66,8 @@ export interface LeagueRelaySettings {
      */
     max_leagues_per_run: number;
     /**
-     * The oldest a transaction may be and still be written up, in hours.
+     * How long ago a transaction may have gone through and still be written up,
+     * in hours.
      *
      * The watermark stops a NEWLY nominated league replaying its season. This
      * stops an OUTAGE doing the same thing: four hours of failed crons should

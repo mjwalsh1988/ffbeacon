@@ -110,26 +110,27 @@ export interface SendParams {
   retryReadFailure?: boolean;
 }
 
-/** How old a trade may be and still be retried after a failed read. */
+/** How long after going through a trade may still be retried after a failed read. */
 const READ_RETRY_MAX_HOURS = 24;
 
 /**
  * Whether a failed read on this trade may be tried again.
  *
- * The ledger has no attempt counter, so the trade's age is the cap. It never
+ * The ledger has no attempt counter, so the time since the trade went through is
+ * the cap. It never
  * exceeds the relay's own age window, and it stops short of the end of that
  * window: a trade given back too late would age out with no record at all.
  */
 export function readRetryAllowed(
-  createdAtSleeper: string | null,
+  processedAtIso: string | null,
   maxAgeHours: number,
   now: Date,
 ): boolean {
-  const created = createdAtSleeper ? Date.parse(createdAtSleeper) : NaN;
-  if (!Number.isFinite(created)) return false;
+  const processed = processedAtIso ? Date.parse(processedAtIso) : NaN;
+  if (!Number.isFinite(processed)) return false;
   const cap = Math.min(READ_RETRY_MAX_HOURS, maxAgeHours) * 3_600_000;
   const margin = Math.min(3_600_000, cap / 4);
-  return now.getTime() - created < cap - margin;
+  return now.getTime() - processed < cap - margin;
 }
 
 /**

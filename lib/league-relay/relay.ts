@@ -41,6 +41,7 @@ import {
   type WaiverPlayer,
 } from "./waiver-writeup";
 import { groupIntoRuns, runDigestKey, runIsDigest } from "./waiver-run";
+import { PROCESSED_ORDER, processedAt, processedAfter } from "./processed-time";
 import { buildMatchupPreview, buildMatchupRecap } from "./matchup-writeup";
 import { evaluateExecutedTrade } from "./trade-impact";
 import { orderRecaps, pickMatchups, recapKeyPart } from "./select-matchup";
@@ -425,9 +426,11 @@ async function relayTransactions(admin: Admin, p: TxParams): Promise<SendOutcome
     .eq("season", p.league.season)
     .in("type", types)
     .eq("status", "complete")
-    .gt("created_at_sleeper", floor)
+    // By when the move went through, not when it was placed or offered.
+    .or(processedAfter(floor))
     // Oldest first, so a burst of eleven claims is written up in the order it
     // happened across however many ticks it takes.
+    .order(PROCESSED_ORDER, { ascending: true })
     .order("created_at_sleeper", { ascending: true })
     .limit(50);
 
@@ -461,7 +464,7 @@ async function relayTransactions(admin: Admin, p: TxParams): Promise<SendOutcome
     wireMoves.map((t) => ({
       sleeperTransactionId: t.sleeper_transaction_id,
       type: t.type === "waiver" ? ("waiver" as const) : ("free_agent" as const),
-      createdAtSleeper: t.created_at_sleeper,
+      processedAt: processedAt(t),
       week: t.week,
       row: t,
     })),
@@ -583,7 +586,7 @@ async function relayTransactions(admin: Admin, p: TxParams): Promise<SendOutcome
         channel: p.settings.channels.trade,
         build: () => buildTradeFor(admin, p, tx, dedupeKey),
         retryReadFailure: readRetryAllowed(
-          tx.created_at_sleeper,
+          processedAt(tx),
           p.settings.sync.max_transaction_age_hours,
           p.now,
         ),

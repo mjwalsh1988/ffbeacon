@@ -17,6 +17,7 @@ import {
 } from "./relay";
 import { buildWaiverDigest } from "./waiver-writeup";
 import { groupIntoRuns, runDigestKey, runIsDigest } from "./waiver-run";
+import { PROCESSED_ORDER, processedAt } from "./processed-time";
 import { buildMatchupPreview, buildMatchupRecap } from "./matchup-writeup";
 import { orderRecaps, pickMatchups, recapKeyPart } from "./select-matchup";
 import type { LeagueRelaySettings, RelayMessageType } from "./default-settings";
@@ -110,6 +111,7 @@ export async function previewRelayMessages(
       .eq("status", "complete")
       // Newest first here, unlike the live path: a preview wants the most
       // recent example, and the live path wants the oldest unhandled one.
+      .order(PROCESSED_ORDER, { ascending: false, nullsFirst: false })
       .order("created_at_sleeper", { ascending: false })
       // A wide window on purpose. Grouping needs enough history to find a BUSY
       // run, and the point of the preview is to show an admin both shapes: the
@@ -129,7 +131,7 @@ export async function previewRelayMessages(
         .map((t) => ({
           sleeperTransactionId: t.sleeper_transaction_id,
           type: t.type === "waiver" ? ("waiver" as const) : ("free_agent" as const),
-          createdAtSleeper: t.created_at_sleeper,
+          processedAt: processedAt(t),
           week: t.week,
         })),
     );

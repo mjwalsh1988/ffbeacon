@@ -125,7 +125,7 @@ export function RelaySettingsManager({
           }
           min={RELAY_SETTING_BOUNDS.max_transaction_age_hours.min}
           max={RELAY_SETTING_BOUNDS.max_transaction_age_hours.max}
-          hint="After an outage, this is what stops forty hours of backlog arriving at once. Anything older is passed over silently."
+          hint="Counted from when the move went through. After an outage, this is what stops forty hours of backlog arriving at once. Anything older is passed over silently."
         />
         <NumberField
           label="Messages per league per run"

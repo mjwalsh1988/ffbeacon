@@ -18,7 +18,7 @@ function move(
   return {
     sleeperTransactionId: id,
     type,
-    createdAtSleeper: new Date(BASE + offsetMs).toISOString(),
+    processedAt: new Date(BASE + offsetMs).toISOString(),
     week,
   };
 }
@@ -70,7 +70,7 @@ describe("groupIntoRuns", () => {
     const undated: RunnableMove = {
       sleeperTransactionId: "x",
       type: "waiver",
-      createdAtSleeper: null,
+      processedAt: null,
       week: 1,
     };
     const runs = groupIntoRuns([move("a", 0), undated]);
