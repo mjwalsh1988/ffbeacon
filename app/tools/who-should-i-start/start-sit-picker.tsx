@@ -328,7 +328,7 @@ function PlayerChip({
       aria-label={`Remove ${player.name}${player.position ? `, ${positionNoun(player.position)},` : ""} from the comparison`}
       className="group flex min-h-11 items-center gap-2 border border-line py-1 pl-1 pr-3 text-sm text-ink hover:bg-wash"
     >
-      <PlayerHeadshot sleeperId={player.sleeperId} name="" size={28} />
+      <PlayerHeadshot sleeperId={player.position === "DEF" ? null : player.sleeperId} name="" size={28} />
       <span className="max-w-[10rem] truncate">
         {player.name}
         {player.position ? (
@@ -560,7 +560,7 @@ function AddPlayerCombobox({
                         : "cursor-pointer text-ink-muted"
                   }`}
                 >
-                  <PlayerHeadshot sleeperId={r.sleeperId} name="" size={32} />
+                  <PlayerHeadshot sleeperId={r.position === "DEF" ? null : r.sleeperId} name="" size={32} />
                   <span className="min-w-0 flex-1 truncate">
                     <span className="text-ink">{r.name}</span>
                     <span className="ml-2 text-xs text-ink-subtle">

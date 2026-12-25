@@ -24,6 +24,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { isNflTeamCode } from "@/lib/nfl-teams";
+import { resolveSleeperPlayers } from "@/lib/sleeper-player-lookup";
 
 type AnySupabase =
   | SupabaseClient<Database>
@@ -105,7 +107,7 @@ export async function findPlayerTrades(
 ): Promise<PlayerTrade[]> {
   const db = supabase as SupabaseClient<Database>;
   const limit = Math.min(opts.limit ?? 50, 100);
-  if (!/^\d+$/.test(sleeperId)) return [];
+  if (!/^\d+$/.test(sleeperId) && !isNflTeamCode(sleeperId)) return [];
 
   // adds/drops are jsonb maps keyed by the Sleeper player id; a row involves the
   // player when the key exists (its value is the receiving/leaving roster id).
@@ -113,7 +115,7 @@ export async function findPlayerTrades(
   // `adds ? id OR drops ? id` predicate is served by the jsonb_ops GIN indexes,
   // instead of the old `adds->>"id" is not null` expression filter that forced a
   // seq scan. The RPC already filters type='trade', orders newest-first, and caps
-  // the limit. sleeperId is validated /^\d+$/ above.
+  // the limit. sleeperId is validated above: digits or an exact team code.
   const { data: txRows } = await db.rpc("find_player_trade_transactions", {
     p_sleeper_id: sleeperId,
     p_limit: limit,
@@ -169,7 +171,7 @@ export async function findPlayerTrades(
       }
     }
   }
-  const playerLookup = await resolvePlayers(supabase, Array.from(allSleeperIds));
+  const playerLookup = await resolveSleeperPlayers(supabase, Array.from(allSleeperIds));
 
   const asset = (sleeperPlayerId: string): TradeAsset => {
     const p = playerLookup[sleeperPlayerId];
@@ -246,87 +248,6 @@ export async function findPlayerTrades(
       focusRosterId: focusRosterId ?? null,
       raw: { adds, drops, draftPicks },
     });
-  }
-
-  return out;
-}
-
-type ResolvedPlayer = {
-  name: string;
-  position: string | null;
-  team: string | null;
-  slug: string;
-};
-
-const PLAYER_COLUMNS = "slug, full_name, first_name, last_name, position, team, external_ids";
-const RESOLVE_CHUNK = 200;
-
-function displayName(row: {
-  full_name: string | null;
-  first_name: string | null;
-  last_name: string | null;
-}, fallback: string): string {
-  return row.full_name ?? (`${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || fallback);
-}
-
-/** Resolve Sleeper player ids to name/position/team/slug. Mirrors the resolver
- *  in lib/league-transactions-data.ts, with slug added for profile links.
- *
- *  Two passes, and the split is the point. `external_ids->>'sleeper'` is indexed
- *  (idx_players_external_ids_sleeper, migration 0002), while the `slug.like.*-id`
- *  suffix match is a leading-wildcard pattern that no index can serve. Running
- *  both as branches of one `or()` made the whole filter unindexable, so every
- *  call seq-scanned the players table, once per profile view. The suffix match
- *  is a fallback for rows whose external id was never written, so it now runs
- *  only against the ids the indexed pass could not resolve, which is normally
- *  none and skips the second query entirely. */
-async function resolvePlayers(
-  supabase: AnySupabase,
-  sleeperIds: string[],
-): Promise<Record<string, ResolvedPlayer>> {
-  const out: Record<string, ResolvedPlayer> = {};
-  if (sleeperIds.length === 0) return out;
-  const db = supabase as SupabaseClient<Database>;
-  const safeIds = sleeperIds.filter((id) => /^\d+$/.test(id));
-
-  // Pass 1: indexed lookup by external Sleeper id.
-  for (let i = 0; i < safeIds.length; i += RESOLVE_CHUNK) {
-    const chunk = safeIds.slice(i, i + RESOLVE_CHUNK);
-    const { data } = await db
-      .from("players")
-      .select(PLAYER_COLUMNS)
-      .or(chunk.map((id) => `external_ids->>sleeper.eq.${id}`).join(","));
-    for (const row of data ?? []) {
-      const ext = (row.external_ids as Record<string, unknown>) ?? {};
-      const sid = typeof ext.sleeper === "string" ? ext.sleeper : null;
-      if (!sid || out[sid]) continue;
-      out[sid] = {
-        name: displayName(row, sid),
-        position: row.position ?? null,
-        team: row.team ?? null,
-        slug: row.slug as string,
-      };
-    }
-  }
-
-  // Pass 2: slug-suffix fallback, only for whatever pass 1 missed.
-  const unresolved = safeIds.filter((id) => !out[id]);
-  for (let i = 0; i < unresolved.length; i += RESOLVE_CHUNK) {
-    const chunk = unresolved.slice(i, i + RESOLVE_CHUNK);
-    const { data } = await db
-      .from("players")
-      .select(PLAYER_COLUMNS)
-      .in("sleeper_slug_tail", chunk);
-    for (const row of data ?? []) {
-      const sid = (row.slug as string).match(/-(\d+)$/)?.[1] ?? null;
-      if (!sid || !chunk.includes(sid) || out[sid]) continue;
-      out[sid] = {
-        name: displayName(row, sid),
-        position: row.position ?? null,
-        team: row.team ?? null,
-        slug: row.slug as string,
-      };
-    }
   }
 
   return out;

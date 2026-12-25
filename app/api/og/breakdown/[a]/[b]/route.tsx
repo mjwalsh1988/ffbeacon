@@ -394,7 +394,7 @@ function PlayerBlock({
   color: string;
   align: "flex-start" | "flex-end";
 }) {
-  const headshot = sleeperId ? `${PLAYER_IMAGE_BASE}/${sleeperId}.jpg` : null;
+  const headshot = sleeperId && position !== "DEF" ? `${PLAYER_IMAGE_BASE}/${sleeperId}.jpg` : null;
   const meta = [position?.toUpperCase(), team].filter(Boolean).join(", ");
 
   return (

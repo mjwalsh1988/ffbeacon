@@ -60,7 +60,7 @@ export async function GET(
   const position = player.position ?? "";
   const accent = INK;
   const sleeperId = (player.external_ids as { sleeper?: string } | null)?.sleeper ?? null;
-  const headshot = sleeperId ? `${PLAYER_IMAGE_BASE}/${sleeperId}.jpg` : null;
+  const headshot = sleeperId && position !== "DEF" ? `${PLAYER_IMAGE_BASE}/${sleeperId}.jpg` : null;
   // The injury DESIGNATION, not the roster status.
   //
   // This used to read players.status, which is Sleeper's roster state, so a

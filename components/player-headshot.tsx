@@ -8,8 +8,8 @@ import { ImageWithFallback } from "@/components/image-with-fallback";
 export const PLAYER_PHOTO_RADIUS = "";
 
 type PlayerHeadshotProps = {
-  /** Sleeper player id (numeric string). Drives the CDN URL. When null /
-   * undefined, the shared user-avatar fallback renders. */
+  /** Sleeper player id (a number, or a team code for a defense). Drives the
+   * CDN URL. When null / undefined, the shared user-avatar fallback renders. */
   sleeperId: string | null | undefined;
   /** Player position (e.g. "QB", "RB"). Kept for call-site compatibility and
    * potential future styling; the missing-photo fallback is the shared

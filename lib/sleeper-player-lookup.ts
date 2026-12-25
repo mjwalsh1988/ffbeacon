@@ -5,10 +5,12 @@ import type { Database } from "@/lib/database.types";
  * Sleeper player ids to our player rows.
  *
  * Sleeper names nobody: a transaction, a lineup and a matchup all arrive as
- * lists of numeric strings, so every surface that renders one has to look them
- * up. This is that lookup, in one place, and it is the ONLY place allowed to
- * run the slug-tail fallback. `lib/players/sleeper-lookup-guard.test.ts` fails
- * the suite if another file grows a copy.
+ * lists of id strings, so every surface that renders one has to look them up.
+ * A player's id is a number; a team defense's id is its team code ("ATL").
+ *
+ * This is that lookup, in one place, and it is the ONLY place allowed to run
+ * the slug-tail fallback. `lib/players/sleeper-lookup-guard.test.ts` fails the
+ * suite if another file grows a copy.
  *
  * TWO PASSES, AND THE SPLIT IS THE WHOLE POINT.
  *
@@ -32,9 +34,16 @@ import type { Database } from "@/lib/database.types";
  *
  * THE ID FILTER IS SECURITY, NOT TIDINESS. These ids arrive from a Sleeper
  * league we do not control and are interpolated into PostgREST's filter
- * language below. Sleeper player ids are numeric strings, so anything else is
- * dropped before it can reach the query.
+ * language below. A Sleeper id is 1 to 16 letters and digits, so anything else
+ * is dropped before it can reach the query: nothing with a meaning in the
+ * filter language can pass. The slug-tail pass takes digits only, because
+ * `sleeper_slug_tail` holds only numbers and a defense's slug ends in its code.
  */
+
+/** A player number or a team code. No filter-language characters. */
+const SAFE_ID = /^[A-Za-z0-9]{1,16}$/;
+/** The only ids the slug-tail column can hold. */
+const NUMERIC_ID = /^\d+$/;
 
 export type PlayerLookupEntry = {
   /** Our `players.id`. */
@@ -108,7 +117,7 @@ export async function resolveSleeperPlayers(
   options: ResolveOptions = {},
 ): Promise<PlayerLookup> {
   const out: PlayerLookup = {};
-  const safeIds = [...new Set(sleeperIds)].filter((id) => /^\d+$/.test(id));
+  const safeIds = [...new Set(sleeperIds)].filter((id) => SAFE_ID.test(id));
   if (safeIds.length === 0) return out;
 
   const db = supabase as SupabaseClient<Database>;
@@ -138,7 +147,7 @@ export async function resolveSleeperPlayers(
   // Pass two: the slug-tail fallback, for a player Sleeper added since our last
   // sync, or a row whose `external_ids` was never written. Normally empty, so
   // normally no query at all.
-  const unresolved = safeIds.filter((id) => !out[id]);
+  const unresolved = safeIds.filter((id) => NUMERIC_ID.test(id) && !out[id]);
   if (unresolved.length === 0) return out;
 
   const fallback = await Promise.all(

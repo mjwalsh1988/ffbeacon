@@ -16,6 +16,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
+import { isNflTeamCode } from "@/lib/nfl-teams";
 import { usefulRelayFacts } from "@/lib/relays/facts";
 import { parseRelayFacts } from "@/lib/relays/types";
 import {
@@ -217,10 +218,12 @@ export async function loadPlayerAndContext(
   return { player, sleeperId, context };
 }
 
-/** Pull the Sleeper id from external_ids, falling back to the slug tail. */
+/** Pull the Sleeper id from external_ids (a number, or a team code for a
+ * defense), falling back to the numeric slug tail. */
 export function readSleeperId(player: Pick<PlayerRow, "external_ids" | "slug">): string | null {
   const ext = player.external_ids as { sleeper?: unknown } | null;
-  if (ext && typeof ext.sleeper === "string" && /^\d+$/.test(ext.sleeper)) return ext.sleeper;
+  const id = ext?.sleeper;
+  if (typeof id === "string" && (/^\d+$/.test(id) || isNflTeamCode(id))) return id;
   const tail = player.slug.match(/-(\d+)$/)?.[1];
   return tail ?? null;
 }

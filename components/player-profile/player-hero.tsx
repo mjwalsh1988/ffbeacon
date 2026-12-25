@@ -84,7 +84,7 @@ export function PlayerHero({
             On a phone the name and tags sit to the right of a smaller photo. */}
         <div className="mt-4 flex items-center gap-4 sm:gap-8">
           <PlayerPortrait
-            sleeperId={sleeperId}
+            sleeperId={player.position === "DEF" ? null : sleeperId}
             name=""
             accentColor={teamColor}
             className="shrink-0"

@@ -124,7 +124,42 @@ describe("resolveSleeperPlayers", () => {
     expect(out["9999"].id).toBe("p9");
   });
 
-  it("drops an id that is not a plain number before it reaches a query", async () => {
+  it("resolves a team defense by its team code in the indexed pass", async () => {
+    const { supabase, calls } = client({
+      indexed: [
+        row({
+          id: "d1",
+          slug: "atlanta-falcons-atl",
+          full_name: "Atlanta Falcons",
+          position: "DEF",
+          team: "ATL",
+          external_ids: { sleeper: "ATL" },
+        }),
+      ],
+    });
+
+    const out = await resolveSleeperPlayers(supabase, ["ATL"]);
+
+    expect(calls).toEqual([
+      { pass: "indexed", arg: "external_ids->>sleeper.eq.ATL" },
+    ]);
+    expect(out.ATL).toMatchObject({
+      id: "d1",
+      name: "Atlanta Falcons",
+      position: "DEF",
+    });
+  });
+
+  it("never sends a team code to the slug-tail pass", async () => {
+    const { supabase, calls } = client({});
+
+    await resolveSleeperPlayers(supabase, ["GB", "9999"]);
+
+    expect(calls.map((c) => c.pass)).toEqual(["indexed", "fallback"]);
+    expect(calls[1].arg).toEqual(["9999"]);
+  });
+
+  it("drops an id that is not letters and digits before it reaches a query", async () => {
     const { supabase, calls } = client({});
 
     const out = await resolveSleeperPlayers(supabase, [

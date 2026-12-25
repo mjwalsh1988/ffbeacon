@@ -599,8 +599,8 @@ async function loadPlayerMeta(
   // put the indexed `external_ids->>sleeper` predicate and an unindexable
   // `slug.like.*-<id>` in the same `or()`, which makes the whole filter
   // unindexable and scans `players` end to end, once per set of transaction
-  // rows (site-speed-audit-and-plan.md, 4.1). The helper also carries the
-  // numeric-id filter this function used to do for itself.
+  // rows (site-speed-audit-and-plan.md, 4.1). The helper also carries the id
+  // safety filter this function used to do for itself.
   const lookup = await resolveSleeperPlayers(supabase, sleeperIds, { throwOnError: true });
   for (const [sid, p] of Object.entries(lookup)) {
     out.set(sid, {
