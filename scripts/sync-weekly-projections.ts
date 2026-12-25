@@ -11,6 +11,10 @@
  *   npm run sync:weekly-projections -- --season 2026
  *   npm run sync:weekly-projections -- --season 2026 --from-week 1 --to-week 18
  *   npm run sync:weekly-projections -- --season-type regular
+ *
+ * Without --from-week a run starts at the first week of the season not yet
+ * played, and skips a finished season. Refilling played weeks needs
+ * --from-week.
  */
 
 import { getServiceClient } from "./_supabase";

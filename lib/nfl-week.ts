@@ -14,7 +14,7 @@
  * start/sit board, the breakdown extras. Kickoff times answer the question
  * directly, and `nfl_game_odds` holds one for every game of the season.
  *
- * Pure except for `loadLastKickoffByWeek`, which is the one read.
+ * Pure except for `readLastKickoffByWeek`, which is the one read.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -106,9 +106,22 @@ export function liveWeekFromKickoffs(
 /**
  * The latest kickoff of every regular-season week we hold, for one season.
  * Empty on any failure: a missing calendar is a reason to fall back, never an
- * error that stops a page rendering.
+ * error that stops a page rendering. A job that writes on the answer uses
+ * readLastKickoffByWeek, so a failed read is not taken for an empty one.
  */
 export async function loadLastKickoffByWeek(
+  supabase: SupabaseClient<Database>,
+  season: number,
+): Promise<Map<number, string>> {
+  try {
+    return await readLastKickoffByWeek(supabase, season);
+  } catch {
+    return new Map();
+  }
+}
+
+/** The same read, throwing when it fails. */
+export async function readLastKickoffByWeek(
   supabase: SupabaseClient<Database>,
   season: number,
 ): Promise<Map<number, string>> {
@@ -120,7 +133,8 @@ export async function loadLastKickoffByWeek(
     .eq("season_type", "regular")
     .eq("source", ODDS_SOURCE_SLUG)
     .not("kickoff_at", "is", null);
-  if (error || !data) return out;
+  if (error) throw new Error(`nfl_game_odds kickoff read failed: ${error.message}`);
+  if (!data) return out;
   for (const row of data) {
     const week = Number(row.week);
     const kickoff = row.kickoff_at;

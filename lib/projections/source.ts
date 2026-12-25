@@ -76,9 +76,10 @@ export function resolveProjectionSource(params: {
  * So BEACON_SOURCE is available only when its row count for the window is at
  * least Sleeper's row count for the SAME window. EXACT PARITY, not a
  * tolerance: lib/build-beacon-projections.ts mirrors every Sleeper row it
- * reads for the window one for one, and its clear-stale sweep deletes any
- * ffbeacon row this run did not touch, so a fully covered window has
- * beaconCount identically equal to sleeperCount on a clean build. There is no
+ * reads for the window one for one (a game already kicked off keeps the row it
+ * has, or gets one with no figure), and its clear-stale sweep deletes the
+ * untouched ffbeacon rows of games not yet started, so a fully covered window
+ * has at least as many beacon rows as Sleeper rows on a clean build. There is no
  * natural threshold below that: even one missing player-week is one week that
  * disappears for a reader who gets switched to ffbeacon, which is exactly the
  * class of bug this function exists to prevent. `>=` rather than strict `===`

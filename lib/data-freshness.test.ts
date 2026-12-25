@@ -127,6 +127,27 @@ describe("FRESHNESS_SPECS registry", () => {
     expect(sources.sort()).toEqual(["dynastyprocess", "fantasycalc", "ffbeacon", "ktc"]);
   });
 
+  it("does not judge weekly projections once the regular season is over", () => {
+    const spec = FRESHNESS_SPECS.find((s) => s.table === "player_weekly_projections")!;
+    for (const month of ["03", "05", "07"]) {
+      const now = Date.parse(`2027-${month}-20T12:00:00Z`);
+      expect(gradeFreshness(spec, hoursAgo(now, 2000), now).level).toBe("fresh");
+    }
+    expect(gradeFreshness(spec, hoursAgo(AUGUST, 49), AUGUST).level).toBe("stale");
+
+    // Week 18 runs into January.
+    const lastWeek = Date.parse("2027-01-06T12:00:00Z");
+    const regular = { season_type: "regular" };
+    expect(gradeFreshness(spec, hoursAgo(lastWeek, 49), lastWeek, regular).level).toBe("stale");
+    expect(gradeFreshness(spec, hoursAgo(lastWeek, 49), lastWeek).level).toBe("stale");
+    const playoffs = Date.parse("2027-01-20T12:00:00Z");
+    for (const season_type of ["post", "off"]) {
+      const r = gradeFreshness(spec, hoursAgo(playoffs, 300), playoffs, { season_type });
+      expect(r.level).toBe("fresh");
+      expect(r.idleReason).toContain("season is over");
+    }
+  });
+
   it("gives the weekly DynastyProcess feed a weekly limit, so it is not a nightly false alarm", () => {
     const dp = FRESHNESS_SPECS.find((s) => s.match?.value === "dynastyprocess");
     expect(dp?.maxAgeHours).toBeGreaterThanOrEqual(24 * 8);

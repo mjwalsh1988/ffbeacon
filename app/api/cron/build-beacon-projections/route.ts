@@ -36,7 +36,9 @@ export const maxDuration = 300;
  * source. An empty ffbeacon source would be worse than none at all:
  * resolveProjectionSource would select it and every reader would then see a
  * season with no weeks in it. That returns `skipped: true` on HTTP 200, so the
- * ledger records a clean skip rather than paging anyone in the off-season.
+ * ledger records a clean skip rather than paging anyone in the off-season. A
+ * finished season is skipped the same way. If the builder cannot tell which
+ * weeks have been played it throws, and the run is recorded as a failure.
  *
  * Auth: `Authorization: Bearer <CRON_SECRET>` only. Calls the same
  * runBuildBeaconProjections() the CLI uses and returns its JSON summary.

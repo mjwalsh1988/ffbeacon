@@ -71,6 +71,11 @@ export type FreshnessSpec = {
    */
   kickoffGated?: boolean;
   /**
+   * Exempt while the live phase says "post" or "off": nothing is written once
+   * the regular season is over.
+   */
+  regularSeasonOnly?: boolean;
+  /**
    * Judge only the rows where this column equals this value. For a table
    * several jobs write, where one job going quiet is hidden by the others.
    * player_value_history is the case: KTC wrote nothing from 2026-09-08 to
@@ -120,8 +125,13 @@ export const FRESHNESS_SPECS: readonly FreshnessSpec[] = [
     column: "updated_at",
     label: "Weekly projections",
     maxAgeHours: 48,
+    // Both projection jobs write nothing once the last regular week is over in
+    // early January, and publishing for the next season has no fixed date.
+    // January stays in, for weeks 17 and 18.
+    months: [1, 8, 9, 10, 11, 12],
+    regularSeasonOnly: true,
     matters:
-      "Power Pulse, playoff odds, Trade Ideas and the Matchups board all read these. Stale rows do not look stale; they look like this week's numbers.",
+      "Power Pulse, playoff odds, Trade Ideas and the Matchups board all read these. Stale rows do not look stale; they look like this week's numbers. Idle by design once the regular season is over.",
   },
   // One entry per value source rather than one for the table (see `match`).
   // Each reads the (source, captured_at desc) index, so it is one index probe.
@@ -258,11 +268,16 @@ export function gradeFreshness(
 ): FreshnessResult {
   const outOfSeason = !isInSeason(spec, nowMs);
   const beforeKickoff = spec.kickoffGated === true && isBeforeKickoff(state, nowMs);
+  // A null state leaves the table judged, as with the kickoff gate.
+  const seasonOver =
+    spec.regularSeasonOnly === true && (state?.season_type === "post" || state?.season_type === "off");
   const idleReason = outOfSeason
     ? "Out of season this month."
     : beforeKickoff
       ? "The regular season has not kicked off yet, so there is nothing to write."
-      : null;
+      : seasonOver
+        ? "The regular season is over, so there is nothing to write."
+        : null;
   const base = {
     label: spec.label,
     table: spec.table as string,
@@ -330,7 +345,7 @@ export async function checkDataFreshness(
 ): Promise<FreshnessResult[]> {
   // One memoised call, and only when a spec actually asks for it. A failure
   // returns null, which grades every table strictly rather than quietly.
-  const state = specs.some((s) => s.kickoffGated) ? await getNflState() : null;
+  const state = specs.some((s) => s.kickoffGated || s.regularSeasonOnly) ? await getNflState() : null;
 
   const results = await Promise.all(
     specs.map(async (spec) => {

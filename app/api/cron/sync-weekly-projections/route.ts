@@ -28,8 +28,10 @@ const RUN_BUDGET_MS = 285_000;
  * Vercel Cron entry point for the nightly weekly point-projection refresh.
  * Pulls Sleeper's per-week projections for the current season's upcoming weeks
  * and overwrites player_weekly_projections in place. When nothing is published
- * yet (deep off-season), the sync returns `skipped: true` (HTTP 200) rather than
- * erroring, so the ledger records a clean skip.
+ * yet (deep off-season), or the season is over, the sync returns
+ * `skipped: true` with a reason (HTTP 200) rather than erroring, so the ledger
+ * records a clean skip. If it cannot tell which weeks have been played it
+ * throws, and the run is recorded as a failure.
  *
  * Auth: `Authorization: Bearer <CRON_SECRET>` only. Calls the same
  * runWeeklyProjectionsSync() the CLI uses and returns its JSON summary.
@@ -47,10 +49,14 @@ export async function GET(req: Request) {
       // live week and the next (lib/game-day-sync.ts). Repeats are safe: every
       // write is an upsert on the table's unique key, and the stale sweep is
       // per week, so a narrowed run never touches a week it did not fetch.
+      // Neither run writes a played week: the sync picks its own weeks on the
+      // daily run, and drops played ones from the game-day window.
       const syncWindow = projectionSyncWindow(Date.now(), await getNflState());
       const sync = await runWeeklyProjectionsSync(
         supabase,
-        syncWindow.scope === "near" ? { fromWeek: syncWindow.fromWeek, toWeek: syncWindow.toWeek } : {},
+        syncWindow.scope === "near"
+          ? { fromWeek: syncWindow.fromWeek, toWeek: syncWindow.toWeek, skipPlayedWeeks: true }
+          : {},
       );
       // Fresh projections -> bust the profile projection caches.
       if (!sync.skipped) revalidateTag(CACHE_TAGS.playerProjections);

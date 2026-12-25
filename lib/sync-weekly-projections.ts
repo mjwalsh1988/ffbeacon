@@ -10,10 +10,12 @@
  *
  * Season / week resolution: Sleeper's live state gives the season the app is
  * operating in (league_season, which is what drafts and the upcoming season run
- * against) and the current week. In the regular season we refresh the current
- * week forward (past weeks are already played, so their projections are moot); in
- * the pre / off season we refresh the full slate from week 1. Projections are a
- * regular-season concept, so season_type defaults to "regular" (weeks 1-18).
+ * against) and the current week. A default run starts at the first week not yet
+ * played (lib/projection-run-window.ts): the live week in the regular season,
+ * week 1 before a new season, and nothing once the season is over, because a
+ * played week's projections are the record accuracy grading reads. Projections
+ * are a regular-season concept, so season_type defaults to "regular" (weeks
+ * 1-18).
  *
  * Availability, and why a missing projection is not always a missing row:
  * Sleeper does NOT publish a zero for a player who cannot play. The row still
@@ -65,6 +67,7 @@ import {
   type SleeperSeasonType,
   type SleeperWeeklyProjection,
 } from "./sleeper";
+import { firstUnplayedWeek, resolveDefaultStartWeek } from "./projection-run-window";
 import { loadSleeperIdMap } from "./sync-sleeper-stats";
 import { withRetry } from "./supabase/retry";
 
@@ -201,13 +204,23 @@ export type WeeklyProjectionsSyncOptions = {
   season?: number;
   /** Defaults to "regular". */
   seasonType?: SleeperSeasonType;
-  /** First week to refresh. Defaults to the live week (in season) or 1 (pre/off). */
+  /**
+   * First week to refresh. Defaults to the first week not yet played; a run
+   * with no week, with or without a season, skips once that season is over.
+   * Refilling played weeks needs this passed.
+   */
   fromWeek?: number;
+  /**
+   * Drop played weeks from an explicit window. For an automated caller that
+   * passes its own weeks (the game-day cron run). A run by hand leaves it off.
+   */
+  skipPlayedWeeks?: boolean;
   /** Last week to refresh. Defaults to week 18. */
   toWeek?: number;
   /**
-   * Clear the numbers on rows Sleeper no longer returns for a week. Default
-   * true, which is what the nightly sync wants: a forward-looking projection
+   * Clear the numbers on rows Sleeper no longer returns for a week. Never
+   * applied to a played week, or to one we cannot place. Default true, which is
+   * what the nightly sync wants: a forward-looking projection
    * for a player who has vanished from the feed is the exact staleness this
    * whole path exists to stop.
    *
@@ -274,18 +287,44 @@ export async function runWeeklyProjectionsSync(
   // Resolve season and starting week from explicit opts or Sleeper's live state.
   let season = opts.season ?? null;
   let fromWeek = opts.fromWeek ?? null;
-  if (season === null || fromWeek === null) {
-    const state = await getNflState();
-    if (season === null) {
-      const fromState = Number(state?.league_season ?? state?.season);
-      season = Number.isFinite(fromState) && fromState > 2000 ? fromState : Number(currentNflSeason());
+  // A run given no week picks its own, so it may never reach a played week
+  // (lib/projection-run-window.ts), with or without a season. A week given by
+  // hand is obeyed.
+  const isDefaultRun = fromWeek === null && seasonType === "regular";
+  const state =
+    season === null || fromWeek === null || clearStale || opts.skipPlayedWeeks
+      ? await getNflState()
+      : null;
+  if (season === null) {
+    const fromState = Number(state?.league_season ?? state?.season);
+    season = Number.isFinite(fromState) && fromState > 2000 ? fromState : Number(currentNflSeason());
+  }
+
+  // The first week whose rows may be blanked. Null means we cannot say, and
+  // then nothing is. The kickoff calendar covers the regular season only.
+  let firstUnplayed: number | null = null;
+  let skipReason: string | null = null;
+  if (isDefaultRun) {
+    const start = await resolveDefaultStartWeek(supabase, season, state);
+    if (start.skip) {
+      skipReason = start.reason;
+      fromWeek = REGULAR_SEASON_LAST_WEEK + 1;
+    } else {
+      fromWeek = start.fromWeek;
+      firstUnplayed = start.fromWeek;
     }
-    if (fromWeek === null) {
-      // Skip already-played weeks only when live state is the regular season of
-      // this same season; otherwise refresh the whole slate from week 1.
-      const stateSeason = Number(state?.season);
-      const inThisRegularSeason = state?.season_type === "regular" && stateSeason === season;
-      fromWeek = inThisRegularSeason ? Math.max(1, state?.week ?? 1) : 1;
+  } else {
+    // Only a preseason or playoff pull run by hand gets here with no week:
+    // the calendar covers the regular season alone.
+    if (fromWeek === null) fromWeek = 1;
+    if ((clearStale || opts.skipPlayedWeeks) && seasonType === "regular") {
+      firstUnplayed = await firstUnplayedWeek(supabase, season, state);
+    }
+    if (opts.skipPlayedWeeks) {
+      if (firstUnplayed === null) {
+        throw new Error(`cannot tell which weeks of ${season} have been played, so nothing was written`);
+      }
+      fromWeek = Math.max(fromWeek, firstUnplayed);
     }
   }
 
@@ -319,10 +358,10 @@ export async function runWeeklyProjectionsSync(
     };
   };
 
-  if (weeks.length === 0) {
+  if (skipReason !== null || weeks.length === 0) {
     return finish({
       skipped: true,
-      reason: `no weeks to sync (fromWeek=${fromWeek} > toWeek=${toWeek})`,
+      reason: skipReason ?? `no weeks to sync (fromWeek=${fromWeek} > toWeek=${toWeek})`,
       weeks: [],
       perWeek: [],
       totalStored: 0,
@@ -448,7 +487,8 @@ export async function runWeeklyProjectionsSync(
     // nothing, "untouched" would mean the whole week, and the sweep would erase
     // a good week's projections on the strength of one failed request.
     let cleared = 0;
-    if (clearStale && inserts.length > 0) {
+    // Never on a played week, however the run was asked for: see clearStale.
+    if (clearStale && inserts.length > 0 && firstUnplayed !== null && week >= firstUnplayed) {
       const { data: clearedRows, error: clearError } = await withRetry(
         async () =>
           await supabase

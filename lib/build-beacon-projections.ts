@@ -26,8 +26,12 @@
  *
  * Past weeks have been played. Their projections are a historical record that
  * lib/calculate-projection-accuracy.ts grades, and rewriting one would delete
- * the evidence rather than correct it. This builder only ever touches weeks
- * from the live week forward.
+ * the evidence rather than correct it. A run that picks its own weeks only
+ * ever touches the first unplayed week forward, and writes nothing once the
+ * season is over (lib/projection-run-window.ts). Inside the live week, and on
+ * every run including one by hand, a player whose game has kicked off keeps his
+ * stored row: his result is among the stats the model reads. One we hold no row
+ * for is added with no figure.
  *
  * FAILURE POSTURE
  *
@@ -44,6 +48,7 @@ import {
   currentNflSeason,
   getNflState,
 } from "./sleeper";
+import { firstUnplayedWeek, resolveDefaultStartWeek } from "./projection-run-window";
 import { withRetry } from "./supabase/retry";
 import {
   DEFAULT_POWER_PULSE_SETTINGS,
@@ -70,6 +75,7 @@ type ProjectionInsert = Database["public"]["Tables"]["player_weekly_projections"
 
 const PAGE = 1000;
 const UPSERT_BATCH_SIZE = 500;
+const DELETE_CHUNK = 200;
 
 /** Last week of the NFL regular season. */
 const LAST_WEEK = 18;
@@ -112,6 +118,11 @@ export type BeaconProjectionsResult = {
   startedAt: string;
   finishedAt: string;
   durationMs: number;
+  /**
+   * Player-weeks whose game had kicked off, so nothing stored was written over.
+   * Includes any newly filled with no figure because we held no row.
+   */
+  keptStarted: number;
   /** Player-weeks the engine produced but could not write, for want of a sleeper_player_id. See the write loop below. */
   droppedNoSleeperId: number;
   /**
@@ -148,6 +159,13 @@ export async function runBuildBeaconProjections(
 
   let season = opts.season ?? null;
   let fromWeek = opts.fromWeek ?? null;
+  // A run given no week picks its own, so it may never reach a played week
+  // (lib/projection-run-window.ts), with or without a season.
+  let skipReason: string | null = null;
+  // The first week not yet played. Null means we cannot say, and then nothing
+  // is cleared. A default run starts there; a hand run works it out below.
+  let firstUnplayed: number | null = null;
+  const isDefaultRun = fromWeek === null;
   if (season === null || fromWeek === null) {
     const state = await getNflState();
     if (season === null) {
@@ -158,9 +176,14 @@ export async function runBuildBeaconProjections(
           : Number(currentNflSeason());
     }
     if (fromWeek === null) {
-      const stateSeason = Number(state?.season);
-      const live = state?.season_type === "regular" && stateSeason === season;
-      fromWeek = live ? Math.max(1, state?.week ?? 1) : 1;
+      const start = await resolveDefaultStartWeek(supabase, season, state);
+      if (start.skip) {
+        skipReason = start.reason;
+        fromWeek = LAST_WEEK + 1;
+      } else {
+        fromWeek = start.fromWeek;
+        firstUnplayed = start.fromWeek;
+      }
     }
   }
   const toWeek = opts.toWeek ?? LAST_WEEK;
@@ -178,6 +201,7 @@ export async function runBuildBeaconProjections(
       | "oddsRows"
       | "subjects"
       | "droppedNoSleeperId"
+      | "keptStarted"
     >,
   ): BeaconProjectionsResult => {
     const finished = Date.now();
@@ -206,12 +230,13 @@ export async function runBuildBeaconProjections(
     oddsRows: 0,
     subjects: 0,
     droppedNoSleeperId: 0,
+    keptStarted: 0,
   };
 
-  if ((fromWeek as number) > toWeek) {
+  if (skipReason !== null || (fromWeek as number) > toWeek) {
     return finish({
       skipped: true,
-      reason: `no weeks to build (fromWeek=${fromWeek} > toWeek=${toWeek})`,
+      reason: skipReason ?? `no weeks to build (fromWeek=${fromWeek} > toWeek=${toWeek})`,
       ...empty,
     });
   }
@@ -236,20 +261,24 @@ export async function runBuildBeaconProjections(
   const subjects = await timed("subjects", () => loadSubjects(supabase, playerIds));
   const historySeasons = historyWindow(season as number);
   const stats = await timed("stats", () => loadStats(supabase, historySeasons, playerIds));
-  const environment = await timed("environment", () =>
+  const { environment, kickoffs } = await timed("environment", () =>
     loadEnvironment(supabase, season as number, fromWeek as number, toWeek),
   );
+  if (!isDefaultRun) {
+    firstUnplayed = await firstUnplayedWeek(supabase, season as number, await getNflState());
+  }
 
   const latestWeek = latestStatWeek(stats, season as number);
 
   const computeStart = Date.now();
+  const sleeperByPlayerWeek = indexByPlayerWeek(sleeperRows);
   const result = computeBeaconProjections({
     season: season as number,
     currentSeason: season as number,
     latestWeek,
     stats,
     subjects,
-    sleeper: indexByPlayerWeek(sleeperRows),
+    sleeper: sleeperByPlayerWeek,
     environment,
     settings,
   });
@@ -309,21 +338,82 @@ export async function runBuildBeaconProjections(
     });
   }
 
+  // A game that has kicked off keeps the projection it went in with: its
+  // results are in the stats this build just read. Neither written over nor
+  // cleared below.
+  const { hasStarted, gameStarted } = startedCheck(
+    season as number,
+    stats,
+    kickoffs,
+    firstUnplayed,
+    Date.now(),
+  );
+  // The team each stored row was built for. A kicker or defender released or
+  // moved after his game no longer shows that team in the feed, and has no stat
+  // row here to say he played. Weeks before firstUnplayed need no read.
+  const storedTeams = new Map<string, string>();
+  for (let week = Math.max(fromWeek as number, firstUnplayed ?? 0); week <= toWeek; week++) {
+    if (!gameStarted(week)) continue;
+    for (const row of await loadStoredTeams(supabase, season as number, week)) {
+      if (row.team) storedTeams.set(`${row.sleeper_player_id}|${week}`, row.team);
+    }
+  }
+  const teamByPlayer = new Map(subjects.map((s) => [s.playerId, s.team]));
+  const fresh: ProjectionInsert[] = [];
+  const missingOnly: ProjectionInsert[] = [];
+  for (const row of inserts) {
+    const playerId = row.player_id as string;
+    const week = row.week as number;
+    const mirrored = sleeperByPlayerWeek.get(`${playerId}|${week}`);
+    const team = mirrored?.team ?? teamByPlayer.get(playerId) ?? null;
+    const storedTeam = storedTeams.get(`${row.sleeper_player_id}|${week}`) ?? null;
+    if (!hasStarted(playerId, team, week) && !hasStarted(playerId, storedTeam, week)) {
+      fresh.push(row);
+      continue;
+    }
+    // Filled only where we hold no row yet, so the FF Beacon row count does not
+    // fall below Sleeper's (lib/projections/source.ts). It carries no figure:
+    // the graders count any positive number as FF Beacon's own projection, and
+    // nothing built after kickoff is one.
+    if (!mirrored) continue;
+    missingOnly.push({
+      ...row,
+      projected_pts_ppr: null,
+      projected_pts_half_ppr: null,
+      projected_pts_std: null,
+      availability: "unprojected",
+      opponent: mirrored.opponent,
+      team: mirrored.team,
+      stat_line: null,
+      metadata: {
+        ...(row.metadata as Record<string, Json>),
+        blend_weight: 0,
+      } as unknown as Json,
+    });
+  }
+
   const upsertStart = Date.now();
-  for (let i = 0; i < inserts.length; i += UPSERT_BATCH_SIZE) {
-    const chunk = inserts.slice(i, i + UPSERT_BATCH_SIZE);
-    await withRetry(
-      async () => {
-        const { error } = await supabase
-          .from("player_weekly_projections")
-          .upsert(chunk, {
+  let rowsWritten = 0;
+  for (const [rows, keepExisting] of [
+    [fresh, false],
+    [missingOnly, true],
+  ] as const) {
+    for (let i = 0; i < rows.length; i += UPSERT_BATCH_SIZE) {
+      const chunk = rows.slice(i, i + UPSERT_BATCH_SIZE);
+      rowsWritten += await withRetry(
+        async () => {
+          const query = supabase.from("player_weekly_projections").upsert(chunk, {
             onConflict: "source,season_type,season,week,sleeper_player_id",
-            ignoreDuplicates: false,
+            ignoreDuplicates: keepExisting,
           });
-        if (error) throw error;
-      },
-      { label: `beacon projections upsert ${season} wk${inserts[i]?.week}` },
-    );
+          // With duplicates ignored, only the rows actually added come back.
+          const { data, error } = keepExisting ? await query.select("id") : await query;
+          if (error) throw error;
+          return keepExisting ? (data?.length ?? 0) : chunk.length;
+        },
+        { label: `beacon projections upsert ${season} wk${rows[i]?.week}` },
+      );
+    }
   }
   timings.upsert = Date.now() - upsertStart;
 
@@ -335,23 +425,32 @@ export async function runBuildBeaconProjections(
   // one failed run cannot erase a good build.
   const clearStart = Date.now();
   let cleared = 0;
-  if (inserts.length > 0) {
-    const { data: clearedRows, error: clearError } = await withRetry(
-      async () =>
-        await supabase
-          .from("player_weekly_projections")
-          .delete()
-          .eq("source", BEACON_SOURCE)
-          .eq("season", season as number)
-          .eq("season_type", "regular")
-          .gte("week", fromWeek as number)
-          .lte("week", toWeek)
-          .lt("updated_at", nowIso)
-          .select("id"),
-      { label: `beacon projections clear-stale ${season}` },
-    );
-    if (clearError) throw clearError;
-    cleared = clearedRows?.length ?? 0;
+  const clearFrom =
+    firstUnplayed === null ? null : Math.max(fromWeek as number, firstUnplayed);
+  if (inserts.length > 0 && clearFrom !== null && clearFrom <= toWeek) {
+    const staleIds: string[] = [];
+    for (let week = clearFrom; week <= toWeek; week++) {
+      for (const row of await loadUntouchedRows(supabase, season as number, week, nowIso)) {
+        if (!hasStarted(row.player_id, row.team, week)) staleIds.push(row.id);
+      }
+    }
+    for (let i = 0; i < staleIds.length; i += DELETE_CHUNK) {
+      const chunk = staleIds.slice(i, i + DELETE_CHUNK);
+      const { data: clearedRows, error: clearError } = await withRetry(
+        async () =>
+          await supabase
+            .from("player_weekly_projections")
+            .delete()
+            .eq("source", BEACON_SOURCE)
+            .in("id", chunk)
+            // A row an overlapping run has refreshed since the read stays.
+            .lt("updated_at", nowIso)
+            .select("id"),
+        { label: `beacon projections clear-stale ${season}` },
+      );
+      if (clearError) throw clearError;
+      cleared += clearedRows?.length ?? 0;
+    }
   }
   timings.clearStale = Date.now() - clearStart;
 
@@ -359,14 +458,16 @@ export async function runBuildBeaconProjections(
     .map(([label, ms]) => `${label}=${ms}ms`)
     .join(" ");
   console.log(
-    `  beacon projections ${season} wk${fromWeek}-${toWeek}: ${inserts.length} written ` +
-      `(${result.modeled} modeled, ${cleared} stale cleared, ${droppedNoSleeperId} dropped) from ${sleeperRows.length} sleeper rows, ` +
+    `  beacon projections ${season} wk${fromWeek}-${toWeek}: ${rowsWritten} written ` +
+      `(${result.modeled} modeled, ${missingOnly.length} kicked off, ${cleared} stale cleared, ` +
+      `${droppedNoSleeperId} dropped) from ${sleeperRows.length} sleeper rows, ` +
       `${stats.length} stat rows, ${environment.size} environments [${timingSummary}]`,
   );
 
   return finish({
     skipped: false,
-    rowsWritten: inserts.length,
+    rowsWritten,
+    keptStarted: missingOnly.length,
     modeled: result.modeled,
     mirrored: result.mirrored as unknown as Record<string, number>,
     sleeperRows: sleeperRows.length,
@@ -632,12 +733,13 @@ async function loadEnvironment(
   season: number,
   fromWeek: number,
   toWeek: number,
-): Promise<Map<string, GameEnvironment>> {
+): Promise<{ environment: Map<string, GameEnvironment>; kickoffs: Map<string, number> }> {
   const out = new Map<string, GameEnvironment>();
+  const kickoffs = new Map<string, number>();
   const { data, error } = await supabase
     .from("nfl_game_odds")
     .select(
-      "week, home_team, away_team, home_implied_total, away_implied_total, home_spread",
+      "week, home_team, away_team, home_implied_total, away_implied_total, home_spread, kickoff_at",
     )
     .eq("season", season)
     .eq("season_type", "regular")
@@ -648,6 +750,13 @@ async function loadEnvironment(
   for (const row of data ?? []) {
     const week = Number(row.week);
     const homeSpread = row.home_spread === null ? null : Number(row.home_spread);
+    const kickoff = row.kickoff_at ? Date.parse(row.kickoff_at) : Number.NaN;
+    if (Number.isFinite(kickoff)) {
+      for (const team of [row.home_team, row.away_team]) {
+        const key = `${team}|${week}`;
+        kickoffs.set(key, Math.min(kickoff, kickoffs.get(key) ?? kickoff));
+      }
+    }
     out.set(`${row.home_team}|${week}`, {
       team: row.home_team,
       opponent: row.away_team,
@@ -667,12 +776,106 @@ async function loadEnvironment(
       spread: homeSpread === null ? null : -homeSpread,
     });
   }
+  return { environment: out, kickoffs };
+}
+
+/** Every stored FF Beacon row of one week, with the team it was built for. */
+async function loadStoredTeams(
+  supabase: ServiceClient,
+  season: number,
+  week: number,
+): Promise<Array<{ sleeper_player_id: string; team: string | null }>> {
+  const out: Array<{ sleeper_player_id: string; team: string | null }> = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("player_weekly_projections")
+      .select("sleeper_player_id, team")
+      .eq("source", BEACON_SOURCE)
+      .eq("season_type", "regular")
+      .eq("season", season)
+      .eq("week", week)
+      .order("sleeper_player_id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`beacon projections stored team load failed: ${error.message}`);
+    out.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
+}
+
+/** Stored FF Beacon rows of one week that this run did not write. */
+async function loadUntouchedRows(
+  supabase: ServiceClient,
+  season: number,
+  week: number,
+  nowIso: string,
+): Promise<Array<{ id: string; player_id: string | null; team: string | null }>> {
+  const out: Array<{ id: string; player_id: string | null; team: string | null }> = [];
+  let cursor: string | null = null;
+  for (;;) {
+    let q = supabase
+      .from("player_weekly_projections")
+      .select("id, player_id, team, sleeper_player_id")
+      .eq("source", BEACON_SOURCE)
+      .eq("season_type", "regular")
+      .eq("season", season)
+      .eq("week", week)
+      .lt("updated_at", nowIso)
+      .order("sleeper_player_id", { ascending: true })
+      .limit(PAGE);
+    if (cursor !== null) q = q.gt("sleeper_player_id", cursor);
+    const { data, error } = await q;
+    if (error) throw new Error(`beacon projections stale load failed: ${error.message}`);
+    if (!data || data.length === 0) break;
+    out.push(...data);
+    cursor = data[data.length - 1].sleeper_player_id;
+    if (data.length < PAGE) break;
+  }
   return out;
 }
 
 // ---------------------------------------------------------------------------
 // helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * Whether a player's game of a week has started: the week is over, the kickoff
+ * has passed, or a stat row exists for him or his team. The stat rows stand on
+ * their own, because a kickoff time can be missing.
+ */
+function startedCheck(
+  season: number,
+  stats: readonly PlayerStatRow[],
+  kickoffs: ReadonlyMap<string, number>,
+  firstUnplayed: number | null,
+  nowMs: number,
+): {
+  hasStarted: (playerId: string | null, team: string | null, week: number) => boolean;
+  /** Whether any game of the week has started. */
+  gameStarted: (week: number) => boolean;
+} {
+  const players = new Set<string>();
+  const teams = new Set<string>();
+  for (const row of stats) {
+    if (row.season !== season) continue;
+    players.add(`${row.playerId}|${row.week}`);
+    if (row.team) teams.add(`${row.team}|${row.week}`);
+  }
+  const startedWeeks = [...teams, ...[...kickoffs].filter(([, at]) => at <= nowMs).map(([key]) => key)].map(
+    (key) => Number(key.split("|")[1]),
+  );
+  return {
+    hasStarted: (playerId, team, week) => {
+      if (firstUnplayed !== null && week < firstUnplayed) return true;
+      if (playerId && players.has(`${playerId}|${week}`)) return true;
+      if (!team) return false;
+      const key = `${team}|${week}`;
+      const kickoff = kickoffs.get(key);
+      return teams.has(key) || (kickoff !== undefined && kickoff <= nowMs);
+    },
+    gameStarted: (week) => startedWeeks.includes(week),
+  };
+}
 
 function indexByPlayerWeek(
   rows: readonly SleeperProjectionRow[],

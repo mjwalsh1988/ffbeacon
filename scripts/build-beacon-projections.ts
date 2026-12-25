@@ -8,6 +8,11 @@
  *
  * Idempotent. Upserts on the same unique key the Sleeper sync uses, then
  * clears any row inside the window this run did not touch.
+ *
+ * Without --from-week a run starts at the first week of the season not yet
+ * played, and skips a finished season. A row whose game has kicked off is never
+ * rewritten or cleared, even with --from-week; only a missing one is added,
+ * with no projected points.
  */
 
 import { getServiceClient } from "./_supabase";
