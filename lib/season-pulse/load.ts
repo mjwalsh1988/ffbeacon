@@ -96,6 +96,11 @@ type RawWeekRow = {
  * positions. `gp > 0` is the filter that makes a row a game: Sleeper stores a
  * row for an inactive player too, and counting those would hand a healthy
  * scratch a game played and a zero.
+ *
+ * A BLANK POINTS COLUMN HERE IS A ZERO. Sleeper leaves pts_* empty for a game
+ * that scored nothing, and every row past the filter is a game that was
+ * played. Passing the blank on would make the board treat it as a missed week:
+ * too few games and a per-game figure that is too high.
  */
 async function readWeekRows(season: number, week: number): Promise<WeekStatRow[]> {
   const supabase = createCachedReadClient();
@@ -127,9 +132,9 @@ async function readWeekRows(season: number, week: number): Promise<WeekStatRow[]
       position,
       team: r.team ? r.team.toUpperCase() : null,
       opponent: r.opponent ? r.opponent.toUpperCase() : null,
-      ppr: num(r.pts_ppr),
-      half: num(r.pts_half_ppr),
-      std: num(r.pts_std),
+      ppr: num(r.pts_ppr) ?? 0,
+      half: num(r.pts_half_ppr) ?? 0,
+      std: num(r.pts_std) ?? 0,
       snapPct: num(r.snap_pct),
       stats,
     });
@@ -137,7 +142,7 @@ async function readWeekRows(season: number, week: number): Promise<WeekStatRow[]
   return out;
 }
 
-export const loadWeekRowsCached = cached("season-pulse-week-rows", readWeekRows, {
+export const loadWeekRowsCached = cached("season-pulse-week-rows-v2", readWeekRows, {
   revalidate: CACHE_TTL.daily,
   tags: [CACHE_TAGS.playerStats],
 });

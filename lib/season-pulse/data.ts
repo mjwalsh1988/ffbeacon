@@ -172,7 +172,7 @@ async function buildBoard(
   });
 }
 
-const loadBoardCached = cached("season-pulse-board", buildBoard, {
+const loadBoardCached = cached("season-pulse-board-v2", buildBoard, {
   revalidate: CACHE_TTL.daily,
   tags: [CACHE_TAGS.playerStats, CACHE_TAGS.playerDepth],
 });
@@ -224,7 +224,7 @@ async function buildWeekReport(
   };
 }
 
-const loadWeekPerformancesCached = cached("season-pulse-week-performances", buildWeekReport, {
+const loadWeekPerformancesCached = cached("season-pulse-week-performances-v2", buildWeekReport, {
   revalidate: CACHE_TTL.hourly,
   tags: [CACHE_TAGS.playerStats, CACHE_TAGS.playerProjections],
 });
@@ -279,7 +279,7 @@ async function buildReport(
   return buildProjectionReport(graded, players, projectionSourceDisplay(projections.source));
 }
 
-const loadProjectionReportCached = cached("season-pulse-projection-report", buildReport, {
+const loadProjectionReportCached = cached("season-pulse-projection-report-v2", buildReport, {
   revalidate: CACHE_TTL.hourly,
   tags: [CACHE_TAGS.playerStats, CACHE_TAGS.playerProjections],
 });
