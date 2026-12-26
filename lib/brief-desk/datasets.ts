@@ -34,7 +34,24 @@ export const DATASET_POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"] as const;
 export type DatasetPosition = (typeof DATASET_POSITIONS)[number];
 
 /** Availabilities that put a Relay on the injury timeline. */
-export const INJURED_AVAILABILITIES = new Set(["out", "ir", "pup", "doubtful"]);
+export const INJURED_AVAILABILITIES = new Set([
+  "out",
+  "doubtful",
+  "ir",
+  "pup",
+  "out_season",
+  "sidelined",
+  "return_designated",
+]);
+
+/** A practice report or an in-game note: it neither lists a player nor clears an earlier ruling. */
+const NOT_A_RULING = new Set(["practice_dnp", "practice_limited", "questionable_return"]);
+
+/** A full practice ends a one-game absence, never a reserve list or a lost season. */
+const CLEARED_BY_FULL_PRACTICE = new Set(["out", "doubtful", "sidelined"]);
+
+/** A newer report with one of these ends a player's open injury report for waivers. */
+const RECOVERED = new Set(["active", "no_designation", "activated", "practice_full"]);
 
 /** Relay kinds counted as transactions on the stat tiles. */
 const TRANSACTION_KINDS = new Set(["transaction", "contract", "suspension"]);
@@ -667,10 +684,15 @@ export function parseReturnTimeline(text: string | null | undefined, currentWeek
   return empty("indefinite", false);
 }
 
+const postedMs = (relay: DatasetRelay): number => new Date(relay.source_posted_at).getTime();
+
 /**
- * injury_timeline: every player whose NEWEST availability-bearing Relay in the
- * period says out, IR, PUP or doubtful. A later Relay that marks him active or
- * questionable drops him, which is what "newest" buys. One row per player.
+ * injury_timeline: every player whose NEWEST status-bearing Relay in the period
+ * is one of INJURED_AVAILABILITIES. A later Relay that marks him active or
+ * questionable drops him, which is what "newest" buys. A practice report or a
+ * questionable-to-return note changes nothing, except that a full practice
+ * clears out, doubtful and expected to miss time. A newer Relay that did not
+ * change the row is named beside it (later_report). One row per player.
  */
 export function buildInjuryTimelineDataset(
   relays: DatasetRelay[],
@@ -678,13 +700,22 @@ export function buildInjuryTimelineDataset(
   currentWeek: number | null,
   computedAt: string,
 ): BundleDataset {
+  const oldestFirst = [...relays].sort((a, b) => postedMs(a) - postedMs(b));
   const newestByPlayer = new Map<string, DatasetRelay>();
-  for (const relay of relays) {
-    if (!relay.availability || relay.availability === "none") continue;
+  const laterByPlayer = new Map<string, DatasetRelay>();
+  for (const relay of oldestFirst) {
+    const value = relay.availability && relay.availability !== "none" ? relay.availability : null;
     for (const pid of availabilitySubjects(relay)) {
-      const prev = newestByPlayer.get(pid);
-      if (!prev || new Date(relay.source_posted_at).getTime() > new Date(prev.source_posted_at).getTime()) {
+      const current = newestByPlayer.get(pid);
+      const fullPractice = value === "practice_full";
+      if (fullPractice && CLEARED_BY_FULL_PRACTICE.has(current?.availability ?? "")) {
+        newestByPlayer.delete(pid);
+        laterByPlayer.delete(pid);
+      } else if (!value || fullPractice || NOT_A_RULING.has(value)) {
+        if (current) laterByPlayer.set(pid, relay);
+      } else {
         newestByPlayer.set(pid, relay);
+        laterByPlayer.delete(pid);
       }
     }
   }
@@ -694,20 +725,23 @@ export function buildInjuryTimelineDataset(
     const p = players.get(pid);
     if (!p) continue;
     const parsed = parseReturnTimeline(relay.timeline, currentWeek);
+    const lostSeason = relay.availability === "out_season";
     rows.push({
       ...playerCells(p),
       availability: relay.availability,
       relay_id: relay.id,
       relay_slug: relay.slug,
       reported_at: relay.source_posted_at,
+      later_report: laterByPlayer.get(pid)?.headline ?? null,
       timeline: relay.timeline,
       timeline_class: parsed.timeline_class,
       weeks_min: parsed.weeks_min,
       weeks_max: parsed.weeks_max,
-      earliest_return_week: parsed.earliest_return_week,
-      expected_return_week: parsed.expected_return_week,
-      season_ending: parsed.season_ending ? "yes" : "no",
-      no_timeline: parsed.no_timeline ? "yes" : "no",
+      // A lost season has no return week, whatever the timeline text says or lacks.
+      earliest_return_week: lostSeason ? null : parsed.earliest_return_week,
+      expected_return_week: lostSeason ? null : parsed.expected_return_week,
+      season_ending: lostSeason || parsed.season_ending ? "yes" : "no",
+      no_timeline: !lostSeason && parsed.no_timeline ? "yes" : "no",
     });
   }
   rows.sort((a, b) => {
@@ -729,6 +763,7 @@ export function buildInjuryTimelineDataset(
       "relay_id",
       "relay_slug",
       "reported_at",
+      "later_report",
       "timeline",
       "timeline_class",
       "weeks_min",
@@ -739,7 +774,7 @@ export function buildInjuryTimelineDataset(
       "no_timeline",
     ],
     rows,
-    source_note: `Players the period's Relays report as out, on injured reserve, on PUP or doubtful, by their newest report. The expected return is the later end of the reported timeline, counted from ${
+    source_note: `Players the period's Relays report as out, out for the season, expected to miss time, doubtful, on injured reserve, on PUP or designated to return, by their newest report. The status is from the report on the date shown. The expected return is the later end of the reported timeline, counted from ${
       currentWeek === null ? "the report (no week is worked out in the off-season)" : `week ${currentWeek}`
     }; a player whose report gave no return week is listed without one, and none is guessed.`,
     computed_at: computedAt,
@@ -752,11 +787,35 @@ export interface WaiverTargetsInput {
   /** The dynasty format, shown beside it. */
   dynasty: FormatTrend | null;
   players: PlayerIndex;
-  /** Players on the injury timeline, who are never a target. */
+  /** Players on the injury timeline or with an unresolved injury report, who are never a target. */
   injuredPlayerIds: ReadonlySet<string>;
   faabSettings: FaabSettings;
   computedAt: string;
   limit?: number;
+}
+
+/**
+ * Who is never a waiver target: everyone on the injury timeline, and every
+ * player whose newest injury Relay in the period has no newer (or same) report
+ * that he is active, cleared, activated or back in full practice. An injury
+ * post that states no status still keeps him out of the list.
+ */
+export function waiverExclusions(relays: DatasetRelay[], timeline: BundleDataset): Set<string> {
+  const injured = new Map<string, number>();
+  const recovered = new Map<string, number>();
+  for (const relay of relays) {
+    const at = postedMs(relay);
+    for (const pid of availabilitySubjects(relay)) {
+      if (relay.kind === "injury") injured.set(pid, Math.max(at, injured.get(pid) ?? at));
+      if (RECOVERED.has(relay.availability ?? "")) recovered.set(pid, Math.max(at, recovered.get(pid) ?? at));
+    }
+  }
+  const out = new Set(timeline.rows.map((r) => String(r.player_id)));
+  for (const [pid, at] of injured) {
+    const back = recovered.get(pid);
+    if (back === undefined || back < at) out.add(pid);
+  }
+  return out;
 }
 
 /**
@@ -834,7 +893,7 @@ export function buildWaiverTargetsDataset(input: WaiverTargetsInput): BundleData
       "dynasty_rank",
     ],
     rows,
-    source_note: `Risers over ${sevenDayWindow(redraft)} on ${redraft.sourceDisplay}, ${redraft.formatDisplay}, ranked outside the top ${demand} (a ${teams}-team, ${starters}-starter league's weekly starters), excluding players on the injury timeline. The bid range is the FF Beacon FAAB calculator at its default league shape (${teams} teams, ${starters} starters, ${faabSettings.userDefaults.defaultNeed} need, ${faabSettings.userDefaults.defaultBudget} budget) as a percent of remaining budget; it is not a league-specific figure and no waiver add-rate data is used.${
+    source_note: `Risers over ${sevenDayWindow(redraft)} on ${redraft.sourceDisplay}, ${redraft.formatDisplay}, ranked outside the top ${demand} (a ${teams}-team, ${starters}-starter league's weekly starters), excluding players on the injury timeline or with an unresolved injury report. The bid range is the FF Beacon FAAB calculator at its default league shape (${teams} teams, ${starters} starters, ${faabSettings.userDefaults.defaultNeed} need, ${faabSettings.userDefaults.defaultBudget} budget) as a percent of remaining budget; it is not a league-specific figure and no waiver add-rate data is used.${
       dynasty ? ` Dynasty columns are ${dynasty.formatDisplay} on ${dynasty.sourceDisplay}.` : ""
     }`,
     computed_at: computedAt,
@@ -868,14 +927,14 @@ export function buildWeekStatTilesDataset(input: StatTilesInput): BundleDataset 
   const injuries = relays.filter((r) => r.kind === "injury").length;
   const ruledOut = new Set<string>();
   for (const r of relays) {
-    if (r.availability === "out" || r.availability === "ir") for (const pid of availabilitySubjects(r)) ruledOut.add(pid);
+    if (r.availability === "out" || r.availability === "out_season" || r.availability === "ir") for (const pid of availabilitySubjects(r)) ruledOut.add(pid);
   }
   const transactions = relays.filter((r) => TRANSACTION_KINDS.has(r.kind)).length;
 
   const rows: Row[] = [
     { id: "reports", label: "Reports this period", value: String(relays.length) },
     { id: "injuries", label: "Injuries reported", value: String(injuries) },
-    { id: "ruled_out", label: "Players ruled out or placed on IR", value: String(ruledOut.size) },
+    { id: "ruled_out", label: "Players ruled out, out for the season or placed on IR", value: String(ruledOut.size) },
     { id: "transactions", label: "Transactions", value: String(transactions) },
   ];
 
@@ -981,7 +1040,7 @@ export function buildAllDatasets(input: AllDatasetsInput): Record<string, Bundle
         redraft: input.redraft,
         dynasty: input.dynasty,
         players: input.players,
-        injuredPlayerIds: new Set(injury.rows.map((r) => String(r.player_id))),
+        injuredPlayerIds: waiverExclusions(input.relays, injury),
         faabSettings: input.faabSettings,
         computedAt: input.computedAt,
       }),

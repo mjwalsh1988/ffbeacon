@@ -26,12 +26,13 @@ import { BRIEF_DESK_MEMO_KEY } from "@/lib/brief-desk/settings";
 import { applyBackfill } from "@/lib/brief-desk/backfill";
 import { mergeReviewTicks } from "@/lib/brief-desk/review-ticks";
 import {
+  setRelayBadge,
   setRelayStatus,
   updateRelayText,
   type RelayTextEdit,
 } from "@/lib/relays/write";
 import type { GroundingFailure } from "@/lib/relays/grounding";
-import type { RelayStatus } from "@/lib/relays/types";
+import { RELAY_AVAILABILITIES, type RelayAvailability, type RelayStatus } from "@/lib/relays/types";
 
 export type ActionResult =
   | { ok: true; note?: string; warning?: string; discord?: "queued" | "off" }
@@ -82,6 +83,7 @@ const RELAY_TEXT_EDIT = z
     timeline: z.string().max(400).nullable(),
   })
   .strict();
+const BADGE = z.enum(RELAY_AVAILABILITIES);
 const SETTING_KEY = z.string().regex(/^[a-z0-9_]{1,80}$/);
 const SETTING_RAW = z.string().max(40_000);
 
@@ -296,6 +298,20 @@ export async function retractRelay(relayId: string, reason: string): Promise<Act
   revalidatePath(RELAYS);
   revalidatePath("/brief");
   return { ok: true, ...(res.warning ? { warning: res.warning } : {}) };
+}
+
+/** The status badge alone ("none" removes it). Publishes, hides and sends nothing. */
+export async function saveRelayBadge(relayId: string, availability: RelayAvailability): Promise<ActionResult> {
+  await requireAdmin(RELAYS);
+  const id = parse(ID, relayId);
+  if (!id.ok) return fail(id.error);
+  const value = parse(BADGE, availability);
+  if (!value.ok) return fail(value.error);
+  const res = await setRelayBadge(createAdminClient(), id.data, value.data);
+  if (!res.ok) return fail(res.error);
+  revalidatePath(RELAYS);
+  revalidatePath("/brief");
+  return { ok: true };
 }
 
 export type EditRelayResult =

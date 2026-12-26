@@ -1239,7 +1239,12 @@ async function refreshRelayForNativeEdit(
   const result = await updateRelayText(
     admin,
     relay.id,
-    { headline: extraction.headline, facts: extraction.facts, timeline: extraction.timeline },
+    {
+      headline: extraction.headline,
+      facts: extraction.facts,
+      timeline: extraction.timeline,
+      availability: extraction.availability,
+    },
     { publishIfGrounded: relay.status === "published", ai: ai ?? undefined },
   );
   if (!result.ok) {

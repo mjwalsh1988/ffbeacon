@@ -7,6 +7,11 @@
  * (scripts/backfill-relays.ts, discord: false). Nothing else inserts into
  * `relays`.
  *
+ * THE STATUS BADGE IS CHECKED TOO (./availability-evidence.ts). A value the post
+ * does not state is stored as "none"; it never holds the Relay back. The owner's
+ * own choice in the Relays manager (setRelayBadge) is kept as chosen, until the
+ * source post itself is edited: the post changed, so its new reading replaces it.
+ *
  * Order of operations, and why:
  *   1. Names are resolved (players, teams) because the grounding check needs
  *      them: "Eagles" is allowed when the post said "PHI" and the team matched.
@@ -29,6 +34,7 @@ import type { JsonColumn } from "@/lib/json-column";
 import { logBeaconBrief } from "@/lib/beacon-brief/ai";
 import { slugify } from "@/lib/beacon-brief/slug";
 import type { CategorizeResult, QueueJobPayload } from "@/lib/beacon-brief/types";
+import { availabilityIsStated } from "./availability-evidence";
 import { normalizeRelayExtraction } from "./extract";
 import { playersInCard } from "./card-names";
 import {
@@ -42,6 +48,7 @@ import {
 import {
   RELAY_HEADLINE_MIN,
   parseRelayFacts,
+  type RelayAvailability,
   type RelayExtraction,
   type RelayFact,
   type RelayRow,
@@ -113,7 +120,7 @@ async function loadReferenceNames(
   admin: Admin,
   playerIds: string[],
   teamIds: string[],
-): Promise<{ playerNames: string[]; teamNames: string[]; primaryPlayerId: string | null }> {
+): Promise<{ playerNames: string[]; teamNames: string[]; primaryPlayerId: string | null; primaryPlayerNames: string[] }> {
   const [players, teams] = await Promise.all([
     playerIds.length > 0
       ? admin
@@ -126,15 +133,17 @@ async function loadReferenceNames(
       : Promise.resolve({ data: [] as { id: string; name: string; abbreviation: string }[] }),
   ]);
   const playerNames: string[] = [];
+  const primaryPlayerNames: string[] = [];
   for (const p of players.data ?? []) {
     const name = p.full_name ?? `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim();
     if (name) playerNames.push(name);
+    if (name && p.id === playerIds[0]) primaryPlayerNames.push(name);
   }
   const teamNames: string[] = [];
   for (const t of teams.data ?? []) {
     teamNames.push(t.name, t.abbreviation);
   }
-  return { playerNames, teamNames, primaryPlayerId: playerIds[0] ?? null };
+  return { playerNames, teamNames, primaryPlayerId: playerIds[0] ?? null, primaryPlayerNames };
 }
 
 function quotedText(value: Json | null): string | null {
@@ -361,7 +370,7 @@ export async function settleRelayReview(
 }
 
 export interface RelayAssessment {
-  names: { playerNames: string[]; teamNames: string[]; primaryPlayerId: string | null };
+  names: Awaited<ReturnType<typeof loadReferenceNames>>;
   extraction: RelayExtraction;
   status: RelayStatus;
   statusReason: string | null;
@@ -369,6 +378,8 @@ export interface RelayAssessment {
   /** The address to build a slug from; empty when nothing safe names the Relay. */
   slugBase: string;
   tags: string[];
+  /** The model's status, when the post does not state it and it was removed. */
+  droppedAvailability: RelayAvailability | null;
 }
 
 /**
@@ -397,6 +408,14 @@ export async function assessRelay(admin: Admin, input: WriteRelayInput): Promise
 
   const extraction = extracted ?? fallbackExtraction(ai, ingestion.text);
   if (!extraction) return null;
+  const stated = availabilityIsStated(extraction.availability, {
+    text: post.text,
+    quotedText: post.quotedText,
+    retweetedText: post.retweetedText,
+    primaryPlayerNames: names.primaryPlayerNames,
+  });
+  const droppedAvailability = stated ? null : extraction.availability;
+  if (!stated) extraction.availability = "none";
   const grounding = await groundCard(admin, post, extraction, [ai.suggested_slug ?? "", ...(ai.tags ?? [])]);
   if (!extracted) {
     status = "hidden";
@@ -412,6 +431,7 @@ export async function assessRelay(admin: Admin, input: WriteRelayInput): Promise
     status,
     statusReason,
     failures,
+    droppedAvailability,
     ...groundedAddressAndTags(grounding.post, ai, extraction.headline, grounding.lookedUp),
   };
 }
@@ -440,7 +460,7 @@ export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<
   if (!assessed) {
     throw new Error(`relay: no usable headline for ingestion ${ingestion.id}`);
   }
-  const { names, extraction, status, statusReason, failures, slugBase, tags } = assessed;
+  const { names, extraction, status, statusReason, failures, slugBase, tags, droppedAvailability } = assessed;
 
   const postedAt = sourcePostedAt(ingestion);
   const week = assignRelayWeek(input.nflState, postedAt);
@@ -513,6 +533,14 @@ export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<
     }
   }
   const relayId = inserted.id;
+  if (droppedAvailability) {
+    await logBeaconBrief(admin, {
+      stage: "categorize",
+      level: "info",
+      ingestionId: ingestion.id,
+      message: `relay ${relayId}: status ${droppedAvailability} dropped, the post does not state it`,
+    });
+  }
 
   // The join rows are what the player and team feeds read, so a silent failure
   // here is a Relay that exists and is unreachable from either archive.
@@ -636,12 +664,13 @@ export async function loadRelayForIngestion(admin: Admin, ingestionId: string): 
 /** Player and team names for a stored Relay, for re-grounding an edit. */
 async function namesForRelay(admin: Admin, relayId: string) {
   const [{ data: rp }, { data: rt }] = await Promise.all([
-    admin.from("relay_players").select("player_id").eq("relay_id", relayId),
+    admin.from("relay_players").select("player_id, is_primary").eq("relay_id", relayId),
     admin.from("relay_teams").select("team_id").eq("relay_id", relayId),
   ]);
   return loadReferenceNames(
     admin,
-    (rp ?? []).map((r) => r.player_id),
+    // The primary first: loadReferenceNames takes the first id as the primary.
+    [...(rp ?? [])].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)).map((r) => r.player_id),
     (rt ?? []).map((r) => r.team_id),
   );
 }
@@ -650,6 +679,11 @@ export interface RelayTextEdit {
   headline: string;
   facts: RelayFact[];
   timeline: string | null;
+  /**
+   * Passed only by the native-edit path, with the fresh classify result: it is
+   * checked against the edited post like a new one. Left out, the badge stays.
+   */
+  availability?: RelayAvailability;
 }
 
 /**
@@ -701,7 +735,7 @@ export async function updateRelayText(
     kind: relay.kind,
     facts: edit.facts,
     timeline: edit.timeline,
-    availability: relay.availability ?? "none",
+    availability: edit.availability ?? relay.availability ?? "none",
   });
   if (!normalized) {
     return { ok: false, status: relay.status as RelayStatus, failures: [], error: `The headline must be at least ${RELAY_HEADLINE_MIN} characters.` };
@@ -721,6 +755,20 @@ export async function updateRelayText(
     normalized,
   );
 
+  const badge =
+    edit.availability === undefined
+      ? {}
+      : {
+          availability: availabilityIsStated(normalized.availability, {
+            text: ingestion.text,
+            quotedText: quotedText(ingestion.quoted),
+            retweetedText: quotedText(ingestion.retweeted),
+            primaryPlayerNames: names.primaryPlayerNames,
+          })
+            ? normalized.availability
+            : "none",
+        };
+
   const nextStatus: RelayStatus = grounding.ok
     ? opts.publishIfGrounded
       ? "published"
@@ -739,6 +787,7 @@ export async function updateRelayText(
       headline: normalized.headline,
       facts: normalized.facts as unknown as JsonColumn,
       timeline: normalized.timeline,
+      ...badge,
       status: nextStatus,
       status_reason: grounding.ok ? (nextStatus === "hidden" ? relay.status_reason : null) : "grounding",
       updated_at: new Date().toISOString(),
@@ -815,6 +864,28 @@ export async function updateRelayText(
     ...(note ? { note } : {}),
     ...(warning ? { warning } : {}),
   };
+}
+
+/**
+ * Set or remove a Relay's status badge and nothing else: no grounding check, no
+ * change of status, headline or time, no Discord job and no email. An edit
+ * through updateRelayText can hide a published report, so the badge does not go
+ * that way. The caller checks the admin.
+ */
+export async function setRelayBadge(
+  admin: Admin,
+  relayId: string,
+  availability: RelayAvailability,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await admin
+    .from("relays")
+    .update({ availability })
+    .eq("id", relayId)
+    .neq("status", "retracted")
+    .select("id")
+    .maybeSingle();
+  if (error) return { ok: false, error: error.message };
+  return data ? { ok: true } : { ok: false, error: "Relay not found, or it is retracted." };
 }
 
 /**

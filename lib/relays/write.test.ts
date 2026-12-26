@@ -11,7 +11,7 @@ vi.mock("@/lib/beacon-brief/ai", () => ({ logBeaconBrief: async () => {} }));
 
 import { bustMemo } from "@/lib/memo-ttl";
 import type { CategorizeResult } from "@/lib/beacon-brief/types";
-import { assessRelay, setRelayStatus, updateRelayText, writeRelay } from "./write";
+import { assessRelay, setRelayBadge, setRelayStatus, updateRelayText, writeRelay } from "./write";
 
 const table = (name: string) => (state.tables[name] ??= []);
 
@@ -41,6 +41,7 @@ function fakeAdmin() {
       update: (v: Row) => ((op = "update"), (values = v), q),
       upsert: (v: Row) => ((op = "upsert"), (values = v), q),
       eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), q),
+      neq: (k: string, v: unknown) => (filters.push((r) => r[k] !== v), q),
       in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), q),
       single: async () => run(true),
       maybeSingle: async () => run(true),
@@ -210,5 +211,69 @@ describe("a held Relay published for the first time", () => {
     Object.assign(table("relays")[0], { headline: GOOD, facts: [{ label: "Jalin Hyatt", value: "11th game with 100 Rec yds" }] });
     expect((await setRelayStatus(fakeAdmin(), relay.id as string, "published", null)).ok).toBe(false);
     expect(table("relays")[0].status).toBe("hidden");
+  });
+});
+
+describe("the status badge", () => {
+  const said = (headline: string, availability: string) =>
+    ({
+      suggested_slug: "",
+      tags: [],
+      players: ["Jaxon Smith-Njigba"],
+      relay: { headline, facts: [], timeline: null, kind: "other", availability },
+    }) as never;
+  beforeEach(() => {
+    table("players").push({ id: "jsn", full_name: "Jaxon Smith-Njigba", search_name: "jaxon smithnjigba" });
+  });
+  const post = (text: string, availability: string) => {
+    const base = input(GOOD, said(GOOD, availability)) as unknown as { ingestion: Row };
+    const refs = { categoryId: null, playerIds: ["jsn"], teamIds: [] };
+    return { ...(base as object), refs, ingestion: { ...base.ingestion, text } } as never;
+  };
+
+  it("is stored as none when the post does not state it, and the Relay still publishes", async () => {
+    const res = await writeRelay(fakeAdmin(), post(TEXT, "out"));
+    expect(res.status).toBe("published");
+    expect(table("relays")[0]).toMatchObject({ availability: "none" });
+  });
+
+  it("is kept when the post states it", async () => {
+    await writeRelay(fakeAdmin(), post(`${TEXT}. Jaxon Smith-Njigba did not practice today.`, "practice_dnp"));
+    expect(table("relays")[0]).toMatchObject({ availability: "practice_dnp" });
+  });
+
+  /** A stored Relay showing "questionable", with its edited post. */
+  async function stored(text: string) {
+    table("news_ingestions").push({ id: "i", text, quoted: null, retweeted: null, ai_result: {} });
+    await writeRelay(fakeAdmin(), post(TEXT, "none"));
+    Object.assign(table("relays")[0], { availability: "questionable" });
+    return table("relays")[0].id as string;
+  }
+  const edit = { headline: GOOD, facts: [], timeline: null };
+  const opts = { publishIfGrounded: true, discord: false };
+
+  it("follows a native edit, checked against the edited post", async () => {
+    const id = await stored(`${TEXT}. Jaxon Smith-Njigba is listed as doubtful.`);
+    await updateRelayText(fakeAdmin(), id, { ...edit, availability: "doubtful" }, opts);
+    expect(table("relays")[0]).toMatchObject({ availability: "doubtful" });
+    await updateRelayText(fakeAdmin(), id, { ...edit, availability: "out" }, opts);
+    expect(table("relays")[0]).toMatchObject({ availability: "none" });
+  });
+
+  it("stays as it is on the owner's text edit", async () => {
+    const id = await stored(TEXT);
+    await updateRelayText(fakeAdmin(), id, edit, opts);
+    expect(table("relays")[0]).toMatchObject({ availability: "questionable" });
+  });
+
+  it("can be changed alone, without touching the Relay or queuing anything", async () => {
+    const id = await stored(TEXT);
+    Object.assign(table("relays")[0], { status: "hidden", updated_at: "before" });
+    expect(await setRelayBadge(fakeAdmin(), id, "sidelined")).toEqual({ ok: true });
+    expect(table("relays")[0]).toMatchObject({ availability: "sidelined", status: "hidden", updated_at: "before" });
+    expect(table("beacon_brief_queue")).toHaveLength(0);
+    Object.assign(table("relays")[0], { status: "retracted" });
+    expect((await setRelayBadge(fakeAdmin(), id, "none")).ok).toBe(false);
+    expect(table("relays")[0]).toMatchObject({ availability: "sidelined" });
   });
 });

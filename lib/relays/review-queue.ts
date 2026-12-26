@@ -77,7 +77,7 @@ export async function loadRelayReviewQueue(admin: Admin): Promise<RelayAdminRow[
   const { data: relays } = await admin
     .from("relays")
     .select(
-      "id, slug, headline, kind, season, week, status, status_reason, source_handle, source_url, source_posted_at, facts, timeline, brief_id, updated_at",
+      "id, slug, headline, kind, season, week, status, status_reason, source_handle, source_url, source_posted_at, facts, timeline, brief_id, updated_at, availability",
     )
     .in("id", [...byRelay.keys()]);
 
@@ -108,6 +108,7 @@ export async function loadRelayReviewQueue(admin: Admin): Promise<RelayAdminRow[
       timeline: r.timeline,
       briefId: r.brief_id,
       updatedAt: r.updated_at,
+      availability: r.availability,
       review: {
         heldAt: mod.created_at,
         postText: ing?.text ?? "",

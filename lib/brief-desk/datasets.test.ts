@@ -6,6 +6,7 @@ import {
   buildBoxScoreLinesDataset,
   snapPercent,
   buildInjuryTimelineDataset,
+  waiverExclusions,
   buildTopScorersDataset,
   buildValueMoversByFormatDataset,
   buildValueMoversDataset,
@@ -575,5 +576,45 @@ describe("buildAllDatasets", () => {
       computedAt: AT,
     });
     expect(Object.keys(out).sort()).toEqual(["injury_timeline", "value_movers_by_format", "value_movers_down", "value_movers_up", "week_stat_tiles"]);
+  });
+});
+
+describe("status badges in the weekly Brief", () => {
+  const at = (day: number) => `2026-09-${String(day).padStart(2, "0")}T12:00:00.000Z`;
+  const report = (id: string, availability: string, player: string, day: number, extra: Partial<DatasetRelay> = {}) =>
+    relay(id, { kind: "injury", availability, players: [player], source_posted_at: at(day), headline: `Headline ${id}`, ...extra });
+  const timeline = (relays: DatasetRelay[]) => buildInjuryTimelineDataset(relays, players, 2, "now");
+  const listed = (relays: DatasetRelay[]) => timeline(relays).rows.map((r) => [r.player_id, r.availability, r.later_report]);
+
+  it("neither lists nor clears on a practice report, and names it beside the row", () => {
+    expect(listed([report("a", "practice_dnp", "p1", 9)])).toEqual([]);
+    expect(listed([report("a", "out", "p1", 9), report("b", "practice_limited", "p1", 10)])).toEqual([["p1", "out", "Headline b"]]);
+    expect(listed([report("a", "out", "p1", 9), report("b", "none", "p1", 10)])).toEqual([["p1", "out", "Headline b"]]);
+  });
+
+  it("clears out on a full practice or a later activation, and keeps a reserve list or a lost season", () => {
+    expect(listed([report("a", "out", "p1", 9), report("b", "practice_full", "p1", 10)])).toEqual([]);
+    expect(listed([report("a", "sidelined", "p1", 9), report("b", "activated", "p1", 10)])).toEqual([]);
+    for (const kept of ["ir", "pup", "out_season", "return_designated"]) {
+      expect(listed([report("a", kept, "p1", 9), report("b", "practice_full", "p1", 10)])).toEqual([["p1", kept, "Headline b"]]);
+    }
+  });
+
+  it("marks a lost season as season ending, with no return week", () => {
+    const [row] = timeline([report("a", "out_season", "p1", 9)]).rows;
+    expect(row).toMatchObject({ season_ending: "yes", no_timeline: "no", expected_return_week: null });
+  });
+
+  it("keeps an injured player out of the waiver targets until a report clears him", () => {
+    const relays = [
+      report("a", "none", "p1", 9),
+      report("b", "none", "p2", 9),
+      report("c", "active", "p2", 10),
+      report("d", "questionable", "p3", 9),
+      report("e", "out", "p4", 9),
+      report("f", "practice_full", "p5", 8),
+      report("g", "practice_dnp", "p5", 9),
+    ];
+    expect([...waiverExclusions(relays, timeline(relays))].sort()).toEqual(["p1", "p3", "p4", "p5"]);
   });
 });

@@ -9,6 +9,7 @@
  */
 
 import type { Database } from "@/lib/database.types";
+import { easternParts } from "./eastern-time";
 
 export const RELAY_KINDS = [
   "injury",
@@ -36,9 +37,85 @@ export const RELAY_AVAILABILITIES = [
   "traded",
   "suspended",
   "waived",
+  "no_designation",
+  "questionable_return",
+  "practice_dnp",
+  "practice_limited",
+  "practice_full",
+  "activated",
+  "elevated",
+  "return_designated",
+  "out_season",
+  "sidelined",
   "none",
 ] as const;
 export type RelayAvailability = (typeof RELAY_AVAILABILITIES)[number];
+
+/** The badge text for each value, on the site and in the admin. */
+export const RELAY_AVAILABILITY_LABELS: Record<Exclude<RelayAvailability, "none">, string> = {
+  out: "Out",
+  doubtful: "Doubtful",
+  questionable: "Questionable",
+  active: "Active",
+  no_designation: "No injury designation",
+  questionable_return: "Questionable to return",
+  practice_dnp: "Did not practice",
+  practice_limited: "Limited in practice",
+  practice_full: "Full practice",
+  activated: "Activated to roster",
+  elevated: "Elevated from practice squad",
+  return_designated: "Designated to return",
+  ir: "Injured reserve",
+  pup: "PUP list",
+  released: "Released",
+  signed: "Signed",
+  traded: "Traded",
+  suspended: "Suspended",
+  waived: "Waived",
+  out_season: "Out for the season",
+  sidelined: "Expected to miss time",
+};
+
+/** The values that are a team's official status for one game. Only these carry a week. */
+const GAME_DESIGNATIONS: ReadonlySet<string> = new Set([
+  "out",
+  "doubtful",
+  "questionable",
+  "active",
+  "no_designation",
+]);
+
+/** The label of a stored value, or null for none and for a word this code does not know. */
+export function relayAvailabilityLabel(availability: string | null | undefined): string | null {
+  if (!availability || !Object.hasOwn(RELAY_AVAILABILITY_LABELS, availability)) return null;
+  return RELAY_AVAILABILITY_LABELS[availability as keyof typeof RELAY_AVAILABILITY_LABELS];
+}
+
+/**
+ * A Relay's week runs to Tuesday 9 AM Eastern, so a Monday post about next
+ * Sunday carries last week's number. A post from Monday before 6 PM or Tuesday
+ * before 9 AM Eastern therefore shows its status without a week.
+ */
+function weekIsInDoubt(postedAt: string): boolean {
+  if (Number.isNaN(new Date(postedAt).getTime())) return true;
+  const { weekday, hour } = easternParts(postedAt);
+  return (weekday === 1 && hour < 18) || (weekday === 2 && hour < 9);
+}
+
+/**
+ * The one status badge of a Relay, as one string, or null when it has none. A
+ * game status reads "Out, Week 16"; every other status stands alone.
+ */
+export function relayStatusBadge(
+  availability: string | null | undefined,
+  week: number | null,
+  postedAt: string,
+): string | null {
+  const label = relayAvailabilityLabel(availability);
+  if (!label) return null;
+  if (week === null || !GAME_DESIGNATIONS.has(availability as string) || weekIsInDoubt(postedAt)) return label;
+  return `${label}, Week ${week}`;
+}
 
 export const RELAY_STATUSES = ["published", "hidden", "retracted"] as const;
 export type RelayStatus = (typeof RELAY_STATUSES)[number];

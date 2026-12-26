@@ -2,16 +2,21 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { editRelay, hideRelay, publishRelayAnyway, retractRelay, unhideRelay } from "@/app/admin/brief-desk/actions";
+import { editRelay, hideRelay, publishRelayAnyway, retractRelay, saveRelayBadge, unhideRelay } from "@/app/admin/brief-desk/actions";
 import type { GroundingFailure } from "@/lib/relays/grounding";
 import {
+  RELAY_AVAILABILITIES,
+  RELAY_AVAILABILITY_LABELS,
   RELAY_FACT_LABEL_MAX,
   RELAY_FACT_VALUE_MAX,
   RELAY_HEADLINE_MAX,
   RELAY_HEADLINE_MIN,
   RELAY_KIND_LABELS,
   RELAY_MAX_FACTS,
+  isRelayAvailability,
   isRelayKind,
+  relayAvailabilityLabel,
+  type RelayAvailability,
   type RelayFact,
 } from "@/lib/relays/types";
 import { formatEastern } from "@/lib/datetime";
@@ -33,6 +38,8 @@ export interface RelayAdminRow {
   timeline: string | null;
   briefId: string | null;
   updatedAt: string;
+  /** The stored status badge value; null and "none" are no badge. */
+  availability: string | null;
   /**
    * Present when the Relay is waiting for the owner's review: it failed the
    * grounding check and nobody has decided it yet. Carries what the owner needs
@@ -205,6 +212,7 @@ function EditPanel({
   relay,
   panelId,
   onDone,
+  onBadge,
   onCancel,
 }: {
   relay: RelayAdminRow;
@@ -214,6 +222,8 @@ function EditPanel({
     okMsg: string,
     failures: GroundingFailure[],
   ) => void;
+  /** Said after the badge alone was saved, or could not be. */
+  onBadge: (res: { ok: boolean; error?: string }, okMsg: string) => void;
   onCancel: () => void;
 }) {
   const id = useId();
@@ -225,6 +235,8 @@ function EditPanel({
     return list;
   });
   const [timeline, setTimeline] = useState(relay.timeline ?? "");
+  const storedBadge: RelayAvailability = isRelayAvailability(relay.availability) ? relay.availability : "none";
+  const [badge, setBadge] = useState<RelayAvailability>(storedBadge);
   const [error, setError] = useState<string | null>(null);
   const [failures, setFailures] = useState<GroundingFailure[]>([]);
   const [pending, startTransition] = useTransition();
@@ -237,6 +249,22 @@ function EditPanel({
     headlineRef.current?.focus();
   }, []);
 
+  /** Writes the badge and nothing else; returns false when it was not saved. */
+  const saveBadge = async (textFollows = false): Promise<boolean> => {
+    const res = await answerOr(() => saveRelayBadge(relay.id, badge), LOST_SAVE);
+    // Ahead of a text save, only a failure is reported: that save says the rest
+    // and keeps the form open when the check fails.
+    if (!(textFollows && res.ok)) onBadge(res, badge === "none" ? "Badge removed." : "Badge saved.");
+    return res.ok;
+  };
+
+  // With only the badge changed, the main button must not run the text edit,
+  // which can hide a published Relay or publish a hidden one.
+  const textUnchanged = () =>
+    headline === relay.headline &&
+    timeline === (relay.timeline ?? "") &&
+    JSON.stringify(facts.filter((f) => f.label || f.value)) === JSON.stringify(relay.facts.slice(0, RELAY_MAX_FACTS));
+
   return (
     <form
       id={panelId}
@@ -244,12 +272,17 @@ function EditPanel({
       onSubmit={(e) => {
         e.preventDefault();
         const h = headline.trim();
+        if (badge !== storedBadge && textUnchanged()) {
+          startTransition(async () => void (await saveBadge()));
+          return;
+        }
         if (h.length < RELAY_HEADLINE_MIN) {
           setError(`The headline must be at least ${RELAY_HEADLINE_MIN} characters.`);
           return;
         }
         setError(null);
         startTransition(async () => {
+          if (badge !== storedBadge && !(await saveBadge(true))) return;
           const res = await answerOr(
             () =>
               editRelay(relay.id, {
@@ -314,6 +347,33 @@ function EditPanel({
         Timeline (optional)
       </label>
       <input id={`${id}-t`} className={inputClass} value={timeline} onChange={(e) => setTimeline(e.target.value)} />
+      <label htmlFor={`${id}-b`} className="block text-sm font-medium text-ink">
+        Status badge
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          id={`${id}-b`}
+          className="ss-field"
+          aria-describedby={`${id}-b-help`}
+          value={badge}
+          onChange={(e) => setBadge(e.target.value as RelayAvailability)}
+        >
+          <option value="none">No badge</option>
+          {RELAY_AVAILABILITIES.map((value) =>
+            value === "none" ? null : (
+              <option key={value} value={value}>
+                {RELAY_AVAILABILITY_LABELS[value]}
+              </option>
+            ),
+          )}
+        </select>
+        <button type="button" className={btnClass} disabled={pending} onClick={() => startTransition(async () => void (await saveBadge()))}>
+          Save badge
+        </button>
+      </div>
+      <p id={`${id}-b-help`} className="text-xs text-ink-subtle">
+        Save badge changes the badge alone. Nothing is published, hidden or sent to Discord.
+      </p>
       <p className="text-xs text-ink-subtle">
         Every number and name must appear in the source post. Saving re-runs that check; a miss keeps it hidden and lists what failed. A pass publishes the Relay and updates its Discord card. With no card yet, one is sent, but a post over 24 hours old gets one only if the report was never public.
       </p>
@@ -423,6 +483,9 @@ function RelayRow({
         </span>
         <span className="text-ink-muted">{kindLabel}</span>
         <span className="text-ink-subtle">{weekLabel(relay.week, relay.season)}</span>
+        {relayAvailabilityLabel(relay.availability) ? (
+          <span className="text-ink-muted">{`Badge: ${relayAvailabilityLabel(relay.availability)}`}</span>
+        ) : null}
       </div>
       <p id={`${rowId}-headline`} className="mt-2 font-medium text-ink">{relay.headline}</p>
       {relay.statusReason ? (
@@ -606,6 +669,11 @@ function RelayRow({
             setLastFailures(failures);
             announce(res, okMsg);
             if (res.ok && failures.length === 0) setPanel(null);
+          }}
+          onBadge={(res, okMsg) => {
+            announce(res, okMsg);
+            // Left open, the next press of Save would run the text edit.
+            if (res.ok) setPanel(null);
           }}
           onCancel={cancelPanel}
         />

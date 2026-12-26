@@ -2,8 +2,8 @@
  * injury_timeline: one marker per player at the expected return week, drawn
  * with chart-kit's scale, and the players whose report gave no timeline
  * listed under it in words. The SVG is aria-hidden; the summary says who is
- * back when; the table carries every row including the status and the
- * timeline text as reported.
+ * back when; the table carries every row including the status, the date of the
+ * report, the timeline text as reported and any newer headline.
  *
  * Server component.
  */
@@ -12,6 +12,8 @@ import Link from "next/link";
 import { ChartEmpty, ChartFigure, DataTable, makeScale, markerPath, SERIES_A, Td, Th } from "@/components/chart-kit";
 import type { BundleDataset } from "@/lib/brief-desk/types";
 import { readNumber, readPlayer, readText } from "@/lib/brief-desk/dataset-read";
+import { formatEasternDate } from "@/lib/datetime";
+import { relayAvailabilityLabel } from "@/lib/relays/types";
 import { BLOCK_LINK_CLASS, DatasetFooter } from "./block-shell";
 
 const RETURN_KEYS = ["expected_return_week", "return_week", "expected_week"];
@@ -34,6 +36,9 @@ export type TimelineRow = {
   timeline: string | null;
   returnWeek: number | null;
   relaySlug: string | null;
+  /** Absent from editions stored before these were shown. */
+  reportedAt?: string | null;
+  laterReport?: string | null;
 };
 
 export function readTimelineRows(dataset: BundleDataset): TimelineRow[] {
@@ -49,6 +54,8 @@ export function readTimelineRows(dataset: BundleDataset): TimelineRow[] {
       timeline: readText(row, TIMELINE_KEYS),
       returnWeek: wk !== null && wk >= 1 && wk <= 22 ? Math.round(wk) : null,
       relaySlug: readText(row, RELAY_SLUG_KEYS),
+      reportedAt: readText(row, ["reported_at"]),
+      laterReport: readText(row, ["later_report"]),
     };
   });
 }
@@ -65,12 +72,9 @@ function playerCell(r: TimelineRow, standalone = false) {
 }
 
 /** How a status reads as a group heading, most serious first. */
-const STATUS_GROUPS: Array<{ key: string; label: string }> = [
-  { key: "ir", label: "Injured reserve" },
-  { key: "pup", label: "PUP list" },
-  { key: "out", label: "Out" },
-  { key: "doubtful", label: "Doubtful" },
-];
+const STATUS_GROUPS = ["out_season", "ir", "pup", "out", "sidelined", "doubtful", "return_designated"].map(
+  (key) => ({ key, label: relayAvailabilityLabel(key) as string }),
+);
 
 /**
  * The reports that gave no return week, as a compact grid grouped by status
@@ -177,6 +181,8 @@ export function InjuryTimelineBlock({
   const rows = readTimelineRows(dataset);
   const dated = rows.filter((r) => r.returnWeek !== null).sort((a, b) => (a.returnWeek as number) - (b.returnWeek as number) || a.name.localeCompare(b.name));
   const undated = rows.filter((r) => r.returnWeek === null);
+  const anyReported = rows.some((r) => r.reportedAt);
+  const anyLater = rows.some((r) => r.laterReport);
 
   const weeks = dated.map((r) => r.returnWeek as number);
   const minWeek = weeks.length ? Math.min(...weeks) : 1;
@@ -214,8 +220,10 @@ export function InjuryTimelineBlock({
                 <Th>Player</Th>
                 <Th>Team</Th>
                 <Th>Status</Th>
+                {anyReported && <Th>Reported</Th>}
                 <Th>Timeline as reported</Th>
                 <Th numeric>Expected return</Th>
+                {anyLater && <Th>Later report</Th>}
               </>
             }
           >
@@ -223,9 +231,12 @@ export function InjuryTimelineBlock({
               <tr key={`${r.slug ?? r.name}-${i}`}>
                 <Td>{playerCell(r)}</Td>
                 <Td>{r.team ?? "n/a"}</Td>
-                <Td>{r.status ?? "n/a"}</Td>
+                {/* A word this code does not know is shown as it is stored. */}
+                <Td>{relayAvailabilityLabel(r.status) ?? r.status ?? "n/a"}</Td>
+                {anyReported && <Td>{formatEasternDate(r.reportedAt)}</Td>}
                 <Td>{r.timeline ?? "No timeline given"}</Td>
                 <Td numeric>{r.returnWeek !== null ? `Week ${r.returnWeek}` : "n/a"}</Td>
+                {anyLater && <Td>{r.laterReport ?? "None"}</Td>}
               </tr>
             ))}
           </DataTable>

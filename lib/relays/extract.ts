@@ -74,7 +74,7 @@ NEVER CORRECT. Do not fix what looks like a typo in a name, a number or a team. 
 
 NEVER COMBINE. A place is not a team. When the post says a team is playing in, at or against a city, keep the team and the city apart as the post does: "Chargers" and "in Buffalo" never become "Buffalo Chargers". Put a city in front of a team name only when the post writes those two words together. The same goes for people: a detail the post gives about one player (his team, his game, his injury, his contract) is never moved onto another player it mentions. If the post does not say which team a second player is on, the relay does not say it either. A relay carrying a team name that does not exist is held back from Discord automatically, so a relay that combines is a relay nobody sees.
 
-headline: 40 to 220 characters. One or two sentences stating what happened, naming the player or team as the post names them. No opinion, no consequence, no "reports" or "sources say" (the card credits the source underneath), no hashtags, no quotation of the reporter.
+headline: 40 to 220 characters. One or two sentences stating what happened, naming the player or team as the post names them. No opinion, no consequence, no "reports" or "sources say" (the card credits the source underneath), no hashtags, no quotation of the reporter. Use the post's own word for a practice report: a player who did not practice is never "ruled out".
 
 KEEP THE TIME FRAME. When the post says it is looking back at, recapping or revisiting an earlier event, or places the event in the past (this off-season, last year, in March), the headline says so in the post's own words. An old event is never written as though it just happened.
 
@@ -90,7 +90,35 @@ For a trade, write one fact per team. The label is the team as the post names it
 
 timeline: the availability window in the post's own words, or null.
 
-availability: one of out, doubtful, questionable, active, ir, pup, released, signed, traded, suspended, waived, none. Choose none unless the post states the status.
+availability: one value for the player the headline is about, chosen only from what the post says. A practice report, a roster move and a game status are three different things. Never turn one into another. When the post does not state one of these, or you are unsure, choose none. None is a good answer and a common one.
+
+Game status, only when the post gives the team's official status for a game:
+out: ruled out, listed as out, downgraded to out, or inactive.
+doubtful: listed as doubtful.
+questionable: listed as questionable for a game.
+active: officially active on game day, on the actives list.
+no_designation: no injury designation or game status, or off the injury report.
+questionable_return: questionable, doubtful or probable to return to a game being played now.
+
+Practice, when the post reports practice and gives no game status:
+practice_dnp: did not practice, or a non-participant, for a practice that has taken place.
+practice_limited: a limited participant.
+practice_full: a full participant.
+
+Roster move, when that is the news:
+activated: activated from injured reserve, PUP or another list, or to the 53-man roster. The move has been made or is being made today. Not a plan, a hope or a date ahead. This is not active.
+elevated: elevated from the practice squad. This is not active.
+return_designated: designated to return, or the practice window opened.
+ir: placed on or remaining on injured reserve. Not a player who might go there.
+pup: on the physically unable to perform list.
+released, waived, signed, traded, suspended: the move has happened or is agreed. A player claimed off waivers is signed.
+
+Length of an absence, when the post states it and gives no game status or roster move:
+out_season: his season is over. The post states it as fact. Not when it is feared, believed, expected, likely or almost certain.
+sidelined: he will miss a stated game or a stated number of games or weeks, is out indefinitely, or the team or a coach says he will not play and there is no official game status. That is never out.
+A player called week to week or day to day is none.
+
+Choose none for a player who left a game, was carted off, is having tests or surgery, has replaced someone, will start, is expected to play or is called good to go, unless the post also states one of the values above. Missing practice is never out. Being ruled out of practice is practice_dnp. Joining the 53-man roster is never active.
 
 When a post covers more than one player, the headline names the primary subject and facts may name the others under the label Also.
 

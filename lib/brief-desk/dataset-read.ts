@@ -35,7 +35,8 @@
  *                           opponent, then the same stat columns
  *   injury_timeline         player_id, name, slug, position, team,
  *                           availability, relay_id, relay_slug, reported_at,
- *                           timeline, timeline_class, weeks_min, weeks_max,
+ *                           later_report (a newer headline that left the row
+ *                           as it was, or null), timeline, timeline_class, weeks_min, weeks_max,
  *                           earliest_return_week, expected_return_week (null
  *                           when no timeline was given), season_ending,
  *                           no_timeline ("yes" or "no")
@@ -256,6 +257,8 @@ const COLUMN_LABELS: Record<string, string> = {
   idp_def_td: "Defensive TD",
   def_snap_pct: "Defensive snap %",
   availability: "Status",
+  reported_at: "Reported",
+  later_report: "Later report",
   timeline: "Timeline",
   expected_return_week: "Expected return",
   add_rate: "Add rate",

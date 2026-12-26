@@ -3,12 +3,25 @@ import { act, createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const { unhideRelay, publishRelayAnyway } = vi.hoisted(() => ({ unhideRelay: vi.fn(), publishRelayAnyway: vi.fn() }));
-vi.mock("@/app/admin/brief-desk/actions", () => ({ unhideRelay, publishRelayAnyway }));
+const { unhideRelay, publishRelayAnyway, saveRelayBadge, editRelay } = vi.hoisted(() => ({
+  unhideRelay: vi.fn(),
+  publishRelayAnyway: vi.fn(),
+  saveRelayBadge: vi.fn(),
+  editRelay: vi.fn(),
+}));
+vi.mock("@/app/admin/brief-desk/actions", () => ({ unhideRelay, publishRelayAnyway, saveRelayBadge, editRelay }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("next/link", () => ({ default: "a" }));
 
 const { RelaysManager } = await import("./relays-manager");
+
+// React reads a select's options, which the fake DOM does not keep.
+Object.defineProperty(Object.getPrototypeOf(fakeDocument.createElement("select")), "options", {
+  configurable: true,
+  get(this: FakeElement) {
+    return this.querySelectorAll("option");
+  },
+});
 
 let unmount: (() => Promise<void>) | null = null;
 afterEach(async () => {
@@ -54,6 +67,7 @@ const relay = {
   timeline: null,
   briefId: null,
   updatedAt: "2026-12-25T00:00:00Z",
+  availability: "out",
 };
 
 it.each([
@@ -71,4 +85,19 @@ it.each([
   const message = container.querySelector("[role=status]");
   expect(message?.textContent).toBe(said);
   expect(fakeDocument.activeElement).toBe(message);
+});
+
+it("saves the badge alone, without running the text edit", async () => {
+  saveRelayBadge.mockResolvedValue({ ok: true });
+  const container = await mount(createElement(RelaysManager, { relays: [relay] }));
+  expect(container.textContent).toContain("Badge: Out");
+  await press(container, "Edit");
+  expect(container.textContent).toContain("Status badge");
+  expect(container.textContent).toContain("No badge");
+  await press(container, "Save badge");
+  expect(saveRelayBadge).toHaveBeenCalledWith("r", "out");
+  expect(editRelay).not.toHaveBeenCalled();
+  expect(container.querySelector("[role=status]")?.textContent).toBe("Badge saved.");
+  // Closed, so the next press cannot run the text edit on an unchanged form.
+  expect(container.textContent).not.toContain("Save badge");
 });

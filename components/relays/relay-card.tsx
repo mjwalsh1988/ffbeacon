@@ -3,7 +3,7 @@
  *
  * Semantic shape, per docs/beacon-brief/relays-and-briefs-plan.md section 6.2:
  * an <article> labeled by its own heading, a header row of text chips (kind,
- * week, availability, "Update" when it follows an earlier Relay), the facts as
+ * one status badge or else the week, "Update" when it follows an earlier Relay), the facts as
  * a <dl>, player and team pills as real links, and a footer carrying the
  * original-report credit with a real link and the permalink. Nothing visible
  * is aria-hidden; the kind icon is decorative and the chip beside it carries
@@ -31,7 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
-import { RELAY_KIND_LABELS, type RelayAvailability, type RelayKind } from "@/lib/relays/types";
+import { RELAY_KIND_LABELS, relayStatusBadge, type RelayKind } from "@/lib/relays/types";
 import type { RelayCardData } from "@/lib/relays/load";
 
 const KIND_ICONS: Record<RelayKind, LucideIcon> = {
@@ -45,21 +45,6 @@ const KIND_ICONS: Record<RelayKind, LucideIcon> = {
   draft: Users,
   legal: Gavel,
   other: Newspaper,
-};
-
-const AVAILABILITY_LABELS: Record<RelayAvailability, string> = {
-  out: "Out",
-  doubtful: "Doubtful",
-  questionable: "Questionable",
-  active: "Active",
-  ir: "Injured reserve",
-  pup: "PUP list",
-  released: "Released",
-  signed: "Signed",
-  traded: "Traded",
-  suspended: "Suspended",
-  waived: "Waived",
-  none: "",
 };
 
 const chipShape = "ss-tag inline-flex items-center gap-1.5 uppercase";
@@ -102,10 +87,9 @@ export function RelayCard({
   const headingId = `relay-${relay.id}-headline`;
   const Icon = KIND_ICONS[relay.kind];
   const compact = variant === "compact";
-  const availability =
-    relay.availability && relay.availability !== "none"
-      ? AVAILABILITY_LABELS[relay.availability]
-      : null;
+  // One string: a game status carries its week, so no separate chip beside it
+  // can be read as part of the claim.
+  const badge = relayStatusBadge(relay.availability, relay.week, relay.sourcePostedAt);
   const facts = compact ? relay.facts.slice(0, COMPACT_FACTS) : relay.facts;
   const hiddenFacts = relay.facts.length - facts.length;
   const pills = [
@@ -126,12 +110,12 @@ export function RelayCard({
             <Icon aria-hidden="true" className="h-3.5 w-3.5" />
             {RELAY_KIND_LABELS[relay.kind]}
           </span>
-          {relay.week !== null && (
+          {relay.week !== null && !badge && (
             <span className={chipBase}>Week {relay.week}</span>
           )}
-          {availability && (
+          {badge && (
             <span className={`${chipBase} ss-tag-ink`}>
-              {availability}
+              {badge}
             </span>
           )}
           {relay.followsSlug && (

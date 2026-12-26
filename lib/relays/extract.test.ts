@@ -1,12 +1,15 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   RELAY_PROMPT_MARKER,
   RELAY_PROMPT_SECTION,
+  RELAY_SCHEMA_FRAGMENT,
   clampAtWord,
   normalizeRelayExtraction,
   withRelaySection,
 } from "./extract";
 import { checkRelayGrounding } from "./grounding";
+import { RELAY_AVAILABILITIES } from "./types";
 
 const CATEGORIZE = "Classify this post. Categories: {categories}.";
 
@@ -86,5 +89,25 @@ describe("normalizeRelayExtraction, headline clamping", () => {
     const relay = normalizeRelayExtraction({ headline, kind: "injury", facts: [], timeline: null, availability: "none" });
     expect(relay!.headline.length).toBeGreaterThanOrEqual(20);
     expect(relay!.headline.length).toBeLessThanOrEqual(240);
+  });
+});
+
+describe("the status wording", () => {
+  const values = RELAY_AVAILABILITIES.filter((v) => v !== "none");
+
+  it("names every value the answer may hold", () => {
+    for (const value of RELAY_AVAILABILITIES) expect(RELAY_PROMPT_SECTION).toMatch(new RegExp(`\\b${value}\\b`));
+    expect(RELAY_SCHEMA_FRAGMENT.properties.availability.enum).toEqual([...RELAY_AVAILABILITIES]);
+    expect(values).toHaveLength(21);
+  });
+
+  it("is what migration 0431 puts in the stored prompt, and 0430 allows the same values", () => {
+    const read = (name: string) => readFileSync(`supabase/migrations/${name}`, "utf8").replace(/\r\n/g, "\n");
+    const block = read("0431_relay_status_prompt.sql").split("$new$")[1];
+    expect(RELAY_PROMPT_SECTION).toContain(block);
+    const head = read("0431_relay_status_prompt.sql").split("$head$")[1];
+    expect(RELAY_PROMPT_SECTION).toContain(head);
+    const allowed = read("0430_relay_status_values.sql").split("availability in (")[1].match(/'[a-z_]+'/g);
+    expect(allowed?.map((v) => v.slice(1, -1)).sort()).toEqual([...RELAY_AVAILABILITIES].sort());
   });
 });

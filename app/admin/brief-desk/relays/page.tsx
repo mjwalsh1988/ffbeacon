@@ -73,7 +73,7 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
   // match" count below wrong; the join keeps the filter, the order, the range
   // and the exact count on the server.
   const columns =
-    "id, slug, headline, kind, season, week, status, status_reason, source_handle, source_url, source_posted_at, facts, timeline, brief_id, updated_at";
+    "id, slug, headline, kind, season, week, status, status_reason, source_handle, source_url, source_posted_at, facts, timeline, brief_id, updated_at, availability";
   let query = admin
     .from("relays")
     .select(teamId ? `${columns}, relay_teams!inner(team_id)` : columns, { count: "exact" });
@@ -93,7 +93,7 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
   type Row = Pick<
     Database["public"]["Tables"]["relays"]["Row"],
     | "id" | "slug" | "headline" | "kind" | "season" | "week" | "status" | "status_reason"
-    | "source_handle" | "source_url" | "source_posted_at" | "facts" | "timeline" | "brief_id" | "updated_at"
+    | "source_handle" | "source_url" | "source_posted_at" | "facts" | "timeline" | "brief_id" | "updated_at" | "availability"
   >;
   const rows: RelayAdminRow[] = ((data ?? []) as unknown as Row[]).map((r) => ({
     id: r.id,
@@ -111,6 +111,7 @@ export default async function BriefDeskRelaysPage({ searchParams }: { searchPara
     timeline: r.timeline,
     briefId: r.brief_id,
     updatedAt: r.updated_at,
+    availability: r.availability,
   }));
 
   return (
