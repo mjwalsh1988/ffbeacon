@@ -1,6 +1,18 @@
-import { describe, it, expect } from "vitest";
-import { deriveStatus, pickEligiblePositions, pickPrimaryPosition, slugifyPlayer } from "./sync-sleeper-players";
+import { describe, it, expect, vi } from "vitest";
+import {
+  deriveStatus,
+  pickEligiblePositions,
+  pickPrimaryPosition,
+  runSleeperPlayersSync,
+  slugifyPlayer,
+} from "./sync-sleeper-players";
 import type { SleeperPlayer } from "./sleeper";
+
+const dump = vi.hoisted(() => ({ players: {} as Record<string, unknown> }));
+vi.mock("./sleeper", async (original) => ({
+  ...(await original<object>()),
+  getSleeperPlayers: async () => dump.players,
+}));
 
 function player(p: Partial<SleeperPlayer>): SleeperPlayer {
   return { player_id: "1", first_name: "A", last_name: "B", ...p };
@@ -147,5 +159,57 @@ describe("pickEligiblePositions (IDP-111)", () => {
 
   it("upper-cases and de-duplicates", () => {
     expect(pickEligiblePositions(player({ fantasy_positions: ["db", "DB", "lb"] }), "DB")).toEqual(["DB", "LB"]);
+  });
+});
+
+describe("a player who has left the league", () => {
+  const gone = (id: string, extra: Partial<SleeperPlayer> = {}) =>
+    player({ player_id: id, position: "WR", active: false, team: null, status: "Inactive", ...extra });
+
+  /** Stored rows answer the first read; the upserted rows are collected. */
+  async function sync(stored: Array<Record<string, unknown>>) {
+    const written: Array<Record<string, unknown>> = [];
+    const client = {
+      from: () => {
+        const q: Record<string, unknown> = {
+          upsert: (rows: Array<Record<string, unknown>>) => (
+            written.push(...rows), Promise.resolve({ error: null })
+          ),
+          then: (resolve: (v: unknown) => unknown) => resolve({ data: stored, error: null }),
+        };
+        for (const op of ["select", "order", "range", "in", "overrideTypes"]) q[op] = () => q;
+        return q;
+      },
+    } as never;
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const result = await runSleeperPlayersSync(client);
+    return { result, written };
+  }
+
+  const row = (id: string, extra: Record<string, unknown>) => ({
+    sleeper_id: id,
+    slug: `a-b-${id}`,
+    team: null,
+    status: "inactive",
+    injury: null,
+    ...extra,
+  });
+
+  it("clears a stored player's team, status and injury", async () => {
+    dump.players = { "1": gone("1", { status: "Injured Reserve", injury_status: "IR" }) };
+    const { result, written } = await sync([row("1", { team: "BUF", status: "ir", injury: "IR" })]);
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({ slug: "a-b-1", team: null, status: "inactive" });
+    expect(written[0].metadata).toMatchObject({
+      sleeper: { injury_status: null, injury_status_as_sent: "IR" },
+    });
+    expect(result).toMatchObject({ departed: 1, withInjuryDesignation: 0 });
+  });
+
+  it("writes nothing for one already cleared, or one never stored", async () => {
+    dump.players = { "1": gone("1"), "2": gone("2"), "3": gone("3", { status: "Retired" }) };
+    const { result, written } = await sync([row("1", {}), row("3", { status: "retired" })]);
+    expect(written).toEqual([]);
+    expect(result).toMatchObject({ departed: 0, skippedRetiredNoTeam: 3 });
   });
 });

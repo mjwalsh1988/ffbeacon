@@ -89,6 +89,8 @@ export type KtcSyncResult = {
   totalPickRows: number;
   unmatched: number;
   perFormat: Array<{ formatSlug: string; rows: number }>;
+  /** One entry per format this run wrote no values for. */
+  failedSteps: string[];
   startedAt: string;
   finishedAt: string;
   durationMs: number;
@@ -97,18 +99,19 @@ export type KtcSyncResult = {
 /**
  * One KTC product's list per run: the dynasty pool carries both the 1QB and
  * superflex values, so its two targets share one fetch (lib/ktc-fetch.ts).
- * A failure is logged, recorded for the zero-row error and read as empty.
+ * A failed fetch is asked for once more. A second failure is logged, recorded
+ * for the zero-row error and returned as its reason.
  */
 async function scrapeTarget(
   target: ScrapeTarget,
   byRoute: Map<KtcRoute, Promise<KtcPlayersResult>>,
   failures: string[],
-): Promise<KtcPlayer[]> {
+): Promise<KtcPlayer[] | string> {
   const route = target.route;
   if (!route) return [];
   let pending = byRoute.get(route);
   if (!pending) {
-    pending = fetchKtcPlayers(route);
+    pending = fetchKtcPlayers(route).catch(() => fetchKtcPlayers(route));
     byRoute.set(route, pending);
   }
   try {
@@ -119,7 +122,7 @@ async function scrapeTarget(
     const reason = err instanceof Error ? err.message : String(err);
     console.warn(`  ${target.formatSlug}: ${reason}`);
     if (!failures.includes(reason)) failures.push(reason);
-    return [];
+    return reason;
   }
 }
 
@@ -221,6 +224,7 @@ export async function runKtcSync(
   const pickRows: PickRow[] = [];
   const listByRoute = new Map<KtcRoute, Promise<KtcPlayersResult>>();
   const scrapeFailures: string[] = [];
+  const failedSteps: string[] = [];
 
   for (const target of TARGETS) {
     if (!ALLOWED_KTC_FORMAT_SLUGS.has(target.formatSlug)) {
@@ -236,7 +240,11 @@ export async function runKtcSync(
     const formatId = formatEntry.id;
     console.log(`Scraping ${target.formatSlug}...`);
     const ktcPlayers = await scrapeTarget(target, listByRoute, scrapeFailures);
-    if (ktcPlayers.length === 0) continue;
+    // The reason says whether KTC refused, failed or answered with nothing.
+    if (typeof ktcPlayers === "string") {
+      failedSteps.push(`${target.formatSlug}: no KeepTradeCut list after two tries (${ktcPlayers})`);
+      continue;
+    }
 
     const rows: ScrapedBatch["rows"] = [];
     const fingerprint = new Map<string, number>();
@@ -283,7 +291,10 @@ export async function runKtcSync(
       });
     }
 
-    if (rows.length === 0) continue;
+    if (rows.length === 0) {
+      failedSteps.push(`${target.formatSlug}: KeepTradeCut answered with no usable values`);
+      continue;
+    }
     batches.push({ target, formatId, rows, ktcPlayers, fingerprint });
   }
 
@@ -323,6 +334,7 @@ export async function runKtcSync(
     const baseBatch = batches.find((b) => b.target.formatSlug === baseSlug);
     if (!baseBatch) {
       console.warn(`  ${targetSlug}: base ${baseSlug} not scraped; skipping derive`);
+      failedSteps.push(`${targetSlug}: not derived because ${baseSlug} did not arrive`);
       continue;
     }
 
@@ -535,6 +547,8 @@ export async function runKtcSync(
 
   return {
     ok: true,
+    // Early: the run ledger keeps only the start of a large result.
+    failedSteps,
     totalValueRows: totalRows,
     totalPickRows: picksWritten,
     unmatched,

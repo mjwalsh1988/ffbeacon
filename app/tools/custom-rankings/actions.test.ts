@@ -25,6 +25,9 @@ let failGuestRead = false;
 let failDelete = false;
 let failRunInsert = false;
 let failKeyLookup = false;
+/** Set to make the run reads fail, or the answer write. */
+let failRunRead = false;
+let failRunWrite = false;
 /** Runs once after the next count, as another tab would. */
 let afterCount: (() => void) | null = null;
 const clearGuestCookie = vi.fn(async () => {});
@@ -68,7 +71,8 @@ function query(table: string) {
     maybeSingle: () =>
       (failKeyLookup && keyed) ||
       (failBoardRead && table === "user_ranking_boards") ||
-      (failGuestRead && table === "ranking_guest_boards")
+      (failGuestRead && table === "ranking_guest_boards") ||
+      (failRunRead && table === "ranking_builder_runs")
         ? Promise.resolve({ data: null, error: { message: "no" } })
         : Promise.resolve({ data: run()[0] ?? null, error: null }),
     update: (next: Row) => ((op = "update"), (patch = next), q),
@@ -93,6 +97,9 @@ function query(table: string) {
       return Promise.resolve({ error: null });
     },
     then: (resolve: (v: { data: Row[]; count: number | null; error: unknown }) => unknown) => {
+      if (failRunWrite && op === "update" && table !== "user_ranking_boards") {
+        return resolve({ data: [], count: null, error: { message: "no" } });
+      }
       if (failDelete && op === "delete") return resolve({ data: [], count: null, error: { message: "no" } });
       const data = run();
       const hook = counting ? afterCount : null;
@@ -268,6 +275,8 @@ beforeEach(() => {
   failDelete = false;
   failRunInsert = false;
   failKeyLookup = false;
+  failRunRead = false;
+  failRunWrite = false;
   sessionUser = USER;
   createError = null;
   limitOn = false;
@@ -783,5 +792,52 @@ describe("a start that is pressed again with the same request key", () => {
   it("refuses a key that is not an id", async () => {
     expect(await startNew("1 or 1=1")).toEqual({ ok: false, error: "Could not read that." });
     expect(tables.user_ranking_boards).toHaveLength(1);
+  });
+});
+
+describe("a run that cannot be read or written", () => {
+  const LOAD_FAILED = { ok: false, error: "Could not load your run. Try again." };
+  const boardStart = () => startRunAction({ mode: "board", boardId: BOARD, scope: "overall", formatSlug: "f" });
+
+  it("never starts a new run over one it could not read", async () => {
+    failRunRead = true;
+    expect(await boardStart()).toEqual(LOAD_FAILED);
+    expect(runRow().answers).toEqual(keepAll);
+    expect(boardIds()).toEqual(start);
+  });
+
+  it.each([
+    ["answer", () => answerAction({ ref, expected: 3, answer: { a: "tiers" }, pair: null })],
+    ["undo", () => undoAction({ ref, expected: 3 })],
+    ["stop", () => stopAction(ref)],
+    ["finish", () => finishAction(ref)],
+    ["start over", () => discardRunAction(ref)],
+  ])("says the run could not be loaded on %s", async (_name, act) => {
+    failRunRead = true;
+    expect(await act()).toEqual(LOAD_FAILED);
+  });
+
+  it("does not call a failed guest read an expired board", async () => {
+    failGuestRead = true;
+    expect(await stopAction({ kind: "guest" } as never)).toEqual(LOAD_FAILED);
+  });
+
+  it("does not report a failed write as already answered", async () => {
+    seed([{ a: "keep" }]);
+    failRunWrite = true;
+    expect(await answerAction({ ref, expected: 1, answer: { a: "keep" }, pair: [p(3), p(2)] })).toEqual({
+      ok: false,
+      error: "Could not save that answer. Try again.",
+      answers: [{ a: "keep" }],
+    });
+  });
+
+  it("puts the page back when an undo could not be written", async () => {
+    failRunWrite = true;
+    expect(await undoAction({ ref, expected: 3 })).toEqual({
+      ok: false,
+      error: "Could not undo. Try again.",
+      answers: keepAll,
+    });
   });
 });

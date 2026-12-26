@@ -259,13 +259,16 @@ export async function RankingsView({
     { label: `Values via ${sourceLabel}`, icon: Database, tone: "purple" },
   ];
 
-  const stats: MastheadStat[] = [
-    {
-      label: "Players ranked",
-      value: rows.length.toLocaleString("en-US"),
-      accent: "cyan",
-    },
-  ];
+  // A failed read has no count: zero would say the board is empty.
+  const stats: MastheadStat[] = board.failed
+    ? []
+    : [
+        {
+          label: "Players ranked",
+          value: rows.length.toLocaleString("en-US"),
+          accent: "cyan",
+        },
+      ];
   if (lastCapturedAt) {
     stats.push({
       label: "Updated",
@@ -281,7 +284,7 @@ export async function RankingsView({
   // same array rather than a parallel copy: the structured data can never
   // claim an answer the page does not show. Same rule the tool pages follow
   // (app/tools/trade-calculator/page.tsx).
-  const faqItems = buildRankingsFaq({
+  const faqItems = board.failed ? [] : buildRankingsFaq({
     format,
     rows: filtered,
     pulse,
@@ -454,7 +457,11 @@ export async function RankingsView({
           <BoardPulsePanel pulse={pulse} />
 
           <div>
-            {rows.length === 0 ? (
+            {board.failed ? (
+              <p className="py-6 text-base text-ink-muted">
+                The rankings could not be loaded just now. Try again in a moment.
+              </p>
+            ) : rows.length === 0 ? (
               <p className="py-6 text-base text-ink-muted">
                 No ranking data for this format yet. Try a different format.
               </p>
@@ -486,11 +493,13 @@ export async function RankingsView({
           <div className="max-w-[70ch] text-[17px] leading-relaxed text-ink">
             {intro}
           </div>
-          <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
-            {rows.length.toLocaleString("en-US")} players in {format.display_name},
-            sorted by current market value. Click any column header to
-            re-sort, or open a player&apos;s row for the full breakdown.
-          </p>
+          {!board.failed && (
+            <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
+              {rows.length.toLocaleString("en-US")} players in {format.display_name},
+              sorted by current market value. Click any column header to
+              re-sort, or open a player&apos;s row for the full breakdown.
+            </p>
+          )}
           <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
             <span className="font-bold text-ink">Tier</span> groups players
             of similar value at the same position, and the top player in each

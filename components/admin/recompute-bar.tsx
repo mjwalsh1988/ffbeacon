@@ -36,7 +36,9 @@ export function RecomputeBar({ stale, lastRunLabel }: { stale: boolean; lastRunL
             startTransition(async () => {
               setMsg(null);
               const res = await recomputeBeacon();
-              setMsg(res.ok ? "Recompute complete. Numbers refreshed." : `Failed: ${res.error}`);
+              if (!res.ok) setMsg(`Failed: ${res.error}`);
+              else if (res.kept) setMsg(`Recompute finished, but not every board was replaced: ${res.kept.join("; ")}.`);
+              else setMsg("Recompute complete. Numbers refreshed.");
             })
           }
           className="ss-btn ss-btn-outline ss-btn-sm"

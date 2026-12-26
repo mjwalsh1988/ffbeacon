@@ -28,6 +28,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./database.types";
 import type { JsonColumn } from "./json-column";
 import { withRetry, chunkUpsert } from "./supabase/retry";
+import { errMsg } from "./cron-runs";
 import { fetchAllRows } from "./supabase/fetch-all";
 import {
   loadBeaconSettings,
@@ -88,6 +89,8 @@ export interface CalculateBeaconResult {
   startedAt: string;
   finishedAt: string;
   durationMs: number;
+  /** One entry per board, or set of picks, that got no rows and was left as it was. */
+  failedSteps: string[];
 }
 
 export async function runCalculateBeaconValues(
@@ -735,22 +738,32 @@ export async function runCalculateBeaconValues(
     }
 
     // 6. Write player_value_history.
+    // One format per statement: no board holds 1,000 rows, so a run that stops
+    // partway leaves each board whole or untouched.
+    const rowsByFormat = new Map<string, typeof historyRows>();
+    for (const row of historyRows) {
+      const list = rowsByFormat.get(row.format_config_id);
+      if (list) list.push(row);
+      else rowsByFormat.set(row.format_config_id, [row]);
+    }
     let rowsWritten = 0;
-    await chunkUpsert(historyRows, 500, async (chunk) => {
-      await withRetry(
-        async () => {
-          const { error } = await supabase
-            .from("player_value_history")
-            .upsert(chunk, {
-              onConflict: "player_id,format_config_id,source,captured_at",
-              ignoreDuplicates: false,
-            });
-          if (error) throw error;
-        },
-        { label: "player_value_history upsert (ffbeacon)" },
-      );
-      rowsWritten += chunk.length;
-    });
+    for (const formatRows of rowsByFormat.values()) {
+      await chunkUpsert(formatRows, 1000, async (chunk) => {
+        await withRetry(
+          async () => {
+            const { error } = await supabase
+              .from("player_value_history")
+              .upsert(chunk, {
+                onConflict: "player_id,format_config_id,source,captured_at",
+                ignoreDuplicates: false,
+              });
+            if (error) throw error;
+          },
+          { label: "player_value_history upsert (ffbeacon)" },
+        );
+        rowsWritten += chunk.length;
+      });
+    }
 
     // 7. KTC-baselined picks -> source='ffbeacon' for ffbeacon dynasty formats.
     const dynastyFormatIds = ffbeaconFormats
@@ -868,6 +881,13 @@ export async function runCalculateBeaconValues(
       });
     }
 
+    const failedSteps = ffbeaconFormats
+      .filter((f) => !rowsByFormat.has(f.id))
+      .map((f) => `values ${f.slug}: no rows were worked out, so the old values stay`);
+    if (dynastyFormatIds.length > 0 && pickRows === 0) {
+      failedSteps.push("values picks: no dynasty pick rows were written, so the old pick values stay");
+    }
+
     // 8. Finalize run.
     const finished = Date.now();
     const finishedAt = new Date(finished).toISOString();
@@ -936,9 +956,10 @@ export async function runCalculateBeaconValues(
       startedAt,
       finishedAt,
       durationMs: finished - started,
+      failedSteps,
     };
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errMsg(err);
     await supabase
       .from("beacon_value_runs")
       .update({ status: "error", finished_at: new Date().toISOString(), error: message })

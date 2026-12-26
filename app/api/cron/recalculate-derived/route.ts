@@ -287,6 +287,8 @@ export async function GET(req: Request) {
       // repeats in full.
       const failedSteps: string[] = [];
       if (!rankings.ok) failedSteps.push("rankings: rebuild reported failure");
+      // Boards kept because a sync left a partial list (lib/seed-rankings.ts).
+      failedSteps.push(...(rankings.failedSteps ?? []));
       if (!trends.ok) failedSteps.push("trends: rebuild reported failure");
       for (const [name, outcome] of [
         ["rosterExposure", rosterExposure],

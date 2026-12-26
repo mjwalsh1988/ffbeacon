@@ -42,6 +42,89 @@ const TIERS = 6;
  */
 const CAPTURE_WINDOW_MS = 6 * 60 * 60 * 1000;
 
+/**
+ * When a new list is taken for a sync that stopped partway, and the stored
+ * board is kept (and the run reported).
+ *
+ * `minShare` is the smallest share of the stored board a new list may be. It
+ * sits under each source's worst real night (player_value_history, read
+ * 2026-12-26): KeepTradeCut 0.893 (one bad backfilled day at 0.599 apart),
+ * FantasyCalc 0.855, FF Beacon 0.684, DynastyProcess 0.560, which is weekly and
+ * shrinks like that every fall.
+ *
+ * `batch` is how many rows that source's job writes at once. A job that stops
+ * partway leaves a multiple of it, which a share cannot always see.
+ *
+ * A real board can land on a whole number of batches. For the jobs that write
+ * 200 at a time, a second capture in a row of the same size is taken as real.
+ * Not for FF Beacon, which writes a board in one statement of up to 1,000 rows:
+ * only a board past that could be cut, and a write that fails every night would
+ * stop at the same place every night.
+ *
+ * A real cut this deep is let through by deleting that source and format's
+ * `rankings` rows and pressing Recompute on the Beacon admin page straight
+ * away: the run then has nothing to compare with.
+ */
+export const BOARD_GUARDS: Record<string, { minShare: number; batch: number }> = {
+  ktc: { minShare: 0.8, batch: 200 },
+  fantasycalc: { minShare: 0.8, batch: 200 },
+  ffbeacon: { minShare: 0.6, batch: 1000 },
+  dynastyprocess: { minShare: 0.5, batch: 200 },
+};
+/** A source added later, until it has a history to set its own share by. */
+const DEFAULT_GUARD = { minShare: 0.6, batch: 200 };
+
+const HOW_TO_ACCEPT =
+  "If the cut is real, delete this source and format's rankings rows, then press Recompute on the Beacon admin page straight away";
+
+/**
+ * Why the stored board is kept, or null when the new list may replace it.
+ * `before` counts the players in the capture before this one.
+ */
+async function refusal(
+  sourceSlug: string,
+  next: number,
+  stored: number,
+  before: () => Promise<number>,
+): Promise<string | null> {
+  const { minShare, batch } = BOARD_GUARDS[sourceSlug] ?? DEFAULT_GUARD;
+  if (next >= stored) return null;
+  if (next < stored * minShare) return `the new list has only ${next}`;
+  if (next % batch === 0) {
+    if (batch === 200 && (await before()) === next) return null;
+    return `the new list has ${next}, which looks like a sync that stopped partway`;
+  }
+  return null;
+}
+
+/**
+ * How many rows the stored board of a (source, format) holds, in any season.
+ * The current season and the others are counted apart and the larger taken:
+ * after the March rollover everything is under the old season, and a run that
+ * died before the season sweep leaves both.
+ */
+async function storedBoardSize(
+  supabase: SupabaseClient<Database>,
+  sourceSlug: string,
+  formatId: string,
+  season: number,
+): Promise<number> {
+  const count = async (current: boolean) => {
+    const query = supabase
+      .from("rankings")
+      .select("id", { count: "exact", head: true })
+      .eq("source", sourceSlug)
+      .eq("format_config_id", formatId)
+      .is("week", null);
+    const { count: rows, error } = await (current
+      ? query.eq("season", season)
+      : query.neq("season", season));
+    if (error) throw error;
+    return rows ?? 0;
+  };
+  return Math.max(await count(true), await count(false));
+}
+
 type HistoryRow = {
   player_id: string;
   value: number;
@@ -56,17 +139,21 @@ type HistoryRow = {
  * the newest 1000 rows: the latest capture plus whatever part of the previous
  * one fit under the cap. Anchoring on the newest captured_at and paging that
  * window makes the board the source's latest capture, at any size.
+ *
+ * With `olderThan`, the newest capture before that time.
  */
 async function loadLatestCapture(
   supabase: SupabaseClient<Database>,
   sourceSlug: string,
   formatId: string,
+  olderThan?: string,
 ): Promise<HistoryRow[]> {
-  const { data: newest, error } = await supabase
+  const base = supabase
     .from("player_value_history")
     .select("captured_at")
     .eq("format_config_id", formatId)
-    .eq("source", sourceSlug)
+    .eq("source", sourceSlug);
+  const { data: newest, error } = await (olderThan ? base.lt("captured_at", olderThan) : base)
     .order("captured_at", { ascending: false })
     .limit(1);
   if (error) throw error;
@@ -80,6 +167,7 @@ async function loadLatestCapture(
       .eq("format_config_id", formatId)
       .eq("source", sourceSlug)
       .gte("captured_at", windowStart)
+      .lte("captured_at", newestAt)
       .order("captured_at", { ascending: false })
       .order("id", { ascending: true })
       .range(from, to),
@@ -101,6 +189,8 @@ export type SeedRankingsResult = {
   previousSeasonRowsRemoved: number;
   totalRows: number;
   perCombo: Array<{ source: string; formatSlug: string; rows: number }>;
+  /** One entry per board kept because the new list was far smaller. */
+  failedSteps: string[];
   startedAt: string;
   finishedAt: string;
   durationMs: number;
@@ -142,6 +232,8 @@ export async function runSeedRankings(
 
   let totalRows = 0;
   const perCombo: SeedRankingsResult["perCombo"] = [];
+  const failedSteps: string[] = [];
+  const held: Array<{ source: string; formatId: string }> = [];
 
   for (const source of valueSources) {
     const targetSlugs =
@@ -188,6 +280,24 @@ export async function runSeedRankings(
       const sorted = Array.from(latestByPlayer.entries())
         .map(([player_id, payload]) => ({ player_id, ...payload }))
         .sort((a, b) => b.value - a.value || a.player_id.localeCompare(b.player_id));
+
+      const stored = await withRetry(
+        () => storedBoardSize(supabase, source.slug, formatId, season),
+        { label: `rankings stored count ${source.slug}/${slug}` },
+      );
+      const refused = await refusal(source.slug, sorted.length, stored, async () => {
+        const newest = values[0].captured_at;
+        const olderThan = new Date(Date.parse(newest) - CAPTURE_WINDOW_MS).toISOString();
+        const rows = await loadLatestCapture(supabase, source.slug, formatId, olderThan);
+        return new Set(rows.map((r) => r.player_id)).size;
+      });
+      if (refused) {
+        const step = `rankings ${source.slug}/${slug}: kept the old board of ${stored} players, ${refused}. ${HOW_TO_ACCEPT}`;
+        console.warn(`  ${step}`);
+        failedSteps.push(step);
+        held.push({ source: source.slug, formatId });
+        continue;
+      }
 
       const positionalCounts: Record<string, number> = {};
       const rankings = sorted.map((row, index) => {
@@ -282,7 +392,14 @@ export async function runSeedRankings(
   let previousSeasonRowsRemoved = 0;
   if (totalRows > 0) {
     const { data: removed, error: clearErr } = await withRetry(
-      async () => await supabase.from("rankings").delete().neq("season", season).select("id"),
+      async () => {
+        let query = supabase.from("rankings").delete().neq("season", season);
+        // A held board is still the old season's. Each filter leaves one out.
+        for (const h of held) {
+          query = query.or(`source.neq.${h.source},format_config_id.neq.${h.formatId}`);
+        }
+        return await query.select("id");
+      },
       { label: "rankings clear-other-seasons" },
     );
     if (clearErr) throw clearErr;
@@ -300,6 +417,7 @@ export async function runSeedRankings(
     totalRows,
     previousSeasonRowsRemoved,
     perCombo,
+    failedSteps,
     startedAt,
     finishedAt: new Date(finished).toISOString(),
     durationMs: finished - started,

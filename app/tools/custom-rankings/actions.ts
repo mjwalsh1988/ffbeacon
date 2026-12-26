@@ -85,6 +85,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 type Fail = BoardRefusal & { canDiscard?: boolean };
 
 const SAVE_FAILED = "Could not save the board. Your run is kept. Try again.";
+const LOAD_FAILED = "Could not load your run. Try again.";
+const ANSWER_FAILED = "Could not save that answer. Try again.";
+const ALREADY_ANSWERED = "That question has already been answered.";
 const LOOKUP_FAILED = "We could not check for your board just now, so nothing was changed. Try again in a moment.";
 
 export type StartRunInput = {
@@ -183,7 +186,8 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
     if (locked) return locked;
   }
   if (madeBoardId) {
-    const run = await loadAccountRun(supabase, madeBoardId);
+    const run = await loadAccountRun(supabase, madeBoardId).catch(() => undefined);
+    if (run === undefined) return { ok: false, error: LOAD_FAILED };
     if (run) return openStartedRun(supabase, run, settings);
   }
 
@@ -219,7 +223,10 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
     // new run starts from them, and a second tab starting a run over the first
     // one's board costs the first tab nothing it had already answered. The
     // board rows are read AFTER this, so the new seed includes the flush.
-    const openRun = await loadAccountRun(supabase, board.id);
+    // A failed read stops here: the upsert below would replace answers that
+    // were never saved.
+    const openRun = await loadAccountRun(supabase, board.id).catch(() => undefined);
+    if (openRun === undefined) return { ok: false, error: LOAD_FAILED };
     // No saved list means the board is not known to hold the last checkpoint.
     const unsaved = openRun !== null && openRun.answers.length > openRun.checkpointCount;
     if (openRun && input.discardUnsaved !== true && (unsaved || openRun.savedBoard === null)) {
@@ -402,7 +409,8 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
       { onConflict: "board_id", ...(input.mode === "new" ? { ignoreDuplicates: true } : {}) },
     );
     if (runError) return { ok: false, error: "Could not start the run." };
-    const run = await loadAccountRun(supabase, boardId!);
+    const run = await loadAccountRun(supabase, boardId!).catch(() => undefined);
+    if (run === undefined) return { ok: false, error: LOAD_FAILED };
     if (!run) return { ok: false, error: "Could not start the run." };
     return openStartedRun(supabase, run, settings);
   }
@@ -429,7 +437,8 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
     { onConflict: "guest_id" },
   );
   if (guestError) return { ok: false, error: "Could not start the run." };
-  const run = await loadGuestRun(admin, guestId);
+  const run = await loadGuestRun(admin, guestId).catch(() => undefined);
+  if (run === undefined) return { ok: false, error: LOAD_FAILED };
   if (!run) return { ok: false, error: "Could not start the run." };
   return { ok: true, payload: await buildRunPayload(run, settings) };
 }
@@ -481,7 +490,8 @@ async function loadRunFor(ref: RunRef, ending = false): Promise<
     if (typeof ref.boardId !== "string" || !UUID_RE.test(ref.boardId)) {
       return { ok: false, error: "Could not find that run." };
     }
-    const run = await loadAccountRun(supabase, ref.boardId);
+    const run = await loadAccountRun(supabase, ref.boardId).catch(() => undefined);
+    if (run === undefined) return { ok: false, error: LOAD_FAILED };
     if (!run) return { ok: false, error: "Could not find that run." };
     const locked = ending ? null : await boardEditRefusal(supabase, user.id);
     if (locked) return locked;
@@ -491,7 +501,8 @@ async function loadRunFor(ref: RunRef, ending = false): Promise<
     const guestId = await readGuestId();
     if (!guestId) return { ok: false, error: "Your guest board has expired. Start a new one." };
     const admin = createAdminClient();
-    const run = await loadGuestRun(admin, guestId);
+    const run = await loadGuestRun(admin, guestId).catch(() => undefined);
+    if (run === undefined) return { ok: false, error: LOAD_FAILED };
     if (!run) return { ok: false, error: "Your guest board has expired. Start a new one." };
     return { ok: true, run, userId: null, supabase: admin };
   }
@@ -629,7 +640,7 @@ export async function answerAction(input: {
   if (!loaded.ok) return loaded;
   const { run } = loaded;
   if (run.count !== input.expected) {
-    return { ok: false, error: "That question has already been answered.", answers: run.answers };
+    return { ok: false, error: ALREADY_ANSWERED, answers: run.answers };
   }
 
   const settings = await loadRankingBuilderSettings(createAdminClient());
@@ -654,9 +665,10 @@ export async function answerAction(input: {
       undefined,
       answer.a === "tiers" ? run.setup : undefined,
     );
-    if (!written) {
-      const fresh = await loadAccountRun(supabase, run.boardId);
-      return { ok: false, error: "That question has already been answered.", answers: fresh?.answers };
+    if (written === "failed") return { ok: false, error: ANSWER_FAILED, answers: run.answers };
+    if (written === "lost") {
+      const fresh = await loadAccountRun(supabase, run.boardId).catch(() => null);
+      return { ok: false, error: ALREADY_ANSWERED, answers: fresh?.answers };
     }
     return {
       ok: true,
@@ -675,9 +687,10 @@ export async function answerAction(input: {
     boardForFlush(state),
     state.leftOff,
   );
-  if (!written) {
-    const fresh = await loadGuestRun(createAdminClient(), run.guestId);
-    return { ok: false, error: "That question has already been answered.", answers: fresh?.answers };
+  if (written === "failed") return { ok: false, error: ANSWER_FAILED, answers: run.answers };
+  if (written === "lost") {
+    const fresh = await loadGuestRun(createAdminClient(), run.guestId).catch(() => null);
+    return { ok: false, error: ALREADY_ANSWERED, answers: fresh?.answers };
   }
   return { ok: true, count: next.length };
 }
@@ -708,7 +721,10 @@ export async function undoAction(input: { ref: RunRef; expected: number }): Prom
       run.count,
       Math.min(run.checkpointCount, next.length),
     );
-    if (!written) return { ok: false, error: "Could not undo. Try again." };
+    if (written !== "saved") {
+      // A failed write left the log as it was, so the page is put back to it.
+      return { ok: false, error: "Could not undo. Try again.", ...(written === "failed" ? { answers: run.answers } : {}) };
+    }
     const saved =
       next.length < run.checkpointCount
         ? await checkpointStored(supabase, { ...run, checkpointCount: next.length }, next, true, settings)
@@ -724,7 +740,9 @@ export async function undoAction(input: { ref: RunRef; expected: number }): Prom
     boardForFlush(state),
     state.leftOff,
   );
-  if (!written) return { ok: false, error: "Could not undo. Try again." };
+  if (written !== "saved") {
+    return { ok: false, error: "Could not undo. Try again.", ...(written === "failed" ? { answers: run.answers } : {}) };
+  }
   return { ok: true, count: next.length };
 }
 

@@ -21,6 +21,7 @@ export function StreakPrompt({
   boardNames,
   onPlace,
   onContinue,
+  error = null,
 }: {
   open: boolean;
   player: CardPlayer | null;
@@ -29,6 +30,9 @@ export function StreakPrompt({
   boardNames: string[];
   onPlace: (rank: number) => void;
   onContinue: () => void;
+  /** Why the last answer was not saved. Shown inside the dialog: an alert
+   * behind an open modal may not be seen or spoken. */
+  error?: string | null;
 }) {
   const headingId = useId();
   const [placing, setPlacing] = useState(false);
@@ -56,6 +60,11 @@ export function StreakPrompt({
             </span>
           </span>
         </div>
+        {error && (
+          <p role="alert" className="text-sm text-signal-danger">
+            {error}
+          </p>
+        )}
         {placing ? (
           <PlaceAtRank
             playerName={player.name}

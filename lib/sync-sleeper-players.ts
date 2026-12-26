@@ -289,6 +289,9 @@ export type SleeperPlayersSyncResult = {
   skippedNoName: number;
   skippedNoPosition: number;
   skippedRetiredNoTeam: number;
+  /** Stored players who left the league and were cleared of a team, status or
+   *  injury this run. */
+  departed: number;
   startedAt: string;
   finishedAt: string;
   durationMs: number;
@@ -303,8 +306,16 @@ export type SleeperPlayersSyncResult = {
  */
 const LONG_TERM_DESIGNATIONS = new Set(["IR", "PUP", "NA", "SUS", "COV", "DNR"]);
 
+type StoredPlayer = {
+  slug: string;
+  team: string | null;
+  status: string;
+  injury: string | null;
+};
+
 /**
- * Map every Sleeper id we already store to the slug it was first filed under.
+ * Map every Sleeper id we already store to its row: the slug it was first filed
+ * under, and what a departed player would have cleared.
  *
  * Keyed on the Sleeper id rather than the slug on purpose. The slug is derived
  * from a name and names change; the Sleeper id is the only stable handle, and
@@ -313,24 +324,26 @@ const LONG_TERM_DESIGNATIONS = new Set(["IR", "PUP", "NA", "SUS", "COV", "DNR"])
  */
 async function resolveExistingBySleeperId(
   supabase: SupabaseClient<Database>,
-): Promise<Map<string, string>> {
-  const bySleeperId = new Map<string, string>();
+): Promise<Map<string, StoredPlayer>> {
+  const bySleeperId = new Map<string, StoredPlayer>();
   for (let from = 0; ; from += SELECT_PAGE) {
     const rows = await withRetry(
       async () => {
         const { data, error } = await supabase
           .from("players")
-          .select("slug, sleeper_id:external_ids->>sleeper")
+          .select(
+            "slug, team, status, sleeper_id:external_ids->>sleeper, injury:metadata->sleeper->>injury_status",
+          )
           .order("slug", { ascending: true })
           .range(from, from + SELECT_PAGE - 1)
-          .overrideTypes<{ slug: string; sleeper_id: string | null }[]>();
+          .overrideTypes<(StoredPlayer & { sleeper_id: string | null })[]>();
         if (error) throw error;
         return data ?? [];
       },
       { label: `players slug map page ${from}` },
     );
     for (const row of rows) {
-      if (row.sleeper_id) bySleeperId.set(row.sleeper_id, row.slug);
+      if (row.sleeper_id) bySleeperId.set(row.sleeper_id, row);
     }
     if (rows.length < SELECT_PAGE) break;
   }
@@ -372,6 +385,9 @@ export async function runSleeperPlayersSync(
 
   const now = new Date().toISOString();
   const staged: StagedRow[] = [];
+  // Read before the list is filtered: who is skipped depends on who is stored.
+  const storedBySleeperId = await resolveExistingBySleeperId(supabase);
+  let departed = 0;
   let skippedNoName = 0;
   let skippedRetiredNoTeam = 0;
   let skippedNoPosition = 0;
@@ -393,12 +409,23 @@ export async function runSleeperPlayersSync(
       continue;
     }
 
-    // Skip clearly retired with no team affiliation. Keep retired players who
-    // still have a team (rare, usually mid-season retirement filings) and keep
-    // IR/PUP/suspended, which Sleeper reports as active=true.
-    if (player.active === false && !player.team) {
-      skippedRetiredNoTeam++;
-      continue;
+    // Skip clearly retired with no team affiliation, unless we already store
+    // him with something a departed player should no longer carry: then he is
+    // written once to clear it. Retired players who still have a team are kept
+    // (rare, usually mid-season retirement filings), as are IR/PUP/suspended,
+    // which Sleeper reports as active=true.
+    const gone = player.active === false && !player.team;
+    let goneStatus: string | null = null;
+    if (gone) {
+      const stored = storedBySleeperId.get(sleeperId);
+      // A named situation left on a departed player's string (ir, practice
+      // squad) is stale, so only "retired" survives.
+      goneStatus = deriveStatus(player) === "retired" ? "retired" : "inactive";
+      if (!stored || (!stored.team && !stored.injury && stored.status === goneStatus)) {
+        skippedRetiredNoTeam++;
+        continue;
+      }
+      departed++;
     }
 
     const baseName = `${first}-${last}`.trim();
@@ -407,7 +434,7 @@ export async function runSleeperPlayersSync(
     );
 
     const injuryStatus =
-      typeof player.injury_status === "string" && player.injury_status.trim().length > 0
+      !gone && typeof player.injury_status === "string" && player.injury_status.trim().length > 0
         ? player.injury_status.trim()
         : null;
 
@@ -419,14 +446,18 @@ export async function runSleeperPlayersSync(
       position,
       eligiblePositions: pickEligiblePositions(player, position),
       team: player.team ?? null,
-      status: deriveStatus(player),
+      status: goneStatus ?? deriveStatus(player),
       injuryStatus,
       birth_date: player.birth_date ?? null,
       height_inches: parseHeight(player.height),
       weight_lbs: parseWeight(player.weight),
       college: player.college ?? null,
       years_experience: typeof player.years_exp === "number" ? player.years_exp : null,
-      sleeperRaw: player as unknown as Record<string, unknown>,
+      // Pages read the injury from this object, so a departed player's is
+      // cleared here too, and what was sent is kept beside it.
+      sleeperRaw: (gone && player.injury_status
+        ? { ...player, injury_status: null, injury_status_as_sent: player.injury_status }
+        : player) as unknown as Record<string, unknown>,
     });
   }
 
@@ -443,16 +474,16 @@ export async function runSleeperPlayersSync(
       skippedNoName,
       skippedNoPosition,
       skippedRetiredNoTeam,
+      departed,
     });
   }
 
   // Resolve each staged player to the slug it is ALREADY filed under, so a
   // Sleeper rename updates the existing row instead of colliding with it.
-  const slugBySleeperId = await resolveExistingBySleeperId(supabase);
   let renamed = 0;
   const slugFor = new Map<string, string>();
   for (const s of staged) {
-    const stored = slugBySleeperId.get(s.sleeperId);
+    const stored = storedBySleeperId.get(s.sleeperId)?.slug;
     if (stored && stored !== s.proposedSlug) renamed += 1;
     slugFor.set(s.sleeperId, stored ?? s.proposedSlug);
   }
@@ -568,5 +599,6 @@ export async function runSleeperPlayersSync(
     skippedNoName,
     skippedNoPosition,
     skippedRetiredNoTeam,
+    departed,
   });
 }

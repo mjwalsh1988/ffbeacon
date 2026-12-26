@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { runSeedRankings, rankingsSeason } from "./seed-rankings";
+import { BOARD_GUARDS, runSeedRankings, rankingsSeason } from "./seed-rankings";
 import { currentNflSeason } from "./sleeper";
 
 /**
@@ -30,18 +30,27 @@ function makeClient(
   upserted: Upserted,
   deleted: Deleted = [],
   historyReads: Array<Array<[string, unknown]>> = [],
+  /** Rows the stored board holds, per season filter. */
+  stored: { current: number; other: number } = { current: 0, other: 0 },
+  opts: {
+    slugs?: string[];
+    source?: string;
+    players?: number;
+    heldFormat?: string;
+    /** Rows in the capture before the newest. None unless given. */
+    before?: number;
+  } = {},
 ) {
-  const formats = [
-    { id: "fmt-dynasty", slug: "dynasty-ppr-sflex" },
-  ];
+  const slugs = opts.slugs ?? ["dynasty-ppr-sflex"];
+  const formats = slugs.map((slug, i) => ({ id: i === 0 ? "fmt-dynasty" : `fmt-${i}`, slug }));
   const sources = [
     {
-      slug: "ktc",
+      slug: opts.source ?? "ktc",
       data_type: ["player_value_history"],
-      supported_format_slugs: ["dynasty-ppr-sflex"],
+      supported_format_slugs: slugs,
     },
   ];
-  const history = [
+  const short = [
     {
       player_id: "player-a",
       value: 9000,
@@ -55,13 +64,18 @@ function makeClient(
       players: { position: "RB" },
     },
   ];
+  const history = opts.players
+    ? Array.from({ length: opts.players }, (_, i) => ({ ...short[0], player_id: `p-${i}`, value: i }))
+    : short;
 
   function builder(table: string) {
     let deleting = false;
     const filters: Array<[string, unknown]> = [];
+    let counting = false;
 
     const api: Record<string, unknown> = {
-      select() {
+      select(_columns?: string, options?: { head?: boolean }) {
+        counting = options?.head === true;
         // A select() that terminates a delete resolves with the removed rows.
         if (deleting) {
           deleted.push({ table, filters });
@@ -77,14 +91,37 @@ function makeClient(
         upserted.push(...rows);
         return Promise.resolve({ data: null, error: null });
       },
-      then(resolve: (v: { data: unknown; error: null }) => unknown) {
+      then(resolve: (v: { data: unknown; count?: number; error: null }) => unknown) {
+        if (counting) {
+          const current = filters.some(([f]) => f === "eq:season");
+          const big =
+            !opts.heldFormat ||
+            filters.some(([f, v]) => f === "eq:format_config_id" && v === opts.heldFormat);
+          const count = big ? (current ? stored.current : stored.other) : 0;
+          return Promise.resolve(resolve({ data: null, count, error: null }));
+        }
         if (table === "player_value_history") historyReads.push(filters);
+        const older = filters.find(([f]) => f === "lt:captured_at");
+        const earlier =
+          older !== undefined ||
+          filters.some(([f, v]) => f === "lte:captured_at" && String(v) < history[0].captured_at);
+        const past = Array.from({ length: opts.before ?? 0 }, (_, i) => ({
+          ...short[0],
+          player_id: `p-${i}`,
+          captured_at: "2026-08-24T07:00:00.000Z",
+        }));
         const data =
-          table === "format_configs" ? formats : table === "source_registry" ? sources : history;
+          table === "format_configs"
+            ? formats
+            : table === "source_registry"
+              ? sources
+              : earlier
+                ? past
+                : history;
         return Promise.resolve(resolve({ data, error: null }));
       },
     };
-    for (const op of ["eq", "in", "gte", "lte", "order", "limit", "not", "is", "range", "neq", "lt"]) {
+    for (const op of ["eq", "in", "gte", "lte", "order", "limit", "not", "is", "range", "neq", "lt", "or"]) {
       api[op] = (col: string, val: unknown) => {
         filters.push([`${op}:${col}`, val]);
         return api;
@@ -166,6 +203,110 @@ describe("which rows make the board", () => {
     expect(sweep!.filters).toContainEqual(["eq:format_config_id", "fmt-dynasty"]);
     expect(sweep!.filters).toContainEqual(["eq:season", rankingsSeason()]);
     expect(sweep!.filters).toContainEqual(["lt:generated_at", upserted[0].generated_at]);
+  });
+});
+
+describe("a list far smaller than the stored board", () => {
+  it.each([
+    ["this season", { current: 4, other: 0 }],
+    ["last season, the first run after the rollover", { current: 0, other: 4 }],
+  ])("keeps the board stored under %s and reports it", async (_name, stored) => {
+    const upserted: Upserted = [];
+    const deleted: Deleted = [];
+    const result = await runSeedRankings(makeClient(upserted, deleted, [], stored));
+    expect(upserted).toEqual([]);
+    expect(deleted).toEqual([]);
+    expect(result.failedSteps).toEqual([
+      expect.stringContaining(
+        "rankings ktc/dynasty-ppr-sflex: kept the old board of 4 players, the new list has only 2. If the cut is real",
+      ),
+    ]);
+  });
+
+  it("writes a first board and one that only shrank a little", async () => {
+    for (const current of [0, 2]) {
+      const upserted: Upserted = [];
+      const result = await runSeedRankings(
+        makeClient(upserted, [], [], { current, other: 0 }),
+      );
+      expect(upserted).toHaveLength(2);
+      expect(result.failedSteps).toEqual([]);
+    }
+  });
+});
+
+describe("how small is too small, by source", () => {
+  const run = async (source: string, players: number, current: number) => {
+    const upserted: Upserted = [];
+    const client = makeClient(upserted, [], [], { current, other: 0 }, { source, players });
+    const result = await runSeedRankings(client);
+    return { written: upserted.length, steps: result.failedSteps };
+  };
+
+  it.each([
+    // The worst real nights on record are all let through.
+    ["ktc", 267, 298],
+    ["fantasycalc", 171, 199],
+    ["ffbeacon", 281, 411],
+    ["dynastyprocess", 324, 579],
+  ])("writes a %s list of %i over %i", async (source, players, stored) => {
+    expect(await run(source, players, stored)).toEqual({ written: players, steps: [] });
+  });
+
+  it.each([
+    ["ktc", 237, 298],
+    ["fantasycalc", 159, 200],
+    ["ffbeacon", 250, 420],
+    ["dynastyprocess", 250, 580],
+  ])("keeps the board over a %s list of %i against %i", async (source, players, stored) => {
+    expect(players / stored).toBeLessThan(BOARD_GUARDS[source].minShare);
+    expect((await run(source, players, stored)).written).toBe(0);
+  });
+
+  it.each([
+    ["ktc", 400, 459],
+    ["dynastyprocess", 400, 580],
+  ])("keeps the board when a %s job stopped after %i of %i rows", async (source, players, stored) => {
+    const out = await run(source, players, stored);
+    expect(out.written).toBe(0);
+    expect(out.steps).toEqual([
+      expect.stringContaining(
+        `rankings ${source}/dynasty-ppr-sflex: kept the old board of ${stored} players, the new list has ${players}, which looks like a sync that stopped partway`,
+      ),
+    ]);
+    expect(out.steps[0]).toContain("press Recompute on the Beacon admin page straight away");
+  });
+
+  it.each([
+    ["ktc", 400, 459, 400, 400],
+    ["ktc", 400, 459, 461, 0],
+  ])("%s %i over %i after a capture of %i writes %i", async (source, players, current, before, written) => {
+    const upserted: Upserted = [];
+    const opts = { source, players, before };
+    await runSeedRankings(makeClient(upserted, [], [], { current, other: 0 }, opts));
+    expect(upserted).toHaveLength(written);
+  });
+
+  it("writes a whole number of batches that is not a shrink", async () => {
+    expect((await run("ktc", 400, 400)).written).toBe(400);
+  });
+});
+
+describe("a held board beside a written one", () => {
+  it("is left out of the sweep of other seasons", async () => {
+    const upserted: Upserted = [];
+    const deleted: Deleted = [];
+    const client = makeClient(upserted, deleted, [], { current: 0, other: 9 }, {
+      slugs: ["dynasty-ppr-sflex", "dynasty-ppr-std"],
+      heldFormat: "fmt-dynasty",
+    });
+    const result = await runSeedRankings(client);
+    expect(result.failedSteps).toHaveLength(1);
+    expect(upserted).toHaveLength(2);
+    const sweep = deleted.find((d) => d.filters.some(([f]) => f === "neq:season"))!;
+    expect(sweep.filters.filter(([f]) => f.startsWith("or:"))).toEqual([
+      ["or:source.neq.ktc,format_config_id.neq.fmt-dynasty", undefined],
+    ]);
   });
 });
 

@@ -74,6 +74,8 @@ export type FantasyCalcSyncResult = {
   mergedPlayers: number;
   perFormat: Array<{ formatSlug: string; rows: number }>;
   warnings: string[];
+  /** One entry per format this run wrote no values for. */
+  failedSteps: string[];
   startedAt: string;
   finishedAt: string;
   durationMs: number;
@@ -105,7 +107,8 @@ function buildUrl(target: FormatTarget): string {
   return `${FANTASYCALC_ENDPOINT}?${params.toString()}`;
 }
 
-async function fetchTarget(target: FormatTarget): Promise<FantasyCalcRow[]> {
+/** One request. Null is a failed one; an answered empty list is []. */
+async function fetchTargetOnce(target: FormatTarget): Promise<FantasyCalcRow[] | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -115,21 +118,36 @@ async function fetchTarget(target: FormatTarget): Promise<FantasyCalcRow[]> {
     });
     if (!response.ok) {
       console.warn(`  ${target.formatSlug}: HTTP ${response.status}`);
-      return [];
+      return null;
     }
     const body = await response.json();
     if (!Array.isArray(body)) {
       console.warn(`  ${target.formatSlug}: response is not an array`);
-      return [];
+      return null;
     }
     return body as FantasyCalcRow[];
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn(`  ${target.formatSlug}: fetch failed - ${msg}`);
-    return [];
+    return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * A failed request is asked for once more before the format is given up, unless
+ * two formats have had a failed first request already, whether or not the retry
+ * answered: six lists tried twice at the fetch timeout is longer than the
+ * function may run, and a killed run sends no alert.
+ */
+async function fetchTarget(
+  target: FormatTarget,
+  retry: boolean,
+): Promise<{ rows: FantasyCalcRow[] | null; firstFailed: boolean }> {
+  const first = await fetchTargetOnce(target);
+  if (first !== null) return { rows: first, firstFailed: false };
+  return { rows: retry ? await fetchTargetOnce(target) : null, firstFailed: true };
 }
 
 function trailingNumericId(slug: string): string | null {
@@ -143,6 +161,7 @@ export async function runFantasyCalcSync(
   const started = Date.now();
   const startedAt = new Date(started).toISOString();
   const warnings: string[] = [];
+  const failedSteps: string[] = [];
 
   console.log("Loading format_configs and existing players...");
   const { data: formats, error: formatErr } = await supabase
@@ -208,6 +227,7 @@ export async function runFantasyCalcSync(
 
   const batches: Batch[] = [];
   let totalUnmatched = 0;
+  let firstFailures = 0;
 
   for (const target of TARGETS) {
     if (!ALLOWED_FANTASYCALC_FORMAT_SLUGS.has(target.formatSlug)) {
@@ -221,8 +241,19 @@ export async function runFantasyCalcSync(
       continue;
     }
     console.log(`Fetching ${target.formatSlug}...`);
-    const rawRows = await fetchTarget(target);
-    if (rawRows.length === 0) continue;
+    const retry = firstFailures < 2;
+    const { rows: rawRows, firstFailed } = await fetchTarget(target, retry);
+    if (firstFailed) firstFailures += 1;
+    if (rawRows === null) {
+      failedSteps.push(
+        `${target.formatSlug}: the FantasyCalc request failed ${retry ? "twice" : "once and was not retried"}`,
+      );
+      continue;
+    }
+    if (rawRows.length === 0) {
+      failedSteps.push(`${target.formatSlug}: FantasyCalc answered with an empty list`);
+      continue;
+    }
     console.log(`  ${rawRows.length} FantasyCalc entries`);
 
     const rows: Batch["rows"] = [];
@@ -261,7 +292,10 @@ export async function runFantasyCalcSync(
     }
 
     totalUnmatched += unmatchedInBatch;
-    if (rows.length === 0) continue;
+    if (rows.length === 0) {
+      failedSteps.push(`${target.formatSlug}: FantasyCalc answered with no usable values`);
+      continue;
+    }
     batches.push({ target, formatId, rows, rawRows, fingerprint });
   }
 
@@ -318,7 +352,7 @@ export async function runFantasyCalcSync(
   // rather than logging a green "ok" with no data behind it.
   if (totalRows === 0) {
     throw new Error(
-      "runFantasyCalcSync: wrote 0 rows, every FantasyCalc target returned empty or failed to fetch.",
+      `runFantasyCalcSync: wrote 0 rows. ${failedSteps.join("; ")}`,
     );
   }
 
@@ -401,6 +435,8 @@ export async function runFantasyCalcSync(
 
   return {
     ok: true,
+    // Early: the run ledger keeps only the start of a large result.
+    failedSteps,
     totalRows,
     unmatched: totalUnmatched,
     mergedPlayers: mergeCount,

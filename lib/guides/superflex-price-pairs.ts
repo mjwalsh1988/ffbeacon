@@ -146,6 +146,7 @@ export async function loadSuperflexPricePairs(
   // is part of the cache key rather than something the cached read resolves.
   const generatedAt = await loadFreshestRankingsGeneratedAt(supabase);
 
+  let readFailed = false;
   for (const leagueType of order) {
     const pair = PAIRS[leagueType];
     const oneQbFormat = formats.find((f) => f.slug === pair.oneQb);
@@ -186,6 +187,12 @@ export async function loadSuperflexPricePairs(
       }),
     ]);
 
+    // A board that could not be read says nothing about who publishes it.
+    if (superflexBoard.failed || oneQbBoard.failed) {
+      readFailed = true;
+      continue;
+    }
+
     const rows = joinPricePairs(superflexBoard.rows, oneQbBoard.rows);
     if (rows.length === 0) continue;
 
@@ -206,7 +213,8 @@ export async function loadSuperflexPricePairs(
 
   return {
     status: "unavailable",
-    reason:
-      "No active source publishes rankings for both a one-quarterback format and its superflex twin right now, so the live comparison is not shown.",
+    reason: readFailed
+      ? "The live comparison could not be loaded just now. Try again in a moment."
+      : "No active source publishes rankings for both a one-quarterback format and its superflex twin right now, so the live comparison is not shown.",
   };
 }

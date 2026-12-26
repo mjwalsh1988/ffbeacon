@@ -8,6 +8,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+/** Record the run as failed, and email, before the platform limit can kill it. */
+const RUN_BUDGET_MS = 285_000;
+
 /**
  * GET /api/cron/sync-ktc
  *
@@ -27,9 +30,9 @@ export async function GET(req: Request) {
 
   const supabase = createAdminClient();
   try {
-    const result = await recordCronRun(supabase, "sync-ktc", () =>
-      runKtcSync(supabase),
-    );
+    const result = await recordCronRun(supabase, "sync-ktc", () => runKtcSync(supabase), {
+      timeoutMs: RUN_BUDGET_MS,
+    });
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

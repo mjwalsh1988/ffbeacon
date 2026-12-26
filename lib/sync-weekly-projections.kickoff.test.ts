@@ -247,3 +247,74 @@ describe("runWeeklyProjectionsSync, games that have kicked off", () => {
     expect(result.perWeek[0]).toMatchObject({ kept: 1 });
   });
 });
+
+describe("a week Sleeper does not answer for", () => {
+  const run = (answer: (week: number) => SleeperWeeklyProjection[] | null) => {
+    fetchWeek.mockReset();
+    fetchWeek.mockImplementation(async (week: number) => answer(week));
+    const fake = fakeClient(storedWeek());
+    return { fake, result: runWeeklyProjectionsSync(fake.client, { season: 2026, fromWeek: 16, toWeek: 17, clearStale: false }) };
+  };
+
+  it("is asked for twice, then named as a failed step while the rest is written", async () => {
+    const { result } = run((week) => (week === 16 ? null : FEED));
+    await expect(result).resolves.toMatchObject({
+      skipped: false,
+      failedSteps: ["week 16: Sleeper did not answer, nothing written"],
+    });
+    expect(fetchWeek.mock.calls.map((c) => c[0])).toEqual([16, 16, 17]);
+  });
+
+  it("fails the run when no week answers, and writes nothing", async () => {
+    const { fake, result } = run(() => null);
+    await expect(result).rejects.toThrow("Sleeper did not answer for any week (16-17)");
+    expect(fake.writes).toEqual({ upserts: 0, updates: 0 });
+  });
+
+  it("stops asking after three failed weeks in a row", async () => {
+    fetchWeek.mockReset();
+    fetchWeek.mockImplementation(async (week: number) => (week === 14 ? [] : null));
+    const fake = fakeClient([]);
+    const result = await runWeeklyProjectionsSync(fake.client, {
+      season: 2026,
+      fromWeek: 14,
+      toWeek: 18,
+      clearStale: false,
+    });
+    expect(result.failedSteps).toEqual([
+      "week 15: Sleeper did not answer, nothing written",
+      "week 16: Sleeper did not answer, nothing written",
+      "week 17: Sleeper did not answer, nothing written",
+      "week 18: not asked, too many weeks had failed, nothing written",
+    ]);
+    expect(fetchWeek.mock.calls.map((c) => c[0])).not.toContain(18);
+  });
+
+  it("stops after four failed weeks even when answers come between", async () => {
+    fetchWeek.mockReset();
+    fetchWeek.mockImplementation(async (week: number) => (week % 2 === 0 ? [] : null));
+    const result = await runWeeklyProjectionsSync(fakeClient([]).client, {
+      season: 2026,
+      fromWeek: 9,
+      toWeek: 18,
+      clearStale: false,
+    });
+    expect(fetchWeek.mock.calls.map((c) => c[0])).not.toContain(16);
+    expect(result.failedSteps).toContain("week 16: not asked, too many weeks had failed, nothing written");
+  });
+
+  it("says which weeks were never asked when nothing answered", async () => {
+    fetchWeek.mockReset();
+    fetchWeek.mockResolvedValue(null);
+    await expect(
+      runWeeklyProjectionsSync(fakeClient([]).client, { season: 2026, fromWeek: 14, toWeek: 18, clearStale: false }),
+    ).rejects.toThrow("any week (14-16), so nothing was written. Weeks 17-18 were due too and were not asked");
+  });
+
+  it("stays a clean skip when Sleeper answers with nothing published", async () => {
+    const { result } = run(() => []);
+    const sync = await result;
+    expect(sync.skipped).toBe(true);
+    expect(sync.failedSteps).toBeUndefined();
+  });
+});

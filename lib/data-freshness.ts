@@ -135,6 +135,9 @@ export const FRESHNESS_SPECS: readonly FreshnessSpec[] = [
     // January stays in, for weeks 17 and 18.
     months: [1, 8, 9, 10, 11, 12],
     regularSeasonOnly: true,
+    // Sleeper's rows only. Our own projections are rebuilt from the stored ones
+    // every day with a new timestamp, which keeps the table looking fresh.
+    match: { column: "source", value: "sleeper" },
     matters:
       "Power Pulse, playoff odds, Trade Ideas and the Matchups board all read these. Stale rows do not look stale; they look like this week's numbers. Idle by design once the regular season is over.",
   },

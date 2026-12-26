@@ -224,6 +224,13 @@ async function Builder({
   }
 
   let boards: WizardBoard[] = [];
+  // A failed read is not "no run". The builder is not offered over it: a guest
+  // starting again would write over the board that is still there.
+  let runFailed = false;
+  const noteRunFailure = () => {
+    runFailed = true;
+    return null;
+  };
   if (user) {
     // With a board named in the URL its run loads in the same wave.
     const [boardRows, latest, presetRun] = await Promise.all([
@@ -232,8 +239,12 @@ async function Builder({
         .select("id, name, scope, includes_defenders, format_config_id, user_ranking_board_players(count)")
         .eq("user_id", user.id)
         .order("updated_at", { ascending: false }),
-      presetBoardId ? Promise.resolve(presetBoardId) : latestAccountRunBoardId(supabase, user.id),
-      presetBoardId && !claim ? loadAccountRun(supabase, presetBoardId) : Promise.resolve(null),
+      presetBoardId || claim
+        ? Promise.resolve(presetBoardId)
+        : latestAccountRunBoardId(supabase, user.id).catch(noteRunFailure),
+      presetBoardId && !claim
+        ? loadAccountRun(supabase, presetBoardId).catch(noteRunFailure)
+        : Promise.resolve(null),
     ]);
     boards = (boardRows.data ?? []).map((row) => ({
       id: row.id,
@@ -245,9 +256,28 @@ async function Builder({
         (row.user_ranking_board_players as unknown as { count: number }[] | null)?.[0]?.count ?? 0,
     }));
     if (presetRun) run = presetRun;
-    else if (latest && !claim && !presetBoardId) run = await loadAccountRun(supabase, latest);
+    else if (latest && !claim && !presetBoardId) {
+      run = await loadAccountRun(supabase, latest).catch(noteRunFailure);
+    }
   } else if (guestId) {
-    run = await loadGuestRun(admin, guestId);
+    run = await loadGuestRun(admin, guestId).catch(noteRunFailure);
+  }
+
+  if (runFailed) {
+    return (
+      <>
+        {panel}
+        <p className="mb-6 max-w-[65ch] text-base leading-relaxed text-ink">
+          We could not load your run just now. Nothing was changed. Try again in a moment.
+        </p>
+        <a
+          href={presetBoardId ? `${PATH}?board=${presetBoardId}` : PATH}
+          className="ss-btn ss-btn-outline min-h-11"
+        >
+          Try again
+        </a>
+      </>
+    );
   }
 
   let payload: RunPayload | null = null;

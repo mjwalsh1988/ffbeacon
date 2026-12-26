@@ -14,10 +14,22 @@
  * as lib/on-the-clock/board-loader.test.ts.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { loadRankingsBoard } from "@/lib/rankings-board";
+import { loadRankingsBoard, loadRankingsBoardCached } from "@/lib/rankings-board";
+
+/** A stand-in for the data cache: it keeps what the function returns, never a
+ * throw, which is what unstable_cache does. */
+const cache = vi.hoisted(() => ({ stored: new Map<string, unknown>(), client: null as unknown }));
+vi.mock("next/cache", () => ({
+  unstable_cache: (fn: () => Promise<unknown>, key: string[]) => async () => {
+    const k = key.join("|");
+    if (!cache.stored.has(k)) cache.stored.set(k, await fn());
+    return cache.stored.get(k);
+  },
+}));
+vi.mock("@/lib/supabase/server", () => ({ createCachedReadClient: () => cache.client }));
 
 const FORMAT = "fmt-1";
 const SOURCE = "ffbeacon";
@@ -61,6 +73,8 @@ type MockOptions = {
   trendCount: number;
   /** Page index (0-based) whose request should fail. */
   failPage?: number;
+  /** Fail the rankings read. */
+  failRankings?: boolean;
 };
 
 type Recorded = { table: string; range?: [number, number] };
@@ -79,6 +93,7 @@ function mockSupabase(opts: MockOptions) {
       if (table === "rankings") {
         const [from, to] = state.range ?? [0, SERVER_MAX_ROWS - 1];
         record();
+        if (opts.failRankings) return { data: null, error: { message: "boom" } };
         const width = Math.min(to - from + 1, SERVER_MAX_ROWS);
         return {
           data: Array.from(
@@ -234,5 +249,39 @@ describe("loadRankingsBoard trends paging", () => {
     expect(mock.trendPages()).toHaveLength(0);
     expect(board.rows).toHaveLength(10);
     expect(board.lastCapturedAt).toBeNull();
+  });
+});
+
+describe("what gets cached", () => {
+  const params = {
+    formatConfigId: FORMAT,
+    rankingsSource: SOURCE,
+    valueHistorySource: SOURCE,
+    generatedAt: "g",
+  };
+  const cached = (opts: MockOptions) => {
+    cache.client = mockSupabase(opts).client;
+    return loadRankingsBoardCached(params);
+  };
+
+  it("never stores a board whose rankings read failed", async () => {
+    cache.stored.clear();
+    const bad = await cached({ rankedCount: 10, trendCount: 10, failRankings: true });
+    expect(bad).toMatchObject({ failed: true, rows: [] });
+    expect(cache.stored.size).toBe(0);
+
+    const good = await cached({ rankedCount: 10, trendCount: 10 });
+    expect(good.rows).toHaveLength(10);
+    expect(good.failed).toBeUndefined();
+    expect(cache.stored.size).toBe(1);
+  });
+
+  it("serves the board without movement on a failed trends read, and does not store it", async () => {
+    cache.stored.clear();
+    const partial = await cached({ rankedCount: 10, trendCount: 10, failPage: 0 });
+    expect(partial.partial).toBe(true);
+    expect(partial.failed).toBeUndefined();
+    expect(partial.rows).toHaveLength(10);
+    expect(cache.stored.size).toBe(0);
   });
 });

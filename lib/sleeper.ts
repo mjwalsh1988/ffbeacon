@@ -1020,9 +1020,10 @@ export type SleeperWeeklyProjection = SleeperSeasonProjection & {
 
 /**
  * Per-player projected points for one week, from Sleeper's projections host.
- * Same host and empty-on-failure convention as getSleeperSeasonProjections, but
- * the URL carries the week segment. A single week is far smaller than the season
- * dump, but the timeout is kept generous for parity. Returns [] on any failure.
+ * Same host as getSleeperSeasonProjections, but the URL carries the week
+ * segment. A single week is far smaller than the season dump, but the timeout is
+ * kept generous for parity. Returns null when the request failed, which is not
+ * the same as [] (nothing published for that week).
  */
 export async function getSleeperWeeklyProjections(
   season: number,
@@ -1035,11 +1036,11 @@ export async function getSleeperWeeklyProjections(
    * season's defenders does not also rewrite its offensive record.
    */
   positions: readonly string[] = [...PROJECTION_POSITIONS, ...IDP_PROJECTION_POSITIONS],
-): Promise<SleeperWeeklyProjection[]> {
+): Promise<SleeperWeeklyProjection[] | null> {
   const params = new URLSearchParams({ season_type: seasonType, order_by: "pts_ppr" });
   for (const pos of positions) params.append("position[]", pos);
   const url = `${PROJECTIONS_BASE}/projections/nfl/${season}/${week}?${params.toString()}`;
-  return (await safeFetch<SleeperWeeklyProjection[]>(url, 45_000)) ?? [];
+  return safeFetch<SleeperWeeklyProjection[]>(url, 45_000);
 }
 
 /**

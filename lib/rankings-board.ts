@@ -109,6 +109,10 @@ export type RankingsBoardData = {
   /** Freshest player_value_history.captured_at for this (format, source),
    *  for the "Updated" stat. Null when there is no value-history source. */
   lastCapturedAt: string | null;
+  /** The rankings read failed, so the empty `rows` is not an empty board. */
+  failed?: true;
+  /** A trends, value or date read failed, so some columns are missing. */
+  partial?: true;
 };
 
 export type RankingsBoardParams = {
@@ -248,11 +252,14 @@ export async function loadRankingsBoard(
   // never applied one: lib/seed-rankings.ts sweeps every other season out of the
   // table, so it holds exactly one. Pinning a constant here risks this reader and
   // that writer drifting apart.
+  let failed = false;
+  let partial = false;
   const [rankedRows, trendRows, capturedResult] = await Promise.all([
     rankingsSource
       ? loadRankedRows(supabase, formatConfigId, rankingsSource).catch((error) => {
           // Same posture as before paging: an empty board, never a partial one.
           console.error("[rankings-board] rankings read failed", error);
+          failed = true;
           return [] as RankedBoardRow[];
         })
       : Promise.resolve([] as RankedBoardRow[]),
@@ -262,6 +269,7 @@ export async function loadRankingsBoard(
           // below still recovers every value, so a failed trends read drops
           // ALL trend rows rather than failing the render or keeping some.
           console.error("[rankings-board] trends read failed", error);
+          partial = true;
           return [] as TrendRow[];
         })
       : Promise.resolve([] as TrendRow[]),
@@ -276,8 +284,12 @@ export async function loadRankingsBoard(
           .eq("source", valueHistorySource)
           .order("captured_at", { ascending: false })
           .limit(1)
-      : Promise.resolve({ data: [] as never }),
+      : Promise.resolve({ data: [] as never, error: null }),
   ]);
+  if (capturedResult.error) {
+    console.error("[rankings-board] capture date read failed", capturedResult.error);
+    partial = true;
+  }
 
   const valueByPlayer = new Map<string, { value: number }>();
   for (const t of trendRows) {
@@ -320,6 +332,10 @@ export async function loadRankingsBoard(
       ),
     );
     for (const page of pages) {
+      if (page.error) {
+        console.error("[rankings-board] value fallback read failed", page.error);
+        partial = true;
+      }
       for (const row of page.data ?? []) {
         // Newest first, so the first row seen for a player is the one to keep.
         if (valueByPlayer.has(row.player_id)) continue;
@@ -391,7 +407,17 @@ export async function loadRankingsBoard(
   return {
     rows,
     lastCapturedAt: capturedResult.data?.[0]?.captured_at ?? null,
+    ...(failed ? { failed: true as const } : {}),
+    ...(partial ? { partial: true as const } : {}),
   };
+}
+
+/** Carries a board built on a failed read out of the cache: unstable_cache
+ * stores whatever its function returns and nothing that it throws. */
+class UncachedBoard extends Error {
+  constructor(readonly board: RankingsBoardData) {
+    super("rankings board not cached: a read failed");
+  }
 }
 
 /**
@@ -406,12 +432,15 @@ export function loadRankingsBoardCached(
   const { formatConfigId, rankingsSource, valueHistorySource, generatedAt } =
     params;
   return unstable_cache(
-    () =>
-      loadRankingsBoard(createCachedReadClient(), {
+    async () => {
+      const board = await loadRankingsBoard(createCachedReadClient(), {
         formatConfigId,
         rankingsSource,
         valueHistorySource,
-      }),
+      });
+      if (board.failed || board.partial) throw new UncachedBoard(board);
+      return board;
+    },
     [
       // THE SHAPE OF THE ROW IS PART OF THE KEY, via this literal, and it is
       // bumped whenever the select changes. Vercel's Data Cache outlives a
@@ -434,5 +463,8 @@ export function loadRankingsBoardCached(
       // rankings rebuild this cache exists to sit in front of.
       tags: [CACHE_TAGS.playerValues],
     },
-  )();
+  )().catch((error: unknown) => {
+    if (error instanceof UncachedBoard) return error.board;
+    throw error;
+  });
 }

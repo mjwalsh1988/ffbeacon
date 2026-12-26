@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyCronRequest } from "@/lib/cron-auth";
 import { runCalculateBeaconValues } from "@/lib/calculate-beacon-values";
-import { recordCronRun } from "@/lib/cron-runs";
+import { errMsg, recordCronRun } from "@/lib/cron-runs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
     });
     return NextResponse.json(result);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errMsg(err);
     console.error("[cron/recalculate-beacon] failed", message);
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }

@@ -16,11 +16,13 @@ import { bustMemo } from "@/lib/memo-ttl";
 import { runCalculateBeaconValues } from "@/lib/calculate-beacon-values";
 import { runSeedRankings } from "@/lib/seed-rankings";
 import { runCalculateTrends } from "@/lib/calculate-trends";
-import { recordCronRun } from "@/lib/cron-runs";
+import { errMsg, recordCronRun } from "@/lib/cron-runs";
 import { PICK_SLOTS, isPickSlot } from "@/lib/beacon/pick-slots";
 import type { TablesInsert } from "@/lib/database.types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+/** `kept`: boards the recompute did not replace (lib/seed-rankings.ts). */
+export type RecomputeResult = { ok: true; kept?: string[] } | { ok: false; error: string };
 
 function fail(error: string): { ok: false; error: string } {
   return { ok: false, error };
@@ -347,19 +349,24 @@ export async function setManualSignalActive(id: string, isActive: boolean): Prom
  * Recompute the full FF Beacon board now: values, then rankings + trends, so the
  * review table reflects the latest settings immediately. Recorded in cron_runs.
  */
-export async function recomputeBeacon(): Promise<ActionResult> {
+export async function recomputeBeacon(): Promise<RecomputeResult> {
   await requireAdmin("/admin/beacon");
   const admin = createAdminClient();
+  let kept: string[] = [];
   try {
     await recordCronRun(admin, "recalculate-beacon", async () => {
       const values = await runCalculateBeaconValues(admin);
       const rankings = await runSeedRankings(admin);
       const trends = await runCalculateTrends(admin);
-      return { ok: true as const, trigger: "admin-manual", values, rankings, trends };
+      // A board that got no values, or that seed-rankings kept, is a failed step
+      // here too, so it is emailed.
+      const failedSteps = [...values.failedSteps, ...(rankings.failedSteps ?? [])];
+      kept = failedSteps;
+      return { ok: true as const, failedSteps, trigger: "admin-manual", values, rankings, trends };
     });
   } catch (err) {
-    return fail(err instanceof Error ? err.message : String(err));
+    return fail(errMsg(err));
   }
   revalidatePath("/admin/beacon");
-  return { ok: true };
+  return kept.length > 0 ? { ok: true, kept } : { ok: true };
 }

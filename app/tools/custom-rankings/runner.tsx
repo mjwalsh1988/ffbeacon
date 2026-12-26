@@ -127,6 +127,8 @@ export function Runner({
   // during the run takes it.
   const openedWithChange = useRef(Boolean(payload.boardChange));
   const chain = useRef<Promise<void>>(Promise.resolve());
+  // Moves on every refusal, so calls queued behind a refused one are dropped.
+  const generation = useRef(0);
   const headingId = useId();
   const boardHeadingId = useId();
   const progressTextId = useId();
@@ -142,7 +144,11 @@ export function Runner({
   const questionOpen =
     !boardChange && state.phase === "compare" && newcomer !== null && opponent !== null;
 
-  /** Send one server call after the ones before it, resyncing on refusal. */
+  /** Send one server call after the ones before it. `before` is the log the
+   * page held when the call was made. A call that is refused or does not arrive
+   * puts the page back to the server's log, or to `before`, and the calls
+   * queued behind it are not sent: they answered questions that no longer
+   * follow, and would be refused with a reason that is not the real one. */
   const enqueue = useCallback(
     (
       call: () => Promise<
@@ -156,13 +162,22 @@ export function Runner({
           }
         | { ok: false; error: string; answers?: Answer[] }
       >,
+      before: Answer[],
     ) => {
+      const sentIn = generation.current;
+      const putBack = (to: Answer[], why: string) => {
+        generation.current += 1;
+        setAnswers(to);
+        setPlacing(false);
+        setMessage("");
+        setError(why);
+      };
       chain.current = chain.current.then(async () => {
+        if (generation.current !== sentIn) return;
         try {
           const r = await call();
           if (!r.ok) {
-            setError(r.error);
-            if (r.answers) setAnswers(r.answers);
+            putBack(r.answers ?? before, r.error);
           } else {
             noteRemovedTiers(r.removedTierBreaks);
             if (r.boardChange) raiseBoardChange(r.boardChange);
@@ -172,7 +187,7 @@ export function Runner({
             }
           }
         } catch {
-          setError("Could not reach the server. Your last answer may not be saved.");
+          putBack(before, "Could not reach the server. Your last answer may not be saved.");
         }
       });
     },
@@ -199,7 +214,7 @@ export function Runner({
         setLifted(side);
         window.setTimeout(() => setLifted(null), 360);
       }
-      enqueue(() => answerAction({ ref, expected, answer, pair }));
+      enqueue(() => answerAction({ ref, expected, answer, pair }), answers);
     },
     [answers, setup, state, cards, comparison, enqueue, ref],
   );
@@ -220,10 +235,12 @@ export function Runner({
     if (answers.length === 0) return;
     const expected = answers.length;
     const next = answers.slice(0, -1);
+    // Cleared, so a second failure with the same words is spoken again.
+    setError(null);
     setAnswers(next);
     setPlacing(false);
     setMessage(`Undone. ${announcement({ ...foldRun(setup, next).state, event: null }, cards, comparison)}`);
-    enqueue(() => undoAction({ ref, expected }));
+    enqueue(() => undoAction({ ref, expected }), answers);
   };
 
   // Number keys 1 and 2 choose, unless the reader is typing or a dialog is
@@ -272,7 +289,14 @@ export function Runner({
   const finish = useCallback(() => {
     setFinishing(true);
     setFinishFailed(false);
+    const sentIn = generation.current;
     runInChain(async () => {
+      // An answer ahead of this was refused: the run is not finished, and the
+      // alert already says why.
+      if (generation.current !== sentIn) {
+        setFinishing(false);
+        return;
+      }
       try {
         const r = await finishAction(ref);
         if (r.ok && r.boardChange) {
@@ -707,6 +731,7 @@ export function Runner({
         boardNames={state.board.map((id) => card(id).name)}
         onPlace={(rank) => submit({ a: "place", rank })}
         onContinue={() => submit({ a: "continue" })}
+        error={error}
       />
 
       {isGuest && guestCap !== null && (

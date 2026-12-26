@@ -255,6 +255,8 @@ export type WeeklyProjectionsSyncResult = {
   ok: boolean;
   skipped: boolean;
   reason?: string;
+  /** One entry per week Sleeper did not answer for; the run is recorded as failed. */
+  failedSteps?: string[];
   source: string;
   season: number;
   seasonType: SleeperSeasonType;
@@ -374,9 +376,22 @@ export async function runWeeklyProjectionsSync(
       startedAt,
       finishedAt: new Date(finished).toISOString(),
       durationMs: finished - started,
+      // Named early: the run ledger keeps only the start of a large result.
+      ...(failedWeeks.length > 0
+        ? {
+            failedSteps: [
+              ...failedWeeks.map((w) => `week ${w}: Sleeper did not answer, nothing written`),
+              ...notAsked.map((w) => `week ${w}: not asked, too many weeks had failed, nothing written`),
+            ],
+          }
+        : {}),
       ...partial,
     };
   };
+  const failedWeeks: number[] = [];
+  /** Weeks left alone once Sleeper stopped answering. */
+  const notAsked: number[] = [];
+  let failedInARow = 0;
 
   if (skipReason !== null || weeks.length === 0) {
     return finish({
@@ -402,7 +417,24 @@ export async function runWeeklyProjectionsSync(
   const unknownTeams: string[] = [];
 
   for (const week of weeks) {
-    const fetched = await getSleeperWeeklyProjections(season as number, week, seasonType, opts.positions);
+    // Waiting out every week of a hanging Sleeper would pass the time budget.
+    if (failedInARow >= 3 || failedWeeks.length >= 4) {
+      notAsked.push(week);
+      continue;
+    }
+    const ask = () => getSleeperWeeklyProjections(season as number, week, seasonType, opts.positions);
+    let fetched = await ask();
+    // One more try for a single bad request. Not once two weeks have failed:
+    // Sleeper is down, and the run has a time budget.
+    if (fetched === null && failedWeeks.length < 2) fetched = await ask();
+    // No answer is not "nothing published": nothing is written or swept.
+    if (fetched === null) {
+      failedWeeks.push(week);
+      failedInARow += 1;
+      console.warn(`  ${season} ${seasonType} wk${week}: Sleeper did not answer`);
+      continue;
+    }
+    failedInARow = 0;
     totalFetched += fetched.length;
     const rows = dedupeProjectionRows(fetched);
 
@@ -592,6 +624,16 @@ export async function runWeeklyProjectionsSync(
   if (unknownTeams.length > 0) {
     throw new Error(
       `unknown team code in nfl_game_odds: ${unknownTeams.join("; ")}. Those weeks were not written.`,
+    );
+  }
+
+  if (failedWeeks.length + notAsked.length === weeks.length) {
+    const unasked =
+      notAsked.length > 0
+        ? `. Weeks ${notAsked[0]}-${notAsked[notAsked.length - 1]} were due too and were not asked`
+        : "";
+    throw new Error(
+      `Sleeper did not answer for any week (${weeks[0]}-${failedWeeks[failedWeeks.length - 1]}), so nothing was written${unasked}`,
     );
   }
 

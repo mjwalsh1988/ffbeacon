@@ -84,6 +84,10 @@ async function main() {
       positions: process.argv.includes("--idp-only") ? IDP_PROJECTION_POSITIONS : undefined,
     });
     grandTotal += result.totalStored;
+    if (result.failedSteps) {
+      console.error(`   ${season}: ${result.failedSteps.join("; ")}`);
+      process.exitCode = 1;
+    }
     console.log(
       `   ${season}: stored ${result.totalStored} (matched ${result.matchedPlayers}, unmatched ${result.unmatchedPlayers})` +
         (result.skipped ? ` [skipped: ${result.reason}]` : ""),

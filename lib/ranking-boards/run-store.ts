@@ -143,17 +143,25 @@ export type GuestRun = {
 
 export type LoadedRun = AccountRun | GuestRun;
 
+/** A failed read is not a missing run: every loader throws, and only an
+ * answered empty result is null. */
+function readFailed(what: string, error: { message: string }): Error {
+  console.error(`[ranker] ${what} read failed`, error.message);
+  return new Error(`[ranker] ${what} read failed: ${error.message}`);
+}
+
 /** The signed-in reader's open run on one board. RLS scopes it to the owner. */
 export async function loadAccountRun(
   supabase: Client,
   boardId: string,
 ): Promise<AccountRun | null> {
   if (!UUID_RE.test(boardId)) return null;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("ranking_builder_runs")
     .select("id, board_id, setup, answers, answer_count, checkpoint_count")
     .eq("board_id", boardId)
     .maybeSingle();
+  if (error) throw readFailed("run", error);
   if (!data) return null;
   const setup = parseStoredSetup(data.setup);
   if (!setup) return null;
@@ -166,11 +174,12 @@ export async function loadAccountRun(
   // lines drawn by hand during a run are not replaced by older ones. The
   // "tiers" answer stores them with the run (writeAccountAnswers).
   if (!answers.some((a) => a.a === "tiers")) {
-    const { data: board } = await supabase
+    const { data: board, error: boardError } = await supabase
       .from("user_ranking_boards")
       .select("tier_breaks")
       .eq("id", data.board_id)
       .maybeSingle();
+    if (boardError) throw readFailed("tier lines", boardError);
     if (board) setup.initialBreaks = board.tier_breaks ?? [];
   }
   return {
@@ -187,23 +196,25 @@ export async function loadAccountRun(
 
 /** The signed-in reader's most recently touched open run, for "Resume". */
 export async function latestAccountRunBoardId(supabase: Client, userId: string): Promise<string | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("ranking_builder_runs")
     .select("board_id")
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (error) throw readFailed("latest run", error);
   return data?.board_id ?? null;
 }
 
 /** A guest's board and run. Service-role only: the table has no other policy. */
 export async function loadGuestRun(admin: Client, guestId: string): Promise<GuestRun | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("ranking_guest_boards")
     .select("id, guest_id, run_setup, run_answers, answer_count, updated_at")
     .eq("guest_id", guestId)
     .maybeSingle();
+  if (error) throw readFailed("guest run", error);
   if (!data) return null;
   const setup = parseStoredSetup(data.run_setup);
   if (!setup) return null;
@@ -218,9 +229,20 @@ export async function loadGuestRun(admin: Client, guestId: string): Promise<Gues
   };
 }
 
+/** `lost`: somebody else appended first. `failed`: the database did not say. */
+export type WriteOutcome = "saved" | "lost" | "failed";
+
+function writeOutcome(data: unknown[] | null, error: { message: string } | null): WriteOutcome {
+  if (error) {
+    console.error("[ranker] answer write failed", error.message);
+    return "failed";
+  }
+  return (data?.length ?? 0) === 1 ? "saved" : "lost";
+}
+
 /**
  * Replace a run's log with `answers` if nobody else changed it since `expected`
- * was read. Returns false when the lock was lost.
+ * was read.
  */
 export async function writeAccountAnswers(
   supabase: Client,
@@ -229,7 +251,7 @@ export async function writeAccountAnswers(
   expected: number,
   checkpointCount?: number,
   setup?: StoredSetup,
-): Promise<boolean> {
+): Promise<WriteOutcome> {
   const update: Database["public"]["Tables"]["ranking_builder_runs"]["Update"] = {
     answers: answers as unknown as JsonColumn,
     answer_count: answers.length,
@@ -243,7 +265,7 @@ export async function writeAccountAnswers(
     .eq("id", run.runId)
     .eq("answer_count", expected)
     .select("id");
-  return !error && (data?.length ?? 0) === 1;
+  return writeOutcome(data, error);
 }
 
 export async function writeGuestAnswers(
@@ -253,7 +275,7 @@ export async function writeGuestAnswers(
   expected: number,
   board: string[],
   leftOff: string[],
-): Promise<boolean> {
+): Promise<WriteOutcome> {
   const { data, error } = await admin
     .from("ranking_guest_boards")
     .update({
@@ -266,7 +288,7 @@ export async function writeGuestAnswers(
     .eq("id", run.guestBoardId)
     .eq("answer_count", expected)
     .select("id");
-  return !error && (data?.length ?? 0) === 1;
+  return writeOutcome(data, error);
 }
 
 /** What a flush did: whether it wrote, which tier lines it had to remove, and,
