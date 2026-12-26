@@ -9,6 +9,7 @@ import {
   resolveRoundIdentity,
   identityKeyFor,
   claimAction,
+  claimGuestAddressSlot,
   engineErrorStatus,
   SCOUT_GUEST_COOKIE,
   SCOUT_GUEST_COOKIE_OPTIONS,
@@ -31,7 +32,8 @@ export const dynamic = "force-dynamic";
  *   5. Resume check: an existing active round is returned as
  *      active_round_exists WITHOUT spending any claim, so a guest hitting
  *      Start twice never burns a daily-cap slot on a no-op.
- *   6. Rate claim (5s window) for everyone.
+ *   6. Rate claim (5s window) for everyone, after a per-address slot for
+ *      guests.
  *   7. Guest daily-cap RPC claim (guests only).
  *   8. Engine startRound; a 23505 race resolves to active_round_exists.
  *
@@ -80,6 +82,11 @@ export async function POST(req: Request) {
         { error: "active_round_exists", roundId: activeRoundId },
         engineErrorStatus("active_round_exists"),
       );
+    }
+
+    const refused = await claimGuestAddressSlot(identity, "round_start");
+    if (refused) {
+      return respond({ error: refused }, engineErrorStatus(refused));
     }
 
     const claimed = await claimAction(

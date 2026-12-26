@@ -23,6 +23,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { getTrustedClientIp } from "@/lib/client-ip";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { currentEasternGameDate } from "./streaks";
 import type { RoundIdentity, EngineError } from "./round-engine";
 
@@ -172,6 +173,49 @@ export function identityKeyFor(identity: RoundIdentity): string {
 }
 
 // ---------------------------------------------------------------------------
+// Guest address limit
+// ---------------------------------------------------------------------------
+
+/**
+ * Guest requests allowed per network address per minute, per action. The
+ * per-guest claim below is keyed by a cookie the visitor controls, so this is
+ * the limit a script cannot reset. It is several times what one guest can do,
+ * so a school or office behind one address is not slowed down.
+ */
+export const GUEST_ADDRESS_LIMITS_PER_MINUTE = {
+  search: 240,
+  guess: 90,
+  hint: 60,
+  round_start: 30,
+} as const;
+
+/**
+ * Call before claimAction, so a refused address writes no per-guest counter
+ * row. Returns null to carry on (always for signed-in callers), else the error
+ * code to send. Fails closed: a limiter call that fails refuses too, under its
+ * own code, since waiting is not what the reader is told to do then. The
+ * rows land in rate_limit_hits, apart from the admin page's search counters.
+ */
+export async function claimGuestAddressSlot(
+  identity: RoundIdentity,
+  action: keyof typeof GUEST_ADDRESS_LIMITS_PER_MINUTE,
+): Promise<"rate_limited" | "limit_unavailable" | null> {
+  if (identity.kind === "user") return null;
+  let failed = false;
+  const claimed = await claimRateLimitSlot({
+    bucket: `signal_scout_guest_${action}`,
+    max: GUEST_ADDRESS_LIMITS_PER_MINUTE[action],
+    windowSeconds: 60,
+    sharedKey: `ip:${identity.ipHash}`,
+    onFailure: () => {
+      failed = true;
+    },
+  });
+  if (claimed) return null;
+  return failed ? "limit_unavailable" : "rate_limited";
+}
+
+// ---------------------------------------------------------------------------
 // Engine error -> HTTP status
 // ---------------------------------------------------------------------------
 
@@ -192,10 +236,16 @@ const ENGINE_ERROR_STATUS: Record<string, number> = {
   guest_limit_reached: 429,
   guest_play_disabled: 403,
   rate_limited: 429,
+  limit_unavailable: 503,
 };
 
 export function engineErrorStatus(
-  code: EngineError | "guest_limit_reached" | "guest_play_disabled" | "rate_limited",
+  code:
+    | EngineError
+    | "guest_limit_reached"
+    | "guest_play_disabled"
+    | "rate_limited"
+    | "limit_unavailable",
 ): number {
   return ENGINE_ERROR_STATUS[code] ?? 500;
 }

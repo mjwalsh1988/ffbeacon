@@ -24,6 +24,7 @@ import {
   SCOUT_GUEST_COOKIE,
   uuidSchema,
   hashGuestIp,
+  clientIp,
 } from "@/lib/signal-scout/route-helpers";
 import { currentEasternGameDate } from "@/lib/signal-scout/streaks";
 import { SignalScoutClient, type MyScoutStats } from "./signal-scout-client";
@@ -86,8 +87,9 @@ export default async function SignalScoutPage() {
 
   // Guest identity resolution mirrors resolveRoundIdentity in
   // lib/signal-scout/route-helpers.ts, adapted for a Server Component: there
-  // is no Request object here, so next/headers cookies()/headers() stand in
-  // for the route-helper's hand-rolled cookie read and clientIp.
+  // is no Request object here, so next/headers cookies() stands in for the
+  // route-helper's hand-rolled cookie read, and headers() is wrapped in a
+  // Request so the address is derived exactly as the routes derive it.
   let identity: RoundIdentity | null = null;
   let guestId: string | null = null;
   let ipHash: string | null = null;
@@ -97,12 +99,9 @@ export default async function SignalScoutPage() {
   } else if (!suspended) {
     const cookieStore = await cookies();
     const cookieGuestId = cookieStore.get(SCOUT_GUEST_COOKIE)?.value ?? null;
-    const headerStore = await headers();
-    const xff = headerStore.get("x-forwarded-for");
-    const rawIp = xff
-      ? (xff.split(",")[0]?.trim() ?? "unknown")
-      : headerStore.get("x-real-ip")?.trim() || "unknown";
-    ipHash = hashGuestIp(rawIp);
+    ipHash = hashGuestIp(
+      clientIp(new Request("https://ffbeacon.internal/signal-scout", { headers: await headers() })),
+    );
     if (cookieGuestId && uuidSchema.safeParse(cookieGuestId).success) {
       guestId = cookieGuestId;
       identity = { kind: "guest", guestId: cookieGuestId, ipHash };

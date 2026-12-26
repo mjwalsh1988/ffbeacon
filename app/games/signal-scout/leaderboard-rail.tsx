@@ -133,7 +133,7 @@ export function LeaderboardRail({
       // The route allows one call per second per visitor (see
       // LEADERBOARDS_WINDOW_SECONDS in the route). Clicking two boards inside
       // that second is normal behavior, not abuse, so absorb the 429 with one
-      // retry instead of showing "Too fast" for an ordinary click.
+      // retry instead of showing a rate limit error for an ordinary click.
       if (!result.ok && result.code === "rate_limited") {
         await new Promise((resolve) => setTimeout(resolve, 1100));
         if (requestIdRef.current !== requestId) return;

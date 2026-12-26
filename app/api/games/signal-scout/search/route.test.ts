@@ -28,6 +28,9 @@ vi.mock("@/lib/signal-scout/settings", () => ({
   loadSignalScoutSettings: loadSettingsMock,
 }));
 
+const { addressClaimMock } = vi.hoisted(() => ({ addressClaimMock: vi.fn() }));
+vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: addressClaimMock }));
+
 import { GET } from "./route";
 import { SCOUT_GUEST_COOKIE } from "@/lib/signal-scout/route-helpers";
 
@@ -63,6 +66,7 @@ function row(overrides: Partial<FantasyPlayerRow> = {}): FantasyPlayerRow {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  addressClaimMock.mockResolvedValue(true);
   createAdminClientMock.mockReturnValue({ rpc: rpcMock });
   rpcMock.mockResolvedValue({ data: true, error: null });
   getUserMock.mockResolvedValue({ data: { user: null } });
@@ -195,5 +199,40 @@ describe("GET /api/games/signal-scout/search", () => {
     const body = await res.json();
     expect(body).toEqual({ error: "server_error" });
     expect(JSON.stringify(body)).not.toContain("secret constraint");
+  });
+
+  it("refuses a guest whose address is over its limit, whatever cookie they send", async () => {
+    addressClaimMock.mockResolvedValue(false);
+    const res = await GET(
+      req("mahomes", { "x-requested-with": "ff-beacon", cookie: `ffbeacon.scout_guest=11111111-1111-4111-8111-111111111111` }),
+    );
+    expect(res.status).toBe(429);
+    expect(addressClaimMock).toHaveBeenCalledWith({
+      bucket: "signal_scout_guest_search",
+      max: 240,
+      windowSeconds: 60,
+      sharedKey: expect.stringMatching(/^ip:[0-9a-f]{64}$/),
+      onFailure: expect.any(Function),
+    });
+    // No counter row is written for a refused address.
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(searchFantasyPlayersMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 limit_unavailable when the limiter call itself fails", async () => {
+    addressClaimMock.mockImplementation(async (p: { onFailure: () => void }) => {
+      p.onFailure();
+      return false;
+    });
+    const res = await GET(req("mahomes"));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "limit_unavailable" });
+    expect(searchFantasyPlayersMock).not.toHaveBeenCalled();
+  });
+
+  it("applies no address limit to a signed-in reader", async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: "user-1" } } });
+    expect((await GET(req("mahomes"))).status).toBe(200);
+    expect(addressClaimMock).not.toHaveBeenCalled();
   });
 });

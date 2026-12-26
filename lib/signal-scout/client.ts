@@ -37,6 +37,7 @@ export type ApiErrorCode =
   | "game_disabled"
   | "pool_empty"
   | "rate_limited"
+  | "limit_unavailable"
   | "signal_burned"
   | "tier_limit_reached"
   | "tier_exhausted"
@@ -65,7 +66,8 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   guest_play_disabled: "Guest play is off right now. Sign in to scout.",
   game_disabled: "Signal Scout is taking a breather. Check back soon.",
   pool_empty: "No signal to lock onto right now. Check back soon.",
-  rate_limited: "Too fast. Give the signal a second and try again.",
+  rate_limited: "Too many requests. Wait up to a minute and try again.",
+  limit_unavailable: "Your request could not be checked. Try again.",
   signal_burned: "That signal is already burned out. Take your best guess.",
   tier_limit_reached: "You have used every hint this tier offers for this round.",
   tier_exhausted: "No hints left to reveal in that tier.",

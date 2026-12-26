@@ -6,6 +6,7 @@ import {
   resolveRoundIdentity,
   identityKeyFor,
   claimAction,
+  claimGuestAddressSlot,
   engineErrorStatus,
   uuidSchema,
 } from "@/lib/signal-scout/route-helpers";
@@ -25,7 +26,8 @@ export const dynamic = "force-dynamic";
  *      round already exists for this identity, so the guest cookie was
  *      already set by the round-start call that created it).
  *   5. Rate claim (2s window) so a brute-force script cannot spam guesses
- *      faster than the 3-strike fail limit already allows for.
+ *      faster than the 3-strike fail limit already allows for. Guests claim a
+ *      per-address slot first, since their cookie is theirs to change.
  *   6. Engine submitGuess: duplicate free (409), out-of-pool (400),
  *      ownership/active checks (404/409). A survivable wrong guess returns
  *      the active DTO; a completing guess (won, solved_late, or the failing
@@ -74,6 +76,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const admin = createAdminClient();
     const { identity } = await resolveRoundIdentity(req);
 
+    const refused = await claimGuestAddressSlot(identity, "guess");
+    if (refused) {
+      return privateJson({ error: refused }, engineErrorStatus(refused));
+    }
     const claimed = await claimAction(admin, identityKeyFor(identity), "guess", GUESS_WINDOW_SECONDS);
     if (!claimed) {
       return privateJson({ error: "rate_limited" }, engineErrorStatus("rate_limited"));

@@ -7,6 +7,7 @@ import {
   resolveRoundIdentity,
   identityKeyFor,
   claimAction,
+  claimGuestAddressSlot,
   engineErrorStatus,
   uuidSchema,
   tierSchema,
@@ -44,7 +45,8 @@ const hintBodySchema = z.object({
  *      from an established identity, so unlike POST /round this route never
  *      mints or sets a guest cookie: a minted-id guest cannot own an
  *      existing round and simply gets not_found from the engine.
- *   5. Rate claim (HINT_WINDOW_SECONDS) for the identity.
+ *   5. Rate claim (HINT_WINDOW_SECONDS) for the identity, after a per-address
+ *      slot for guests.
  *   6. purchaseHint runs the full dead-signal purchase sequence (tier
  *      disabled, limit reached, tier exhausted, burn confirmation) and
  *      returns the minimal success payload or a typed error code.
@@ -83,6 +85,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { identity } = await resolveRoundIdentity(req);
     const admin = createAdminClient();
 
+    const refused = await claimGuestAddressSlot(identity, "hint");
+    if (refused) {
+      return privateJson({ error: refused }, engineErrorStatus(refused));
+    }
     const claimed = await claimAction(admin, identityKeyFor(identity), "hint", HINT_WINDOW_SECONDS);
     if (!claimed) {
       return privateJson({ error: "rate_limited" }, engineErrorStatus("rate_limited"));

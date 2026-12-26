@@ -16,6 +16,9 @@ vi.mock("@/lib/signal-scout/round-engine", () => ({
   submitGuess: submitGuessMock,
 }));
 
+const { addressClaimMock } = vi.hoisted(() => ({ addressClaimMock: vi.fn() }));
+vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: addressClaimMock }));
+
 import { POST } from "./route";
 
 const VALID_ROUND_ID = "22222222-2222-4222-8222-222222222222";
@@ -69,6 +72,7 @@ function rpcImpl(overrides: Partial<Record<string, { data: unknown; error: unkno
 
 beforeEach(() => {
   vi.clearAllMocks();
+  addressClaimMock.mockResolvedValue(true);
   createAdminClientMock.mockReturnValue({ rpc: rpcMock });
   rpcMock.mockImplementation(rpcImpl());
   getUserMock.mockResolvedValue({ data: { user: null } });
@@ -194,5 +198,16 @@ describe("POST /api/games/signal-scout/round/[id]/guess", () => {
     const body = await res.json();
     expect(body).toEqual({ error: "server_error" });
     expect(JSON.stringify(body)).not.toContain("secret constraint");
+  });
+
+  it("refuses a guest address over its limit before any counter row or guess", async () => {
+    addressClaimMock.mockResolvedValue(false);
+    const res = await POST(req(), ctx());
+    expect(res.status).toBe(429);
+    expect(addressClaimMock).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: "signal_scout_guest_guess", max: 90 }),
+    );
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(submitGuessMock).not.toHaveBeenCalled();
   });
 });

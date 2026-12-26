@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const { getUserMock } = vi.hoisted(() => ({ getUserMock: vi.fn() }));
+const { getUserMock, addressClaimMock } = vi.hoisted(() => ({
+  getUserMock: vi.fn(),
+  addressClaimMock: vi.fn(),
+}));
+
+vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: addressClaimMock }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: getUserMock } }),
@@ -15,6 +20,8 @@ import {
   identityKeyFor,
   engineErrorStatus,
   claimAction,
+  claimGuestAddressSlot,
+  GUEST_ADDRESS_LIMITS_PER_MINUTE,
   uuidSchema,
   tierSchema,
   confirmBurnSchema,
@@ -171,6 +178,7 @@ describe("engineErrorStatus", () => {
     expect(engineErrorStatus("guest_limit_reached")).toBe(429);
     expect(engineErrorStatus("guest_play_disabled")).toBe(403);
     expect(engineErrorStatus("rate_limited")).toBe(429);
+    expect(engineErrorStatus("limit_unavailable")).toBe(503);
   });
 });
 
@@ -224,6 +232,43 @@ describe("claimAction", () => {
   it("throws on an RPC error rather than silently allowing", async () => {
     const { admin } = makeAdmin({ data: null, error: { message: "boom" } });
     await expect(claimAction(admin, "user:u1", "round_start", 5)).rejects.toThrow(/boom/);
+  });
+});
+
+describe("claimGuestAddressSlot", () => {
+  const actions = ["search", "guess", "hint", "round_start"] as const;
+
+  it.each(actions)("passes a signed-in player on %s without a claim", async (action) => {
+    expect(await claimGuestAddressSlot({ kind: "user", userId: "u1" }, action)).toBeNull();
+    expect(addressClaimMock).not.toHaveBeenCalled();
+  });
+
+  it.each(actions)("claims %s for a guest by address, not by guest id", async (action) => {
+    addressClaimMock.mockResolvedValue(false);
+    const identity = { kind: "guest" as const, guestId: VALID_GUEST_ID, ipHash: "h" };
+    expect(await claimGuestAddressSlot(identity, action)).toBe("rate_limited");
+    expect(addressClaimMock).toHaveBeenCalledWith({
+      bucket: `signal_scout_guest_${action}`,
+      max: GUEST_ADDRESS_LIMITS_PER_MINUTE[action],
+      windowSeconds: 60,
+      sharedKey: "ip:h",
+      onFailure: expect.any(Function),
+    });
+  });
+
+  it("tells a failed limiter call apart from a full limit", async () => {
+    addressClaimMock.mockImplementation(async (p: { onFailure: () => void }) => {
+      p.onFailure();
+      return false;
+    });
+    const identity = { kind: "guest" as const, guestId: VALID_GUEST_ID, ipHash: "h" };
+    expect(await claimGuestAddressSlot(identity, "hint")).toBe("limit_unavailable");
+  });
+
+  it("carries a guest on when the slot is free", async () => {
+    addressClaimMock.mockResolvedValue(true);
+    const identity = { kind: "guest" as const, guestId: VALID_GUEST_ID, ipHash: "h" };
+    expect(await claimGuestAddressSlot(identity, "hint")).toBeNull();
   });
 });
 

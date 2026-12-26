@@ -8,6 +8,7 @@ import {
   resolveRoundIdentity,
   identityKeyFor,
   claimAction,
+  claimGuestAddressSlot,
   engineErrorStatus,
 } from "@/lib/signal-scout/route-helpers";
 import { readerAccess } from "@/lib/account-tracking/reader-access";
@@ -29,7 +30,9 @@ export const dynamic = "force-dynamic";
  *   2. min query length: sub-2-char keystrokes short-circuit to an empty
  *      result BEFORE any identity resolution or rate claim, so rapid typing
  *      never spends the caller's per-second search budget.
- *   3. a 1-second windowed claim per identity -> 429 when exceeded. The Phase 4
+ *   3. guests only: a per-minute limit per network address, since the cookie
+ *      behind the next claim is the visitor's to change.
+ *   4. a 1-second windowed claim per identity -> 429 when exceeded. The Phase 4
  *      combobox must debounce at >= 1s (or keep the last results rendered on a
  *      429) so ordinary typing does not trip this.
  *
@@ -84,6 +87,10 @@ export async function GET(req: Request) {
       identity.kind === "guest" && mintedGuestId !== null
         ? `ip:${identity.ipHash}`
         : identityKeyFor(identity);
+    const refused = await claimGuestAddressSlot(identity, "search");
+    if (refused) {
+      return privateJson({ error: refused }, engineErrorStatus(refused));
+    }
     const admin = createAdminClient();
 
     const claimed = await claimAction(

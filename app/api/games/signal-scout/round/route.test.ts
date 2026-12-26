@@ -30,6 +30,9 @@ vi.mock("@/lib/signal-scout/settings", () => ({
   loadSignalScoutSettings: loadSettingsMock,
 }));
 
+const { addressClaimMock } = vi.hoisted(() => ({ addressClaimMock: vi.fn() }));
+vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: addressClaimMock }));
+
 import { POST } from "./route";
 import { SCOUT_GUEST_COOKIE } from "@/lib/signal-scout/route-helpers";
 
@@ -57,6 +60,7 @@ function rpcImpl(overrides: Partial<Record<string, { data: unknown; error: unkno
 
 beforeEach(() => {
   vi.clearAllMocks();
+  addressClaimMock.mockResolvedValue(true);
   createAdminClientMock.mockReturnValue({ rpc: rpcMock });
   rpcMock.mockImplementation(rpcImpl());
   getUserMock.mockResolvedValue({ data: { user: null } });
@@ -190,5 +194,17 @@ describe("POST /api/games/signal-scout/round", () => {
     const res = await POST(req());
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "pool_empty" });
+  });
+
+  it("refuses a guest address over its limit and writes no counter row", async () => {
+    addressClaimMock.mockResolvedValue(false);
+    const res = await POST(req());
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "rate_limited" });
+    expect(addressClaimMock).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: "signal_scout_guest_round_start", max: 30 }),
+    );
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(startRoundMock).not.toHaveBeenCalled();
   });
 });

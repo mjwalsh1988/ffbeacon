@@ -45,8 +45,13 @@ export async function claimRateLimitSlot(params: {
    * budget on the thing asked for. Built by the server from validated input.
    */
   sharedKey?: string;
+  /**
+   * Called when the limit could not be evaluated, for a caller that must not
+   * tell that apart from a full limit by the false alone.
+   */
+  onFailure?: () => void;
 }): Promise<boolean> {
-  const { bucket, max, windowSeconds, sharedKey } = params;
+  const { bucket, max, windowSeconds, sharedKey, onFailure } = params;
   try {
     const key =
       sharedKey ??
@@ -64,6 +69,7 @@ export async function claimRateLimitSlot(params: {
     return Boolean(data);
   } catch (err) {
     console.error(`[rate-limit] claim failed for bucket ${bucket}`, err);
+    onFailure?.();
     return false;
   }
 }

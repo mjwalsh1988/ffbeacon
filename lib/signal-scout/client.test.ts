@@ -91,9 +91,16 @@ describe("error code extraction", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe("rate_limited");
-      expect(result.message).toBe("Too fast. Give the signal a second and try again.");
+      expect(result.message).toBe("Too many requests. Wait up to a minute and try again.");
       expect(result.status).toBe(429);
     }
+  });
+
+  it("does not tell the reader to wait when the limit could not be checked", async () => {
+    fetchMock.mockResolvedValueOnce(res(503, { error: "limit_unavailable" }));
+    const result = await submitGuess("r1", "p1");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.message).toBe("Your request could not be checked. Try again.");
   });
 
   it("maps tier_limit_reached from a hint purchase", async () => {

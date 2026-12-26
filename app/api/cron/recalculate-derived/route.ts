@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyCronRequest } from "@/lib/cron-auth";
 import { runSeedRankings } from "@/lib/seed-rankings";
+import { pruneScoutActivityCounters } from "@/lib/signal-scout/counter-retention";
 import { runCalculateTrends } from "@/lib/calculate-trends";
 import { recordCronRun } from "@/lib/cron-runs";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -28,6 +29,8 @@ export const maxDuration = 300;
  * lib/calculate-trends.ts, not to this route, and has not been made yet.
  */
 const RUN_BUDGET_MS = 280_000;
+/** The most one run spends deleting old Signal Scout counters. */
+const SCOUT_PRUNE_BUDGET_MS = 20_000;
 
 /**
  * GET /api/cron/recalculate-derived
@@ -47,7 +50,8 @@ const RUN_BUDGET_MS = 280_000;
  * that weekly rebuild pushed this job past its time budget.
  *
  * It also carries the global, deletion-only retention prunes that have nowhere
- * better to live: the rate-limit ledgers and the On The Clock caches. Each is
+ * better to live: the rate-limit ledgers, the Signal Scout activity counters
+ * and the On The Clock caches. Each is
  * non-fatal and none of them recompute anything.
  *
  * The roster-exposure rebuild is one aggregate over every roster row and
@@ -198,6 +202,23 @@ export async function GET(req: Request) {
         console.error("[cron/recalculate-derived] rate-limit ledger prune failed", pruneErr);
       }
 
+      // Signal Scout's abuse-guard counters: one row per identity, action and
+      // day, kept past the admin page's 7-day read. Deleted in batches inside a
+      // time budget, so a backlog clears over several nights. Non-fatal.
+      let scoutCounterRowsDeleted: number | null = null;
+      try {
+        // Leaves the prunes below the last 30 seconds of the run.
+        const pruned = await pruneScoutActivityCounters(supabase, {
+          deadlineMs: Math.min(Date.now() + SCOUT_PRUNE_BUDGET_MS, started + RUN_BUDGET_MS - 30_000),
+        });
+        scoutCounterRowsDeleted = pruned.deleted;
+        console.info(
+          `[cron/recalculate-derived] Signal Scout counter rows deleted: ${pruned.deleted}${pruned.finished ? "" : ", stopped at the time limit"}`,
+        );
+      } catch (pruneErr) {
+        console.error("[cron/recalculate-derived] Signal Scout counter prune failed", pruneErr);
+      }
+
       // Bounded retention prune for the On The Clock caches. Deletion only, and it
       // never touches a draft: drafts and their picks are what this tool observed
       // happening and are kept permanently (see migration 0205). What it clears is
@@ -280,14 +301,17 @@ export async function GET(req: Request) {
       return {
         ok: true as const,
         failedSteps,
+        // Small counts first: the run ledger keeps 2 kB of this object and
+        // drops later fields (lib/cron-runs.ts).
+        rateLimitLedgerRowsDeleted,
+        scoutCounterRowsDeleted,
+        onTheClockCacheRowsDeleted,
+        positionalWarCurveRowsDeleted,
         rankings,
         trends,
         rosterExposure,
         rosterRates,
         waiverBoards,
-        rateLimitLedgerRowsDeleted,
-        onTheClockCacheRowsDeleted,
-        positionalWarCurveRowsDeleted,
         durationMs: Date.now() - started,
       };
     }, { timeoutMs: RUN_BUDGET_MS });

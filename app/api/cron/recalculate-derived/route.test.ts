@@ -10,6 +10,11 @@ const state = vi.hoisted(() => ({
   rates: [] as Array<{ season: number; written: number; error: string | null }>,
   boards: { week: 3, saved: 24, deferred: 0, incomplete: 0, failed: 0 },
   save: vi.fn(),
+  prune: vi.fn(),
+}));
+
+vi.mock("@/lib/signal-scout/counter-retention", () => ({
+  pruneScoutActivityCounters: state.prune,
 }));
 
 vi.mock("next/server", async (original) => ({
@@ -57,6 +62,8 @@ describe("recalculate-derived and the saved waiver board", () => {
     state.rates = [{ season: 2026, written: 100, error: null }];
     state.save.mockReset();
     state.save.mockResolvedValue(state.boards);
+    state.prune.mockReset();
+    state.prune.mockResolvedValue({ deleted: 196, finished: true });
   });
 
   it("saves the boards when every input was rebuilt", async () => {
@@ -76,6 +83,31 @@ describe("recalculate-derived and the saved waiver board", () => {
     expect(body.waiverBoards.skipped).toBe("inputs-failed");
     expect(body.failedSteps.join(" ")).toContain("waiverBoards");
     expect(status).toBe(500);
+  });
+
+  it("reports the counter rows deleted, ahead of the large fields the ledger cuts", async () => {
+    const { body } = await run();
+    expect(body.scoutCounterRowsDeleted).toBe(196);
+    const keys = Object.keys(body);
+    expect(keys.indexOf("scoutCounterRowsDeleted")).toBeLessThan(keys.indexOf("rankings"));
+  });
+
+  it("says the counter delete stopped at the time limit", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    state.prune.mockResolvedValue({ deleted: 0, finished: false });
+    await run();
+    expect(info).toHaveBeenCalledWith(
+      "[cron/recalculate-derived] Signal Scout counter rows deleted: 0, stopped at the time limit",
+    );
+    info.mockRestore();
+  });
+
+  it("stays a success when the counter delete fails", async () => {
+    state.prune.mockRejectedValue(new Error("statement timeout"));
+    const { status, body } = await run();
+    expect(status).toBe(200);
+    expect(body.failedSteps).toEqual([]);
+    expect(body.scoutCounterRowsDeleted).toBeNull();
   });
 
   it("fails the run when a board was not saved", async () => {
