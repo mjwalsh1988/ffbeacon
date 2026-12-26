@@ -1329,3 +1329,138 @@ WAVE 4 FIRST ROUND COMMITTED, 2026-12-26 (steps C and D done). Nothing pushed.
 - Only lib/site-layout/default-settings.ts was split by hunk (M-Z02-1-1, trade builder).
   Intermediate commits were not gated one by one; gate 12 ran on the combined tree.
 - Tree clean after these. NEXT: step E, the 28 Medium batches not started, in waves.
+
+STEP E, WAVE 4A LAUNCHED, 2026-12-26. Common rules: audit/fix/WAVE4-COMMON.md.
+Sonnet builders running, one per zone, no shared starting files (checked against
+batches.json): M-DEPS-01-1 aadbcd05b892ab890; M-SEO-01-1 afa3296ee89d832a2; M-SEO-04-1
+a850484726fb1d5af; M-WF09-1 aa274d99e3f890722; M-WF10-1 a68ecb4f236265e59; M-WF14-1
+a5ed464d12aca08fa; M-Z01-1-2 ae3580eeb253b8f0a; M-Z02-2-1 aad07fda4a91e0024; M-Z06-2-1
+a172e7bd3117bd100; M-Z08-2-1 a08473102f732c9cc; M-Z09-2-2 aa50f112dbef7f7d4; M-Z10-1-1
+a8b8602333aa5472e; M-Z11-2-1 a3552599be560c0c7; M-Z12-2-1 abe829800900b709b.
+(Ids resume only inside the session that launched them.)
+Each writes audit/fix/reports/build-<batch>.md. Each then gets an Opus review
+(review-<batch>.md), fixes by the same builder, my check.
+NOT STARTED YET (14): M-Z01-2-1, M-Z06-3-1, M-Z06-4-1, M-Z08-2-2, M-Z08-3-1, M-Z09-3-1,
+M-Z10-2-1, M-Z10-4-1, M-Z11-2-2 (heavy: #213, #215 need before and after output
+comparison; use Opus), M-Z11-3-1, M-Z11-4-1, M-Z12-4-1, M-Z12-5-1, M-Z12-6-1. Start one
+only when the earlier batch of its zone is reviewed and quiet. M-Z08-1-1 is fully covered
+by f5f15f86.
+
+WAVE 4A STATUS (update as it moves). Reviewer rules: audit/fix/REVIEWER-RULES.md.
+- Built, Opus review running: M-DEPS-01-1, M-SEO-01-1, M-Z11-2-1, M-Z12-2-1, M-WF10-1,
+  M-Z02-2-1, M-Z10-1-1, M-Z08-2-1, M-Z06-2-1, M-Z01-1-2.
+- Reviewed, builder applying fixes: M-WF09-1 (needs a SECOND review: deletes counter
+  rows, 196 of 199 on the first run, record the count first), M-Z09-2-2.
+- Still building: M-SEO-04-1, M-WF14-1.
+- Second review also owed: M-WF10-1 (deletes contact messages; migration 0425 before
+  the deploy).
+- Carry to the gate: npm install zod@4.6.7 on a quiet tree (M-DEPS-01-1, check the
+  advisory first); verify:idp-invariant (M-Z09-2-2 touched league-pulse.ts, M-Z06-2-1 the
+  lineups loader); components/bottom-sheet.tsx holds hunks of M-Z02-2-1 and M-Z06-2-1;
+  lib/beacon-brief-feed.ts of M-SEO-01-1 and M-SEO-04-1; lib/relays/load.ts of M-Z02-2-1
+  and another; sync-failure.test.tsx of M-Z10-1-1 and M-Z06-2-1; #295 was done inside
+  M-Z12-2-1.
+- Tell the owner at the commit round: M-Z11-2-1 removed the share buttons from player
+  page trade cards (review checking if that goes too far); M-Z06-2-1 keeper leagues no
+  longer get a Draft capital grade (Blueprint model 9, stored Blueprints rebuild).
+- After-push steps added: scripts/backfill-avatar-strip.ts dry run then --apply (1
+  picture), M-Z01-1-2.
+
+WAVE 4A AND 4B STATUS, 2026-12-26 (later). Replaces "WAVE 4A STATUS" above.
+
+Nothing below is committed. Nothing is pushed. No migration is applied.
+
+Wave 4A, built, reviewed, fixes applied, ready for my check and the gate:
+- M-DEPS-01-1 (#228). Still owed on a quiet tree: npm install zod@4.6.7, then check
+  the diff touches only zod, npm ls zod, npm audit, full gate.
+- M-SEO-01-1 (#248, #246, #247). Dashboard step at release (Vercel firewall rule).
+- M-SEO-04-1 (#200, #201). Review fixes applied. New route app/api/admin/brief-cache
+  (cron secret). Dashboard: rule 1, rule 2 with limited picture routes only, rule 3
+  bypass for /api/admin/brief-cache. 17 picture routes with no request limit are
+  listed in its report and stay challenged: a follow-up piece adds limits.
+- M-WF09-1 (#231). Two reviews, all fixes applied. First cron run after deploy
+  deletes 196 of 199 Signal Scout counter rows: record the count first.
+- M-Z01-1-2. Fixes applied. Migration 0426_user_avatar_limits.sql: deploy first,
+  then scripts/backfill-avatar-strip.ts dry run and --apply (1 picture), then 0426.
+- M-Z02-2-1, M-Z08-2-1, M-Z09-2-2, M-Z10-1-1, M-Z11-2-1, M-Z12-2-1: fixes applied.
+
+Wave 4A, still moving:
+- M-WF10-1: second review done (1 medium, 3 low), builder applying. Migration 0425
+  before the deploy; rerun its update after. Two live rows (About, author forms)
+  never expire: owner deletes by hand.
+- M-WF14-1: first review done (2 medium, 4 low), builder applying (floor stop per
+  format and position; membership form repairable). Needs a SECOND review after.
+- M-Z06-2-1: fixes applied; cut count is now the most common of the last three chop
+  weeks (23 leagues change). SECOND review running. Two lines in
+  lib/power-pulse/engine.ts near 1245 and 1251 should read
+  "A {x}% chance of being chopped this week." (send to the M-Z06-4-1 builder).
+
+Wave 4B, built, first review running: M-Z06-3-1 (ledger-8), M-Z06-4-1 (pp-15, scores
+kept 1 hour during games is the builder's pick, more Sleeper calls: review decides),
+M-Z11-4-1 (migration 0427 index; 60 percent short-board guard; rankings-view.tsx
+needs the failed-board sentence), M-Z12-6-1 (hand publish always sends the Discord
+card; side effect on unhide of old Relays under review).
+
+Wave 4B, NOT STARTED (10): M-Z01-2-1, M-Z08-2-2, M-Z08-3-1, M-Z09-3-1, M-Z10-2-1,
+M-Z10-4-1, M-Z11-2-2 (heavy, Opus), M-Z11-3-1, M-Z12-4-1, M-Z12-5-1. Each waits for
+the uncommitted batch that shares its files; simplest is to commit round two first.
+
+Next: finish reviews and fixes, zod install, gate 13, verify:idp-invariant, one
+commit per batch (new commit map; shared files by hunk), progress entries from
+AUDIT-FIX-68, then launch the ten. Migrations so far unapplied: 0409 to 0427.
+
+Tell the owner at the next commit round: Copy link buttons gone from player page
+trade cards; keeper leagues lose the Draft capital grade; chop count rule; game-day
+odds change; guide question expiry decision; WF14 ranges table; 17 picture routes.
+
+GATE 13 PASSED, 2026-12-26 about 4:50 am. Replaces the status section above.
+
+Tree quiet. All 18 batches below are built, reviewed (second or closing reviews where
+owed), fixes applied. zod 4.6.7 installed (package.json and lock only). Gate on this
+tree: typecheck clean, lint clean, npm test --silent 1277 files 16097 tests passed,
+build completed, verify:idp-invariant "every sampled ordinary league is identical".
+Nothing committed yet from this round, nothing pushed, no migration applied.
+
+To commit, one per batch (shared files by hunk, new commit map
+audit/fix/commit-map-wave4b.json being written by a Sonnet agent, with draft
+messages): M-DEPS-01-1, M-SEO-01-1, M-SEO-04-1, M-WF09-1, M-WF10-1, M-WF14-1,
+M-Z01-1-2, M-Z02-2-1, M-Z06-2-1, M-Z06-3-1, M-Z06-4-1, M-Z08-2-1, M-Z09-2-2,
+M-Z10-1-1, M-Z11-2-1, M-Z11-4-1, M-Z12-2-1, M-Z12-6-1.
+Then progress.md entries from AUDIT-FIX-68 (alone), then the audit folder commit.
+
+Migrations unapplied: 0409 to 0427. New this round: 0425 (before deploy, rerun its
+update after), 0426 (after deploy and after the avatar backfill), 0427 (index, any
+time away from sync hours).
+
+NOT STARTED (10): M-Z01-2-1, M-Z08-2-2, M-Z08-3-1, M-Z09-3-1, M-Z10-2-1, M-Z10-4-1,
+M-Z11-2-2 (heavy, Opus), M-Z11-3-1, M-Z12-4-1, M-Z12-5-1. Launch after the commits.
+
+Follow-ups noticed, not built: request limits on 17 picture routes (then widen the
+firewall rule); admin "accept a real cut" control for the short-board guard; a
+ceiling stop for the values job; Trade Ideas shows stale survival odds with no
+notice and prices a survival change as one cut; Manager Ledger grades two-cut weeks
+against one; a failed approval write on hide can still let an old Discord card post
+(owner is warned); guide question expiry (owner decision).
+
+Tell the owner at the commit round: Copy link buttons gone from player page trade
+cards; keeper leagues lose the Draft capital grade; chopped cut count rule (24
+leagues change); Power Pulse rescoring and game-day odds, scores kept 1 hour during
+games; hand-published held reports always send their Discord card; two About and
+author form messages never expire (delete by hand); WF14 ranges table; value bands
+must be at least 250 wide; short-board guard refuses a cut-off source board.
+
+ROUND TWO COMMITTED, 2026-12-26 about 5:10 am. 18 commits on main, 7f2c400c
+(M-DEPS-01-1) to 93ea79b7 (M-Z12-6-1), in the order of audit/fix/commit-map-wave4b.json.
+Tree clean outside audit/. Nothing pushed. No migration applied. The gate (gate 13)
+ran on the final tree before the commits; single commits were not gated one by one.
+Scratchpad stage.js and commit.js now read commit-map-wave4b.json and
+commit-msgs-wave4b.json from audit/fix (a new round needs a new map, new message
+file, and the two file names changed in those scripts, then "stage.js snapshot").
+
+Owed now: progress.md entries AUDIT-FIX-68 to 85 (a Sonnet agent is writing them;
+commit progress.md alone), then the audit folder commit, then a commit-round reply
+to the owner with the "tell the owner" list above.
+
+Last wave launched (one per zone): M-Z01-2-1, M-Z08-2-2, M-Z09-3-1, M-Z10-2-1,
+M-Z11-2-2 (Opus), M-Z12-4-1. Waiting for their zone: M-Z08-3-1, M-Z10-4-1,
+M-Z11-3-1, M-Z12-5-1. Then gate 14, commits, and the strict stop with the safe push.
