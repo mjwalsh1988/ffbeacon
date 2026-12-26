@@ -20127,3 +20127,17 @@ AUDIT-FIX-RULE | standing | Stop after High and Medium, report, then push if saf
      | applied first in the recorded order, and the live site is checked
      | after. No push before that point. Details in audit/HANDOFF.md and
      | audit/DECISIONS.txt.
+AUDIT-FIX-45 | completed | Ranking board limit: free 2, Beacon Plus 25 (2026-12-25)
+     | Owner request, 99a2e62d. A second premium feature beside the Game
+     | Plan in the membership settings: same row, start date, member check
+     | and sales switch. Off by default; with it off everyone can have 25.
+     | My Rankings shows the count as text with a bar and a Get Beacon Plus
+     | pitch. An account over its limit can read and delete its boards and
+     | still change Include in community rankings. The benefit is listed
+     | wherever Beacon Plus benefits are, following the switch and date.
+     | Migrations 0419 (before the deploy) and 0420 (after the deploy is
+     | live) are NOT applied. Two reviews, applied. The four board
+     | migrations ran together in one rolled-back call. Not checked in a
+     | browser or with a screen reader.
+     | Gate 10 passed before the commit: typecheck, lint (zero warnings),
+     | 1,136 test files and 14,736 tests, build. Nothing pushed.
