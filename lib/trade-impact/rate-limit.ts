@@ -90,7 +90,9 @@ export async function claimTradeSuggestionSlot(): Promise<boolean> {
   });
 }
 
-/** The evaluation meter. Claim after validation, before the expensive half. */
+/**
+ * The evaluation meter. Claim after validation, before the expensive half.
+ */
 export async function claimTradeEvaluationSlot(): Promise<boolean> {
   return claimRateLimitSlot({
     bucket: TRADE_EVAL_BUCKET,

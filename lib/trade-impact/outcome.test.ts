@@ -235,6 +235,19 @@ describe("what it does when a measure is missing", () => {
     expect(o.summary).toContain("no season left to measure");
   });
 
+  it.each([
+    ["not-started", "until this league has a schedule."],
+    ["no-projections", "cannot be measured without projections."],
+    ["engine-switch", "your season could not be measured."],
+  ] as const)("does not say the season is over for %s", (simulationCause, words) => {
+    const o = buildTradeOutcome(
+      team({ incoming: [playerAsset(8000)], outgoing: [playerAsset(4000, "p2")] }),
+      { lineup: true, simulation: true, picks: false, simulationCause },
+    );
+    expect(o.summary).toContain(words);
+    expect(o.summary).not.toContain("no season left");
+  });
+
   it("never promotes a value-only answer to a full take", () => {
     // Half the evidence can only earn half the verdict.
     const o = buildTradeOutcome(

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * What the finder is handed, in season and after it. The reads are faked; the
@@ -8,13 +8,18 @@ const mocks = vi.hoisted(() => ({
   cards: vi.fn(),
   pulse: vi.fn(),
   projections: vi.fn(),
+  week: vi.fn(() => 10),
+  settings: vi.fn((): Record<string, number> => ({})),
 }));
 
 vi.mock("@/lib/sleeper", async (original) => ({
   ...(await original<typeof import("@/lib/sleeper")>()),
   getNflState: vi.fn(async () => ({ season: "2026", week: 10, season_type: "regular" })),
 }));
-vi.mock("@/lib/league-matchups", () => ({ resolveCurrentWeek: () => 10 }));
+vi.mock("@/lib/league-matchups", () => ({
+  MAX_MATCHUP_WEEK: 18,
+  resolveCurrentWeek: () => mocks.week(),
+}));
 vi.mock("@/lib/nfl-week", () => ({
   liveWeekFromKickoffs: () => 10,
   loadLastKickoffByWeek: vi.fn(async () => new Map()),
@@ -64,10 +69,11 @@ function client(status: string) {
       status,
       roster_positions: ["RB", "WR", "BN"],
       scoring_settings: { rec: 1 },
-      metadata: { league_id: "1", status, settings: { type: 2 } },
+      metadata: { league_id: "1", status, settings: { type: 2, ...mocks.settings() } },
     },
     rosters: [1, 2].map((id) => ({ sleeper_roster_id: id, owner_user_id: `u${id}` })),
     players: [],
+    league_matchups: [{ week: 18 }],
     player_value_trends: { current_value: 9000 },
   };
   return {
@@ -154,6 +160,7 @@ describe("loadTradeFinderLeague, in season", () => {
       {
         "allowPicks": true,
         "formatDisplay": "Dynasty PPR",
+        "hasPlayoffs": false,
         "isDynasty": true,
         "leagueKind": "dynasty",
         "leagueName": "League",
@@ -163,6 +170,7 @@ describe("loadTradeFinderLeague, in season", () => {
           "toWeek": 15,
         },
         "myRosterId": 1,
+        "outRosterIds": [],
         "pickSourceDisplay": null,
         "poolMax": 9000,
         "season": 2026,
@@ -316,6 +324,49 @@ describe("loadTradeFinderLeague, in season", () => {
         ],
       }
     `);
+  });
+});
+
+describe("loadTradeFinderLeague, the projection window", () => {
+  afterEach(() => mocks.settings.mockReturnValue({}));
+  const windowFor = async (week: number, throughWeek: number | null) => {
+    mocks.week.mockReturnValueOnce(week);
+    mocks.pulse.mockResolvedValueOnce(
+      throughWeek === null ? null : { throughWeek, teams: [pulseTeam(1), pulseTeam(2)] },
+    );
+    return (await load("in_season"))!.lineupWindow;
+  };
+
+  it("starts at the current week with no Power Pulse rows, or old ones", async () => {
+    mocks.settings.mockReturnValue({ playoff_week_start: 17, playoff_teams: 2 });
+    expect(await windowFor(10, null)).toEqual({ fromWeek: 10, toWeek: 15 });
+    expect(await windowFor(10, 4)).toEqual({ fromWeek: 10, toWeek: 15 });
+    expect(mocks.projections.mock.calls.at(-1)![0]).toMatchObject({ fromWeek: 10 });
+  });
+
+  it("starts after the last scored week when that is later", async () => {
+    mocks.settings.mockReturnValue({ playoff_week_start: 17, playoff_teams: 2 });
+    expect(await windowFor(10, 10)).toEqual({ fromWeek: 11, toWeek: 16 });
+  });
+
+  it.each([17, 18])("stops at week %i in a league that ends there", async (last) => {
+    mocks.settings.mockReturnValue({ playoff_week_start: last, playoff_teams: 2 });
+    expect(await windowFor(15, null)).toEqual({ fromWeek: 15, toWeek: last });
+    expect(mocks.projections.mock.calls.at(-1)![0]).toMatchObject({ toWeek: last });
+    expect(await windowFor(last, null)).toEqual({ fromWeek: last, toWeek: last });
+  });
+
+  it("runs a league with no playoffs to its last stored week", async () => {
+    mocks.settings.mockReturnValue({ playoff_week_start: 0 });
+    expect(await windowFor(10, null)).toEqual({ fromWeek: 10, toWeek: 15 });
+    expect(await windowFor(18, null)).toEqual({ fromWeek: 18, toWeek: 18 });
+    expect(await windowFor(19, null)).toBeUndefined();
+  });
+
+  it("has no window once the league's last week is behind", async () => {
+    mocks.settings.mockReturnValue({ playoff_week_start: 17, playoff_teams: 2 });
+    expect(await windowFor(18, null)).toBeUndefined();
+    expect(await windowFor(19, null)).toBeUndefined();
   });
 });
 

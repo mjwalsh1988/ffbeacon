@@ -17,7 +17,7 @@ import type {
   PositionalWarContext,
 } from "@/lib/trade-impact/asset-notes";
 import type { TradeOutcome, OutcomeCall } from "@/lib/trade-impact/outcome";
-import { simulationGapSentence } from "@/lib/trade-impact/reasons";
+import { lineupGapSentence, simulationGapSentence } from "@/lib/trade-impact/reasons";
 import type { ImpactGaps, ResolvedAsset, TeamImpact } from "@/lib/trade-impact/types";
 
 /**
@@ -399,7 +399,7 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
             delta: outcome.titleDeltaPp,
           },
           lineupRow,
-        ];
+        ].filter((row) => !(gaps.noPlayoffs && /^(Playoff|Title) odds/.test(row.label)));
 
   return (
     <div className="h-full border-t border-line-soft pt-3">
@@ -442,7 +442,7 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
         <p className="mt-3 text-sm leading-relaxed text-ink-subtle">
           {gaps.simulation && gaps.simulationCause !== "chopped"
             ? simulationGapSentence(gaps.simulationCause)
-            : "No weekly projections in this league, so the lineup cannot be measured."}
+            : lineupGapSentence(gaps)}
         </p>
       )}
     </div>

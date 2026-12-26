@@ -1,5 +1,10 @@
-import { describe, it, expect } from "vitest";
-import { savedSuggestionSchema, savedGradeSchema, SAVE_LIMITS } from "./trade-finder-saves";
+import { describe, it, expect, vi } from "vitest";
+import {
+  loadSavedTrades,
+  savedSuggestionSchema,
+  savedGradeSchema,
+  SAVE_LIMITS,
+} from "./trade-finder-saves";
 
 /**
  * The bookmark schema is the only thing standing between a client-supplied
@@ -192,5 +197,34 @@ describe("savedGradeSchema", () => {
 
   it("refuses an unknown key", () => {
     expect(savedGradeSchema.safeParse({ ...grade(), debug: "x" }).success).toBe(false);
+  });
+});
+
+describe("loadSavedTrades", () => {
+  const client = (answer: object) =>
+    ({
+      from: () => ({ select: () => ({ order: () => ({ limit: async () => answer }) }) }),
+    }) as unknown as Parameters<typeof loadSavedTrades>[0];
+  const row = (snapshot: unknown) => ({
+    sleeper_league_id: "1",
+    suggestion_key: KEY,
+    league_name: "Home",
+    snapshot,
+    grade: null,
+    saved_at: "2026-12-01T00:00:00Z",
+  });
+
+  it("is null, and logged, when the read fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await loadSavedTrades(client({ data: null, error: { message: "down" } }))).toBeNull();
+    expect(log).toHaveBeenCalledWith("[trade-finder] saved trades read failed", "down");
+    log.mockRestore();
+  });
+
+  it("counts the bookmarks it cannot read back", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const loaded = await loadSavedTrades(client({ data: [row(suggestion()), row({ old: true })], error: null }));
+    expect(loaded).toMatchObject({ skipped: 1, saved: [{ suggestionKey: KEY }] });
+    warn.mockRestore();
   });
 });

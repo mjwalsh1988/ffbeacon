@@ -156,6 +156,20 @@ describe("saved choices in the walk", () => {
   });
 });
 
+describe("a league that fails to load", () => {
+  it("is counted apart from one there is nothing to read, and logged with its id", async () => {
+    const { loadTradeFinderLeague } = await import("@/lib/trade-finder-data");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(loadTradeFinderLeague)
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValueOnce(null);
+    const result = await walk(0);
+    expect(result).toMatchObject({ unreadable: 2, failed: 1 });
+    expect(log).toHaveBeenCalledWith("[trade-finder] league 100 failed to load", "down");
+    log.mockRestore();
+  });
+});
+
 describe("findCrossLeagueTrade", () => {
   it("moves on to the next leagues instead of re-reading the first one", async () => {
     // The reported failure. The cursor used to stop on the earliest league in

@@ -38,6 +38,7 @@ import type { SideKey } from "@/lib/signal-check/types";
 import type { ExecutedTeamImpact, ExecutedTradeImpact } from "./trade-impact";
 import type { RelayLeague, RelayTeam, Writeup, WriteupField } from "./types";
 import { fitPollAnswer } from "./limits";
+import { simulationGapSentence } from "@/lib/trade-impact/reasons";
 import { TRADE_CLOSERS, TRADE_TAKES, gradeFromScore, take, type Grade } from "./takes";
 import { tradeTeamLines } from "./trade-commentary";
 import { lineupChangeLabel } from "@/lib/trade-finder/points-label";
@@ -179,6 +180,7 @@ function fitLine(
   name: string,
   league: RelayLeague,
   isDynasty: boolean,
+  regularSeasonOver: boolean,
 ): string | null {
   const band = bandFromRank(team.pulseRank, pulseFieldSize(league));
   const pulse = pulsePhrase(team.pulseRank, league);
@@ -193,7 +195,10 @@ function fitLine(
     if (buyingNow && contender) return `${name} is ${pulse}, and paying up to win now is exactly what a team there should do.`;
     if (buyingNow && struggling) return `Buying win-now help from ${pulse} is a brave call.`;
     if (sellingOff && struggling) return `Selling for the future from ${pulse} is the textbook move, so credit to ${name}.`;
-    if (sellingOff && contender) return `Selling from ${pulse} is either a long game or a mistake, and December will say which.`;
+    if (sellingOff && contender) {
+      const verdict = `Selling from ${pulse} is either a long game or a mistake`;
+      return regularSeasonOver ? `${verdict}.` : `${verdict}, and December will say which.`;
+    }
     return null;
   }
   if (delta >= 0.3 && struggling) {
@@ -284,6 +289,10 @@ export function buildTradeWriteup(input: TradeWriteupInput): Writeup | null {
   if (aGets.length === 0 && bGets.length === 0) return null;
 
   const weeksLeft = impact?.weeksConsidered ?? 0;
+  const cause = impact?.gaps.simulationCause;
+  // In the playoffs a team can be knocked out or have a bye.
+  const weeksUnsure = cause === "playoffs" || cause === "playoffs-out";
+  const regularSeasonOver = weeksUnsure || cause === "season-over" || cause === "late-season";
   const isDynasty = impact?.isDynasty ?? false;
   const winner = winnerName(view, teamA, teamB);
   const A = teamA.name;
@@ -362,13 +371,14 @@ export function buildTradeWriteup(input: TradeWriteupInput): Writeup | null {
           team,
           name: g.name,
           weeksLeft,
+          weeksUnsure,
           isDynasty,
-          noLineup: impact.gaps.lineup,
+          noLineup: team.lineupDelta === null,
           noOdds: impact.gaps.simulation,
           grade: g.grade,
         }),
       );
-      const fit = fitLine(team, g.name, league, isDynasty);
+      const fit = fitLine(team, g.name, league, isDynasty, regularSeasonOver);
       if (fit) parts.push(fit);
       if (isDynasty) {
         const dyn = dynastyLine(voice, team, g.name);
@@ -383,24 +393,46 @@ export function buildTradeWriteup(input: TradeWriteupInput): Writeup | null {
   if (!impact) {
     caveats.push("The season impact could not be modeled: one of these assets has already moved on.");
   } else {
-    if (impact.gaps.lineup) caveats.push("No weekly projections are out yet, so there are no lineup figures.");
-    if (impact.gaps.simulation) {
+    const nothingToPlay =
+      impact.gaps.simulationCause === "season-over" || impact.gaps.simulationCause === "playoffs-out";
+    if (impact.gaps.lineup && !nothingToPlay && !impact.gaps.readerOut) {
+      caveats.push("No weekly projections are out yet, so there are no lineup figures.");
+    }
+    // A chopped league has no season odds by design, so nothing is missing.
+    if (impact.gaps.simulation && impact.gaps.simulationCause !== "chopped") {
+      const why: Partial<Record<string, string>> = {
+        playoffs:
+          "The regular season is over and the playoffs are under way, so the odds are not modeled.",
+        "playoffs-out":
+          "The regular season is over and the playoffs are under way, so the odds are not modeled.",
+        "late-season":
+          "Season odds are not worked out this late in this league's season, so none are shown.",
+        "schedule-missing":
+          "The rest of this league's schedule is not stored yet, so the odds are not modeled yet.",
+        "not-started": "This league has no schedule yet, so the odds are not modeled yet.",
+        "no-projections":
+          "Projections for the rest of the season are not loaded, so the odds are not modeled yet.",
+        "engine-switch":
+          "This league's projections are being rebuilt on a new source, so the odds are not modeled yet.",
+        "not-built": "Projections for every team are not built yet, so the odds are not modeled yet.",
+        "out-of-date": "This league's projections are out of date, so the odds are not modeled yet.",
+      };
       caveats.push(
-        impact.gaps.simulationCause === "engine-switch"
-          ? "This league's projections are being rebuilt on a new source, so the odds are not modeled yet."
-          : impact.gaps.simulationCause === "not-built"
-            ? "Projections for every team are not built yet, so the odds are not modeled yet."
-            : impact.gaps.simulationCause === "out-of-date"
-              ? "This league's projections are out of date, so the odds are not modeled yet."
-              : "No regular-season games are left, so the odds are not modeled.",
+        why[impact.gaps.simulationCause ?? ""] ??
+          "No games are left in this league, so the odds are not modeled.",
       );
     }
-    caveats.push(...impact.caveats);
+    // The odds sentence above already says what the shared caveat would.
+    const said = impact.gaps.simulation ? simulationGapSentence(impact.gaps.simulationCause) : null;
+    caveats.push(...impact.caveats.filter((c) => c !== said));
   }
   const caveatSection = caveats.length > 0 ? `_${caveats.join(" ")}_` : "";
 
   /* --------------------------------------------------------------- close */
-  const closer = voice.pick(TRADE_CLOSERS) ?? "";
+  const closers = regularSeasonOver
+    ? TRADE_CLOSERS.filter((l) => !l.text.includes("December"))
+    : TRADE_CLOSERS;
+  const closer = voice.pick(closers) ?? "";
 
   /* --------------------------------------------------------------- title */
   const weekLabel = input.week ? `Week ${input.week}` : `${league.season}`;

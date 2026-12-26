@@ -17,6 +17,7 @@ import {
   type RosterRow,
 } from "@/lib/power-pulse/load";
 import { loadWeekKickoffs } from "@/lib/power-pulse/live-window";
+import { lastLeagueWeek, regularSeasonOver } from "@/lib/power-pulse/simulate";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor, scoringKeysArg, type IdpReads } from "@/lib/power-pulse/idp-reads";
@@ -283,6 +284,42 @@ export async function loadCachedWeekly(
 }
 
 /**
+ * The weeks a trade can still be priced on: the unplayed regular season weeks,
+ * or, once that is over, the playoff weeks left in this league's own bracket for
+ * a team that is still alive. None for a finished season.
+ */
+export function priceableWeeks(input: {
+  seasonComplete?: boolean;
+  seasonDone?: boolean;
+  league: {
+    chopped?: boolean;
+    playoffWeekStart: number;
+    playoffTeams?: number;
+    playoffRoundType?: number;
+    hasPlayoffs?: boolean;
+  };
+  schedule: ReadonlyArray<{ week: number; isFinal: boolean }>;
+  currentWeek: number;
+  teamCount: number;
+}): number[] {
+  const { league, schedule, currentWeek } = input;
+  // A finished season has nothing left to play, whatever the stored weeks say.
+  if (input.seasonComplete) return [];
+  const noPlayoffs = league.hasPlayoffs === false;
+  const regular = schedule
+    .filter((w) => !w.isFinal && w.week >= currentWeek)
+    .filter((w) => noPlayoffs || w.week < league.playoffWeekStart)
+    .map((w) => w.week)
+    .sort((a, b) => a - b);
+  if (noPlayoffs) return regular;
+  const regularOver = regularSeasonOver(league.playoffWeekStart, currentWeek, schedule);
+  if (regular.length > 0 || input.seasonDone || league.chopped || !regularOver) return regular;
+  const first = Math.max(currentWeek, league.playoffWeekStart);
+  const last = lastLeagueWeek(league, input.teamCount);
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
+}
+
+/**
  * Load the world for one league's trade evaluation.
  *
  * `involvedRosterIds` narrows the projection read to the teams whose rosters
@@ -422,13 +459,14 @@ export async function loadTradeImpactWorld(
     projections.set(`${row.playerId}|${row.week}`, row);
   }
 
-  // A finished season has nothing left to play, whatever the stored weeks say.
-  const remainingWeeks = finder.seasonComplete
-    ? []
-    : schedule.weeks
-        .filter((w) => !w.isFinal && w.week >= currentWeek && w.week < league.playoffWeekStart)
-        .map((w) => w.week)
-        .sort((a, b) => a - b);
+  const remainingWeeks = priceableWeeks({
+    seasonComplete: finder.seasonComplete,
+    seasonDone: finder.seasonDone,
+    league,
+    schedule: schedule.weeks,
+    currentWeek,
+    teamCount: rosters.length,
+  });
 
   return {
     ok: true,

@@ -211,22 +211,32 @@ export type SavedTrade = {
   savedAtIso: string;
 };
 
-/** This reader's bookmarks, newest first. Never throws. */
-export async function loadSavedTrades(supabase: SessionClient): Promise<SavedTrade[]> {
+/**
+ * This reader's bookmarks, newest first, and how many stored ones could not be
+ * read back. Null when the read failed, which is not an empty list. Never throws.
+ */
+export async function loadSavedTrades(
+  supabase: SessionClient,
+): Promise<{ saved: SavedTrade[]; skipped: number } | null> {
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("trade_suggestion_saves")
       .select("sleeper_league_id, suggestion_key, league_name, snapshot, grade, saved_at")
       .order("saved_at", { ascending: false })
       .limit(MAX_SAVES_PER_USER);
+    if (error) throw new Error(error.message);
 
     const out: SavedTrade[] = [];
+    let skipped = 0;
     for (const row of data ?? []) {
       // Parsed on the way OUT as well as on the way in. A row written by an
       // older shape of the engine should drop out of the list rather than
       // render as a half a card, and the cost is one validation per bookmark.
       const parsed = savedSuggestionSchema.safeParse(row.snapshot);
-      if (!parsed.success) continue;
+      if (!parsed.success) {
+        skipped += 1;
+        continue;
+      }
       const grade = row.grade ? savedGradeSchema.safeParse(row.grade) : null;
       out.push({
         suggestionKey: row.suggestion_key,
@@ -250,11 +260,11 @@ export async function loadSavedTrades(supabase: SessionClient): Promise<SavedTra
         savedAtIso: row.saved_at,
       });
     }
-    return out;
-  } catch {
-    // A failed read means an empty Saved tab, which is a worse experience rather
-    // than a broken one, and it beats an error page over a bookmark list.
-    return [];
+    if (skipped > 0) console.warn(`[trade-finder] ${skipped} saved trade(s) no longer parse`);
+    return { saved: out, skipped };
+  } catch (err) {
+    console.error("[trade-finder] saved trades read failed", err instanceof Error ? err.message : err);
+    return null;
   }
 }
 

@@ -86,7 +86,27 @@ export type ReasonInput = {
    * last regular season week. Absent: the sentence names no weeks.
    */
   lineupSpan?: { fromWeek: number; toWeek: number };
+  /**
+   * The package-adjusted totals the call and the value bar are made on. Absent:
+   * the reasons use the plain difference.
+   */
+  value?: { valueIn: number; valueOut: number };
 };
+
+/**
+ * What the reader comes out ahead or behind, on the figure the call uses, so a
+ * reason cannot say "you gain" under a call that says "you give up". `note` is
+ * set when the package adjustment moves it off the plain difference, which
+ * `TeamImpact.valueDelta` keeps for the value tables.
+ */
+function callValue(input: ReasonInput): { delta: number; note: string } {
+  const plain = input.mine.valueDelta;
+  if (!input.value) return { delta: plain, note: "" };
+  const delta = input.value.valueIn - input.value.valueOut;
+  return Math.round(delta) === Math.round(plain)
+    ? { delta: plain, note: "" }
+    : { delta, note: " after the package adjustment" };
+}
 
 /**
  * The defender caveat. A trade with a linebacker in it is judged on projected
@@ -159,8 +179,13 @@ function nameList(names: string[]): string {
   return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
 }
 
-function remainingWeeks(count: number): string {
-  return `${count} remaining ${plural(count, "week", "weeks")}`;
+function remainingWeeks(count: number, gaps: ImpactGaps): string {
+  // In the playoffs a team can have a bye or be knocked out, so the weeks are
+  // the league's and are not promised to the team.
+  if (gaps.simulationCause === "playoffs") {
+    return `${count} ${plural(count, "week", "weeks")} left in the league`;
+  }
+  return `your ${count} remaining ${plural(count, "week", "weeks")}`;
 }
 
 /** Player id to display name, for the assets arriving on the reader's side. */
@@ -255,7 +280,7 @@ function startsReasons(input: ReasonInput): TradeReason[] {
     out.push({
       kind: "starts-often",
       label: "Starts most weeks",
-      detail: `${top.name} starts for you in ${top.starts} of your ${remainingWeeks(weeks)}.`,
+      detail: `${top.name} starts for you in ${top.starts} of ${remainingWeeks(weeks, input.gaps)}.`,
       tone: "good",
     });
   }
@@ -406,27 +431,29 @@ function oddsReason(input: ReasonInput): TradeReason | null {
 /** Trade value, as a share of the reader's roster wherever we can measure one. */
 function valueReason(input: ReasonInput): TradeReason | null {
   const m = input.mine;
-  if (!finite(m.valueDelta)) return null;
+  const { delta, note } = callValue(input);
+  if (!finite(delta)) return null;
 
   const hasBase = finite(m.valueBefore) && m.valueBefore > 0;
-  const share = hasBase ? Math.abs(m.valueDelta) / m.valueBefore : 0;
-  if (hasBase ? share < REASON_THRESHOLDS.valueNoisePct : Math.abs(m.valueDelta) < 1) {
+  const share = hasBase ? Math.abs(delta) / m.valueBefore : 0;
+  if (hasBase ? share < REASON_THRESHOLDS.valueNoisePct : Math.abs(delta) < 1) {
     return null;
   }
 
-  const shareClause = hasBase ? `, about ${percent(share)}% of your roster` : "";
-  if (m.valueDelta > 0) {
+  // The roster share is a plain-value figure, so it is left off an adjusted one.
+  const shareClause = hasBase && !note ? `, about ${percent(share)}% of your roster` : "";
+  if (delta > 0) {
     return {
       kind: "value-gain",
       label: "You gain trade value",
-      detail: `You come out ${value(m.valueDelta)} points of trade value ahead${shareClause}.`,
+      detail: `You come out ${value(delta)} points of trade value ahead${note}${shareClause}.`,
       tone: "good",
     };
   }
   return {
     kind: "value-loss",
     label: "You give up value",
-    detail: `You give up ${value(m.valueDelta)} points of trade value${shareClause}.`,
+    detail: `You give up ${value(delta)} points of trade value${note}${shareClause}.`,
     tone: "bad",
   };
 }
@@ -506,7 +533,7 @@ function depthCostReason(input: ReasonInput): TradeReason | null {
   return {
     kind: "depth-cost",
     label: "It thins a position",
-    detail: `It thins your ${cost.position}. Your ${cost.position} starters project ${points(cost.gap)} fewer points a week over your ${remainingWeeks(input.weeksConsidered)}.`,
+    detail: `It thins your ${cost.position}. Your ${cost.position} starters project ${points(cost.gap)} fewer points a week over ${remainingWeeks(input.weeksConsidered, input.gaps)}.`,
     tone: "bad",
   };
 }
@@ -580,22 +607,22 @@ function directionReason(input: ReasonInput): TradeReason | null {
   // the two halves disagree about this roster. Returning nothing leaves the
   // value and wins figures on screen to speak for themselves.
   if (m.statusKey === "rebuilder") {
-    if (!finite(m.valueDelta) || !finite(m.valueBefore) || m.valueBefore <= 0)
-      return null;
-    const share = Math.abs(m.valueDelta) / m.valueBefore;
+    const { delta, note } = callValue(input);
+    if (!finite(delta) || !finite(m.valueBefore) || m.valueBefore <= 0) return null;
+    const share = Math.abs(delta) / m.valueBefore;
     if (share < REASON_THRESHOLDS.valueNoisePct) return null;
-    if (m.valueDelta > 0) {
+    if (delta > 0) {
       return {
         kind: "direction-fit",
         label: "Fits your direction",
-        detail: `${rankClause}, and this deal adds ${value(m.valueDelta)} points of trade value, which is the trade a rebuilding team wants.`,
+        detail: `${rankClause}, and this deal adds ${value(delta)} points of trade value${note}, which is the trade a rebuilding team wants.`,
         tone: "good",
       };
     }
     return {
       kind: "direction-clash",
       label: "Against your direction",
-      detail: `${rankClause}, and this deal gives up ${value(m.valueDelta)} points of trade value. That is the wrong direction for a team that is not winning now.`,
+      detail: `${rankClause}, and this deal gives up ${value(delta)} points of trade value${note}. That is the wrong direction for a team that is not winning now.`,
       tone: "bad",
     };
   }
@@ -627,9 +654,13 @@ function theirSideReason(input: ReasonInput): TradeReason {
   const t = input.theirs;
   const clauses: string[] = [];
 
-  if (finite(t.valueDelta)) {
+  // Their side of the figure the call uses (the mirror of mine).
+  const call = callValue(input);
+  const theirValue = call.note ? -call.delta : t.valueDelta;
+
+  if (finite(theirValue)) {
     clauses.push(
-      `${t.valueDelta >= 0 ? "plus" : "minus"} ${value(t.valueDelta)} points of value`,
+      `${theirValue >= 0 ? "plus" : "minus"} ${value(theirValue)} points of value${call.note}`,
     );
   }
   if (!input.gaps.lineup && finite(t.lineupDelta)) {
@@ -643,7 +674,7 @@ function theirSideReason(input: ReasonInput): TradeReason {
   const ledger =
     clauses.length > 0 ? clauses.join(" and ") : "close to level on both counts";
   const appealing =
-    (finite(t.valueDelta) && t.valueDelta > 0) ||
+    (finite(theirValue) && theirValue > 0) ||
     (!input.gaps.lineup &&
       finite(t.lineupDelta) &&
       t.lineupDelta > 0 &&
@@ -724,7 +755,11 @@ export function buildTradeCaveats(
 ): string[] {
   const out: string[] = [];
 
-  if (input.gaps.lineup) {
+  // Once the season is over there is no week to project, so a missing lineup
+  // figure is not missing projections.
+  const nothingToPlay =
+    input.gaps.simulationCause === "season-over" || input.gaps.simulationCause === "playoffs-out";
+  if (input.gaps.lineup && !nothingToPlay && !input.gaps.readerOut) {
     out.push(
       "No weekly projections are loaded for this league, so this deal is measured on trade value alone.",
     );
@@ -746,7 +781,9 @@ export function buildTradeCaveats(
     );
   }
 
-  if (input.gaps.simulation) {
+  // A chopped league has no season odds by design, and the page shows survival
+  // odds in their place, so there is nothing to warn about.
+  if (input.gaps.simulation && input.gaps.simulationCause !== "chopped") {
     out.push(simulationGapSentence(input.gaps.simulationCause));
   }
 
@@ -762,10 +799,39 @@ export function buildTradeCaveats(
   return out;
 }
 
+/** Why a lineup figure is missing. */
+export function lineupGapSentence(gaps: ImpactGaps): string {
+  if (gaps.simulationCause === "season-over") {
+    return "No games are left in this league, so lineup impact is unavailable.";
+  }
+  if (gaps.readerOut) {
+    return "Your team has no title left to play for, so lineup impact is unavailable.";
+  }
+  return "No weekly projections in this league, so lineup impact is unavailable.";
+}
+
 /** The caveat for a season simulation that did not run, by cause. */
 export function simulationGapSentence(cause: ImpactGaps["simulationCause"]): string {
   if (cause === "chopped") {
-    return "A chopped league has no playoffs, so there are no playoff odds to show.";
+    return "A chopped league is played for survival, so there are no season odds to show.";
+  }
+  if (cause === "playoffs") {
+    return "The regular season is over and the playoffs are under way. Trades are not run through the bracket, so there are no odds figures.";
+  }
+  if (cause === "playoffs-out") {
+    return "The playoffs are under way and your team has no title left to play for, so there are no odds figures.";
+  }
+  if (cause === "late-season") {
+    return "Season odds are not worked out this late in this league's season, so there are no odds figures.";
+  }
+  if (cause === "schedule-missing") {
+    return "The rest of this league's schedule is not stored yet, so the odds figures are unavailable for now.";
+  }
+  if (cause === "not-started") {
+    return "This league has no schedule yet, so the odds figures are unavailable for now.";
+  }
+  if (cause === "no-projections") {
+    return "No projections are loaded for the rest of this season, so the odds figures are unavailable for now.";
   }
   if (cause === "engine-switch") {
     return "The projections for the rest of this league are being rebuilt on a new projection source, so the odds figures are unavailable for now.";

@@ -79,6 +79,7 @@ const finder = {
   teams: [team(1, "Alphas", SOLID), team(2, "Betas", STAR)],
   startingSlots: ["RB", "WR"],
   isDynasty: true,
+  seasonComplete: true,
   leagueKind: "dynasty",
   lineupWindow: { fromWeek: 15, toWeek: 17 },
   allowPicks: true,
@@ -172,6 +173,10 @@ describe("evaluateValidatedTrade, pinned", () => {
         },
         "isDynasty": true,
         "leagueKind": "dynasty",
+        "lineupSpan": {
+          "fromWeek": 15,
+          "toWeek": 17,
+        },
         "lineupWindow": {
           "fromWeek": 15,
           "toWeek": 17,
@@ -342,6 +347,28 @@ describe("evaluateValidatedTrade, pinned", () => {
     expect(mocks.pipeline).toHaveBeenCalledTimes(1);
   });
 
+  it("does not call a league with nothing stored over", async () => {
+    mocks.world.mockResolvedValue({
+      ok: true,
+      world: { ...(await mocks.world()).world, finder: { ...finder, seasonComplete: false }, currentWeek: 1 },
+    });
+    const causeFor = async (over: object) => {
+      const { world } = await mocks.world();
+      mocks.world.mockResolvedValue({ ok: true, world: { ...world, ...over } });
+      return (await evaluateValidatedTrade(client, client, { ...validated, finder: world.finder })) as {
+        impact: { gaps: { simulationCause?: string } };
+      };
+    };
+    const week = (isFinal: boolean) => ({ week: 3, isFinal, opponents: new Map() });
+    expect((await causeFor({ schedule: [] })).impact.gaps.simulationCause).toBe("not-started");
+    expect((await causeFor({ schedule: [week(false)], remainingWeeks: [3] })).impact.gaps.simulationCause).toBe(
+      "no-projections",
+    );
+    expect((await causeFor({ schedule: [week(true)], remainingWeeks: [] })).impact.gaps.simulationCause).toBe(
+      "schedule-missing",
+    );
+  });
+
   it("returns a null grade when Signal Check is off", async () => {
     mocks.settings.mockResolvedValue(settingsWith({ enabled: false }));
     expect((await evaluate()).grade).toBeNull();
@@ -364,5 +391,72 @@ describe("evaluateValidatedTrade, the report behind the grade", () => {
   it("is null when there is no grade", async () => {
     mocks.settings.mockResolvedValue(settingsWith({ enabled: false }));
     expect((await evaluate()).gradeReport).toBeNull();
+  });
+});
+
+describe("the odds reason once the regular season is over", () => {
+  it.each([
+    [{ currentWeek: 15, seasonDone: false }, "playoffs"],
+    [{ currentWeek: 15, seasonDone: true }, "playoffs-out"],
+    [{ currentWeek: 19, seasonDone: false }, "season-over"],
+  ])("%o reads as %s", async ({ currentWeek, seasonDone }, cause) => {
+    const base = (await mocks.world()).world;
+    const finished = { ...base.finder, seasonComplete: false, seasonDone };
+    mocks.world.mockResolvedValue({
+      ok: true,
+      world: {
+        ...base,
+        finder: finished,
+        currentWeek,
+        schedule: [{ week: 14, isFinal: true, opponents: new Map() }],
+        remainingWeeks: [],
+      },
+    });
+    const result = (await evaluateValidatedTrade(client, client, {
+      ...validated,
+      finder: finished,
+    })) as { impact: { gaps: { simulationCause?: string } } };
+    expect(result.impact.gaps.simulationCause).toBe(cause);
+  });
+});
+
+type Gaps = { simulationCause?: string; readerOut?: boolean; noPlayoffs?: boolean; lineup: boolean };
+type Judged = { impact: { gaps: Gaps; mine: { lineupDelta: number | null }; theirs: { lineupDelta: number | null } } };
+
+const judge = async (over: object, finderOver: object = {}) => {
+  const base = (await mocks.world()).world;
+  const changed = { ...base.finder, seasonComplete: false, seasonDone: false, ...finderOver };
+  mocks.world.mockResolvedValue({ ok: true, world: { ...base, finder: changed, ...over } });
+  return (await evaluateValidatedTrade(client, client, { ...validated, finder: changed })) as Judged;
+};
+
+describe("a league with no playoffs", () => {
+  it.each([
+    [10, undefined],
+    [18, "late-season"],
+    [19, "season-over"],
+  ])("in week %i never reads as the playoffs", async (currentWeek, cause) => {
+    const base = (await mocks.world()).world;
+    const stored = [{ week: 18, isFinal: false, opponents: new Map() }];
+    const { impact } = await judge({
+      league: { ...base.league, hasPlayoffs: false, playoffWeekStart: 15 },
+      schedule: stored,
+      currentWeek,
+      remainingWeeks: currentWeek <= 18 ? [18] : [],
+    });
+    expect(impact.gaps.noPlayoffs).toBe(true);
+    const { reasons, caveats, strategyReason } = impact as unknown as Record<string, unknown>;
+    expect(JSON.stringify([reasons, caveats, strategyReason])).not.toMatch(/playoff|title|bracket|seed|clinch/i);
+    expect(impact.gaps.simulationCause ?? "").not.toMatch(/playoffs/);
+    if (cause) expect(impact.gaps.simulationCause).toBe(cause);
+  });
+});
+
+describe("a team with no title left to play for", () => {
+  it("gets no lineup figure, and the other side keeps its own", async () => {
+    const { impact } = await judge({}, { outRosterIds: [1] });
+    expect(impact.gaps.readerOut).toBe(true);
+    expect(impact.mine.lineupDelta).toBeNull();
+    expect(impact.theirs.lineupDelta).not.toBeNull();
   });
 });

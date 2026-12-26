@@ -52,7 +52,8 @@ vi.mock("@/lib/signal-check/settings", () => ({
   loadSignalCheckSettings: async () => ({ qualityEnabled: false }),
 }));
 
-import { findLeagueTrade, findPortfolioTrade } from "./trade-finder";
+import { findLeagueTrade, findPortfolioTrade, listSavedSuggestions } from "./trade-finder";
+import { loadSavedTrades } from "@/lib/trade-finder-saves";
 
 beforeEach(() => {
   loadDeclinedKeysForLeagues.mockReset();
@@ -259,5 +260,20 @@ describe("findPortfolioTrade", () => {
     });
     expect(result).not.toHaveProperty("sleeperLeagues");
     expect(JSON.stringify(result)).not.toContain("secret");
+  });
+});
+
+describe("listSavedSuggestions", () => {
+  it("answers a failed read as an error, never as an empty list", async () => {
+    vi.mocked(loadSavedTrades).mockResolvedValueOnce(null);
+    expect(await listSavedSuggestions()).toEqual({
+      ok: false,
+      error: "Your saved trades could not be loaded. Press Saved to try again.",
+    });
+  });
+
+  it("passes on how many bookmarks could not be read", async () => {
+    vi.mocked(loadSavedTrades).mockResolvedValueOnce({ saved: [], skipped: 2 });
+    expect(await listSavedSuggestions()).toEqual({ ok: true, saved: [], skipped: 2 });
   });
 });

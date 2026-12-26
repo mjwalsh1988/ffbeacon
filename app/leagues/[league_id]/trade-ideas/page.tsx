@@ -869,7 +869,12 @@ async function TradeFinderSection({
    */
   const myStatusKey =
     finderLeague.teams.find((t) => t.rosterId === myRosterId)?.statusKey ?? null;
-  const inferred = inferStrategy(finderLeague.leagueKind, myStatusKey, finderLeague.seasonDone);
+  const inferred = inferStrategy(
+    finderLeague.leagueKind,
+    myStatusKey,
+    finderLeague.seasonDone,
+    finderLeague.hasPlayoffs,
+  );
   // A saved direction opens the same control. With no games left the league has
   // nothing to compete for, so the season's own answer stands.
   const gamesDone = finderLeague.seasonDone === true || seasonComplete;
@@ -1361,6 +1366,7 @@ async function BuildSection({
     finderLeague.leagueKind,
     myStatusKey,
     finderLeague.seasonDone,
+    finderLeague.hasPlayoffs,
   );
   const isDynastyKind = finderLeague.leagueKind === "dynasty";
   const activeStrategy: TradeStrategy =

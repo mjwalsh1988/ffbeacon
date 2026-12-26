@@ -23,6 +23,7 @@ import { lineupChange } from "@/lib/trade-finder/rank";
 import { lineupTotal } from "@/lib/trade-finder/profile";
 import type { AssetRef } from "@/lib/trade-finder/packages";
 import { survivalDeltaFor } from "@/lib/trade-finder/pulse";
+import { lastLeagueWeek, regularSeasonOver } from "@/lib/power-pulse/simulate";
 import { consolidatedTotals } from "@/lib/trade-finder/value-margin";
 import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
 import { DEFAULT_TRADE_QUALITY_CONFIG } from "@/lib/trade-quality";
@@ -663,13 +664,18 @@ export async function evaluateValidatedTrade(
     }
     return out;
   };
-  const mineLineup = lineupChange(
+  // A team with no title left to play for plays no more games that count.
+  const outIds = world.finder.seasonComplete ? [] : (world.finder.outRosterIds ?? []);
+  const mineOut = outIds.includes(proposal.myRosterId);
+  const theirOut = outIds.includes(proposal.theirRosterId);
+  const noLineup = { before: null, after: null, delta: null };
+  const mineLineup = mineOut ? noLineup : lineupChange(
     { team: mineTeam, startingTotal: lineupTotal(finderSlots, mineTeam.players) },
     finderSlots,
     refsFrom(incoming, theirTeam),
     refsFrom(outgoing, mineTeam),
   );
-  const theirLineup = lineupChange(
+  const theirLineup = theirOut ? noLineup : lineupChange(
     { team: theirTeam, startingTotal: lineupTotal(finderSlots, theirTeam.players) },
     finderSlots,
     refsFrom(outgoing, mineTeam),
@@ -709,7 +715,10 @@ export async function evaluateValidatedTrade(
   // wins and playoffs would describe a game the league is not playing. Its
   // season figure is survival this week, worked out below.
   const sim =
-    !chopped && !lineupUnavailable && everyRosterCovered
+    // With no unplayed week before the odds' own cut-off there is nothing to
+    // simulate in a league with no playoffs.
+    !chopped && !lineupUnavailable && everyRosterCovered &&
+    !(world.league.hasPlayoffs === false && upcoming.length === 0)
       ? simulateWithReplacements({
           rosters: simulatedRosters,
           baseline,
@@ -719,23 +728,49 @@ export async function evaluateValidatedTrade(
         })
       : null;
 
+  const noPlayoffs = world.league.hasPlayoffs === false;
+  const lastWeek = lastLeagueWeek(
+    world.league,
+    world.finder.teams.length,
+    world.schedule.at(-1)?.week,
+  );
   const gaps: ImpactGaps = {
     lineup: mineLineup.delta === null,
+    ...(mineOut ? { readerOut: true } : {}),
+    ...(theirOut ? { theirOut: true } : {}),
+    ...(noPlayoffs ? { noPlayoffs: true } : {}),
+    // The last week the simulation counted, from the weeks it was given.
+    ...(noPlayoffs && sim !== null && upcoming.length > 0
+      ? { oddsThroughWeek: Math.max(...upcoming.map((w) => w.week)) }
+      : {}),
     simulation: sim === null,
     simulationCause:
       sim !== null
         ? undefined
         : chopped
           ? "chopped"
-          : weeks.length === 0 || upcoming.length === 0
+          : // "Over" is said only when the league is finished or its own last
+            // week is behind, and "playoffs" only for a league that has them.
+            world.finder.seasonComplete || world.currentWeek > lastWeek
             ? "season-over"
-            : !everyRosterCovered
-              ? world.cachedWeeklySourceMismatch
-                ? "engine-switch"
-                : world.cachedWeeklyOutOfDate
-                  ? "out-of-date"
-                  : "not-built"
-              : "season-over",
+            : !noPlayoffs &&
+                regularSeasonOver(world.league.playoffWeekStart, world.currentWeek, world.schedule)
+              ? world.finder.seasonDone
+                ? "playoffs-out"
+                : "playoffs"
+              : world.schedule.length === 0
+                ? "not-started"
+                : noPlayoffs && world.currentWeek >= world.league.playoffWeekStart
+                  ? "late-season"
+                  : upcoming.length === 0
+                    ? "schedule-missing"
+                    : world.projections.size === 0
+                      ? "no-projections"
+                      : world.cachedWeeklySourceMismatch
+                        ? "engine-switch"
+                        : world.cachedWeeklyOutOfDate
+                          ? "out-of-date"
+                          : "not-built",
     picks: !world.finder.allowPicks,
   };
 
@@ -802,8 +837,14 @@ export async function evaluateValidatedTrade(
     const a = sim?.after.get(rosterId);
     return {
       wins: anchored(team.pulse?.projectedWins, b?.expectedWins, a?.expectedWins, false),
-      playoff: anchored(team.pulse?.playoffOdds, b?.playoffOdds, a?.playoffOdds, true),
-      title: anchored(team.pulse?.titleOdds, b?.titleOdds, a?.titleOdds, true),
+      playoff:
+        world.league.hasPlayoffs === false
+          ? { before: null, after: null }
+          : anchored(team.pulse?.playoffOdds, b?.playoffOdds, a?.playoffOdds, true),
+      title:
+        world.league.hasPlayoffs === false
+          ? { before: null, after: null }
+          : anchored(team.pulse?.titleOdds, b?.titleOdds, a?.titleOdds, true),
     };
   };
   /**
@@ -844,11 +885,11 @@ export async function evaluateValidatedTrade(
     lineupBefore: mineLineup.before,
     lineupAfter: mineLineup.after,
     lineupDelta: mineLineup.delta,
-    weeks: lineupUnavailable ? [] : buildWeeks(mineSwap, proposal.myRosterId),
-    weeksImproved: mineSwap.weeksImproved,
-    weeksWorsened: mineSwap.weeksWorsened,
-    incomingStartWeeks: mineSwap.incomingStartWeeks,
-    outgoingStartWeeks: mineSwap.outgoingStartWeeks,
+    weeks: lineupUnavailable || mineOut ? [] : buildWeeks(mineSwap, proposal.myRosterId),
+    weeksImproved: mineOut ? 0 : mineSwap.weeksImproved,
+    weeksWorsened: mineOut ? 0 : mineSwap.weeksWorsened,
+    incomingStartWeeks: mineOut ? {} : mineSwap.incomingStartWeeks,
+    outgoingStartWeeks: mineOut ? {} : mineSwap.outgoingStartWeeks,
     incomingStarterPoints: mineSwap.incomingStarterPoints,
     outgoingStarterPoints: mineSwap.outgoingStarterPoints,
     projectedWinsBefore: mineSeason.wins.before,
@@ -880,11 +921,11 @@ export async function evaluateValidatedTrade(
     lineupBefore: theirLineup.before,
     lineupAfter: theirLineup.after,
     lineupDelta: theirLineup.delta,
-    weeks: lineupUnavailable ? [] : buildWeeks(theirSwap, proposal.theirRosterId),
-    weeksImproved: theirSwap.weeksImproved,
-    weeksWorsened: theirSwap.weeksWorsened,
-    incomingStartWeeks: theirSwap.incomingStartWeeks,
-    outgoingStartWeeks: theirSwap.outgoingStartWeeks,
+    weeks: lineupUnavailable || theirOut ? [] : buildWeeks(theirSwap, proposal.theirRosterId),
+    weeksImproved: theirOut ? 0 : theirSwap.weeksImproved,
+    weeksWorsened: theirOut ? 0 : theirSwap.weeksWorsened,
+    incomingStartWeeks: theirOut ? {} : theirSwap.incomingStartWeeks,
+    outgoingStartWeeks: theirOut ? {} : theirSwap.outgoingStartWeeks,
     incomingStarterPoints: theirSwap.incomingStarterPoints,
     outgoingStarterPoints: theirSwap.outgoingStarterPoints,
     projectedWinsBefore: theirSeason.wins.before,
@@ -935,23 +976,24 @@ export async function evaluateValidatedTrade(
   // Which question the call answers. Redraft and chopped are always win-now;
   // a dynasty reader's Compete or Rebuild choice wins, and without one the mode
   // is inferred from their own team, the same rule the suggestion tab opens on.
-  const inferred = inferStrategy(leagueKind, mineTeam.statusKey, world.finder.seasonDone);
+  const inferred = inferStrategy(
+    leagueKind,
+    mineTeam.statusKey,
+    world.finder.seasonDone,
+    world.league.hasPlayoffs,
+  );
   const asked = leagueKind === "dynasty" ? readTradeStrategy(opts.strategy) : null;
   const strategy = asked ?? inferred.strategy;
   const strategyReason =
     asked && asked !== inferred.strategy ? `${strategyLabel(asked)}, as you chose.` : inferred.reason;
 
-  // The weeks the headline lineup figure may be said to cover. The window can
-  // run into the playoffs, and the sentence stops at the regular season.
-  const window = world.finder.lineupWindow;
-  const lastRegularWeek = world.league.playoffWeekStart - 1;
-  const lineupSpan =
-    window && window.fromWeek <= lastRegularWeek
-      ? { fromWeek: window.fromWeek, toWeek: Math.min(window.toWeek, lastRegularWeek) }
-      : undefined;
+  // The weeks the headline lineup figure is averaged over, as the window has
+  // them: it already stops at the league's own last week.
+  const lineupSpan = world.finder.lineupWindow;
 
   const reasonInput = {
     lineupSpan,
+    value: { valueIn: value.valueIn, valueOut: value.valueOut },
     mine: mineImpact,
     theirs: theirImpact,
     gaps,
@@ -959,13 +1001,13 @@ export async function evaluateValidatedTrade(
     isDynasty: world.finder.isDynasty,
     grade: grade ?? null,
     weakestSlot: (() => {
-      if (lineupUnavailable) return null;
+      if (lineupUnavailable || mineOut) return null;
       const weakest = weakestSlotOf(slots, mineSwap);
       // The reason prints this. A reader should see "Your SUPERFLEX", never
       // "Your SUPER_FLEX".
       return weakest ? { ...weakest, label: slotLabel(weakest.label) } : null;
     })(),
-    depthCost: depthCostOf(
+    depthCost: mineOut ? null : depthCostOf(
       mineSwap.positionPointsBefore,
       mineSwap.positionPointsAfter,
       outgoing,

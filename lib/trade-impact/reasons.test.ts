@@ -992,3 +992,84 @@ describe("simulationGapSentence", () => {
     expect(simulationGapSentence(undefined)).toMatch(/no remaining games/);
   });
 });
+
+describe("the value reasons follow the call's package-adjusted figure", () => {
+  // One star sent for two lesser players: ahead on the plain total, behind once adjusted.
+  const input = () =>
+    baseInput({
+      mine: team({ statusKey: "rebuilder", valueBefore: 20000, valueDelta: 1000 }),
+      theirs: team({ rosterId: 2, teamName: "Rival", valueDelta: -1000, lineupDelta: null }),
+      value: { valueIn: 7000, valueOut: 9000 },
+    });
+
+  it("never says you gain under a call that says you give up", () => {
+    const reasons = buildTradeReasons(input());
+    expect(kinds(reasons)).not.toContain("value-gain");
+    expect(find(reasons, "value-loss")?.detail).toBe(
+      "You give up 2,000 points of trade value after the package adjustment.",
+    );
+    expect(find(reasons, "direction-clash")?.detail).toContain(
+      "gives up 2,000 points of trade value after the package adjustment.",
+    );
+    expect(find(reasons, "their-side")?.detail).toContain(
+      "plus 2,000 points of value after the package adjustment",
+    );
+    expect(find(reasons, "their-side")?.detail).toContain("which is why they might say yes");
+  });
+
+  it("keeps the roster share when the adjustment changes nothing", () => {
+    const reasons = buildTradeReasons(
+      baseInput({
+        mine: team({ valueBefore: 20000, valueDelta: 1240 }),
+        value: { valueIn: 6240, valueOut: 5000 },
+      }),
+    );
+    expect(find(reasons, "value-gain")?.detail).toBe(
+      "You come out 1,240 points of trade value ahead, about 6% of your roster.",
+    );
+  });
+});
+
+describe("a grade that could not be read", () => {
+  it("adds no Signal Check reason and prints no blank", () => {
+    const reasons = buildTradeReasons(
+      baseInput({
+        grade: {
+          verdictLabel: "",
+          favours: "neither",
+          confidenceLabel: null,
+          tradeShapeLabel: null,
+          explanation: "",
+          formatDisplay: "",
+          unread: true,
+        },
+      }),
+    );
+    expect(kinds(reasons)).not.toContain("grade");
+    expect(reasons.map((r) => r.detail).join(" ")).not.toContain("Signal Check");
+  });
+});
+
+describe("why there are no odds", () => {
+  const caveats = (simulationCause: ImpactGaps["simulationCause"]) =>
+    buildTradeCaveats({
+      ...baseInput({ gaps: { lineup: false, simulation: true, picks: false, simulationCause } }),
+      unpricedNames: [],
+      pickSourceDisplay: null,
+      inactiveNames: [],
+    });
+
+  it("says nothing in a chopped league, which has survival odds instead", () => {
+    expect(caveats("chopped")).toEqual([]);
+  });
+
+  it.each([
+    ["not-started", "This league has no schedule yet, so the odds figures are unavailable for now."],
+    [
+      "no-projections",
+      "No projections are loaded for the rest of this season, so the odds figures are unavailable for now.",
+    ],
+  ] as const)("does not call %s the end of the season", (cause, sentence) => {
+    expect(caveats(cause)).toEqual([sentence]);
+  });
+});

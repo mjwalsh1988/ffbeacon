@@ -129,6 +129,23 @@ export const SENT_BENCH: Line[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
+/* Playoff weeks: the team may not play them all. Vars: name, player, starts, span. */
+/* -------------------------------------------------------------------------- */
+
+export const UNSURE_RECEIVED: Line[] = [
+  { heat: 0, text: "{player} makes {name}'s best lineup in {starts} of {span} left." },
+];
+export const UNSURE_RECEIVED_NONE: Line[] = [
+  { heat: 0, text: "{player} does not crack {name}'s best lineup in any of {span} left." },
+];
+export const UNSURE_SENT: Line[] = [
+  { heat: 0, text: "{name} gave up {player}, who would have made the lineup in {starts} of {span} left." },
+];
+export const UNSURE_SENT_NONE: Line[] = [
+  { heat: 0, text: "{player} was not starting for {name} in any of {span} left." },
+];
+
+/* -------------------------------------------------------------------------- */
 /* What it does to the season                                                 */
 /* -------------------------------------------------------------------------- */
 
@@ -177,6 +194,8 @@ export function tradeTeamLines(
     team: ExecutedTeamImpact;
     name: string;
     weeksLeft: number;
+    /** The team may not play every week counted, so they are a ceiling. */
+    weeksUnsure?: boolean;
     isDynasty: boolean;
     /** No lineup model ran, so start counts and lineup figures are unknown. */
     noLineup: boolean;
@@ -193,6 +212,8 @@ export function tradeTeamLines(
   const { team, name, weeksLeft, isDynasty } = opts;
   const out: string[] = [];
   const weeks = String(weeksLeft);
+  const unsure = opts.weeksUnsure === true;
+  const span = `up to ${weeksLeft} ${weeksLeft === 1 ? "week" : "weeks"}`;
   const lineupDelta = team.lineupDelta ?? 0;
   // A dynasty team taking value for points is selling on purpose; the lost
   // points are the price, not the joke.
@@ -220,9 +241,12 @@ export function tradeTeamLines(
     const top = byStarts[0];
     if (top) {
       const starts = team.receivedStartWeeks[top.playerId] ?? 0;
-      const vars = { name, player: top.name, starts: String(starts), weeks };
-      const bank =
-        starts === 0
+      const vars = { name, player: top.name, starts: String(starts), weeks, span };
+      const bank = unsure
+        ? starts === 0
+          ? UNSURE_RECEIVED_NONE
+          : UNSURE_RECEIVED
+        : starts === 0
           ? isDynasty
             ? RECEIVED_STASH
             : RECEIVED_BENCH
@@ -239,11 +263,8 @@ export function tradeTeamLines(
     if (bench && (team.receivedStartWeeks[bench.playerId] ?? 0) === 0 && bench !== top) {
       // The second player named is often a throw-in, and nothing here knows
       // what it cost, so it gets the plain fact and no joke about the price.
-      const line = sayAt(voice, isDynasty ? RECEIVED_STASH : RECEIVED_BENCH, {
-        name,
-        player: bench.name,
-        weeks,
-      }, 0);
+      const bank = unsure ? UNSURE_RECEIVED_NONE : isDynasty ? RECEIVED_STASH : RECEIVED_BENCH;
+      const line = sayAt(voice, bank, { name, player: bench.name, weeks, span }, 0);
       if (line) out.push(line);
     }
     if (parked[0]) {
@@ -262,12 +283,15 @@ export function tradeTeamLines(
       if (!sentTop || starts > sentTop.starts) sentTop = { name: asset.name, starts };
     }
     if (sentTop) {
-      const vars = { name, player: sentTop.name, starts: String(sentTop.starts), weeks };
+      const vars = { name, player: sentTop.name, starts: String(sentTop.starts), weeks, span };
       // A player is only "a starter" when he started most of the window, and
       // his loss only "hurt" when the lineup fell by a real amount. One start in
       // nine is not a working starter, and a 0.2 point dip is not a wound.
-      const bank =
-        sentTop.starts === 0
+      const bank = unsure
+        ? sentTop.starts === 0
+          ? UNSURE_SENT_NONE
+          : UNSURE_SENT
+        : sentTop.starts === 0
           ? SENT_BENCH
           : sentTop.starts / weeksLeft < STARTER_SHARE
             ? SENT_PART

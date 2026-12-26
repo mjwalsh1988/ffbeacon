@@ -338,6 +338,13 @@ export function TradeFinder(props: TradeFinderProps) {
   const [customized, setCustomized] = useState<{ sleeperLeagueId: string; name: string }[]>([]);
   /** Portfolio mode: leagues left out because the saved choices could not be read. */
   const [choicesUnread, setChoicesUnread] = useState<{ sleeperLeagueId: string; name: string }[]>([]);
+  /** Portfolio mode: leagues this walk could not load, and where to try again. */
+  const [failedLeagues, setFailedLeagues] = useState(0);
+  /** None of the leagues in the last search loaded, so it has no answer. */
+  const [noneLoaded, setNoneLoaded] = useState(false);
+  const failedWalk = useRef<{ count: number; from: number | null }>({ count: 0, from: null });
+  /** Bookmarks the last load of the saved list could not read. */
+  const [savedSkipped, setSavedSkipped] = useState(0);
   /** Portfolio mode: leagues in the last search read from rosters not refreshed. */
   const [staleNotice, setStaleNotice] = useState<string | null>(null);
   /** Where the last portfolio search started, so a failed read can be tried again. */
@@ -588,15 +595,36 @@ export function TradeFinder(props: TradeFinderProps) {
           setChoicesUnread(res.choicesUnread);
           setStaleNotice(res.staleNotice ?? null);
           searchedFrom.current = nextCursor;
+          // A failure is held until the walk starts over or goes back to it.
+          if (nextCursor === 0 || nextCursor === failedWalk.current.from) {
+            failedWalk.current = { count: 0, from: null };
+          }
+          const failedNow = res.failed ?? 0;
+          if (failedNow > 0) {
+            failedWalk.current = {
+              count: failedWalk.current.count + failedNow,
+              from: failedWalk.current.from ?? nextCursor,
+            };
+          }
+          const failed = failedWalk.current.count;
+          setFailedLeagues(failed);
+          // Unsynced leagues did not load either, so they count here.
+          const none = failedNow > 0 && res.unreadable - res.choicesUnread.length >= res.examined;
+          setNoneLoaded(none);
+          // A league that failed to load was not searched, so "no trade across
+          // your leagues" is not an answer anyone may give.
+          const nothing =
+            failed > 0
+              ? `${PARTIAL_ANSWER}${res.remaining > 0 ? ` ${res.remaining} not searched yet.` : ""}`
+              : res.remaining > 0
+                ? `Nothing in those leagues. ${res.remaining} not searched yet.`
+                : "No trade to suggest across your leagues right now.";
           const found =
             res.suggestions.length > 0
               ? describeFound(res.suggestions.length)
-              : `${
-                  res.remaining > 0
-                    ? `Nothing in those leagues. ${res.remaining} not searched yet.`
-                    : "No trade to suggest across your leagues right now."
-                }${res.customized.length > 0 ? ` ${CHOICES_NARROW}` : ""}`;
-          const said = res.choicesUnread.length > 0 ? `${found} ${unreadText(res.choicesUnread)}` : found;
+              : `${nothing}${res.customized.length > 0 ? ` ${CHOICES_NARROW}` : ""}`;
+          const counted = none ? NONE_LOADED : failed > 0 ? `${found} ${failedText(failed)}` : found;
+          const said = res.choicesUnread.length > 0 ? `${counted} ${unreadText(res.choicesUnread)}` : counted;
           setStatus(res.staleNotice ? `${said} ${res.staleNotice}` : said);
         }
       } catch {
@@ -809,7 +837,7 @@ export function TradeFinder(props: TradeFinderProps) {
         // The Remove button goes with the last card.
         focusNext.current = tab === "saved" && left === 0;
         setStatus(
-          left > 0
+          left > 0 || savedSkipped > 0
             ? "Removed from your saved trades."
             : "Removed. You have no saved trades left.",
         );
@@ -849,6 +877,7 @@ export function TradeFinder(props: TradeFinderProps) {
     leagueNameOf,
     saved,
     savedKeys,
+    savedSkipped,
     savePending,
     savedSet,
     shownGrade,
@@ -861,7 +890,7 @@ export function TradeFinder(props: TradeFinderProps) {
     setSavedIndex(0);
     setCopied(false);
     if (saved !== null) {
-      setStatus(`Saved trades. ${saved.length} ${saved.length === 1 ? "trade" : "trades"}.`);
+      setStatus(savedSummary(saved.length, savedSkipped));
       return;
     }
     setStatus("Loading your saved trades.");
@@ -875,14 +904,12 @@ export function TradeFinder(props: TradeFinderProps) {
       return;
     }
     const list = res.saved;
+    const skipped = res.skipped ?? 0;
     setSaved(list);
+    setSavedSkipped(skipped);
     focusNext.current = list.length > 0;
-    setStatus(
-      list.length > 0
-        ? `Saved trades. ${list.length} ${list.length === 1 ? "trade" : "trades"}.`
-        : "You have not saved any trades yet.",
-    );
-  }, [saved]);
+    setStatus(savedSummary(list.length, skipped));
+  }, [saved, savedSkipped]);
 
   /**
    * Copy the message, not the card.
@@ -1344,15 +1371,16 @@ export function TradeFinder(props: TradeFinderProps) {
       )}
 
       {/* Stays while the retry runs, so the button keeps focus. */}
-      {choicesUnread.length > 0 && (
+      {(choicesUnread.length > 0 || failedLeagues > 0) && (
         <div className="border-b border-line-soft py-3 text-sm leading-relaxed text-ink">
-          <p>{unreadText(choicesUnread)}</p>
+          {failedLeagues > 0 && <p>{noneLoaded ? NONE_LOADED : failedText(failedLeagues)}</p>}
+          {choicesUnread.length > 0 && <p>{unreadText(choicesUnread)}</p>}
           <button
             type="button"
             aria-disabled={pending}
             onClick={() => {
               if (pending) return;
-              void search(sessionExcluded, searchedFrom.current);
+              void search(sessionExcluded, failedWalk.current.from ?? searchedFrom.current);
             }}
             className="ss-btn ss-btn-outline ss-btn-sm mt-2"
           >
@@ -1380,6 +1408,17 @@ export function TradeFinder(props: TradeFinderProps) {
 
       {tab === "saved" && savedError && (
         <p className="border-l-2 border-line pl-3 text-sm text-signal-danger">{savedError}</p>
+      )}
+
+      {tab === "saved" && saved !== null && savedSkipped > 0 && (
+        // With no card left, this is where focus lands.
+        <p
+          ref={shownSuggestion ? undefined : emptyRef}
+          tabIndex={-1}
+          className="border-l-2 border-line pl-3 text-sm text-signal-danger"
+        >
+          {skippedText(savedSkipped)}
+        </p>
       )}
 
       {tab === "suggestions" && passFailed && (
@@ -1611,7 +1650,8 @@ export function TradeFinder(props: TradeFinderProps) {
         </section>
       )}
 
-      {!pending && !shownSuggestion && tab === "saved" && saved !== null && (
+      {/* With bookmarks left unread, the line above is the answer instead. */}
+      {!pending && !shownSuggestion && tab === "saved" && saved !== null && savedSkipped === 0 && (
         <div ref={emptyRef} tabIndex={-1} className="py-12">
           <p className="flex items-center gap-2 text-base font-semibold text-ink">
             <Bookmark aria-hidden="true" className="h-4 w-4 text-ink-subtle" />
@@ -1632,6 +1672,8 @@ export function TradeFinder(props: TradeFinderProps) {
           seasonComplete={seasonOver}
           strategy={appliedStrategy}
           leaguesLeft={leaguesLeft}
+          failedLeagues={failedLeagues}
+          noneLoaded={noneLoaded}
           declinedAll={sessionExcluded.length > 0}
           question={question}
         />
@@ -1653,6 +1695,28 @@ const CHOICES_NARROW = "Your saved choices narrow this search, so removing one m
 function unreadText(leagues: { name: string }[]): string {
   const names = leagues.map((l) => l.name).join(", ");
   return `Your saved choices for ${names} could not be read, so ${leagues.length === 1 ? "that league was" : "those leagues were"} not searched.`;
+}
+
+const PARTIAL_ANSWER = "No trade found in the leagues that loaded.";
+const NONE_LOADED = "None of the leagues in this search could be loaded.";
+
+function failedText(count: number): string {
+  return count === 1
+    ? "1 league could not be loaded, so it was not searched."
+    : `${count} leagues could not be loaded, so they were not searched.`;
+}
+
+function skippedText(count: number): string {
+  return count === 1
+    ? "1 saved trade could not be shown because its stored copy could not be read."
+    : `${count} saved trades could not be shown because their stored copies could not be read.`;
+}
+
+/** What is said when the Saved tab opens. */
+function savedSummary(shown: number, skipped: number): string {
+  if (shown === 0) return skipped > 0 ? skippedText(skipped) : "You have not saved any trades yet.";
+  const counted = `Saved trades. ${shown} ${shown === 1 ? "trade" : "trades"}.`;
+  return skipped > 0 ? `${counted} ${skippedText(skipped)}` : counted;
 }
 
 function describeFound(count: number, limited = false): string {
@@ -1737,6 +1801,8 @@ function EmptyState({
   seasonComplete,
   strategy,
   leaguesLeft,
+  failedLeagues,
+  noneLoaded,
   declinedAll,
   question,
 }: {
@@ -1756,6 +1822,10 @@ function EmptyState({
    */
   strategy: TradeStrategy;
   leaguesLeft: number | null;
+  /** Portfolio mode: leagues this walk could not load. */
+  failedLeagues: number;
+  /** Portfolio mode: the last search loaded none of its leagues. */
+  noneLoaded: boolean;
   declinedAll: boolean;
   /**
    * The question this answers, so the reader is pointed at the control that
@@ -1769,7 +1839,13 @@ function EmptyState({
     <div ref={rootRef} tabIndex={-1} className="py-12">
       <p className="flex items-center gap-2 text-base font-semibold text-ink">
         <SearchX aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
-        {declinedAll ? "That is everything we found." : "No trade to suggest."}
+        {mode === "portfolio" && noneLoaded
+          ? NONE_LOADED
+          : declinedAll
+          ? "That is everything we found."
+          : mode === "portfolio" && failedLeagues > 0
+            ? PARTIAL_ANSWER
+            : "No trade to suggest."}
       </p>
       {mode === "league" ? (
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">
@@ -1804,7 +1880,13 @@ function EmptyState({
         </p>
       ) : (
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-          {leaguesLeft && leaguesLeft > 0
+          {noneLoaded
+            ? "Search those leagues again in a moment."
+            : failedLeagues > 0
+            ? leaguesLeft && leaguesLeft > 0
+              ? "Search again for the rest of your leagues."
+              : "Search those leagues again to cover them."
+            : leaguesLeft && leaguesLeft > 0
             ? "Nothing in those leagues. Search again for the rest."
             : strategy === "contender"
               ? // The floor applies here too, and the walk cannot carry a

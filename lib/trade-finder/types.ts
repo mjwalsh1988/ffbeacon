@@ -127,6 +127,7 @@ export function inferStrategy(
   kind: TradeLeagueKind,
   statusKey: TeamStatusKey | null,
   seasonDone = false,
+  hasPlayoffs = true,
 ): { strategy: TradeStrategy; reason: string } {
   if (kind === "chopped") {
     return {
@@ -165,7 +166,9 @@ export function inferStrategy(
     case "middle":
       return {
         strategy: "contender",
-        reason: "Compete, because your team is still in the playoff picture.",
+        reason: hasPlayoffs
+          ? "Compete, because your team is still in the playoff picture."
+          : "Compete, because your team is still in the race.",
       };
     default:
       return {

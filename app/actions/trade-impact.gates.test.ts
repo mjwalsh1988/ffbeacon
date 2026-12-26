@@ -23,8 +23,9 @@ vi.mock("@/lib/trade-impact/rate-limit", () => ({
     calls.push("entry");
     return state.entry;
   },
-  claimTradeEvaluationSlot: async () => {
-    calls.push("evaluation-slot");
+  claimTradeEvaluationSlot: async (...args: unknown[]) => {
+    // One budget per member: the claim takes nothing that could pick a second one.
+    calls.push(args.length === 0 ? "evaluation-slot" : "another-slot");
     return state.evaluation;
   },
 }));

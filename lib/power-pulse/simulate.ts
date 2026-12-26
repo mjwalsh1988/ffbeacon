@@ -31,6 +31,7 @@
  *     read for the final order only (see lib/power-pulse/playoffs.ts).
  */
 
+import { DEFAULT_PLAYOFF_TEAMS } from "./playoff-defaults";
 import { PLAYOFF_ROUND_TYPE, playoffRoundLength } from "@/lib/playoff-round-type";
 import { createRng, normalDraw } from "./math";
 import type { LeagueRow } from "./load";
@@ -175,6 +176,46 @@ export function playoffWeekCount(fieldSize: number, roundType: number | undefine
   const rounds = Math.round(Math.log2(nextPowerOfTwo(fieldSize)));
   // Every round but the last, then the championship.
   return (rounds - 1) * playoffRoundLength(roundType, false) + playoffRoundLength(roundType, true);
+}
+
+/**
+ * Over once the week reaches the playoffs, or the last regular season week is
+ * stored as final. A hole in the stored schedule is not an ended season.
+ */
+export function regularSeasonOver(
+  playoffWeekStart: number,
+  currentWeek: number,
+  schedule: ReadonlyArray<{ week: number; isFinal: boolean }>,
+): boolean {
+  return (
+    currentWeek >= playoffWeekStart ||
+    schedule.some((w) => w.week === playoffWeekStart - 1 && w.isFinal)
+  );
+}
+
+/**
+ * The last week one bracket league plays: the end of its own playoffs, under
+ * the same rules the Power Pulse engine builds its playoff weeks from (at most
+ * week 18). The last regular season week when there is no bracket. A chopped
+ * league has its own rule (resolveFinalWeek in lib/chopped/league.ts).
+ *
+ * A league with no playoffs (hasPlayoffs false) plays a regular season to its
+ * last stored paired week, or week 17 when none is stored.
+ */
+export function lastLeagueWeek(
+  league: {
+    playoffWeekStart: number;
+    playoffTeams?: number;
+    playoffRoundType?: number;
+    hasPlayoffs?: boolean;
+  },
+  teamCount: number,
+  lastPairedWeek?: number,
+): number {
+  if (league.hasPlayoffs === false) return lastPairedWeek ?? 17;
+  const fieldSize = Math.min(league.playoffTeams ?? DEFAULT_PLAYOFF_TEAMS, teamCount);
+  if (!(fieldSize >= 2)) return league.playoffWeekStart - 1;
+  return Math.min(18, league.playoffWeekStart + playoffWeekCount(fieldSize, league.playoffRoundType) - 1);
 }
 
 /**

@@ -42,6 +42,9 @@ import { loadPowerPulseView } from "@/lib/league-power-pulse-data";
 import { chopWeekFor, pulseSnapshotFor } from "@/lib/trade-finder/pulse";
 import { categorizeLeague } from "@/lib/league-category";
 import { startingSlots } from "@/lib/power-pulse/lineup";
+import { lastLeagueWeek } from "@/lib/power-pulse/simulate";
+import { DEFAULT_PLAYOFF_TEAMS, DEFAULT_PLAYOFF_WEEK_START } from "@/lib/power-pulse/playoff-defaults";
+import { chopsPerWeek, eliminatedWeek, resolveFinalWeek } from "@/lib/chopped/league";
 import { formatTeamLabel } from "@/lib/team-label";
 import { type ScoringSettings } from "@/lib/league-scoring";
 import { loadAdjustedProjections } from "@/lib/projections/read";
@@ -81,6 +84,10 @@ export type TradeFinderLeague = {
   seasonGate?: TradeSeasonGate;
   /** The reader's team has no games left this season. See inferStrategy. */
   seasonDone?: boolean;
+  /** False when Sleeper has no playoff start week. Absent reads as true. */
+  hasPlayoffs?: boolean;
+  /** Rosters with no title left to play for. Empty in a league with no playoffs. */
+  outRosterIds?: number[];
   /**
    * The league's season is over. No projection or Power Pulse figure is carried
    * (team.pulse, status, pulse rank and projPoints are null), so deals are
@@ -149,6 +156,7 @@ async function loadProjectedPoints(
   playerIds: string[],
   season: number,
   fromWeek: number,
+  toWeek: number,
   scoring: ScoringSettings,
   positionByPlayer: Map<string, string>,
   currentWeek: number,
@@ -161,7 +169,7 @@ async function loadProjectedPoints(
     playerIds,
     season,
     fromWeek,
-    toWeek: fromWeek + WEEK_HORIZON - 1,
+    toWeek,
     scoringSettings: scoring,
     positionByPlayer,
     injuryByPlayer,
@@ -377,10 +385,6 @@ export async function loadTradeFinderLeague(
   }
   const playerIds = [...allPlayerIds];
 
-  // Projections start from the week after the last one Power Pulse has scored,
-  // which is the first week a trade made today could affect.
-  const fromWeek = pulseView ? Math.max(1, pulseView.throughWeek + 1) : 1;
-
   // For the injury multiplier's week-to-week discount, matching how
   // lib/league-power-pulse.ts resolves the same value: Sleeper's own NFL
   // state clamped into the league's regular season, so the preseason and
@@ -394,7 +398,7 @@ export async function loadTradeFinderLeague(
   const playoffWeekStart =
     Number.isFinite(rawPlayoffWeekStart) && rawPlayoffWeekStart > 0
       ? rawPlayoffWeekStart
-      : 15;
+      : DEFAULT_PLAYOFF_WEEK_START;
   const currentWeek = resolveCurrentWeek(nflState, season, playoffWeekStart);
   // Unknown week (Sleeper's NFL state did not answer): a failure, not week 1.
   if (currentWeek === null) throw new Error("trade finder: NFL week unknown, Sleeper state did not answer");
@@ -420,24 +424,68 @@ export async function loadTradeFinderLeague(
     myRosterId,
     week: gateWeek,
   });
-  const myPlayoff = (pulseView?.teams ?? []).find((t) => t.sleeperRosterId === myRosterId)?.playoff
-    ?.status;
-  const seasonDone =
-    seasonComplete ||
-    myPlayoff === "eliminated" ||
-    myPlayoff === "missed" ||
-    myPlayoff === "champion";
+  // The rule loadLeague uses: no playoff start week means no playoffs, so a
+  // stored bracket status says nothing about these teams.
+  const hasPlayoffs = Number(sleeperLeague.settings?.playoff_week_start) > 0;
+  const outRosterIds = (hasPlayoffs ? (pulseView?.teams ?? []) : [])
+    .filter((t) => ["eliminated", "missed", "champion"].includes(t.playoff?.status ?? ""))
+    .map((t) => t.sleeperRosterId);
+  const seasonDone = seasonComplete || (myRosterId !== null && outRosterIds.includes(myRosterId));
+
+  // The projection window starts at the first week a trade made today could
+  // affect: the current week, or the week after the last one Power Pulse scored
+  // when that is later. It stops at the league's own last week, and there is no
+  // window once that week is behind: a week the league never plays is not
+  // averaged in.
+  const fromWeek = Math.max(currentWeek, pulseView ? pulseView.throughWeek + 1 : 1);
+  const eliminated = (rosterRows.data ?? []).map((row) =>
+    eliminatedWeek({ eliminated: (row as { eliminated?: unknown }).eliminated as number | null }),
+  );
+  const settings = (sleeperLeague.settings ?? {}) as Record<string, unknown>;
+  const positive = (v: unknown) => (Number(v) > 0 ? Number(v) : undefined);
+  let lastPairedWeek: number | undefined;
+  if (!hasPlayoffs && leagueKind !== "chopped") {
+    const { data, error } = await supabase
+      .from("league_matchups")
+      .select("week")
+      .eq("league_id", league.id)
+      .eq("season", season)
+      .not("matchup_id", "is", null)
+      .order("week", { ascending: false })
+      .limit(1);
+    if (error) throw new Error(`trade finder: schedule read failed: ${error.message}`);
+    lastPairedWeek = data?.[0] ? Number(data[0].week) : undefined;
+  }
+  const lastWeek =
+    leagueKind === "chopped"
+      ? resolveFinalWeek(currentWeek, eliminated.filter((w) => w === null).length, chopsPerWeek(eliminated))
+          .finalWeek
+      : lastLeagueWeek(
+          {
+            playoffWeekStart,
+            playoffTeams: positive(settings.playoff_teams) ?? DEFAULT_PLAYOFF_TEAMS,
+            playoffRoundType: Number(settings.playoff_round_type) || 0,
+            hasPlayoffs,
+          },
+          cards.length,
+          lastPairedWeek,
+        );
+  const lineupWindow =
+    seasonComplete || fromWeek > lastWeek
+      ? undefined
+      : { fromWeek, toWeek: Math.min(fromWeek + WEEK_HORIZON - 1, lastWeek) };
 
   // A finished season has no weeks left to project, and its Power Pulse figures
   // describe games already played (owner rule 2026-12-22). Dynasty and keeper
   // leagues keep trading, on value alone.
-  const projected = seasonComplete
+  const projected = !lineupWindow
     ? new Map<string, number>()
     : await loadProjectedPoints(
         supabase,
         playerIds,
         season,
-        fromWeek,
+        lineupWindow.fromWeek,
+        lineupWindow.toWeek,
         (league.scoring_settings ?? {}) as ScoringSettings,
         positionByPlayer,
         currentWeek,
@@ -591,9 +639,9 @@ export async function loadTradeFinderLeague(
     seasonGate,
     seasonDone,
     seasonComplete,
-    lineupWindow: seasonComplete
-      ? undefined
-      : { fromWeek, toWeek: fromWeek + WEEK_HORIZON - 1 },
+    hasPlayoffs,
+    outRosterIds,
+    lineupWindow,
     allowPicks: isDynasty,
     formatDisplay: context.formatDisplay,
     sourceDisplay: context.sourceDisplay,

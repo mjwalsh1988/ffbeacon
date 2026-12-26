@@ -192,7 +192,16 @@ export async function evaluateExecutedTrade(
   });
   if (!validated.ok) return { ok: false, error: validated.error };
 
-  const evaluated = await evaluateValidatedTrade(admin, admin, validated.validated);
+  // A report has no reader, so "out" means both teams in the deal are out, and
+  // not just the one the league happened to be read as.
+  const finder = validated.validated.finder;
+  const seasonDone =
+    finder.seasonComplete ||
+    [params.rosterA, params.rosterB].every((id) => finder.outRosterIds?.includes(id));
+  const evaluated = await evaluateValidatedTrade(admin, admin, {
+    ...validated.validated,
+    finder: { ...finder, seasonDone },
+  });
   if (!evaluated.ok) return { ok: false, error: evaluated.error };
 
   const impact = evaluated.impact;

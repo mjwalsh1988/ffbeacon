@@ -195,6 +195,8 @@ export type PortfolioResponse =
       examined: number;
       remaining: number;
       unreadable: number;
+      /** Leagues whose read failed, so another search may reach them. */
+      failed: number;
       /** Leagues searched with this reader's saved choices applied. */
       customized: { sleeperLeagueId: string; name: string }[];
       /** Leagues not searched because the saved choices could not be read. */
@@ -207,7 +209,8 @@ export type PortfolioResponse =
 export type SaveTradeResponse = { ok: true } | { ok: false; error: string };
 
 export type SavedTradesResponse =
-  | { ok: true; saved: SavedTrade[] }
+  /** `skipped` counts bookmarks whose stored copy could not be read. */
+  | { ok: true; saved: SavedTrade[]; skipped?: number }
   | { ok: false; error: string };
 
 function readKeys(value: unknown): string[] {
@@ -633,6 +636,7 @@ export async function findPortfolioTrade(input: {
     examined: result.examined,
     remaining: result.remaining,
     unreadable: result.unreadable,
+    failed: result.failed,
     customized: result.customized,
     choicesUnread: result.choicesUnread,
     staleNotice: staleRostersNotice(refresh),
@@ -753,5 +757,9 @@ export async function listSavedSuggestions(): Promise<SavedTradesResponse> {
   if (!user) return { ok: true, saved: [] };
   const suspended = await suspendedRefusal();
   if (suspended) return { ok: false, error: suspended };
-  return { ok: true, saved: await loadSavedTrades(supabase) };
+  const loaded = await loadSavedTrades(supabase);
+  if (!loaded) {
+    return { ok: false, error: "Your saved trades could not be loaded. Press Saved to try again." };
+  }
+  return { ok: true, ...loaded };
 }

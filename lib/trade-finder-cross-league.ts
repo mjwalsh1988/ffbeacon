@@ -114,6 +114,11 @@ export type CrossLeagueResult = {
    * coverage, or no roster we could match to this reader.
    */
   unreadable: number;
+  /**
+   * Leagues in the window whose read threw. Also in `unreadable`. Kept apart
+   * because only these are worth another try.
+   */
+  failed: number;
   /** Leagues in the window searched with the reader's saved choices applied. */
   customized: { sleeperLeagueId: string; name: string }[];
   /** Leagues left out because the reader's saved choices could not be read. Also in `unreadable`. */
@@ -182,6 +187,7 @@ export async function findCrossLeagueTrade(
       examined: 0,
       remaining: 0,
       unreadable: 0,
+      failed: 0,
       customized: [],
       choicesUnread: [],
     };
@@ -211,6 +217,7 @@ export async function findCrossLeagueTrade(
   // league's read time, which on a portfolio of the size this is built for is
   // the difference between a button that answers and a button that hangs. The
   // window itself is what bounds the concurrency.
+  let failed = 0;
   const loaded = await Promise.all(
     window.map((sleeperLeagueId) =>
       loadTradeFinderLeague(supabase, {
@@ -218,7 +225,14 @@ export async function findCrossLeagueTrade(
         sourceSlug: params.sourceSlug,
         identity: { sleeperUserId: params.sleeperUserId },
         kickoffs,
-      }).catch(() => null),
+      }).catch((err: unknown) => {
+        failed += 1;
+        console.error(
+          `[trade-finder] league ${sleeperLeagueId} failed to load`,
+          err instanceof Error ? err.message : err,
+        );
+        return null;
+      }),
     ),
   );
 
@@ -340,6 +354,7 @@ export async function findCrossLeagueTrade(
     examined: window.length,
     remaining: Math.max(0, ids.length - index),
     unreadable,
+    failed,
     customized,
     choicesUnread,
   };

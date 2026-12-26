@@ -238,19 +238,41 @@ export type TradeReasonKind =
 
 /** Why a figure is missing, so a surface can say so rather than show a zero. */
 export type ImpactGaps = {
+  /** The reader's team has no title left to play for, so it has no lineup figure. */
+  readerOut?: boolean;
+  /** The other team has no title left to play for. */
+  theirOut?: boolean;
+  /** Set in a league with no playoffs: the last week projected wins count. */
+  oddsThroughWeek?: number;
+  /** The league has no playoffs, so no playoff or title figure is shown. */
+  noPlayoffs?: boolean;
   /** No weekly projections loaded, so lineup impact is unavailable. */
   lineup: boolean;
   /** The season simulation did not run, so odds are unavailable. */
   simulation: boolean;
   /**
-   * Why it did not run, when known. "season-over": no unplayed regular-season
-   * games. "engine-switch": the other teams' cached projections were built on
+   * Why it did not run, when known. "season-over": the league is finished, or
+   * its own last week is behind. "playoffs": the regular season is over and the
+   * bracket is being played. "playoffs-out": the same, and the reader's team has
+   * no title left to play for. "not-started": no schedule is stored yet. "no-projections": none are loaded for the weeks
+   * left. "engine-switch": the other teams' cached projections were built on
    * a different projection engine than the one in force now, which happens for
    * a short while after the switch flips. "not-built": some team has no cached
    * projection yet. "out-of-date": the cached projections are no longer
    * current. Absent reads as "season-over", the original meaning.
    */
-  simulationCause?: "season-over" | "engine-switch" | "not-built" | "out-of-date" | "chopped";
+  simulationCause?:
+    | "season-over"
+    | "playoffs"
+    | "playoffs-out"
+    | "late-season"
+    | "schedule-missing"
+    | "not-started"
+    | "no-projections"
+    | "engine-switch"
+    | "not-built"
+    | "out-of-date"
+    | "chopped";
   /** Redraft, or no pick values published for this source. */
   picks: boolean;
 };

@@ -186,6 +186,28 @@ describe("where the reader is left", () => {
     expect(said()).toBe("Your saved trades could not be loaded. Press Saved to try again.");
     expect(container.textContent).not.toContain("No saved trades yet.");
   });
+
+  it("keeps focus on the notice when the last readable trade is removed", async () => {
+    actions.listSavedSuggestions.mockResolvedValue({
+      ok: true,
+      saved: [
+        {
+          suggestionKey: "A",
+          sleeperLeagueId: "123",
+          leagueName: "L",
+          suggestion: deal("A"),
+          grade: null,
+          savedAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+      skipped: 1,
+    });
+    actions.removeSavedSuggestion.mockResolvedValue({ ok: true });
+    await render({ initial: { ...(initial(["A"]) as object), savedKeys: ["A"] } as never });
+    await press("Saved");
+    await press("Remove this trade from your saved trades");
+    expect(document.activeElement?.textContent).toContain("could not be shown");
+  });
 });
 
 describe("a pass that was not stored", () => {
@@ -372,6 +394,74 @@ describe("every league", () => {
     await render({ mode: "portfolio", sleeperLeagueIds: ["9"], sleeperUserId: "1", myRosterId: null });
     await search();
     expect(container.textContent).toContain("Switch to Rebuild to see the deals");
+  });
+});
+
+describe("every league, a league that failed to load", () => {
+  const answer = (failed: number, over: object = {}) => ({
+    ok: true,
+    suggestions: [],
+    grades: [],
+    savedKeys: [],
+    cursor: 0,
+    examined: 2,
+    remaining: 0,
+    unreadable: failed,
+    failed,
+    customized: [],
+    choicesUnread: [],
+    ...over,
+  });
+  const none = "None of the leagues in this search could be loaded.";
+  const partial = "No trade found in the leagues that loaded.";
+  const start = async (first: object) => {
+    actions.findPortfolioTrade.mockResolvedValueOnce(first);
+    await render({ mode: "portfolio", sleeperLeagueIds: ["9"], sleeperUserId: "1", myRosterId: null });
+    await search();
+  };
+
+  it("claims no search when nothing loaded, and offers the same leagues again", async () => {
+    await start(answer(2));
+    expect(container.textContent).toContain(none);
+    expect(container.textContent).not.toContain(partial);
+    expect(container.textContent).not.toContain("No trade to suggest.");
+    expect(container.textContent).not.toContain("Every league we can read has been searched");
+    expect(said()).toBe(none);
+    actions.findPortfolioTrade.mockResolvedValueOnce(answer(0));
+    await press("Search those leagues again");
+    expect(container.textContent).not.toContain(none);
+    expect(said()).toBe("No trade to suggest across your leagues right now.");
+  });
+
+  it("answers for the leagues that did load when only some failed", async () => {
+    await start(answer(1));
+    const why = "1 league could not be loaded, so it was not searched.";
+    expect(container.textContent).toContain(why);
+    expect(container.textContent).not.toContain(none);
+    expect(said()).toBe(`${partial} ${why}`);
+  });
+
+  it("remembers a failure from earlier in the walk, and searches from there again", async () => {
+    await start(answer(1, { cursor: 2, remaining: 2 }));
+    actions.findPortfolioTrade.mockResolvedValueOnce(answer(0, { cursor: 4, remaining: 0 }));
+    await search();
+    expect(container.textContent).toContain("1 league could not be loaded");
+    actions.findPortfolioTrade.mockResolvedValueOnce(answer(0));
+    await press("Search those leagues again");
+    expect(actions.findPortfolioTrade.mock.calls.at(-1)![0]).toMatchObject({ cursor: 0 });
+    expect(container.textContent).not.toContain("could not be loaded");
+  });
+});
+
+describe("saved trades that could not be read back", () => {
+  it("says how many, and does not call the list empty", async () => {
+    actions.listSavedSuggestions.mockResolvedValue({ ok: true, saved: [], skipped: 1 });
+    await render({ initial: initial(["A"]) });
+    await press("Saved");
+    const why = "1 saved trade could not be shown because its stored copy could not be read.";
+    expect(said()).toBe(why);
+    expect(container.textContent).toContain(why);
+    expect(container.textContent).not.toContain("No saved trades yet.");
   });
 });
 

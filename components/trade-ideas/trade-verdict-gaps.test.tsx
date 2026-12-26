@@ -128,7 +128,7 @@ describe("missing season odds", () => {
     const html = render({ lineup: false, simulation: true, picks: false, simulationCause: "chopped" });
     expect(html).toContain("We could not work out survival odds for this week.");
     expect(html).not.toContain("no remaining games");
-    expect(simulationGapSentence("chopped")).toContain("A chopped league has no playoffs");
+    expect(simulationGapSentence("chopped")).toContain("A chopped league is played for survival");
   });
 });
 
@@ -167,5 +167,98 @@ describe("the value gap", () => {
     expect(gapTile(html)).toContain("Their way");
     expect(html).toContain("The gap includes an adjustment for package size");
     expect(html).toContain("The value totals at the top of the page include the same");
+  });
+});
+
+describe("the note under the verdict with no weeks to price", () => {
+  const note = (simulationCause: TradeImpact["gaps"]["simulationCause"]) =>
+    renderToStaticMarkup(
+      <TradeVerdict
+        impact={{
+          ...impact,
+          weeksConsidered: 0,
+          gaps: { lineup: true, simulation: true, picks: false, simulationCause },
+          caveats: [],
+        }}
+        myTeamLabel="Team A"
+        theirTeamLabel="Team B"
+        sleeperLeagueId="1"
+        seasonOver={false}
+      />,
+    );
+  const last = (html: string) => /<p class="text-xs leading-relaxed text-ink-subtle">(.*?)<\/p>/.exec(html)?.[1];
+
+  it.each([
+    ["season-over", "No games are left in this league"],
+    ["playoffs", "the playoffs are under way"],
+    ["playoffs-out", "no title left to play for"],
+    ["not-started", "no schedule yet"],
+    ["no-projections", "No projections are loaded"],
+  ] as const)("gives the %s reason", (cause, words) => {
+    expect(last(note(cause))).toContain(words);
+  });
+
+  it("draws no empty paragraph for a chopped league", () => {
+    expect(note("chopped")).not.toContain('<p class="text-xs leading-relaxed text-ink-subtle"></p>');
+  });
+});
+
+describe("lineup and odds wording", () => {
+  const out = (gaps: TradeImpact["gaps"]) =>
+    renderToStaticMarkup(
+      <TradeVerdict
+        impact={{
+          ...impact,
+          mine: { ...team, lineupDelta: null, weeks: [] },
+          theirs: { ...team, teamName: "Team B", lineupDelta: null },
+          gaps,
+          caveats: [],
+        }}
+        myTeamLabel="Team A"
+        theirTeamLabel="Team B"
+        sleeperLeagueId="1"
+        seasonOver={false}
+      />,
+    );
+
+  it("never blames projections once no games are left", () => {
+    const html = out({ lineup: true, simulation: true, picks: false, simulationCause: "season-over" });
+    expect(html).toContain("No games are left in this league, so lineup impact is unavailable.");
+    expect(html).not.toContain("No weekly projections");
+  });
+
+  it("shows no playoff or title figure in a league with no playoffs", () => {
+    const html = out({ lineup: false, simulation: false, picks: false, noPlayoffs: true });
+    expect(html).not.toMatch(/[Pp]layoff|[Tt]itle odds/);
+  });
+});
+
+describe("the other team's missing lineup", () => {
+  const theirs = (gaps: TradeImpact["gaps"]) =>
+    renderToStaticMarkup(
+      <TradeVerdict
+        impact={{ ...impact, theirs: { ...team, teamName: "Team B", lineupDelta: null }, gaps, caveats: [] }}
+        myTeamLabel="Team A"
+        theirTeamLabel="Team B"
+        sleeperLeagueId="1"
+        seasonOver={false}
+      />,
+    );
+
+  it("says they are out only when they are", () => {
+    const base = { lineup: true, simulation: true, picks: false, readerOut: true } as const;
+    expect(theirs(base)).not.toContain("They have no title left");
+    expect(theirs({ ...base, theirOut: true })).toContain("They have no title left");
+  });
+
+  it("names the last week the projected wins count in a league with no playoffs", () => {
+    const html = theirs({
+      lineup: false,
+      simulation: false,
+      picks: false,
+      noPlayoffs: true,
+      oddsThroughWeek: 14,
+    });
+    expect(html).toContain("The projected wins count games through week 14.");
   });
 });

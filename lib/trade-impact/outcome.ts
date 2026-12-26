@@ -203,6 +203,7 @@ function buildSummary(o: {
   playoffDeltaPp: number | null;
   lineupDelta: number | null;
   statusKey: TeamImpact["statusKey"];
+  gapCause: ImpactGaps["simulationCause"];
 }): string {
   const valuePart =
     o.valueFavors === "even"
@@ -227,7 +228,21 @@ function buildSummary(o: {
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   if (winsPart === null) {
-    return `${cap(valuePart)}, and there is no season left to measure.`;
+    // Only an ended season is called over. The offseason page strips that
+    // sentence by its text (components/trade-ideas/trade-verdict.tsx).
+    const why =
+      o.gapCause === undefined || o.gapCause === "season-over"
+        ? "there is no season left to measure"
+        : o.gapCause === "not-started"
+          ? "your season cannot be measured until this league has a schedule"
+          : o.gapCause === "playoffs"
+            ? "the playoffs are not simulated for a trade"
+            : o.gapCause === "playoffs-out"
+              ? "your team has no title left to play for"
+              : o.gapCause === "no-projections"
+            ? "your season cannot be measured without projections"
+            : "your season could not be measured";
+    return `${cap(valuePart)}, and ${why}.`;
   }
   if (o.hasUnpriced) {
     return `It ${winsPart}, and the call rests on that because part of the deal has no market value.`;
@@ -392,6 +407,7 @@ export function buildTradeOutcome(
       playoffDeltaPp,
       lineupDelta,
       statusKey: mine.statusKey,
+      gapCause: gaps.simulationCause,
     }),
     valueIn,
     valueOut,

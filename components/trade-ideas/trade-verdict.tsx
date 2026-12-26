@@ -20,7 +20,7 @@ import {
   roundsToZero,
 } from "@/lib/trade-finder/points-label";
 import { buildTradeOutcome, type TradeOutcome } from "@/lib/trade-impact/outcome";
-import { simulationGapSentence } from "@/lib/trade-impact/reasons";
+import { lineupGapSentence, simulationGapSentence } from "@/lib/trade-impact/reasons";
 import type { PositionalWarContext } from "@/lib/trade-impact/asset-notes";
 import type { LeagueEmphasis } from "@/lib/league-emphasis";
 import type {
@@ -75,8 +75,6 @@ import type {
 const UNAVAILABLE = "Not available";
 
 const GAP_COPY = {
-  lineup:
-    "No weekly projections in this league, so lineup impact is unavailable.",
   simulation: "We could not simulate the season.",
   picks: "This league has no published pick values.",
 } as const;
@@ -140,7 +138,7 @@ function oddsGapReason(gaps: ImpactGaps): string {
 function offseasonOutcome(impact: TradeImpact) {
   const outcome = buildTradeOutcome(
     { ...impact.mine, survivalBefore: null, survivalAfter: null },
-    { ...impact.gaps, lineup: true, simulation: true },
+    { ...impact.gaps, lineup: true, simulation: true, simulationCause: "season-over" },
     { value: impact.value },
   );
   return {
@@ -271,10 +269,20 @@ export function TradeVerdict({
         </div>
       </Panel>
 
-      {!seasonOver && (
+      {!seasonOver &&
+        !(impact.weeksConsidered === 0 && impact.gaps.simulationCause === "chopped") && (
       <p className="text-xs leading-relaxed text-ink-subtle">
         {impact.weeksConsidered === 0 ? (
-          "No regular season games are left, so there are no win or playoff odds to change."
+          impact.gaps.simulationCause === undefined ||
+          impact.gaps.simulationCause === "season-over" ? (
+            impact.gaps.noPlayoffs ? (
+              "No games are left in this league, so there are no season odds to change."
+            ) : (
+              "No games are left in this league, so there are no win or playoff odds to change."
+            )
+          ) : (
+            oddsGapReason(impact.gaps)
+          )
         ) : (
           <>
             {impact.lineupSpan && mine.lineupDelta !== null && (
@@ -288,6 +296,10 @@ export function TradeVerdict({
             )}
             The week by week figures{impact.gaps.simulation ? "" : " and odds"} cover the{" "}
             {impact.weeksConsidered} {impact.weeksConsidered === 1 ? "week" : "weeks"} left.
+            {impact.gaps.oddsThroughWeek !== undefined &&
+              ` The projected wins count games through week ${impact.gaps.oddsThroughWeek}.`}
+            {impact.gaps.simulationCause === "playoffs" &&
+              " A week your team has off on a bye is counted too."}
           </>
         )}
         {/* The lineup model is the one thing above that a reader cannot see the
@@ -375,7 +387,10 @@ function PerformanceBody({
     <div>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {noLineup ? (
-          <GapTile label="Points a week" reason={GAP_COPY.lineup} />
+          <GapTile
+            label="Points a week"
+            reason={lineupGapSentence(impact.gaps)}
+          />
         ) : (
           <BeforeAfterTile
             label="Points a week"
@@ -401,8 +416,12 @@ function PerformanceBody({
         ) : noSim ? (
           <>
             <GapTile label="Wins" reason={oddsGapReason(impact.gaps)} />
-            <GapTile label="Playoff odds" reason={oddsGapReason(impact.gaps)} />
-            <GapTile label="Title odds" reason={oddsGapReason(impact.gaps)} />
+            {!impact.gaps.noPlayoffs && (
+              <>
+                <GapTile label="Playoff odds" reason={oddsGapReason(impact.gaps)} />
+                <GapTile label="Title odds" reason={oddsGapReason(impact.gaps)} />
+              </>
+            )}
           </>
         ) : (
           <>
@@ -417,18 +436,22 @@ function PerformanceBody({
               changeSuffix="wins"
               accent="ink"
             />
-            <OddsTile
-              label="Playoff odds"
-              before={t.playoffOddsBefore}
-              after={t.playoffOddsAfter}
-              accent="accent"
-            />
-            <OddsTile
-              label="Title odds"
-              before={t.titleOddsBefore}
-              after={t.titleOddsAfter}
-              accent="violet"
-            />
+            {!impact.gaps.noPlayoffs && (
+              <>
+                <OddsTile
+                  label="Playoff odds"
+                  before={t.playoffOddsBefore}
+                  after={t.playoffOddsAfter}
+                  accent="accent"
+                />
+                <OddsTile
+                  label="Title odds"
+                  before={t.titleOddsBefore}
+                  after={t.titleOddsAfter}
+                  accent="violet"
+                />
+              </>
+            )}
           </>
         )}
       </dl>
@@ -436,7 +459,7 @@ function PerformanceBody({
       <div className="mt-4">
         {noLineup ? (
           <p className="text-sm leading-relaxed text-ink-muted">
-            {GAP_COPY.lineup}
+            {lineupGapSentence(impact.gaps)}
           </p>
         ) : (
           <ImpactWeeks weeks={t.weeks} teamName={teamName} />
@@ -924,8 +947,15 @@ function TheirSide({
           }
           accent="violet"
         />
-        {seasonOver ? null : gaps.lineup ? (
-          <GapTile label="Their lineup" reason={GAP_COPY.lineup} />
+        {seasonOver ? null : team.lineupDelta === null ? (
+          <GapTile
+            label="Their lineup"
+            reason={
+              gaps.theirOut
+                ? "They have no title left to play for, so lineup impact is unavailable."
+                : lineupGapSentence({ ...gaps, readerOut: false })
+            }
+          />
         ) : (
           <PlainTile
             label="Their lineup"
@@ -941,7 +971,7 @@ function TheirSide({
           />
         )}
         {/* A chopped league has no playoffs, so there are no odds to show. */}
-        {seasonOver || gaps.simulationCause === "chopped" ? null : gaps.simulation ? (
+        {seasonOver || gaps.noPlayoffs || gaps.simulationCause === "chopped" ? null : gaps.simulation ? (
           <GapTile label="Their playoff odds" reason={oddsGapReason(gaps)} />
         ) : (
           <div className="border-t border-line-soft py-3">
