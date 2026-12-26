@@ -39,7 +39,7 @@ export const config = {
     //
     // The rest of the exclusions are the routes that never read a session
     // either, so running the session refresh in front of them is pure cost:
-    // the five crawler and machine-readable files, the OG image routes (which
+    // the crawler, feed and machine-readable files, the OG image routes (which
     // render from an id in the path through the service-role client), and the
     // cron routes (which authenticate with CRON_SECRET). None of them is ever
     // the landing spot for the stray OAuth `?code=` the handler above catches.
@@ -70,6 +70,6 @@ export const config = {
     // path. Without that, `/llms.txt.php` and `/sitemap.xml.bak` are excluded
     // too, which is inert today only because nothing is routed under those
     // prefixes.
-    "/((?!api/donate/webhook$|api/orders/webhook$|api/cron/|api/client-errors$|api/og/(?!breakdown/)|sitemap\\.xml$|sitemaps/|brief/rss\\.xml$|llms(?:-full)?\\.txt$|_next/static|_next/image|favicon\\.ico$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/donate/webhook$|api/orders/webhook$|api/cron/|api/client-errors$|api/og/(?!breakdown/)|sitemap\\.xml$|sitemaps/|brief/rss\\.xml$|brief/relays\\.xml$|be0374e062dc4aaf9603541eb303e58d\\.txt$|llms(?:-full)?\\.txt$|_next/static|_next/image|favicon\\.ico$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

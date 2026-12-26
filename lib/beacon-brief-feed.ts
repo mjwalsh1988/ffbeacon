@@ -552,6 +552,18 @@ export async function loadArticle(
   supabase: ReaderClient,
   slug: string,
 ): Promise<FullArticle | null> {
+  return (await readArticle(supabase, slug)).article;
+}
+
+/**
+ * loadArticle, also saying whether the result may be cached. `complete` is
+ * false for a missing article and when the player or team links could not be
+ * read. A failed read of the article itself throws.
+ */
+export async function readArticle(
+  supabase: ReaderClient,
+  slug: string,
+): Promise<{ article: FullArticle | null; complete: boolean }> {
   const { data, error } = await supabase
     .from("articles")
     .select(
@@ -561,7 +573,9 @@ export async function loadArticle(
     .eq("status", "published")
     .maybeSingle();
 
-  if (error || !data) return null;
+  // A failed read throws, so an outage is never answered as "not found".
+  if (error) throw new Error(`article could not be read: ${error.message}`);
+  if (!data) return { article: null, complete: false };
 
   const [apRes, atRes] = await Promise.all([
     supabase
@@ -610,7 +624,7 @@ export async function loadArticle(
     .map((t) => ({ abbreviation: t.abbreviation, name: t.name }))
     .sort((a, b) => a.abbreviation.localeCompare(b.abbreviation));
 
-  return {
+  const article: FullArticle = {
     id: data.id,
     slug: data.slug,
     title: data.title,
@@ -626,6 +640,7 @@ export async function loadArticle(
     players,
     teams,
   };
+  return { article, complete: !apRes.error && !atRes.error };
 }
 
 /**

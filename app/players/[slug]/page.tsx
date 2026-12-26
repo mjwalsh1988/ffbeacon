@@ -120,11 +120,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const { tab } = await searchParams;
   const supabase = await createClient();
-  const { data: player } = await supabase
+  const { data: player, error } = await supabase
     .from("players")
     .select("id, first_name, last_name, full_name, position, team")
     .eq("slug", slug)
     .maybeSingle();
+  if (error) throw new Error(`player could not be read: ${error.message}`);
   if (!player) {
     return { title: "Player not found" };
   }

@@ -26,7 +26,12 @@ function xml(value: string): string {
 }
 
 export async function GET() {
-  const relays = await loadRecentRelays(createCachedReadClient(), FEED_LIMIT);
+  // A failed read throws, so the last good feed stays rather than a short one.
+  let failed = false;
+  const relays = await loadRecentRelays(createCachedReadClient(), FEED_LIMIT, () => {
+    failed = true;
+  });
+  if (failed) throw new Error("[relays] feed read failed");
   const feedUrl = `${SITE.url}/brief/relays.xml`;
   const lastBuild =
     formatRfc822Eastern(relays[0]?.sourcePostedAt) ?? formatRfc822Eastern(new Date().toISOString());

@@ -3,7 +3,7 @@ import { shareMetadata } from "@/lib/page-og";
 import { notFound } from "next/navigation";
 import { createCachedReadClient, createClient } from "@/lib/supabase/server";
 import { readPosition } from "@/lib/format";
-import { getActiveFormats } from "@/lib/source";
+import { getActiveFormats, getActiveFormatsStrict } from "@/lib/source";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { rankingsSeoCopy, type RankingFormat } from "@/lib/rankings-formats";
 import { RankingsView } from "@/components/rankings/rankings-view";
@@ -48,7 +48,8 @@ type PageProps = {
  * "cookies was called outside a request scope".
  */
 async function activeFormat(slug: string): Promise<RankingFormat | null> {
-  const formats = await getActiveFormats(createCachedReadClient());
+  // Strict: null here becomes a 404, which a failed read must never be.
+  const formats = await getActiveFormatsStrict(createCachedReadClient());
   const match = formats.find((f) => f.slug === slug);
   if (!match) return null;
   return match as unknown as RankingFormat;

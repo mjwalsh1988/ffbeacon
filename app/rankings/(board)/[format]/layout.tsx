@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { createCachedReadClient } from "@/lib/supabase/server";
-import { getActiveFormats } from "@/lib/source";
+import { getActiveFormatsStrict } from "@/lib/source";
 
 /**
  * Decides whether a format board exists, BEFORE the loading boundary.
@@ -11,6 +11,9 @@ import { getActiveFormats } from "@/lib/source";
  * The same call in ./page.tsx runs under ./loading.tsx, after the loader has
  * already gone out with a 200. The page keeps its own check; this one only has
  * to be first.
+ *
+ * The read is strict: a failed read throws to the error page, so an outage is
+ * not answered as a board that does not exist.
  *
  * format_configs is public and small, and the cookie-free client matches what
  * the page's own activeFormat() uses.
@@ -23,7 +26,7 @@ export default async function FormatBoardLayout({
   params: Promise<{ format: string }>;
 }) {
   const { format: slug } = await params;
-  const formats = await getActiveFormats(createCachedReadClient());
+  const formats = await getActiveFormatsStrict(createCachedReadClient());
   if (!formats.some((f) => f.slug === slug)) notFound();
   return children;
 }

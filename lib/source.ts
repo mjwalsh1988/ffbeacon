@@ -59,18 +59,38 @@ export type ActiveFormatRow = FormatLike & {
   te_premium_bonus: number | null;
 };
 
-export const getActiveFormats = cache(
+class ActiveFormatsReadError extends Error {}
+
+// Throws when the read fails, for a caller where an empty list would claim
+// that a page does not exist. memoTtl drops a rejected entry, so a failure is
+// never remembered.
+export const getActiveFormatsStrict = cache(
   async (supabase: SupabaseClient<Database>): Promise<ActiveFormatRow[]> => {
     return memoTtl("ref:formats", REF_TTL_MS, async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("format_configs")
         .select(
           "id, slug, display_name, is_default, league_type, scoring_type, is_superflex, display_order, te_premium_bonus",
         )
         .eq("is_active", true)
         .order("display_order");
+      if (error) throw new ActiveFormatsReadError(`format_configs read failed: ${error.message}`);
       return data ?? [];
     });
+  },
+);
+
+// The list for everything that can carry on without it (the header,
+// preferences, crons): a failed read is an empty list for this request only.
+export const getActiveFormats = cache(
+  async (supabase: SupabaseClient<Database>): Promise<ActiveFormatRow[]> => {
+    try {
+      return await getActiveFormatsStrict(supabase);
+    } catch (error) {
+      if (!(error instanceof ActiveFormatsReadError)) throw error;
+      console.error("[formats] active formats could not be read", error);
+      return [];
+    }
   },
 );
 

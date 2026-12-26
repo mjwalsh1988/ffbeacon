@@ -70,10 +70,12 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { memoTtl } from "@/lib/memo-ttl";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import { loadMembershipSettings } from "@/lib/membership/settings";
+import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
+import { readLastKickoffByWeek } from "@/lib/nfl-week";
 import { SITE } from "@/lib/site";
 import { PUBLISHED_GUIDES } from "@/lib/guides/published";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import { boardWeeks, weekPath } from "@/lib/waiver-wire/weeks";
 import { publishedWeeks, weekPath as seasonWeekPath } from "@/lib/season-pulse/weeks";
 import { RELEVANCE_WINDOW_DAYS } from "@/lib/player-search";
@@ -282,11 +284,14 @@ export async function hasPublishedEditions(
   // is public data (the anon policy shows published rows), so the shared
   // entry is the same answer for every reader.
   return memoTtl(HAS_EDITIONS_MEMO_KEY, 60_000, async () => {
-    const { count } = await supabase
+    const { count, error } = await supabase
       .from("articles")
       .select("id", { count: "exact", head: true })
       .eq("status", "published")
       .eq("article_type", "brief");
+    // A failed count is not "no editions": that answer would drop the articles
+    // file from the index and set noindex on /brief/editions.
+    if (error) throw new Error(`[sitemap] editions count failed: ${error.message}`);
     return (count ?? 0) > 0;
   });
 }
@@ -329,6 +334,24 @@ async function rankedPlayerSlugs(supabase: Admin): Promise<string[]> {
   return [...slugs];
 }
 
+/**
+ * resolveSeasonClock answers season null both when there is none and when its
+ * read failed. Only the first may drop the waiver wire and Season Pulse, so the
+ * read is repeated here with its error checked.
+ */
+export async function assertNoProjectedSeason(supabase: Admin): Promise<void> {
+  const { data, error } = await supabase
+    .from("player_weekly_projections")
+    .select("season")
+    .eq("season_type", "regular")
+    .eq("source", SLEEPER_SOURCE)
+    .limit(1);
+  if (error) throw new Error(`[sitemap] season read failed: ${error.message}`);
+  if (data && data.length > 0) {
+    throw new Error("[sitemap] season read failed: a season exists but the clock found none");
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* The sections                                                        */
 /* ------------------------------------------------------------------ */
@@ -340,13 +363,7 @@ async function rankedPlayerSlugs(supabase: Admin): Promise<string[]> {
  * their own file means a crawl budget spent on 800 player profiles cannot bury them.
  */
 async function coreSection(supabase: Admin): Promise<SitemapUrl[]> {
-  const [
-    { data: rankingFormats },
-    { data: latestRanking },
-    { data: newestRelay },
-    { data: communityFormats },
-    { data: newestWeather },
-  ] = await Promise.all([
+  const reads = await Promise.all([
       supabase
         .from("format_configs")
         .select("slug")
@@ -375,6 +392,19 @@ async function coreSection(supabase: Admin): Promise<SitemapUrl[]> {
       // When a forecast was last re-read, the weather page's lastmod.
       newestWeatherQuery(supabase),
     ]);
+
+  // A failed read throws, so the route errors and the last good file stays,
+  // rather than publishing one with pages missing.
+  for (const { error } of reads) {
+    if (error) throw new Error(`[sitemap] core read failed: ${error.message}`);
+  }
+  const [
+    { data: rankingFormats },
+    { data: latestRanking },
+    { data: newestRelay },
+    { data: communityFormats },
+    { data: newestWeather },
+  ] = reads;
 
   // The same filter hasPublishedEditions() counts, so the file and the page
   // cannot disagree about whether /brief/editions is a page worth listing.
@@ -408,7 +438,8 @@ async function coreSection(supabase: Admin): Promise<SitemapUrl[]> {
       loc: `${SITE.url}${path}`,
       priority,
     })),
-    ...membershipSitemapUrls((await loadMembershipSettings(supabase)).sales.enabled),
+    // Strict: a failed read must not pass for "sales are off" and drop /plus.
+    ...membershipSitemapUrls((await loadMembershipSettingsStrict(supabase)).sales.enabled),
   ];
 
   // Every published Brief edition by season and week (plan 11.1), dated from
@@ -458,7 +489,11 @@ async function coreSection(supabase: Admin): Promise<SitemapUrl[]> {
   // file's dates. Rule 2: a lastmod is true or it is absent.
   {
     const clock = await resolveSeasonClock(supabase);
+    if (clock.season == null) await assertNoProjectedSeason(supabase);
     if (clock.season != null) {
+      // The clock answers a failed kickoff read with Sleeper's week, or week 1,
+      // which would list too few weeks. Repeated here so the failure throws.
+      await readLastKickoffByWeek(supabase, clock.season);
       urls.push({ loc: `${SITE.url}/waiver-wire`, priority: 0.8 });
       for (const week of boardWeeks(clock.currentWeek)) {
         urls.push({ loc: `${SITE.url}${weekPath(week)}`, priority: 0.7 });

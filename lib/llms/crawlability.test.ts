@@ -106,7 +106,12 @@ describe("robots.txt", () => {
 describe("middleware", () => {
   const matcher = new RegExp(`^${middlewareConfig.matcher[0]}$`);
 
-  it.each(MACHINE_READABLE)(
+  it.each([
+    ...MACHINE_READABLE,
+    "/brief/rss.xml",
+    "/brief/relays.xml",
+    "/be0374e062dc4aaf9603541eb303e58d.txt",
+  ])(
     "never runs the session refresh in front of %s",
     (path) => {
       expect(matcher.test(path)).toBe(false);

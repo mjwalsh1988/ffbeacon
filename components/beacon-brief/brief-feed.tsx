@@ -118,7 +118,14 @@ export async function BriefFeed({
   // page's robots tag and the core sitemap entry, so the three agree.
   const [isMember, hasEditions] = await Promise.all([
     isDiscordMember(),
-    active.type === "all" ? hasPublishedEditions() : Promise.resolve(false),
+    // The hub still renders when the count fails; it only goes without the
+    // link for this request.
+    active.type === "all"
+      ? hasPublishedEditions().catch((error) => {
+          console.error("[brief] editions check failed", error);
+          return false;
+        })
+      : Promise.resolve(false),
   ]);
 
   // The masthead states which view you are in and how much is in it. On the

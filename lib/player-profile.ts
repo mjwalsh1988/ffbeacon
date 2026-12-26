@@ -124,7 +124,8 @@ export type ValuePoint = { t: string; value: number };
 
 /**
  * Resolve the player row plus the global-header source/format context. Returns
- * null when the slug matches no player (caller should notFound()).
+ * null when the slug matches no player (caller should notFound()). Throws when
+ * the player read fails, so an outage is not shown as "not found".
  */
 export async function loadPlayerAndContext(
   supabase: AnySupabase,
@@ -138,7 +139,7 @@ export async function loadPlayerAndContext(
   // here (a request-cached fetch shared with SiteHeader) lets us pick the format
   // row in memory instead of a second, slug-keyed round trip, collapsing a whole
   // query wave off the profile's critical path.
-  const [formatResolution, sourceResolution, { data: playerRaw }, activeFormats, registry] =
+  const [formatResolution, sourceResolution, { data: playerRaw, error: playerError }, activeFormats, registry] =
     await Promise.all([
       resolveFormatSlug(db, params.formatParam),
       resolveSourceSlug(db, params.sourceParam),
@@ -153,6 +154,7 @@ export async function loadPlayerAndContext(
       getAvailableSources(db),
     ]);
 
+  if (playerError) throw new Error(`player could not be read: ${playerError.message}`);
   if (!playerRaw) return null;
   const player = playerRaw as unknown as PlayerRow;
 

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   resolveSourceForFormat,
   getAvailableSources,
-  getActiveFormats,
+  getActiveFormatsStrict,
   describeSource,
   reconcileFormatWithSource,
 } from "@/lib/source";
@@ -102,7 +102,9 @@ export async function RankingsView({
 
   const [registry, allFormats] = await Promise.all([
     getAvailableSources(supabase),
-    getActiveFormats(supabase),
+    // Strict: an empty list here would tell the reader a real board does not
+    // exist.
+    getActiveFormatsStrict(supabase),
   ]);
 
   // Reconcile (source, format): if the active source doesn't support this format,
@@ -117,13 +119,7 @@ export async function RankingsView({
   );
   const formatSlug = reconciled.formatSlug;
 
-  const { data: format } = await supabase
-    .from("format_configs")
-    .select(
-      "id, slug, display_name, league_type, scoring_type, is_superflex, te_premium_bonus",
-    )
-    .eq("slug", formatSlug)
-    .maybeSingle();
+  const format = allFormats.find((f) => f.slug === formatSlug);
 
   if (!format) {
     return (

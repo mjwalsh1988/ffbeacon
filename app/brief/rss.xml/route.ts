@@ -63,7 +63,7 @@ export async function GET() {
 
   // Briefs only (article_type = 'brief'). Every report goes out on
   // /brief/relays.xml instead; this feed is the thing a reader subscribes to.
-  const { data: articles } = await supabase
+  const { data: articles, error } = await supabase
     .from("articles")
     .select(
       "slug, title, tl_dr, meta_description, published_at, news_categories(name)",
@@ -72,6 +72,9 @@ export async function GET() {
     .eq("article_type", "brief")
     .order("published_at", { ascending: false })
     .limit(FEED_LIMIT);
+
+  // A failed read throws, so the last good feed stays rather than an empty one.
+  if (error) throw new Error(`[brief] feed read failed: ${error.message}`);
 
   const rows = articles ?? [];
   const feedUrl = `${SITE.url}/brief/rss.xml`;
