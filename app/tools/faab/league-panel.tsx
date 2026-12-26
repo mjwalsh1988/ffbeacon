@@ -262,6 +262,7 @@ export function LeaguePanel({
   const [checkingAll, startCheckingAll] = useTransition();
   const [allRows, setAllRows] = useState<MultiLeagueRow[] | null>(null);
   const [allNotChecked, setAllNotChecked] = useState(0);
+  const [allStaleNotice, setAllStaleNotice] = useState<string | null>(null);
   const [allError, setAllError] = useState<string | null>(null);
 
   const connected = leagues.length > 0;
@@ -673,6 +674,7 @@ export function LeaguePanel({
       trackEvent("tool_use", { tool: "faab" });
       setAllRows(result.rows);
       setAllNotChecked(result.notChecked);
+      setAllStaleNotice(result.staleNotice);
     });
   }, [ownList, player, sleeperUserId, priceable, needLevel, fallbackBudget, sourceSlug]);
 
@@ -1041,6 +1043,7 @@ export function LeaguePanel({
           <MultiLeagueList
             rows={allRows}
             notChecked={allNotChecked}
+            staleNotice={allStaleNotice}
             playerName={player?.name ?? null}
             username={theirName}
           />
@@ -1059,11 +1062,13 @@ export function LeaguePanel({
 function MultiLeagueList({
   rows,
   notChecked,
+  staleNotice,
   playerName,
   username,
 }: {
   rows: MultiLeagueRow[];
   notChecked: number;
+  staleNotice: string | null;
   playerName: string | null;
   /** Whose leagues these are, when they are not the reader's own. */
   username: string | null;
@@ -1077,6 +1082,8 @@ function MultiLeagueList({
       <h3 className="ss-display text-[28px] text-ink">
         {title}
       </h3>
+
+      {staleNotice && <p className="mt-2 text-sm text-ink-muted">{staleNotice}</p>}
 
       <ul role="list" className="mt-3">
         {rows.map((row) => (

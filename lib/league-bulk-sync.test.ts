@@ -45,7 +45,7 @@ import type { ManagerPulseSyncSettings } from "@/lib/manager-pulse/default-setti
 import type { ManagerPulseSettings } from "@/lib/manager-pulse/types";
 import { acquireSleeperToken, _resetSleeperBudgetForTests } from "@/lib/sleeper-budget";
 import { shouldComputeLiveReport, computeLiveReport } from "@/lib/manager-pulse/live-report";
-import { runLeagueSyncWorker, type LeagueSyncJob } from "@/lib/league-bulk-sync";
+import { loadBulkSyncState, runLeagueSyncWorker, type LeagueSyncJob } from "@/lib/league-bulk-sync";
 
 const mockPulseLeagueCore = vi.mocked(pulseLeagueCore);
 const mockPulseLeagueDerived = vi.mocked(pulseLeagueDerived);
@@ -568,5 +568,87 @@ describe("runLeagueSyncWorker", () => {
     expect(summary.liveReports).toBe(2);
     expect(mockComputeLiveReport).toHaveBeenCalledTimes(2);
     expect(run.live_checkpoint_done).toBe(3);
+  });
+});
+
+describe("a queue lock request that fails", () => {
+  it("stops the pass and names the step for the health record", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockLoadSettings.mockResolvedValue(buildSettings({ jobsPerClaim: 12, passBudgetSeconds: 60, maxCallsPerPass: 2400 }));
+    const { admin, rpcCalls } = makeFakeAdmin({
+      tableHandlers: baseTableHandlers(),
+      rpcHandler: (name) =>
+        name === "league_sync_tick"
+          ? { data: null, error: { message: "permission denied" } }
+          : { data: true, error: null },
+    });
+
+    const summary = await runLeagueSyncWorker(admin, { holder: "test-holder" });
+
+    expect(summary.failedSteps).toEqual(["leagueSyncTick: permission denied"]);
+    expect(rpcCalls.filter((c) => c.name === "league_sync_tick")).toHaveLength(1);
+  });
+});
+
+describe("loadBulkSyncState", () => {
+  const client = (request: FakeResponse, jobs: FakeResponse) =>
+    ({
+      from: (table: string) => makeChain(() => (table === "league_sync_jobs" ? jobs : request)),
+    }) as never;
+  const row = { data: { id: "r1", requested_at: "2026-09-01T00:00:00Z", league_count: 2 }, error: null };
+
+  it("is null when either read fails, never the idle state", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const bad = { data: null, error: { message: "down" } };
+    expect(await loadBulkSyncState(client(bad, { data: [], error: null }), "u")).toBeNull();
+    expect(await loadBulkSyncState(client(row, bad), "u")).toBeNull();
+  });
+
+  it("is idle when the reader has no request", async () => {
+    const none = { data: null, error: null };
+    expect((await loadBulkSyncState(client(none, none), "u"))?.requestId).toBeNull();
+  });
+});
+
+describe("loadBulkSyncState, a failed league synced since the batch", () => {
+  const request = { data: { id: "r1", requested_at: "2026-09-01T00:00:00Z", league_count: 3 }, error: null };
+  const failed = (id: string) => ({ sleeper_league_id: id, status: "failed", finished_at: "2026-09-01T00:05:00Z" });
+  const league = (id: string, at: string, status = "complete") => ({
+    sleeper_league_id: id,
+    last_pulsed_at: at,
+    pulse_status: status,
+  });
+  const client = (leagues: FakeResponse) =>
+    ({
+      from: (table: string) =>
+        makeChain(() =>
+          table === "leagues"
+            ? leagues
+            : table === "league_sync_jobs"
+              ? { data: [failed("synced"), failed("older"), failed("broken")], error: null }
+              : request,
+        ),
+    }) as never;
+
+  it("drops only the status of the league synced since, and keeps the counts", async () => {
+    const state = await loadBulkSyncState(
+      client({
+        data: [
+          league("synced", "2026-09-02T00:00:00Z"),
+          league("older", "2026-08-30T00:00:00Z"),
+          league("broken", "2026-09-02T00:00:00Z", "error"),
+        ],
+        error: null,
+      }),
+      "u",
+    );
+    expect(Object.keys(state!.jobStatuses).sort()).toEqual(["broken", "older"]);
+    expect(state!.failed).toBe(3);
+  });
+
+  it("keeps every failed status when the leagues cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const state = await loadBulkSyncState(client({ data: null, error: { message: "down" } }), "u");
+    expect(Object.keys(state!.jobStatuses)).toHaveLength(3);
   });
 });

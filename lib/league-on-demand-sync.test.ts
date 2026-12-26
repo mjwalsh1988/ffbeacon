@@ -270,7 +270,12 @@ describe("refreshStaleLeagues", () => {
       { sleeper_league_id: "L1", last_pulsed_at: null, pulse_status: "error", frozen_at: null },
     ]);
     const result = await refreshStaleLeagues(admin, ["L1"], { derived: true, max: 5, concurrency: 1 });
-    expect(result).toEqual({ refreshed: 0, failed: 1 });
+    expect(result).toEqual({
+      refreshed: 0,
+      failed: 1,
+      outdated: [{ name: undefined, lastSyncedAt: null }],
+      checkFailed: false,
+    });
     expect(pulseLeagueDerived).not.toHaveBeenCalled();
   });
 
@@ -279,7 +284,44 @@ describe("refreshStaleLeagues", () => {
       { sleeper_league_id: "L1", last_pulsed_at: null, pulse_status: "complete", frozen_at: "2026-11-13T00:00:00Z" },
     ]);
     const result = await refreshStaleLeagues(admin, ["L1"], { derived: false, max: 5, concurrency: 1 });
-    expect(result).toEqual({ refreshed: 0, failed: 0 });
+    expect(result).toEqual({ refreshed: 0, failed: 0, outdated: [], checkFailed: false });
     expect(pulseLeagueCore).not.toHaveBeenCalled();
+  });
+});
+
+describe("refreshStaleLeagues, what it could not bring up to date", () => {
+  const stale = (id: string, name: string, at: string) => ({
+    sleeper_league_id: id,
+    name,
+    last_pulsed_at: at,
+    pulse_status: "complete",
+    frozen_at: null,
+  });
+
+  it("names the stale leagues past the cap", async () => {
+    vi.mocked(pulseLeagueCore).mockResolvedValue({
+      ok: true,
+      leagueRowId: "row",
+      sleeperLeagueId: "L1",
+      season: 2026,
+      cached: false,
+      counts: { rosters: 0, users: 0 },
+      league: null,
+    });
+    const admin = fakeAdmin(null, [
+      stale("L2", "Newer", "2026-09-02T00:00:00Z"),
+      stale("L1", "Older", "2026-09-01T00:00:00Z"),
+    ]);
+    const result = await refreshStaleLeagues(admin, ["L1", "L2"], { derived: false, max: 1, concurrency: 1 });
+    expect(result.outdated).toEqual([{ name: "Newer", lastSyncedAt: "2026-09-02T00:00:00Z" }]);
+  });
+
+  it("says the check failed when the stored leagues cannot be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const admin = {
+      from: () => ({ select: () => ({ in: async () => ({ data: null, error: { message: "down" } }) }) }),
+    } as never;
+    const result = await refreshStaleLeagues(admin, ["L1"], { derived: false, max: 5, concurrency: 1 });
+    expect(result.checkFailed).toBe(true);
   });
 });

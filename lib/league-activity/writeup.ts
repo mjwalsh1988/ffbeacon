@@ -281,7 +281,7 @@ const NAILBITER_LINES: Line[] = [
 ];
 
 const BENCH_LINES: Line[] = [
-  { heat: 0.2, text: "The bench outscored the lineup, which is its own kind of loss." },
+  { heat: 0.2, text: "The bench scored more than the margin, which is its own kind of loss." },
   { heat: 0.4, text: "The points were on the roster. They were just sitting down." },
 ];
 

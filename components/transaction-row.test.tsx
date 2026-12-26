@@ -150,3 +150,37 @@ describe("TransactionRow, a pick traded outside dynasty", () => {
     expect(html).not.toContain(">0<");
   });
 });
+
+describe("TransactionRow, a trade with FAAB in it", () => {
+  const html = (id: string) =>
+    renderToStaticMarkup(
+      <TransactionRow
+        data={{ ...data, sleeperTransactionId: id, waiverBudget: [{ sender: 1, receiver: 2, amount: 25 }] }}
+        sleeperLeagueId="123"
+      />,
+    );
+
+  it("shows the money and says the totals leave it out", () => {
+    const out = html("t1");
+    expect(out).toContain("FAAB transfer");
+    expect(out).toContain("$25");
+    expect(out).toContain("The totals above do not count FAAB.");
+  });
+
+  it("gives each transaction its own heading id", () => {
+    expect(html("t1")).toContain('id="faab-heading-t1"');
+    expect(html("t2")).toContain('id="faab-heading-t2"');
+  });
+});
+
+describe("TransactionRow, spacing above FAAB", () => {
+  it("is carried by the block, so it is the same under either trade card", () => {
+    const out = renderToStaticMarkup(
+      <TransactionRow
+        data={{ ...data, waiverBudget: [{ sender: 1, receiver: 2, amount: 5 }] }}
+        sleeperLeagueId="123"
+      />,
+    );
+    expect(out).toContain('aria-labelledby="faab-heading-t1" class="mt-4 ');
+  });
+});

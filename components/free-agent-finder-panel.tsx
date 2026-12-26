@@ -110,6 +110,7 @@ export function FreeAgentFinder({
   const [player, setPlayer] = useState<SearchablePlayer | null>(null);
   const [report, setReport] = useState<FreeAgentReport | null>(null);
   const [reserveNotice, setReserveNotice] = useState<string | null>(null);
+  const [staleNotice, setStaleNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -119,6 +120,7 @@ export function FreeAgentFinder({
     setPlayer(next);
     setReport(null);
     setReserveNotice(null);
+    setStaleNotice(null);
     setError(null);
 
     // Without a Sleeper id there is nothing to match against a roster, and
@@ -140,6 +142,7 @@ export function FreeAgentFinder({
       if (result.ok) {
         setReport(result.report);
         setReserveNotice(result.reserveNotice);
+        setStaleNotice(result.staleNotice);
       } else setError(result.error);
     } catch {
       setError("The search did not go through. Try that again.");
@@ -152,6 +155,7 @@ export function FreeAgentFinder({
     setPlayer(null);
     setReport(null);
     setReserveNotice(null);
+    setStaleNotice(null);
     setError(null);
   }
 
@@ -191,12 +195,17 @@ export function FreeAgentFinder({
                 {error}
               </p>
             ) : report && player ? (
-              <SearchAnswer
-                report={report}
-                playerName={player.name}
-                reserveNotice={reserveNotice}
-                sleeperUsername={sleeperUsername}
-              />
+              <>
+                <SearchAnswer
+                  report={report}
+                  playerName={player.name}
+                  reserveNotice={reserveNotice}
+                  sleeperUsername={sleeperUsername}
+                />
+                {staleNotice && (
+                  <p className="px-4 py-3 text-sm text-ink-muted">{staleNotice}</p>
+                )}
+              </>
             ) : null}
           </div>
 

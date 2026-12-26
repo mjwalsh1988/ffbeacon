@@ -281,7 +281,7 @@ export function LeagueResults({
    * reach the public tool, and a button that queues every league a visitor owns
    * is not a thing to hand out anonymously.
    */
-  bulkSync?: BulkSyncState;
+  bulkSync?: BulkSyncState | null;
   /**
    * Where each league is in its year ("Week 7", "Drafting now"), keyed by
    * Sleeper league id. THE COCKPIT HOME ONLY passes this.
@@ -348,6 +348,9 @@ export function LeagueResults({
   );
   const bulkSyncRef = useRef(bulkSync);
   bulkSyncRef.current = bulkSync;
+  // Whether bulkState holds a copy that was really read. Once it has, a later
+  // failed read (null) does not take the button, and its polling, off the page.
+  const hasBulkState = useRef(Boolean(bulkSync));
   const serverRequestId = bulkSync?.requestId ?? null;
   const serverProgress = bulkSync ? bulkSync.done + bulkSync.failed : -1;
   const serverActive = bulkSync?.active ?? false;
@@ -358,6 +361,7 @@ export function LeagueResults({
   useEffect(() => {
     const incoming = bulkSyncRef.current;
     if (!incoming) return;
+    hasBulkState.current = true;
     setBulkState((prev) => mergeBulkSyncState(prev, incoming));
   }, [serverRequestId, serverProgress, serverActive]);
 
@@ -491,13 +495,20 @@ export function LeagueResults({
           />
         ) : variant === "dashboard" ? (
           <>
-            {bulkSync && (
+            {hasBulkState.current || bulkSync ? (
+              // The live state, not the first copy: the quick filter unmounts
+              // this box when nothing matches, and it reads this on return.
               <LeagueSyncAll
-                initialState={bulkSync}
+                initialState={hasBulkState.current ? bulkState : (bulkSync as BulkSyncState)}
                 leagueCount={leagues.length}
                 onStateChange={setBulkState}
               />
-            )}
+            ) : bulkSync === null ? (
+              <p className="ss-rule-section mb-4 py-3 text-sm text-ink-muted">
+                Sync all is not available because we could not check your last one.
+                Reload the page to try again.
+              </p>
+            ) : null}
             {/* Two columns from xl up, one below it. Not lg: at 1024px the
                 sidebar would leave the six-column table under 700px, and the
                 table is the thing people came for. Source order is list then
@@ -711,6 +722,19 @@ function TeamStandingCell({
 }) {
   const sync = useLeagueSync(sleeperLeagueId);
   const queued = bulkStatus === "pending" || bulkStatus === "processing";
+  // The last Sync all did not finish this league. Its row says so and keeps a
+  // Sync button, whatever else it holds, until a press here succeeds.
+  const failed = bulkStatus === "failed" && !sync.didSucceed;
+  const retry = failed ? (
+    <>
+      <span className="text-xs font-semibold text-signal-danger">Sync failed</span>
+      <LeagueSyncButton
+        sleeperLeagueId={sleeperLeagueId}
+        leagueName={leagueName}
+        size={size}
+      />
+    </>
+  ) : null;
 
   if (state) {
     return (
@@ -726,6 +750,8 @@ function TeamStandingCell({
             phase={bulkStatus === "processing" ? "processing" : "pending"}
             size={size}
           />
+        ) : failed ? (
+          retry
         ) : !standingStateOffersSync(state) ? null : sync.didSucceed ? (
           // The sync answered and the state did not move, so say that in place
           // of a button that would reach the same answer.
@@ -760,6 +786,8 @@ function TeamStandingCell({
             phase={bulkStatus === "processing" ? "processing" : "pending"}
             size={size}
           />
+        ) : failed ? (
+          retry
         ) : sync.didSucceed ? (
           // The sync worked and the league still has no Pulse row. That is a
           // real answer, not a failure: Power Pulse refuses to score a season
@@ -805,6 +833,7 @@ function TeamStandingCell({
           size={size}
         />
       )}
+      {retry}
     </span>
   );
 }

@@ -81,8 +81,9 @@ export async function POST(req: Request) {
   // Cheap pre-check before we spend two Sleeper calls resolving the league list.
   // The RPC below re-checks the same window under a lock and is the real gate;
   // this only stops a caller in cooldown from making us do the lookup anyway.
+  // A failed read goes on to that gate.
   const state = await loadBulkSyncState(supabase, user.id);
-  if (!state.canStart) {
+  if (state && !state.canStart) {
     return NextResponse.json(
       {
         error: "Sync all runs once every 12 hours.",
@@ -149,7 +150,8 @@ export async function POST(req: Request) {
         reason: result.reason,
         retryInSeconds: result.retryInSeconds,
         nextAllowedAt: result.nextAllowedAt ?? null,
-        state: await loadBulkSyncState(supabase, user.id),
+        // Left out when the read failed; the refusal stands on its own.
+        state: (await loadBulkSyncState(supabase, user.id)) ?? undefined,
       },
       { status },
     );
@@ -171,7 +173,8 @@ export async function POST(req: Request) {
     ok: true,
     queued: result.queued,
     cooldownSeconds: BULK_SYNC_COOLDOWN_SECONDS,
-    state: await loadBulkSyncState(supabase, user.id),
+    // Left out when the read failed: the jobs are queued either way.
+    state: (await loadBulkSyncState(supabase, user.id)) ?? undefined,
   });
 }
 
@@ -191,5 +194,12 @@ export async function GET() {
   const blocked = await suspendedJson();
   if (blocked) return blocked;
   const state = await loadBulkSyncState(supabase, user.id);
+  // The page ignores a poll that is not ok and asks again.
+  if (!state) {
+    return NextResponse.json(
+      { error: "We could not check your sync just now." },
+      { status: 503 },
+    );
+  }
   return NextResponse.json({ ok: true, state });
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -12,7 +12,7 @@ import {
   leaguePath,
 } from "@/lib/league-links";
 import { formatTeamLabelCompact } from "@/lib/team-label";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { describeSource, getAvailableSources } from "@/lib/source";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
@@ -41,7 +41,7 @@ import {
 } from "@/lib/league-startup-picks";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { loadPickOutcomes, TRANSACTIONS_PAGE_SIZE } from "@/lib/pick-outcomes";
-import { TransactionRow } from "@/components/transaction-row";
+import { FaabTransfers, TransactionRow } from "@/components/transaction-row";
 import { SignalCheckTradeCard } from "@/components/signal-check-trade-card";
 import { TransactionFilters } from "@/components/transaction-filters";
 import { LeagueShell } from "@/components/league-shell";
@@ -56,36 +56,12 @@ import {
   missingLeagueMetadata,
 } from "@/lib/league-reader";
 import { LeagueSignInPanel } from "@/components/league-sign-in-panel";
+import { LeagueLoadError } from "@/components/league-load-error";
+import { getSyncedLeague } from "@/lib/league-synced-page";
 import { LeagueViewLink } from "@/components/league-shell/load-league-view";
 import { emptyFeedSentence } from "./empty-feed-sentence";
 
 export const dynamic = "force-dynamic";
-
-/**
- * The core sync, for the page body only, behind its refusals. Cached per
- * request (React's `cache()`, not the Next data cache).
- *
- * generateMetadata reads the stored row (storedLeagueForMetadata) and never
- * syncs. A league we hold no row for is titled "Transactions" unless Sleeper says
- * it does not exist, because the body may be writing that row at the same moment.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
 
 export async function generateMetadata({
   params,
@@ -162,7 +138,8 @@ export default async function LeagueTransactionsPage({
     getSyncedLeague(sleeperLeagueId),
     resolveSleeperViewer(supabase, sp.username),
   ]);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
   const linkUsername = viewerLinkUsername(viewer);
 
@@ -541,18 +518,26 @@ async function TransactionsFeed({
                     return (
                       <li key={row.sleeperTransactionId} id={`tx-${row.sleeperTransactionId}`}>
                         {graded ? (
-                          <SignalCheckTradeCard
-                            view={graded.view}
-                            assetMeta={graded.assetMeta}
-                            sleeperLeagueId={sleeperLeagueId}
-                            sleeperTransactionId={row.sleeperTransactionId}
-                            week={row.week}
-                            createdAtSleeper={row.createdAtSleeper}
-                            status={row.status}
-                            sourceSlug={coverageOk ? context.sourceSlug : null}
-                            startup={graded.startup}
-                            pickOutcomes={pickOutcomes.get(row.sleeperTransactionId)}
-                          />
+                          <>
+                            <SignalCheckTradeCard
+                              view={graded.view}
+                              assetMeta={graded.assetMeta}
+                              sleeperLeagueId={sleeperLeagueId}
+                              sleeperTransactionId={row.sleeperTransactionId}
+                              week={row.week}
+                              createdAtSleeper={row.createdAtSleeper}
+                              status={row.status}
+                              sourceSlug={coverageOk ? context.sourceSlug : null}
+                              startup={graded.startup}
+                              pickOutcomes={pickOutcomes.get(row.sleeperTransactionId)}
+                            />
+                            <FaabTransfers
+                              transactionId={row.sleeperTransactionId}
+                              waiverBudget={row.waiverBudget}
+                              rosterIdentities={loaded.rosterIdentities}
+                              note="The grade and totals above do not count FAAB."
+                            />
+                          </>
                         ) : (
                           <TransactionRow
                             data={{

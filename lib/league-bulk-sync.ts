@@ -194,11 +194,14 @@ export async function enqueueBulkLeagueSync(
  *
  * Only the newest request is reported. Older ones are history, and the reader's
  * question is always "is the thing I just pressed still going".
+ *
+ * Null means a read failed. That is not the idle state: answering idle told the
+ * page a running batch had finished.
  */
 export async function loadBulkSyncState(
   supabase: SupabaseClient<Database>,
   userId: string,
-): Promise<BulkSyncState> {
+): Promise<BulkSyncState | null> {
   const { data: request, error: requestErr } = await supabase
     .from("league_bulk_sync_requests")
     // completed_at is deliberately not read: whether a batch is still running is
@@ -209,12 +212,20 @@ export async function loadBulkSyncState(
     .limit(1)
     .maybeSingle();
 
-  if (requestErr || !request) return IDLE_BULK_SYNC_STATE;
+  if (requestErr) {
+    console.error("[league-sync] sync all request read failed", requestErr.message);
+    return null;
+  }
+  if (!request) return IDLE_BULK_SYNC_STATE;
 
-  const { data: jobs } = await supabase
+  const { data: jobs, error: jobsErr } = await supabase
     .from("league_sync_jobs")
-    .select("sleeper_league_id, status")
+    .select("sleeper_league_id, status, finished_at")
     .eq("request_id", request.id);
+  if (jobsErr) {
+    console.error("[league-sync] sync all jobs read failed", jobsErr.message);
+    return null;
+  }
 
   const counts = { pending: 0, processing: 0, done: 0, failed: 0 };
   const jobStatuses: Record<string, LeagueSyncJobStatus> = {};
@@ -222,6 +233,34 @@ export async function loadBulkSyncState(
     const status = job.status as LeagueSyncJobStatus;
     jobStatuses[job.sleeper_league_id] = status;
     if (status in counts) counts[status as keyof typeof counts] += 1;
+  }
+
+  // A job row never changes after its batch, so a league synced since it failed
+  // is left out of the statuses: its row must not go on saying it failed. The
+  // counts stay what the batch did. A failed read here keeps every status.
+  const failedJobs = (jobs ?? []).filter((j) => j.status === "failed" && j.finished_at);
+  if (failedJobs.length > 0) {
+    const { data: leagues, error: leaguesErr } = await supabase
+      .from("leagues")
+      .select("sleeper_league_id, last_pulsed_at, pulse_status")
+      .in(
+        "sleeper_league_id",
+        failedJobs.map((j) => j.sleeper_league_id),
+      );
+    if (leaguesErr) {
+      console.error("[league-sync] sync all failed-league read failed", leaguesErr.message);
+    }
+    for (const league of leagues ?? []) {
+      const job = failedJobs.find((j) => j.sleeper_league_id === league.sleeper_league_id);
+      if (
+        job?.finished_at &&
+        league.pulse_status === "complete" &&
+        league.last_pulsed_at &&
+        Date.parse(league.last_pulsed_at) > Date.parse(job.finished_at)
+      ) {
+        delete jobStatuses[league.sleeper_league_id];
+      }
+    }
   }
 
   const readyAtMs =
@@ -263,7 +302,18 @@ export type WorkerSummary = {
    * self-chain: some other holder is already draining the queue.
    */
   pendingCount: number;
+  /**
+   * Set when a queue lock request failed. recordCronRun reads it and records
+   * the run as an error.
+   */
+  failedSteps?: string[];
 };
+
+/** A failed lock request: logged, and carried to the run's health record. */
+function noteLockFailure(summary: WorkerSummary, step: string, message: string): void {
+  console.error(`[league-sync] ${step} failed`, message);
+  (summary.failedSteps ??= []).push(`${step}: ${message}`);
+}
 
 type JobOutcome = { ok: true; skipped?: "fresh" | "frozen" } | { ok: false; error: string };
 
@@ -847,11 +897,17 @@ async function liveReportCheckpoints(
 }
 
 /** Renew (or first-acquire) this pass's lease. False means another pass now holds it. */
-async function renewLease(admin: Admin, holder: string, seconds: number): Promise<boolean> {
-  const { data } = await admin.rpc("try_acquire_league_sync_lease", {
+async function renewLease(
+  admin: Admin,
+  holder: string,
+  seconds: number,
+  summary: WorkerSummary,
+): Promise<boolean> {
+  const { data, error } = await admin.rpc("try_acquire_league_sync_lease", {
     p_holder: holder,
     p_seconds: seconds,
   });
+  if (error) noteLockFailure(summary, "renewLease", error.message);
   return data === true;
 }
 
@@ -867,8 +923,9 @@ type LeagueSyncTickRow = { job: LeagueSyncJob | null; pending_count: number };
  * league_sync_tick), replacing the separate renewLease + claim_league_sync_jobs
  * pair the claim loop used to make on every iteration.
  *
- * Returns null when the lease could not be acquired (another pass holds it):
- * the caller treats that exactly like a failed renewal used to, and stops.
+ * Returns null when the lease could not be acquired (another pass holds it) or
+ * the request failed, which is also noted on the summary. Either way the lock
+ * is not known to be ours and the caller stops.
  * Returns `{ claimed: [], pendingCount }` when the lease WAS acquired but
  * nothing is due yet, which is the common, idle-queue case.
  */
@@ -877,13 +934,17 @@ async function leagueSyncTick(
   holder: string,
   leaseSeconds: number,
   limit: number,
+  summary: WorkerSummary,
 ): Promise<{ claimed: LeagueSyncJob[]; pendingCount: number } | null> {
   const { data, error } = await admin.rpc("league_sync_tick", {
     p_holder: holder,
     p_lease_seconds: leaseSeconds,
     p_limit: limit,
   });
-  if (error || !data) return null;
+  if (error || !data) {
+    noteLockFailure(summary, "leagueSyncTick", error?.message ?? "no answer");
+    return null;
+  }
   const rows = data as LeagueSyncTickRow[];
   if (rows.length === 0) return null; // lease held by somebody else
   return {
@@ -948,12 +1009,18 @@ export async function runLeagueSyncWorker(
   // requests a day for a lease that cannot have gone stale in the milliseconds
   // two empty selects took.
   if (summary.reaped > 0 || summary.finalized > 0) {
-    await renewLease(admin, options.holder, leaseSeconds);
+    await renewLease(admin, options.holder, leaseSeconds, summary);
   }
 
   while (Date.now() < deadline && calls < sync.maxCallsPerPass) {
-    const tick = await leagueSyncTick(admin, options.holder, leaseSeconds, sync.jobsPerClaim);
-    if (!tick) break; // somebody else holds it now
+    const tick = await leagueSyncTick(
+      admin,
+      options.holder,
+      leaseSeconds,
+      sync.jobsPerClaim,
+      summary,
+    );
+    if (!tick) break; // somebody else holds it now, or the request failed
     summary.pendingCount = tick.pendingCount;
     if (tick.claimed.length === 0) break; // nothing due
     const jobs = tick.claimed;
@@ -996,7 +1063,7 @@ export async function runLeagueSyncWorker(
     // that inside the mapLimit body would occupy one of sync.jobConcurrency
     // slots for its whole duration.
     if (firstCheckpointCandidates.size > 0) {
-      await renewLease(admin, options.holder, leaseSeconds);
+      await renewLease(admin, options.holder, leaseSeconds, summary);
       for (const runId of firstCheckpointCandidates) {
         await maybeComputeFirstLiveReport(admin, runId, settings, summary);
       }
@@ -1013,7 +1080,7 @@ export async function runLeagueSyncWorker(
   // A final sweep for anything the in-loop calls above did not already
   // catch (for example a run only touched by work before the loop started).
   await liveReportCheckpoints(admin, settings, runsTouched, summary); // T041
-  await renewLease(admin, options.holder, leaseSeconds);
+  await renewLease(admin, options.holder, leaseSeconds, summary);
   await finalizeComputingRuns(admin, settings, summary, TAIL_FINALIZE_LIMIT);
   return summary;
 }

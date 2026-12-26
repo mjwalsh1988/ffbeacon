@@ -60,6 +60,7 @@ import {
   MAX_PRICED_LEAGUES,
 } from "@/lib/faab/multi-league";
 import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
+import { staleRostersNotice } from "@/lib/stale-rosters-notice";
 import { loadPlayerOutlook, type PlayerOutlook } from "@/lib/faab/outlook";
 import { WeekUnknownError } from "@/lib/live-week";
 import { loadPriorCellsCached } from "@/lib/faab/priors-read";
@@ -808,7 +809,14 @@ export async function runLeagueBid(input: {
 }
 
 export type AllLeaguesResult =
-  | { ok: true; rows: MultiLeagueRow[]; notChecked: number; cap: number }
+  | {
+      ok: true;
+      rows: MultiLeagueRow[];
+      notChecked: number;
+      cap: number;
+      /** Set when some leagues were priced on rosters that could not be refreshed. */
+      staleNotice: string | null;
+    }
   | { ok: false; error: string };
 
 /** Price the same bid in every league the reader is in. */
@@ -861,7 +869,7 @@ export async function runAllLeagueBids(input: {
   // Same 60-minute rule as the single-league pick: any league we hold that was
   // last synced over an hour ago is refreshed before it is priced. Only the
   // leagues this run will actually price, so the cap bounds the Sleeper work.
-  await refreshStaleLeagues(admin, sleeperLeagueIds.slice(0, MAX_PRICED_LEAGUES), {
+  const refresh = await refreshStaleLeagues(admin, sleeperLeagueIds.slice(0, MAX_PRICED_LEAGUES), {
     derived: true,
     max: MAX_PRICED_LEAGUES,
     concurrency: 3,
@@ -888,6 +896,7 @@ export async function runAllLeagueBids(input: {
       rows: outcome.rows,
       notChecked: outcome.notChecked,
       cap: MAX_PRICED_LEAGUES,
+      staleNotice: staleRostersNotice(refresh),
     };
   } catch (err) {
     console.error("[faab] all-leagues bid failed", err);

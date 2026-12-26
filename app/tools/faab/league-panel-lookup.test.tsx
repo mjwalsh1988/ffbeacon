@@ -267,3 +267,54 @@ describe("FAAB panel, looking somebody else up", () => {
     expect(pageText()).toContain("Home");
   });
 });
+
+describe("FAAB panel, every-league bids from older rosters", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("self", globalThis);
+    vi.stubGlobal("FormData", class {});
+    vi.stubGlobal("cancelAnimationFrame", clearTimeout);
+    vi.resetAllMocks();
+    vi.mocked(rememberCurrentLeague).mockResolvedValue(undefined as never);
+    vi.mocked(syncConnectedLeague).mockResolvedValue({ ok: true, patch: { synced: true, rosterId: 1 } } as never);
+    vi.mocked(fetchLeagueFreeAgents).mockResolvedValue({
+      ok: true,
+      players: [{ sleeper_id: "77", name: "Test Back" }],
+      rostered: 0,
+      positions: ["RB"],
+      valueBoard: null,
+      onReserve: [],
+      week: null,
+    } as never);
+  });
+  afterEach(async () => {
+    await unmount();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("says so in the live region", async () => {
+    vi.mocked(runLeagueBid).mockResolvedValue({ ok: false, error: "x" });
+    vi.mocked(runAllLeagueBids).mockResolvedValue({
+      ok: true,
+      rows: [],
+      notChecked: 0,
+      cap: 10,
+      staleNotice: "Older rosters were used.",
+    });
+    answer(list("me", "Home", "Work"));
+    await open(SAVED);
+    await click(byRole("button", "Use this league"));
+    await tick();
+    await click(byRole("button", "Pick Test Back"));
+    await tick();
+    let form = byRole("button", "Price this bid").parentNode as FakeElement;
+    while (form.localName !== "form") form = form.parentNode as FakeElement;
+    await fire(form, "submit");
+    await tick();
+    await click(byRole("button", "Check this bid in all 2 of my leagues"));
+    await tick();
+    const said = all().filter((el) => el.getAttribute("aria-live") === "polite").map((el) => el.textContent);
+    expect(said.join(" ")).toContain("Older rosters were used.");
+  });
+});

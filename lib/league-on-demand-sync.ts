@@ -8,6 +8,7 @@ import {
   readCaptureState,
 } from "@/lib/league-pulse";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import type { OutdatedLeague } from "@/lib/stale-rosters-notice";
 import {
   GUEST_SYNC_BUSY_MESSAGE,
   GUEST_SYNC_SITE_BUDGET,
@@ -97,7 +98,9 @@ export type LeagueSyncOutcome =
  * `max` takes the STALEST leagues first, so repeated runs work through a large
  * portfolio rather than refreshing the same few each time. Never throws: a
  * failed refresh leaves the stored rows in place, which is what the caller
- * would have read anyway.
+ * would have read anyway. Those leagues, and any past `max`, come back in
+ * `outdated` so the tool can say so; `checkFailed` means we could not read
+ * which leagues were stale at all.
  */
 export async function refreshStaleLeagues(
   admin: ServiceClient,
@@ -108,17 +111,24 @@ export async function refreshStaleLeagues(
     max: number;
     concurrency: number;
   },
-): Promise<{ refreshed: number; failed: number }> {
+): Promise<{
+  refreshed: number;
+  failed: number;
+  outdated: OutdatedLeague[];
+  checkFailed: boolean;
+}> {
   const ids = [...new Set(sleeperLeagueIds)];
-  if (ids.length === 0 || options.max <= 0) return { refreshed: 0, failed: 0 };
+  if (ids.length === 0 || options.max <= 0) {
+    return { refreshed: 0, failed: 0, outdated: [], checkFailed: false };
+  }
 
   const { data: rows, error } = await admin
     .from("leagues")
-    .select("sleeper_league_id, last_pulsed_at, pulse_status, frozen_at")
+    .select("sleeper_league_id, name, last_pulsed_at, pulse_status, frozen_at")
     .in("sleeper_league_id", ids);
   if (error) {
     console.warn("[league-sync] stale check failed", error);
-    return { refreshed: 0, failed: 0 };
+    return { refreshed: 0, failed: 0, outdated: [], checkFailed: true };
   }
 
   const now = Date.now();
@@ -129,25 +139,35 @@ export async function refreshStaleLeagues(
       (a, b) =>
         (a.last_pulsed_at ? new Date(a.last_pulsed_at).getTime() : 0) -
         (b.last_pulsed_at ? new Date(b.last_pulsed_at).getTime() : 0),
-    )
-    .slice(0, options.max)
-    .map((r) => r.sleeper_league_id);
+    );
+
+  const asStored = (r: (typeof stale)[number]): OutdatedLeague => ({
+    name: r.name,
+    lastSyncedAt: r.last_pulsed_at,
+  });
+  // Stale leagues past the cap are read as stored.
+  const outdated = stale.slice(options.max).map(asStored);
+  const due = stale.slice(0, options.max);
 
   let refreshed = 0;
   let failed = 0;
   let next = 0;
   const worker = async () => {
-    while (next < stale.length) {
-      const sleeperLeagueId = stale[next];
+    while (next < due.length) {
+      const row = due[next];
+      const sleeperLeagueId = row.sleeper_league_id;
       next += 1;
+      let rostersRefreshed = false;
       try {
         // A finished league can still trade, and the caller prices its rosters.
         const core = await pulseLeagueCore(admin, sleeperLeagueId, { resyncSettled: true });
         // A failed child request left the old rows in place: not refreshed.
         if (!core.ok || core.syncFailed) {
           failed += 1;
+          outdated.push(asStored(row));
           continue;
         }
+        rostersRefreshed = true;
         if (options.derived) {
           await pulseLeagueDerived(admin, core.leagueRowId, {
             resynced: !core.cached,
@@ -156,6 +176,7 @@ export async function refreshStaleLeagues(
         refreshed += 1;
       } catch (err) {
         failed += 1;
+        if (!rostersRefreshed) outdated.push(asStored(row));
         console.error(
           `[league-sync] refresh failed for ${sleeperLeagueId}:`,
           (err as Error).message,
@@ -165,11 +186,11 @@ export async function refreshStaleLeagues(
   };
   await Promise.all(
     Array.from(
-      { length: Math.max(1, Math.min(options.concurrency, stale.length)) },
+      { length: Math.max(1, Math.min(options.concurrency, due.length)) },
       worker,
     ),
   );
-  return { refreshed, failed };
+  return { refreshed, failed, outdated, checkFailed: false };
 }
 
 /** A sync that did not finish for a reason that passes: retry after the cooldown. */

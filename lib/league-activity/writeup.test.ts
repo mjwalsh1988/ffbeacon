@@ -181,6 +181,8 @@ describe("matchup result", () => {
     );
     expect(card.footnote).toContain("55.0");
     expect(card.footnote).toContain("4.0");
+    // The bench beat the margin, not the lineup that scored 96.
+    expect(card.line).not.toContain("outscored the lineup");
   });
 
   it("says tied rather than picking a winner", () => {

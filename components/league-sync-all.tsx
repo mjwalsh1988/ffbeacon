@@ -148,6 +148,23 @@ export function LeagueSyncAll({
       };
 
       if (body.state) publish(body.state);
+      // Queued, but the server could not read the batch back. Start polling
+      // anyway; the first good answer replaces these figures.
+      else if (res.ok) {
+        const count = body.queued ?? leagueCount;
+        publish({
+          ...state,
+          active: true,
+          total: count,
+          pending: count,
+          processing: 0,
+          done: 0,
+          failed: 0,
+          requestedAt: null,
+          canStart: false,
+          jobStatuses: {},
+        });
+      }
 
       if (!res.ok) {
         setNotice({
@@ -380,7 +397,7 @@ function completedNotice(state: BulkSyncState): Notice {
   return {
     tone: "success",
     title: "Your leagues are synced",
-    body: `All ${state.total} finished. Every row below now carries your team's tag and where it is projected to finish.`,
+    body: `All ${state.total} finished. Your leagues are up to date.`,
   };
 }
 

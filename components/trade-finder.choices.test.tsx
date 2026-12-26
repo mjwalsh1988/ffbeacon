@@ -374,3 +374,29 @@ describe("every league", () => {
     expect(container.textContent).toContain("Switch to Rebuild to see the deals");
   });
 });
+
+describe("every league, older rosters", () => {
+  it("drops the last search's notice when the next search fails", async () => {
+    const notice = "This league was not refreshed just now.";
+    actions.findPortfolioTrade.mockResolvedValueOnce({
+      ok: true,
+      suggestions: [],
+      grades: [],
+      savedKeys: [],
+      cursor: 0,
+      examined: 1,
+      remaining: 0,
+      unreadable: 0,
+      customized: [],
+      choicesUnread: [],
+      staleNotice: notice,
+    });
+    await render({ mode: "portfolio", sleeperLeagueIds: ["9"], sleeperUserId: "1", myRosterId: null });
+    await search();
+    expect(container.textContent).toContain(notice);
+    actions.findPortfolioTrade.mockResolvedValueOnce({ ok: false, error: "No luck." });
+    await search();
+    expect(container.textContent).toContain("No luck.");
+    expect(container.textContent).not.toContain(notice);
+  });
+});

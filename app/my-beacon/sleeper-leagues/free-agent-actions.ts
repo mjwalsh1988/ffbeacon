@@ -3,6 +3,8 @@
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import { staleRostersNotice } from "@/lib/stale-rosters-notice";
 import {
   findFreeAgentLeagues,
   MAX_SEARCHED_LEAGUES,
@@ -50,7 +52,13 @@ const PLAYER_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const SLEEPER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 export type FreeAgentSearchResult =
-  | { ok: true; report: FreeAgentReport; reserveNotice: string | null }
+  | {
+      ok: true;
+      report: FreeAgentReport;
+      reserveNotice: string | null;
+      /** Set when some leagues were read from rosters that could not be refreshed. */
+      staleNotice: string | null;
+    }
   | { ok: false; error: string };
 
 export async function searchFreeAgent(input: {
@@ -86,8 +94,17 @@ export async function searchFreeAgent(input: {
     return { ok: false, error: "No leagues to search" };
   }
 
+  // One search can refresh a dozen leagues from Sleeper, and the league list
+  // comes from the browser, so each member gets a per-minute limit. A claim
+  // that cannot be checked is refused too, so the sentence fits both.
+  if (
+    !(await claimRateLimitSlot({ bucket: "free_agent_search", max: 20, windowSeconds: 60 }))
+  ) {
+    return { ok: false, error: "We could not run that search just now. Try again in a minute." };
+  }
+
   // Rosters are the only thing read, so the core half is enough.
-  await refreshStaleLeagues(createAdminClient(), sleeperLeagueIds, {
+  const refresh = await refreshStaleLeagues(createAdminClient(), sleeperLeagueIds, {
     derived: false,
     max: MAX_REFRESHED_PER_SEARCH,
     concurrency: 4,
@@ -101,5 +118,5 @@ export async function searchFreeAgent(input: {
     }),
     loadReserveNotice(createAdminClient(), sleeperPlayerId),
   ]);
-  return { ok: true, report, reserveNotice };
+  return { ok: true, report, reserveNotice, staleNotice: staleRostersNotice(refresh) };
 }

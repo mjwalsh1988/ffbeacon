@@ -338,6 +338,8 @@ export function TradeFinder(props: TradeFinderProps) {
   const [customized, setCustomized] = useState<{ sleeperLeagueId: string; name: string }[]>([]);
   /** Portfolio mode: leagues left out because the saved choices could not be read. */
   const [choicesUnread, setChoicesUnread] = useState<{ sleeperLeagueId: string; name: string }[]>([]);
+  /** Portfolio mode: leagues in the last search read from rosters not refreshed. */
+  const [staleNotice, setStaleNotice] = useState<string | null>(null);
   /** Where the last portfolio search started, so a failed read can be tried again. */
   const searchedFrom = useRef(0);
   /** Passes were cleared, so the next suggestions to arrive are taken. */
@@ -557,6 +559,8 @@ export function TradeFinder(props: TradeFinderProps) {
               : describeFound(res.suggestions.length, narrowed),
           );
         } else {
+          // The last search's notice says nothing about this one.
+          setStaleNotice(null);
           const res = await findPortfolioTrade({
             sleeperLeagueIds: props.sleeperLeagueIds ?? [],
             sleeperUserId: props.sleeperUserId ?? null,
@@ -582,6 +586,7 @@ export function TradeFinder(props: TradeFinderProps) {
           setLeaguesLeft(res.remaining);
           setCustomized(res.customized);
           setChoicesUnread(res.choicesUnread);
+          setStaleNotice(res.staleNotice ?? null);
           searchedFrom.current = nextCursor;
           const found =
             res.suggestions.length > 0
@@ -591,7 +596,8 @@ export function TradeFinder(props: TradeFinderProps) {
                     ? `Nothing in those leagues. ${res.remaining} not searched yet.`
                     : "No trade to suggest across your leagues right now."
                 }${res.customized.length > 0 ? ` ${CHOICES_NARROW}` : ""}`;
-          setStatus(res.choicesUnread.length > 0 ? `${found} ${unreadText(res.choicesUnread)}` : found);
+          const said = res.choicesUnread.length > 0 ? `${found} ${unreadText(res.choicesUnread)}` : found;
+          setStatus(res.staleNotice ? `${said} ${res.staleNotice}` : said);
         }
       } catch {
         const message = "Something went wrong finding a trade. Try again.";
@@ -1318,6 +1324,12 @@ export function TradeFinder(props: TradeFinderProps) {
             </span>
           ))}
           . Open a league to see or change them.
+        </p>
+      )}
+
+      {!pending && staleNotice && (
+        <p className="border-b border-line-soft py-3 text-sm leading-relaxed text-ink">
+          {staleNotice}
         </p>
       )}
 

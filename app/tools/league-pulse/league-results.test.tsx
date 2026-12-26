@@ -385,3 +385,61 @@ describe("LeagueResults with a standing state", () => {
     expect(html).toContain("Sync Dynasty In Season");
   });
 });
+
+describe("LeagueResults and Sync all", () => {
+  const render = (bulkSync: typeof IDLE_BULK_SYNC_STATE | null) =>
+    renderToStaticMarkup(
+      <LeagueResults
+        variant="dashboard"
+        leagues={[leagues[0]]}
+        season="2026"
+        sleeperUsername={null}
+        bulkSync={bulkSync}
+      />,
+    );
+
+  it("marks a failed row in words and keeps a Sync button on it", () => {
+    const failed = render({ ...IDLE_BULK_SYNC_STATE, requestId: "r", failed: 1, jobStatuses: { "101": "failed" } });
+    expect(failed).toContain("Sync failed");
+    expect(render(IDLE_BULK_SYNC_STATE)).not.toContain("Sync failed");
+  });
+
+  it("says so, with no button, when the last batch could not be read", () => {
+    const html = render(null);
+    expect(html).toContain("Sync all is not available because we could not check your last one.");
+    expect(html).not.toContain("Sync all leagues");
+  });
+});
+
+describe("LeagueResults, a tagged league Sync all did not finish", () => {
+  it("says so and offers that row's Sync button", () => {
+    const tagged = {
+      sleeperLeagueId: "101",
+      status: { key: "competitor", variant: "dynasty", label: "Contender", short: "Contend", reason: "Strong roster." },
+      state: null,
+      sleeperRosterId: 1,
+      projectedSeed: 2,
+      rankedTeamCount: 12,
+      valueRank: 3,
+      totalValue: 1000,
+      valueIsExact: true,
+    };
+    const render = (jobStatuses: Record<string, "failed">) =>
+      renderToStaticMarkup(
+        <LeagueResults
+          variant="dashboard"
+          leagues={[leagues[0]]}
+          season="2026"
+          sleeperUsername={null}
+          teamStatuses={{ "101": tagged as never }}
+          bulkSync={{ ...IDLE_BULK_SYNC_STATE, requestId: "r", jobStatuses }}
+        />,
+      );
+    const button = `Sync ${leagues[0].name} now`;
+    const failed = render({ "101": "failed" });
+    expect(failed).toContain("Contender");
+    expect(failed).toContain("Sync failed");
+    expect(failed).toContain(button);
+    expect(render({})).not.toContain(button);
+  });
+});

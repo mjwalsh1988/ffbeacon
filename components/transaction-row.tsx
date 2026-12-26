@@ -142,7 +142,15 @@ export function TransactionRow({
       </header>
 
       {isTrade && data.analysis ? (
-        <TradeAnalyzerBody analysis={data.analysis} pickOutcomes={pickOutcomes} />
+        <>
+          <TradeAnalyzerBody analysis={data.analysis} pickOutcomes={pickOutcomes} />
+          <FaabTransfers
+            transactionId={data.sleeperTransactionId}
+            waiverBudget={data.waiverBudget}
+            rosterIdentities={data.rosterIdentities}
+            note="The totals above do not count FAAB."
+          />
+        </>
       ) : (
         <>
         {data.valuesFailed && (
@@ -151,6 +159,7 @@ export function TransactionRow({
           </p>
         )}
         <MovesBody
+          transactionId={data.sleeperTransactionId}
           adds={data.adds}
           drops={data.drops}
           draftPicks={data.draftPicks}
@@ -444,7 +453,54 @@ type RosterIdentity = {
   avatarId: string | null;
 };
 
+/**
+ * FAAB that moved between teams, shown wherever a transaction is, graded or
+ * not. Renders nothing when none moved.
+ */
+export function FaabTransfers({
+  transactionId,
+  waiverBudget,
+  rosterIdentities,
+  note,
+}: {
+  transactionId: string;
+  waiverBudget: Array<{ sender: number; receiver: number; amount: number }>;
+  rosterIdentities: Record<number, RosterIdentity>;
+  /** Said under a grade or a total, which leave the money out. */
+  note?: string;
+}) {
+  if (waiverBudget.length === 0) return null;
+  const headingId = `faab-heading-${transactionId}`;
+  return (
+    <section aria-labelledby={headingId} className="mt-4 border-t border-line-soft pt-3">
+      <h3
+        id={headingId}
+        className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted"
+      >
+        <Coins aria-hidden="true" className="h-3.5 w-3.5 text-signal-positive" />
+        FAAB transfer
+      </h3>
+      <ul className="mt-2 space-y-1.5" role="list">
+        {waiverBudget.map((b, i) => (
+          // No aria-label on the listitem, same reasoning as the trade rows.
+          // The arrow is the only thing that carried meaning visually, so the
+          // words it stands for are an sr-only span.
+          <li key={`faab-${i}`} className="flex flex-wrap items-center gap-1.5 text-sm">
+            <span className="text-ink">{labelFor(b.sender, rosterIdentities)}</span>
+            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
+            <span className="sr-only">sent FAAB to</span>
+            <span className="text-ink">{labelFor(b.receiver, rosterIdentities)}</span>
+            <span className="ss-tag ml-0.5">${b.amount}</span>
+          </li>
+        ))}
+      </ul>
+      {note && <p className="mt-2 text-xs text-ink-muted">{note}</p>}
+    </section>
+  );
+}
+
 function MovesBody({
+  transactionId,
   adds,
   drops,
   draftPicks,
@@ -454,6 +510,7 @@ function MovesBody({
   pickOutcomes,
 }: {
   pickOutcomes?: TradePickOutcomes;
+  transactionId: string;
   adds: Record<string, number> | null;
   drops: Record<string, number> | null;
   draftPicks: unknown[];
@@ -507,36 +564,11 @@ function MovesBody({
         />
       ))}
 
-      {waiverBudget.length > 0 && (
-        <section
-          aria-labelledby="faab-heading"
-          className="border-t border-line-soft pt-3"
-        >
-          <h3
-            id="faab-heading"
-            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted"
-          >
-            <Coins aria-hidden="true" className="h-3.5 w-3.5 text-signal-positive" />
-            FAAB transfer
-          </h3>
-          <ul className="mt-2 space-y-1.5" role="list">
-            {waiverBudget.map((b, i) => (
-              // No aria-label on the listitem, same reasoning as the rows above.
-              // The arrow is the only thing that carried meaning visually, so the
-              // words it stands for are an sr-only span.
-              <li key={`faab-${i}`} className="flex flex-wrap items-center gap-1.5 text-sm">
-                <span className="text-ink">{labelFor(b.sender, rosterIdentities)}</span>
-                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
-                <span className="sr-only">sent FAAB to</span>
-                <span className="text-ink">{labelFor(b.receiver, rosterIdentities)}</span>
-                <span className="ss-tag ml-0.5">
-                  ${b.amount}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <FaabTransfers
+        transactionId={transactionId}
+        waiverBudget={waiverBudget}
+        rosterIdentities={rosterIdentities}
+      />
 
       {draftPicks.length > 0 && (
         <section

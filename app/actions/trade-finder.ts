@@ -45,6 +45,7 @@ import { findTrades } from "@/lib/trade-finder/engine";
 import { loadTradeFinderLeague, type KickoffCache } from "@/lib/trade-finder-data";
 import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
 import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
+import { staleRostersNotice } from "@/lib/stale-rosters-notice";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { loadTendencyContext } from "@/lib/trade-finder-tendency-context";
 import {
@@ -198,6 +199,8 @@ export type PortfolioResponse =
       customized: { sleeperLeagueId: string; name: string }[];
       /** Leagues not searched because the saved choices could not be read. */
       choicesUnread: { sleeperLeagueId: string; name: string }[];
+      /** Set when some leagues were read from rosters that could not be refreshed. */
+      staleNotice: string | null;
     }
   | { ok: false; error: string };
 
@@ -567,6 +570,7 @@ export async function findPortfolioTrade(input: {
 
   // One calendar read for the walk and the grading loop below.
   const kickoffs: KickoffCache = new Map();
+  let refresh: Awaited<ReturnType<typeof refreshStaleLeagues>> | undefined;
   const result = await findCrossLeagueTrade(supabase, {
     kickoffs,
     sleeperLeagueIds,
@@ -579,12 +583,13 @@ export async function findPortfolioTrade(input: {
     // The walk reads rosters, team cards and Power Pulse for the leagues in
     // this press's window, so any of them past the 60-minute cache is synced
     // first, derived pass included. The window (four leagues) bounds the work.
-    refreshWindow: (ids) =>
-      refreshStaleLeagues(admin, ids, {
+    refreshWindow: async (ids) => {
+      refresh = await refreshStaleLeagues(admin, ids, {
         derived: true,
         max: ids.length,
         concurrency: ids.length,
-      }),
+      });
+    },
     sourceSlug: resolvedSource.slug,
     strategy: readTradeStrategy(input.strategy) ?? undefined,
     cursor,
@@ -636,6 +641,7 @@ export async function findPortfolioTrade(input: {
     unreadable: result.unreadable,
     customized: result.customized,
     choicesUnread: result.choicesUnread,
+    staleNotice: staleRostersNotice(refresh),
   };
 }
 

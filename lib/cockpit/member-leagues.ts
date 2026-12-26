@@ -107,9 +107,10 @@ export type MemberLeagues = {
   sourceSlug: string | null;
   /**
    * The reader's newest Sync all batch. Always loaded, handle or not. Passing
-   * it to LeagueResults is what turns the Sync all button on.
+   * it to LeagueResults is what turns the Sync all button on. Null when the
+   * read failed.
    */
-  bulkSync: BulkSyncState;
+  bulkSync: BulkSyncState | null;
   /** Player exposure, or EMPTY_PLAYER_EXPOSURE when the option is off. */
   exposure: PlayerExposure;
 };

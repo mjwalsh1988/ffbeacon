@@ -82,13 +82,34 @@ async function runPass(
   }
 }
 
-async function acquire(admin: ReturnType<typeof createAdminClient>, holder: string): Promise<boolean> {
+/**
+ * Take the lease. False means another pass holds it. A failed request is not
+ * that: it is recorded as a failed run, so cron health and the owner's alert
+ * see a queue that cannot be drained, and null comes back.
+ */
+async function acquire(
+  admin: ReturnType<typeof createAdminClient>,
+  holder: string,
+): Promise<boolean | null> {
   const settings = await loadManagerPulseSettings(admin);
-  const { data } = await admin.rpc("try_acquire_league_sync_lease", {
+  const { data, error } = await admin.rpc("try_acquire_league_sync_lease", {
     p_holder: holder,
     p_seconds: settings.sync.passBudgetSeconds + 30,
   });
-  return data === true;
+  if (!error) return data === true;
+  console.error("[cron/league-sync-worker] lease request failed", error.message);
+  // recordCronRun writes the row, alerts, and rethrows what we threw.
+  await recordCronRun(admin, "league-sync-worker", async () => {
+    throw new Error(`lease request failed: ${error.message}`);
+  }).catch(() => undefined);
+  return null;
+}
+
+function leaseFailed() {
+  return NextResponse.json(
+    { error: "The queue lock could not be checked" },
+    { status: 500, headers: NO_STORE_HEADERS },
+  );
 }
 
 /** Cron tick: run a pass inline if nobody holds the lease. */
@@ -99,7 +120,9 @@ export async function GET(req: Request) {
   }
   const admin = createAdminClient();
   const holder = `cron:${randomUUID()}`;
-  if (!(await acquire(admin, holder))) {
+  const held = await acquire(admin, holder);
+  if (held === null) return leaseFailed();
+  if (!held) {
     return NextResponse.json({ ok: true, skipped: "lease held" }, { headers: NO_STORE_HEADERS });
   }
   await runPass(admin, holder, "cron");
@@ -114,7 +137,9 @@ export async function POST(req: Request) {
   }
   const admin = createAdminClient();
   const holder = `wake:${randomUUID()}`;
-  if (!(await acquire(admin, holder))) {
+  const held = await acquire(admin, holder);
+  if (held === null) return leaseFailed();
+  if (!held) {
     return NextResponse.json(
       { started: false, reason: "lease held" },
       { headers: NO_STORE_HEADERS },

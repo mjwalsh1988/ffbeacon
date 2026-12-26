@@ -32,7 +32,7 @@ vi.mock("@/lib/league-bulk-sync", () => ({
 }));
 vi.mock("@/lib/league-sync-wake", () => ({ wakeLeagueSyncWorker: vi.fn() }));
 
-import { POST } from "./route";
+import { GET, POST } from "./route";
 
 const post = async () => {
   const res = await POST(
@@ -95,5 +95,21 @@ describe("Sync all and the league list", () => {
     m.leagues.mockResolvedValue([]);
     expect(await post()).toEqual({ status: 400, error: "No active leagues found for 2026." });
     expect(m.enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe("Sync all progress that cannot be read", () => {
+  it("answers a poll with 503, not an idle state", async () => {
+    m.state.mockResolvedValue(null);
+    expect((await GET()).status).toBe(503);
+  });
+
+  it("still queues, and still reports success, with no state to send", async () => {
+    m.saved = { username: "beacon", sleeperUserId: "777" };
+    m.state.mockResolvedValue(null);
+    m.enqueue.mockResolvedValue({ ok: true, queued: 1 });
+    m.leagues.mockResolvedValue([{ league_id: "1", name: "Home" }]);
+    expect((await post()).status).toBe(200);
+    expect(m.enqueue).toHaveBeenCalledTimes(1);
   });
 });
