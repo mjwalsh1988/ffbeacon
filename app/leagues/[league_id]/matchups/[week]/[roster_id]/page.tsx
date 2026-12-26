@@ -469,22 +469,16 @@ async function MatchupBody({
         {result.reason === "no-data" ? (
           <ScheduleEmpty kind="no-schedule" season={season} />
         ) : (
-          // Named, not a generic 404. The league is real, the week is real, and
-          // the roster is real; what is missing is a game between them, and a
-          // reader who followed a shared link needs to be told which of those
-          // four things did not line up.
+          // Named, not a generic 404: a reader who followed a shared link needs
+          // to be told what is missing and where to go next.
           <Panel
             eyebrow="Matchups"
             title={`No game stored for roster ${sleeperRosterId} in week ${week}`}
-            helper="The league and the week both exist. This pairing does not."
           >
             <div className="space-y-2 text-sm leading-relaxed text-ink-muted">
               <p>
-                Sleeper has no row for this roster in week {week} of the{" "}
-                {season} season. That happens when the roster number is not one
-                this league uses, when the week has not been published, or when
-                a shared link points at a different league&apos;s roster
-                numbering.
+                Sleeper has no game for this team in week {week} of {season}. The
+                link may be wrong, or the week may not be posted yet.
               </p>
               <p>
                 <Link
@@ -610,7 +604,11 @@ async function MatchupBody({
                 order within each block. orderSlotsForDisplay is NOT applied here
                 as well: sorting a list that is about to be regrouped changes
                 nothing except the chance the two disagree. */}
-            <MatchupTable view={tableView} opponentChopped={aliveSides.length < sides.length} />
+            <MatchupTable
+              view={tableView}
+              opponentChopped={aliveSides.length < sides.length}
+              playoffs={week >= playoffWeekStart}
+            />
           </Panel>
         )}
 

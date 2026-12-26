@@ -60,19 +60,16 @@ describe("LeagueDetailSheet open link", () => {
   it("names the draft room when the Draft job shows", () => {
     const html = sheet(true);
     expect(html).toContain('href="/leagues/102/draft"');
-    expect(html).toContain('aria-label="Open Redraft Drafting draft room"');
+    expect(html).toContain('aria-label="Open draft room, Redraft Drafting"');
     expect(html).toContain("Opens this league&#x27;s draft room.");
     expect(html).toContain("Open draft room");
-    expect(html).not.toContain("deep view");
+    expect(html).not.toContain("Open league");
   });
 
-  it("keeps the deep view wording without the Draft job", () => {
+  it("names the league link by its visible words without the Draft job", () => {
     const html = sheet(false);
-    expect(html).toContain(
-      'aria-label="Open Redraft Drafting deep view, which calculates this league for the first time"',
-    );
-    expect(html).toContain("Opens the deep view and calculates this league for the first time.");
-    expect(html).toContain("Open league");
+    expect(html).toContain('aria-label="Open league, Redraft Drafting"');
+    expect(html).toContain("The first open takes a little longer while we calculate it.");
     expect(html).not.toContain("draft room");
   });
 });
@@ -104,8 +101,8 @@ describe("LeagueDetailSheet with a standing state", () => {
   it("says why, with no first-calculation wording", () => {
     expect(html).toContain("Chopped in week 12</span>");
     expect(html).toContain("Your team was chopped in week 12, so there is nothing left to project.");
-    expect(html).toContain("Opens the deep view, including rosters, transactions, and power rankings.");
-    expect(html).toContain('aria-label="Open Redraft Drafting deep view"');
+    expect(html).toContain("Rosters, transactions and power rankings.");
+    expect(html).toContain('aria-label="Open league, Redraft Drafting"');
     expect(html).not.toContain("Not yet synced");
     expect(html).not.toContain("Sync it here");
   });
@@ -140,13 +137,13 @@ describe("LeagueDetailSheet where a sync can help", () => {
     const html = render("no-projection");
     expect(html).toContain("Not calculated yet</span>");
     expect(html).toContain("Sync stub");
-    expect(html).toContain("calculates this league for the first time");
+    expect(html).toContain("while we calculate it");
   });
 
   it("offers Sync when our copy has no team of the reader's", () => {
     const html = render("no-team");
     expect(html).toContain("Sync it if you joined after our last update.");
     expect(html).toContain("Sync stub");
-    expect(html).not.toContain("for the first time");
+    expect(html).not.toContain("while we calculate it");
   });
 });

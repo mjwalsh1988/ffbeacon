@@ -928,8 +928,8 @@ function DesktopPublicList({
         role="list"
         aria-label={
           lookedUpUsername
-            ? `Sleeper leagues of @${lookedUpUsername}. Each row gives the league name, its Sleeper status, team count, and how their roster is doing.`
-            : "Your Sleeper leagues. Each row gives the league name, its Sleeper status, team count, and how your own roster is doing."
+            ? `Sleeper leagues of @${lookedUpUsername}`
+            : "Your Sleeper leagues"
         }
         className="divide-y divide-line-soft"
       >
@@ -1076,8 +1076,8 @@ function MobilePublicList({
         role="list"
         aria-label={
           lookedUpUsername
-            ? `Sleeper leagues of @${lookedUpUsername}. Each row gives the league and how their roster is doing. Tap any row for that league's status and full details.`
-            : "Your Sleeper leagues. Each row gives the league and how your own roster is doing. Tap any row for that league's status and full details."
+            ? `Sleeper leagues of @${lookedUpUsername}`
+            : "Your Sleeper leagues"
         }
         className="divide-y divide-line-soft"
       >
@@ -1324,7 +1324,7 @@ function MobileDashboardCards({
   return (
     <ul
       role="list"
-      aria-label="Your saved Sleeper leagues. Tap any card for that league's details."
+      aria-label="Your saved Sleeper leagues"
       className="ss-rule-section md:hidden"
     >
       {leagues.map((league) => {

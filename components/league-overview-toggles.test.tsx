@@ -90,6 +90,15 @@ describe("PicksToggle", () => {
     expect(textOf(view.one(status, "status"))).toBe("Loading values without draft picks.");
   });
 
+  it("has one short name in both states, with the switch role carrying the state", () => {
+    for (const includePicks of [true, false]) {
+      const view = renderInteractive(<PicksToggle includePicks={includePicks} />);
+      const control = view.one(byId("picks-toggle"), "switch");
+      expect(control.props["aria-label"]).toBe("Include draft picks in power rankings");
+      expect(control.props["aria-checked"]).toBe(includePicks);
+    }
+  });
+
   it("turns picks back on", () => {
     search = "picks=off";
     window.location.search = "?picks=off";

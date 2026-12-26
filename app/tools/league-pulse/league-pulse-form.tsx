@@ -114,8 +114,7 @@ export function LeaguePulseForm({
       )}
 
       <p id="league-pulse-help" className="mt-4 text-sm text-ink-muted">
-        Looking up a username never saves it. All requests hit the Sleeper API
-        directly.
+        Looking up a username does not save it.
       </p>
     </form>
   );

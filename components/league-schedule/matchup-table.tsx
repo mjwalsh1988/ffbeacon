@@ -180,10 +180,13 @@ export function MatchupTable({
   view,
   onOpenPlayer,
   opponentChopped = false,
+  playoffs,
 }: {
   view: MatchupView;
   /** The one lineup shown is alone because the other side was chopped. */
   opponentChopped?: boolean;
+  /** A playoff week, where a team alone is not down to an odd number of teams. */
+  playoffs: boolean;
   /**
    * Optional. Supply it to own the detail dialog in the parent (useful when a
    * page wants the dialog outside the scroll container). Left off, this
@@ -240,9 +243,9 @@ export function MatchupTable({
     <>
       {away === null && !opponentChopped && (
         <p className="mb-3 text-sm leading-relaxed text-ink-muted">
-          {home.teamName} has no opponent in week {week}. This league has an odd number of
-          teams, so one roster sits out each week. The lineup below is the one that is
-          set, and it scores nothing against nobody.
+          {home.teamName} has no opponent in week {week}.
+          {!playoffs &&
+            " One team sits out each week because this league has an odd number of teams."}
         </p>
       )}
 

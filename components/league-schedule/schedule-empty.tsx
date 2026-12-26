@@ -53,13 +53,8 @@ export function ScheduleEmpty({
         icon={<CalendarOff aria-hidden="true" className="h-5 w-5" />}
       >
         <p>
-          Sleeper publishes a whole season the moment a league is created for it, all
-          eighteen weeks at once, which is why an empty slate almost never means "not yet
-          scheduled". It means this league has not been created for {seasonLabel} yet.
-        </p>
-        <p>
-          Once the commissioner rolls the league over, every week appears together and this
-          page fills in on the next load.
+          Sleeper has not posted this league&apos;s{" "}
+          {season === null ? "" : `${season} `}games yet. They appear here once it does.
         </p>
       </EmptyPanel>
     );
@@ -102,16 +97,8 @@ export function ScheduleEmpty({
         icon={<CalendarClock aria-hidden="true" className="h-5 w-5" />}
       >
         <p>
-          The schedule itself comes straight from Sleeper, so who plays whom and what has
-          already been scored are both accurate. Projected totals, win probability and
-          strength of schedule come from Power Pulse, and it has not produced a row for this
-          league yet.
-        </p>
-        <p>
-          Power Pulse needs a drafted roster and a published slate before it will score
-          anything, and it refuses to score a week it could not fetch rather than guess.
-          Reload after the next sync and the projections appear alongside what is already
-          here.
+          Projected points, win chances and strength of schedule are not ready yet. They
+          need a finished draft and a posted schedule. Reload after the next sync.
         </p>
       </EmptyPanel>
     );

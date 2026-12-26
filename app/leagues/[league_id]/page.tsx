@@ -1661,13 +1661,10 @@ async function PowerRankingsSection({
           <caption className="sr-only">
             League power rankings, ordered by{" "}
             {effectiveMode === "pulse" ? "Power Pulse" : "team value"}. Columns:
-            rank, team, Power Pulse score, title and playoff odds (or seed and
-            result once the playoffs start), whether the team is competing,
-            mid-table, or rebuilding, positional rank (QB, RB, WR, TE
-            {includePicks ? ", Picks" : ""}), then total team value
-            {includePicks ? "" : " counting players only"} with its league rank.
-            Top three for each position column are highlighted cyan; bottom three
-            are highlighted purple.
+            rank, team, Power Pulse score, title and playoff odds or playoff
+            result, outlook, position ranks{includePicks ? ", Picks" : ""}, and
+            team value{includePicks ? "" : " counting players only"}. The top
+            three and bottom three at each position are marked.
           </caption>
           <thead className="bg-ground text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             <tr>

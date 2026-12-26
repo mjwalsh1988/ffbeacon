@@ -217,17 +217,13 @@ export function LeagueDetailSheet({
             {draftRoom
               ? "Opens this league's draft room."
               : calculated
-              ? "Opens the deep view, including rosters, transactions, and power rankings."
-              : "Opens the deep view and calculates this league for the first time."}
+              ? "Rosters, transactions and power rankings."
+              : "The first open takes a little longer while we calculate it."}
           </p>
           <LeagueOpenLink
             href={href}
             ariaLabel={
-              draftRoom
-                ? `Open ${league.name} draft room`
-                : calculated
-                ? `Open ${league.name} deep view`
-                : `Open ${league.name} deep view, which calculates this league for the first time`
+              draftRoom ? `Open draft room, ${league.name}` : `Open league, ${league.name}`
             }
             className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 bg-violet px-4 py-3 text-sm font-semibold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >

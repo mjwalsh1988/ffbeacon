@@ -57,11 +57,7 @@ export function PicksToggle({ includePicks }: { includePicks: boolean }) {
         onClick={toggle}
         aria-busy={working || undefined}
         aria-disabled={working || undefined}
-        aria-label={
-          shown
-            ? "Include draft picks in power rankings is on. Team totals and rankings count draft pick values. Activate to rank by players only, excluding draft picks."
-            : "Include draft picks in power rankings is off. Team totals and rankings count players only. Activate to include draft pick values."
-        }
+        aria-label="Include draft picks in power rankings"
         className="ss-seg w-full gap-2 px-2 text-[13px] aria-disabled:opacity-70 sm:inline-flex sm:w-auto sm:justify-start sm:gap-2.5 sm:px-3 sm:text-[15px]"
       >
         <span
