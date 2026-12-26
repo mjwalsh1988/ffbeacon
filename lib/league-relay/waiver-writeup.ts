@@ -566,6 +566,18 @@ export interface WaiverDigestInput {
   showNumbers: boolean;
   url: string | null;
   seedKey: string;
+  /**
+   * Set when the list is too long for one message. `moves` is still the whole
+   * run; this part lists only its own. Standouts and FAAB figures describe the
+   * whole run and go on the last part.
+   */
+  part?: { number: number; total: number; moves: WaiverMove[] };
+  /**
+   * True when an earlier digest already listed other moves of this run. The
+   * message then does not claim to be the whole board, and leaves out the
+   * standouts and FAAB figures, which would describe only what is left.
+   */
+  leftover?: boolean;
 }
 
 const BUSY_OPENERS: Line[] = [
@@ -626,9 +638,8 @@ function digestLine(
  *
  * NOTHING IS EVER DROPPED FROM THE LIST. The digest exists because eleven
  * separate messages is a wall; a digest that then said "and three more" would
- * have all of the wall's uselessness and none of its completeness. If the list
- * genuinely cannot fit Discord's limits the renderer refuses the whole message
- * and the ledger records why, which is the honest failure.
+ * have all of the wall's uselessness and none of its completeness. A list too
+ * long for one message is sent as numbered parts (see relay.ts digestParts).
  */
 export function buildWaiverDigest(input: WaiverDigestInput): Writeup | null {
   if (input.moves.length === 0) return null;
@@ -649,10 +660,21 @@ export function buildWaiverDigest(input: WaiverDigestInput): Writeup | null {
     teams === 1
       ? `every one of them from ${input.moves[0].team.name}`
       : `across ${teams} teams`;
-  const intro = `${opener} ${count} ${noun} went through${week}, ${spread}. Too many to write up one at a time, so here is the whole board.`;
+  const part = input.part;
+  const board = part ? `the whole board in ${part.total} parts` : "the whole board";
+  const more = `more ${noun} from the same run${week}${teams === 1 ? `, ${spread}` : ""}.`;
+  const partOf = part && part.number > 1 ? `Part ${part.number} of ${part.total}` : null;
+  const intro = input.leftover
+    ? partOf
+      ? `${partOf}: ${more}`
+      : `More ${more.slice("more ".length)}`
+    : partOf
+      ? `${partOf} of the board: ${more}`
+      : `${opener} ${count} ${noun} went through${week}, ${spread}. Too many to write up one at a time, so here is ${board}.`;
+  const summed = (!part || part.number === part.total) && !input.leftover;
 
   /* ---------------------------------------------------------------- list */
-  const list = input.moves
+  const list = (part?.moves ?? input.moves)
     .map((m) => digestLine(voice, m, input.faabBudget, teams > 1))
     .join("\n");
 
@@ -771,11 +793,11 @@ export function buildWaiverDigest(input: WaiverDigestInput): Writeup | null {
     );
   }
 
-  const standouts = notes.join(" ");
+  const standouts = summed ? notes.join(" ") : "";
 
   /* -------------------------------------------------------------- fields */
   const fields: WriteupField[] = [];
-  if (input.showNumbers && bids.length > 0) {
+  if (summed && input.showNumbers && bids.length > 0) {
     const total = bids.reduce((sum, m) => sum + (m.faabSpent ?? 0), 0);
     const rows = [`Spent this run: ${total} across ${bids.length} winning bids`];
     if (input.faabMedian !== null) rows.push(`League median bid: ${input.faabMedian}`);
@@ -783,7 +805,8 @@ export function buildWaiverDigest(input: WaiverDigestInput): Writeup | null {
   }
 
   const weekLabel = input.week ? `Week ${input.week}` : `${input.league.season}`;
-  const title = `${isWaiver ? "Waivers" : "Free agents"}: ${count} moves (${weekLabel})`.slice(
+  const partLabel = part ? `, part ${part.number} of ${part.total}` : "";
+  const title = `${isWaiver ? "Waivers" : "Free agents"}: ${count} ${input.leftover ? "more moves" : "moves"} (${weekLabel})${partLabel}`.slice(
     0,
     256,
   );

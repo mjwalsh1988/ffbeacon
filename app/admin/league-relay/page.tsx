@@ -5,6 +5,8 @@ import { formatEastern, formatRelative } from "@/lib/datetime";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { loadLeagueRelaySettings } from "@/lib/league-relay/settings";
 import { RELAY_MESSAGE_LABEL } from "@/lib/league-relay/default-settings";
+import { mayHaveArrived } from "@/lib/league-relay/delivery";
+import { RetryPostButton } from "./retry-post-button";
 import {
   RelaySettingsManager,
   type WebhookOption,
@@ -146,6 +148,11 @@ export default async function LeagueRelayPage() {
           the reason is next to it. The exact text sent is kept on each row, so a complaint
           about a writeup can be answered with what was actually said.
         </p>
+        <p className="max-w-3xl text-sm text-ink-muted">
+          Allow retry removes a failed row so that a later run can send the message again.
+          A trade or claim is only sent while it is inside the age window, and a preview or
+          recap only inside its scheduled window.
+        </p>
         {posts.length === 0 ? (
           <p className="text-sm text-ink-muted border-t border-line-soft pt-4">
             Nothing yet.
@@ -178,25 +185,36 @@ export default async function LeagueRelayPage() {
               <tbody>
                 {posts.map((post) => {
                   const payload = post.payload as { title?: string } | null;
+                  const type =
+                    RELAY_MESSAGE_LABEL[
+                      post.message_type as keyof typeof RELAY_MESSAGE_LABEL
+                    ] ?? post.message_type;
+                  const league = leagueNames.get(post.league_id) ?? "Removed league";
                   return (
                     <tr key={post.id} className="align-top">
                       <td className="text-xs text-ink-subtle">
                         {formatRelative(post.posted_at ?? post.created_at)}
                       </td>
                       <td className="text-xs text-ink-muted">
-                        {leagueNames.get(post.league_id) ?? "Removed league"}
+                        {league}
                       </td>
                       <td className="text-xs text-ink-muted">
-                        {RELAY_MESSAGE_LABEL[
-                          post.message_type as keyof typeof RELAY_MESSAGE_LABEL
-                        ] ?? post.message_type}
+                        {type}
                         {post.week ? ` (wk ${post.week})` : ""}
                       </td>
                       <td className="text-xs">
                         <StatusBadge status={post.status} />
                       </td>
                       <td className="text-xs text-ink-muted">
-                        {payload?.title ?? post.error ?? "No message was built."}
+                        <p>{payload?.title ?? "No message was built."}</p>
+                        {post.error && <p className="mt-1 break-words">{post.error}</p>}
+                        {post.status === "error" && (
+                          <RetryPostButton
+                            postId={post.id}
+                            label={`${type}, ${league}, ${payload?.title ?? "no message built"}`}
+                            mayHaveArrived={mayHaveArrived(post.error)}
+                          />
+                        )}
                       </td>
                     </tr>
                   );

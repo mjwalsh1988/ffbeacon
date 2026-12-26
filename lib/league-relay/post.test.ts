@@ -12,6 +12,7 @@ import { postWebhookMessage } from "@/lib/discord";
 import { claimAndSend, readRetryAllowed, releaseStaleClaims, STALE_CLAIM_MS } from "./post";
 import { SignalCheckError } from "@/lib/signal-check/errors";
 import { renderWriteup } from "./render";
+import { mayHaveArrived, UNCONFIRMED_SEND } from "./delivery";
 
 type Op = { op: string; payload?: unknown; filters: Array<[string, unknown[]]> };
 
@@ -245,5 +246,72 @@ describe("releaseStaleClaims", () => {
       throw new Error("down");
     });
     await expect(releaseStaleClaims(admin)).resolves.toEqual({ released: 0, closed: 0 });
+  });
+});
+
+describe("claimAndSend when Discord says to slow down", () => {
+  const tooMany = (retryAfterMs: number) =>
+    ({ ok: false, status: 429, retryAfterMs, error: "Discord post 429" }) as const;
+  const updates = (ops: Op[], status: string) =>
+    ops.filter(
+      (o) => o.op === "league_relay_posts.update" && (o.payload as { status?: string }).status === status,
+    );
+
+  it("waits a short time once and posts", async () => {
+    vi.mocked(postWebhookMessage)
+      .mockResolvedValueOnce(tooMany(5))
+      .mockResolvedValueOnce({ ok: true, id: "msg", channelId: "ch" } as never);
+    const { admin } = fakeAdmin(baseRespond(1));
+    expect((await claimAndSend(admin, params)).status).toBe("posted");
+    expect(postWebhookMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives the claim back on a long wait, payload and lease included", async () => {
+    vi.mocked(postWebhookMessage).mockResolvedValueOnce(tooMany(60_000));
+    const { admin, ops } = fakeAdmin(baseRespond(1));
+    const out = await claimAndSend(admin, { ...params, retryReadFailure: true });
+    expect(out.status).toBe("retry");
+    const del = ops.find((o) => o.op === "league_relay_posts.delete")!;
+    expect(del.filters).toContainEqual(["eq", ["status", "claimed"]]);
+    expect(del.filters.some(([k]) => k === "is")).toBe(false);
+    expect(updates(ops, "error")).toHaveLength(0);
+  });
+
+  it("closes it as error when no later run could send it", async () => {
+    vi.mocked(postWebhookMessage).mockResolvedValueOnce(tooMany(60_000));
+    const { admin, ops } = fakeAdmin(baseRespond(1));
+    expect((await claimAndSend(admin, params)).status).toBe("error");
+    expect(ops.some((o) => o.op === "league_relay_posts.delete")).toBe(false);
+  });
+
+  it("never gives the claim back for the poll, since the writeup is already posted", async () => {
+    vi.mocked(renderWriteup).mockReturnValueOnce({
+      message: { content: "story" },
+      pollMessage: { content: "" },
+      dropped: [],
+    } as never);
+    vi.mocked(postWebhookMessage)
+      .mockResolvedValueOnce({ ok: true, id: "msg", channelId: "ch" } as never)
+      .mockResolvedValueOnce(tooMany(60_000));
+    const { admin, ops } = fakeAdmin(baseRespond(1));
+    const out = await claimAndSend(admin, { ...params, retryReadFailure: true });
+    expect(out.status).toBe("posted");
+    expect(ops.some((o) => o.op === "league_relay_posts.delete")).toBe(false);
+  });
+
+  it("says a send with no answer may have arrived, and does not retry it", async () => {
+    vi.mocked(postWebhookMessage).mockResolvedValueOnce({
+      ok: false,
+      status: 0,
+      retryAfterMs: null,
+      error: "timeout",
+    });
+    const { admin, ops } = fakeAdmin(baseRespond(1));
+    const out = await claimAndSend(admin, { ...params, retryReadFailure: true });
+    expect(out.status).toBe("error");
+    const error = (updates(ops, "error")[0].payload as { error: string }).error;
+    expect(mayHaveArrived(error)).toBe(true);
+    expect(mayHaveArrived("Discord post 400")).toBe(false);
+    expect(mayHaveArrived(UNCONFIRMED_SEND)).toBe(true);
   });
 });

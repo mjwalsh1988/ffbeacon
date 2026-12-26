@@ -66,6 +66,12 @@ export async function GET(req: Request) {
         discordEnabled: settings.discord.enabled,
         post,
         ingest,
+        // What the job recorder emails about.
+        failedSteps: [
+          ...(post.status === "error" ? [`post: ${post.reason}`] : []),
+          ...(post.status === "posted" && post.warning ? [`post: ${post.warning}`] : []),
+          ...ingest.failures.map((f) => `ingest: ${f}`),
+        ],
         // A tick that neither posted nor ingested is the normal case, and
         // saying so plainly is what stops the admin panel's run log from
         // reading like a string of failures.

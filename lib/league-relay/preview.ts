@@ -9,14 +9,13 @@ import {
   buildTradeFor,
   buildWaiverFor,
   dedupeKeyFor,
+  digestParts,
   gatherLeagueFacts,
   loadWireFacts,
-  toWaiverMove,
   type TxParams,
   type TxRow,
 } from "./relay";
-import { buildWaiverDigest } from "./waiver-writeup";
-import { groupIntoRuns, runDigestKey, runIsDigest } from "./waiver-run";
+import { groupIntoRuns, runIsDigest } from "./waiver-run";
 import { PROCESSED_ORDER, processedAt } from "./processed-time";
 import { buildMatchupPreview, buildMatchupRecap } from "./matchup-writeup";
 import { orderRecaps, pickMatchups, recapKeyPart } from "./select-matchup";
@@ -101,7 +100,7 @@ export async function previewRelayMessages(
       ...(wantTrade ? ["trade"] : []),
       ...(wantWaiver ? ["waiver", "free_agent"] : []),
     ];
-    const { data: rows } = await admin
+    const { data: rows, error } = await admin
       .from("league_transactions")
       .select(
         "id, sleeper_transaction_id, type, status, week, season, adds, drops, draft_picks, waiver_budget, roster_ids, metadata, created_at_sleeper",
@@ -118,6 +117,7 @@ export async function previewRelayMessages(
       // quiet run that gets reviews and the busy one that gets a digest. One
       // indexed read either way.
       .limit(200);
+    if (error) throw new Error(`league_transactions read: ${error.message}`);
 
     const all = (rows ?? []) as unknown as TxRow[];
     const trades = all.filter((t) => t.type === "trade").slice(0, perType);
@@ -199,11 +199,8 @@ export async function previewRelayMessages(
     if (waivers.length > 0) {
       // The same reads the live tick makes, through the same function, so the
       // preview and the channel judge a claim against the same roster facts.
-      const { players, faabMedian, faabBudget, fitContext } = await loadWireFacts(
-        admin,
-        txParams,
-        waivers,
-      );
+      const facts = await loadWireFacts(admin, txParams, waivers);
+      const { players, faabMedian, faabBudget, fitContext } = facts;
 
       // Each run takes the shape the live path would give it: reviews when it
       // is quiet, one digest when it is busy.
@@ -213,32 +210,22 @@ export async function previewRelayMessages(
           .filter((t): t is TxRow => Boolean(t));
 
         if (runIsDigest(run, settings.waivers.digest_threshold)) {
-          const dedupeKey = runDigestKey(league.id, run);
-          const writeup = buildWaiverDigest({
-            league,
-            moves: rows
-              .map((tx) => toWaiverMove(txParams, tx, players, fitContext))
-              .filter((m): m is NonNullable<typeof m> => m !== null),
-            kind: run.type,
-            week: run.week,
-            faabBudget,
-            faabMedian,
-            snark: settings.voice.snark,
-            showNumbers: settings.voice.show_numbers,
-            url,
-            seedKey: dedupeKey,
-          });
-          const text = writeup ? renderPlainText(writeup) : null;
-          if (text) {
+          // Every part, as the channel would get them.
+          const parts = digestParts(txParams, run, rows, facts);
+          parts.forEach((part, i) => {
+            const writeup = part.build();
+            const text = writeup ? renderPlainText(writeup) : null;
+            if (!text) return;
+            const which = parts.length > 1 ? `Part ${i + 1} of ${parts.length}. ` : "";
             messages.push({
               type: "waiver",
-              dedupeKey,
+              dedupeKey: part.key,
               text,
-              note: `A run of ${run.moves.length} ${
+              note: `${which}A run of ${run.moves.length} ${
                 run.type === "waiver" ? "waiver claims" : "free agent moves"
-              }, over the digest threshold of ${settings.waivers.digest_threshold}, so it becomes one message.`,
+              }, over the digest threshold of ${settings.waivers.digest_threshold}, so it becomes a digest.`,
             });
-          }
+          });
           continue;
         }
 

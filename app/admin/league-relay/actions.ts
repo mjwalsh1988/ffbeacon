@@ -13,6 +13,7 @@ import {
 import { previewRelayMessages, type PreviewResult } from "@/lib/league-relay/preview";
 import { runLeagueRelay, type RelayRunResult } from "@/lib/league-relay/relay";
 import type { RelayMessageType } from "@/lib/league-relay/default-settings";
+import { coveredByDigestNote } from "@/lib/league-relay/delivery";
 
 const ADMIN_PATH = "/admin/league-relay";
 
@@ -257,6 +258,54 @@ export async function rewindWatermarkAction(
   return {
     ok: true,
     message: `Watermark moved back ${bounded} hours. The settings age cap still applies on top of it.`,
+  };
+}
+
+/**
+ * Delete a failed message's ledger row, so a later run can send it again.
+ *
+ * Only a failed row: deleting a posted or claimed one would post it twice. A
+ * digest also marked its moves as covered, and those rows go first, or the
+ * retried run would find no moves. Whether it is sent still depends on the
+ * age window for moves and on the scheduled window for previews and recaps.
+ */
+export async function retryRelayPostAction(postId: string): Promise<ActionResult> {
+  await requireAdmin(ADMIN_PATH);
+  if (!/^[0-9a-f-]{36}$/i.test(postId)) return { ok: false, error: "Not a message id." };
+
+  const admin = createAdminClient();
+  const { data: post, error: readError } = await admin
+    .from("league_relay_posts")
+    .select("id, league_id, dedupe_key, status")
+    .eq("id", postId)
+    .maybeSingle();
+  if (readError) return { ok: false, error: readError.message };
+  if (!post || post.status !== "error") {
+    return { ok: false, error: "Only a failed message can be retried. Reload the page." };
+  }
+
+  if (post.dedupe_key.includes("-digest:")) {
+    const { error } = await admin
+      .from("league_relay_posts")
+      .delete()
+      .eq("league_id", post.league_id)
+      .eq("status", "skipped")
+      .eq("error", coveredByDigestNote(post.dedupe_key));
+    if (error) return { ok: false, error: error.message };
+  }
+
+  const { error } = await admin
+    .from("league_relay_posts")
+    .delete()
+    .eq("id", post.id)
+    .eq("status", "error");
+  if (error) return { ok: false, error: error.message };
+
+  // No revalidatePath: the row would leave the table and take the announced
+  // result with it.
+  return {
+    ok: true,
+    message: "Retry allowed. The next run sends it if it is still inside its window.",
   };
 }
 

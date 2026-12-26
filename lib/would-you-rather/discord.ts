@@ -257,11 +257,13 @@ export function buildPollMessage(
 const WEBHOOK_URL = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\//;
 
 async function loadWebhookUrl(admin: Client, webhookId: string): Promise<string | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("discord_webhooks")
     .select("url, is_active")
     .eq("id", webhookId)
     .maybeSingle();
+  // A failed read is not a webhook that is missing or off.
+  if (error) throw new Error(`discord_webhooks read: ${error.message}`);
   if (!data || !data.is_active) return null;
   const url = data.url.trim();
   if (!WEBHOOK_URL.test(url)) {
@@ -283,6 +285,8 @@ export type PostOutcome =
       tradeId: string;
       slotKey: string;
       messageId: string | null;
+      /** The poll went out and something about recording it did not. */
+      warning?: string;
     }
   | { status: "error"; reason: string; route: RouteSummary | null };
 
@@ -469,18 +473,40 @@ export async function postScheduledPoll(
       poll: { ...message.poll!, durationHours: cfg.poll_hours },
     });
 
+    const tradeId = loaded.pool.id;
+    // A poll that is, or may be, in the channel without an id to read it back by
+    // holds its trade out of both passes of the picker for good.
+    const holdTrade = (unreadable: boolean) =>
+      writeWithOneRetry("the trade", () =>
+        admin
+          .from("would_you_rather_trades")
+          .update({
+            discord_posted_at: now.toISOString(),
+            ...(unreadable ? { discord_identity_gap: true } : {}),
+          })
+          .eq("id", tradeId),
+      );
+
     if (!sent.ok) {
+      // Status 0 is no answer at all: a timeout can follow a delivered poll.
+      const reason =
+        sent.status === 0
+          ? `No answer from Discord, so the poll may have arrived (${sent.error}). The trade will not be posted again.`
+          : sent.error;
       // The claim row stays, marked failed. Keeping it is what stops the next
       // tick inside the same hour from hammering a Discord that is already
       // rejecting us, and it leaves the failure visible in the admin panel.
       await admin
         .from("would_you_rather_discord_polls")
-        .update({ status: "error", error: sent.error.slice(0, 500) })
+        .update({ status: "error", error: reason.slice(0, 500) })
         .eq("id", claimed.id);
-      return { status: "error", reason: sent.error, route };
+      const holdError = sent.status === 0 ? await holdTrade(true) : null;
+      return { status: "error", reason: holdError ? `${reason} ${holdError}` : reason, route };
     }
 
-    await Promise.all([
+    // The poll row first: without its message id the votes can never be read,
+    // so the trade must then never be posted again.
+    const pollError = await writeWithOneRetry("the poll", () =>
       admin
         .from("would_you_rather_discord_polls")
         .update({
@@ -495,18 +521,21 @@ export async function postScheduledPoll(
           answer_id_b: sent.pollAnswerIds?.[1] ?? null,
         })
         .eq("id", claimed.id),
-      admin
-        .from("would_you_rather_trades")
-        .update({ discord_posted_at: now.toISOString() })
-        .eq("id", loaded.pool.id),
-    ]);
+    );
+    const failedWrites = [pollError, await holdTrade(!sent.id || pollError !== null)].filter(
+      (e): e is string => e !== null,
+    );
+    // So the row can be repaired by hand.
+    if (pollError && sent.id) failedWrites.push(`The Discord message id is ${sent.id}.`);
+    if (!sent.id) failedWrites.push("Discord returned no message id, so its votes cannot be read.");
 
     return {
       status: "posted",
       route,
-      tradeId: loaded.pool.id,
+      tradeId,
       slotKey: slot.key,
       messageId: sent.id,
+      ...(failedWrites.length > 0 ? { warning: failedWrites.join(" ") } : {}),
     };
   } catch (err) {
     return {
@@ -515,6 +544,24 @@ export async function postScheduledPoll(
       route: null,
     };
   }
+}
+
+/**
+ * A write that records a poll Discord already has. Tried twice, then logged.
+ * Returns what went wrong, or null.
+ */
+async function writeWithOneRetry(
+  what: string,
+  write: () => PromiseLike<{ error: { message: string } | null }>,
+): Promise<string | null> {
+  let message = "";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { error } = await write();
+    if (!error) return null;
+    message = error.message;
+  }
+  console.error(`[would-you-rather] could not record ${what} after a send: ${message}`);
+  return `Could not record ${what} after the send: ${message}.`;
 }
 
 /**
@@ -556,9 +603,10 @@ async function pickTradeForPoll(
     .eq("status", "active")
     .is("discord_posted_at", null);
   if (categories) freshQuery = freshQuery.in("league_category", categories);
-  const { data: fresh } = await freshQuery
+  const { data: fresh, error: freshError } = await freshQuery
     .order("added_at", { ascending: false })
     .limit(PICK_WINDOW);
+  if (freshError) throw new Error(`would_you_rather_trades read: ${freshError.message}`);
 
   const rows = (fresh ?? []).filter((r) => !exclude.has(r.id));
   if (rows.length > 0) {
@@ -577,9 +625,10 @@ async function pickTradeForPoll(
     .eq("discord_identity_gap", false)
     .not("discord_posted_at", "is", null);
   if (categories) againQuery = againQuery.in("league_category", categories);
-  const { data: again } = await againQuery
+  const { data: again, error: againError } = await againQuery
     .order("discord_posted_at", { ascending: true })
     .limit(PICK_WINDOW);
+  if (againError) throw new Error(`would_you_rather_trades read: ${againError.message}`);
 
   const seen = (again ?? []).filter((r) => !exclude.has(r.id));
   if (seen.length === 0) return null;
@@ -602,6 +651,11 @@ export interface IngestOutcome {
   /** Polls that are closed but whose numbers Discord has not sealed yet. */
   waiting: number;
   errors: string[];
+  /**
+   * The errors that are failures. The rest of `errors` are expected fallbacks:
+   * no bot token, an unreadable voter list, a webhook switched off.
+   */
+  failures: string[];
 }
 
 /**
@@ -638,6 +692,11 @@ export async function ingestClosedPolls(
     abandoned: 0,
     waiting: 0,
     errors: [],
+    failures: [],
+  };
+  const fail = (message: string) => {
+    outcome.errors.push(message);
+    outcome.failures.push(message);
   };
   const webhookCache = new Map<string, string | null>();
 
@@ -645,14 +704,14 @@ export async function ingestClosedPolls(
     const { data: pending, error } = await admin
       .from("would_you_rather_discord_polls")
       .select(
-        "id, trade_id, webhook_id, discord_message_id, discord_channel_id, answer_id_a, answer_id_b, closes_at",
+        "id, trade_id, webhook_id, discord_message_id, discord_channel_id, answer_id_a, answer_id_b, closes_at, error",
       )
       .is("results_ingested_at", null)
       .lte("closes_at", now.toISOString())
       .order("closes_at", { ascending: true })
       .limit(25);
     if (error) {
-      outcome.errors.push(error.message);
+      fail(error.message);
       return outcome;
     }
 
@@ -685,7 +744,8 @@ export async function ingestClosedPolls(
         // 'error' here is load-bearing: it is what says the message never
         // landed. Correct, because nobody saw this one.
         await closeOutPoll(admin, poll.id, 0, 0, now, {
-          note: "No Discord message id was recorded.",
+          // The send's own reason is kept when there is one.
+          note: poll.error ?? "No Discord message id was recorded.",
           reachedDiscord: false,
           votersResolved: false,
           raw: null,
@@ -699,7 +759,13 @@ export async function ingestClosedPolls(
         continue;
       }
       if (!webhookCache.has(webhookId)) {
-        webhookCache.set(webhookId, await loadWebhookUrl(admin, webhookId));
+        try {
+          webhookCache.set(webhookId, await loadWebhookUrl(admin, webhookId));
+        } catch (err) {
+          // Not cached, so the next poll asks again.
+          fail(err instanceof Error ? err.message : "Webhook read failed.");
+          continue;
+        }
       }
       const webhookUrl = webhookCache.get(webhookId) ?? null;
       if (!webhookUrl) {
@@ -733,7 +799,7 @@ export async function ingestClosedPolls(
         // next hourly sweep tries again, exactly as Power Pulse refuses to
         // conclude anything from a failed Sleeper call. `giveUpAt` below is
         // what stops that retry running forever.
-        outcome.errors.push(fetched.error);
+        fail(fetched.error);
         continue;
       }
       if (!fetched.poll) {
@@ -809,7 +875,7 @@ export async function ingestClosedPolls(
             : recorded.reason;
           await removePollVoterRows(admin, poll.id);
           await notePollFallback(admin, poll.id, reason);
-          outcome.errors.push(reason);
+          fail(reason);
           await markIdentityGap(admin, poll.trade_id);
           outcome.votesAdded += totalA + totalB;
         }
@@ -824,12 +890,12 @@ export async function ingestClosedPolls(
       } catch (err) {
         // The poll is already closed out; the next recompute for this trade
         // rebuilds the tally from scratch, so the sweep carries on.
-        outcome.errors.push(err instanceof Error ? err.message : "Tally recompute failed.");
+        fail(err instanceof Error ? err.message : "Tally recompute failed.");
       }
       outcome.ingested += 1;
     }
   } catch (err) {
-    outcome.errors.push(err instanceof Error ? err.message : "Poll ingestion failed.");
+    fail(err instanceof Error ? err.message : "Poll ingestion failed.");
   }
 
   return outcome;

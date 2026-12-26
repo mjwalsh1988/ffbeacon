@@ -2,7 +2,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import type { SleeperLeague } from "@/lib/sleeper";
+import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { getActiveFormats, getAvailableSources } from "@/lib/source";
 import type { ScoringSettings } from "@/lib/league-scoring";
 import { closestScoringBase } from "@/lib/league-scoring";
 import { loadAdjustedProjections, type AdjustedProjectionSummary } from "@/lib/projections/read";
@@ -29,17 +31,21 @@ type Admin = SupabaseClient<Database>;
  * with eleven waiver claims would otherwise make eleven identical roster reads.
  */
 
+// Every read here throws when it fails. An empty answer in its place is written
+// into the ledger as "nothing to say", which loses the message for good.
+
 /** The league row, in the shape every builder wants. */
 export async function loadRelayLeague(
   admin: Admin,
   leagueRowId: string,
   watermarkAt: string,
 ): Promise<RelayLeague | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("leagues")
     .select("id, sleeper_league_id, name, season, total_rosters, roster_positions, metadata")
     .eq("id", leagueRowId)
     .maybeSingle();
+  if (error) throw new Error(`league read: ${error.message}`);
   if (!data) return null;
 
   const rosterPositions = Array.isArray(data.roster_positions)
@@ -94,7 +100,7 @@ export async function loadRelayTeams(
   admin: Admin,
   leagueRowId: string,
 ): Promise<Map<number, RelayTeam>> {
-  const [{ data: rosters }, { data: users }] = await Promise.all([
+  const [{ data: rosters, error: rosterError }, { data: users, error: userError }] = await Promise.all([
     admin
       .from("rosters")
       .select("sleeper_roster_id, owner_user_id, wins, losses, ties, points_for")
@@ -104,6 +110,8 @@ export async function loadRelayTeams(
       .select("sleeper_user_id, display_name, team_name")
       .eq("league_id", leagueRowId),
   ]);
+  if (rosterError) throw new Error(`rosters read: ${rosterError.message}`);
+  if (userError) throw new Error(`league_users read: ${userError.message}`);
 
   const byUser = new Map<string, { display: string | null; team: string | null }>();
   for (const u of users ?? []) {
@@ -168,11 +176,12 @@ export async function loadPulseRanks(
   leagueRowId: string,
   season: number,
 ): Promise<Map<number, number>> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("league_power_pulse_cache")
     .select("pulse_rank, rosters!inner(sleeper_roster_id)")
     .eq("league_id", leagueRowId)
     .eq("season", season);
+  if (error) throw new Error(`power pulse ranks read: ${error.message}`);
 
   const out = new Map<number, number>();
   for (const row of data ?? []) {
@@ -187,7 +196,7 @@ export async function loadPulseRanks(
 /**
  * Everything cheap we know about a set of players, keyed by SLEEPER id.
  *
- * Three indexed reads regardless of how many players are asked for, which is
+ * Indexed reads in chunks, a handful for any number of players, which is
  * why the orchestrator collects every player across a run's transactions and
  * asks once. Per-transaction lookups would be three reads each.
  *
@@ -215,19 +224,24 @@ export async function loadWaiverPlayers(
   const out = new Map<string, WaiverPlayer>();
   if (ids.length === 0) return out;
 
-  const { data: players } = await admin
-    .from("players")
-    // `injury_status` is NOT a column on players. Sleeper's designation lives
-    // inside metadata.sleeper, which is where lib/power-pulse/load.ts reads it
-    // from too, so the two surfaces agree about who is hurt.
-    .select("id, full_name, first_name, last_name, slug, position, team, external_ids, metadata")
-    .in("external_ids->>sleeper", ids);
+  // Chunked: a busy week's moves name more players than one request URL holds.
+  const players = await fetchAllRowsInChunks("relay players", ids, (chunk, from, to) =>
+    admin
+      .from("players")
+      // `injury_status` is NOT a column on players. Sleeper's designation lives
+      // inside metadata.sleeper, which is where lib/power-pulse/load.ts reads
+      // it from too, so the two surfaces agree about who is hurt.
+      .select("id, full_name, first_name, last_name, slug, position, team, external_ids, metadata")
+      .in("external_ids->>sleeper", chunk)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   const bySleeper = new Map<
     string,
     { id: string; name: string; position: string; team: string | null; injury: string | null }
   >();
-  for (const p of players ?? []) {
+  for (const p of players) {
     const sleeperId = (p.external_ids as { sleeper?: unknown } | null)?.sleeper;
     if (typeof sleeperId !== "string") continue;
     const meta = (p.metadata as { sleeper?: Record<string, unknown> } | null)?.sleeper ?? {};
@@ -257,7 +271,7 @@ export async function loadWaiverPlayers(
     injuryByPlayer.set(p.id, p.injury);
   }
 
-  const [{ byPlayer: projByPlayer }, { data: trends }] = await Promise.all([
+  const [{ byPlayer: projByPlayer }, trends] = await Promise.all([
     fromWeek !== null && toWeek !== null && playerIds.length > 0
       ? loadAdjustedProjections({
           supabase: admin,
@@ -272,17 +286,21 @@ export async function loadWaiverPlayers(
         })
       : Promise.resolve({ byPlayer: new Map<string, AdjustedProjectionSummary>() }),
     params.formatConfigId && playerIds.length > 0
-      ? admin
-          .from("player_value_trends")
-          .select("player_id, current_value, change_30d_pct, data_points_30d")
-          .eq("format_config_id", params.formatConfigId)
-          .eq("source", params.sourceSlug ?? "")
-          .in("player_id", playerIds)
-      : Promise.resolve({ data: [] as never[] }),
+      ? fetchAllRowsInChunks("relay value trends", playerIds, (chunk, from, to) =>
+          admin
+            .from("player_value_trends")
+            .select("player_id, current_value, change_30d_pct, data_points_30d")
+            .eq("format_config_id", params.formatConfigId!)
+            .eq("source", params.sourceSlug ?? "")
+            .in("player_id", chunk)
+            .order("player_id", { ascending: true })
+            .range(from, to),
+        )
+      : Promise.resolve([]),
   ]);
 
   const trendByPlayer = new Map<string, { value: number; change: number | null }>();
-  for (const t of trends ?? []) {
+  for (const t of trends) {
     trendByPlayer.set(t.player_id, {
       value: Number(t.current_value),
       // Below the display threshold the site itself refuses to show a trend, so
@@ -454,37 +472,37 @@ export async function resolveRelayContext(
 }> {
   const sleeperLeague = (league.metadata ?? {}) as unknown as SleeperLeague;
   const keeper = Number((sleeperLeague as { settings?: { type?: unknown } })?.settings?.type) === 1;
-  try {
-    const context = await resolveLeagueContext(admin, sleeperLeague, null);
-    const isDynasty = context.derived?.league_type === "dynasty" || keeper;
-    // `coverage: "none"` is the empty variant, which carries no format at all.
-    // Narrowed rather than optional-chained so a future field on either variant
-    // cannot be read off the wrong one.
-    if (context.coverage === "none" || !context.formatConfigId) {
-      return {
-        formatConfigId: null,
-        formatDisplay: null,
-        sourceSlug: context.sourceSlug,
-        sourceDisplay: context.sourceDisplay,
-        isDynasty,
-      };
-    }
+  // The two reads behind the resolver answer empty when they fail, and neither
+  // table is ever empty, so empty is a failure here.
+  const [sources, formats] = await Promise.all([
+    getAvailableSources(admin),
+    getActiveFormats(admin),
+  ]);
+  if (sources.length === 0 || formats.length === 0) {
+    throw new Error("value source or format read failed");
+  }
+
+  const context = await resolveLeagueContext(admin, sleeperLeague, null);
+  const isDynasty = context.derived?.league_type === "dynasty" || keeper;
+  // `coverage: "none"` is the empty variant, which carries no format at all.
+  // Narrowed rather than optional-chained so a future field on either variant
+  // cannot be read off the wrong one.
+  if (context.coverage === "none" || !context.formatConfigId) {
     return {
-      formatConfigId: context.formatConfigId,
-      formatDisplay: context.formatDisplay,
+      formatConfigId: null,
+      formatDisplay: null,
       sourceSlug: context.sourceSlug,
       sourceDisplay: context.sourceDisplay,
       isDynasty,
     };
-  } catch {
-    return {
-      formatConfigId: null,
-      formatDisplay: null,
-      sourceSlug: null,
-      sourceDisplay: null,
-      isDynasty: keeper,
-    };
   }
+  return {
+    formatConfigId: context.formatConfigId,
+    formatDisplay: context.formatDisplay,
+    sourceSlug: context.sourceSlug,
+    sourceDisplay: context.sourceDisplay,
+    isDynasty,
+  };
 }
 
 /**
@@ -502,7 +520,7 @@ export async function loadFaabMedian(
   leagueRowId: string,
   season: number,
 ): Promise<number | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("league_transactions")
     .select("waiver_budget, metadata")
     .eq("league_id", leagueRowId)
@@ -510,6 +528,7 @@ export async function loadFaabMedian(
     .eq("type", "waiver")
     .eq("status", "complete")
     .limit(500);
+  if (error) throw new Error(`waiver bids read: ${error.message}`);
 
   const bids: number[] = [];
   for (const row of data ?? []) {

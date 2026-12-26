@@ -117,6 +117,7 @@ describe("runLeagueRelay: the time of a move", () => {
     expect(calls.filter(([name]) => name === "order").map(([, args]) => args[0])).toEqual([
       "metadata->status_updated",
       "created_at_sleeper",
+      "id",
     ]);
     expect(calls.some(([name]) => name === "gt")).toBe(false);
     expect(vi.mocked(claimAndSend)).toHaveBeenCalledTimes(1);

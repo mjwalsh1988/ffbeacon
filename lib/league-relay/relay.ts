@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
+import type { Database, Json } from "@/lib/database.types";
+import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
+import { readLastKickoffByWeek } from "@/lib/nfl-week";
 import { pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { syncLeagueMatchups, resolveCurrentWeek } from "@/lib/league-matchups";
 import { getNflState, type SleeperLeague } from "@/lib/sleeper";
@@ -30,19 +32,30 @@ import {
   claimAndSend,
   claimHour,
   readRetryAllowed,
+  releaseHour,
   releaseStaleClaims,
   type SendOutcome,
 } from "./post";
 import { buildTradeWriteup } from "./trade-writeup";
+import { renderWriteup } from "./render";
 import {
   buildWaiverDigest,
   buildWaiverWriteup,
+  type WaiverDigestInput,
   type WaiverMove,
   type WaiverPlayer,
 } from "./waiver-writeup";
-import { groupIntoRuns, runDigestKey, runIsDigest } from "./waiver-run";
+import {
+  groupIntoRuns,
+  runDigestKey,
+  runIsDigest,
+  RUN_GAP_MS,
+  type MoveRun,
+  type RunnableMove,
+} from "./waiver-run";
 import { PROCESSED_ORDER, processedAt, processedAfter } from "./processed-time";
 import { buildMatchupPreview, buildMatchupRecap } from "./matchup-writeup";
+import { coveredByDigestNote } from "./delivery";
 import { evaluateExecutedTrade } from "./trade-impact";
 import { orderRecaps, pickMatchups, recapKeyPart } from "./select-matchup";
 import type { BuildAsset } from "@/lib/trade-impact/types";
@@ -86,10 +99,21 @@ export interface RelayRunResult {
   errors: number;
   /** One line per league, for the cron log and the admin panel. */
   notes: string[];
+  /** What failed. The job recorder emails about a run that lists any. */
+  failedSteps: string[];
 }
 
 /** Bounds one run's wall clock, well under the route's maxDuration. */
 const RUN_BUDGET_MS = 240_000;
+
+/** Ledger keys per request. Each holds two ids, so a long list is a long URL. */
+const LEDGER_CHUNK = 100;
+
+/** How long after a week's last kickoff it still counts as the week just played. */
+const RECAP_MAX_AGE_MS = 6 * 24 * 3_600_000;
+
+/** The gap between two cron ticks. */
+const TICK_MS = 15 * 60_000;
 
 /** How many weeks of projections a waiver writeup averages over. */
 const WAIVER_PROJECTION_WEEKS = 3;
@@ -122,6 +146,7 @@ export async function runLeagueRelay(
     skipped: 0,
     errors: 0,
     notes: [],
+    failedSteps: [],
   };
 
   const settings = await loadLeagueRelaySettings(admin);
@@ -156,10 +181,14 @@ export async function runLeagueRelay(
 
   const { data: rows, error } = await query;
   if (error) {
-    return { ...result, ok: false, notes: [`Could not read community leagues: ${error.message}`] };
+    const reason = `Could not read community leagues: ${error.message}`;
+    return { ...result, ok: false, notes: [reason], failedSteps: [reason] };
   }
   const leagues = (rows ?? []) as CommunityRow[];
   result.leaguesConsidered = leagues.length;
+  // Webhooks Discord has told this run to slow down on. Nothing more is sent to
+  // one of them until the next run.
+  const limited = new Set<string>();
 
   for (const row of leagues) {
     if (Date.now() - startedAt > RUN_BUDGET_MS) {
@@ -167,14 +196,22 @@ export async function runLeagueRelay(
       break;
     }
     try {
-      const note = await relayOneLeague(admin, settings, row, now, opts.dryRun ?? false, result);
+      const note = await relayOneLeague(
+        admin,
+        settings,
+        row,
+        now,
+        opts.dryRun ?? false,
+        result,
+        limited,
+      );
       result.notes.push(note);
     } catch (err) {
       result.errors += 1;
       result.ok = false;
-      result.notes.push(
-        `${row.sleeper_league_id}: ${err instanceof Error ? err.message : "failed"}`,
-      );
+      const reason = `${row.sleeper_league_id}: ${err instanceof Error ? err.message : "failed"}`;
+      result.notes.push(reason);
+      result.failedSteps.push(reason);
     }
   }
 
@@ -244,6 +281,7 @@ async function relayOneLeague(
   now: Date,
   dryRun: boolean,
   result: RelayRunResult,
+  limited: Set<string>,
 ): Promise<string> {
   /* -------------------------------------------------------------- 1. sync */
   const core = await pulseLeagueCore(admin, row.sleeper_league_id, { force: true });
@@ -258,7 +296,27 @@ async function relayOneLeague(
       })
       .eq("id", row.id);
     result.errors += 1;
-    return `${row.sleeper_league_id}: sync failed (${core.error})`;
+    const reason = `${row.sleeper_league_id}: sync failed (${core.error})`;
+    result.failedSteps.push(reason);
+    return reason;
+  }
+  // Sleeper answered for the league but not for all of it, or a write failed.
+  // The stored rows are old: record it and post nothing from them this run. The
+  // next run tries again, and the watermark has not moved.
+  if (core.syncFailed) {
+    await admin
+      .from("community_leagues")
+      .update({
+        last_synced_at: now.toISOString(),
+        sync_status: "error",
+        sync_detail: core.syncFailed.slice(0, 500),
+        updated_at: now.toISOString(),
+      })
+      .eq("id", row.id);
+    result.errors += 1;
+    const reason = `${row.sleeper_league_id}: sync failed (${core.syncFailed})`;
+    result.failedSteps.push(reason);
+    return reason;
   }
   // Transactions get refreshed; every derived model keeps its own TTL gate.
   await pulseLeagueDerived(admin, core.leagueRowId, { force: false, resynced: true });
@@ -277,7 +335,10 @@ async function relayOneLeague(
   /* ------------------------------------------------------------- 2. facts */
   const facts = await gatherLeagueFacts(admin, core.leagueRowId, row.watermark_at);
   if (!facts) {
-    return `${row.sleeper_league_id}: the league row disappeared mid-run, or Sleeper did not say what week it is.`;
+    result.errors += 1;
+    const reason = `${row.sleeper_league_id}: the league row disappeared mid-run, or Sleeper did not say what week it is.`;
+    result.failedSteps.push(reason);
+    return reason;
   }
   const { league, teams, pulseRanks, context, sleeperLeague, playoffWeekStart, currentWeek } =
     facts;
@@ -286,23 +347,36 @@ async function relayOneLeague(
   const outcomes: SendOutcome[] = [];
   const budget = settings.sync.max_messages_per_league_per_run;
 
+  // A part that fails is reported and the rest still runs: a failed waiver read
+  // must not cost the league its recap, and the reverse.
+  const failed = (part: string, err: unknown): SendOutcome => ({
+    status: "error",
+    dedupeKey: `${part}:${league.id}`,
+    reason: err instanceof Error ? err.message : String(err),
+  });
+
   /* ------------------------------------------------- 3. transaction stream */
   if (outcomes.length < budget) {
-    const txOutcomes = await relayTransactions(admin, {
-      settings,
-      league,
-      teams,
-      pulseRanks,
-      context,
-      currentWeek,
-      playoffWeekStart,
-      sleeperLeague,
-      url,
-      now,
-      dryRun,
-      budget: budget - outcomes.length,
-    });
-    outcomes.push(...txOutcomes);
+    try {
+      const txOutcomes = await relayTransactions(admin, {
+        settings,
+        league,
+        teams,
+        pulseRanks,
+        context,
+        currentWeek,
+        playoffWeekStart,
+        sleeperLeague,
+        url,
+        now,
+        dryRun,
+        budget: budget - outcomes.length,
+        limited,
+      });
+      outcomes.push(...txOutcomes);
+    } catch (err) {
+      outcomes.push(failed("transactions", err));
+    }
   }
 
   /* ------------------------------------------------------- 4. the matchups */
@@ -313,65 +387,62 @@ async function relayOneLeague(
     settings.channels.matchup_recap.enabled && isRecapWindow(now, settings.matchups);
 
   if (wantsPreview || wantsRecap) {
-    // The schedule has to be current before either can be written, and the
-    // matchup sync is gated behind the two windows on purpose: it is a Sleeper
-    // round trip per volatile week, and the other ninety-odd ticks of the week
-    // have no use for it.
-    await syncLeagueMatchups(
-      admin,
-      league.id,
-      league.sleeperLeagueId,
-      league.season,
-      currentWeek,
-    );
-
-    const board = await loadScheduleBoard(admin, {
-      leagueRowId: league.id,
-      season: league.season,
-      playoffWeekStart,
-      currentWeek,
-    });
-
-    if (wantsPreview) {
-      outcomes.push(
-        ...(await relayPreviews(admin, {
-          settings,
-          league,
-          teams,
-          board,
-          currentWeek,
-          playoffWeekStart,
-          url,
-          dryRun,
-        })),
+    try {
+      // The schedule has to be current before either can be written, and the
+      // matchup sync is gated behind the two windows on purpose: it is a Sleeper
+      // round trip per volatile week, and the other ninety-odd ticks of the week
+      // have no use for it.
+      const synced = await syncLeagueMatchups(
+        admin,
+        league.id,
+        league.sleeperLeagueId,
+        league.season,
+        currentWeek,
       );
-    }
-    if (wantsRecap) {
-      outcomes.push(
-        ...(await relayRecaps(admin, {
-          settings,
-          league,
-          teams,
-          board,
-          currentWeek,
-          playoffWeekStart,
-          url,
-          now,
-          dryRun,
-        })),
-      );
+      // A schedule that did not sync would preview last week's slate or miss a
+      // final, so both wait for a later run.
+      if (!synced.ok) {
+        throw new Error(`matchup sync failed (${synced.error ?? "Sleeper did not answer"})`);
+      }
+
+      const board = await loadScheduleBoard(admin, {
+        leagueRowId: league.id,
+        season: league.season,
+        playoffWeekStart,
+        currentWeek,
+      });
+      const matchup: MatchupParams = {
+        settings,
+        league,
+        teams,
+        board,
+        currentWeek,
+        playoffWeekStart,
+        url,
+        now,
+        dryRun,
+        limited,
+      };
+
+      if (wantsPreview) outcomes.push(...(await relayPreviews(admin, matchup)));
+      if (wantsRecap) outcomes.push(...(await relayRecaps(admin, matchup)));
+    } catch (err) {
+      outcomes.push(failed("matchups", err));
     }
   }
 
   for (const o of outcomes) {
     if (o.status === "posted") result.posted += 1;
-    else if (o.status === "error") result.errors += 1;
     else if (o.status === "skipped") result.skipped += 1;
+    else if (o.status === "error") {
+      result.errors += 1;
+      result.failedSteps.push(`${row.sleeper_league_id}: ${o.dedupeKey}: ${o.reason}`);
+    }
   }
 
   const posted = outcomes.filter((o) => o.status === "posted").length;
   const retrying = outcomes.filter((o) => o.status === "retry").length;
-  const retryNote = retrying > 0 ? ` ${retrying} to retry after a failed read.` : "";
+  const retryNote = retrying > 0 ? ` ${retrying} to try again on a later run.` : "";
   return `${league.name}: synced, ${posted} posted, ${outcomes.length - posted} not.${retryNote}`;
 }
 
@@ -393,6 +464,24 @@ export interface TxParams {
   now: Date;
   dryRun: boolean;
   budget: number;
+  /** Webhooks told to slow down in this run. */
+  limited?: Set<string>;
+}
+
+/** Note a webhook that answered 429, so this run sends it nothing more. */
+function noteRateLimit(
+  limited: Set<string> | undefined,
+  channel: { webhook_id: string | null },
+  outcome: SendOutcome,
+): void {
+  if ("rateLimited" in outcome && outcome.rateLimited) limited?.add(channel.webhook_id ?? "");
+}
+
+function isLimited(
+  limited: Set<string> | undefined,
+  channel: { webhook_id: string | null },
+): boolean {
+  return limited?.has(channel.webhook_id ?? "") ?? false;
 }
 
 /**
@@ -417,35 +506,48 @@ async function relayTransactions(admin: Admin, p: TxParams): Promise<SendOutcome
   ).toISOString();
   const floor = ageFloor > p.league.watermarkAt ? ageFloor : p.league.watermarkAt;
 
-  const { data: rows } = await admin
-    .from("league_transactions")
-    .select(
-      "id, sleeper_transaction_id, type, status, week, season, adds, drops, draft_picks, waiver_budget, roster_ids, metadata, created_at_sleeper",
-    )
-    .eq("league_id", p.league.id)
-    .eq("season", p.league.season)
-    .in("type", types)
-    .eq("status", "complete")
-    // By when the move went through, not when it was placed or offered.
-    .or(processedAfter(floor))
-    // Oldest first, so a burst of eleven claims is written up in the order it
-    // happened across however many ticks it takes.
-    .order(PROCESSED_ORDER, { ascending: true })
-    .order("created_at_sleeper", { ascending: true })
-    .limit(50);
-
-  const pending = rows ?? [];
+  // THE WHOLE WINDOW, IN PAGES. A limit taken here, before the handled moves are
+  // removed, hides every newer move once enough handled ones are in the window.
+  // What goes out in one run is bounded by the message budget instead.
+  const pending = await fetchAllRows("relay transactions", (from, to) =>
+    admin
+      .from("league_transactions")
+      .select(
+        "id, sleeper_transaction_id, type, status, week, season, adds, drops, draft_picks, waiver_budget, roster_ids, metadata, created_at_sleeper",
+      )
+      .eq("league_id", p.league.id)
+      .eq("season", p.league.season)
+      .in("type", types)
+      .eq("status", "complete")
+      // By when the move went through, not when it was placed or offered.
+      .or(processedAfter(floor))
+      // Oldest first, so a burst of eleven claims is written up in the order it
+      // happened across however many ticks it takes. id last, so two pages
+      // never skip or repeat a move.
+      .order(PROCESSED_ORDER, { ascending: true })
+      .order("created_at_sleeper", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
   if (pending.length === 0) return [];
 
-  // Which of these have already been handled. ONE read for the batch: asking
-  // per transaction would be fifty round trips to learn there is nothing to do,
-  // which is the common case on every tick.
+  // Which of these have already been handled. Read for the batch: asking per
+  // transaction would be one round trip per move to learn there is nothing to
+  // do, which is the common case on every tick.
   const keys = pending.map((t) => dedupeKeyFor(t.type, p.league.id, t.sleeper_transaction_id));
-  const { data: existing } = await admin
-    .from("league_relay_posts")
-    .select("dedupe_key")
-    .in("dedupe_key", keys);
-  const handled = new Set((existing ?? []).map((e) => e.dedupe_key));
+  const existing = await fetchAllRowsInChunks(
+    "relay ledger",
+    keys,
+    (chunk, from, to) =>
+      admin
+        .from("league_relay_posts")
+        .select("dedupe_key")
+        .in("dedupe_key", chunk)
+        .order("id", { ascending: true })
+        .range(from, to),
+    LEDGER_CHUNK,
+  );
+  const handled = new Set(existing.map((e) => e.dedupe_key));
 
   const fresh = pending.filter(
     (t) => !handled.has(dedupeKeyFor(t.type, p.league.id, t.sleeper_transaction_id)),
@@ -455,15 +557,122 @@ async function relayTransactions(admin: Admin, p: TxParams): Promise<SendOutcome
   const outcomes: SendOutcome[] = [];
   const trades = fresh.filter((t) => t.type === "trade") as unknown as TxRow[];
   const wireMoves = fresh.filter((t) => t.type !== "trade") as unknown as TxRow[];
+  let budget = p.budget;
 
   /* ------------------------------------------------------------- the wire */
+  // Caught on its own, so a failed read for a waiver does not hold up a trade.
+  try {
+    const windowMoves = pending.filter((t) => t.type !== "trade") as unknown as TxRow[];
+    budget = await relayWire(admin, p, { fresh: wireMoves, all: windowMoves, floor }, outcomes);
+  } catch (err) {
+    budget -= outcomes.length;
+    outcomes.push({
+      status: "error",
+      dedupeKey: `waiver:${p.league.id}`,
+      reason: err instanceof Error ? err.message : String(err),
+    });
+  }
+
+  /* ----------------------------------------------------------- the trades */
+  // Trades come last only because the wire has already been grouped; they are
+  // one message each either way, and a trade is never folded into a digest.
+  for (const tx of trades) {
+    if (budget <= 0 || isLimited(p.limited, p.settings.channels.trade)) break;
+    const dedupeKey = dedupeKeyFor("trade", p.league.id, tx.sleeper_transaction_id);
+    if (p.dryRun) {
+      outcomes.push({ status: "skipped", dedupeKey, reason: "dry run" });
+      continue;
+    }
+    const outcome = await claimAndSend(admin, {
+      leagueId: p.league.id,
+      messageType: "trade",
+      dedupeKey,
+      season: tx.season,
+      week: tx.week,
+      channel: p.settings.channels.trade,
+      build: () => buildTradeFor(admin, p, tx, dedupeKey),
+      retryReadFailure: readRetryAllowed(
+        processedAt(tx),
+        p.settings.sync.max_transaction_age_hours,
+        p.now,
+      ),
+    });
+    outcomes.push(outcome);
+    noteRateLimit(p.limited, p.settings.channels.trade, outcome);
+    budget -= 1;
+  }
+
+  return outcomes;
+}
+
+/**
+ * The waiver and free agent half of the transaction stream. Pushes what it sends
+ * onto `outcomes`, and returns the budget left for trades.
+ */
+async function relayWire(
+  admin: Admin,
+  p: TxParams,
+  moves: {
+    /** The moves with no ledger row of their own. */
+    fresh: TxRow[];
+    /** Every wire move in the window, handled ones included. */
+    all: TxRow[];
+    floor: string;
+  },
+  outcomes: SendOutcome[],
+): Promise<number> {
+  let budget = p.budget;
+  if (moves.fresh.length === 0) return budget;
+  const runType = (t: TxRow) =>
+    t.type === "waiver" ? ("waiver" as const) : ("free_agent" as const);
+
+  // THE DIGESTS ON FILE FIRST. A row lists its moves, so what it covers is
+  // known however the run has changed since. A finished row's moves are marked
+  // covered. A 'claimed' row's moves may yet be sent, or released and tried
+  // again, so they are left out of this run and not marked.
+  const filed = await fetchAllRows("relay digest ledger", (from, to) =>
+    admin
+      .from("league_relay_posts")
+      .select("dedupe_key, status, payload")
+      .eq("league_id", p.league.id)
+      .like("dedupe_key", "%-digest:%")
+      .gte("created_at", moves.floor)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  // Rows with no list are found by their first move instead.
+  const onFile = new Map<string, DigestRow>();
+  const listed = new Set<unknown>();
+  let wireMoves = moves.fresh;
+  for (const row of filed) {
+    const list = (row.payload as { moves?: unknown } | null)?.moves;
+    if (!Array.isArray(list)) {
+      onFile.set(row.dedupe_key, row);
+      continue;
+    }
+    const ids = new Set<unknown>(list);
+    ids.forEach((id) => listed.add(id));
+    const covered = wireMoves.filter((t) => ids.has(t.sleeper_transaction_id));
+    if (row.status !== "claimed" && !p.dryRun) {
+      await markCoveredByDigest(admin, p.league.id, covered, row.dedupe_key);
+    }
+    wireMoves = wireMoves.filter((t) => !ids.has(t.sleeper_transaction_id));
+  }
+  if (wireMoves.length === 0) return budget;
+
+  // When a digest already listed moves, so what is left of its run is not
+  // announced as the whole of it.
+  const listedTimes = moves.all
+    .filter((t) => listed.has(t.sleeper_transaction_id))
+    .map((t) => ({ type: runType(t), at: Date.parse(processedAt(t) ?? "") }));
+
   // Grouped BEFORE anything is loaded or built, because the grouping decides
   // how many messages there are and therefore how much of the budget the wire
   // needs. A run of eleven claims is one message, not eleven.
   const runs = groupIntoRuns(
     wireMoves.map((t) => ({
       sleeperTransactionId: t.sleeper_transaction_id,
-      type: t.type === "waiver" ? ("waiver" as const) : ("free_agent" as const),
+      type: runType(t),
       processedAt: processedAt(t),
       week: t.week,
       row: t,
@@ -471,131 +680,223 @@ async function relayTransactions(admin: Admin, p: TxParams): Promise<SendOutcome
   );
   const byId = new Map(wireMoves.map((t) => [t.sleeper_transaction_id, t]));
 
-  // Digest runs are already claimed under their own key, so a run that has been
-  // digested on an earlier tick must not be rebuilt as individual reviews.
-  const digestKeys = runs
-    .filter((r) => runIsDigest(r, p.settings.waivers.digest_threshold))
-    .map((r) => runDigestKey(p.league.id, r));
-  const digestedAlready = new Set<string>();
-  if (digestKeys.length > 0) {
-    const { data } = await admin
-      .from("league_relay_posts")
-      .select("dedupe_key")
-      .in("dedupe_key", digestKeys);
-    for (const row of data ?? []) digestedAlready.add(row.dedupe_key);
-  }
-
   // Player and roster facts for every wire move in the tick, read ONCE.
-  const { players, faabMedian, faabBudget, fitContext } = await loadWireFacts(admin, p, wireMoves);
-  const waiverChannel = p.settings.channels.waiver;
-
-  let budget = p.budget;
+  const facts = await loadWireFacts(admin, p, wireMoves);
+  const { players, faabMedian, faabBudget, fitContext } = facts;
+  const channel = p.settings.channels.waiver;
+  const retryAllowed = (tx: TxRow) =>
+    readRetryAllowed(processedAt(tx), p.settings.sync.max_transaction_age_hours, p.now);
 
   for (const run of runs) {
-    if (budget <= 0) break;
-    const rows = run.moves
+    if (budget <= 0 || isLimited(p.limited, channel)) break;
+    let rows = run.moves
       .map((m) => byId.get(m.sleeperTransactionId))
       .filter((r): r is TxRow => Boolean(r));
+    const isDigest = runIsDigest(run, p.settings.waivers.digest_threshold);
 
-    if (!runIsDigest(run, p.settings.waivers.digest_threshold)) {
+    const leftover = run.moves.some((m) => {
+      const at = Date.parse(m.processedAt ?? "");
+      return listedTimes.some((t) => t.type === run.type && Math.abs(t.at - at) <= RUN_GAP_MS);
+    });
+
+    // A row with no list: one written before digests had parts, or one where
+    // nothing was built.
+    let onRecord = onFile.get(runDigestKey(p.league.id, run));
+    while (onRecord && onRecord.status !== "claimed") {
+      const covered = coveredBy(onRecord, rows, () =>
+        digestParts(p, run, rows, facts)[0].rows,
+      );
+      if (covered.length === 0) break;
+      if (!p.dryRun) {
+        await markCoveredByDigest(admin, p.league.id, covered, onRecord.dedupe_key);
+      }
+      rows = rows.filter((r) => !covered.includes(r));
+      if (rows.length === 0) break;
+      onRecord = onFile.get(
+        runDigestKey(p.league.id, { ...run, anchorId: rows[0].sleeper_transaction_id }),
+      );
+    }
+    if (onRecord?.status === "claimed" || rows.length === 0) continue;
+
+    if (!isDigest) {
       // A quiet run: every claim gets its own review.
       for (const tx of rows) {
-        if (budget <= 0) break;
+        if (budget <= 0 || isLimited(p.limited, channel)) break;
         const dedupeKey = dedupeKeyFor(tx.type, p.league.id, tx.sleeper_transaction_id);
         if (p.dryRun) {
           outcomes.push({ status: "skipped", dedupeKey, reason: "dry run" });
           continue;
         }
-        outcomes.push(
-          await claimAndSend(admin, {
-            leagueId: p.league.id,
-            messageType: "waiver",
-            dedupeKey,
-            season: tx.season,
-            week: tx.week,
-            channel: waiverChannel,
-            build: async () =>
-              buildWaiverFor(p, tx, players, faabBudget, faabMedian, dedupeKey, fitContext),
-          }),
-        );
+        const outcome = await claimAndSend(admin, {
+          leagueId: p.league.id,
+          messageType: "waiver",
+          dedupeKey,
+          season: tx.season,
+          week: tx.week,
+          channel,
+          build: async () =>
+            buildWaiverFor(p, tx, players, faabBudget, faabMedian, dedupeKey, fitContext),
+          retryReadFailure: retryAllowed(tx),
+        });
+        outcomes.push(outcome);
+        noteRateLimit(p.limited, channel, outcome);
         budget -= 1;
       }
       continue;
     }
 
-    // A busy run: ONE message for the lot.
-    const digestKey = runDigestKey(p.league.id, run);
-    if (p.dryRun) {
-      outcomes.push({ status: "skipped", dedupeKey: digestKey, reason: "dry run" });
-      continue;
-    }
-    if (!digestedAlready.has(digestKey)) {
-      outcomes.push(
-        await claimAndSend(admin, {
-          leagueId: p.league.id,
-          messageType: "waiver",
-          dedupeKey: digestKey,
-          season: p.league.season,
-          week: run.week,
-          channel: waiverChannel,
-          build: async () =>
-            buildWaiverDigest({
-              league: p.league,
-              moves: rows
-                .map((tx) => toWaiverMove(p, tx, players, fitContext))
-                .filter((m): m is WaiverMove => m !== null),
-              kind: run.type,
-              week: run.week,
-              faabBudget,
-              faabMedian,
-              snark: p.settings.voice.snark,
-              showNumbers: p.settings.voice.show_numbers,
-              url: p.url,
-              seedKey: digestKey,
-            }),
-        }),
-      );
-      budget -= 1;
-    }
-
-    // EVERY MOVE IN THE RUN IS MARKED HANDLED, whether the digest went out or
-    // not. Without this the next tick would find the same eleven claims still
-    // unhandled, group them again (into a smaller run once some had aged out),
-    // and post them a second time as individual reviews. The ledger row is the
-    // record that they were covered, and it names what covered them.
-    await markCoveredByDigest(admin, p.league.id, rows, digestKey);
-  }
-
-  /* ----------------------------------------------------------- the trades */
-  // Trades come last only because the wire has already been grouped; they are
-  // one message each either way, and a trade is never folded into a digest.
-  for (const tx of trades) {
-    if (budget <= 0) break;
-    const dedupeKey = dedupeKeyFor("trade", p.league.id, tx.sleeper_transaction_id);
-    if (p.dryRun) {
-      outcomes.push({ status: "skipped", dedupeKey, reason: "dry run" });
-      continue;
-    }
-    outcomes.push(
-      await claimAndSend(admin, {
+    // A busy run: one message for the lot, or numbered parts when the list is
+    // too long for one. Parts started together all go in this tick, so their
+    // numbering holds.
+    for (const part of digestParts(p, run, rows, facts, leftover)) {
+      if (p.dryRun) {
+        outcomes.push({ status: "skipped", dedupeKey: part.key, reason: "dry run" });
+        continue;
+      }
+      const outcome = await claimAndSend(admin, {
         leagueId: p.league.id,
-        messageType: "trade",
-        dedupeKey,
-        season: tx.season,
-        week: tx.week,
-        channel: p.settings.channels.trade,
-        build: () => buildTradeFor(admin, p, tx, dedupeKey),
-        retryReadFailure: readRetryAllowed(
-          processedAt(tx),
-          p.settings.sync.max_transaction_age_hours,
-          p.now,
-        ),
-      }),
-    );
-    budget -= 1;
+        messageType: "waiver",
+        dedupeKey: part.key,
+        season: p.league.season,
+        week: run.week,
+        channel,
+        build: async () => part.build(),
+        retryReadFailure: retryAllowed(part.rows[0]),
+        record: { moves: part.rows.map((r) => r.sleeper_transaction_id) },
+      });
+      outcomes.push(outcome);
+      noteRateLimit(p.limited, channel, outcome);
+      budget -= 1;
+
+      // MARKED ONLY WHEN THE LEDGER SHOWS A FINISHED ROW. A claim that failed,
+      // a lost send lease or a released claim sent nothing, and marking its
+      // moves would lose them. Later parts wait, so the order holds.
+      const sent = await readDigest(admin, part.key);
+      if (!sent || sent.status === "claimed") break;
+      // Only what the row lists: another run may have sent it from a shorter
+      // list, and the rest then wait for the next run.
+      const covered = coveredBy(sent, part.rows, () => part.rows);
+      await markCoveredByDigest(admin, p.league.id, covered, part.key);
+      if (covered.length < part.rows.length || isLimited(p.limited, channel)) break;
+    }
   }
 
-  return outcomes;
+  return budget;
+}
+
+/** A digest's ledger row, as far as covering its moves goes. */
+interface DigestRow {
+  dedupe_key: string;
+  status: string;
+  payload: Json | null;
+}
+
+async function readDigest(admin: Admin, dedupeKey: string): Promise<DigestRow | undefined> {
+  const { data, error } = await admin
+    .from("league_relay_posts")
+    .select("dedupe_key, status, payload")
+    .eq("dedupe_key", dedupeKey)
+    .maybeSingle();
+  if (error) throw new Error(`relay ledger read: ${error.message}`);
+  return data ?? undefined;
+}
+
+/**
+ * Which of these moves a finished digest row accounts for.
+ *
+ * The row lists them. A payload with no list was written before digests had
+ * parts, when one row stood for the whole run. No payload at all means nothing
+ * was built (a webhook off, nothing to say), which is final for one part.
+ */
+function coveredBy(row: DigestRow, rows: TxRow[], firstPart: () => TxRow[]): TxRow[] {
+  const payload = row.payload as { moves?: unknown } | null;
+  if (!payload) return firstPart();
+  if (!Array.isArray(payload.moves)) return rows;
+  const listed = new Set(payload.moves);
+  return rows.filter((r) => listed.has(r.sleeper_transaction_id));
+}
+
+export interface DigestPart {
+  key: string;
+  rows: TxRow[];
+  build: () => ReturnType<typeof buildWaiverDigest>;
+}
+
+/**
+ * A busy run as the messages it goes out as. One, unless the list is longer than
+ * Discord takes, and then as many as it needs with every move in exactly one.
+ *
+ * Each part is keyed by its first move. The first part's key is therefore the
+ * run's own, and once it is marked covered the moves left over start at the
+ * second part's key, so a part is found again on any later tick.
+ */
+export function digestParts(
+  p: TxParams,
+  run: MoveRun<RunnableMove>,
+  rows: TxRow[],
+  facts: Awaited<ReturnType<typeof loadWireFacts>>,
+  /** True when an earlier digest already listed other moves of this run. */
+  leftover = false,
+): DigestPart[] {
+  const moveOf = new Map(
+    rows.map((tx) => [tx, toWaiverMove(p, tx, facts.players, facts.fitContext)]),
+  );
+  const movesIn = (list: TxRow[]) =>
+    list.map((tx) => moveOf.get(tx)).filter((m): m is WaiverMove => Boolean(m));
+  const all = movesIn(rows);
+  const keyOf = (list: TxRow[]) =>
+    runDigestKey(p.league.id, { ...run, anchorId: list[0].sleeper_transaction_id });
+  const input = (list: TxRow[], part?: WaiverDigestInput["part"]): WaiverDigestInput => ({
+    league: p.league,
+    moves: all,
+    kind: run.type,
+    week: run.week,
+    faabBudget: facts.faabBudget,
+    faabMedian: facts.faabMedian,
+    snark: p.settings.voice.snark,
+    showNumbers: p.settings.voice.show_numbers,
+    url: p.url,
+    seedKey: keyOf(list),
+    part,
+    leftover,
+  });
+  const fits = (list: TxRow[], part?: WaiverDigestInput["part"]) => {
+    const writeup = buildWaiverDigest(input(list, part));
+    return !writeup || renderWriteup(writeup, { mentionRoleIds: [], pollHours: null }) !== null;
+  };
+
+  const chunks: TxRow[][] = [];
+  if (fits(rows)) {
+    chunks.push(rows);
+  } else {
+    let current: TxRow[] = [];
+    for (const tx of rows) {
+      const next = [...current, tx];
+      // 99 parts is the longest wording a part number can take.
+      const trial = { number: chunks.length + 1, total: 99, moves: movesIn(next) };
+      if (current.length > 0 && !fits(next, trial)) {
+        chunks.push(current);
+        current = [tx];
+      } else {
+        current = next;
+      }
+    }
+    chunks.push(current);
+  }
+
+  return chunks.map((list, i) => ({
+    key: keyOf(list),
+    rows: list,
+    build: () =>
+      buildWaiverDigest(
+        input(
+          list,
+          chunks.length > 1
+            ? { number: i + 1, total: chunks.length, moves: movesIn(list) }
+            : undefined,
+        ),
+      ),
+  }));
 }
 
 /**
@@ -618,7 +919,7 @@ async function markCoveredByDigest(
   digestKey: string,
 ): Promise<void> {
   if (rows.length === 0) return;
-  await admin.from("league_relay_posts").upsert(
+  const { error } = await admin.from("league_relay_posts").upsert(
     rows.map((tx) => ({
       league_id: leagueId,
       message_type: "waiver",
@@ -626,10 +927,11 @@ async function markCoveredByDigest(
       season: tx.season,
       week: tx.week,
       status: "skipped",
-      error: `Covered by the run digest (${digestKey}).`,
+      error: coveredByDigestNote(digestKey),
     })),
     { onConflict: "dedupe_key", ignoreDuplicates: true },
   );
+  if (error) throw new Error(`relay ledger write: ${error.message}`);
 }
 
 export function dedupeKeyFor(type: string, leagueId: string, sleeperTransactionId: string): string {
@@ -927,7 +1229,9 @@ interface MatchupParams {
   currentWeek: number;
   playoffWeekStart: number;
   url: string | null;
+  now: Date;
   dryRun: boolean;
+  limited: Set<string>;
 }
 
 /**
@@ -950,21 +1254,28 @@ async function relayPreviews(admin: Admin, p: MatchupParams): Promise<SendOutcom
     undercard: p.settings.matchups.preview_undercard,
   });
 
+  // A claim given back with no later tick in the hour would leave no record.
+  const retryAllowed = isPreviewWindow(
+    new Date(p.now.getTime() + TICK_MS),
+    p.settings.matchups,
+  );
+
   const outcomes: SendOutcome[] = [];
   for (const pick of picks) {
+    if (isLimited(p.limited, p.settings.channels.matchup_preview)) break;
     const dedupeKey = `preview:${p.league.id}:${p.league.season}:${week.week}:${pick.slot}`;
     if (p.dryRun) {
       outcomes.push({ status: "skipped", dedupeKey, reason: "dry run" });
       continue;
     }
-    outcomes.push(
-      await claimAndSend(admin, {
+    const outcome = await claimAndSend(admin, {
         leagueId: p.league.id,
         messageType: "matchup_preview",
         dedupeKey,
         season: p.league.season,
         week: week.week,
         channel: p.settings.channels.matchup_preview,
+        retryReadFailure: retryAllowed,
         build: async () => {
           const detail = await loadMatchupDetail(admin, admin, {
             leagueRowId: p.league.id,
@@ -985,8 +1296,9 @@ async function relayPreviews(admin: Admin, p: MatchupParams): Promise<SendOutcom
             seedKey: dedupeKey,
           });
         },
-      }),
-    );
+      });
+    outcomes.push(outcome);
+    noteRateLimit(p.limited, p.settings.channels.matchup_preview, outcome);
   }
   return outcomes;
 }
@@ -1000,15 +1312,16 @@ async function relayPreviews(admin: Admin, p: MatchupParams): Promise<SendOutcom
  * a hole: without the hour claim a Tuesday posts the whole slate at eleven, and
  * without the game claim an hour that fails halfway posts a duplicate later.
  *
- * The hour is claimed FIRST and is never released, even when no game is left to
- * write. An hour spent discovering there is nothing to do is an hour correctly
- * spent, and releasing it would let the next tick discover the same thing three
- * more times.
+ * The reads come first and claim nothing, so a failed one costs no hour. The
+ * hour is then claimed before any work, and is given back only when its recap
+ * was not sent and will be tried again. With no game left to write it stays
+ * claimed, so the next three ticks do not discover the same thing.
+ *
+ * ONLY THE WEEK JUST PLAYED. A league added late, or recaps switched on late,
+ * would otherwise be sent games that are weeks old, or played before the
+ * league's watermark.
  */
-async function relayRecaps(
-  admin: Admin,
-  p: MatchupParams & { now: Date },
-): Promise<SendOutcome[]> {
+async function relayRecaps(admin: Admin, p: MatchupParams): Promise<SendOutcome[]> {
   // The week that just finished: the LAST week our own rows mark final, not
   // arithmetic on Sleeper's live week. Sleeper advances that at its own pace on
   // a Tuesday morning, and a recap run keyed to it would cover the wrong week
@@ -1017,15 +1330,17 @@ async function relayRecaps(
   const week = finalWeeks[finalWeeks.length - 1];
   if (!week) return [];
 
+  // By the stored calendar, not Sleeper's live week (see above). A week with no
+  // stored kickoff cannot be shown to be recent, so nothing is claimed for it.
+  const kickoffs = await readLastKickoffByWeek(admin, p.league.season);
+  const lastKickoff = Date.parse(kickoffs.get(week.week) ?? "");
+  const age = p.now.getTime() - lastKickoff;
+  if (!(age >= 0 && age <= RECAP_MAX_AGE_MS)) return [];
+  if (lastKickoff <= Date.parse(p.league.watermarkAt)) return [];
+
   const moment = easternMoment(p.now);
   const hourKey = `recap-hour:${p.league.id}:${moment.hourKey}`;
   if (p.dryRun) return [{ status: "skipped", dedupeKey: hourKey, reason: "dry run" }];
-
-  // The hour, before anything else. A claim taken after the work is a claim
-  // that does not stop the work.
-  if (!(await claimHour(admin, p.league.id, hourKey))) {
-    return [{ status: "duplicate", dedupeKey: hourKey }];
-  }
 
   const games = orderRecaps(week);
   if (games.length === 0) return [];
@@ -1033,11 +1348,20 @@ async function relayRecaps(
   const keys = games.map(
     (m) => `recap:${p.league.id}:${p.league.season}:${week.week}:${recapKeyPart(m)}`,
   );
-  const { data: existing } = await admin
+  const { data: existing, error } = await admin
     .from("league_relay_posts")
     .select("dedupe_key")
     .in("dedupe_key", keys);
+  if (error) throw new Error(`relay recap ledger read: ${error.message}`);
   const handled = new Set((existing ?? []).map((e) => e.dedupe_key));
+
+  if (isLimited(p.limited, p.settings.channels.matchup_recap)) return [];
+
+  // The hour, before any work. A claim taken after the work is a claim that
+  // does not stop the work.
+  if (!(await claimHour(admin, p.league.id, hourKey))) {
+    return [{ status: "duplicate", dedupeKey: hourKey }];
+  }
 
   const index = keys.findIndex((k) => !handled.has(k));
   // Everything covered. The hour claim stays taken, which is correct: the run
@@ -1048,14 +1372,14 @@ async function relayRecaps(
   const game = games[index];
   const dedupeKey = keys[index];
 
-  return [
-    await claimAndSend(admin, {
+  const outcome = await claimAndSend(admin, {
       leagueId: p.league.id,
       messageType: "matchup_recap",
       dedupeKey,
       season: p.league.season,
       week: week.week,
       channel: p.settings.channels.matchup_recap,
+      retryReadFailure: isRecapWindow(new Date(p.now.getTime() + TICK_MS), p.settings.matchups),
       build: async () => {
         const detail = await loadMatchupDetail(admin, admin, {
           leagueRowId: p.league.id,
@@ -1076,6 +1400,8 @@ async function relayRecaps(
           seedKey: dedupeKey,
         });
       },
-    }),
-  ];
+    });
+  noteRateLimit(p.limited, p.settings.channels.matchup_recap, outcome);
+  if (outcome.status === "retry") await releaseHour(admin, hourKey);
+  return [outcome];
 }
