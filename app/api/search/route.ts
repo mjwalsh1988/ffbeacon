@@ -91,13 +91,23 @@ export async function GET(req: Request) {
   // (pool "ranked+idp", plan R-15), by the shared helper. We over-fetch so
   // rankPlayers has room to promote prefix matches before we slice to
   // PLAYER_LIMIT.
+  // A lookup that failed is not an empty answer: the box must not say there are
+  // no matches, so each failure is named in the reply.
+  // `playersMissing` is a part of the player answer (defenders), with the rest
+  // still listed. Only a lookup that returned nothing at all counts toward 503.
+  let playersFailed = false;
+  let playersMissing = false;
   const [playerRows, articleRes] = await Promise.all([
     searchFantasyPlayers(supabase, {
       query,
       limit: PLAYER_LIMIT * 4,
       pool: "ranked+idp",
+      onPartialFailure: () => {
+        playersMissing = true;
+      },
     }).catch((err) => {
       console.error("[search] player query failed", err);
+      playersFailed = true;
       return [];
     }),
     supabase
@@ -136,5 +146,12 @@ export async function GET(req: Request) {
     publishedAt: a.published_at,
   }));
 
-  return NextResponse.json({ players, articles, minLength: MIN_QUERY_LENGTH });
+  const failed = {
+    players: playersFailed || playersMissing,
+    articles: Boolean(articleRes.error),
+  };
+  return NextResponse.json(
+    { players, articles, failed, minLength: MIN_QUERY_LENGTH },
+    { status: playersFailed && failed.articles ? 503 : 200 },
+  );
 }

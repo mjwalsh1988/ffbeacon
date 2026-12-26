@@ -32,7 +32,7 @@
  */
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import type { Bookmark } from "@/lib/bookmarks/types";
+import type { Bookmark, BookmarkResult } from "@/lib/bookmarks/types";
 import { listBookmarks } from "@/app/actions/bookmarks";
 
 export type BookmarkSnapshot = {
@@ -110,6 +110,31 @@ export function publishBookmarks(
 }
 
 /**
+ * Apply an action that succeeded.
+ *
+ * The server sends a null list when the write was done and the list could not
+ * be read back. `onUnread` then makes the change that is already known to have
+ * happened. Without it (an add, whose new row only the server knows) the list
+ * is marked not loaded, so the next press fetches it again.
+ */
+export function publishActionResult(
+  result: Extract<BookmarkResult, { ok: true }>,
+  onUnread?: (bookmarks: Bookmark[]) => Bookmark[],
+): void {
+  const barEnabled = result.barEnabled ?? snapshot?.barEnabled ?? true;
+  if (result.bookmarks !== null) {
+    publishBookmarks({ bookmarks: result.bookmarks, barEnabled, loaded: true });
+    return;
+  }
+  const held = snapshot?.bookmarks ?? NO_BOOKMARKS;
+  publishBookmarks({
+    bookmarks: onUnread ? onUnread(held) : held,
+    barEnabled,
+    loaded: onUnread ? (snapshot?.loaded ?? false) : false,
+  });
+}
+
+/**
  * Record that the reader is signed in, WITHOUT touching the list.
  *
  * Order matters and this is why it is separate. Three surfaces mount on a
@@ -147,10 +172,11 @@ export type BookmarkInitial = {
  *
  * `ensureLoaded` is a no-op once the list is in hand, several callers warming
  * at the same moment share one request, and a failure is remembered so a
- * struggling server is not asked again on every pointer move.
+ * struggling server is not asked again on every pointer move. `force` is for a
+ * deliberate press, which does ask again.
  */
 export function useBookmarks(initial: BookmarkInitial): BookmarkSnapshot & {
-  ensureLoaded: () => Promise<void>;
+  ensureLoaded: (options?: { force?: boolean }) => Promise<void>;
 } {
   const live = useSyncExternalStore(
     subscribe,
@@ -177,20 +203,26 @@ export function useBookmarks(initial: BookmarkInitial): BookmarkSnapshot & {
     });
   }, [initial.bookmarks, initial.barEnabled]);
 
-  const ensureLoaded = useCallback(async () => {
-    if (snapshot?.loaded || loadFailed) return;
+  const ensureLoaded = useCallback(async (options?: { force?: boolean }) => {
+    if (snapshot?.loaded) return;
     if (pendingLoad) return pendingLoad;
+    if (loadFailed) {
+      if (!options?.force) return;
+      loadFailed = false;
+      if (snapshot) {
+        snapshot = { ...snapshot, loadError: undefined };
+        emit();
+      }
+    }
     pendingLoad = (async () => {
       try {
         const result = await listBookmarks();
-        if (result.ok) {
-          publishBookmarks({
-            bookmarks: result.bookmarks,
-            barEnabled: result.barEnabled,
-            loaded: true,
-          });
-        } else {
+        if (!result.ok) {
           failLoad(result.error);
+        } else if (result.bookmarks === null) {
+          failLoad("Your bookmarks could not be loaded. Please try again.");
+        } else {
+          publishActionResult(result);
         }
       } catch {
         failLoad("Could not reach the server. Please try again.");

@@ -75,7 +75,8 @@ export function BookmarksLauncher({
       <button
         type="button"
         onClick={() => {
-          warm();
+          // A press asks again after a failed load. Hover, focus and touch do not.
+          if (!loaded) void ensureLoaded({ force: true });
           setOpen(true);
         }}
         onPointerEnter={warm}
@@ -104,6 +105,7 @@ export function BookmarksLauncher({
           barEnabled={barEnabled}
           loaded={loaded}
           loadError={loadError}
+          onRetry={() => ensureLoaded({ force: true })}
           onNavigate={() => setOpen(false)}
         />
       </SlideUpDialog>
@@ -117,6 +119,7 @@ function SheetBody({
   barEnabled,
   loaded,
   loadError,
+  onRetry,
   onNavigate,
 }: {
   headingId: string;
@@ -124,6 +127,7 @@ function SheetBody({
   barEnabled: boolean;
   loaded: boolean;
   loadError: string | undefined;
+  onRetry: () => Promise<void>;
   onNavigate: () => void;
 }) {
   const pathname = usePathname() ?? "/";
@@ -133,6 +137,7 @@ function SheetBody({
     barEnabled,
   );
   const [confirming, setConfirming] = useState<Bookmark | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
   // One alert for whatever went wrong, the failed load included.
   const failure = error ?? (loaded ? null : (loadError ?? null));
@@ -281,6 +286,23 @@ function SheetBody({
         <p role="alert" className="mt-3 text-sm text-signal-danger">
           {failure}
         </p>
+      )}
+      {/* Stays mounted while it works, so focus is not dropped out of the
+          dialog. When the list arrives, the effect above moves focus to it. */}
+      {!loaded && (loadError || retrying) && (
+        <button
+          type="button"
+          aria-disabled={retrying || undefined}
+          onClick={() => {
+            if (retrying) return;
+            setRetrying(true);
+            restoreIndex.current = 0;
+            void onRetry().finally(() => setRetrying(false));
+          }}
+          className="ss-btn ss-btn-outline ss-btn-sm mt-3 min-h-11 aria-disabled:opacity-40"
+        >
+          Try again
+        </button>
       )}
 
       {confirming && (

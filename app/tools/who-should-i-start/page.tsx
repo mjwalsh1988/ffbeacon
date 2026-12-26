@@ -193,8 +193,13 @@ async function resolveStartSitEntries(
   players: StartSitPickedPlayer[];
   defenderSlugs: string[];
   side: StartSitSide;
+  /** A typed name could not be looked up, which is not the same as unknown. */
+  lookupFailed: boolean;
 }> {
-  if (rawEntries.length === 0) return { slugs: [], players: [], defenderSlugs: [], side: "offense" };
+  if (rawEntries.length === 0) {
+    return { slugs: [], players: [], defenderSlugs: [], side: "offense", lookupFailed: false };
+  }
+  let lookupFailed = false;
 
   const db = supabase as SupabaseClient<Database>;
   const { data } = await db
@@ -207,8 +212,8 @@ async function resolveStartSitEntries(
     bySlug.set(row.slug, row);
   }
 
-  const resolved: ResolvedEntry[] = await Promise.all(
-    rawEntries.map(async (entry): Promise<ResolvedEntry> => {
+  const looked: (ResolvedEntry | null)[] = await Promise.all(
+    rawEntries.map(async (entry): Promise<ResolvedEntry | null> => {
       const direct = bySlug.get(entry);
       if (direct) {
         return {
@@ -222,12 +227,16 @@ async function resolveStartSitEntries(
           },
         };
       }
+      let failed = false;
       try {
         const results = await searchFantasyPlayers(supabase, {
           query: entry,
           limit: 1,
           // Defenders who pass the relevance gate, only while the switch is on.
           ...(allowDefenders ? { pool: "ranked+idp" as const } : {}),
+          onPartialFailure: () => {
+            failed = true;
+          },
         });
         const match = results[0];
         if (match) {
@@ -248,11 +257,18 @@ async function resolveStartSitEntries(
           };
         }
       } catch {
-        // Falls through to the unresolved case below.
+        failed = true;
+      }
+      // Left out after a failed lookup, so the board never calls it unknown.
+      // The page says a name may be missing.
+      if (failed) {
+        lookupFailed = true;
+        return null;
       }
       return { slug: entry, player: null };
     }),
   );
+  const resolved = looked.filter((r): r is ResolvedEntry => r !== null);
 
   const slugs = normalizeStartSitSlugs(resolved.map((r) => r.slug));
   // With the IDP switch on a defender is a real candidate and gets a chip.
@@ -274,7 +290,7 @@ async function resolveStartSitEntries(
     isDefender(resolved.find((r) => r.slug === slug)?.player?.position),
   );
 
-  return { slugs, players, defenderSlugs, side };
+  return { slugs, players, defenderSlugs, side, lookupFailed };
 }
 
 /** One league lookup per request: the metadata and the page body both need it. */
@@ -451,6 +467,7 @@ export default async function WhoShouldIStartPage({
     players: initialPlayers,
     defenderSlugs,
     side: boardSideOfBall,
+    lookupFailed,
   } = await entriesPromise;
   // The breakdown compares offensive players only and refuses a whole group
   // that holds a defender, so it is handed the others (IDP-127 review): one
@@ -606,6 +623,12 @@ export default async function WhoShouldIStartPage({
             </h2>
 
             <div className="mt-6 space-y-6">
+              {lookupFailed && (
+                <p role="alert" className="text-base text-signal-danger">
+                  Some players could not be looked up just now, so a name may be
+                  missing from this comparison. Reload the page to try again.
+                </p>
+              )}
               <StartSitPicker
                 // Remounted when the resolved list changes, so a chip the
                 // server refused (another side of the ball) cannot linger in

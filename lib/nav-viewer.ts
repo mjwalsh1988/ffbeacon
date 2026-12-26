@@ -32,9 +32,9 @@ export type NavViewerState = {
    * its own query for the same reason everything else in this object is: the
    * layout, the header and the bookmark loader all want a piece of
    * `user_preferences` in the same render, and one cached read serves all
-   * three.
+   * three. Null when the preferences could not be read: that is not "on".
    */
-  bookmarksBarEnabled: boolean;
+  bookmarksBarEnabled: boolean | null;
   /** An admin suspended this account (lib/account-tracking/suspension.ts). */
   suspended: boolean;
 };
@@ -56,7 +56,7 @@ export const getNavViewer = cache(async (): Promise<NavViewerState> => {
     } = await supabase.auth.getUser();
     if (!user) return SIGNED_OUT;
 
-    const { data: prefs } = await supabase
+    const { data: prefs, error: prefsError } = await supabase
       .from("user_preferences")
       .select(
         "is_admin, default_format_config_id, default_source_slug, bookmarks_bar_enabled",
@@ -71,7 +71,7 @@ export const getNavViewer = cache(async (): Promise<NavViewerState> => {
       defaultSourceSlug: prefs?.default_source_slug ?? null,
       // A reader with no preferences row yet gets the bar, which is the same
       // answer the column's default gives.
-      bookmarksBarEnabled: prefs?.bookmarks_bar_enabled ?? true,
+      bookmarksBarEnabled: prefsError ? null : (prefs?.bookmarks_bar_enabled ?? true),
       suspended: await isAccountSuspended(user.id, (task) => after(task)),
     };
   } catch {

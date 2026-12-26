@@ -5,7 +5,8 @@
  *
  * Four lists: the main menu's sections, its Tools submenu (which the footer
  * follows), the all tools page, and the homepage cards. Each homepage card also
- * carries a width, a tag and a highlight.
+ * carries a tag. The stored layout still holds a width and a highlight per card,
+ * which the homepage does not draw, so this form leaves them as they are.
  *
  * Built for a keyboard and a screen reader first, because the person who uses
  * it most does so by ear:
@@ -15,39 +16,30 @@
  *     buttons are aria-disabled rather than disabled, so focus is never dropped
  *     on the floor when a row reaches the top or the bottom;
  *   - each homepage card is a fieldset named by its position and tool, so its
- *     width, tag and highlight controls are announced with that context;
- *   - the grid preview is real text ("Row 2: FAAB Calculator, two columns, then
- *     1 empty column"), not a picture of boxes.
+ *     buttons and tag menu are announced with that context.
  *
- * Nothing is saved until Save layout is pressed, so an admin can try an order
- * out in the preview without the site changing under readers.
+ * Nothing is saved until Save layout is pressed, so the site does not change
+ * under readers while an order is being arranged.
  */
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Check, RotateCcw, Undo2 } from "lucide-react";
-import { AdminSwitch, useAdminAnnouncer } from "@/components/admin/admin-controls";
-import { CARD_ACCENT_CLASSES, ToolBadgePill } from "@/components/tool-badge";
+import { useAdminAnnouncer } from "@/components/admin/admin-controls";
+import { ToolBadgePill } from "@/components/tool-badge";
 import {
-  CARD_WIDTHS,
-  CARD_WIDTH_LABELS,
   COCKPIT_SWITCH_KEYS,
   COCKPIT_SWITCH_LABELS,
   DEFAULT_SITE_LAYOUT,
-  HIGHLIGHT_COLORS,
-  HIGHLIGHT_LABELS,
   NAV_SECTION_LABELS,
-  TONE_TO_HIGHLIGHT,
   TOOL_BADGES,
   TOOL_BADGE_KEYS,
   TOOL_TITLES,
-  type CardWidth,
-  type HighlightColor,
   type HomepageToolCard,
   type NavSectionId,
   type SiteLayoutSettings,
   type ToolBadgeKey,
 } from "@/lib/site-layout/default-settings";
-import { applyOrder, cardSpan, gridTracks, moveEntry, packRows } from "@/lib/site-layout/order";
+import { applyOrder, moveEntry } from "@/lib/site-layout/order";
 import type { ToolHref } from "@/lib/tools-catalog";
 import { saveSiteLayoutAction } from "./actions";
 
@@ -67,10 +59,6 @@ function domId(...parts: string[]): string {
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 /**
@@ -233,35 +221,19 @@ function CardRow({
   count,
   onMove,
   onUpdate,
-  announce,
 }: {
   card: HomepageToolCard;
   index: number;
   count: number;
   onMove: (index: number, direction: Direction) => void;
   onUpdate: (patch: Partial<HomepageToolCard>) => void;
-  announce: Announce;
 }) {
   const baseId = useId();
   const title = TOOL_TITLES[card.href];
   const tagHintId = `${baseId}-tag-hint`;
 
-  function setHighlight(on: boolean) {
-    if (!on) {
-      onUpdate({ highlight: null });
-      return;
-    }
-    // Start from the tag's own color, so switching the highlight on beside a
-    // green tag gives a green border. It stays a separate choice afterwards.
-    const next: HighlightColor = card.badge
-      ? TONE_TO_HIGHLIGHT[TOOL_BADGES[card.badge].tone]
-      : "purple";
-    onUpdate({ highlight: next });
-    announce(`${title} border is highlighted ${HIGHLIGHT_LABELS[next]}. A color menu follows.`);
-  }
-
   return (
-    <li className={`pt-4 ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}>
+    <li className="border-t border-line-soft pt-4">
       <fieldset>
         <legend className="text-sm font-semibold text-ink">
           <span className="font-mono text-ink-muted">{index + 1}.</span> {title}
@@ -278,25 +250,7 @@ function CardRow({
           />
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <div>
-            <label htmlFor={`${baseId}-width`} className="block text-xs font-medium text-ink-muted">
-              Card width
-            </label>
-            <select
-              id={`${baseId}-width`}
-              value={card.width}
-              onChange={(e) => onUpdate({ width: Number(e.target.value) as CardWidth })}
-              className={selectCls}
-            >
-              {CARD_WIDTHS.map((width) => (
-                <option key={width} value={width}>
-                  {CARD_WIDTH_LABELS[width]}
-                </option>
-              ))}
-            </select>
-          </div>
-
+        <div className="mt-4 max-w-sm">
           <div>
             <label htmlFor={`${baseId}-tag`} className="block text-xs font-medium text-ink-muted">
               Tag
@@ -320,41 +274,8 @@ function CardRow({
             <p id={tagHintId} className="mt-1 text-xs leading-relaxed text-ink-muted">
               {card.badge
                 ? TOOL_BADGES[card.badge].use
-                : "With no tag, the card shows its position number in that corner."}
+                : "With no tag, nothing is shown beside this card's title."}
             </p>
-          </div>
-
-          <div>
-            <div className="flex min-h-11 items-center gap-2">
-              <AdminSwitch
-                checked={card.highlight !== null}
-                label={`Highlight border for ${title}`}
-                onChange={setHighlight}
-              />
-              <span className="text-sm text-ink">Highlight border</span>
-            </div>
-            {card.highlight && (
-              <div className="mt-2">
-                <label
-                  htmlFor={`${baseId}-highlight`}
-                  className="block text-xs font-medium text-ink-muted"
-                >
-                  Highlight color
-                </label>
-                <select
-                  id={`${baseId}-highlight`}
-                  value={card.highlight}
-                  onChange={(e) => onUpdate({ highlight: e.target.value as HighlightColor })}
-                  className={selectCls}
-                >
-                  {HIGHLIGHT_COLORS.map((color) => (
-                    <option key={color} value={color}>
-                      {HIGHLIGHT_LABELS[color]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
           </div>
         </div>
 
@@ -365,98 +286,6 @@ function CardRow({
         )}
       </fieldset>
     </li>
-  );
-}
-
-/** "2 columns, New features tag, green border", for one preview box. */
-/** A card's width in words at one preview size. */
-function describeWidth(card: HomepageToolCard, columns: number): string {
-  if (columns >= 3) return card.width === 1.5 ? "half the row" : plural(card.width, "column");
-  return cardSpan(card.width, columns) >= columns ? "full row" : "1 column";
-}
-
-/** Empty tracks at the end of a row, in words. */
-function describeEmpty(tracks: number, columns: number): string {
-  if (columns < 3) return plural(tracks, "empty column");
-  if (tracks % 2 === 0) return plural(tracks / 2, "empty column");
-  if (tracks === 3) return "half the row empty";
-  return tracks === 1 ? "a sixth of the row empty" : "five sixths of the row empty";
-}
-
-function describeCardExtras(card: HomepageToolCard, columns: number): string {
-  const parts = [describeWidth(card, columns)];
-  if (card.badge) parts.push(`${TOOL_BADGES[card.badge].label} tag`);
-  if (card.highlight) parts.push(`${HIGHLIGHT_LABELS[card.highlight].toLowerCase()} border`);
-  return parts.join(", ");
-}
-
-/**
- * How the homepage grid will fill at one width. Rows come from `packRows`,
- * which models the grid's own non-dense placement, and each row is drawn as a
- * small grid with the same spans, so the picture and the words agree.
- */
-function GridPreview({
-  cards,
-  columns,
-  heading,
-}: {
-  cards: HomepageToolCard[];
-  columns: number;
-  heading: string;
-}) {
-  const tracks = gridTracks(columns);
-  const rows = packRows(cards, (card) => cardSpan(card.width, columns), tracks);
-  const gaps = rows.filter((row) => row.empty > 0 && row !== rows[rows.length - 1]).length;
-  const summary =
-    `${plural(rows.length, "row")}. ` +
-    (gaps === 0
-      ? "No gaps before the last row."
-      : `${plural(gaps, "row")} before the last ${gaps === 1 ? "ends" : "end"} with empty space, because the next card was too wide to fit.`);
-
-  return (
-    <div>
-      <h3 className="text-sm font-semibold text-ink">{heading}</h3>
-      <p className="mt-1 text-xs text-ink-muted">{summary}</p>
-      <ol role="list" className="mt-3 space-y-3">
-        {rows.map((row, r) => (
-          <li key={r}>
-            <span className="sr-only">Row {r + 1}: </span>
-            <div
-              className="grid gap-2"
-              style={{ gridTemplateColumns: `repeat(${tracks}, minmax(0, 1fr))` }}
-            >
-              {row.items.map((card) => {
-                const span = cardSpan(card.width, columns);
-                return (
-                  <div
-                    key={card.href}
-                    style={{ gridColumn: `span ${span}` }}
-                    className={`px-3 py-2 text-xs text-ink ${CARD_ACCENT_CLASSES[card.highlight ?? "none"]}`}
-                  >
-                    <span className="block font-medium">{TOOL_TITLES[card.href]}</span>
-                    {/* Visible words, not only a border color, so the preview
-                        says the same thing by eye and by ear. */}
-                    <span className="block text-ink-muted">
-                      <span className="sr-only">, </span>
-                      {describeCardExtras(card, columns)}
-                    </span>
-                  </div>
-                );
-              })}
-              {row.empty > 0 && (
-                <div
-                  style={{ gridColumn: `span ${row.empty}` }}
-                  className="border border-dashed border-line px-3 py-2 text-xs text-ink-muted"
-                >
-                  <span className="sr-only">then </span>
-                  {describeEmpty(row.empty, columns)}
-                </div>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }
 
@@ -686,13 +515,13 @@ export function SiteLayoutManager({
       <Section
         id="layout-homepage"
         title="Homepage tool cards"
-        note="The cards in the homepage Tools section, in reading order. The tag is the small square label on the card. The highlight marks a card out from the others, and it is set separately from the tag. On a phone every card is full width whatever its width here."
+        note="The cards in the homepage Tools section, in reading order. The homepage numbers each card in this order. The tag is the small square label beside a card's title."
         action={matchMenuButton("the homepage cards", () => {
           patch((s) => ({
             ...s,
             homepage: { ...s.homepage, cards: applyOrder(s.homepage.cards, s.menu.toolOrder, (c) => c.href) },
           }));
-          announce("The homepage cards now match the main menu order. Widths, tags and highlights are unchanged.");
+          announce("The homepage cards now match the main menu order. Tags are unchanged.");
         })}
       >
         <ol role="list" className="mt-4 grid gap-3">
@@ -704,15 +533,9 @@ export function SiteLayoutManager({
               count={cards.length}
               onMove={moveCard}
               onUpdate={(update) => updateCard(card.href, update)}
-              announce={announce}
             />
           ))}
         </ol>
-
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <GridPreview cards={cards} columns={3} heading="Preview on a wide screen, three columns" />
-          <GridPreview cards={cards} columns={2} heading="Preview on a tablet, two columns" />
-        </div>
       </Section>
 
       <section aria-labelledby="layout-save" className="border-t border-line pt-6">

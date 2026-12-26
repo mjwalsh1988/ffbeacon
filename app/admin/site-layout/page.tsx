@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Site Layout" };
 
 /**
  * The site layout admin surface: the order of the main menu, the order of the
- * all-tools page, and the homepage tool cards (order, width, tag, highlight).
+ * all-tools page, and the homepage tool cards (order and tag).
  *
  * The form is drawn from a fresh read of the row, never the cached copy the
  * public pages use, because whatever this form shows is what the next save
@@ -30,9 +30,8 @@ export default async function SiteLayoutAdminPage() {
       <h1 className="ss-display text-[clamp(40px,5vw,64px)]">Site Layout</h1>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
         The order of the main menu and its Tools submenu, the order of the all tools page,
-        and the homepage tool cards: their order, how wide each one is, which tag it
-        carries and whether its border is highlighted. The My Signal switches are here
-        too. Nothing changes on the site until
+        and the homepage tool cards: their order and which tag each one
+        carries. The My Signal switches are here too. Nothing changes on the site until
         you press Save layout at the bottom of this page. After a save, every page shows
         the new layout the next time it loads.
       </p>

@@ -15,8 +15,9 @@
  *      matches nothing, and the reply is the same "could not find" a genuinely
  *      missing row gets, so the actions are not an existence oracle either.
  *
- * EVERY ACTION RETURNS THE WHOLE LIST. The client never computes what the new
- * order is; it applies what came back. That is what keeps the bar, the mobile
+ * EVERY ACTION RETURNS THE WHOLE LIST. The client applies what came back. The
+ * one exception is a list that could not be read after a good write (null),
+ * where the client makes the change it already knows. That is what keeps the bar, the mobile
  * sheet and the manage page from ever showing three different orders for the
  * same account, and it is why a move is one round trip rather than two.
  *
@@ -38,7 +39,7 @@
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { createClient } from "@/lib/supabase/server";
 import { SITE } from "@/lib/site";
-import { readBookmarks } from "@/lib/bookmarks/load";
+import { readBookmarksStrict } from "@/lib/bookmarks/load";
 import {
   normalizeBookmarkLabel,
   normalizeBookmarkPath,
@@ -79,10 +80,15 @@ const SIGNED_OUT: Refused = {
   error: "You need to be signed in to use bookmarks.",
 };
 
-/** The caller's list plus their bar preference, in the shape every action returns. */
-async function currentState(caller: Caller): Promise<BookmarkResult> {
+/**
+ * The caller's list plus their bar preference, in the shape every action
+ * returns. Either one is null when it could not be read.
+ */
+async function currentState(
+  caller: Caller,
+): Promise<Extract<BookmarkResult, { ok: true }>> {
   const [bookmarks, barEnabled] = await Promise.all([
-    readBookmarks(),
+    readBookmarksStrict(),
     barPreference(caller),
   ]);
   return { ok: true, bookmarks, barEnabled };
@@ -96,7 +102,14 @@ async function currentState(caller: Caller): Promise<BookmarkResult> {
 export async function listBookmarks(): Promise<BookmarkResult> {
   const caller = await requireCaller();
   if ("ok" in caller) return caller;
-  return currentState(caller);
+  const state = await currentState(caller);
+  if (state.bookmarks === null) {
+    return {
+      ok: false,
+      error: "Your bookmarks could not be loaded. Please try again.",
+    };
+  }
+  return state;
 }
 
 /**
@@ -128,10 +141,19 @@ export async function addBookmark(
     return { ok: false, error: "Give this bookmark a name." };
   }
 
-  const existing = await readBookmarks();
+  // A list that could not be read cannot answer "already saved?", "is there
+  // room?" or "what position?", so nothing is written.
+  const existing = await readBookmarksStrict();
+  if (existing === null) {
+    return { ok: false, error: "Could not save that bookmark. Please try again." };
+  }
   if (existing.some((bookmark) => bookmark.path === path)) {
-    const state = await currentState(caller);
-    return state.ok ? { ...state, created: false } : state;
+    return {
+      ok: true,
+      bookmarks: existing,
+      barEnabled: await barPreference(caller),
+      created: false,
+    };
   }
 
   if (existing.length >= MAX_BOOKMARKS) {
@@ -172,8 +194,7 @@ export async function addBookmark(
     return { ok: false, error: "Could not save that bookmark. Please try again." };
   }
 
-  const state = await currentState(caller);
-  return state.ok ? { ...state, created: true } : state;
+  return { ...(await currentState(caller)), created: true };
 }
 
 /** Change a bookmark's name. The page it points at never changes. */
@@ -233,7 +254,10 @@ export async function deleteBookmark(bookmarkId: unknown): Promise<BookmarkResul
     return { ok: false, error: "Could not find that bookmark." };
   }
 
-  const failed = await reindex(caller, await readBookmarks());
+  // A list that cannot be read here leaves a gap in the positions, which reads
+  // in the same order. The bookmark is gone either way.
+  const remaining = await readBookmarksStrict();
+  const failed = remaining !== null && (await reindex(caller, remaining));
   if (failed) {
     // The bookmark IS gone, so this is not a failed delete. Saying so would
     // send the reader back to press it again on a row that no longer exists.
@@ -265,7 +289,10 @@ export async function moveBookmark(
     return { ok: false, error: "That is not a direction." };
   }
 
-  const bookmarks = await readBookmarks();
+  const bookmarks = await readBookmarksStrict();
+  if (bookmarks === null) {
+    return { ok: false, error: "Could not reorder your bookmarks. Please try again." };
+  }
   const index = bookmarks.findIndex((b) => b.id === bookmarkId);
   if (index < 0) return { ok: false, error: "Could not find that bookmark." };
 
@@ -311,16 +338,18 @@ export async function setBookmarkBarEnabled(
     return { ok: false, error: "Could not save that setting. Please try again." };
   }
 
-  return currentState(caller);
+  // The preference is what was just written, so it is not read back.
+  return { ok: true, bookmarks: await readBookmarksStrict(), barEnabled: enabled };
 }
 
-/** The reader's bar preference. */
-async function barPreference(caller: Caller): Promise<boolean> {
-  const { data } = await caller.supabase
+/** The reader's bar preference, or null when it could not be read. */
+async function barPreference(caller: Caller): Promise<boolean | null> {
+  const { data, error } = await caller.supabase
     .from("user_preferences")
     .select("bookmarks_bar_enabled")
     .eq("user_id", caller.userId)
     .maybeSingle();
+  if (error) return null;
   return data?.bookmarks_bar_enabled ?? true;
 }
 

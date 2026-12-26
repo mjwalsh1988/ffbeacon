@@ -1,6 +1,6 @@
 /**
  * Ordering helpers for the admin-edited site layout. Pure and client-safe: the
- * server applies a stored order with them and the admin form previews one.
+ * server applies a stored order with them and the admin form reorders one.
  */
 
 /**
@@ -70,7 +70,7 @@ export type PackedRow<T> = { items: T[]; empty: number };
  * cursor never moves backwards to fill them. Dense packing would fill those
  * gaps by drawing cards out of order, which would put the visual order and the
  * reading and tab order out of step, so the homepage deliberately does not use
- * it and this preview does not pretend it does.
+ * it and packRows does not pretend it does.
  *
  * A width wider than the grid is capped at the grid, matching the col-span
  * classes (a full-row card is two columns wide on a two-column grid).
@@ -95,10 +95,9 @@ export function packRows<T>(
 }
 
 /**
- * The homepage grid a preview must model for a given column count: the tracks
+ * The card grid for a given column count: the tracks
  * it really has (six from `md`, so a half-row card is exact) and how many of
- * them a card of each width spans. Mirrors CARD_WIDTH_CLASSES in
- * components/tool-badge.tsx; the two must agree.
+ * them a card of each width spans.
  */
 export function gridTracks(columns: number): number {
   return columns >= 3 ? 6 : Math.max(1, columns);

@@ -266,6 +266,11 @@ export async function searchFantasyPlayers(
      * filtered to it and the rankings window is not consulted.
      */
     pool?: SearchPool | ReadonlySet<string>;
+    /**
+     * Called when the answer is missing players because the defender check
+     * failed, so the caller can say so in place of "no matches".
+     */
+    onPartialFailure?: () => void;
   },
 ): Promise<FantasyPlayerRow[]> {
   const explicitPool = typeof opts.pool === "object" ? opts.pool : null;
@@ -306,6 +311,7 @@ export async function searchFantasyPlayers(
       defRows.length > 0
         ? idpRelevantPlayerIdSet(supabase).catch((err: unknown) => {
             console.error("[player-search] IDP relevance gate failed", err);
+            opts.onPartialFailure?.();
             return new Set<string>();
           })
         : new Set<string>(),

@@ -36,7 +36,7 @@ const client = {
 };
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }));
-vi.mock("@/lib/bookmarks/load", () => ({ readBookmarks: async () => bookmarks }));
+vi.mock("@/lib/bookmarks/load", () => ({ readBookmarksStrict: async () => bookmarks }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedRefusal: async () => null }));
 
 import { deleteBookmark, moveBookmark } from "./bookmarks";

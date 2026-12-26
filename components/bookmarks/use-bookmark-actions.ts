@@ -35,8 +35,12 @@ import {
   renameBookmark,
   setBookmarkBarEnabled,
 } from "@/app/actions/bookmarks";
+import { normalizeBookmarkLabel } from "@/lib/bookmarks/path";
 import type { Bookmark, BookmarkResult } from "@/lib/bookmarks/types";
-import { publishBookmarks, readSnapshot } from "./store";
+import { publishActionResult, publishBookmarks, readSnapshot } from "./store";
+
+/** For a change already on screen, when the list cannot be read back. */
+const unchanged = (list: Bookmark[]) => list;
 
 export type BookmarkActions = {
   /** The bookmark id currently being written, or "bar" for the bar toggle. */
@@ -66,21 +70,24 @@ export function useBookmarkActions(
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const apply = useCallback((result: BookmarkResult, success: string): boolean => {
-    if (!result.ok) {
-      setError(result.error);
-      return false;
-    }
-    publishBookmarks({
-      bookmarks: result.bookmarks,
-      barEnabled: result.barEnabled,
-      loaded: true,
-    });
-    // An empty string means the caller announces for itself, or the control
-    // re-announces its own name and a second sentence would be noise.
-    if (success) setMessage(success);
-    return true;
-  }, []);
+  const apply = useCallback(
+    (
+      result: BookmarkResult,
+      success: string,
+      onUnread: (list: Bookmark[]) => Bookmark[],
+    ): boolean => {
+      if (!result.ok) {
+        setError(result.error);
+        return false;
+      }
+      publishActionResult(result, onUnread);
+      // An empty string means the caller announces for itself, or the control
+      // re-announces its own name and a second sentence would be noise.
+      if (success) setMessage(success);
+      return true;
+    },
+    [],
+  );
 
   const announce = useCallback((next: string) => setMessage(next), []);
   const clearError = useCallback(() => setError(null), []);
@@ -105,7 +112,8 @@ export function useBookmarkActions(
       publishBookmarks({
         bookmarks: swapped.map((b, position) => ({ ...b, sortOrder: position })),
         barEnabled,
-        loaded: true,
+        // A list already known to be missing a row stays not loaded.
+        loaded: before?.loaded ?? true,
       });
 
       const revert = () => {
@@ -118,6 +126,7 @@ export function useBookmarkActions(
         const moved = apply(
           result,
           `${bookmark.label} moved to position ${target + 1} of ${bookmarks.length}.`,
+          unchanged,
         );
         // Put the old order back rather than leaving the reader looking at a
         // move that did not happen.
@@ -139,7 +148,13 @@ export function useBookmarkActions(
       try {
         const result = await renameBookmark(bookmark.id, label);
         // Empty success string: the caller announces, once the dialog is gone.
-        const ok = apply(result, "");
+        const ok = apply(result, "", (list) =>
+          list.map((b) =>
+            b.id === bookmark.id
+              ? { ...b, label: normalizeBookmarkLabel(label) ?? b.label }
+              : b,
+          ),
+        );
         return ok ? `Bookmark renamed to ${label.trim()}.` : null;
       } catch {
         setError("Could not reach the server. Please try again.");
@@ -157,7 +172,9 @@ export function useBookmarkActions(
       setError(null);
       try {
         const result = await deleteBookmark(bookmark.id);
-        return apply(result, `${bookmark.label} removed from your bookmarks.`);
+        return apply(result, `${bookmark.label} removed from your bookmarks.`, (list) =>
+          list.filter((b) => b.id !== bookmark.id),
+        );
       } catch {
         setError("Could not reach the server. Please try again.");
         return false;
@@ -176,7 +193,7 @@ export function useBookmarkActions(
         // No message. The switch changes `aria-checked` AND its own visible
         // text ("Bookmark bar is on" becomes "Bookmark bar is off"), so a third
         // sentence in a live region is the same fact said for the third time.
-        apply(await setBookmarkBarEnabled(enabled), "");
+        apply(await setBookmarkBarEnabled(enabled), "", unchanged);
       } catch {
         setError("Could not reach the server. Please try again.");
       } finally {

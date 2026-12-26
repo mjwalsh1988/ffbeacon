@@ -5,6 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ gate: {} as unknown, fails: false }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/player-search", async (original) => ({
+  ...(await original<object>()),
+  searchFantasyPlayers: async () => {
+    throw new Error("down");
+  },
+}));
 vi.mock("@/lib/supabase/server", () => {
   const q: Record<string, unknown> = {};
   for (const k of ["select", "eq", "in", "order", "limit"]) q[k] = () => q;
@@ -126,6 +132,37 @@ const saved = (sleeperUserId: string | null) => ({
 
 beforeEach(() => {
   m.fails = false;
+});
+
+describe("Who Should I Start, a typed name that could not be looked up", () => {
+  /** Every string the page hands to anything it renders, typed names included. */
+  const text = async (p: string) => {
+    const seen = new Set<unknown>();
+    const out: string[] = [];
+    const walk = (value: unknown) => {
+      if (typeof value === "string") out.push(value as string);
+      else if (value && typeof value === "object" && !seen.has(value)) {
+        seen.add(value);
+        for (const [key, child] of Object.entries(value)) {
+          if (key !== "_owner" && key !== "_store") walk(child);
+        }
+      }
+    };
+    walk(await Page({ searchParams: Promise.resolve({ p }) }));
+    return out.join(" ");
+  };
+
+  it("says a name may be missing, and does not pass it on as unknown", async () => {
+    m.gate = { kind: "guest" };
+    const html = await text("a,Zed Backer");
+    expect(html).toContain("Some players could not be looked up just now");
+    expect(html).not.toContain("Zed Backer");
+  });
+
+  it("says nothing when every entry is a known player", async () => {
+    m.gate = { kind: "guest" };
+    expect(await text("a,b")).not.toContain("could not be looked up");
+  });
 });
 
 describe("Who Should I Start, the reader's saved account", () => {

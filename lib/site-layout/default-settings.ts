@@ -161,24 +161,6 @@ export const HIGHLIGHT_COLORS = ["purple", "cyan", "green", "amber"] as const;
 
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 
-export const HIGHLIGHT_LABELS: Record<HighlightColor, string> = {
-  purple: "Purple",
-  cyan: "Cyan",
-  green: "Green",
-  amber: "Amber",
-};
-
-/**
- * The highlight a tag suggests when an admin switches the highlight on. Only a
- * suggestion: the color is still its own choice afterwards.
- */
-export const TONE_TO_HIGHLIGHT: Record<ToolBadgeTone, HighlightColor> = {
-  beacon: "purple",
-  cyan: "cyan",
-  green: "green",
-  amber: "amber",
-};
-
 /**
  * How much of a homepage row a card takes, in thirds of the row: 1 is one of
  * three columns, 1.5 is HALF the row (two cards side by side), 2 is two of
@@ -190,13 +172,6 @@ export const TONE_TO_HIGHLIGHT: Record<ToolBadgeTone, HighlightColor> = {
 export const CARD_WIDTHS = [1, 1.5, 2, 3] as const;
 
 export type CardWidth = (typeof CARD_WIDTHS)[number];
-
-export const CARD_WIDTH_LABELS: Record<CardWidth, string> = {
-  1: "One column (a third)",
-  1.5: "Half row",
-  2: "Two columns",
-  3: "Full row",
-};
 
 export type HomepageToolCard = {
   href: ToolHref;

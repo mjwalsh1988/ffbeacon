@@ -7,6 +7,10 @@ import type { SearchablePlayer } from "@/lib/ranking-boards";
 import { positionNoun } from "@/lib/site";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
 import { suspendedSentence } from "@/lib/account-tracking/suspended-sentence";
+import {
+  DEFENDER_SEARCH_FAILED,
+  PLAYER_SEARCH_FAILED,
+} from "@/lib/player-search-messages";
 
 const SEARCH_DEBOUNCE_MS = 250;
 const FETCH_HEADERS = { "x-requested-with": "ff-beacon" } as const;
@@ -40,6 +44,8 @@ export function AddPlayerCombobox({
   const [open, setOpen] = useState(false);
   // The server's sentence when the search itself is refused.
   const [refusal, setRefusal] = useState<string | null>(null);
+  // Set when the search, or the defender part of it, did not answer.
+  const [failure, setFailure] = useState<string | null>(null);
   // No option is active until the reader presses Down (lib/keyboard-navigation).
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
   const statusId = useId();
@@ -55,6 +61,7 @@ export function AddPlayerCombobox({
       return;
     }
     setLoading(true);
+    setFailure(null);
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -65,15 +72,22 @@ export function AddPlayerCombobox({
           signal: controller.signal,
         });
         if (!res.ok) {
+          const refused = await suspendedSentence(res);
           setResults([]);
-          setRefusal(await suspendedSentence(res));
+          setRefusal(refused);
+          setFailure(refused ? null : PLAYER_SEARCH_FAILED);
         } else {
           setRefusal(null);
-          const json = (await res.json()) as { players: SearchablePlayer[] };
+          const json = (await res.json()) as { players: SearchablePlayer[]; partial?: boolean };
+          setFailure(json.partial ? DEFENDER_SEARCH_FAILED : null);
           setResults(json.players ?? []);
         }
       } catch {
-        if (!controller.signal.aborted) setResults([]);
+        if (!controller.signal.aborted) {
+          setRefusal(null);
+          setFailure(PLAYER_SEARCH_FAILED);
+          setResults([]);
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -155,8 +169,10 @@ export function AddPlayerCombobox({
         : refusal
           ? refusal
           : matches.length === 0
-          ? `No active players match ${trimmedQuery}`
-          : `${matches.length} ${matches.length === 1 ? "player" : "players"} found`;
+            ? (failure ?? `No active players match ${trimmedQuery}`)
+            : [`${matches.length} ${matches.length === 1 ? "player" : "players"} found`, failure]
+                .filter(Boolean)
+                .join(". ");
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -202,10 +218,12 @@ export function AddPlayerCombobox({
           {loading ? (
             "Searching..."
           ) : (
-            (refusal ?? <>No active players match &quot;{trimmedQuery}&quot;.</>)
+            (refusal ?? failure ?? <>No active players match &quot;{trimmedQuery}&quot;.</>)
           )}
         </div>
       )}
+
+      {showList && failure && <p className="mt-2 text-sm text-signal-danger">{failure}</p>}
 
       {showList && (
         <ul

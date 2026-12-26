@@ -62,8 +62,8 @@ export type Bookmark = {
  * Everything the bookmark UI needs, resolved on the server once per request.
  *
  * `bookmarks` is `null` rather than `[]` when the list was NOT loaded, which
- * is a different fact from "this reader has none". It is null for a signed-out
- * reader and on a phone, where the server deliberately does no bookmark read at
+ * is a different fact from "this reader has none". It is null when the read
+ * failed, for a signed-out reader and on a phone, where the server deliberately does no bookmark read at
  * all (see lib/bookmarks/load.ts). The client fetches it on demand there.
  */
 export type BookmarkState = {
@@ -108,8 +108,13 @@ export const MAX_BOOKMARK_PATH_LENGTH = 512;
 export type BookmarkResult =
   | {
       ok: true;
-      bookmarks: Bookmark[];
-      barEnabled: boolean;
+      /**
+       * Null when the write was done and the list could not be read back. A
+       * write that succeeded is never reported as failed for that.
+       */
+      bookmarks: Bookmark[] | null;
+      /** Null when the preference could not be read: keep what is showing. */
+      barEnabled: boolean | null;
       /**
        * Only `addBookmark` sets this. False when the page was already saved, so
        * the caller can say "already in your bookmarks" rather than claiming to

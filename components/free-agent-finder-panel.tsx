@@ -24,6 +24,10 @@ import type { SearchablePlayer } from "@/lib/ranking-boards";
 import { freeAgentLeagueHref } from "@/lib/free-agent-league-href";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
 import { suspendedSentence } from "@/lib/account-tracking/suspended-sentence";
+import {
+  DEFENDER_SEARCH_FAILED,
+  PLAYER_SEARCH_FAILED,
+} from "@/lib/player-search-messages";
 
 /**
  * Is this player available in any of my leagues?
@@ -368,6 +372,8 @@ function PlayerCombobox({
   const [loading, setLoading] = useState(false);
   // The server's sentence when the search itself is refused.
   const [refusal, setRefusal] = useState<string | null>(null);
+  // Set when the search, or the defender part of it, did not answer.
+  const [failure, setFailure] = useState<string | null>(null);
   // No option is active until the reader presses Down (lib/keyboard-navigation).
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -384,6 +390,7 @@ function PlayerCombobox({
     }
     let canceled = false;
     setLoading(true);
+    setFailure(null);
     const timer = setTimeout(async () => {
       try {
         // Defenders can be free agents too, so this search opts into the
@@ -397,16 +404,22 @@ function PlayerCombobox({
           headers: FETCH_HEADERS,
         });
         const refused = await suspendedSentence(res);
-        const data = refused
+        if (!refused && !res.ok) throw new Error(`search answered ${res.status}`);
+        const data: { players?: SearchablePlayer[]; partial?: boolean } = refused
           ? {}
-          : ((await res.json()) as { players?: SearchablePlayer[] });
+          : await res.json();
         if (!canceled) {
           setRefusal(refused);
+          setFailure(data.partial ? DEFENDER_SEARCH_FAILED : null);
           setResults(data.players ?? []);
           setActiveIdx(NO_ACTIVE_OPTION);
         }
       } catch {
-        if (!canceled) setResults([]);
+        if (!canceled) {
+          setRefusal(null);
+          setFailure(PLAYER_SEARCH_FAILED);
+          setResults([]);
+        }
       } finally {
         if (!canceled) setLoading(false);
       }
@@ -471,8 +484,10 @@ function PlayerCombobox({
       : refusal
         ? refusal
         : results.length === 0
-          ? `No matches for ${trimmed}`
-        : `${results.length} ${results.length === 1 ? "player" : "players"}`;
+          ? (failure ?? `No matches for ${trimmed}`)
+          : [`${results.length} ${results.length === 1 ? "player" : "players"}`, failure]
+              .filter(Boolean)
+              .join(". ");
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -522,9 +537,11 @@ function PlayerCombobox({
       {showPanel && !showList && (
         // Sighted twin of the live status line above; plain text, no listbox.
         <div className="absolute left-0 right-0 z-30 mt-1 border-t border-line px-3 py-3 text-sm text-ink-subtle">
-          {loading ? "Searching..." : (refusal ?? <>No matches for &quot;{trimmed}&quot;.</>)}
+          {loading ? "Searching..." : (refusal ?? failure ?? <>No matches for &quot;{trimmed}&quot;.</>)}
         </div>
       )}
+
+      {showList && failure && <p className="mt-2 text-sm text-signal-danger">{failure}</p>}
 
       {showList && (
         <ul

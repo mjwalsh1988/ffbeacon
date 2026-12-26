@@ -84,12 +84,17 @@ export async function GET(req: Request) {
   );
 
   let rows;
+  // Set when the defender check failed: the list is short, and says so.
+  let partial = false;
   try {
     rows = await searchFantasyPlayers(supabase, {
       query,
       limit,
       positions,
       pool,
+      onPartialFailure: () => {
+        partial = true;
+      },
     });
   } catch (error) {
     console.error("[players/search] query failed", error);
@@ -105,5 +110,5 @@ export async function GET(req: Request) {
     sleeperId: readSleeperId(p.external_ids as Record<string, unknown> | null),
   }));
 
-  return NextResponse.json({ players });
+  return NextResponse.json(partial ? { players, partial } : { players });
 }

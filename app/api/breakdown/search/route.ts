@@ -54,6 +54,8 @@ export async function GET(req: Request) {
   );
 
   let rows;
+  // Set when the defender check failed: the list is short, and says so.
+  let partial = false;
   try {
     // Defenders are offered only while the IDP switch is on, because only then
     // can the start/sit board score them (lib/start-sit/load.ts). The settings
@@ -63,6 +65,9 @@ export async function GET(req: Request) {
       query,
       limit,
       ...(allowDefenders ? { pool: "ranked+idp" as const } : {}),
+      onPartialFailure: () => {
+        partial = true;
+      },
     });
   } catch (error) {
     console.error("[breakdown/search] query failed", error);
@@ -78,5 +83,5 @@ export async function GET(req: Request) {
     sleeperId: readSleeperId(p.external_ids as Record<string, unknown> | null),
   }));
 
-  return NextResponse.json({ results, minLength: MIN_LENGTH });
+  return NextResponse.json({ results, minLength: MIN_LENGTH, ...(partial ? { partial } : {}) });
 }

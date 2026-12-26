@@ -49,6 +49,10 @@ import { buildStartSitHref } from "./picker-url";
 import { START_SIT_BOARD_HEADING_ID } from "./page-helpers";
 import { trackEvent } from "@/lib/analytics";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
+import {
+  DEFENDER_SEARCH_FAILED,
+  PLAYER_SEARCH_FAILED,
+} from "@/lib/player-search-messages";
 
 const FETCH_HEADERS = { "x-requested-with": "ff-beacon" } as const;
 const MIN_QUERY_LENGTH = 2;
@@ -369,6 +373,8 @@ function AddPlayerCombobox({
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  // Set when the search, or the defender part of it, did not answer.
+  const [failure, setFailure] = useState<string | null>(null);
   // No option is active until the reader presses Down (lib/keyboard-navigation).
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
 
@@ -383,19 +389,25 @@ function AddPlayerCombobox({
     }
     let canceled = false;
     setLoading(true);
+    setFailure(null);
     const timer = setTimeout(async () => {
       try {
         const params = new URLSearchParams({ q: trimmed });
         const res = await fetch(`/api/breakdown/search?${params.toString()}`, {
           headers: FETCH_HEADERS,
         });
-        const data = (await res.json()) as { results?: SearchResult[] };
+        if (!res.ok) throw new Error(`search answered ${res.status}`);
+        const data = (await res.json()) as { results?: SearchResult[]; partial?: boolean };
         if (!canceled) {
+          setFailure(data.partial ? DEFENDER_SEARCH_FAILED : null);
           setResults(data.results ?? []);
           setActiveIdx(NO_ACTIVE_OPTION);
         }
       } catch {
-        if (!canceled) setResults([]);
+        if (!canceled) {
+          setFailure(PLAYER_SEARCH_FAILED);
+          setResults([]);
+        }
       } finally {
         if (!canceled) setLoading(false);
       }
@@ -464,8 +476,10 @@ function AddPlayerCombobox({
       : loading
         ? "Searching for players"
         : results.length === 0
-          ? "No players found"
-          : `${results.length} player${results.length === 1 ? "" : "s"} found`;
+          ? (failure ?? "No players found")
+          : [`${results.length} player${results.length === 1 ? "" : "s"} found`, failure]
+              .filter(Boolean)
+              .join(". ");
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -525,10 +539,12 @@ function AddPlayerCombobox({
               Searching...
             </>
           ) : (
-            <>No players match &quot;{trimmed}&quot;.</>
+            (failure ?? <>No players match &quot;{trimmed}&quot;.</>)
           )}
         </div>
       )}
+
+      {showList && failure && <p className="mt-2 text-sm text-signal-danger">{failure}</p>}
 
       {showList && (
         <ul

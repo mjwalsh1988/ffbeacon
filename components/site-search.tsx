@@ -63,6 +63,13 @@ function resultKey(r: AnyResult): string {
   }
 }
 
+/** The sentence for whichever lookups did not answer, or null when both did. */
+function failureSentence(players: boolean, articles: boolean): string | null {
+  if (!players && !articles) return null;
+  const what = players && articles ? "Search" : players ? "Player search" : "Article search";
+  return `${what} is not answering right now. Try again.`;
+}
+
 /** Match the static tools list locally. Matches the label, description, or any
  * keyword so "trade" finds Signal Check and "waiver" finds the FAAB calculator. */
 function matchTools(query: string): ToolResult[] {
@@ -83,6 +90,9 @@ export function SiteSearch() {
   const [players, setPlayers] = useState<PlayerResult[]>([]);
   const [articles, setArticles] = useState<ArticleResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // Raised by "Try again", to run the same query once more.
+  const [attempt, setAttempt] = useState(0);
   // No option is active until the reader presses Down (lib/keyboard-navigation).
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
 
@@ -121,28 +131,36 @@ export function SiteSearch() {
       setPlayers([]);
       setArticles([]);
       setLoading(false);
+      setFailure(null);
       return;
     }
     let canceled = false;
     setLoading(true);
+    setFailure(null);
     const timer = setTimeout(async () => {
       try {
         const params = new URLSearchParams({ q: trimmed });
         const res = await fetch(`/api/search?${params.toString()}`, {
           headers: FETCH_HEADERS,
         });
+        if (!res.ok) throw new Error(`search answered ${res.status}`);
         const data = (await res.json()) as {
           players?: PlayerResult[];
           articles?: ArticleResult[];
+          failed?: { players?: boolean; articles?: boolean };
         };
         if (!canceled) {
           setPlayers(data.players ?? []);
           setArticles(data.articles ?? []);
+          setFailure(
+            failureSentence(Boolean(data.failed?.players), Boolean(data.failed?.articles)),
+          );
         }
       } catch {
         if (!canceled) {
           setPlayers([]);
           setArticles([]);
+          setFailure(failureSentence(true, true));
         }
       } finally {
         if (!canceled) setLoading(false);
@@ -152,7 +170,7 @@ export function SiteSearch() {
       canceled = true;
       clearTimeout(timer);
     };
-  }, [trimmed, longEnough, open]);
+  }, [trimmed, longEnough, open, attempt]);
 
   // Clear the active option whenever the result set changes. The reader has
   // typed, not chosen, and the next Down arrow lands on the FIRST result.
@@ -165,6 +183,7 @@ export function SiteSearch() {
     setQuery("");
     setPlayers([]);
     setArticles([]);
+    setFailure(null);
     setActiveIdx(NO_ACTIVE_OPTION);
   }, []);
 
@@ -268,7 +287,14 @@ export function SiteSearch() {
     ? `Type at least ${MIN_QUERY_LENGTH} characters to search.`
     : loading
       ? "Searching"
-      : `${flat.length} ${flat.length === 1 ? "result" : "results"} for "${trimmed}"`;
+      : [
+          failure,
+          failure && flat.length === 0
+            ? null
+            : `${flat.length} ${flat.length === 1 ? "result" : "results"} for "${trimmed}"`,
+        ]
+          .filter(Boolean)
+          .join(" ");
 
   // Section boundaries in the flat list, used to render group headings inline.
   const playersEnd = players.length;
@@ -364,6 +390,22 @@ export function SiteSearch() {
 
               {/* Results */}
               <div className="ss-scroll min-h-0 flex-1 overflow-y-auto">
+                {failure && !loading && (
+                  <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <p className="text-sm text-signal-danger">{failure}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        // This button goes away, so focus goes back to the box first.
+                        inputRef.current?.focus();
+                        setAttempt((n) => n + 1);
+                      }}
+                      className="ss-btn ss-btn-outline ss-btn-sm min-h-11"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
                 {!longEnough ? (
                   <p className="px-4 py-6 text-sm text-ink-subtle">
                     Type at least {MIN_QUERY_LENGTH} characters to search players,
@@ -372,10 +414,12 @@ export function SiteSearch() {
                 ) : loading && !hasResults ? (
                   <p className="px-4 py-6 text-sm text-ink-subtle">Searching...</p>
                 ) : !hasResults ? (
+                  failure ? null : (
                   <p className="px-4 py-6 text-sm text-ink-subtle">
                     No matches for &quot;{trimmed}&quot;. Try a player name, an
                     article title, or a tool.
                   </p>
+                  )
                 ) : (
                   <ul id={listboxId} role="listbox" aria-label="Search results">
                     {/* Players */}

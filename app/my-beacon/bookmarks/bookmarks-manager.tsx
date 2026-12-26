@@ -32,7 +32,12 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { BookmarkIcon } from "@/components/bookmarks/bookmark-icon";
 import { BookmarkLink } from "@/components/bookmarks/bookmark-link";
 import { RenameBookmarkDialog } from "@/components/bookmarks/rename-bookmark-dialog";
-import { publishBookmarks, useBookmarks } from "@/components/bookmarks/store";
+import {
+  publishActionResult,
+  publishBookmarks,
+  readSnapshot,
+  useBookmarks,
+} from "@/components/bookmarks/store";
 import { useBookmarkActions } from "@/components/bookmarks/use-bookmark-actions";
 import { addBookmark } from "@/app/actions/bookmarks";
 import {
@@ -46,11 +51,12 @@ export function BookmarksManager({
   initialBarEnabled,
 }: {
   initialBookmarks: BookmarkRow[];
-  initialBarEnabled: boolean;
+  /** Null when the saved setting could not be read. */
+  initialBarEnabled: boolean | null;
 }) {
   const { bookmarks, barEnabled } = useBookmarks({
     bookmarks: initialBookmarks,
-    barEnabled: initialBarEnabled,
+    barEnabled: initialBarEnabled ?? false,
   });
   const {
     busyId,
@@ -75,7 +81,7 @@ export function BookmarksManager({
     published.current = true;
     publishBookmarks({
       bookmarks: initialBookmarks,
-      barEnabled: initialBarEnabled,
+      barEnabled: initialBarEnabled ?? readSnapshot()?.barEnabled ?? false,
       loaded: true,
     });
   }, [initialBookmarks, initialBarEnabled]);
@@ -113,6 +119,11 @@ export function BookmarksManager({
           wide screen. Turning it off hides the bar and keeps every bookmark:
           the bookmark button in the header opens the same list at any width.
         </p>
+        {initialBarEnabled === null ? (
+          <p role="alert" className="mt-6 text-sm text-signal-danger">
+            Your bookmark bar setting could not be read. Reload the page to try again.
+          </p>
+        ) : (
         <button
           type="button"
           role="switch"
@@ -148,6 +159,7 @@ export function BookmarksManager({
               depends on seeing which side a dot is on. */}
           {barEnabled ? "Bookmark bar is on" : "Bookmark bar is off"}
         </button>
+        )}
       </section>
 
       {bookmarks.length === 0 ? (
@@ -342,6 +354,9 @@ function AddBookmarkForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  // The list could not be read back, so it does not show the new row and the
+  // message has to be seen as well as heard.
+  const [unread, setUnread] = useState(false);
 
   const blocked = busy || full;
 
@@ -366,20 +381,22 @@ function AddBookmarkForm({
           setBusy(true);
           setError(null);
           setMessage("");
+          setUnread(false);
           try {
             const result = await addBookmark(path, label);
             if (result.ok) {
-              publishBookmarks({
-                bookmarks: result.bookmarks,
-                barEnabled: result.barEnabled,
-                loaded: true,
-              });
+              publishActionResult(result);
               if (result.created === false) {
                 // Nothing was written, and specifically the existing name was
                 // not overwritten. Saying "added" would be a lie about both.
                 setError("That page is already in your bookmarks.");
               } else {
-                setMessage(`${label.trim()} added to your bookmarks.`);
+                setUnread(result.bookmarks === null);
+                setMessage(
+                  result.bookmarks === null
+                    ? `${label.trim()} added to your bookmarks. Reload the page to see it in the list.`
+                    : `${label.trim()} added to your bookmarks.`,
+                );
                 setPath("");
                 setLabel("");
               }
@@ -466,7 +483,11 @@ function AddBookmarkForm({
       >
         {error ?? ""}
       </p>
-      <span role="status" aria-live="polite" className="sr-only">
+      <span
+        role="status"
+        aria-live="polite"
+        className={unread ? "mt-4 block text-sm text-ink-muted" : "sr-only"}
+      >
         {message}
       </span>
     </section>

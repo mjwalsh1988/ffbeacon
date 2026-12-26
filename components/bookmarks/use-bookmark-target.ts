@@ -20,7 +20,7 @@
 import { useCallback, useState } from "react";
 import { addBookmark, deleteBookmark } from "@/app/actions/bookmarks";
 import type { Bookmark } from "@/lib/bookmarks/types";
-import { isBookmarked, publishBookmarks, useBookmarks } from "./store";
+import { isBookmarked, publishActionResult, useBookmarks } from "./store";
 
 export type BookmarkTarget = {
   /** True once we know the page is saved. False also means "not known yet". */
@@ -73,11 +73,12 @@ export function useBookmarkTarget({
           ? await deleteBookmark(existing.id)
           : await addBookmark(path, label);
       if (result.ok) {
-        publishBookmarks({
-          bookmarks: result.bookmarks,
-          barEnabled: result.barEnabled,
-          loaded: true,
-        });
+        publishActionResult(
+          result,
+          existing !== undefined
+            ? (list) => list.filter((b) => b.id !== existing.id)
+            : undefined,
+        );
         setMessage(
           existing !== undefined
             ? `Removed ${label} from your bookmarks.`

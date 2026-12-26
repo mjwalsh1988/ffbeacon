@@ -48,7 +48,9 @@ export const loadBookmarkState = cache(async (): Promise<BookmarkState> => {
     return { ...SIGNED_OUT_BOOKMARK_STATE, isHandheld };
   }
 
-  const barEnabled = viewer.bookmarksBarEnabled;
+  // An unread preference draws no bar, which leaves the header button showing
+  // at every width. The list stays reachable and nothing claims the bar is on.
+  const barEnabled = viewer.bookmarksBarEnabled ?? false;
 
   if (isHandheld) {
     return { signedIn: true, bookmarks: null, barEnabled, isHandheld: true };
@@ -56,7 +58,9 @@ export const loadBookmarkState = cache(async (): Promise<BookmarkState> => {
 
   return {
     signedIn: true,
-    bookmarks: await readBookmarks(),
+    // Null when the read failed, never []: the client store takes [] as the
+    // reader's real answer and would not ask again.
+    bookmarks: await readBookmarksStrict(),
     barEnabled,
     isHandheld: false,
   };
@@ -77,13 +81,24 @@ export const loadBookmarkState = cache(async (): Promise<BookmarkState> => {
  * grew past it is truncated for display rather than rendered as an endless bar.
  */
 export async function readBookmarks(): Promise<Bookmark[]> {
+  return (await readBookmarksStrict()) ?? [];
+}
+
+/**
+ * The same read, keeping "could not be read" (null) apart from "none" ([]).
+ * Anything that tells the reader what they have, or writes from what they have,
+ * uses this one. A caller with no identifiable user gets null, because every
+ * such caller has already established that someone is signed in.
+ */
+export async function readBookmarksStrict(): Promise<Bookmark[] | null> {
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return [];
-    if (await suspendedRefusal()) return [];
+    if (!user) return null;
+    // Not "none saved": the sheet then asks the action, which says why.
+    if (await suspendedRefusal()) return null;
     const { data, error } = await supabase
       .from("user_bookmarks")
       .select("id, path, label, sort_order")
@@ -91,7 +106,7 @@ export async function readBookmarks(): Promise<Bookmark[]> {
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true })
       .limit(MAX_BOOKMARKS);
-    if (error || !data) return [];
+    if (error || !data) return null;
 
     const logos = await leagueLogos(
       supabase,
@@ -107,7 +122,7 @@ export async function readBookmarks(): Promise<Bookmark[]> {
     }));
   } catch {
     // A bookmark bar is chrome. It never takes a page down with it.
-    return [];
+    return null;
   }
 }
 

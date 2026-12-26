@@ -1,6 +1,6 @@
 import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
-import { readBookmarks } from "@/lib/bookmarks/load";
+import { readBookmarksStrict } from "@/lib/bookmarks/load";
 import { getNavViewer } from "@/lib/nav-viewer";
 import { MAX_BOOKMARKS } from "@/lib/bookmarks/types";
 import { BookmarksManager } from "./bookmarks-manager";
@@ -30,7 +30,7 @@ export default async function BookmarksPage() {
   if (blocked) return blocked;
 
   const [bookmarks, viewer] = await Promise.all([
-    readBookmarks(),
+    readBookmarksStrict(),
     getNavViewer(),
   ]);
 
@@ -52,10 +52,16 @@ export default async function BookmarksPage() {
         </p>
       </section>
 
-      <BookmarksManager
-        initialBookmarks={bookmarks}
-        initialBarEnabled={viewer.bookmarksBarEnabled}
-      />
+      {bookmarks === null ? (
+        <p role="alert" className="text-[15px] text-signal-danger">
+          Your bookmarks could not be loaded. Reload the page to try again.
+        </p>
+      ) : (
+        <BookmarksManager
+          initialBookmarks={bookmarks}
+          initialBarEnabled={viewer.bookmarksBarEnabled}
+        />
+      )}
     </div>
   );
 }
