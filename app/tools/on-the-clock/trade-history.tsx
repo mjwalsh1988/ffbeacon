@@ -58,11 +58,8 @@ export function TradeHistory({
   // focus to the body).
   const pendingFocus = useRef(false);
 
-  // A new league (or a refresh that changes the trade set) resets pagination so the
-  // user always starts at the most recent batch.
-  useEffect(() => {
-    setVisible(PAGE_SIZE);
-  }, [transactions]);
+  // The room keys this component on the draft, so another league starts at the
+  // first batch. A background refresh of the same draft keeps the reader's place.
 
   // Move focus to the count line after a "Show more" reveal.
   useEffect(() => {

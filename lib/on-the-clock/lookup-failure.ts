@@ -21,7 +21,7 @@
  *
  * A 502 means Sleeper itself could not be reached. The form still opens, with
  * the handle filled in, but the route's message stands alone: nothing suggests
- * the username is wrong.
+ * the username is wrong. A 500 is our own read failing and is said the same way.
  */
 
 export type LookupFailure = "throttled" | "failed";
@@ -34,6 +34,11 @@ export function classifyLookupFailure(status: number): LookupFailure {
 /** The leagues route answers 502 when it could not reach Sleeper. */
 export function isSleeperUnreachable(status: number): boolean {
   return status === 502;
+}
+
+/** True when a failure says nothing about the saved username. */
+export function isNotTheUsername(status: number): boolean {
+  return isSleeperUnreachable(status) || status === 500;
 }
 
 /** Shown on the identity card while `classifyLookupFailure` says "throttled". */

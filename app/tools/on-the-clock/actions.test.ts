@@ -24,7 +24,7 @@ vi.mock("@/lib/signal-check/run-manual", () => ({
 vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: m.loadSettings }));
 vi.mock("@/lib/on-the-clock/format-detect", () => ({
   detectLeagueFormat: vi.fn(),
-  ffbeaconFormatCandidates: vi.fn(),
+  ffbeaconFormatCandidatesOrNull: vi.fn(async () => null),
 }));
 
 import { analyzeDraftTrade } from "./actions";
@@ -83,6 +83,25 @@ describe("analyzeDraftTrade", () => {
     m.loadSettings.mockResolvedValue({ feature: { enabled: false } });
     const res = await analyzeDraftTrade(TRADE);
     expect(res).toEqual({ ok: false, error: "On The Clock is not available yet." });
+    expect(m.analyze).not.toHaveBeenCalled();
+  });
+
+  it("says the format could not be loaded when a read fails", async () => {
+    for (const answer of [
+      { data: null, error: { message: "down" } },
+      // The draft row reads, the format list does not.
+      { data: { league_metadata: { roster_positions: ["QB"] } }, error: null },
+    ]) {
+      m.createAdmin.mockImplementation(() => {
+        const query = { select: () => query, eq: () => query, maybeSingle: async () => answer };
+        return { from: () => query };
+      });
+      const res = await analyzeDraftTrade(TRADE);
+      expect(res).toEqual({
+        ok: false,
+        error: "We could not load this league's format. Try again in a moment.",
+      });
+    }
     expect(m.analyze).not.toHaveBeenCalled();
   });
 

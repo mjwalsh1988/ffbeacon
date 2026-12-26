@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyLookupFailure,
+  isNotTheUsername,
   isSleeperUnreachable,
   LOOKUP_FAILED_MESSAGE,
   LOOKUP_THROTTLED_MESSAGE,
@@ -11,6 +12,16 @@ describe("isSleeperUnreachable", () => {
     expect(isSleeperUnreachable(502)).toBe(true);
     for (const status of [0, 404, 429, 500, 503]) {
       expect(isSleeperUnreachable(status)).toBe(false);
+    }
+  });
+});
+
+describe("isNotTheUsername", () => {
+  it("covers Sleeper being unreachable and our own read failing", () => {
+    expect(isNotTheUsername(500)).toBe(true);
+    expect(isNotTheUsername(502)).toBe(true);
+    for (const status of [0, 401, 404, 429, 503]) {
+      expect(isNotTheUsername(status)).toBe(false);
     }
   });
 });

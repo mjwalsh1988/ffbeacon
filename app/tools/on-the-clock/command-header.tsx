@@ -52,6 +52,7 @@ export function CommandHeader({
   onTheClockTeam,
   onTheClockPickLabel,
   isYourTurn,
+  waitingLine = null,
   yourSeatLabel,
   onBack,
   backHref,
@@ -77,6 +78,8 @@ export function CommandHeader({
   onTheClockTeam: string;
   onTheClockPickLabel: string;
   isYourTurn: boolean;
+  /** Set when nobody is on the clock: not started, paused or an auction. */
+  waitingLine?: string | null;
   yourSeatLabel: string;
   /** Leaves the room. Rendered above the title, where a way out belongs. */
   onBack?: () => void;
@@ -268,7 +271,9 @@ export function CommandHeader({
               } animate-pulse motion-reduce:animate-none`}
             />
             <p className="text-base">
-              {isYourTurn ? (
+              {waitingLine ? (
+                <span className="font-semibold text-ink">{waitingLine}</span>
+              ) : isYourTurn ? (
                 <span className="font-bold text-ink">You are on the clock. Make your pick.</span>
               ) : (
                 <>

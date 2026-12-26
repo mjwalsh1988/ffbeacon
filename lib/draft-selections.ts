@@ -34,7 +34,7 @@ import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { mapSleeperToPlayerIds } from "@/lib/players/sleeper-map";
 import { sanitizeSleeperPlayerId, isValidDraftId } from "@/lib/on-the-clock/validation";
-import { fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 
 type Client = SupabaseClient<Database>;
 export type DraftSelectionInsert = Database["public"]["Tables"]["draft_selections"]["Insert"];
@@ -156,6 +156,23 @@ export interface RecordSelectionsResult {
 /** Upserted in chunks so a 300-pick draft is one request and a backfill is bounded. */
 const UPSERT_CHUNK = 500;
 
+/** The columns a later write may lack and must not erase. */
+const KEPT_WHEN_NULL = [
+  "format_slug",
+  "player_pool",
+  "sleeper_league_id",
+  "drafted_at",
+  "player_id",
+] as const;
+
+function withoutNulls(row: DraftSelectionInsert): DraftSelectionInsert {
+  const out = { ...row };
+  for (const key of KEPT_WHEN_NULL) {
+    if (out[key] === null) delete out[key];
+  }
+  return out;
+}
+
 /**
  * Resolve player ids and write the ledger rows for one draft.
  *
@@ -194,17 +211,49 @@ export async function recordDraftSelections(
     const rows = shapeDraftSelections(picks, ctx, idMap);
     if (rows.length === 0) return { ok: true, rowsWritten: 0 };
 
+    // A draft can be written again, by either path. A column this write has no
+    // value for is left out, so it never blanks what an earlier write stored.
+    // Rows are grouped by whether they have a player id, because one upsert
+    // takes one column list.
+    let known = rows.map((row) => withoutNulls(row));
+    // A pick undone and remade with a player we cannot map must not keep the
+    // old player's id beside the new Sleeper id.
+    const unmapped = known.filter((r) => !r.player_id);
+    if (unmapped.length > 0) {
+      const stored = await fetchAllRows("stored unmapped picks", (from, to) =>
+        admin
+          .from("draft_selections")
+          .select("pick_no, sleeper_player_id")
+          .eq("sleeper_draft_id", ctx.sleeperDraftId)
+          .in(
+            "pick_no",
+            unmapped.map((r) => r.pick_no),
+          )
+          .order("pick_no", { ascending: true })
+          .range(from, to),
+      );
+      const before = new Map(stored.map((r) => [r.pick_no, r.sleeper_player_id]));
+      known = known.map((r) =>
+        !r.player_id && before.has(r.pick_no) && before.get(r.pick_no) !== r.sleeper_player_id
+          ? { ...r, player_id: null }
+          : r,
+      );
+    }
+    const groups = [known.filter((r) => "player_id" in r), known.filter((r) => !("player_id" in r))];
+
     let written = 0;
-    for (let i = 0; i < rows.length; i += UPSERT_CHUNK) {
-      const chunk = rows.slice(i, i + UPSERT_CHUNK);
-      const { error } = await admin
-        .from("draft_selections")
-        .upsert(chunk, { onConflict: "sleeper_draft_id,pick_no" });
-      if (error) {
-        console.error("[draft-selections] upsert failed", error.message);
-        return { ok: false, rowsWritten: written, error: error.message };
+    for (const group of groups) {
+      for (let i = 0; i < group.length; i += UPSERT_CHUNK) {
+        const chunk = group.slice(i, i + UPSERT_CHUNK);
+        const { error } = await admin
+          .from("draft_selections")
+          .upsert(chunk, { onConflict: "sleeper_draft_id,pick_no" });
+        if (error) {
+          console.error("[draft-selections] upsert failed", error.message);
+          return { ok: false, rowsWritten: written, error: error.message };
+        }
+        written += chunk.length;
       }
-      written += chunk.length;
     }
 
     return { ok: true, rowsWritten: written };
@@ -212,48 +261,5 @@ export async function recordDraftSelections(
     const message = err instanceof Error ? err.message : String(err);
     console.error("[draft-selections] record failed", message);
     return { ok: false, rowsWritten: 0, error: message };
-  }
-}
-
-/**
- * Which of the given draft ids already have ledger rows. Used by the League Pulse
- * path so a completed draft's picks are fetched from Sleeper exactly ONCE ever,
- * rather than on every pulse.
- *
- * Filtered to pick_no = 1 ON PURPOSE. Selecting every row for a set of drafts
- * would return hundreds of rows per draft and hit PostgREST's silent 1000-row
- * ceiling long before the draft list ran out, so a large league portfolio would
- * report its later drafts as unseen and re-fetch them forever. Every real draft
- * has a pick 1, so this is exactly one row per already-captured draft.
- *
- * The id list is chunked: several hundred ids in one `.in()` overflow the
- * request URL, which failed every time and made every draft look unseen.
- *
- * Returns an empty set on any failure, which makes the caller re-fetch rather
- * than silently skip: a wasted Sleeper call is a much cheaper mistake than
- * permanently missing picks.
- */
-export async function draftIdsWithSelections(
-  admin: Client,
-  sleeperDraftIds: readonly string[],
-): Promise<Set<string>> {
-  const found = new Set<string>();
-  const ids = [...new Set(sleeperDraftIds)];
-  if (ids.length === 0) return found;
-  try {
-    const rows = await fetchAllRowsInChunks("draft ids with selections", ids, (chunk, from, to) =>
-      admin
-        .from("draft_selections")
-        .select("sleeper_draft_id")
-        .in("sleeper_draft_id", chunk)
-        .eq("pick_no", 1)
-        .order("sleeper_draft_id", { ascending: true })
-        .range(from, to),
-    );
-    for (const row of rows) found.add(row.sleeper_draft_id);
-    return found;
-  } catch (err) {
-    console.error("[draft-selections] captured-draft lookup failed", err);
-    return new Set<string>();
   }
 }

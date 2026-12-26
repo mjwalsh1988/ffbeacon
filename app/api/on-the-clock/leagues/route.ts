@@ -19,7 +19,7 @@ import {
 } from "@/lib/on-the-clock/validation";
 import { onTheClockIpKey } from "@/lib/on-the-clock/ip-key";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
-import { ffbeaconFormatCandidates } from "@/lib/on-the-clock/format-detect";
+import { ffbeaconFormatCandidatesOrNull } from "@/lib/on-the-clock/format-detect";
 import { buildLeagueCard, stageOf } from "@/lib/on-the-clock/league-card";
 import type { LeagueCard } from "@/lib/on-the-clock/types";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
@@ -244,7 +244,15 @@ export async function GET(req: Request) {
   // extra Sleeper calls; the candidate list is one Supabase read. On The Clock
   // derives format from the league, never the global toggle (source is forced to
   // FF Beacon downstream).
-  const formatCandidates = await ffbeaconFormatCandidates(admin);
+  const formatCandidates = await ffbeaconFormatCandidatesOrNull(admin);
+  // A failed read is not "no format matches". 500, not 503: the client reads
+  // 503 as the feature switched off.
+  if (!formatCandidates) {
+    return json(
+      { error: "We could not load your leagues. Wait a moment and try again." },
+      500,
+    );
+  }
 
   // Every capped league has a draft id, so none of these comes back null.
   const cards: LeagueCard[] = capped.flatMap(

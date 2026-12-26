@@ -155,6 +155,22 @@ export function claimPulseBudget(admin: Client, ip: string): Promise<boolean> {
 }
 
 /**
+ * Request-count ceiling for the board route, on its own key prefix so loading a
+ * board never uses up the Sleeper budget. A room asks for one board when it
+ * opens and about once a day after that, so this is far past a dozen people
+ * drafting behind one address.
+ */
+export const BOARD_BUDGET_MAX_REQUESTS = 120;
+export const BOARD_BUDGET_WINDOW_SECONDS = 60;
+
+export function claimBoardBudget(admin: Client, ip: string): Promise<boolean> {
+  return claimIpBudget(admin, `board:${ip}`, {
+    maxRequests: BOARD_BUDGET_MAX_REQUESTS,
+    windowSeconds: BOARD_BUDGET_WINDOW_SECONDS,
+  });
+}
+
+/**
  * Request-count ceiling for the draft sync route, separate from the Sleeper
  * fan-out budget above.
  *

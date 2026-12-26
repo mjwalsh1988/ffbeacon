@@ -25,6 +25,7 @@ const { loadSavedMock, ensureIdMock } = vi.hoisted(() => ({
 }));
 
 // An active reader: suspension has its own tests (suspended-routes.test.ts).
+const { candidatesMock } = vi.hoisted(() => ({ candidatesMock: vi.fn() }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({
   readerAccess: async () => ({ state: "active", userId: "u1" }),
   suspendedRefusal: async () => null,
@@ -48,7 +49,7 @@ vi.mock("@/lib/on-the-clock/cache", () => ({
 // test stays focused on the guard/validation/shaping behavior and does not touch the
 // (empty) admin client. detectLeagueFormat returns a canned detected format.
 vi.mock("@/lib/on-the-clock/format-detect", () => ({
-  ffbeaconFormatCandidates: async () => [],
+  ffbeaconFormatCandidatesOrNull: candidatesMock,
   detectLeagueFormat: () => ({
     slug: "dynasty-ppr-sflex",
     label: "Dynasty Superflex",
@@ -76,6 +77,7 @@ beforeEach(() => {
   claimLookupMock.mockResolvedValue(true);
   claimIpBudgetMock.mockResolvedValue(true);
   signedInMock.mockResolvedValue(true);
+  candidatesMock.mockResolvedValue([]);
 });
 
 describe("GET /api/on-the-clock/leagues", () => {
@@ -222,6 +224,14 @@ describe("GET /api/on-the-clock/leagues sign in", () => {
 describe("GET /api/on-the-clock/leagues failed leagues request", () => {
   beforeEach(() => {
     getSleeperUserMock.mockResolvedValue({ status: "found", user: { user_id: "u1", username: "mike" } });
+  });
+
+  it("answers 500 when the formats cannot be read, never a league with no format", async () => {
+    getSleeperLeaguesMock.mockResolvedValue([]);
+    candidatesMock.mockResolvedValue(null);
+    const res = await GET(req("?username=Mike&season=2026"));
+    expect(res.status).toBe(500);
+    expect((await res.json()).leagues).toBeUndefined();
   });
 
   it("answers 502 and asks Sleeper again next time", async () => {

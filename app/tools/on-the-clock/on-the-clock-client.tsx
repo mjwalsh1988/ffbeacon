@@ -99,7 +99,7 @@ import {
 } from "@/lib/on-the-clock/client";
 import {
   classifyLookupFailure,
-  isSleeperUnreachable,
+  isNotTheUsername,
   LOOKUP_FAILED_MESSAGE,
   LOOKUP_THROTTLED_MESSAGE,
 } from "@/lib/on-the-clock/lookup-failure";
@@ -129,6 +129,7 @@ import {
   draftShapeFromMeta,
   sameDraftCacheContent,
 } from "@/lib/on-the-clock/draft-derive";
+import { turnPhase, waitingSentence } from "@/lib/on-the-clock/turn-state";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
 // NOTE: no static imports here for buildTradeCatalog, buildTeamRollups,
 // computeDraftAwards, computeDraftGrades, computePickSurplus, buildMarketCurve,
@@ -205,7 +206,7 @@ import { MyDraft } from "./my-draft";
 import type { DraftPulseTeam } from "@/lib/on-the-clock/draft-pulse";
 import { DraftAlertAnnouncer, DraftRadar } from "./draft-radar";
 import { BuildModeSelector, BuildModeNotice } from "./build-mode-selector";
-import { PassedOnPanel, RecapBox, RoomSummary } from "./draft-extras";
+import { PassedOnPanel, RecapBox, RoomSummary, type PassedOnStatus } from "./draft-extras";
 import {
   readBuildMode,
   writeBuildMode,
@@ -492,6 +493,8 @@ const TRADE_HISTORY_MIN_REFRESH_MS = 2 * 60_000;
  * opened.
  */
 const BOARD_MIN_REFRESH_MS = 24 * 60 * 60_000;
+/** A board that failed to load is asked for again after this long. */
+const BOARD_RETRY_MS = 90_000;
 
 /** Focus a container by id. It may need a tabindex to take focus at all. */
 function focusContainer(id: string) {
@@ -757,6 +760,9 @@ export function OnTheClockClient({
   // The league id whose trades are loaded (or claimed in-flight), so the tab does
   // not refetch on every render. Reset to null to force a reload.
   const historyLoadedFor = useRef<string | null>(null);
+  // The draft whose locked snapshot is on screen: its frozen trades win over a
+  // live answer that arrives afterwards.
+  const snapshotDraftRef = useRef<string | null>(null);
 
   // ----- sync -----
   // The two countdowns are NOT state here. useDraftSync hands out the instants
@@ -1573,10 +1579,14 @@ export function OnTheClockClient({
 
   // Runs, tier cliffs, and the turn warning. Memoized because detectTierCliffs
   // walks the whole board and the radar is mounted on every view.
+  const alertPhase = cache ? turnPhase(cache.draft) : "live";
   const alerts = useMemo(
     () =>
       [
-        turnAlert(picksUntilNext, myNextPick?.overall ?? null),
+        // No "you are on the clock" before the start, in a pause or in an auction.
+        alertPhase === "auction" || (alertPhase !== "live" && picksUntilNext === 0)
+          ? null
+          : turnAlert(picksUntilNext, myNextPick?.overall ?? null),
         detectRun(picks, {
           window: settings.alerts.runWindow,
           threshold: settings.alerts.runThreshold,
@@ -1592,6 +1602,7 @@ export function OnTheClockClient({
         .sort((a, b) => b.severity - a.severity)
         .slice(0, 5),
     [
+      alertPhase,
       picksUntilNext,
       myNextPick,
       picks,
@@ -1683,7 +1694,9 @@ export function OnTheClockClient({
       } else if (mode === "auto") {
         const failure = classifyLookupFailure(result.status);
         setAutoStatus(failure);
-        const unreachable = isSleeperUnreachable(result.status);
+        // Sleeper out of reach, or our own read failing: neither is the
+        // username's fault, so the message stands alone.
+        const unreachable = isNotTheUsername(result.status);
         autoUnreachableRef.current = unreachable;
         setAutoUnreachable(unreachable);
         // ONE message, on the card. The route's own sentence names the handle
@@ -1803,10 +1816,12 @@ export function OnTheClockClient({
       }
       const result = await fetchBoard(card.formatSlug, poolForAdp);
       if (activeDraftIdRef.current !== card.draftId) return; // league switched away
-      // Stamped on the ATTEMPT, not on success, so a board that could not load
-      // gets one quiet retry per window instead of one per refresh. A retry that
-      // works clears the error and the list appears where the message was.
-      boardLoadedAt.current = Date.now();
+      // A board that loaded is left alone for the long window. One that failed
+      // is dated so a sync asks again after the short one; a retry that works
+      // clears the error and the list appears where the message was.
+      boardLoadedAt.current = result.ok
+        ? Date.now()
+        : Date.now() - BOARD_MIN_REFRESH_MS + BOARD_RETRY_MS;
       if (result.ok) {
         setBoard(result.data.board);
         setBoardError(null);
@@ -1862,6 +1877,9 @@ export function OnTheClockClient({
         setCache(snap.cache);
         setTradeHistory(snap.transactions);
         setTradeHistoryTruncated(false);
+        setTradeHistoryLoading(false);
+        setTradeHistoryError(null);
+        snapshotDraftRef.current = card.draftId;
         historyLoadedFor.current = card.leagueId;
       } else {
         // Fall back to live mode so the room still renders; results for a
@@ -1959,11 +1977,16 @@ export function OnTheClockClient({
       // Claim the league id immediately so the open-tab effect won't refire while
       // this request is in flight.
       historyLoadedFor.current = leagueId;
+      const draftId = activeDraftIdRef.current;
       if (!quiet) {
         setTradeHistoryLoading(true);
         setTradeHistoryError(null);
       }
       const result = await fetchTransactions(leagueId);
+      // Another league was opened, or this draft's results were locked, while
+      // the request was out. Either way the answer is no longer wanted.
+      if (activeDraftIdRef.current !== draftId) return;
+      if (snapshotDraftRef.current === draftId) return;
       // Stamped on the ATTEMPT, so a failing feed gets one quiet retry per window
       // rather than one per refresh.
       tradeHistoryLoadedAt.current = Date.now();
@@ -2011,7 +2034,9 @@ export function OnTheClockClient({
     setTradeHistory(null);
     setTradeHistoryTruncated(false);
     setTradeHistoryError(null);
+    setTradeHistoryLoading(false);
     historyLoadedFor.current = null;
+    snapshotDraftRef.current = null;
     setPulse(null);
     setPulseLoading(false);
     pulseSignature.current = "";
@@ -2389,15 +2414,19 @@ export function OnTheClockClient({
   // is opened for a league (the awards need the league's trades too). Snapshot
   // mode never fetches: the frozen trades were set when the snapshot loaded. -----
   useEffect(() => {
+    // The completion screen (the pick view of a finished draft) grades too. It
+    // waits for the results lock, which brings the frozen trades with it.
+    const completionScreen =
+      view === "pick" && draftStatusForEngines === "complete" && !snapshotLoading;
     if (
-      (view !== "history" && view !== "rankings" && view !== "grades") ||
+      (view !== "history" && view !== "rankings" && view !== "grades" && !completionScreen) ||
       !league ||
       snapshot
     )
       return;
     if (historyLoadedFor.current === league.leagueId) return;
     void loadTradeHistory(league.leagueId);
-  }, [view, league, snapshot, loadTradeHistory]);
+  }, [view, league, snapshot, snapshotLoading, draftStatusForEngines, loadTradeHistory]);
 
   // ----- Draft Pulse. Lazy, debounced by pick count, and never blocking.
   // A failure leaves `pulse` null, which is the same state the room was in
@@ -2833,10 +2862,14 @@ export function OnTheClockClient({
   // It's your turn when YOU currently own the on-the-clock pick (so a pick you
   // traded for makes it your turn, and a pick you traded away does not). Falls back
   // to the seat match only when ownership or your roster is unknown.
-  const isYourTurn =
+  const myPickIsNext =
     onTheClockOwnerRosterId !== null && derived.myRosterId !== null
       ? onTheClockOwnerRosterId === derived.myRosterId
       : derived.mySlot > 0 && derived.onTheClockSlot === derived.mySlot;
+  // A seat is named before the start, in a pause and in an auction, where it is
+  // nobody's turn.
+  const phase = turnPhase(draftCache.draft);
+  const isYourTurn = phase === "live" && myPickIsNext;
   const onTheClockTeam =
     derived.onTheClockSlot > 0
       ? onTheClockOwnerRosterId !== null
@@ -2892,6 +2925,11 @@ export function OnTheClockClient({
   // supporting rows above it stay inside the container.
   const boardFull = view === "drafted" && draftedMode === "board";
 
+  const draftInProgress = draftCache.draft.draftStatus !== "complete";
+  // Grades are read on the Grades tab and on the completion screen, which is the
+  // pick view of a finished draft. Everything they are built from uses this flag.
+  const gradesNeeded = view === "grades" || (view === "pick" && !draftInProgress);
+
   // Rosters & Rankings rollups: per-team drafted-player value + future-pick value,
   // ranked by total. Computed only while a view that reads them is open and the
   // board is ready, so the realtime re-render on every pick stays cheap.
@@ -2910,7 +2948,7 @@ export function OnTheClockClient({
     heavyEngines &&
     (view === "rosters" ||
       view === "rankings" ||
-      view === "grades" ||
+      gradesNeeded ||
       view === "pulse") &&
     tradeReady
       ? heavyEngines.buildTeamRollups({
@@ -2933,7 +2971,7 @@ export function OnTheClockClient({
   // picks are discounted projections. Built only while the tab is open so the
   // realtime re-render on every pick stays cheap elsewhere.
   const tradeHistoryContext: TradeHistoryContext | null =
-    (view === "history" || view === "rankings" || view === "grades") &&
+    (view === "history" || view === "rankings" || gradesNeeded) &&
     tradeReady
       ? {
           valueBoard: boardPlayers,
@@ -2998,7 +3036,7 @@ export function OnTheClockClient({
   // and throws this away, after sorting the whole 800-player board to build a
   // market curve for nothing.
   const gradesNeedSurplus =
-    view === "grades" &&
+    gradesNeeded &&
     draftStarted &&
     !(snapshotMode && snapshot.snapshotVersion >= 2);
   const gradesContext =
@@ -3019,16 +3057,12 @@ export function OnTheClockClient({
         })()
       : NO_SURPLUS;
 
-  const draftInProgress = draftCache.draft.draftStatus !== "complete";
   const grades =
     snapshotMode && snapshot.snapshotVersion >= 2
       ? snapshot.grades
-      : // Also on the PICK view once the draft is over: that view becomes the
-        // completion screen, and the completion screen leads with the reader's
-        // own grade. Still gated on tradeReady, so it never grades a half-loaded
-        // room, and still not computed on any other tab.
+      : // Gated on tradeReady, so it never grades a half-loaded room.
         heavyEngines &&
-          (view === "grades" || (view === "pick" && !draftInProgress)) &&
+          gradesNeeded &&
           tradeReady &&
           settings.grades.enabled
         ? heavyEngines.computeDraftGrades({
@@ -3060,6 +3094,27 @@ export function OnTheClockClient({
           board: boardPlayers,
         }).slice(0, 8)
       : NO_PASSED_ON;
+  // An empty list is praise only when at least one of the reader's own picks
+  // could be priced. Otherwise it says why there is nothing to compare.
+  const passedOnStatus: PassedOnStatus =
+    !heavyEngines || activeBoardLoading
+      ? "loading"
+      : !tradeReady
+        ? "no-values"
+        : !draftCache.picks.some((p) => p.rosterId === derived.myRosterId && !p.isKeeper)
+          ? "no-picks"
+          : !draftCache.picks.some(
+                (p) =>
+                  p.rosterId === derived.myRosterId &&
+                  !p.isKeeper &&
+                  boardPlayers.some(
+                    (b) =>
+                      (p.playerId !== null && b.playerId === p.playerId) ||
+                      (p.sleeperPlayerId !== null && b.sleeperId === p.sleeperPlayerId),
+                  ),
+              )
+            ? "unpriced"
+            : "ready";
 
   const recapText =
     heavyEngines && view === "grades"
@@ -3147,10 +3202,16 @@ export function OnTheClockClient({
    */
   const buildRoomSummary = () =>
     [
-      isYourTurn
-        ? "You are on the clock."
-        : `${onTheClockTeam} is on the clock at ${onTheClockPickLabel}.`,
-      picksUntilNext !== null && picksUntilNext > 0
+      phase !== "live" && derived.onTheClockPickNo > 0
+        ? waitingSentence(phase, {
+            mine: myPickIsNext,
+            team: onTheClockTeam,
+            pickLabel: onTheClockPickLabel,
+          })
+        : isYourTurn
+          ? "You are on the clock."
+          : `${onTheClockTeam} is on the clock at ${onTheClockPickLabel}.`,
+      phase !== "auction" && picksUntilNext !== null && picksUntilNext > 0
         ? `${picksUntilNext} ${picksUntilNext === 1 ? "pick" : "picks"} until you are up.`
         : "",
       needCard.player
@@ -3183,12 +3244,15 @@ export function OnTheClockClient({
         onTheClockPickInRound={derived.onTheClockPickInRound}
         onTheClockOverallPickNo={derived.onTheClockPickNo}
         isYourTurn={isYourTurn}
+        turnPhase={phase}
+        myPickIsNext={myPickIsNext}
         lastPickLabel={lastPickLabelFor(derived.lastPick)}
         headingLevel={headingLevel}
       />
       <DraftRadar
         alerts={alerts}
         picksUntilNext={picksUntilNext}
+        turnPhase={phase}
         nextPickLabel={
           myNextPick
             ? `R${myNextPick.round}.${String(myNextPick.pickInRound).padStart(2, "0")}, pick ${myNextPick.overall} overall`
@@ -3251,6 +3315,15 @@ export function OnTheClockClient({
             onTheClockTeam={onTheClockTeam}
             onTheClockPickLabel={onTheClockPickLabel}
             isYourTurn={isYourTurn}
+            waitingLine={
+              phase !== "live" && derived.onTheClockPickNo > 0
+                ? waitingSentence(phase, {
+                    mine: myPickIsNext,
+                    team: onTheClockTeam,
+                    pickLabel: onTheClockPickLabel,
+                  })
+                : null
+            }
             yourSeatLabel={yourSeatLabel}
             onBack={roomExit === "button" ? backToLeagues : undefined}
             backHref={backHref}
@@ -3457,9 +3530,10 @@ export function OnTheClockClient({
                   // reach this screen before that chunk has loaded. Without
                   // this, the grade, best pick, worst pick and biggest hole
                   // tiles used to pop in with no warning once it arrived.
-                  enginesLoading={!heavyEngines}
+                  enginesLoading={!heavyEngines || tradeHistoryLoading}
                   gradesUnavailable={
                     heavyEngines !== null &&
+                    !tradeHistoryLoading &&
                     !snapshotLoading &&
                     !boardLoading &&
                     grades.length === 0
@@ -3707,6 +3781,8 @@ export function OnTheClockClient({
                             }
                             onTheClockOverallPickNo={derived.onTheClockPickNo}
                             isYourTurn={isYourTurn}
+                            turnPhase={phase}
+                            myPickIsNext={myPickIsNext}
                             lastPickLabel={lastPickLabelFor(derived.lastPick)}
                           />
                         </div>
@@ -3739,7 +3815,8 @@ export function OnTheClockClient({
                             currentPicks={currentPicks}
                             teamNameByRosterId={teamNameByRosterId}
                             connectedUserSlot={derived.mySlot}
-                            onTheClockPickNo={derived.onTheClockPickNo}
+                            // No cell is "on the clock" outside a live turn.
+                            onTheClockPickNo={phase === "live" ? derived.onTheClockPickNo : 0}
                             lastPickNo={derived.lastPick?.pickNo ?? 0}
                             adpBySleeperId={adpBySleeperId}
                             adpThreshold={adpThreshold}
@@ -3845,6 +3922,7 @@ export function OnTheClockClient({
               className="xl:scroll-mt-24 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <TradeHistory
+                key={league?.draftId ?? "none"}
                 title={embedded ? viewLabels.history : undefined}
                 transactions={tradeHistory ?? []}
                 context={tradeHistoryContext}
@@ -3897,7 +3975,7 @@ export function OnTheClockClient({
                 teamNameByRosterId={teamNameByRosterId}
                 myRosterId={derived.myRosterId}
                 connectedUserSlot={derived.mySlot}
-                onTheClockPickNo={derived.onTheClockPickNo}
+                onTheClockPickNo={phase === "live" ? derived.onTheClockPickNo : 0}
                 lastPickNo={derived.lastPick?.pickNo ?? 0}
                 adpBySleeperId={adpBySleeperId}
                 adpThreshold={adpThreshold}
@@ -3984,7 +4062,7 @@ export function OnTheClockClient({
                         is graded against. Most drafts have several; the number
                         worth arguing about is the size of the gap.
                       </p>
-                      <PassedOnPanel entries={passedOn} />
+                      <PassedOnPanel entries={passedOn} status={passedOnStatus} />
                     </section>
                   )}
 

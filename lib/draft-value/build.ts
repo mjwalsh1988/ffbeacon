@@ -99,7 +99,9 @@ export function accuracyScoringBase(scoringType: string): string {
 
 export interface BuildResult {
   formatsBuilt: number;
-  formatsSkipped: { slug: string; reason: string }[];
+  /** `failed` marks a format that could not be built because something broke.
+   *  Without it the skip is a normal one (no market, no rankings). */
+  formatsSkipped: { slug: string; reason: string; failed?: true }[];
   rowsWritten: number;
   season: number;
   modelVersion: string;
@@ -188,7 +190,7 @@ async function loadMarketSnapshots(supabase: Client, season: number): Promise<Ma
   const out: MarketSnapshot[] = [];
 
   for (const source of ["sleeper", "dynastyprocess"] as const) {
-    const { data: latest } = await supabase
+    const { data: latest, error: latestErr } = await supabase
       .from("player_market_snapshots")
       .select("snapshot_date")
       .eq("source", source)
@@ -196,6 +198,8 @@ async function loadMarketSnapshots(supabase: Client, season: number): Promise<Ma
       .eq("season", season)
       .limit(1)
       .maybeSingle();
+    // A failed read is not "no market": it would skip formats as if normal.
+    if (latestErr) throw new Error(`market snapshot date read failed: ${latestErr.message}`);
     if (!latest?.snapshot_date) continue;
 
     const rows: { player_id: string; adp: Record<string, unknown> }[] = [];
@@ -213,7 +217,7 @@ async function loadMarketSnapshots(supabase: Client, season: number): Promise<Ma
         // defenders), so an unordered read could drop a ranked player's ADP.
         .order("sleeper_player_id", { ascending: true })
         .range(from, from + PAGE - 1);
-      if (error) break;
+      if (error) throw new Error(`market snapshot read failed: ${error.message}`);
       if (!data || data.length === 0) break;
       for (const row of data) {
         if (row.player_id) {
@@ -430,7 +434,7 @@ export async function runBuildDraftValue(
       const roomAdp = await loadRoomAdp(supabase, format.slug, season);
 
       // Our value board for this format: the latest published ranking season.
-      const { data: latestRanking } = await supabase
+      const { data: latestRanking, error: latestRankingErr } = await supabase
         .from("rankings")
         .select("season")
         .eq("format_config_id", format.id)
@@ -439,6 +443,9 @@ export async function runBuildDraftValue(
         .order("season", { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (latestRankingErr) {
+        throw new Error(`rankings season read failed: ${latestRankingErr.message}`);
+      }
       if (!latestRanking?.season) {
         skipped.push({ slug: format.slug, reason: "no FF Beacon rankings" });
         continue;
@@ -540,6 +547,7 @@ export async function runBuildDraftValue(
       skipped.push({
         slug: format.slug,
         reason: err instanceof Error ? err.message : String(err),
+        failed: true,
       });
     }
   }
@@ -592,7 +600,7 @@ export async function runBuildDraftValue(
       // A broken projection load only takes down the formats that share this
       // configKey, not the whole board.
       const reason = err instanceof Error ? err.message : String(err);
-      for (const ctx of group) skipped.push({ slug: ctx.format.slug, reason });
+      for (const ctx of group) skipped.push({ slug: ctx.format.slug, reason, failed: true });
     }
   }
 
@@ -693,6 +701,7 @@ export async function runBuildDraftValue(
       skipped.push({
         slug: ctx.format.slug,
         reason: err instanceof Error ? err.message : String(err),
+        failed: true,
       });
     }
   }

@@ -12,8 +12,12 @@
  *   No Sleeper traffic at all. The picks are already stored and their player ids
  *   are already resolved, so the id map is built FROM THE CACHE ROWS rather than
  *   re-queried, and a draft's context is read from on_the_clock_draft_cache.
+ *   Only drafts the room cache holds as complete are copied: a cache still
+ *   saying "drafting" must never turn a complete ledger row back.
  *
- * PASS B: Sleeper -> ledger, for completed league_drafts with no rows yet.
+ * PASS B: Sleeper -> ledger, for completed league_drafts not yet stamped
+ *   picks_captured_at. A draft with some ledger rows is not done: On The Clock
+ *   saves picks only while a room is open.
  *   This is the one that matters. On 2026-08-12 there were 99 completed drafts
  *   whose picks existed nowhere in our database. Drafts are grouped by league so
  *   the format is derived once per league, and requests are spaced out.
@@ -22,11 +26,9 @@
  * re-run is safe and simply rewrites the same rows.
  */
 
-import { getServiceClient, withRetry } from "./_supabase";
+import { getServiceClient } from "./_supabase";
 import {
   recordDraftSelections,
-  shapeDraftSelections,
-  draftIdsWithSelections,
   type DraftSelectionContext,
   type RawDraftPick,
 } from "../lib/draft-selections";
@@ -44,7 +46,6 @@ type Client = SupabaseClient<Database>;
 type FormatCandidates = Awaited<ReturnType<typeof ffbeaconFormatCandidates>>;
 
 const PAGE = 1000;
-const UPSERT_CHUNK = 500;
 const SLEEPER_SPACING_MS = 300;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -145,6 +146,7 @@ async function passOnTheClock(supabase: Client, candidates: FormatCandidates) {
   for (const [draftId, draftPicks] of picksByDraft) {
     const draft = byDraft.get(draftId);
     if (!draft) continue; // orphan picks: no context to attach, skip
+    if (draft.draft_status !== "complete") continue;
 
     const meta = (draft.metadata ?? {}) as Record<string, unknown>;
     const settings = (meta.settings ?? {}) as Record<string, unknown>;
@@ -190,24 +192,16 @@ async function passOnTheClock(supabase: Client, candidates: FormatCandidates) {
       metadata: p.metadata,
     }));
 
-    const rows = shapeDraftSelections(raw, ctx, idMap);
-    if (rows.length === 0) continue;
-
-    for (let i = 0; i < rows.length; i += UPSERT_CHUNK) {
-      const chunk = rows.slice(i, i + UPSERT_CHUNK);
-      await withRetry(
-        async () => {
-          const { error } = await supabase
-            .from("draft_selections")
-            .upsert(chunk, { onConflict: "sleeper_draft_id,pick_no" });
-          if (error) throw error;
-        },
-        { label: `draft_selections upsert (${draftId})` },
-      );
-    }
+    // Through the shared writer, so a value this cache lacks never blanks one
+    // the ledger already has.
+    const result = await recordDraftSelections(supabase, raw, ctx, {
+      playerIdBySleeperId: idMap,
+    });
+    if (!result.ok) throw new Error(`draft ${draftId} not written: ${result.error}`);
+    if (result.rowsWritten === 0) continue;
 
     draftsWritten += 1;
-    rowsWritten += rows.length;
+    rowsWritten += result.rowsWritten;
   }
 
   return { draftsWritten, rowsWritten, unclassified };
@@ -223,32 +217,27 @@ async function passLeaguePulse(supabase: Client, candidates: FormatCandidates) {
       .from("league_drafts")
       .select("sleeper_draft_id, league_id, season, status, type, settings, start_time")
       .eq("status", "complete")
+      .is("picks_captured_at", null)
       .order("season", { ascending: false })
       .order("sleeper_draft_id", { ascending: true })
       .range(from, to),
   );
   if (completed.length === 0) {
-    return { draftsWritten: 0, rowsWritten: 0, skipped: 0, unreachable: 0 };
+    return { draftsWritten: 0, rowsWritten: 0, unreachable: 0 };
   }
 
-  // One query, not one per draft.
-  const captured = await draftIdsWithSelections(
-    supabase,
-    completed.map((d) => d.sleeper_draft_id),
-  );
-  const pending = completed.filter((d) => !captured.has(d.sleeper_draft_id));
-  console.log(
-    `  ${completed.length} completed league drafts, ${captured.size} already captured, ${pending.length} to fetch`,
-  );
+  const pending = completed;
+  console.log(`  ${pending.length} completed league drafts to fetch`);
 
   // Format is a league property, so resolve it once per league rather than once
   // per draft (a dynasty league has one draft per season, all the same format).
   const leagueIds = [...new Set(pending.map((d) => d.league_id))];
   const formatByLeague = new Map<string, string | null>();
+  const sleeperIdByLeague = new Map<string, string>();
   const pendingLeagues = await fetchAllRowsInChunks("pending draft leagues", leagueIds, (chunk, from, to) =>
     supabase
       .from("leagues")
-      .select("id, scoring_settings, roster_positions, metadata")
+      .select("id, sleeper_league_id, scoring_settings, roster_positions, metadata")
       .in("id", chunk)
       .order("id", { ascending: true })
       .range(from, to),
@@ -262,11 +251,20 @@ async function passLeaguePulse(supabase: Client, candidates: FormatCandidates) {
     const shape = leagueShape(merged);
     const detected = shape ? detectLeagueFormat(shape, candidates) : null;
     formatByLeague.set(row.id, detected?.slug ?? null);
+    sleeperIdByLeague.set(row.id, row.sleeper_league_id);
   }
 
   let draftsWritten = 0;
   let rowsWritten = 0;
   let unreachable = 0;
+
+  const stampCaptured = async (draftId: string) => {
+    const { error } = await supabase
+      .from("league_drafts")
+      .update({ picks_captured_at: new Date().toISOString() })
+      .eq("sleeper_draft_id", draftId);
+    if (error) console.warn(`  draft ${draftId} not stamped: ${error.message}`);
+  };
 
   for (const [index, draft] of pending.entries()) {
     if (index > 0) await sleep(SLEEPER_SPACING_MS);
@@ -279,7 +277,10 @@ async function passLeaguePulse(supabase: Client, candidates: FormatCandidates) {
       unreachable += 1;
       continue;
     }
-    if (picks.length === 0) continue;
+    if (picks.length === 0) {
+      await stampCaptured(draft.sleeper_draft_id);
+      continue;
+    }
 
     const settings = (draft.settings ?? {}) as Record<string, unknown>;
     const rounds = Number(settings.rounds ?? 0);
@@ -287,7 +288,7 @@ async function passLeaguePulse(supabase: Client, candidates: FormatCandidates) {
 
     const result = await recordDraftSelections(supabase, picks, {
       sleeperDraftId: draft.sleeper_draft_id,
-      sleeperLeagueId: null,
+      sleeperLeagueId: sleeperIdByLeague.get(draft.league_id) ?? null,
       season: draft.season,
       draftType: draft.type,
       draftStatus: draft.status,
@@ -302,6 +303,7 @@ async function passLeaguePulse(supabase: Client, candidates: FormatCandidates) {
     if (result.ok && result.rowsWritten > 0) {
       draftsWritten += 1;
       rowsWritten += result.rowsWritten;
+      await stampCaptured(draft.sleeper_draft_id);
       if (draftsWritten % 10 === 0) {
         console.log(`  ...${draftsWritten} drafts, ${rowsWritten} picks`);
       }
@@ -310,7 +312,7 @@ async function passLeaguePulse(supabase: Client, candidates: FormatCandidates) {
     }
   }
 
-  return { draftsWritten, rowsWritten, skipped: captured.size, unreachable };
+  return { draftsWritten, rowsWritten, unreachable };
 }
 
 // ---------------------------------------------------------------------------
@@ -331,7 +333,7 @@ async function main() {
     `  ${a.rowsWritten} picks from ${a.draftsWritten} drafts (${a.unclassified} drafts had no derivable format)`,
   );
 
-  let b = { draftsWritten: 0, rowsWritten: 0, skipped: 0, unreachable: 0 };
+  let b = { draftsWritten: 0, rowsWritten: 0, unreachable: 0 };
   if (skipSleeper) {
     console.log("Pass B: skipped (--skip-sleeper)");
   } else {

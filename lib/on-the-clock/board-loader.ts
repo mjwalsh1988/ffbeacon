@@ -124,12 +124,18 @@ async function loadLatestPickRows(
   );
 }
 
-/** A best-effort read: logged and empty on failure, so the board still renders. */
-async function bestEffort<T>(label: string, read: () => Promise<T[]>): Promise<T[]> {
+/** A best-effort read: logged and empty on failure, so the board still renders.
+ *  `onFail` marks the board, so a copy built on a failure is never shared. */
+async function bestEffort<T>(
+  label: string,
+  onFail: () => void,
+  read: () => Promise<T[]>,
+): Promise<T[]> {
   try {
     return await read();
   } catch (err) {
     console.error(`[on-the-clock/board-loader] ${label} failed`, err);
+    onFail();
     return [];
   }
 }
@@ -284,11 +290,13 @@ export async function loadRankedBoard(
 
   try {
     // The FF Beacon source row (read regardless of is_active, like Signal Check).
-    const { data: sourceRow } = await supabase
+    const { data: sourceRow, error: sourceError } = await supabase
       .from("source_registry")
       .select("slug, display_name, is_active")
       .eq("slug", FFBEACON_SOURCE_SLUG)
       .maybeSingle();
+    // A failed read is "error", never "source-unavailable" or "no-rankings".
+    if (sourceError) throw new Error(`source row: ${sourceError.message}`);
 
     if (!sourceRow) {
       // The FF Beacon source row is missing entirely: a config/admin problem.
@@ -297,19 +305,23 @@ export async function loadRankedBoard(
     const sourceActive = Boolean(sourceRow.is_active);
     const sourceLabel = sourceRow.display_name || FFBEACON_SOURCE_DISPLAY;
 
-    const { data: format } = await supabase
+    const { data: format, error: formatError } = await supabase
       .from("format_configs")
       .select("id, slug, display_name")
       .eq("slug", formatSlug)
       .maybeSingle();
+    if (formatError) throw new Error(`format row: ${formatError.message}`);
 
     if (!format) {
-      return emptyResult("error", formatSlug, formatSlug, sourceLabel, sourceActive);
+      return {
+        ...emptyResult("error", formatSlug, formatSlug, sourceLabel, sourceActive),
+        errorReason: "unknown-format",
+      };
     }
 
     // The board season = the latest published ffbeacon ranking-season partition for
     // this format. A LABEL only (see the function doc); not a freshness signal.
-    const { data: latestRow } = await supabase
+    const { data: latestRow, error: latestError } = await supabase
       .from("rankings")
       .select("season")
       .eq("format_config_id", format.id)
@@ -318,6 +330,7 @@ export async function loadRankedBoard(
       .order("season", { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (latestError) throw new Error(`board season: ${latestError.message}`);
 
     if (!latestRow) {
       return emptyResult("no-rankings", format.slug, format.display_name, sourceLabel, sourceActive);
@@ -328,6 +341,10 @@ export async function loadRankedBoard(
     // steals, all for source='ffbeacon', in parallel. Rankings throw on a failed
     // page (the catch below returns the error state); the other three are
     // best-effort, as they were, but a failure is now logged.
+    let degraded = false;
+    const markDegraded = () => {
+      degraded = true;
+    };
     const [rankingsRows, trendsRows, pickRows, stealsRows] = await Promise.all([
       fetchAllRows("board rankings", (from, to) =>
         supabase
@@ -343,7 +360,7 @@ export async function loadRankedBoard(
           .order("id", { ascending: true })
           .range(from, to),
       ),
-      bestEffort("trends", () =>
+      bestEffort("trends", markDegraded, () =>
         fetchAllRows("board trends", (from, to) =>
           supabase
             .from("player_value_trends")
@@ -357,7 +374,7 @@ export async function loadRankedBoard(
       // FF Beacon draft-pick values for this format (forced ffbeacon source, never
       // KTC), newest capture only. Empty for redraft formats, which publish no
       // future picks; the Trade Analyzer then simply offers no future-pick buckets.
-      bestEffort("pick values", () => loadLatestPickRows(supabase, format.id)),
+      bestEffort("pick values", markDegraded, () => loadLatestPickRows(supabase, format.id)),
       // Beacon Steals, precomputed nightly. The live room reads the SAME rows
       // the draft guide renders, so a player's verdict cannot differ between
       // the two. Absent (a format with no ADP market, or before the first
@@ -368,7 +385,7 @@ export async function loadRankedBoard(
       // last season's rows survive; the Map below keeps the first row per
       // player, which must be the newest season's. player_id ends the order so
       // pages cannot overlap.
-      bestEffort("steals", () =>
+      bestEffort("steals", markDegraded, () =>
         fetchAllRows("board steals", (from, to) =>
           supabase
             .from("draft_value_targets")
@@ -461,6 +478,7 @@ export async function loadRankedBoard(
       sourceActive,
       season: String(seasonToUse),
       pickValues: shapePickValues(pickRows),
+      ...(degraded ? { degraded } : {}),
     };
   } catch (err) {
     console.error("[on-the-clock/board-loader] failed", err);

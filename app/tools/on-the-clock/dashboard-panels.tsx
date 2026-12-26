@@ -12,6 +12,7 @@ import type { ShapedDraftCache } from "@/lib/on-the-clock/types";
 import type { DraftPosition, RankedPlayer } from "./fixtures";
 import { POSITION_BADGE } from "@/lib/on-the-clock/position-colors";
 import { draftStatusLabel } from "./draft-status-label";
+import type { TurnPhase } from "@/lib/on-the-clock/turn-state";
 import { Panel, StatReadout } from "./panel";
 
 function pad(n: number): string {
@@ -31,6 +32,8 @@ export function DraftRoomStatus({
   onTheClockPickInRound,
   onTheClockOverallPickNo,
   isYourTurn,
+  turnPhase = "live",
+  myPickIsNext = false,
   lastPickLabel,
   instanceId = "room-status",
   headingLevel = 2,
@@ -41,6 +44,10 @@ export function DraftRoomStatus({
   onTheClockPickInRound: number;
   onTheClockOverallPickNo: number;
   isYourTurn: boolean;
+  /** Anything but "live" means nobody is on the clock. */
+  turnPhase?: TurnPhase;
+  /** The reader holds the next pick, whether or not the clock is running. */
+  myPickIsNext?: boolean;
   lastPickLabel: string;
   /**
    * Unique per mounted copy. The room renders this panel TWICE (the sticky rail
@@ -84,16 +91,35 @@ export function DraftRoomStatus({
               aria-hidden="true"
               className="h-2 w-2 bg-lamp animate-pulse motion-reduce:animate-none"
             />
-            On the clock
+            {turnPhase === "live"
+              ? "On the clock"
+              : turnPhase === "not-started"
+                ? "First pick"
+                : turnPhase === "paused"
+                  ? "Draft paused"
+                  : "Auction"}
           </p>
-          {onClock ? (
+          {onClock && turnPhase === "auction" ? (
+            <p className="mt-1 text-base text-ink-muted">
+              This is an auction draft, so there is no pick order.
+            </p>
+          ) : onClock ? (
             <>
               <p className="mt-0.5 flex items-baseline gap-2">
                 <span className="ss-display text-[44px]">{pickLabel}</span>
                 <span className="text-sm text-ink-muted">overall #{onTheClockOverallPickNo}</span>
               </p>
               <p className="mt-1 text-base">
-                {isYourTurn ? (
+                {turnPhase === "not-started" ? (
+                  <span className="text-ink-muted">
+                    {myPickIsNext ? "You have" : `${onTheClockTeam} has`} the first pick. The draft
+                    has not started.
+                  </span>
+                ) : turnPhase === "paused" ? (
+                  <span className="text-ink-muted">
+                    {myPickIsNext ? "You are" : `${onTheClockTeam} is`} up when the draft resumes
+                  </span>
+                ) : isYourTurn ? (
                   <span className="ss-mark font-bold">Your pick. You are up.</span>
                 ) : (
                   <span className="text-ink-muted">{onTheClockTeam} is on the clock</span>

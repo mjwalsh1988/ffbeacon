@@ -18,7 +18,7 @@ import {
   unmount,
 } from "@/app/tools/trade-calculator/characterization-harness";
 import { trackEvent } from "@/lib/analytics";
-import { fetchDraft, fetchLeagues, fetchSnapshot } from "@/lib/on-the-clock/client";
+import { fetchDraft, fetchLeagues, fetchSnapshot, fetchBoard, syncDraft, fetchTransactions } from "@/lib/on-the-clock/client";
 import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "@/lib/on-the-clock/default-settings";
 import { MOCK_DRAFT_CACHE, MOCK_LEAGUES } from "./fixtures";
 import { OnTheClockClient } from "./on-the-clock-client";
@@ -71,7 +71,20 @@ vi.mock("./draft-room-rail", () => ({
     return null;
   },
 }));
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
+// The panels are not rendered; the props each was last given are kept.
+const panels = vi.hoisted(() => ({
+  history: null as Record<string, unknown> | null,
+  board: null as Record<string, unknown> | null,
+  complete: null as Record<string, unknown> | null,
+}));
+vi.mock("next/dynamic", () => ({
+  default: () => (props: Record<string, unknown>) => {
+    if ("onRefresh" in props) panels.history = props;
+    else if ("gradesUnavailable" in props) panels.complete = props;
+    else if ("currentPicks" in props && !("groups" in props)) panels.board = props;
+    return null;
+  },
+}));
 vi.mock("@/app/actions/sleeper-handle", () => ({ saveSleeperHandle: vi.fn() }));
 vi.mock("next/navigation", () => {
   const router = { push: vi.fn(), refresh: vi.fn() };
@@ -539,7 +552,8 @@ describe("the standalone tool", () => {
   });
 
   it("still asks the reader to check the saved username on any other failure", async () => {
-    vi.mocked(fetchLeagues).mockResolvedValueOnce(FAILED);
+    // A 404: the saved name no longer resolves. A 500 is our own fault.
+    vi.mocked(fetchLeagues).mockResolvedValueOnce({ ...FAILED, status: 404, code: "not-found" });
     await mount(element({ handleGate: SAVED }));
     await tick(50);
     expect(alerts()).toEqual([
@@ -1079,9 +1093,203 @@ describe("a room opened straight into one league", () => {
     });
   });
 
+  it("tells nobody they are on the clock before the draft starts", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue({
+      ok: true,
+      data: {
+        ...(draftAnswer as unknown as { data: object }).data,
+        cache: {
+          ...MOCK_DRAFT_CACHE,
+          draft: { ...MOCK_DRAFT_CACHE.draft, draftStatus: "pre_draft", pickCount: 0 },
+          picks: [],
+        },
+      },
+    } as unknown as Awaited<ReturnType<typeof fetchDraft>>);
+    await mount(element(EMBEDDED));
+    await tick(50);
+    expect(pageText()).toContain("The draft has not started.");
+    expect(pageText()).not.toContain("is on the clock");
+    expect(pageText()).not.toContain("You are on the clock");
+    expect(pageText()).not.toContain("You are now on the clock");
+  });
+
+  it("asks for a board that failed again after a short wait, not a day", async () => {
+    vi.mocked(syncDraft).mockResolvedValue({
+      ok: true,
+      data: {
+        status: "synced",
+        cache: null,
+        lastSyncedAt: null,
+        cooldownRemainingSeconds: 0,
+        autoRemainingSeconds: 60,
+        autoRefreshEnabled: true,
+        autoRefreshSeconds: 60,
+      },
+    } as unknown as Awaited<ReturnType<typeof syncDraft>>);
+    vi.mocked(fetchDraft).mockResolvedValue({
+      ok: true,
+      data: {
+        ...(draftAnswer as unknown as { data: object }).data,
+        autoRemainingSeconds: 60,
+        autoRefreshSeconds: 60,
+      },
+    } as unknown as Awaited<ReturnType<typeof fetchDraft>>);
+    await mount(element(EMBEDDED));
+    await tick(50);
+    expect(fetchBoard).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 5; i += 1) await tick(61_000);
+    expect(vi.mocked(fetchBoard).mock.calls.length).toBeGreaterThan(1);
+  });
+
   it("does not take focus from the page around it", async () => {
     await mount(element(EMBEDDED));
     await tick(200);
     expect(active() === fakeDocument.body).toBe(true);
+  });
+});
+
+describe("what the room hands its panels", () => {
+  type Trades = Awaited<ReturnType<typeof fetchTransactions>>;
+  const feed = (id: string) =>
+    ({ ok: true, data: { transactions: [{ transactionId: id }], truncated: false } }) as unknown as Trades;
+  const shown = () =>
+    (panels.history!.transactions as Array<{ transactionId: string }>).map((t) => t.transactionId);
+  const answer = (draft: object) =>
+    ({
+      ok: true,
+      data: {
+        ...(draftAnswer as unknown as { data: object }).data,
+        cache: { ...MOCK_DRAFT_CACHE, draft: { ...MOCK_DRAFT_CACHE.draft, ...draft } },
+      },
+    }) as unknown as Awaited<ReturnType<typeof fetchDraft>>;
+  /** A request that stays out until the returned function answers it. */
+  function held<T>(mock: { mockReturnValueOnce: (v: Promise<T>) => unknown }) {
+    let resolve!: (value: T) => void;
+    mock.mockReturnValueOnce(new Promise<T>((done) => (resolve = done)));
+    return async (value: T) => {
+      await act(async () => resolve(value));
+      await tick(50);
+    };
+  }
+
+  const EMBEDDED: Partial<Props> = {
+    masthead: null,
+    initialLeague: LEAGUE,
+    initialUserId: MOCK_DRAFT_CACHE.users[0]!.userId,
+    backHref: "/leagues/2222222222",
+    rail: "none",
+  };
+
+  beforeEach(() => {
+    markPoolNoticeSeen(LEAGUE.draftId);
+    panels.history = null;
+    panels.board = null;
+    panels.complete = null;
+  });
+
+  it("marks no board cell on the clock before the draft starts", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue({
+      ok: true,
+      data: {
+        ...(draftAnswer as unknown as { data: object }).data,
+        cache: {
+          ...MOCK_DRAFT_CACHE,
+          draft: { ...MOCK_DRAFT_CACHE.draft, draftStatus: "pre_draft", pickCount: 0 },
+          picks: [],
+        },
+      },
+    } as unknown as Awaited<ReturnType<typeof fetchDraft>>);
+    await mount(element({ ...EMBEDDED, controlledView: "drafted", onSelectView: noop }));
+    await tick(50);
+    expect(panels.board!.onTheClockPickNo).toBe(0);
+  });
+
+  it("drops one league's trades that arrive in another league's room", async () => {
+    const [a, b] = MOCK_LEAGUES;
+    vi.mocked(fetchLeagues).mockResolvedValue({
+      ok: true,
+      data: { season: "2026", userId: "u1", leagues: [a!, b!], truncated: false },
+    });
+    const release = held<Trades>(vi.mocked(fetchTransactions));
+    vi.mocked(fetchTransactions).mockResolvedValue(feed("from-b"));
+    await openStandaloneRoom({ controlledView: "history", onSelectView: noop });
+    await click(
+      all().find((el) => el.nodeName === "BUTTON" && el.textContent.includes("Back to leagues"))!,
+    );
+    await click(all().find((el) => el.nodeName === "BUTTON" && el.textContent.includes(b!.name))!);
+    await tick(50);
+    expect(shown()).toEqual(["from-b"]);
+    await release(feed("from-a"));
+    expect(shown()).toEqual(["from-b"]);
+    expect(panels.history!.loading).toBe(false);
+  });
+
+  it("keeps the locked trades when a live answer arrives after them", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue(answer({ draftStatus: "complete" }));
+    const lock = held<Awaited<ReturnType<typeof fetchSnapshot>>>(vi.mocked(fetchSnapshot));
+    const release = held<Trades>(vi.mocked(fetchTransactions));
+    await mount(element({ ...EMBEDDED, controlledView: "history", onSelectView: noop }));
+    await tick(50);
+    expect(fetchTransactions).toHaveBeenCalledTimes(1);
+    await lock({
+      ok: true,
+      data: {
+        snapshot: {
+          snapshotVersion: 2,
+          cache: { ...MOCK_DRAFT_CACHE, draft: { ...MOCK_DRAFT_CACHE.draft, draftStatus: "complete" } },
+          transactions: [{ transactionId: "locked" }],
+          board: { status: "no-rankings", players: [], pickValues: [] },
+          awards: [],
+          grades: [],
+          pulse: null,
+          adpBySleeperId: {},
+          formatSlug: "dynasty-ppr-sflex",
+          pool: "everyone",
+        },
+      },
+    } as unknown as Awaited<ReturnType<typeof fetchSnapshot>>);
+    expect(shown()).toEqual(["locked"]);
+    await release(feed("live"));
+    expect(shown()).toEqual(["locked"]);
+    expect(panels.history!.loading).toBe(false);
+  });
+
+  it("grades the completion screen when the results did not lock", async () => {
+    vi.mocked(fetchDraft).mockResolvedValue(answer({ draftStatus: "complete" }));
+    vi.mocked(fetchTransactions).mockResolvedValue({
+      ok: true,
+      data: { transactions: [], truncated: false },
+    } as unknown as Trades);
+    vi.mocked(fetchBoard).mockResolvedValue({
+      ok: true,
+      data: {
+        board: {
+          status: "ok",
+          players: MOCK_DRAFT_CACHE.picks.map((p, i) => ({
+            playerId: p.playerId ?? `p${i}`,
+            sleeperId: p.sleeperPlayerId,
+            name: `Player ${i}`,
+            position: p.position ?? "RB",
+            team: null,
+            overallRank: i + 1,
+            positionRank: i + 1,
+            tier: 1,
+            value: 5000 - i * 10,
+            isRookie: false,
+          })),
+          formatSlug: "dynasty-ppr-sflex",
+          formatLabel: "Dynasty Superflex",
+          sourceActive: true,
+          season: "2026",
+          pickValues: [],
+        },
+      },
+    } as unknown as Awaited<ReturnType<typeof fetchBoard>>);
+    await mount(element(EMBEDDED));
+    await vi.waitFor(async () => {
+      await tick(50);
+      expect(panels.complete!.myGrade).not.toBeNull();
+    });
+    expect(panels.complete!.gradesUnavailable).toBe(false);
   });
 });

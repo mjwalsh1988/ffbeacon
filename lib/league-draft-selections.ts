@@ -13,8 +13,9 @@
  *   1. Only drafts whose status is 'complete'. An in-progress draft is the live
  *      room's job (On The Clock), not this one, and half a draft would poison an
  *      ADP with picks that have not happened yet.
- *   2. Only drafts with no ledger rows yet, checked in ONE query before any
- *      fetching starts.
+ *   2. Only drafts not yet stamped `picks_captured_at`. Ledger rows are not
+ *      the test: On The Clock saves picks while a room is open, so a draft can
+ *      hold its first picks and none of the rest.
  *   3. A hard per-run cap. A user importing a decade-old dynasty league can have
  *      a dozen completed drafts; capturing five per pulse spreads that across a
  *      few visits instead of fanning out twelve simultaneous Sleeper requests
@@ -33,7 +34,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { getSleeperDraftPicksOrNull, type SleeperLeague } from "@/lib/sleeper";
-import { recordDraftSelections, draftIdsWithSelections } from "@/lib/draft-selections";
+import { recordDraftSelections } from "@/lib/draft-selections";
 import { ffbeaconFormatCandidates, detectLeagueFormat } from "@/lib/on-the-clock/format-detect";
 import { inferPlayerPool } from "@/lib/on-the-clock/draft-derive";
 
@@ -141,17 +142,9 @@ export async function captureLeagueDraftSelections(
     const completed = drafts ?? [];
     if (completed.length === 0) return empty;
 
-    const alreadyCaptured = await draftIdsWithSelections(
-      supabase,
-      completed.map((d) => d.sleeper_draft_id),
-    );
-    const pending = completed
-      .filter((d) => !alreadyCaptured.has(d.sleeper_draft_id))
-      .slice(0, maxDrafts);
-
-    if (pending.length === 0) {
-      return { ...empty, draftsConsidered: completed.length };
-    }
+    // The write is keyed on (draft, pick number), so fetching a draft that
+    // already has some or all of its rows is safe.
+    const pending = completed.slice(0, maxDrafts);
 
     // Format is a property of the LEAGUE, not of each draft, so it is resolved
     // once for the whole batch.

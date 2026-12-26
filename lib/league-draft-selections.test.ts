@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/sleeper", () => ({ getSleeperDraftPicksOrNull: vi.fn() }));
 vi.mock("@/lib/draft-selections", () => ({
   recordDraftSelections: vi.fn(),
-  draftIdsWithSelections: vi.fn(async () => new Set<string>()),
 }));
 vi.mock("@/lib/on-the-clock/format-detect", () => ({
   ffbeaconFormatCandidates: vi.fn(async () => []),
@@ -90,6 +89,20 @@ describe("captureLeagueDraftSelections", () => {
       maxDrafts: Number.POSITIVE_INFINITY,
     });
     expect(getSleeperDraftPicksOrNull).toHaveBeenCalledTimes(drafts.length);
+  });
+
+  it("fetches a draft that already holds its first picks, until it is stamped", async () => {
+    // Nothing reads the ledger to decide: only picks_captured_at does, and the
+    // query already filtered on it.
+    vi.mocked(getSleeperDraftPicksOrNull).mockResolvedValue([{ pick_no: 1 }] as never);
+    vi.mocked(recordDraftSelections).mockResolvedValue({ ok: true, rowsWritten: 48 } as never);
+    const { client, updates } = fakeClient([draftRow("d1")]);
+
+    const result = await captureLeagueDraftSelections(client, "row");
+
+    expect(getSleeperDraftPicksOrNull).toHaveBeenCalledWith("d1");
+    expect(result.draftsCaptured).toBe(1);
+    expect(updates).toEqual([{ picks_captured_at: expect.any(String) }]);
   });
 
   it("reports a failed read as a failure, never as nothing to capture", async () => {

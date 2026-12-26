@@ -163,4 +163,11 @@ export interface BoardResult {
   adpFormatKey?: string | null;
   /** The snapshot_date (YYYY-MM-DD) the ADP values came from, or null. */
   adpSnapshotDate?: string | null;
+  /**
+   * Why an "error" board failed, when it is not a fault: the slug names no
+   * format. Absent for a failed read.
+   */
+  errorReason?: "unknown-format";
+  /** True when a supporting read (trends, pick values, steals) failed. */
+  degraded?: boolean;
 }

@@ -31,6 +31,7 @@ import { AlertTriangle, Clock, Layers, Radar } from "lucide-react";
 import type { DraftAlert, GoneBeforeEntry } from "@/lib/on-the-clock/draft-alerts";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { Panel } from "./panel";
+import type { TurnPhase } from "@/lib/on-the-clock/turn-state";
 
 /**
  * The room's one alert announcer. Mounted in the room shell, outside the views,
@@ -72,6 +73,7 @@ export function DraftAlertAnnouncer({ alerts }: { alerts: DraftAlert[] }) {
 export function DraftRadar({
   alerts,
   picksUntilNext,
+  turnPhase = "live",
   nextPickLabel,
   goneBefore,
   boardReady,
@@ -79,6 +81,8 @@ export function DraftRadar({
 }: {
   alerts: DraftAlert[];
   picksUntilNext: number | null;
+  /** Anything but "live" means nobody is on the clock. */
+  turnPhase?: TurnPhase;
   /** e.g. "R3.07, pick 31 overall". Null when the user has no picks left. */
   nextPickLabel: string | null;
   goneBefore: GoneBeforeEntry[];
@@ -109,10 +113,18 @@ export function DraftRadar({
             Your next pick
           </Sub>
           <p className="mt-1 text-base text-ink">
-            {picksUntilNext === null || nextPickLabel === null ? (
+            {turnPhase === "auction" ? (
+              "This is an auction draft, so there is no pick order."
+            ) : picksUntilNext === null || nextPickLabel === null ? (
               "You have no picks left in this draft."
             ) : picksUntilNext === 0 ? (
-              <span className="font-semibold text-ink">You are on the clock now.</span>
+              <span className="font-semibold text-ink">
+                {turnPhase === "not-started"
+                  ? "You have the first pick once the draft starts."
+                  : turnPhase === "paused"
+                    ? "You are up when the draft resumes."
+                    : "You are on the clock now."}
+              </span>
             ) : (
               <>
                 <span className="ss-display text-3xl tabular-nums text-ink">
@@ -155,55 +167,58 @@ export function DraftRadar({
           )}
         </section>
 
-        <section aria-labelledby="otc-radar-gone">
-          <Sub
-            id="otc-radar-gone"
-            className="ss-kicker"
-          >
-            Likely gone before your pick
-          </Sub>
-          {!boardReady ? (
-            <p className="mt-1 text-base text-ink-muted">Loading the board.</p>
-          ) : goneBefore.length === 0 ? (
-            <p className="mt-1 text-base text-ink-muted">
-              {picksUntilNext === 0
-                ? "You are up now, so nothing goes before you."
-                : "Nobody is expected to go before your next pick."}
-            </p>
-          ) : (
-            <ul role="list" className="mt-1">
-              {goneBefore.map((entry) => (
-                <li key={entry.player.playerId} className="flex items-center gap-2 border-b border-line-soft py-2 text-base">
-                  <span aria-hidden="true" className="shrink-0">
-                    <PlayerHeadshot
-                      sleeperId={entry.player.sleeperId}
-                      name=""
-                      position={entry.player.position}
-                      size={22}
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-ink">
-                    {entry.player.name}
-                    <span className="text-ink-subtle">, {entry.player.position}</span>
-                  </span>
-                  <span className="ss-fig shrink-0 text-sm text-ink-subtle">
-                    #{entry.atPick}
-                    {!entry.adpKnown && (
-                      <span className="ml-1 text-xs uppercase text-ink" title="No Sleeper ADP for this player, so this is placed by FF Beacon rank">
-                        est
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {goneBefore.some((g) => !g.adpKnown) && (
-            <p className="mt-1.5 text-sm text-ink-subtle">
-              Entries marked est carry no Sleeper ADP, so they are placed by FF Beacon rank instead.
-            </p>
-          )}
-        </section>
+        {/* An auction has no pick order, so nobody goes "before" a pick. */}
+        {turnPhase !== "auction" && (
+          <section aria-labelledby="otc-radar-gone">
+            <Sub
+              id="otc-radar-gone"
+              className="ss-kicker"
+            >
+              Likely gone before your pick
+            </Sub>
+            {!boardReady ? (
+              <p className="mt-1 text-base text-ink-muted">Loading the board.</p>
+            ) : goneBefore.length === 0 ? (
+              <p className="mt-1 text-base text-ink-muted">
+                {picksUntilNext === 0
+                  ? "You are up next, so nothing goes before you."
+                  : "Nobody is expected to go before your next pick."}
+              </p>
+            ) : (
+              <ul role="list" className="mt-1">
+                {goneBefore.map((entry) => (
+                  <li key={entry.player.playerId} className="flex items-center gap-2 border-b border-line-soft py-2 text-base">
+                    <span aria-hidden="true" className="shrink-0">
+                      <PlayerHeadshot
+                        sleeperId={entry.player.sleeperId}
+                        name=""
+                        position={entry.player.position}
+                        size={22}
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-ink">
+                      {entry.player.name}
+                      <span className="text-ink-subtle">, {entry.player.position}</span>
+                    </span>
+                    <span className="ss-fig shrink-0 text-sm text-ink-subtle">
+                      #{entry.atPick}
+                      {!entry.adpKnown && (
+                        <span className="ml-1 text-xs uppercase text-ink" title="No Sleeper ADP for this player, so this is placed by FF Beacon rank">
+                          est
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {goneBefore.some((g) => !g.adpKnown) && (
+              <p className="mt-1.5 text-sm text-ink-subtle">
+                Entries marked est carry no Sleeper ADP, so they are placed by FF Beacon rank instead.
+              </p>
+            )}
+          </section>
+        )}
       </div>
     </Panel>
   );

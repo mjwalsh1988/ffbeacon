@@ -17,12 +17,29 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ClipboardCopy, Volume2 } from "lucide-react";
 import type { PassedOn } from "@/lib/on-the-clock/draft-recap";
 
-export function PassedOnPanel({ entries }: { entries: PassedOn[] }) {
-  if (entries.length === 0) {
+/** Why the list may be empty. Only "ready" means every pick was compared. */
+export type PassedOnStatus = "loading" | "no-values" | "no-picks" | "unpriced" | "ready";
+
+const PASSED_ON_WAITING: Record<Exclude<PassedOnStatus, "ready">, string> = {
+  loading: "Loading FF Beacon values.",
+  "no-values": "FF Beacon values are not loaded, so your picks cannot be compared.",
+  "no-picks": "You have not made a pick yet, so there is nothing to compare.",
+  unpriced: "None of your picks has an FF Beacon value, so there is nothing to compare.",
+};
+
+export function PassedOnPanel({
+  entries,
+  status,
+}: {
+  entries: PassedOn[];
+  status: PassedOnStatus;
+}) {
+  if (status !== "ready" || entries.length === 0) {
     return (
       <p className="border-t border-line py-3 text-base text-ink-muted">
-        At every one of your picks you took the most valuable player on the board. That is rarer
-        than it sounds.
+        {status === "ready"
+          ? "At every one of your picks with an FF Beacon value, you took the most valuable player on the board."
+          : PASSED_ON_WAITING[status]}
       </p>
     );
   }

@@ -33,6 +33,10 @@ export const maxDuration = 300;
  * Stage 1 is best-effort: a room-ADP failure degrades the confidence input but
  * must not stop the board from rebuilding against fresh values and projections.
  *
+ * A failed stage 1 or a format that broke is listed in `failedSteps`, which
+ * records the run as an error and answers 500. A format skipped for a normal
+ * reason (no market, no rankings) is not listed.
+ *
  * Auth: `Authorization: Bearer <CRON_SECRET>` only.
  */
 export async function GET(req: Request) {
@@ -46,6 +50,7 @@ export async function GET(req: Request) {
     const result = await recordCronRun(supabase, "rebuild-draft-value", async () => {
       const started = Date.now();
 
+      const failedSteps: string[] = [];
       let roomAdp: unknown;
       try {
         roomAdp = await runBuildRoomAdp(supabase);
@@ -53,6 +58,7 @@ export async function GET(req: Request) {
         const message = roomErr instanceof Error ? roomErr.message : String(roomErr);
         console.error("[cron/rebuild-draft-value] room ADP stage failed", message);
         roomAdp = { ok: false, error: message };
+        failedSteps.push(`roomAdp: ${message}`);
       }
 
       const board = await runBuildDraftValue(supabase);
@@ -63,9 +69,13 @@ export async function GET(req: Request) {
         throw new Error("No formats were built; the board would be stale.");
       }
 
-      return { ok: true as const, roomAdp, board, durationMs: Date.now() - started };
+      for (const skip of board.formatsSkipped) {
+        if (skip.failed) failedSteps.push(`${skip.slug}: ${skip.reason}`);
+      }
+
+      return { ok: true as const, roomAdp, board, failedSteps, durationMs: Date.now() - started };
     });
-    return NextResponse.json(result);
+    return NextResponse.json(result, { status: result.failedSteps.length > 0 ? 500 : 200 });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[cron/rebuild-draft-value] failed", message);

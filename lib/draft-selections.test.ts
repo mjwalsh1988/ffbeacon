@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shapeDraftSelections, type DraftSelectionContext, type RawDraftPick } from "./draft-selections";
+import { recordDraftSelections, shapeDraftSelections, type DraftSelectionContext, type RawDraftPick } from "./draft-selections";
 
 const CTX: DraftSelectionContext = {
   sleeperDraftId: "1234567890",
@@ -179,5 +179,80 @@ describe("shapeDraftSelections", () => {
     expect(
       shapeDraftSelections([{ pick_no: 1 }], { ...CTX, sleeperDraftId: "1234567890" }, idMap, NOW),
     ).toHaveLength(1);
+  });
+});
+
+/** The stored rows the writer checks before writing an unmapped pick. */
+function storedRead(rows: Array<{ pick_no: number; sleeper_player_id: string | null }>) {
+  const query = {
+    eq: () => query,
+    in: () => query,
+    order: () => query,
+    range: async () => ({ data: rows, error: null }),
+  };
+  return () => query;
+}
+
+describe("recordDraftSelections writing a draft again", () => {
+  it("clears a stored player id when the pick now holds another, unmapped player", async () => {
+    const written: Array<Record<string, unknown>> = [];
+    const admin = {
+      from: () => ({
+        select: storedRead([
+          { pick_no: 1, sleeper_player_id: "4046" },
+          { pick_no: 2, sleeper_player_id: "99999" },
+        ]),
+        upsert: async (rows: Array<Record<string, unknown>>) => {
+          written.push(...rows);
+          return { error: null };
+        },
+      }),
+    } as never;
+
+    await recordDraftSelections(
+      admin,
+      [
+        { pick_no: 1, player_id: "88888" },
+        { pick_no: 2, player_id: "99999" },
+      ],
+      CTX,
+      { playerIdBySleeperId: idMap },
+    );
+
+    expect(written.find((r) => r.pick_no === 1)!.player_id).toBeNull();
+    // The same player, still unmapped: whatever is stored stays.
+    expect(written.find((r) => r.pick_no === 2)).not.toHaveProperty("player_id");
+  });
+
+  it("leaves out a column it has no value for, so nothing stored is blanked", async () => {
+    const written: Array<Array<Record<string, unknown>>> = [];
+    const admin = {
+      from: () => ({
+        select: storedRead([]),
+        upsert: async (rows: Array<Record<string, unknown>>) => {
+          written.push(rows);
+          return { error: null };
+        },
+      }),
+    } as never;
+
+    const result = await recordDraftSelections(
+      admin,
+      [
+        { pick_no: 1, player_id: "4046" },
+        { pick_no: 2, player_id: "99999" },
+      ],
+      { ...CTX, formatSlug: null, playerPool: null, sleeperLeagueId: null },
+      { playerIdBySleeperId: idMap },
+    );
+
+    expect(result).toEqual({ ok: true, rowsWritten: 2 });
+    for (const row of written.flat()) {
+      expect(row).not.toHaveProperty("format_slug");
+      expect(row).not.toHaveProperty("player_pool");
+      expect(row).not.toHaveProperty("sleeper_league_id");
+    }
+    // One column list per upsert: the unmapped pick goes without player_id.
+    expect(written.map((rows) => rows.map((r) => "player_id" in r))).toEqual([[true], [false]]);
   });
 });

@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currentNflSeason } from "@/lib/sleeper";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
-import { loadRankedBoard } from "@/lib/on-the-clock/board-loader";
-import { adpFormatKeyCandidates, attachAdpToPlayers } from "@/lib/on-the-clock/adp";
-import { resolveAdpSnapshot } from "@/lib/on-the-clock/history-lookup";
+import { loadSharedBoard } from "@/lib/on-the-clock/board-cache";
+import { claimBoardBudget, BOARD_BUDGET_WINDOW_SECONDS } from "@/lib/on-the-clock/cache";
+import { onTheClockIpKey } from "@/lib/on-the-clock/ip-key";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import type { PlayerPool } from "@/lib/on-the-clock/types";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
@@ -26,7 +26,8 @@ export const dynamic = "force-dynamic";
  * when it has data); it does not filter the returned players.
  *
  * Header-guarded, signed in readers only (401) and feature-gated, like the other
- * On The Clock routes.
+ * On The Clock routes, and counted against its own per-network budget. The built
+ * board is shared between readers for a few minutes (lib/on-the-clock/board-cache).
  */
 
 const PRIVATE_HEADERS = {
@@ -36,6 +37,9 @@ const PRIVATE_HEADERS = {
 // Format slugs are lowercase kebab (e.g. "dynasty-ppr-sflex"); reject anything else
 // before a DB lookup. The loader also validates existence against format_configs.
 const FORMAT_SLUG_RE = /^[a-z0-9-]{1,64}$/;
+
+const BOARD_FAILED_MESSAGE =
+  "The player board could not be loaded. Reload the page to try again.";
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: PRIVATE_HEADERS });
@@ -63,32 +67,35 @@ export async function GET(req: Request) {
     return json({ error: "On The Clock is not available yet." }, 503);
   }
 
+  // Fails CLOSED: a throttle that cannot answer must not open the door.
+  let withinBudget: boolean;
+  try {
+    withinBudget = await claimBoardBudget(admin, onTheClockIpKey(req));
+  } catch (err) {
+    console.error("[on-the-clock/board] rate-limit guard failed", err);
+    return json({ error: BOARD_FAILED_MESSAGE }, 500);
+  }
+  if (!withinBudget) {
+    return json(
+      {
+        error: "Too many board requests from your network. Try again in a minute.",
+        retryInSeconds: BOARD_BUDGET_WINDOW_SECONDS,
+      },
+      429,
+    );
+  }
+
   const poolParam = url.searchParams.get("pool");
   const pool: PlayerPool = poolParam === "rookies" ? "rookies" : "everyone";
 
-  const board = await loadRankedBoard(admin, {
-    formatSlug: format,
-    rookieSeason: currentNflSeason(),
-  });
+  const board = await loadSharedBoard(admin, format, pool, currentNflSeason());
 
-  // Attach the latest Sleeper ADP for this format's market. Best-effort: an ADP
-  // outage degrades to a board with adp null everywhere, never a failed board.
-  if (board.status === "ok") {
-    try {
-      const adp = await resolveAdpSnapshot(admin, {
-        keyCandidates: adpFormatKeyCandidates(board.formatSlug, pool),
-        targetDate: null,
-        completedAtMs: null,
-        draftStartAtMs: null,
-      });
-      board.players = attachAdpToPlayers(board.players, adp.adpBySleeperId);
-      board.adpFormatKey = adp.adpKey;
-      board.adpSnapshotDate = adp.snapshotDate;
-    } catch (err) {
-      console.error("[on-the-clock/board] ADP attach failed", err);
-      board.adpFormatKey = null;
-      board.adpSnapshotDate = null;
-    }
+  // A failed load is a failed request, or the room would read it as "no
+  // rankings". 500, not 503: the client reads 503 as the feature switched off.
+  if (board.status === "error") {
+    return board.errorReason === "unknown-format"
+      ? json({ error: "That format was not found." }, 404)
+      : json({ error: BOARD_FAILED_MESSAGE }, 500);
   }
 
   return json({ ok: true, board });

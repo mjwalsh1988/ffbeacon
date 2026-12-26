@@ -31,7 +31,7 @@ import {
   type RunSignalCheckResult,
 } from "@/lib/signal-check/run-manual";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
-import { detectLeagueFormat, ffbeaconFormatCandidates } from "@/lib/on-the-clock/format-detect";
+import { detectLeagueFormat, ffbeaconFormatCandidatesOrNull } from "@/lib/on-the-clock/format-detect";
 import type { SleeperLeague } from "@/lib/sleeper";
 
 const DRAFT_ID_RE = /^[0-9]{1,32}$/;
@@ -100,7 +100,8 @@ function sanitizeSide(raw: unknown): DraftTradeAssetInput[] {
 /**
  * Resolve the FF Beacon format for a draft from the cached Sleeper league. Falls
  * back to the admin default only when the league object was never captured,
- * which is the same fallback the room's own board load uses.
+ * which is the same fallback the room's own board load uses. Null means the
+ * draft is not synced; "unread" means a read failed, which is neither.
  *
  * The RAW cached league object goes to the detector, not a rebuilt subset of it.
  * The old rebuild copied scoring_settings and roster_positions and dropped
@@ -111,14 +112,17 @@ function sanitizeSide(raw: unknown): DraftTradeAssetInput[] {
  * OG routes) passes the whole object through; this one now does too, so a field
  * the detector starts reading tomorrow cannot go missing again.
  */
-async function resolveDraftFormat(draftId: string): Promise<string | null> {
+async function resolveDraftFormat(
+  draftId: string,
+): Promise<{ slug: string | null } | "unread"> {
   const admin = createAdminClient();
-  const { data: row } = await admin
+  const { data: row, error } = await admin
     .from("on_the_clock_draft_cache")
     .select("league_metadata")
     .eq("sleeper_draft_id", draftId)
     .maybeSingle();
-  if (!row) return null;
+  if (error) return "unread";
+  if (!row) return { slug: null };
 
   const league = (row.league_metadata ?? {}) as unknown as SleeperLeague;
   const rosterPositions = Array.isArray(league.roster_positions) ? league.roster_positions : [];
@@ -127,14 +131,15 @@ async function resolveDraftFormat(draftId: string): Promise<string | null> {
   // predates migration 0180), so there is nothing to detect from.
   if (rosterPositions.length === 0) {
     const settings = await loadOnTheClockSettings(admin);
-    return settings.sourceFormat.defaultFormatFallback;
+    return { slug: settings.sourceFormat.defaultFormatFallback };
   }
 
-  const candidates = await ffbeaconFormatCandidates(admin);
+  const candidates = await ffbeaconFormatCandidatesOrNull(admin);
+  if (!candidates) return "unread";
   const detected = detectLeagueFormat(league, candidates);
-  if (detected) return detected.slug;
+  if (detected) return { slug: detected.slug };
   const settings = await loadOnTheClockSettings(admin);
-  return settings.sourceFormat.defaultFormatFallback;
+  return { slug: settings.sourceFormat.defaultFormatFallback };
 }
 
 export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTradeResult> {
@@ -174,7 +179,11 @@ export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTrade
     return { ok: false, error: "On The Clock is not available yet." };
   }
 
-  const formatSlug = await resolveDraftFormat(draftId);
+  const format = await resolveDraftFormat(draftId);
+  if (format === "unread") {
+    return { ok: false, error: "We could not load this league's format. Try again in a moment." };
+  }
+  const formatSlug = format.slug;
   if (!formatSlug) {
     return { ok: false, error: "That draft has not been synced yet." };
   }

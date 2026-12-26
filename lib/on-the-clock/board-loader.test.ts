@@ -60,6 +60,8 @@ function mockSupabase(opts: {
   rankings: unknown[];
   values?: { player_id: string; value: number; captured_at: string }[];
   trends?: unknown[];
+  /** The one single-row read that answers with an error. */
+  fail?: "source_registry" | "format_configs" | "rankings";
 }) {
   const writeThrow = () => {
     throw new Error("write method called: loader must be read-only");
@@ -93,6 +95,7 @@ function mockSupabase(opts: {
       return { data: [], error: null };
     };
     const single = () => {
+      if (opts.fail === table) return { data: null, error: { message: "down" } };
       const r = result();
       return { data: Array.isArray(r.data) ? (r.data[0] ?? null) : r.data, error: null };
     };
@@ -229,5 +232,28 @@ describe("loadRankedBoard (source forced to FF Beacon)", () => {
     expect(positions).not.toContain("LB");
     // Sleeper DEF id is the team code; it round-trips to the board player's sleeperId.
     expect(res.players.find((p) => p.position === "DEF")?.sleeperId).toBe("BUF");
+  });
+});
+
+describe("loadRankedBoard failed reads", () => {
+  const load = (opts: Partial<Parameters<typeof mockSupabase>[0]>) =>
+    loadRankedBoard(
+      mockSupabase({ format: FMT, latestSeason: 2025, rankings: [], ...opts }),
+      { formatSlug: FMT.slug, rookieSeason: ROOKIE_SEASON },
+    );
+
+  it.each(["source_registry", "format_configs", "rankings"] as const)(
+    "answers error when the %s read fails",
+    async (fail) => {
+      const res = await load({ fail });
+      expect(res.status).toBe("error");
+      expect(res.errorReason).toBeUndefined();
+    },
+  );
+
+  it("marks a slug that names no format", async () => {
+    const res = await load({ format: null });
+    expect(res.status).toBe("error");
+    expect(res.errorReason).toBe("unknown-format");
   });
 });
