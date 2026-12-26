@@ -8,7 +8,6 @@ import { renderToStaticMarkup } from "react-dom/server";
  */
 const state = vi.hoisted(() => ({
   switchOn: true,
-  jobsOn: false,
   handle: { username: "beacon", sleeperUserId: "111" } as {
     username: string;
     sleeperUserId: string | null;
@@ -33,11 +32,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/site-layout/settings", () => ({
   loadSiteLayout: async () => ({
-    cockpit: {
-      memberHome: state.switchOn,
-      leagueJobs: state.jobsOn,
-      oneBuilder: (state as { builderOn?: boolean }).builderOn === true,
-    },
+    cockpit: { memberHome: state.switchOn },
   }),
 }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -75,7 +70,6 @@ async function html(props: Parameters<typeof LeagueBar>[0] = {}): Promise<string
 
 beforeEach(() => {
   state.switchOn = true;
-  state.jobsOn = false;
   state.handle = { username: "beacon", sleeperUserId: "111" };
   state.league = {
     sleeperLeagueId: "1048",
@@ -163,37 +157,6 @@ describe("LeagueBar", () => {
     expect(out).toContain("Use Dynasty Degens");
     // One roster read, shared.
     expect(state.reads.filter((r) => r.startsWith("candidates"))).toHaveLength(1);
-  });
-
-  it("adds the trade line only when the page asks and league jobs is on", async () => {
-    state.jobsOn = true;
-    const on = await html({ tradeLine: true });
-    expect(on).toContain("tradeLine");
-    expect(on).toContain("/leagues/1048/trade-ideas?mode=build");
-    // A page that does not ask, such as the other tools, gets the plain strip.
-    expect(await html()).not.toContain("tradeLine");
-    state.jobsOn = false;
-    const off = await html({ tradeLine: true });
-    expect(off).toContain('data-stub="strip"');
-    expect(off).not.toContain("tradeLine");
-  });
-
-  it("drops the trade line when the one trade builder is on", async () => {
-    state.jobsOn = true;
-    (state as { builderOn?: boolean }).builderOn = true;
-    try {
-      const out = await html({ tradeLine: true });
-      expect(out).toContain('data-stub="strip"');
-      expect(out).not.toContain("tradeLine");
-    } finally {
-      (state as { builderOn?: boolean }).builderOn = false;
-    }
-  });
-
-  it("shows no trade line for a guest, even with league jobs on", async () => {
-    state.jobsOn = true;
-    state.handle = null;
-    expect(await html({ tradeLine: true })).toBe("");
   });
 
   it("keeps the plain strip when the resolver throws", async () => {

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
+import type { BuilderTeam } from "./builder-types";
 import type { BuildAsset } from "@/lib/trade-impact/types";
 import { LeagueTotals } from "./league-totals";
 import { sideSum, totalsSentence, type SideSum } from "./league-trade-assets";

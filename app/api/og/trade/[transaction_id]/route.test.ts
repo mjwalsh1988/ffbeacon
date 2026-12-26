@@ -6,8 +6,11 @@
 import { isValidElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const TX = "1187654321098765432";
 const analyzeLeagueTrades = vi.hoisted(() => vi.fn());
-const state = vi.hoisted(() => ({ failPicks: false, formatSlug: "dynasty-ppr-sflex" }));
+const state = vi.hoisted(() => ({ failPicks: false, formatSlug: "dynasty-ppr-sflex", reads: 0 }));
+const claimRateLimitSlot = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot }));
 
 vi.mock("next/og", () => ({
   ImageResponse: class {
@@ -69,7 +72,7 @@ const PICKS = [
 
 const TABLES: Record<string, unknown> = {
   league_transactions: {
-    sleeper_transaction_id: "tx",
+    sleeper_transaction_id: TX,
     type: "trade",
     adds: null,
     draft_picks: PICKS,
@@ -93,6 +96,7 @@ const TABLES: Record<string, unknown> = {
 
 const client = {
   from: (table: string) => {
+    state.reads += 1;
     const result = () =>
       state.failPicks && table === "draft_pick_values"
         ? { data: null, error: { message: "boom" } }
@@ -130,21 +134,47 @@ function textOf(node: ReactNode): string[] {
   return textOf((node.props as { children?: ReactNode }).children);
 }
 
-async function image() {
-  const res = (await GET(new Request("https://x.test/api/og/trade/tx"), {
-    params: Promise.resolve({ transaction_id: "tx" }),
+async function image(id = TX) {
+  const res = (await GET(new Request(`https://x.test/api/og/trade/${id}`), {
+    params: Promise.resolve({ transaction_id: id }),
   })) as unknown as { element: ReactNode; status: number; headers: Headers };
   return { res, text: textOf(res.element) };
 }
 
 beforeEach(() => {
   state.failPicks = false;
+  state.reads = 0;
+  claimRateLimitSlot.mockReset();
+  claimRateLimitSlot.mockResolvedValue(true);
   state.formatSlug = "dynasty-ppr-sflex";
   analyzeLeagueTrades.mockReset();
   analyzeLeagueTrades.mockResolvedValue({ results: new Map() });
 });
 
 describe("GET /api/og/trade", () => {
+  it.each(["tx", "12a", "-1", " 12", "1".repeat(65), ""])(
+    "refuses the id %j before it spends a slot or a read",
+    async (id) => {
+      const res = await GET(new Request("https://x.test/"), {
+        params: Promise.resolve({ transaction_id: id }),
+      });
+      expect(res.status).toBe(400);
+      expect(claimRateLimitSlot).not.toHaveBeenCalled();
+      expect(state.reads).toBe(0);
+    },
+  );
+
+  it("answers 429 with nothing read, and nothing to cache, over the limit", async () => {
+    claimRateLimitSlot.mockResolvedValue(false);
+    const { res } = await image();
+    expect(claimRateLimitSlot).toHaveBeenCalledWith({ bucket: "og_trade", max: 60, windowSeconds: 60 });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("retry-after")).toBe("60");
+    expect(state.reads).toBe(0);
+    expect(analyzeLeagueTrades).not.toHaveBeenCalled();
+  });
+
   it("draws the page's Signal Check totals and winner for a graded trade", async () => {
     const view = {
       graded: true,
@@ -167,7 +197,7 @@ describe("GET /api/og/trade", () => {
         },
       ],
     };
-    analyzeLeagueTrades.mockResolvedValue({ results: new Map([["tx", { view }]]) });
+    analyzeLeagueTrades.mockResolvedValue({ results: new Map([[TX, { view }]]) });
     const { text } = await image();
     expect(text).toContain("Slight Edge: Team B");
     expect(text).toContain((4321).toLocaleString());
@@ -197,7 +227,7 @@ describe("GET /api/og/trade", () => {
       adjustmentLabel: null,
       sides: [{ side: "b", teamLabel, total: null, adjustment: null, adjustmentPct: null, assets: [] }],
     };
-    analyzeLeagueTrades.mockResolvedValue({ results: new Map([["tx", { view }]]) });
+    analyzeLeagueTrades.mockResolvedValue({ results: new Map([[TX, { view }]]) });
     expect((await image()).text).toContain(expected);
   });
 
@@ -214,13 +244,13 @@ describe("GET /api/og/trade", () => {
           sourceDisplay: "FF Beacon",
           pickBackup: null,
         } as never,
-        [{ sleeperTransactionId: "tx", type: "trade", adds: null, draftPicks: PICKS } as never],
+        [{ sleeperTransactionId: TX, type: "trade", adds: null, draftPicks: PICKS } as never],
         {
           rosterIdentities: {},
           slotIndex: { labelFor: () => null, slotFor: () => null, rosterToSlotBySeason: new Map() },
         },
       )
-    ).get("tx")!;
+    ).get(TX)!;
     // Roster 1's own pick is placed early, so roster 2 received the better one.
     expect(page.sides.map((s) => [s.rosterId, s.totalValue])).toEqual([
       [2, 6000],

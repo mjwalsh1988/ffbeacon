@@ -88,7 +88,6 @@ const LAYOUT_TODAY = {
     memberHome: false,
     leagueJobs: false,
     draftTab: false,
-    oneBuilder: false,
     attentionList: false,
   },
   toolsPage: { toolOrder: SHIPPED_ORDER },
@@ -329,7 +328,6 @@ describe("cockpit switches", () => {
       memberHome: false,
       leagueJobs: false,
       draftTab: false,
-      oneBuilder: false,
       attentionList: false,
     });
   });
@@ -339,7 +337,6 @@ describe("cockpit switches", () => {
       memberHome: false,
       leagueJobs: false,
       draftTab: false,
-      oneBuilder: false,
       attentionList: false,
     });
     expect(mergeSiteLayout({ homepage: { cards: [] } }).cockpit).toEqual(
@@ -352,14 +349,12 @@ describe("cockpit switches", () => {
       memberHome: true,
       leagueJobs: false,
       draftTab: false,
-      oneBuilder: false,
       attentionList: false,
     });
     expect(mergeSiteLayout({ cockpit: { draftTab: true, leagueJobs: true } }).cockpit).toEqual({
       memberHome: false,
       leagueJobs: true,
       draftTab: true,
-      oneBuilder: false,
       attentionList: false,
     });
   });
@@ -379,7 +374,6 @@ describe("cockpit switches", () => {
       memberHome: true,
       leagueJobs: true,
       draftTab: true,
-      oneBuilder: true,
       attentionList: true,
     };
     expect(validateSiteLayout(on)).toEqual({ ok: true, settings: on });
@@ -413,32 +407,26 @@ describe("cockpit switches", () => {
   });
 });
 
-describe("the one trade builder switch", () => {
-  it("is off in the defaults", () => {
-    expect(DEFAULT_SITE_LAYOUT.cockpit.oneBuilder).toBe(false);
-  });
+/**
+ * Removed 2026-12-26, when the shared trade builder became the only one. The
+ * stored row can still hold its key.
+ */
+describe("the retired one trade builder switch", () => {
+  const RETIRED = "oneBuilder";
 
-  it("keeps a stored on through the merge and the strict validation", () => {
-    expect(mergeSiteLayout({ cockpit: { oneBuilder: true } }).cockpit.oneBuilder).toBe(true);
-    const on = clone(DEFAULT_SITE_LAYOUT);
-    on.cockpit.oneBuilder = true;
-    expect(validateSiteLayout(on)).toEqual({ ok: true, settings: on });
-  });
-
-  it("reads as off for a cached object holding only the three older switches", () => {
-    const old = { cockpit: { memberHome: true, leagueJobs: true, draftTab: true } };
-    expect(mergeSiteLayout(old).cockpit.oneBuilder).toBe(false);
-  });
-
-  it("turns nothing on, and is refused on save, when not a boolean", () => {
-    for (const bad of ["true", 1, null, {}, []]) {
-      expect(mergeSiteLayout({ cockpit: { oneBuilder: bad } }).cockpit.oneBuilder).toBe(false);
+  it("is ignored in a stored row, whatever it says, and loses nothing beside it", () => {
+    for (const value of [true, false, "true"]) {
+      expect(
+        mergeSiteLayout({ cockpit: { memberHome: true, [RETIRED]: value } }).cockpit,
+      ).toEqual({ ...DEFAULT_SITE_LAYOUT.cockpit, memberHome: true });
     }
-    const notBoolean = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
-    notBoolean.cockpit.oneBuilder = "true";
-    const result = validateSiteLayout(notBoolean);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/^My Signal switches:/);
+  });
+
+  it("is refused on save, and a layout read from a row that holds it saves", () => {
+    const stale = clone(DEFAULT_SITE_LAYOUT) as unknown as { cockpit: Record<string, unknown> };
+    stale.cockpit[RETIRED] = true;
+    expect(validateSiteLayout(stale).ok).toBe(false);
+    expect(validateSiteLayout(mergeSiteLayout(stale)).ok).toBe(true);
   });
 });
 
@@ -454,9 +442,9 @@ describe("the attention list switch", () => {
     expect(validateSiteLayout(on)).toEqual({ ok: true, settings: on });
   });
 
-  it("reads as off for a cached object holding only the four older switches", () => {
+  it("reads as off for a cached object holding only the three older switches", () => {
     const old = {
-      cockpit: { memberHome: true, leagueJobs: true, draftTab: true, oneBuilder: true },
+      cockpit: { memberHome: true, leagueJobs: true, draftTab: true },
     };
     expect(mergeSiteLayout(old).cockpit.attentionList).toBe(false);
   });

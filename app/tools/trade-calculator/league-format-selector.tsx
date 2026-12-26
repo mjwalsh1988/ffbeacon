@@ -2,7 +2,13 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { ChevronDown, Info, SlidersHorizontal } from "lucide-react";
-import type { FormatOption } from "./signal-check-builder";
+
+export interface FormatOption {
+  slug: string;
+  display: string;
+  leagueType: string;
+  allowsPicks: boolean;
+}
 
 /**
  * Compact league-format control: a small chip in the toolbar row showing the

@@ -42,7 +42,7 @@ import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { findTrades } from "@/lib/trade-finder/engine";
-import { loadTradeFinderLeague, type KickoffCache } from "@/lib/trade-finder-data";
+import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
 import { tradeGateCopy } from "@/lib/trade-finder/season-gate";
 import { refreshStaleLeagues } from "@/lib/league-on-demand-sync";
 import { staleRostersNotice } from "@/lib/stale-rosters-notice";
@@ -568,11 +568,8 @@ export async function findPortfolioTrade(input: {
       ? Math.max(0, Math.trunc(input.cursor))
       : 0;
 
-  // One calendar read for the walk and the grading loop below.
-  const kickoffs: KickoffCache = new Map();
   let refresh: Awaited<ReturnType<typeof refreshStaleLeagues>> | undefined;
   const result = await findCrossLeagueTrade(supabase, {
-    kickoffs,
     sleeperLeagueIds,
     sleeperUserId,
     // findPortfolioTrade already refused above when `user` is absent, so
@@ -599,9 +596,9 @@ export async function findPortfolioTrade(input: {
     limitsFor: (league) => savedDealLimits(admin, league),
   });
 
-  // Grades are batched per league rather than per suggestion. The window spans
-  // at most three rooms, so this is at most three rounds of value lookups for
-  // twelve deals, and each league's own format is respected.
+  // Grades are batched per league, on the leagues the walk already loaded, so
+  // each league's own format is respected and none is read twice. The window
+  // spans at most four rooms, so they are graded at the same time.
   const grades: (SuggestionGrade | null)[] = result.suggestions.map(() => null);
   const byLeague = new Map<string, number[]>();
   result.suggestions.forEach((s, i) => {
@@ -610,23 +607,20 @@ export async function findPortfolioTrade(input: {
     byLeague.set(s.league.sleeperLeagueId, list);
   });
 
-  for (const [sleeperLeagueId, indexes] of byLeague) {
-    const league = await loadTradeFinderLeague(supabase, {
-      sleeperLeagueId,
-      sourceSlug: resolvedSource.slug,
-      identity: { sleeperUserId },
-      kickoffs,
-    });
-    if (!league) continue;
-    const batch = await gradeSuggestions(
-      admin,
-      league.sleeperLeague,
-      indexes.map((i) => result.suggestions[i]),
-    );
-    indexes.forEach((i, n) => {
-      grades[i] = batch[n] ?? null;
-    });
-  }
+  await Promise.all(
+    [...byLeague].map(async ([sleeperLeagueId, indexes]) => {
+      const sleeperLeague = result.sleeperLeagues.get(sleeperLeagueId);
+      if (!sleeperLeague) return;
+      const batch = await gradeSuggestions(
+        admin,
+        sleeperLeague,
+        indexes.map((i) => result.suggestions[i]),
+      );
+      indexes.forEach((i, n) => {
+        grades[i] = batch[n] ?? null;
+      });
+    }),
+  );
 
   const savedKeys = await loadSavedKeys(supabase);
 

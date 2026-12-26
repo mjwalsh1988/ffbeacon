@@ -77,27 +77,6 @@ describe("LeagueBarStrip", () => {
     expect(withAction.match(/data-router-link/g)).toHaveLength(2);
   });
 
-  it("adds the trade line with its exact words and href, and none without it", () => {
-    expect(html).not.toContain("Build this trade");
-    const withLine = renderToStaticMarkup(
-      <LeagueBarStrip
-        view={{
-          ...plain,
-          tradeLine: {
-            leagueName: "Dynasty Degens",
-            href: "/leagues/1048/trade-ideas?mode=build",
-          },
-        }}
-      />,
-    );
-    expect(withLine).toContain("In Dynasty Degens?");
-    expect(withLine).toMatch(
-      /<a [^>]*min-h-11[^>]*href="\/leagues\/1048\/trade-ideas\?mode=build"[^>]*>Build this trade with both rosters loaded<\/a>/,
-    );
-    expect(withLine).not.toContain("aria-live");
-    expect(withLine).not.toContain("role=");
-  });
-
   it("renders the Who Should I Start Use link as a plain anchor with its exact href", () => {
     const href =
       "/tools/who-should-i-start?p=a%2Cb&league=1312182987554557952&roster=2#start-sit-board-heading";

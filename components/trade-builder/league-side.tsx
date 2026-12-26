@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
+import type { BuilderTeam } from "./builder-types";
 import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
 import type { BuildAsset } from "@/lib/trade-impact/types";
 import { LeagueAddButton } from "./league-add-button";
@@ -60,6 +60,7 @@ export function LeagueSide({
       tone={incoming ? "ink" : "violet"}
       marker={<Icon className="h-4 w-4" />}
       placement={incoming ? "second" : "first"}
+      splitAt="md"
       controls={controls}
       listLabel={incoming ? "Assets you receive" : "Assets you send"}
       emptyText="Nothing here yet."

@@ -44,6 +44,7 @@ import {
   type ImportTradeTeam,
 } from "./import-actions";
 import { importGateState } from "./import-gate-state";
+import { useLinkLeave } from "@/components/trade-builder/use-link-leave";
 
 /** The trade list, named so choosing a league can land the reader on it. */
 const TRADE_LIST_ID = "sc-import-trades";
@@ -51,6 +52,7 @@ const TRADE_LIST_ID = "sc-import-trades";
 /** Said when a request never came back, so a dropped connection keeps the panel. */
 const UNREACHABLE =
   "We could not reach the server. Check your connection and try again.";
+const NO_LINK = "We could not create a share link right now. Try again.";
 
 function teamAssetsText(t: ImportTradeTeam): string {
   const parts: string[] = [];
@@ -84,12 +86,15 @@ export function SleeperImportPanel({
   initialUsername,
   onBack,
   reviewOffer = null,
+  shareLinksEnabled = true,
 }: {
   signedIn: boolean;
   initialUsername: string | null;
   onBack: () => void;
   /** The Trade Review, offered above an imported result; null when not for sale here. */
   reviewOffer?: PublicOffer | null;
+  /** False when share links are switched off in admin: no share button. */
+  shareLinksEnabled?: boolean;
 }) {
   // The server render knows the handle; the panel starts with the name alone
   // and takes the rest (display name, avatar, Sleeper user id) off the first
@@ -175,6 +180,15 @@ export function SleeperImportPanel({
     shareId: string;
   } | null>(null);
   const [ordering, setOrdering] = useState(false);
+  // Counts each time the reader leaves the panel, by Back or off the page. An
+  // order answered after that keeps its saved copy and opens no checkout.
+  const departures = useRef(0);
+  useEffect(() => () => void (departures.current += 1), []);
+  useLinkLeave(ordering, departures);
+  function goBack() {
+    departures.current += 1;
+    onBack();
+  }
 
   /**
    * The Trade Review orders on a saved result. A reader who already made a share
@@ -403,6 +417,7 @@ export function SleeperImportPanel({
     }
     setAnalyzing(true);
     const run = ++analyzeRun.current;
+    const departed = departures.current;
     const res = await importAndAnalyze({
       // The league the list on screen came from, not the highlighted row.
       sleeperLeagueId: loadedLeagueId,
@@ -425,15 +440,24 @@ export function SleeperImportPanel({
       if (mode === "share") {
         setShareUrl(res.shareUrl);
         // TradeResult moves focus to the share input when the link appears.
+        if (!res.shareUrl) setAnalyzeError(res.saveError ?? NO_LINK);
       } else if (mode === "order") {
-        if (res.shareId) router.push(tradeReviewHref(res.shareId) as Route);
-        else
-          setAnalyzeError("We could not save this trade for review right now.");
+        if (!res.shareId) {
+          setAnalyzeError(
+            res.saveError ?? "We could not save this trade for review right now.",
+          );
+        } else if (departed === departures.current) {
+          router.push(tradeReviewHref(res.shareId) as Route);
+        }
       } else {
         requestAnimationFrame(() => resultRef.current?.focus());
       }
     } else {
-      setView(null);
+      // A link or an order that failed leaves the verdict it was for on screen.
+      if (mode === "run") {
+        setView(null);
+        setNotices([]);
+      }
       setAnalyzeError(res.error);
     }
   }
@@ -530,7 +554,7 @@ export function SleeperImportPanel({
   if (!signedIn || (!handle && !lookup)) {
     return (
       <PanelShell>
-        <BackBar onBack={onBack} />
+        <BackBar onBack={goBack} />
         {identity}
       </PanelShell>
     );
@@ -539,7 +563,7 @@ export function SleeperImportPanel({
   // ---- Signed in with a handle: league + trade picker -------------------
   return (
     <PanelShell>
-      <BackBar onBack={onBack} />
+      <BackBar onBack={goBack} />
 
       {identity}
 
@@ -809,7 +833,7 @@ export function SleeperImportPanel({
                 assetMeta={assetMeta ?? undefined}
               />
 
-              {!shareUrl && (
+              {!shareUrl && shareLinksEnabled && (
                 <button
                   type="button"
                   onClick={() => void pickTrade(selectedTradeId, "share")}
@@ -845,7 +869,7 @@ export function SleeperImportPanel({
         </p>
 
         {/* Second way out, for anyone who has scrolled past the first. */}
-        <BackBar onBack={onBack} className="" />
+        <BackBar onBack={goBack} className="" />
       </div>
     </PanelShell>
   );

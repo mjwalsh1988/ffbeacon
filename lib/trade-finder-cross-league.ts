@@ -84,6 +84,12 @@ export type CrossLeagueSuggestion = TradeSuggestion & {
 
 export type CrossLeagueResult = {
   /**
+   * The Sleeper league behind each suggestion, by league id, so the caller can
+   * grade the deals without loading a league twice. Server only: never send it
+   * to the browser.
+   */
+  sleeperLeagues: Map<string, TradeFinderLeague["sleeperLeague"]>;
+  /**
    * The deals this window turned up, best first, ready to page through.
    *
    * Bounded per league AND overall, because the reader can walk further with the
@@ -159,8 +165,6 @@ export async function findCrossLeagueTrade(
      * tests, which then read exactly what they seeded.
      */
     refreshWindow?: (sleeperLeagueIds: string[]) => Promise<unknown>;
-    /** The request's kickoff calendars, when the caller loads leagues too. */
-    kickoffs?: KickoffCache;
     /**
      * The reader's saved choices for their own team in one league, or null when
      * none apply. A throw means they could not be read, and that league is not
@@ -172,6 +176,7 @@ export async function findCrossLeagueTrade(
   const ids = params.sleeperLeagueIds.slice(0, MAX_CROSS_LEAGUES);
   if (ids.length === 0) {
     return {
+      sleeperLeagues: new Map(),
       suggestions: [],
       nextCursor: 0,
       examined: 0,
@@ -200,7 +205,7 @@ export async function findCrossLeagueTrade(
 
   if (params.refreshWindow) await params.refreshWindow(window);
 
-  const kickoffs: KickoffCache = params.kickoffs ?? new Map();
+  const kickoffs: KickoffCache = new Map();
 
   // The window is loaded in parallel. Sequentially it would be the sum of every
   // league's read time, which on a portfolio of the size this is built for is
@@ -222,6 +227,7 @@ export async function findCrossLeagueTrade(
   const choicesUnread: CrossLeagueResult["choicesUnread"] = [];
   /** This window's deals, kept per league so the merge can interleave them. */
   const byLeague: CrossLeagueSuggestion[][] = [];
+  const sleeperLeagues: CrossLeagueResult["sleeperLeagues"] = new Map();
 
   for (let offset = 0; offset < window.length; offset += 1) {
     const sleeperLeagueId = window[offset];
@@ -287,6 +293,7 @@ export async function findCrossLeagueTrade(
       .filter((s) => !sessionExcluded.has(s.key))
       .slice(0, PER_LEAGUE_TAKE);
     if (live.length === 0) continue;
+    sleeperLeagues.set(league.sleeperLeagueId, league.sleeperLeague);
 
     byLeague.push(
       live.map((s) => ({
@@ -327,6 +334,7 @@ export async function findCrossLeagueTrade(
   const nextCursor = index >= ids.length ? 0 : index;
 
   return {
+    sleeperLeagues,
     suggestions,
     nextCursor,
     examined: window.length,

@@ -121,7 +121,6 @@ export function mergeSiteLayout(raw: unknown): SiteLayoutSettings {
       memberHome: cockpitSwitch("memberHome"),
       leagueJobs: cockpitSwitch("leagueJobs"),
       draftTab: cockpitSwitch("draftTab"),
-      oneBuilder: cockpitSwitch("oneBuilder"),
       attentionList: cockpitSwitch("attentionList"),
     },
   };
@@ -157,7 +156,6 @@ const strictSchema = z.strictObject({
     memberHome: z.boolean(),
     leagueJobs: z.boolean(),
     draftTab: z.boolean(),
-    oneBuilder: z.boolean(),
     attentionList: z.boolean(),
   }),
 });
@@ -172,7 +170,6 @@ const LIST_NAMES: Record<string, string> = {
   "cockpit.memberHome": "My Signal switches",
   "cockpit.leagueJobs": "My Signal switches",
   "cockpit.draftTab": "My Signal switches",
-  "cockpit.oneBuilder": "My Signal switches",
   "cockpit.attentionList": "My Signal switches",
 };
 

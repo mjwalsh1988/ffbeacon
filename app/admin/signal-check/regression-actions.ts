@@ -28,7 +28,10 @@ export interface UpsertCaseInput {
   adminNotes: string;
 }
 
-export async function upsertRegressionCase(input: UpsertCaseInput): Promise<ActionResult> {
+export async function upsertRegressionCase(
+  input: UpsertCaseInput,
+  /** `id` is set when the save inserted a new row. */
+): Promise<{ ok: true; id?: string } | { ok: false; error: string }> {
   const { userId } = await requireAdmin(REG_PATH);
   if (!input.label.trim()) return { ok: false, error: "Label is required." };
 
@@ -58,12 +61,18 @@ export async function upsertRegressionCase(input: UpsertCaseInput): Promise<Acti
     updated_at: new Date().toISOString(),
   };
 
+  let newId: string | undefined;
   if (input.id) {
     const { error } = await admin.from("signal_check_regression_cases").update(row).eq("id", input.id);
     if (error) return { ok: false, error: error.message };
   } else {
-    const { error } = await admin.from("signal_check_regression_cases").insert(row);
-    if (error) return { ok: false, error: error.message };
+    const { data, error } = await admin
+      .from("signal_check_regression_cases")
+      .insert(row)
+      .select("id")
+      .single();
+    if (error || !data) return { ok: false, error: error?.message ?? "Could not add the case." };
+    newId = data.id;
   }
 
   await admin.from("signal_check_audit_log").insert({
@@ -73,7 +82,7 @@ export async function upsertRegressionCase(input: UpsertCaseInput): Promise<Acti
     after: { event: input.id ? "updated" : "created", label: input.label } as never,
   });
   revalidatePath(REG_PATH);
-  return { ok: true };
+  return { ok: true, id: newId };
 }
 
 export async function deleteRegressionCase(id: string): Promise<ActionResult> {

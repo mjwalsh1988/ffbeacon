@@ -2,11 +2,7 @@ import type { SearchResult } from "@/app/tools/trade-calculator/asset-autocomple
 import type { ResultAssetMetaBySide } from "@/app/tools/trade-calculator/trade-result";
 import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
 
-/**
- * The open builder's asset shape and its conversions. The same private helpers
- * live in app/tools/trade-calculator/signal-check-builder.tsx, which does not
- * export them; keep the two in step while both builders exist.
- */
+/** The open builder's asset shape and its conversions. */
 export interface SelectedAsset {
   // Stable per-instance id, used for the React list key and removal. Picks may
   // appear multiple times in one trade, so the asset identity (`key`) is not

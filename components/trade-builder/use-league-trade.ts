@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
+import type { BuilderTeam } from "./builder-types";
 import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
 import type { BuildAsset, TradeProposal } from "@/lib/trade-impact/types";
 import {

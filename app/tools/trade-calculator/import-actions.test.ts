@@ -55,6 +55,8 @@ vi.mock("@/lib/signal-check/errors", () => ({
 }));
 
 import { claimOf, fn, kit, sleeperLeague } from "@/test/tool-action-kit";
+import { resolveFormat, supportedFormatCandidates } from "@/lib/signal-check/format";
+import { mapToFormatSlug } from "@/lib/sleeper-to-format";
 import {
   importAndAnalyze,
   listImportLeagues,
@@ -411,4 +413,85 @@ describe("a saved account that could not be read", () => {
     expect(kit.events).not.toContain("sharedLeagueList");
     expect(kit.events).not.toContain("pulseLeague");
   });
+});
+
+describe("a league whose format could not be read", () => {
+  const UNREAD = {
+    ok: false,
+    error: "We could not read the league format details just now. Please try again.",
+  };
+  const NONE = { ok: false, error: "FF Beacon does not publish values for this league's format yet." };
+  const run = () => importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "4" });
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(resolveFormat).mockReset();
+    vi.mocked(supportedFormatCandidates).mockReset().mockResolvedValue([]);
+    vi.mocked(mapToFormatSlug).mockReset().mockReturnValue("dynasty-ppr-std");
+    fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
+    fn("sharedLeagueList").mockResolvedValue([sleeperLeague("123", "Home league")]);
+    fn("pulseLeague").mockResolvedValue({ ok: true, leagueRowId: "row" });
+    kit.tables = {
+      leagues: [{ id: "row", metadata: {} }],
+      league_transactions: [{ league_id: "row", type: "trade", sleeper_transaction_id: "4", adds: {} }],
+    };
+  });
+
+  it("says the read failed, not that the format has no values", async () => {
+    vi.mocked(resolveFormat).mockRejectedValue(new Error("down"));
+    expect(await run()).toEqual(UNREAD);
+    // The failed read is not treated as "not there", so nothing else is tried.
+    expect(supportedFormatCandidates).not.toHaveBeenCalled();
+    expect(resolveFormat).toHaveBeenCalledWith(expect.anything(), "dynasty-ppr-std", { throwOnReadError: true });
+  });
+
+  it("says the read failed when the closest match cannot be read", async () => {
+    vi.mocked(resolveFormat).mockResolvedValue(null);
+    vi.mocked(supportedFormatCandidates).mockRejectedValue(new Error("down"));
+    expect(await run()).toEqual(UNREAD);
+  });
+
+  it("still says there are no values when the reads answered with none", async () => {
+    vi.mocked(resolveFormat).mockResolvedValue(null);
+    expect(await run()).toEqual(NONE);
+  });
+});
+
+describe("a league whose trades could not be read", () => {
+  const TX = { league_id: "row", type: "trade", sleeper_transaction_id: "4", week: 3, adds: {}, draft_picks: [] };
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fn("loadSavedSleeperHandle").mockResolvedValue(SAVED);
+    fn("sharedLeagueList").mockResolvedValue([sleeperLeague("123", "Home league")]);
+    fn("pulseLeague").mockResolvedValue({ ok: true, leagueRowId: "row" });
+    kit.tables = { league_transactions: [TX], rosters: [], league_users: [] };
+  });
+
+  it.each(["league_transactions", "rosters", "league_users"])(
+    "says so when %s fails, never an empty list",
+    async (table) => {
+      kit.tables[table] = new Error("down");
+      expect(await listLeagueTrades("123")).toEqual({
+        ok: false,
+        error: "Your trades could not be read just now. Please try again.",
+      });
+    },
+  );
+
+  it("still answers with an empty list when there are no trades", async () => {
+    kit.tables.league_transactions = [];
+    expect(await listLeagueTrades("123")).toEqual({ ok: true, trades: [] });
+  });
+
+  it.each(["leagues", "league_transactions"])(
+    "does not say the trade is missing when %s fails",
+    async (table) => {
+      kit.tables.leagues = [{ id: "row", metadata: {} }];
+      kit.tables[table] = new Error("down");
+      expect(await importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "4" })).toEqual({
+        ok: false,
+        error: "Your trades could not be read just now. Please try again.",
+      });
+    },
+  );
 });

@@ -16,7 +16,8 @@ import {
   leagueHrefWithParams,
   leaguePath,
 } from "@/lib/league-links";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { syncedLeagueFrom } from "@/lib/league-synced-page";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { getAvailableSources, describeSource } from "@/lib/source";
@@ -24,6 +25,7 @@ import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
+import { LeagueLoadError } from "@/components/league-load-error";
 import { LeagueShell } from "@/components/league-shell";
 import { PostSeasonNotice } from "@/components/league-season/post-season-notice";
 import { loadLeagueSeasonView } from "@/lib/league-season/load";
@@ -44,8 +46,8 @@ import { TradeVerdict } from "@/components/trade-ideas/trade-verdict";
 import { AnnouncedLoadLink } from "@/components/announced-load-link";
 import { YourTeamPanel } from "@/components/trade-ideas/your-team-panel";
 import { PickSourceNotice } from "@/components/trade-ideas/pick-source-notice";
-import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
-import { leagueBuilderFor } from "@/components/trade-builder/choose-league-builder";
+import type { BuilderTeam } from "@/components/trade-builder/builder-types";
+import { LeagueTradeBuilder } from "@/components/trade-builder/league-trade-builder";
 import { LeagueSignalReport } from "@/components/trade-builder/league-signal-report";
 import { loadTradeFinderLeague } from "@/lib/trade-finder-data";
 import { loadDeclinedKeys } from "@/lib/trade-finder-declines";
@@ -134,10 +136,8 @@ export const dynamic = "force-dynamic";
  * `cache()`, not the Next data cache). generateMetadata reads the stored row
  * (storedLeagueForMetadata) and never syncs.
  *
- * Reads the row off `pulseLeagueCore`'s own result rather than selecting it
- * again: every column this page asks for is already in LEAGUE_CORE_COLUMNS.
- * The fallback select only runs on the null branch the core's own contract
- * allows.
+ * Only Sleeper saying there is no such league is a not-found. Any other failure
+ * is "failed", the retry state, even when a stored copy exists.
  *
  * `resyncSettled` because a trade builder never opens on old rosters: a
  * finished dynasty or keeper league keeps trading all offseason. The 60 minute
@@ -151,20 +151,10 @@ const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
     resyncSettled:
       stored !== null && carriesOver({ settings: stored.settings } as unknown as SleeperLeague),
   });
-  if (!pulse.ok) return null;
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
+  // Not the stored copy the other league pages fall back to: a trade is never
+  // suggested or built from old rosters here.
+  if (!pulse.ok && pulse.reason !== "not_found") return { status: "failed" as const };
+  return syncedLeagueFrom(sleeperLeagueId, pulse);
 });
 
 /**
@@ -306,7 +296,8 @@ export default async function LeagueTradeFinderPage({
   // streamed section below instead of holding the header back.
   const adminClient = createAdminClient();
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();
@@ -1403,9 +1394,6 @@ async function BuildSection({
           },
         )}${strategyQuery(strategy)}#trade-evaluation`;
 
-  // Read here, after the rate limit gate, so the switch moves nothing ahead of it.
-  const Builder = leagueBuilderFor((await loadSiteLayout()).cockpit.oneBuilder);
-
   return (
     <div className="space-y-6">
       {/* THE BUILDER SITS ABOVE THE ANSWER.
@@ -1422,7 +1410,7 @@ async function BuildSection({
           state it had before the URL moved. The key makes the address the
           authority; the state it rebuilds is identical, because the address was
           written from it. */}
-      <Builder
+      <LeagueTradeBuilder
         key={`${decoded.proposal?.theirRosterId ?? "none"}|${proposalParams.in ?? ""}|${proposalParams.out ?? ""}`}
         sleeperLeagueId={sleeperLeagueId}
         linkUsername={linkUsername}
@@ -1721,7 +1709,7 @@ async function ProposalEvaluation({
   );
 
   const report = result.impact.gradeReport;
-  if (!report || !(await loadSiteLayout()).cockpit.oneBuilder) return verdict;
+  if (!report) return verdict;
   return (
     <>
       {verdict}

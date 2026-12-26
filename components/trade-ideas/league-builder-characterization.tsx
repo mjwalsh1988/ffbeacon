@@ -1,17 +1,15 @@
 /**
- * How the league trade builder behaves, written down so a replacement can be
- * held to it. Call describeLeagueBuilder from a test file that declares the
- * three mocks listed in ./league-builder-harness.
+ * How the league trade builder behaves. Call describeLeagueBuilder from a test
+ * file that declares the three mocks listed in ./league-builder-harness.
  */
 
-import type { ComponentProps, ComponentType } from "react";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
+import type { BuilderPick, BuilderPlayer, BuilderTeam } from "@/components/trade-builder/builder-types";
+import type { LeagueTradeBuilderProps } from "@/components/trade-builder/league-trade-builder";
 import { decodeProposal, proposalHref } from "@/lib/trade-impact/proposal-url";
 import type { BuildAsset, TradeProposal } from "@/lib/trade-impact/types";
 import { nameOf, renderInteractive, textOf, type TestNode } from "./league-builder-harness";
-import type { BuilderPick, BuilderPlayer, BuilderTeam, TradeBuilder } from "./trade-builder";
-
-export type LeagueBuilderProps = ComponentProps<typeof TradeBuilder>;
 
 const LEAGUE = "987654321";
 const STALE = "No longer held by that team, so it is not counted in the total.";
@@ -92,27 +90,12 @@ const DEEP: BuilderTeam = {
 const DYNASTY = [MINE, THEIRS, DEEP];
 const REDRAFT = DYNASTY.map((team) => ({ ...team, picks: [] }));
 
-/** Approved differences from TradeBuilder. Off means TradeBuilder's behavior. */
-export type LeagueBuilderDifferences = {
-  /** A full side's Add button stays focusable, with aria-disabled. */
-  fullSideAddStaysFocusable?: boolean;
-  /** The builder's live region is blank while the drawer is open. */
-  onlyDrawerAnnouncesWhileOpen?: boolean;
-  /** A side with nothing priced says so in its footer, not a total of 0. */
-  namesUnpricedInTotals?: boolean;
-};
-
 export function describeLeagueBuilder(
   label: string,
-  Component: ComponentType<LeagueBuilderProps>,
-  {
-    fullSideAddStaysFocusable = false,
-    onlyDrawerAnnouncesWhileOpen = false,
-    namesUnpricedInTotals = false,
-  }: LeagueBuilderDifferences = {},
+  Component: ComponentType<LeagueTradeBuilderProps>,
 ): void {
-  function setup(overrides: Partial<LeagueBuilderProps> = {}) {
-    const props: LeagueBuilderProps = {
+  function setup(overrides: Partial<LeagueTradeBuilderProps> = {}) {
+    const props: LeagueTradeBuilderProps = {
       sleeperLeagueId: LEAGUE,
       linkUsername: "reader",
       linkSource: "ktc",
@@ -311,14 +294,11 @@ export function describeLeagueBuilder(
         );
         const addedSentence =
           "Charlie Three added to what you receive. You receive 4,500 in value and send 0. You are up 4,500.";
-        if (onlyDrawerAnnouncesWhileOpen) {
-          expect(t.announcement()).toBe("");
-          t.press("Close panel");
-          expect(t.announcement()).toBe(addedSentence);
-          t.open("You receive", "Add player");
-        } else {
-          expect(t.announcement()).toBe(addedSentence);
-        }
+        // Only the drawer speaks while it is open.
+        expect(t.announcement()).toBe("");
+        t.press("Close panel");
+        expect(t.announcement()).toBe(addedSentence);
+        t.open("You receive", "Add player");
 
         t.view.click(t.button("Remove Charlie Three from what you receive", t.drawer()));
         expect(t.drawers()).toHaveLength(1);
@@ -326,10 +306,8 @@ export function describeLeagueBuilder(
         expect(textOf(t.statuses(t.drawer())[0])).toBe(
           "Charlie Three removed from what you receive.",
         );
-        if (onlyDrawerAnnouncesWhileOpen) {
-          expect(t.announcement()).toBe("");
-          t.press("Close panel");
-        }
+        expect(t.announcement()).toBe("");
+        t.press("Close panel");
         expect(t.announcement()).toBe(
           "Charlie Three removed from what you receive. You receive 0 in value and send 0. The two sides are level.",
         );
@@ -449,12 +427,9 @@ export function describeLeagueBuilder(
         const send = textOf(t.side("You send"));
         expect(send).toContain("Unpriced DefenderLB. No market value");
         expect(send).toContain("Draft pick, No market value");
-        expect(send).toContain(
-          namesUnpricedInTotals ? "Total value: No market value" : "Total value 0",
-        );
-        expect(t.totals().slice(4)).toEqual(
-          namesUnpricedInTotals ? ["Value gap", "Not compared"] : ["Value gap, level", "0"],
-        );
+        expect(send).toContain("Total value: No market value");
+        expect(send).not.toContain("Total value 0");
+        expect(t.totals().slice(4)).toEqual(["Value gap", "Not compared"]);
       });
 
       it("shows a stale player and a stale pick as rows left out of the total", () => {
@@ -502,23 +477,16 @@ export function describeLeagueBuilder(
 
       it("stops a side at six and says why", () => {
         const t = setup({ initialProposal: full });
-        if (fullSideAddStaysFocusable) {
-          const add = t.button("Add player", t.side("You receive"));
-          expect(add.props.disabled).toBeUndefined();
-          expect(add.props["aria-disabled"]).toBe(true);
-          const why = t.view.one((n) => n.tag === "p" && textOf(n) === CAP_REASON, "reason");
-          expect(add.props["aria-describedby"]).toBe(why.props.id);
-          t.view.click(add);
-          expect(t.drawers()).toHaveLength(0);
-          const open = t.button("Add player", t.side("You send"));
-          expect(open.props["aria-disabled"]).toBeUndefined();
-          expect(open.props["aria-describedby"]).toBeUndefined();
-        } else {
-          const add = t.button(`Add player. ${CAP_REASON}`, t.side("You receive"));
-          expect(add.props.disabled).toBe(true);
-          expect(textOf(t.side("You receive"))).toContain(CAP_REASON);
-          expect(t.button("Add player", t.side("You send")).props.disabled).toBe(false);
-        }
+        const add = t.button("Add player", t.side("You receive"));
+        expect(add.props.disabled).toBeUndefined();
+        expect(add.props["aria-disabled"]).toBe(true);
+        const why = t.view.one((n) => n.tag === "p" && textOf(n) === CAP_REASON, "reason");
+        expect(add.props["aria-describedby"]).toBe(why.props.id);
+        t.view.click(add);
+        expect(t.drawers()).toHaveLength(0);
+        const open = t.button("Add player", t.side("You send"));
+        expect(open.props["aria-disabled"]).toBeUndefined();
+        expect(open.props["aria-describedby"]).toBeUndefined();
       });
 
       it("disables Add in an open full drawer and leaves Remove working", () => {
@@ -555,7 +523,7 @@ export function describeLeagueBuilder(
         expect(textOf(t.side("You receive"))).toContain("Nothing here yet.");
         // Today the drawer says "added" even though the builder refused it.
         expect(textOf(t.statuses(t.drawer())[0])).toBe("Bravo Two added to what you receive.");
-        if (onlyDrawerAnnouncesWhileOpen) t.press("Close panel");
+        t.press("Close panel");
         expect(t.announcement()).toContain("added to what you send");
       });
 

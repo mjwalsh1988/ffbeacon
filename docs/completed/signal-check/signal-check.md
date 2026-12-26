@@ -1,5 +1,8 @@
 # Signal Check (Beacon Verdict) trade analyzer
 
+Update 2026-12-26: the builder now lives in components/trade-builder/. The
+files signal-check-builder.tsx and signal-check-workspace.tsx are deleted.
+
 Built 2026-06-25. This is the primary engineering reference for the Signal
 Check feature: what it is, how it is laid out, the exact math, the privacy
 model, and how to extend it.
@@ -74,8 +77,7 @@ lib/signal-check/
 
 app/tools/trade-calculator/
   page.tsx                       Public builder page (server)
-  signal-check-workspace.tsx     Swaps between the builder and the Sleeper import (one at a time)
-  signal-check-builder.tsx       Builder client (toolbar, sides, run, empty/loading states)
+  calculator-slot.tsx            Picks open mode or league mode and renders the shared builder
   league-format-selector.tsx     Format chip + collapsible radiogroup, plus the toolbar row
   asset-avatar.tsx               Player headshot / pick-round badge avatar
   trade-margin-graph.tsx         Pure value-balance bars (client + server safe)
@@ -475,7 +477,7 @@ leak that secret (or raw points) into `public_payload`.
 The Sleeper import lives INLINE on the main builder page, not a separate route.
 It is reached from the "Import a trade from Sleeper" button in the toolbar row
 above the trade, and it replaces the builder rather than sitting above it:
-`signal-check-workspace.tsx` shows one or the other, keeps the builder mounted
+`components/trade-builder/open-trade-workspace.tsx` shows one or the other, keeps the builder mounted
 (hidden) so a half-built trade survives the round trip, moves focus with the
 swap, and opens the import directly when the page is loaded on the
 `#sleeper-import` hash (linked from `/my-beacon/sleeper-leagues`). Every state

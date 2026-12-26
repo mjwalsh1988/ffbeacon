@@ -3,6 +3,9 @@
 Status: BUILT. Shipped 2026-09-11 (commit bb7f9ef). The section 4.5 content
 pages were never built; they were carried into the SEO audit plan.
 
+Update 2026-12-26: signal-check-workspace.tsx, named below, is deleted. The
+builder now lives in components/trade-builder/.
+
 Plan of record, written 2026-09-10. Every file path and line number below was verified against
 the repo on 2026-09-10 by read-only research agents; line numbers drift, so
 treat them as "where to look", not as a contract.

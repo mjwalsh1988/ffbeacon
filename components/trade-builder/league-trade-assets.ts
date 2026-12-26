@@ -2,15 +2,11 @@ import type {
   BuilderPick,
   BuilderPlayer,
   BuilderTeam,
-} from "@/components/trade-ideas/trade-builder";
+} from "./builder-types";
 import { proposalHref } from "@/lib/trade-impact/proposal-url";
 import type { BuildAsset, TradeProposal } from "@/lib/trade-impact/types";
 
-/**
- * The league builder's asset identity, lookups and running totals. The same
- * private helpers live in components/trade-ideas/trade-builder.tsx, which does
- * not export them; keep the two in step while both builders exist.
- */
+/** The league builder's asset identity, lookups and running totals. */
 export type LeagueSide = "in" | "out";
 export type PickerKind = "player" | "pick";
 export type PickAsset = Extract<BuildAsset, { kind: "pick" }>;

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Trash2, Plus, Pencil } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatEastern } from "@/lib/datetime";
+import { answerOr, LOST_CHECK, LOST_CREATE, LOST_SAVE } from "@/lib/lost-connection";
 import {
   createDraftRuleset,
   saveRule,
@@ -50,6 +51,8 @@ const ACTION_TYPES = [
 ] as const;
 
 interface FormState {
+  /** Made when the form is opened and kept through typing. */
+  opened: symbol;
   ruleId: string | null;
   adminLabel: string;
   scope: string;
@@ -74,6 +77,7 @@ interface FormState {
 
 function emptyForm(): FormState {
   return {
+    opened: Symbol(),
     ruleId: null,
     adminLabel: "",
     scope: "single_asset",
@@ -140,6 +144,7 @@ function ruleToForm(r: RuleRow): FormState {
   const maxAdj = (r.maxAdjustment ?? null) as { type?: string; value?: number } | null;
   const kinds = Array.isArray(cond.assetKinds) ? (cond.assetKinds as string[]) : [];
   return {
+    opened: Symbol(),
     ruleId: r.id,
     adminLabel: r.adminLabel,
     scope: r.scope,
@@ -177,12 +182,25 @@ export function RulesManager({
   const [form, setForm] = useState<FormState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RuleRow | null>(null);
   const [newLabel, setNewLabel] = useState("");
+  /** The form on screen now, read when a save answers. */
+  const formNow = useRef(form);
+  formNow.current = form;
 
-  function run(fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string) {
+  function run<R extends { ok: boolean; error?: string }>(
+    fn: () => Promise<R>,
+    okMsg: string,
+    lost: { ok: false; error: string } = LOST_CHECK,
+    /** May return a status to say in place of okMsg. */
+    onOk?: (res: R) => string | void,
+  ) {
     setStatus("");
     startTransition(async () => {
-      const res = await fn();
-      setStatus(res.ok ? okMsg : `Failed: ${res.error ?? "unknown error"}`);
+      const res = await answerOr(fn, lost);
+      if (!res.ok) {
+        setStatus(`Failed: ${res.error ?? "unknown error"}`);
+        return;
+      }
+      setStatus(onOk?.(res as R) || okMsg);
     });
   }
 
@@ -192,8 +210,29 @@ export function RulesManager({
       setStatus("Admin label is required.");
       return;
     }
-    run(() => saveRule(draft.id, form.ruleId, assembleRaw(form)), form.ruleId ? "Rule updated." : "Rule added.");
-    setForm(null);
+    // The form closes only once the rule is saved, so a failure keeps the text.
+    // Only the form that was sent closes: one opened or typed in while the save
+    // ran is a new object and stays.
+    const sent = form;
+    const okMsg = sent.ruleId ? "Rule updated." : "Rule added.";
+    run(
+      () => saveRule(draft.id, sent.ruleId, assembleRaw(sent)),
+      okMsg,
+      sent.ruleId ? LOST_SAVE : LOST_CREATE,
+      (res) => {
+        const now = formNow.current;
+        if (now === sent) {
+          setForm(null);
+          return;
+        }
+        if (now?.opened !== sent.opened) return;
+        // Typed in during the save. The form takes the new row's id, so the
+        // next press updates that row and never adds a second one.
+        const id = res.ok ? res.id : undefined;
+        if (id) setForm((f) => (f?.opened === sent.opened ? { ...f, ruleId: id } : f));
+        return `${okMsg} Your later changes are not saved yet.`;
+      },
+    );
   }
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) =>
@@ -284,10 +323,7 @@ export function RulesManager({
             type="button"
             disabled={isPending}
             onClick={() =>
-              run(async () => {
-                const res = await createDraftRuleset(newLabel, "");
-                return res;
-              }, "Draft ruleset created.")
+              run(() => createDraftRuleset(newLabel, ""), "Draft ruleset created.", LOST_CREATE)
             }
             className="ss-btn ss-btn-sm"
           >

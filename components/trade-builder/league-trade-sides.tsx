@@ -33,7 +33,8 @@ export function LeagueTradeSides({
 
   return (
     <>
-      <div className="flex flex-col lg:flex-row">
+      {/* Two short lists of names, so they fit side by side from a tablet up. */}
+      <div className="flex flex-col md:flex-row">
         <LeagueSide
           side="out"
           headingId={`${baseId}-out-heading`}

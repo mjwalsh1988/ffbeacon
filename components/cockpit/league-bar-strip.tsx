@@ -9,7 +9,7 @@ import {
   type CurrentLeagueDetail,
 } from "@/lib/cockpit/current-league-event";
 import { leagueHref } from "@/lib/league-links";
-import { TRADE_LINE_LINK_TEXT, type LeagueBarView } from "@/lib/cockpit/league-bar";
+import type { LeagueBarView } from "@/lib/cockpit/league-bar";
 
 /**
  * The league bar's markup (CK-T140): "Working in", the league as a link, an
@@ -23,8 +23,8 @@ import { TRADE_LINE_LINK_TEXT, type LeagueBarView } from "@/lib/cockpit/league-b
  *
  * A client component for one reason: when the member picks another league
  * inside a tool, the tool sends CURRENT_LEAGUE_EVENT and the strip names that
- * league at once (owner rule 2026-12-21). The extra link and the trade line
- * were built for the league the page loaded with, so they are dropped then.
+ * league at once (owner rule 2026-12-21). The extra link was built for the
+ * league the page loaded with, so it is dropped then.
  * The tool that made the pick announces it; the strip stays ordinary text.
  */
 const LINK = "ss-link inline-flex min-h-11 min-w-11 items-center [overflow-wrap:anywhere]";
@@ -45,7 +45,6 @@ export function LeagueBarStrip({ view: loaded }: { view: LeagueBarView }) {
         leagueName: picked.leagueName,
         leagueHref: leagueHref(picked.sleeperLeagueId, "", null),
         action: null,
-        tradeLine: undefined,
       }
     : loaded;
   return (
@@ -71,16 +70,6 @@ export function LeagueBarStrip({ view: loaded }: { view: LeagueBarView }) {
       <Link href={view.switchHref} className={`${LINK} text-base text-ink`}>
         Switch league
       </Link>
-      {view.tradeLine && (
-        // Ordinary text with one link. Not a live region.
-        <p className="basis-full text-base text-ink">
-          In {view.tradeLine.leagueName}?{" "}
-          <LeagueOpenLink href={view.tradeLine.href} className={LINK}>
-            {TRADE_LINE_LINK_TEXT}
-          </LeagueOpenLink>
-          .
-        </p>
-      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import type {
   BuilderPick,
   BuilderPlayer,
   BuilderTeam,
-} from "@/components/trade-ideas/trade-builder";
+} from "@/components/trade-builder/builder-types";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { buildPickPositionResolver, NO_PICK_POSITIONS } from "@/lib/league-pick-position";
 import { isLeaguePulseFresh } from "@/lib/league-pulse";

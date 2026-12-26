@@ -7,6 +7,8 @@ import { bustMemo } from "@/lib/memo-ttl";
 import { ruleInputSchema } from "@/lib/signal-check/rules/schema";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+/** `id` is set when the save inserted a new row. */
+export type SaveResult = { ok: true; id?: string } | { ok: false; error: string };
 export type CreateRulesetResult = { ok: true; id: string; version: number } | { ok: false; error: string };
 
 function fail(error: string): ActionResult {
@@ -114,7 +116,7 @@ async function requireDraftRuleset(
   return { ok: true };
 }
 
-export async function saveRule(rulesetId: string, ruleId: string | null, raw: unknown): Promise<ActionResult> {
+export async function saveRule(rulesetId: string, ruleId: string | null, raw: unknown): Promise<SaveResult> {
   const { userId } = await requireAdmin(RULES_PATH);
   const admin = createAdminClient();
 
@@ -143,12 +145,18 @@ export async function saveRule(rulesetId: string, ruleId: string | null, raw: un
     updated_at: new Date().toISOString(),
   };
 
+  let newId: string | undefined;
   if (ruleId) {
     const { error } = await admin.from("signal_check_rules").update(row).eq("id", ruleId);
-    if (error) return fail(error.message);
+    if (error) return { ok: false, error: error.message };
   } else {
-    const { error } = await admin.from("signal_check_rules").insert(row);
-    if (error) return fail(error.message);
+    const { data, error } = await admin
+      .from("signal_check_rules")
+      .insert(row)
+      .select("id")
+      .single();
+    if (error || !data) return { ok: false, error: error?.message ?? "Could not add the rule." };
+    newId = data.id;
   }
 
   await admin.from("signal_check_audit_log").insert({
@@ -158,7 +166,7 @@ export async function saveRule(rulesetId: string, ruleId: string | null, raw: un
     after: { event: ruleId ? "rule_updated" : "rule_created", label: r.adminLabel } as never,
   });
   revalidatePath(RULES_PATH);
-  return { ok: true };
+  return { ok: true, id: newId };
 }
 
 export async function deleteRule(ruleId: string): Promise<ActionResult> {

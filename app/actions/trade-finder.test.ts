@@ -63,6 +63,7 @@ beforeEach(() => {
   loadTradeFinderLeague.mockResolvedValue(null);
   findCrossLeagueTrade.mockReset();
   findCrossLeagueTrade.mockResolvedValue({
+    sleeperLeagues: new Map(),
     suggestions: [],
     nextCursor: 0,
     examined: 0,
@@ -201,7 +202,7 @@ describe("findPortfolioTrade", () => {
 
   it("names the leagues whose saved choices could not be read", async () => {
     const choicesUnread = [{ sleeperLeagueId: "123", name: "Home" }];
-    findCrossLeagueTrade.mockResolvedValue({ suggestions: [], nextCursor: 0, examined: 1, remaining: 0, unreadable: 1, customized: [], choicesUnread });
+    findCrossLeagueTrade.mockResolvedValue({ sleeperLeagues: new Map(), suggestions: [], nextCursor: 0, examined: 1, remaining: 0, unreadable: 1, customized: [], choicesUnread });
     expect(await findPortfolioTrade({ sleeperLeagueIds: ["123"], sleeperUserId: "456" })).toMatchObject({ ok: true, choicesUnread });
   });
 
@@ -217,22 +218,46 @@ describe("findPortfolioTrade", () => {
     });
   });
 
-  it("grades each league on ffbeacon too", async () => {
+  it("grades every league from the walk's own load, at the same time, and keeps that load on the server", async () => {
+    const { gradeSuggestions } = await import("@/lib/trade-finder-grade");
+    const one = { league_id: "123", secret: "one" };
+    const two = { league_id: "456", secret: "two" };
+    const deal = (key: string, sleeperLeagueId: string) => ({ key, league: { sleeperLeagueId } });
     findCrossLeagueTrade.mockResolvedValue({
-      suggestions: [{ league: { sleeperLeagueId: "123" } }],
+      sleeperLeagues: new Map([["123", one], ["456", two]]),
+      suggestions: [deal("a", "123"), deal("b", "456"), deal("c", "123")],
       nextCursor: 1,
-      examined: 1,
+      examined: 2,
       remaining: 0,
       unreadable: 0,
     });
-    await findPortfolioTrade({
-      sleeperLeagueIds: ["123"],
+    // The first league's grade waits for the second to start: one after another
+    // would never finish.
+    let secondStarted = () => {};
+    const started = new Promise<void>((resolve) => (secondStarted = resolve));
+    vi.mocked(gradeSuggestions).mockReset();
+    vi.mocked(gradeSuggestions).mockImplementation((async (
+      _admin: unknown,
+      league: { league_id: string },
+      deals: { key: string }[],
+    ) => {
+      if (league.league_id === "456") secondStarted();
+      else await started;
+      return deals.map((d) => ({ verdict: d.key }));
+    }) as never);
+
+    const result = await findPortfolioTrade({
+      sleeperLeagueIds: ["123", "456"],
       sleeperUserId: "456",
       source: "fantasycalc",
     });
-    expect(loadTradeFinderLeague).toHaveBeenCalledTimes(1);
-    expect(loadTradeFinderLeague.mock.calls[0][1]).toMatchObject({
-      sourceSlug: "ffbeacon",
+    expect(loadTradeFinderLeague).not.toHaveBeenCalled();
+    expect(vi.mocked(gradeSuggestions).mock.calls.map((c) => c[1])).toEqual([one, two]);
+    expect(result).toMatchObject({
+      ok: true,
+      grades: [{ verdict: "a" }, { verdict: "b" }, { verdict: "c" }],
     });
+    expect(result).not.toHaveProperty("sleeperLeagues");
+    expect(JSON.stringify(result)).not.toContain("secret");
   });
 });

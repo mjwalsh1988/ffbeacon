@@ -53,7 +53,7 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,95}$/;
  * `?lens=`, `?format=`, and `?source=` are honored so a shared link and its
  * preview match.
  *
- * RATE LIMITED, unlike the other OG routes, because this one is not a single
+ * RATE LIMITED, as some other OG routes are, because this one is not a single
  * cheap row read. Every call runs the full comparison including the projection
  * pass, and the URL space is every ordered pair of players crossed with three
  * lenses, so the CDN cache in front of it can be walked straight past. The limit

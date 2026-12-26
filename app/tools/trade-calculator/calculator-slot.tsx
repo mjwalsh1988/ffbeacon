@@ -1,8 +1,12 @@
-import { Suspense, type ComponentProps, type ComponentType } from "react";
+import { Suspense } from "react";
 import { RememberLeagueSlot } from "@/components/cockpit/remember-league-slot";
 import { refuseLeagueView } from "@/components/league-view-refused";
 import { CalculatorLeaguePicker } from "@/components/trade-builder/calculator-league-picker";
 import { LeagueCheckBuilder } from "@/components/trade-builder/league-check-builder";
+import {
+  OpenTradeWorkspace,
+  type OpenTradeWorkspaceProps,
+} from "@/components/trade-builder/open-trade-workspace";
 import { gateViewer, type SavedSleeperHandle } from "@/lib/sleeper-handle/types";
 import { signedInUserId } from "@/lib/sleeper-handle/resolve";
 import { createClient } from "@/lib/supabase/server";
@@ -10,25 +14,20 @@ import {
   resolveCalculatorLeague,
   type CalculatorLeagueParams,
 } from "@/lib/trade-builder/resolve-calculator-league";
-import type { SignalCheckWorkspace } from "./signal-check-workspace";
-
-type WorkspaceProps = ComponentProps<typeof SignalCheckWorkspace>;
 
 /**
- * The builder's place on the page with cockpit.oneBuilder on: a stored league,
- * or the open workspace with the league picker under it. Its own component so
- * the page does not wait on the league reads.
+ * The builder's place on the page: a stored league, or the open workspace with
+ * the league picker under it. Its own component so the page does not wait on
+ * the league reads.
  */
 export async function CalculatorSlot({
   params,
   savedHandle,
-  Workspace,
   workspaceProps,
 }: {
   params: CalculatorLeagueParams;
   savedHandle: SavedSleeperHandle | null;
-  Workspace: ComponentType<WorkspaceProps>;
-  workspaceProps: WorkspaceProps;
+  workspaceProps: OpenTradeWorkspaceProps;
 }) {
   const calculator = await resolveCalculatorLeague(params, {
     userId: await signedInUserId(await createClient()),
@@ -74,7 +73,7 @@ export async function CalculatorSlot({
   }
   return (
     <>
-      <Workspace {...workspaceProps} />
+      <OpenTradeWorkspace {...workspaceProps} />
       <div className="mt-10 border-t border-line pt-6">
         <CalculatorLeaguePicker {...calculator.picker} headingLevel={3} />
       </div>

@@ -1,21 +1,34 @@
 "use client";
 
-import { useId, type ComponentProps } from "react";
+import { useId } from "react";
 import { Scale } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
-import type { TradeBuilder } from "@/components/trade-ideas/trade-builder";
+import type { TradeProposal } from "@/lib/trade-impact/types";
 import { BuilderLiveRegion } from "./builder-live-region";
+import type { BuilderTeam } from "./builder-types";
 import { LeagueTotals } from "./league-totals";
 import { tradeEvaluationHref } from "./league-trade-assets";
 import { LeagueTradeSides } from "./league-trade-sides";
 import { RunBar } from "./run-bar";
 import { useLeagueTrade } from "./use-league-trade";
 
+export interface LeagueTradeBuilderProps {
+  sleeperLeagueId: string;
+  /** The Sleeper name and value source to keep in the address. */
+  linkUsername: string | null;
+  linkSource: string | null;
+  myRosterId: number;
+  teams: BuilderTeam[];
+  isDynasty: boolean;
+  allowPicks: boolean;
+  /** The trade in the address, or null for an empty builder. */
+  initialProposal: TradeProposal | null;
+}
+
 /**
  * The trade builder inside a league: two real rosters, priced by the values the
- * page hands down. It behaves as TradeBuilder does, held to that by
- * describeLeagueBuilder in components/trade-ideas, which names each approved
- * accessibility difference.
+ * page hands down. describeLeagueBuilder in components/trade-ideas holds it to
+ * how it behaves.
  *
  * Evaluate is a link, not a fetch. The deal is encoded in the address and the
  * page grades it on the server, so a trade can be shared, bookmarked and reached
@@ -30,7 +43,7 @@ export function LeagueTradeBuilder({
   isDynasty,
   allowPicks,
   initialProposal,
-}: ComponentProps<typeof TradeBuilder>) {
+}: LeagueTradeBuilderProps) {
   const baseId = useId();
   const trade = useLeagueTrade({ teams, myRosterId, initialProposal });
 

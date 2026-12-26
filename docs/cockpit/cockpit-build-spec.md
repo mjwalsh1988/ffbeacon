@@ -1,5 +1,11 @@
 # The cockpit: one place for every league and every tool
 
+Update 2026-12-26: there is one trade builder, in components/trade-builder/,
+and the cockpit.oneBuilder switch no longer exists. Owner decision: keep the
+new builder. The files signal-check-builder.tsx, signal-check-workspace.tsx and
+components/trade-ideas/trade-builder.tsx are deleted. Every line below that
+names them or the switch is history.
+
 Status: PLAN ONLY. Nothing in this document has been built. Written 2026-12-20
 against `main` at `00a2b93`. Task prefix for the build: `CK-T###` in
 `progress.md`.
@@ -296,7 +302,8 @@ pages.
 
 **D10. Switches.** Four admin switches, default OFF, in the site layout
 settings: `cockpit.memberHome`, `cockpit.leagueJobs`, `cockpit.draftTab`, and
-`cockpit.oneBuilder` (added by Stage 2B, CK-T251, see D14). Each stage ships dark and the owner turns it on at `/admin/site-layout` after
+`cockpit.oneBuilder` (added by Stage 2B, CK-T251, see D14, and removed
+2026-12-26). Each stage ships dark and the owner turns it on at `/admin/site-layout` after
 verification. Turning a switch off restores the previous behavior at once. The
 old code paths stay until Stage 5 signs off, then the switches and the old
 paths are removed in one cleanup task so no duplicate code is left behind.
@@ -879,7 +886,9 @@ Rules for this stage:
 
 - `lib/signal-check/**`, `lib/trade-impact/**` and `lib/trade-finder/**` stay
   untouched (Part 4.1). Only the builder screen and its page wiring change.
-- Everything is behind `cockpit.oneBuilder`. Off: both pages render the
+- (No longer true since 2026-12-26: the switch and the old files are gone and
+  both pages always render the shared builder.)
+  Everything is behind `cockpit.oneBuilder`. Off: both pages render the
   components they render today, from the files they are in today, unedited.
   The shared builder is built as new files beside the old ones.
 - D9 holds: `/tools/trade-calculator` keeps its address, title, description,

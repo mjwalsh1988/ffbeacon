@@ -90,7 +90,7 @@ vi.mock("@/lib/trade-finder-data", () => ({
         isDynasty: true,
         allowPicks: true,
         poolMax: 9900,
-        sleeperLeague: {},
+        sleeperLeague: { league_id: params.sleeperLeagueId },
         ...season,
       };
     },
@@ -221,6 +221,13 @@ describe("findCrossLeagueTrade", () => {
       .slice(0, CROSS_LEAGUE_LIMITS.LEAGUE_WINDOW)
       .map((s) => s.league.sleeperLeagueId);
     expect(new Set(opening).size).toBe(opening.length);
+  });
+
+  it("hands back the league behind each deal, so grading needs no second load", async () => {
+    const { suggestions, sleeperLeagues } = await walk(0);
+    const shown = [...new Set(suggestions.map((s) => s.league.sleeperLeagueId))].sort();
+    expect([...sleeperLeagues.keys()].sort()).toEqual(shown);
+    for (const id of shown) expect(sleeperLeagues.get(id)).toEqual({ league_id: id });
   });
 
   it("does not open more leagues than the window allows", async () => {

@@ -6,6 +6,7 @@ import {
 } from "@/lib/trade-grading/partial";
 import { ImageResponse } from "next/og";
 import { formatTeamLabel } from "@/lib/team-label";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { analyzeTrade, type TradeAnalysis } from "@/lib/trade-analyzer";
@@ -26,6 +27,13 @@ const INK = OG_COLORS.ink;
 const INK_MUTED = OG_COLORS.muted;
 const INK_SUBTLE = OG_COLORS.muted;
 const LINE = OG_COLORS.ink;
+
+const RATE_WINDOW_SECONDS = 60;
+/**
+ * Fresh draws per caller, the same as the league pictures. Social networks
+ * fetch from a few shared addresses, so it is well above one reader's use.
+ */
+const RATE_MAX = 60;
 
 /**
  * GET /api/og/trade/[transaction_id]
@@ -49,8 +57,14 @@ export async function GET(
   const url = new URL(request.url);
   const sourceParam = url.searchParams.get("source");
 
-  if (!txId || txId.length > 64) {
+  if (!/^\d{1,64}$/.test(txId)) {
     return new Response("Invalid transaction id", { status: 400 });
+  }
+  if (!(await claimRateLimitSlot({ bucket: "og_trade", max: RATE_MAX, windowSeconds: RATE_WINDOW_SECONDS }))) {
+    return new Response("Too many requests", {
+      status: 429,
+      headers: { "cache-control": "no-store", "retry-after": String(RATE_WINDOW_SECONDS) },
+    });
   }
 
   const supabase = createAdminClient();

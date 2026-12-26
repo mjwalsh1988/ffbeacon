@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ fails: false }));
+const m = vi.hoisted(() => ({ fails: false, shareLinks: false }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}), createAdminClient: () => ({}) }));
@@ -8,7 +8,7 @@ vi.mock("@/lib/signal-check/settings", () => ({
   loadSignalCheckSettings: async () => ({
     enabled: true,
     sleeperImportsEnabled: true,
-    shareLinksEnabled: false,
+    shareLinksEnabled: m.shareLinks,
     autocompleteMinLength: 2,
     publicLabel: "Signal Check",
   }),
@@ -30,9 +30,7 @@ vi.mock("@/lib/sleeper-handle/resolve", () => ({
   },
 }));
 vi.mock("@/lib/commerce/offer", () => ({ loadOfferState: async () => null, publicOffer: () => null }));
-vi.mock("@/lib/site-layout/settings", () => ({ loadSiteLayout: async () => ({ cockpit: { oneBuilder: false } }) }));
 vi.mock("@/lib/discord-membership", () => ({ isDiscordMember: async () => false }));
-vi.mock("@/components/trade-builder/choose-open-workspace", () => ({ openWorkspaceFor: () => "div" }));
 vi.mock("@/components/cockpit/league-bar", () => ({ LeagueBar: () => null }));
 vi.mock("./calculator-slot", () => ({ CalculatorSlot: () => null }));
 vi.mock("./written-sections", () => ({ WrittenSections: () => null, buildTradeCalculatorFaq: () => [] }));
@@ -45,6 +43,15 @@ const tree = async () =>
 
 beforeEach(() => {
   m.fails = false;
+  m.shareLinks = false;
+});
+
+describe("the trade calculator's builder", () => {
+  it("is always there, and is told whether share links are on", async () => {
+    expect(await tree()).toContain('"shareLinksEnabled":false');
+    m.shareLinks = true;
+    expect(await tree()).toContain('"shareLinksEnabled":true');
+  });
 });
 
 describe("the trade calculator's Sleeper import", () => {

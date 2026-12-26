@@ -55,6 +55,7 @@ import {
   type PreparedLeagueTrade,
 } from "@/lib/league-signal-check";
 import { SignalCheckError } from "@/lib/signal-check/errors";
+import { claimSignalCheckSaveSlot } from "@/lib/signal-check/run-manual";
 import type { SideKey } from "@/lib/signal-check/types";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 
@@ -120,6 +121,8 @@ export type ImportAnalyzeResult =
       shareId: string | null;
       /** The public share link. Null for a private save or when nothing was saved. */
       shareUrl: string | null;
+      /** Why a save the reader asked for was refused, when there is a reason to give. */
+      saveError: string | null;
     }
   | { ok: false; error: string };
 
@@ -214,6 +217,15 @@ async function importSubject(
 }
 
 const SLOW_DOWN = "Slow down a moment and try that again.";
+
+/** A failed read, which says nothing about whether the trade or league is there. */
+const TRADES_UNREAD = "Your trades could not be read just now. Please try again.";
+const FORMAT_UNREAD =
+  "We could not read the league format details just now. Please try again.";
+const SAVE_LIMIT_REACHED =
+  "You have saved a lot of trades recently, so this one was not saved. Try again later.";
+const NAMES_UNREAD =
+  "The team names could not be read just now, so the two sides are shown as Side A and Side B.";
 
 const notLinked = (lookupUserId: string | undefined) =>
   lookupUserId === undefined
@@ -409,7 +421,11 @@ export async function listLeagueTrades(
   if (!pulse.ok)
     return { ok: false, error: "Could not load that league from Sleeper." };
 
-  const [{ data: txRows }, { data: rosters }, { data: users }] =
+  const [
+    { data: txRows, error: txError },
+    { data: rosters, error: rostersError },
+    { data: users, error: usersError },
+  ] =
     await Promise.all([
       admin
         .from("league_transactions")
@@ -426,6 +442,11 @@ export async function listLeagueTrades(
         .select("sleeper_user_id, display_name, team_name")
         .eq("league_id", pulse.leagueRowId),
     ]);
+  const listError = txError ?? rostersError ?? usersError;
+  if (listError) {
+    console.error("[signal-check import] trade list read failed", listError);
+    return { ok: false, error: TRADES_UNREAD };
+  }
 
   const labels = rosterLabelMap(rosters ?? [], users ?? []);
   const trades: ImportTrade[] = (txRows ?? []).map((t) => {
@@ -550,19 +571,27 @@ export async function importAndAnalyze(args: {
   if (!pulse.ok)
     return { ok: false, error: "Could not load that league from Sleeper." };
 
-  const { data: league } = await admin
+  const { data: league, error: leagueError } = await admin
     .from("leagues")
     .select("id, name, season, metadata")
     .eq("id", pulse.leagueRowId)
     .maybeSingle();
+  if (leagueError) {
+    console.error("[signal-check import] league read failed", leagueError);
+    return { ok: false, error: TRADES_UNREAD };
+  }
   if (!league) return { ok: false, error: "League not found." };
 
-  const { data: tx } = await admin
+  const { data: tx, error: txError } = await admin
     .from("league_transactions")
     .select("sleeper_transaction_id, type, adds, draft_picks, created_at_sleeper")
     .eq("league_id", pulse.leagueRowId)
     .eq("sleeper_transaction_id", sleeperTransactionId)
     .maybeSingle();
+  if (txError) {
+    console.error("[signal-check import] trade read failed", txError);
+    return { ok: false, error: TRADES_UNREAD };
+  }
   if (!tx || tx.type !== "trade")
     return { ok: false, error: "That trade could not be found." };
 
@@ -575,16 +604,25 @@ export async function importAndAnalyze(args: {
   // format (never crossing redraft/dynasty) and note that values may differ,
   // rather than dead-ending the user with a denial.
   const exactSlug = mapToFormatSlug(derived);
-  let format = exactSlug ? await resolveFormat(admin, exactSlug) : null;
-  if (!format) {
-    const candidates = await supportedFormatCandidates(admin, settings);
-    const closest = pickClosestSupportedFormat(derived, candidates);
-    format = closest ? await resolveFormat(admin, closest.slug) : null;
-    if (format) {
-      notices.push(
-        `Heads up: your league looks like ${describeDerivedFormat(derived)}, which FF Beacon does not have its own values for yet. We used the closest format we do support, ${format.display}, so a few values may be slightly off. We are actively building out more formats.`,
-      );
+  // A failed read says nothing about which formats have values, so it is never
+  // answered with "no values for this format" or with a closest match.
+  const strict = { throwOnReadError: true };
+  let format: Awaited<ReturnType<typeof resolveFormat>>;
+  try {
+    format = exactSlug ? await resolveFormat(admin, exactSlug, strict) : null;
+    if (!format) {
+      const candidates = await supportedFormatCandidates(admin, settings, strict);
+      const closest = pickClosestSupportedFormat(derived, candidates);
+      format = closest ? await resolveFormat(admin, closest.slug, strict) : null;
+      if (format) {
+        notices.push(
+          `Heads up: your league looks like ${describeDerivedFormat(derived)}, which FF Beacon does not have its own values for yet. We used the closest format we do support, ${format.display}, so a few values may be slightly off. We are actively building out more formats.`,
+        );
+      }
     }
+  } catch (err) {
+    console.error("[signal-check import] format read failed", err);
+    return { ok: false, error: FORMAT_UNREAD };
   }
   if (!format) {
     return {
@@ -613,7 +651,13 @@ export async function importAndAnalyze(args: {
     const { input, rosters } = outcome.trade;
     const [rosterA, rosterB] = rosters;
 
-    const [{ data: rosterRows }, { data: userRows }] = await Promise.all([
+    const isPublic = args.makePublic === true;
+    const saving = (isPublic || args.savePrivate === true) && settings.shareLinksEnabled;
+
+    const [
+      { data: rosterRows, error: rostersError },
+      { data: userRows, error: usersError },
+    ] = await Promise.all([
       admin
         .from("rosters")
         .select("sleeper_roster_id, owner_user_id")
@@ -623,7 +667,16 @@ export async function importAndAnalyze(args: {
         .select("sleeper_user_id, display_name, team_name")
         .eq("league_id", league.id),
     ]);
-    const labels = rosterLabelMap(rosterRows ?? [], userRows ?? []);
+    const namesError = rostersError ?? usersError;
+    if (namesError) {
+      console.error("[signal-check import] team name read failed", namesError);
+      // A saved copy keeps its names for good, so it is not made without them.
+      if (saving) return { ok: false, error: TRADES_UNREAD };
+      notices.push(NAMES_UNREAD);
+    }
+    const labels = namesError
+      ? new Map<number, string>()
+      : rosterLabelMap(rosterRows ?? [], userRows ?? []);
     const teamLabels: Partial<Record<SideKey, string | null>> = {
       a: labels.get(rosterA) ?? null,
       b: labels.get(rosterB) ?? null,
@@ -662,8 +715,12 @@ export async function importAndAnalyze(args: {
 
     let shareUrl: string | null = null;
     let savedId: string | null = null;
-    const isPublic = args.makePublic === true;
-    if ((isPublic || args.savePrivate) && settings.shareLinksEnabled) {
+    let saveError: string | null = null;
+    // The hourly save limit the calculator's own saves count against, claimed
+    // only when a row is about to be written.
+    if (saving && !(await claimSignalCheckSaveSlot(true))) {
+      saveError = SAVE_LIMIT_REACHED;
+    } else if (saving) {
       const shareId = crypto.randomUUID();
       const row = freezeAnalysis({
         analysis,
@@ -692,7 +749,7 @@ export async function importAndAnalyze(args: {
       }
     }
 
-    return { ok: true, view, assetMeta, evidence, notices, shareId: savedId, shareUrl };
+    return { ok: true, view, assetMeta, evidence, notices, shareId: savedId, shareUrl, saveError };
   } catch (err) {
     if (err instanceof SignalCheckError)
       return { ok: false, error: err.message };

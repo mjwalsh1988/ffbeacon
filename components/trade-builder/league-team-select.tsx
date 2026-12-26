@@ -1,4 +1,4 @@
-import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
+import type { BuilderTeam } from "./builder-types";
 
 /** A labeled choice of one team in the league. */
 export function LeagueTeamSelect({

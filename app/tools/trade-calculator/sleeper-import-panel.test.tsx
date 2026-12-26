@@ -14,6 +14,7 @@ import {
   unmount,
 } from "./characterization-harness";
 import { createElement } from "react";
+import { useRouter } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SleeperImportPanel } from "./sleeper-import-panel";
 import { saveSleeperHandle } from "@/app/actions/sleeper-handle";
@@ -28,6 +29,7 @@ vi.mock("@/app/actions/sleeper-handle", () => ({
   saveSleeperHandle: vi.fn(),
   clearSleeperHandle: vi.fn(),
 }));
+vi.mock("@/components/commerce/offer-view", () => ({ OfferView: () => null }));
 vi.mock("@/lib/use-step-scroll", () => ({ useStepScroll: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), currentSection: () => "trade" }));
 vi.mock("next/navigation", () => {
@@ -254,6 +256,137 @@ describe("Sleeper import panel, loading a league's trades", () => {
     );
     expect(alerts()).toEqual([DROPPED]);
     expect(active()).toBe(byRole("button", TRADE_BUTTON));
+  });
+
+  describe("after a trade is analyzed", () => {
+    const NO_LINK = "We could not create a share link right now. Try again.";
+    const LIMIT =
+      "You have saved a lot of trades recently, so this one was not saved. Try again later.";
+    const side = (id: "a" | "b") => ({
+      side: id,
+      teamLabel: null,
+      assets: [],
+      total: 1,
+      adjustment: null,
+      adjustmentPct: null,
+    });
+    const analyzed = (over: object = {}) => ({
+      ok: true,
+      view: {
+        featureLabel: "Signal Check",
+        resultLabel: "Beacon Verdict",
+        verdictLabel: "Side A wins.",
+        winnerSide: "a",
+        marginPct: 12,
+        isNeutral: false,
+        isBlowout: false,
+        formatDisplay: "Dynasty",
+        tradeShapeLabel: null,
+        confidenceLabel: null,
+        confidenceLevel: null,
+        explanation: "Because.",
+        sides: [side("a"), side("b")],
+        hasMissingValues: false,
+        hasBlendedPicks: false,
+        hasEstimatedPicks: false,
+        partial: false,
+        unpricedCount: 0,
+        graded: true,
+        showRawValues: true,
+        adjustmentLabel: null,
+      },
+      assetMeta: { a: [], b: [] },
+      evidence: [],
+      notices: [],
+      shareId: null,
+      shareUrl: null,
+      saveError: null,
+      ...over,
+    });
+    const answer = (value: unknown) =>
+      vi.mocked(importAndAnalyze).mockResolvedValueOnce(value as never);
+    const share = () => click(byRole("button", "Create share link"));
+    async function analyze(props: object = {}) {
+      vi.mocked(listLeagueTrades).mockResolvedValue({ ok: true, trades: [TRADE] });
+      lists(MINE, "1");
+      await mount(
+        createElement(SleeperImportPanel, {
+          signedIn: true,
+          initialUsername: "sleeperfan",
+          onBack: () => {},
+          ...props,
+        }),
+      );
+      await tick();
+      answer(analyzed());
+      await click(byRole("button", TRADE_BUTTON));
+      await tick();
+      expect(pageText()).toContain("Side A wins.");
+    }
+
+    it.each([
+      ["no link came back", analyzed(), NO_LINK],
+      ["the save limit is reached", analyzed({ saveError: LIMIT }), LIMIT],
+      ["the request is refused", { ok: false, error: "Slow down." }, "Slow down."],
+    ])("says why there is no share link when %s, and keeps the verdict", async (_name, value, text) => {
+      await analyze();
+      answer(value);
+      await share();
+      await tick();
+      expect(alerts()).toEqual([text]);
+      expect(pageText()).toContain("Side A wins.");
+      expect(byRole("button", "Create share link")).toBeTruthy();
+    });
+
+    it("clears the old verdict when a fresh run fails", async () => {
+      await analyze();
+      answer({ ok: false, error: "Slow down." });
+      await click(byRole("button", TRADE_BUTTON));
+      await tick();
+      expect(alerts()).toEqual(["Slow down."]);
+      expect(pageText()).not.toContain("Side A wins.");
+    });
+
+    const OFFER = {
+      products: [
+        { family: "trade-review", name: "Trade Review", price_cents: 1250, turnaround_days: 2, tagline: "" },
+      ],
+      availability: { reason: null, methods: ["stripe"] },
+      fullyBookedMessage: "",
+    };
+
+    it.each([
+      ["stays", false, 1],
+      ["presses Back", true, 0],
+      ["leaves the page", null, 0],
+      ["presses a site link", "link" as const, 0],
+    ])("opens the checkout for an order only when the reader %s", async (_name, back, opened) => {
+      const push = vi.mocked(useRouter().push);
+      push.mockClear();
+      await analyze({ reviewOffer: OFFER });
+      const order = deferred<unknown>();
+      vi.mocked(importAndAnalyze).mockReturnValueOnce(order.promise as never);
+      await click(byRole("button", "Have us review this trade, $12.50"));
+      if (back === true) {
+        await click(all().find((el) => el.nodeName === "BUTTON" && el.textContent === "Back to the trade builder")!);
+      }
+      if (back === null) await unmount();
+      if (back === "link") {
+        const link = document.createElement("a");
+        link.setAttribute("href", "/pricing");
+        document.body.appendChild(link);
+        await click(link as never);
+        document.body.removeChild(link);
+      }
+      order.finish(analyzed({ shareId: "s1" }));
+      await tick();
+      expect(push).toHaveBeenCalledTimes(opened);
+    });
+
+    it("has no share button when share links are switched off", async () => {
+      await analyze({ shareLinksEnabled: false });
+      expect(queryRole("button", "Create share link")).toBeNull();
+    });
   });
 
   it("keeps the list on screen when a lookup never comes back", async () => {

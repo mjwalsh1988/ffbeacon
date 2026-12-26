@@ -1,5 +1,5 @@
 import { PickTag } from "@/components/trade-ideas/pick-tag";
-import type { BuilderPick, BuilderPlayer } from "@/components/trade-ideas/trade-builder";
+import type { BuilderPick, BuilderPlayer } from "./builder-types";
 import type { BuildAsset } from "@/lib/trade-impact/types";
 import { AssetRow } from "./asset-row";
 import { fmtValue, type LeagueSide } from "./league-trade-assets";

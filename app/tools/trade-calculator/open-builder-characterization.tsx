@@ -1,19 +1,19 @@
 /**
- * How the open trade builder behaves, written against whatever component is
- * passed in, so a replacement can be held to the same suite. The calling test
- * file imports ./characterization-dom first and declares the mocks listed on
+ * How the open trade builder behaves. The calling test file imports
+ * ./characterization-dom first and declares the mocks listed on
  * describeOpenBuilder.
  */
 
-import type { ComponentProps, ComponentType } from "react";
+import type { ComponentType } from "react";
 import { act, createElement } from "react";
 import { useRouter as mockedRouterHook } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenTradeBuilderProps } from "@/components/trade-builder/open-trade-builder";
 import { trackEvent } from "@/lib/analytics";
+import { PLAYER_SEARCH_FAILED } from "@/lib/player-search-messages";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 import type { PublicOffer } from "@/lib/commerce/public-offer";
 import { runSignalCheck } from "./actions";
-import type { SignalCheckBuilder } from "./signal-check-builder";
 import { fakeWindow } from "./characterization-dom";
 import {
   accessibleName,
@@ -33,8 +33,6 @@ import {
   type,
   unmount,
 } from "./characterization-harness";
-
-export type OpenBuilderProps = ComponentProps<typeof SignalCheckBuilder>;
 
 const DYNASTY = { slug: "dyn", display: "Dynasty 1QB PPR", leagueType: "dynasty", allowsPicks: true };
 const REDRAFT = { slug: "red", display: "Redraft 1QB PPR", leagueType: "redraft", allowsPicks: false };
@@ -117,26 +115,22 @@ const HINT_ASSETS = "Add at least one asset to each side to run the check.";
  * The caller provides, with vi.mock: "./actions" (runSignalCheck as vi.fn),
  * "@/lib/analytics" (trackEvent as vi.fn, currentSection returning
  * "trade-calculator"), "next/navigation" (useRouter returning one stable
- * { push: vi.fn() }) and "@/components/commerce/offer-view" (OfferView).
+ * { push: vi.fn() }, and unstable_rethrow) and "@/components/commerce/offer-view" (OfferView).
  */
 export function describeOpenBuilder(
   label: string,
-  Component: ComponentType<OpenBuilderProps>,
-  {
-    announcesDroppedPicks = false,
-  }: {
-    /** Approved difference: a move to redraft says how many picks were removed. */
-    announcesDroppedPicks?: boolean;
-  } = {},
+  Component: ComponentType<OpenTradeBuilderProps>,
 ) {
   const run = vi.mocked(runSignalCheck);
   const push = () => vi.mocked(mockedRouterHook().push);
   let results: readonly unknown[] = PLAYERS;
   const fetchMock = vi.fn(async (_url: string, _init?: unknown) => ({
+    ok: true,
+    status: 200,
     json: async () => ({ results }),
   }));
 
-  const render = (props: Partial<OpenBuilderProps> = {}) =>
+  const render = (props: Partial<OpenTradeBuilderProps> = {}) =>
     mount(
       createElement(Component, {
         formats: [DYNASTY, REDRAFT],
@@ -295,17 +289,9 @@ export function describeOpenBuilder(
         expect(queryRole("button", "Remove 2027 1st from Side A")).toBeNull();
         expect(queryRole("button", "Remove 2027 1st from Side B")).toBeNull();
         expect(queryRole("button", "Remove Alpha One from Side A")).not.toBeNull();
-        if (announcesDroppedPicks) {
-          expect(liveTexts()).toContain(
-            `Format set to ${REDRAFT.display}. Removed 2 draft picks not valid in a redraft format.`,
-          );
-        } else {
-          // The old builder reads the removed count before React has run the
-          // updater that counts, so its "Removed n draft picks" sentence is
-          // never announced.
-          expect(liveTexts()).toContain(`Format set to ${REDRAFT.display}.`);
-          expect(pageText()).not.toContain("not valid in a redraft format");
-        }
+        expect(liveTexts()).toContain(
+          `Format set to ${REDRAFT.display}. Removed 2 draft picks not valid in a redraft format.`,
+        );
       });
     });
 
@@ -346,11 +332,29 @@ export function describeOpenBuilder(
         expect(combo("A").getAttribute("aria-expanded")).toBe("false");
       });
 
-      it("treats a failed request as no matches", async () => {
+      it.each([
+        ["the connection drops", () => fetchMock.mockRejectedValueOnce(new Error("offline"))],
+        [
+          "the server fails",
+          () =>
+            fetchMock.mockResolvedValueOnce({
+              ok: false,
+              status: 500,
+              json: async () => ({ results: [] }),
+            }),
+        ],
+      ])("says the search did not answer when %s, never no matches", async (_name, fail) => {
         await render();
-        fetchMock.mockRejectedValueOnce(new Error("offline"));
+        fail();
         await search("A", "abc");
-        expect(statusOf(combo("A"))).toBe("No matches for abc");
+        expect(statusOf(combo("A"))).toBe(PLAYER_SEARCH_FAILED);
+        // The status line and the visible panel say the same thing.
+        expect(pageText().split(PLAYER_SEARCH_FAILED)).toHaveLength(3);
+        expect(pageText()).not.toContain("No matches");
+        // The next search that answers clears it.
+        await search("A", "abcd");
+        expect(statusOf(combo("A"))).toBe("2 results");
+        expect(pageText()).not.toContain(PLAYER_SEARCH_FAILED);
       });
 
       it("hints at dynasty formats for a year typed in a redraft format", async () => {
@@ -460,7 +464,10 @@ export function describeOpenBuilder(
           ],
         ]);
         const busy = byRole("button", "Checking...");
-        expect(busy.disabled).toBe(true);
+        expect(busy.disabled).toBe(false);
+        expect(busy.getAttribute("aria-disabled")).toBe("true");
+        await click(busy);
+        expect(run).toHaveBeenCalledTimes(1);
         expect(liveTexts()).toContain("Checking the trade.");
         expect(pageText()).toContain("Weighing both sides with FF Beacon Values...");
         await act(async () => finish(ran()));
@@ -578,6 +585,145 @@ export function describeOpenBuilder(
       expect(liveTexts()).not.toContain("Link copied to clipboard.");
     });
 
+    describe("an answer for a trade that has moved on", () => {
+      const DROPPED =
+        "The trade changed, so that check was stopped. Run it again when you are ready.";
+      const pending = () => {
+        let finish!: (value: unknown) => void;
+        run.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)) as never);
+        return async (value: unknown) => {
+          await act(async () => finish(value));
+          await tick();
+        };
+      };
+      const removeAlpha = () => click(byRole("button", "Remove Alpha One from Side A"));
+
+      it.each([
+        ["a verdict", ran()],
+        ["a refusal", { ok: false, error: "Slow down." }],
+      ])("drops %s, says so, and frees the run button at once", async (_name, answer) => {
+        await render();
+        await bothSides();
+        await addPick("A");
+        const answerWith = pending();
+        await click(runButton());
+        await removeAlpha();
+        expect(liveTexts()).toContain(DROPPED);
+        expect(runButton().disabled).toBe(false);
+        await answerWith(answer);
+        expect(pageText()).not.toContain("Side A wins.");
+        expect(queryRole("alert")).toBeNull();
+        expect(queryRole("button", "Create share link")).toBeNull();
+        // The next check starts clean and is the one shown.
+        await runCheck(ran({ verdictLabel: "Side B wins." }));
+        await tick();
+        expect(pageText()).toContain("Side B wins.");
+        expect(liveTexts()).not.toContain(DROPPED);
+      });
+
+      it("shows the newer check when the older one answers last", async () => {
+        await render();
+        await bothSides();
+        await addPick("A");
+        const older = pending();
+        await click(runButton());
+        await removeAlpha();
+        await runCheck(ran({ verdictLabel: "Side B wins." }));
+        await older(ran());
+        expect(pageText()).toContain("Side B wins.");
+        expect(pageText()).not.toContain("Side A wins.");
+      });
+
+      it("never shows a share link for the trade before the change", async () => {
+        await render();
+        await bothSides();
+        await runCheck();
+        const answerWith = pending();
+        await click(byRole("button", "Create share link"));
+        await removeAlpha();
+        await answerWith(saved);
+        expect(byId("sc-share-url")).toBeNull();
+        expect(pageText()).not.toContain("Side A wins.");
+      });
+
+      it("never opens the checkout for the trade before the change", async () => {
+        await render({ reviewOffer: OFFER, signedIn: true });
+        await bothSides();
+        await runCheck();
+        const answerWith = pending();
+        await click(byRole("button", "Have us review this trade, $12.50"));
+        await removeAlpha();
+        await answerWith(saved);
+        expect(push()).not.toHaveBeenCalled();
+        // A later order saves the trade as it is now, not the row saved before.
+        await add("A", "Alpha One");
+        await runCheck();
+        run.mockResolvedValueOnce({ ...saved, shareId: "new" } as never);
+        await click(byRole("button", "Have us review this trade, $12.50"));
+        expect(push().mock.calls).toEqual([["/tools/trade-calculator/review?trade=new"]]);
+      });
+    });
+
+    describe("a request that never comes back", () => {
+      const LOST = "We could not reach the server. Check your connection and try again.";
+      const offline = () => run.mockRejectedValueOnce(new Error("offline"));
+      beforeEach(() => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+      });
+      afterEach(() => {
+        vi.mocked(console.error).mockRestore();
+      });
+
+      it("keeps the trade when a check is lost, and the next one works", async () => {
+        await render();
+        await bothSides();
+        offline();
+        await click(runButton());
+        expect(spoken(byRole("alert"))).toBe(LOST);
+        expect(queryRole("button", "Remove Alpha One from Side A")).not.toBeNull();
+        expect(queryRole("button", "Remove Bravo Two from Side B")).not.toBeNull();
+        await runCheck();
+        expect(queryRole("alert")).toBeNull();
+        expect(pageText()).toContain("Side A wins.");
+      });
+
+      it("keeps the verdict when a share link or an order is lost", async () => {
+        await render({ reviewOffer: OFFER, signedIn: true });
+        await bothSides();
+        await runCheck();
+        for (const name of ["Create share link", "Have us review this trade, $12.50"]) {
+          offline();
+          await click(byRole("button", name));
+          expect(spoken(byRole("alert"))).toBe(LOST);
+          expect(pageText()).toContain("Side A wins.");
+        }
+        expect(push()).not.toHaveBeenCalled();
+      });
+    });
+
+    it("says so when a share link could not be made", async () => {
+      await render();
+      await bothSides();
+      await runCheck();
+      run.mockResolvedValueOnce(ran() as never);
+      await click(byRole("button", "Create share link"));
+      expect(spoken(byRole("alert"))).toBe(
+        "We could not create a share link right now. Try again.",
+      );
+      expect(pageText()).toContain("Side A wins.");
+      await share();
+      expect(byId("sc-share-url")).not.toBeNull();
+      expect(queryRole("alert")).toBeNull();
+    });
+
+    it("has no share button when share links are switched off", async () => {
+      await render({ shareLinksEnabled: false });
+      await bothSides();
+      await runCheck();
+      expect(pageText()).toContain("Side A wins.");
+      expect(queryRole("button", "Create share link")).toBeNull();
+    });
+
     describe("Trade Review offer", () => {
       const order = () => byRole("button", "Have us review this trade, $12.50");
 
@@ -606,6 +752,41 @@ export function describeOpenBuilder(
         await click(order());
         expect(run).toHaveBeenCalledTimes(2);
         expect(push()).toHaveBeenCalledTimes(2);
+      });
+
+      it("opens no checkout when the reader has left the page", async () => {
+        await render({ reviewOffer: OFFER });
+        await bothSides();
+        await runCheck();
+        let finish!: (value: unknown) => void;
+        run.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)) as never);
+        await click(order());
+        await unmount();
+        await act(async () => finish(saved));
+        await tick();
+        expect(push()).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["/pricing", {}, 0],
+        ["/pricing", { target: "_blank" }, 1],
+        ["#main", {}, 1],
+      ])("after a click on a link to %s %j, pushes %i time(s)", async (href, extra, pushes) => {
+        await render({ reviewOffer: OFFER });
+        await bothSides();
+        await runCheck();
+        let finish!: (value: unknown) => void;
+        run.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)) as never);
+        await click(order());
+        const link = document.createElement("a");
+        link.setAttribute("href", href);
+        for (const [name, value] of Object.entries(extra)) link.setAttribute(name, String(value));
+        document.body.appendChild(link);
+        await click(link as never);
+        document.body.removeChild(link);
+        await act(async () => finish(saved));
+        await tick();
+        expect(push()).toHaveBeenCalledTimes(pushes);
       });
 
       it.each([

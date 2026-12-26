@@ -2,6 +2,9 @@
 
 Status: BUILT. Shipped 2026-08-21 (commits bfbb4cc and 2c5cd5a); T664, saving a built trade, is still blocked in progress.md.
 
+Update 2026-12-26: components/trade-ideas/trade-builder.tsx, named below, is
+deleted. The league builder now lives in components/trade-builder/.
+
 Written 2026-08-21 against the tree at
 `bf6b6e3`.
 

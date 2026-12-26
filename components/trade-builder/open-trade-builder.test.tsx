@@ -1,5 +1,6 @@
 import "@/app/tools/trade-calculator/characterization-dom";
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
+import { useRouter } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runSignalCheck } from "@/app/tools/trade-calculator/actions";
 import {
@@ -17,6 +18,7 @@ import {
   unmount,
 } from "@/app/tools/trade-calculator/characterization-harness";
 import { describeOpenBuilder } from "@/app/tools/trade-calculator/open-builder-characterization";
+import type { PublicOffer } from "@/lib/commerce/public-offer";
 import { OpenTradeBuilder } from "./open-trade-builder";
 
 vi.mock("@/app/tools/trade-calculator/actions", () => ({ runSignalCheck: vi.fn() }));
@@ -26,20 +28,18 @@ vi.mock("@/lib/analytics", () => ({
 }));
 vi.mock("next/navigation", () => {
   const router = { push: vi.fn() };
-  return { useRouter: () => router };
+  return { useRouter: () => router, unstable_rethrow: () => {} };
 });
 vi.mock("@/components/commerce/offer-view", () => ({ OfferView: () => null }));
 
-describeOpenBuilder("the shared builder, open mode", OpenTradeBuilder, {
-  announcesDroppedPicks: true,
-});
+describeOpenBuilder("the open trade builder", OpenTradeBuilder);
 
-describe("the shared builder, open mode: focus and repeats", () => {
+describe("the open trade builder: focus and repeats", () => {
   const PICK = { kind: "pick", season: 2027, round: 1, pickPosition: null, label: "2027 1st" };
 
   beforeEach(async () => {
     vi.useFakeTimers();
-    vi.stubGlobal("fetch", async () => ({ json: async () => ({ results: [PICK] }) }));
+    vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => ({ results: [PICK] }) }));
     await mount(
       createElement(OpenTradeBuilder, {
         formats: [{ slug: "dyn", display: "Dynasty", leagueType: "dynasty", allowsPicks: true }],
@@ -179,7 +179,7 @@ describe("the shared builder, open mode: focus and repeats", () => {
     expect(spoken(active())).toBe("Side A");
   });
 
-  it("returns focus to the run button when a check fails", async () => {
+  it("keeps focus on the run button through a check that fails", async () => {
     await add("A");
     await add("B");
     let answer!: (value: unknown) => void;
@@ -187,12 +187,74 @@ describe("the shared builder, open mode: focus and repeats", () => {
       new Promise((resolve) => (answer = resolve)) as never,
     );
     const run = byRole("button", "Run Signal Check");
+    run.focus();
     await click(run);
-    // A browser drops focus from a button that becomes disabled.
-    run.blur();
+    // A disabled button loses focus in a browser, so it is only marked busy.
+    expect(byRole("button", "Checking...")).toBe(run);
+    expect(run.disabled).toBe(false);
+    expect(active()).toBe(run);
     await act(async () => answer({ ok: false, error: "Nope." }));
     await tick();
     expect(active()).toBe(run);
+  });
+
+  it("opens no checkout for an order answered while the builder is away", async () => {
+    await unmount();
+    const offer = {
+      products: [
+        { family: "trade-review", name: "Trade Review", price_cents: 1250, turnaround_days: 2, tagline: "" },
+      ],
+      availability: { reason: null, methods: ["stripe"] },
+      fullyBookedMessage: "",
+    } as unknown as PublicOffer;
+    function Host() {
+      const [away, setAway] = useState(false);
+      return createElement(
+        "div",
+        null,
+        createElement("button", { type: "button", onClick: () => setAway((v) => !v) }, "Swap"),
+        createElement(OpenTradeBuilder, {
+          formats: [{ slug: "dyn", display: "Dynasty", leagueType: "dynasty", allowsPicks: true }],
+          minLength: 3,
+          initialFormatSlug: "dyn",
+          reviewOffer: offer,
+          away,
+        }),
+      );
+    }
+    await mount(createElement(Host));
+    await add("A");
+    await add("B");
+    const view = {
+      resultLabel: "Beacon Verdict",
+      verdictLabel: "Even.",
+      marginPct: 0,
+      isNeutral: true,
+      formatDisplay: "Dynasty",
+      explanation: "Because.",
+      sides: (["a", "b"] as const).map((side) => ({ side, teamLabel: null, assets: [], total: 1 })),
+      graded: true,
+    };
+    const run = vi.mocked(runSignalCheck);
+    const push = vi.mocked(useRouter().push);
+    run.mockReset();
+    push.mockClear();
+    run.mockResolvedValueOnce({ ok: true, view, shareId: null, shareUrl: null } as never);
+    await click(byRole("button", "Run Signal Check"));
+    await tick();
+    const order = () => byRole("button", "Have us review this trade, $12.50");
+    let answer!: (value: unknown) => void;
+    run.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)) as never);
+    await click(order());
+    await click(byRole("button", "Swap"));
+    await click(byRole("button", "Swap"));
+    await act(async () => answer({ ok: true, view, shareId: "s1", shareUrl: null }));
+    await tick();
+    expect(push).not.toHaveBeenCalled();
+    // The saved row is kept, so the next press goes straight to the checkout.
+    await click(order());
+    expect(push.mock.calls).toEqual([["/tools/trade-calculator/review?trade=s1"]]);
+    expect(run).toHaveBeenCalledTimes(2);
   });
 
   it("keeps Create share link focusable and inert while busy", async () => {

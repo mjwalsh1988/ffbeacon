@@ -87,7 +87,7 @@ vi.mock("@/lib/signal-check/settings", () => ({
   loadSignalCheckSettings: async () => ({ disabledFormatSlugs: signal.disabled }),
 }));
 
-import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
+import type { BuilderTeam } from "@/components/trade-builder/builder-types";
 import { loadCalculatorLeague } from "./load-calculator-league";
 
 function player(id: string, position: string) {

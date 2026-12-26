@@ -25,6 +25,23 @@ export interface SupportedFormatOption {
   displayOrder: number | null;
 }
 
+export interface FormatReadOptions {
+  /**
+   * Throw when a read fails. Without it a failed read answers like an empty one,
+   * which a caller must never put in front of a reader as a fact.
+   */
+  throwOnReadError?: boolean;
+}
+
+function checkRead(
+  error: { message: string } | null | undefined,
+  options: FormatReadOptions | undefined,
+): void {
+  if (error && options?.throwOnReadError) {
+    throw new Error(`format read failed: ${error.message}`);
+  }
+}
+
 /**
  * Resolve a single format slug to a ResolvedFormat. Returns null when the slug
  * is unknown, inactive, or not supported by FF Beacon Values.
@@ -32,15 +49,17 @@ export interface SupportedFormatOption {
 export async function resolveFormat(
   supabase: Client,
   slug: string,
+  options?: FormatReadOptions,
 ): Promise<ResolvedFormat | null> {
-  const { data: fc } = await supabase
+  const { data: fc, error } = await supabase
     .from("format_configs")
     .select("id, slug, display_name, league_type, is_active")
     .eq("slug", slug)
     .maybeSingle();
+  checkRead(error, options);
   if (!fc || !fc.is_active) return null;
 
-  const supported = await ffbeaconSupportedSlugs(supabase);
+  const supported = await ffbeaconSupportedSlugs(supabase, options);
   if (supported && !supported.includes(fc.slug)) return null;
 
   return {
@@ -61,13 +80,15 @@ export async function resolveFormat(
 export async function supportedFormatCandidates(
   supabase: Client,
   settings: SignalCheckSettings,
+  options?: FormatReadOptions,
 ): Promise<FormatCandidate[]> {
-  const supported = await ffbeaconSupportedSlugs(supabase);
-  const { data } = await supabase
+  const supported = await ffbeaconSupportedSlugs(supabase, options);
+  const { data, error } = await supabase
     .from("format_configs")
     .select("slug, display_name, league_type, scoring_type, is_superflex, te_premium_bonus, display_order")
     .eq("is_active", true)
     .order("display_order", { ascending: true });
+  checkRead(error, options);
 
   const disabled = new Set(settings.disabledFormatSlugs);
   return (data ?? [])
@@ -85,12 +106,16 @@ export async function supportedFormatCandidates(
 }
 
 /** FF Beacon's supported_format_slugs (null means "all formats"). */
-async function ffbeaconSupportedSlugs(supabase: Client): Promise<string[] | null> {
-  const { data } = await supabase
+async function ffbeaconSupportedSlugs(
+  supabase: Client,
+  options?: FormatReadOptions,
+): Promise<string[] | null> {
+  const { data, error } = await supabase
     .from("source_registry")
     .select("supported_format_slugs")
     .eq("slug", FFBEACON_SOURCE_SLUG)
     .maybeSingle();
+  checkRead(error, options);
   return (data?.supported_format_slugs as string[] | null) ?? null;
 }
 

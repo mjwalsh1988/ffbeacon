@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition, type ComponentProps } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { RotateCcw, Scale } from "lucide-react";
-import { runSignalCheck } from "@/app/tools/trade-calculator/actions";
+import { runSignalCheck, type RunSignalCheckResult } from "@/app/tools/trade-calculator/actions";
 import {
   AssetAutocomplete,
   type SearchResult,
 } from "@/app/tools/trade-calculator/asset-autocomplete";
-import { LeagueFormatSelector } from "@/app/tools/trade-calculator/league-format-selector";
-import type { SignalCheckBuilder } from "@/app/tools/trade-calculator/signal-check-builder";
+import {
+  LeagueFormatSelector,
+  type FormatOption,
+} from "@/app/tools/trade-calculator/league-format-selector";
 import {
   TradeResult,
   type ResultAssetMetaBySide,
@@ -19,6 +21,8 @@ import { tradeReviewHref } from "@/components/commerce/review-href";
 import { TradeReviewOffer } from "@/components/commerce/trade-review-offer";
 import { PositionChip } from "@/components/position-chip";
 import { currentSection, trackEvent } from "@/lib/analytics";
+import type { PublicOffer } from "@/lib/commerce/public-offer";
+import { answerOr } from "@/lib/lost-connection";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
 import { AssetRow } from "./asset-row";
@@ -33,12 +37,34 @@ import { resultSentence } from "./result-sentence";
 import { RunBar } from "./run-bar";
 import { SideGroup } from "./side-group";
 import { useFocusAfterRemove } from "./use-focus-after-remove";
+import { useLinkLeave } from "./use-link-leave";
+
+/** Said when a request never came back. The trade stays as it is. */
+const UNREACHABLE = "We could not reach the server. Check your connection and try again.";
+const NO_LINK = "We could not create a share link right now. Try again.";
+const DROPPED = "The trade changed, so that check was stopped. Run it again when you are ready.";
+
+export interface OpenTradeBuilderProps {
+  formats: FormatOption[];
+  minLength: number;
+  initialFormatSlug?: string;
+  /** True when that format came from the reader's own header preference. */
+  initialFormatFromHeader?: boolean;
+  /** Shown before the format chip, such as the Sleeper import button. */
+  toolbarLeading?: ReactNode;
+  signedIn?: boolean;
+  /** The Trade Review, offered above a result; null when not for sale here. */
+  reviewOffer?: PublicOffer | null;
+  /** False when share links are switched off in admin: no share button. */
+  shareLinksEnabled?: boolean;
+  /** True while something else is on screen in the builder's place. */
+  away?: boolean;
+}
 
 /**
  * The trade builder with no league behind it: any player, any pick, priced for
- * a format the reader chooses. It behaves as SignalCheckBuilder does, held to
- * that by describeOpenBuilder in app/tools/trade-calculator, which names each
- * approved accessibility difference.
+ * a format the reader chooses. describeOpenBuilder in app/tools/trade-calculator
+ * holds it to how it behaves.
  */
 export function OpenTradeBuilder({
   formats,
@@ -48,7 +74,9 @@ export function OpenTradeBuilder({
   toolbarLeading,
   signedIn = false,
   reviewOffer = null,
-}: ComponentProps<typeof SignalCheckBuilder>) {
+  shareLinksEnabled = true,
+  away = false,
+}: OpenTradeBuilderProps) {
   const noticeSuffix = useDecisionValuesSuffix();
   // Format drives every value, so it is never guessed. It starts on whatever
   // the page resolved from the reader's own header preference.
@@ -70,24 +98,28 @@ export function OpenTradeBuilder({
   /** Counts fresh runs, so the offer above the result remounts per result. */
   const [runCount, setRunCount] = useState(0);
   const [notice, setNotice] = useState("");
-  const [isPending, startTransition] = useTransition();
-  const [orderPending, startOrder] = useTransition();
+  const [checking, setChecking] = useState(false);
+  const [orderPending, setOrderPending] = useState(false);
+  /** True after an edit stopped a check, until the next one starts. */
+  const [dropped, setDropped] = useState(false);
+  // Bumped by every request and every change to the trade, so an answer that
+  // arrives after the trade moved on is dropped: its values, its share link and
+  // its saved row all belong to the trade that was sent.
+  const latestRun = useRef(0);
   const [copied, setCopied] = useState(false);
   const router = useRouter();
   const resultRef = useRef<HTMLDivElement>(null);
   // Monotonic counter for unique per-instance asset ids (React keys + removal).
   const instanceCounter = useRef(0);
   const focusAfterRemove = useFocusAfterRemove(sides.a, sides.b);
-  // The run button is disabled while a check runs, which drops its focus.
-  // A check that fails has no result to move to, so focus goes back to it.
-  const checkFailed = useRef(false);
+  // Counts each time the reader leaves the builder. An order answered after
+  // that keeps its saved row and opens no checkout.
+  const departures = useRef(0);
   useEffect(() => {
-    if (isPending || !checkFailed.current) return;
-    checkFailed.current = false;
-    const current = document.activeElement;
-    if (current && current !== document.body) return;
-    document.querySelectorAll<HTMLElement>('[aria-describedby="run-bar-hint"]')[0]?.focus();
-  }, [isPending, error]);
+    if (away) departures.current += 1;
+  }, [away]);
+  useEffect(() => () => void (departures.current += 1), []);
+  useLinkLeave(orderPending, departures);
 
   const activeFormat = useMemo(
     () => formats.find((f) => f.slug === formatSlug),
@@ -109,12 +141,21 @@ export function OpenTradeBuilder({
     setTimeout(() => setNotice((current) => current || message), 100);
   }
 
-  // Leaves the error alert alone: only Clear all or a new run clears it.
-  function resetResult() {
+  function clearResult() {
     setResult(null);
     setResultMeta(null);
     setShareUrl(null);
     setShareId(null);
+  }
+
+  // Every change to the trade comes through here. Leaves the error alert
+  // alone: only Clear all or a new run clears it.
+  function resetResult() {
+    latestRun.current += 1;
+    if (checking || orderPending) setDropped(true);
+    setChecking(false);
+    setOrderPending(false);
+    clearResult();
   }
 
   function changeFormat(next: string) {
@@ -193,38 +234,47 @@ export function OpenTradeBuilder({
     };
   }
 
-  function analyze(save: boolean) {
-    setError(null);
-    const snapshot = toAssetMeta(sides);
-    startTransition(async () => {
-      const res = await runSignalCheck(
-        buildInput(),
-        save ? { save: true, makePublic: true } : undefined,
-      );
-      if (res.ok) {
-        // A share-link request re-runs the check the reader already ran, so
-        // only the first run counts as a use.
-        if (!save) {
-          trackEvent("tool_use", { tool: "signal_check" });
-          setRunCount((n) => n + 1);
-        }
-        setResult(res.view);
-        setResultMeta(snapshot);
-        if (save) {
-          setShareUrl(res.shareUrl);
-          setShareId(res.shareId);
-          // TradeResult moves focus to the share input when the link appears,
-          // so don't pull it back to the top of the result.
-        } else {
-          // Move focus to the result for screen-reader users.
-          requestAnimationFrame(() => resultRef.current?.focus());
-        }
-      } else {
-        checkFailed.current = true;
-        setError(res.error);
-        resetResult();
-      }
+  /** A lost connection is an ordinary refusal here, so the trade survives it. */
+  function send(opts?: { save: true; makePublic: boolean }): Promise<RunSignalCheckResult> {
+    return answerOr(() => runSignalCheck(buildInput(), opts), {
+      ok: false as const,
+      error: UNREACHABLE,
     });
+  }
+
+  async function analyze(save: boolean) {
+    const run = ++latestRun.current;
+    setError(null);
+    setDropped(false);
+    // The newest press wins, so an order still being saved is let go.
+    setOrderPending(false);
+    setChecking(true);
+    const snapshot = toAssetMeta(sides);
+    const res = await send(save ? { save: true, makePublic: true } : undefined);
+    // A share-link request re-runs the check the reader already ran, so only
+    // the first run counts as a use.
+    if (res.ok && !save) trackEvent("tool_use", { tool: "signal_check" });
+    if (run !== latestRun.current) return;
+    setChecking(false);
+    if (!res.ok) {
+      setError(res.error);
+      // A share link that failed leaves the verdict it was for on screen.
+      if (!save) clearResult();
+      return;
+    }
+    setResult(res.view);
+    setResultMeta(snapshot);
+    if (save) {
+      setShareUrl(res.shareUrl);
+      setShareId(res.shareId);
+      // TradeResult moves focus to the share input when the link appears, so
+      // don't pull it back to the top of the result.
+      if (!res.shareUrl) setError(NO_LINK);
+      return;
+    }
+    setRunCount((n) => n + 1);
+    // Move focus to the result for screen-reader users.
+    requestAnimationFrame(() => resultRef.current?.focus());
   }
 
   /**
@@ -234,27 +284,32 @@ export function OpenTradeBuilder({
    * member, publicly for a guest (a private row with no owner is a row nobody
    * can ever open), and the public link is shown as well, since it is one.
    */
-  function orderReview() {
-    if (orderPending) return;
+  async function orderReview() {
+    if (orderPending || checking) return;
     if (shareId) {
       router.push(tradeReviewHref(shareId) as Route);
       return;
     }
+    const run = ++latestRun.current;
+    const departed = departures.current;
     setError(null);
-    startOrder(async () => {
-      const res = await runSignalCheck(buildInput(), { save: true, makePublic: !signedIn });
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      if (!res.shareId) {
-        setError("We could not save this trade for review right now.");
-        return;
-      }
-      setShareId(res.shareId);
-      if (!signedIn) setShareUrl(res.shareUrl);
-      router.push(tradeReviewHref(res.shareId) as Route);
-    });
+    setDropped(false);
+    setOrderPending(true);
+    const res = await send({ save: true, makePublic: !signedIn });
+    if (run !== latestRun.current) return;
+    setOrderPending(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    if (!res.shareId) {
+      setError("We could not save this trade for review right now.");
+      return;
+    }
+    setShareId(res.shareId);
+    if (!signedIn) setShareUrl(res.shareUrl);
+    if (departed !== departures.current) return;
+    router.push(tradeReviewHref(res.shareId) as Route);
   }
 
   async function copyShare() {
@@ -397,20 +452,21 @@ export function OpenTradeBuilder({
         }
         action={{
           kind: "button",
-          label: isPending ? "Checking..." : "Run Signal Check",
+          label: checking ? "Checking..." : "Run Signal Check",
           icon: <Scale aria-hidden="true" className="h-4 w-4" />,
-          onClick: () => analyze(false),
-          disabled: isPending || !canRun,
-          busy: isPending,
+          onClick: () => void analyze(false),
+          // Busy, not disabled, while checking: the button keeps focus.
+          disabled: !canRun,
+          busy: checking,
         }}
       >
-        {result && !shareUrl && (
+        {result && !shareUrl && shareLinksEnabled && (
           <button
             type="button"
             onClick={() => {
-              if (!isPending) analyze(true);
+              if (!checking) void analyze(true);
             }}
-            aria-disabled={isPending || undefined}
+            aria-disabled={checking || undefined}
             className="ss-btn ss-btn-outline w-full sm:w-auto"
           >
             Create share link
@@ -427,12 +483,18 @@ export function OpenTradeBuilder({
       {/* A short summary of the result, since focus moves to the full one. */}
       <BuilderLiveRegion
         message={
-          isPending ? "Checking the trade." : result ? resultSentence(result) + noticeSuffix : ""
+          checking
+            ? "Checking the trade."
+            : result
+              ? resultSentence(result) + noticeSuffix
+              : dropped
+                ? DROPPED
+                : ""
         }
       />
 
       <ResultFrame label="Signal Check result" ref={resultRef}>
-        {isPending ? (
+        {checking ? (
           <OpenResultLoading />
         ) : result ? (
           <div className="space-y-6">

@@ -200,7 +200,7 @@ export type SiteLayoutSettings = {
   /**
    * The cockpit switches (docs/cockpit/cockpit-build-spec.md, D10). Each stage
    * of the cockpit ships dark behind one of these and an admin turns it on at
-   * /admin/site-layout. All five default to off, and a stored row written
+   * /admin/site-layout. All four default to off, and a stored row written
    * before a switch existed reads it as off.
    */
   cockpit: CockpitSwitches;
@@ -211,7 +211,6 @@ export const COCKPIT_SWITCH_KEYS = [
   "memberHome",
   "leagueJobs",
   "draftTab",
-  "oneBuilder",
   "attentionList",
 ] as const;
 
@@ -232,10 +231,6 @@ export const COCKPIT_SWITCH_LABELS: Record<CockpitSwitchKey, { label: string; no
   draftTab: {
     label: "Draft tab",
     note: "Every league shows a Draft job that opens the draft room, all year. It has no menu link while League jobs is off.",
-  },
-  oneBuilder: {
-    label: "One trade builder",
-    note: "The trade calculator and the Trade Ideas build mode use the shared builder. Off: both pages are what they were before.",
   },
   attentionList: {
     label: "Attention list",
@@ -279,7 +274,6 @@ export const DEFAULT_SITE_LAYOUT: SiteLayoutSettings = {
     memberHome: false,
     leagueJobs: false,
     draftTab: false,
-    oneBuilder: false,
     attentionList: false,
   },
 };

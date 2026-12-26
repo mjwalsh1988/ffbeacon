@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { FILTER_THRESHOLD, PanelFilterField } from "@/components/panel-filter-field";
 import { SidePanel } from "@/components/side-panel";
 import { PickTag } from "@/components/trade-ideas/pick-tag";
-import type { BuilderTeam } from "@/components/trade-ideas/trade-builder";
+import type { BuilderTeam } from "./builder-types";
 import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
 import type { BuildAsset } from "@/lib/trade-impact/types";
 import { BuilderLiveRegion } from "./builder-live-region";
@@ -91,8 +91,8 @@ export function LeagueAssetPicker({
       setAnnouncement(`${label} removed from what you ${sideWords}.`);
       return;
     }
-    // Kept for parity with TradeBuilder: this says "added" even when the
-    // builder refuses an asset that is already on the other side.
+    // This says "added" even when the builder refuses an asset that is
+    // already on the other side.
     onAdd(asset, label);
     setAnnouncement(`${label} added to what you ${sideWords}.`);
   }

@@ -8,7 +8,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const resolveSleeperPlayers = vi.hoisted(() => vi.fn());
 const loadStartupPickIndex = vi.hoisted(() => vi.fn());
 const runPipeline = vi.hoisted(() => vi.fn());
-const state = vi.hoisted(() => ({ allowsPicks: true }));
+const claimSignalCheckSaveSlot = vi.hoisted(() => vi.fn());
+const state = vi.hoisted(() => ({
+  allowsPicks: true,
+  shareLinksEnabled: true,
+  failTable: "",
+  inserted: [] as unknown[],
+  labels: null as unknown,
+}));
 
 vi.mock("next/headers", async () => (await import("@/test/tool-action-kit")).mocks.nextHeaders);
 vi.mock("@/lib/rate-limit-actor", async () => (await import("@/test/tool-action-kit")).mocks.rateLimitActor);
@@ -25,7 +32,11 @@ vi.mock("@/lib/league-pulse", () => ({
   normalizeDraftPicks: (picks: unknown) => picks ?? [],
 }));
 vi.mock("@/lib/signal-check/settings", () => ({
-  loadSignalCheckSettings: async () => ({ enabled: true, sleeperImportsEnabled: true }),
+  loadSignalCheckSettings: async () => ({
+    enabled: true,
+    sleeperImportsEnabled: true,
+    shareLinksEnabled: state.shareLinksEnabled,
+  }),
   loadActiveRuleset: async () => ({ rules: [], version: 1 }),
 }));
 vi.mock("@/lib/sleeper-to-format", () => ({
@@ -42,14 +53,18 @@ vi.mock("@/lib/signal-check/values", () => ({
   buildValueResolver: async () => ({ resolver: { player: () => ({ sleeperId: "999" }) } }),
 }));
 vi.mock("@/lib/signal-check/pipeline", () => ({ runPipeline }));
-vi.mock("@/lib/signal-check/freeze", () => ({ freezeAnalysis: vi.fn() }));
+vi.mock("@/lib/signal-check/run-manual", () => ({ claimSignalCheckSaveSlot }));
+vi.mock("@/lib/signal-check/freeze", () => ({ freezeAnalysis: (row: unknown) => row }));
 vi.mock("@/lib/signal-check/builder-view", () => ({
-  toBuilderView: () => ({
-    sides: [
-      { side: "a", assets: [{ name: "Sent Player" }] },
-      { side: "b", assets: [{ name: "Jane Doe" }] },
-    ],
-  }),
+  toBuilderView: (_analysis: unknown, _settings: unknown, labels: unknown) => {
+    state.labels = labels;
+    return {
+      sides: [
+        { side: "a", assets: [{ name: "Sent Player" }] },
+        { side: "b", assets: [{ name: "Jane Doe" }] },
+      ],
+    };
+  },
 }));
 vi.mock("@/lib/league-pick-position", () => ({
   buildPickPositionResolver: async () => ({ resolve: () => null }),
@@ -73,8 +88,15 @@ vi.mock("@/lib/supabase/server", () => {
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: "u" } } }) },
     from: (table: string) => {
-      const result = () => ({ data: TABLES[table as keyof typeof TABLES], error: null });
+      const result = () =>
+        table === state.failTable
+          ? { data: null, error: { message: "down" } }
+          : { data: TABLES[table as keyof typeof TABLES], error: null };
       const chain: Record<string, unknown> = {
+        insert: async (row: unknown) => {
+          state.inserted.push(row);
+          return { error: null };
+        },
         then: (resolve: (v: unknown) => unknown) => Promise.resolve(resolve(result())),
         maybeSingle: async () => result(),
       };
@@ -99,11 +121,18 @@ function store(adds: Record<string, number>, picks: unknown[] = []) {
   };
 }
 
-const run = () =>
-  importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "4", lookupUserId: "555" });
+const run = (over: { makePublic?: boolean; savePrivate?: boolean } = {}) =>
+  importAndAnalyze({
+    sleeperLeagueId: "123",
+    sleeperTransactionId: "4",
+    lookupUserId: "555",
+    ...over,
+  });
 
 beforeEach(() => {
-  state.allowsPicks = true;
+  Object.assign(state, { allowsPicks: true, shareLinksEnabled: true, failTable: "", inserted: [], labels: null });
+  claimSignalCheckSaveSlot.mockReset();
+  claimSignalCheckSaveSlot.mockResolvedValue(true);
   resolveSleeperPlayers.mockReset();
   resolveSleeperPlayers.mockImplementation(async (_db: unknown, ids: string[]) =>
     Object.fromEntries(ids.map((id) => [id, { id: `player-${id}` }])),
@@ -194,5 +223,81 @@ describe("importAndAnalyze", () => {
     store({ "11": 1, "12": 2 });
     resolveSleeperPlayers.mockRejectedValue(new Error("boom"));
     expect(await run()).toEqual({ ok: false, error: "Something went wrong analyzing that trade." });
+  });
+});
+
+describe("importAndAnalyze, saving", () => {
+  beforeEach(() => store({ "11": 1, "12": 2 }));
+
+  it("spends nothing on the hourly save limit for a plain run", async () => {
+    expect(await run()).toMatchObject({ ok: true, shareId: null, shareUrl: null, saveError: null });
+    expect(claimSignalCheckSaveSlot).not.toHaveBeenCalled();
+    expect(state.inserted).toEqual([]);
+  });
+
+  it.each([{ makePublic: true }, { savePrivate: true }])("claims one member slot to save %j", async (over) => {
+    const result = await run(over);
+    expect(claimSignalCheckSaveSlot.mock.calls).toEqual([[true]]);
+    expect(state.inserted).toHaveLength(1);
+    expect(result).toMatchObject({ ok: true, shareId: expect.any(String), saveError: null });
+    expect(result.ok && result.shareUrl !== null).toBe("makePublic" in over);
+  });
+
+  it.each([{ makePublic: true }, { savePrivate: true }])(
+    "saves nothing over the limit for %j, says so, and still grades",
+    async (over) => {
+      claimSignalCheckSaveSlot.mockResolvedValue(false);
+      expect(await run(over)).toMatchObject({
+        ok: true,
+        shareId: null,
+        shareUrl: null,
+        saveError:
+          "You have saved a lot of trades recently, so this one was not saved. Try again later.",
+      });
+      expect(state.inserted).toEqual([]);
+      expect(runPipeline).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("spends no slot on a trade that cannot be graded", async () => {
+    state.allowsPicks = false;
+    store({ "11": 1 }, [PICK]);
+    expect((await run({ makePublic: true })).ok).toBe(false);
+    expect(claimSignalCheckSaveSlot).not.toHaveBeenCalled();
+  });
+
+  it("neither saves nor claims when share links are switched off", async () => {
+    state.shareLinksEnabled = false;
+    expect(await run({ makePublic: true })).toMatchObject({ ok: true, shareId: null });
+    expect(claimSignalCheckSaveSlot).not.toHaveBeenCalled();
+    expect(state.inserted).toEqual([]);
+  });
+});
+
+describe("importAndAnalyze, team names that could not be read", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    store({ "11": 1, "12": 2 });
+  });
+
+  it.each(["rosters", "league_users"])("grades without names, and says so, when %s fails", async (table) => {
+    state.failTable = table;
+    expect(await run()).toMatchObject({
+      ok: true,
+      notices: [
+        "The team names could not be read just now, so the two sides are shown as Side A and Side B.",
+      ],
+    });
+    expect(state.labels).toEqual({ a: null, b: null });
+  });
+
+  it("does not save a copy with no names on it", async () => {
+    state.failTable = "rosters";
+    expect(await run({ makePublic: true })).toEqual({
+      ok: false,
+      error: "Your trades could not be read just now. Please try again.",
+    });
+    expect(claimSignalCheckSaveSlot).not.toHaveBeenCalled();
+    expect(state.inserted).toEqual([]);
   });
 });

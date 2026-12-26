@@ -1,18 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download } from "lucide-react";
-import type { SignalCheckWorkspace } from "@/app/tools/trade-calculator/signal-check-workspace";
+import type { FormatOption } from "@/app/tools/trade-calculator/league-format-selector";
 import { SleeperImportPanel } from "@/app/tools/trade-calculator/sleeper-import-panel";
+import type { PublicOffer } from "@/lib/commerce/public-offer";
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { OpenTradeBuilder } from "./open-trade-builder";
 
 type Mode = "build" | "import";
 
+export interface OpenTradeWorkspaceProps {
+  formats: FormatOption[];
+  minLength: number;
+  initialFormatSlug: string;
+  initialFormatFromHeader: boolean;
+  /** False when Sleeper imports are switched off in admin: no button, no panel. */
+  showImport: boolean;
+  signedIn: boolean;
+  initialUsername: string | null;
+  /** The Trade Review, offered above a result; null when not for sale here. */
+  reviewOffer: PublicOffer | null;
+  /** False when share links are switched off in admin: no share buttons. */
+  shareLinksEnabled?: boolean;
+}
+
 /**
- * The tool area of the trade calculator with the shared builder in it: the
- * builder and the Sleeper import, one on screen at a time. It behaves exactly
- * as SignalCheckWorkspace does, which it replaces when cockpit.oneBuilder is on.
+ * The tool area of the trade calculator: the builder and the Sleeper import,
+ * one on screen at a time.
  *
  * The builder stays mounted while the import is showing (hidden, not
  * unmounted), so a half-built trade survives a trip to Sleeper and back.
@@ -26,7 +41,8 @@ export function OpenTradeWorkspace({
   signedIn,
   initialUsername,
   reviewOffer,
-}: ComponentProps<typeof SignalCheckWorkspace>) {
+  shareLinksEnabled = true,
+}: OpenTradeWorkspaceProps) {
   const [mode, setMode] = useState<Mode>("build");
   // The import panel costs a server round trip for the league list, so it is
   // only built once someone asks for it. After that it stays mounted.
@@ -105,6 +121,8 @@ export function OpenTradeWorkspace({
           toolbarLeading={importButton}
           signedIn={signedIn}
           reviewOffer={reviewOffer}
+          shareLinksEnabled={shareLinksEnabled}
+          away={mode !== "build"}
         />
       </div>
 
@@ -120,6 +138,7 @@ export function OpenTradeWorkspace({
             initialUsername={initialUsername}
             onBack={backToBuilder}
             reviewOffer={reviewOffer}
+            shareLinksEnabled={shareLinksEnabled}
           />
         </div>
       )}

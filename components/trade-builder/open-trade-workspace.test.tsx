@@ -59,7 +59,7 @@ const OPEN = "Sleeper import open. The trade builder is hidden until you go back
 const BACK = "Back to the trade builder. Your trade is as you left it.";
 const IMPORT = "Import a trade from Sleeper";
 
-const render = (over: Partial<typeof PROPS> = {}) =>
+const render = (over: Partial<typeof PROPS> & { shareLinksEnabled?: boolean } = {}) =>
   mount(createElement(OpenTradeWorkspace, { ...PROPS, ...over }));
 
 /** The wrapper the workspace puts around the builder or the panel. */
@@ -95,8 +95,17 @@ describe("OpenTradeWorkspace", () => {
       initialFormatFromHeader: true,
       signedIn: true,
       reviewOffer: null,
+      shareLinksEnabled: true,
+      away: false,
     });
     expect(vi.mocked(useStepScroll).mock.calls.at(-1)).toEqual(["build", "top"]);
+  });
+
+  it("tells both the builder and the import when share links are off", async () => {
+    await render({ shareLinksEnabled: false });
+    await click(byRole("button", IMPORT));
+    expect(seen.builder.at(-1)).toMatchObject({ shareLinksEnabled: false });
+    expect(seen.panel.at(-1)).toMatchObject({ shareLinksEnabled: false });
   });
 
   it("has no import button when imports are off, even with the fragment", async () => {
@@ -111,6 +120,7 @@ describe("OpenTradeWorkspace", () => {
     await render();
     await click(byRole("button", IMPORT));
     expect(liveTexts()).toEqual([OPEN]);
+    expect(seen.builder.at(-1)).toMatchObject({ away: true });
     expect(builderHolder().hasAttribute("hidden")).toBe(true);
     expect(panelHolder().hasAttribute("hidden")).toBe(false);
     expect(panelHolder().getAttribute("tabindex")).toBe("-1");
@@ -124,6 +134,7 @@ describe("OpenTradeWorkspace", () => {
 
     await click(byRole("button", "Back"));
     expect(liveTexts()).toEqual([BACK]);
+    expect(seen.builder.at(-1)).toMatchObject({ away: false });
     expect(builderHolder().hasAttribute("hidden")).toBe(false);
     expect(panelHolder().hasAttribute("hidden")).toBe(true);
     expect(active()).toBe(byRole("button", IMPORT));

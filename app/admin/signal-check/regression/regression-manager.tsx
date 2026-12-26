@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Trash2, Plus, Pencil, Play } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { answerOr, LOST_CHECK, LOST_CREATE, LOST_SAVE } from "@/lib/lost-connection";
 import {
   upsertRegressionCase,
   deleteRegressionCase,
@@ -30,8 +31,12 @@ export interface RulesetChoice {
   isActive: boolean;
 }
 
-function emptyCase(): RegressionCaseView {
+/** `opened` is made when the form is opened and kept through typing. */
+type CaseForm = RegressionCaseView & { opened: symbol };
+
+function emptyCase(): CaseForm {
   return {
+    opened: Symbol(),
     id: "",
     label: "",
     formatSlug: "",
@@ -50,6 +55,12 @@ const inputCls =
   "ss-field mt-1 w-full";
 const labelCls = "block text-xs font-medium text-ink-subtle";
 
+/** A run only reads, so it is safe to press again. */
+const LOST_RUN = {
+  ok: false as const,
+  error: "The answer did not arrive. Check your connection and run it again.",
+};
+
 export function RegressionManager({
   cases,
   rulesets,
@@ -59,7 +70,10 @@ export function RegressionManager({
 }) {
   const [isPending, startTransition] = useTransition();
   const [status, setStatus] = useState("");
-  const [form, setForm] = useState<RegressionCaseView | null>(null);
+  const [form, setForm] = useState<CaseForm | null>(null);
+  /** The form on screen now, read when a save answers. */
+  const formNow = useRef(form);
+  formNow.current = form;
   const [deleteTarget, setDeleteTarget] = useState<RegressionCaseView | null>(null);
   const [runAgainst, setRunAgainst] = useState("active");
   const [results, setResults] = useState<RegressionCaseResult[] | null>(null);
@@ -70,20 +84,40 @@ export function RegressionManager({
   function save() {
     if (!form) return;
     setStatus("");
+    const sent = form;
     startTransition(async () => {
-      const res = await upsertRegressionCase({
-        id: form.id || undefined,
-        label: form.label,
-        inputJson: form.inputJson,
-        expectedVerdict: form.expectedVerdict,
-        expectedMarginMin: form.expectedMarginMin,
-        expectedMarginMax: form.expectedMarginMax,
-        expectedTradeShape: form.expectedTradeShape,
-        expectedConfidence: form.expectedConfidence,
-        adminNotes: form.adminNotes,
-      });
-      setStatus(res.ok ? "Saved." : `Failed: ${res.error}`);
-      if (res.ok) setForm(null);
+      const res = await answerOr(
+        () =>
+          upsertRegressionCase({
+            id: form.id || undefined,
+            label: form.label,
+            inputJson: form.inputJson,
+            expectedVerdict: form.expectedVerdict,
+            expectedMarginMin: form.expectedMarginMin,
+            expectedMarginMax: form.expectedMarginMax,
+            expectedTradeShape: form.expectedTradeShape,
+            expectedConfidence: form.expectedConfidence,
+            adminNotes: form.adminNotes,
+          }),
+        form.id ? LOST_SAVE : LOST_CREATE,
+      );
+      if (!res.ok) {
+        setStatus(`Failed: ${res.error}`);
+        return;
+      }
+      // Only the form that was sent closes: one opened or typed in while the
+      // save ran is a new object and stays.
+      const now = formNow.current;
+      if (now === sent) setForm(null);
+      if (now === sent || now?.opened !== sent.opened) {
+        setStatus("Saved.");
+        return;
+      }
+      // Typed in during the save. The form takes the new row's id, so the next
+      // press updates that row and never adds a second one.
+      const { id } = res;
+      if (id) setForm((f) => (f?.opened === sent.opened ? { ...f, id } : f));
+      setStatus("Saved. Your later changes are not saved yet.");
     });
   }
 
@@ -91,7 +125,10 @@ export function RegressionManager({
     setStatus("");
     setResults(null);
     startTransition(async () => {
-      const res = await runRegression(runAgainst === "active" ? undefined : runAgainst);
+      const res = await answerOr(
+        () => runRegression(runAgainst === "active" ? undefined : runAgainst),
+        LOST_RUN,
+      );
       if (res.ok) {
         setResults(res.results);
         const failed = res.results.filter((r) => !r.ok).length;
@@ -204,7 +241,7 @@ export function RegressionManager({
                 <span className="flex shrink-0 gap-1">
                   <button
                     type="button"
-                    onClick={() => setForm({ ...c })}
+                    onClick={() => setForm({ ...c, opened: Symbol() })}
                     aria-label={`Edit case ${c.label}`}
                     className="flex h-11 w-11 items-center justify-center border border-line text-ink-muted hover:bg-wash hover:text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
                   >
@@ -318,7 +355,7 @@ export function RegressionManager({
             setDeleteTarget(null);
             setStatus("");
             startTransition(async () => {
-              const res = await deleteRegressionCase(id);
+              const res = await answerOr(() => deleteRegressionCase(id), LOST_CHECK);
               setStatus(res.ok ? "Case deleted." : `Failed: ${res.error}`);
             });
           }}

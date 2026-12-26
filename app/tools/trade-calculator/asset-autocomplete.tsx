@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Plus, Info } from "lucide-react";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
+import { PLAYER_SEARCH_FAILED } from "@/lib/player-search-messages";
 
 const FETCH_HEADERS = { "x-requested-with": "ff-beacon" } as const;
 
@@ -71,6 +72,8 @@ export function AssetAutocomplete({
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  // Set when the search did not answer, which is not the same as no matches.
+  const [failed, setFailed] = useState(false);
   // No option is active until the reader presses Down (lib/keyboard-navigation).
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -97,13 +100,18 @@ export function AssetAutocomplete({
         const res = await fetch(`/api/signal-check/search?${params.toString()}`, {
           headers: FETCH_HEADERS,
         });
+        if (!res.ok) throw new Error(`search answered ${res.status}`);
         const data = (await res.json()) as { results?: SearchResult[] };
         if (!canceled) {
+          setFailed(false);
           setResults(data.results ?? []);
           setActiveIdx(NO_ACTIVE_OPTION);
         }
       } catch {
-        if (!canceled) setResults([]);
+        if (!canceled) {
+          setFailed(true);
+          setResults([]);
+        }
       } finally {
         if (!canceled) setLoading(false);
       }
@@ -160,9 +168,11 @@ export function AssetAutocomplete({
     ? ""
     : loading
       ? "Searching"
-      : results.length === 0
-        ? `No matches for ${trimmed}`
-        : `${results.length} ${results.length === 1 ? "result" : "results"}`;
+      : failed
+        ? PLAYER_SEARCH_FAILED
+        : results.length === 0
+          ? `No matches for ${trimmed}`
+          : `${results.length} ${results.length === 1 ? "result" : "results"}`;
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -217,7 +227,13 @@ export function AssetAutocomplete({
         // The sighted twin of the live status line above. Plain text, outside
         // any listbox; the status line is what a screen reader hears.
         <div className="ss-form-box absolute left-0 right-0 z-30 mt-1 !p-3 text-sm text-ink-subtle">
-          {loading ? "Searching..." : <>No matches for &quot;{trimmed}&quot;.</>}
+          {loading ? (
+            "Searching..."
+          ) : failed ? (
+            PLAYER_SEARCH_FAILED
+          ) : (
+            <>No matches for &quot;{trimmed}&quot;.</>
+          )}
         </div>
       )}
 

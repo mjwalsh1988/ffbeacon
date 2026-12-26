@@ -21,6 +21,8 @@ export interface SideGroupProps {
   marker?: ReactNode;
   /** Which half this is. The second one carries the dividing rule. */
   placement: "first" | "second";
+  /** The width the pair goes side by side at. Match it on the container. */
+  splitAt?: "md" | "lg";
   /** Such as "2 assets". */
   count?: string;
   /** What fills the side: a search box, a team select, a team name. */
@@ -42,11 +44,24 @@ export interface SideGroupProps {
   footer?: ReactNode;
 }
 
+/** Written out in full, because Tailwind only sees whole class names. */
+const SPLIT_CLASS = {
+  md: {
+    first: "md:pr-6 lg:pr-8",
+    second: "border-t border-line-soft md:border-l md:border-t-0 md:pl-6 lg:pl-8",
+  },
+  lg: {
+    first: "lg:pr-8",
+    second: "border-t border-line-soft lg:border-l lg:border-t-0 lg:pl-8",
+  },
+} as const;
+
 /**
  * One side of a trade: a real section with a real heading, so the two halves
  * are two places a screen reader user can jump between.
  *
- * Put the pair in a `flex flex-col lg:flex-row` container.
+ * Put the pair in a `flex flex-col lg:flex-row` container, or
+ * `md:flex-row` with `splitAt="md"`.
  */
 export function SideGroup({
   headingId,
@@ -54,6 +69,7 @@ export function SideGroup({
   tone,
   marker,
   placement,
+  splitAt = "lg",
   count,
   controls,
   listLabel,
@@ -66,11 +82,7 @@ export function SideGroup({
   return (
     <section
       aria-labelledby={headingId}
-      className={`min-w-0 flex-1 py-6 ${
-        placement === "second"
-          ? "border-t border-line-soft lg:border-l lg:border-t-0 lg:pl-8"
-          : "lg:pr-8"
-      }`}
+      className={`min-w-0 flex-1 py-6 ${SPLIT_CLASS[splitAt][placement]}`}
     >
       <div className="flex items-baseline justify-between gap-2">
         <h3
