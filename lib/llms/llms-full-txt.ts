@@ -68,8 +68,8 @@ export const ARTICLE_INDEX_LIMIT = 150;
 
 export function buildLlmsFullTxt(
   data: LlmsData,
-  /** The ranking board limits in words. Null while every account has the same limit. */
-  { boardCost = null }: { boardCost?: string | null } = {},
+  /** What the premium features cost today, in words. Null when it could not be read. */
+  { membershipCost = null }: { membershipCost?: string | null } = {},
 ): string {
   const u = (path: string) => `${SITE.url}${path}`;
   const out: string[] = [];
@@ -94,7 +94,7 @@ export function buildLlmsFullTxt(
   /* ---------------------------------------------------------------- */
   h2("What FF Beacon is");
   source("/about");
-  p(...SITE_CONTEXT, ...(boardCost ? [boardCost] : []));
+  p(...SITE_CONTEXT, ...(membershipCost ? [membershipCost] : []));
   p(
     "The site exists to close two gaps at once. The first is jargon: fantasy football metrics get used as though everyone already knows them, so FF Beacon defines the metric in the same view where it is used and shows the arithmetic instead of asking a reader to trust it. The second is accessibility: most fantasy tools trap their numbers in unlabeled charts and mouse-only filters, so every screen here is written as semantic HTML first and driven with a keyboard and a screen reader before it ships.",
   );
@@ -109,7 +109,7 @@ export function buildLlmsFullTxt(
   h2("Tools");
   source("/tools");
   p(
-    "Every tool listed here is free. The Game Plan, which is reached from inside a synced league, belongs to Beacon Plus. The On The Clock draft helper and Manager Pulse need a free account. Each has its own page, and each respects the reader's chosen value source and league format unless it is inside a synced league, where the league's own scoring settings take over.",
+    "Every tool listed here is free to use. The Game Plan is a page inside a synced league and is not in this list. The On The Clock draft helper, Manager Pulse and the Free Agent Finder need a free account. Each has its own page, and each respects the reader's chosen value source and league format unless it is inside a synced league, where the league's own scoring settings take over.",
   );
   for (const tool of TOOL_CATALOG) {
     h3(tool.title);

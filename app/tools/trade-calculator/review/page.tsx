@@ -78,7 +78,7 @@ export default async function TradeReviewPage({
 
         {!product || availability.reason === "closed" ? (
           <Panel eyebrow="Trade Review" title="Reviews are not on sale right now">
-            <p className="text-sm leading-relaxed text-ink-muted">Check back shortly. Signal Check stays free.</p>
+            <p className="text-sm leading-relaxed text-ink-muted">Check back shortly. Signal Check is free to use.</p>
           </Panel>
         ) : availability.reason === "fully_booked" ? (
           <div className="mt-6 space-y-6">
@@ -123,7 +123,7 @@ export default async function TradeReviewPage({
                   Order a Trade Review
                 </h2>
                 <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink">
-                  Written by hand, about the exact trade below. Signal Check stays free; the review is a person&apos;s
+                  Written by hand, about the exact trade below. Signal Check is free to use; the review is a person&apos;s
                   read on top of it.
                 </p>
               </header>

@@ -16,9 +16,9 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getMembershipAccess } from "./access";
 import { boardCostSentence, boardLimitsDiffer, gamePlanCostSentence } from "./copy";
 import type { MembershipSettings } from "./default-settings";
-import { featureState, programStart } from "./features";
+import { featureState, isFeaturePremium, programStart } from "./features";
 import { effectiveEnd } from "./periods";
-import { loadMembershipSettings } from "./settings";
+import { loadMembershipSettings, loadMembershipSettingsStrict } from "./settings";
 import { loadPeriods } from "./store";
 import type { FeatureKey } from "./types";
 
@@ -50,8 +50,11 @@ const boardCost = (settings: MembershipSettings, now: Date) =>
   boardCostSentence(featureState(settings, "ranking-boards", now), startDateOf(settings), settings.rankingBoards);
 
 /** What the premium features cost today, in sentences that follow the settings. */
-export async function loadMembershipCost(now: Date = new Date()): Promise<string> {
-  const settings = await loadMembershipSettings(createAdminClient());
+export async function loadMembershipCost(
+  now: Date = new Date(),
+  load = loadMembershipSettings,
+): Promise<string> {
+  const settings = await load(createAdminClient());
   return [
     gamePlanCostSentence(featureState(settings, "game-plan", now), startDateOf(settings)),
     boardCost(settings, now),
@@ -59,6 +62,10 @@ export async function loadMembershipCost(now: Date = new Date()): Promise<string
     .filter(Boolean)
     .join(" ");
 }
+
+/** The same, or null when the settings cannot be read. For files that are cached for an hour. */
+export const loadMembershipCostOrNull = (): Promise<string | null> =>
+  loadMembershipCost(new Date(), loadMembershipSettingsStrict).catch(() => null);
 
 /** The ranking board limits in one or two sentences, or null while everyone has the same. */
 export async function loadBoardCost(now: Date = new Date()): Promise<string | null> {
@@ -135,14 +142,16 @@ export async function loadMonthlyCents(): Promise<number | null> {
   }
 }
 
-/** What the home page strip needs, or null to keep the free strip. */
-export async function loadHomeAd(): Promise<{
+export interface HomeAd {
   variant: "before" | "after";
   startDate: string;
   monthlyCents: number;
   reviewCents: number | null;
   boardLimit: number | null;
-} | null> {
+}
+
+/** What the home page offer needs, or null when it cannot be shown. */
+export async function loadHomeAd(): Promise<HomeAd | null> {
   const adWindow = await loadAdWindow();
   if (!adWindow) return null;
   // Only the "after" strip prints a price, so only it reads one.
@@ -159,6 +168,22 @@ export async function loadHomeAd(): Promise<{
     reviewCents: review?.price_cents ?? null,
     boardLimit,
   };
+}
+
+/**
+ * What the home page shows about the Game Plan: the Beacon Plus offer, the free
+ * strip, or nothing. The free strip says "Free with an account", so it is shown
+ * only while that is known to be true.
+ */
+export async function loadHomeStrip(now: Date = new Date()): Promise<HomeAd | "free" | null> {
+  const ad = await loadHomeAd();
+  if (ad) return ad;
+  try {
+    const settings = await loadMembershipSettings(createAdminClient());
+    return isFeaturePremium(settings, "game-plan", now) ? null : "free";
+  } catch {
+    return null;
+  }
 }
 
 /**

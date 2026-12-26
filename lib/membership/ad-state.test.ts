@@ -5,12 +5,16 @@ import { DEFAULT_MEMBERSHIP_SETTINGS } from "./default-settings";
 import { fakeDb } from "./test-db";
 
 const load = vi.fn();
+const strict = vi.fn();
 const h = vi.hoisted(() => ({
   db: null as unknown as ReturnType<typeof import("./test-db").fakeDb>,
   access: {} as Record<string, unknown>,
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("./settings", () => ({ loadMembershipSettings: () => load() }));
+vi.mock("./settings", () => ({
+  loadMembershipSettings: () => load(),
+  loadMembershipSettingsStrict: () => strict(),
+}));
 vi.mock("./access", () => ({ getMembershipAccess: async () => h.access }));
 vi.mock("@/lib/commerce/offer", () => ({
   loadOfferState: async () => ({ products: [], settings: {}, availability: { open: false, reason: "closed" } }),
@@ -20,7 +24,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => h.db.client,
 }));
 
-import { loadAdReader, loadAdWindow, loadBoardBenefit, loadHomeAd, loadMembershipCost } from "./ad-state";
+import { loadAdReader, loadAdWindow, loadBoardBenefit, loadHomeAd, loadHomeStrip, loadMembershipCost, loadMembershipCostOrNull } from "./ad-state";
 
 const settings = (sales: boolean, premium = true, programStartsOn = "2027-02-01", boards = false) => ({
   ...structuredClone(DEFAULT_MEMBERSHIP_SETTINGS),
@@ -76,6 +80,14 @@ describe("loadMembershipCost", () => {
     );
     load.mockResolvedValue(settings(true, false));
     expect(await loadMembershipCost(AFTER)).toBe("The Game Plan is free with an account.");
+  });
+
+  it("has a strict form that is null when the settings cannot be read", async () => {
+    load.mockResolvedValue(settings(true, true, "2020-01-01"));
+    strict.mockRejectedValueOnce(new Error("down"));
+    expect(await loadMembershipCostOrNull()).toBeNull();
+    strict.mockResolvedValueOnce(settings(true, false));
+    expect(await loadMembershipCostOrNull()).toBe("The Game Plan is free with an account.");
   });
 });
 
@@ -133,6 +145,30 @@ describe("loadHomeAd", () => {
     h.db.failNext("products", "select");
     expect(await loadHomeAd()).toBeNull();
     expect(await loadHomeAd()).toMatchObject({ monthlyCents: 799 });
+  });
+});
+
+describe("loadHomeStrip", () => {
+  it("is the offer while Beacon Plus is on sale", async () => {
+    load.mockResolvedValue(settings(true, true, "2020-01-01"));
+    expect(await loadHomeStrip()).toMatchObject({ variant: "after" });
+  });
+
+  it("is the free strip only while the Game Plan is free", async () => {
+    load.mockResolvedValue(settings(true, false, "2020-01-01"));
+    expect(await loadHomeStrip()).toBe("free");
+    load.mockResolvedValue(settings(false, true, "2099-01-01"));
+    expect(await loadHomeStrip()).toBe("free");
+  });
+
+  it("is nothing when the Game Plan is premium and cannot be offered, or the settings cannot be read", async () => {
+    load.mockResolvedValue(settings(false, true, "2020-01-01"));
+    expect(await loadHomeStrip()).toBeNull();
+    load.mockResolvedValue(settings(true, true, "2020-01-01"));
+    h.db.failNext("products", "select");
+    expect(await loadHomeStrip()).toBeNull();
+    load.mockRejectedValue(new Error("down"));
+    expect(await loadHomeStrip()).toBeNull();
   });
 });
 

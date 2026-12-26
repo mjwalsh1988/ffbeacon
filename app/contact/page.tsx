@@ -172,7 +172,7 @@ const answers = (membershipCost: string): Answer[] => [
   {
     question: "Do I need an account?",
     answer:
-      "Not for most of it. You can read the rankings, grade a trade and open a Sleeper league without signing in. A free account opens live draft help, Manager Pulse and the league analysis pages, and saves your Sleeper username, ranking boards and game scores.",
+      "Not for most of it. You can read the rankings, grade a trade and open a Sleeper league without signing in. A free account opens live draft help, Manager Pulse, the Free Agent Finder and the league analysis pages, and saves your Sleeper username, ranking boards and game scores.",
   },
   {
     question: "How do I delete my account or my data?",

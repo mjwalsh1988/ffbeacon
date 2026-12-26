@@ -76,7 +76,7 @@ export function buildFaabFaq(market: MarketFacts | null): FaqAccordionItem[] {
     {
       question: "Is the FAAB calculator free?",
       answer:
-        "Yes, and it stays that way. No account is needed. Signing in only saves your Sleeper username so the league loads by itself next time.",
+        "Yes. No account is needed. Signing in only saves your Sleeper username so the league loads by itself next time.",
     },
     {
       question: "Can you bid $0 in FAAB?",

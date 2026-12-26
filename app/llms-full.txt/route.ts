@@ -1,6 +1,6 @@
 import { ARTICLE_INDEX_LIMIT, buildLlmsFullTxt } from "@/lib/llms/llms-full-txt";
 import { loadLlmsData } from "@/lib/llms/data";
-import { loadBoardCost } from "@/lib/membership/ad-state";
+import { loadMembershipCostOrNull } from "@/lib/membership/ad-state";
 
 /**
  * /llms-full.txt, the companion to /llms.txt.
@@ -24,12 +24,12 @@ import { loadBoardCost } from "@/lib/membership/ad-state";
 export const revalidate = 3600;
 
 export async function GET() {
-  const [data, boardCost] = await Promise.all([
+  const [data, membershipCost] = await Promise.all([
     loadLlmsData(ARTICLE_INDEX_LIMIT),
-    loadBoardCost().catch(() => null),
+    loadMembershipCostOrNull(),
   ]);
 
-  return new Response(buildLlmsFullTxt(data, { boardCost }), {
+  return new Response(buildLlmsFullTxt(data, { membershipCost }), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",

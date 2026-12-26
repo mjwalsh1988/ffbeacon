@@ -266,7 +266,7 @@ export default async function AboutPage() {
         <Panel
           eyebrow="The product"
           title="What you can do here"
-          helper="Most of it is free, and most works with no account. Some league pages, live draft help and Manager Pulse need a free one."
+          helper="Most of it is free, and most works with no account. Some league pages, live draft help, Manager Pulse and the Free Agent Finder need a free one."
         >
           <div className="grid gap-0">
             <LinkTile
@@ -436,8 +436,8 @@ export default async function AboutPage() {
             below. */}
         <Panel
           eyebrow="Support"
-          title="Mostly free, funded by one person"
-          helper="One person builds it and pays for it. There is no company behind it."
+          title="Free tools, optional upgrades"
+          helper="One person builds FF Beacon and pays for it. There is no company behind it."
         >
           <div className="space-y-4 text-[18px] leading-[1.6] text-ink-muted">
             <p>

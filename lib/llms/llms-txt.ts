@@ -80,10 +80,13 @@ export function buildLlmsTxt(
   {
     membershipsOnSale = false,
     boardCost = null,
+    membershipCost = null,
   }: {
     membershipsOnSale?: boolean;
     /** The ranking board limits in words. Null while every account has the same limit. */
     boardCost?: string | null;
+    /** What the premium features cost today, in words. Null when it could not be read. */
+    membershipCost?: string | null;
   } = {},
 ): string {
   const u = (path: string) => `${SITE.url}${path}`;
@@ -98,7 +101,7 @@ export function buildLlmsTxt(
   out.push(`# ${SITE.name}`, "");
   out.push(`> ${SITE_SUMMARY}`, "");
   for (const paragraph of SITE_CONTEXT) out.push(paragraph, "");
-  if (boardCost) out.push(boardCost, "");
+  if (membershipCost) out.push(membershipCost, "");
 
   // Free-form notes, which the llms.txt shape allows between the blockquote and
   // the first H2. They sit HERE rather than at the end because `## Optional` has

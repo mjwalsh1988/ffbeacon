@@ -44,7 +44,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineBottom: "the fantasy noise",
     subhead:
       "Rankings, trade grades, draft help, and league tools. Most of it is free, and it is built to work by ear as well as by eye.",
-    facts: ["Mostly free", "Most need no signup", "Screen reader ready"],
+    facts: ["Free tools", "Most need no signup", "Screen reader ready"],
     path: "/",
     badge: "Start here",
   },
@@ -54,7 +54,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineBottom: "can actually use it",
     subhead:
       "A fantasy football site where the screen reader is not an afterthought. Every number on the page is a number you can hear.",
-    facts: ["Accessibility first", "Mostly free", "Independent"],
+    facts: ["Accessibility first", "Free tools", "Independent"],
     path: "/about",
     badge: "Our story",
   },
@@ -370,7 +370,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
   },
   donate: {
     eyebrow: "Support FF Beacon",
-    headlineTop: "Mostly free,",
+    headlineTop: "Free tools,",
     headlineBottom: "paid for by one person",
     subhead:
       "FF Beacon runs on a personal card. If the tools have been useful, you can put something back.",

@@ -14,6 +14,10 @@ const CLAIMS = [
   /was already free, and it stays/i,
   /rest of the site is free/i,
   /Every one of these is free/i,
+  /no paywall/i,
+  /no premium tier/i,
+  /no locked (features|tier)/i,
+  /Yes, and it stays that way/i,
   /no plan on this (\* )?site that costs money/i,
 ];
 

@@ -4,9 +4,8 @@ import { headers } from "next/headers";
 import { pageShareMetadata } from "@/lib/page-og";
 import Link from "next/link";
 import { MemberHeroCta } from "@/components/member-hero-cta";
-import { BlueprintFeatureStrip } from "@/components/blueprint-feature-strip";
-import { PlusHomeOffer } from "@/components/membership/plus-home-offer";
-import { loadHomeAd } from "@/lib/membership/ad-state";
+import { HomeGamePlanStrip } from "@/components/membership/home-game-plan-strip";
+import { loadHomeStrip } from "@/lib/membership/ad-state";
 import { isDiscordMember } from "@/lib/discord-membership";
 import {
   getDiscordGuildStats,
@@ -24,6 +23,7 @@ import { DiscordGlyph } from "@/components/discord-glyph";
 import { AuthorPortrait } from "@/components/author-portrait";
 import {
   Workflow,
+  Wrench,
   Calculator,
   ListChecks,
   Scale,
@@ -39,7 +39,6 @@ import {
   Layers,
   Hourglass,
   BookOpen,
-  Unlock,
   Users,
   BarChart3,
   Users2,
@@ -277,12 +276,13 @@ export default async function HomePage() {
     }
   }
 
-  // Beacon Plus replaces the free Game Plan strip only once it is on sale and
-  // premium. It reads memoized settings and prices, never the reader, and runs
-  // beside the content read so the ad adds no wait of its own.
-  const [{ latestBrief, relays, formats, sources }, plusAd] = await Promise.all([
+  // The Beacon Plus offer, the free Game Plan strip, or nothing: once the Game
+  // Plan is premium the free strip would be untrue. It reads memoized settings
+  // and prices, never the reader, and runs beside the content read so the ad adds
+  // no wait of its own.
+  const [{ latestBrief, relays, formats, sources }, gamePlanStrip] = await Promise.all([
     content,
-    layout.homepage.blueprintStrip.enabled ? loadHomeAd() : null,
+    layout.homepage.blueprintStrip.enabled ? loadHomeStrip() : null,
   ]);
 
   // Started here, not awaited: Hero and CtaSection each read this same promise
@@ -293,12 +293,10 @@ export default async function HomePage() {
   return (
     <main id="main">
       <Hero memberContext={memberContext} hasAuthCookie={hasAuthCookie} />
-      {layout.homepage.blueprintStrip.enabled &&
-        (plusAd ? (
-          <PlusHomeOffer {...plusAd} />
-        ) : (
-          <BlueprintFeatureStrip eyebrow={<SectionEyebrow>New in League Pulse</SectionEyebrow>} />
-        ))}
+      <HomeGamePlanStrip
+        strip={gamePlanStrip}
+        eyebrow={<SectionEyebrow>New in League Pulse</SectionEyebrow>}
+      />
       <ToolsSection cards={layout.homepage.cards} />
       <GamesSection />
       <GuidesSection />
@@ -315,7 +313,7 @@ export default async function HomePage() {
 type HeroFeature = { icon: LucideIcon; label: string };
 
 const HERO_FEATURES: HeroFeature[] = [
-  { icon: Unlock, label: "Free tools and rankings" },
+  { icon: Wrench, label: "Free tools, optional upgrades" },
   { icon: Users, label: "Real community help" },
   { icon: BarChart3, label: "League-specific insights" },
 ];
