@@ -187,7 +187,7 @@ export function ProjectionReportPanel({
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             {bestWeek && report.byWeek.length > 1
-              ? `Week ${bestWeek.week} was the kindest to the projection so far, at ${percent(bestWeek.beatRate)}.`
+              ? `Players beat their projection most often in week ${bestWeek.week}, at ${percent(bestWeek.beatRate)}.`
               : "One bar for each week played."}
           </p>
           <ol role="list" className="mt-4 flex items-end gap-2">

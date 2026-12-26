@@ -42,23 +42,31 @@ const ORDINALS: Record<number, string> = {
   5: "5th",
 };
 
+/**
+ * Either a league card, which carries the ids its share buttons need, or an
+ * anonymous one for a public page: no share buttons, no league links, and no
+ * league or transaction id anywhere in the markup. The share picture names both
+ * managers and needs only the transaction id to open.
+ */
+type CardIdentity =
+  | { sleeperLeagueId: string; sleeperTransactionId: string; anonymousId?: never }
+  | { anonymousId: string; sleeperLeagueId?: never; sleeperTransactionId?: never };
+
 export function SignalCheckTradeCard({
   view,
   assetMeta,
   sleeperLeagueId,
   sleeperTransactionId,
+  anonymousId,
   week,
   createdAtSleeper,
   status,
   sourceSlug = null,
   startup = null,
   pickOutcomes,
-  noOutcomeLinks = false,
-}: {
+}: CardIdentity & {
   view: BuilderView;
   assetMeta: Record<SideKey, LeagueTradeAssetMeta[]>;
-  sleeperLeagueId: string;
-  sleeperTransactionId: string;
   week: number | null;
   createdAtSleeper: string | null;
   status: string | null;
@@ -69,9 +77,10 @@ export function SignalCheckTradeCard({
   startup?: LeagueTradeStartupInfo | null;
   /** What this trade's used picks became (lib/pick-outcomes.ts). */
   pickOutcomes?: TradePickOutcomes;
-  /** The public player page shows used picks without links to the league. */
-  noOutcomeLinks?: boolean;
 }) {
+  const anonymous = anonymousId !== undefined;
+  /** Prefix for element ids, unique on the page. */
+  const idKey = anonymousId ?? sleeperTransactionId;
   const outcomeFor = (m: LeagueTradeAssetMeta | undefined) =>
     m?.kind === "pick" && m.season != null && m.round != null && m.originalRosterId != null
       ? pickOutcomes?.get(
@@ -94,8 +103,8 @@ export function SignalCheckTradeCard({
   }`;
   const isStartup = startup !== null;
 
-  const headingId = `tx-${sleeperTransactionId}-card-heading`;
-  const noteId = `tx-${sleeperTransactionId}-startup-note`;
+  const headingId = `tx-${idKey}-card-heading`;
+  const noteId = `tx-${idKey}-startup-note`;
 
   return (
     <article
@@ -129,19 +138,23 @@ export function SignalCheckTradeCard({
                 {formatDateLabel(createdAtSleeper)}
               </time>
             )}
-            <CopyLinkButton
-              href={`${leaguePath(sleeperLeagueId, "/transactions")}#tx-${sleeperTransactionId}`}
-              ariaLabel="Copy link to this trade"
-              size="xs"
-            />
-            <CopyLinkButton
-              href={tradeImageHref}
-              prewarmHref={tradeImageHref}
-              icon="image"
-              noun="Image link"
-              ariaLabel="Copy shareable image link for this trade"
-              size="xs"
-            />
+            {sleeperTransactionId !== undefined && (
+              <>
+                <CopyLinkButton
+                  href={`${leaguePath(sleeperLeagueId!, "/transactions")}#tx-${sleeperTransactionId}`}
+                  ariaLabel="Copy link to this trade"
+                  size="xs"
+                />
+                <CopyLinkButton
+                  href={tradeImageHref}
+                  prewarmHref={tradeImageHref}
+                  icon="image"
+                  noun="Image link"
+                  ariaLabel="Copy shareable image link for this trade"
+                  size="xs"
+                />
+              </>
+            )}
           </div>
         </div>
         {(week != null || (!isComplete && status) || isStartup) && (
@@ -226,12 +239,12 @@ export function SignalCheckTradeCard({
             return (
               <section
                 key={s.side}
-                aria-labelledby={`tx-${sleeperTransactionId}-side-${s.side}`}
+                aria-labelledby={`tx-${idKey}-side-${s.side}`}
                 className="border-t border-line-soft pt-3"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <h4
-                    id={`tx-${sleeperTransactionId}-side-${s.side}`}
+                    id={`tx-${idKey}-side-${s.side}`}
                     className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink"
                   >
                     <span className="truncate">{sideLabel(view, s.side)}</span>
@@ -309,7 +322,7 @@ export function SignalCheckTradeCard({
                         )}
                         {outcome && (
                           <div className="w-full pl-11">
-                            <PickOutcomeBlock outcome={outcome} noLinks={noOutcomeLinks} />
+                            <PickOutcomeBlock outcome={outcome} noLinks={anonymous} />
                           </div>
                         )}
                       </li>

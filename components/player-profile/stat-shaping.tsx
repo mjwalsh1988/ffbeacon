@@ -240,9 +240,12 @@ function fmt(v: number): string {
 }
 
 /** Position-specific stat columns, matching the prior profile layout. Each
- *  column carries the comparable stat(s) behind its projection differential. */
+ *  column carries the comparable stat(s) behind its projection differential.
+ *  K / DEF get no component columns: we hold no kicking or defense stats for
+ *  them, and rushing or receiving columns would be rows of zeros. */
 export function statColumns(position: string): NamedStatCol[] {
   const p = (position || "").toUpperCase();
+  if (p === "K" || p === "DEF") return [];
   if (p === "QB")
     return [
       {
@@ -288,6 +291,7 @@ export function statColumns(position: string): NamedStatCol[] {
  */
 export function comparisonStats(position: string): StatMetric[] {
   const p = (position || "").toUpperCase();
+  if (p === "K" || p === "DEF") return [];
   if (p === "QB")
     return [
       metric("pass_cmp"),

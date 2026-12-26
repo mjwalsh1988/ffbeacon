@@ -159,8 +159,8 @@ export function loadLatestArticleCached(playerId: string) {
  * Cached per (sleeperId, limit) so the Overview's short list and the Trades tab's
  * long list are separate entries rather than one evicting the other. Reads only
  * public, RLS-public tables, so the cookie-less anon client is enough; the Signal
- * Check grading layered on top in the Trades tab still runs per request against
- * service-role config and is deliberately NOT cached here.
+ * Check grading layered on top in the Trades tab reads service-role config and
+ * has its own short cache in lib/player-trade-grades.ts.
  *
  * TTL only, no tag revalidation: trades arrive through lib/league-pulse.ts, which
  * runs inside a page render, and revalidateTag() cannot be called from there.

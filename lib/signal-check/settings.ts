@@ -195,17 +195,31 @@ function buildSettings(map: Map<string, RawValue>): SignalCheckSettings {
   };
 }
 
+export interface SettingsReadOptions {
+  /**
+   * Throw when a read fails. Without it a failed read answers with the defaults
+   * or no rules, which a caller must never store as a grade.
+   */
+  throwOnReadError?: boolean;
+}
+
 /**
  * Same rows for every caller, admin-edited only: safe to memoise across
- * requests for a minute. See lib/memo-ttl.ts.
+ * requests for a minute. See lib/memo-ttl.ts. A failed read is not kept: it
+ * throws inside the memo, so the next call reads again.
  */
-export async function loadSignalCheckSettings(supabase: Client): Promise<SignalCheckSettings> {
+export async function loadSignalCheckSettings(
+  supabase: Client,
+  options?: SettingsReadOptions,
+): Promise<SignalCheckSettings> {
   return memoTtl("settings:signal_check", 60_000, async () => {
     const { data, error } = await supabase
       .from("beacon_settings")
       .select("key, value")
       .like("category", "signal_check%");
-    if (error || !data) return { ...DEFAULT_SETTINGS };
+    if (error || !data) {
+      throw new Error(`signal check settings read failed: ${error?.message ?? "no data"}`);
+    }
     const map = new Map<string, RawValue>();
     for (const row of data) {
       const v = row.value as unknown;
@@ -214,6 +228,9 @@ export async function loadSignalCheckSettings(supabase: Client): Promise<SignalC
       }
     }
     return buildSettings(map);
+  }).catch((err: unknown) => {
+    if (options?.throwOnReadError) throw err;
+    return { ...DEFAULT_SETTINGS };
   });
 }
 
@@ -226,14 +243,18 @@ async function loadRulesFor(
   supabase: Client,
   rulesetId: string,
   version: number,
+  options?: SettingsReadOptions,
 ): Promise<ParsedRule[]> {
-  const { data: rows } = await supabase
+  const { data: rows, error } = await supabase
     .from("signal_check_rules")
     .select(
       "id, scope, phase, sort_order, condition, action, stackable, stack_group, max_adjustment, admin_label, public_explanation_template, enabled",
     )
     .eq("ruleset_id", rulesetId)
     .order("sort_order", { ascending: true });
+  if (error && options?.throwOnReadError) {
+    throw new Error(`signal check rules read failed: ${error.message}`);
+  }
 
   const rules: ParsedRule[] = [];
   for (const row of rows ?? []) {
@@ -267,14 +288,23 @@ async function loadRulesFor(
  * validated. Corrupt rows are skipped (logged) rather than failing the whole
  * analysis. Returns an empty ruleset when none is active.
  */
-export async function loadActiveRuleset(supabase: Client): Promise<ActiveRuleset> {
-  const { data: ruleset } = await supabase
+export async function loadActiveRuleset(
+  supabase: Client,
+  options?: SettingsReadOptions,
+): Promise<ActiveRuleset> {
+  const { data: ruleset, error } = await supabase
     .from("signal_check_rulesets")
     .select("id, version")
     .eq("is_active", true)
     .maybeSingle();
+  if (error && options?.throwOnReadError) {
+    throw new Error(`signal check ruleset read failed: ${error.message}`);
+  }
   if (!ruleset) return { version: null, rules: [] };
-  return { version: ruleset.version, rules: await loadRulesFor(supabase, ruleset.id, ruleset.version) };
+  return {
+    version: ruleset.version,
+    rules: await loadRulesFor(supabase, ruleset.id, ruleset.version, options),
+  };
 }
 
 /** Load a specific ruleset's rules by id (for regression preview against a

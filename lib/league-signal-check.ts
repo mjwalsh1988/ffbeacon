@@ -229,9 +229,11 @@ export async function loadLeagueTradeReads(
     /** The league's own derived format slug, or null when none is configured. */
     exactSlug: string | null;
     leagueRowId: string;
+    /** Throw when the ranked board cannot be read. */
+    throwOnReadError?: boolean;
   },
 ): Promise<LeagueTradeReads> {
-  const { trades, format, exactSlug, leagueRowId } = params;
+  const { trades, format, exactSlug, leagueRowId, throwOnReadError } = params;
 
   // Map every traded player once across the whole batch.
   const allSleeperIds = new Set<string>();
@@ -268,6 +270,9 @@ export async function loadLeagueTradeReads(
             // function once per league across up to 30 leagues concurrently,
             // and they nearly all resolve to the same dynasty format.
             const board = await loadRankedBoardCached(admin, format.slug, currentNflSeason());
+            if (throwOnReadError && board.status === "error") {
+              throw new Error("ranked board read failed");
+            }
             return board.players;
           },
         })
@@ -509,11 +514,18 @@ export async function analyzeLeagueTrades(
      * every pick falls back to the early/mid/late blend.
      */
     leagueRowId: string;
+    /**
+     * Throw on a failed settings, ruleset, format or ranked board read, which
+     * otherwise grades on defaults or leaves trades ungraded as if they could
+     * not be graded. For a caller that caches.
+     */
+    throwOnReadError?: boolean;
   },
 ): Promise<LeagueTradesAnalysis> {
   if (params.trades.length === 0) return EMPTY;
 
-  const settings = await loadSignalCheckSettings(admin);
+  const readOptions = { throwOnReadError: params.throwOnReadError };
+  const settings = await loadSignalCheckSettings(admin, readOptions);
   if (!settings.enabled) return EMPTY;
 
   // Resolve the league's format exactly as the Signal Check import path does:
@@ -521,12 +533,12 @@ export async function analyzeLeagueTrades(
   // back to the closest supported format (never crossing redraft/dynasty).
   const derived = deriveLeagueFormat(params.sleeperLeague);
   const exactSlug = mapToFormatSlug(derived);
-  let format = exactSlug ? await resolveFormat(admin, exactSlug) : null;
+  let format = exactSlug ? await resolveFormat(admin, exactSlug, readOptions) : null;
   let formatNotice: string | null = null;
   if (!format) {
-    const candidates = await supportedFormatCandidates(admin, settings);
+    const candidates = await supportedFormatCandidates(admin, settings, readOptions);
     const closest = pickClosestSupportedFormat(derived, candidates);
-    format = closest ? await resolveFormat(admin, closest.slug) : null;
+    format = closest ? await resolveFormat(admin, closest.slug, readOptions) : null;
     if (format) {
       formatNotice = `This league looks like ${describeDerivedFormat(derived)}, which FF Beacon does not publish its own values for yet. Trades are graded with the closest supported format, ${format.display}, so a few values may be slightly off.`;
     }
@@ -538,6 +550,7 @@ export async function analyzeLeagueTrades(
     format,
     exactSlug,
     leagueRowId: params.leagueRowId,
+    throwOnReadError: params.throwOnReadError,
   });
   const { startupIndex } = reads;
 
@@ -576,7 +589,7 @@ export async function analyzeLeagueTrades(
   };
   const [built, ruleset] = await Promise.all([
     buildValueResolver(admin, format, unionInput),
-    loadActiveRuleset(admin),
+    loadActiveRuleset(admin, readOptions),
   ]);
 
   const results = new Map<string, LeagueTradeSignalCheck>();

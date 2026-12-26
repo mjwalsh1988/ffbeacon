@@ -152,9 +152,11 @@ export function OverviewSidebar({
       >
         {trades.length > 0 ? (
           <div className="space-y-6">
-            {trades.map((t) => (
+            {trades.map((t, i) => (
               <MiniTrade
-                key={`${t.leagueRowId}-${t.transactionId}`}
+                // Position, never the trade's ids: a key reaches the page data,
+                // and a transaction id opens a picture that names managers.
+                key={i}
                 trade={t}
                 focusSleeperId={focusSleeperId}
                 nowMs={nowMs}

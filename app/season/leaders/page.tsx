@@ -88,7 +88,7 @@ const FAQ: FaqAccordionItem[] = [
   {
     question: "What does the week by week view show?",
     answer:
-      "Every week's fantasy points for each player, with his finish at the position that week printed underneath, such as RB3. A darker cell is a better finish. The last column counts how many of his weeks were starter weeks: a top 12 finish at quarterback, tight end, kicker or defense, or a top 24 finish at running back or wide receiver.",
+      "Every week's fantasy points for each player, with his finish at the position that week printed underneath, such as RB3. Yellow marks a top three finish, and a shaded cell is a finish in the starting range. The last column counts how many of his weeks were starter weeks: a top 12 finish at quarterback, tight end, kicker or defense, or a top 24 finish at running back or wide receiver.",
   },
   {
     question: "Why does the overall tab leave out kickers and defenses?",

@@ -516,8 +516,8 @@ export function LeadersBoard({
 
       {view === "weeks" && visible.length > 0 && (
         <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
-          Under each score is the finish at the position that week. A darker cell is a better finish. A starter week is
-          a finish inside the top 12 at quarterback, tight end, kicker and defense, or the top 24 at running back and
+          Under each score is the finish at the position that week. Yellow marks a top three finish, and a shaded cell
+          is a finish in the starting range. A starter week is a finish inside the top 12 at quarterback, tight end, kicker and defense, or the top 24 at running back and
           wide receiver.{liveWeek ? ` Week ${liveWeek} is still being played, so it has points and no finishes yet.` : ""}
         </p>
       )}

@@ -2,28 +2,27 @@
  * Trades tab: every trade across all synced leagues that includes this player,
  * each rendered with its FULL Signal Check grade (verdict, value margin,
  * confidence, trade shape, plain-language read) via the same pipeline the League
- * Pulse transactions feed uses. Trades are grouped by league and graded once per
- * league (analyzeLeagueTrades grades two-team trades). A trade that cannot be
+ * Pulse transactions feed uses. The grading and its short cache are in
+ * lib/player-trade-grades.ts. A trade that cannot be
  * graded (not two-team, unmatched player, picks in a redraft format) falls back
  * to the minimal what-for-what card so nothing is dropped.
  *
  * Note: each trade is graded in ITS OWN league's format (that is the format the
  * trade actually happened in), not the profile's global header format. Values are
  * always FF Beacon, as for in-league transactions.
+ *
+ * ANONYMOUS. No league id or transaction id reaches the page, keys and element
+ * ids included: either one leads to the managers' names.
  * Async server component.
  */
 
 import { ArrowLeftRight, AlertTriangle } from "lucide-react";
-import { createAdminClient } from "@/lib/supabase/server";
 import { PageBody } from "@/components/app-shell/page-body";
 import { Panel } from "@/components/dashboard-panel";
 import { SignalCheckTradeCard } from "@/components/signal-check-trade-card";
 import { MiniTrade } from "@/components/player-profile/mini-trade";
-import { type PlayerTrade } from "@/lib/player-trades";
 import { findPlayerTradesCached } from "@/lib/player-profile-cache";
-import { analyzeLeagueTrades, type LeagueTradeSignalCheck } from "@/lib/league-signal-check";
-import type { SleeperLeague } from "@/lib/sleeper";
-import { loadPickOutcomes, type TradePickOutcomes } from "@/lib/pick-outcomes";
+import { loadPlayerTradeGradesCached } from "@/lib/player-trade-grades";
 import { formatEastern } from "@/lib/datetime";
 import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { loadDecisionValuesNames } from "@/lib/decision-values-names";
@@ -59,10 +58,7 @@ export async function TradesTab({
   }
 
   try {
-    const admin = createAdminClient();
-
-    // Cached lookup (public tables only). The Signal Check grading below reads
-    // service-role config per request and stays uncached.
+    // Cached lookup (public tables only).
     const trades = await findPlayerTradesCached(sleeperId, 30);
     if (trades.length === 0) {
       return (
@@ -74,66 +70,9 @@ export async function TradesTab({
       );
     }
 
-    // Group by league so each league is graded in a single batched pass.
-    const byLeague = new Map<string, PlayerTrade[]>();
-    for (const t of trades) {
-      const list = byLeague.get(t.leagueRowId);
-      if (list) list.push(t);
-      else byLeague.set(t.leagueRowId, [t]);
-    }
-
-    // Raw Sleeper league objects (leagues.metadata) drive format derivation.
-    const { data: leagueRows, error: leagueError } = await admin
-      .from("leagues")
-      .select("id, metadata")
-      .in("id", Array.from(byLeague.keys()));
-    if (leagueError) throw new Error(`leagues read failed: ${leagueError.message}`);
-    const metaById = new Map((leagueRows ?? []).map((l) => [l.id, l.metadata]));
-
-    // Grade every league group. A single failing league never blocks the others.
-    const graded = new Map<string, LeagueTradeSignalCheck>();
-    const pickOutcomes = new Map<string, TradePickOutcomes>();
-    const failedLeagues = new Set<string>();
-    await Promise.all(
-      Array.from(byLeague.entries()).map(async ([leagueRowId, group]) => {
-        const meta = metaById.get(leagueRowId);
-        if (!meta) return;
-        const rosterLabels: Record<number, string> = {};
-        // Numbered, never named. Signal Check prints these labels on the graded
-        // card, and this page is public and about a player, so the managers stay
-        // anonymous here even though the same card names them inside a league.
-        for (const t of group) {
-          for (const s of t.sides) rosterLabels[s.rosterId] = s.sideLabel;
-        }
-        try {
-          const analysis = await analyzeLeagueTrades(admin, {
-            sleeperLeague: meta as unknown as SleeperLeague,
-            trades: group.map((t) => ({
-              sleeperTransactionId: t.transactionId,
-              adds: t.raw.adds,
-              draftPicks: t.raw.draftPicks,
-              createdAtSleeper: t.createdAtSleeper,
-            })),
-            rosterLabels,
-            leagueRowId,
-          });
-          for (const [txId, view] of analysis.results) graded.set(txId, view);
-        } catch (err) {
-          failedLeagues.add(leagueRowId);
-          console.error("[player trades] league grade failed", leagueRowId, err);
-        }
-        // Graded or not, a used pick says what it became. It reports its own
-        // failed reads in words and never throws.
-        const outcomes = await loadPickOutcomes(admin, {
-          leagueRowId,
-          trades: group.map((t) => ({
-            sleeperTransactionId: t.transactionId,
-            createdAtSleeper: t.createdAtSleeper,
-            draftPicks: t.raw.draftPicks,
-          })),
-        });
-        for (const [txId, map] of outcomes) pickOutcomes.set(txId, map);
-      }),
+    const { graded, pickOutcomes, failedLeagues } = await loadPlayerTradeGradesCached(
+      sleeperId,
+      trades,
     );
 
     const gradedCount = trades.filter((t) => graded.has(t.transactionId)).length;
@@ -152,10 +91,11 @@ export async function TradesTab({
           bodyClassName="p-0"
         >
           <ol className="space-y-8" role="list" aria-label={`Trades involving this player`}>
-            {trades.map((t) => {
+            {trades.map((t, i) => {
               const view = graded.get(t.transactionId);
               return (
-                <li key={`${t.leagueRowId}-${t.transactionId}`}>
+                // Position, never the trade's ids (see the header).
+                <li key={i}>
                   {/* Format and season only. Naming the league would put the
                       managers back on the page by another route. */}
                   <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-ink-subtle">
@@ -168,14 +108,12 @@ export async function TradesTab({
                     <SignalCheckTradeCard
                       view={view.view}
                       assetMeta={view.assetMeta}
-                      sleeperLeagueId={t.sleeperLeagueId ?? ""}
-                      sleeperTransactionId={t.transactionId}
+                      anonymousId={`player-trade-${i + 1}`}
                       week={t.week}
                       createdAtSleeper={t.createdAtSleeper}
                       status={null}
                       startup={view.startup}
                       pickOutcomes={pickOutcomes.get(t.transactionId)}
-                      noOutcomeLinks
                     />
                   ) : (
                     <div>

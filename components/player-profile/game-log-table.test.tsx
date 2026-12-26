@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { statColumns, type WeeklyGameRow } from "./stat-shaping";
+import { comparisonStats, statColumns, type WeeklyGameRow } from "./stat-shaping";
 import { GameLogTable } from "./game-log-table";
+import { WeeklyStats } from "./weekly-stats";
 
 /** A row as the source writes it for an inactive player: all zeros. */
 function gameRow(over: Partial<WeeklyGameRow> = {}): WeeklyGameRow {
@@ -117,5 +118,42 @@ describe("GameLogTable headers", () => {
     for (const position of ["QB", "RB", "WR", "TE", "K"]) {
       for (const col of statColumns(position)) expect(col.name).toBe(names[col.label]);
     }
+  });
+});
+
+describe("GameLogTable kickers and team defenses", () => {
+  it.each(["K", "DEF"])("shows no rushing or receiving columns for %s", (position) => {
+    expect(statColumns(position)).toEqual([]);
+    expect(comparisonStats(position)).toEqual([]);
+    const html = renderToStaticMarkup(
+      <GameLogTable
+        position={position}
+        season={2026}
+        rows={[gameRow({ gp: 1, pts_ppr: 9, pts_active: 9 })]}
+        pending={[{ week: 10, opponent: "GB", team: "DET", kickoffAt: null, isBye: false }]}
+        scoringLabel="PPR"
+      />,
+    );
+    expect(html).not.toMatch(/Rush|Rec/);
+    // Wk, Opp, Snap%, points, Proj and +/-, in the head and in both rows.
+    expect(html.match(/<th scope="col"/g)).toHaveLength(6);
+    for (const row of html.slice(html.indexOf("<tbody")).split("</tr>").slice(0, 2)) {
+      expect(row.match(/<t[hd][ >]/g)).toHaveLength(6);
+    }
+  });
+
+  it("offers no per-stat comparison where there are no stat columns", () => {
+    const render = (position: string) =>
+      renderToStaticMarkup(
+        <WeeklyStats
+          position={position}
+          rowsBySeason={{ 2026: [gameRow({ gp: 1 })] }}
+          seasons={[2026]}
+          scoringLabel="PPR"
+        />,
+      );
+    expect(render("K")).not.toContain("Vs projection");
+    expect(render("K")).not.toContain("The small number under each stat");
+    expect(render("WR")).toContain("Vs projection");
   });
 });

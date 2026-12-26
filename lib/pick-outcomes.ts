@@ -12,7 +12,8 @@
  * previous_league_id across the stored rows.
  *
  * A failed read is never "no result": it has its own sentence, and nothing here
- * is cached.
+ * caches it. A caller that caches the outcomes (lib/player-trade-grades.ts)
+ * must not store a result that holds a failed read.
  *
  * draft_selections is service role only, so callers pass the admin client.
  */

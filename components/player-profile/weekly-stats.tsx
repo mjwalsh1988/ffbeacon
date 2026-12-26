@@ -17,6 +17,7 @@
 
 import { useState } from "react";
 import {
+  statColumns,
   type WeeklyGameRow,
   type AccuracyPoint,
   type BeatRate,
@@ -59,6 +60,8 @@ export function WeeklyStats({
   // Per-stat differentials are on by default so the feature is visible; a reader
   // who wants the plain stat line can collapse them without losing any column.
   const [compare, setCompare] = useState<boolean>(true);
+  // A position with no stat columns (K, DEF) has nothing to compare per stat.
+  const hasStatColumns = statColumns(position).length > 0;
   const rows = (rowsBySeason[season] ?? []).slice().sort((a, b) => a.week - b.week);
 
   /**
@@ -118,21 +121,23 @@ export function WeeklyStats({
           </select>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setCompare((v) => !v)}
-          aria-pressed={compare}
-          className="ss-seg gap-1.5"
-        >
-          <span
-            aria-hidden="true"
-            className={`h-2 w-2 ${compare ? "bg-lamp" : "bg-ink-subtle"}`}
-          />
-          Vs projection
-        </button>
+        {hasStatColumns && (
+          <button
+            type="button"
+            onClick={() => setCompare((v) => !v)}
+            aria-pressed={compare}
+            className="ss-seg gap-1.5"
+          >
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 ${compare ? "bg-lamp" : "bg-ink-subtle"}`}
+            />
+            Vs projection
+          </button>
+        )}
       </div>
 
-      {compare && (
+      {compare && hasStatColumns && (
         <p className="mb-4 text-xs leading-relaxed text-ink-subtle">
           The small number under each stat is that week&apos;s result versus its projection:{" "}
           <span className="font-semibold text-signal-success">green</span> beat it,{" "}
