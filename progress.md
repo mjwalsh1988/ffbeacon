@@ -20017,3 +20017,104 @@ AUDIT-FIX-34 | completed | WAR label, refresh schedule copy, failed order reads 
      | Audit #90, #91, #92. One review, applied. No schedule changed.
      | Gate for AUDIT-FIX-28 to 34: typecheck, lint, tests (14,071), build,
      | on the whole tree. Nothing pushed.
+AUDIT-FIX-35 | completed | Emailed sign-in links survive mail scanners (2026-12-25)
+     | Audit #34, 6aaff01f. The link opens a page with a Sign in button,
+     | and the token is used only on the press. A sign-in started in
+     | another browser says what to do. A rate-limited password reset keeps
+     | its token. New email templates go into the Supabase dashboard after
+     | the push, not before. Two reviews, applied. Not checked in a
+     | browser; 14 live tests are in the release steps.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-36 | completed | No finish without a game, projection on unplayed weeks (2026-12-25)
+     | Audit #86, #87, 81c27af8. A defender with no snap data gets no
+     | positional finish. A Did not play row shows the stored projection
+     | and a dash for the difference. Migration 0410 (rollback-tested) is
+     | NOT applied: apply, then rebuild finishes and IDP seasons. One
+     | review, applied. Not checked in a browser.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-37 | completed | Reliability counts ruled-out weeks, waiver boards are saved (2026-12-25)
+     | Audit #88, #89, d130324b. From 2026 on, weeks ruled out before
+     | kickoff count against share of weeks played, recent weeks count for
+     | more, and the page says so. Each week's waiver board is saved once,
+     | when claims run, and a past week shows that copy. Migrations 0411
+     | and 0412 are NOT applied. Week 17 is saved only if this is live
+     | before Tuesday December 29, 10:00 UTC. Two reviews, applied. Not
+     | checked in a browser.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-38 | completed | Donation refunds, disputes and receipts are recorded (2026-12-25)
+     | Audit #333 to #336, 3ab6c076. The thank-you page waits for the
+     | payment. Refunds and disputes are written to the ledger or emailed
+     | to the admin. Failed receipts are reported and sent again. Untrue
+     | form and page statements are corrected. Migration 0413 is NOT
+     | applied: apply before the push. The Stripe live orders endpoint must
+     | send the refund event and the four dispute events. One review,
+     | applied. Not checked in a browser or against Stripe.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-39 | completed | Fixed cards keep memberships, safer admin order screen (2026-12-25)
+     | Audit #327 to #332, #249, 6ec525ec. Saving a new card after a
+     | declined renewal pays the open invoice right away, once. A second
+     | checkout with a discount code no longer returns the full-price
+     | order. A partial refund is counted once. Canceling work on a paid
+     | order and removing a review section or file ask first. A failed
+     | settings read offers no defaults to save. A partly refunded order
+     | with no pending work stays off Needs attention. Two reviews,
+     | applied. Not run against Stripe: 15 test mode cases are in the
+     | release steps. Not checked in a browser.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-40 | completed | League relay loses and repeats no moves (2026-12-25)
+     | Audit #253 to #255, #357 to #361, #1344, 526650d0. The relay reads
+     | the whole window, splits long waiver runs and retries when Discord
+     | asks to wait. A newly added league gets no recap of earlier games. A
+     | failed run is recorded as failed, emails the admin, and the log
+     | shows why with an Allow retry button. Does not build without
+     | 8641bb34. One review, applied. Not checked in a browser or against
+     | Discord.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-41 | completed | League sync is complete before it says so (2026-12-25)
+     | Audit #229, #230, #339 to #342, 8641bb34. A wrong Sleeper answer
+     | cannot delete a live league: a gone league is kept three days, at
+     | most ten deletions a day, with an email. Signed-out syncs are
+     | limited to 60 per five minutes. A failed save shows a plain
+     | sentence. Manager Pulse recaptures a season captured mid-season and
+     | pauses a league that keeps failing. Migrations 0414 and 0417 are NOT
+     | applied: apply before the push. League invariant check passed. One
+     | review, applied. Not checked in a browser.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-42 | completed | Ranking boards and bookmarks are not lost (2026-12-25)
+     | Audit #346 to #352, 66a78c50. A full bookmark list can be reordered.
+     | A failed import keeps the old list. Beacon Ranker and the board
+     | editor show saved only for a save that succeeded. A guest who signs
+     | in by the normal link keeps the board. An account is limited to 50
+     | boards. Migrations 0415 and 0416 are NOT applied. One review,
+     | applied. Not checked in a browser.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-43 | completed | Beacon Brief loses no post and sends Discord once (2026-12-25)
+     | Audit #251, #252, #353 to #356, d45ca523. Unreadable settings or a
+     | blank prompt stop the stage and hold the posts. A database error
+     | cannot make a post disappear. An unanswered Discord send goes to
+     | Moderation with a Send again button and an email. An edition quoting
+     | a retracted Relay shows a warning to acknowledge. Two reviews,
+     | applied. One correction item from December 7 still cannot be closed
+     | from the site. Not checked in a browser or against Discord.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-44 | completed | Account delete for admin and an analytics choice (2026-12-25)
+     | Audit #224 to #227, 1859632d. An admin-only page deletes an
+     | account's data, keeping orders and payment records. Google Analytics
+     | starts off in the EEA, the UK, Switzerland, unknown countries and
+     | with Global Privacy Control; a footer checkbox changes it. The
+     | privacy page says what leaderboards and league links show. Migration
+     | 0418 is NOT applied and needs 0413 first. Two reviews, applied. The
+     | delete routine has never been run: one supervised test deletion is
+     | in the release steps. Not checked in a browser or with a screen
+     | reader.
+     | Gate 9 passed before the commits: typecheck, lint (zero warnings),
+     | 1,127 test files and 14,499 tests, build. Nothing pushed.
