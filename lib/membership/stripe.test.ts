@@ -17,6 +17,7 @@ import {
   changeRenewalPlan,
   createSubscriptionForOrder,
   ensureStripeCustomer,
+  applyNewCard,
   ensureStripeProduct,
   followCustomerDefaultCard,
   restoreRenewalPlan,
@@ -29,6 +30,13 @@ import { fakeDb } from "./test-db";
 import type { MembershipContext, MembershipPlan } from "./types";
 
 vi.mock("@/lib/email/send", () => ({ sendEmail: vi.fn(async () => ({ ok: true })) }));
+const suspended = vi.hoisted(() => ({ is: false, fails: false }));
+vi.mock("@/lib/account-tracking/suspension", () => ({
+  readAccountSuspended: async () => {
+    if (suspended.fails) throw new Error("suspension list answered 503");
+    return suspended.is;
+  },
+}));
 
 const NOW = "2027-04-10T16:00:00.000Z";
 const NEXT_YEAR = "2028-04-10T16:00:00.000Z";
@@ -842,6 +850,285 @@ describe("followCustomerDefaultCard", () => {
     const d = seeded();
     queued[`GET ${CUSTOMER}`] = [[500, {}]];
     await expect(followCustomerDefaultCard(d.client, "cus_1")).rejects.toThrow();
+  });
+});
+
+describe("a new card on a declined renewal", () => {
+  const CUSTOMER = "GET /customers/cus_1?expand%5B%5D=invoice_settings.default_payment_method";
+  const SUB = "GET /subscriptions/sub_old?expand%5B%5D=default_payment_method";
+  const PAY = "/invoices/in_1/pay";
+  const DECLINED_AT = "2027-04-09T16:00:00.000Z";
+  const card = { id: "pm_new", created: unix(NOW) - 60 };
+  const old = { id: "pm_old", created: 100 };
+  const declined = (over: Partial<SubscriptionRow> = {}) =>
+    row({ status: "past_due", past_due_since: DECLINED_AT, ...over });
+  const seeded = (over: Partial<SubscriptionRow> = {}, more: Record<string, Rows> = {}) =>
+    db(order(), {
+      stripe_customers: [{ user_id: "u", livemode: false, stripe_customer_id: "cus_1" }],
+      membership_subscriptions: [declined(over)] as unknown as Rows,
+      ...more,
+    });
+  const answers = (own: unknown = old, status = "open") => {
+    queued[CUSTOMER] = [[200, { invoice_settings: { default_payment_method: card } }]];
+    queued[SUB] = [[200, { customer: "cus_1", default_payment_method: own }]];
+    queued[INVOICES] = [[200, { data: [cycle(status)] }]];
+    queued[`POST ${PAY}`] = [[200, { id: "in_1", status: "paid" }]];
+  };
+
+  beforeEach(() => {
+    suspended.is = false;
+    suspended.fails = false;
+  });
+
+  it("charges nothing from the event when the suspension list cannot be read", async () => {
+    suspended.fails = true;
+    const d = seeded();
+    answers();
+    await expect(followCustomerDefaultCard(d.client, "cus_1")).rejects.toThrow("503");
+    expect(posts(PAY)).toHaveLength(0);
+  });
+
+  it("says it does not know after a refusal when the invoice cannot be read", async () => {
+    const d = seeded();
+    answers();
+    queued[`POST ${PAY}`] = [[400, {}]];
+    queued["GET /invoices/in_1"] = [[500, {}]];
+    expect(await applyNewCard(d.client, declined(), "cus_1")).toMatchObject({
+      payment: { outcome: "unconfirmed" },
+    });
+  });
+
+  it("says when the hold is a lost chargeback", async () => {
+    const d = seeded({}, {
+      orders: [
+        { id: "o", user_id: "u", livemode: false, dispute_status: "lost", context: { kind: "membership" } },
+      ],
+    });
+    answers();
+    expect(await applyNewCard(d.client, declined(), "cus_1")).toEqual({
+      card: "applied",
+      payment: { outcome: "held", lost: true },
+    });
+    expect(posts(PAY)).toHaveLength(0);
+  });
+
+  it("charges the open invoice at once, with one key per invoice and card", async () => {
+    const d = seeded();
+    answers();
+    expect(await applyNewCard(d.client, declined(), "cus_1")).toEqual({
+      card: "applied",
+      payment: { outcome: "paid" },
+    });
+    expect(posts(PAY)).toMatchObject([
+      { form: { payment_method: "pm_new" }, key: "renewal-pay:in_1:pm_new" },
+    ]);
+  });
+
+  it("pays from the event too, even when the card was already set", async () => {
+    const d = seeded();
+    answers(card);
+    expect(await followCustomerDefaultCard(d.client, "cus_1")).toBe("unchanged");
+    expect(posts(PAY)).toHaveLength(1);
+  });
+
+  it.each([
+    ["a suspended account", () => { suspended.is = true; return seeded(); }],
+    ["a card older than the decline", () => seeded({ past_due_since: NOW })],
+    ["a renewal that was turned off", () => seeded({ cancel_at_period_end: true })],
+    ["an open chargeback", () =>
+      seeded({}, {
+        orders: [
+          { id: "o", user_id: "u", livemode: false, dispute_status: "open", context: { kind: "membership" } },
+        ],
+      })],
+  ])("the event charges nothing for %s", async (_name, make) => {
+    const d = make();
+    answers();
+    await followCustomerDefaultCard(d.client, "cus_1");
+    expect(posts(PAY)).toHaveLength(0);
+  });
+
+  it("charges nothing when no invoice is open", async () => {
+    const d = seeded();
+    answers(old, "draft");
+    expect(await applyNewCard(d.client, declined(), "cus_1")).toEqual({
+      card: "applied",
+      payment: { outcome: "none" },
+    });
+    expect(posts(PAY)).toHaveLength(0);
+  });
+
+  it("gives the page to confirm or pay on when the card is refused", async () => {
+    const d = seeded();
+    answers();
+    queued[`POST ${PAY}`] = [[402, {}]];
+    queued["GET /invoices/in_1"] = [
+      [200, { id: "in_1", status: "open", hosted_invoice_url: "https://invoice.stripe.com/i/x" }],
+    ];
+    expect(await applyNewCard(d.client, declined(), "cus_1")).toEqual({
+      card: "applied",
+      payment: { outcome: "declined", payUrl: "https://invoice.stripe.com/i/x" },
+    });
+  });
+
+  it("counts an invoice Stripe had already collected as paid", async () => {
+    const d = seeded();
+    answers();
+    queued[`POST ${PAY}`] = [[400, {}]];
+    queued["GET /invoices/in_1"] = [[200, { id: "in_1", status: "paid" }]];
+    expect(await applyNewCard(d.client, declined(), "cus_1")).toMatchObject({
+      payment: { outcome: "paid" },
+    });
+  });
+
+  it("says it does not know after no answer, and the event is sent again", async () => {
+    const d = seeded();
+    answers();
+    queued[`POST ${PAY}`] = [[500, {}]];
+    queued["GET /invoices/in_1"] = [[200, { id: "in_1", status: "open" }]];
+    await expect(followCustomerDefaultCard(d.client, "cus_1")).rejects.toThrow();
+  });
+});
+
+describe("one new card, two paths", () => {
+  const PAY = "/invoices/in_1/pay";
+  const DECLINED_AT = "2027-04-09T16:00:00.000Z";
+  const card = { id: "pm_new", created: unix(NOW) - 60 };
+  const declined = () => row({ status: "past_due", past_due_since: DECLINED_AT });
+  const seeded = () =>
+    db(order(), {
+      stripe_customers: [{ user_id: "u", livemode: false, stripe_customer_id: "cus_1" }],
+      membership_subscriptions: [declined()] as unknown as Rows,
+    });
+
+  /** Stripe as it keeps one invoice: a key in flight answers 409, a used one replays. */
+  function stripeWithInvoice(
+    options: { status?: string; answers?: number[]; card?: typeof card; paidFirst?: boolean } = {},
+  ) {
+    const state = { invoice: options.paidFirst ? "paid" : "open", charges: 0, keys: new Set<string>() };
+    const answers = [...(options.answers ?? [])];
+    const added = options.card ?? card;
+    let busy = false;
+    const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const path = url.replace("https://api.stripe.com/v1", "");
+      const key = (init.headers as Record<string, string>)["Idempotency-Key"];
+      calls.push({ method: init.method ?? "GET", path, form: {}, key });
+      if (path.startsWith("/customers/")) {
+        return reply(200, { invoice_settings: { default_payment_method: added } });
+      }
+      if (path.startsWith("/subscriptions/")) {
+        return reply(200, { customer: "cus_1", default_payment_method: added });
+      }
+      if (path.startsWith("/invoices?")) return reply(200, { data: [cycle(state.invoice)] });
+      if (path === "/invoices/in_1") return reply(200, { id: "in_1", status: state.invoice });
+      if (path !== PAY) return reply(200, {});
+      const forced = answers.shift();
+      if (forced === 0) {
+        // Stripe took the money and the answer never arrived.
+        state.invoice = "paid";
+        state.charges += 1;
+        state.keys.add(key);
+        throw new Error("timeout");
+      }
+      if (forced) return reply(forced, {});
+      if (state.keys.has(key)) return reply(200, { id: "in_1", status: state.invoice });
+      if (busy) return reply(409, {});
+      busy = true;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      busy = false;
+      state.keys.add(key);
+      state.charges += 1;
+      state.invoice = options.status ?? "paid";
+      return reply(200, { id: "in_1", status: state.invoice });
+    });
+    return state;
+  }
+
+  beforeEach(() => {
+    suspended.is = false;
+  });
+
+  const page = (d: Db) => applyNewCard(d.client, declined(), "cus_1");
+  const event = (d: Db) => followCustomerDefaultCard(d.client, "cus_1");
+
+  it.each(["page first", "event first", "both at once"])("charges once, %s", async (order) => {
+    const stripe = stripeWithInvoice();
+    const d = seeded();
+    if (order === "both at once") {
+      const [shown] = await Promise.all([page(d), event(d)]);
+      expect(shown).toMatchObject({ payment: { outcome: "paid" } });
+    } else if (order === "page first") {
+      await page(d);
+      await event(d);
+    } else {
+      await event(d);
+      // Our row still says past due, and Stripe has no open invoice left.
+      expect(await page(d)).toMatchObject({ payment: { outcome: "paid" } });
+    }
+    expect(stripe.charges).toBe(1);
+    expect(new Set(posts(PAY).map((c) => c.key))).toEqual(new Set(["renewal-pay:in_1:pm_new"]));
+  });
+
+  it("charges once for the same event twice", async () => {
+    const stripe = stripeWithInvoice();
+    const d = seeded();
+    await event(d);
+    await event(d);
+    expect(stripe.charges).toBe(1);
+    expect(posts(PAY)).toHaveLength(1);
+  });
+
+  it("reports a payment as paid when only the answer was lost", async () => {
+    const stripe = stripeWithInvoice({ answers: [0] });
+    expect(await page(seeded())).toMatchObject({ payment: { outcome: "paid" } });
+    expect(stripe.charges).toBe(1);
+  });
+
+  it("pays nothing for an invoice paid before the call", async () => {
+    stripeWithInvoice({ paidFirst: true });
+    expect(await page(seeded())).toMatchObject({ payment: { outcome: "paid" } });
+    expect(posts(PAY)).toHaveLength(0);
+  });
+
+  it("asks once more with the same key after a 409", async () => {
+    const stripe = stripeWithInvoice({ answers: [409] });
+    expect(await page(seeded())).toMatchObject({ payment: { outcome: "paid" } });
+    expect(posts(PAY)).toHaveLength(2);
+    expect(stripe.charges).toBe(1);
+  });
+
+  it("finishes the event for a bank payment still settling", async () => {
+    stripeWithInvoice({ status: "open" });
+    expect(await page(seeded())).toMatchObject({ payment: { outcome: "processing" } });
+    await expect(event(seeded())).resolves.toBe("unchanged");
+  });
+
+  it("finishes the event for a refusal a resend cannot change", async () => {
+    stripeWithInvoice({ answers: [400, 400] });
+    await expect(event(seeded())).resolves.toBe("unchanged");
+    expect(await page(seeded())).toMatchObject({ payment: { outcome: "untried" } });
+  });
+
+  it.each([[[409, 409]], [[429]], [[500]], [[503]]])(
+    "has the event sent again after %s",
+    async (answers) => {
+      stripeWithInvoice({ answers });
+      await expect(event(seeded())).rejects.toThrow();
+    },
+  );
+
+  it("does not let a later event retry a card added over a day ago", async () => {
+    const old = { id: "pm_new", created: unix(NOW) - 2 * 86_400 };
+    stripeWithInvoice({ card: old });
+    const d = db(order(), {
+      stripe_customers: [{ user_id: "u", livemode: false, stripe_customer_id: "cus_1" }],
+      membership_subscriptions: [
+        row({ status: "past_due", past_due_since: "2027-04-01T00:00:00.000Z" }),
+      ] as unknown as Rows,
+    });
+    await event(d);
+    expect(posts(PAY)).toHaveLength(0);
   });
 });
 

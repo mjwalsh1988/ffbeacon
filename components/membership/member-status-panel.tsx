@@ -43,12 +43,12 @@ export function MemberStatusPanel({
       {state.alert && (
         <div className="mb-4 border border-flare-ink px-4 py-3">
           {/* The button stays outside the alert, or its own changes read it again. */}
-          <p role="alert" className="text-base leading-relaxed text-ink">
+          <p id="membership-alert" role="alert" className="text-base leading-relaxed text-ink">
             {state.alert}
           </p>
           {cardButton && (
             <div className="mt-3">
-              <MemberCardButton />
+              <MemberCardButton describedBy="membership-alert" />
             </div>
           )}
         </div>

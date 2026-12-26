@@ -60,7 +60,7 @@ describe("fulfillment transitions", () => {
     queued: ["in_progress", "delivered", "cancelled"],
     in_progress: ["delivered", "queued", "cancelled"],
     delivered: ["in_progress"],
-    cancelled: [],
+    cancelled: ["queued"],
   };
 
   it("pins every allowed and every forbidden move", () => {

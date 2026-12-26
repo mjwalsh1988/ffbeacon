@@ -108,7 +108,7 @@ function NotReceived({ orderId }: { orderId: string }) {
     <div className="mt-3 w-full space-y-3 border-t border-line-soft pt-3">
       <div>
         <label htmlFor="not-received-note" className={ADMIN_LABEL}>
-          Note to the customer
+          Note to the customer, shown on their order
         </label>
         <textarea
           id="not-received-note"
@@ -151,7 +151,7 @@ function CancelForm({ orderId }: { orderId: string }) {
       <h3 className="text-sm font-bold text-ink">Cancel order</h3>
       <div>
         <label htmlFor="cancel-note" className={ADMIN_LABEL}>
-          Note
+          Note to the customer, shown on their order
         </label>
         <textarea
           id="cancel-note"
@@ -187,12 +187,14 @@ function CancelForm({ orderId }: { orderId: string }) {
 function RefundForm({
   orderId,
   leftCents,
+  refundedCents,
   stripe,
   membership,
   creditGiven,
 }: {
   orderId: string;
   leftCents: number;
+  refundedCents: number;
   stripe: boolean;
   membership: boolean;
   creditGiven: CreditAlreadyGiven | "unavailable" | null;
@@ -202,6 +204,13 @@ function RefundForm({
   const [notify, setNotify] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
   const { run, pending, status, failed } = useOrderAction();
+  // An amount typed against an older total must not be sent against the new one.
+  const [seen, setSeen] = useState(refundedCents);
+  if (seen !== refundedCents) {
+    setSeen(refundedCents);
+    setAmount("");
+    setConfirmed(false);
+  }
   // The server asks again, so an unreadable state here only loses the early notice.
   const full = Math.round(Number(amount) * 100) >= leftCents;
   const label = stripe ? "Record a refund made in Stripe" : "Record a refund";
@@ -210,7 +219,7 @@ function RefundForm({
       onSubmit={(event) => {
         event.preventDefault();
         const cents = Math.round(Number(amount) * 100);
-        run(() => recordRefundAction(orderId, cents, note, notify, confirmed));
+        run(() => recordRefundAction(orderId, cents, note, notify, confirmed, refundedCents));
       }}
       className="space-y-3"
     >
@@ -267,7 +276,7 @@ function RefundForm({
       </div>
       <div>
         <label htmlFor="refund-note" className={ADMIN_LABEL}>
-          Note
+          Private note
         </label>
         <textarea
           id="refund-note"
@@ -372,6 +381,7 @@ export function OrderPaymentPanel({
       <RefundForm
         orderId={orderId}
         leftCents={left}
+        refundedCents={refundedCents}
         stripe={method === "stripe"}
         membership={membership}
         creditGiven={creditGiven}

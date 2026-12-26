@@ -28,10 +28,12 @@ export type AttentionFields = {
   mismatch_amount_cents: number | null;
   receipt_email_status: ReceiptEmailStatus | null;
   paid_at: string | null;
+  amount_cents: number;
+  refunded_cents: number;
 };
 
 export const ATTENTION_COLUMNS =
-  "payment_status, customer_reported_paid_at, due_at, fulfillment_status, dispute_status, duplicate_payment_intent_id, duplicate_resolved_at, mismatch_amount_cents, receipt_email_status, paid_at";
+  "payment_status, customer_reported_paid_at, due_at, fulfillment_status, dispute_status, duplicate_payment_intent_id, duplicate_resolved_at, mismatch_amount_cents, receipt_email_status, paid_at, amount_cents, refunded_cents";
 
 export type AttentionReason =
   | "reported"
@@ -39,7 +41,8 @@ export type AttentionReason =
   | "chargeback"
   | "duplicate"
   | "mismatch"
-  | "receipt";
+  | "receipt"
+  | "stalled";
 
 /** Why an order needs a look, in the order the hint names them. */
 export function attentionReasons(order: AttentionFields, now: Date): AttentionReason[] {
@@ -66,6 +69,17 @@ export function attentionReasons(order: AttentionFields, now: Date): AttentionRe
   ) {
     reasons.push("receipt");
   }
+  // Paid for and set to canceled: it is in no queue, so it would be forgotten.
+  // A free order cannot be refunded and a partly refunded one has been dealt with,
+  // so neither could ever leave the list.
+  if (
+    order.payment_status === "paid" &&
+    order.fulfillment_status === "cancelled" &&
+    order.amount_cents > 0 &&
+    order.refunded_cents === 0
+  ) {
+    reasons.push("stalled");
+  }
   return reasons;
 }
 
@@ -87,6 +101,7 @@ export function attentionFilter(now: Date): string {
     "and(duplicate_payment_intent_id.not.is.null,duplicate_resolved_at.is.null)",
     "mismatch_amount_cents.not.is.null",
     `and(payment_status.eq.paid,paid_at.lt."${hourAgo}",or(receipt_email_status.is.null,receipt_email_status.neq.sent))`,
+    "and(payment_status.eq.paid,fulfillment_status.eq.cancelled,amount_cents.gt.0,refunded_cents.eq.0)",
   ].join(",");
 }
 
@@ -97,6 +112,7 @@ const REASON_WORDS: Record<AttentionReason, [string, string]> = {
   duplicate: ["duplicate payment", "duplicate payments"],
   mismatch: ["amount mismatch", "amount mismatches"],
   receipt: ["receipt not sent", "receipts not sent"],
+  stalled: ["paid order with canceled work", "paid orders with canceled work"],
 };
 
 /** "1 reported payment, 1 overdue, 1 chargeback", or null when nothing is waiting. */

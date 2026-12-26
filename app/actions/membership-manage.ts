@@ -31,6 +31,8 @@ import { loadMembershipSettings } from "@/lib/membership/settings";
 import { loadPeriods } from "@/lib/membership/store";
 import {
   applyNewCard,
+  newCardCharges,
+  type RenewalPayment,
   cancelRenewal,
   changeRenewalPlan,
   createCardUpdateSession,
@@ -74,6 +76,8 @@ export type ManageMembershipResult =
       ok: true;
       changed: boolean;
       message: string;
+      /** From a new card only: where to confirm or pay a payment that did not go through. */
+      payUrl?: string;
       /** From a cancel only, and only when a season pass renewal was waiting. */
       seasonRenewal?: SeasonRenewalFact;
     }
@@ -137,6 +141,8 @@ async function signedIn() {
   return user;
 }
 
+const CHARGES_NOW = "Saving a new payment method charges your overdue renewal right away.";
+
 const signInFirst: ManageMembershipResult = {
   ok: false,
   code: "signin",
@@ -175,10 +181,18 @@ async function declined(admin: Admin, row: SubscriptionRow): Promise<ManageMembe
     periods,
     graceDays,
   );
+  // Every caller has already refused an account whose card charges are held. A
+  // new card is not charged at once for a renewal that is off.
+  if (!newCardCharges(row)) return refused("Your payment was declined. Your renewal is off.");
   // With no paid window standing there is nothing for the grace days to extend.
-  if (!end || !periods.some((p) => !p.revokedAt)) return refused("Your payment was declined.");
+  if (!end || !periods.some((p) => !p.revokedAt)) {
+    return refused(joined("Your payment was declined.", CHARGES_NOW));
+  }
   return refused(
-    `Your payment was declined. Update your payment method by ${lastCoveredDay(end.toISOString())} to keep Beacon Plus.`,
+    joined(
+      `Your payment was declined. Update your payment method by ${lastCoveredDay(end.toISOString())} to keep Beacon Plus.`,
+      CHARGES_NOW,
+    ),
   );
 }
 
@@ -570,9 +584,47 @@ export async function updateMembershipCardAction(): Promise<CardUpdateResult> {
   }
 }
 
+/** What the member hears once the new card is on a declined renewal. */
+function declinedCardResult(payment: RenewalPayment, turnedOff: boolean): ManageMembershipResult {
+  switch (payment.outcome) {
+    case "paid":
+      return done(
+        "Your new payment method is saved and the payment went through. This page can take a few minutes to show it.",
+      );
+    case "processing":
+      return done(
+        "Your new payment method is saved and the payment was sent. Your bank can take a few days to confirm it.",
+      );
+    case "declined": {
+      const words =
+        "Your new payment method is saved, but the payment did not go through. Your bank may have declined it, or it may want you to confirm it.";
+      return payment.payUrl
+        ? { ok: true, changed: true, message: words, payUrl: payment.payUrl }
+        : done(words);
+    }
+    case "held": {
+      const words =
+        "Your new payment method is saved. We did not charge it, because card payments are on hold for your account.";
+      // A lost chargeback does not stop Stripe's own retries of the invoice.
+      return done(payment.lost ? `${words} This payment can still be tried again with it.` : words);
+    }
+    case "unconfirmed":
+      return done(
+        "Your new payment method is saved. We could not tell whether the payment went through. Check this page again in a few minutes.",
+      );
+    default:
+      return done(
+        turnedOff
+          ? "Your new payment method is saved. Your renewal is off, so we did not charge it now. This payment can still be tried again with it."
+          : "Your new payment method is saved. We will try the payment again with it.",
+      );
+  }
+}
+
 /**
  * Run when the member lands back from Stripe with a new card: the renewal is
- * moved to it. Part of updating the card, so refused for a suspended account too.
+ * moved to it, and a declined payment is tried with it at once. Part of updating
+ * the card, so refused for a suspended account too.
  */
 export async function applyMembershipCardAction(): Promise<ManageMembershipResult> {
   const notMoved =
@@ -587,15 +639,16 @@ export async function applyMembershipCardAction(): Promise<ManageMembershipResul
     if (!target) return refused(NO_RENEWAL_CARD);
     if (!(await claimSlot())) return refused(TOO_MANY);
 
-    const applied = await applyNewCard(target.row, target.customerId);
-    if (applied === "failed") return refused(notMoved);
-    if (applied === "none") return done("Your payment method has not changed.", false);
+    const applied = await applyNewCard(admin, target.row, target.customerId);
+    if (applied.card === "failed") return refused(notMoved);
+    if (applied.card === "none") return done("Your payment method has not changed.", false);
+    if (target.row.status === "past_due") {
+      return declinedCardResult(applied.payment, !newCardCharges(target.row));
+    }
     return done(
-      target.row.status === "past_due"
-        ? "Your new payment method is saved. We will try the payment again with it."
-        : target.row.renewal_held_at
-          ? "Your new payment method is saved. It is used if your renewal turns back on."
-          : "Your new payment method is saved. Your next payment will use it.",
+      target.row.renewal_held_at
+        ? "Your new payment method is saved. It is used if your renewal turns back on."
+        : "Your new payment method is saved. Your next payment will use it.",
     );
   } catch (err) {
     console.error("[membership] card change failed", err instanceof Error ? err.message : err);

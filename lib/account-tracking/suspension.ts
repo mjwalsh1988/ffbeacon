@@ -134,6 +134,14 @@ export async function isAccountSuspended(
 }
 
 /**
+ * The same question for a caller about to charge a card, which must not guess:
+ * reads the list now and throws when it cannot.
+ */
+export async function readAccountSuspended(userId: string): Promise<boolean> {
+  return (await readSuspendedIds()).has(String(userId ?? "").toLowerCase());
+}
+
+/**
  * Read the list again now, after anything already in flight, which may have
  * started before the change. Called by the admin action, so the admin's own
  * instance is right at once. Other instances catch up on their own clock.

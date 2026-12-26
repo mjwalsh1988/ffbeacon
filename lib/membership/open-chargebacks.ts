@@ -41,7 +41,7 @@ export const cardPurchaseHeld = (words: string) =>
 export const RENEWAL_HELD_ADMIN =
   "This account has a chargeback open on a membership payment, so its renewal stays off until the chargeback closes.";
 
-const ASK_US = `To ask about it, reply to your order email or write to ${SELLER_EMAIL}.`;
+export const ASK_US = `To ask about it, reply to your order email or write to ${SELLER_EMAIL}.`;
 
 /** The member's words once card payments are off. They blame nobody. */
 export const CARD_OFF = `Beacon Plus card and bank purchases and renewals are off on this account. ${ASK_US}`;

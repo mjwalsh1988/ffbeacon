@@ -19,6 +19,7 @@ import {
   MONTHLY_RENEWAL_HELD,
   payOtherWay,
   RENEWAL_HELD,
+  ASK_US,
 } from "@/lib/membership/open-chargebacks";
 import {
   accessTimeline,
@@ -181,7 +182,8 @@ function disputeSentence(input: MemberInput): string | null {
   const noCard = `A payment dispute with your bank is open. You cannot start a plan that renews by card or bank until it is closed.${payOtherWay(input.manualMethods ?? "")}`;
   if (!isLiveRenewal(sub)) return noCard;
   if (sub.status === "past_due") {
-    return "A payment dispute with your bank is open, so this renewal is being ended and will not come back. Updating your payment method does not change that.";
+    const ending = "A payment dispute with your bank is open, so this renewal is being ended and will not come back.";
+    return input.suspended ? ending : `${ending} Updating your payment method does not change that.`;
   }
   // With a season pass renewal to come as well, the sentence says which one it means.
   const waiting = !!input.waitingRenewal;
@@ -427,17 +429,58 @@ export function memberState(input: MemberInput): MemberState {
       : `We could not charge your payment method for ${amount}.`;
     // An open dispute ends the renewal, so a new card would keep nothing.
     const disputed = input.disputeOpen === true;
+    // Said only when saving a card really does charge it (lib/membership/stripe.ts).
+    const chargesNow =
+      !input.suspended &&
+      !noCardNow(input) &&
+      live.held !== true &&
+      !(live.cancelAtPeriodEnd && !live.stopsAt);
+    const charge = chargesNow ? "Saving a new payment method charges your overdue renewal right away." : "";
+    // The site does not charge here, but the new card still goes on the
+    // subscription and Stripe's own retries use it, so neither a charge nor none is
+    // promised. An open dispute ends the renewal and has its own words, below.
+    const stopped = disputed
+      ? null
+      : input.cardBlocked
+        ? {
+            headline: "Card payments are off on this account.",
+            why: "We will not charge a new payment method right away, but this payment can still be tried again with it. To stop it, cancel your renewal.",
+          }
+        : live.held || (live.cancelAtPeriodEnd && !live.stopsAt)
+          ? {
+              headline: "Your renewal is off.",
+              why: "Your renewal is off, but this payment can still be tried again, and a new payment method you save can be charged for it. To stop it, cancel your renewal.",
+            }
+          : null;
+    const until = beyondWords ?? (inGrace ? end : null);
+    const stillRuns = [
+      until ? `Your access runs through ${until}.` : "",
+      later ? runStarts(periods, later.startsAt) : "",
+    ];
+    const headline = stopped
+      ? `Your payment was declined. ${stopped.headline}`
+      : end && !input.suspended && !disputed
+        ? `Your payment was declined. Update your payment method by ${end} to keep ${beyond ? "your plan renewing" : "Beacon Plus"}.`
+        : "Your payment was declined.";
+    // A suspended account has no way to save a payment method, so none is mentioned.
+    // Cards off already says who to contact, in the paragraph below the alert.
+    const contact = input.suspended && !input.cardBlocked ? ASK_US : "";
+    const why =
+      stopped && input.suspended
+        ? "This payment can still be tried again. To stop it, cancel your renewal."
+        : stopped?.why;
+    const alert = stopped
+      ? [failed, why, ...stillRuns, contact]
+      : end && !disputed
+        ? [failed, charge, `We will try again before ${end}. If it still fails, ${ending}`, contact]
+        : [failed, charge, contact];
     return make(
       "payment-failed",
       { word: "Payment failed", tone: "danger" },
-      end && !input.suspended && !disputed
-        ? `Your payment was declined. Update your payment method by ${end} to keep ${beyond ? "your plan renewing" : "Beacon Plus"}.`
-        : "Your payment was declined.",
+      headline,
       {
         hasAccess: access || inGrace,
-        alert: end && !disputed
-          ? `${failed} We will try again before ${end}. If it still fails, ${ending}`
-          : failed,
+        alert: alert.filter(Boolean).join(" "),
         facts: facts(
           inGrace ? (beyondWords ?? end) : throughWords,
           part ? "Declined" : `${amount}, declined`,

@@ -3,23 +3,36 @@
 /**
  * Moving an order along. The select offers only what `transitions.ts` allows from
  * here. Emailing the customer requires a note, and the button says so by being
- * disabled until one is typed.
+ * disabled until one is typed. Canceling the work is confirmed first, because it
+ * moves no money and the order leaves the queue.
  */
 
 import { useState } from "react";
 import { setFulfillmentStatusAction } from "@/app/admin/orders/actions";
 import { fulfillmentMovesFrom, FULFILLMENT_LABEL } from "@/lib/commerce/transitions";
 import type { FulfillmentStatus } from "@/lib/commerce/types";
-import { ActionStatus, ADMIN_FIELD, ADMIN_LABEL, ADMIN_PRIMARY, useOrderAction } from "./order-action";
+import { SlideUpDialog } from "@/components/slide-up-dialog";
+import {
+  ActionStatus,
+  ADMIN_BUTTON,
+  ADMIN_DANGER,
+  ADMIN_FIELD,
+  ADMIN_LABEL,
+  ADMIN_PRIMARY,
+  useOrderAction,
+} from "./order-action";
 
 export function OrderWorkflowPanel({
   orderId,
   status: current,
   paid,
+  listed,
 }: {
   orderId: string;
   status: FulfillmentStatus;
   paid: boolean;
+  /** Canceled work would be listed under Needs attention: paid money, none refunded. */
+  listed: boolean;
 }) {
   // Delivery goes through Publish, and an unpaid order is cancelled from Payment.
   const moves =
@@ -29,6 +42,7 @@ export function OrderWorkflowPanel({
   const [target, setTarget] = useState<FulfillmentStatus | "">(moves[0] ?? "");
   const [note, setNote] = useState("");
   const [notify, setNotify] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const { run, pending, status, failed } = useOrderAction();
 
   if (moves.length === 0) {
@@ -36,14 +50,18 @@ export function OrderWorkflowPanel({
   }
   const value = moves.includes(target as FulfillmentStatus) ? target : moves[0];
 
+  const update = () =>
+    run(() => setFulfillmentStatusAction(orderId, value, note, notify), () => {
+      setNote("");
+      setNotify(false);
+    });
+
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        run(() => setFulfillmentStatusAction(orderId, value, note, notify), () => {
-          setNote("");
-          setNotify(false);
-        });
+        if (value === "cancelled") setConfirming(true);
+        else update();
       }}
       className="space-y-3"
     >
@@ -66,7 +84,7 @@ export function OrderWorkflowPanel({
       </div>
       <div>
         <label htmlFor="workflow-note" className={ADMIN_LABEL}>
-          Note
+          Note to the customer, shown on their order
         </label>
         <textarea
           id="workflow-note"
@@ -100,6 +118,40 @@ export function OrderWorkflowPanel({
         {pending ? "Updating..." : "Update status"}
       </button>
       <ActionStatus status={status} failed={failed} />
+      <SlideUpDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        label="Cancel the work on this order?"
+        labelledBy="cancel-work-title"
+        describedBy="cancel-work-words"
+        desktopPlacement="center"
+      >
+        <h2 id="cancel-work-title" className="text-lg font-bold text-ink">
+          Cancel the work on this order?
+        </h2>
+        <p id="cancel-work-words" className="mt-2 text-sm leading-relaxed text-ink-muted">
+          {!paid
+            ? "No refund is made by this."
+            : listed
+              ? "No refund is made. The order stays marked paid and is listed under Needs attention. You can put it back in the queue later."
+              : "No refund is made. The order stays marked paid. You can put it back in the queue later."}
+        </p>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => {
+              setConfirming(false);
+              update();
+            }}
+            className={ADMIN_DANGER}
+          >
+            Cancel the work
+          </button>
+          <button type="button" onClick={() => setConfirming(false)} className={ADMIN_BUTTON}>
+            Keep the work
+          </button>
+        </div>
+      </SlideUpDialog>
     </form>
   );
 }

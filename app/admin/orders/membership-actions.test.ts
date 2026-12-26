@@ -14,6 +14,9 @@ let inserts: Record<string, Answer> = {};
 let deletes: Record<string, Answer> = {};
 let rpcResult: { data: unknown; error: { message: string } | null } = { data: [], error: null };
 let writes: Array<{ table: string; op: string; value: unknown }> = [];
+let filters: Array<[string, unknown]> = [];
+const insertEvent = vi.fn();
+const deleteDeliverable = vi.fn();
 
 function query(table: string) {
   let answer = () => tables[table];
@@ -22,7 +25,11 @@ function query(table: string) {
     then: (resolve: (v: unknown) => unknown) => resolve(result()),
     maybeSingle: async () => result(),
   };
-  for (const name of ["select", "eq", "in", "limit", "order"]) builder[name] = () => builder;
+  for (const name of ["select", "in", "limit", "order"]) builder[name] = () => builder;
+  builder.eq = (column: string, value: unknown) => {
+    filters.push([column, value]);
+    return builder;
+  };
   for (const op of ["insert", "update", "delete"]) {
     builder[op] = (value: unknown) => {
       writes.push({ table, op, value });
@@ -42,13 +49,17 @@ vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({ from: query, rpc: async () => rpcResult }),
 }));
 vi.mock("@/lib/email/send", () => ({ sendEmail }));
+vi.mock("@/lib/commerce/deliverables", async (original) => ({
+  ...(await original<typeof import("@/lib/commerce/deliverables")>()),
+  deleteDeliverable,
+}));
 vi.mock("@/lib/commerce/orders", () => ({
   readOrder,
   markPaidIfWon,
   recordRefund,
   createOrder: vi.fn(),
   emailCustomer: vi.fn(),
-  insertEvent: vi.fn(),
+  insertEvent,
   sendReceipt: vi.fn(),
 }));
 vi.mock("@/lib/commerce/customers", async (original) => ({
@@ -108,6 +119,7 @@ beforeEach(() => {
   inserts = {};
   deletes = {};
   writes = [];
+  filters = [];
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_abc123");
   vi.spyOn(console, "error").mockImplementation(() => {});
   lookupCustomersStrict.mockResolvedValue(new Map([["u1", { email: "buyer@example.com" }]]));
@@ -369,18 +381,27 @@ describe("refunding time an upgrade credited", () => {
   });
 
   it("needs the confirmation for a full refund", async () => {
-    expect((await actions.recordRefundAction(ID, 4499, "", false)).ok).toBe(false);
+    expect((await actions.recordRefundAction(ID, 4499, "", false, false, 0)).ok).toBe(false);
     expect(recordRefund).not.toHaveBeenCalled();
-    expect((await actions.recordRefundAction(ID, 4499, "", false, true)).ok).toBe(true);
+    expect((await actions.recordRefundAction(ID, 4499, "", false, true, 0)).ok).toBe(true);
   });
 
   it("lets a partial refund through", async () => {
-    expect((await actions.recordRefundAction(ID, 100, "", false)).ok).toBe(true);
+    expect((await actions.recordRefundAction(ID, 100, "", false, false, 0)).ok).toBe(true);
+  });
+
+  it("refuses a form drawn before a refund that is already recorded", async () => {
+    readOrder.mockResolvedValue(order({ refunded_cents: 100 }));
+    expect(await actions.recordRefundAction(ID, 100, "", false, false, 0)).toEqual({
+      ok: false,
+      error: "A refund was recorded since you opened this page. Refresh and check.",
+    });
+    expect(recordRefund).not.toHaveBeenCalled();
   });
 
   it("does not refund when the check fails", async () => {
     tables.membership_periods = { error: { message: "down" } };
-    expect((await actions.recordRefundAction(ID, 4499, "", false)).ok).toBe(false);
+    expect((await actions.recordRefundAction(ID, 4499, "", false, false, 0)).ok).toBe(false);
     expect(recordRefund).not.toHaveBeenCalled();
   });
 });
@@ -473,5 +494,53 @@ describe("saving a coupon", () => {
     expect(saveCoupon).not.toHaveBeenCalled();
     tables.products = { data: { family: "beacon-plus" } };
     expect((await actions.createCouponAction(scoped)).ok).toBe(true);
+  });
+});
+
+describe("putting canceled work back in the queue", () => {
+  const stalled = (payment_status: string) =>
+    order({ payment_status, fulfillment_status: "cancelled" }, { kind: "team-review" });
+
+  it.each(["refunded", "expired", "cancelled", "unpaid"])("is refused when %s", async (status) => {
+    readOrder.mockResolvedValue(stalled(status));
+    expect(await actions.setFulfillmentStatusAction(ID, "queued", "", false)).toEqual({
+      ok: false,
+      error: "Only a paid order can go back in the queue.",
+    });
+    expect(writes).toEqual([]);
+  });
+
+  it("is allowed while the order is paid", async () => {
+    readOrder.mockResolvedValue(stalled("paid"));
+    tables.orders = { data: { id: ID } };
+    expect((await actions.setFulfillmentStatusAction(ID, "queued", "", false)).ok).toBe(true);
+    expect(writes[0].value).toEqual({ fulfillment_status: "queued" });
+    // A refund landing after the read must not put it back in the queue.
+    expect(filters).toContainEqual(["payment_status", "paid"]);
+  });
+});
+
+describe("removing a review section", () => {
+  const section = { id: ID, order_id: ID, kind: "section", title: "Closing note" };
+
+  it("leaves an internal note naming what went", async () => {
+    tables.order_deliverables = { data: section };
+    deleteDeliverable.mockResolvedValue({ ok: true });
+    expect(await actions.deleteDeliverableAction(ID)).toEqual({
+      ok: true,
+      message: "Removed Closing note.",
+    });
+    expect(insertEvent.mock.calls[0][1]).toMatchObject({
+      kind: "note",
+      visible: false,
+      title: "Removed section: Closing note",
+    });
+  });
+
+  it("writes nothing when the delete fails", async () => {
+    tables.order_deliverables = { data: section };
+    deleteDeliverable.mockResolvedValue({ ok: false, error: "no" });
+    expect((await actions.deleteDeliverableAction(ID)).ok).toBe(false);
+    expect(insertEvent).not.toHaveBeenCalled();
   });
 });

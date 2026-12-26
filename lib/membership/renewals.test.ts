@@ -10,7 +10,10 @@ import type { MembershipPlan } from "./types";
 const mocks = vi.hoisted(() => ({
   fulfill: vi.fn(),
   send: vi.fn(),
+  suspended: vi.fn(),
 }));
+
+vi.mock("@/lib/account-tracking/suspension", () => ({ isAccountSuspended: mocks.suspended }));
 
 vi.mock("./fulfill", () => ({ fulfillMembershipOrder: mocks.fulfill }));
 vi.mock("@/lib/email/send", () => ({ sendEmail: mocks.send }));
@@ -149,6 +152,7 @@ beforeEach(() => {
   seed();
   mocks.fulfill.mockReset().mockResolvedValue(null);
   mocks.send.mockReset().mockResolvedValue({ ok: true, id: "re_1" });
+  mocks.suspended.mockReset().mockResolvedValue(false);
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
   vi.stubGlobal(
     "fetch",
@@ -595,6 +599,33 @@ describe("invoice.payment_failed", () => {
     seed({}, periods);
     await run("invoice.payment_failed", invoice());
     expect(mocks.send.mock.calls[0][0].text).toContain("You do not have Beacon Plus access right now.");
+  });
+
+  const dispute = (status: "open" | "lost") => ({
+    id: "o9",
+    user_id: "u1",
+    livemode: false,
+    dispute_status: status,
+    context: { kind: "membership" },
+  });
+
+  it.each([
+    ["a normal renewal", {}, null, false, "is charged for this payment as soon as you save it"],
+    ["a renewal turned off", { cancel_at_period_end: true }, null, false, "Your renewal is off, but this payment can still be tried again"],
+    ["a lost chargeback", {}, "lost", false, "We will not charge a new payment method right away"],
+    ["an open dispute", {}, "open", false, "A new payment method will not be charged."],
+    ["a suspended account", {}, null, true, "This payment can still be tried again. You can cancel"],
+    ["a suspended account, renewal off", { cancel_at_period_end: true }, null, true, "This account is suspended."],
+    ["a suspended account, cards blocked", {}, "lost", true, "This account is suspended."],
+    ["a suspended account, open dispute", {}, "open", true, "This account is suspended."],
+  ] as const)("words the email for %s", async (_name, patch, status, suspended, words) => {
+    seed(patch);
+    if (status) db.tables.orders = [dispute(status)];
+    mocks.suspended.mockResolvedValue(suspended);
+    await run("invoice.payment_failed", invoice());
+    const { text } = mocks.send.mock.calls[0][0];
+    expect(text).toContain(words);
+    if (suspended) expect(text).not.toMatch(/payment method/i);
   });
 
   it("tries the email again after a failed send", async () => {

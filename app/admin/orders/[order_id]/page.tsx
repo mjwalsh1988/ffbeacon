@@ -506,6 +506,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                   orderId={order.id}
                   status={order.fulfillment_status}
                   paid={order.payment_status === "paid"}
+                  listed={order.amount_cents > 0 && order.refunded_cents === 0}
                 />
               </div>
             </Panel>

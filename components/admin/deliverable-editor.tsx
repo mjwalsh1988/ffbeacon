@@ -18,6 +18,7 @@ import {
 import type { OrderDeliverable } from "@/lib/commerce/types";
 import { RULED } from "@/components/league-blueprint/sheet";
 import { RichTextView } from "@/components/commerce/rich-text-view";
+import { SlideUpDialog } from "@/components/slide-up-dialog";
 import { StatusChip } from "@/components/commerce/status-chip";
 import { AttachmentUploader } from "./attachment-uploader";
 import {
@@ -155,6 +156,13 @@ export function DeliverableEditor({
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [notify, setNotify] = useState(false);
+  // What a Remove button asked to delete, until the dialog is answered.
+  const [removing, setRemoving] = useState<{
+    id: string;
+    name: string;
+    kind: "section" | "file";
+    published: boolean;
+  } | null>(null);
   const { run, pending, status, failed } = useOrderAction();
 
   const nextSort = (sections.at(-1)?.sort_order ?? 0) + 10;
@@ -231,7 +239,14 @@ export function DeliverableEditor({
                         type="button"
                         disabled={pending}
                         aria-label={`Remove ${section.title}`}
-                        onClick={() => run(() => deleteDeliverableAction(section.id))}
+                        onClick={() =>
+                          setRemoving({
+                            id: section.id,
+                            name: section.title,
+                            kind: "section",
+                            published: section.status === "published",
+                          })
+                        }
                         className={ADMIN_DANGER}
                       >
                         Remove
@@ -282,7 +297,14 @@ export function DeliverableEditor({
                   type="button"
                   disabled={pending}
                   aria-label={`Remove ${file.file_name ?? file.title}`}
-                  onClick={() => run(() => deleteDeliverableAction(file.id))}
+                  onClick={() =>
+                    setRemoving({
+                      id: file.id,
+                      name: file.file_name ?? file.title,
+                      kind: "file",
+                      published: file.status === "published",
+                    })
+                  }
                   className={ADMIN_DANGER}
                 >
                   Remove
@@ -366,6 +388,40 @@ export function DeliverableEditor({
         )}
         <ActionStatus status={status} failed={failed} />
       </div>
+
+      <SlideUpDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        label={`Remove ${removing?.name ?? ""}?`}
+        labelledBy="remove-deliverable-title"
+        describedBy="remove-deliverable-words"
+        desktopPlacement="center"
+      >
+        <h2 id="remove-deliverable-title" className="break-words text-lg font-bold text-ink">
+          Remove {removing?.name}?
+        </h2>
+        <p id="remove-deliverable-words" className="mt-2 text-sm leading-relaxed text-ink-muted">
+          {removing?.kind === "file" ? "The file is deleted." : "The section and its text are deleted."}{" "}
+          {removing?.published && "It also leaves the customer's page. "}
+          This cannot be undone.
+        </p>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => {
+              const target = removing;
+              setRemoving(null);
+              if (target) run(() => deleteDeliverableAction(target.id));
+            }}
+            className={ADMIN_DANGER}
+          >
+            Remove {removing?.kind}
+          </button>
+          <button type="button" onClick={() => setRemoving(null)} className={ADMIN_BUTTON}>
+            Keep it
+          </button>
+        </div>
+      </SlideUpDialog>
     </div>
   );
 }

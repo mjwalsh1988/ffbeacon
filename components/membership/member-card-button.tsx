@@ -7,7 +7,14 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { updateMembershipCardAction } from "@/app/actions/membership-manage";
 
-export function MemberCardButton({ quiet = false }: { quiet?: boolean }) {
+export function MemberCardButton({
+  quiet = false,
+  describedBy,
+}: {
+  quiet?: boolean;
+  /** Text to hear before pressing, such as a charge that saving a card makes. */
+  describedBy?: string;
+}) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -33,6 +40,7 @@ export function MemberCardButton({ quiet = false }: { quiet?: boolean }) {
         type="button"
         onClick={open}
         aria-disabled={pending}
+        aria-describedby={describedBy}
         className={
           quiet
             ? "inline-flex min-h-11 min-w-11 items-center font-semibold text-accent underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"

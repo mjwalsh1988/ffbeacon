@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { loadOfferState } from "@/lib/commerce/offer";
+import { orderPayNotice } from "@/lib/commerce/order-notice";
 import { loadOrderForOwner } from "@/lib/commerce/orders";
 import { canReconcile, reconcileStripeOrder } from "@/lib/commerce/reconcile";
 import { isMembershipContext } from "@/lib/commerce/types";
@@ -21,8 +22,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const CONFIRMING = "We are still confirming your payment. This page updates when it lands.";
-
 /**
  * One order. Read with the SESSION client, so a foreign id returns nothing and the
  * page 404s. When a card payment has not been recorded yet, the page asks Stripe
@@ -34,7 +33,7 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ order_id: string }>;
-  searchParams: Promise<{ pay?: string; session_id?: string }>;
+  searchParams: Promise<{ pay?: string; session_id?: string; existing?: string }>;
 }) {
   const { order_id: orderId } = await params;
   const sp = await searchParams;
@@ -62,13 +61,12 @@ export default async function OrderPage({
     }
   }
 
-  const payNotice = confirming
-    ? CONFIRMING
-    : sp.pay === "cancelled"
-      ? "You backed out of the payment page. Nothing was charged."
-      : sp.pay === "failed"
-        ? "We could not open the payment page. Try again, or pay with PayPal or Venmo."
-        : null;
+  const payNotice = orderPayNotice({
+    confirming,
+    pay: sp.pay,
+    existing: sp.existing,
+    reported: !!detail.order.customer_reported_paid_at,
+  });
 
   detail = { ...detail, order: await withGivenAccess(admin, detail.order) };
   const { order } = detail;

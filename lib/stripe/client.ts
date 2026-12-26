@@ -303,6 +303,8 @@ export type SubscriptionInvoice = {
   created: number;
   livemode?: boolean;
   status_transitions?: { paid_at?: number | null } | null;
+  /** Stripe's own page for paying or confirming this invoice. */
+  hosted_invoice_url?: string | null;
 };
 
 /** The newest invoices of one subscription, newest first. */

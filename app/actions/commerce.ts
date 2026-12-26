@@ -16,6 +16,7 @@ import {
   TEAM_NOT_CHECKED,
   teamReviewRefusal,
 } from "@/lib/commerce/context";
+import { EXISTING_ORDER_QUERY, openOrderDiffers } from "@/lib/commerce/open-order-match";
 import { saveOrderBlueprintView, saveOrderChoices } from "@/lib/commerce/order-snapshot";
 import { membershipPlanName, reorderPlace } from "@/lib/commerce/describe";
 import { createOrderInputSchema, intakeSchema } from "@/lib/commerce/intake";
@@ -165,6 +166,38 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
     }
   }
 
+  // The open unpaid order for this same thing, if there is one.
+  const openOrder = () =>
+    findOpenDuplicate(admin, {
+      userId: user.id,
+      productId: product.id,
+      contextKeys:
+        input.kind === "team-review"
+          ? { sleeperLeagueId: input.sleeperLeagueId, rosterId: String(input.rosterId) }
+          : { shareId: input.shareId },
+    });
+  const answers: Record<string, unknown> =
+    input.kind === "team-review" ? { ...input.intake } : { notes: input.intake.notes };
+  // Where a repeat goes: the open order, marked when what was sent is not on it.
+  const openOrderPath = async (
+    id: string,
+    asked: { couponCode: string | null; amountCents: number; method: string },
+  ) => {
+    const order = await readOrder(admin, id);
+    // An order that cannot be read may not hold what was sent, so it is said.
+    const differs = !order || openOrderDiffers(order, { ...asked, answers });
+    return orderPath(id, differs ? EXISTING_ORDER_QUERY : "");
+  };
+  // A one-use code already on the open order reads as used up, so the reader is
+  // sent to the order that holds it in place of being refused.
+  const holderOf = async (code: string): Promise<CreateOrderResult | null> => {
+    const id = await openOrder();
+    const order = id ? await readOrder(admin, id) : null;
+    if (!order || (order.coupon_code ?? "").toUpperCase() !== code.toUpperCase()) return null;
+    const asked = { couponCode: code, amountCents: input.expectedCents, method };
+    return { ok: true, redirect: await openOrderPath(order.id, asked) };
+  };
+
   // 7. Coupon. (6, the intake, passed with the shape: the schema trims and caps.)
   let coupon: Coupon | null = null;
   let discountCents = 0;
@@ -179,9 +212,9 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
     });
     if (!tries) return refused("That is a lot of tries. Give it a minute.");
     const resolved = await resolveCoupon(admin, code, product, user.id);
-    if (!resolved.ok) return refused(resolved.message);
+    if (!resolved.ok) return (await holderOf(code)) ?? refused(resolved.message);
     const held = await includedReviewRefusal(admin, resolved.coupon, user.id);
-    if (held) return refused(held);
+    if (held) return (await holderOf(code)) ?? refused(held);
     coupon = resolved.coupon;
     discountCents = resolved.discountCents;
   }
@@ -202,15 +235,15 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
   }
 
   // 9. Duplicate guard. A paid order for the same thing is not a duplicate.
-  const existing = await findOpenDuplicate(admin, {
-    userId: user.id,
-    productId: product.id,
-    contextKeys:
-      input.kind === "team-review"
-        ? { sleeperLeagueId: input.sleeperLeagueId, rosterId: String(input.rosterId) }
-        : { shareId: input.shareId },
-  });
-  if (existing) return { ok: true, redirect: orderPath(existing) };
+  const existing = await openOrder();
+  if (existing) {
+    const asked = {
+      couponCode: coupon?.code ?? null,
+      amountCents: price.amountCents,
+      method: price.complimentary ? "complimentary" : method,
+    };
+    return { ok: true, redirect: await openOrderPath(existing, asked) };
+  }
 
   // 10. Rate limit.
   const allowed = await claimRateLimitSlot({

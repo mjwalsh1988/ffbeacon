@@ -127,21 +127,41 @@ export function mergeCommerceSettings(raw: unknown): CommerceSettings {
   return result.ok ? result.settings : DEFAULT_COMMERCE_SETTINGS;
 }
 
-/** One admin-edited row for every caller: memoized for a minute. */
+/**
+ * The saved document, read fresh. Throws when it cannot be read, so the settings
+ * page never offers the defaults as though they were saved. No row yet is the
+ * defaults. `unreadable` is a saved row that fails validation.
+ */
+export async function readCommerceSettingsStrict(
+  supabase: Client,
+): Promise<{ settings: CommerceSettings; unreadable: boolean }> {
+  const { data, error } = await supabase
+    .from("commerce_settings")
+    .select("settings")
+    .eq("id", COMMERCE_SETTINGS_ID)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data?.settings) return { settings: DEFAULT_COMMERCE_SETTINGS, unreadable: false };
+  const unreadable = !validateCommerceSettings(data.settings).ok;
+  return { settings: mergeCommerceSettings(data.settings), unreadable };
+}
+
+/**
+ * One admin-edited row for every caller: memoized for a minute. Never throws. A
+ * failed read answers with the defaults and is not kept, so the next call reads
+ * again.
+ */
 export async function loadCommerceSettings(supabase: Client): Promise<CommerceSettings> {
-  return memoTtl(COMMERCE_SETTINGS_MEMO_KEY, 60_000, async () => {
-    try {
-      const { data, error } = await supabase
-        .from("commerce_settings")
-        .select("settings")
-        .eq("id", COMMERCE_SETTINGS_ID)
-        .maybeSingle();
-      if (error || !data?.settings) return DEFAULT_COMMERCE_SETTINGS;
-      return mergeCommerceSettings(data.settings);
-    } catch {
-      return DEFAULT_COMMERCE_SETTINGS;
-    }
-  });
+  try {
+    return await memoTtl(
+      COMMERCE_SETTINGS_MEMO_KEY,
+      60_000,
+      async () => (await readCommerceSettingsStrict(supabase)).settings,
+    );
+  } catch (err) {
+    console.error("[commerce] settings read failed", err instanceof Error ? err.message : err);
+    return DEFAULT_COMMERCE_SETTINGS;
+  }
 }
 
 /** Persist a full settings document. Admin server actions only. */

@@ -7,6 +7,7 @@ import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { stripeConfigured, stripeMode } from "@/lib/stripe/client";
+import { EXISTING_ORDER_QUERY, openOrderDiffers } from "@/lib/commerce/open-order-match";
 import { normalizeCode, resolveCoupon } from "@/lib/commerce/coupons";
 import {
   checkPrice,
@@ -91,7 +92,7 @@ function orderPath(orderId: string, query = ""): string {
 function readOpenOrder(admin: ReturnType<typeof createAdminClient>, userId: string) {
   return admin
     .from("orders")
-    .select("id")
+    .select("id, payment_method, coupon_code, amount_cents, context")
     .eq("user_id", userId)
     .eq("context->>kind", "membership")
     .in("payment_status", ["unpaid", "awaiting_confirmation"])
@@ -148,7 +149,19 @@ export async function createMembershipOrderAction(
   // One open membership order per account: two would both be payable.
   const open = await readOpenOrder(admin, user.id);
   if (open.error) return refused(READ_FAILED);
-  if (open.data) return { ok: true, redirect: orderPath(open.data.id) };
+  if (open.data) {
+    const held = open.data as unknown as Parameters<typeof openOrderDiffers>[0] & {
+      context: { plan?: string } | null;
+    };
+    const differs =
+      held.context?.plan !== input.plan ||
+      openOrderDiffers(held, {
+        method,
+        couponCode: input.couponCode.trim() === "" ? null : normalizeCode(input.couponCode),
+        amountCents: input.expectedCents,
+      });
+    return { ok: true, redirect: orderPath(open.data.id, differs ? EXISTING_ORDER_QUERY : "") };
+  }
 
   let coupon: Coupon | null = null;
   if (input.couponCode.trim() !== "") {

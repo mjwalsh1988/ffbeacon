@@ -137,18 +137,23 @@ export async function setFulfillmentStatusAction(
   if (target === "delivered" || order.fulfillment_status === "pending_payment") {
     return { ok: false, error: "That status change is not allowed from here." };
   }
+  const reopening = order.fulfillment_status === "cancelled";
+  if (reopening && order.payment_status !== "paid") {
+    return { ok: false, error: "Only a paid order can go back in the queue." };
+  }
 
   const now = new Date().toISOString();
-  const { data, error } = await admin
+  let write = admin
     .from("orders")
     .update({
       fulfillment_status: target,
       ...(target === "in_progress" && !order.started_at ? { started_at: now } : {}),
     })
     .eq("id", order.id)
-    .eq("fulfillment_status", order.fulfillment_status)
-    .select("id")
-    .maybeSingle();
+    .eq("fulfillment_status", order.fulfillment_status);
+  // A refund that landed since the read must not put the order back in the queue.
+  if (reopening) write = write.eq("payment_status", "paid");
+  const { data, error } = await write.select("id").maybeSingle();
   if (error) return { ok: false, error: error.message };
   if (!data) return { ok: false, error: "The status changed under you. Refresh and try again." };
 
@@ -518,7 +523,9 @@ export async function recordRefundAction(
   amountCents: unknown,
   note: unknown,
   notify: unknown,
-  confirmCredit?: unknown,
+  confirmCredit: unknown,
+  /** The refunded total the form was drawn with. */
+  seenRefundedCents: unknown,
 ): Promise<ActionResult> {
   const { userId } = await requireAdmin(BASE);
   if (!isUuid(orderId)) return NOT_FOUND;
@@ -528,6 +535,11 @@ export async function recordRefundAction(
   const admin = createAdminClient();
   const order = await readOrder(admin, orderId);
   if (!order) return NOT_FOUND;
+  // Stripe reports its own refunds, so a page opened earlier can be behind, and
+  // the same money would be counted twice.
+  if (seenRefundedCents !== order.refunded_cents) {
+    return { ok: false, error: "A refund was recorded since you opened this page. Refresh and check." };
+  }
   const left = order.amount_cents - order.refunded_cents;
   if (
     typeof amountCents !== "number" ||
@@ -714,14 +726,24 @@ async function readDeliverable(id: string): Promise<OrderDeliverable | null> {
 }
 
 export async function deleteDeliverableAction(deliverableId: unknown): Promise<ActionResult> {
-  await requireAdmin(BASE);
+  const { userId } = await requireAdmin(BASE);
   if (!isUuid(deliverableId)) return { ok: false, error: "That item was not found." };
   const row = await readDeliverable(deliverableId);
   if (!row) return { ok: false, error: "That item was not found." };
-  const result = await deleteDeliverable(createAdminClient(), row);
+  const admin = createAdminClient();
+  const result = await deleteDeliverable(admin, row);
   if (!result.ok) return result;
+  const name = row.kind === "attachment" ? (row.file_name ?? row.title) : row.title;
+  await insertEvent(admin, {
+    orderId: row.order_id,
+    kind: "note",
+    actor: "admin",
+    actorUserId: userId,
+    visible: false,
+    title: `Removed ${row.kind === "attachment" ? "file" : "section"}: ${name}`,
+  });
   refresh(row.order_id);
-  return { ok: true, message: "Removed." };
+  return { ok: true, message: `Removed ${name}.` };
 }
 
 export type UploadStart =

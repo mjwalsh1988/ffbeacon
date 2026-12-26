@@ -10,7 +10,9 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
-const Announce = createContext<(message: string) => void>(() => {});
+export type MemberLink = { href: string; label: string };
+
+const Announce = createContext<(message: string, link?: MemberLink) => void>(() => {});
 
 export function useMemberAnnounce() {
   return useContext(Announce);
@@ -18,7 +20,10 @@ export function useMemberAnnounce() {
 
 export function MemberAnnouncer({ children }: { children: ReactNode }) {
   // The count makes the same message twice still move focus.
-  const [note, setNote] = useState({ message: "", count: 0 });
+  const [note, setNote] = useState<{ message: string; count: number; link?: MemberLink }>({
+    message: "",
+    count: 0,
+  });
   const noteRef = useRef<HTMLParagraphElement>(null);
 
   // Runs after a closing dialog has handed focus back to its opener.
@@ -27,7 +32,7 @@ export function MemberAnnouncer({ children }: { children: ReactNode }) {
   }, [note.count]);
 
   return (
-    <Announce.Provider value={(message) => setNote((n) => ({ message, count: n.count + 1 }))}>
+    <Announce.Provider value={(message, link) => setNote((n) => ({ message, link, count: n.count + 1 }))}>
       <p
         ref={noteRef}
         tabIndex={-1}
@@ -35,6 +40,11 @@ export function MemberAnnouncer({ children }: { children: ReactNode }) {
       >
         {note.message}
       </p>
+      {note.link && (
+        <a href={note.link.href} className="ss-btn ss-btn-violet mb-6 min-h-11">
+          {note.link.label}
+        </a>
+      )}
       {children}
     </Announce.Provider>
   );

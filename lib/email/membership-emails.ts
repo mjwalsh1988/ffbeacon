@@ -7,7 +7,7 @@ import {
   esc,
   EMAIL_SITE_URL,
 } from "./layout";
-import { CARD_OFF, payOtherWay, type CardHold } from "@/lib/membership/open-chargebacks";
+import { ASK_US, CARD_OFF, cardOffRenewalOn, payOtherWay, RENEWAL_HELD, type CardHold } from "@/lib/membership/open-chargebacks";
 import type { AccessOutline } from "@/lib/membership/periods";
 import type { WaitingRenewal } from "@/lib/membership/waiting-renewal";
 import { accessSentence, chargeWords, lastCoveredDay } from "./membership-change-emails";
@@ -37,7 +37,23 @@ function build(
 export function buildPaymentFailedEmail(
   /** Null only when there is no access now. */
   accessUntilIso: string | null,
+  /**
+   * Only "charges" says a new card is charged at once, and only "disputed" that
+   * none will be: in "off", "blocked" and "suspended" Stripe can still retry.
+   * The "suspended" kinds never mention saving one, which that account cannot do.
+   */
+  newCard: "charges" | "off" | "blocked" | "disputed" | "suspended" | "suspended-disputed" = "charges",
 ): BuiltEmail {
+  const STOP = "To stop it, cancel your renewal on your membership page.";
+  const next = {
+    charges:
+      "To fix it, check with your bank that the payment can be taken. We will try it again automatically. To use a different payment method, open your membership page and choose Update your payment method. A new payment method is charged for this payment as soon as you save it.",
+    off: `Your renewal is off, but this payment can still be tried again, and a new payment method you save can be charged for it. ${STOP}`,
+    blocked: `We will not charge a new payment method right away, but this payment can still be tried again with it. ${STOP} ${cardOffRenewalOn(false)}`,
+    disputed: `A new payment method will not be charged. ${RENEWAL_HELD}`,
+    suspended: `This account is suspended. This payment can still be tried again. You can cancel your renewal on your membership page. ${ASK_US}`,
+    "suspended-disputed": `This account is suspended. ${RENEWAL_HELD} ${ASK_US}`,
+  }[newCard];
   return build(
     "Your Beacon Plus payment was declined",
     [
@@ -45,7 +61,7 @@ export function buildPaymentFailedEmail(
       accessUntilIso
         ? `Your access continues through ${lastCoveredDay(accessUntilIso)}.`
         : "You do not have Beacon Plus access right now.",
-      "To fix it, check with your bank that the payment can be taken. We will try it again automatically. To use a different payment method, open your membership page and choose Update your payment method.",
+      next,
     ],
     "View your membership",
   );

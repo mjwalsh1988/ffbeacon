@@ -19,14 +19,14 @@ export function MemberCardReturn() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const finish = (message: string) => {
-      announce(message);
+    const finish = (message: string, payUrl?: string) => {
+      announce(message, payUrl ? { href: payUrl, label: "Confirm or pay on Stripe" } : undefined);
       router.replace("/my-beacon/membership" as Route, { scroll: false });
     };
     applyMembershipCardAction()
       .then((result) => {
         if (!result.ok && result.code === "signin") router.push(result.next as Route);
-        else finish(result.message);
+        else finish(result.message, result.ok ? result.payUrl : undefined);
       })
       .catch(() =>
         finish("We could not move your renewal to the new payment method. Choose Update your payment method again."),

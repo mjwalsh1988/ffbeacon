@@ -28,7 +28,9 @@ const FULFILLMENT_MOVES: Record<FulfillmentStatus, readonly FulfillmentStatus[]>
   queued: ["in_progress", "delivered", "cancelled"],
   in_progress: ["delivered", "queued", "cancelled"],
   delivered: ["in_progress"],
-  cancelled: [],
+  // For canceled work on an order still paid. The action checks the payment:
+  // a refunded or expired order has canceled work too and must stay out.
+  cancelled: ["queued"],
 };
 
 export function canTransitionPayment(from: PaymentStatus, to: PaymentStatus): boolean {

@@ -15,6 +15,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAccountSuspended } from "@/lib/account-tracking/suspension";
 import type { Database } from "@/lib/database.types";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
 import { formatEasternLongDate } from "@/lib/datetime";
@@ -1264,19 +1265,119 @@ const setCard = (subscriptionId: string, cardId: string) =>
   });
 
 /**
- * Point the renewal at the card just added. Stripe's page saves it as the
- * customer's default, but the renewal names its own card, which wins.
+ * What became of charging a declined renewal to a new card. "processing": Stripe
+ * took the payment and the bank has not settled it. "none": nothing was waiting
+ * to be paid. "held": a chargeback keeps card charges off. "untried": we could
+ * not ask, or Stripe refused the request in a way that asking again cannot change.
+ * "unconfirmed": we do not know the result, and asking again can tell.
+ */
+export type RenewalPayment =
+  | { outcome: "paid" | "processing" | "none" | "untried" | "unconfirmed" }
+  /** `lost`: a lost chargeback, which does not stop Stripe's own retries. */
+  | { outcome: "held"; lost?: true }
+  | { outcome: "declined"; payUrl: string | null };
+
+/**
+ * Whether saving a new card charges this declined renewal. Not one the site holds
+ * for a chargeback, nor one the member or admin turned off. A lost chargeback is
+ * read separately (readCardHold).
+ */
+export const newCardCharges = (
+  row: Pick<SubscriptionRow, "renewal_held_at" | "cancel_at_period_end" | "metadata">,
+): boolean => !row.renewal_held_at && !(row.cancel_at_period_end && !scheduledEnd(row as SubscriptionRow));
+
+/** How long to wait before the one more try after Stripe says a key is in use. */
+const KEY_IN_USE_WAIT_MS = 1000;
+
+/** The HTTP status of a refused request, or null when Stripe gave no answer. */
+const refusedStatus = (result: StripeResult<unknown>): number | null =>
+  !result.ok && result.reason === "error" && result.detail.startsWith("stripe ")
+    ? Number(result.detail.slice("stripe ".length))
+    : null;
+
+/**
+ * Ask Stripe to charge the open renewal invoice of a declined renewal to this
+ * card now, so the member does not wait for Stripe's next retry, which can fall
+ * after the grace days. The idempotency key is one per invoice and card, because
+ * the page return and the customer.updated event can both arrive for one card.
+ * Throws when a read fails, before anything was charged.
+ */
+async function payDeclinedRenewal(
+  admin: Client,
+  row: SubscriptionRow,
+  cardId: string,
+): Promise<RenewalPayment> {
+  if (row.status !== "past_due" || !row.stripe_subscription_id) return { outcome: "none" };
+  if (row.renewal_held_at) return { outcome: "held" };
+  // Turned off by the member or the admin: a new card must not charge them.
+  if (!newCardCharges(row)) return { outcome: "none" };
+  const invoices = await cycleInvoices(row.stripe_subscription_id);
+  const invoice = invoices.find((i) => i.status === "open");
+  // The event, or Stripe's own retry, can have paid it before this read while our
+  // row still says past due.
+  if (!invoice && invoices[0]?.status === "paid") return { outcome: "paid" };
+  const hold = await readCardHold(admin, row.user_id);
+  if (hold) return hold === "lost" ? { outcome: "held", lost: true } : { outcome: "held" };
+  if (!invoice) return { outcome: "none" };
+  const path = `/invoices/${encodeURIComponent(invoice.id)}`;
+  const pay = () =>
+    stripeRequest<SubscriptionInvoice>(`${path}/pay`, {
+      method: "POST",
+      idempotencyKey: `renewal-pay:${invoice.id}:${cardId}`,
+      body: { payment_method: cardId },
+    });
+  let result = await pay();
+  // 409: the other path is paying with this key right now.
+  if (refusedStatus(result) === 409) {
+    await new Promise((resolve) => setTimeout(resolve, KEY_IN_USE_WAIT_MS));
+    result = await pay();
+  }
+  if (result.ok && result.data.status === "paid") return { outcome: "paid" };
+  // Stripe refuses to pay a paid invoice, which its own retry may have done.
+  const after = await stripeRequest<SubscriptionInvoice>(path, { method: "GET" });
+  if (after.ok && after.data.status === "paid") return { outcome: "paid" };
+  // A bank payment answers with the invoice still open while it settles.
+  if (result.ok) return { outcome: result.data.status === "open" ? "processing" : "none" };
+  if (result.reason !== "error") return { outcome: "untried" };
+  const status = refusedStatus(result);
+  // 402 is the card's own refusal, a bank's request to confirm included.
+  if (status === 402) {
+    const url = (after.ok ? after.data.hosted_invoice_url : null) ?? invoice.hosted_invoice_url;
+    return { outcome: "declined", payUrl: url?.startsWith("https://") ? url : null };
+  }
+  // A refusal whose invoice cannot be read may be for one a retry just paid.
+  if (!after.ok || status === null || status === 409 || status === 429 || status >= 500) {
+    return { outcome: "unconfirmed" };
+  }
+  console.error("[membership] renewal payment refused", row.id, invoice.id, status);
+  return { outcome: "untried" };
+}
+
+/**
+ * Point the renewal at the card just added, and charge a declined renewal to it.
+ * Stripe's page saves it as the customer's default, but the renewal names its own
+ * card, which wins. The caller refuses a suspended account.
  */
 export async function applyNewCard(
+  admin: Client,
   row: SubscriptionRow,
   customerId: string,
-): Promise<"applied" | "none" | "failed"> {
-  if (!row.stripe_subscription_id || stripeMode(row.livemode) === "other") return "failed";
+): Promise<
+  { card: "applied"; payment: RenewalPayment } | { card: "none" } | { card: "failed" }
+> {
+  if (!row.stripe_subscription_id || stripeMode(row.livemode) === "other") return { card: "failed" };
   const read = await defaultCard(customerId);
-  if (!read.ok) return "failed";
+  if (!read.ok) return { card: "failed" };
   const card = read.data;
-  if (!card?.id || card.created * 1000 < Date.now() - NEW_CARD_WINDOW_MS) return "none";
-  return (await setCard(row.stripe_subscription_id, card.id)).ok ? "applied" : "failed";
+  if (!card?.id || card.created * 1000 < Date.now() - NEW_CARD_WINDOW_MS) return { card: "none" };
+  if (!(await setCard(row.stripe_subscription_id, card.id)).ok) return { card: "failed" };
+  try {
+    return { card: "applied", payment: await payDeclinedRenewal(admin, row, card.id) };
+  } catch (err) {
+    // The card is saved, so this is not the card change failing.
+    console.error("[membership] renewal payment failed", row.id, err instanceof Error ? err.message : err);
+    return { card: "applied", payment: { outcome: "untried" } };
+  }
 }
 
 /**
@@ -1288,6 +1389,12 @@ export async function applyNewCard(
  * Only a card newer than the renewal's own is followed. The event also comes for
  * changes that are not about a card, such as an email, and a renewal paid with a
  * new card at checkout must not go back to an older default.
+ *
+ * A declined renewal is also charged to the card, but only to one added since the
+ * decline and in the last day, never for a suspended account, and not while the
+ * suspension list cannot be read. An older card was
+ * tried when it was added, and Stripe may have dropped that try's key. This runs when the card is already in
+ * place too, in case the page return set it and stopped before paying.
  */
 export async function followCustomerDefaultCard(
   admin: Client,
@@ -1314,9 +1421,24 @@ export async function followCustomerDefaultCard(
   const sub = need(await readWithCard(row.stripe_subscription_id), "read the renewal's card");
   const own = sub.default_payment_method;
   // A renewal that names no card is already charged to the customer's default.
-  if (!own || own.id === card.id || !(card.created > own.created)) return "unchanged";
-  need(await setCard(row.stripe_subscription_id, card.id), "change the renewal's card");
-  return "updated";
+  const newer = !!own && own.id !== card.id && card.created > own.created;
+  if (newer) need(await setCard(row.stripe_subscription_id, card.id), "change the renewal's card");
+  const onCard = newer || !own || own.id === card.id;
+  const addedSinceDecline =
+    row.status === "past_due" &&
+    !!row.past_due_since &&
+    card.created * 1000 > Date.parse(row.past_due_since) &&
+    card.created * 1000 >= Date.now() - NEW_CARD_WINDOW_MS;
+  if (
+    onCard &&
+    addedSinceDecline &&
+    !(await readAccountSuspended(row.user_id))
+  ) {
+    const payment = await payDeclinedRenewal(admin, row, card.id);
+    // Thrown so the event is sent again; the key stops a second charge.
+    if (payment.outcome === "unconfirmed") throw new Error("Stripe did not confirm the payment.");
+  }
+  return newer ? "updated" : "unchanged";
 }
 
 async function liveRow(admin: Client, userId: string): Promise<SubscriptionRow | null> {

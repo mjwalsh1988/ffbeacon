@@ -180,14 +180,35 @@ describe("createMembershipOrderAction refusals", () => {
     expect(h.claim).not.toHaveBeenCalled();
   });
 
+  const openOrder = {
+    id: "open",
+    user_id: "u",
+    context: { kind: "membership", plan: "monthly" },
+    payment_status: "unpaid",
+    payment_method: "stripe",
+    coupon_code: null,
+    amount_cents: 799,
+  };
+
   it("sends a second purchase to the open order", async () => {
-    seed({
-      orders: [
-        { id: "open", user_id: "u", context: { kind: "membership" }, payment_status: "unpaid" },
-      ],
-    });
+    seed({ orders: [openOrder] });
     expect(await run()).toEqual({ ok: true, redirect: "/my-beacon/orders/open" });
     expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["method", { paymentMethod: "paypal" }],
+    ["code", { couponCode: "HALF" }],
+    ["total", { expectedCents: 400 }],
+  ])("marks the open order when the %s is not on it", async (_name, over) => {
+    seed({ orders: [openOrder] });
+    expect(await run(over)).toEqual({ ok: true, redirect: "/my-beacon/orders/open?existing=1" });
+    expect(h.createOrder).not.toHaveBeenCalled();
+  });
+
+  it("marks the open order when it is for another plan", async () => {
+    seed({ orders: [{ ...openOrder, context: { kind: "membership", plan: "yearly" } }] });
+    expect(await run()).toEqual({ ok: true, redirect: "/my-beacon/orders/open?existing=1" });
   });
 
   it("does not take a renewal still being recorded for an open order", async () => {

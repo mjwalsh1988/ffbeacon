@@ -61,3 +61,24 @@ describe("membership emails", () => {
     expect(buildPaymentFailedEmail(null).html).toContain("/my-beacon/membership");
   });
 });
+
+describe("a declined renewal and a new card", () => {
+  const CHARGED = "A new payment method is charged for this payment as soon as you save it.";
+
+  it("says adding one charges it", () => {
+    expect(buildPaymentFailedEmail(null).text).toContain(CHARGED);
+  });
+
+  it.each([
+    ["off", "a new payment method you save can be charged for it. To stop it, cancel your renewal"],
+    ["blocked", "tried again with it. To stop it, cancel your renewal"],
+    ["suspended", "This payment can still be tried again. You can cancel your renewal"],
+    ["disputed", "Renewal is stopped while a payment dispute with your bank is open."],
+  ] as const)("promises no charge at once when %s", (state, words) => {
+    const { text } = buildPaymentFailedEmail(null, state);
+    expect(text).toContain(words);
+    expect(text).not.toContain(CHARGED);
+    expect(text).not.toContain("try it again");
+    expect(text).not.toContain("Update your payment method");
+  });
+});

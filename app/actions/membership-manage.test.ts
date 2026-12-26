@@ -557,7 +557,7 @@ describe("resume", () => {
       ends_at: "2027-02-01T05:00:00.000Z",
     });
     expect(await resumeMembershipRenewalAction()).toMatchObject({
-      message: "Your payment was declined. Update your payment method by August 8, 2027 to keep Beacon Plus.",
+      message: "Your payment was declined. Update your payment method by August 8, 2027 to keep Beacon Plus. Saving a new payment method charges your overdue renewal right away.",
     });
   });
 
@@ -867,6 +867,50 @@ describe("update your payment method", () => {
     expect(writes()[0]).toMatchObject({
       path: "/subscriptions/sub_1",
       form: { default_payment_method: "pm_new" },
+    });
+  });
+
+  it("tries a declined payment with the new card and says it went through", async () => {
+    withCustomer({ status: "past_due" });
+    card = { id: "pm_new", created: Date.parse(NOW) / 1000 - 60 };
+    invoices = [{ id: "in_1", status: "open", billing_reason: "subscription_cycle" }];
+    vi.stubGlobal("fetch", ((inner) => async (url: string, init: RequestInit) =>
+      url.endsWith("/invoices/in_1/pay")
+        ? new Response(JSON.stringify({ id: "in_1", status: "paid" }))
+        : inner(url, init))(globalThis.fetch as (u: string, i: RequestInit) => Promise<Response>));
+    expect(await applyMembershipCardAction()).toMatchObject({
+      ok: true,
+      message:
+        "Your new payment method is saved and the payment went through. This page can take a few minutes to show it.",
+    });
+  });
+
+  it("says it went through when the invoice was paid before the page asked", async () => {
+    withCustomer({ status: "past_due" });
+    card = { id: "pm_new", created: Date.parse(NOW) / 1000 - 60 };
+    invoices = [{ id: "in_1", status: "paid", billing_reason: "subscription_cycle" }];
+    expect(await applyMembershipCardAction()).toMatchObject({
+      ok: true,
+      message:
+        "Your new payment method is saved and the payment went through. This page can take a few minutes to show it.",
+    });
+    expect(writes().filter((c) => c.path.endsWith("/pay"))).toHaveLength(0);
+  });
+
+  it("asks for no new card on a declined renewal that is off", async () => {
+    seed({ status: "past_due", cancel_at_period_end: true, past_due_since: NOW });
+    expect(await resumeMembershipRenewalAction()).toMatchObject({
+      ok: false,
+      message: "Your payment was declined. Your renewal is off.",
+    });
+  });
+
+  it("says nothing was charged for a renewal that is off", async () => {
+    withCustomer({ status: "past_due", cancel_at_period_end: true });
+    card = { id: "pm_new", created: Date.parse(NOW) / 1000 - 60 };
+    expect(await applyMembershipCardAction()).toMatchObject({
+      message:
+        "Your new payment method is saved. Your renewal is off, so we did not charge it now. This payment can still be tried again with it.",
     });
   });
 

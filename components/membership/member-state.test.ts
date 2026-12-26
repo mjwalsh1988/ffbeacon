@@ -353,7 +353,7 @@ describe("a declined card", () => {
     });
     const state = memberState(declined({ periods: [paid, grant] }));
     expect(state.alert).toBe(
-      "We could not charge your payment method for $7.99. We will try again before May 17, 2027. If it still fails, your plan stops renewing that day. Your access runs through November 30, 2027.",
+      "We could not charge your payment method for $7.99. Saving a new payment method charges your overdue renewal right away. We will try again before May 17, 2027. If it still fails, your plan stops renewing that day. Your access runs through November 30, 2027.",
     );
     expect(state.sentence).toBe(
       "Your payment was declined. Update your payment method by May 17, 2027 to keep your plan renewing.",
@@ -397,7 +397,7 @@ describe("a declined card", () => {
   ])("gives no amount for the last part month, %s", (_when, over) => {
     const state = memberState(lastPart(over));
     expect(state.alert).toBe(
-      "We could not charge your payment method for the days up to August 1, 2027. We will try again before July 17, 2027. If it still fails, your access ends that day. Your season pass starts August 1, 2027.",
+      "We could not charge your payment method for the days up to August 1, 2027. Saving a new payment method charges your overdue renewal right away. We will try again before July 17, 2027. If it still fails, your access ends that day. Your season pass starts August 1, 2027.",
     );
     expect(state.facts?.[2].value).toBe("Declined");
   });
@@ -879,6 +879,85 @@ describe("a payment dispute", () => {
     // Before its last charge it is still to be stopped, and it can come back.
     const charging = { ...kept, subscription: sub({ stopsAt: summer("2027-12-01") }), waitingRenewal };
     expect(memberState(charging).dispute).toContain("so your monthly renewal is being stopped");
+  });
+
+  describe("the charge a new card makes on a declined renewal", () => {
+    const CHARGE = "Saving a new payment method charges your overdue renewal right away.";
+    const declined = (over: Record<string, unknown> = {}, subscription: Record<string, unknown> = {}) =>
+      memberState(
+        input({
+          subscription: sub({ status: "past_due", currentPeriodEnd: summer("2027-09-12"), ...subscription }),
+          graceEnd: new Date(summer("2027-09-19")),
+          ...over,
+        }),
+      );
+
+    it("is said with and without grace days", () => {
+      expect(declined().alert).toContain(CHARGE);
+      expect(declined({ graceEnd: null }).alert).toBe(
+        `We could not charge your payment method for $7.99. ${CHARGE}`,
+      );
+    });
+
+    it.each([
+      ["a lost chargeback has turned cards off", { cardBlocked: true }, {}],
+      ["a dispute is open", { disputeOpen: true }, {}],
+      ["the account is suspended", { suspended: true }, {}],
+      ["the renewal is turned off", {}, { cancelAtPeriodEnd: true }],
+      ["the site holds the renewal", {}, { held: true }],
+    ])("is never promised when %s", (_name, over, subscription) => {
+      expect(declined(over, subscription).alert).not.toContain(CHARGE);
+      expect(declined({ ...over, graceEnd: null }, subscription).alert).not.toContain(CHARGE);
+    });
+  });
+
+  it.each([
+    [
+      "the renewal is off",
+      {},
+      { cancelAtPeriodEnd: true },
+      "Your payment was declined. Your renewal is off.",
+      "Your renewal is off, but this payment can still be tried again, and a new payment method you save can be charged for it. To stop it, cancel your renewal.",
+    ],
+    [
+      "card payments are off",
+      { cardBlocked: true },
+      {},
+      "Your payment was declined. Card payments are off on this account.",
+      "We will not charge a new payment method right away, but this payment can still be tried again with it. To stop it, cancel your renewal.",
+    ],
+  ])("promises neither a charge nor none on a declined renewal when %s", (_name, over, subscription, sentence, why) => {
+    const state = memberState(
+      input({
+        subscription: sub({ status: "past_due", currentPeriodEnd: summer("2027-09-12"), ...subscription }),
+        graceEnd: new Date(summer("2027-09-19")),
+        ...over,
+      }),
+    );
+    expect(state.sentence).toBe(sentence);
+    expect(state.alert).toContain(`We could not charge your payment method for $7.99. ${why}`);
+    expect(state.alert).toContain("cancel your renewal");
+    expect(state.alert).not.toContain("will not be charged");
+    expect(state.alert).not.toContain("We will try again");
+  });
+
+  it.each([
+    ["the renewal is on", {}, {}],
+    ["the renewal is off", {}, { cancelAtPeriodEnd: true }],
+    ["cards are blocked", { cardBlocked: true }, {}],
+    ["a dispute is open", { disputeOpen: true }, {}],
+  ])("says nothing to a suspended member about a payment method when %s", (_name, over, subscription) => {
+    const state = memberState(
+      input({
+        subscription: sub({ status: "past_due", currentPeriodEnd: summer("2027-09-12"), ...subscription }),
+        graceEnd: new Date(summer("2027-09-19")),
+        suspended: true,
+        ...over,
+      }),
+    );
+    const said = [state.sentence, state.alert, state.dispute].join(" ");
+    expect(said).not.toMatch(/new payment method|saving|updat/i);
+    expect(said).toContain("reply to your order email");
   });
 
   it("does not ask a member with a declined card to update it", () => {

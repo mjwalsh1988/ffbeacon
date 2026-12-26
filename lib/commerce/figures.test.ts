@@ -27,6 +27,8 @@ const BASE: AttentionFields = {
   mismatch_amount_cents: null,
   receipt_email_status: "sent",
   paid_at: LONG_AGO,
+  amount_cents: 4500,
+  refunded_cents: 0,
 };
 
 /** A small evaluator for exactly the PostgREST grammar attentionFilter emits. */
@@ -58,7 +60,8 @@ function evalTerm(term: string, row: AttentionFields): boolean {
   const op = rest.join(".");
   if (op === "not.is.null") return value != null;
   if (op === "is.null") return value == null;
-  if (op.startsWith("eq.")) return value === op.slice(3);
+  if (op.startsWith("eq.")) return value != null && String(value) === op.slice(3);
+  if (op.startsWith("gt.")) return value != null && Number(value) > Number(op.slice(3));
   // Postgres: a comparison with null is not true, so neq never matches a null.
   if (op.startsWith("neq.")) return value != null && value !== op.slice(4);
   if (op.startsWith("in.(")) return op.slice(4, -1).split(",").includes(String(value));
@@ -83,6 +86,9 @@ const ROWS: Array<[string, Partial<AttentionFields>]> = [
   ["unresolved duplicate", { duplicate_payment_intent_id: "pi_2" }],
   ["resolved duplicate", { duplicate_payment_intent_id: "pi_2", duplicate_resolved_at: JUST_NOW }],
   ["amount mismatch", { payment_status: "unpaid", mismatch_amount_cents: 500, paid_at: null, receipt_email_status: null }],
+  ["paid with canceled work", { fulfillment_status: "cancelled" }],
+  ["free with canceled work", { fulfillment_status: "cancelled", amount_cents: 0 }],
+  ["partly refunded with canceled work", { fulfillment_status: "cancelled", refunded_cents: 500 }],
   ["receipt failed long ago", { receipt_email_status: "failed" }],
   ["receipt skipped long ago", { receipt_email_status: "skipped" }],
   ["receipt never attempted long ago", { receipt_email_status: null }],
@@ -107,6 +113,7 @@ describe("needsAttention and attentionFilter", () => {
       "open chargeback",
       "unresolved duplicate",
       "amount mismatch",
+      "paid with canceled work",
       "receipt failed long ago",
       "receipt skipped long ago",
       "receipt never attempted long ago",
@@ -117,6 +124,12 @@ describe("needsAttention and attentionFilter", () => {
     expect(
       attentionReasons({ ...BASE, due_at: LONG_AGO, dispute_status: "open" }, NOW),
     ).toEqual(["overdue", "chargeback"]);
+  });
+});
+
+describe("paid work that was canceled", () => {
+  it("needs attention", () => {
+    expect(attentionReasons({ ...BASE, fulfillment_status: "cancelled" }, NOW)).toEqual(["stalled"]);
   });
 });
 

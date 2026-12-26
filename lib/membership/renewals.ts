@@ -36,7 +36,13 @@ import { scheduledEnd } from "./season-switch";
 import { seasonAt, seasonWindow } from "./seasons";
 import { loadMembershipSettings, loadMembershipSettingsStrict } from "./settings";
 import { loadPeriods } from "./store";
-import { cancelSubscriptionNow, STRIPE_PRODUCTS, type SubscriptionRow } from "./stripe";
+import {
+  cancelSubscriptionNow,
+  newCardCharges,
+  STRIPE_PRODUCTS,
+  type SubscriptionRow,
+} from "./stripe";
+import { isAccountSuspended } from "@/lib/account-tracking/suspension";
 import type { MembershipContext, MembershipPlan } from "./types";
 import { loadWaitingRenewal } from "./waiting-renewal";
 
@@ -786,6 +792,20 @@ async function handlePaymentFailed(
   const now = new Date();
   const { endsAt } = accessOutline(periods, now, graceEnd?.toISOString() ?? null);
   const until = endsAt && Date.parse(endsAt) > now.getTime() ? endsAt : null;
+  const hold = await readCardHold(admin, row.user_id);
+  // A suspended account has no button to update its card.
+  const suspended = await isAccountSuspended(row.user_id, (task) => void task());
+  const newCard = suspended
+    ? hold === "open"
+      ? "suspended-disputed"
+      : "suspended"
+    : hold === "open"
+      ? "disputed"
+      : hold === "lost"
+          ? "blocked"
+          : newCardCharges(row)
+            ? "charges"
+            : "off";
   return {
     handled: true,
     reason: "past-due",
@@ -795,7 +815,7 @@ async function handlePaymentFailed(
         subscriptionId: row.id,
         template: "payment_failed",
         key: invoiceId,
-        email: buildPaymentFailedEmail(until),
+        email: buildPaymentFailedEmail(until, newCard),
       }),
   };
 }
