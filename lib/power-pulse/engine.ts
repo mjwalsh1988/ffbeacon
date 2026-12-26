@@ -32,13 +32,16 @@ import {
   rankDescending,
   round,
   stdev,
+  winProbability,
   zScores,
   zToDisplay,
 } from "./math";
-import { playoffWeekCount, simulateSeason, type SimTeam } from "./simulate";
+import { leagueSimOptions, playoffWeekCount, simulateSeason, type SimTeam } from "./simulate";
+import { hasPlayers } from "./what-if";
 import { playoffStates, type TeamPlayoffState } from "./playoffs";
 import { resolveFinalWeek } from "../chopped/league";
 import { simulateSurvival, type SurvivalTeam } from "../chopped/survival";
+import { sideState, type StarterState } from "../league-schedule/win-chance";
 import type {
   AccuracyRow,
   DefenseRow,
@@ -107,8 +110,9 @@ export type PowerPulseInput = {
   idpEnabled?: boolean;
   /**
    * The live week, once its first game has kicked off (loadLiveWeek). Points a
-   * locked starter has already scored count as scored; only the players whose
-   * game is still to come are projected, into the slots they can still fill.
+   * locked starter has already scored count as scored, a starter whose game is
+   * still going keeps the rest of his projection, and the players whose game is
+   * still to come are projected into the slots they can still fill.
    * Absent or null: the week is projected whole, as before kickoff.
    */
   live?: LiveWeekData | null;
@@ -328,7 +332,7 @@ export function computePowerPulse(
   // every roster is empty and the orchestrator stops before this runs.
   const scoringRosters = (
     aliveIds ? rosters.filter((r) => aliveIds.has(r.sleeperRosterId)) : rosters
-  ).filter((r) => r.playerSleeperIds.length > 0);
+  ).filter(hasPlayers);
   if (scoringRosters.length === 0) return [];
 
   // choppedPerWeek teams leave per week (one in most leagues, two in the 32
@@ -792,14 +796,7 @@ export function computePowerPulse(
   const simResults: Map<number, SimulationResult> = chopped
     ? new Map()
     : simulateSeason(simTeams, upcomingSchedule, {
-        runs: settings.simulation.runs,
-        seed: settings.simulation.seed,
-        playoffTeams: league.playoffTeams,
-        playoffWeekStart: league.playoffWeekStart,
-        playoffRoundType: league.playoffRoundType,
-        medianMatch: league.medianMatch,
-        playoffSeedType: league.playoffSeedType,
-        divisions: league.divisions,
+        ...leagueSimOptions(league, settings.simulation),
         ...(bracket
           ? {
               playedPlayoffGames: bracket.played,
@@ -841,20 +838,11 @@ export function computePowerPulse(
           ? weeklyByRoster.get(opponentId)?.get(week.week)
           : undefined;
 
-      let winProb: number | null = null;
-      if (mine && theirs) {
-        const combined = Math.sqrt(
-          mine.sigma * mine.sigma + theirs.sigma * theirs.sigma,
-        );
-        winProb =
-          combined > 0
-            ? // Same normal approximation the simulation samples from.
-              0.5 *
-              (1 + erf((mine.mean - theirs.mean) / (combined * Math.SQRT2)))
-            : mine.mean > theirs.mean
-              ? 1
-              : 0.5;
-      }
+      // Same normal approximation the simulation samples from.
+      const winProb =
+        mine && theirs
+          ? winProbability(mine.mean, mine.sigma, theirs.mean, theirs.sigma)
+          : null;
       // A mean of 0 is a roster with nothing projected, not a soft opponent.
       if (theirs && theirs.mean > 0) opponentMeans.push(theirs.mean);
 
@@ -1080,11 +1068,13 @@ export function computePowerPulse(
  *
  * Sleeper's starters array is positional over the league's starting tokens,
  * so starter i sits in the i-th starting token. A starter whose NFL game has
- * kicked off (or who has no team, and so no game to come) is locked: his
- * points so far count, his slot is spent, and nothing about him is projected.
- * Every other slot is filled from the players whose game is still to come,
- * the bench included, because those are the moves a manager can still make.
- * Only that unplayed part carries a spread.
+ * kicked off (or who has no team, and so no game to come) is locked: his slot
+ * is spent and his points so far count. While his game is still going, what is
+ * left of his projection counts too, with a spread to match, by the same rule
+ * the Schedule page uses (sideState in lib/league-schedule/win-chance.ts). Once
+ * it is over he adds nothing more. Every other slot is filled from the players
+ * whose game is still to come, the bench included, because those are the moves
+ * a manager can still make. Points already scored carry no spread.
  *
  * Null when there is no live data for this roster or this week, which leaves
  * the week projected whole. Exported for the tests.
@@ -1110,7 +1100,8 @@ export function liveWeekLineup(args: {
     return team === null || live.startedTeams.has(team);
   };
 
-  let scored = 0;
+  const byPlayerId = new Map(args.candidates.map((c) => [c.playerId, c]));
+  const locked: StarterState[] = [];
   const openSlots: string[] = [];
   const spent = new Set<string>();
   let starterIndex = 0;
@@ -1122,7 +1113,16 @@ export function liveWeekLineup(args: {
     // off) is outside the projection on both sides, so it stays out here too.
     if (!args.slotMap[token]?.length) continue;
     if (sid && sid !== "0" && isLocked(sid)) {
-      scored += set.points.get(sid) ?? 0;
+      const player = args.players.get(sid);
+      const team = player?.team ?? null;
+      const projection = player ? byPlayerId.get(player.playerId) : undefined;
+      locked.push({
+        projected: projection?.points ?? null,
+        sigma: projection?.sigma ?? null,
+        actual: set.points.get(sid) ?? 0,
+        started: true,
+        finished: team === null || live.finishedTeams.has(team),
+      });
       spent.add(sid);
     } else {
       openSlots.push(token);
@@ -1141,7 +1141,13 @@ export function liveWeekLineup(args: {
     args.candidates.filter((c) => playable.has(c.playerId)),
     args.slotMap,
   );
-  return { mean: scored + lineup.total * args.realism, sigma: lineupSigma(lineup.slots) };
+  const started = sideState(locked);
+  // Realism discounts lineup choices still to be made, so a locked starter is
+  // not discounted.
+  return {
+    mean: started.banked + started.remainingMean + lineup.total * args.realism,
+    sigma: Math.hypot(started.remainingSigma, lineupSigma(lineup.slots)),
+  };
 }
 
 /**
@@ -1173,7 +1179,6 @@ const CHOP_DANGER_PCT = 15;
 /** Chop odds at or below this get called out as safe. Percent. */
 const CHOP_SAFE_PCT = 2;
 
-/** Error function, for the win probability shown in the weekly preview. */
 /** Positions the depth component knocks the best starter out of. */
 const DEPTH_POSITIONS: readonly PulsePosition[] = ["QB", "RB", "WR", "TE"];
 const DEPTH_POSITIONS_IDP: readonly PulsePosition[] = [...DEPTH_POSITIONS, ...IDP_POSITIONS];
@@ -1186,20 +1191,6 @@ const MIN_FORM_WEEKS = 2;
 /** "2 weeks" or "3 weeks", for the driver sentence. Never claims three off two. */
 function formWeeksPhrase(weeks: number): string {
   return weeks === 1 ? "week" : `${weeks} weeks`;
-}
-
-function erf(x: number): number {
-  const sign = x < 0 ? -1 : 1;
-  const a = Math.abs(x);
-  const t = 1 / (1 + 0.3275911 * a);
-  const y =
-    1 -
-    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) *
-      t +
-      0.254829592) *
-      t *
-      Math.exp(-a * a);
-  return sign * y;
 }
 
 function ordinal(n: number): string {
@@ -1251,13 +1242,13 @@ function buildDrivers(
     if (chance >= CHOP_DANGER_PCT) {
       drivers.push({
         label: "In real danger this week",
-        detail: `A ${chance.toFixed(0)}% chance of being the lowest score in the league and going out.`,
+        detail: `A ${chance.toFixed(0)}% chance of being chopped this week.`,
         tone: "bad",
       });
     } else if (chance <= CHOP_SAFE_PCT) {
       drivers.push({
         label: "Safe this week",
-        detail: `A ${chance.toFixed(1)}% chance of being the lowest score in the league.`,
+        detail: `A ${chance.toFixed(1)}% chance of being chopped this week.`,
         tone: "good",
       });
     }

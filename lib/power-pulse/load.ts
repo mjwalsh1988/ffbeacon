@@ -23,6 +23,7 @@ import {
 } from "./playoff-defaults";
 import type { PulsePosition, ScheduleWeek } from "./types";
 import type { SleeperBracketMatch } from "@/lib/sleeper";
+import { GAME_LENGTH_MS } from "@/lib/league-schedule/win-chance";
 import { parseBracket } from "./playoffs";
 
 type ServiceClient = SupabaseClient<Database>;
@@ -1094,7 +1095,8 @@ export async function loadCompletedResults(
  * The live week, once its first game has kicked off: each roster's set
  * lineup (positional, placeholders kept, the way Sleeper stores it) and the
  * points its players have scored so far, plus the NFL teams whose game has
- * started.
+ * started and those whose game is over. No final whistle is stored, so a game
+ * counts as over GAME_LENGTH_MS after kickoff, as it does on the Schedule page.
  *
  * Null when no game of the week has kicked off yet, so the engine projects
  * the week exactly as before. Kickoffs come from the stored game lines
@@ -1127,7 +1129,11 @@ export async function loadLiveWeek(
     }
   }
   const startedTeams = new Set<string>();
-  for (const [team, at] of kickoffByTeam) if (at <= nowMs) startedTeams.add(team);
+  const finishedTeams = new Set<string>();
+  for (const [team, at] of kickoffByTeam) {
+    if (at <= nowMs) startedTeams.add(team);
+    if (at + GAME_LENGTH_MS <= nowMs) finishedTeams.add(team);
+  }
   if (startedTeams.size === 0) return null;
 
   const { data, error } = await supabase
@@ -1153,7 +1159,7 @@ export async function loadLiveWeek(
     }
     rosters.set(Number(row.sleeper_roster_id), { starters, points });
   }
-  return { week, startedTeams, rosters };
+  return { week, startedTeams, finishedTeams, rosters };
 }
 
 /** What loadLiveWeek returns; the engine's `live` input. */
@@ -1161,6 +1167,8 @@ export type LiveWeekData = {
   week: number;
   /** NFL teams whose game this week has kicked off. */
   startedTeams: Set<string>;
+  /** The started teams whose game is over. The rest are still playing. */
+  finishedTeams: Set<string>;
   /** Per Sleeper roster id: the set lineup and the points scored so far. */
   rosters: Map<number, { starters: string[]; points: Map<string, number> }>;
 };

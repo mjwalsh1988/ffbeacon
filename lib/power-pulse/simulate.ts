@@ -33,6 +33,7 @@
 
 import { PLAYOFF_ROUND_TYPE, playoffRoundLength } from "@/lib/playoff-round-type";
 import { createRng, normalDraw } from "./math";
+import type { LeagueRow } from "./load";
 import type { ScheduleWeek, SimulationResult } from "./types";
 
 export type SimTeam = {
@@ -102,6 +103,46 @@ export type SimOptions = {
    */
   playoffField?: readonly number[] | null;
 };
+
+/**
+ * SimOptions with every league setting present. Anything that simulates a real
+ * league takes this type, so no caller can leave a setting out and quietly
+ * simulate a different league. Build it with leagueSimOptions.
+ */
+export type LeagueSimOptions = SimOptions &
+  Required<
+    Pick<SimOptions, "playoffRoundType" | "medianMatch" | "playoffSeedType" | "divisions">
+  >;
+
+/**
+ * One league's own playoff rules as simulation options. The Power Pulse engine
+ * and every what-if build theirs here, so their odds describe one bracket. An
+ * unset seed type or division count is what Sleeper means by it: a fixed
+ * bracket and no divisions, the same defaults loadLeague fills.
+ */
+export function leagueSimOptions(
+  league: Pick<
+    LeagueRow,
+    | "playoffTeams"
+    | "playoffWeekStart"
+    | "playoffRoundType"
+    | "medianMatch"
+    | "playoffSeedType"
+    | "divisions"
+  >,
+  simulation: { runs: number; seed: number },
+): LeagueSimOptions {
+  return {
+    runs: simulation.runs,
+    seed: simulation.seed,
+    playoffTeams: league.playoffTeams,
+    playoffWeekStart: league.playoffWeekStart,
+    playoffRoundType: league.playoffRoundType,
+    medianMatch: league.medianMatch,
+    playoffSeedType: league.playoffSeedType ?? SEED_FIXED,
+    divisions: league.divisions ?? 0,
+  };
+}
 
 /** The median of the scores drawn this week. Even counts average the middle two. */
 export function weekMedian(scores: readonly number[]): number {

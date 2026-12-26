@@ -20,7 +20,7 @@
  */
 
 import { mean } from "./math";
-import { simulateSeason, type SimOptions, type SimTeam } from "./simulate";
+import { simulateSeason, type LeagueSimOptions, type SimTeam } from "./simulate";
 import type { ScheduleWeek, SimulationResult } from "./types";
 
 /** A roster's projected mean and spread for each remaining week. */
@@ -33,7 +33,28 @@ export type WhatIfRoster = {
   losses: number;
   ties: number;
   pointsFor: number;
+  /** Sleeper's settings.division. Division winners take the top seeds. */
+  division?: number | null;
 };
+
+/**
+ * Whether a roster is a team at all. One with no players is an orphan or a slot
+ * a shrunk league still carries: the Power Pulse engine never scores it, so it
+ * never has a cached distribution. The engine and the what-ifs share this test.
+ */
+export function hasPlayers(roster: { playerSleeperIds: readonly string[] }): boolean {
+  return roster.playerSleeperIds.length > 0;
+}
+
+/**
+ * The rosters a what-if simulates: the ones the engine scores, plus any the
+ * caller projects itself, since an empty team can still be asked about.
+ */
+export function whatIfRosters<
+  T extends { sleeperRosterId: number; playerSleeperIds: readonly string[] },
+>(rosters: readonly T[], projectedRosterIds: readonly number[]): T[] {
+  return rosters.filter((r) => hasPlayers(r) || projectedRosterIds.includes(r.sleeperRosterId));
+}
 
 /** One team's season outcome under one scenario. */
 export type WhatIfOutcome = {
@@ -66,6 +87,7 @@ export function buildSimTeams(
       losses: roster.losses,
       ties: roster.ties,
       pointsFor: roster.pointsFor,
+      division: roster.division ?? null,
       weeks,
       mean: mean(means),
       sigma: mean(sigmas),
@@ -110,10 +132,10 @@ export function simulateWithReplacements(params: {
   /**
    * The same options the engine hands simulateSeason, so a league's what-if
    * plays the same bracket shape and the same median game the Power Pulse
-   * page does. Callers pass `league.playoffRoundType` and `league.medianMatch`
-   * through; leaving either out silently simulates a different league.
+   * page does. Build them with leagueSimOptions; leaving a league setting out
+   * silently simulates a different league.
    */
-  options: SimOptions;
+  options: LeagueSimOptions;
 }): {
   before: Map<number, WhatIfOutcome>;
   after: Map<number, WhatIfOutcome>;

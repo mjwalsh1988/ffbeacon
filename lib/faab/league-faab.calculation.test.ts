@@ -158,6 +158,7 @@ vi.mock("@/lib/league-positional-war-data", () => ({ loadPositionalWarView: asyn
 
 import { DEFAULT_FAAB_SETTINGS } from "./default-settings";
 import { calculateLeagueFaab } from "./league-faab";
+import * as whatIf from "@/lib/power-pulse/what-if";
 import { BidResult, viewFromLeagueReport } from "@/components/faab/bid-result";
 
 function add(id: string, position: string, points: number) {
@@ -268,6 +269,30 @@ describe("an ordinary league", () => {
     expect(good.ladder.bid.dollars).toBeGreaterThan(bad.ladder.bid.dollars);
     expect(good.ladder.walkAway.dollars).toBeGreaterThanOrEqual(good.ladder.bid.dollars);
     expect(good.ladder.walkAway.dollars).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("the league's own playoff rules", () => {
+  it("reach the season simulation, a fixed bracket when the league has no other", async () => {
+    const spy = vi.spyOn(whatIf, "simulateWithReplacements");
+    world.playoffTeams = 4;
+    await price();
+    expect(spy.mock.calls[0][0].options).toMatchObject({
+      playoffTeams: 4,
+      playoffSeedType: 0,
+      divisions: 0,
+    });
+    spy.mockRestore();
+  });
+
+  it("leave a team with no players out of the season simulation", async () => {
+    const spy = vi.spyOn(whatIf, "simulateWithReplacements");
+    world.rosters = world.rosters.map((r) =>
+      r.sleeperRosterId === 4 ? { ...r, playerSleeperIds: [], starterSleeperIds: [] } : r,
+    );
+    await price();
+    expect(spy.mock.calls[0][0].rosters.map((r) => r.sleeperRosterId)).toEqual([1, 2, 3]);
+    spy.mockRestore();
   });
 });
 

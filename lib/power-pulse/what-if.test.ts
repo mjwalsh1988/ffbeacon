@@ -2,10 +2,13 @@ import { describe, it, expect } from "vitest";
 import {
   buildSimTeams,
   simulateWithReplacements,
+  whatIfRosters,
   type WeeklyDistribution,
   type WhatIfOutcome,
   type WhatIfRoster,
 } from "./what-if";
+import { leagueSimOptions } from "./simulate";
+import { fixtureLeague } from "./test-fixtures";
 import type { ScheduleWeek } from "./types";
 
 const WEEKS = [10, 11];
@@ -48,7 +51,16 @@ const SCHEDULE: ScheduleWeek[] = [
   },
 ];
 
-const OPTIONS = { runs: 400, seed: 42, playoffTeams: 2, playoffWeekStart: 15 };
+const OPTIONS = {
+  runs: 400,
+  seed: 42,
+  playoffTeams: 2,
+  playoffWeekStart: 15,
+  playoffRoundType: 0,
+  medianMatch: false,
+  playoffSeedType: 1,
+  divisions: 0,
+};
 
 function snapshot(outcomes: Map<number, WhatIfOutcome>): [number, WhatIfOutcome][] {
   return [...outcomes.entries()].sort((a, b) => a[0] - b[0]);
@@ -76,6 +88,11 @@ describe("buildSimTeams", () => {
     expect(team.sigma).toBe(20);
   });
 
+  it("carries the division through", () => {
+    const teams = buildSimTeams([{ ...ROSTERS[0], division: 2 }, ROSTERS[1]], new Map());
+    expect(teams.map((t) => t.division)).toEqual([2, null]);
+  });
+
   it("gives a roster with no weekly entries a zero season distribution", () => {
     const [team] = buildSimTeams([ROSTERS[0]], new Map());
     expect(team.weeks.size).toBe(0);
@@ -84,7 +101,57 @@ describe("buildSimTeams", () => {
   });
 });
 
+describe("whatIfRosters", () => {
+  it("drops an empty roster unless the caller projects it", () => {
+    const rosters = [
+      { sleeperRosterId: 1, playerSleeperIds: ["a"] },
+      { sleeperRosterId: 2, playerSleeperIds: [] },
+      { sleeperRosterId: 3, playerSleeperIds: [] },
+    ];
+    expect(whatIfRosters(rosters, [3]).map((r) => r.sleeperRosterId)).toEqual([1, 3]);
+  });
+});
+
+describe("leagueSimOptions", () => {
+  it("passes every league setting, and an unset seed type is a fixed bracket", () => {
+    const league = fixtureLeague({ playoffRoundType: 2, medianMatch: true });
+    expect(leagueSimOptions(league, { runs: 10, seed: 3 })).toEqual({
+      runs: 10,
+      seed: 3,
+      playoffTeams: 2,
+      playoffWeekStart: 15,
+      playoffRoundType: 2,
+      medianMatch: true,
+      playoffSeedType: 0,
+      divisions: 0,
+    });
+    expect(
+      leagueSimOptions({ ...league, playoffSeedType: 1, divisions: 2 }, { runs: 1, seed: 1 }),
+    ).toMatchObject({ playoffSeedType: 1, divisions: 2 });
+  });
+});
+
 describe("simulateWithReplacements", () => {
+  it("gives a division winner its playoff place over a better record", () => {
+    // Roster 4 leads division 2 on a losing record no other team there can pass.
+    const rosters: WhatIfRoster[] = [
+      { ...ROSTERS[0], wins: 9, losses: 0, division: 1 },
+      { ...ROSTERS[1], wins: 8, losses: 1, division: 1 },
+      { ...ROSTERS[2], wins: 0, losses: 9, division: 2 },
+      { ...ROSTERS[3], wins: 3, losses: 6, division: 2 },
+    ];
+    const playoffOdds = (divisions: number) =>
+      simulateWithReplacements({
+        rosters,
+        baseline: baselineMap(),
+        replacements: new Map(),
+        upcoming: SCHEDULE,
+        options: { ...OPTIONS, divisions },
+      })!.before.get(4)!.playoffOdds;
+    expect(playoffOdds(0)).toBe(0);
+    expect(playoffOdds(2)).toBe(1);
+  });
+
   it("returns null when there is nothing left to play", () => {
     const result = simulateWithReplacements({
       rosters: ROSTERS,

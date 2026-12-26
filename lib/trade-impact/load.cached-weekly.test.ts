@@ -68,6 +68,7 @@ describe("readCachedWeekly freshness", () => {
     version: "pp-12:sleeper:abc",
     currentWeek: 8,
     rostersChangedAt: null as string | null,
+    kickoffs: null as number[] | null,
   };
   const row = (id: number, patch: Record<string, unknown> = {}) => ({
     roster_id: String(id),
@@ -97,6 +98,12 @@ describe("readCachedWeekly freshness", () => {
     expect(out.weekly.size).toBe(0);
     expect(out.outOfDate).toBe(3);
     expect(out.mismatchedSource).toBe(0);
+  });
+
+  it("leaves out an hour-old row scored while a game was going", async () => {
+    const kickoffs = [Date.now() - 2 * 60 * 60 * 1000];
+    expect((await read([row(1)], { kickoffs })).outOfDate).toBe(1);
+    expect((await read([row(1)], { kickoffs: [] })).outOfDate).toBe(0);
   });
 
   it("leaves out a row built before the rosters changed", async () => {

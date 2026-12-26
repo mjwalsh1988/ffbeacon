@@ -382,7 +382,11 @@ export const DEFAULT_POWER_PULSE_SETTINGS: PowerPulseSettings = {
   // round. 1 is a two-week championship only and 2 is two weeks every round, so
   // playoff and title odds for those leagues were simulated on the wrong weeks.
   // Also, a playoff week already played enters the simulation as its real score.
-  modelVersion: "pp-14",
+  //
+  // pp-15 (2026-12-26): a starter whose game is still going keeps the rest of
+  // his projection, where he used to count as finished at kickoff. A team that
+  // trails with nobody left to play gets a 0% win chance, not 50%.
+  modelVersion: "pp-15",
 
   weights: {
     points: 0.55,
@@ -639,6 +643,33 @@ export function effectiveModelVersion(
   return fingerprint === null ? codeVersion : `${codeVersion}+${fingerprint}`;
 }
 
+/** The longest admin part kept as typed. The rest of the 32 characters is the code's. */
+const MAX_WAR_BUMP_LENGTH = 20;
+
+/**
+ * The Positional WAR version: the code's own, plus the admin's part when there
+ * is one, as "war-5+bump".
+ *
+ * The code's part always comes from the code, so a stored document can never
+ * hold back a developer's bump. The admin's part is whatever the form saved
+ * with a leading code version taken off, so a page that loads "war-5+bump" and
+ * saves it back stores the same bump, and it reads "war-6+bump" once the code
+ * moves on. Saving any other text is a manual bump and rebuilds every league.
+ *
+ * A prefix newer than the code was typed by hand, so it is kept as a bump. A
+ * bump too long for the form's 32 character limit becomes a short fingerprint
+ * of itself, which is stable when saved again.
+ */
+export function effectiveWarModelVersion(codeVersion: string, stored: unknown): string {
+  if (typeof stored !== "string") return codeVersion;
+  const text = stored.trim();
+  const prefix = /^war-(\d+)\+/.exec(text);
+  const codeNumber = Number(/^war-(\d+)$/.exec(codeVersion)?.[1]);
+  const bump = prefix && Number(prefix[1]) <= codeNumber ? text.slice(prefix[0].length) : text;
+  if (!bump || bump === codeVersion) return codeVersion;
+  return `${codeVersion}+${bump.length > MAX_WAR_BUMP_LENGTH ? fnv1a(bump) : bump}`;
+}
+
 /**
  * A short, order-independent fingerprint of a settings document.
  *
@@ -673,12 +704,18 @@ function stableFingerprint(stored: Record<string, unknown>): string | null {
   }
   if (!json || json === "[]") return null;
 
-  // FNV-1a, 32 bit. Not cryptographic and does not need to be: this
-  // distinguishes one admin's saved document from another's, and a collision
-  // costs one league one stale cache row until the next real change.
+  return fnv1a(json);
+}
+
+/**
+ * FNV-1a, 32 bit. Not cryptographic and does not need to be: this
+ * distinguishes one admin's saved document from another's, and a collision
+ * costs one league one stale cache row until the next real change.
+ */
+function fnv1a(text: string): string {
   let hash = 0x811c9dc5;
-  for (let i = 0; i < json.length; i++) {
-    hash ^= json.charCodeAt(i);
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   return hash.toString(36);
@@ -689,7 +726,8 @@ function stableFingerprint(stored: Record<string, unknown>): string | null {
  * survive, and nested objects merge one level deep, so a partial admin save
  * cannot drop a whole section.
  *
- * THE STORED DOCUMENT CANNOT PIN modelVersion. See effectiveModelVersion above.
+ * THE STORED DOCUMENT CANNOT PIN modelVersion, here or in the war block. See
+ * effectiveModelVersion and effectiveWarModelVersion above.
  */
 export function mergePowerPulseSettings(stored: unknown): PowerPulseSettings {
   const base = DEFAULT_POWER_PULSE_SETTINGS;
@@ -746,7 +784,13 @@ export function mergePowerPulseSettings(stored: unknown): PowerPulseSettings {
     idp: obj("idp", base.idp),
     lineupRealism: obj("lineupRealism", base.lineupRealism),
     display: obj("display", base.display),
-    war: obj("war", base.war),
+    war: {
+      ...obj("war", base.war),
+      modelVersion: effectiveWarModelVersion(
+        base.war.modelVersion,
+        (s.war as Record<string, unknown> | null | undefined)?.modelVersion,
+      ),
+    },
     // Delegated rather than merged with `obj`, because the projection document
     // has its own two-level records (calibration.slope, usage.seasonWeights)
     // that a one-level merge would replace wholesale and thereby drop a

@@ -41,7 +41,8 @@ vi.mock("@/lib/faab/marginal", () => ({
   computeLineupSwap: vi.fn(),
 }));
 
-vi.mock("@/lib/power-pulse/simulate", () => ({
+vi.mock("@/lib/power-pulse/simulate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/power-pulse/simulate")>()),
   simulateSeason: vi.fn(),
 }));
 
@@ -279,6 +280,46 @@ describe("calculateLeagueImpact: candidate count guard", () => {
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) expect(outcome.error).toMatch(/2 to 8/);
     expect(loadLeague).not.toHaveBeenCalled();
+  });
+});
+
+describe("calculateLeagueImpact: the league's own playoff rules", () => {
+  it("simulates every run with its bracket type and divisions", async () => {
+    vi.mocked(loadLeague).mockResolvedValue({ ...LEAGUE, playoffSeedType: 1, divisions: 2 });
+    vi.mocked(loadRosters).mockResolvedValue([
+      { ...MINE, division: 1 },
+      { ...OTHER, division: 2 },
+    ]);
+    await calculateLeagueImpact(fakeSupabase, {
+      leagueRowId: "league-row-1",
+      sleeperRosterId: 1,
+      candidateSleeperIds: ["c1", "c2"],
+    });
+    const calls = vi.mocked(simulateSeason).mock.calls;
+    expect(calls.length).toBeGreaterThan(1);
+    for (const [teams, , options] of calls) {
+      expect(options).toMatchObject({ playoffSeedType: 1, divisions: 2 });
+      expect(teams.map((t) => t.division)).toEqual([1, 2]);
+    }
+  });
+
+  it("leaves a team with no players out of every run", async () => {
+    vi.mocked(loadRosters).mockResolvedValue([
+      MINE,
+      OTHER,
+      { ...OTHER, id: "roster-row-3", sleeperRosterId: 3, playerSleeperIds: [] },
+    ]);
+    await calculateLeagueImpact(fakeSupabase, {
+      leagueRowId: "league-row-1",
+      sleeperRosterId: 1,
+      candidateSleeperIds: ["c1", "c2"],
+    });
+    const calls = vi.mocked(simulateSeason).mock.calls;
+    // As it stands, c1 removed, c1 back, c2 added.
+    expect(calls).toHaveLength(4);
+    for (const [teams] of calls) {
+      expect(teams.map((t) => t.sleeperRosterId)).toEqual([1, 2]);
+    }
   });
 });
 

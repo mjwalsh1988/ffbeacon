@@ -38,6 +38,11 @@ vi.mock("@/lib/power-pulse/load", () => ({
   loadProjectionStamp: vi.fn(async () => null),
 }));
 
+vi.mock("@/lib/power-pulse/live-window", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/power-pulse/live-window")>()),
+  loadWeekKickoffs: vi.fn(async () => []),
+}));
+
 vi.mock("@/lib/power-pulse/settings", () => ({
   loadPowerPulseSettings: vi.fn(),
 }));
@@ -51,6 +56,7 @@ import {
   leagueResultFingerprint,
   powerPulseCacheModelVersion,
   powerPulseIsStale,
+  powerPulseRowAgedOut,
   refreshPowerPulse,
   POWER_PULSE_RETRY_MS,
   type PowerPulseResult,
@@ -67,6 +73,7 @@ import {
   loadSchedule,
   loadCompletedResults,
 } from "@/lib/power-pulse/load";
+import { loadWeekKickoffs } from "@/lib/power-pulse/live-window";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { computePowerPulse } from "@/lib/power-pulse/engine";
 import type { PowerPulseTeamResult } from "@/lib/power-pulse/engine";
@@ -737,6 +744,66 @@ describe("powerPulseIsStale for a finished league", () => {
       async () => "v1",
     );
     expect(stale).toBe(true);
+  });
+});
+
+describe("the game-day cache life", () => {
+  const HOUR = 3_600_000;
+  const NOW = Date.parse("2026-10-11T19:30:00Z");
+  const agedOut = (hoursOld: number, kickoffs: number[] | null) =>
+    powerPulseRowAgedOut(
+      { generated_at: new Date(NOW - hoursOld * HOUR).toISOString(), through_week: 4 },
+      5,
+      null,
+      kickoffs,
+      NOW,
+    );
+
+  it("keeps a row for an hour while a game is going", () => {
+    const kickoffs = [NOW - 2 * HOUR];
+    expect(agedOut(0.5, kickoffs)).toBe(false);
+    expect(agedOut(1, kickoffs)).toBe(true);
+  });
+
+  it("does not keep a row scored mid-game once the games are over", () => {
+    expect(agedOut(3, [NOW - 5 * HOUR])).toBe(true);
+  });
+
+  it("keeps the 12 hours outside games, and when the kickoffs could not be read", () => {
+    for (const kickoffs of [[], [NOW + HOUR], [NOW - 20 * HOUR], null]) {
+      expect(agedOut(11, kickoffs)).toBe(false);
+      expect(agedOut(12, kickoffs)).toBe(true);
+    }
+  });
+
+  it("reaches the staleness gate, which reads no kickoffs for a row under an hour old", async () => {
+    vi.mocked(loadWeekKickoffs).mockReset().mockResolvedValue([Date.now() - 2 * HOUR]);
+    const stale = (hoursOld: number) =>
+      powerPulseIsStale(
+        makeFakeClient({
+          leaguesRow: {
+            last_pulsed_at: null,
+            power_pulse_status: "ok",
+            power_pulse_detail: null,
+            power_pulse_attempted_at: null,
+          },
+          cacheRow: {
+            generated_at: new Date(Date.now() - hoursOld * HOUR).toISOString(),
+            through_week: 5,
+            model_version: "v1",
+          },
+        }).client,
+        LEAGUE_ROW_ID,
+        2026,
+        15,
+        async () => 5,
+        async () => "v1",
+      );
+    expect(await stale(0.5)).toBe(false);
+    expect(loadWeekKickoffs).not.toHaveBeenCalled();
+    expect(await stale(2)).toBe(true);
+    vi.mocked(loadWeekKickoffs).mockReset().mockResolvedValue([]);
+    expect(await stale(2)).toBe(false);
   });
 });
 

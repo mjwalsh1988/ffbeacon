@@ -767,7 +767,7 @@ export function simulationGapSentence(cause: ImpactGaps["simulationCause"]): str
     return "The projections for the rest of this league are being rebuilt on a new projection source, so the odds figures are unavailable for now.";
   }
   if (cause === "out-of-date") {
-    return "The projections for the rest of this league are out of date, so the odds figures are unavailable for now.";
+    return "The projections for the rest of this league are out of date, so the odds figures are unavailable for now. Reload this league's Power Pulse page to refresh them, then check the trade again.";
   }
   if (cause === "not-built") {
     return "Projections for every team in this league are not built yet, so the odds figures are unavailable for now.";

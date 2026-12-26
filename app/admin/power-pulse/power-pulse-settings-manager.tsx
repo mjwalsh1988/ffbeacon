@@ -828,8 +828,9 @@ export function PowerPulseSettingsManager({
             className={inputCls}
           />
           <p id="war-model-version-hint" className="mt-1 text-xs text-ink-subtle">
-            Bump this by hand to force every league to recompute, for a change the fields above
-            do not otherwise capture.
+            Change this by hand to force every league to recompute, for a change the fields above
+            do not otherwise capture. The part after the plus sign is yours to change. The part
+            before it is set by the code. If there is no plus sign, add one and any short text.
           </p>
         </div>
       </Section>

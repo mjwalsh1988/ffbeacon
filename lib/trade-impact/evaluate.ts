@@ -6,8 +6,10 @@ import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/proj
 import type { LineupCandidate } from "@/lib/power-pulse/lineup";
 import { pulseEligibility, startingSlots } from "@/lib/power-pulse/lineup";
 import { winProbability } from "@/lib/power-pulse/math";
+import { leagueSimOptions } from "@/lib/power-pulse/simulate";
 import {
   simulateWithReplacements,
+  whatIfRosters,
   type WeeklyDistribution,
 } from "@/lib/power-pulse/what-if";
 import { gradeAssetPairsWithReport } from "@/lib/trade-finder-grade";
@@ -696,25 +698,24 @@ export async function evaluateValidatedTrade(
 
   // Every roster needs a distribution or the simulation is scoring a league it
   // only half knows, which is worse than saying nothing.
-  const everyRosterCovered = world.rosters.every((r) => baseline.has(r.sleeperRosterId));
+  // A roster with no players is never scored by Power Pulse, so it has no
+  // distribution to wait for and no part in the simulation.
+  const simulatedRosters = whatIfRosters(world.rosters, [
+    proposal.myRosterId,
+    proposal.theirRosterId,
+  ]);
+  const everyRosterCovered = simulatedRosters.every((r) => baseline.has(r.sleeperRosterId));
   // A chopped league has no head to head schedule, so a season simulation of
   // wins and playoffs would describe a game the league is not playing. Its
   // season figure is survival this week, worked out below.
   const sim =
     !chopped && !lineupUnavailable && everyRosterCovered
       ? simulateWithReplacements({
-          rosters: world.rosters,
+          rosters: simulatedRosters,
           baseline,
           replacements,
           upcoming,
-          options: {
-            runs: world.settings.simulation.runs,
-            seed: world.settings.simulation.seed,
-            playoffTeams: world.league.playoffTeams,
-            playoffWeekStart: world.league.playoffWeekStart,
-            playoffRoundType: world.league.playoffRoundType,
-            medianMatch: world.league.medianMatch,
-          },
+          options: leagueSimOptions(world.league, world.settings.simulation),
         })
       : null;
 

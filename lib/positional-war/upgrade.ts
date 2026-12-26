@@ -12,15 +12,23 @@ import {
   loadProjections,
   loadRosters,
   loadSchedule,
+  type LeagueRow,
   type ProjectionRow,
+  type RosterRow,
 } from "@/lib/power-pulse/load";
 import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/project";
-import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
+import { loadPowerPulseSettings, type PowerPulseSettings } from "@/lib/power-pulse/settings";
 import { pulseEligibility, startingSlots, type LineupCandidate } from "@/lib/power-pulse/lineup";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
+import { loadWeekKickoffs } from "@/lib/power-pulse/live-window";
 import { idpReadsFor, scoringKeysArg } from "@/lib/power-pulse/idp-reads";
 import type { PulsePosition } from "@/lib/power-pulse/types";
-import { simulateWithReplacements, type WeeklyDistribution } from "@/lib/power-pulse/what-if";
+import { leagueSimOptions } from "@/lib/power-pulse/simulate";
+import {
+  simulateWithReplacements,
+  whatIfRosters,
+  type WeeklyDistribution,
+} from "@/lib/power-pulse/what-if";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { computeLineupSwap, type CandidateWeek, type RosterMetaEntry } from "@/lib/faab/marginal";
@@ -253,6 +261,109 @@ export async function resolveUpgradeViewerRoster(
   return { ok: true, rosterId: derived };
 }
 
+/** What the simulation needs from the other teams, already checked as current. */
+export type UpgradeBaseline = {
+  league: LeagueRow;
+  rosters: RosterRow[];
+  mine: RosterRow;
+  /** The teams the simulation plays: the ones the engine scores, plus the viewer. */
+  simulatedRosters: RosterRow[];
+  currentWeek: number;
+  pulseSettings: PowerPulseSettings;
+  projectionSource: string;
+  /** Every simulated team's cached distribution, except possibly the viewer's. */
+  cachedWeekly: Map<number, WeeklyDistribution>;
+};
+
+/**
+ * Gate 2c: are the other teams' cached projections there, and current?
+ *
+ * Run BEFORE the rate-limit slot is claimed. During games a Power Pulse row
+ * lasts an hour, so a member with the page open a while would otherwise spend
+ * one of their five tries to be told to reload. Reads only, no simulation, and
+ * the action hands the result to runUpgradeWhatIf so nothing is read twice.
+ */
+export async function loadUpgradeBaseline(
+  supabase: ServiceClient,
+  params: { leagueRowId: string; season: number; rosterId: number },
+): Promise<
+  { ok: true; baseline: UpgradeBaseline } | { ok: false; reason: UpgradeWhatIfRefusalReason }
+> {
+  const { leagueRowId, season } = params;
+  // The cheap read first: no cached rows means no baseline for the teams we are
+  // not projecting, and inventing one would report a swing that is really just
+  // the rest of the league at zero.
+  const anyCachedWeekly = await loadCachedWeekly(supabase, leagueRowId, season);
+  if (anyCachedWeekly.size === 0) return { ok: false, reason: "no-baseline" };
+
+  const league = await loadLeague(supabase, leagueRowId);
+  if (!league) return { ok: false, reason: "league-not-found" };
+
+  const rosters = await loadRosters(supabase, leagueRowId);
+  const mine = rosters.find((r) => r.sleeperRosterId === params.rosterId);
+  if (!mine) return { ok: false, reason: "no-viewer" };
+
+  const nflState = await getNflState();
+  const currentWeek = resolveCurrentWeek(nflState, league.season, league.playoffWeekStart);
+  // Unknown week: no compute against a guess (LPI-T02).
+  if (currentWeek === null) return { ok: false, reason: "week-unknown" };
+
+  const pulseSettings = await loadPowerPulseSettings(supabase);
+
+  // The projection source is resolved, never assumed. See
+  // resolveProjectionSourceForWindow in lib/projections/source.ts: it makes no
+  // query while the FF Beacon projection engine is disabled, and the day it is
+  // enabled this surface moves onto our own numbers with every other one
+  // instead of being the odd screen still quoting Sleeper's.
+  const projectionSource = await resolveProjectionSourceForWindow({
+    supabase,
+    season,
+    fromWeek: currentWeek,
+    settings: pulseSettings.beaconProjections,
+  });
+
+  // The other teams' baseline must come from the same engine the two projected
+  // sides use, and be a row Power Pulse would still call current: the same rule
+  // as lib/trade-impact/load.ts. Anything else is left out, and with a roster
+  // missing there is no honest baseline to compare against.
+  const [cacheVersion, rostersChangedAt, kickoffs] = await Promise.all([
+    resolvePowerPulseCacheVersion(supabase, league, pulseSettings, currentWeek),
+    readRostersChangedAt(supabase, leagueRowId),
+    loadWeekKickoffs(supabase, season, currentWeek),
+  ]);
+  const cached = await readCachedWeekly(supabase, leagueRowId, season, projectionSource, {
+    version: cacheVersion,
+    currentWeek,
+    rostersChangedAt,
+    kickoffs,
+  });
+
+  // A roster with no players is never scored by Power Pulse, so waiting for its
+  // projection would refuse this league forever. The viewer's own team is
+  // projected here, so its cached row is never needed.
+  const simulatedRosters = whatIfRosters(rosters, [mine.sleeperRosterId]);
+  const everyRivalCovered = simulatedRosters.every(
+    (r) => r.sleeperRosterId === mine.sleeperRosterId || cached.weekly.has(r.sleeperRosterId),
+  );
+  if (cached.weekly.size === 0 || !everyRivalCovered) {
+    return { ok: false, reason: cached.outOfDate > 0 ? "out-of-date" : "no-baseline" };
+  }
+
+  return {
+    ok: true,
+    baseline: {
+      league,
+      rosters,
+      mine,
+      simulatedRosters,
+      currentWeek,
+      pulseSettings,
+      projectionSource,
+      cachedWeekly: cached.weekly,
+    },
+  };
+}
+
 /**
  * Gate 4, the computation. Called only after the action has validated shape,
  * re-derived and confirmed the viewer's roster (gate 2), and claimed a
@@ -267,6 +378,11 @@ export async function runUpgradeWhatIf(
     rosterId: number;
     /** Free agent by default; "trade" asks about the best player on another roster. */
     targetKind?: UpgradeTargetKind;
+    /**
+     * Gate 2c's answer for this same league and roster. Read here when the
+     * caller has not already loaded it.
+     */
+    baseline?: UpgradeBaseline;
   },
 ): Promise<UpgradeWhatIfOutcome> {
   const { data: leagueRow } = await supabase
@@ -278,22 +394,21 @@ export async function runUpgradeWhatIf(
   const leagueRowId = leagueRow.id;
   const season = Number(leagueRow.season);
 
-  // Cheap gate before the expensive reads: no cached Power Pulse rows means no
-  // baseline for the eleven teams we are not projecting, and inventing one
-  // would report a swing that is really just eleven teams at zero.
-  const anyCachedWeekly = await loadCachedWeekly(supabase, leagueRowId, season);
-  if (anyCachedWeekly.size === 0) return { ok: false, reason: "no-baseline" };
-
   const view = await loadPositionalWarView(supabase, leagueRowId, season);
   const curve = view?.curves.find((c) => c.position === params.position) ?? null;
   if (!curve || curve.curve.length === 0) return { ok: false, reason: "no-candidates" };
 
-  const league = await loadLeague(supabase, leagueRowId);
-  if (!league) return { ok: false, reason: "league-not-found" };
-
-  const rosters = await loadRosters(supabase, leagueRowId);
-  const mine = rosters.find((r) => r.sleeperRosterId === params.rosterId);
-  if (!mine) return { ok: false, reason: "no-viewer" };
+  let loaded = params.baseline;
+  if (!loaded) {
+    const read = await loadUpgradeBaseline(supabase, {
+      leagueRowId,
+      season,
+      rosterId: params.rosterId,
+    });
+    if (!read.ok) return { ok: false, reason: read.reason };
+    loaded = read.baseline;
+  }
+  const { league, rosters, mine, currentWeek, pulseSettings, projectionSource } = loaded;
 
   const owned = new Set<string>([
     ...mine.playerSleeperIds,
@@ -321,10 +436,6 @@ export async function runUpgradeWhatIf(
   const skippedRank = chosen.skippedOwnRank;
   const targetSleeperId = chosen.point.sleeperId as string;
 
-  const nflState = await getNflState();
-  const currentWeek = resolveCurrentWeek(nflState, league.season, league.playoffWeekStart);
-  // Unknown week: no compute against a guess (LPI-T02).
-  if (currentWeek === null) return { ok: false, reason: "week-unknown" };
   const lastRegularWeek = Math.max(currentWeek, league.playoffWeekStart - 1);
   const weeks: number[] = [];
   for (let w = currentWeek; w <= lastRegularWeek; w += 1) weeks.push(w);
@@ -333,7 +444,6 @@ export async function runUpgradeWhatIf(
   // The IDP switch, read once (plan R-25). A defensive curve only exists when
   // it is on, so a defender request against a league without one has already
   // been refused above as "no-candidates".
-  const pulseSettings = await loadPowerPulseSettings(supabase);
   const idpReads = idpReadsFor(
     idpEnabledFrom(pulseSettings),
     league.rosterPositions,
@@ -360,35 +470,6 @@ export async function runUpgradeWhatIf(
 
   const defenseSeasons = defenseSeasonsFor(league.season);
   const playerIds = Array.from(new Set([...players.values()].map((p) => p.playerId)));
-
-  // The projection source is resolved, never assumed. See
-  // resolveProjectionSourceForWindow in lib/projections/source.ts: it makes no
-  // query while the FF Beacon projection engine is disabled, and the day it is
-  // enabled this surface moves onto our own numbers with every other one
-  // instead of being the odd screen still quoting Sleeper's.
-  const projectionSource = await resolveProjectionSourceForWindow({
-    supabase,
-    season,
-    fromWeek: currentWeek,
-    settings: pulseSettings.beaconProjections,
-  });
-
-  // The other teams' baseline must come from the same engine the two projected
-  // sides use, and be a row Power Pulse would still call current: the same rule
-  // as lib/trade-impact/load.ts. Anything else is left out, and with a roster
-  // missing there is no honest baseline to compare against.
-  const [cacheVersion, rostersChangedAt] = await Promise.all([
-    resolvePowerPulseCacheVersion(supabase, league, pulseSettings, currentWeek),
-    readRostersChangedAt(supabase, leagueRowId),
-  ]);
-  const cached = await readCachedWeekly(supabase, leagueRowId, season, projectionSource, {
-    version: cacheVersion,
-    currentWeek,
-    rostersChangedAt,
-  });
-  const cachedWeekly = cached.weekly;
-  const noBaseline: UpgradeWhatIfRefusalReason = cached.outOfDate > 0 ? "out-of-date" : "no-baseline";
-  if (cachedWeekly.size === 0) return { ok: false, reason: noBaseline };
 
   const [projectionRows, accuracy, defense, schedule] = await Promise.all([
     loadProjections(supabase, playerIds, season, currentWeek, undefined, projectionSource),
@@ -496,29 +577,19 @@ export async function runUpgradeWhatIf(
   // from the swap just computed. See the module header for why only one team
   // may ever be recomputed here.
   const baseline = new Map<number, WeeklyDistribution>();
-  for (const [rosterId, dist] of cachedWeekly) baseline.set(rosterId, dist);
+  for (const [rosterId, dist] of loaded.cachedWeekly) baseline.set(rosterId, dist);
   baseline.set(mine.sleeperRosterId, swap.weeklyBefore);
-
-  const everyRosterCovered = rosters.every((r) => baseline.has(r.sleeperRosterId));
-  if (!everyRosterCovered) return { ok: false, reason: noBaseline };
 
   const upcoming = schedule.weeks.filter(
     (w) => !w.isFinal && w.week >= currentWeek && w.week < league.playoffWeekStart,
   );
 
   const simulated = simulateWithReplacements({
-    rosters,
+    rosters: loaded.simulatedRosters,
     baseline,
     replacements: new Map([[mine.sleeperRosterId, swap.weeklyAfter]]),
     upcoming,
-    options: {
-      runs: pulseSettings.simulation.runs,
-      seed: pulseSettings.simulation.seed,
-      playoffTeams: league.playoffTeams,
-      playoffWeekStart: league.playoffWeekStart,
-      playoffRoundType: league.playoffRoundType,
-      medianMatch: league.medianMatch,
-    },
+    options: leagueSimOptions(league, pulseSettings.simulation),
   });
   if (!simulated) return { ok: false, reason: "no-season-left" };
 

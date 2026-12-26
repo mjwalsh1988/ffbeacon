@@ -987,6 +987,7 @@ describe("simulationGapSentence", () => {
     expect(simulationGapSentence("engine-switch")).not.toMatch(/no remaining games/);
     expect(simulationGapSentence("not-built")).not.toMatch(/no remaining games/);
     expect(simulationGapSentence("out-of-date")).toMatch(/out of date/);
+    expect(simulationGapSentence("out-of-date")).toMatch(/Reload this league's Power Pulse page/);
     expect(simulationGapSentence("season-over")).toMatch(/no remaining games/);
     expect(simulationGapSentence(undefined)).toMatch(/no remaining games/);
   });

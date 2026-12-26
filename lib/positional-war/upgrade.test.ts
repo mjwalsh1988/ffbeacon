@@ -148,9 +148,9 @@ const VIEWER_ROSTER = roster({
 });
 
 const RIVAL_ROSTERS = [
-  roster({ sleeperRosterId: 2, wins: 2, losses: 3, pointsFor: 450 }),
-  roster({ sleeperRosterId: 3, wins: 4, losses: 1, pointsFor: 520 }),
-  roster({ sleeperRosterId: 4, wins: 1, losses: 4, pointsFor: 400 }),
+  roster({ sleeperRosterId: 2, playerSleeperIds: ["s-rival2"], wins: 2, losses: 3, pointsFor: 450 }),
+  roster({ sleeperRosterId: 3, playerSleeperIds: ["s-rival3"], wins: 4, losses: 1, pointsFor: 520 }),
+  roster({ sleeperRosterId: 4, playerSleeperIds: ["s-rival4"], wins: 1, losses: 4, pointsFor: 400 }),
 ];
 
 const ALL_ROSTERS = [VIEWER_ROSTER, ...RIVAL_ROSTERS];
@@ -455,6 +455,11 @@ vi.mock("@/lib/power-pulse/load", () => ({
   }),
 }));
 
+const WEEK_KICKOFFS = [1_700_000_000_000];
+vi.mock("@/lib/power-pulse/live-window", () => ({
+  loadWeekKickoffs: async () => WEEK_KICKOFFS,
+}));
+
 vi.mock("@/lib/power-pulse/settings", () => ({
   loadPowerPulseSettings: async () => ({
     ...DEFAULT_POWER_PULSE_SETTINGS,
@@ -495,6 +500,7 @@ beforeEach(() => {
   currentLeague = league();
   currentRosters = ALL_ROSTERS;
   idpSwitchOn = false;
+  outOfDateRows = 0;
   loadPlayersOptions.length = 0;
   loadCachedWeeklyMock.mockImplementation(async () => defaultCachedWeekly());
   loadPositionalWarViewMock.mockImplementation(async () =>
@@ -642,6 +648,41 @@ describe("E1b-2: the viewer's roster is re-derived, never trusted from the paylo
     });
     expect(outcome).toEqual({ ok: false, reason: "no-candidates" });
     expect(claimWarUpgradeSlotMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses an out-of-date Power Pulse row before claiming a slot", async () => {
+    outOfDateRows = 1;
+    loadCachedWeeklyMock.mockImplementation(async () => {
+      const partial = defaultCachedWeekly();
+      partial.delete(4);
+      return partial;
+    });
+    const { requestUpgradeWhatIf } =
+      await import("../../app/leagues/[league_id]/positional-war/actions");
+    const outcome = await requestUpgradeWhatIf({
+      sleeperLeagueId: SLEEPER_LEAGUE_ID,
+      position: "QB",
+      submittedRosterId: 1,
+      searchedUsername: "vieweruser",
+      focusedRosterId: null,
+    });
+    expect(outcome).toEqual({ ok: false, reason: "out-of-date" });
+    expect(claimWarUpgradeSlotMock).not.toHaveBeenCalled();
+  });
+
+  it("checks the row's age once and then answers, when every row is current", async () => {
+    const { requestUpgradeWhatIf } =
+      await import("../../app/leagues/[league_id]/positional-war/actions");
+    const outcome = await requestUpgradeWhatIf({
+      sleeperLeagueId: SLEEPER_LEAGUE_ID,
+      position: "QB",
+      submittedRosterId: 1,
+      searchedUsername: "vieweruser",
+      focusedRosterId: null,
+    });
+    expect(outcome.ok).toBe(true);
+    expect(claimWarUpgradeSlotMock).toHaveBeenCalledTimes(1);
+    expect(readCachedWeeklySpy).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -818,13 +859,40 @@ describe("runUpgradeWhatIf", () => {
       position: "QB",
       rosterId: 1,
     });
-    outOfDateRows = 0;
     expect(outcome).toEqual({ ok: false, reason: "out-of-date" });
     expect(readCachedWeeklySpy.mock.lastCall?.[4]).toEqual({
       version: "current-version",
       currentWeek: CURRENT_WEEK,
       rostersChangedAt: null,
+      kickoffs: WEEK_KICKOFFS,
     });
+  });
+
+  it("answers in a league with an empty team, which never has a cached row", async () => {
+    currentRosters = [...ALL_ROSTERS, roster({ sleeperRosterId: 5 })];
+    const { runUpgradeWhatIf } = await loadModule();
+    const outcome = await runUpgradeWhatIf(fakeSupabase, {
+      sleeperLeagueId: SLEEPER_LEAGUE_ID,
+      position: "QB",
+      rosterId: 1,
+    });
+    expect(outcome.ok).toBe(true);
+    const call = vi.mocked(whatIfModule.simulateWithReplacements).mock.calls[0][0];
+    expect(call.rosters.map((r) => r.sleeperRosterId)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("simulates the league's own bracket type and divisions", async () => {
+    currentLeague = league({ playoffSeedType: 1, divisions: 2 });
+    currentRosters = ALL_ROSTERS.map((r) => ({ ...r, division: r.sleeperRosterId > 2 ? 2 : 1 }));
+    const { runUpgradeWhatIf } = await loadModule();
+    await runUpgradeWhatIf(fakeSupabase, {
+      sleeperLeagueId: SLEEPER_LEAGUE_ID,
+      position: "QB",
+      rosterId: 1,
+    });
+    const [teams, , options] = vi.mocked(simulateModule.simulateSeason).mock.calls[0];
+    expect(options).toMatchObject({ playoffSeedType: 1, divisions: 2 });
+    expect(teams.map((t) => t.division)).toEqual([1, 1, 2, 2]);
   });
 
   it("surfaces a null simulateWithReplacements as unavailable, never as zero", async () => {

@@ -80,7 +80,8 @@ type Admin = SupabaseClient<Database>;
  *   pulseLeagueDerived(resynced: true)       sync transactions, and let every
  *                                            derived model keep its OWN TTL
  *                                            gate (24h rankings, 12h Power
- *                                            Pulse, 12h Positional WAR).
+ *                                            Pulse or 1h during games, 12h
+ *                                            Positional WAR).
  *
  * That is the same contract a page load has, which is exactly the point: a
  * community league is a league somebody is looking at every fifteen minutes

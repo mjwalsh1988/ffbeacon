@@ -226,12 +226,13 @@ describe("a chopped league and a played playoff week", () => {
 });
 
 describe("the live week", () => {
-  it("counts the points a locked lineup has already scored, with no spread left", () => {
+  it("counts the points a finished lineup scored, with no spread left", () => {
     const input = fixturePowerPulseInput({
       live: {
         week: 5,
         // Every fixture player is on BUF, so the whole lineup is locked.
         startedTeams: new Set(["BUF"]),
+        finishedTeams: new Set(["BUF"]),
         rosters: new Map([
           [
             1,
@@ -279,6 +280,7 @@ describe("the live week", () => {
       live: {
         week: 9,
         startedTeams: new Set(["KC"]),
+        finishedTeams: new Set(["KC"]),
         rosters: new Map([[1, { starters: ["qb", "rb1"], points: new Map([["qb", 22]]) }]]),
       },
       week: 9,
@@ -299,6 +301,80 @@ describe("the live week", () => {
     expect(result).toEqual({ mean: 36, sigma: 3 });
   });
 
+  describe("a starter whose game is still going", () => {
+    const back: PlayerRow = {
+      playerId: "p-rb",
+      sleeperId: "rb",
+      name: "Back",
+      position: "RB",
+      team: "KC",
+      injuryStatus: null,
+      depthOrder: 1,
+    };
+    const run = (scored: number, finished: boolean, realism = 1) =>
+      liveWeekLineup({
+        live: {
+          week: 9,
+          startedTeams: new Set(["KC"]),
+          finishedTeams: new Set(finished ? ["KC"] : []),
+          rosters: new Map([[1, { starters: ["rb"], points: new Map([["rb", scored]]) }]]),
+        },
+        week: 9,
+        rosterId: 1,
+        rosterPositions: ["RB"],
+        slotMap: PULSE_SLOT_ELIGIBILITY,
+        players: new Map([["rb", back]]),
+        candidates: [{ playerId: "p-rb", position: "RB", points: 16, sigma: 8 }],
+        realism,
+      });
+
+    it("keeps his whole projection at kickoff", () => {
+      expect(run(0, false)).toEqual({ mean: 16, sigma: 8 });
+    });
+
+    it("keeps what is left of it, with less spread, as he scores", () => {
+      // 12 of 16 scored: a quarter is left, so half the spread.
+      expect(run(12, false)).toEqual({ mean: 16, sigma: 4 });
+    });
+
+    it("adds nothing once he has passed his projection or his game is over", () => {
+      expect(run(20, false)).toEqual({ mean: 20, sigma: 0 });
+      expect(run(12, true)).toEqual({ mean: 12, sigma: 0 });
+    });
+
+    it("is not discounted for lineup choices already made", () => {
+      expect(run(4, false, 0.9)!.mean).toBe(16);
+    });
+  });
+
+  it("gives 100% and 0% to two finished lineups, and 50% each to a tie", () => {
+    const chances = (secondQb: number) => {
+      const lineup = (n: number, qb: number) => ({
+        starters: [`s-${n}-QB`, `s-${n}-RB`, `s-${n}-WR`, `s-${n}-TE`],
+        points: new Map([[`s-${n}-QB`, qb]]),
+      });
+      const out = computePowerPulse(
+        fixturePowerPulseInput({
+          live: {
+            week: 5,
+            startedTeams: new Set(["BUF"]),
+            finishedTeams: new Set(["BUF"]),
+            rosters: new Map([
+              [1, lineup(1, 30)],
+              [2, lineup(2, secondQb)],
+            ]),
+          },
+        }),
+      );
+      return [1, 2].map(
+        (id) =>
+          out.find((t) => t.sleeperRosterId === id)!.weekly.find((w) => w.week === 5)!.winProb,
+      );
+    };
+    expect(chances(20)).toEqual([1, 0]);
+    expect(chances(30)).toEqual([0.5, 0.5]);
+  });
+
   it("does nothing for another week or a roster with no live row", () => {
     const base = {
       week: 9,
@@ -309,7 +385,7 @@ describe("the live week", () => {
       candidates: [],
       realism: 1,
     };
-    const live = { week: 8, startedTeams: new Set(["KC"]), rosters: new Map() };
+    const live = { week: 8, startedTeams: new Set(["KC"]), finishedTeams: new Set<string>(), rosters: new Map() };
     expect(liveWeekLineup({ ...base, live })).toBeNull();
     expect(liveWeekLineup({ ...base, live: { ...live, week: 9 } })).toBeNull();
     expect(liveWeekLineup({ ...base, live: null })).toBeNull();

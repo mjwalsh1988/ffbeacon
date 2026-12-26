@@ -47,6 +47,7 @@ import { choppedWeeks, resolveFinalWeek } from "@/lib/chopped/league";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
+import { gameInProgress, loadWeekKickoffs } from "@/lib/power-pulse/live-window";
 import { idpReadsFor, scoringKeysArg } from "@/lib/power-pulse/idp-reads";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { changedSince } from "@/lib/league-roster-change";
@@ -55,6 +56,13 @@ type ServiceClient = SupabaseClient<Database>;
 
 /** How long a computed Power Pulse row stays fresh. */
 export const POWER_PULSE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
+/**
+ * How long a row stays fresh while an NFL game is being played, or when it was
+ * scored during one. Every rescore also re-reads the league's matchups from
+ * Sleeper, so this is a cost choice: shorter is more current and more calls.
+ */
+export const POWER_PULSE_LIVE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 /**
  * How long a non-'ok' Power Pulse verdict is left alone before the next view
@@ -219,9 +227,9 @@ export function preDraftVerdictIsReopened(
   );
 }
 
-/** Whether the last attempt is younger than `ms`. False when unreadable. */
-function attemptedWithin(attemptedAt: string | null, ms: number): boolean {
-  return Date.now() - Date.parse(attemptedAt ?? "") < ms;
+/** Whether a stored time is younger than `ms`. False when unreadable. */
+function isWithin(at: string | null, ms: number): boolean {
+  return Date.now() - Date.parse(at ?? "") < ms;
 }
 
 /**
@@ -350,7 +358,9 @@ export async function resolvePowerPulseCacheVersion(
 
 /**
  * The age half of the freshness rule, for one cached row: rosters changed
- * since it was built, the live week moved past it, or its TTL is up. Shared by
+ * since it was built, the live week moved past it, or its TTL is up. The TTL is
+ * the short one while a game is going or when the row was scored during one:
+ * `kickoffs` is loadWeekKickoffs for the live week, null when unread. Shared by
  * the staleness gate below and by readers that must not quote an old row
  * (lib/trade-impact/load.ts). The other half is the cache version.
  */
@@ -358,12 +368,16 @@ export function powerPulseRowAgedOut(
   row: { generated_at: string | null; through_week: number | null },
   currentWeek: number,
   rostersChangedAt: string | null,
+  kickoffs: readonly number[] | null,
   now: number = Date.now(),
 ): boolean {
   if (!row.generated_at) return true;
   if (changedSince(rostersChangedAt, row.generated_at)) return true;
   if (Number(row.through_week) < currentWeek - 1) return true;
-  return now - new Date(row.generated_at).getTime() >= POWER_PULSE_TTL_MS;
+  const generatedAt = new Date(row.generated_at).getTime();
+  const live =
+    kickoffs !== null && (gameInProgress(kickoffs, now) || gameInProgress(kickoffs, generatedAt));
+  return now - generatedAt >= (live ? POWER_PULSE_LIVE_TTL_MS : POWER_PULSE_TTL_MS);
 }
 
 export async function powerPulseIsStale(
@@ -444,7 +458,7 @@ export async function powerPulseIsStale(
           // league relay advances it on every 15 minute tick.
           return (
             finishedThisSeason &&
-            !attemptedWithin(backoffRow.power_pulse_attempted_at, POWER_PULSE_TTL_MS) &&
+            !isWithin(backoffRow.power_pulse_attempted_at, POWER_PULSE_TTL_MS) &&
             !(await matchupSlateIsSettled(
               supabase,
               leagueRowId,
@@ -472,7 +486,12 @@ export async function powerPulseIsStale(
   if (error || !data?.generated_at) return true;
   // Before the week is asked for, so a changed roster never costs that call.
   if (changedSince(rostersChangedAt, data.generated_at)) return true;
-  if (powerPulseRowAgedOut(data, await getCurrentWeek(), rostersChangedAt)) return true;
+  const currentWeek = await getCurrentWeek();
+  // The kickoffs only matter to a row old enough for the short game-day life.
+  const kickoffs = isWithin(data.generated_at, POWER_PULSE_LIVE_TTL_MS)
+    ? null
+    : await loadWeekKickoffs(supabase, season, currentWeek);
+  if (powerPulseRowAgedOut(data, currentWeek, rostersChangedAt, kickoffs)) return true;
   // Last, because it is the only check that can cost a round trip.
   return data.model_version !== (await getModelVersion());
 }

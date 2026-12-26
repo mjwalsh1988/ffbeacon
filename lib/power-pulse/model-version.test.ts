@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_POWER_PULSE_SETTINGS,
   effectiveModelVersion,
+  effectiveWarModelVersion,
   mergePowerPulseSettings,
 } from "./default-settings";
 
@@ -62,6 +63,61 @@ describe("effectiveModelVersion", () => {
   it("is stable across repeated calls", () => {
     const doc = { weights: { points: 0.55 }, injury: { enabled: true } };
     expect(effectiveModelVersion(CODE, doc)).toBe(effectiveModelVersion(CODE, doc));
+  });
+});
+
+describe("the Positional WAR version", () => {
+  const CODE_VERSION = DEFAULT_POWER_PULSE_SETTINGS.war.modelVersion;
+  /** What the admin page does: load the merged document and save it back. */
+  const loadThenSave = (war: Record<string, unknown>) =>
+    mergePowerPulseSettings({ war }).war as Record<string, unknown>;
+
+  it("is the code version when nothing, or the code version itself, is stored", () => {
+    for (const stored of [undefined, null, 5, "", "  ", CODE_VERSION]) {
+      expect(effectiveWarModelVersion(CODE_VERSION, stored)).toBe(CODE_VERSION);
+    }
+  });
+
+  it("moves with the code whatever is stored", () => {
+    for (const stored of ["war-5", "war-5+a", "war-4", "mine"]) {
+      const before = effectiveWarModelVersion("war-5", stored);
+      const after = effectiveWarModelVersion("war-6", before);
+      expect(after.startsWith("war-6")).toBe(true);
+      expect(effectiveWarModelVersion("war-6", stored)).not.toBe(before);
+    }
+  });
+
+  it("survives any number of saves without growing", () => {
+    let war = loadThenSave({ modelVersion: "my bump" });
+    expect(war.modelVersion).toBe(`${CODE_VERSION}+my bump`);
+    for (let i = 0; i < 5; i += 1) war = loadThenSave(war);
+    expect(war.modelVersion).toBe(`${CODE_VERSION}+my bump`);
+  });
+
+  it("keeps the admin's bump across a code change", () => {
+    expect(effectiveWarModelVersion("war-6", "war-5+b")).toBe("war-6+b");
+    expect(effectiveWarModelVersion("war-10", "war-6+b")).toBe("war-10+b");
+  });
+
+  it("reads each edit of the field as a new version", () => {
+    const typed = ["war-5", "war-5+2", "war-5+3", "war-6", "war-5a", "war-6+2"];
+    const seen = typed.map((text) => effectiveWarModelVersion("war-5", text));
+    expect(new Set(seen).size).toBe(typed.length);
+    for (const version of seen) expect(effectiveWarModelVersion("war-5", version)).toBe(version);
+  });
+
+  it("stays inside the form's limit for the longest text, and settles", () => {
+    const a = effectiveWarModelVersion(CODE_VERSION, "x".repeat(32));
+    const b = effectiveWarModelVersion(CODE_VERSION, "y".repeat(32));
+    expect(a.length).toBeLessThanOrEqual(32);
+    expect(a).not.toBe(b);
+    expect(effectiveWarModelVersion(CODE_VERSION, a)).toBe(a);
+  });
+
+  it("does not rescore Power Pulse when only the Positional WAR version is bumped", () => {
+    const at = (modelVersion: string) =>
+      mergePowerPulseSettings({ war: { modelVersion, cliffThreshold: 0.5 } }).modelVersion;
+    expect(at("a")).toBe(at("b"));
   });
 });
 

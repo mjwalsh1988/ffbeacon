@@ -16,6 +16,7 @@ import {
   type ProjectionRow,
   type RosterRow,
 } from "@/lib/power-pulse/load";
+import { loadWeekKickoffs } from "@/lib/power-pulse/live-window";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor, scoringKeysArg, type IdpReads } from "@/lib/power-pulse/idp-reads";
@@ -183,7 +184,13 @@ export async function readCachedWeekly(
   leagueRowId: string,
   season: number,
   expectedSource?: string,
-  current?: { version: string; currentWeek: number; rostersChangedAt: string | null },
+  current?: {
+    version: string;
+    currentWeek: number;
+    rostersChangedAt: string | null;
+    /** loadWeekKickoffs for the current week. Null when it could not be read. */
+    kickoffs: readonly number[] | null;
+  },
 ): Promise<{
   weekly: Map<number, WeeklyDistribution>;
   mismatchedSource: number;
@@ -213,7 +220,12 @@ export async function readCachedWeekly(
     if (
       current !== undefined &&
       (row.model_version !== current.version ||
-        powerPulseRowAgedOut(row, current.currentWeek, current.rostersChangedAt))
+        powerPulseRowAgedOut(
+          row,
+          current.currentWeek,
+          current.rostersChangedAt,
+          current.kickoffs,
+        ))
     ) {
       outOfDate += 1;
       continue;
@@ -370,9 +382,10 @@ export async function loadTradeImpactWorld(
     settings: settings.beaconProjections,
   });
 
-  const [cacheVersion, rostersChangedAt] = await Promise.all([
+  const [cacheVersion, rostersChangedAt, kickoffs] = await Promise.all([
     resolvePowerPulseCacheVersion(admin, league, settings, currentWeek),
     readRostersChangedAt(admin, finder.leagueRowId),
+    loadWeekKickoffs(admin, league.season, currentWeek),
   ]);
 
   const [projectionRows, accuracy, defense, schedule, cached] = await Promise.all([
@@ -386,6 +399,7 @@ export async function loadTradeImpactWorld(
       version: cacheVersion,
       currentWeek,
       rostersChangedAt,
+      kickoffs,
     }),
   ]);
   const cachedWeekly = cached.weekly;

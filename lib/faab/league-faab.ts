@@ -47,8 +47,8 @@ import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor, scoringKeysArg } from "@/lib/power-pulse/idp-reads";
 import { pulseEligibility } from "@/lib/power-pulse/lineup";
 import { protectedDefenderIds } from "@/lib/league-lineups/defender-protection";
-import { playoffWeekCount } from "@/lib/power-pulse/simulate";
-import { simulateWithReplacements } from "@/lib/power-pulse/what-if";
+import { leagueSimOptions, playoffWeekCount } from "@/lib/power-pulse/simulate";
+import { simulateWithReplacements, whatIfRosters } from "@/lib/power-pulse/what-if";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import {
@@ -718,18 +718,15 @@ export async function calculateLeagueFaab(
   const simulated = chopped
     ? null
     : simulateWithReplacements({
-        rosters,
+        // A team with no players is no team, as on the Power Pulse page.
+        rosters: whatIfRosters(rosters, [mine.sleeperRosterId]),
         baseline: weeklyBefore,
         replacements: new Map([[mine.sleeperRosterId, swap.weeklyAfter]]),
         upcoming,
-        options: {
+        options: leagueSimOptions(league, {
           runs: settings.marginal.simulationRuns,
           seed: pulseSettings.simulation.seed,
-          playoffTeams: league.playoffTeams,
-          playoffWeekStart: league.playoffWeekStart,
-          playoffRoundType: league.playoffRoundType,
-          medianMatch: league.medianMatch,
-        },
+        }),
       });
 
   // UNITS. The simulator answers in a 0-to-1 probability; every consumer of

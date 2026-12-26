@@ -52,7 +52,8 @@ import {
 } from "@/lib/power-pulse/load";
 import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/project";
 import { loadPowerPulseSettings, type PowerPulseSettings } from "@/lib/power-pulse/settings";
-import { simulateSeason, type SimTeam } from "@/lib/power-pulse/simulate";
+import { leagueSimOptions, simulateSeason } from "@/lib/power-pulse/simulate";
+import { buildSimTeams, whatIfRosters } from "@/lib/power-pulse/what-if";
 import {
   buildOptimalLineup,
   lineupSigma,
@@ -127,11 +128,6 @@ export type LeagueImpactOutcome =
 
 type RosterWeeks = Map<number, LineupCandidate[]>;
 
-function meanOf(values: number[]): number {
-  if (values.length === 0) return 0;
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
-}
-
 function buildRosterWeeks({
   roster,
   players,
@@ -205,27 +201,6 @@ function buildRosterWeeks({
   }
 
   return { byWeek, meta, usedLeagueScoring };
-}
-
-function simTeamsFrom(
-  rosters: RosterRow[],
-  weekly: Map<number, Map<number, { mean: number; sigma: number }>>,
-): SimTeam[] {
-  return rosters.map((roster) => {
-    const weeks = weekly.get(roster.sleeperRosterId) ?? new Map();
-    const means = [...weeks.values()].map((w) => w.mean);
-    const sigmas = [...weeks.values()].map((w) => w.sigma);
-    return {
-      sleeperRosterId: roster.sleeperRosterId,
-      wins: roster.wins,
-      losses: roster.losses,
-      ties: roster.ties,
-      pointsFor: roster.pointsFor,
-      weeks,
-      mean: meanOf(means),
-      sigma: meanOf(sigmas),
-    };
-  });
 }
 
 /** Optimal lineup total and spread for one week, for rosters we do not swap. */
@@ -368,18 +343,17 @@ export async function calculateLeagueImpact(
   const upcoming = schedule.weeks.filter(
     (w) => !w.isFinal && w.week >= currentWeek && w.week < league.playoffWeekStart,
   );
-  const simOptions = {
+  const simOptions = leagueSimOptions(league, {
     runs: SIMULATION_RUNS,
     seed: pulseSettings.simulation.seed,
-    playoffTeams: league.playoffTeams,
-    playoffWeekStart: league.playoffWeekStart,
-    playoffRoundType: league.playoffRoundType,
-    medianMatch: league.medianMatch,
-  };
+  });
+
+  // A team with no players is no team, as on the Power Pulse page.
+  const simulatedRosters = whatIfRosters(rosters, [mine.sleeperRosterId]);
 
   let oddsBefore: { playoff: number; title: number; wins: number } | null = null;
   if (upcoming.length > 0) {
-    const before = simulateSeason(simTeamsFrom(rosters, weeklyBefore), upcoming, simOptions);
+    const before = simulateSeason(buildSimTeams(simulatedRosters, weeklyBefore), upcoming, simOptions);
     const b = before.get(mine.sleeperRosterId);
     if (b) oddsBefore = { playoff: b.playoffOdds, title: b.titleOdds, wins: b.expectedWins };
   }
@@ -478,7 +452,7 @@ export async function calculateLeagueImpact(
         const weeklyStripped = new Map(weeklyBefore);
         weeklyStripped.set(mine!.sleeperRosterId, swap.weeklyBefore);
         const stripped = simulateSeason(
-          simTeamsFrom(rosters, weeklyStripped),
+          buildSimTeams(simulatedRosters, weeklyStripped),
           upcoming,
           simOptions,
         );
@@ -493,7 +467,7 @@ export async function calculateLeagueImpact(
       // candidate's simulation cannot contaminate the other's.
       const weeklyAfter = new Map(weeklyBefore);
       weeklyAfter.set(mine!.sleeperRosterId, swap.weeklyAfter);
-      const after = simulateSeason(simTeamsFrom(rosters, weeklyAfter), upcoming, simOptions);
+      const after = simulateSeason(buildSimTeams(simulatedRosters, weeklyAfter), upcoming, simOptions);
       const r = after.get(mine!.sleeperRosterId);
       if (r) {
         playoffAfter = r.playoffOdds;

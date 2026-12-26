@@ -56,7 +56,7 @@
         "tone": "bad"
       },
       {
-        "detail": "A 52% chance of being the lowest score in the league and going out.",
+        "detail": "A 52% chance of being chopped this week.",
         "label": "In real danger this week",
         "tone": "bad"
       },
@@ -176,7 +176,7 @@
     },
     "drivers": [
       {
-        "detail": "A 26% chance of being the lowest score in the league and going out.",
+        "detail": "A 26% chance of being chopped this week.",
         "label": "In real danger this week",
         "tone": "bad"
       },

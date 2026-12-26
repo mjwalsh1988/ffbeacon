@@ -199,7 +199,7 @@ function refusalMessage(reason: Exclude<UpgradeWhatIfOutcome, { ok: true }>["rea
     case "no-baseline":
       return "Team projections are still calculating.";
     case "out-of-date":
-      return "The projections for the rest of this league are out of date, so the odds figures are unavailable for now.";
+      return "The projections for the rest of this league are out of date, so the odds figures are unavailable for now. Reload this league's Power Pulse page to refresh them, then try again.";
     case "no-candidates":
       return "No ranked player of that kind at this position has a projection.";
     case "no-viewer":

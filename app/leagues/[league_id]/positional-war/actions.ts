@@ -12,6 +12,7 @@ import {
   claimWarUpgradeSlot,
 } from "@/lib/positional-war/rate-limit";
 import {
+  loadUpgradeBaseline,
   resolveUpgradeViewerRoster,
   runUpgradeWhatIf,
   type UpgradeWhatIfOutcome,
@@ -40,8 +41,12 @@ import {
  *      roster id the derivation did not itself produce is refused outright
  *      (E1b-2), not silently corrected to the derived one: silently swapping
  *      teams would answer a question that was not asked.
- *   3. Claim the rate-limit slot. Only now, because gates 1 and 2 are free and
- *      a malformed or spoofed request must not cost a reader their budget.
+ *   2b, 2c. The position has a stored curve, and the other teams' cached
+ *      projections are there and current. Both are reads that can only end in a
+ *      refusal, so a reader must not pay for one.
+ *   3. Claim the rate-limit slot. Only now, because the gates above are free
+ *      and a request that cannot be answered must not cost a reader their
+ *      budget.
  *   4. Simulate, in lib/positional-war/upgrade.ts runUpgradeWhatIf.
  */
 
@@ -142,6 +147,18 @@ export async function requestUpgradeWhatIf(raw: unknown): Promise<UpgradeWhatIfO
     return { ok: false, reason: "no-candidates" };
   }
 
+  // Gate 2c: the other teams' projections. During games a Power Pulse row is
+  // current for an hour, so a page left open often meets an old one. The answer
+  // then is "reload", and that must not use up a try.
+  const baseline = await loadUpgradeBaseline(admin, {
+    leagueRowId: leagueRow.id,
+    season: Number(leagueRow.season),
+    rosterId: viewer.rosterId,
+  });
+  if (!baseline.ok) {
+    return { ok: false, reason: baseline.reason };
+  }
+
   // Gate 3: the rate-limit slot. Fails closed: an outage refuses rather than
   // allows, which is the correct direction for a bucket guarding a Monte Carlo
   // season simulation.
@@ -156,5 +173,6 @@ export async function requestUpgradeWhatIf(raw: unknown): Promise<UpgradeWhatIfO
     position: input.position,
     rosterId: viewer.rosterId,
     targetKind: input.targetKind ?? "free-agent",
+    baseline: baseline.baseline,
   });
 }
