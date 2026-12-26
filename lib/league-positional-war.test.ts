@@ -648,7 +648,9 @@ describe("refreshPositionalWar: a throw inside the engine", () => {
     const verdictUpdate = leagueUpdates.find(
       (u) => u.positional_war_status === "error",
     );
-    expect(verdictUpdate?.positional_war_detail).toBe("engine exploded");
+    expect(verdictUpdate?.positional_war_detail).toBe(
+      `engine exploded [attempted fp=${UNCHANGED_FINGERPRINT}]`,
+    );
     expect(verdictUpdate?.positional_war_succeeded_at).toBeUndefined();
     expect(calls).not.toContain("cache.delete");
   });
@@ -977,5 +979,89 @@ describe("positionalWarIsStale", () => {
       Promise.resolve(null),
     );
     expect(stale).toBe(true);
+  });
+});
+
+/* ---------------------------------------------------------------------- */
+/* A failed run records its fingerprint, so it waits like any other        */
+/* ---------------------------------------------------------------------- */
+
+describe("retry backoff after a failed run", () => {
+  function errorRow(detail: string) {
+    return {
+      season: 2026,
+      last_pulsed_at: null,
+      positional_war_status: "error",
+      positional_war_detail: detail,
+      positional_war_attempted_at: new Date().toISOString(),
+    };
+  }
+
+  it("records the attempted fingerprint after the 500 character cut", async () => {
+    wireOkPipeline();
+    vi.mocked(resolveSharedCurves).mockResolvedValue({ ok: false, error: "x".repeat(900) });
+    const { client, leagueUpdates } = makeFakeClient({
+      leaguesRow: { season: 2026, positional_war_status: null, positional_war_attempted_at: null },
+      rosterCount: 12,
+    });
+
+    await refreshPositionalWar(client, LEAGUE_ROW_ID, { force: true });
+
+    const detail = leagueUpdates.at(-1)?.positional_war_detail;
+    expect(detail).toBe(`${"x".repeat(500)} [attempted fp=${UNCHANGED_FINGERPRINT}]`);
+  });
+
+  it("records it when the compute throws, too", async () => {
+    wireOkPipeline();
+    vi.mocked(resolveSharedCurves).mockRejectedValue(new Error("boom"));
+    const { client, leagueUpdates } = makeFakeClient({
+      leaguesRow: { season: 2026, positional_war_status: null, positional_war_attempted_at: null },
+      rosterCount: 12,
+    });
+
+    await refreshPositionalWar(client, LEAGUE_ROW_ID, { force: true });
+
+    expect(leagueUpdates.at(-1)?.positional_war_detail).toBe(
+      `boom [attempted fp=${UNCHANGED_FINGERPRINT}]`,
+    );
+  });
+
+  it("records none when the context itself throws", async () => {
+    wireOkPipeline();
+    vi.mocked(loadProjectionsSnapshot).mockRejectedValue(new Error("snapshot down"));
+    const { client, leagueUpdates } = makeFakeClient({
+      leaguesRow: { season: 2026, positional_war_status: null, positional_war_attempted_at: null },
+      rosterCount: 12,
+    });
+
+    await refreshPositionalWar(client, LEAGUE_ROW_ID);
+
+    expect(leagueUpdates.at(-1)?.positional_war_detail).toBe("snapshot down");
+  });
+
+  it("waits when the inputs match the failed attempt, though the stored curve is older", async () => {
+    wireOkPipeline();
+    const { client } = makeFakeClient({
+      leaguesRow: errorRow(`boom [attempted fp=${UNCHANGED_FINGERPRINT}]`),
+      rosterCount: 12,
+      cacheRow: { fingerprint: "older-fingerprint" },
+    });
+
+    await refreshPositionalWar(client, LEAGUE_ROW_ID);
+
+    expect(resolveSharedCurves).not.toHaveBeenCalled();
+  });
+
+  it("retries at once when the inputs changed since the failed attempt", async () => {
+    wireOkPipeline();
+    const { client } = makeFakeClient({
+      leaguesRow: errorRow("boom [attempted fp=some-other-inputs]"),
+      rosterCount: 12,
+      cacheRow: { fingerprint: "older-fingerprint" },
+    });
+
+    await refreshPositionalWar(client, LEAGUE_ROW_ID);
+
+    expect(resolveSharedCurves).toHaveBeenCalledTimes(1);
   });
 });

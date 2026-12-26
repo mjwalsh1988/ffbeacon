@@ -151,6 +151,18 @@ function parseSettledTriple(
   return { season: Number(m[1]), fromWeek: Number(m[2]), toWeek: Number(m[3]) };
 }
 
+/**
+ * The suffix an 'error' verdict carries: the fingerprint of the inputs that
+ * attempt ran on. A failed run writes no curve, so the stored rows keep the
+ * older fingerprint and cannot say whether anything changed since the failure.
+ */
+const ATTEMPTED_FINGERPRINT_SUFFIX = / \[attempted fp=(.+)\]$/;
+
+function parseAttemptedFingerprint(detail: string | null): string | null {
+  if (!detail) return null;
+  return ATTEMPTED_FINGERPRINT_SUFFIX.exec(detail)?.[1] ?? null;
+}
+
 type BackoffRow = {
   last_pulsed_at: string | null;
   positional_war_status: string | null;
@@ -449,6 +461,9 @@ async function readStoredFingerprint(
  * | error, skipped     | force, OR the fingerprint changed, OR last_pulsed_at advanced   |
  * | settled            | force, OR (season, fromWeek, toWeek) changed                    |
  *
+ * "Changed" is measured against the last attempt when an error verdict recorded
+ * its fingerprint, and against the stored rows when no fingerprint was recorded.
+ *
  * `buildContext` is supplied by the caller so it can be computed at most once
  * per refreshPositionalWar call (memoised there) even though this function
  * and calculateLeaguePositionalWar both potentially need it.
@@ -483,8 +498,16 @@ export async function positionalWarIsStale(
         if (context === null) return false;
         const currentFingerprint = isSkip(context) ? null : context.fingerprint;
         if (currentFingerprint === null) return false; // still skippable; nothing to compare
-        const storedFingerprint = await readStoredFingerprint(supabase, leagueRowId, season);
-        if (storedFingerprint === null || storedFingerprint === currentFingerprint) return false;
+        const attempted =
+          status === "error"
+            ? parseAttemptedFingerprint(backoffRow.positional_war_detail)
+            : null;
+        if (attempted !== null) {
+          if (attempted === currentFingerprint) return false;
+        } else {
+          const storedFingerprint = await readStoredFingerprint(supabase, leagueRowId, season);
+          if (storedFingerprint === null || storedFingerprint === currentFingerprint) return false;
+        }
         // fingerprint changed: fall through to a real attempt below.
       }
     } else if (status === "settled" && withinRetryBackoff(backoffRow)) {
@@ -550,6 +573,8 @@ async function writeVerdict(
   leagueRowId: string,
   result: PositionalWarResult,
   durationMs: number,
+  /** Recorded on an error verdict only. Null when no context was built. */
+  attemptedFingerprint: string | null = null,
 ): Promise<void> {
   const { status, detail } = classifyPositionalWarResult(result);
   let finalDetail = detail;
@@ -559,6 +584,10 @@ async function writeVerdict(
     finalDetail = `${detail}, ${durationMs}ms`;
   }
   finalDetail = truncateDetail(finalDetail);
+  // Added after the cut, so a long error message cannot remove it.
+  if (status === "error" && attemptedFingerprint) {
+    finalDetail = `${finalDetail} [attempted fp=${attemptedFingerprint}]`;
+  }
 
   const update: Database["public"]["Tables"]["leagues"]["Update"] = {
     positional_war_status: status,
@@ -611,7 +640,14 @@ export async function runWithVerdict(
 
   const result = await calculateLeaguePositionalWar(supabase, leagueRowId, options, buildContext);
   const durationMs = Date.now() - startedAt;
-  await writeVerdict(supabase, leagueRowId, result, durationMs);
+  const context = !result.ok && buildContext ? await buildContext() : null;
+  await writeVerdict(
+    supabase,
+    leagueRowId,
+    result,
+    durationMs,
+    context && !isSkip(context) ? context.fingerprint : null,
+  );
 
   if (!result.ok) {
     console.warn(`[positional-war] calc failed for league ${leagueRowId}: ${result.error}`);
@@ -707,11 +743,14 @@ async function refreshPositionalWarUncoalesced(
       attemptedAt = new Date().toISOString();
       await stampAttempted(supabase, leagueRowId, attemptedAt).catch(() => {});
     }
+    // Null when the context itself threw: there is no fingerprint to record.
+    const built = contextPromise ? await contextPromise.catch(() => null) : null;
     await writeVerdict(
       supabase,
       leagueRowId,
       { ok: false, error: (err as Error).message },
       0,
+      built && !isSkip(built) ? built.fingerprint : null,
     ).catch(() => {});
   }
 }

@@ -13,6 +13,7 @@ import {
   filterWarRows,
   flattenWarRows,
   ownerLabel,
+  OWNER_UNAVAILABLE,
   sortWarRows,
   type WarOwner,
   type WarTableRow,
@@ -102,6 +103,15 @@ describe("buildWarDashboardPositions", () => {
     expect(qb.curve[1].isYours).toBe(false);
   });
 
+  it("marks every holder unavailable, and no player yours, when the rosters were not read", () => {
+    const rows = flattenWarRows(build({ owners: null }));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.owner).toBe(OWNER_UNAVAILABLE);
+      expect(row.isYours).toBe(false);
+    }
+  });
+
   it("does not mark a player as yours when no viewer roster resolved", () => {
     const [qb] = build({ viewerRosterId: null });
     expect(qb.curve[0].owner).toEqual(OWNER_A);
@@ -158,6 +168,10 @@ describe("buildWarDashboardPositions", () => {
 });
 
 describe("ownerLabel", () => {
+  it("never calls a player a free agent when the rosters were not read", () => {
+    expect(ownerLabel(OWNER_UNAVAILABLE)).toBe("Manager not available");
+  });
+
   it("says free agent rather than leaving a blank", () => {
     expect(ownerLabel(null)).toBe("Free agent");
   });

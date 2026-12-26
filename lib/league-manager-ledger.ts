@@ -147,6 +147,18 @@ function parseSettledPair(
   return { season: Number(m[1]), weeks: Number(m[2]) };
 }
 
+/**
+ * The suffix an 'error' verdict carries: the fingerprint of the inputs that
+ * attempt ran on. A failed run writes no rows, so the stored rows keep the older
+ * fingerprint and cannot say whether anything changed since the failure.
+ */
+const ATTEMPTED_FINGERPRINT_SUFFIX = / \[attempted fp=(.+)\]$/;
+
+function parseAttemptedFingerprint(detail: string | null): string | null {
+  if (!detail) return null;
+  return ATTEMPTED_FINGERPRINT_SUFFIX.exec(detail)?.[1] ?? null;
+}
+
 type BackoffRow = {
   last_pulsed_at: string | null;
   manager_ledger_status: string | null;
@@ -400,6 +412,9 @@ async function readStoredFingerprint(
  * | error, skipped  | force, OR the fingerprint changed, OR last_pulsed_at advanced|
  * | settled         | force, OR (season, graded week count) changed               |
  *
+ * "Changed" is measured against the last attempt when an error verdict recorded
+ * its fingerprint, and against the stored rows when no fingerprint was recorded.
+ *
  * Past the backoff: no rows, a changed fingerprint, a changed model version,
  * or the TTL elapsed.
  */
@@ -425,12 +440,20 @@ export async function managerLedgerIsStale(
       if (!lastPulsedAtAdvanced(backoffRow)) {
         const ctx = await gate();
         if (!ctx) return false;
-        const stored = await readStoredFingerprint(
-          supabase,
-          leagueRowId,
-          season,
-        );
-        if (stored === null || stored === ctx.fingerprint) return false;
+        const attempted =
+          status === "error"
+            ? parseAttemptedFingerprint(backoffRow.manager_ledger_detail)
+            : null;
+        if (attempted !== null) {
+          if (attempted === ctx.fingerprint) return false;
+        } else {
+          const stored = await readStoredFingerprint(
+            supabase,
+            leagueRowId,
+            season,
+          );
+          if (stored === null || stored === ctx.fingerprint) return false;
+        }
       }
     } else if (status === "settled" && withinRetryBackoff(backoffRow)) {
       const stored = parseSettledPair(backoffRow.manager_ledger_detail);
@@ -497,6 +520,8 @@ async function writeVerdict(
   leagueRowId: string,
   result: ManagerLedgerResult,
   durationMs: number,
+  /** Recorded on an error verdict only. Null when the gate never built. */
+  attemptedFingerprint: string | null = null,
 ): Promise<void> {
   const { status, detail } = classifyManagerLedgerResult(result);
   let finalDetail = detail;
@@ -510,9 +535,15 @@ async function writeVerdict(
     finalDetail = `${detail}, ${durationMs}ms`;
   }
 
+  let storedDetail = truncateDetail(finalDetail);
+  // Added after the cut, so a long error message cannot remove it.
+  if (status === "error" && attemptedFingerprint) {
+    storedDetail = `${storedDetail} [attempted fp=${attemptedFingerprint}]`;
+  }
+
   const update: Database["public"]["Tables"]["leagues"]["Update"] = {
     manager_ledger_status: status,
-    manager_ledger_detail: truncateDetail(finalDetail),
+    manager_ledger_detail: storedDetail,
   };
   if (result.ok) update.manager_ledger_succeeded_at = new Date().toISOString();
 
@@ -541,18 +572,45 @@ export async function runWithVerdict(
   options: { force?: boolean },
   attemptedAt: string,
   context?: () => Promise<LedgerContext | null>,
+  /** The gate fingerprint, which is what the next view compares against. */
+  gateFingerprint?: () => Promise<string | null>,
 ): Promise<ManagerLedgerResult> {
   const startedAt = Date.now();
   await stampAttempted(supabase, leagueRowId, attemptedAt);
 
-  const result = await calculateLeagueManagerLedger(
-    supabase,
-    leagueRowId,
-    options,
-    context,
-  );
+  // A manual run passes neither, so it builds the same gate the page path does
+  // and records the same fingerprint when it fails.
+  let gatePromise: Promise<LedgerGate | null> | undefined;
+  const ownGate = (): Promise<LedgerGate | null> => {
+    gatePromise ??= buildGate(supabase, leagueRowId);
+    return gatePromise;
+  };
+  const buildRunContext =
+    context ??
+    (async () => {
+      const gate = await ownGate();
+      return gate ? buildContext(supabase, leagueRowId, gate) : null;
+    });
+  const readFingerprint =
+    gateFingerprint ?? (async () => (await ownGate())?.fingerprint ?? null);
+
+  let result: ManagerLedgerResult;
+  try {
+    result = await calculateLeagueManagerLedger(
+      supabase,
+      leagueRowId,
+      options,
+      buildRunContext,
+    );
+  } catch (err) {
+    result = { ok: false, error: (err as Error).message };
+  }
   const durationMs = Date.now() - startedAt;
-  await writeVerdict(supabase, leagueRowId, result, durationMs);
+  // Null when the gate itself threw: there is no fingerprint to record.
+  const attemptedFingerprint = result.ok
+    ? null
+    : await readFingerprint().catch(() => null);
+  await writeVerdict(supabase, leagueRowId, result, durationMs, attemptedFingerprint);
 
   if (!result.ok) {
     console.warn(
@@ -642,7 +700,9 @@ async function runRefresh(
     }
 
     attemptedAt = new Date().toISOString();
-    await runWithVerdict(supabase, leagueRowId, options, attemptedAt, context);
+    await runWithVerdict(supabase, leagueRowId, options, attemptedAt, context, async () =>
+      (await gate())?.fingerprint ?? null,
+    );
   } catch (err) {
     console.warn(
       `[manager-ledger] calc threw for league ${leagueRowId}:`,
@@ -655,11 +715,14 @@ async function runRefresh(
       attemptedAt = new Date().toISOString();
       await stampAttempted(supabase, leagueRowId, attemptedAt).catch(() => {});
     }
+    // Null when the gate itself threw: there is no fingerprint to record.
+    const built = gatePromise ? await gatePromise.catch(() => null) : null;
     await writeVerdict(
       supabase,
       leagueRowId,
       { ok: false, error: (err as Error).message },
       0,
+      built?.fingerprint ?? null,
     ).catch(() => {});
   }
 }

@@ -244,6 +244,15 @@ export const loadPositionalWarView = cache(async function loadPositionalWarView(
   };
 });
 
+function logReadError(
+  what: string,
+  leagueRowId: string,
+  error: { message: string } | null | undefined,
+): void {
+  if (!error) return;
+  console.warn(`[positional-war] ${what} read failed for league ${leagueRowId}: ${error.message}`);
+}
+
 /** Sleeper writes "0" into an empty roster slot. It is not a player. */
 function validPlayerId(id: unknown): id is string {
   return typeof id === "string" && id.length > 0 && id !== "0";
@@ -267,11 +276,16 @@ function validPlayerId(id: unknown): id is string {
  *
  * Wrapped in cache() so the dashboard's table and its scatterplot, which both
  * mount on the same render, share one pair of queries.
+ *
+ * Returns null when the rosters cannot be read. An empty map would call every
+ * player a free agent, so the two are kept apart and the table says the manager
+ * is not available. A failed names read keeps the rosters, and each team is
+ * named by its roster number.
  */
 export const loadLeagueOwnership = cache(async function loadLeagueOwnership(
   supabase: AnySupabase,
   leagueRowId: string,
-): Promise<Map<string, { rosterId: number; manager: string | null }>> {
+): Promise<Map<string, { rosterId: number; manager: string | null }> | null> {
   const [rostersRes, usersRes] = await Promise.all([
     supabase
       .from("rosters")
@@ -282,6 +296,9 @@ export const loadLeagueOwnership = cache(async function loadLeagueOwnership(
       .select("sleeper_user_id, display_name")
       .eq("league_id", leagueRowId),
   ]);
+  logReadError("ownership rosters", leagueRowId, rostersRes.error);
+  logReadError("ownership names", leagueRowId, usersRes.error);
+  if (rostersRes.error) return null;
 
   const usernameByUserId = new Map(
     (usersRes.data ?? []).map((u) => [u.sleeper_user_id, u.display_name as string | null]),
@@ -397,6 +414,7 @@ export const loadViewerOverlay = cache(async function loadViewerOverlay(
     .eq("league_id", leagueRowId)
     .eq("sleeper_roster_id", sleeperRosterId)
     .maybeSingle();
+  logReadError("viewer roster", leagueRowId, error);
   if (error || !data) return null;
 
   const owned = new Set<string>();
@@ -431,6 +449,8 @@ export const loadViewerCandidates = cache(async function loadViewerCandidates(
       .select("sleeper_user_id, display_name")
       .eq("league_id", leagueRowId),
   ]);
+  logReadError("viewer candidate rosters", leagueRowId, rostersRes.error);
+  logReadError("viewer candidate names", leagueRowId, usersRes.error);
 
   const usernameByUserId = new Map(
     (usersRes.data ?? []).map((u) => [u.sleeper_user_id, u.display_name as string | null]),
@@ -493,6 +513,7 @@ export const resolveUnmatchedOwnerInfo = cache(async function resolveUnmatchedOw
     .from("players")
     .select("full_name, first_name, last_name, position, external_ids")
     .or(ors);
+  if (error) console.warn(`[positional-war] unmatched owner names read failed: ${error.message}`);
   if (error || !data) return map;
 
   for (const p of data) {

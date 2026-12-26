@@ -24,6 +24,9 @@ type ServiceClient = SupabaseClient<Database>;
 /** Combos whose pick snapshot is read at once. */
 const PICK_SNAPSHOT_CONCURRENCY = 6;
 
+/** Player id chunks whose values are read at once. */
+const VALUE_CHUNK_CONCURRENCY = 4;
+
 /**
  * The version of the ranking math, stamped into every row at
  * positional_breakdowns.PICKS.model_version. lib/league-pulse.ts treats a row
@@ -163,8 +166,8 @@ export async function calculateLeaguePowerRankings(
     );
 
   // Values and pick prices for every combo, in two passes instead of two per
-  // combo. Values are scoped to the players actually on these rosters, which is
-  // both smaller and the only part any of this reads. The pick ordering (real
+  // combo. Values are scoped to the players actually on these rosters and to
+  // the chosen boards, which is the only part any of this reads. The pick ordering (real
   // slots, else projected standings) is read once and only when there are
   // picks to place; it throws on a failed read so a roster is never cached
   // priced on the blend because of a hiccup.
@@ -176,6 +179,7 @@ export async function calculateLeaguePowerRankings(
       loadPlayerValueMaps(
         supabase,
         Array.from(new Set([...players.values()].map((p) => p.player_id))),
+        combos,
       ),
       anyPicks ? loadPickLookups(supabase, combos) : Promise.resolve(new Map<string, PickValueLookup>()),
       anyPicks
@@ -567,8 +571,12 @@ function pickKey(formatConfigId: string, pickSource: string): string {
 }
 
 /**
- * Current value for every (format, source) at once, restricted to the players
- * on this league's rosters. Returns one map per combo.
+ * Current value for every chosen (format, source) at once, restricted to the
+ * players on this league's rosters. Returns one map per combo.
+ *
+ * The reads are filtered to the formats and sources in `combos`. Filtering the
+ * two columns separately can return a few pairs that were not chosen, which is
+ * harmless: the caller looks up exact pairs. No combos means no read at all.
  *
  * Scoping to the league's own players is what makes a single pass affordable:
  * the whole trends table across every combo is far larger than the few hundred
@@ -587,21 +595,28 @@ function pickKey(formatConfigId: string, pickSource: string): string {
 export async function loadPlayerValueMaps(
   supabase: ServiceClient,
   playerIds: string[],
+  combos: ReadonlyArray<Pick<Combo, "format_config_id" | "source">>,
 ): Promise<Map<string, ValueMap>> {
   const out = new Map<string, ValueMap>();
-  if (playerIds.length === 0) return out;
+  if (playerIds.length === 0 || combos.length === 0) return out;
+  const formatIds = [...new Set(combos.map((c) => c.format_config_id))];
+  const sources = [...new Set(combos.map((c) => c.source))];
 
   const PAGE = 1000;
   const CHUNK = 200;
-  for (let i = 0; i < playerIds.length; i += CHUNK) {
-    const chunk = playerIds.slice(i, i + CHUNK);
+  const chunks: string[][] = [];
+  for (let i = 0; i < playerIds.length; i += CHUNK) chunks.push(playerIds.slice(i, i + CHUNK));
 
+  await mapWithConcurrency(chunks, VALUE_CHUNK_CONCURRENCY, async (chunk) => {
     // What the table says this chunk holds, so a short read is caught rather
-    // than quietly ranking the missing players at zero.
+    // than quietly ranking the missing players at zero. The count and the page
+    // read carry the same filters, or the two could never agree.
     const { count: expected, error: countErr } = await supabase
       .from("player_value_trends")
       .select("id", { count: "exact", head: true })
-      .in("player_id", chunk);
+      .in("player_id", chunk)
+      .in("format_config_id", formatIds)
+      .in("source", sources);
     if (countErr) throw new Error(`count player_value_trends failed: ${countErr.message}`);
 
     let loaded = 0;
@@ -611,6 +626,8 @@ export async function loadPlayerValueMaps(
         .from("player_value_trends")
         .select("id, player_id, current_value, format_config_id, source")
         .in("player_id", chunk)
+        .in("format_config_id", formatIds)
+        .in("source", sources)
         .order("id", { ascending: true })
         .limit(PAGE);
       if (cursor !== null) q = q.gt("id", cursor);
@@ -634,7 +651,7 @@ export async function loadPlayerValueMaps(
         `load player_value_trends incomplete: read ${loaded} of ${expected} rows for ${chunk.length} players`,
       );
     }
-  }
+  });
   return out;
 }
 

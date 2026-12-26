@@ -57,7 +57,10 @@ export const MANAGER_LEDGER_RETRY_MS = 15 * 60 * 1000;
 // chopped leagues grade each week against the cut line; best ball leagues get
 // no lineup grading; a claim's points end at the next drop; trade net counts
 // started points, like waivers.
-export const MANAGER_LEDGER_MODEL_VERSION = "ledger-7";
+// ledger-8 (2026-12-26): a player added, dropped and added again by one team
+// inside one week is credited to the later move only. Before, both moves got
+// his points.
+export const MANAGER_LEDGER_MODEL_VERSION = "ledger-8";
 
 /** How many waiver moves are kept per roster in the stored detail. */
 export const MAX_STORED_WAIVER_MOVES = 12;

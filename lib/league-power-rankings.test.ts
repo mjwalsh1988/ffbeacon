@@ -183,6 +183,7 @@ function shufflingStub(rows: Row[]) {
   const build = () => {
     const state: {
       head: boolean;
+      boards: Record<string, string[]>;
       playerIds: string[] | null;
       ordered: boolean;
       gt: string | null;
@@ -190,6 +191,7 @@ function shufflingStub(rows: Row[]) {
       from: number;
     } = {
       head: false,
+      boards: {},
       playerIds: null,
       ordered: false,
       gt: null,
@@ -200,6 +202,9 @@ function shufflingStub(rows: Row[]) {
     const run = () => {
       requests += 1;
       let matched = rows.filter((r) => !state.playerIds || state.playerIds.includes(r.player_id));
+      for (const [col, values] of Object.entries(state.boards)) {
+        matched = matched.filter((r) => values.includes((r as unknown as Record<string, string>)[col]));
+      }
       if (state.head) return { data: null, count: matched.length, error: null };
 
       if (state.ordered) {
@@ -226,8 +231,9 @@ function shufflingStub(rows: Row[]) {
         state.head = Boolean(opts?.head);
         return builder;
       },
-      in(_col: string, values: string[]) {
-        state.playerIds = values;
+      in(col: string, values: string[]) {
+        if (col === "player_id") state.playerIds = values;
+        else state.boards[col] = values;
         return builder;
       },
       order(col: string) {
@@ -268,6 +274,16 @@ function shufflingStub(rows: Row[]) {
   };
 }
 
+function combosOf(rows: Array<{ format_config_id: string; source: string }>) {
+  const unique = new Map(
+    rows.map((r) => [
+      `${r.format_config_id}|${r.source}`,
+      { format_config_id: r.format_config_id, source: r.source },
+    ]),
+  );
+  return [...unique.values()];
+}
+
 describe("loadPlayerValueMaps", () => {
   it("reads every row when the result spans several pages", async () => {
     // 200 players across 24 combos is one real chunk: 4,800 rows, five pages.
@@ -278,6 +294,7 @@ describe("loadPlayerValueMaps", () => {
     const maps = await loadPlayerValueMaps(
       stub.client as never,
       playerIds,
+      combosOf(rows),
     );
 
     let loaded = 0;
@@ -292,6 +309,7 @@ describe("loadPlayerValueMaps", () => {
     await loadPlayerValueMaps(
       stub.client as never,
       Array.from(new Set(rows.map((r) => r.player_id))),
+      combosOf(rows),
     );
     expect(stub.sawOrderById).toBe(true);
   });
@@ -302,6 +320,7 @@ describe("loadPlayerValueMaps", () => {
     const maps = await loadPlayerValueMaps(
       stub.client as never,
       Array.from(new Set(rows.map((r) => r.player_id))),
+      combosOf(rows),
     );
 
     for (const row of rows) {
@@ -330,8 +349,42 @@ describe("loadPlayerValueMaps", () => {
     };
 
     await expect(
-      loadPlayerValueMaps(lying as never, Array.from(new Set(rows.map((r) => r.player_id)))),
+      loadPlayerValueMaps(
+        lying as never,
+        Array.from(new Set(rows.map((r) => r.player_id))),
+        combosOf(rows),
+      ),
     ).rejects.toThrow(/incomplete/);
+  });
+
+  it("reads only the chosen boards", async () => {
+    const rows = makeRows(200, 24);
+    const stub = shufflingStub(rows);
+    const chosen = combosOf(rows).slice(0, 2);
+    const maps = await loadPlayerValueMaps(
+      stub.client as never,
+      Array.from(new Set(rows.map((r) => r.player_id))),
+      chosen,
+    );
+
+    for (const combo of chosen) {
+      expect(maps.get(`${combo.format_config_id}|${combo.source}`)?.size).toBe(200);
+    }
+    const formats = new Set(chosen.map((c) => c.format_config_id));
+    const sources = new Set(chosen.map((c) => c.source));
+    for (const key of maps.keys()) {
+      const [format, source] = key.split("|");
+      expect(formats.has(format) && sources.has(source)).toBe(true);
+    }
+    expect(maps.size).toBeLessThan(combosOf(rows).length);
+  });
+
+  it("reads nothing when no board is chosen", async () => {
+    const rows = makeRows(10, 4);
+    const stub = shufflingStub(rows);
+    const maps = await loadPlayerValueMaps(stub.client as never, [rows[0].player_id], []);
+    expect(maps.size).toBe(0);
+    expect(stub.requests).toBe(0);
   });
 });
 

@@ -258,7 +258,7 @@ export async function loadLedgerTransactions(
     const { data, error } = await supabase
       .from("league_transactions")
       .select(
-        "id, type, status, week, adds, drops, draft_picks, roster_ids, metadata",
+        "id, type, status, week, adds, drops, draft_picks, roster_ids, metadata, created_at_sleeper",
       )
       .eq("league_id", leagueRowId)
       .eq("season", season)
@@ -280,10 +280,14 @@ export async function loadLedgerTransactions(
       const bid = Number.isFinite(rawBid) && rawBid >= 0 ? rawBid : null;
 
       const picks = row.draft_picks;
+      const createdAt = row.created_at_sleeper
+        ? Date.parse(row.created_at_sleeper)
+        : Number.NaN;
       out.push({
         id: row.id,
         type: String(row.type ?? ""),
         week,
+        createdAt: Number.isFinite(createdAt) ? createdAt : null,
         adds: rosterMap(row.adds),
         drops: rosterMap(row.drops),
         bid,

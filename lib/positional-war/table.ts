@@ -7,8 +7,9 @@
  * so the table and the scatterplot can never disagree about a player, and so
  * the whole dashboard is one payload rather than four overlapping ones.
  *
- * NOTHING HERE INVENTS A NUMBER. A player nobody rosters gets a null manager
- * and renders as a free agent; a player with no current value at the league's
+ * NOTHING HERE INVENTS A NUMBER. A player nobody rosters gets a null owner
+ * and renders as a free agent (a failed roster read is OWNER_UNAVAILABLE,
+ * never null); a player with no current value at the league's
  * resolved source gets a null trade value and is left off the scatterplot with
  * a stated count, never plotted at zero. Same rule the rest of League Pulse
  * follows: a missing figure changes the sentence rather than printing a
@@ -34,6 +35,12 @@ export type WarOwner = {
   manager: string | null;
 };
 
+/** The rosters could not be read, so who holds a player is not known. */
+export const OWNER_UNAVAILABLE = "unavailable";
+
+/** A holder, null for a free agent, or OWNER_UNAVAILABLE. */
+export type WarRowOwner = WarOwner | null | typeof OWNER_UNAVAILABLE;
+
 /** One player, everywhere on the dashboard. */
 export type WarTableRow = WarCurvePoint & {
   position: PulsePosition;
@@ -41,7 +48,7 @@ export type WarTableRow = WarCurvePoint & {
   /** Season WAR divided by the weeks he is projected for. Null when there are none. */
   warPerWeek: number | null;
   /** Null means no roster in this league holds him. */
-  owner: WarOwner | null;
+  owner: WarRowOwner;
   /** True when the viewer's own roster holds him. */
   isYours: boolean;
   /**
@@ -63,8 +70,11 @@ export type BuildWarRowsInput = {
   /** Run a position past maxRank to its last starter. The full page's table. */
   toLastStarter?: boolean;
   scale: WarTierScale | null;
-  /** Sleeper player id to owner. Built once from every roster in the league. */
-  owners: ReadonlyMap<string, WarOwner>;
+  /**
+   * Sleeper player id to owner. Built once from every roster in the league.
+   * Null when the rosters could not be read.
+   */
+  owners: ReadonlyMap<string, WarOwner> | null;
   /** FF Beacon player id to current value at the resolved format and source. */
   values: ReadonlyMap<string, number>;
   /** The viewer's own Sleeper roster id, when one resolved. */
@@ -96,14 +106,23 @@ export function buildWarDashboardPositions(input: BuildWarRowsInput): WarDashboa
     curve: curve.curve
       .filter((point) => point.positionRank <= tableRankLimit(curve, maxRank, toLastStarter))
       .map((point) => {
-        const owner = point.sleeperId ? (owners.get(point.sleeperId) ?? null) : null;
+        const owner: WarRowOwner =
+          owners === null
+            ? OWNER_UNAVAILABLE
+            : point.sleeperId
+              ? (owners.get(point.sleeperId) ?? null)
+              : null;
         return {
           ...point,
           position: curve.position,
           tier: tierFor(point, scale),
           warPerWeek: point.weeksProjected > 0 ? point.war / point.weeksProjected : null,
           owner,
-          isYours: owner !== null && viewerRosterId !== null && owner.rosterId === viewerRosterId,
+          isYours:
+            owner !== null &&
+            owner !== OWNER_UNAVAILABLE &&
+            viewerRosterId !== null &&
+            owner.rosterId === viewerRosterId,
           tradeValue: values.get(point.playerId) ?? null,
         };
       }),
@@ -121,9 +140,11 @@ export function flattenWarRows(positions: readonly WarDashboardPosition[]): WarT
  * "Free agent" rather than a dash, because a dash reads as missing data and
  * this is a fact: nobody in this league holds him. A rostered player whose
  * roster carries no owner (an orphan team, which Sleeper allows) is named by
- * his roster number rather than left blank, for the same reason.
+ * his roster number rather than left blank, for the same reason. When the
+ * rosters could not be read it says so, and never "Free agent".
  */
-export function ownerLabel(owner: WarOwner | null): string {
+export function ownerLabel(owner: WarRowOwner): string {
+  if (owner === OWNER_UNAVAILABLE) return "Manager not available";
   if (!owner) return "Free agent";
   return owner.manager ?? `Team ${owner.rosterId}`;
 }

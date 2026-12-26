@@ -166,6 +166,11 @@ export type TransactionInput = {
   id: string;
   type: string;
   week: number;
+  /**
+   * When Sleeper created the transaction, in epoch milliseconds, or null when
+   * the stored row has no time. Orders two moves inside one week.
+   */
+  createdAt: number | null;
   /** Sleeper player id -> roster that received them. */
   adds: Record<string, number>;
   /** Sleeper player id -> roster that gave them up. */
@@ -187,6 +192,12 @@ export type TransactionInput = {
  * the ownership check in the index, which reads who actually held him. A later
  * re-acquisition by the same roster also closes the window the week before it,
  * so the two moves never share a week.
+ *
+ * That includes a re-acquisition later in the SAME week: the earlier window
+ * then ends before it starts and is credited with nothing, and the later move
+ * gets the points. A same-week drop with no re-add changes nothing. Neither
+ * does a same-week commissioner add: no ledger credits a commissioner move, so
+ * closing the window for one would leave the points with nobody.
  */
 export function holdingEnd(
   transactions: TransactionInput[],
@@ -196,11 +207,32 @@ export function holdingEnd(
 ): number {
   let end = Number.POSITIVE_INFINITY;
   for (const tx of transactions) {
-    if (tx.id === from.id || tx.week <= from.week) continue;
+    if (tx.id === from.id || tx.week < from.week) continue;
+    if (tx.week === from.week) {
+      if (
+        tx.type !== "commissioner" &&
+        Number(tx.adds[playerId]) === rosterId &&
+        madeAfter(tx, from)
+      ) {
+        end = Math.min(end, from.week - 1);
+      }
+      continue;
+    }
     if (Number(tx.drops[playerId]) === rosterId) end = Math.min(end, tx.week);
     if (Number(tx.adds[playerId]) === rosterId) end = Math.min(end, tx.week - 1);
   }
   return end;
+}
+
+/**
+ * Whether `a` was made after `b`. A row with no time counts as the earliest,
+ * and equal times fall to the row id, so the order is total and never depends
+ * on how the rows arrived.
+ */
+function madeAfter(a: TransactionInput, b: TransactionInput): boolean {
+  const at = a.createdAt ?? 0;
+  const bt = b.createdAt ?? 0;
+  return at === bt ? a.id > b.id : at > bt;
 }
 
 function nameOf(players: Map<string, LedgerPlayer>, id: string): string {

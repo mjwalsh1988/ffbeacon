@@ -83,6 +83,7 @@ const tx = (over: Partial<TransactionInput>): TransactionInput => ({
   id: "t1",
   type: "waiver",
   week: 1,
+  createdAt: null,
   adds: {},
   drops: {},
   bid: null,
@@ -341,5 +342,77 @@ describe("holdingEnd (a claim ends at the next drop)", () => {
   it("runs to the end of the season when the player is never dropped", () => {
     const claim = tx({ id: "c1", week: 1, adds: { b: 1 }, rosterIds: [1] });
     expect(holdingEnd([claim], claim, "b", 1)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe("a player picked up twice in one week", () => {
+  const moves = (type: string, first: number | null, second: number | null) => [
+    tx({ id: "m1", type, week: 2, createdAt: first, adds: { a: 2 }, rosterIds: [2] }),
+    tx({ id: "m2", type, week: 2, createdAt: second, adds: { a: 2 }, rosterIds: [2] }),
+  ];
+
+  it("credits the later claim only", () => {
+    const list = moves("waiver", 1000, 2000);
+    const ledger = buildWaiverLedger(2, list, index, PLAYERS, true);
+    expect(ledger.moves).toBe(2);
+    expect(ledger.hits).toBe(1);
+    expect(ledger.pointsOnRoster).toBe(50);
+    expect(ledger.pointsStarted).toBe(30);
+    expect(ledger.best[0].transactionId).toBe("m2");
+  });
+
+  it("orders by time, not by the order the rows arrive in", () => {
+    const ledger = buildWaiverLedger(2, moves("waiver", 2000, 1000), index, PLAYERS, true);
+    expect(ledger.best[0].transactionId).toBe("m1");
+    expect(ledger.pointsStarted).toBe(30);
+  });
+
+  it("falls back to the row id when there is no time", () => {
+    const ledger = buildWaiverLedger(2, moves("waiver", null, null), index, PLAYERS, true);
+    expect(ledger.best[0].transactionId).toBe("m2");
+    expect(ledger.pointsStarted).toBe(30);
+  });
+
+  it("closes a trade arrival the same way", () => {
+    const ledger = buildTradeLedger(2, moves("trade", 1000, 2000), index, PLAYERS);
+    expect(ledger.pointsIn).toBe(30);
+  });
+
+  it("leaves a same-week drop with no re-add as it was", () => {
+    const claim = tx({ id: "w", week: 2, createdAt: 1000, adds: { a: 2 } });
+    const drop = tx({ id: "x", week: 2, createdAt: 2000, drops: { a: 2 } });
+    expect(holdingEnd([claim, drop], claim, "a", 2)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe("a same-week commissioner add", () => {
+  const add = (id: string, type: string, createdAt: number) =>
+    tx({ id, type, week: 2, createdAt, adds: { a: 2 }, rosterIds: [2] });
+  const drop = tx({ id: "x", type: "commissioner", week: 2, createdAt: 2000, drops: { a: 2 } });
+
+  it("keeps the claim's points after a commissioner drop, put back and later trade", () => {
+    const trade = tx({ id: "t", type: "trade", week: 3, adds: { a: 1 }, drops: { a: 2 } });
+    const list = [add("w", "waiver", 1000), drop, add("c", "commissioner", 3000), trade];
+    const ledger = buildWaiverLedger(2, list, index, PLAYERS, true);
+    expect(ledger.moves).toBe(1);
+    expect(ledger.hits).toBe(1);
+    // Week 3 is the trade week, and he still played it for this roster.
+    expect(ledger.pointsStarted).toBe(30);
+  });
+
+  it("keeps a trade arrival's points", () => {
+    const list = [add("t", "trade", 1000), add("c", "commissioner", 3000)];
+    expect(buildTradeLedger(2, list, index, PLAYERS).pointsIn).toBe(30);
+  });
+
+  it("still credits only the later of two claims", () => {
+    const list = [
+      add("w1", "free_agent", 1000),
+      add("w2", "free_agent", 2000),
+      add("c", "commissioner", 3000),
+    ];
+    const ledger = buildWaiverLedger(2, list, index, PLAYERS, true);
+    expect(ledger.pointsStarted).toBe(30);
+    expect(ledger.best[0].transactionId).toBe("w2");
   });
 });
