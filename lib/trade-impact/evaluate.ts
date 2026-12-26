@@ -360,63 +360,6 @@ function buildRosterWeeks(
   return byWeek;
 }
 
-/**
- * Per-position starter output, as points PER WEEK.
- *
- * Two mistakes are being fixed here at once, and both reached the screen.
- *
- * The first is arithmetic: the previous version accumulated across every
- * remaining week and never divided, then handed the total to a sentence that
- * says "points a week". With ten weeks left that inflated the figure tenfold,
- * which also pushed it permanently past the noise threshold that was supposed
- * to keep the reason quiet on trades that do not move a position.
- *
- * The second is worse: the "after" map was built from the roster MINUS what you
- * send, and nothing was ever added back. Trading a receiver for a better
- * receiver reported that you had gutted your receiving corps. Callers now pass
- * the candidate set that actually exists after the trade.
- */
-function positionPointsFrom(
-  byWeek: Map<number, LineupCandidate[]>,
-  weeks: number[],
-): Record<string, number> {
-  const totals: Record<string, number> = {};
-  for (const week of weeks) {
-    for (const candidate of byWeek.get(week) ?? []) {
-      totals[candidate.position] = (totals[candidate.position] ?? 0) + candidate.points;
-    }
-  }
-  if (weeks.length === 0) return totals;
-  for (const position of Object.keys(totals)) totals[position] /= weeks.length;
-  return totals;
-}
-
-/**
- * One roster's candidates with the trade applied: what it sends removed, what it
- * receives added.
- *
- * Derived from the BEFORE map by filtering rather than by projecting again. Every
- * projection in the after state was already computed for the before state, and
- * `projectPlayerWeek` is a stat-line dot product over about thirty keys per
- * player per week. Recomputing it was roughly 420 wasted projections per roster.
- */
-function applySwap(
-  before: Map<number, LineupCandidate[]>,
-  incomingByWeek: Map<number, LineupCandidate[]>,
-  outgoingPlayerIds: string[],
-  weeks: number[],
-): Map<number, LineupCandidate[]> {
-  const leaving = new Set(outgoingPlayerIds.filter(Boolean));
-  const out = new Map<number, LineupCandidate[]>();
-  for (const week of weeks) {
-    out.set(week, [
-      ...(before.get(week) ?? []).filter((c) => !leaving.has(c.playerId)),
-      ...(incomingByWeek.get(week) ?? []),
-    ]);
-  }
-  return out;
-}
-
 /** Projected candidates for assets ARRIVING on a roster. */
 function buildIncomingWeeks(
   world: TradeImpactWorld,
@@ -581,15 +524,31 @@ function weakestSlotOf(
   };
 }
 
-/** Which position lost the most starter output, and by how much. */
-function depthCostOf(
+/**
+ * Which position lost the most starter output, and by how much.
+ *
+ * Only a position this team sends a starter from. A better player arriving at
+ * another position can take the FLEX and push a starter to the bench, which
+ * lowers that position's figure without the deal having thinned it. And the
+ * starters sent from it must have supplied at least half the drop: one bye week
+ * of cover is not why a position lost ten points. Half, not all, because a real
+ * starter can leave in a deal that also brings in a FLEX player.
+ */
+export function depthCostOf(
   positionBefore: Record<string, number>,
   positionAfter: Record<string, number>,
+  outgoing: ResolvedAsset[],
+  outgoingStarterPoints: Record<string, number>,
 ): { position: string; gap: number } | null {
+  const sent: Record<string, number> = {};
+  for (const a of outgoing) {
+    if (a.kind !== "player") continue;
+    sent[a.position] = (sent[a.position] ?? 0) + (outgoingStarterPoints[a.playerId] ?? 0);
+  }
   let worst: { position: string; gap: number } | null = null;
-  for (const position of Object.keys(positionBefore)) {
+  for (const [position, supplied] of Object.entries(sent)) {
     const gap = (positionBefore[position] ?? 0) - (positionAfter[position] ?? 0);
-    if (gap <= 0) continue;
+    if (gap <= 0 || supplied < gap / 2) continue;
     if (!worst || gap > worst.gap) worst = { position, gap };
   }
   return worst;
@@ -651,19 +610,16 @@ export async function evaluateValidatedTrade(
 
   // TWO projection passes, not five.
   //
-  // Each roster is projected ONCE, in its current state. Every "after" figure is
-  // derived from that by filtering out what leaves and concatenating what
-  // arrives, because a player's projection does not depend on which roster he
-  // sits on. The earlier version called buildRosterWeeks five times over
+  // Each roster is projected ONCE, in its current state. computeRosterSwap
+  // derives every "after" figure from that by filtering out what leaves and
+  // concatenating what arrives, because a player's projection does not depend
+  // on which roster he sits on. The earlier version called buildRosterWeeks five times over
   // overlapping player sets, which at 30 startable players and 14 remaining
   // weeks was about 1260 redundant projectPlayerWeek calls per evaluation.
   const mineBefore = buildRosterWeeks(world, proposal.myRosterId, new Set<string>());
   const theirBefore = buildRosterWeeks(world, proposal.theirRosterId, new Set<string>());
   const incomingWeeks = buildIncomingWeeks(world, incoming);
   const outgoingWeeks = buildIncomingWeeks(world, outgoing);
-
-  const mineAfter = applySwap(mineBefore, incomingWeeks, outgoingPlayerIds, weeks);
-  const theirAfter = applySwap(theirBefore, outgoingWeeks, incomingPlayerIds, weeks);
 
   const mineSwap = computeRosterSwap({
     slots,
@@ -892,6 +848,8 @@ export async function evaluateValidatedTrade(
     weeksWorsened: mineSwap.weeksWorsened,
     incomingStartWeeks: mineSwap.incomingStartWeeks,
     outgoingStartWeeks: mineSwap.outgoingStartWeeks,
+    incomingStarterPoints: mineSwap.incomingStarterPoints,
+    outgoingStarterPoints: mineSwap.outgoingStarterPoints,
     projectedWinsBefore: mineSeason.wins.before,
     projectedWinsAfter: mineSeason.wins.after,
     playoffOddsBefore: mineSeason.playoff.before,
@@ -900,8 +858,8 @@ export async function evaluateValidatedTrade(
     titleOddsAfter: mineSeason.title.after,
     survivalBefore: mineSurvival.before,
     survivalAfter: mineSurvival.after,
-    positionBefore: positionPointsFrom(mineBefore, weeks),
-    positionAfter: positionPointsFrom(mineAfter, weeks),
+    positionBefore: mineSwap.positionPointsBefore,
+    positionAfter: mineSwap.positionPointsAfter,
     incoming,
     outgoing,
   };
@@ -926,6 +884,8 @@ export async function evaluateValidatedTrade(
     weeksWorsened: theirSwap.weeksWorsened,
     incomingStartWeeks: theirSwap.incomingStartWeeks,
     outgoingStartWeeks: theirSwap.outgoingStartWeeks,
+    incomingStarterPoints: theirSwap.incomingStarterPoints,
+    outgoingStarterPoints: theirSwap.outgoingStarterPoints,
     projectedWinsBefore: theirSeason.wins.before,
     projectedWinsAfter: theirSeason.wins.after,
     playoffOddsBefore: theirSeason.playoff.before,
@@ -934,8 +894,8 @@ export async function evaluateValidatedTrade(
     titleOddsAfter: theirSeason.title.after,
     survivalBefore: theirSurvival.before,
     survivalAfter: theirSurvival.after,
-    positionBefore: positionPointsFrom(theirBefore, weeks),
-    positionAfter: positionPointsFrom(theirAfter, weeks),
+    positionBefore: theirSwap.positionPointsBefore,
+    positionAfter: theirSwap.positionPointsAfter,
     incoming: outgoing,
     outgoing: incoming,
   };
@@ -980,7 +940,17 @@ export async function evaluateValidatedTrade(
   const strategyReason =
     asked && asked !== inferred.strategy ? `${strategyLabel(asked)}, as you chose.` : inferred.reason;
 
+  // The weeks the headline lineup figure may be said to cover. The window can
+  // run into the playoffs, and the sentence stops at the regular season.
+  const window = world.finder.lineupWindow;
+  const lastRegularWeek = world.league.playoffWeekStart - 1;
+  const lineupSpan =
+    window && window.fromWeek <= lastRegularWeek
+      ? { fromWeek: window.fromWeek, toWeek: Math.min(window.toWeek, lastRegularWeek) }
+      : undefined;
+
   const reasonInput = {
+    lineupSpan,
     mine: mineImpact,
     theirs: theirImpact,
     gaps,
@@ -994,7 +964,12 @@ export async function evaluateValidatedTrade(
       // "Your SUPER_FLEX".
       return weakest ? { ...weakest, label: slotLabel(weakest.label) } : null;
     })(),
-    depthCost: depthCostOf(mineImpact.positionBefore, mineImpact.positionAfter),
+    depthCost: depthCostOf(
+      mineSwap.positionPointsBefore,
+      mineSwap.positionPointsAfter,
+      outgoing,
+      mineSwap.outgoingStarterPoints,
+    ),
     // Only when defenders are lineup candidates here. With the switch off a
     // defender is never loaded, so he adds no wins either, and "judged on
     // projected wins only" would describe a judgment that was not made.
@@ -1003,9 +978,17 @@ export async function evaluateValidatedTrade(
       : 0,
   };
 
+  // projPoints is null for every defender, so a player either lineup swap
+  // seated or benched on a projection was not priced on value alone.
+  const projected = new Set(
+    [mineSwap, theirSwap].flatMap((swap) => [
+      ...Object.keys(swap.incomingStartWeeks),
+      ...Object.keys(swap.outgoingStartWeeks),
+    ]),
+  );
   const unpricedNames = [...incoming, ...outgoing]
     .filter((a): a is Extract<ResolvedAsset, { kind: "player" }> => a.kind === "player")
-    .filter((a) => a.projPoints === null)
+    .filter((a) => a.projPoints === null && !projected.has(a.playerId))
     .map((a) => a.name);
   const inactiveNames = [...incoming, ...outgoing]
     .filter((a): a is Extract<ResolvedAsset, { kind: "player" }> => a.kind === "player")
@@ -1037,6 +1020,7 @@ export async function evaluateValidatedTrade(
       strategyReason,
       value: { valueIn: value.valueIn, valueOut: value.valueOut },
       lineupWindow: world.finder.lineupWindow,
+      ...(lineupSpan ? { lineupSpan } : {}),
     },
   };
 }

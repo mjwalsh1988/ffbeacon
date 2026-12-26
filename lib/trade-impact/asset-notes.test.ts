@@ -64,6 +64,9 @@ const BASE_OPTS = {
   positionDelta: null,
   weeksConsidered: 10,
   startWeeksByPlayer: {},
+  outgoingStartWeeksByPlayer: {},
+  incomingStarterPointsByPlayer: {},
+  outgoingStarterPointsByPlayer: {},
   noLineup: false,
   isDynasty: true,
 };
@@ -336,5 +339,94 @@ describe("TradeOutcomePanel: the Positional WAR block sits outside the wins cont
 
     expect(html).not.toContain("Positional WAR (league-wide)");
     expect(html).not.toContain("data-role=\"positional-war-block\"");
+  });
+});
+
+describe("readAsset: a position change is put only on the player who caused it", () => {
+  const notes = (
+    opts: Partial<Parameters<typeof readAsset>[1]>,
+    asset: ResolvedAsset = playerAsset(),
+  ) => readAsset(asset, { ...BASE_OPTS, ...opts }).notes;
+  const labels = (...args: Parameters<typeof notes>) => notes(...args).map((n) => n.label);
+  const leaving = (own: number, starts = 9) => ({
+    direction: "outgoing" as const,
+    outgoingStartWeeksByPlayer: { p1: starts },
+    outgoingStarterPointsByPlayer: { p1: own },
+  });
+
+  it("drops the position note for an arrival who never starts", () => {
+    const found = labels({
+      positionDelta: 8,
+      startWeeksByPlayer: { p1: 0 },
+      incomingStarterPointsByPlayer: { p1: 0 },
+    });
+    expect(found).toContain("Does not start");
+    expect(found).not.toContain("WR gets better");
+  });
+
+  it("names the weeks a departing starter's loss covers", () => {
+    expect(notes({ ...leaving(9), positionDelta: -8 }).map((n) => n.detail)).toContain(
+      "Your WR starters lose 8.0 points a week over the 10 weeks left.",
+    );
+  });
+
+  it("stays quiet when his own points are under half the change", () => {
+    expect(labels({ ...leaving(0.6, 1), positionDelta: -10.5 })).not.toContain("WR gets worse");
+  });
+
+  it("never blames an arrival for a loss or credits a departure with a gain", () => {
+    expect(
+      labels({
+        positionDelta: -8,
+        startWeeksByPlayer: { p1: 9 },
+        incomingStarterPointsByPlayer: { p1: 12 },
+      }),
+    ).not.toContain("WR gets worse");
+    expect(labels({ ...leaving(12), positionDelta: 8 })).not.toContain("WR gets better");
+  });
+
+  it("still says a benched departure is not missed", () => {
+    expect(labels({ ...leaving(0, 0), positionDelta: 0 })).toContain("Not missed");
+  });
+
+  it("says nothing about an arrival with no projection", () => {
+    expect(labels({ positionDelta: 0 })).not.toContain("No lineup gain");
+  });
+
+  it("says nothing about a departure with no projection, but keeps an IR one", () => {
+    const opts = { direction: "outgoing" as const, positionDelta: 0 };
+    expect(labels(opts)).not.toContain("Not missed");
+    expect(labels(opts, playerAsset({ isInactive: true }))).toContain("Not missed");
+  });
+});
+
+describe("TradeOutcomePanel: the position note reads the outgoing records", () => {
+  it("does not blame a benched departure for a position that dropped", () => {
+    const mine = team({
+      outgoing: [playerAsset()],
+      incoming: [pickAsset()],
+      positionBefore: { WR: 20 },
+      positionAfter: { WR: 12 },
+      outgoingStartWeeks: { p1: 0 },
+      outgoingStarterPoints: { p1: 0 },
+    });
+    const render = (side: TeamImpact) =>
+      renderToStaticMarkup(
+        TradeOutcomePanel({
+          outcome: buildTradeOutcome(side, NO_GAPS),
+          mine: side,
+          gaps: NO_GAPS,
+          weeksConsidered: 10,
+          isDynasty: true,
+          myTeamLabel: "My Team",
+          theirTeamLabel: "Their Team",
+          sleeperLeagueId: "999999",
+        }),
+      );
+
+    expect(render(mine)).not.toContain("WR gets worse");
+    expect(
+      render({ ...mine, outgoingStartWeeks: { p1: 10 }, outgoingStarterPoints: { p1: 8 } }),
+    ).toContain("WR gets worse");
   });
 });

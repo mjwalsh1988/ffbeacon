@@ -269,8 +269,17 @@ export function TradeVerdict({
           "No regular season games are left, so there are no win or playoff odds to change."
         ) : (
           <>
-            Lineup and odds cover {impact.weeksConsidered}{" "}
-            {impact.weeksConsidered === 1 ? "week" : "weeks"} left.
+            {impact.lineupSpan && mine.lineupDelta !== null && (
+              <>
+                Lineup points are averaged over{" "}
+                {impact.lineupSpan.fromWeek === impact.lineupSpan.toWeek
+                  ? `week ${impact.lineupSpan.fromWeek}`
+                  : `weeks ${impact.lineupSpan.fromWeek} to ${impact.lineupSpan.toWeek}`}
+                .{" "}
+              </>
+            )}
+            The week by week figures{impact.gaps.simulation ? "" : " and odds"} cover the{" "}
+            {impact.weeksConsidered} {impact.weeksConsidered === 1 ? "week" : "weeks"} left.
           </>
         )}
         {/* The lineup model is the one thing above that a reader cannot see the

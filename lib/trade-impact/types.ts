@@ -162,6 +162,13 @@ export type TeamImpact = {
    * actually received will start (see lib/league-relay/trade-impact.ts).
    */
   outgoingStartWeeks?: Record<string, number>;
+  /**
+   * Each traded player's mean points per week while seated, after the trade for
+   * arrivals and before it for departures. Optional like outgoingStartWeeks;
+   * the evaluator always fills both.
+   */
+  incomingStarterPoints?: Record<string, number>;
+  outgoingStarterPoints?: Record<string, number>;
 
   projectedWinsBefore: number | null;
   projectedWinsAfter: number | null;
@@ -176,7 +183,10 @@ export type TeamImpact = {
   survivalBefore?: number | null;
   survivalAfter?: number | null;
 
-  /** Per-position starter output per week, before and after. */
+  /**
+   * Points per week from the players the optimal lineup starts at each
+   * position, before and after. Bench players count for nothing.
+   */
   positionBefore: Record<string, number>;
   positionAfter: Record<string, number>;
 
@@ -284,6 +294,11 @@ export type TradeImpact = {
   value?: { valueIn: number; valueOut: number };
   /** The weeks the lineup figures are averaged over, shared with the card. */
   lineupWindow?: { fromWeek: number; toWeek: number };
+  /**
+   * lineupWindow as a sentence may name it: ending no later than the last
+   * regular season week. Absent when no such week is left in the window.
+   */
+  lineupSpan?: { fromWeek: number; toWeek: number };
 };
 
 /** What the server action hands back. */

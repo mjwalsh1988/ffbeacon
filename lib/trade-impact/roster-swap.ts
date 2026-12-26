@@ -31,6 +31,7 @@ import {
   type SlotEligibilityMap,
 } from "@/lib/power-pulse/lineup";
 import { mean } from "@/lib/power-pulse/math";
+import { PULSE_SLOT_ELIGIBILITY } from "@/lib/power-pulse/types";
 import type { WeeklyDistribution } from "@/lib/power-pulse/what-if";
 
 /** Floating point slack. Below this a week counts as unchanged. */
@@ -84,6 +85,13 @@ export type RosterSwapResult = {
    */
   outgoingStartWeeks: Record<string, number>;
   /**
+   * Each traded player's mean points per week while seated: in the AFTER lineup
+   * for arrivals, in the BEFORE lineup for departures. Keyed like the start-week
+   * records. It says how much of a position's change is that player's own.
+   */
+  incomingStarterPoints: Record<string, number>;
+  outgoingStarterPoints: Record<string, number>;
+  /**
    * Mean points per week from each starting slot, before and after, aligned by
    * index with `slots`.
    *
@@ -97,6 +105,16 @@ export type RosterSwapResult = {
    */
   slotPointsBefore: number[];
   slotPointsAfter: number[];
+  /**
+   * Mean points per week from the STARTERS at each position, before and after.
+   * Only players seated by the optimal lineup count, each under his own
+   * position, so a FLEX starter counts as what he is and a bench player counts
+   * for nothing. Both records carry the same keys: every position on this
+   * roster or arriving that a slot can take, so a position whose starters fall
+   * to nothing reads as zero rather than as missing.
+   */
+  positionPointsBefore: Record<string, number>;
+  positionPointsAfter: Record<string, number>;
 };
 
 /**
@@ -116,6 +134,8 @@ export function computeRosterSwap(input: RosterSwapInput): RosterSwapResult {
   // a player who is projected but never starts is reported honestly as zero.
   const incomingStartWeeks: Record<string, number> = {};
   const outgoingStartWeeks: Record<string, number> = {};
+  const incomingPointSum: Record<string, number> = {};
+  const outgoingPointSum: Record<string, number> = {};
   for (const arrivals of incomingByWeek.values()) {
     for (const candidate of arrivals) {
       if (incomingStartWeeks[candidate.playerId] === undefined) {
@@ -134,6 +154,12 @@ export function computeRosterSwap(input: RosterSwapInput): RosterSwapResult {
   let weeksImproved = 0;
   let weeksWorsened = 0;
 
+  const startable = new Set(
+    slots.flatMap((slot) => (input.slotMap ?? PULSE_SLOT_ELIGIBILITY)[slot] ?? []),
+  );
+  const positionSumBefore: Record<string, number> = {};
+  const positionSumAfter: Record<string, number> = {};
+
   for (const week of weeks) {
     const roster = rosterByWeek.get(week) ?? [];
     const arrivals = incomingByWeek.get(week) ?? [];
@@ -144,6 +170,28 @@ export function computeRosterSwap(input: RosterSwapInput): RosterSwapResult {
       ...roster.filter((c) => !leaving.has(c.playerId)),
       ...arrivals,
     ], input.slotMap);
+
+    // Positions come from the candidates, not the slots: a FLEX slot does not
+    // say who is in it.
+    const positionById = new Map<string, string>();
+    for (const candidate of [...roster, ...arrivals]) {
+      positionById.set(candidate.playerId, candidate.position);
+      const takesSlot = [candidate.position, ...(candidate.eligible ?? [])].some((p) =>
+        startable.has(p),
+      );
+      if (!takesSlot) continue;
+      positionSumBefore[candidate.position] ??= 0;
+      positionSumAfter[candidate.position] ??= 0;
+    }
+    for (const [lineup, sums] of [
+      [before, positionSumBefore],
+      [after, positionSumAfter],
+    ] as const) {
+      for (const slot of lineup.slots) {
+        const position = slot.playerId ? positionById.get(slot.playerId) : undefined;
+        if (position) sums[position] = (sums[position] ?? 0) + slot.points;
+      }
+    }
 
     weeklyBefore.set(week, {
       mean: before.total,
@@ -177,6 +225,7 @@ export function computeRosterSwap(input: RosterSwapInput): RosterSwapResult {
       if (!id || !leaving.has(id) || departedCounted.has(id)) continue;
       departedCounted.add(id);
       outgoingStartWeeks[id] = (outgoingStartWeeks[id] ?? 0) + 1;
+      outgoingPointSum[id] = (outgoingPointSum[id] ?? 0) + slot.points;
     }
 
     const startingIncoming: string[] = [];
@@ -187,6 +236,7 @@ export function computeRosterSwap(input: RosterSwapInput): RosterSwapResult {
       counted.add(id);
       startingIncoming.push(id);
       incomingStartWeeks[id] = (incomingStartWeeks[id] ?? 0) + 1;
+      incomingPointSum[id] = (incomingPointSum[id] ?? 0) + slot.points;
     }
 
     const delta = after.total - before.total;
@@ -206,6 +256,21 @@ export function computeRosterSwap(input: RosterSwapInput): RosterSwapResult {
 
   const meanBefore = mean(beforeTotals);
   const meanAfter = mean(afterTotals);
+  // A position is only ever added inside the week loop, so weeks is not empty
+  // for any key divided here.
+  const perWeek = (sums: Record<string, number>): Record<string, number> =>
+    Object.fromEntries(
+      Object.entries(sums).map(([position, total]) => [position, total / weeks.length]),
+    );
+
+  // Same keys as the start-week record, so a player who never starts reads 0.
+  const starterPoints = (
+    starts: Record<string, number>,
+    sums: Record<string, number>,
+  ): Record<string, number> =>
+    Object.fromEntries(
+      Object.keys(starts).map((id) => [id, (sums[id] ?? 0) / Math.max(1, weeks.length)]),
+    );
 
   return {
     weeks: detail,
@@ -218,10 +283,14 @@ export function computeRosterSwap(input: RosterSwapInput): RosterSwapResult {
     weeksWorsened,
     incomingStartWeeks,
     outgoingStartWeeks,
+    incomingStarterPoints: starterPoints(incomingStartWeeks, incomingPointSum),
+    outgoingStarterPoints: starterPoints(outgoingStartWeeks, outgoingPointSum),
     // Averaged over the weeks considered, so a slot's figure is a per-week rate
     // and comparable with meanBefore / meanAfter. An empty week list would make
     // this a division by zero, so it falls to zeros rather than NaN.
     slotPointsBefore: slotSumBefore.map((v) => (weeks.length > 0 ? v / weeks.length : 0)),
     slotPointsAfter: slotSumAfter.map((v) => (weeks.length > 0 ? v / weeks.length : 0)),
+    positionPointsBefore: perWeek(positionSumBefore),
+    positionPointsAfter: perWeek(positionSumAfter),
   };
 }

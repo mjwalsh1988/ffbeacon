@@ -70,7 +70,10 @@ export type ReasonInput = {
   grade: SuggestionGrade | null;
   /** Slot label of my weakest starting slot before and after, when known. */
   weakestSlot?: { label: string; before: number; after: number } | null;
-  /** Position whose starter output dropped most, with the next-man-up gap. */
+  /**
+   * Position a starter is sent from whose starting points dropped most, and the
+   * drop in points a week.
+   */
   depthCost?: { position: string; gap: number } | null;
   /**
    * Defensive players in the trade, both sides (plan R-5, IDP-311). No value
@@ -78,6 +81,11 @@ export type ReasonInput = {
    * so. Absent or zero: no sentence.
    */
   unpricedDefenders?: number;
+  /**
+   * The weeks the headline lineup change is averaged over, already capped at the
+   * last regular season week. Absent: the sentence names no weeks.
+   */
+  lineupSpan?: { fromWeek: number; toWeek: number };
 };
 
 /**
@@ -179,14 +187,23 @@ function lineupReason(input: ReasonInput): TradeReason | null {
   const delta = input.mine.lineupDelta;
   if (input.gaps.lineup || !finite(delta)) return null;
   // With no weeks left the sentence ends at "points a week".
-  const span =
-    input.weeksConsidered === 0 ? "" : ` over your ${remainingWeeks(input.weeksConsidered)}`;
+  const weeks = input.weeksConsidered === 0 ? undefined : input.lineupSpan;
+  const span = !weeks
+    ? ""
+    : weeks.fromWeek === weeks.toWeek
+      ? ` over week ${weeks.fromWeek}`
+      : ` over weeks ${weeks.fromWeek} to ${weeks.toWeek}`;
+  // The headline fill leaves defenders out, so a trade with one in it says so.
+  const subject =
+    (input.unpricedDefenders ?? 0) > 0
+      ? "Your starting lineup, not counting defenders,"
+      : "Your starting lineup";
 
   if (delta > REASON_THRESHOLDS.lineupNoise) {
     return {
       kind: "lineup-gain",
       label: "Lineup gains points",
-      detail: `Your starting lineup gains ${points(delta)} points a week${span}.`,
+      detail: `${subject} gains ${points(delta)} points a week${span}.`,
       tone: "good",
     };
   }
@@ -194,7 +211,7 @@ function lineupReason(input: ReasonInput): TradeReason | null {
     return {
       kind: "lineup-loss",
       label: "Lineup loses points",
-      detail: `Your starting lineup loses ${points(delta)} points a week${span}.`,
+      detail: `${subject} loses ${points(delta)} points a week${span}.`,
       tone: "bad",
     };
   }
@@ -202,8 +219,8 @@ function lineupReason(input: ReasonInput): TradeReason | null {
     kind: "lineup-flat",
     label: "Lineup barely moves",
     detail: roundsToZero(delta)
-      ? "Your starting lineup does not change."
-      : `Your starting lineup changes by ${points(delta)} points a week, close enough to call it level.`,
+      ? `${subject} does not change.`
+      : `${subject} changes by ${points(delta)} points a week, close enough to call it level.`,
     tone: "neutral",
   };
 }
@@ -481,7 +498,7 @@ function pickReasons(input: ReasonInput): TradeReason[] {
   return out;
 }
 
-/** What the deal costs behind the starter it moves. */
+/** What the deal costs the starting lineup at a position it sends from. */
 function depthCostReason(input: ReasonInput): TradeReason | null {
   const cost = input.depthCost;
   if (!cost || !finite(cost.gap) || cost.gap <= REASON_THRESHOLDS.lineupNoise)
@@ -489,7 +506,7 @@ function depthCostReason(input: ReasonInput): TradeReason | null {
   return {
     kind: "depth-cost",
     label: "It thins a position",
-    detail: `It thins your ${cost.position}. Your next man up projects ${points(cost.gap)} points a week below the ${cost.position} you are sending.`,
+    detail: `It thins your ${cost.position}. Your ${cost.position} starters project ${points(cost.gap)} fewer points a week over your ${remainingWeeks(input.weeksConsidered)}.`,
     tone: "bad",
   };
 }

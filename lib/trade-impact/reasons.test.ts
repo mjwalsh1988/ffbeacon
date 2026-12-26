@@ -108,6 +108,7 @@ function baseInput(overrides: Partial<ReasonInput> = {}): ReasonInput {
     theirs: team({ rosterId: 2, teamName: "Rival" }),
     gaps: NO_GAPS,
     weeksConsidered: WEEKS.length,
+    lineupSpan: { fromWeek: 9, toWeek: 14 },
     isDynasty: true,
     grade: null,
     weakestSlot: null,
@@ -129,7 +130,7 @@ describe("buildTradeReasons: lineup", () => {
     const reasons = buildTradeReasons(baseInput({ mine: team({ lineupDelta: 4.3 }) }));
     const reason = find(reasons, "lineup-gain");
     expect(reason?.detail).toBe(
-      "Your starting lineup gains 4.3 points a week over your 4 remaining weeks.",
+      "Your starting lineup gains 4.3 points a week over weeks 9 to 14.",
     );
     expect(reason?.tone).toBe("good");
     expect(kinds(reasons)).not.toContain("lineup-loss");
@@ -138,7 +139,7 @@ describe("buildTradeReasons: lineup", () => {
   it("fires lineup-loss below the negative floor", () => {
     const reasons = buildTradeReasons(baseInput({ mine: team({ lineupDelta: -2.1 }) }));
     expect(find(reasons, "lineup-loss")?.detail).toBe(
-      "Your starting lineup loses 2.1 points a week over your 4 remaining weeks.",
+      "Your starting lineup loses 2.1 points a week over weeks 9 to 14.",
     );
     expect(find(reasons, "lineup-loss")?.tone).toBe("bad");
   });
@@ -168,6 +169,29 @@ describe("buildTradeReasons: lineup", () => {
     expect(kinds(reasons)).not.toContain("lineup-loss");
     expect(kinds(reasons)).not.toContain("lineup-flat");
     expect(kinds(reasons)).not.toContain("odds");
+  });
+});
+
+describe("buildTradeReasons: the weeks and players a lineup sentence covers", () => {
+  const detailOf = (overrides: Partial<ReasonInput>, lineupDelta: number) =>
+    buildTradeReasons(baseInput({ ...overrides, mine: team({ lineupDelta }) })).find((r) =>
+      r.kind.startsWith("lineup-"),
+    )?.detail;
+
+  it("names one week as one week, and none when there is no span", () => {
+    expect(detailOf({ lineupSpan: { fromWeek: 14, toWeek: 14 } }, 4.3)).toBe(
+      "Your starting lineup gains 4.3 points a week over week 14.",
+    );
+    expect(detailOf({ lineupSpan: undefined }, 4.3)).toBe(
+      "Your starting lineup gains 4.3 points a week.",
+    );
+  });
+
+  it("says defenders are not counted, in all four sentences", () => {
+    const start = "Your starting lineup, not counting defenders, ";
+    for (const lineupDelta of [4.3, -4.3, 0.2, 0]) {
+      expect(detailOf({ unpricedDefenders: 1 }, lineupDelta)?.startsWith(start)).toBe(true);
+    }
   });
 });
 
@@ -465,12 +489,12 @@ describe("buildTradeReasons: value, age, picks", () => {
 });
 
 describe("buildTradeReasons: depth, holes, direction, grade", () => {
-  it("fires depth-cost with the next-man-up gap", () => {
+  it("fires depth-cost with the drop in starting points", () => {
     const reasons = buildTradeReasons(
       baseInput({ depthCost: { position: "running back", gap: 6.1 } }),
     );
     expect(find(reasons, "depth-cost")?.detail).toBe(
-      "It thins your running back. Your next man up projects 6.1 points a week below the running back you are sending.",
+      "It thins your running back. Your running back starters project 6.1 fewer points a week over your 4 remaining weeks.",
     );
     expect(find(reasons, "depth-cost")?.tone).toBe("bad");
   });

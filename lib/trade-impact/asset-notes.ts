@@ -20,10 +20,8 @@
  * back to the figures alone. A zero would read as "never starts", which is a
  * claim about the player rather than about our data.
  *
- * OUTGOING PLAYERS GET NO STARTS NOTE. The model measures the lineup with them
- * gone, not the weeks they used to fill, so counting their starts would mean
- * inventing a number. What leaves is described by value and projection, which
- * are facts we hold either way.
+ * OUTGOING PLAYERS GET NO STARTS NOTE. What leaves is described by value,
+ * projection and what the starters at his position do without him.
  *
  * Pure. No React, no database.
  */
@@ -155,6 +153,12 @@ export function readAsset(
     weeksConsidered: number;
     /** mine.incomingStartWeeks. Empty when there is no lineup model. */
     startWeeksByPlayer: Record<string, number>;
+    /** mine.outgoingStartWeeks: weeks a departing player started before. */
+    outgoingStartWeeksByPlayer: Record<string, number>;
+    /** mine.incomingStarterPoints: an arrival's own points a week as a starter. */
+    incomingStarterPointsByPlayer: Record<string, number>;
+    /** mine.outgoingStarterPoints: the same for a departure, before the trade. */
+    outgoingStarterPointsByPlayer: Record<string, number>;
     /** No weekly projections in this league, so no starts can be counted. */
     noLineup: boolean;
     isDynasty: boolean;
@@ -240,11 +244,32 @@ export function readAsset(
    * What his position does without him, or with him.
    *
    * The one thing that answers "is this good or bad for MY team" about a player
-   * on his way out, where there are no start counts to read: the model measures
-   * the lineup with him gone, not the weeks he used to fill. Only fires when he
-   * is the sole piece at his position in the trade, so the number is his.
+   * on his way out: the lineup with him gone. Only fires when he is the sole
+   * piece at his position in the trade, so the number is his.
+   *
+   * A change is put on his card only when his own starting points are at least
+   * half of it and point the same way: an arrival can explain a gain, a
+   * departure a loss. Anything else came from a player at another position
+   * taking or freeing the FLEX. And a player we hold no projection for gets no
+   * note at all, since "not missed" would read an unknown as zero. An IR or
+   * taxi departure is known not to start, so he keeps it.
    */
-  if (opts.positionDelta !== null && !opts.noLineup) {
+  const measured = incoming
+    ? startWeeks !== null
+    : asset.isInactive || opts.outgoingStartWeeksByPlayer[asset.playerId] !== undefined;
+  const ownPoints =
+    (incoming ? opts.incomingStarterPointsByPlayer : opts.outgoingStarterPointsByPlayer)[
+      asset.playerId
+    ] ?? 0;
+  const isHisDoing = (delta: number): boolean =>
+    Math.abs(delta) < POSITION_NOISE ||
+    ((incoming ? delta > 0 : delta < 0) && ownPoints >= Math.abs(delta) / 2);
+  if (
+    opts.positionDelta !== null &&
+    !opts.noLineup &&
+    measured &&
+    isHisDoing(opts.positionDelta)
+  ) {
     const delta = opts.positionDelta;
     if (Math.abs(delta) < POSITION_NOISE) {
       notes.push({
@@ -257,7 +282,7 @@ export function readAsset(
     } else {
       notes.push({
         label: delta > 0 ? `${asset.position} gets better` : `${asset.position} gets worse`,
-        detail: `Your ${asset.position} starters ${delta > 0 ? "gain" : "lose"} ${Math.abs(delta).toFixed(1)} points a week.`,
+        detail: `Your ${asset.position} starters ${delta > 0 ? "gain" : "lose"} ${Math.abs(delta).toFixed(1)} points a week over the ${opts.weeksConsidered} ${opts.weeksConsidered === 1 ? "week" : "weeks"} left.`,
         tone: delta > 0 ? "good" : "bad",
       });
     }

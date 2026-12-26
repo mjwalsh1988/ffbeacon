@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { buildOptimalLineup, type LineupCandidate } from "@/lib/power-pulse/lineup";
 import { computeRosterSwap } from "./roster-swap";
+import { depthCostOf } from "./evaluate";
+import { IDP_SLOT_ELIGIBILITY } from "@/lib/power-pulse/types";
+import type { ResolvedAsset } from "./types";
 
 /**
  * Guards for the arithmetic inside lib/trade-impact/evaluate.ts.
@@ -18,15 +21,13 @@ import { computeRosterSwap } from "./roster-swap";
  *   added back. Trading a receiver for a better receiver reported that you had
  *   gutted your receiving corps.
  *
- * Neither was caught because `reasons.test.ts` stubs `positionBefore` and
- * `positionAfter` as `{}` and hand-feeds the depth-cost figure. The reason
+ * Neither was caught because reasons.test.ts stubs positionBefore and
+ * positionAfter as {} and hand-feeds the depth-cost figure. The reason
  * builder was tested; the thing that produces its input was not.
  *
- * `evaluate.ts` itself needs a Supabase client and a whole league, so the two
- * helpers that carry this arithmetic are exercised here through their published
- * behavior: the position-points shape (a per-week rate over the candidate set
- * that actually exists after the trade) and the per-slot averages that replaced
- * a third pass of lineup building.
+ * A third followed: every healthy player at a position was added up, bench
+ * included, and printed as what the starters gain or lose. The position
+ * figures now come out of computeRosterSwap, which seats the lineups.
  */
 
 function candidate(
@@ -35,44 +36,6 @@ function candidate(
   points: number,
 ): LineupCandidate {
   return { playerId, position, points, sigma: points * 0.4 };
-}
-
-/**
- * The same shape `positionPointsFrom` implements in evaluate.ts: sum across the
- * weeks, then divide by the number of weeks. Kept here as an executable
- * statement of the contract, so a future change that drops the division fails a
- * test rather than a reader's trust.
- */
-function positionPointsFrom(
-  byWeek: Map<number, LineupCandidate[]>,
-  weeks: number[],
-): Record<string, number> {
-  const totals: Record<string, number> = {};
-  for (const week of weeks) {
-    for (const c of byWeek.get(week) ?? []) {
-      totals[c.position] = (totals[c.position] ?? 0) + c.points;
-    }
-  }
-  if (weeks.length === 0) return totals;
-  for (const p of Object.keys(totals)) totals[p] /= weeks.length;
-  return totals;
-}
-
-function applySwap(
-  before: Map<number, LineupCandidate[]>,
-  incomingByWeek: Map<number, LineupCandidate[]>,
-  outgoingPlayerIds: string[],
-  weeks: number[],
-): Map<number, LineupCandidate[]> {
-  const leaving = new Set(outgoingPlayerIds.filter(Boolean));
-  const out = new Map<number, LineupCandidate[]>();
-  for (const week of weeks) {
-    out.set(week, [
-      ...(before.get(week) ?? []).filter((c) => !leaving.has(c.playerId)),
-      ...(incomingByWeek.get(week) ?? []),
-    ]);
-  }
-  return out;
 }
 
 const WEEKS = [10, 11, 12, 13];
@@ -84,46 +47,107 @@ function weeklyOf(candidates: LineupCandidate[]): Map<number, LineupCandidate[]>
 }
 
 describe("per-position starter output", () => {
+  function swapOf(
+    slots: string[],
+    roster: LineupCandidate[],
+    incoming: LineupCandidate[] = [],
+    outgoingPlayerIds: string[] = [],
+    weeks: number[] = WEEKS,
+  ) {
+    return computeRosterSwap({
+      slots,
+      weeks,
+      rosterByWeek: weeklyOf(roster),
+      incomingByWeek: weeklyOf(incoming),
+      outgoingPlayerIds,
+    });
+  }
+
   it("is a per-week rate, not a season total", () => {
-    // One receiver worth 12 points, four weeks. The answer is 12, not 48. The
-    // sentence that prints this says "points a week".
-    const before = weeklyOf([candidate("wr1", "WR", 12)]);
-    const totals = positionPointsFrom(before, WEEKS);
-    expect(totals.WR).toBeCloseTo(12, 6);
-    expect(totals.WR).not.toBeCloseTo(48, 6);
+    const result = swapOf(["WR"], [candidate("wr1", "WR", 12)]);
+    expect(result.positionPointsBefore.WR).toBeCloseTo(12, 6);
+  });
+
+  it("counts starters only, so sending a bench player changes nothing", () => {
+    const result = swapOf(
+      ["WR"],
+      [candidate("wr1", "WR", 12), candidate("bench", "WR", 8)],
+      [],
+      ["bench"],
+    );
+    expect(result.positionPointsBefore).toEqual({ WR: 12 });
+    expect(result.positionPointsAfter).toEqual({ WR: 12 });
+    expect(result.outgoingStartWeeks.bench).toBe(0);
+  });
+
+  it("gives an arriving player who never starts no points", () => {
+    const result = swapOf(["WR"], [candidate("wr1", "WR", 12)], [candidate("in", "WR", 8)]);
+    expect(result.positionPointsAfter.WR).toBeCloseTo(12, 6);
+  });
+
+  it("counts a FLEX starter under his own position", () => {
+    const result = swapOf(
+      ["WR", "FLEX"],
+      [candidate("wr1", "WR", 12), candidate("rb1", "RB", 9)],
+    );
+    expect(result.positionPointsBefore).toEqual({ WR: 12, RB: 9 });
   });
 
   it("counts the players arriving in the trade", () => {
-    // THE REGRESSION THAT SHIPPED. Send a 10-point receiver, receive a 16-point
-    // one. The after figure must go UP.
-    const before = weeklyOf([candidate("out", "WR", 10), candidate("keep", "WR", 8)]);
-    const incoming = weeklyOf([candidate("in", "WR", 16)]);
-    const after = applySwap(before, incoming, ["out"], WEEKS);
-
-    const beforeTotals = positionPointsFrom(before, WEEKS);
-    const afterTotals = positionPointsFrom(after, WEEKS);
-
-    expect(beforeTotals.WR).toBeCloseTo(18, 6);
-    expect(afterTotals.WR).toBeCloseTo(24, 6);
-    expect(afterTotals.WR).toBeGreaterThan(beforeTotals.WR);
+    const result = swapOf(
+      ["WR", "WR"],
+      [candidate("out", "WR", 10), candidate("keep", "WR", 8)],
+      [candidate("in", "WR", 16)],
+      ["out"],
+    );
+    expect(result.positionPointsBefore.WR).toBeCloseTo(18, 6);
+    expect(result.positionPointsAfter.WR).toBeCloseTo(24, 6);
   });
 
-  it("reports a real loss when the player leaving is better", () => {
-    const before = weeklyOf([candidate("out", "RB", 18), candidate("keep", "RB", 6)]);
-    const incoming = weeklyOf([candidate("in", "RB", 7)]);
-    const after = applySwap(before, incoming, ["out"], WEEKS);
-
-    expect(positionPointsFrom(before, WEEKS).RB).toBeCloseTo(24, 6);
-    expect(positionPointsFrom(after, WEEKS).RB).toBeCloseTo(13, 6);
+  it("keeps a position whose starters fall to nothing, as zero", () => {
+    const result = swapOf(["RB", "WR"], [candidate("rb", "RB", 14)], [], ["rb"]);
+    expect(result.positionPointsAfter.RB).toBe(0);
   });
 
-  it("returns an empty record rather than dividing by zero", () => {
-    expect(positionPointsFrom(new Map(), [])).toEqual({});
+  it("leaves out a position no slot can take", () => {
+    const result = swapOf(["WR"], [candidate("wr1", "WR", 12), candidate("k", "K", 9)]);
+    expect(Object.keys(result.positionPointsBefore)).toEqual(["WR"]);
   });
 
-  it("does not invent a position nobody on the roster plays", () => {
-    const before = weeklyOf([candidate("wr1", "WR", 12)]);
-    expect(Object.keys(positionPointsFrom(before, WEEKS))).toEqual(["WR"]);
+  it("returns empty records when there are no weeks left", () => {
+    const result = swapOf(["WR"], [], [], [], []);
+    expect(result.positionPointsBefore).toEqual({});
+    expect(result.positionPointsAfter).toEqual({});
+  });
+});
+
+describe("depth cost", () => {
+  const rb: ResolvedAsset = {
+    kind: "player",
+    playerId: "rb",
+    sleeperId: "1",
+    name: "Somebody",
+    position: "RB",
+    team: "BUF",
+    value: 100,
+    age: 25,
+    projPoints: 10,
+    isInactive: false,
+  };
+
+  it("names the position a starter is sent from", () => {
+    expect(depthCostOf({ RB: 24 }, { RB: 13 }, [rb], { rb: 11 })).toEqual({
+      position: "RB",
+      gap: 11,
+    });
+  });
+
+  it("stays quiet when the player sent never started", () => {
+    expect(depthCostOf({ RB: 24 }, { RB: 13 }, [rb], { rb: 0 })).toBeNull();
+  });
+
+  it("ignores a drop at a position nothing is sent from", () => {
+    expect(depthCostOf({ WR: 20, RB: 10 }, { WR: 12, RB: 25 }, [rb], { rb: 4 })).toBeNull();
   });
 });
 
@@ -236,5 +260,100 @@ describe("computeRosterSwap per-slot averages", () => {
     });
     expect(result.slotPointsBefore).toEqual([0, 0, 0, 0]);
     expect(result.slotPointsAfter).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("position figures over uneven weeks", () => {
+  const TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const sum = (r: Record<string, number>) => Object.values(r).reduce((t, v) => t + v, 0);
+  /** byes: player id to the one week he has no projection. */
+  function byWeek(players: LineupCandidate[], byes: Record<string, number> = {}) {
+    return new Map(TEN.map((w) => [w, players.filter((c) => byes[c.playerId] !== w)]));
+  }
+  const sent = (playerId: string, position: "RB" | "WR"): ResolvedAsset => ({
+    kind: "player",
+    playerId,
+    sleeperId: playerId,
+    name: "Somebody",
+    position,
+    team: "BUF",
+    value: 100,
+    age: 25,
+    projPoints: 6,
+    isInactive: false,
+  });
+  const backs = [candidate("a", "RB", 15), candidate("b", "RB", 13), candidate("c", "RB", 11)];
+
+  it("does not pin a FLEX loss on a player who covered one bye", () => {
+    const result = computeRosterSwap({
+      slots: ["RB", "RB", "FLEX"],
+      weeks: TEN,
+      rosterByWeek: byWeek([...backs, candidate("d", "RB", 6)], { a: 3 }),
+      incomingByWeek: byWeek([candidate("wr", "WR", 18)]),
+      outgoingPlayerIds: ["d"],
+    });
+    expect(result.outgoingStartWeeks.d).toBe(1);
+    expect(result.outgoingStarterPoints.d).toBeCloseTo(0.6, 6);
+    expect(result.incomingStarterPoints.wr).toBeCloseTo(18, 6);
+    expect(
+      depthCostOf(
+        result.positionPointsBefore,
+        result.positionPointsAfter,
+        [sent("d", "RB")],
+        result.outgoingStarterPoints,
+      ),
+    ).toBeNull();
+  });
+
+  it("gives an arrival who only covers a bye a small share of the drop", () => {
+    const result = computeRosterSwap({
+      slots: ["RB", "RB", "FLEX"],
+      weeks: TEN,
+      rosterByWeek: byWeek(backs, { a: 3 }),
+      incomingByWeek: byWeek([candidate("wr", "WR", 18), candidate("e", "RB", 6)], { wr: 3 }),
+      outgoingPlayerIds: [],
+    });
+    expect(result.incomingStarterPoints.e).toBeCloseTo(0.6, 6);
+    expect(result.positionPointsAfter.RB).toBeLessThan(result.positionPointsBefore.RB);
+  });
+
+  it("adds up to the lineup change with a bye and a superflex", () => {
+    const result = computeRosterSwap({
+      slots: ["QB", "RB", "WR", "SUPER_FLEX"],
+      weeks: TEN,
+      rosterByWeek: byWeek(
+        [
+          candidate("q1", "QB", 20),
+          candidate("q2", "QB", 16),
+          candidate("r", "RB", 12),
+          candidate("w", "WR", 9),
+        ],
+        { q1: 4 },
+      ),
+      incomingByWeek: byWeek([candidate("w2", "WR", 14)]),
+      outgoingPlayerIds: ["q2"],
+    });
+    expect(sum(result.positionPointsAfter) - sum(result.positionPointsBefore)).toBeCloseTo(
+      result.delta,
+      6,
+    );
+  });
+
+  it("adds up with a defender who has two positions, under his own", () => {
+    const edge: LineupCandidate = { ...candidate("dl", "DL", 7), eligible: ["DL", "LB"] };
+    const result = computeRosterSwap({
+      slots: ["LB", "IDP_FLEX"],
+      slotMap: IDP_SLOT_ELIGIBILITY,
+      weeks: TEN,
+      rosterByWeek: byWeek([edge, candidate("lb", "LB", 6), candidate("db", "DB", 5)]),
+      incomingByWeek: new Map(),
+      outgoingPlayerIds: ["lb"],
+    });
+    expect(result.positionPointsBefore).toEqual({ DL: 7, LB: 6, DB: 0 });
+    expect(result.positionPointsAfter).toEqual({ DL: 7, LB: 0, DB: 5 });
+    expect(sum(result.positionPointsAfter) - sum(result.positionPointsBefore)).toBeCloseTo(
+      result.delta,
+      6,
+    );
   });
 });
