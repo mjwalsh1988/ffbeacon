@@ -15,6 +15,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import type { SeasonClock } from "@/lib/start-sit/clock";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import { isNflTeamCode } from "@/lib/nfl-teams";
 import { usefulRelayFacts } from "@/lib/relays/facts";
@@ -659,11 +660,44 @@ export async function loadWeeklyProjections(
   return { season, rows, seasonStarted: rows.some((r) => r.played) };
 }
 
+/** The part of the site's season clock (lib/start-sit/clock.ts) a week cutoff needs. */
+export type ProjectionClock = Pick<SeasonClock, "season" | "currentWeek"> & {
+  /** Weeks whose game for his team is already over (finishedGameWeeks). */
+  finishedWeeks?: ReadonlySet<number>;
+};
+
+/**
+ * The first week that can still be ahead. An earlier season is over, so no week
+ * of it is. With no clock, or one that is behind the projections, nothing is cut
+ * off.
+ */
+function firstOpenWeek(proj: PlayerProjections, clock?: ProjectionClock): number {
+  if (!clock || clock.season === null || proj.season === null || proj.season > clock.season) {
+    return 1;
+  }
+  return proj.season < clock.season ? Number.POSITIVE_INFINITY : clock.currentWeek;
+}
+
+/**
+ * The weeks still to come: no stat line, and not a week that is already over (a
+ * week the player sat out has no stat line either). `proj.rows` keeps every
+ * week, because the accuracy chart and beat rate read the past ones.
+ */
+export function upcomingProjectionRows(
+  proj: PlayerProjections,
+  clock?: ProjectionClock,
+): WeeklyProjectionRow[] {
+  const from = firstOpenWeek(proj, clock);
+  return proj.rows.filter(
+    (r) => !r.played && r.week >= from && !clock?.finishedWeeks?.has(r.week),
+  );
+}
+
 export type ProjectionSummary = {
   season: number | null;
-  /** True once the season is underway (some weeks played). */
+  /** True once the season is underway (a week played by him, or already over). */
   seasonStarted: boolean;
-  /** Upcoming (unplayed) weeks with a projection for the active scoring. */
+  /** Upcoming (unplayed, not yet over) weeks with a projection for the active scoring. */
   upcomingWeeks: number;
   /** Summed projected points across the upcoming weeks, active scoring. */
   totalPoints: number;
@@ -676,26 +710,28 @@ export type ProjectionSummary = {
 };
 
 /**
- * Roll the upcoming (unplayed) weeks into a season outlook for the active
- * scoring. In the off-season every week is upcoming, so totalPoints is the full
+ * Roll the upcoming weeks (upcomingProjectionRows) into a season outlook for the
+ * active scoring. Before kickoff every week is upcoming, so totalPoints is the full
  * projected season; once games are played it becomes the rest-of-season outlook.
  * `tepBonusPerReception` applies a tight-end premium to every week and the
- * roll-up (0 leaves the base projections untouched).
+ * roll-up (0 leaves the base projections untouched). Pass the season clock so
+ * weeks that are over are left out.
  */
 export function summarizeProjections(
   proj: PlayerProjections,
   key: ScoringKey,
   tepBonusPerReception = 0,
+  clock?: ProjectionClock,
 ): ProjectionSummary {
-  const upcoming = proj.rows.filter(
-    (r) => !r.played && effectiveProjectedPoints(r, key, tepBonusPerReception) != null,
+  const upcoming = upcomingProjectionRows(proj, clock).filter(
+    (r) => effectiveProjectedPoints(r, key, tepBonusPerReception) != null,
   );
   let total = 0;
   for (const r of upcoming) total += effectiveProjectedPoints(r, key, tepBonusPerReception) ?? 0;
   const nextGame = upcoming[0] ?? null;
   return {
     season: proj.season,
-    seasonStarted: proj.seasonStarted,
+    seasonStarted: proj.seasonStarted || firstOpenWeek(proj, clock) > 1,
     upcomingWeeks: upcoming.length,
     totalPoints: total,
     perGame: upcoming.length > 0 ? total / upcoming.length : null,

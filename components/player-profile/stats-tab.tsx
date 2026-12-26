@@ -19,7 +19,7 @@ import { Panel } from "@/components/dashboard-panel";
 import { SeasonFinishesRail } from "@/components/player-profile/positional-finishes";
 import { WeeklyStats } from "@/components/player-profile/weekly-stats";
 import { loadSeasonScheduleCached } from "@/lib/season-schedule";
-import { buildPendingWeeks, toGameRow } from "@/lib/player-profile/game-log";
+import { buildPendingWeeks, finishedGameWeeks, toGameRow } from "@/lib/player-profile/game-log";
 import { WeeklyProjections } from "@/components/player-profile/weekly-projections";
 import { projectionSourceDisplay, SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import {
@@ -43,6 +43,7 @@ import { getNflState, type SleeperNflState } from "@/lib/sleeper";
 import {
   effectiveProjectedPoints,
   summarizeProjections,
+  upcomingProjectionRows,
   pointsFromProjectedSet,
   type PlayerRow,
   type ScoringKey,
@@ -54,6 +55,9 @@ import {
   loadProjectionsMapCached,
   resolveProfileProjectionSourceCached,
 } from "@/lib/player-profile-cache";
+import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function StatsTab({
   player,
@@ -73,7 +77,7 @@ export async function StatsTab({
   const projectionSource = await resolveProfileProjectionSourceCached();
   const projectionSourceLabel = projectionSourceDisplay(projectionSource);
 
-  const [finishes, weeklyRaw, projections, projMap, nflState] = await Promise.all([
+  const [finishes, weeklyRaw, projections, projMap, nflState, seasonClock] = await Promise.all([
     loadPositionalFinishesCached(player.id),
     loadWeeklyStatsCached(player.id),
     loadWeeklyProjectionsCached(player.id, projectionSource),
@@ -81,6 +85,9 @@ export async function StatsTab({
     // across every season and only Sleeper has one. See lib/player-profile.ts.
     loadProjectionsMapCached(player.id),
     getNflState(),
+    // Read outside the day-long projection cache, so the week cutoff moves with
+    // the week.
+    resolveSeasonClock(createAdminClient()),
   ]);
 
   // The current season's slate: kickoff times, so a week being played TODAY is
@@ -91,8 +98,22 @@ export async function StatsTab({
       ? await loadSeasonScheduleCached(projections.season)
       : { kickoffs: {}, weeksCovered: [] };
   // Upcoming weeks become clickable cards; points carry any TE premium already.
-  const upcomingProjections = projections.rows.filter((r) => !r.played);
-  const hasProjections = upcomingProjections.length > 0;
+  // In the live week, a game that is over is no longer ahead of him either.
+  const clock =
+    projections.season === seasonClock.season
+      ? {
+          ...seasonClock,
+          finishedWeeks: finishedGameWeeks(projections.rows, schedule, Date.now()),
+        }
+      : seasonClock;
+  const upcomingProjections = upcomingProjectionRows(projections, clock);
+  // Not gated on upcoming weeks: the card also holds the season's accuracy chart
+  // and beat rate, which outlast the last week. An earlier season's is not kept.
+  const hasProjections =
+    projections.rows.length > 0 &&
+    (seasonClock.season === null ||
+      projections.season === null ||
+      projections.season >= seasonClock.season);
   const projectionCards = upcomingProjections.map((r) => ({
     week: r.week,
     opponent: r.opponent,
@@ -100,7 +121,12 @@ export async function StatsTab({
     points: effectiveProjectedPoints(r, scoringKey, tePremiumBonus),
     stats: r.stats,
   }));
-  const projectionSummary = summarizeProjections(projections, scoringKey, tePremiumBonus);
+  const projectionSummary = summarizeProjections(
+    projections,
+    scoringKey,
+    tePremiumBonus,
+    clock,
+  );
 
   // Enrich each played week with actual + projected points in the active scoring
   // (TE premium applied to both). pts_ppr stays the career baseline; pts_active
@@ -286,10 +312,15 @@ export async function StatsTab({
               upcomingWeeks={projectionSummary.upcomingWeeks}
               seasonStarted={projectionSummary.seasonStarted}
               tePremiumBonus={tePremiumBonus}
+              seasonOver={
+                seasonClock.season === projections.season &&
+                seasonClock.currentWeek > REGULAR_SEASON_WEEKS
+              }
               accuracyPoints={currentSeasonAccuracy}
               beatRate={projectionBeatRate}
               statAccuracy={currentSeasonStatAccuracy}
-              gradedWeeks={cardGradedWeeks}
+              // Undefined until he has played: there is nothing to grade yet.
+              gradedWeeks={projections.seasonStarted ? cardGradedWeeks : undefined}
             />
           )}
 

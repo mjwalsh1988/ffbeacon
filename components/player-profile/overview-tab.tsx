@@ -29,6 +29,9 @@ import { MarketSignalBadge } from "@/components/player-profile/market-signal-bad
 import { loadPlayerSignal, loadSignalChanges } from "@/lib/market-signals/read";
 import { loadMarketSignalSettings } from "@/lib/market-signals/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { loadSeasonScheduleCached } from "@/lib/season-schedule";
+import { finishedGameWeeks } from "@/lib/player-profile/game-log";
 import { isDefender } from "@/lib/site";
 import { valueBandsFor } from "@/lib/player-profile";
 import {
@@ -145,6 +148,7 @@ export async function OverviewTab({
     projections,
     positionRank,
     communityRank,
+    seasonClock,
   ] =
     await Promise.all([
       loadValueSeriesCached(player.id, context.formatConfigId, context.valueSourceSlug, 30),
@@ -156,6 +160,9 @@ export async function OverviewTab({
       loadWeeklyProjectionsCached(player.id, projectionSource),
       loadPositionRank(supabase, player.id, context.formatConfigId, context.rankingsSourceSlug),
       loadCommunityRank(player.id, context.formatSlug, context.formatConfigId),
+      // Read outside the day-long projection cache, so the week cutoff moves
+      // with the week.
+      resolveSeasonClock(createAdminClient()),
     ]);
 
   // The market signal for the reader's resolved format and source (Team
@@ -165,10 +172,13 @@ export async function OverviewTab({
   // The settings row is service-role only; the window, minimum and stale
   // cutoff it holds are what the badge, the band and the stale check must use.
   const admin = createAdminClient();
-  const [marketSettings, pickOutcomes] = await Promise.all([
+  // His own week's kickoff only matters when the clock is on the same season.
+  const liveSeason = projections.season === seasonClock.season ? projections.season : null;
+  const [marketSettings, pickOutcomes, schedule] = await Promise.all([
     loadMarketSignalSettings(admin),
     // Only the trades the rail shows. draft_selections is service role only.
     loadPlayerTradePickOutcomes(admin, trades),
+    liveSeason !== null ? loadSeasonScheduleCached(liveSeason) : null,
   ]);
   const [marketSignal, marketSignalChanges] =
     signalFormat && signalSource && !isDefender(player.position)
@@ -185,6 +195,9 @@ export async function OverviewTab({
     projections,
     context.scoringKey,
     tePremiumBonus,
+    schedule
+      ? { ...seasonClock, finishedWeeks: finishedGameWeeks(projections.rows, schedule, nowMs) }
+      : seasonClock,
   );
 
   // SEO-T972: a deterministic factual summary, not generated prose. Gate the

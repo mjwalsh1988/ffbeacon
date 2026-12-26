@@ -34,6 +34,8 @@ import {
   type WeeklyStatRow,
 } from "@/lib/player-profile";
 import { byeWeeksFor, kickoffKey, type SeasonSchedule } from "@/lib/season-schedule";
+import { GAME_LENGTH_MS } from "@/lib/league-schedule/win-chance";
+import { SITE_TIME_ZONE } from "@/lib/datetime";
 import type {
   PendingWeekRow,
   WeeklyGameRow,
@@ -77,6 +79,31 @@ export function toGameRow(
     proj_active: pointsFromProjectedSet(projected, scoringKey, tePremiumBonus),
     proj_line: projected?.line ?? null,
   };
+}
+
+const EASTERN_CLOCK = new Intl.DateTimeFormat("en-US", {
+  timeZone: SITE_TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * The weeks whose game for his team is over. A kickoff at exactly 12:00 AM
+ * Eastern is how a game with no time yet is stored, so it says nothing.
+ */
+export function finishedGameWeeks(
+  rows: readonly Pick<ProjectionWeek, "week" | "team">[],
+  schedule: SeasonSchedule,
+  nowMs: number,
+): Set<number> {
+  const weeks = new Set<number>();
+  for (const r of rows) {
+    const kickoff = Date.parse(schedule.kickoffs[kickoffKey(r.week, r.team) ?? ""] ?? "");
+    if (!Number.isFinite(kickoff) || EASTERN_CLOCK.format(kickoff) === "00:00") continue;
+    if (nowMs >= kickoff + GAME_LENGTH_MS) weeks.add(r.week);
+  }
+  return weeks;
 }
 
 /**

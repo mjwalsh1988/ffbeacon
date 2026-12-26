@@ -54,6 +54,7 @@ export function WeeklyProjections({
   beatRate = null,
   statAccuracy = [],
   gradedWeeks,
+  seasonOver = false,
 }: {
   cards: ProjectionWeekCard[];
   position: string;
@@ -87,11 +88,16 @@ export function WeeklyProjections({
    * the card says so in words instead of showing an empty rate.
    */
   gradedWeeks?: number;
+  /** The season's last week has passed, so nothing more will play. */
+  seasonOver?: boolean;
 }) {
   const [openWeek, setOpenWeek] = useState<number | null>(null);
   const selected = cards.find((c) => c.week === openWeek) ?? null;
   const totalLabel = seasonStarted ? "Rest of season" : "Full season";
   const hasChart = accuracyPoints.some((p) => p.projected != null);
+  // A finished season is graded on what was scored, not on a pace. With no game
+  // played there is no total to show, and a 0 would read as one.
+  const finalTotals = seasonOver && accuracyPoints.some((p) => p.actual != null);
 
   return (
     // A ruled section: a 3 px rule sets this zone apart from the tables.
@@ -114,35 +120,39 @@ export function WeeklyProjections({
             Weekly projections
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-ink-muted">
-            {sourceLabel} projected points, {scoringLabel} scoring. Select a week for its
-            full projected stat line.
+            {sourceLabel} projected points, {scoringLabel} scoring.{" "}
+            {upcomingWeeks > 0
+              ? "Select a week for its full projected stat line."
+              : "No upcoming projections for this player."}
           </p>
 
           {/* Season summary: three ruled figures. */}
-          <dl className="mt-6 grid grid-cols-3 gap-x-4">
-            <div>
-              <dt className="ss-label text-ink-subtle">
-                {totalLabel} pts
-              </dt>
-              <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
-                {totalPoints.toFixed(1)}
-              </dd>
-            </div>
-            <div>
-              <dt className="ss-label text-ink-subtle">
-                Per game
-              </dt>
-              <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
-                {perGame != null ? perGame.toFixed(1) : "-"}
-              </dd>
-            </div>
-            <div>
-              <dt className="ss-label text-ink-subtle">
-                Weeks left
-              </dt>
-              <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">{upcomingWeeks}</dd>
-            </div>
-          </dl>
+          {upcomingWeeks > 0 && (
+            <dl className="mt-6 grid grid-cols-3 gap-x-4">
+              <div>
+                <dt className="ss-label text-ink-subtle">
+                  {totalLabel} pts
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+                  {totalPoints.toFixed(1)}
+                </dd>
+              </div>
+              <div>
+                <dt className="ss-label text-ink-subtle">
+                  Per game
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+                  {perGame != null ? perGame.toFixed(1) : "-"}
+                </dd>
+              </div>
+              <div>
+                <dt className="ss-label text-ink-subtle">
+                  Weeks left
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">{upcomingWeeks}</dd>
+              </div>
+            </dl>
+          )}
 
           {/* Current-season projection trend (actual overlays as games play). */}
           {season != null && hasChart && (
@@ -153,11 +163,17 @@ export function WeeklyProjections({
                     <LineChart aria-hidden="true" className="h-3.5 w-3.5" />
                     {season} projection trend
                   </p>
-                  <p className="text-xs text-ink-subtle">actual overlays as games play</p>
+                  {!seasonOver && (
+                    <p className="text-xs text-ink-subtle">actual overlays as games play</p>
+                  )}
                 </div>
                 <ProjectionActualChart points={accuracyPoints} scoringLabel={scoringLabel} season={season} />
               </div>
-              <AccuracyStatCards points={accuracyPoints} mode="projection" beatRate={beatRate} />
+              <AccuracyStatCards
+                points={accuracyPoints}
+                mode={finalTotals ? "historical" : "projection"}
+                beatRate={beatRate}
+              />
               {seasonStarted && gradedWeeks === 0 ? (
                 <p className="mt-4 text-xs leading-relaxed text-ink-muted">
                   {sourceLabel} has not yet projected a week this player has played this
@@ -173,40 +189,42 @@ export function WeeklyProjections({
           )}
 
           {/* Week buttons (ruled cells). */}
-          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
-            {cards.map((c) => (
-              <li key={c.week}>
-                <button
-                  type="button"
-                  onClick={() => setOpenWeek(c.week)}
-                  aria-haspopup="dialog"
-                  aria-label={`Week ${c.week}${
-                    c.opponent ? ` versus ${c.opponent}` : ""
-                  }, ${fmtPts(c.points)} projected ${scoringLabel} points. Open the full projection.`}
-                  className="ss-row-edge group flex min-h-[44px] w-full flex-col border-t border-line-soft py-3 text-left hover:bg-wash"
-                >
-                  <span className="flex items-center justify-between gap-1">
-                    <span className="ss-label font-bold text-ink-subtle">
-                      Wk {c.week}
+          {upcomingWeeks > 0 && (
+            <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
+              {cards.map((c) => (
+                <li key={c.week}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenWeek(c.week)}
+                    aria-haspopup="dialog"
+                    aria-label={`Week ${c.week}${
+                      c.opponent ? ` versus ${c.opponent}` : ""
+                    }, ${fmtPts(c.points)} projected ${scoringLabel} points. Open the full projection.`}
+                    className="ss-row-edge group flex min-h-[44px] w-full flex-col border-t border-line-soft py-3 text-left hover:bg-wash"
+                  >
+                    <span className="flex items-center justify-between gap-1">
+                      <span className="ss-label font-bold text-ink-subtle">
+                        Wk {c.week}
+                      </span>
+                      <span className="text-xs font-medium text-ink-muted">
+                        {c.opponent ? `vs ${c.opponent}` : "TBD"}
+                      </span>
                     </span>
-                    <span className="text-xs font-medium text-ink-muted">
-                      {c.opponent ? `vs ${c.opponent}` : "TBD"}
+                    <span className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
+                      {fmtPts(c.points)}
                     </span>
-                  </span>
-                  <span className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
-                    {fmtPts(c.points)}
-                  </span>
-                  <span className="mt-1 flex items-center justify-between text-xs text-ink-subtle">
-                    <span>proj {scoringLabel}</span>
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5"
-                    />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+                    <span className="mt-1 flex items-center justify-between text-xs text-ink-subtle">
+                      <span>proj {scoringLabel}</span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5"
+                      />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {tePremiumBonus > 0 && (
             <p className="mt-4 text-xs leading-relaxed text-ink-subtle">

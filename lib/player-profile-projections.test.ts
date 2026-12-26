@@ -3,6 +3,7 @@ import {
   projectedPointsForScoring,
   effectiveProjectedPoints,
   summarizeProjections,
+  upcomingProjectionRows,
   pointsFromProjectedSet,
   actualPointsForScoring,
   type PlayerProjections,
@@ -117,6 +118,64 @@ describe("summarizeProjections", () => {
     expect(s.perGame).toBeNull();
     expect(s.nextGame).toBeNull();
     expect(s.nextGamePoints).toBeNull();
+  });
+});
+
+describe("weeks that are already over", () => {
+  // He sat out week 1, so it has no stat line although it is long finished.
+  const rows = [
+    row({ week: 1, ppr: 0 }),
+    row({ week: 2, ppr: 11, played: true }),
+    row({ week: 3, ppr: 14 }),
+    row({ week: 4, ppr: 16 }),
+  ];
+  const clock = { season: 2026, currentWeek: 3 };
+
+  it("drops a missed past week from the next game and the roll-up", () => {
+    const s = summarizeProjections(proj(rows), "pts_ppr", 0, clock);
+    expect(s.nextGame?.week).toBe(3);
+    expect(s.nextGamePoints).toBe(14);
+    expect(s.upcomingWeeks).toBe(2);
+    expect(s.totalPoints).toBe(30);
+    expect(s.perGame).toBe(15);
+    expect(upcomingProjectionRows(proj(rows), clock).map((r) => r.week)).toEqual([3, 4]);
+  });
+
+  it("leaves the stored weeks in place for the accuracy chart", () => {
+    const p = proj(rows);
+    summarizeProjections(p, "pts_ppr", 0, clock);
+    expect(p.rows).toHaveLength(4);
+  });
+
+  it("calls the total rest of season once weeks are over, even if he has not played", () => {
+    const unplayed = proj([row({ week: 1 }), row({ week: 2 })]);
+    expect(summarizeProjections(unplayed, "pts_ppr", 0, clock).seasonStarted).toBe(true);
+    expect(
+      summarizeProjections(unplayed, "pts_ppr", 0, { season: 2026, currentWeek: 1 }).seasonStarted,
+    ).toBe(false);
+  });
+
+  it("has nothing upcoming once the regular season is over", () => {
+    const s = summarizeProjections(proj(rows), "pts_ppr", 0, { season: 2026, currentWeek: 19 });
+    expect(s.upcomingWeeks).toBe(0);
+    expect(s.nextGame).toBeNull();
+    expect(s.perGame).toBeNull();
+  });
+
+  it("drops nothing when the clock has no answer or is behind the projections", () => {
+    for (const other of [
+      undefined,
+      { season: null, currentWeek: 1 },
+      { season: 2025, currentWeek: 9 },
+    ]) {
+      expect(upcomingProjectionRows(proj(rows), other).map((r) => r.week)).toEqual([1, 3, 4]);
+    }
+  });
+
+  it("has nothing upcoming in an earlier season", () => {
+    const later = { season: 2027, currentWeek: 1 };
+    expect(upcomingProjectionRows(proj(rows), later)).toEqual([]);
+    expect(summarizeProjections(proj(rows), "pts_ppr", 0, later).seasonStarted).toBe(true);
   });
 });
 
