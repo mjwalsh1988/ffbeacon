@@ -111,6 +111,32 @@ describe("reliability signals", () => {
     expect(healthy.find((s) => s.id === "availability")).toBeUndefined();
   });
 
+  it("prints the stored share and moves the bid on the model's availability", () => {
+    const line = (extra: Partial<NonNullable<SignalInput["accuracy"]>>) =>
+      buildSignals(
+        baseInput({
+          accuracy: {
+            beatRate: null,
+            availabilityRate: 0.78,
+            ratioStdev: null,
+            weeksPlayed: 10,
+            ...extra,
+          },
+        }),
+      ).find((s) => s.id === "availability");
+    const tail = " Points you cannot start are points you did not buy.";
+
+    const shown = line({ shownAvailabilityRate: 0.71, weeksRuledOut: 4 });
+    expect(shown?.detail).toBe(
+      "Played only 71% of the weeks he was projected or ruled out for." + tail,
+    );
+    const missing = line({});
+    expect(missing?.detail).toBe("His share of weeks played is not available." + tail);
+    const failed = line({ shownAvailabilityUnread: true });
+    expect(failed?.detail).toBe("His share of weeks played could not be loaded." + tail);
+    expect(shown?.multiplier).toBe(missing?.multiplier);
+  });
+
   it("widens the range for a boom-or-bust player instead of moving it", () => {
     const signals = buildSignals(
       baseInput({

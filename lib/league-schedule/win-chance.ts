@@ -65,6 +65,19 @@ export function gameClock(
   return { started: scored, finished: false };
 }
 
+/**
+ * True when what is stored for a player is not a score yet: nothing, or the
+ * zero Sleeper publishes before his game, and gameClock says it has not started.
+ */
+export function awaitingKickoff(
+  kickoffAt: string | null | undefined,
+  nowMs: number,
+  actual: number | null,
+): boolean {
+  if (actual !== null && actual !== 0) return false;
+  return !gameClock(kickoffAt, nowMs, actual).started;
+}
+
 /** Sum a side's starters into banked points and what is still to come. */
 export function sideState(starters: StarterState[]): SideState {
   let banked = 0;

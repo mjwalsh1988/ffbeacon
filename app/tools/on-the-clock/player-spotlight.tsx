@@ -455,7 +455,7 @@ export function PlayerSpotlight({
                 }
                 sub={
                   typeof p.availability === "number"
-                    ? "Of the weeks he was projected to play"
+                    ? "Of the weeks he was projected or ruled out for"
                     : null
                 }
                 missing="No availability history for this player"

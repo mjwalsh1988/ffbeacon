@@ -72,7 +72,7 @@ import { buildWaiverPool, fillFromWaivers } from "./waiver-replacement";
 /** Bump when the meaning of a Draft Pulse score changes. */
 // otc-pulse-4: every team carries unprojectedIdpCount and unprojectedOtherCount
 // (plan IDP-131), so a cached otc-pulse-3 payload lacks two fields the room reads.
-export const DRAFT_PULSE_VERSION = "otc-pulse-4";
+export const DRAFT_PULSE_VERSION = "otc-pulse-5";
 
 /** One team's roster as the draft currently stands. */
 export interface DraftPulseTeamInput {
@@ -396,8 +396,9 @@ export function computeDraftPulse(input: DraftPulseInput): DraftPulseResult {
           beatWeighted += p.beatRate * slot.points;
           beatWeight += slot.points;
         }
-        if (p.availability !== null) {
-          availWeighted += p.availability * slot.points;
+        // The stored displayed share: the Iron Man award prints this average.
+        if (p.shownAvailability !== null) {
+          availWeighted += p.shownAvailability * slot.points;
           availWeight += slot.points;
         }
         weeksWeighted += p.weeksPlayed * slot.points;

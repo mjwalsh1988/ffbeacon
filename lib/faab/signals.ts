@@ -26,7 +26,13 @@ import type { MarginalWeek, FaabSignal, SignalSettings } from "./types";
 /** Reliability history for one player, already blended across seasons. */
 export type AccuracySignalInput = {
   beatRate: number | null;
+  /** Moves the bid and decides whether the line appears. Never printed. */
   availabilityRate: number | null;
+  /** The stored share of weeks played a reader sees. */
+  shownAvailabilityRate?: number | null;
+  weeksRuledOut?: number;
+  /** Set when that share could not be read. */
+  shownAvailabilityUnread?: boolean;
   ratioStdev: number | null;
   weeksPlayed: number;
 };
@@ -134,10 +140,16 @@ function availabilitySignal(input: SignalInput): FaabSignal | null {
   // Only the downside is worth saying. "He shows up" is not news.
   if (strength >= -0.05) return null;
 
+  const share = acc.shownAvailabilityUnread
+    ? "His share of weeks played could not be loaded."
+    : typeof acc.shownAvailabilityRate === "number"
+      ? `Played only ${pctLabel(acc.shownAvailabilityRate)} of the weeks he was projected${acc.weeksRuledOut ? " or ruled out" : ""} for.`
+      : "His share of weeks played is not available.";
+
   return {
     id: "availability",
     label: "Misses time",
-    detail: `Played only ${pctLabel(acc.availabilityRate)} of the weeks he was projected for. Points you cannot start are points you did not buy.`,
+    detail: `${share} Points you cannot start are points you did not buy.`,
     tone: "bad",
     multiplier: toMultiplier(strength, cfg.maxAdjustPct),
     spread: 0,

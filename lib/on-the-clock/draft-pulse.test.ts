@@ -32,6 +32,8 @@ function player(
     beatRate: null,
     reliability: 1,
     availability: null,
+    shownAvailability: null,
+    weeksRuledOut: 0,
     ratioStdev: null,
     weeksPlayed: 0,
   };
@@ -323,5 +325,19 @@ describe("unprojected picks split by why (IDP-131)", () => {
     });
     expect(result.teams[0].unprojectedIdpCount).toBe(0);
     expect(result.teams[0].unprojectedOtherCount).toBe(1);
+  });
+});
+
+describe("starter availability", () => {
+  it("averages the stored shown rate, not the model's availability", () => {
+    const qb = { ...player("qb", "QB", 20, ALL), availability: 1, shownAvailability: 0.6 };
+    const result = computeDraftPulse({
+      teams: [{ rosterId: 1, playerIds: ["qb"] }],
+      rosterPositions: SLOTS,
+      fallbackSlots: [],
+      board: board([qb], ALL),
+      display: DISPLAY,
+    });
+    expect(result.teams[0].starterAvailability).toBeCloseTo(0.6, 10);
   });
 });

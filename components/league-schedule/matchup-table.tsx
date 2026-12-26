@@ -62,7 +62,13 @@ import {
   SLOT_GROUP_ORDER,
   shortSlotLabel,
 } from "@/lib/league-schedule/slots";
-import { CHIP, fmtPoints, listWords, opponentLabel, opponentWords } from "./format";
+import {
+  CHIP,
+  fmtPoints,
+  listWords,
+  opponentLabel,
+  opponentWords,
+} from "./format";
 import { PlayerDetailDialog } from "./player-detail-dialog";
 
 /**
@@ -122,7 +128,10 @@ const WINNING_HALF = "bg-wash";
  * comparison to make, and a tie is not a win, so both come back null and no
  * tint is drawn. Nothing here invents a zero to compare against.
  */
-function slotLeader(row: PairedRow, showsResults: boolean): "home" | "away" | null {
+function slotLeader(
+  row: PairedRow,
+  showsResults: boolean,
+): "home" | "away" | null {
   const value = (entry: MatchupSlotEntry | null): number | null => {
     const player = entry?.player;
     if (!player) return null;
@@ -135,21 +144,25 @@ function slotLeader(row: PairedRow, showsResults: boolean): "home" | "away" | nu
   return home > away ? "home" : "away";
 }
 
-function groupRows(rows: PairedRow[]): { group: SlotGroup; rows: PairedRow[] }[] {
+function groupRows(
+  rows: PairedRow[],
+): { group: SlotGroup; rows: PairedRow[] }[] {
   const buckets = new Map<SlotGroup, PairedRow[]>();
   for (const row of rows) {
     const list = buckets.get(row.home.slot.group) ?? [];
     list.push(row);
     buckets.set(row.home.slot.group, list);
   }
-  return SLOT_GROUP_ORDER.filter((group) => buckets.has(group)).map((group) => ({
-    group,
-    // Inside a block the league's own slot order decides, so RB1 stays above
-    // RB2 in a league that lists them that way.
-    rows: (buckets.get(group) ?? []).sort(
-      (a, b) => a.home.slot.order - b.home.slot.order,
-    ),
-  }));
+  return SLOT_GROUP_ORDER.filter((group) => buckets.has(group)).map(
+    (group) => ({
+      group,
+      // Inside a block the league's own slot order decides, so RB1 stays above
+      // RB2 in a league that lists them that way.
+      rows: (buckets.get(group) ?? []).sort(
+        (a, b) => a.home.slot.order - b.home.slot.order,
+      ),
+    }),
+  );
 }
 
 /**
@@ -237,14 +250,17 @@ export function MatchupTable({
   // slots while the IDP switch is off, and any token nobody projects. Counted
   // from the slot definitions rather than from the filled players, because an
   // empty slot is still a slot the totals cannot include.
-  const unprojectableSlots = home.slots.filter((entry) => !entry.slot.projectable).length;
+  const unprojectableSlots = home.slots.filter(
+    (entry) => !entry.slot.projectable,
+  ).length;
   const unprojectedNote = unprojectedFilledNote(home, away);
 
   return (
     <>
       {away === null && !opponentChopped && (
         <p className="mb-3 text-sm leading-relaxed text-ink-muted">
-          {home.teamName} has no opponent in week {week}. {unpairedReason(playoffs)}
+          {home.teamName} has no opponent in week {week}.{" "}
+          {unpairedReason(playoffs)}
         </p>
       )}
 
@@ -316,7 +332,9 @@ export function MatchupTable({
                       {shortSlotLabel(row.home.slot.label)}
                       {/* "W/T" read aloud is noise, so the spelled-out form rides
                           along and the abbreviation stays for the eye. */}
-                      <span className="sr-only">, {row.home.slot.description}</span>
+                      <span className="sr-only">
+                        , {row.home.slot.description}
+                      </span>
                     </th>
                     {away !== null && (
                       <td
@@ -351,7 +369,9 @@ export function MatchupTable({
                 // as a result. `scoredTotal` is the league's own published figure
                 // either way, so the number does not change meaning when the
                 // word does.
-                label={isFinal ? "Final" : awaiting ? "Scored" : "Scored so far"}
+                label={
+                  isFinal ? "Final" : awaiting ? "Scored" : "Scored so far"
+                }
                 rowId={`${tableId}-final`}
                 homeColId={homeColId}
                 awayColId={awayColId}
@@ -408,7 +428,7 @@ export function MatchupTable({
                 >
                   {awaiting
                     ? "Sleeper has not closed this week yet, so the final can still change. The best lineup and the difference are held back until it does."
-                    : "This week is in progress, so the points above are live and a player whose game has not kicked off reads 0.0. The best lineup and the difference are held back until the week settles: grading a half played Sunday would report points left on a bench by players who have not taken the field yet."}
+                    : "This week is in progress, so the points above are live and a player whose game has not kicked off shows Not played yet. The best lineup and the difference are held back until the week settles: grading a half played Sunday would report points left on a bench by players who have not taken the field yet."}
                 </td>
               </tr>
             )}
@@ -419,8 +439,8 @@ export function MatchupTable({
                   className="px-2 py-2 text-xs leading-relaxed text-ink-muted"
                 >
                   Totals exclude {unprojectableSlots}{" "}
-                  {unprojectableSlots === 1 ? "slot" : "slots"} League Pulse does not
-                  project.
+                  {unprojectableSlots === 1 ? "slot" : "slots"} League Pulse
+                  does not project.
                 </td>
               </tr>
             )}
@@ -561,16 +581,20 @@ function PlayerCell({
       <span
         aria-hidden="true"
         className={`shrink-0 self-center font-mono font-bold tabular-nums ${
-          points === null ? "text-xs text-ink-subtle" : "text-lg text-ink sm:text-xl"
+          points === null
+            ? "text-xs text-ink-subtle"
+            : "text-lg text-ink sm:text-xl"
         }`}
       >
-        {points === null
-          ? // A played week with no number is missing a RESULT, not a forecast,
-            // and "no projection" would send a reader looking for the wrong thing.
-            showsResults
-            ? "No score"
-            : "No proj"
-          : fmtPoints(points)}
+        {showsResults && player.notPlayedYet
+          ? "Not played yet"
+          : points === null
+            ? // A played week with no number is missing a RESULT, not a forecast,
+              // and "no projection" would send a reader looking for the wrong thing.
+              showsResults
+              ? "No score"
+              : "No proj"
+            : fmtPoints(points)}
       </span>
     </button>
   );
@@ -592,9 +616,11 @@ function spokenPlayer(player: SchedulePlayer, showsResults: boolean): string {
 
   if (showsResults) {
     parts.push(
-      player.actual === null
-        ? "no score recorded"
-        : `scored ${fmtPoints(player.actual)} points`,
+      player.notPlayedYet
+        ? "not played yet"
+        : player.actual === null
+          ? "no score recorded"
+          : `scored ${fmtPoints(player.actual)} points`,
     );
     if (player.projected !== null) {
       parts.push(`projected ${fmtPoints(player.projected)}`);
@@ -682,9 +708,7 @@ function TotalRow({
         id={rowId}
         scope="row"
         className={`w-14 px-1 text-center font-bold uppercase tracking-wide ${
-          emphasis
-            ? "py-3 text-xs text-accent"
-            : "py-2 text-xs text-ink-subtle"
+          emphasis ? "py-3 text-xs text-accent" : "py-2 text-xs text-ink-subtle"
         }`}
       >
         {label}

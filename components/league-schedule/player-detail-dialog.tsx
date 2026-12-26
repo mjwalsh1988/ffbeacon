@@ -45,7 +45,13 @@ import { PlayerHeadshot } from "@/components/player-headshot";
 import { SlideUpDialog } from "@/components/slide-up-dialog";
 import { positionNoun } from "@/lib/site";
 import type { SchedulePlayer } from "@/lib/league-schedule/types";
-import { CHIP, EYEBROW, fmtPoints, opponentLabel, opponentWords } from "./format";
+import {
+  CHIP,
+  EYEBROW,
+  fmtPoints,
+  opponentLabel,
+  opponentWords,
+} from "./format";
 
 /**
  * Spoken position names, so a matchup sentence reads like a sentence. The one
@@ -85,7 +91,8 @@ function describeMatchup(
 function describeReliability(reliability: number | null): string {
   if (reliability === null) return "Not available";
   const percent = Math.round(Math.abs(reliability - 1) * 100);
-  if (percent === 0) return `${reliability.toFixed(2)}, no adjustment either way.`;
+  if (percent === 0)
+    return `${reliability.toFixed(2)}, no adjustment either way.`;
   const verb = reliability > 1 ? "lifts" : "trims";
   return `${reliability.toFixed(2)}, which ${verb} the projection by ${percent}%.`;
 }
@@ -136,10 +143,18 @@ export function PlayerDetailDialog({
     >
       <div className="px-5 pb-6 pt-1">
         <header className="flex items-start gap-3 border-b border-line-soft pb-4">
-          <PlayerHeadshot sleeperId={player.sleeperId} name="" size={48} className="shrink-0" />
+          <PlayerHeadshot
+            sleeperId={player.sleeperId}
+            name=""
+            size={48}
+            className="shrink-0"
+          />
           <div className="min-w-0 flex-1">
             <p className={EYEBROW}>Week {week}</p>
-            <h2 id={headingId} className="mt-0.5 truncate text-lg font-bold tracking-tight text-ink">
+            <h2
+              id={headingId}
+              className="mt-0.5 truncate text-lg font-bold tracking-tight text-ink"
+            >
               {title}
             </h2>
             <p className="mt-0.5 text-xs text-ink-muted">
@@ -161,7 +176,13 @@ export function PlayerDetailDialog({
           {showsResults && (
             <Row
               term="Actual points"
-              value={player.actual === null ? "Not available" : `${fmtPoints(player.actual)}`}
+              value={
+                player.notPlayedYet
+                  ? "Not played yet"
+                  : player.actual === null
+                    ? "Not available"
+                    : `${fmtPoints(player.actual)}`
+              }
             />
           )}
           <Row
@@ -183,7 +204,11 @@ export function PlayerDetailDialog({
           <Row term="NFL opponent" value={opponent} />
           <Row
             term="This matchup"
-            value={describeMatchup(player.opponentMultiplier, player.position, player.nflOpponent)}
+            value={describeMatchup(
+              player.opponentMultiplier,
+              player.position,
+              player.nflOpponent,
+            )}
           />
           <Row
             term="Beats his number"
@@ -196,13 +221,21 @@ export function PlayerDetailDialog({
           <Row
             term="Share of weeks played"
             value={
-              player.availability === null
-                ? "Not available"
-                : `Played ${Math.round(player.availability * 100)}% of the weeks he was projected${player.availabilityRuledOut ? " or ruled out" : ""} for. Recent weeks count for more.`
+              player.availabilityUnread
+                ? "Could not be loaded. Try again in a minute."
+                : player.availability === null
+                  ? "Not available"
+                  : `Played ${Math.round(player.availability * 100)}% of the weeks he was projected${player.availabilityRuledOut ? " or ruled out" : ""} for. Recent weeks count for more.`
             }
           />
-          <Row term="Reliability" value={describeReliability(player.reliability)} />
-          <Row term="Injury status" value={player.injuryStatus ?? "None reported"} />
+          <Row
+            term="Reliability"
+            value={describeReliability(player.reliability)}
+          />
+          <Row
+            term="Injury status"
+            value={player.injuryStatus ?? "None reported"}
+          />
           <Row
             term="Roster status"
             value={
@@ -225,9 +258,7 @@ export function PlayerDetailDialog({
 export function Row({ term, value }: { term: string; value: string }) {
   return (
     <div className="border-t border-line-soft pt-3">
-      <dt className="ss-label text-ink-subtle">
-        {term}
-      </dt>
+      <dt className="ss-label text-ink-subtle">{term}</dt>
       <dd className="mt-1 text-sm leading-relaxed text-ink">{value}</dd>
     </div>
   );

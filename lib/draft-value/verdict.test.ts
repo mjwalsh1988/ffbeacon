@@ -148,8 +148,26 @@ describe("buildVerdict", () => {
   });
 
   it("mentions availability only when it is actually a concern", () => {
-    expect(buildVerdict(scored({ availability: 0.95 }), CTX)).not.toContain("Available for");
-    expect(buildVerdict(scored({ availability: 0.6 }), CTX)).toContain("Available for 60%");
+    const high = buildVerdict(scored(), { ...CTX, shownAvailability: 0.95 });
+    expect(high).not.toContain("Available for");
+    const low = buildVerdict(scored(), { ...CTX, shownAvailability: 0.6 });
+    expect(low).toContain("Available for 60% of the weeks he was projected for.");
+  });
+
+  it("prints the stored share, never the model's availability", () => {
+    const text = buildVerdict(scored({ availability: 1 }), {
+      ...CTX,
+      shownAvailability: 0.58,
+      weeksRuledOut: 9,
+    });
+    expect(text).toContain("Available for 58% of the weeks he was projected or ruled out for.");
+    expect(text).not.toContain("100%");
+  });
+
+  it("says a missing share in words", () => {
+    const text = buildVerdict(scored({ availability: 0.6 }), { ...CTX, shownAvailability: null });
+    expect(text).toContain("His share of weeks played is not available.");
+    expect(text).not.toContain("60%");
   });
 
   it("labels a swing as a dart and does not also call it thin", () => {

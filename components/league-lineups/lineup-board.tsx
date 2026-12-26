@@ -697,8 +697,10 @@ function PlayerRow({
   // the projection.
   const showResult = status.showsResults;
   const points = showResult ? player.actual : player.projected;
+  const waiting = showResult && player.notPlayedYet === true;
+  // The projection stays under a player still to play, with no difference.
   const shadow =
-    showResult && player.actual !== null && player.projected !== null ? player.projected : null;
+    showResult && (player.actual !== null || waiting) ? player.projected : null;
   const swing = shadow === null || player.actual === null ? null : player.actual - shadow;
   const matchup = matchupWords(player.opponentMultiplier);
   const beat = beatRateChip(player.beatRate);
@@ -811,7 +813,9 @@ function PlayerRow({
           }`}
         >
           {points === null ? (
-            showResult ? (
+            waiting ? (
+              "Not played yet"
+            ) : showResult ? (
               <>
                 No score<span className="sr-only"> recorded</span>
               </>
@@ -832,26 +836,31 @@ function PlayerRow({
             how far off the forecast was. The sign is the point, so it is never
             dropped, and the color is reinforcement on top of a figure that
             already carries it. */}
-        {shadow !== null && swing !== null && (
+        {shadow !== null && (
           <span className="mt-0.5 block ss-fig text-xs leading-tight text-ink-subtle">
             {fmtPoints(shadow)}
             <span aria-hidden="true"> proj</span>
-            <span className="sr-only"> projected,</span>{" "}
-            <span
-              className={
-                swing > 0.05
-                  ? "font-bold text-ink"
-                  : swing < -0.05
-                    ? "font-bold text-flare-ink"
-                    : "text-ink-subtle"
-              }
-            >
-              {fmtSigned(swing)}
-              <span className="sr-only">
+            <span className="sr-only"> projected{swing === null ? "" : ","}</span>
+            {swing !== null && (
+              <>
                 {" "}
-                {swing > 0.05 ? "over" : swing < -0.05 ? "under" : "level with"} his projection
-              </span>
-            </span>
+                <span
+                  className={
+                    swing > 0.05
+                      ? "font-bold text-ink"
+                      : swing < -0.05
+                        ? "font-bold text-flare-ink"
+                        : "text-ink-subtle"
+                  }
+                >
+                  {fmtSigned(swing)}
+                  <span className="sr-only">
+                    {" "}
+                    {swing > 0.05 ? "over" : swing < -0.05 ? "under" : "level with"} his projection
+                  </span>
+                </span>
+              </>
+            )}
           </span>
         )}
       </td>
@@ -946,7 +955,13 @@ function spokenPlayer(player: LineupPlayer, showResult: boolean): string {
     // away and are announced there, so repeating them here reads every figure
     // in the row twice. The score stays because a reader tabbing between
     // buttons never reaches the cell.
-    parts.push(player.actual === null ? "no score recorded" : `scored ${fmtPoints(player.actual)}`);
+    parts.push(
+      player.notPlayedYet
+        ? "not played yet"
+        : player.actual === null
+          ? "no score recorded"
+          : `scored ${fmtPoints(player.actual)}`,
+    );
   } else {
     parts.push(
       player.projected === null

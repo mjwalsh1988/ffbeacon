@@ -139,6 +139,133 @@ function optimalRoster(): Spec[] {
 
 const OPTIMAL_STARTERS = ["qb1", "rb1", "rb2", "wr1", "wr2", "te1", "flex1"];
 
+describe("buildLineup: share of weeks played", () => {
+  const accuracy = new Map<string, AccuracyRow>([
+    [
+      "p-qb1",
+      {
+        playerId: "p-qb1",
+        shrunkMultiplier: 1,
+        beatRate: 0.5,
+        availabilityRate: 1,
+        ratioStdev: null,
+        weeksPlayed: 10,
+      },
+    ],
+  ]);
+  const qb = (input: BuildLineupInput) => buildLineup(input).bySleeperId.get("qb1");
+  const base = () => ({
+    ...buildInput({ roster: optimalRoster(), starters: OPTIMAL_STARTERS }),
+    accuracy,
+  });
+
+  it("shows the shown rate, not the rate the projections use", () => {
+    const player = qb({
+      ...base(),
+      shownAvailability: new Map([["p-qb1", { rate: 0.67, weeksRuledOut: 9 }]]),
+    });
+    expect(player?.availability).toBe(0.67);
+    expect(player?.availabilityRuledOut).toBe(9);
+    // The engine still reads the old rate: the projection does not move.
+    expect(player?.projected).toBe(qb(base())?.projected);
+  });
+
+  it("has no figure without a shown rate, and does not use the old one", () => {
+    expect(qb(base())?.availability).toBeNull();
+    expect(qb(base())?.availabilityUnread).toBeUndefined();
+  });
+
+  it("marks the figure unread when its read failed", () => {
+    const player = qb({
+      ...base(),
+      shownAvailability: new Map([["p-qb1", { rate: null, unread: true as const }]]),
+    });
+    expect(player?.availability).toBeNull();
+    expect(player?.availabilityUnread).toBe(true);
+  });
+});
+
+describe("buildLineup: a week being played", () => {
+  const NOW = Date.parse("2026-10-05T20:00:00Z");
+  const game = (kickoffAt: string) => ({ kickoffAt }) as never;
+  /** BUF has kicked off, KC has not, and DAL has no game this week. */
+  const input = (): BuildLineupInput => {
+    const base = buildInput({
+      rosterPositions: ["QB", "RB", "WR", "TE", "BN"],
+      roster: [
+        { sleeperId: "live", position: "QB", points: 20, actual: 12.5 },
+        { sleeperId: "zero", position: "RB", points: 10, actual: 0 },
+        { sleeperId: "later", position: "WR", points: 13.7, actual: 0 },
+        { sleeperId: "bye", position: "TE", points: null, actual: 0 },
+        { sleeperId: "out", position: "WR", points: 0, actual: 0 },
+      ],
+      starters: ["live", "zero", "later", "bye"],
+    });
+    base.players.get("later")!.team = "KC";
+    base.players.get("out")!.team = "KC";
+    base.players.get("bye")!.team = "DAL";
+    return {
+      ...base,
+      actualsVisible: true,
+      nowMs: NOW,
+      environment: {
+        average: null,
+        byTeam: new Map([
+          ["BUF", game("2026-10-05T17:00:00Z")],
+          ["KC", game("2026-10-06T00:15:00Z")],
+        ]),
+      },
+      homeAwayByTeamWeek: new Map([
+        [`${WEEK}|BUF`, true],
+        [`${WEEK}|KC`, false],
+      ]),
+    };
+  };
+  const get = (id: string, i = input()) => buildLineup(i).bySleeperId.get(id);
+
+  it("has no score before kickoff", () => {
+    expect(get("later")).toMatchObject({ actual: null, notPlayedYet: true });
+  });
+
+  it("keeps live points and a real zero once the game has started", () => {
+    expect(get("live")?.actual).toBe(12.5);
+    expect(get("zero")?.actual).toBe(0);
+    expect(get("zero")?.notPlayedYet).toBeUndefined();
+  });
+
+  it("gives a bye no score and does not call it unplayed", () => {
+    expect(get("bye")?.actual).toBeNull();
+    expect(get("bye")?.notPlayedYet).toBeUndefined();
+  });
+
+  it("treats a player ruled out like anyone else still to kick off", () => {
+    expect(get("out")).toMatchObject({ actual: null, notPlayedYet: true });
+  });
+
+  it("keeps a settled zero", () => {
+    const settled = { ...input(), isFinal: true, nowMs: null };
+    expect(get("later", settled)?.actual).toBe(0);
+  });
+
+  it("does not count a locked starter with no stored kickoff as zero", () => {
+    const i = input();
+    i.environment = { average: null, byTeam: new Map() };
+    i.actualByPlayer.set("live", 0);
+    i.actualByPlayer.set("zero", 0);
+    i.lockedSleeperIds = new Set(["later"]);
+    expect(get("later", i)).toMatchObject({ actual: null, notPlayedYet: true });
+    // 20 + 10 + 13.7, all still to play.
+    expect(buildLineup(i).optimization.setTotal).toBeCloseTo(43.7, 5);
+  });
+
+  it("counts an unplayed starter at his projection, not at zero", () => {
+    const i = input();
+    i.lockedSleeperIds = new Set(["live", "zero"]);
+    const { optimization } = buildLineup(i);
+    expect(optimization.setTotal).toBeCloseTo(12.5 + 0 + 13.7, 5);
+  });
+});
+
 describe("buildLineup: the lineup as set", () => {
   it("puts each starter in the slot Sleeper's positional array put him in", () => {
     const built = buildLineup(buildInput({ roster: optimalRoster(), starters: OPTIMAL_STARTERS }));

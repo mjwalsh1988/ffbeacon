@@ -71,6 +71,7 @@ import {
 import { loadDraftValueSettings } from "./settings";
 import { scoreFormat, type FormatShape, type PlayerInput } from "./engine";
 import { buildVerdict } from "./verdict";
+import { loadShownAvailability } from "@/lib/projections/shown-availability";
 
 /**
  * No league tells this build when its playoffs start, so it uses the same
@@ -134,10 +135,18 @@ async function loadAccuracy(
   supabase: Client,
   scoringBase: string,
   source: string,
-): Promise<Map<string, { beatRate: number | null; shrunk: number | null; availability: number | null }>> {
+) {
   const out = new Map<
     string,
-    { beatRate: number | null; shrunk: number | null; availability: number | null }
+    {
+      beatRate: number | null;
+      shrunk: number | null;
+      /** The model's input, never printed. */
+      availability: number | null;
+      /** The stored share the verdict sentence prints. */
+      shownAvailability: number | null;
+      weeksRuledOut: number;
+    }
   >();
 
   for (let from = 0; ; from += PAGE) {
@@ -159,9 +168,21 @@ async function loadAccuracy(
         beatRate: row.beat_rate,
         shrunk: row.shrunk_multiplier,
         availability: row.availability_rate,
+        shownAvailability: null,
+        weeksRuledOut: 0,
       });
     }
     if (data.length < PAGE) break;
+  }
+
+  const shown = await loadShownAvailability(supabase, [...out.keys()], scoringBase, source);
+  for (const [playerId, figure] of shown) {
+    // The sentences are stored, so a failed read must not rewrite them.
+    if (figure.unread) throw new Error("shown availability read failed");
+    const row = out.get(playerId);
+    if (!row) continue;
+    row.shownAvailability = figure.rate;
+    row.weeksRuledOut = figure.weeksRuledOut ?? 0;
   }
 
   return out;
@@ -681,6 +702,8 @@ export async function runBuildDraftValue(
           teams: settings.leagueShape.teams,
           roomMinPicks: settings.confidence.roomMinDrafts,
           thinConfidence: settings.confidence.minConfidence,
+          shownAvailability: accuracy.get(s.playerId)?.shownAvailability,
+          weeksRuledOut: accuracy.get(s.playerId)?.weeksRuledOut,
         }),
         model_version: settings.modelVersion,
         computed_at: runAt,

@@ -50,6 +50,7 @@ import { protectedDefenderIds } from "@/lib/league-lineups/defender-protection";
 import { leagueSimOptions, playoffWeekCount } from "@/lib/power-pulse/simulate";
 import { simulateWithReplacements, whatIfRosters } from "@/lib/power-pulse/what-if";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
+import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import {
   buildOptimalLineup,
@@ -497,7 +498,7 @@ export async function calculateLeagueFaab(
     settings: pulseSettings.beaconProjections,
   });
 
-  const [projectionRows, accuracy, defense, schedule, valueContext, seasonPoints] =
+  const [projectionRows, accuracy, defense, schedule, valueContext, seasonPoints, shownAvailability] =
     await Promise.all([
       loadProjections(supabase, playerIds, league.season, currentWeek, undefined, projectionSource),
       loadAccuracy(supabase, playerIds, scoringKeysArg(idpReads), projectionSource),
@@ -511,6 +512,13 @@ export async function calculateLeagueFaab(
         : loadSchedule(supabase, input.leagueRowId, league.season),
       loadLeagueValueContext(supabase, input.leagueRowId, input.sourceSlug ?? null),
       chopped ? loadSeasonPoints(supabase, input.leagueRowId) : Promise.resolve(new Map()),
+      // Printed in the candidate's "Misses time" line only.
+      loadShownAvailability(
+        supabase,
+        [candidate.playerId],
+        scoringKeysArg(idpReads),
+        projectionSource,
+      ),
     ]);
 
   // Priced on the board that matches this league, so a dynasty roster and a
@@ -1285,6 +1293,9 @@ export async function calculateLeagueFaab(
       ? {
           beatRate: candidateAccuracy.beatRate,
           availabilityRate: candidateAccuracy.availabilityRate,
+          shownAvailabilityRate: shownAvailability.get(candidate.playerId)?.rate,
+          weeksRuledOut: shownAvailability.get(candidate.playerId)?.weeksRuledOut,
+          shownAvailabilityUnread: shownAvailability.get(candidate.playerId)?.unread,
           ratioStdev: candidateAccuracy.ratioStdev,
           weeksPlayed: candidateAccuracy.weeksPlayed,
         }

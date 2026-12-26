@@ -837,13 +837,21 @@ function PlayerSide({
           display: "flex",
           flexDirection: "column",
           alignItems: right ? "flex-start" : "flex-end",
-          width: 92,
+          width: cell.notPlayedYet ? 104 : 92,
         }}
       >
         <p
           style={{
-            ...OG_MONO_STYLE,
-            fontSize: 28,
+            // The words do not fit the box in the mono font, so they take the
+            // reading font on one line, aligned with the projection under them.
+            ...(cell.notPlayedYet
+              ? {
+                  fontSize: 13,
+                  fontWeight: 500,
+                  whiteSpace: "nowrap" as const,
+                  textAlign: right ? ("left" as const) : ("right" as const),
+                }
+              : { ...OG_MONO_STYLE, fontSize: 28 }),
             margin: 0,
             lineHeight: 1,
             // A dash, never a zero. A slot with no published number on a
@@ -851,7 +859,7 @@ function PlayerSide({
             color: cell.points === null ? INK_SUBTLE : cell.leading ? accent : INK_MUTED,
           }}
         >
-          {fmt(cell.points)}
+          {cell.notPlayedYet ? "Not played yet" : fmt(cell.points)}
         </p>
         {cell.projected !== null && (
           <p

@@ -728,6 +728,10 @@ export async function loadBreakdownExtras(
       : Promise.resolve(new Map<string, ReliabilityWeek[]>()),
   ]);
 
+  // A failed read of the displayed share is a failed reliability read: the page
+  // says so and no leader is named from what is left.
+  if ([...shownAvailability.values()].some((v) => v.unread)) onReadFailed("reliability");
+
   const out = new Map<string, BreakdownExtras>();
 
   // Same for every subject: the connected league's scoring, or with no league
@@ -824,7 +828,7 @@ export async function loadBreakdownExtras(
     const reliability: BreakdownReliability | null = acc
       ? {
           beatRate: acc.beatRate,
-          availabilityRate: shownAvailability.get(subject.id)?.rate ?? acc.availabilityRate,
+          availabilityRate: shownAvailability.get(subject.id)?.rate ?? null,
           weeksRuledOut: shownAvailability.get(subject.id)?.weeksRuledOut,
           meanDiff: acc.meanDiff,
           ratioStdev: acc.ratioStdev,

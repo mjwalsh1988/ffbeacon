@@ -43,6 +43,11 @@ const world = vi.hoisted(() => ({
   /** Dynasty value of every player on team 1, so a cut costs something. */
   ownValue: 0,
   noBudgetRow: false,
+  /** The candidate's model availability; null gives him no accuracy row. */
+  availability: null as number | null,
+}));
+vi.mock("@/lib/projections/shown-availability", () => ({
+  loadShownAvailability: async () => new Map([["claim", { rate: 0.71, weeksRuledOut: 3 }]]),
 }));
 
 vi.mock("@/lib/live-week", () => ({ resolveLiveWeek: async () => world.week }));
@@ -86,7 +91,17 @@ vi.mock("@/lib/power-pulse/load", () => ({
     world.projectionReads += 1;
     return world.projections;
   },
-  loadAccuracy: async () => new Map(),
+  loadAccuracy: async () =>
+    new Map(
+      world.availability === null
+        ? []
+        : [
+            [
+              "claim",
+              { playerId: "claim", shrunkMultiplier: 1, beatRate: null, availabilityRate: world.availability, ratioStdev: null, weeksPlayed: 10 },
+            ],
+          ],
+    ),
   loadDefenseSplits: async () => new Map(),
   loadSchedule: async () => ({
     weeks: [10, 11, 12, 13, 14].map((week, i) => {
@@ -219,6 +234,7 @@ beforeEach(() => {
   world.rivalBudget = 100;
   world.ownValue = 0;
   world.noBudgetRow = false;
+  world.availability = null;
   const base = { QB: 18, RB: 11, WR: 13 } as const;
   for (const team of [1, 2, 3, 4]) {
     for (const [position, points] of Object.entries(base)) add(`${position}${team}`, position, points);
@@ -258,6 +274,16 @@ async function price(candidate = "claim") {
   if (!result.ok) throw new Error(result.error);
   return result.report;
 }
+
+describe("the misses time line", () => {
+  it("prints the shown share of weeks, not the model's", async () => {
+    world.availability = 0.5;
+    const report = await price();
+    expect(JSON.stringify(report)).toContain(
+      "Played only 71% of the weeks he was projected or ruled out for.",
+    );
+  });
+});
 
 describe("an ordinary league", () => {
   it("prices a better player higher and keeps the ladder in order", async () => {

@@ -26,6 +26,7 @@ import { protectedDefenderIds } from "./defender-protection";
 import { closestScoringBase } from "@/lib/league-scoring";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
+import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
 import { getNflHomeAwayMap } from "@/lib/sleeper";
@@ -446,7 +447,7 @@ export async function loadLineupView(
       : weekRows.filter((row) => Number(row.sleeper_roster_id) !== sleeperRosterId);
   const nowMs = Date.now();
 
-  const [projectionRows, accuracy, defense, homeAwayByTeamWeek, environment, warView, cacheRes, valueRankRes, restOfSeason, freeAgentRead, marketValues, sideStates] =
+  const [projectionRows, accuracy, defense, homeAwayByTeamWeek, environment, warView, cacheRes, valueRankRes, restOfSeason, freeAgentRead, marketValues, sideStates, shownAvailability] =
     await Promise.all([
       // One week, both bounds equal, so Postgres returns the ~25 rows this page
       // renders rather than the rest of the season for the same players.
@@ -517,6 +518,7 @@ export async function loadLineupView(
       sideRows.length > 0
         ? loadSetLineupStates(admin, league, season, week, currentWeek, sideRows, nowMs)
         : Promise.resolve(new Map<number, SideState>()),
+      loadShownAvailability(admin, playerIds, scoringKeysArg(idpReads), projectionSource),
     ]);
 
   const projections = new Map<string, ProjectionRow>();
@@ -537,6 +539,7 @@ export async function loadLineupView(
     players,
     projections,
     accuracy,
+    shownAvailability,
     defense,
     defenseSeasons,
     scoringSettings: league.scoringSettings,
@@ -546,6 +549,7 @@ export async function loadLineupView(
     // can headline a live score. The GRADING basis is still `isFinal`.
     actualsVisible: phase.showsResults,
     officialActualTotal: isFinal ? finiteOrNull(matchupRow?.points) : null,
+    nowMs: phase.phase === "live" && week >= currentWeek ? nowMs : null,
     homeAwayByTeamWeek,
     environment,
     positionalWar,
@@ -899,7 +903,7 @@ async function buildWaivers(args: {
   if (shortlist.length === 0) return [];
 
   const candidateIds = shortlist.map((p) => p.player_id);
-  const [rows, accuracy, faPlayers] = await Promise.all([
+  const [rows, accuracy, faPlayers, shownAvailability] = await Promise.all([
     loadProjections(admin, candidateIds, season, week, week, projectionSource),
     loadAccuracy(admin, candidateIds, scoringKeysArg(idpReads), projectionSource),
     loadPlayers(
@@ -907,6 +911,7 @@ async function buildWaivers(args: {
       shortlist.map((p) => p.sleeper_id as string),
       { positions: idpReads.candidatePositions },
     ),
+    loadShownAvailability(admin, candidateIds, scoringKeysArg(idpReads), projectionSource),
   ]);
 
   // A projection input that carries the free agents alongside the roster, so
@@ -919,6 +924,7 @@ async function buildWaivers(args: {
       ...rows.map((r) => [r.playerId, r] as const),
     ]),
     accuracy: new Map([...buildInput.accuracy, ...accuracy]),
+    shownAvailability: new Map([...(buildInput.shownAvailability ?? []), ...shownAvailability]),
     // A free agent has no result for a week he was not on anybody's roster, and
     // the retrospective is about the lineup that was actually set, so the
     // waiver panel is always graded on projections.

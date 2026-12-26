@@ -32,6 +32,8 @@ function proj(
     beatRate: 0.5,
     reliability: 1,
     availability: 1,
+    shownAvailability: 1,
+    weeksRuledOut: 0,
     ratioStdev: 0.4,
     weeksPlayed: 30,
     ...over,

@@ -18,7 +18,7 @@ export interface PulsePlayerSummary {
   sp: number;
   /** Beat rate, 0 to 1. Null when there is no history. */
   br: number | null;
-  /** Availability rate, 0 to 1. Null when there is no history. */
+  /** Displayed share of weeks played, 0 to 1. Null when there is none. */
   av: number | null;
   /** Reliability multiplier applied. */
   rl: number;

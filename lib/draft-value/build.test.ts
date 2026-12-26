@@ -19,6 +19,10 @@ vi.mock("@/lib/power-pulse/settings", () => ({
   loadPowerPulseSettings: async () => ({ beaconProjections: {} }),
 }));
 vi.mock("./engine", () => ({ scoreFormat: () => [] }));
+vi.mock("@/lib/projections/shown-availability", () => ({
+  loadShownAvailability: async () => shown.answer,
+}));
+const shown = vi.hoisted(() => ({ answer: new Map<string, unknown>() }));
 
 import { runBuildDraftValue } from "./build";
 
@@ -87,6 +91,7 @@ beforeEach(() => {
   db.marketError = false;
   db.dateError = false;
   db.seasonRead = ok(null);
+  shown.answer = new Map();
 });
 
 describe("runBuildDraftValue skips", () => {
@@ -108,6 +113,14 @@ describe("runBuildDraftValue skips", () => {
     await expect(runBuildDraftValue(client(), { season: 2026 })).rejects.toThrow(
       "market snapshot date read failed",
     );
+  });
+
+  it("fails the format when the shown availability cannot be read", async () => {
+    shown.answer = new Map([["p1", { rate: null, unread: true }]]);
+    const result = await runBuildDraftValue(client(), { season: 2026 });
+    expect(result.formatsSkipped).toEqual([
+      { slug: "redraft-ppr", reason: "shown availability read failed", failed: true },
+    ]);
   });
 
   it("fails the run when a market page cannot be read", async () => {

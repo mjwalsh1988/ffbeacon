@@ -35,6 +35,7 @@ import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import type { PulsePosition } from "@/lib/power-pulse/types";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { loadAdjustedProjections } from "@/lib/projections/read";
+import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import { canonicalScoringForFormat } from "@/lib/draft-value/default-settings";
@@ -387,7 +388,7 @@ export async function loadPlayerOutlook(
     settings: pulseSettings.beaconProjections,
   });
 
-  const [positionTotals, accuracyMap, defense, ownProjections] = await Promise.all([
+  const [positionTotals, accuracyMap, defense, ownProjections, shownAvailability] = await Promise.all([
     weeksRemaining > 0
       ? loadPositionProjectionsCached(
           position,
@@ -430,6 +431,8 @@ export async function loadPlayerOutlook(
           projectionSource,
         )
       : Promise.resolve([]),
+    // Printed in the "Misses time" line. Same key and source as the accuracy read.
+    loadShownAvailability(supabase, [playerId], accuracyKey, projectionSource),
   ]);
 
   // Averaged over the weeks he is actually projected for, so a bye does not
@@ -488,6 +491,9 @@ export async function loadPlayerOutlook(
       ? {
           beatRate: accuracy.beatRate,
           availabilityRate: accuracy.availabilityRate,
+          shownAvailabilityRate: shownAvailability.get(playerId)?.rate,
+          weeksRuledOut: shownAvailability.get(playerId)?.weeksRuledOut,
+          shownAvailabilityUnread: shownAvailability.get(playerId)?.unread,
           ratioStdev: accuracy.ratioStdev,
           weeksPlayed: accuracy.weeksPlayed,
         }

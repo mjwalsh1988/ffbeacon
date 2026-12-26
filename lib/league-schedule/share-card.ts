@@ -59,6 +59,8 @@ export type ShareCardCell = {
   meta: string;
   /** The headline number for this cell: a score once the week has started. */
   points: number | null;
+  /** His game has not kicked off, so the card says so where the score goes. */
+  notPlayedYet?: true;
   /**
    * The projection, kept beside a score rather than replaced by it. Null before
    * the week starts, when the projection IS `points` and printing it twice would
@@ -164,6 +166,7 @@ function buildCell(
     position: player.position,
     meta: cellMeta(player.position, player.team, player.nflOpponent, player.nflIsHome),
     points,
+    ...(showsResults && player.notPlayedYet ? { notPlayedYet: true as const } : {}),
     // Only worth a second line once it is standing NEXT TO something. Before
     // the week starts the projection is already the headline.
     projected: showsResults ? player.projected : null,
@@ -334,16 +337,12 @@ function buildFootnote(view: MatchupView): string {
   // Counted from the SLOT DEFINITIONS rather than from the filled players: an
   // empty slot League Pulse does not project is still one the totals exclude.
   const unprojectable = view.home.slots.filter((entry) => !entry.slot.projectable).length;
-  // The live wording carries the 0.0 caveat because the picture cannot be asked
-  // about it later. Sleeper's per-player map holds a real zero for a player
-  // whose game has not kicked off, which is indistinguishable on the card from a
-  // player who has finished and scored nothing.
   const base = view.isFinal
     ? "Final scores from Sleeper"
     : view.awaitingFinal
       ? "Scores from Sleeper, final not confirmed yet"
       : view.resultsVisible
-      ? "Live scores from Sleeper, with each projection beside it. A player yet to kick off reads 0.0"
+      ? "Live scores from Sleeper, with each projection beside it"
       : "Projected in this league's own scoring";
 
   if (!view.hasUnprojectableSlots || unprojectable === 0) return base;

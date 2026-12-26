@@ -65,7 +65,7 @@ import { slotEligibility } from "@/lib/power-pulse/types";
 // about whether a Sunday is under way.
 import { hasLivePoints } from "@/lib/league-lineups/status";
 import type { SetLineupEntry } from "./lineups";
-import { gameClock, liveWinChance, sideState } from "./win-chance";
+import { awaitingKickoff, gameClock, liveWinChance, sideState } from "./win-chance";
 import type {
   BenchUpgrade,
   MatchupSide,
@@ -254,8 +254,22 @@ function buildSide(
     fallbackActual: number | null,
   ): SchedulePlayer => {
     const isInactive = reserve.has(sleeperId) || taxi.has(sleeperId);
-    const actual = actualFor(sleeperId, fallbackActual);
+    const stored = actualFor(sleeperId, fallbackActual);
     const row = input.players.get(sleeperId);
+    // A week being played: Sleeper stores 0 for a game that has not started.
+    // That is no score, and a team with no game this week never has one.
+    const team = row?.team?.toUpperCase() ?? null;
+    const pending =
+      row !== undefined &&
+      resultsVisible &&
+      !input.isFinal &&
+      input.awaitingFinal !== true &&
+      input.nowMs != null &&
+      awaitingKickoff(team ? input.kickoffByTeam?.get(team) : null, input.nowMs, stored);
+    const hasGame =
+      team !== null &&
+      (!input.homeAwayByTeamWeek || input.homeAwayByTeamWeek.has(`${input.week}|${team}`));
+    const actual = pending ? null : stored;
 
     // A roster can hold a Sleeper id we have no player row for. The slot still
     // renders, named as unknown, because dropping it would shift every slot
@@ -318,13 +332,14 @@ function buildSide(
           : null,
       opponentMultiplier: projected ? projected.opponentMultiplier : null,
       beatRate: accuracy?.beatRate ?? null,
-      availability:
-        input.shownAvailability?.get(row.playerId)?.rate ?? accuracy?.availabilityRate ?? null,
+      availability: input.shownAvailability?.get(row.playerId)?.rate ?? null,
+      availabilityUnread: input.shownAvailability?.get(row.playerId)?.unread,
       availabilityRuledOut: input.shownAvailability?.get(row.playerId)?.weeksRuledOut,
       reliability,
       projected: projected ? projected.points : null,
       sigma: projected ? projected.sigma : null,
       actual,
+      ...(pending && hasGame ? { notPlayedYet: true as const } : {}),
       isInactive,
     };
   };

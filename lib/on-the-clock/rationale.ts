@@ -637,7 +637,7 @@ export function buildCaveat(input: RationaleInput): string | null {
   if (availability !== null && availability < 0.8) {
     return `He has only been on the field for ${pct(
       availability,
-    )} of the weeks he was projected to play, so price in some missed time.`;
+    )} of the weeks he was projected or ruled out for, so price in some missed time.`;
   }
 
   if (p.position === "K" || p.position === "DEF") {

@@ -60,7 +60,7 @@ export interface RankedPlayer {
   projSeasonPoints?: number | null;
   /** How often this player has met or beaten their projection, 0 to 1. */
   beatRate?: number | null;
-  /** Weeks played over weeks projected, 0 to 1. */
+  /** Share of the weeks he was projected or ruled out for that he played, 0 to 1. */
   availability?: number | null;
   /** Weeks of history behind beatRate/availability, for the sample gates. */
   accuracyWeeks?: number | null;

@@ -58,6 +58,7 @@ import {
 } from "@/lib/power-pulse/project";
 import { type PulsePosition } from "@/lib/power-pulse/types";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
+import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 
@@ -73,8 +74,11 @@ const PAGE = 1000;
  * otc-proj-2 (2026-08-31): the sweep now reads each row's `availability`, which
  * it had never selected, so every cached payload was built with our own injury
  * discounts firing on numbers Sleeper had already discounted.
+ *
+ * otc-proj-3 (2026-12-26): players carry the displayed share of weeks played
+ * beside the model's availability.
  */
-export const PROJECTION_BOARD_VERSION = "otc-proj-2";
+export const PROJECTION_BOARD_VERSION = "otc-proj-3";
 
 /**
  * How long a cached sweep stays fresh when nothing underneath it has moved.
@@ -112,8 +116,15 @@ export interface PlayerProjection {
   beatRate: number | null;
   /** Recency-weighted reliability multiplier actually applied. */
   reliability: number;
-  /** Weeks played over weeks projected, 0 to 1. Null when unknown. */
+  /**
+   * Weeks played over weeks projected, 0 to 1. Null when unknown. The model's
+   * input, never printed.
+   */
   availability: number | null;
+  /** The stored share a reader sees, which counts ruled-out weeks as missed. */
+  shownAvailability: number | null;
+  /** Ruled-out weeks counted in shownAvailability. */
+  weeksRuledOut: number;
   /** Spread of actual over projected. Drives the volatility awards. */
   ratioStdev: number | null;
   /** Sample size behind the accuracy row, for the minimum-sample gates. */
@@ -338,13 +349,20 @@ export async function buildProjectionBoard(
   const playerIds = [...new Set(projections.map((p) => p.playerId))];
   const facts = await loadPlayerFacts(supabase, playerIds);
 
-  const [accuracy, defense] = await Promise.all([
+  const [accuracy, shown, defense] = await Promise.all([
     // Scoped to the SAME source the projections came from: a reliability
     // multiplier measured against one engine's numbers is only meaningful
     // applied to that engine's numbers.
     loadAccuracy(supabase, playerIds, scoringBase, source),
+    loadShownAvailability(supabase, playerIds, scoringBase, source),
     loadDefenseSplits(supabase, scoringBase, defenseSeasonsFor(params.season)),
   ]);
+
+  // The board is cached and the draft's awards are built from it, so a failed
+  // read throws like the others rather than storing blanks.
+  if ([...shown.values()].some((v) => v.unread)) {
+    throw new Error("otc shown availability load failed");
+  }
 
   const byPlayer = new Map<string, ProjectionRow[]>();
   for (const row of projections) {
@@ -399,6 +417,8 @@ export async function buildProjectionBoard(
       beatRate: acc?.beatRate ?? null,
       reliability: round3(reliability),
       availability: acc?.availabilityRate ?? null,
+      shownAvailability: shown.get(playerId)?.rate ?? null,
+      weeksRuledOut: shown.get(playerId)?.weeksRuledOut ?? 0,
       ratioStdev: acc?.ratioStdev ?? null,
       weeksPlayed: acc?.weeksPlayed ?? 0,
     };

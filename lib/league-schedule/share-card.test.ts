@@ -158,6 +158,14 @@ describe("buildShareCard once the games have started", () => {
     return base;
   };
 
+  it("marks a player whose game has not kicked off", () => {
+    const base = started();
+    base.home.slots[1].player!.notPlayedYet = true;
+    const card = buildShareCard(base, "Test League");
+    expect(card.rows[1].home).toMatchObject({ points: null, notPlayedYet: true });
+    expect(card.rows[0].home?.notPlayedYet).toBeUndefined();
+  });
+
   it("leads with the score and keeps the projection beside it", () => {
     const card = buildShareCard(started(), "Test League");
 

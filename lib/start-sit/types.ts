@@ -105,7 +105,10 @@ export type StartSitProjection = {
    */
   defenseRankSeason?: number;
   beatRate: number | null;
+  /** The stored share of weeks played a reader sees. Null when there is none. */
   availabilityRate: number | null;
+  /** Set when that share could not be read. */
+  availabilityUnread?: boolean;
   weeksGraded: number;
   environment: GameEnvironment | null;
   environmentTier: EnvironmentTier | null;

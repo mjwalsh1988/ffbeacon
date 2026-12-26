@@ -607,7 +607,9 @@ export async function loadStartSitToughestCalls(
       // the absent defaults rather than paying for the extra reads.
       defenseRankVsPosition: null,
       beatRate: weekData?.beatRate ?? null,
-      availabilityRate: weekData?.availabilityRate ?? null,
+      // Nothing here prints it, and weekData's figure is the model's own, which
+      // is never shown. Left empty so it cannot be printed by mistake.
+      availabilityRate: null,
       weeksGraded: weekData?.weeksPlayed ?? 0,
       environment: null,
       environmentTier: null,

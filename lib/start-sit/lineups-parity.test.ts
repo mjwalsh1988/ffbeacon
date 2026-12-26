@@ -375,3 +375,47 @@ describe("Lineups and Who Should I Start quote the same gap", () => {
     );
   });
 });
+
+describe("the share of weeks played on a Who Should I Start card", () => {
+  async function card(answer: { data: unknown; error: { message: string } | null }) {
+    const slug = "george-pickens";
+    const base = fakeClient([slug]);
+    const chain: Record<string, unknown> = {
+      then: (resolve: (value: unknown) => unknown) => resolve(answer),
+    };
+    for (const method of ["select", "eq", "is", "in"]) chain[method] = () => chain;
+    const board = await loadStartSitBoard({
+      supabase: {
+        from: (table: string) =>
+          table === "player_projection_accuracy" ? chain : base.from(table),
+      } as never,
+      slugs: [slug],
+      formatSlug: "redraft-1qb-ppr",
+      sourceSlug: "ffbeacon",
+      leagueScoring: LEAGUE_SCORING,
+      allowDefenders: true,
+      pulseSettings: SETTINGS,
+    });
+    return board.projections[0];
+  }
+  const row = {
+    player_id: "p-george-pickens",
+    scoring: "pts_half_ppr",
+    shown_availability_rate: 0.67,
+    weeks_ruled_out: 9,
+  };
+
+  it("is the stored shown rate, not the model's availability", async () => {
+    expect((await card({ data: [row], error: null })).availabilityRate).toBe(0.67);
+  });
+
+  it("is empty with no stored rate, and unread when the read fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const none = await card({ data: [], error: null });
+    expect(none.availabilityRate).toBeNull();
+    expect(none.availabilityUnread).toBeUndefined();
+    const failed = await card({ data: null, error: { message: "down" } });
+    expect(failed.availabilityRate).toBeNull();
+    expect(failed.availabilityUnread).toBe(true);
+  });
+});

@@ -317,8 +317,7 @@ export function StartSitCard({
 
   const hasReliability =
     projection.weeksGraded >= MIN_GRADED_WEEKS &&
-    projection.beatRate != null &&
-    projection.availabilityRate != null;
+    projection.beatRate != null;
 
   const environmentTotal = projection.environment?.impliedTotal ?? null;
 
@@ -464,7 +463,11 @@ export function StartSitCard({
                 {pctLabel(projection.beatRate as number)}
               </MiniStat>
               <MiniStat icon={CalendarCheck} label="Share of weeks played">
-                {pctLabel(projection.availabilityRate as number)}
+                {projection.availabilityUnread
+                  ? "Could not be loaded"
+                  : projection.availabilityRate == null
+                    ? "Not available"
+                    : pctLabel(projection.availabilityRate)}
               </MiniStat>
             </div>
           ) : (

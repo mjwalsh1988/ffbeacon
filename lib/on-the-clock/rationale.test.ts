@@ -416,7 +416,7 @@ describe("buildCaveat", () => {
       buildCaveat(
         input({ player: rp({ availability: 0.62, accuracyWeeks: 24, projPointsPerWeek: 14 }) }),
       ),
-    ).toContain("62%");
+    ).toContain("62% of the weeks he was projected or ruled out for");
   });
 
   it("says so when nobody projects one player inside a working service", () => {

@@ -696,8 +696,10 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
       // AdjustedProjection calls this weeksPlayed; StartSitProjection calls
       // the same figure weeksGraded (section 2.6's StartSitProjection shape).
       beatRate: weekData?.beatRate ?? null,
-      availabilityRate:
-        shownAvailability.get(candidate.playerId)?.rate ?? weekData?.availabilityRate ?? null,
+      availabilityRate: shownAvailability.get(candidate.playerId)?.rate ?? null,
+      ...(shownAvailability.get(candidate.playerId)?.unread
+        ? { availabilityUnread: true as const }
+        : {}),
       weeksGraded: weekData?.weeksPlayed ?? 0,
       environment,
       environmentTier: environment ? environmentTier(environment.impliedTotal, gameEnv.average) : null,

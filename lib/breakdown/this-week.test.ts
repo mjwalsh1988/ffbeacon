@@ -283,3 +283,58 @@ describe("tight end premium in the reliability weeks", () => {
     expect(weeks.get("wr")).toMatchObject([{ actual: 0, missed: false }]);
   });
 });
+
+describe("the share of weeks played", () => {
+  /** One accuracy row, holding the model's rate and the shown one. */
+  const accuracy: Row[] = ["a", "b"].map((id) => ({
+    player_id: id,
+    scoring: "pts_ppr",
+    availability_rate: 1,
+    shown_availability_rate: id === "a" ? 0.67 : null,
+    weeks_ruled_out: 9,
+    weeks_played: 12,
+    weeks_projected: 12,
+  }));
+  const tables = {
+    player_projection_accuracy: accuracy,
+    player_weekly_projections: [projection("a", 3), projection("b", 3)],
+  };
+  const subjects = [subject("a", "H1"), subject("b", "A1")];
+
+  it("is the shown rate, or empty when there is none", async () => {
+    const extras = await loadBreakdownExtras(client(tables), subjects, CONTEXT);
+    expect(extras.get("a")!.reliability!.availabilityRate).toBe(0.67);
+    expect(extras.get("a")!.reliability!.weeksRuledOut).toBe(9);
+    expect(extras.get("b")!.reliability!.availabilityRate).toBeNull();
+  });
+
+  it("names a failed read of it as a failed reliability read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const inner = client(tables) as unknown as { from: (t: string) => Record<string, unknown> };
+    const failing = {
+      from: (table: string) => {
+        const q = inner.from(table);
+        const select = q.select as (c: string) => unknown;
+        q.select = (columns: string) => {
+          select(columns);
+          if (columns.includes("shown_availability_rate")) {
+            q.then = (resolve: (v: unknown) => unknown) =>
+              resolve({ data: null, error: { message: "down" } });
+          }
+          return q;
+        };
+        return q;
+      },
+    } as never;
+    const failed: string[] = [];
+    const extras = await loadBreakdownExtras(
+      failing,
+      subjects,
+      CONTEXT,
+      undefined,
+      (read) => void failed.push(read),
+    );
+    expect(failed).toEqual(["reliability"]);
+    expect(extras.get("a")!.reliability!.availabilityRate).toBeNull();
+  });
+});

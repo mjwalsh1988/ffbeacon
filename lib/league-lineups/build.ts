@@ -52,6 +52,8 @@ import type { AccuracyRow, DefenseRow, PlayerRow, ProjectionRow } from "@/lib/po
 import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/project";
 import { SLOT_GROUP_LABEL, SLOT_GROUP_ORDER } from "@/lib/league-schedule/slots";
 import { slotEligibility } from "@/lib/power-pulse/types";
+import { awaitingKickoff } from "@/lib/league-schedule/win-chance";
+import type { ShownAvailability } from "@/lib/projections/shown-availability";
 import type { ScheduleSlot, SlotGroup } from "@/lib/league-schedule/types";
 import {
   environmentTier,
@@ -108,6 +110,11 @@ export type BuildLineupInput = {
   /** FF Beacon player id to this week's projection row. */
   projections: Map<string, ProjectionRow>;
   accuracy: Map<string, AccuracyRow>;
+  /**
+   * The share of weeks played a reader sees, by player id. Display only: the
+   * projections read `accuracy`. A player with no entry has no figure to show.
+   */
+  shownAvailability?: Map<string, ShownAvailability>;
   defense: Map<string, DefenseRow>;
   defenseSeasons: number[];
   scoringSettings: ScoringSettings | null;
@@ -141,6 +148,11 @@ export type BuildLineupInput = {
    * is a question the scoreboard does not answer.
    */
   officialActualTotal: number | null;
+  /**
+   * The clock, passed only for a week being played. A player whose game has not
+   * started by it has no score, whatever Sleeper stores for him.
+   */
+  nowMs?: number | null;
   /** Home and away for this season, keyed `${week}|${TEAM}`. Null means unknown. */
   homeAwayByTeamWeek: Map<string, boolean> | null;
   /** This week's betting lines, by team code. */
@@ -261,6 +273,13 @@ export function buildLineupPlayer(
   const env: GameEnvironment | null = teamCode
     ? (input.environment.byTeam.get(teamCode) ?? null)
     : null;
+  // Before kickoff the stored 0 is no score. A team with no game this week
+  // never has one, so it is not "not played yet" either.
+  const pending =
+    !input.isFinal && input.nowMs != null && awaitingKickoff(env?.kickoffAt, input.nowMs, actual);
+  const hasGame =
+    teamCode !== null &&
+    (!input.homeAwayByTeamWeek || input.homeAwayByTeamWeek.has(`${input.week}|${teamCode}`));
   const war = input.positionalWar.get(sleeperId) ?? null;
 
   return {
@@ -281,11 +300,14 @@ export function buildLineupPlayer(
         : null) ?? (env ? env.isHome : null),
     opponentMultiplier: projected ? projected.opponentMultiplier : null,
     beatRate: accuracy?.beatRate ?? null,
-    availability: accuracy?.availabilityRate ?? null,
+    availability: input.shownAvailability?.get(row.playerId)?.rate ?? null,
+    availabilityRuledOut: input.shownAvailability?.get(row.playerId)?.weeksRuledOut,
+    availabilityUnread: input.shownAvailability?.get(row.playerId)?.unread,
     reliability,
     projected: projected ? projected.points : null,
     sigma: projected ? projected.sigma : null,
-    actual,
+    actual: pending ? null : actual,
+    ...(pending && hasGame ? { notPlayedYet: true as const } : {}),
     positionalWar: war ? war.war : null,
     positionalWarRank: war ? war.rank : null,
     positionalWarPoolSize: war ? war.poolSize : null,
@@ -466,7 +488,10 @@ export function buildLineup(input: BuildLineupInput): BuiltLineup {
     if (!player) return null;
     if (input.isFinal) return player.actual;
     // A locked player's points are banked: what he has scored is what counts.
-    if (locked.has(player.sleeperId)) return player.actual ?? 0;
+    // Locked with no kickoff stored: not played yet, so he counts at his
+    // projection like any other player still to play, never at 0.
+    if (locked.has(player.sleeperId))
+      return player.notPlayedYet ? player.projected : (player.actual ?? 0);
     return player.projected;
   };
 

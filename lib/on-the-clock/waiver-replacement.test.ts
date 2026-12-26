@@ -28,6 +28,8 @@ function player(
     beatRate: null,
     reliability: 1,
     availability: null,
+    shownAvailability: null,
+    weeksRuledOut: 0,
     ratioStdev: null,
     weeksPlayed: 0,
   };

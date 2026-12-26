@@ -369,6 +369,38 @@ describe("a week in progress", () => {
     expect(view.home.actualTotal).toBeNull();
   });
 
+  it("has no score for a player whose game has not kicked off", () => {
+    const w = world(
+      ["QB", "RB", "BN"],
+      [
+        { id: "qb1", position: "QB", points: 20 },
+        { id: "rb1", position: "RB", points: 14 },
+      ],
+    );
+    w.players.get("rb1")!.team = "KC";
+    const build = (kcKickoff: string) =>
+      buildMatchupView(
+        input(
+          w,
+          side(w.slots, {
+            starters: ["qb1", "rb1"],
+            all: ["qb1", "rb1"],
+            officialPoints: 24.1,
+            actualByPlayer: { qb1: 24.1, rb1: 0 },
+          }),
+          null,
+          {
+            nowMs: Date.parse("2026-10-05T20:00:00Z"),
+            kickoffByTeam: new Map([["KC", kcKickoff]]),
+          },
+        ),
+      ).home.slots[1].player;
+
+    expect(build("2026-10-06T00:15:00Z")).toMatchObject({ actual: null, notPlayedYet: true });
+    // Kicked off and scored nothing: a real zero.
+    expect(build("2026-10-05T17:00:00Z")?.actual).toBe(0);
+  });
+
   it("counts the opponent's kickoff as the week starting, for both sides", () => {
     const w = world(
       ["QB", "BN"],
@@ -914,5 +946,44 @@ describe("the IDP switch (plan IDP-304)", () => {
     expect(move?.inPlayer.sleeperId).toBe("edge");
     expect(move?.slotLabel).toBe("IDP");
     expect(view.home.pointsLeftOnBench).toBeGreaterThan(0);
+  });
+});
+
+describe("the share of weeks played in the player window", () => {
+  const w = world(["QB", "BN"], [{ id: "qb1", position: "QB", points: 20 }]);
+  const shownFor = (shownAvailability?: BuildMatchupInput["shownAvailability"]) => {
+    const view = buildMatchupView(
+      input(w, side(w.slots, { starters: ["qb1"], all: ["qb1"] }), null, {
+        accuracy: new Map<string, AccuracyRow>([
+          [
+            "p-qb1",
+            {
+              playerId: "p-qb1",
+              shrunkMultiplier: 1,
+              beatRate: 0.5,
+              availabilityRate: 1,
+              ratioStdev: 0.4,
+              weeksPlayed: 12,
+            },
+          ],
+        ]),
+        shownAvailability,
+      }),
+    );
+    return view.home.slots[0].player!;
+  };
+
+  it("is the shown rate, and leaves the projection alone", () => {
+    const shown = shownFor(new Map([["p-qb1", { rate: 0.67, weeksRuledOut: 9 }]]));
+    expect(shown.availability).toBe(0.67);
+    expect(shown.availabilityRuledOut).toBe(9);
+    expect(shown.projected).toBe(shownFor().projected);
+  });
+
+  it("never falls back to the model's availability", () => {
+    expect(shownFor().availability).toBeNull();
+    const failed = shownFor(new Map([["p-qb1", { rate: null, unread: true as const }]]));
+    expect(failed.availability).toBeNull();
+    expect(failed.availabilityUnread).toBe(true);
   });
 });

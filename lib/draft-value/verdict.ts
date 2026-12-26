@@ -57,6 +57,12 @@ export function buildVerdict(
     roomMinPicks?: number;
     /** Below this confidence the read is disclosed as thin. Also admin-driven. */
     thinConfidence?: number;
+    /**
+     * The stored share of weeks played a reader sees. scored.availability is
+     * the model's input and is never printed.
+     */
+    shownAvailability?: number | null;
+    weeksRuledOut?: number;
   },
 ): string {
   const parts: string[] = [];
@@ -132,8 +138,15 @@ export function buildVerdict(
     parts.push(`Beats his weekly projection ${pct(scored.beatRate)} of the time.`);
   }
 
-  if (typeof scored.availability === "number" && scored.availability < 0.8) {
-    parts.push(`Available for ${pct(scored.availability)} of the weeks he was projected for.`);
+  const shown = context.shownAvailability;
+  if (typeof shown === "number") {
+    if (shown < 0.8) {
+      const ruledOut = context.weeksRuledOut ? " or ruled out" : "";
+      parts.push(`Available for ${pct(shown)} of the weeks he was projected${ruledOut} for.`);
+    }
+  } else if (shown === null && typeof scored.availability === "number") {
+    // He has a graded history and no stored share to print.
+    parts.push("His share of weeks played is not available.");
   }
 
   // The uncertainty disclosure. A swing is uncertain BY DEFINITION, so saying so

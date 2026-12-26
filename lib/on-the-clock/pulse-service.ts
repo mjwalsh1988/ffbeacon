@@ -442,7 +442,7 @@ export async function getPulsePayload(
         ppw: p.pointsPerWeek,
         sp: p.seasonPoints,
         br: p.beatRate,
-        av: p.availability,
+        av: p.shownAvailability,
         rl: p.reliability,
         wp: p.weeksPlayed,
         cv: p.ratioStdev,
