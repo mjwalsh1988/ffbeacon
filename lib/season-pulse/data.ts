@@ -26,7 +26,7 @@ import { CACHE_TAGS, CACHE_TTL } from "@/lib/cache-tags";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveFormats } from "@/lib/source";
 import { resolveFormatSlug } from "@/lib/preferences";
-import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { resolveSeasonClockStrict } from "@/lib/start-sit/clock";
 import { currentProjectionSourceCached } from "@/lib/projections/current-source";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { buildWeekGamesDataset, type GameTeamInput } from "@/lib/brief-desk/games";
@@ -105,7 +105,7 @@ export async function resolveSeasonPulseContext(params: {
   const [formatResolution, formats, clock] = await Promise.all([
     resolveFormatSlug(supabase, params.format),
     getActiveFormats(supabase),
-    resolveSeasonClock(supabase),
+    resolveSeasonClockStrict(supabase),
   ]);
   const format = formats.find((f) => f.slug === formatResolution.slug) ?? formats.find((f) => f.is_default) ?? null;
   const scoring = scoringFor({
@@ -364,19 +364,26 @@ function finalsOfWeek(finals: readonly FinalInput[], week: number): Map<string, 
  * Brief has published that week, the desk's headline with a link to its recap.
  *
  * Built on the Brief's own `buildWeekGamesDataset`, so a final and a cover on
- * this page are the same figures the edition printed.
+ * this page are the same figures the edition printed. Null means the results
+ * could not be loaded.
  */
-export async function loadWeekResults(context: SeasonPulseContext, week: number): Promise<GameResult[]> {
+export async function loadWeekResults(context: SeasonPulseContext, week: number): Promise<GameResult[] | null> {
   if (context.season === null || week < 1 || week > context.throughWeek) return [];
   const season = context.season;
-  const [finals, lines, teams, recaps, report] = await Promise.all([
+  // Null, not an empty week, when anything behind a result could not be read.
+  const read = await Promise.all([
     loadSeasonFinalsCached(season, context.throughWeek),
     loadGameLinesCached(season, week),
     teamMap(),
     // A failed recap read costs the headline, never the results.
     loadWeekRecapsCached(season, week).catch(() => null),
     weekPerformances(context, week),
-  ]);
+  ]).catch((error) => {
+    console.error("[season-pulse] week results could not be read", error);
+    return null;
+  });
+  if (read === null) return null;
+  const [finals, lines, teams, recaps, report] = read;
 
   const gameTeams = new Map<string, GameTeamInput>(
     [...teams].map(([code, t]) => [code, { abbreviation: code, name: t.name, primary_color: t.color }]),

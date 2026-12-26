@@ -222,3 +222,54 @@ describe("validateDraft", () => {
     expect(validateDraft(d, CTX).errors[0]).toContain("does not match the open period");
   });
 });
+
+describe("a week whose game data is missing", () => {
+  const run = (extra: Partial<ValidationContext>) => validateDraft(goodDraft(), { ...CTX, ...extra });
+
+  it("names each missing block first, and lists it for the approval tick", () => {
+    const out = run({ failedDatasets: ["games"] });
+    expect(out.ok).toBe(true);
+    expect(out.missing_data).toEqual([
+      "Game cards are missing: building the game data failed.",
+      "Week awards are missing: building the game data failed.",
+      "The projection report is missing: building the game data failed.",
+    ]);
+    expect(out.warnings.slice(0, 3)).toEqual(out.missing_data);
+  });
+
+  it("names played games with no box score", () => {
+    const out = run({ unscoredGames: ["BUF at KC"] });
+    expect(out.missing_data).toContain("Games played with no box score, so they have no game card: BUF at KC.");
+  });
+
+  it("says nothing about a playoff week that only lacks projections", () => {
+    const out = run({
+      period: { ...PERIOD, week: 19, phase: "post" },
+      datasets: { ...CTX.datasets, week_games: "week_games", week_awards: "week_awards" },
+    });
+    expect(out.missing_data).toBeUndefined();
+  });
+
+  it("says no projection was stored in a regular week", () => {
+    const out = run({ datasets: { ...CTX.datasets, week_games: "week_games", week_awards: "week_awards" } });
+    expect(out.missing_data).toEqual(["The projection report is missing: no projection was stored for this week."]);
+  });
+
+  it("says no games were found when the week has none at all", () => {
+    expect(run({}).missing_data).toContain("Game cards are missing: no games were found for this week.");
+  });
+
+  it("lists nothing when the week's games all come after the close", () => {
+    expect(run({ noGamesYet: true }).missing_data).toBeUndefined();
+  });
+
+  it("lists failed bench figures", () => {
+    expect(run({ failedDatasets: ["bench"] }).missing_data).toContain(
+      "Bench figures are missing from the week awards: they could not be read.",
+    );
+  });
+
+  it("lists nothing off-season", () => {
+    expect(run({ period: { ...PERIOD, week: null, phase: "off" } }).missing_data).toBeUndefined();
+  });
+});

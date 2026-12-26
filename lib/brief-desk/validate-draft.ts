@@ -39,6 +39,12 @@ export interface ValidationContext {
   relays: Array<{ id: string; relevance_tier: number; headline: string }>;
   /** Dataset id to kind. */
   datasets: Record<string, DatasetKind>;
+  /** Datasets the bundle tried to build and could not. */
+  failedDatasets?: Array<"games" | "bench">;
+  /** Games of the week that were played and have no box score. */
+  unscoredGames?: string[];
+  /** The week's games all kick off after the period closes. */
+  noGamesYet?: boolean;
   /** Player ids the bundle carries. */
   playerIds: Set<string>;
   /** Article and Relay slugs already taken. */
@@ -159,6 +165,13 @@ function optionStrings(value: unknown, path = ""): Array<[string, string]> {
   return [];
 }
 
+/** What the owner calls each block that exists only when its data was built. */
+const GAME_BLOCK_NAMES: Partial<Record<DatasetKind, string>> = {
+  week_games: "Game cards are",
+  week_awards: "Week awards are",
+  projection_report: "The projection report is",
+};
+
 export function validateDraft(draft: Draft, ctx: ValidationContext): ValidationReport & { ok: boolean } {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -224,7 +237,7 @@ export function validateDraft(draft: Draft, ctx: ValidationContext): ValidationR
     }
     const datasetKind = b.dataset_id ? (ctx.datasets[b.dataset_id] ?? null) : null;
     if (b.dataset_id && datasetKind === null) {
-      errors.push(`block "${b.id}" names dataset "${b.dataset_id}", which is not in datasets`);
+      errors.push(`block "${b.id}" names dataset "${b.dataset_id}", which is not in datasets; fetch the bundle again`);
     } else if (!blockAcceptsDataset(b.kind, datasetKind)) {
       errors.push(`block "${b.id}" (${b.kind}) does not accept dataset "${b.dataset_id ?? "none"}"`);
     }
@@ -354,12 +367,42 @@ export function validateDraft(draft: Draft, ctx: ValidationContext): ValidationR
   const hasWeekLines = ctx.period.phase === "regular" || ctx.period.phase === "post";
   const kinds = new Set(draft.blocks.map((b) => b.kind));
   const offeredKinds = new Set(Object.values(ctx.datasets));
+  const missingData: string[] = [];
+  const failed = ctx.failedDatasets ?? [];
+  const unscored = ctx.unscoredGames ?? [];
+  if (hasWeekLines && unscored.length > 0) {
+    missingData.push(`Games played with no box score, so they have no game card: ${unscored.join(", ")}.`);
+  }
+  if (failed.includes("bench")) {
+    missingData.push("Bench figures are missing from the week awards: they could not be read.");
+  }
   for (const req of REQUIRED_IN_SEASON_BLOCKS) {
     // A block whose dataset this bundle never built is not asked for at all.
-    if (req.needsDataset && !offeredKinds.has(req.needsDataset)) continue;
+    // In a week with games the owner is told when that leaves something out.
+    if (req.needsDataset && !offeredKinds.has(req.needsDataset)) {
+      const name = GAME_BLOCK_NAMES[req.needsDataset];
+      const why = !hasWeekLines || (ctx.noGamesYet && !failed.includes("games"))
+        ? null
+        : failed.includes("games")
+          ? "building the game data failed"
+          : unscored.length > 0
+            ? "a game that was played has no box score"
+            : req.needsDataset !== "projection_report"
+              ? offeredKinds.has("week_games")
+                ? "it was not built"
+                : "no games were found for this week"
+              : // Nobody is projected in the playoffs, so there is none to miss.
+                ctx.period.phase === "regular"
+                ? "no projection was stored for this week"
+                : null;
+      if (name && why) missingData.push(`${name} missing: ${why}.`);
+      continue;
+    }
     if (!req.kinds.some((k) => kinds.has(k))) {
       const required = inSeason && (!req.needsWeekLines || hasWeekLines);
-      (required ? errors : warnings).push(`missing ${req.label}`);
+      // The run may have fetched before the data was there.
+      const refetch = req.needsDataset ? "; fetch the bundle again, your copy may not offer its data" : "";
+      (required ? errors : warnings).push(`missing ${req.label}${refetch}`);
     }
   }
   // Every block placed must be referenced by a section, or it renders nowhere.
@@ -373,5 +416,12 @@ export function validateDraft(draft: Draft, ctx: ValidationContext): ValidationR
   if (words < min) errors.push(`word count ${words} is under the ${inSeason ? "in-season" : "off-season"} minimum of ${min}`);
   if (words > max) errors.push(`word count ${words} is over the ${inSeason ? "in-season" : "off-season"} maximum of ${max}`);
 
-  return { ok: errors.length === 0, errors, warnings, word_count: words };
+  // Missing data goes first, so it is not lost among the other warnings.
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings: [...missingData, ...warnings],
+    word_count: words,
+    ...(missingData.length > 0 ? { missing_data: missingData } : {}),
+  };
 }

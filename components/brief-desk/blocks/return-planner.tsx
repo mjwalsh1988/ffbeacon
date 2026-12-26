@@ -111,8 +111,8 @@ export function ReturnPlanner({
         {undated.length > 0 && (
           <p className="mt-2 text-xs text-ink-subtle">
             {undatedListedAbove
-              ? `${undated.length} ${undated.length === 1 ? "player" : "players"} had no timeline and ${undated.length === 1 ? "is" : "are"} listed under the timeline above, by status.`
-              : `No timeline given: ${undated.map((r) => r.name).join(", ")}.`}
+              ? `${undated.length} ${undated.length === 1 ? "player" : "players"} had no return week and ${undated.length === 1 ? "is" : "are"} listed under the timeline above, by status.`
+              : `No return week given: ${undated.map((r) => r.name).join(", ")}.`}
           </p>
         )}
       </div>

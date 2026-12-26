@@ -130,6 +130,7 @@ export async function POST(req: Request) {
       title: draft.title,
       wordCount: report.word_count,
       warningCount: report.warnings.length,
+      missingData: report.missing_data ?? [],
       periodLabel: periodLabel(bundle),
     });
     return NextResponse.json({ ok: true, edition_id: written.editionId, review_url: reviewPath }, { status: 201 });
@@ -166,7 +167,7 @@ async function writeEdition(
   admin: Admin,
   bundle: Bundle,
   draft: Draft,
-  report: { errors: string[]; warnings: string[]; word_count: number },
+  report: { errors: string[]; warnings: string[]; word_count: number; missing_data?: string[] },
 ): Promise<WriteResult> {
   const e = bundle.edition;
   // The public page, the editions listing and the OG card read the ARTICLES
@@ -210,7 +211,7 @@ async function writeEdition(
       draft_model: draft.run.model ?? null,
       draft_payload: draft as unknown as JsonColumn,
       research_log: draft.research_log as unknown as JsonColumn,
-      validation_report: { errors: report.errors, warnings: report.warnings, word_count: report.word_count } as unknown as JsonColumn,
+      validation_report: { errors: report.errors, warnings: report.warnings, word_count: report.word_count, missing_data: report.missing_data ?? [] } as unknown as JsonColumn,
     })
     .select("id")
     .single();

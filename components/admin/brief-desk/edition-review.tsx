@@ -336,27 +336,41 @@ function SectionView({
 
 function HeadEditor({
   draft,
+  liveTitle,
   pending,
   run,
   editionId,
 }: {
   draft: Draft;
+  /** The article's title, which can differ from the one in the stored draft. */
+  liveTitle: string;
   pending: boolean;
   run: RunFn;
   editionId: string;
 }) {
   const id = useId();
-  const [title, setTitle] = useState(draft.title);
+  const [title, setTitle] = useState(liveTitle);
+  // Approving an off-season edition changes the live title under an open form.
+  const [seenTitle, setSeenTitle] = useState(liveTitle);
+  if (seenTitle !== liveTitle) {
+    setSeenTitle(liveTitle);
+    setTitle(liveTitle);
+  }
   const [meta, setMeta] = useState(draft.meta_description);
   const [tlDr, setTlDr] = useState(draft.tl_dr);
-  const dirty = title !== draft.title || meta !== draft.meta_description || tlDr !== draft.tl_dr;
+  const dirty = title !== liveTitle || meta !== draft.meta_description || tlDr !== draft.tl_dr;
   return (
     <form
       className="space-y-2 border-t border-line-soft pt-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(
-          () => saveEditionText(editionId, { title, meta_description: meta, tl_dr: tlDr }),
+          () =>
+            saveEditionText(editionId, {
+              ...(title !== liveTitle ? { title } : {}),
+              meta_description: meta,
+              tl_dr: tlDr,
+            }),
           "Saved the title, meta description and summary.",
           LOST_SAVE,
         );
@@ -485,6 +499,7 @@ export function EditionReview({
   editionId,
   status,
   slug,
+  articleTitle,
   draft,
   draftError,
   validation,
@@ -500,6 +515,7 @@ export function EditionReview({
   editionId: string;
   status: string;
   slug: string;
+  articleTitle: string;
   draft: Draft | null;
   draftError: string | null;
   validation: ValidationReport;
@@ -525,6 +541,10 @@ export function EditionReview({
   const [retractedSeenIds, setRetractedSeenIds] = useState<string[]>([]);
   const [retractedError, setRetractedError] = useState<string | null>(null);
   const retractedRef = useRef<HTMLInputElement>(null);
+  /** The missing data listed when the box was ticked. */
+  const [missingSeen, setMissingSeen] = useState<string[]>([]);
+  const [missingError, setMissingError] = useState<string | null>(null);
+  const missingRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLParagraphElement>(null);
   const rejectRef = useRef<HTMLTextAreaElement>(null);
   /** The first title radio, so the "pick a title" error can take focus. */
@@ -571,6 +591,55 @@ export function EditionReview({
     .filter((r): r is CitedRelay => r?.status === "retracted");
   // A Relay retracted since the tick clears the box: it has not been agreed to.
   const retractedSeen = retracted.length > 0 && retracted.every((r) => retractedSeenIds.includes(r.id));
+
+  const missing = validation.missing_data ?? [];
+  const missingAcknowledged = missing.length > 0 && missing.every((item) => missingSeen.includes(item));
+  // One block, placed beside whichever button publishes.
+  const missingTick =
+    missing.length > 0 ? (
+      <div className="border-t border-flare-ink pt-3">
+        <h4 id={`${ids}-missing`} className="text-sm font-semibold text-signal-danger">
+          This edition is missing data ({missing.length})
+        </h4>
+        <ul role="list" id={`${ids}-missing-list`} className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">
+          {missing.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <label className="flex min-h-[44px] items-start gap-3 py-2 text-sm text-ink">
+          <input
+            ref={missingRef}
+            type="checkbox"
+            required
+            className={`${checkClass} mt-0.5`}
+            checked={missingAcknowledged}
+            aria-invalid={missingError ? true : undefined}
+            aria-describedby={`${ids}-missing ${ids}-missing-list${missingError ? ` ${ids}-missing-err` : ""}`}
+            onChange={(e) => {
+              setMissingSeen(e.target.checked ? missing : []);
+              if (e.target.checked) setMissingError(null);
+            }}
+          />
+          <span>Publish this edition with the data above missing.</span>
+        </label>
+        {missingError ? (
+          <p id={`${ids}-missing-err`} role="alert" className="text-sm text-signal-danger">
+            {missingError}
+          </p>
+        ) : null}
+      </div>
+    ) : null;
+  const missingDescribedBy = missing.length > 0 ? `${ids}-missing ${ids}-missing-list` : undefined;
+  /** False, with the error shown and focused, while the box is unticked. */
+  const checkMissing = () => {
+    if (missing.length > 0 && !missingAcknowledged) {
+      setMissingError("Tick the box about the missing data before publishing.");
+      missingRef.current?.focus();
+      return false;
+    }
+    setMissingError(null);
+    return true;
+  };
 
   const blocksById = new Map((draft?.blocks ?? []).map((b) => [b.id, b]));
   const referenced = new Set((draft?.sections ?? []).flatMap((s) => s.block_refs));
@@ -718,8 +787,9 @@ export function EditionReview({
           </h2>
           <div className="border-t border-line-soft pt-4">
             <p className="ss-kicker">Title</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{draft.title}</p>
-            <p className="mt-1 font-mono text-xs text-ink-subtle">/brief/{draft.slug}</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{articleTitle}</p>
+            {/* A backfill redo's own address is a stand-in, so it shows the draft's. */}
+            <p className="mt-1 font-mono text-xs text-ink-subtle">/brief/{status === "published" ? slug : draft.slug}</p>
             <p className="ss-kicker mt-3">Meta description</p>
             <p className="mt-1 text-sm text-ink-muted">{draft.meta_description}</p>
             <p className="ss-kicker mt-3">Summary</p>
@@ -727,7 +797,7 @@ export function EditionReview({
             <p className="ss-kicker mt-3">Format note</p>
             <p className="mt-1 text-sm text-ink-muted">{draft.format_note}</p>
           </div>
-          {editable ? <HeadEditor draft={draft} pending={pending} run={run} editionId={editionId} /> : null}
+          {editable ? <HeadEditor draft={draft} liveTitle={articleTitle} pending={pending} run={run} editionId={editionId} /> : null}
           {editable ? <EditorTakeEditor draft={draft} pending={pending} run={run} editionId={editionId} /> : null}
 
           {draft.sections.map((s) => (
@@ -822,12 +892,14 @@ export function EditionReview({
                 return;
               }
               setRetractedError(null);
+              if (!checkMissing()) return;
               run(
                 () =>
                   approveBriefEdition(editionId, {
                     postToDiscord,
                     titleChoice: needsTitle ? titleChoice : null,
                     acknowledgedRetracted: retracted.length > 0 ? retractedSeenIds : [],
+                    acknowledgedMissing: missing.length > 0 ? missingSeen : [],
                   }),
                 "Approved and published.",
               );
@@ -914,7 +986,8 @@ export function EditionReview({
             <p className="text-sm text-ink-muted">
               Approving publishes this edition under the byline &quot;By Michael Walsh, founder of FF Beacon&quot;. It means you have read the draft and stand behind it as the author. There is no bulk approve.
             </p>
-            <button type="submit" className={btnClass} disabled={pending}>
+            {missingTick}
+            <button type="submit" className={btnClass} disabled={pending} aria-describedby={missingDescribedBy}>
               Approve and publish
             </button>
           </form>
@@ -1013,14 +1086,17 @@ export function EditionReview({
             {confirmApply ? (
               <div id="apply-confirm" className="space-y-2" role="group" aria-label="Confirm the apply">
                 <p className="text-sm text-ink">This replaces the live page now. Are you sure?</p>
+                {missingTick}
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="button"
                     className={btnClass}
                     disabled={pending}
+                    aria-describedby={missingDescribedBy}
                     onClick={() => {
+                      if (!checkMissing()) return;
                       setConfirmApply(false);
-                      run(() => applyBriefBackfill(editionId), "Applied. The live edition now shows this redo.");
+                      run(() => applyBriefBackfill(editionId, missing.length > 0 ? missingSeen : []), "Applied. The live edition now shows this redo.");
                     }}
                   >
                     Yes, replace the live page

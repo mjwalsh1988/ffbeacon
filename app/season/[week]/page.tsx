@@ -10,7 +10,7 @@ import { PageColumns } from "@/components/app-shell/page-columns";
 import { PageMasthead, type MastheadChip, type MastheadStat } from "@/components/app-shell/page-masthead";
 import { Panel } from "@/components/dashboard-panel";
 import { createClient } from "@/lib/supabase/server";
-import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { resolveSeasonClockStrict } from "@/lib/start-sit/clock";
 import {
   loadUpcomingGames,
   loadWeekReport,
@@ -77,7 +77,7 @@ function descriptionFor(week: number, live: boolean): string {
 export async function generateMetadata({ params }: { params: Promise<RouteParams> }): Promise<Metadata> {
   const week = parseWeekSegment((await params).week);
   if (week == null) return {};
-  const clock = await resolveSeasonClock(await createClient());
+  const clock = await resolveSeasonClockStrict(await createClient());
   if (!isPublishableWeek(week, clock.currentWeek)) return {};
   const live = weekPhase(week, clock.currentWeek) === "live";
   const title = titleFor(week, clock.season, live);
@@ -152,7 +152,7 @@ export default async function SeasonWeekPage({
     { label: `${scoringLabel} scoring`, tone: "plain" },
   ];
   const stats: MastheadStat[] = [];
-  if (results.length > 0) {
+  if (results !== null && results.length > 0) {
     stats.push({ label: "Finals", value: String(results.length), detail: results.length === 1 ? "game" : "games", accent: "cyan" });
   }
   if (upcoming.length > 0) {
@@ -166,7 +166,7 @@ export default async function SeasonWeekPage({
     ...(upcoming.length > 0 ? [{ id: "upcoming", title: "Games still to play", short: "To play" }] : []),
     ...(report ? [{ id: "spotlight", title: "The week in the spotlight", short: "Spotlight" }] : []),
     ...(report ? [{ id: "top-scorers", title: "Top scorers by position", short: "Top scorers" }] : []),
-    ...(results.length > 0 ? [{ id: "results", title: "Results", short: "Results" }] : []),
+    ...(results === null || results.length > 0 ? [{ id: "results", title: "Results", short: "Results" }] : []),
   ];
 
   const canonical = `${SITE.url}${weekPath(week)}`;
@@ -323,7 +323,15 @@ export default async function SeasonWeekPage({
           </Panel>
         )}
 
-        {results.length > 0 && (
+        {results === null && (
+          <Panel id="results" className={SECTION} eyebrow="Around the NFL" title={`Week ${week} results`}>
+            <p className="text-sm leading-relaxed text-ink-muted">
+              The week {week} results could not be loaded. Reload the page to try again.
+            </p>
+          </Panel>
+        )}
+
+        {results !== null && results.length > 0 && (
           <Panel
             id="results"
             className={SECTION}
@@ -341,7 +349,7 @@ export default async function SeasonWeekPage({
           </Panel>
         )}
 
-        {!report && results.length === 0 && upcoming.length === 0 && (
+        {!report && results?.length === 0 && upcoming.length === 0 && (
           <Panel eyebrow="This week" title={`Nothing from week ${week} yet`}>
             <p className="text-sm leading-relaxed text-ink-muted">
               No game of this week has a box score or a schedule entry yet. Scores appear the morning after each game.

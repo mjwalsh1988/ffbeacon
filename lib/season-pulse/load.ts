@@ -354,7 +354,7 @@ async function readSeasonFinals(season: number, throughWeek: number): Promise<Fi
   return out;
 }
 
-export const loadSeasonFinalsCached = cached("season-pulse-finals", readSeasonFinals, {
+export const loadSeasonFinalsCached = cached("season-pulse-finals-v2", readSeasonFinals, {
   revalidate: CACHE_TTL.daily,
   tags: [CACHE_TAGS.playerStats],
 });

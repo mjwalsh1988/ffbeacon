@@ -139,6 +139,12 @@ export interface Bundle {
     dvp_notes: string[];
   };
   datasets: Record<string, BundleDataset>;
+  /** Present only when a dataset could not be built; such a bundle is not memoised. */
+  failed_datasets?: Array<"games" | "bench">;
+  /** Games of the week that were played and have no box score, as "AWY at HOM". */
+  unscored_games?: string[];
+  /** The week's games all kick off after the period closes. */
+  no_games_yet?: boolean;
   /**
    * The week's carded games (plan section 23): one entry per row of the
    * week_games dataset, with the ESPN game page to research the recap from and
@@ -166,4 +172,6 @@ export interface ValidationReport {
   errors: string[];
   warnings: string[];
   word_count: number;
+  /** Plain words for what the edition is missing. Approval needs a tick for these. */
+  missing_data?: string[];
 }

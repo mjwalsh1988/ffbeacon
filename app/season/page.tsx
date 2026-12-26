@@ -243,7 +243,7 @@ export default async function SeasonPulsePage({
     ...(hasBoard ? [{ id: "usage", title: "Usage leaders", short: "Usage" }] : []),
     ...(grid.length > 0 ? [{ id: "matchups", title: "Points allowed by position", short: "Matchups" }] : []),
     ...(upcoming.length > 0 ? [{ id: "upcoming", title: `Week ${context.currentWeek} games and weather`, short: "This week" }] : []),
-    ...(results.length > 0 ? [{ id: "results", title: `Week ${spotlightWeek} results`, short: "Results" }] : []),
+    ...(results === null || results.length > 0 ? [{ id: "results", title: `Week ${spotlightWeek} results`, short: "Results" }] : []),
     ...(hasBoard ? [{ id: "nfl-leaders", title: "Season stat leaders", short: "Stat leaders" }] : []),
     ...(records.length > 0 ? [{ id: "teams", title: "Team records", short: "Teams" }] : []),
     { id: "faq", title: "Questions, answered", short: "FAQ" },
@@ -495,7 +495,15 @@ export default async function SeasonPulsePage({
           </Panel>
         )}
 
-        {results.length > 0 && (
+        {results === null && (
+          <Panel id="results" className={SECTION} eyebrow="Around the NFL" title={`Week ${spotlightWeek} results`}>
+            <p className="text-sm leading-relaxed text-ink-muted">
+              The week {spotlightWeek} results could not be loaded. Reload the page to try again.
+            </p>
+          </Panel>
+        )}
+
+        {results !== null && results.length > 0 && (
           <Panel
             id="results"
             className={SECTION}

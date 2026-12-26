@@ -493,6 +493,63 @@ const NUMBER_WORDS: Record<string, number> = {
 
 const LAST_REGULAR_WEEK = 18;
 
+/*
+ * A NAMED WEEK IS READ NARROWLY: a false return week is worse than a missing
+ * one. It counts only when its sentence has one of the clearly positive forms
+ * below and no word of negation or doubt anywhere, before or after. Add to the
+ * forms with care; never try to work out what a negation applies to.
+ */
+
+/** "week 8", "wk 8", "the week 8", "sunday's week 8". */
+const THE_WEEK = "(?:(?:the|\\w+'s)\\s+)?(?:week|wk)\\s*(\\d{1,2})\\b";
+
+const RETURN_FORMS = [
+  `\\breturn(?:s|ing)?(?:\\s+to\\s+(?:play|action|the field|the lineup))?(?:\\s+(?:in|for|by|at|ahead of))?\\s+${THE_WEEK}`,
+  `\\bback(?:\\s+(?:in|for|by))?\\s+${THE_WEEK}`,
+  `\\b(?:expected|set|slated|scheduled|on track|cleared|due|targeting|aiming)\\s+to\\s+play(?:\\s+in)?\\s+${THE_WEEK}`,
+  `\\b(?:activated|debut|available)(?:\\s+(?:in|for|by|ahead of))?\\s+${THE_WEEK}`,
+  `\\b${THE_WEEK}\\s+(?:return|debut)\\b`,
+  `\\b(?:out|sidelined)\\s+until\\s+(?:at least\\s+)?${THE_WEEK}`,
+].map((form) => new RegExp(form));
+
+/** A week named on its own, which counts only while it is still ahead. */
+const BARE_WEEK = new RegExp(`^\\s*(?:(?:in|for|by|around|early|mid|late|expected)\\s+)*${THE_WEEK}\\s*[.!]?\\s*$`);
+
+/**
+ * "Out until week 8" names the return week, so that "out" is not counted as a
+ * negation. Any other word below in the sentence still rules the week out.
+ */
+const OUT_UNTIL = /\b(?:ruled\s+out|out|sidelined)(?=\s+until\b)/g;
+
+const NEGATION_OR_DOUBT =
+  /\b(?:not|no|nor|neither|never|none|cannot|can|without|out|rule|ruled|doubt\w*|unlikely|hardly|barely|questionable|question|uncertain|unclear|unsure|unknown|if|unless|whether|may|might|could|would|maybe|perhaps|possib\w*|potential\w*|hop(?:e|es|ed|ing|eful|efully)|chance\w*|miss\w*|sidelined|inactive|off|delay\w*|setback|fail\w*|unable|yet|tbd)\b|n't\b|\?/;
+
+/** Words that use "return" or "back" for something else. */
+const NOT_A_COMEBACK = /\b(?:kick|kickoff|punt|interception|fumble)[- ]return\w*|\b(?:his|her|the|a|lower|upper) back\b/g;
+
+/** Wording about playing again. Beside an unread week, no other figure is worked out. */
+const ABOUT_A_RETURN = /\b(?:return\w*|back|play\w*|debut\w*|activat\w*|available|ready|until)\b/;
+
+/** Time already missed ("has missed the last four games") is not time still to miss. */
+const TIME_GONE =
+  /\b(?:missed|the last|the past)\s+(?:(?:the\s+)?(?:last|past)\s+)?(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a|an|couple|several|few|multiple)\s+(?:of\s+)?(?:(?:straight|consecutive)\s+)?(?:weeks?|wks?|games?|months?|days?)\b/g;
+
+/** The week the player is clearly said to be back, or null. */
+function statedReturnWeek(text: string, currentWeek: number | null): number | null {
+  // "vs." does not end a sentence.
+  for (const sentence of text.replace(/\b(vs|st|jr|sr|dr)\./g, "$1").split(/(?<=[.!?])\s+/)) {
+    if (NEGATION_OR_DOUBT.test(sentence.replace(OUT_UNTIL, ""))) continue;
+    const stated = RETURN_FORMS.map((form) => sentence.match(form)).find((match) => match !== null);
+    const bare = stated ? null : sentence.match(BARE_WEEK);
+    const week = Number((stated ?? bare)?.[1]);
+    if (!(week >= 1 && week <= LAST_REGULAR_WEEK)) continue;
+    // A week already gone is history.
+    if (currentWeek !== null && (stated ? week < currentWeek : week <= currentWeek)) continue;
+    return week;
+  }
+  return null;
+}
+
 function numberToken(token: string): number | null {
   const n = Number(token);
   if (Number.isFinite(n)) return n;
@@ -515,7 +572,7 @@ function empty(cls: TimelineClass, noTimeline: boolean): ParsedTimeline {
  * Turn a Relay's stated timeline into an expected return week where the words
  * allow it. Deliberately literal: "4 to 6 weeks" reported in week 2 is a
  * return between weeks 6 and 8, and expected_return_week is the LATER bound.
- * "week 8" is week 8. "Season-ending" is season ending. "Day to day" reads as
+ * "Back in week 8" is week 8 (see the narrow reading above). "Season-ending" is season ending. "Day to day" reads as
  * back next week. Anything vaguer ("multiple weeks", "week to week",
  * "indefinitely") is classified but carries no week, and null text is
  * "no timeline given". A month is counted as four weeks, a game as a week and
@@ -523,7 +580,8 @@ function empty(cls: TimelineClass, noTimeline: boolean): ParsedTimeline {
  */
 export function parseReturnTimeline(text: string | null | undefined, currentWeek: number | null): ParsedTimeline {
   // Unicode dashes (hyphen through horizontal bar) become a plain hyphen, written as escapes so this file stays ASCII.
-  const raw = (text ?? "").trim().toLowerCase().replace(new RegExp("[\\u2010-\\u2015]", "g"), "-");
+  const raw = (text ?? "").trim().toLowerCase().replace(new RegExp("[\\u2010-\\u2015]", "g"), "-")
+    .replace(new RegExp("[\\u2018\\u2019]", "g"), "'");
   if (!raw) return empty("none", true);
 
   if (
@@ -533,6 +591,24 @@ export function parseReturnTimeline(text: string | null | undefined, currentWeek
   ) {
     return empty("season_ending", false);
   }
+  // A named week is the return week only when clearly said to be.
+  const words = raw.replace(NOT_A_COMEBACK, " ");
+  const back = statedReturnWeek(words, currentWeek);
+  if (back !== null) {
+    const away = currentWeek === null ? null : Math.max(0, back - currentWeek);
+    return {
+      timeline_class: "week",
+      weeks_min: away,
+      weeks_max: away,
+      earliest_return_week: back,
+      expected_return_week: back,
+      season_ending: false,
+      no_timeline: false,
+    };
+  }
+  // A week named beside talk of playing again, but not clearly: say nothing,
+  // and work nothing out from a length of time either.
+  if (/\b(?:week|wk)\s*\d/.test(words) && ABOUT_A_RETURN.test(words)) return empty("indefinite", false);
   if (/day[- ]to[- ]day/.test(raw)) {
     return {
       timeline_class: "day_to_day",
@@ -547,27 +623,13 @@ export function parseReturnTimeline(text: string | null | undefined, currentWeek
   if (/week[- ]to[- ]week/.test(raw)) return empty("week_to_week", false);
   if (/indefinite/.test(raw)) return empty("indefinite", false);
 
-  // "week 8", "wk 8", "in week 8", "until week 8", "return in week 8".
-  const weekMatch = raw.match(/\b(?:week|wk)\s*(\d{1,2})\b/);
-  if (weekMatch) {
-    const week = Number(weekMatch[1]);
-    if (week >= 1 && week <= LAST_REGULAR_WEEK) {
-      return {
-        timeline_class: "week",
-        weeks_min: currentWeek === null ? null : Math.max(0, week - currentWeek),
-        weeks_max: currentWeek === null ? null : Math.max(0, week - currentWeek),
-        earliest_return_week: week,
-        expected_return_week: week,
-        season_ending: false,
-        no_timeline: false,
-      };
-    }
-  }
+  // Named weeks are dealt with above, so only lengths of time are left to read.
+  const stated = words.replace(/\b(?:weeks?|wks?)\s*\d{1,2}\b/g, " ").replace(TIME_GONE, " ");
 
   // "4 to 6 weeks", "4-6 weeks", "four to six weeks", "2 or 3 games", "6 weeks",
   // "a few weeks", "2 months", "10 days".
   const numberPattern = "(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a|an|couple|several|few|multiple)";
-  const rangeMatch = raw.match(
+  const rangeMatch = stated.match(
     new RegExp(`\\b${numberPattern}(?:\\s*(?:-\\s*to\\s*-|-|to|or)\\s*${numberPattern})?\\s*(?:of\\s+)?(weeks?|wks?|games?|months?|days?)\\b`),
   );
   if (rangeMatch) {
@@ -679,7 +741,7 @@ export function buildInjuryTimelineDataset(
     rows,
     source_note: `Players the period's Relays report as out, on injured reserve, on PUP or doubtful, by their newest report. The expected return is the later end of the reported timeline, counted from ${
       currentWeek === null ? "the report (no week is worked out in the off-season)" : `week ${currentWeek}`
-    }; a player whose report gave no timeline is listed without one, and none is guessed.`,
+    }; a player whose report gave no return week is listed without one, and none is guessed.`,
     computed_at: computedAt,
   };
 }

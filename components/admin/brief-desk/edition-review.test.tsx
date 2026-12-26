@@ -31,11 +31,12 @@ const relay = (id: string) => ({
   sourcePostedAt: "2026-12-01T00:00:00Z",
 });
 
-const element = (ids: string[]) => (
+const element = (ids: string[], missing: string[] = []) => (
   <EditionReview
     editionId="e"
     status="in_review"
     slug="s"
+    articleTitle="The live title"
     draft={
       {
         title: "t",
@@ -52,7 +53,7 @@ const element = (ids: string[]) => (
       } as never
     }
     draftError={null}
-    validation={{ errors: [], warnings: [], word_count: 1 }}
+    validation={{ errors: [], warnings: [], word_count: 1, missing_data: missing }}
     researchLog={[]}
     relays={Object.fromEntries(ids.map((id) => [id, relay(id)]))}
     ticks={[]}
@@ -112,5 +113,40 @@ describe("approving an edition that cites a retracted Relay", () => {
     expect(container.querySelector("[role=status]")?.textContent).toBe(
       "Approved and published. The Discord post was not queued because Discord posting is off in Settings.",
     );
+  });
+});
+
+describe("approving an edition with data missing", () => {
+  it("names it at the button, needs the tick, and starts the title box from the live title", async () => {
+    approve.mockClear();
+    const container = fakeDocument.createElement("div");
+    fakeDocument.body.appendChild(container);
+    const root = createRoot(container as unknown as Element);
+    unmount = async () => {
+      await act(async () => root.unmount());
+      fakeDocument.body.removeChild(container);
+    };
+    await settle(() => root.render(element([], ["Game cards are missing: building the game data failed."])));
+
+    const form = () => container.querySelector("form[novalidate]") as FakeElement;
+    expect(form().textContent).toContain("Game cards are missing: building the game data failed.");
+    const submit = () => settle(() => void form().dispatchEvent(new FakeEvent("submit")));
+    const box = () => container.querySelector("input[required]") as unknown as FakeInput;
+    expect(box().getAttribute("aria-describedby")).toMatch(/-missing /);
+    await submit();
+    expect(container.querySelector("[role=alert]")?.textContent).toContain("missing data");
+    expect(approve).not.toHaveBeenCalled();
+
+    await settle(() => {
+      Object.getOwnPropertyDescriptor(FakeInput.prototype, "checked")!.set!.call(box(), true);
+      box().dispatchEvent(new FakeEvent("click", { button: 0 }));
+    });
+    await submit();
+    expect(approve).toHaveBeenCalledWith(
+      "e",
+      expect.objectContaining({ acknowledgedMissing: ["Game cards are missing: building the game data failed."] }),
+    );
+    expect(container.textContent).toContain("The live title");
+    expect((container.querySelector("textarea[maxlength]") as unknown as { value: string }).value).toBe("The live title");
   });
 });

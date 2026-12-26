@@ -54,8 +54,10 @@ const APPROVE_INPUT = z
     postToDiscord: z.boolean(),
     titleChoice: z.number().int().min(0).max(2).nullable(),
     acknowledgedRetracted: z.array(z.string().uuid()).max(300).optional(),
+    acknowledgedMissing: z.array(z.string().max(2000)).max(20).optional(),
   })
   .strict();
+const MISSING = z.array(z.string().max(2000)).max(20);
 const TICKS = z.array(z.string().max(1000)).max(1000);
 const EDITION_TEXT_EDIT = z
   .object({
@@ -99,7 +101,7 @@ function revalidateEdition(editionId: string) {
 
 export async function approveBriefEdition(
   editionId: string,
-  input: { postToDiscord: boolean; titleChoice: number | null; acknowledgedRetracted?: string[] },
+  input: { postToDiscord: boolean; titleChoice: number | null; acknowledgedRetracted?: string[]; acknowledgedMissing?: string[] },
 ): Promise<ActionResult> {
   const { userId } = await requireAdmin(`${BD}/editions/${editionId}`);
   const id = parse(ID, editionId);
@@ -109,17 +111,20 @@ export async function approveBriefEdition(
   const admin = createAdminClient();
   // The ticks recorded during review are the owner's record; carry them onto
   // the approved row rather than letting the approve overwrite them with null.
-  const { data: current } = await admin
+  const { data: current, error: notesError } = await admin
     .from("brief_editions")
     .select("review_notes")
     .eq("id", id.data)
     .maybeSingle();
+  // Approving on a failed read would write nothing over the owner's ticks.
+  if (notesError) return fail("Your review ticks could not be read. Nothing was published. Try again.");
   const res = await approveEdition(admin, {
     editionId: id.data,
     reviewedBy: userId,
     postToDiscord: args.data.postToDiscord,
     titleChoice: args.data.titleChoice,
     acknowledgedRetracted: args.data.acknowledgedRetracted,
+    acknowledgedMissing: args.data.acknowledgedMissing,
     notes: current?.review_notes ?? null,
   });
   if (!res.ok) return fail(res.error);
@@ -183,12 +188,14 @@ export async function saveEditionText(
  * Never posts to Discord and never emails: the week was announced when it
  * first went out.
  */
-export async function applyBriefBackfill(editionId: string): Promise<ActionResult> {
+export async function applyBriefBackfill(editionId: string, acknowledgedMissing: string[] = []): Promise<ActionResult> {
   const { userId } = await requireAdmin(`${BD}/editions/${editionId}`);
   const id = parse(ID, editionId);
   if (!id.ok) return fail(id.error);
+  const seen = parse(MISSING, acknowledgedMissing);
+  if (!seen.ok) return fail(seen.error);
   const admin = createAdminClient();
-  const res = await applyBackfill(admin, { editionId: id.data, reviewedBy: userId });
+  const res = await applyBackfill(admin, { editionId: id.data, reviewedBy: userId, acknowledgedMissing: seen.data });
   if (!res.ok) return fail(res.error);
   revalidatePath(`${BD}`);
   revalidatePath(`${BD}/editions`);

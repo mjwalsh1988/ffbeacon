@@ -548,6 +548,8 @@ export interface BriefReadyInput {
   title: string;
   wordCount: number;
   warningCount: number;
+  /** Plain words for what the edition is missing, if anything. */
+  missingData?: string[];
   /** "2026, week 2" or "off-season period through Jul 16, 2026". */
   periodLabel: string;
 }
@@ -566,6 +568,7 @@ export async function sendBriefReadyEmail(input: BriefReadyInput): Promise<void>
     { label: "Period", value: input.periodLabel },
     { label: "Words", value: input.wordCount.toLocaleString("en-US") },
     { label: "Validator warnings", value: String(warnings) },
+    ...(input.missingData?.length ? [{ label: "Missing data", value: input.missingData.join(" ") }] : []),
   ];
 
   const innerHtml = [
@@ -586,6 +589,7 @@ export async function sendBriefReadyEmail(input: BriefReadyInput): Promise<void>
     `Period: ${input.periodLabel}`,
     `Words: ${input.wordCount}`,
     `Validator warnings: ${warnings}`,
+    ...(input.missingData?.length ? [`Missing data: ${input.missingData.join(" ")}`] : []),
     "",
     "Nothing is published until you approve it.",
     "",

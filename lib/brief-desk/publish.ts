@@ -29,7 +29,9 @@ import { clearBriefArticleCache } from "@/lib/beacon-brief/article-cache";
 import { draftSchema } from "./draft-schema";
 import { enqueueQueueJob } from "@/lib/beacon-brief/queue";
 import { citedRelayIds } from "./cited-relays";
+import { writeEditionPair } from "./edition-pair";
 import { openRetractedCorrections, type RetractedRelay } from "./corrections";
+import { unacknowledgedMissing } from "./missing-data";
 import { loadBriefDeskSettings } from "./settings";
 import { textProblemsIn } from "./validate-draft";
 import type { Draft } from "./types";
@@ -64,7 +66,7 @@ export function assembleContentMd(draft: Draft): string {
 async function loadEdition(admin: Admin, editionId: string) {
   const { data } = await admin
     .from("brief_editions")
-    .select("id, article_id, draft_payload, title_choice, season, week, relay_ids")
+    .select("id, article_id, draft_payload, title_choice, season, week, relay_ids, validation_report")
     .eq("id", editionId)
     .maybeSingle();
   if (!data) return null;
@@ -122,6 +124,8 @@ export async function approveEdition(
     notes?: string | null;
     /** Retracted Relays the owner saw on the review page and approved anyway. */
     acknowledgedRetracted?: string[];
+    /** The missing data the owner saw beside the button and approved anyway. */
+    acknowledgedMissing?: string[];
   },
 ): Promise<PublishResult> {
   const loaded = await loadEdition(admin, input.editionId);
@@ -163,6 +167,9 @@ export async function approveEdition(
     if (takenArticle) return { ok: false, error: `The slug ${slug} is already taken by another article.` };
     if (takenRelay) return { ok: false, error: `The slug ${slug} is already taken by a Relay.` };
   }
+
+  const missingError = unacknowledgedMissing(edition.validation_report, input.acknowledgedMissing);
+  if (missingError) return { ok: false, error: missingError };
 
   // Both reads come before the first write, so a failure publishes nothing.
   const relayIds = citedRelayIds(draft);
@@ -219,14 +226,21 @@ export async function approveEdition(
     .from("brief_editions")
     .update({
       title_choice: input.titleChoice,
+      // The stored draft takes the picked title too, so a later text edit does
+      // not bring the old one back.
+      ...(draft.title_options?.length
+        ? { draft_payload: { ...(edition.draft_payload as object), title, slug } as unknown as JsonColumn }
+        : {}),
       reviewed_by: input.reviewedBy,
       reviewed_at: now,
       review_notes: input.notes?.trim() || null,
     })
     .eq("id", edition.id);
-  if (editionErr) await fail("the brief_editions review stamp", editionErr.message);
-
   const warnings: string[] = [];
+  if (editionErr) {
+    await fail("the brief_editions review stamp", editionErr.message);
+    warnings.push("The reviewer stamp, your notes and the picked title were not saved to the edition record.");
+  }
   if (relayIds.length > 0) {
     const { error: relayErr } = await admin
       .from("relays")
@@ -358,7 +372,7 @@ export interface EditionTextEdit {
 
 /**
  * Edit an edition's words. The draft payload is the source object, so the
- * edit lands there first and content_md is re-assembled from it; a revision
+ * edit lands there first (./edition-pair.ts) and content_md is re-assembled from it; a revision
  * snapshot records the change. Published editions are re-submitted to IndexNow.
  */
 export async function updateEditionText(
@@ -371,7 +385,16 @@ export async function updateEditionText(
   if (!parsed.success) return { ok: false, error: "The stored draft no longer parses." };
   const draft = parsed.data;
   const e = input.edit;
-  if (typeof e.title === "string" && e.title.trim()) draft.title = e.title.trim();
+  // The article's title is written only when this edit changed it. An edition
+  // approved before the picked title was stored still holds the old one in its
+  // draft, so the live title is copied over it.
+  const newTitle = typeof e.title === "string" && e.title.trim() ? e.title.trim() : null;
+  const liveTitle = loaded.article.title;
+  if (newTitle) {
+    draft.title = newTitle;
+  } else if (textProblemsIn(liveTitle, "title").length === 0 && draftSchema.safeParse({ ...draft, title: liveTitle }).success) {
+    draft.title = liveTitle;
+  }
   if (typeof e.meta_description === "string" && e.meta_description.trim()) draft.meta_description = e.meta_description.trim();
   if (typeof e.tl_dr === "string" && e.tl_dr.trim()) draft.tl_dr = e.tl_dr.trim();
   for (const s of draft.sections) {
@@ -423,14 +446,21 @@ export async function updateEditionText(
 
   const now = new Date().toISOString();
   const contentMd = assembleContentMd(draft);
-  const { error } = await admin
-    .from("articles")
-    .update({ title: draft.title, meta_description: draft.meta_description, tl_dr: draft.tl_dr, content_md: contentMd, last_updated: now })
-    .eq("id", loaded.article.id);
-  if (error) return { ok: false, error: error.message };
-  clearBriefArticleCache();
-  await admin.from("brief_editions").update({ draft_payload: draft as unknown as JsonColumn }).eq("id", loaded.edition.id);
-  await snapshotRevision(admin, loaded.article.id, draft.title, contentMd, "Owner edit from the review page");
+  const saved = await writeEditionPair(admin, {
+    editionId: loaded.edition.id,
+    edition: { draft_payload: draft as unknown as JsonColumn },
+    previousEdition: { draft_payload: loaded.edition.draft_payload },
+    articleId: loaded.article.id,
+    article: {
+      ...(newTitle ? { title: newTitle } : {}),
+      meta_description: draft.meta_description,
+      tl_dr: draft.tl_dr,
+      content_md: contentMd,
+      last_updated: now,
+    },
+  });
+  if (!saved.ok) return saved;
+  await snapshotRevision(admin, loaded.article.id, newTitle ?? liveTitle, contentMd, "Owner edit from the review page");
   if (loaded.article.status === "published") {
     after(() => submitIndexNow([`/brief/${loaded.article.slug}`]));
   }

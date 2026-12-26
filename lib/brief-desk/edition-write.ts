@@ -26,10 +26,12 @@ export async function buildValidationContext(
   opts?: { ownSlug?: string },
 ): Promise<ValidationContext> {
   const candidates = [draft.slug, ...(draft.title_options ?? []).map((o) => o.slug)];
-  const [{ data: articles }, { data: relays }] = await Promise.all([
+  const [{ data: articles, error: articlesError }, { data: relays, error: relaysError }] = await Promise.all([
     admin.from("articles").select("slug").in("slug", candidates),
     admin.from("relays").select("slug").in("slug", candidates),
   ]);
+  const slugError = articlesError ?? relaysError;
+  if (slugError) throw new Error(`brief desk taken slugs: read failed: ${slugError.message}`);
   const existingSlugs = new Set<string>([...(articles ?? []).map((a) => a.slug), ...(relays ?? []).map((r) => r.slug)]);
   if (opts?.ownSlug) existingSlugs.delete(opts.ownSlug);
   const datasets: ValidationContext["datasets"] = {};
@@ -45,6 +47,9 @@ export async function buildValidationContext(
     },
     relays: bundle.relays.map((r) => ({ id: r.id, relevance_tier: r.relevance_tier, headline: r.headline })),
     datasets,
+    failedDatasets: bundle.failed_datasets ?? [],
+    unscoredGames: bundle.unscored_games ?? [],
+    noGamesYet: bundle.no_games_yet === true,
     // The Relays' players plus the waiver targets. action_list is fed by the
     // waiver_targets dataset, and its cards render from the players table by
     // id, so refusing a card for the very player the dataset recommends (a

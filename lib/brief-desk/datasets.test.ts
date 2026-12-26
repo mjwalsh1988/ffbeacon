@@ -245,7 +245,106 @@ describe("parseReturnTimeline", () => {
   });
 
   it("reads a named week", () => {
-    expect(parseReturnTimeline("could return in Week 8", 3)).toMatchObject({ timeline_class: "week", expected_return_week: 8, earliest_return_week: 8 });
+    expect(parseReturnTimeline("expected to return in Week 8", 3)).toMatchObject({ timeline_class: "week", expected_return_week: 8, earliest_return_week: 8 });
+  });
+
+  it("says nothing about a return for wording that denies, doubts or only mentions a week", () => {
+    for (const text of [
+      "out for week 14",
+      "will miss week 14",
+      "ruled out for Week 14",
+      "sidelined in wk 14",
+      "won't play in week 14",
+      "out through week 14",
+      "will miss weeks 14 and 15",
+      "injured in the season opener and didn't play in Week 2",
+      "Since Week 6",
+      "after Week 12 vs Packers",
+      "ruled out of Week 14",
+      "out at least through week 14",
+      "out through at least week 14",
+      "not expected to play in week 14",
+      "did not play in week 14",
+      "won\u2019t play in week 14",
+      "out weeks 14, 15 and 16",
+      "injured in Week 5",
+      "hurt his back in week 5",
+      "will miss week 14, back in week 15",
+      "ruled out week 14 and expected to return in week 15",
+      "will miss the next game, back in week 15",
+      "won't return in week 14",
+      "not expected to return in week 15",
+      "isn't expected to play in week 15",
+      "unlikely to play in week 15",
+      "won't suit up in week 15",
+      "will not be available for week 15",
+      "ruled out for Sunday's Week 15 game",
+      "doubtful for week 15",
+      "a week 15 return is unlikely",
+      "not expected to practice and play in week 15",
+      "injured on a kick return in week 14",
+      "will not return until week 16",
+      "Week 16 return ruled out",
+      "hardly expected to play in Week 16",
+      "questionable to return in Week 16",
+      "no earlier than Week 17",
+      "not ruled out for a Week 17 return",
+      "expected to miss Week 15 but should be ready for Week 16",
+      "hopes to play Week 17 against Dallas",
+      "out 2 weeks, could return in Week 17",
+      "no chance to return in Week 16",
+      "return in Week 16 is in doubt",
+      "will be held out of Week 16",
+      "could miss Week 16",
+      "has not been cleared to return for Week 16",
+      "back injury will keep him out in Week 16",
+      "left Week 15 with a back injury",
+      "his return in Week 16 looks doubtful",
+      "returned to practice in Week 15",
+      "will return in Week 16 if the swelling goes down",
+      "Week 16 return is off the table",
+      "day-to-day, but a Week 16 return is uncertain",
+      "may be back in Week 16",
+      "was back in Week 9 before this injury",
+    ]) {
+      const out = parseReturnTimeline(text, 14);
+      expect({ text, back: out.expected_return_week, earliest: out.earliest_return_week }).toEqual({ text, back: null, earliest: null });
+    }
+  });
+
+  it("reads a return week from clearly positive wording", () => {
+    const cases: Array<[string, number]> = [
+      ["out until week 16", 16],
+      ["ruled out until week 16", 16],
+      ["return in week 16", 16],
+      ["Week 16", 16],
+      ["could not say more. Back in Week 16.", 16],
+      ["on track to return for Week 17", 17],
+      ["will be activated ahead of Week 17", 17],
+      ["aiming to be back by Week 16", 16],
+      ["sidelined until at least Week 17", 17],
+      ["cleared to play in Week 16", 16],
+      ["targeting a week 16 return", 16],
+      ["expected back in Week 16", 16],
+      ["set to return to action in Week 17", 17],
+      ["should return in Week 16 vs. the Jets", 16],
+      ["will be available for Week 15", 15],
+      ["slated to play in Week 16", 16],
+    ];
+    for (const [text, week] of cases) {
+      expect({ text, back: parseReturnTimeline(text, 14).expected_return_week }).toEqual({ text, back: week });
+    }
+    expect(parseReturnTimeline("Week 2", 1).expected_return_week).toBe(2);
+    expect(parseReturnTimeline("expected to play in week 2", 1).expected_return_week).toBe(2);
+    expect(parseReturnTimeline("returns week 2", 2).expected_return_week).toBe(2);
+    expect(parseReturnTimeline("back in week 5", 5).expected_return_week).toBe(5);
+  });
+
+  it("still reads a length of time beside a missed week, and not time already missed", () => {
+    expect(parseReturnTimeline("out for week 6, expected to miss 2 to 3 weeks", 6)).toMatchObject({ timeline_class: "weeks", expected_return_week: 9 });
+    for (const text of ["missed 3 games since week 11", "has missed the last four games"]) {
+      expect(parseReturnTimeline(text, 14).expected_return_week).toBeNull();
+    }
   });
 
   it("reads season-ending phrases", () => {

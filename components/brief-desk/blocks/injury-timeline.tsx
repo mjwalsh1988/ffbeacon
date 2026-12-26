@@ -86,7 +86,7 @@ function NoTimelineGrid({ id, rows }: { id: string; rows: TimelineRow[] }) {
   ].filter((g) => g.rows.length > 0);
   return (
     <div className="mt-4 border-t border-line-soft pt-4">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">{`No timeline given, ${rows.length} ${rows.length === 1 ? "player" : "players"}`}</h4>
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">{`No return week given, ${rows.length} ${rows.length === 1 ? "player" : "players"}`}</h4>
       {groups.map((g) => (
         <div key={g.key} className="mt-3">
           <p id={`block-${id}-${g.key}`} className="text-xs font-semibold uppercase tracking-wide text-accent">
@@ -196,7 +196,7 @@ export function InjuryTimelineBlock({
       `${dated.length} ${dated.length === 1 ? "player has" : "players have"} an expected return between week ${soonest.returnWeek} (${soonest.name}) and week ${latest.returnWeek} (${latest.name}).`,
     );
   }
-  if (undated.length > 0) summaryParts.push(`${undated.length} ${undated.length === 1 ? "report gave" : "reports gave"} no timeline.`);
+  if (undated.length > 0) summaryParts.push(`${undated.length} ${undated.length === 1 ? "report gave" : "reports gave"} no return week.`);
   if (rows.length === 0) summaryParts.push("No injuries with a timeline were reported this period.");
 
   return (

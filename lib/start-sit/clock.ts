@@ -22,6 +22,7 @@ import {
   REGULAR_SEASON_WEEKS,
   liveWeekFromKickoffs,
   loadLastKickoffByWeek,
+  readLastKickoffByWeek,
 } from "@/lib/nfl-week";
 import { getNflState } from "@/lib/sleeper";
 
@@ -56,6 +57,7 @@ export type SeasonClock = {
 async function resolveSeasonClockUncached(
   supabase: AnySupabase,
   nowMs: number = Date.now(),
+  strict = false,
 ): Promise<SeasonClock> {
   const db = supabase as SupabaseClient<Database>;
 
@@ -67,7 +69,7 @@ async function resolveSeasonClockUncached(
   // answer through twice the rows, and reading the resolved source would make
   // "what season is it" depend on a switch that is about how a number is
   // computed rather than about which weeks exist.
-  const { data: projSeason } = await db
+  const { data: projSeason, error: projError } = await db
     .from("player_weekly_projections")
     .select("season")
     .eq("season_type", "regular")
@@ -75,6 +77,7 @@ async function resolveSeasonClockUncached(
     .order("season", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (strict && projError) throw new Error(`season clock: projected season read failed: ${projError.message}`);
 
   const season = projSeason ? Number(projSeason.season) : null;
 
@@ -91,10 +94,11 @@ async function resolveSeasonClockUncached(
 
   if (season == null) return { season: null, currentWeek: 1, gradedSeason };
 
-  const calendarWeek = liveWeekFromKickoffs(await loadLastKickoffByWeek(db, season), nowMs);
+  const kickoffs = strict ? readLastKickoffByWeek : loadLastKickoffByWeek;
+  const calendarWeek = liveWeekFromKickoffs(await kickoffs(db, season), nowMs);
   if (calendarWeek !== null) return { season, currentWeek: calendarWeek, gradedSeason };
 
-  return { season, currentWeek: await sleeperWeekFallback(season), gradedSeason };
+  return { season, currentWeek: await sleeperWeekFallback(season, strict), gradedSeason };
 }
 
 /**
@@ -102,8 +106,9 @@ async function resolveSeasonClockUncached(
  * the same Monday-night boundary. Never the played-games rule: that is the
  * rule that flipped the site on Thursday nights.
  */
-async function sleeperWeekFallback(season: number): Promise<number> {
+async function sleeperWeekFallback(season: number, strict: boolean): Promise<number> {
   const state = await getNflState();
+  if (!state && strict) throw new Error("season clock: the NFL week could not be read");
   if (!state) return 1;
   const stateSeason = Number(state.season);
   if (Number.isFinite(stateSeason) && stateSeason !== season) {
@@ -123,3 +128,11 @@ async function sleeperWeekFallback(season: number): Promise<number> {
  * cache keys on the client instance, which createAdminClient already caches).
  */
 export const resolveSeasonClock = cache(resolveSeasonClockUncached);
+
+/**
+ * The same clock, throwing when a read behind the week fails. For a page that
+ * answers 404 for a week not reached: a failure must never look like that.
+ */
+export const resolveSeasonClockStrict = cache((supabase: AnySupabase) =>
+  resolveSeasonClockUncached(supabase, Date.now(), true),
+);

@@ -45,6 +45,18 @@ describe("deriveWeekResults", () => {
     expect(r.size).toBe(0);
   });
 
+  it("counts a shutout, where the feed leaves points allowed out (week 14, 2026)", () => {
+    const r = deriveWeekResults([line("IND", "PHI", { gp: 1, pts_allow_0: 1 }), line("PHI", "IND", { gp: 1, pts_allow: 27 })]);
+    expect(r.get("IND")).toMatchObject({ points_for: 27, points_against: 0, outcome: "W" });
+    expect(r.get("PHI")).toMatchObject({ points_for: 0, points_against: 27, outcome: "L" });
+  });
+
+  it("has no result for a game not yet played or a team on a bye", () => {
+    expect(deriveWeekResults([line("KC", "DEN", {}), line("DEN", "KC", {})]).size).toBe(0);
+    expect(deriveWeekResults([line("KC", "DEN", { gp: 1 }), line("DEN", "KC", { gp: 1 })]).size).toBe(0);
+    expect(deriveWeekResults([{ team: "SEA", opponent: null, game_date: null, stats: {} }]).size).toBe(0);
+  });
+
   it("calls an equal score a tie", () => {
     const r = deriveWeekResults([line("GB", "NYJ", { pts_allow: 17 }), line("NYJ", "GB", { pts_allow: 17 })]);
     expect(r.get("GB")?.outcome).toBe("T");

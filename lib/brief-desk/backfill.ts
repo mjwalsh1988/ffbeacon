@@ -25,7 +25,6 @@
  */
 
 import { revalidateTag } from "next/cache";
-import { clearBriefArticleCache } from "@/lib/beacon-brief/article-cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
@@ -34,6 +33,8 @@ import { buildBundle } from "./bundle";
 import { citedRelayIds } from "./cited-relays";
 import { openRetractedCorrections } from "./corrections";
 import { draftSchema } from "./draft-schema";
+import { writeEditionPair } from "./edition-pair";
+import { unacknowledgedMissing } from "./missing-data";
 import { buildValidationContext, editionArticleMetadata } from "./edition-write";
 import { assembleContentMd } from "./publish";
 import type { Bundle, Draft } from "./types";
@@ -153,7 +154,7 @@ export async function storeBackfillDraft(
       draft_model: draft.run.model ?? null,
       draft_payload: draft as unknown as JsonColumn,
       research_log: draft.research_log as unknown as JsonColumn,
-      validation_report: { errors: report.errors, warnings: report.warnings, word_count: report.word_count } as unknown as JsonColumn,
+      validation_report: { errors: report.errors, warnings: report.warnings, word_count: report.word_count, missing_data: report.missing_data ?? [] } as unknown as JsonColumn,
     })
     .select("id")
     .single();
@@ -182,7 +183,7 @@ export function backfillTargetOf(article: { status: string; metadata: unknown })
  */
 export async function applyBackfill(
   admin: Admin,
-  input: { editionId: string; reviewedBy: string },
+  input: { editionId: string; reviewedBy: string; acknowledgedMissing?: string[] },
 ): Promise<BackfillResult<{ slug: string }>> {
   // ONLY FROM A PRODUCTION BUILD. A dev server can point at the production
   // database, and the code deployed before the game-by-game edition cannot
@@ -228,6 +229,9 @@ export async function applyBackfill(
   if (targetEdition.season !== redo.season || targetEdition.week !== redo.week) {
     return { ok: false, error: "This redo is for a different week than the live edition it names." };
   }
+
+  const missingError = unacknowledgedMissing(redo.validation_report, input.acknowledgedMissing);
+  if (missingError) return { ok: false, error: missingError };
 
   const parsed = draftSchema.safeParse(redo.draft_payload);
   if (!parsed.success) return { ok: false, error: "The stored redo no longer parses." };
@@ -280,12 +284,9 @@ export async function applyBackfill(
   metadata.pre_backfill_payload = liveMeta.pre_backfill_payload ?? { replaced_at: now, draft_payload: targetEdition.draft_payload };
   const contentMd = assembleContentMd(draft);
 
-  // The edition row first: the page renders from its payload. If the article
-  // update then fails, the edition row is put back, so the live page never
-  // pairs one version's payload with the other's text.
-  const { error: editionError } = await admin
-    .from("brief_editions")
-    .update({
+  const written = await writeEditionPair(admin, {
+    editionId: targetEdition.id,
+    edition: {
       draft_payload: draft as unknown as JsonColumn,
       research_log: redo.research_log,
       validation_report: redo.validation_report,
@@ -293,44 +294,30 @@ export async function applyBackfill(
       relay_count: redo.relay_count,
       reviewed_by: input.reviewedBy,
       reviewed_at: now,
-    })
-    .eq("id", targetEdition.id);
-  if (editionError) {
-    await release();
-    return { ok: false, error: editionError.message };
-  }
-  // The live edition row has changed, so clear even if the article update below
-  // fails and the row is put back.
-  clearBriefArticleCache();
-
-  const { data: updated, error: articleError } = await admin
-    .from("articles")
-    .update({
+    },
+    previousEdition: {
+      draft_payload: targetEdition.draft_payload,
+      research_log: targetEdition.research_log,
+      validation_report: targetEdition.validation_report,
+      relay_ids: targetEdition.relay_ids,
+      relay_count: targetEdition.relay_count,
+      reviewed_by: targetEdition.reviewed_by,
+      reviewed_at: targetEdition.reviewed_at,
+    },
+    articleId: target.id,
+    article: {
       title: draft.title,
       meta_description: draft.meta_description,
       tl_dr: draft.tl_dr,
       content_md: contentMd,
       metadata: metadata as JsonColumn,
       last_updated: now,
-    })
-    .eq("id", target.id)
-    .eq("status", "published")
-    .select("id");
-  if (articleError || !updated || updated.length !== 1) {
-    await admin
-      .from("brief_editions")
-      .update({
-        draft_payload: targetEdition.draft_payload,
-        research_log: targetEdition.research_log,
-        validation_report: targetEdition.validation_report,
-        relay_ids: targetEdition.relay_ids,
-        relay_count: targetEdition.relay_count,
-        reviewed_by: targetEdition.reviewed_by,
-        reviewed_at: targetEdition.reviewed_at,
-      })
-      .eq("id", targetEdition.id);
+    },
+    articleStatus: "published",
+  });
+  if (!written.ok) {
     await release();
-    return { ok: false, error: articleError?.message ?? "The live edition changed while applying; nothing was replaced." };
+    return written;
   }
 
   await admin.from("article_revisions").insert({

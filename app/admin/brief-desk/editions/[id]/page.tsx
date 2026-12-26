@@ -11,6 +11,7 @@ import {
   type ResearchRow,
 } from "@/components/admin/brief-desk/edition-review";
 import { citedRelayIds } from "@/lib/brief-desk/cited-relays";
+import { missingDataOf } from "@/lib/brief-desk/missing-data";
 import { draftSchema, researchLogEntrySchema } from "@/lib/brief-desk/draft-schema";
 import { loadBriefDeskSettings } from "@/lib/brief-desk/settings";
 import { backfillTargetOf } from "@/lib/brief-desk/backfill";
@@ -29,6 +30,7 @@ function parseReport(value: unknown): ValidationReport {
     errors: strings(r.errors),
     warnings: strings(r.warnings),
     word_count: typeof r.word_count === "number" ? r.word_count : 0,
+    missing_data: missingDataOf(value),
   };
 }
 
@@ -42,16 +44,18 @@ export default async function BriefDeskEditionReviewPage({
   if (!z.string().uuid().safeParse(id).success) notFound();
   const admin = createAdminClient();
 
-  const { data: edition } = await admin
+  const { data: edition, error: editionError } = await admin
     .from("brief_editions")
     .select(
       "id, article_id, season, week, cadence, period_start, period_end, relay_ids, research_log, validation_report, review_notes, reviewed_by, reviewed_at, draft_payload, draft_source, draft_model, created_at",
     )
     .eq("id", id)
     .maybeSingle();
+  // A failed read throws to the error page; "not found" is for no such edition.
+  if (editionError) throw new Error(`brief desk edition: read failed: ${editionError.message}`);
   if (!edition) notFound();
 
-  const [{ data: article }, settings] = await Promise.all([
+  const [{ data: article, error: articleError }, settings] = await Promise.all([
     admin
       .from("articles")
       .select("id, title, slug, status, meta_description, tl_dr, metadata")
@@ -59,13 +63,15 @@ export default async function BriefDeskEditionReviewPage({
       .maybeSingle(),
     loadBriefDeskSettings(admin),
   ]);
+  if (articleError) throw new Error(`brief desk edition article: read failed: ${articleError.message}`);
   if (!article) notFound();
 
   // A backfill redo names the live edition it will replace.
   const backfillTargetId = backfillTargetOf(article);
   let backfillOf: { slug: string } | null = null;
   if (backfillTargetId) {
-    const { data: target } = await admin.from("articles").select("slug").eq("id", backfillTargetId).maybeSingle();
+    const { data: target, error } = await admin.from("articles").select("slug").eq("id", backfillTargetId).maybeSingle();
+    if (error) throw new Error(`brief desk backfill target: read failed: ${error.message}`);
     backfillOf = target ? { slug: target.slug } : null;
   }
 
@@ -88,10 +94,12 @@ export default async function BriefDeskEditionReviewPage({
   ];
   const relays: Record<string, CitedRelay> = {};
   if (citedIds.length > 0) {
-    const { data: rows } = await admin
+    const { data: rows, error } = await admin
       .from("relays")
       .select("id, slug, headline, kind, facts, timeline, status, source_handle, source_posted_at")
       .in("id", citedIds.slice(0, 300));
+    // Without them the retracted notice would silently be missing.
+    if (error) throw new Error(`brief desk cited Relays: read failed: ${error.message}`);
     for (const r of rows ?? []) {
       relays[r.id] = {
         id: r.id,
@@ -129,6 +137,7 @@ export default async function BriefDeskEditionReviewPage({
         editionId={edition.id}
         status={article.status}
         slug={article.slug}
+        articleTitle={article.title}
         draft={draft}
         draftError={draftError}
         validation={parseReport(edition.validation_report)}

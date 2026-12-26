@@ -31,7 +31,7 @@ import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { SLEEPER_SOURCE } from "@/lib/projections/source";
-import { describeSource, getActiveFormats, getAvailableSources, resolveSourceForFormat } from "@/lib/source";
+import { describeSource, getActiveFormatsStrict, getAvailableSourcesStrict, resolveSourceForFormat } from "@/lib/source";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { NFL_ODDS_SOURCE_SLUG } from "@/lib/sync-nfl-odds";
 import { eventIdFromMetadata } from "@/lib/sync-nfl-game-lines";
@@ -81,7 +81,7 @@ function num(v: unknown): number | null {
 export async function loadGameLines(admin: Admin, season: number, seasonType: string, week: number): Promise<GameLineInput[]> {
   // Playoff lines are stored by round (lib/nfl-playoff-weeks.ts).
   const lineWeek = storedWeek(seasonType, week);
-  const [{ data: settled }, { data: odds }] = await Promise.all([
+  const [{ data: settled, error: settledError }, { data: odds, error: oddsError }] = await Promise.all([
     admin
       .from("nfl_game_lines")
       .select(
@@ -99,6 +99,8 @@ export async function loadGameLines(admin: Admin, season: number, seasonType: st
       .eq("season_type", seasonType)
       .eq("week", lineWeek),
   ]);
+  const lineError = settledError ?? oddsError;
+  if (lineError) throw new Error(`brief desk game lines: read failed: ${lineError.message}`);
   const out: GameLineInput[] = (settled ?? []).map((r) => ({
     espn_event_id: r.espn_event_id,
     home_team: r.home_team,
@@ -169,10 +171,11 @@ type PlayerRow = {
 async function loadPlayerRows(admin: Admin, ids: string[]): Promise<Map<string, PlayerRow>> {
   const out = new Map<string, PlayerRow>();
   for (const batch of chunk([...new Set(ids)], ID_BATCH)) {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("players")
       .select("id, slug, full_name, first_name, last_name, position, team, external_ids")
       .in("id", batch);
+    if (error) throw new Error(`brief desk game players: read failed: ${error.message}`);
     for (const p of data ?? []) out.set(p.id, p as PlayerRow);
   }
   return out;
@@ -196,7 +199,7 @@ async function loadValueMoves(
   periodStart: string,
   periodEnd: string,
 ): Promise<{ moves: Map<string, Record<string, ValueMove>>; formats: EditionFormatRef[] }> {
-  const [formats, registry] = await Promise.all([getActiveFormats(admin), getAvailableSources(admin)]);
+  const [formats, registry] = await Promise.all([getActiveFormatsStrict(admin), getAvailableSourcesStrict(admin)]);
   const moves = new Map<string, Record<string, ValueMove>>();
   const refs: EditionFormatRef[] = [];
   // A week of slack before the start finds the last value on or before it even
@@ -307,6 +310,12 @@ export interface GameDatasetsResult {
   datasets: Record<string, BundleDataset>;
   index: GameIndexEntry[];
   projectionSource: string;
+  /** Games played before the period closed that have no box score. */
+  unscoredGames: string[];
+  /** The week's games all kick off after the period closes, so none is missing. */
+  noGamesYet?: boolean;
+  /** The bench read failed, so the awards carry no bench figures. */
+  benchFailed?: string;
 }
 
 /**
@@ -324,7 +333,22 @@ export async function loadGameDatasets(admin: Admin, input: GameDatasetsInput): 
     (teamRows.data ?? []).map((t) => [t.abbreviation, { abbreviation: t.abbreviation, name: t.name, primary_color: t.primary_color }]),
   );
   const weekGames = buildWeekGamesDataset({ season, week, lines: gameLines, results: input.results, teams, computedAt });
-  if (weekGames.rows.length === 0) return { datasets: {}, index: [], projectionSource: SLEEPER_SOURCE };
+  if (teamRows.error) throw new Error(`brief desk game teams: read failed: ${teamRows.error.message}`);
+  // Only games that are on the schedule and have kicked off: a bye team has no
+  // game and a playoff week has few.
+  const closedAt = new Date(input.periodEnd).getTime();
+  const unscoredGames = gameLines
+    .filter((g) => {
+      const home = input.results.get(g.home_team.toUpperCase());
+      const away = input.results.get(g.away_team.toUpperCase());
+      const played = g.kickoff_at !== null && new Date(g.kickoff_at).getTime() < closedAt;
+      return played && (!home || !away || home.opponent !== g.away_team.toUpperCase());
+    })
+    .map((g) => `${g.away_team.toUpperCase()} at ${g.home_team.toUpperCase()}`);
+  const noGamesYet = gameLines.length > 0 && gameLines.every((g) => g.kickoff_at !== null && new Date(g.kickoff_at).getTime() >= closedAt);
+  if (weekGames.rows.length === 0) {
+    return { datasets: {}, index: [], projectionSource: SLEEPER_SOURCE, unscoredGames, ...(noGamesYet ? { noGamesYet } : {}) };
+  }
 
   const gameByTeam = new Map<string, string>();
   for (const g of weekGames.rows) {
@@ -410,7 +434,9 @@ export async function loadGameDatasets(admin: Admin, input: GameDatasetsInput): 
   }
   const actualBy = new Map<string, number>();
   for (const s of seasonStats) {
-    if ((s.gp ?? 0) > 0 && s.pts_ppr !== null) actualBy.set(`${s.player_id}:${siteWeek(seasonType, s.week)}`, Number(s.pts_ppr));
+    // A played game with no points stores null, which means zero. Candidates
+    // are offense only (CARD_POSITIONS), so no defender is scored from this.
+    if ((s.gp ?? 0) > 0) actualBy.set(`${s.player_id}:${siteWeek(seasonType, s.week)}`, Number(s.pts_ppr ?? 0));
   }
   const season_: SeasonGradeInput[] = [];
   const weekRows: Array<{ position: string; projected: number; actual: number }> = [];
@@ -437,7 +463,15 @@ export async function loadGameDatasets(admin: Admin, input: GameDatasetsInput): 
   }
   const projectionReport = buildProjectionReportDataset({ week, weekRows, season: season_, projectionDisplay, computedAt });
 
-  const bench = aggregateBenchWeek(await loadBenchWeek(admin, season, week));
+  // Its own catch: a failed or slow bench read costs the bench figure only,
+  // never the cards. The caller records it (./bundle.ts).
+  let bench: ReturnType<typeof aggregateBenchWeek> | null = null;
+  let benchFailed: string | undefined;
+  try {
+    bench = aggregateBenchWeek(await loadBenchWeek(admin, season, week));
+  } catch (err) {
+    benchFailed = err instanceof Error ? err.message : String(err);
+  }
   const dynasty = formats[0] ?? null;
   const awards = buildWeekAwardsDataset({
     week,
@@ -469,5 +503,7 @@ export async function loadGameDatasets(admin: Admin, input: GameDatasetsInput): 
     },
     index,
     projectionSource: projections.source,
+    unscoredGames,
+    ...(benchFailed ? { benchFailed } : {}),
   };
 }

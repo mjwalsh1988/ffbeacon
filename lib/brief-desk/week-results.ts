@@ -22,8 +22,8 @@
  * 2 safety (Las Vegas) and the week 3 interception returns (Washington and
  * Denver).
  *
- * A game with only one line, or a line with no pts_allow, is left out rather
- * than guessed, and the desk is told to confirm scores against a page it
+ * A game with only one line, or with a line that has neither pts_allow nor
+ * the shutout flag, is left out rather than guessed, and the desk is told to confirm scores against a page it
  * fetches either way.
  */
 
@@ -53,6 +53,14 @@ function returnPoints(stats: Record<string, unknown>): number {
   return 6 * stat(stats, "def_td") + 2 * stat(stats, "safe");
 }
 
+/**
+ * The feed leaves pts_allow out of a shutout and sends pts_allow_0 instead.
+ * With neither figure the line says nothing, whatever it says about games.
+ */
+function hasPointsAllowed(stats: Record<string, unknown>): boolean {
+  return stats.pts_allow !== undefined || stat(stats, "pts_allow_0") > 0;
+}
+
 /** Every team's result that both defense lines support, keyed by abbreviation. */
 export function deriveWeekResults(lines: DefenseLine[]): Map<string, BundleWeekResult> {
   const byTeam = new Map(lines.map((l) => [l.team.toUpperCase(), l]));
@@ -63,7 +71,7 @@ export function deriveWeekResults(lines: DefenseLine[]): Map<string, BundleWeekR
     if (!opponent) continue;
     const other = byTeam.get(opponent);
     if (!other || other.opponent?.toUpperCase() !== team) continue;
-    if (line.stats.pts_allow === undefined || other.stats.pts_allow === undefined) continue;
+    if (!hasPointsAllowed(line.stats) || !hasPointsAllowed(other.stats)) continue;
     const pointsFor = stat(other.stats, "pts_allow") + returnPoints(line.stats);
     const pointsAgainst = stat(line.stats, "pts_allow") + returnPoints(other.stats);
     out.set(team, {
@@ -84,16 +92,18 @@ export async function loadWeekResults(
   seasonType: string,
   week: number,
 ): Promise<Map<string, BundleWeekResult>> {
-  const { data: defenses } = await admin.from("players").select("id, team").eq("position", "DEF");
+  const { data: defenses, error: defenseError } = await admin.from("players").select("id, team").eq("position", "DEF");
+  if (defenseError) throw new Error(`brief desk week results: defenses read failed: ${defenseError.message}`);
   const teamById = new Map((defenses ?? []).filter((d) => d.team).map((d) => [d.id, d.team as string]));
   if (teamById.size === 0) return new Map();
-  const { data: rows } = await admin
+  const { data: rows, error: rowsError } = await admin
     .from("player_stats")
     .select("player_id, opponent, metadata")
     .eq("season", season)
     .eq("season_type", seasonType)
     .in("week", statWeeks(seasonType, week))
     .in("player_id", [...teamById.keys()]);
+  if (rowsError) throw new Error(`brief desk week results: stats read failed: ${rowsError.message}`);
   const lines: DefenseLine[] = [];
   for (const r of rows ?? []) {
     const team = teamById.get(r.player_id);

@@ -48,7 +48,8 @@ import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { parseRelayFacts } from "@/lib/relays/types";
 import type { NflStateLike } from "@/lib/relays/week";
 import { getNflState } from "@/lib/sleeper";
-import { describeSource, getActiveFormats, getAvailableSources, resolveSourceForFormat } from "@/lib/source";
+import { describeSource, getActiveFormatsStrict, getAvailableSourcesStrict, resolveSourceForFormat } from "@/lib/source";
+import { logBeaconBrief } from "@/lib/beacon-brief/ai";
 import { BLOCK_KIND_META, EDITION_FORMAT_SLUGS, SECTION_ICONS } from "./blocks";
 import { periodForOffSeasonClose, periodForWeek, resolveCadence, type EditionPeriod } from "./cadence";
 import {
@@ -139,18 +140,21 @@ type EditionStatusRow = { edition_id: string; status: string; review_notes: stri
 
 /** Every edition already drafted for this period, with its article's status. */
 async function loadPeriodEditions(admin: Admin, period: EditionPeriod): Promise<EditionStatusRow[]> {
-  const { data: editions } = await admin
+  const { data: editions, error: editionsError } = await admin
     .from("brief_editions")
     .select("id, article_id, review_notes, reviewed_at, draft_payload, created_at")
     .eq("season", period.season)
     .eq("period_end", period.periodEnd)
     .order("created_at", { ascending: false })
     .limit(50);
+  // A failed read must not read as "no edition yet": that accepts a second one.
+  if (editionsError) throw new Error(`brief desk period editions: read failed: ${editionsError.message}`);
   if (!editions || editions.length === 0) return [];
-  const { data: articles } = await admin
+  const { data: articles, error: articlesError } = await admin
     .from("articles")
     .select("id, status")
     .in("id", editions.map((e) => e.article_id));
+  if (articlesError) throw new Error(`brief desk period editions: article read failed: ${articlesError.message}`);
   const statusById = new Map((articles ?? []).map((a) => [a.id, a.status]));
   return editions.map((e) => ({
     edition_id: e.id,
@@ -170,21 +174,23 @@ async function loadPeriodEditions(admin: Admin, period: EditionPeriod): Promise<
  */
 async function extendForRolledPeriods(admin: Admin, period: EditionPeriod): Promise<EditionPeriod> {
   if (period.phase !== "off") return period;
-  const { data: published } = await admin
+  const { data: published, error: publishedError } = await admin
     .from("articles")
     .select("id")
     .eq("article_type", "brief")
     .eq("status", "published")
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(20);
+  if (publishedError) throw new Error(`brief desk rolled period: article read failed: ${publishedError.message}`);
   const ids = (published ?? []).map((a) => a.id);
   if (ids.length === 0) return period;
-  const { data: editions } = await admin
+  const { data: editions, error: editionsError } = await admin
     .from("brief_editions")
     .select("period_end")
     .in("article_id", ids)
     .order("period_end", { ascending: false })
     .limit(1);
+  if (editionsError) throw new Error(`brief desk rolled period: edition read failed: ${editionsError.message}`);
   const newestEnd = editions?.[0]?.period_end ?? null;
   if (!newestEnd) return period;
   const start = new Date(period.periodStart).getTime();
@@ -194,13 +200,14 @@ async function extendForRolledPeriods(admin: Admin, period: EditionPeriod): Prom
 }
 
 async function countPeriodRelays(admin: Admin, period: EditionPeriod): Promise<number> {
-  const { count } = await admin
+  const { count, error } = await admin
     .from("relays")
     .select("id", { count: "exact", head: true })
     .in("status", ["published", "hidden"])
     .gte("source_posted_at", period.periodStart)
     .lt("source_posted_at", period.periodEnd);
-  return count ?? 0;
+  if (error || count === null) throw new Error(`brief desk Relay count: read failed: ${error?.message ?? "no count"}`);
+  return count;
 }
 
 type RelayLite = {
@@ -237,20 +244,37 @@ async function loadPeriodRelays(admin: Admin, period: EditionPeriod): Promise<Bu
   const primaryByRelay = new Map<string, string[]>();
   const teamIdsByRelay = new Map<string, string[]>();
   for (const batch of chunk(rows.map((r) => r.id), ID_BATCH)) {
-    const [{ data: rp }, { data: rt }] = await Promise.all([
-      admin.from("relay_players").select("relay_id, player_id, is_primary").in("relay_id", batch),
-      admin.from("relay_teams").select("relay_id, team_id").in("relay_id", batch),
+    const [rp, rt] = await Promise.all([
+      pageAll<{ relay_id: string; player_id: string; is_primary: boolean }>((from, to) =>
+        admin
+          .from("relay_players")
+          .select("relay_id, player_id, is_primary")
+          .in("relay_id", batch)
+          .order("relay_id", { ascending: true })
+          .order("player_id", { ascending: true })
+          .range(from, to),
+      ),
+      pageAll<{ relay_id: string; team_id: string }>((from, to) =>
+        admin
+          .from("relay_teams")
+          .select("relay_id, team_id")
+          .in("relay_id", batch)
+          .order("relay_id", { ascending: true })
+          .order("team_id", { ascending: true })
+          .range(from, to),
+      ),
     ]);
-    for (const r of rp ?? []) {
+    for (const r of rp) {
       playersByRelay.set(r.relay_id, [...(playersByRelay.get(r.relay_id) ?? []), r.player_id]);
       if (r.is_primary) primaryByRelay.set(r.relay_id, [...(primaryByRelay.get(r.relay_id) ?? []), r.player_id]);
     }
-    for (const r of rt ?? []) teamIdsByRelay.set(r.relay_id, [...(teamIdsByRelay.get(r.relay_id) ?? []), r.team_id]);
+    for (const r of rt) teamIdsByRelay.set(r.relay_id, [...(teamIdsByRelay.get(r.relay_id) ?? []), r.team_id]);
   }
   const teamIds = [...new Set([...teamIdsByRelay.values()].flat())];
   const abbrById = new Map<string, string>();
   for (const batch of chunk(teamIds, ID_BATCH)) {
-    const { data } = await admin.from("nfl_teams").select("id, abbreviation").in("id", batch);
+    const { data, error } = await admin.from("nfl_teams").select("id, abbreviation").in("id", batch);
+    if (error) throw new Error(`brief desk Relay teams: read failed: ${error.message}`);
     for (const t of data ?? []) abbrById.set(t.id, t.abbreviation);
   }
   return rows.map((r) => {
@@ -280,7 +304,8 @@ async function loadPeriodRelays(admin: Admin, period: EditionPeriod): Promise<Bu
 async function loadPlayers(admin: Admin, ids: string[]): Promise<Map<string, DatasetPlayer>> {
   const out = new Map<string, DatasetPlayer>();
   for (const batch of chunk([...new Set(ids)], ID_BATCH)) {
-    const { data } = await admin.from("players").select("id, slug, full_name, first_name, last_name, position, team, external_ids").in("id", batch);
+    const { data, error } = await admin.from("players").select("id, slug, full_name, first_name, last_name, position, team, external_ids").in("id", batch);
+    if (error) throw new Error(`brief desk players: read failed: ${error.message}`);
     for (const p of data ?? []) {
       const sid = (p.external_ids as { sleeper?: unknown } | null)?.sleeper;
       const sleeperId = typeof sid === "string" || typeof sid === "number" ? String(sid) : null;
@@ -299,7 +324,8 @@ async function loadTeams(admin: Admin, abbreviations: string[], results: Map<str
   const out: Record<string, BundleTeam> = {};
   const wanted = [...new Set([...abbreviations, ...results.keys()])];
   if (wanted.length === 0) return out;
-  const { data } = await admin.from("nfl_teams").select("abbreviation, name").in("abbreviation", wanted);
+  const { data, error } = await admin.from("nfl_teams").select("abbreviation, name").in("abbreviation", wanted);
+  if (error) throw new Error(`brief desk teams: read failed: ${error.message}`);
   for (const t of data ?? []) out[t.abbreviation] = { name: t.name, week_result: results.get(t.abbreviation) ?? null };
   return out;
 }
@@ -340,6 +366,7 @@ async function loadTrendRowsAsOf(admin: Admin, formatConfigId: string, source: s
   // The nightly calc iterates in id order and its per-day dedup keeps the
   // first row seen, so the same order gives the same figures.
   history.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (cadence.error) throw new Error(`brief desk source cadence: read failed: ${cadence.error.message}`);
   const update = cadence.data?.update_cadence ?? "daily";
   const intervals = new Map([[source, INTERVAL_DAYS_BY_CADENCE[update] ?? INTERVAL_DAYS_BY_CADENCE.daily]]);
   const stale = new Map([[source, staleDaysFor(update, FALLBACK_STALE_DAYS)]]);
@@ -354,7 +381,7 @@ async function loadTrendRowsAsOf(admin: Admin, formatConfigId: string, source: s
  * same figures as they stood at its end.
  */
 async function loadFormatTrend(admin: Admin, formatSlug: string, asOf: string | null): Promise<FormatTrend | null> {
-  const [formats, registry] = await Promise.all([getActiveFormats(admin), getAvailableSources(admin)]);
+  const [formats, registry] = await Promise.all([getActiveFormatsStrict(admin), getAvailableSourcesStrict(admin)]);
   const format = formats.find((f) => f.slug === formatSlug);
   if (!format) return null;
   const resolved = resolveSourceForFormat(registry, "player_value_history", formatSlug, null);
@@ -666,11 +693,24 @@ async function assemble(
   const weekResults = hasWeek ? await loadWeekResults(admin, seasonNumber, seasonType, period.week!) : new Map<string, BundleWeekResult>();
 
   // The premium edition's game cards, awards and projection report (plan
-  // section 20). Only for a real week with box scores; a failure here costs
-  // the edition its cards, never the bundle, and the validator then does not
-  // ask for blocks whose datasets were not built.
+  // section 20). Only for a real week; a failure here costs
+  // the edition its cards, never the bundle. The failure is logged and named in
+  // failed_datasets, which puts a warning on the validation report, and such a
+  // bundle is not memoised (buildBundle).
+  const failedDatasets: Array<"games" | "bench"> = [];
+  const recordFailure = async (name: "games" | "bench", message: string) => {
+    failedDatasets.push(name);
+    console.error(`[brief-desk/bundle] ${name} datasets failed`, message);
+    await logBeaconBrief(admin, {
+      stage: "brief_desk",
+      level: "error",
+      message: `bundle: the ${name === "games" ? "game datasets" : "bench figures"} could not be built: ${message.slice(0, 400)}`,
+    });
+  };
   let gameIndex: Bundle["game_index"] = [];
-  if (hasWeek && lines && lines.length > 0) {
+  let unscoredGames: string[] = [];
+  let noGamesYet = false;
+  if (hasWeek && lines) {
     try {
       const games = await loadGameDatasets(admin, {
         season: seasonNumber,
@@ -685,12 +725,15 @@ async function assemble(
       });
       Object.assign(datasets, games.datasets);
       gameIndex = games.index;
+      unscoredGames = games.unscoredGames;
+      noGamesYet = games.noGamesYet === true;
+      if (games.benchFailed) await recordFailure("bench", games.benchFailed);
     } catch (err) {
-      console.error("[brief-desk/bundle] game datasets failed", err instanceof Error ? err.message : String(err));
+      await recordFailure("games", err instanceof Error ? err.message : String(err));
     }
   }
 
-  const [{ data: previousRows }, teams] = await Promise.all([
+  const [{ data: previousRows, error: previousError }, teams] = await Promise.all([
     admin
       .from("articles")
       .select("slug, title, published_at")
@@ -700,8 +743,9 @@ async function assemble(
       .limit(20),
     loadTeams(admin, [...new Set(relays.flatMap((r) => r.teams))], weekResults),
   ]);
+  if (previousError) throw new Error(`brief desk previous editions: read failed: ${previousError.message}`);
 
-  const formats = await getActiveFormats(admin);
+  const formats = await getActiveFormatsStrict(admin);
 
   return {
     due: true,
@@ -737,6 +781,9 @@ async function assemble(
       dvp_notes: [],
     },
     datasets,
+    ...(failedDatasets.length > 0 ? { failed_datasets: failedDatasets } : {}),
+    ...(unscoredGames.length > 0 ? { unscored_games: unscoredGames } : {}),
+    ...(noGamesYet ? { no_games_yet: true } : {}),
     game_index: gameIndex,
     block_kinds: BLOCK_KIND_META,
     section_icons: SECTION_ICONS,
@@ -767,7 +814,7 @@ function projectionWindow(state: NflStateLike): number | null {
  * due-check path that runs before the memo.
  */
 async function sourceKey(admin: Admin, state: NflStateLike, period: EditionPeriod): Promise<string> {
-  const [registry, settings] = await Promise.all([getAvailableSources(admin), loadPowerPulseSettings(admin)]);
+  const [registry, settings] = await Promise.all([getAvailableSourcesStrict(admin), loadPowerPulseSettings(admin)]);
   const values = EDITION_FORMAT_SLUGS.map(
     (slug) => resolveSourceForFormat(registry, "player_value_history", slug, null).source ?? "none",
   );
@@ -813,7 +860,8 @@ export async function buildBundle(
    */
   opts?: { ignoreExistingEdition?: boolean },
 ): Promise<Bundle | BundleNotDue> {
-  const [settings, rawState] = await Promise.all([loadBriefDeskSettings(admin), getNflState()]);
+  // Strict: the run writes from the stored instructions, never the seed copy.
+  const [settings, rawState] = await Promise.all([loadBriefDeskSettings(admin, { strict: true }), getNflState()]);
   const state = toStateLike(rawState);
   const cadence = resolveCadence(state, settings, now);
 
@@ -873,6 +921,8 @@ export async function buildBundle(
   // are read as they stood at its end; the live run reads today's trends.
   const trendsAsOf = override ? period.periodEnd : null;
   const bundle = await memoTtl(key, BUNDLE_TTL_MS, () => assemble(admin, period!, settings, state!, previousAttempt, trendsAsOf));
+  // A bundle missing a dataset is answered once and built again next time.
+  if (bundle.failed_datasets) bustMemo(key);
   // The rejected attempt can change inside the memo window; it is cheap and is
   // read fresh above, so the memoised bundle is returned with the live value.
   return { ...bundle, previous_attempt: previousAttempt, instructions: settings.briefInstructions };
