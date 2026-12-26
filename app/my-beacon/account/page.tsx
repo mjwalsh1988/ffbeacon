@@ -1,6 +1,5 @@
 import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { ShieldCheck, KeyRound, Link2, Mail, Monitor } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ConnectNotice } from "./connect-notice";
@@ -59,11 +58,11 @@ export default async function AccountSettingsPage({
     supabase.rpc("account_has_password"),
   ]);
 
-  // Identify the current request's session row via the Supabase auth
-  // cookie. The cookie value is a JSON-encoded array; the first element
-  // is the access token, which has the session id under `session_id`.
-  const cookieStore = await cookies();
-  const currentSessionId = await getCurrentSessionId(cookieStore);
+  // The verified access token names this request's session. The client reads
+  // the sign-in cookie whole even when it is split into numbered parts. No id
+  // means no row is marked as this device.
+  const { data: verified } = await supabase.auth.getClaims();
+  const currentSessionId = verified?.claims.session_id ?? null;
 
   const sessions: SessionRow[] = (rawSessions ?? []).map((s) => ({
     id: s.id,
@@ -239,7 +238,7 @@ function AccountOverviewSection({
         </div>
         <p className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
           <ShieldCheck aria-hidden="true" className="h-4 w-4 text-ink" />
-          End-to-end encrypted sessions
+          Your connection to FF Beacon is encrypted
         </p>
       </div>
 
@@ -331,56 +330,5 @@ function formatShortDate(iso: string | null): string {
     }).format(new Date(iso));
   } catch {
     return "-";
-  }
-}
-
-/**
- * Decode the Supabase auth cookie to extract the access-token session_id
- * for the request that hit this page. Used to mark the matching row in
- * the sessions list as "This device". Returns null on any decode failure,
- * the UI just won't label a current session, which is acceptable.
- */
-async function getCurrentSessionId(
-  cookieStore: Awaited<ReturnType<typeof cookies>>,
-): Promise<string | null> {
-  // Find the Supabase auth cookie. The name pattern is
-  // `sb-<project-ref>-auth-token` plus chunked variants for large tokens.
-  const authCookie = cookieStore
-    .getAll()
-    .find(
-      (c) =>
-        c.name.startsWith("sb-") &&
-        c.name.endsWith("-auth-token") &&
-        !c.name.includes(".") /* skip chunk suffixes like .0 */,
-    );
-  if (!authCookie?.value) return null;
-
-  try {
-    // The cookie may be base64-prefixed (Supabase SSR uses `base64-` prefix
-    // to indicate base64-encoded JSON). Strip the prefix before decoding.
-    let raw = authCookie.value;
-    if (raw.startsWith("base64-")) {
-      raw = Buffer.from(raw.slice("base64-".length), "base64").toString("utf8");
-    }
-    const parsed = JSON.parse(raw) as
-      | { access_token?: string }
-      | [string, ...unknown[]];
-    const accessToken = Array.isArray(parsed)
-      ? typeof parsed[0] === "string"
-        ? parsed[0]
-        : null
-      : (parsed.access_token ?? null);
-    if (!accessToken) return null;
-    // JWT payload is the middle segment. Decode base64url → utf8.
-    const segments = accessToken.split(".");
-    if (segments.length < 2) return null;
-    const payloadB64 = segments[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = payloadB64 + "=".repeat((4 - (payloadB64.length % 4)) % 4);
-    const payload = JSON.parse(
-      Buffer.from(padded, "base64").toString("utf8"),
-    ) as { session_id?: string };
-    return payload.session_id ?? null;
-  } catch {
-    return null;
   }
 }

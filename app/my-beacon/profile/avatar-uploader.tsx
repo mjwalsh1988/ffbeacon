@@ -5,22 +5,20 @@ import { useRouter } from "next/navigation";
 import { Upload, Trash2 } from "lucide-react";
 import type { createClient } from "@/lib/supabase/client";
 import { ImageWithFallback } from "@/components/image-with-fallback";
+import { redrawAvatar } from "@/lib/avatar-image";
 
 const BUCKET = "user-avatars";
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
-const ACCEPTED: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-};
+const ACCEPTED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 /**
  * Avatar uploader for a private Supabase Storage bucket.
  *
- * One avatar per user is guaranteed: every upload first lists and removes any
- * existing files in the user's own folder ("<uid>/...") before writing the new
- * one, so a user can never accumulate multiple avatars. All storage operations
+ * One avatar per user: an upload writes the new file, saves its path, and only
+ * then removes the other files in the user's own folder ("<uid>/..."), so a
+ * failed upload leaves the old picture in place. A failed cleanup is logged and
+ * the next upload clears what was left. The picture is redrawn in the browser
+ * first (lib/avatar-image.ts). All storage operations
  * are scoped to the caller's own folder by the bucket RLS policies; the path is
  * always prefixed with the user's id.
  *
@@ -43,29 +41,40 @@ export function AvatarUploader({
     { kind: "idle" | "working" } | { kind: "error" | "success"; message: string }
   >({ kind: "idle" });
   const [pending, startTransition] = useTransition();
+  // A removal cleared the profile but the file is still stored.
+  const [fileLeft, setFileLeft] = useState(false);
 
-  const removeExisting = async (
+  // Runs after the new state is saved, so it never undoes the change. Says
+  // whether it worked.
+  const removeOtherFiles = async (
     supabase: ReturnType<typeof createClient>,
     userId: string,
+    keep: string | null,
   ) => {
-    const { data: listed, error } = await supabase.storage
-      .from(BUCKET)
-      .list(userId, { limit: 100 });
-    if (error) throw error;
-    const paths = (listed ?? [])
-      .filter((item) => item.name && item.name !== ".emptyFolderPlaceholder")
-      .map((item) => `${userId}/${item.name}`);
-    if (paths.length > 0) {
-      const { error: removeError } = await supabase.storage
+    try {
+      const { data: listed, error } = await supabase.storage
         .from(BUCKET)
-        .remove(paths);
-      if (removeError) throw removeError;
+        .list(userId, { limit: 100 });
+      if (error) throw error;
+      const paths = (listed ?? [])
+        .filter((item) => item.name && item.name !== ".emptyFolderPlaceholder")
+        .map((item) => `${userId}/${item.name}`)
+        .filter((path) => path !== keep);
+      if (paths.length > 0) {
+        const { error: removeError } = await supabase.storage
+          .from(BUCKET)
+          .remove(paths);
+        if (removeError) throw removeError;
+      }
+      return true;
+    } catch (error) {
+      console.error("[profile] old avatar files were not removed", error);
+      return false;
     }
   };
 
   const onFile = (file: File) => {
-    const ext = ACCEPTED[file.type];
-    if (!ext) {
+    if (!ACCEPTED.has(file.type)) {
       setStatus({
         kind: "error",
         message: "Use a JPG, PNG, WebP, or GIF image.",
@@ -89,13 +98,24 @@ export function AvatarUploader({
         return;
       }
 
+      let picture: Blob;
       try {
-        // Enforce a single avatar: clear the folder, then write the new file.
-        await removeExisting(supabase, user.id);
+        picture = await redrawAvatar(file);
+      } catch (error) {
+        console.error("[profile] avatar could not be redrawn", error);
+        setStatus({
+          kind: "error",
+          message: "We could not read that image. Try a different one, or a newer browser.",
+        });
+        return;
+      }
+
+      try {
+        const ext = picture.type === "image/png" ? "png" : "webp";
         const path = `${user.id}/avatar-${Date.now()}.${ext}`;
         const { error: uploadError } = await supabase.storage
           .from(BUCKET)
-          .upload(path, file, { contentType: file.type, upsert: true });
+          .upload(path, picture, { contentType: picture.type, upsert: true });
         if (uploadError) throw uploadError;
 
         const { error: prefsError } = await supabase
@@ -109,11 +129,13 @@ export function AvatarUploader({
             { onConflict: "user_id" },
           );
         if (prefsError) throw prefsError;
+        await removeOtherFiles(supabase, user.id, path);
 
         const { data: signed } = await supabase.storage
           .from(BUCKET)
           .createSignedUrl(path, 60 * 60);
         setPreviewUrl(signed?.signedUrl ?? null);
+        setFileLeft(false);
         setStatus({ kind: "success", message: "Avatar updated." });
         router.refresh();
       } catch (error) {
@@ -139,7 +161,6 @@ export function AvatarUploader({
         return;
       }
       try {
-        await removeExisting(supabase, user.id);
         const { error: prefsError } = await supabase
           .from("user_preferences")
           .upsert(
@@ -151,8 +172,18 @@ export function AvatarUploader({
             { onConflict: "user_id" },
           );
         if (prefsError) throw prefsError;
+        const deleted = await removeOtherFiles(supabase, user.id, null);
         setPreviewUrl(null);
-        setStatus({ kind: "success", message: "Avatar removed." });
+        setFileLeft(!deleted);
+        setStatus(
+          deleted
+            ? { kind: "success", message: "Avatar removed." }
+            : {
+                kind: "error",
+                message:
+                  "Your photo is no longer shown, but the file could not be deleted. Try deleting it again.",
+              },
+        );
         router.refresh();
       } catch (error) {
         console.error("[profile] avatar removal failed", error);
@@ -184,7 +215,8 @@ export function AvatarUploader({
           JPG, PNG, WebP, or GIF. Max 5 MB. Replacing removes your old one.
         </p>
         <p id={publicHintId} className="text-xs text-ink-subtle">
-          Shown next to your name on game leaderboards.
+          Shown next to your name on game leaderboards. An animated GIF is saved
+          as a still picture.
         </p>
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -212,7 +244,7 @@ export function AvatarUploader({
             <Upload aria-hidden="true" className="h-4 w-4" />
             {previewUrl ? "Replace avatar" : "Upload avatar"}
           </button>
-          {previewUrl && (
+          {(previewUrl || fileLeft) && (
             <button
               type="button"
               disabled={pending}
@@ -220,7 +252,7 @@ export function AvatarUploader({
               className="ss-btn ss-btn-sm ss-btn-flare"
             >
               <Trash2 aria-hidden="true" className="h-4 w-4" />
-              Remove
+              {fileLeft && !previewUrl ? "Delete the file" : "Remove"}
             </button>
           )}
         </div>

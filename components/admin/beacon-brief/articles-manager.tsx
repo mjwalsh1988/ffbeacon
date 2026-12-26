@@ -61,12 +61,15 @@ function ArticleEditor({
   teams,
   onDeleted,
   onArchived,
+  onUnsaved,
 }: {
   article: ArticleRow;
   categories: CategoryOption[];
   teams: TeamOption[];
   onDeleted: (warning?: string) => void;
   onArchived: () => void;
+  /** Told whether anything in the editor differs from what is saved. */
+  onUnsaved: (unsaved: boolean) => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [deleteDiscord, setDeleteDiscord] = useState(false);
@@ -122,6 +125,28 @@ function ArticleEditor({
   const [detailAttempt, setDetailAttempt] = useState(0);
   const statusRef = useRef<HTMLParagraphElement>(null);
 
+  // What the two Save buttons last stored, to tell whether closing loses work.
+  const contentNow = JSON.stringify([title, tlDr, meta, body, pubStatus]);
+  const assignmentsNow = JSON.stringify([
+    categoryId,
+    tags,
+    players.map((p) => p.id),
+    [...teamIds].sort(),
+  ]);
+  const [savedContent, setSavedContent] = useState(contentNow);
+  const [savedAssignments, setSavedAssignments] = useState(assignmentsNow);
+  // Teams and players are unknown until the detail loads, so category and tags
+  // alone are compared until then.
+  const unsaved =
+    contentNow !== savedContent ||
+    (detailLoaded
+      ? assignmentsNow !== savedAssignments
+      : categoryId !== (article.category_id ?? "") || tags !== article.tags.join(", "));
+  useEffect(() => {
+    onUnsaved(unsaved);
+    return () => onUnsaved(false);
+  }, [unsaved, onUnsaved]);
+
   // Player search
   const [pQuery, setPQuery] = useState("");
   const [pResults, setPResults] = useState<PlayerOption[]>([]);
@@ -145,21 +170,35 @@ function ArticleEditor({
       setTeamIds(d.teams.map((t) => t.id));
       setPlayers(d.players);
       setRevisions(d.revisions);
+      // Category and tags keep their saved values from the row, so typing done
+      // before this answer still counts as unsaved.
+      setSavedAssignments(
+        JSON.stringify([
+          article.category_id ?? "",
+          article.tags.join(", "),
+          d.players.map((p) => p.id),
+          d.teams.map((t) => t.id).sort(),
+        ]),
+      );
       setDetailLoaded(true);
     });
     return () => {
       active = false;
     };
+    // The row's category and tags are read once, when the detail answers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [article.id, detailAttempt]);
 
   const run = (
     fn: () => Promise<{ ok: boolean; error?: string }>,
     okMsg: string,
+    onSaved: () => void,
   ) =>
     startTransition(async () => {
       setStatus(null);
       // Both saves hold typed text and are safe to repeat.
       const res = await answerOr(fn, LOST_SAVE);
+      if (res.ok) onSaved();
       setStatus(
         res.ok
           ? { msg: okMsg, error: false }
@@ -354,6 +393,7 @@ function ArticleEditor({
                   status: pubStatus,
                 }),
               "Content saved.",
+              () => setSavedContent(contentNow),
             )
           }
         >
@@ -506,6 +546,7 @@ function ArticleEditor({
                   teamIds,
                 ),
               "Assignments saved.",
+              () => setSavedAssignments(assignmentsNow),
             )
           }
         >
@@ -623,6 +664,18 @@ export function ArticlesManager({
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
+  const [unsaved, setUnsaved] = useState(false);
+  // The row asked for (or null to close) while the open editor has unsaved work.
+  const [switchTo, setSwitchTo] = useState<{ id: string | null } | null>(null);
+  const openArticle = (id: string | null) =>
+    unsaved ? setSwitchTo({ id }) : setOpenId(id);
+  const openTitle = articles.find((a) => a.id === openId)?.title;
+  // A save that answers while the question is open leaves nothing to ask about.
+  useEffect(() => {
+    if (!switchTo || unsaved) return;
+    setOpenId(switchTo.id);
+    setSwitchTo(null);
+  }, [switchTo, unsaved]);
   const categoryName = (id: string | null) =>
     categories.find((c) => c.id === id)?.name ?? "Uncategorized";
 
@@ -707,7 +760,7 @@ export function ArticlesManager({
                     className={btnClass}
                     aria-expanded={open}
                     aria-controls={`editor-${a.id}`}
-                    onClick={() => setOpenId(open ? null : a.id)}
+                    onClick={() => openArticle(open ? null : a.id)}
                   >
                     {open ? "Close" : "Edit"}
                   </button>
@@ -720,6 +773,7 @@ export function ArticlesManager({
                       teams={teams}
                       onDeleted={(warning) => handleDeleted(a.id, warning)}
                       onArchived={handleArchived}
+                      onUnsaved={setUnsaved}
                     />
                   </div>
                 )}
@@ -727,6 +781,21 @@ export function ArticlesManager({
             );
           })}
         </ul>
+      )}
+      {switchTo && unsaved && (
+        <ConfirmDialog
+          focusCancel
+          tone="danger"
+          title="Discard unsaved changes?"
+          description={`What you changed in "${openTitle}" is not saved.`}
+          confirmLabel="Discard changes"
+          cancelLabel="Keep editing"
+          onConfirm={() => {
+            setOpenId(switchTo.id);
+            setSwitchTo(null);
+          }}
+          onCancel={() => setSwitchTo(null)}
+        />
       )}
     </div>
   );

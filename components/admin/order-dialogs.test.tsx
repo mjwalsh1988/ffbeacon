@@ -36,6 +36,7 @@ vi.mock("./attachment-uploader", () => ({ AttachmentUploader: () => null }));
 const { OrderWorkflowPanel } = await import("./order-workflow-panel");
 const { DeliverableEditor } = await import("./deliverable-editor");
 const { OrderPaymentPanel } = await import("./order-payment-panel");
+const { saveDeliverableSectionAction } = await import("@/app/admin/orders/actions");
 
 // The dialog asks the window for these, and finds its controls with a selector
 // list, neither of which the shared DOM has.
@@ -60,7 +61,7 @@ const button = (name: string) => {
 };
 const form = () => everything().find((el) => el.nodeName === "FORM")!;
 const focused = () => fakeDocument.activeElement;
-const settle = () => tick(120);
+const settle = () => tick(250);
 
 /** The shared click leaves a checkbox as it was, so it is flipped first. */
 async function toggle(box: FakeElement) {
@@ -232,6 +233,119 @@ describe("removing a section", () => {
     await settle();
     expect(focused().getAttribute("role")).toBe("alert");
     expect(focused().textContent).toBe("That item was not found.");
+  });
+});
+
+describe("unsaved section text", () => {
+  const editor = () => (
+    <DeliverableEditor
+      orderId="o"
+      deliverables={
+        [
+          { id: "a", kind: "section", title: "Direction", body: "", status: "draft", sort_order: 10 },
+          { id: "b", kind: "section", title: "Closing note", body: "", status: "draft", sort_order: 20 },
+        ] as never
+      }
+      disputeOpen={false}
+      delivered={false}
+      everDelivered={false}
+      paid
+    />
+  );
+  const field = (id: string) => everything().find((el) => el.id === id);
+  // The confirm dialog calls these without the window.
+  beforeEach(() => {
+    vi.stubGlobal("requestAnimationFrame", fakeWindow["requestAnimationFrame" as never]);
+    vi.stubGlobal("cancelAnimationFrame", fakeWindow["cancelAnimationFrame" as never]);
+  });
+  const publish = () => button("Publish and mark delivered") as unknown as FakeInput;
+  const start = async () => {
+    await mount(editor());
+    await click(button("Edit Direction"));
+    await type(field("section-body-a")!, "Half a thought");
+    await settle();
+  };
+
+  it("switches at once when nothing was typed", async () => {
+    await mount(editor());
+    await click(button("Edit Direction"));
+    await click(button("Edit Closing note"));
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(field("section-body-b")).toBeTruthy();
+    expect(publish().disabled).toBeFalsy();
+  });
+
+  it("blocks Publish with a reason while there are unsaved edits", async () => {
+    await start();
+    expect(publish().disabled).toBeTruthy();
+    expect(field("publish-reason")!.textContent).toBe(
+      "Save or cancel the section you are editing first.",
+    );
+    await click(button("Cancel"));
+    await settle();
+    expect(publish().disabled).toBeFalsy();
+  });
+
+  it.each(["Edit Closing note", "Add section"])("asks before %s drops the text", async (name) => {
+    await start();
+    await click(button(name));
+    await settle();
+    expect(accessibleName(dialog()!)).toBe("Discard unsaved changes?");
+    expect(focused()).toBe(button("Keep editing"));
+    expect(description(dialog()!)).toContain('"Direction" is not saved');
+    await click(button("Keep editing"));
+    await settle();
+    expect(dialog()).toBeNull();
+    expect((field("section-body-a") as unknown as { value: string }).value).toBe("Half a thought");
+    await click(button(name));
+    await settle();
+    await click(button("Discard changes"));
+    await settle();
+    expect(field("section-body-a")).toBeUndefined();
+    expect(publish().disabled).toBeFalsy();
+  });
+});
+
+describe("saving a section", () => {
+  const editor = (
+    <DeliverableEditor
+      orderId="o"
+      deliverables={
+        [
+          { id: "a", kind: "section", title: "Direction", body: "", status: "draft", sort_order: 10 },
+          { id: "b", kind: "section", title: "Closing note", body: "", status: "draft", sort_order: 20 },
+        ] as never
+      }
+      disputeOpen={false}
+      delivered={false}
+      everDelivered={false}
+      paid
+    />
+  );
+  const field = (id: string) => everything().find((el) => el.id === id);
+  beforeEach(() => {
+    vi.stubGlobal("requestAnimationFrame", fakeWindow["requestAnimationFrame" as never]);
+    vi.stubGlobal("cancelAnimationFrame", fakeWindow["cancelAnimationFrame" as never]);
+  });
+
+  it("locks the fields, and drops the question when the save answers", async () => {
+    let answer!: (result: { ok: true; message: string }) => void;
+    vi.mocked(saveDeliverableSectionAction).mockReturnValue(new Promise((done) => (answer = done)));
+    await mount(editor);
+    await click(button("Edit Direction"));
+    await type(field("section-body-a")!, "Words");
+    await fire(form(), "submit");
+    expect(field("section-body-a")!.hasAttribute("readonly")).toBe(true);
+    await click(button("Edit Closing note"));
+    await settle();
+    expect(dialog()).toBeTruthy();
+    const { act } = await import("react");
+    await act(async () => answer({ ok: true, message: "Saved." }));
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(field("section-body-b")).toBeTruthy();
+    expect(fakeDocument.body.textContent).not.toContain("undefined");
   });
 });
 

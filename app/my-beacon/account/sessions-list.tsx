@@ -29,7 +29,11 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
   const [pending, startTransition] = useTransition();
   const statusId = useId();
 
+  // With no row marked as this device, which rows are "other" is unknown, so no
+  // count of them is given.
+  const currentKnown = sessions.some((s) => s.is_current);
   const otherCount = sessions.filter((s) => !s.is_current).length;
+  const offerSignOut = currentKnown ? otherCount > 0 : sessions.length > 1;
 
   const signOutOthers = () => {
     setStatus({ kind: "idle" });
@@ -95,13 +99,15 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
         })}
       </ul>
 
-      {otherCount > 0 && (
+      {offerSignOut && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-ink">
-              {otherCount === 1
-                ? "1 other session"
-                : `${otherCount} other sessions`}
+              {!currentKnown
+                ? "We could not tell which session is this device."
+                : otherCount === 1
+                  ? "1 other session"
+                  : `${otherCount} other sessions`}
             </p>
             <p className="text-xs text-ink-muted">
               Do not recognize one? Sign out other sessions.

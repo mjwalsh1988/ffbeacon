@@ -24,6 +24,7 @@ export function ConfirmDialog({
   icon: Icon,
   onConfirm,
   onCancel,
+  focusCancel = false,
 }: {
   title: string;
   description: React.ReactNode;
@@ -33,11 +34,14 @@ export function ConfirmDialog({
   icon?: LucideIcon;
   onConfirm: () => void;
   onCancel: () => void;
+  /** First focus on Cancel, so a repeated Enter does not confirm. */
+  focusCancel?: boolean;
 }) {
   const titleId = useId();
   const descId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
 
@@ -49,7 +53,7 @@ export function ConfirmDialog({
     if (!mounted) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const raf = requestAnimationFrame(() => setShown(true));
-    confirmRef.current?.focus();
+    (focusCancel ? cancelRef : confirmRef).current?.focus();
     document.body.style.overflow = "hidden";
 
     const onKey = (event: KeyboardEvent) => {
@@ -153,6 +157,7 @@ export function ConfirmDialog({
 
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
+            ref={cancelRef}
             type="button"
             onClick={() => close(onCancel)}
             className="ss-btn ss-btn-outline w-full sm:w-auto"

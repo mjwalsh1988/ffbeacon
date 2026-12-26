@@ -45,6 +45,30 @@ describe("SessionsList", () => {
     expect(html).not.toContain("Unknown device");
   });
 
+  const row = (id: string, is_current: boolean): SessionRow => ({
+    id,
+    created_at: null,
+    updated_at: null,
+    refreshed_at: null,
+    not_after: null,
+    user_agent: null,
+    is_current,
+  });
+  const list = (rows: SessionRow[]) => renderToStaticMarkup(<SessionsList sessions={rows} />);
+
+  it("counts the other sessions when this device is known", () => {
+    expect(list([row("a", true), row("b", false)])).toContain("1 other session");
+    expect(list([row("a", true)])).not.toContain("Sign out other sessions");
+  });
+
+  it("gives no count of others when this device is unknown", () => {
+    const html = list([row("a", false), row("b", false)]);
+    expect(html).toContain("We could not tell which session is this device.");
+    expect(html).toContain("Sign out other sessions");
+    expect(html).not.toMatch(/\d other session/);
+    expect(list([row("a", false)])).not.toContain("Sign out other sessions");
+  });
+
   it("prints no network address", () => {
     expect(render("node")).not.toMatch(/\bIP\b/);
   });

@@ -1,4 +1,5 @@
 import { fakeDocument, FakeEvent, type FakeElement } from "@/app/tools/trade-calculator/characterization-dom";
+import { type } from "@/app/tools/trade-calculator/characterization-harness";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +20,7 @@ vi.mock("@/app/admin/beacon-brief/actions", () => ({
 vi.mock("next/link", () => ({ default: "a" }));
 
 const { ArticlesManager } = await import("./articles-manager");
+const { updateArticleContent } = await import("@/app/admin/beacon-brief/actions");
 
 // React reads a select's options on mount, which the shared fake DOM lacks.
 Object.defineProperty(Object.getPrototypeOf(fakeDocument.createElement("select")), "options", {
@@ -133,6 +135,32 @@ describe("the article editor", () => {
   it("offers no Archive for a Brief that is not live", async () => {
     const c = await open(true, "in_review");
     expect(buttons(c)).not.toContain("Archive this Brief");
+    expect(buttons(c)).not.toContain("Save content");
+  });
+
+  async function typeTitle(c: FakeElement, value: string) {
+    const input = c.all().find((el) => el.nodeName === "INPUT")!;
+    await type(input, value);
+    return input;
+  }
+
+  it("asks before closing drops unsaved writing", async () => {
+    const c = await open(false);
+    await typeTitle(c, "Week 3 rewritten");
+    await press(find(c, "Close"));
+    expect(c.textContent).toContain('What you changed in "Week 3" is not saved.');
+    expect(buttons(c)).toContain("Save content");
+    await press(find(c, "Confirm"));
+    expect(buttons(c)).not.toContain("Save content");
+  });
+
+  it("closes without asking once the writing is saved", async () => {
+    vi.mocked(updateArticleContent).mockResolvedValue({ ok: true });
+    const c = await open(false);
+    await typeTitle(c, "Week 3 rewritten");
+    await press(find(c, "Save content"));
+    await press(find(c, "Close"));
+    expect(c.textContent).not.toContain("is not saved");
     expect(buttons(c)).not.toContain("Save content");
   });
 

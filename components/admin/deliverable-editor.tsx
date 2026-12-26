@@ -18,6 +18,7 @@ import {
 import type { OrderDeliverable } from "@/lib/commerce/types";
 import { RULED } from "@/components/league-blueprint/sheet";
 import { RichTextView } from "@/components/commerce/rich-text-view";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SlideUpDialog } from "@/components/slide-up-dialog";
 import { StatusChip } from "@/components/commerce/status-chip";
 import { AttachmentUploader } from "./attachment-uploader";
@@ -49,16 +50,25 @@ function SectionForm({
   section,
   sortOrder,
   onDone,
+  onUnsaved,
 }: {
   orderId: string;
   section: OrderDeliverable | null;
   sortOrder: number;
   onDone: () => void;
+  /** Told whether the fields differ from what is saved. */
+  onUnsaved: (unsaved: boolean) => void;
 }) {
   const key = section?.id ?? "new";
   const [title, setTitle] = useState(section?.title ?? "");
   const [body, setBody] = useState(section?.body ?? "");
   const { run, pending, status, failed } = useOrderAction();
+  const unsaved = title !== (section?.title ?? "") || body !== (section?.body ?? "");
+  useEffect(() => {
+    onUnsaved(unsaved);
+    // A form that leaves the page has nothing left to lose.
+    return () => onUnsaved(false);
+  }, [unsaved, onUnsaved]);
   // The form replaces the button that opened it, so focus would otherwise fall to
   // the document body and the reader would have to hunt for the fields.
   const titleRef = useRef<HTMLInputElement>(null);
@@ -94,6 +104,7 @@ function SectionForm({
           list="section-title-suggestions"
           maxLength={120}
           value={title}
+          readOnly={pending}
           onChange={(event) => setTitle(event.target.value)}
           className={`${ADMIN_FIELD} min-h-11`}
         />
@@ -115,6 +126,7 @@ function SectionForm({
           rows={12}
           maxLength={20000}
           value={body}
+          readOnly={pending}
           aria-describedby={`section-hint-${key}`}
           onChange={(event) => setBody(event.target.value)}
           className={`${ADMIN_FIELD} font-mono`}
@@ -157,6 +169,19 @@ export function DeliverableEditor({
   const ready = attachments.filter((d) => d.upload_state === "ready");
 
   const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
+  // The section asked for while the open one has unsaved text.
+  const [switchTo, setSwitchTo] = useState<string | null>(null);
+  const open = (key: string) => (unsaved ? setSwitchTo(key) : setEditing(key));
+  // A save that answers late closes its own form, never one opened since.
+  const close = (key: string) => setEditing((current) => (current === key ? null : current));
+  const editingTitle = sections.find((s) => s.id === editing)?.title;
+  // A save that answers while the question is open leaves nothing to ask about.
+  useEffect(() => {
+    if (switchTo === null || unsaved) return;
+    setEditing(switchTo);
+    setSwitchTo(null);
+  }, [switchTo, unsaved]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [notify, setNotify] = useState(false);
   // What a Remove button asked to delete, until the dialog is answered.
@@ -171,16 +196,22 @@ export function DeliverableEditor({
   const nextSort = (sections.at(-1)?.sort_order ?? 0) + 10;
   const blockedByUpload = pendingUploads.length > 0;
   const canPublish =
-    paid && sections.length > 0 && !blockedByUpload && (!disputeOpen || acknowledged);
+    paid &&
+    sections.length > 0 &&
+    !blockedByUpload &&
+    !unsaved &&
+    (!disputeOpen || acknowledged);
   const publishReason = !paid
     ? "Only a paid order can be delivered."
     : sections.length === 0
       ? "Add at least one section first."
       : blockedByUpload
         ? "An upload did not finish. Retry or remove it first."
-        : disputeOpen && !acknowledged
-          ? "Tick the box above first."
-          : "";
+        : unsaved
+          ? "Save or cancel the section you are editing first."
+          : disputeOpen && !acknowledged
+            ? "Tick the box above first."
+            : "";
 
   return (
     <div className="space-y-6">
@@ -197,7 +228,8 @@ export function DeliverableEditor({
                     orderId={orderId}
                     section={section}
                     sortOrder={section.sort_order}
-                    onDone={() => setEditing(null)}
+                    onDone={() => close(section.id)}
+                    onUnsaved={setUnsaved}
                   />
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
@@ -233,7 +265,7 @@ export function DeliverableEditor({
                       <button
                         type="button"
                         aria-label={`Edit ${section.title}`}
-                        onClick={() => setEditing(section.id)}
+                        onClick={() => open(section.id)}
                         className={ADMIN_BUTTON}
                       >
                         Edit
@@ -267,10 +299,11 @@ export function DeliverableEditor({
               orderId={orderId}
               section={null}
               sortOrder={nextSort}
-              onDone={() => setEditing(null)}
+              onDone={() => close("new")}
+              onUnsaved={setUnsaved}
             />
           ) : (
-            <button type="button" onClick={() => setEditing("new")} className={ADMIN_BUTTON}>
+            <button type="button" onClick={() => open("new")} className={ADMIN_BUTTON}>
               Add section
             </button>
           )}
@@ -407,6 +440,26 @@ export function DeliverableEditor({
         )}
         <ActionStatus status={status} failed={failed} />
       </div>
+
+      {switchTo !== null && unsaved && (
+        <ConfirmDialog
+          focusCancel
+          tone="danger"
+          title="Discard unsaved changes?"
+          description={
+            editing === "new"
+              ? "What you typed in the new section is not saved."
+              : `What you typed in "${editingTitle}" is not saved.`
+          }
+          confirmLabel="Discard changes"
+          cancelLabel="Keep editing"
+          onConfirm={() => {
+            setEditing(switchTo);
+            setSwitchTo(null);
+          }}
+          onCancel={() => setSwitchTo(null)}
+        />
+      )}
 
       <SlideUpDialog
         open={removing !== null}
