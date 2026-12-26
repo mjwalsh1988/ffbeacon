@@ -63,6 +63,7 @@ import {
   NextRail,
   WeekRail,
 } from "@/components/waiver-wire/board-rail";
+import { rosterWindowDetail } from "@/lib/waiver-wire/availability-words";
 import { resolveWaiverContext } from "@/lib/waiver-wire/context";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
 import { loadWaiverBoardForPage, unavailableBoard } from "@/lib/waiver-wire/load";
@@ -503,7 +504,7 @@ export default async function WaiverWirePage({
     stats.push({
       label: "Leagues measured",
       value: String(leagues),
-      detail: "real synced rosters",
+      detail: rosterWindowDetail(board.rosterRatesWindowDays, "real synced rosters"),
       accent: "purple",
     });
   }

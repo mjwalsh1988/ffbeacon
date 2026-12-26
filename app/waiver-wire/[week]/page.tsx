@@ -27,6 +27,7 @@ import {
   NextRail,
   WeekRail,
 } from "@/components/waiver-wire/board-rail";
+import { rosterWindowDetail, rosterWindowSentence } from "@/lib/waiver-wire/availability-words";
 import { resolveWaiverContext } from "@/lib/waiver-wire/context";
 import { mostClaimedAnswer } from "@/lib/waiver-wire/hot-claim-words";
 import { loadWaiverBoardForPage, unavailableBoard } from "@/lib/waiver-wire/load";
@@ -224,7 +225,7 @@ function faqFor(week: number, board: WaiverBoard, hero: WaiverBoard["rows"][numb
     {
       question: "What does rostered percentage mean here?",
       answer: board.rosterRatesComputedAt
-        ? `The share of the real Sleeper leagues synced to FF Beacon that already have that player on a roster, rebuilt nightly. It is measured from ${board.rows[0]?.rosterRate?.total ?? "the"} leagues rather than published by a platform about itself. Those leagues are ones readers connected themselves, so they skew toward dynasty and they are not a random sample of Sleeper.`
+        ? `The share of the real Sleeper leagues synced to FF Beacon that already have that player on a roster, rebuilt nightly. It is measured from ${board.rows.find((r) => r.rosterRate)?.rosterRate?.total ?? "the"} leagues rather than published by a platform about itself. ${rosterWindowSentence(board.rosterRatesWindowDays)} Those leagues are ones readers connected themselves, so they are not a random sample of Sleeper.`
         : "The share of synced Sleeper leagues that already roster a player. It has not been built for this season yet, which is why the column is empty rather than showing a zero.",
     },
     {
@@ -335,7 +336,7 @@ export default async function WaiverWeekPage({
       stats.push({
         label: "Leagues measured",
         value: String(totalLeagues),
-        detail: "for availability",
+        detail: rosterWindowDetail(board.rosterRatesWindowDays, "for availability"),
       });
     }
   }

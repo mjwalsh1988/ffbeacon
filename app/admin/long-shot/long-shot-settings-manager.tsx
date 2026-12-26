@@ -175,7 +175,7 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
         ))}
         <NumberField
           label="Leagues before a roster-rate season counts"
-          help={`${B.min_rate_leagues.min} to ${B.min_rate_leagues.max}. Below this, the previous season's rates are used.`}
+          help={`${B.min_rate_leagues.min} to ${B.min_rate_leagues.max}. Below this, the previous season's rates are used. Keep this at 75 or lower: the nightly count uses recently refreshed leagues and guarantees only that many.`}
           value={s.tiers.min_rate_leagues}
           onChange={(v) => set((d) => void (d.tiers.min_rate_leagues = v))}
         />

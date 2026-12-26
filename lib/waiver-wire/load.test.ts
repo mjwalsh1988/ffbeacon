@@ -25,10 +25,14 @@ const schedule = vi.hoisted(() => ({
 /** Tables whose reads fail. */
 const failing = new Set<string>();
 
+/** The window_days column of the stored rates; undefined before it exists. */
+const rateWindow = vi.hoisted(() => ({ days: undefined as number | null | undefined }));
+
 /** Every read the loader makes directly returns these rows, on any chain. */
 function fakeClient() {
   const rates = [
     {
+      window_days: rateWindow.days,
       sleeper_player_id: "nobody",
       leagues_rostered: 1,
       leagues_total: 10,
@@ -375,6 +379,19 @@ describe("the waiver board's opponent", () => {
     schedule.error = null;
     expect(await opponentOf(16, "p4")).toEqual({ kind: "game", team: "CHI", isHome: true });
     logged.mockRestore();
+  });
+});
+
+describe("the waiver board's rostered window", () => {
+  it.each([
+    [21, 21],
+    [null, null],
+    // Before the column exists.
+    [undefined, null],
+  ])("carries a stored window of %s to the page as %s", async (stored, shown) => {
+    rateWindow.days = stored;
+    const board = await loadWaiverBoardCached(params(16));
+    expect(board.rosterRatesWindowDays).toBe(shown);
   });
 });
 

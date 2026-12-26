@@ -25,6 +25,7 @@ import Link from "next/link";
 import { CalendarDays, Info, ListFilter, Wallet } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import { formatEastern } from "@/lib/datetime";
+import { rosterWindowSentence } from "@/lib/waiver-wire/availability-words";
 import { boardWeeks, claimWeeksText, weekPath, weekPhase } from "@/lib/waiver-wire/weeks";
 import { BOARD_POSITIONS, type BoardPosition, type WaiverBoard } from "@/lib/waiver-wire/types";
 
@@ -214,6 +215,7 @@ export function CalculatorRail() {
  */
 export function MethodRail({ board }: { board: WaiverBoard }) {
   const a = board.assumptions;
+  const population = board.rows.find((r) => r.rosterRate)?.rosterRate;
   return (
     <Panel
       eyebrow="Method"
@@ -260,8 +262,13 @@ export function MethodRail({ board }: { board: WaiverBoard }) {
             {board.rosterRatesComputedAt
               ? `, last rebuilt ${formatEastern(board.rosterRatesComputedAt)}`
               : ""}
-            . Those leagues are ones readers connected themselves, so they skew toward dynasty
-            and they are not a sample of Sleeper as a whole. Anyone rostered in{" "}
+            .{" "}
+            {board.rosterRatesComputedAt
+              ? `${rosterWindowSentence(board.rosterRatesWindowDays)} `
+              : ""}
+            Those leagues are ones readers connected themselves
+            {population ? `, and ${population.dynastyTotal} of the ${population.total} are dynasty` : ""}
+            . They are not a random sample of Sleeper. Anyone rostered in{" "}
             {a.availabilityCeilingPct} percent or more is left off, because he is not really a
             waiver claim.
           </dd>

@@ -279,6 +279,11 @@ export type WaiverBoard = {
   /** When the roster rates behind the availability column were computed. */
   rosterRatesComputedAt: string | null;
   /**
+   * The rates count only leagues refreshed within this many days of that
+   * rebuild. Null means no age limit.
+   */
+  rosterRatesWindowDays: number | null;
+  /**
    * Why the board is empty, when it is. Null when there are rows. An empty
    * board is never presented as "nobody is worth adding": it is presented as
    * the specific thing we are missing.

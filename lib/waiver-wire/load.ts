@@ -135,6 +135,8 @@ type RosterRateRow = {
   redraft_rostered: number;
   redraft_total: number;
   computed_at: string;
+  /** Absent until migration 0409 is applied; null means no age limit. */
+  window_days?: number | null;
 };
 
 function pct(part: number, whole: number): number | null {
@@ -187,9 +189,8 @@ async function loadRosterRates(
   const rows = await fetchAllRows("waiver board roster rates", (from, to) =>
     supabase
       .from("player_roster_rates")
-      .select(
-        "sleeper_player_id, player_id, leagues_rostered, leagues_total, dynasty_rostered, dynasty_total, redraft_rostered, redraft_total, computed_at",
-      )
+      // Every column, so the read works before and after window_days exists.
+      .select("*")
       .eq("season", season)
       // (season, sleeper_player_id) is the primary key.
       .order("sleeper_player_id", { ascending: true })
@@ -269,6 +270,7 @@ function emptyBoard(
     hotClaims: [],
     assumptions,
     rosterRatesComputedAt: null,
+    rosterRatesWindowDays: null,
     emptyReason: reason,
   };
 }
@@ -656,6 +658,8 @@ async function loadWaiverBoardUncached(
     hotClaims,
     assumptions,
     rosterRatesComputedAt,
+    // One rebuild writes a season, so every row carries the same window.
+    rosterRatesWindowDays: rateRows[0]?.window_days ?? null,
     emptyReason: null,
   };
   if (!marketComplete) throw new UncacheableBoard(board);
@@ -709,7 +713,8 @@ export async function loadWaiverBoardCached(params: LoadBoardParams): Promise<Wa
       // v4 leaves out reserve players with no projection and adds injuryStatus.
       // v5 lists only players projected above zero from the live week on, and
       // moves the opponent from the projection to the row.
-      "waiver-board-v5",
+      // v6 adds rosterRatesWindowDays.
+      "waiver-board-v6",
       String(clock.season ?? "none"),
       String(params.week),
       // A week that has just ended must not be served its live, filtered board.
