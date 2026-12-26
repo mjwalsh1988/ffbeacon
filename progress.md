@@ -20141,3 +20141,114 @@ AUDIT-FIX-45 | completed | Ranking board limit: free 2, Beacon Plus 25 (2026-12-
      | browser or with a screen reader.
      | Gate 10 passed before the commit: typecheck, lint (zero warnings),
      | 1,136 test files and 14,736 tests, build. Nothing pushed.
+AUDIT-FIX-46 | completed | Free tools, optional upgrades (2026-12-26)
+     | Owner request, 7a7474c8. The home page, About and share pictures no
+     | longer say Mostly free, and nothing promises there is no paywall. The
+     | free Game Plan strip shows only while it is true. Both llms files
+     | follow the membership settings. A test keeps the old phrases out. The
+     | label is a default the owner can change. One review, applied. Still
+     | owed: a look at the hero label at 360 px and the donate share
+     | picture. Not checked in a browser or with a screen reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-47 | completed | A Relay names only what the post names (2026-12-26)
+     | Owner request (the JSN post published as Jalin Hyatt), 8785efd0.
+     | Players and teams are linked only when the post supports them; the
+     | rest goes to Moderation with a reason and the Relay is held. Labels,
+     | timeline, address and tags are checked too. Replay of 836 Relays: 2
+     | would newly be held. Two reviews, applied. Still owed: the optional
+     | prompt sentence after the deploy, and a live AI run. Not checked in a
+     | browser or against Discord.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-48 | completed | Sign-in errors, sessions list, privacy wording (2026-12-26)
+     | Audit #173, #220, #222, #223, #337, #338, 10578968. Our own sentence
+     | for every sign-in failure. Signing up with a taken address answers
+     | the same as a new one. The sessions list gets the visitor's browser
+     | name and shows no address. Privacy and terms are true about passwords
+     | and Sleeper. One review, applied. Still owed: after the deploy,
+     | confirm the browser name reaches Supabase. Not checked in a browser
+     | or with a screen reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-49 | completed | Membership alerts are sent and Stripe faults retried (2026-12-26)
+     | Audit #269, #43, #268, 6bdace60. A Stripe server error counts as no
+     | answer. Owner alerts are written first and retried until sent. A paid
+     | order with a missed review code emails the owner. A missed code is
+     | made automatically for 30 days only, a default the owner can change.
+     | Two reviews, applied. No live Stripe calls.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-50 | completed | Orders survive a dropped connection or failed read (2026-12-26)
+     | Audit #235, #265, #264, #101, #42, #266, #267, #237, #236 and the
+     | order page half of #43, f42542de. At most 3 unpaid review orders for
+     | an account. A failed publish does not read as delivered. Failed reads
+     | are said in words. The store reads as closed when its settings cannot
+     | be read. The guide confirmation email repeats nothing and goes out 3
+     | times a day at most. The limit, the closed store and the shorter
+     | email are defaults the owner can change. Two reviews, applied. Not
+     | checked in a browser or with a screen reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-51 | completed | League pages in an outage and two-week rounds (2026-12-26)
+     | Audit #239, #45, #276, #277, #104, #202, #105, #46, 9a9f2ac8. League
+     | pages open from the stored league when Sleeper is down. A failed
+     | panel says so in place. A two-week round is decided on both weeks.
+     | League pictures accept one address each and have a request limit. An
+     | unknown value reads No value. One review, applied. Not checked in a
+     | browser or with a screen reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-52 | completed | Sync queue alerts, FAAB in trades, old rosters named (2026-12-26)
+     | Audit #273, #102, #270, #238, #272, #103, #271, #275, 59f4fc28. #44
+     | and #274 were already built. A queue that cannot be read is an error.
+     | Graded trades list their FAAB. Sync failed shows on the row with its
+     | button. Tools name the leagues whose rosters were not refreshed. The
+     | Free Agent Finder has a search limit. League invariant check passed.
+     | One review, applied. Not checked in a browser or with a screen
+     | reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-53 | completed | Manager Pulse reports load and use real results (2026-12-26)
+     | Audit #54, #53, #280, #113, #55, #114, #57, #56, #58, #115, #116,
+     | #208, #118, 1f950b8c. #207 and #117 were already built. Failed
+     | requests are retried and a Check again button follows. Average finish
+     | uses the real final place. Picks against ADP is new and covers five
+     | draft formats and sizes, a line the owner can change. Model version
+     | mp-9: each stored report is rebuilt when next opened, and Trade Ideas
+     | has no notes on a manager until then. Two reviews, applied. Not
+     | checked in a browser or with a screen reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-54 | completed | On The Clock failures, turn state and full drafts (2026-12-26)
+     | Audit #61, #60, #210, #290, #131, #62, #129, #130, #135, #132,
+     | f012c838. #133, #134 and #292 are HELD with the trade analyzer. A
+     | failed board says so. Boards are shared for five minutes. The room
+     | knows not started, paused and auction. A partly watched draft is
+     | filled in at the next league sync. The draft selections backfill must
+     | NOT be run. One review, applied. The build report left the league
+     | invariant check to be run. Not checked in a browser or with a screen
+     | reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-55 | completed | FAAB bids do not rest on a failed read (2026-12-26)
+     | Audit #149, #304, #66, #145, #146, #147, #212, #305, #303 and the
+     | notice half of #148, d860edde. Failed reads are said in words. Hurt
+     | starters are judged on projected weeks or a season average. The
+     | quarterback emergency needs a starter who adds 3 points a week, a bar
+     | the owner can change. Waiver order leagues are told there is no bid.
+     | Still owed: the owner's answer on the playoff weight rule in #148,
+     | not built. One review, applied. Not checked in a browser or with a
+     | screen reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-56 | completed | Games keep the puzzle, the result and true clues (2026-12-26)
+     | Audit #169, #168, #320, #83, #217, #321, #171, #322, #170, #218,
+     | #172, b9c38ddf. A failed Long Shot rebuild keeps the old puzzle. The
+     | week is not complete before Monday night is over. Would You Rather
+     | keeps the result when the next trade fails. Signal Scout clues from
+     | this season say so far. Still owed: the owner's OK on those clue
+     | sentences. One review, applied. Not checked in a browser or with a
+     | screen reader.
+     | Gate 11 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
