@@ -2,7 +2,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bustMemo } from "@/lib/memo-ttl";
+import { DEFAULT_MEMBERSHIP_SETTINGS } from "./default-settings";
 import { MAINTENANCE_CAPS, runMembershipMaintenance } from "./maintenance";
+import { issuePerkCodeForOrder, perkCodeExpiry } from "./perk-codes";
+import type { Order } from "@/lib/commerce/types";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
 import { fakeDb } from "./test-db";
 import type { MembershipContext } from "./types";
@@ -66,6 +69,7 @@ const context = (over: Partial<MembershipContext> = {}) =>
     renewal: false,
     autoRenew: true,
     includedReview: "premium",
+    replacesPeriodIds: [],
     ...over,
   }) as MembershipContext;
 
@@ -138,6 +142,7 @@ const nothing = {
   refundsFinished: 0,
   waitingRenewals: 0,
   adminAlerts: 0,
+  codesMade: 0,
   partial: false,
 };
 const subjects = () => h.sendEmail.mock.calls.map((c) => c[0].subject as string);
@@ -353,6 +358,190 @@ describe("admin alerts that never went out", () => {
       id: `u${i}`,
     }));
     expect((await run(seed(many))).adminAlerts).toBe(MAINTENANCE_CAPS.adminAlerts);
+  });
+});
+
+describe("a review code still owed", () => {
+  const owed = (days: number, over: Row = {}, more: Record<string, Row[]> = {}) =>
+    db({
+      orders: [order("o1", { order_number: "FFB-1", paid_at: at(-days), ...over }, { autoRenew: false, replacesPeriodIds: [] })],
+      membership_periods: [period("p", { order_id: "o1", ends_at: at(100) })],
+      membership_events: [
+        { id: "1", order_id: "o1", kind: "code_not_issued", data: {}, created_at: at(-days) },
+      ],
+      ...more,
+    });
+  const expiry = perkCodeExpiry(NOW, DEFAULT_MEMBERSHIP_SETTINGS).toISOString();
+
+  it.each([31, 200])("is made %s days after the payment, once, counted from today", async (days) => {
+    const d = owed(days);
+    expect((await run(d)).codesMade).toBe(1);
+    expect((await run(d)).codesMade).toBe(0);
+    expect(d.tables.coupons).toHaveLength(1);
+    expect(d.tables.coupons[0]).toMatchObject({ source_order_id: "o1", expires_at: expiry });
+    expect(h.sendPerkCodeEmail).toHaveBeenCalledTimes(1);
+    expect(h.fulfill).not.toHaveBeenCalled();
+  });
+
+  it("is made once when two runs overlap", async () => {
+    const d = owed(200);
+    await Promise.all([run(d), run(d)]);
+    expect(d.tables.coupons).toHaveLength(1);
+    expect(h.sendPerkCodeEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("is found with no event saved", async () => {
+    expect((await run(owed(60, {}, { membership_events: [] }))).codesMade).toBe(1);
+  });
+
+  it("finishes switching off the earlier code on a later run", async () => {
+    const upgrade = order(
+      "o1",
+      { order_number: "FFB-1", paid_at: at(-60) },
+      { autoRenew: false, replacesPeriodIds: ["old"] },
+    );
+    const d = owed(60, {}, {
+      orders: [upgrade],
+      membership_periods: [
+        period("old", { order_id: "o0", revoked_at: at(-60) }),
+        period("p", { order_id: "o1", ends_at: at(300) }),
+      ],
+      coupons: [{ id: "basic", code: "A", source_order_id: "o0", is_active: true }],
+    });
+    const basic = () => d.tables.coupons.find((c) => c.id === "basic")!.is_active;
+    d.failNext("coupons", "update");
+    await expect(run(d)).rejects.toThrow("still on");
+    expect(basic()).toBe(true);
+    expect(d.tables.coupons).toHaveLength(2);
+    await run(d);
+    expect(basic()).toBe(false);
+    const writes = d.log.filter((l) => l.op !== "select").length;
+    await run(d);
+    expect(d.log.filter((l) => l.op !== "select")).toHaveLength(writes);
+    expect(h.sendPerkCodeEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not made for a pass credited to an upgrade that left it running", async () => {
+    const season = order(
+      "o1",
+      { order_number: "S", paid_at: at(-60) },
+      { autoRenew: false, plan: "season", includedReview: "premium" },
+    );
+    const upgrade = order(
+      "o2",
+      { order_number: "Y", paid_at: at(-50) },
+      { autoRenew: false, replacesPeriodIds: ["p"] },
+    );
+    const d = owed(60, {}, {
+      orders: [season, upgrade],
+      membership_periods: [
+        period("p", { order_id: "o1", ends_at: at(50) }),
+        period("q", { order_id: "o2", ends_at: at(300) }),
+      ],
+      coupons: [{ id: "c", code: "A", source_order_id: "o2", is_active: true }],
+      membership_events: [{ id: "d", order_id: "o2", kind: "code_swap_done", created_at: at(-50) }],
+    });
+    expect((await run(d)).codesMade).toBe(0);
+    expect(d.tables.coupons).toHaveLength(1);
+    const made = d.tables.orders[0] as unknown as Order;
+    expect(
+      await issuePerkCodeForOrder(d.client, made, DEFAULT_MEMBERSHIP_SETTINGS, NOW),
+    ).toBeNull();
+  });
+
+  it("does not call the swap done while an unpaid order holds the earlier code", async () => {
+    const upgrade = order(
+      "o1",
+      { order_number: "FFB-1", paid_at: at(-60) },
+      { autoRenew: false, replacesPeriodIds: ["old"] },
+    );
+    const d = owed(60, {}, {
+      orders: [upgrade, { id: "r", coupon_id: "basic", payment_status: "unpaid" }],
+      membership_periods: [
+        period("old", { order_id: "o0", revoked_at: at(-60) }),
+        period("p", { order_id: "o1", ends_at: at(300) }),
+      ],
+      coupons: [{ id: "basic", code: "A", source_order_id: "o0", is_active: true }],
+    });
+    const done = () => d.tables.membership_events.filter((e) => e.kind === "code_swap_done");
+    await run(d);
+    expect(done()).toHaveLength(0);
+    d.tables.orders[1].payment_status = "cancelled";
+    await run(d);
+    expect(d.tables.coupons.find((c) => c.id === "basic")!.is_active).toBe(false);
+    expect(done()).toHaveLength(1);
+  });
+
+  it("gets somewhere in each run the deadline cuts short, on every page", async () => {
+    const orders = Array.from({ length: 150 }, (_, i) =>
+      order(
+        `o${i}`,
+        { order_number: `${i}`, paid_at: new Date(NOW.getTime() - 60 * 86_400_000 + i).toISOString() },
+        { autoRenew: false },
+      ),
+    );
+    // One owed on each page.
+    const d = owed(60, {}, {
+      orders,
+      membership_periods: ["o0", "o120"].map((id) =>
+        period(`p-${id}`, { order_id: id, ends_at: at(100) }),
+      ),
+    });
+    for (const hour of [0, 1]) {
+      const deadline = Date.now() + 45_000;
+      h.sendPerkCodeEmail.mockImplementation(async () => {
+        vi.spyOn(Date, "now").mockReturnValue(deadline + 1);
+      });
+      const later = new Date(NOW.getTime() + hour * 3_600_000);
+      await runMembershipMaintenance(d.client, later, deadline);
+      vi.mocked(Date.now).mockRestore();
+    }
+    expect(d.tables.coupons.map((c) => c.source_order_id).sort()).toEqual(["o0", "o120"]);
+  });
+
+  it("is not made when the access is removed earlier in the same run", async () => {
+    const two = ["o1", "o2"].map((id, i) =>
+      order(id, { order_number: id, paid_at: at(-60 + i) }, { autoRenew: false, replacesPeriodIds: [] }),
+    );
+    const d = owed(60, {}, {
+      orders: two,
+      membership_periods: two.map((o, i) => period(`p${i}`, { order_id: o.id, ends_at: at(100) })),
+    });
+    h.sendPerkCodeEmail.mockImplementation(async (_admin, id: string) => {
+      const other = d.tables.membership_periods.find((p) => p.order_id !== id)!;
+      other.revoked_at = at(0);
+    });
+    expect((await run(d)).codesMade).toBe(1);
+    expect(d.tables.coupons).toHaveLength(1);
+  });
+
+  it("is noted under an open dispute, and made once when it is won 75 days later", async () => {
+    const d = owed(2, { dispute_status: "open" }, { membership_events: [] });
+    const made = d.tables.orders[0] as unknown as Order;
+    await issuePerkCodeForOrder(d.client, made, DEFAULT_MEMBERSHIP_SETTINGS, NOW);
+    await issuePerkCodeForOrder(d.client, made, DEFAULT_MEMBERSHIP_SETTINGS, NOW);
+    expect(d.tables.membership_events.map((e) => e.kind)).toEqual(["code_waiting_dispute"]);
+    // No repair slot is spent on it while the dispute is open.
+    await run(d);
+    expect(h.fulfill).not.toHaveBeenCalled();
+    Object.assign(d.tables.orders[0], { dispute_status: "won", paid_at: at(-77) });
+    expect((await run(d)).codesMade).toBe(1);
+    expect(d.tables.coupons).toHaveLength(1);
+  });
+
+  it.each<[string, Row, Record<string, Row[]>]>([
+    ["a refunded order", { payment_status: "refunded" }, {}],
+    ["a canceled order", { payment_status: "cancelled" }, {}],
+    ["an open dispute", { dispute_status: "open" }, {}],
+    ["a lost dispute", { dispute_status: "lost" }, {}],
+    ["a deleted account", { user_id: null }, {}],
+    ["a test purchase", { livemode: false }, {}],
+    ["access that was ended", {}, { membership_periods: [period("p", { order_id: "o1", revoked_at: at(-1) })] }],
+    ["a product that is off", {}, { products: [] }],
+  ])("is not made for %s", async (_what, over, more) => {
+    const d = owed(31, over, more);
+    expect((await run(d)).codesMade).toBe(0);
+    expect(d.tables.coupons).toHaveLength(0);
   });
 });
 

@@ -590,7 +590,9 @@ describe("a chain of two upgrades", () => {
 describe("issuePerkCodeForOrder", () => {
   it("issues one locked, single use code", async () => {
     const d = db();
-    const first = await issuePerkCodeForOrder(d.client, order(), settings);
+    // Made on the day of the payment, so the expiry is a year from it.
+    const made = new Date("2027-04-10T16:00:00.000Z");
+    const first = await issuePerkCodeForOrder(d.client, order(), settings, made);
     const second = await issuePerkCodeForOrder(d.client, order(), settings);
     expect(first?.code).toMatch(/^PLUS[A-Z2-9]{10}$/);
     expect(second?.code).toBe(first?.code);

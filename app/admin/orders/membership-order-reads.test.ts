@@ -25,6 +25,7 @@ function from(table: string) {
   const query: Record<string, unknown> = {
     select: () => query,
     eq: () => query,
+    neq: () => query,
     in: (_column: string, values: string[]) => {
       kinds = values;
       return query;
@@ -84,7 +85,7 @@ describe("an included review code that was not made", () => {
       title: "This order includes a team review code that was not made",
       onMemberPage: true,
     });
-    expect(notice.note).toContain("create a code for this member under Orders, Coupons");
+    expect(notice.note).toContain("Do not create one by hand");
   });
 
   it("goes away once a code exists, after a refund, and after the access is removed", async () => {
@@ -95,6 +96,15 @@ describe("an included review code that was not made", () => {
     period = { ends_at: "2027-06-01T00:00:00Z", revoked_at: "2027-05-10T00:00:00Z" };
     expect(await load()).toEqual([]);
   });
+
+  it.each(["code_not_issued", "code_waiting_dispute"])(
+    "says none is made under an open chargeback, after a %s",
+    async (kind) => {
+      events = [event(kind, "t")];
+      const notice = (await load({ dispute_status: "open" })).find((n) => n.kind === "code_missing");
+      expect(notice?.note).toContain("No code is made while this payment has an open chargeback.");
+    },
+  );
 
   it("throws when the code cannot be read", async () => {
     failing = "coupons";

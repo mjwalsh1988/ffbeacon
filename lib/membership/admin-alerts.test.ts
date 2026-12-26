@@ -76,6 +76,7 @@ describe("a review code that could not be made", () => {
     await issuePerkCodeForOrder(d.client, order, settings);
     expect(h.notify).toHaveBeenCalledTimes(1);
     expect(h.notify.mock.calls[0][1].lines[0]).toContain("Order FFB-1");
+    expect(h.notify.mock.calls[0][1].lines.join(" ")).toContain("gave no access, settle that first");
     expect(d.tables.membership_events.map((e) => e.kind)).toEqual(["code_not_issued"]);
   });
 

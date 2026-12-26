@@ -143,8 +143,9 @@ export function codeNotIssuedNotice(orderNumber: string, slug: string): AlertNot
     subject: "A paid member is owed a review code",
     lines: [
       `Order ${orderNumber} is paid and includes a free team review, but no code was made. The review product "${slug}" is missing or switched off.`,
-      "Switch that product back on. The hourly check then makes the code and emails it to the member, if the payment was in the last 30 days.",
-      "After 30 days the code is not made automatically, so create one for the member in admin.",
+      "Switch that product back on. The hourly check then makes the code and emails it to the member, however long ago they paid. The code's time is counted from the day it is made.",
+      "Do not create one by hand, or the member would have two.",
+      "If the order page says this order gave no access, settle that first: the code is made only for an order that gave access.",
     ],
   };
 }

@@ -9,7 +9,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { countCouponRedemptions, REDEEMING_STATUSES } from "@/lib/commerce/coupons";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
-import { alertOncePerOrder, CODE_NOT_ISSUED_KIND, codeNotIssuedNotice } from "./admin-alerts";
+import {
+  alertOncePerOrder,
+  CODE_NOT_ISSUED_KIND,
+  codeNotIssuedNotice,
+  findAlert,
+} from "./admin-alerts";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
 import { programStart } from "./features";
@@ -21,6 +26,9 @@ type Client = SupabaseClient<Database>;
 
 const ATTEMPTS = 5;
 
+/** On an order whose code was not made while its payment was charged back. */
+export const CODE_WAITING_KIND = "code_waiting_dispute";
+
 export interface IssuedPerkCode {
   code: string;
   expiresAt: string | null;
@@ -29,6 +37,8 @@ export interface IssuedPerkCode {
   created: boolean;
   /** Set when the earlier codes this one replaces could not be switched off. */
   swapError?: string;
+  /** A replaced code is on an order not yet paid, so canceling it would free the code. */
+  swapWaiting?: true;
 }
 
 async function existingCode(admin: Client, orderId: string) {
@@ -42,14 +52,34 @@ async function existingCode(admin: Client, orderId: string) {
 }
 
 /**
- * When an included review code stops working. Counted from the later of the
- * payment and the day the program opens, so a membership bought ahead of the
- * opening does not lose code time to the wait (owner decision, 2026-12-24).
+ * When an included review code stops working. Counted from the day the code is
+ * made, so one made late does not lose time (owner decision, 2026-12-26), or from
+ * the day the program opens when that is later, so a membership bought ahead of
+ * the opening does not lose code time to the wait (owner decision, 2026-12-24).
  */
-export function perkCodeExpiry(paidAt: Date, settings: MembershipSettings): Date {
+export function perkCodeExpiry(madeAt: Date, settings: MembershipSettings): Date {
   const opens = programStart(settings);
-  const from = opens.getTime() > paidAt.getTime() ? opens : paidAt;
+  const from = opens.getTime() > madeAt.getTime() ? opens : madeAt;
   return addMonthsEastern(from, settings.perks.validMonths);
+}
+
+/** Say once on the order why its code was not made. Never fails the code step. */
+async function noteCodeWaiting(admin: Client, orderId: string, userId: string): Promise<void> {
+  try {
+    if (await findAlert(admin, CODE_WAITING_KIND, { order_id: orderId })) return;
+    await insertMembershipEvent(admin, {
+      userId,
+      kind: CODE_WAITING_KIND,
+      orderId,
+      title: "Included review code waits: the payment has an open chargeback",
+    });
+  } catch (err) {
+    console.error(
+      "[membership] waiting review code not noted",
+      orderId,
+      err instanceof Error ? err.message : err,
+    );
+  }
 }
 
 /**
@@ -61,6 +91,7 @@ export async function issuePerkCodeForOrder(
   admin: Client,
   order: Order,
   settings: MembershipSettings,
+  now: Date = new Date(),
 ): Promise<IssuedPerkCode | null> {
   const context = order.context;
   const userId = order.user_id;
@@ -70,8 +101,13 @@ export async function issuePerkCodeForOrder(
   const issued = async (code: IssuedPerkCode): Promise<IssuedPerkCode> => {
     if (context.includedReview !== "premium" || context.replacesPeriodIds.length === 0) return code;
     try {
-      await replaceEarlierCodes(admin, order.id, userId, context.replacesPeriodIds);
-      return code;
+      const waiting = await replaceEarlierCodes(
+        admin,
+        order.id,
+        userId,
+        context.replacesPeriodIds,
+      );
+      return waiting ? { ...code, swapWaiting: true } : code;
     } catch (err) {
       // The new code exists either way, so a failure here must not lose it.
       return { ...code, swapError: err instanceof Error ? err.message : String(err) };
@@ -96,6 +132,13 @@ export async function issuePerkCodeForOrder(
       created: false,
     });
   }
+  // The bank is taking the money back, or has. A dispute that is won leaves it owed.
+  if (order.dispute_status === "open") {
+    await noteCodeWaiting(admin, order.id, userId);
+    return null;
+  }
+  if (order.dispute_status === "lost") return null;
+  if (await creditedToUpgrade(admin, order.id, userId, context)) return null;
   if (!product) {
     // Once per order, with an email to the admin. It never fails the code step.
     try {
@@ -121,7 +164,7 @@ export async function issuePerkCodeForOrder(
     return null;
   }
 
-  const expiresAt = perkCodeExpiry(new Date(order.paid_at), settings).toISOString();
+  const expiresAt = perkCodeExpiry(now, settings).toISOString();
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const code = generatePerkCode(randomBytes(16));
@@ -174,7 +217,7 @@ async function replaceEarlierCodes(
   orderId: string,
   userId: string,
   periodIds: string[],
-): Promise<void> {
+): Promise<boolean> {
   const { data, error } = await admin
     .from("membership_periods")
     .select("order_id")
@@ -182,7 +225,7 @@ async function replaceEarlierCodes(
     .eq("user_id", userId);
   if (error) throw new Error(error.message);
   const orderIds = (data ?? []).flatMap((p) => (p.order_id ? [p.order_id] : []));
-  if (orderIds.length === 0) return;
+  if (orderIds.length === 0) return false;
   const orders = await admin.from("orders").select("id, context").in("id", orderIds);
   if (orders.error) throw new Error(orders.error.message);
   const bought = new Set(
@@ -191,10 +234,8 @@ async function replaceEarlierCodes(
       return (context?.reviewAddOnCents ?? 0) > 0 ? [o.id] : [];
     }),
   );
-  const replaced = await deactivateUnusedPerkCodes(
-    admin,
-    orderIds.filter((id) => !bought.has(id)),
-  );
+  const included = orderIds.filter((id) => !bought.has(id));
+  const replaced = await deactivateUnusedPerkCodes(admin, included);
   if (replaced.length > 0) {
     await insertMembershipEvent(admin, {
       userId,
@@ -204,6 +245,69 @@ async function replaceEarlierCodes(
       data: { codes: replaced },
     });
   }
+  return heldByUnpaid(admin, included);
+}
+
+/** True when a code these orders issued is still on and only unpaid orders hold it. */
+async function heldByUnpaid(admin: Client, orderIds: string[]): Promise<boolean> {
+  if (orderIds.length === 0) return false;
+  const { data, error } = await admin
+    .from("coupons")
+    .select("id")
+    .in("source_order_id", orderIds)
+    .eq("is_active", true);
+  if (error) throw new Error(error.message);
+  for (const coupon of data ?? []) {
+    const holders = await admin
+      .from("orders")
+      .select("payment_status")
+      .eq("coupon_id", coupon.id)
+      .in("payment_status", [...REDEEMING_STATUSES]);
+    if (holders.error) throw new Error(holders.error.message);
+    const statuses = (holders.data ?? []).map((o) => o.payment_status);
+    if (
+      statuses.length > 0 &&
+      statuses.every((s) => s === "unpaid" || s === "awaiting_confirmation")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * True when this order's pass was credited to an upgrade with a bigger review,
+ * even one that left it running: the upgrade's code stands for this one. A review
+ * bought as an add-on is not replaced.
+ */
+async function creditedToUpgrade(
+  admin: Client,
+  orderId: string,
+  userId: string,
+  context: MembershipContext,
+): Promise<boolean> {
+  if ((context.reviewAddOnCents ?? 0) > 0) return false;
+  const period = await admin
+    .from("membership_periods")
+    .select("id")
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (period.error) throw new Error(period.error.message);
+  if (!period.data) return false;
+  const { data, error } = await admin
+    .from("orders")
+    .select("id, context")
+    .eq("user_id", userId)
+    .eq("payment_status", "paid")
+    .eq("context->>kind", "membership")
+    .eq("context->>includedReview", "premium");
+  if (error) throw new Error(error.message);
+  const periodId = period.data.id;
+  return (data ?? []).some(
+    (o) =>
+      o.id !== orderId &&
+      (o.context as unknown as MembershipContext).replacesPeriodIds?.includes(periodId),
+  );
 }
 
 /** Turn the codes these orders issued on or off, leaving any an order holds. */

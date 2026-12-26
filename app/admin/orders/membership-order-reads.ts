@@ -9,6 +9,7 @@ import type { Order } from "@/lib/commerce/types";
 import type { Database } from "@/lib/database.types";
 import { renewalHoldWords } from "@/lib/membership/admin";
 import { CODE_NOT_ISSUED_KIND } from "@/lib/membership/admin-alerts";
+import { CODE_WAITING_KIND } from "@/lib/membership/perk-codes";
 import {
   CREDIT_DISPUTED_KIND,
   CREDIT_KEPT_KIND,
@@ -134,6 +135,7 @@ export async function loadMembershipNotices(
         REVIEW_USED_LATE_KIND,
         LATE_PAYMENT_EMAIL_KIND,
         CODE_NOT_ISSUED_KIND,
+        CODE_WAITING_KIND,
       ])
       .order("created_at")
       .order("id")
@@ -156,11 +158,13 @@ export async function loadMembershipNotices(
   const creditDisputed = all.some((n) => n.kind === CREDIT_DISPUTED_KIND);
   // Told below only while the code is still missing and still owed.
   const codeMissing = all.some((n) => n.kind === CODE_NOT_ISSUED_KIND);
+  const codeWaiting = all.some((n) => n.kind === CODE_WAITING_KIND);
   const recorded = all.filter(
     (n) =>
       n.kind !== INSIDE_SEASON &&
       n.kind !== CREDIT_DISPUTED_KIND &&
-      n.kind !== CODE_NOT_ISSUED_KIND,
+      n.kind !== CODE_NOT_ISSUED_KIND &&
+      n.kind !== CODE_WAITING_KIND,
   );
   const failures = openFailures(steps.data ?? []);
 
@@ -208,7 +212,17 @@ export async function loadMembershipNotices(
       "The hourly check tries again. If this is still here after a few hours, remove the access by hand on the member's page.",
     );
   }
-  if (codeMissing && paid && order.user_id !== null && period && !period.revoked_at) {
+  // No code is made under a dispute, and a lost one ends it for good. One that
+  // only waited for a dispute that has closed is made within the hour.
+  const disputed = order.dispute_status === "open";
+  if (
+    (codeMissing || (codeWaiting && disputed)) &&
+    order.dispute_status !== "lost" &&
+    paid &&
+    order.user_id !== null &&
+    period &&
+    !period.revoked_at
+  ) {
     const code = await admin
       .from("coupons")
       .select("id")
@@ -219,7 +233,9 @@ export async function loadMembershipNotices(
       state(
         "code_missing",
         "This order includes a team review code that was not made",
-        "The review product is missing or switched off. Switch it back on, and the hourly check makes the code if the payment was in the last 30 days. After that, create a code for this member under Orders, Coupons. If you have already done that, nothing more is needed.",
+        disputed
+          ? "No code is made while this payment has an open chargeback. If the chargeback closes without a loss, the hourly check makes the code. Do not create one by hand, or the member would have two."
+          : "The review product is missing or switched off. Switch it back on, and the hourly check makes the code, however long ago the payment was. Do not create one by hand, or the member would have two.",
       );
     }
   }

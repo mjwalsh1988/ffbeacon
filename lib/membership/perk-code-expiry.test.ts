@@ -20,7 +20,7 @@ describe("when an included review code expires", () => {
     );
   });
 
-  it("counts from the payment once the program is open", () => {
+  it("counts from the day it is made once the program is open", () => {
     const paid = new Date("2027-03-10T15:00:00Z");
     expect(perkCodeExpiry(paid, settings).toISOString()).toBe(
       addMonthsEastern(paid, months).toISOString(),

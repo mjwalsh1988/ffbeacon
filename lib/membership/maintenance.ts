@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Thirteen
+ * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Fourteen
  * steps over memberships, never leagues. Each is safe to run again, capped per
  * run and oldest first. A row or a step that fails does not stop the next one;
  * the run reports the failures at the end. What decides who has access and who is
@@ -66,6 +66,7 @@ import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
 import { resendHoldEmail, unsentHoldEmails } from "./hold-emails";
 import { fulfillMembershipOrder } from "./fulfill";
+import { issuePerkCodeForOrder } from "./perk-codes";
 import { revokePeriodForOrder } from "./grants";
 import { unsentMembershipEmails } from "./notify";
 import { accessOutline, coverageEnd, effectiveEnd } from "./periods";
@@ -85,7 +86,12 @@ import {
   type CancelReason,
   type SubscriptionRow,
 } from "./stripe";
-import { PLAN_RANK, type MembershipPeriod, type MembershipPlan } from "./types";
+import {
+  PLAN_RANK,
+  type MembershipContext,
+  type MembershipPeriod,
+  type MembershipPlan,
+} from "./types";
 
 type Client = SupabaseClient<Database>;
 type PeriodRow = Database["public"]["Tables"]["membership_periods"]["Row"];
@@ -126,6 +132,7 @@ export const MAINTENANCE_CAPS = {
   refunds: 10,
   waitingRenewals: 20,
   adminAlerts: 20,
+  owedCodes: 20,
 };
 
 export type MembershipMaintenanceResult = {
@@ -148,6 +155,8 @@ export type MembershipMaintenanceResult = {
   waitingRenewals: number;
   /** Alerts to the admin that went out on a later try. */
   adminAlerts: number;
+  /** Review codes made for orders that were still owed one. */
+  codesMade: number;
   /** True when the deadline stopped a step before its rows ran out. */
   partial: boolean;
 };
@@ -190,7 +199,13 @@ async function readAll<T>(query: (from: number, to: number) => Page<T>): Promise
 
 type PaidOrder = Pick<
   Order,
-  "id" | "user_id" | "context" | "payment_method" | "subscription_id" | "livemode"
+  | "id"
+  | "user_id"
+  | "context"
+  | "payment_method"
+  | "subscription_id"
+  | "livemode"
+  | "dispute_status"
 >;
 
 interface Repair {
@@ -314,6 +329,9 @@ async function missingFrom(
     const noDates = context.renewal && !!period && context.windowStartsAt === null;
     const noCode =
       context.includedReview !== null &&
+      // None is made while the payment is charged back (perk-codes.ts).
+      order.dispute_status !== "open" &&
+      order.dispute_status !== "lost" &&
       !coupons.some((c) => c.source_order_id === order.id) &&
       // A review that is off sale was already reported once.
       (!has("code_not_issued") || sellable(order));
@@ -340,7 +358,7 @@ async function missingFrom(
 }
 
 const PAID_ORDER_COLUMNS =
-  "id, user_id, context, payment_method, subscription_id, livemode" as const;
+  "id, user_id, context, payment_method, subscription_id, livemode, dispute_status" as const;
 
 /**
  * Paid orders that waited for a chargeback on the payment they were credited for,
@@ -404,23 +422,31 @@ function pickRepairs(missing: Repair[], now: Date): Repair[] {
   return [...urgent.slice(0, first), ...rest].slice(0, cap);
 }
 
+/** Whether the review an order includes can be given a code today. */
+async function reviewsOnSale(
+  admin: Client,
+  settings: MembershipSettings,
+): Promise<(order: Pick<Order, "context">) => boolean> {
+  const { data, error } = await admin
+    .from("products")
+    .select("slug")
+    .in("slug", [settings.perks.season, settings.perks.yearly])
+    .eq("is_active", true);
+  if (error) throw new Error(error.message);
+  const onSale = new Set((data ?? []).map((p) => p.slug));
+  return (order) =>
+    isMembershipContext(order.context) &&
+    order.context.includedReview !== null &&
+    onSale.has(perkProductSlug(order.context.includedReview, settings));
+}
+
 async function repairFulfillment(
   run: Run,
   settings: MembershipSettings,
   count: () => void,
 ): Promise<void> {
   const { admin, now } = run;
-  const { data: products, error } = await admin
-    .from("products")
-    .select("slug")
-    .in("slug", [settings.perks.season, settings.perks.yearly])
-    .eq("is_active", true);
-  if (error) throw new Error(error.message);
-  const onSale = new Set((products ?? []).map((p) => p.slug));
-  const sellable = (order: PaidOrder) =>
-    isMembershipContext(order.context) &&
-    order.context.includedReview !== null &&
-    onSale.has(perkProductSlug(order.context.includedReview, settings));
+  const sellable = await reviewsOnSale(admin, settings);
 
   const read = (await readAll((from, to) =>
     admin
@@ -460,6 +486,152 @@ async function repairFulfillment(
       }
       count();
     });
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Review codes still owed                                                     */
+/* -------------------------------------------------------------------------- */
+
+/** Paid, not disputed, of this mode, with an account: what a code may be made for. */
+const mayHaveCode = (order: Order) =>
+  order.payment_status === "paid" &&
+  order.user_id !== null &&
+  order.dispute_status !== "open" &&
+  order.dispute_status !== "lost" &&
+  ofThisMode(order);
+
+/** An upgrade to a bigger review also switches off the codes it replaces. */
+const swapsCodes = ({ context }: Order) =>
+  isMembershipContext(context) &&
+  context.includedReview === "premium" &&
+  context.replacesPeriodIds.length > 0;
+
+/** On an upgrade whose replaced codes are known to be off. */
+const CODE_SWAP_DONE = "code_swap_done";
+
+const OWED_COLUMNS = "id, user_id, context, payment_status, dispute_status, livemode" as const;
+
+/** Whether the access an order gave still stands: never given, or ended, is no. */
+async function accessStands(admin: Client, orderId: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from("membership_periods")
+    .select("revoked_at")
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return !!data && !data.revoked_at;
+}
+
+/**
+ * Make the review codes that were missed, however long ago the order was paid,
+ * and finish switching off the codes an upgrade replaces. Only the code: an old
+ * order's grant and renewal are not run again. The orders themselves are read, so
+ * nothing depends on an event having been saved.
+ */
+async function makeOwedCodes(
+  run: Run,
+  settings: MembershipSettings,
+  count: () => void,
+): Promise<void> {
+  const { admin, now } = run;
+  const orders = (
+    (await readAll((from, to) =>
+      admin
+        .from("orders")
+        .select(OWED_COLUMNS)
+        .eq("payment_status", "paid")
+        .eq("context->>kind", "membership")
+        .not("context->>includedReview", "is", null)
+        .order("paid_at")
+        .order("id")
+        .range(from, to),
+    )) as unknown as Order[]
+  ).filter(mayHaveCode);
+  if (orders.length === 0) return;
+  const sellable = await reviewsOnSale(admin, settings);
+
+  // Passes credited to an upgrade, which its code stands for even when they run on.
+  const credited = new Set(
+    orders.filter(swapsCodes).flatMap((o) => (o.context as MembershipContext).replacesPeriodIds),
+  );
+  const addOn = (order: Order) =>
+    ((order.context as MembershipContext).reviewAddOnCents ?? 0) > 0;
+  const pages: Order[][] = [];
+  for (let from = 0; from < orders.length; from += ORDER_PAGE) {
+    pages.push(orders.slice(from, from + ORDER_PAGE));
+  }
+
+  const make = (orderId: string) =>
+    run.attempt(orderId, async () => {
+      // Read again: a refund, a dispute or a removal can be newer than the page.
+      const { data, error } = await admin.from("orders").select("*").eq("id", orderId).maybeSingle();
+      if (error) throw new Error(error.message);
+      const order = data as unknown as Order | null;
+      if (!order || !mayHaveCode(order)) return;
+      const existing = await admin
+        .from("coupons")
+        .select("id")
+        .eq("source_order_id", orderId)
+        .maybeSingle();
+      if (existing.error) throw new Error(existing.error.message);
+      if (!existing.data && !(await accessStands(admin, orderId))) return;
+      const code = await issuePerkCodeForOrder(admin, order, settings, now);
+      if (!code) return;
+      if (code.created) {
+        await sendPerkCodeEmail(admin, orderId, code);
+        count();
+      }
+      if (code.swapError) throw new Error(`The replaced review codes are still on: ${code.swapError}`);
+      if (swapsCodes(order) && !code.swapWaiting) {
+        await insertMembershipEvent(admin, {
+          userId: order.user_id,
+          kind: CODE_SWAP_DONE,
+          orderId,
+          title: "The review codes this upgrade replaced are off",
+        });
+      }
+    });
+
+  // Codes are made page by page, and each hour starts on another page, so a run
+  // the deadline cuts short still gets somewhere and every page is reached.
+  let tried = 0;
+  for (const page of rotated(pages, 1, now)) {
+    if (tried >= MAINTENANCE_CAPS.owedCodes || run.outOfTime()) return;
+    const ids = page.map((o) => o.id);
+    const [codes, periods, swapped] = await Promise.all([
+      admin.from("coupons").select("source_order_id").in("source_order_id", ids),
+      admin.from("membership_periods").select("id, order_id, revoked_at").in("order_id", ids),
+      readAll((a, b) =>
+        admin
+          .from("membership_events")
+          .select("order_id")
+          .eq("kind", CODE_SWAP_DONE)
+          .in("order_id", ids)
+          .order("id")
+          .range(a, b),
+      ),
+    ]);
+    if (codes.error) throw new Error(codes.error.message);
+    if (periods.error) throw new Error(periods.error.message);
+    const coded = new Set((codes.data ?? []).map((c) => c.source_order_id));
+    const done = new Set(swapped.map((e) => e.order_id));
+    const standing = new Map(
+      (periods.data ?? []).flatMap((p) =>
+        p.revoked_at || !p.order_id ? [] : [[p.order_id, p.id] as const],
+      ),
+    );
+    const owed = page.filter((order) => {
+      if (coded.has(order.id)) return swapsCodes(order) && !done.has(order.id);
+      const periodId = standing.get(order.id);
+      if (!periodId || (credited.has(periodId) && !addOn(order))) return false;
+      return sellable(order);
+    });
+    for (const { id } of rotated(owed, MAINTENANCE_CAPS.owedCodes, now)) {
+      if (tried >= MAINTENANCE_CAPS.owedCodes || run.outOfTime()) return;
+      tried += 1;
+      await make(id);
+    }
   }
 }
 
@@ -1555,6 +1727,7 @@ export async function runMembershipMaintenance(
     refundsFinished: 0,
     waitingRenewals: 0,
     adminAlerts: 0,
+    codesMade: 0,
     partial: false,
   };
   const failures: string[] = [];
@@ -1593,6 +1766,9 @@ export async function runMembershipMaintenance(
   await step("chargeback holds", settleHolds);
   await step("fulfillment", async (run) =>
     repairFulfillment(run, await settings(), count("fulfilled")),
+  );
+  await step("owed review codes", async (run) =>
+    makeOwedCodes(run, await settings(), count("codesMade")),
   );
   await step("missed renewals", async (run) =>
     findMissedRenewals(run, await settings(), count("renewalsFound"), count("renewalsCorrected")),
