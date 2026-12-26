@@ -20347,3 +20347,240 @@ AUDIT-FIX-67 | completed | Draft room trade analyzer counts once and states its 
      | Gate 12 passed before the commits, on the combined tree: typecheck,
      | lint, 1,222 test files and 15,577 tests, build. The league invariant
      | check passed. Nothing pushed.
+AUDIT-FIX-68 | completed | Oversized trades are not read, zod updated (2026-12-26)
+     | Audit #228, 7f2c400c. A side with more than 200 assets is refused by
+     | its length before the items are read, in the public calculator, a
+     | league trade, Trade Ideas and the draft room, with the existing
+     | could not be read sentence. The admin limit per side still decides a
+     | normal trade. zod goes from 4.4.3 to 4.6.7. One review, applied. Not
+     | checked in a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-69 | completed | Signal Scout guest speed limit, old counters deleted (2026-12-26)
+     | Audit #231, b486ef13. A signed-out player is limited per minute by
+     | address on search, guess, hint and round start, and a refused address
+     | writes no counter row. The message says to wait up to a minute. A
+     | limit that cannot be checked says to try again. The nightly derived
+     | job deletes counter rows older than 8 days, so the first run after
+     | the deploy removes the old backlog; record the count before the
+     | deploy. No migration. Two reviews, applied. Not checked in a browser
+     | or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-70 | completed | Contact messages kept apart from questions, answers emailed (2026-12-26)
+     | Audit #343, #250, #344, #345, b86d51e1. The form used is recorded. A
+     | contact message cannot be published; it gets Reply by email and Mark
+     | as handled. A published answer is emailed once. A handled contact
+     | message is deleted 12 months later by the hourly job; guide questions
+     | and messages with no recorded form are kept. The admin list has
+     | Waiting and Handled views with search. A failed read is not an empty
+     | queue. Still owed: apply 0425 before the deploy, run its update
+     | statement once more after it. Two reviews, applied. Not checked in a
+     | browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-71 | completed | Admin number settings are checked before saving (2026-12-26)
+     | Audit #362, #363, 77287691. Number settings have allowed ranges and a
+     | value band is checked before saving. The nightly values job writes
+     | nothing when a board comes out mostly at the floor or no values were
+     | worked out. Settings that cannot be read show no form, and a save is
+     | refused if they changed after the page was opened (Signal Scout, Long
+     | Shot, Would You Rather, FAAB, On The Clock, Power Pulse, Beacon
+     | Ranker, Membership). Still owed: the owner's OK on the ranges. Three
+     | reviews, applied. Not checked in a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-72 | completed | Profile pictures redrawn, unsaved writing asks first (2026-12-26)
+     | Audit #98, #233, #323, #232, #256, #1047, #97, 9614b03a. #98 was
+     | already fixed. A picture is cut square, resized and stripped before
+     | upload; an animated GIF is saved still. A split sign-in cookie no
+     | longer counts as another session. The order deliverable and article
+     | editors ask before discarding changes, and Publish waits for a save.
+     | Still owed: after the deploy run scripts/backfill-avatar-strip.ts
+     | (dry run first), then apply 0426. One review, applied. Not checked in
+     | a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-73 | completed | Draft tracker keeps place, home survives a failed read (2026-12-26)
+     | Audit #100, #41, dab7feaf. After Undo or Move, focus stays on the row
+     | or the one that took its place, on phone and desktop, and the roster
+     | sheet says what happened. A failed home page read is not cached, what
+     | loaded is shown, and the news block says when the latest reports did
+     | not load. Also the phone sheet part of #108: a bottom sheet closes
+     | when the screen turns wide. One review, applied. Not checked in a
+     | browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-74 | completed | A database outage is not Not found to search engines (2026-12-26)
+     | Audit #248, #246, #247, 2ba18b5f. Player, rankings and article pages
+     | show an error during an outage. The sitemap and both Brief feeds fail
+     | instead of publishing less, so a deploy build fails if the database
+     | is down. Still owed for #248: a Vercel firewall rule so the feeds and
+     | AI guide files pass the bot check (dashboard step). One review,
+     | applied. Not checked in a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-75 | completed | Brief article data cached and cleared on change (2026-12-26)
+     | Audit #200, #201, a1581f85. First step of #200: pages are still built
+     | per request, and the article and edition list behind them are cached
+     | for 24 hours. Publishing, editing, archiving and deleting clear it at
+     | once, and the two removal scripts clear it on the live site through a
+     | new protected route. The editions page says when its list did not
+     | load. #201 is a Vercel firewall change with no code here. One review,
+     | applied. Not checked in a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-76 | completed | Multi-team chop leagues and keeper Game Plans (2026-12-26)
+     | Audit #108, #48, #107, 73283859. Lineups show the score to beat for
+     | the number that really go out, name who went out when scores do not
+     | explain it, and do not say Survived before a cut is recorded. Stored
+     | Power Pulse results for chopped leagues rebuild on next view. Keeper
+     | Game Plans have no Draft capital section, and stored plans rebuild.
+     | The power rankings team sheet closes when the screen turns wide.
+     | Three reviews, applied. Not checked in a browser or with a screen
+     | reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-77 | completed | Failed league model runs and roster reads (2026-12-26)
+     | Audit #205, #49, #206, #109, 55e58a1e. A failed Manager Ledger or
+     | Positional WAR run is not retried on every view. A table with no
+     | ownership says Manager not available. A player added twice in a week
+     | counts once. Power rankings read only the boards they use. Every
+     | Manager Ledger rebuilds on its next view. Two reviews, applied. Not
+     | checked in a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-78 | completed | Power Pulse follows league playoff rules and live games (2026-12-26)
+     | Audit #111, #52, #50, #110, #112, #51, 6dfd8251. #112 was already
+     | fixed. Divisions and fixed brackets are used, so playoff odds, title
+     | odds and FAAB bids can move. A starter whose game is going keeps the
+     | rest of the projection; game day odds visibly change and rows refresh
+     | hourly during games. Finished games show 100 or 0 percent. An empty
+     | roster no longer blocks the upgrade check or a trade. Every league is
+     | scored again on next view. Two reviews, applied. Not checked in a
+     | browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-79 | completed | Trades and Who Should I Start say what did not load (2026-12-26)
+     | Audit #120, #286, #121, #124, #284, cffcdbae. The head to head is not
+     | worked out when a figure it weighs did not load, and the share picture
+     | names no leader from partial figures. Trade verdicts give one value
+     | gap and the right reason for missing odds. Removing a saved trade
+     | before the Saved list loaded no longer empties it. The busy message
+     | says to press Try again. One review, applied. Not checked in a
+     | browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-80 | completed | Draft tracker and league sync report failed reads (2026-12-26)
+     | Audit #63, #293, #294, #295, #291, cba81ee2. #294 was already fixed;
+     | #295 is handled with the guide changes for #74. A saved draft that
+     | cannot be read shows a retry page saying nothing was deleted. The
+     | board says when draft position numbers did not load. A league whose
+     | draft picks did not save is not marked complete. One review, applied.
+     | Not checked in a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-81 | completed | League pages in an outage, FAAB bids match the player (2026-12-26)
+     | Audit #301, #139, #299, #300, #138, a0b77f7c. Decisions, Lineups and
+     | Waivers show the stored league or a retry page, not League not found.
+     | A late answer for an earlier player or league is dropped and
+     | announced. A failed league load and a failed market price read offer
+     | Try again. In January and February the season list also offers the
+     | new year, never as the default. One review, applied. Not checked in a
+     | browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-82 | completed | Player and season pages, cached trade grades (2026-12-26)
+     | Audit #152, #214, #244, #153, #154, 37fb1278. Kickers and defenses
+     | have no empty stat columns. Trade grades are cached; one that failed
+     | to read says so and is not cached. Visitors lose the two share
+     | buttons on a player's Trades tab, which led to managers' names. The
+     | Leaders board explains its shading correctly and one projection
+     | report sentence is reworded. One review, applied. Not checked in a
+     | browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-83 | completed | Partial syncs keep good boards and report failures (2026-12-26)
+     | Audit #313, #70, #314, #71, #155, #69, 0c8c616e. A list far shorter
+     | than the stored one (under 60 percent) is kept out and emailed to the
+     | owner. Values are written one whole board at a time. Price and
+     | projection syncs retry and name what did not arrive. A ranking run or
+     | board that cannot be read says so. Players who became inactive lose
+     | their team on the next player sync. Apply 0427 before or after the
+     | deploy. Three reviews, applied. Not checked in a browser or with a
+     | screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-84 | completed | Guides match how the site works (2026-12-26)
+     | Audit #73, #74, #158, #159, 6bc15605. The guides state the all-in
+     | rule, value source and matchup adjustment as the site works. The FAAB
+     | guide takes its all-in figures from the live settings. The guides,
+     | About page and AI guide file say which tools always use FF Beacon
+     | values. A figure that did not load says so and never shows 0. One
+     | review, applied. Not checked in a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
+AUDIT-FIX-85 | completed | Held reports get their Discord card at any age (2026-12-26)
+     | Audit #81, #82, 93ea79b7. A report held for review and never public
+     | gets its Discord card however old the post is. Every other post keeps
+     | the 24 hour limit, so hiding and publishing a public Relay again
+     | sends no old card. The edit form follows the same rule, and the admin
+     | page says before the press when a card will be sent. The finished
+     | article backfill script is removed. Three reviews, applied. Not
+     | checked in a browser or with a screen reader.
+     | The gate ran once on the final tree before the commits (typecheck
+     | clean, lint clean, npm test --silent 1277 files and 16097 tests
+     | passed, build completed, verify:idp-invariant identical); single
+     | commits were not gated one by one; not checked in a browser or with a
+     | screen reader.
