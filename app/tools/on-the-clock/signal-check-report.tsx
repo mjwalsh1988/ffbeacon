@@ -21,6 +21,7 @@
  * and empty, and writes into.
  */
 
+import type { RefObject } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 
@@ -29,15 +30,21 @@ export function SignalCheckReport({
   loading,
   error,
   simulatedLabels,
-  droppedCount,
+  notCounted,
+  onRetry,
+  retryRef,
 }: {
   view: BuilderView | null;
   loading: boolean;
   error: string | null;
   /** Labels of assets priced from the ADP simulation rather than a real pick. */
   simulatedLabels: string[];
-  /** Assets that could not be priced at all and were left out of the analysis. */
-  droppedCount: number;
+  /** Says how many assets had no value and were left out, or null. */
+  notCounted: string | null;
+  /** Grade the trade on screen again. Null when a retry cannot help. */
+  onRetry: (() => void) | null;
+  /** So focus can be moved off the retry button before it goes away. */
+  retryRef: RefObject<HTMLButtonElement | null>;
 }) {
   if (loading) {
     return (
@@ -50,9 +57,14 @@ export function SignalCheckReport({
 
   if (error) {
     return (
-      <p className="border-l-2 border-line py-3 pl-3 text-base font-semibold text-signal-danger">
-        {error}
-      </p>
+      <div className="border-l-2 border-line py-3 pl-3">
+        <p className="text-base font-semibold text-signal-danger">{error}</p>
+        {onRetry && (
+          <button ref={retryRef} type="button" onClick={onRetry} className="ss-btn ss-btn-outline mt-3">
+            Run Signal Check again
+          </button>
+        )}
+      </div>
     );
   }
 
@@ -132,7 +144,7 @@ export function SignalCheckReport({
         )}
       </div>
 
-      {(simulatedLabels.length > 0 || droppedCount > 0 || view.hasMissingValues) && (
+      {(simulatedLabels.length > 0 || notCounted || view.hasMissingValues) && (
         <div className="mt-4 space-y-2 border-t border-line pt-3 text-sm text-ink">
           {simulatedLabels.length > 0 && (
             <p>
@@ -140,12 +152,7 @@ export function SignalCheckReport({
               {simulatedLabels.join(", ")}.
             </p>
           )}
-          {droppedCount > 0 && (
-            <p>
-              {droppedCount} {droppedCount === 1 ? "asset" : "assets"} could not be priced and{" "}
-              {droppedCount === 1 ? "was" : "were"} left out of this analysis.
-            </p>
-          )}
+          {notCounted && <p>{notCounted}</p>}
           {view.hasMissingValues && (
             <p>Some assets carry no FF Beacon value for this format, so the totals are incomplete.</p>
           )}

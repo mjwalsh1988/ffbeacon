@@ -79,6 +79,8 @@ export interface TradeItemOption {
   kind: TradeItemKind;
   /** True when the value is a projection/estimate (UI shows the estimate note). */
   estimated: boolean;
+  /** True when there is no value at all, so `value` is not a figure to print. */
+  unpriced?: boolean;
   /**
    * True when the same asset can be placed more than once in a trade (generic
    * future-pick buckets like "2027 1st"). Exact draft slots (current-draft made /
@@ -317,6 +319,7 @@ export function buildTradeCatalog(input: TradeCatalogInput): TradeItemGroup[] {
         // A made pick valued by a real player value is NOT a projection; only an
         // unmappable selection is flagged estimated/unavailable.
         estimated: val === null,
+        unpriced: val === null,
       };
     });
   if (madeOptions.length > 0) {
@@ -344,6 +347,7 @@ export function buildTradeCatalog(input: TradeCatalogInput): TradeItemGroup[] {
         value: projected ? Math.round(projected.player.value) : 0,
         kind: pickKind,
         estimated: true,
+        unpriced: !projected,
         ref: { kind: "current-pick", overall: p.overall } as DraftAssetRef,
       };
     });
@@ -389,8 +393,8 @@ export function buildTradeCatalog(input: TradeCatalogInput): TradeItemGroup[] {
   //
   // The ref carries originalRosterId so the resolver mints the SAME id this
   // option advertises. Without it the option resolved to the generic bucket:
-  // usedIds never suppressed it (the ids did not match) and the asset that
-  // landed had lost which team's pick it was.
+  // the picker would not suppress it once placed, and the asset that landed
+  // would have lost which team's pick it was.
   const tradedFutureOptions: TradeItemOption[] = tradedFuturePicks
     .filter((t) => t.season - currentSeason >= 1 && t.season - currentSeason <= FUTURE_SEASON_COUNT)
     .map((t): TradeItemOption | null => {

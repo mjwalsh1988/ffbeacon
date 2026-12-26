@@ -341,8 +341,8 @@ describe("buildTradeCatalog - future picks (Task 7)", () => {
     expect(traded.options[0].detail).toMatch(/held by Your pick/);
     expect(traded.options[0].value).toBe(pickValueFor(2027, 1, "mid"));
     expect(traded.options[0].estimated).toBe(false);
-    // The id must be the one resolveDraftAsset mints for this ref, or usedIds
-    // never suppresses the option and the owner is lost when it is placed.
+    // The id is the one resolveDraftAsset mints for this ref, and the ref keeps
+    // the original roster, so the owner is not lost when it is placed.
     expect(traded.options[0].id).toBe("tfut-2027-1-3");
     expect(traded.options[0].ref).toEqual({
       kind: "future-pick",

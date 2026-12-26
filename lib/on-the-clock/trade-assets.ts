@@ -248,7 +248,11 @@ export function resolveDraftAsset(ref: DraftAssetRef, ctx: ResolveContext): Reso
   };
 }
 
-/** Resolve a whole side, dropping anything that no longer exists. */
+/**
+ * Resolve a whole side, dropping anything that no longer exists. Only tests call
+ * it. Do not use it on a trade already built: a placed asset must stay in the
+ * trade when it can no longer be resolved (placed-assets.ts).
+ */
 export function resolveSide(refs: DraftAssetRef[], ctx: ResolveContext): ResolvedAsset[] {
   return refs
     .map((ref) => resolveDraftAsset(ref, ctx))

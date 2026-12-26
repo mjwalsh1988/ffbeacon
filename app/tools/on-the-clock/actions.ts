@@ -30,6 +30,7 @@ import {
   UNREADABLE_TRADE_MESSAGE,
   type RunSignalCheckResult,
 } from "@/lib/signal-check/run-manual";
+import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { detectLeagueFormat, ffbeaconFormatCandidatesOrNull } from "@/lib/on-the-clock/format-detect";
 import type { SleeperLeague } from "@/lib/sleeper";
@@ -37,9 +38,6 @@ import type { SleeperLeague } from "@/lib/sleeper";
 const DRAFT_ID_RE = /^[0-9]{1,32}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKETS = new Set(["early", "mid", "late"]);
-
-/** Matches the public builder's own ceiling; the pipeline enforces it again. */
-const MAX_ASSETS_PER_SIDE = 12;
 
 export type DraftTradeAssetInput =
   | { kind: "player"; playerId: string }
@@ -51,48 +49,50 @@ export interface AnalyzeDraftTradeInput {
 }
 
 /**
- * The public builder's result, plus a code on the one refusal the room acts on:
- * the caller's session has ended.
+ * The public builder's result, plus two things the room acts on: a code when the
+ * caller's session has ended, and whether running the same trade again can work.
  */
 export type AnalyzeDraftTradeResult =
   | Extract<RunSignalCheckResult, { ok: true }>
-  | { ok: false; error: string; code?: "signed-out" };
+  | { ok: false; error: string; code?: "signed-out"; retry?: boolean };
 
-function sanitizeSide(raw: unknown): DraftTradeAssetInput[] {
+/**
+ * The most assets Signal Check grades on one side: the admin setting, read the
+ * way the pipeline reads it. Null to a caller who cannot run a grade.
+ */
+export async function loadDraftTradeLimit(): Promise<number | null> {
+  if (!(await leagueReaderSignedIn())) return null;
+  if (await suspendedRefusal()) return null;
+  return (await loadSignalCheckSettings(createAdminClient())).maxAssetsPerSide;
+}
+
+/** Null when any entry cannot be read, so nothing is ever left out quietly. */
+function sanitizeSide(raw: unknown): DraftTradeAssetInput[] | null {
   if (!Array.isArray(raw)) return [];
-  // Same reasoning as the pulse route: refuse an absurd array instead of
-  // validating every entry of it.
-  if (raw.length > MAX_ASSETS_PER_SIDE * 4) return [];
   const out: DraftTradeAssetInput[] = [];
   for (const item of raw) {
-    if (out.length >= MAX_ASSETS_PER_SIDE) break;
-    if (!item || typeof item !== "object") continue;
+    if (!item || typeof item !== "object") return null;
     const o = item as Record<string, unknown>;
     if (o.kind === "player" && typeof o.playerId === "string" && UUID_RE.test(o.playerId)) {
       out.push({ kind: "player", playerId: o.playerId });
       continue;
     }
-    if (o.kind === "pick") {
-      const season = Number(o.season);
-      const round = Number(o.round);
-      const bucket = typeof o.pickPosition === "string" ? o.pickPosition : "";
-      if (
-        Number.isInteger(season) &&
-        season >= 2000 &&
-        season <= 2100 &&
-        Number.isInteger(round) &&
-        round >= 1 &&
-        round <= 10 &&
-        BUCKETS.has(bucket)
-      ) {
-        out.push({
-          kind: "pick",
-          season,
-          round,
-          pickPosition: bucket as "early" | "mid" | "late",
-        });
-      }
+    if (o.kind !== "pick") return null;
+    const season = Number(o.season);
+    const round = Number(o.round);
+    const bucket = typeof o.pickPosition === "string" ? o.pickPosition : "";
+    if (
+      !Number.isInteger(season) ||
+      season < 2000 ||
+      season > 2100 ||
+      !Number.isInteger(round) ||
+      round < 1 ||
+      round > 10 ||
+      !BUCKETS.has(bucket)
+    ) {
+      return null;
     }
+    out.push({ kind: "pick", season, round, pickPosition: bucket as "early" | "mid" | "late" });
   }
   return out;
 }
@@ -155,6 +155,9 @@ export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTrade
   const sidesRaw = (input.sides ?? {}) as Record<string, unknown>;
   const a = sanitizeSide(sidesRaw.a);
   const b = sanitizeSide(sidesRaw.b);
+  if (!a || !b) {
+    return { ok: false, error: UNREADABLE_TRADE_MESSAGE };
+  }
   if (a.length === 0 && b.length === 0) {
     return { ok: false, error: "Add at least one asset to analyze a trade." };
   }
@@ -166,11 +169,21 @@ export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTrade
   const blocked = await suspendedRefusal();
   if (blocked) return { ok: false, error: blocked };
 
-  // Metered after the free checks and before any database read. Same bucket
-  // as the public builder, so the draft room is not a second budget for the
-  // same pipeline.
+  // The pipeline refuses a longer side too. Asked here first so that a trade it
+  // will refuse does not use a rate limit slot.
+  const { maxAssetsPerSide } = await loadSignalCheckSettings(createAdminClient());
+  if (a.length > maxAssetsPerSide || b.length > maxAssetsPerSide) {
+    return {
+      ok: false,
+      error: `Signal Check grades up to ${maxAssetsPerSide} ${maxAssetsPerSide === 1 ? "asset" : "assets"} on each side. Remove some and run it again.`,
+    };
+  }
+
+  // Metered after the checks above and before any other database read. Same
+  // bucket as the public builder, so the draft room is not a second budget for
+  // the same pipeline.
   if (!(await claimSignalCheckRunSlot())) {
-    return { ok: false, error: SLOW_DOWN_MESSAGE };
+    return { ok: false, error: SLOW_DOWN_MESSAGE, retry: true };
   }
 
   const admin = createAdminClient();
@@ -181,7 +194,11 @@ export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTrade
 
   const format = await resolveDraftFormat(draftId);
   if (format === "unread") {
-    return { ok: false, error: "We could not load this league's format. Try again in a moment." };
+    return {
+      ok: false,
+      error: "We could not load this league's format. Try again in a moment.",
+      retry: true,
+    };
   }
   const formatSlug = format.slug;
   if (!formatSlug) {
@@ -196,5 +213,9 @@ export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTrade
   // Straight through the public pipeline. Not saved: a draft-room what-if is a
   // scratchpad, and writing a row for every hypothetical would fill the table
   // with trades nobody made. Sharing goes through the builder as it always has.
-  return analyzeManualTrade(parsed, null);
+  const result = await analyzeManualTrade(parsed, null);
+  if (result.ok) return result;
+  // The pipeline's other refusals answer the same way every time.
+  const retry = result.error !== UNREADABLE_TRADE_MESSAGE && /try again\.$/i.test(result.error);
+  return { ...result, retry };
 }

@@ -16,7 +16,10 @@ import { analyzeDraftTrade } from "./actions";
 import { ReportFormatDialog } from "./report-format-dialog";
 import { TradeAnalyzer } from "./trade-analyzer";
 
-vi.mock("./actions", () => ({ analyzeDraftTrade: vi.fn() }));
+vi.mock("./actions", () => ({
+  analyzeDraftTrade: vi.fn(),
+  loadDraftTradeLimit: async () => 12,
+}));
 vi.mock("./signal-check-report", () => ({ SignalCheckReport: () => null }));
 /** A board of two picks, and a dialog that asks which side. */
 vi.mock("./draft-board", async () => {

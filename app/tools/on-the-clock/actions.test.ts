@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   analyze: vi.fn(),
   loadSettings: vi.fn(),
   createAdmin: vi.fn(),
+  signalSettings: vi.fn(),
 }));
 
 vi.mock("@/lib/account-tracking/reader-access", () => ({
@@ -21,13 +22,15 @@ vi.mock("@/lib/signal-check/run-manual", () => ({
   SLOW_DOWN_MESSAGE: "Slow down.",
   UNREADABLE_TRADE_MESSAGE: "Unreadable.",
 }));
+vi.mock("@/lib/signal-check/settings", () => ({ loadSignalCheckSettings: m.signalSettings }));
 vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: m.loadSettings }));
 vi.mock("@/lib/on-the-clock/format-detect", () => ({
   detectLeagueFormat: vi.fn(),
   ffbeaconFormatCandidatesOrNull: vi.fn(async () => null),
 }));
 
-import { analyzeDraftTrade } from "./actions";
+import { runPipeline } from "@/lib/signal-check/pipeline";
+import { analyzeDraftTrade, loadDraftTradeLimit } from "./actions";
 
 const TRADE = {
   draftId: "123",
@@ -48,6 +51,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.signedIn.mockResolvedValue(true);
   m.claim.mockResolvedValue(true);
+  m.signalSettings.mockResolvedValue({ maxAssetsPerSide: 12 });
   m.createAdmin.mockImplementation(adminWithCachedDraft);
   m.loadSettings.mockResolvedValue({
     feature: { enabled: true },
@@ -100,6 +104,7 @@ describe("analyzeDraftTrade", () => {
       expect(res).toEqual({
         ok: false,
         error: "We could not load this league's format. Try again in a moment.",
+        retry: true,
       });
     }
     expect(m.analyze).not.toHaveBeenCalled();
@@ -110,5 +115,73 @@ describe("analyzeDraftTrade", () => {
     expect(res.ok).toBe(true);
     const order = [m.signedIn, m.claim, m.analyze].map((fn) => fn.mock.invocationCallOrder[0]!);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  const picks = (count: number) =>
+    Array.from({ length: count }, () => ({
+      kind: "pick",
+      season: 2027,
+      round: 1,
+      pickPosition: "mid",
+    }));
+
+  /** What the real pipeline says about a side this long, under this limit. */
+  function pipelineRefusesLength(count: number, maxAssetsPerSide: number): boolean {
+    try {
+      runPipeline({
+        input: { formatSlug: "ppr", sides: { a: picks(count), b: picks(1) } },
+        settings: { maxAssetsPerSide },
+      } as unknown as Parameters<typeof runPipeline>[0]);
+    } catch (err) {
+      return (err as { code?: string }).code === "too_many_assets";
+    }
+    return false;
+  }
+
+  it.each([8, 12])("draws the line where the pipeline does, at the admin's %i", async (max) => {
+    m.signalSettings.mockResolvedValue({ maxAssetsPerSide: max });
+    expect(await loadDraftTradeLimit()).toBe(max);
+
+    expect(pipelineRefusesLength(max, max)).toBe(false);
+    const fits = await analyzeDraftTrade({ draftId: "123", sides: { a: picks(max), b: picks(1) } });
+    expect(fits.ok).toBe(true);
+
+    vi.mocked(m.claim).mockClear();
+    m.analyze.mockClear();
+    expect(pipelineRefusesLength(max + 1, max)).toBe(true);
+    const over = await analyzeDraftTrade({
+      draftId: "123",
+      sides: { a: picks(max + 1), b: picks(1) },
+    });
+    expect(over).toEqual({
+      ok: false,
+      error: `Signal Check grades up to ${max} assets on each side. Remove some and run it again.`,
+    });
+    expect(m.claim).not.toHaveBeenCalled();
+    expect(m.analyze).not.toHaveBeenCalled();
+  });
+
+  it("gives no limit to a signed-out caller", async () => {
+    m.signedIn.mockResolvedValue(false);
+    expect(await loadDraftTradeLimit()).toBeNull();
+    expect(m.signalSettings).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Something went wrong analyzing that trade. Please try again.", true],
+    ["Signal Check is currently unavailable.", false],
+    ["Unreadable.", false],
+  ])("says whether running it again can help: %s", async (error, retry) => {
+    m.analyze.mockResolvedValue({ ok: false, error });
+    expect(await analyzeDraftTrade(TRADE)).toEqual({ ok: false, error, retry });
+  });
+
+  it("refuses an entry it cannot read in place of dropping it", async () => {
+    const res = await analyzeDraftTrade({
+      draftId: "123",
+      sides: { a: [...picks(1), { kind: "player", playerId: "x" }], b: [] },
+    });
+    expect(res).toEqual({ ok: false, error: "Unreadable." });
+    expect(m.analyze).not.toHaveBeenCalled();
   });
 });
