@@ -72,13 +72,16 @@ export function ManualResult({
   const [goal, setGoal] = useState<GoalKey>(settings.goal.defaultGoal);
   const [announcement, setAnnouncement] = useState<string | null>(null);
 
-  const [cell, setCell] = useState<PriorCell | null>(null);
-  const [cellFallback, setCellFallback] = useState<string | null>(null);
-  // Why there is no win chance, when there is none. The action writes a
-  // perfectly good sentence for a refused claim or an unbuilt market, and
-  // throwing it away left the chance and the chart simply missing with
-  // nothing said about it.
-  const [cellError, setCellError] = useState<string | null>(null);
+  // A failed market read, kept with the situation it was for. The action writes
+  // a perfectly good sentence for a refused claim or an unbuilt market, and
+  // throwing it away left the chance and the chart simply missing with nothing
+  // said about it.
+  const [cellFailure, setCellFailure] = useState<{ key: string; message: string } | null>(null);
+  // Raised when a read lands, so the cache below is looked at again.
+  const [, setCellsRead] = useState(0);
+  // "Try again" after a failed market read: the situation it was pressed for.
+  const [marketAttempt, setMarketAttempt] = useState(0);
+  const [retriedMarket, setRetriedMarket] = useState<string | null>(null);
   const cacheRef = useRef(new Map<string, { cell: PriorCell; fellBackTo: string | null }>());
 
   const playerId = player?.player_id ?? null;
@@ -189,43 +192,55 @@ export function ManualResult({
       ].join("|")
     : null;
 
+  // Only ever the price for the situation on screen. While it is still being
+  // read there is no answer at all, so no bid is priced on the last one.
+  const market = cellKey ? cacheRef.current.get(cellKey) : undefined;
+  const cell = market?.cell ?? null;
+  const cellFallback = market?.fellBackTo ?? null;
+  const cellError = !market && cellFailure?.key === cellKey ? (cellFailure?.message ?? null) : null;
+  const marketPending = cellKey !== null && !market && cellError === null;
+
   useEffect(() => {
-    if (!cellKey || !outlook) return;
-    const cached = cacheRef.current.get(cellKey);
-    if (cached) {
-      setCell(cached.cell);
-      setCellFallback(cached.fellBackTo);
-      return;
-    }
+    // A failure is retried the next time its situation comes up.
+    setCellFailure(null);
+    if (!cellKey || !outlook || cacheRef.current.has(cellKey)) return;
     let current = true;
     const [kind, sf, position, phase, biddersKey] = cellKey.split("|");
     void (async () => {
-      const result = await fetchMarketCell({
-        leagueKind: kind,
-        superflex: sf === "sf",
-        position,
-        phase: phase === "any" ? null : phase,
-        bidders: biddersKey,
-      });
-      if (!current) return;
-      if (!result.ok) {
-        setCell(null);
-        setCellFallback(null);
-        setCellError(result.error);
-        return;
+      try {
+        const result = await fetchMarketCell({
+          leagueKind: kind,
+          superflex: sf === "sf",
+          position,
+          phase: phase === "any" ? null : phase,
+          bidders: biddersKey,
+        });
+        if (!current) return;
+        if (!result.ok) {
+          setCellFailure({ key: cellKey, message: result.error });
+          return;
+        }
+        cacheRef.current.set(cellKey, {
+          cell: result.cell,
+          fellBackTo: result.fellBackTo,
+        });
+        setCellsRead((n) => n + 1);
+      } catch {
+        if (current) setCellFailure({ key: cellKey, message: MARKET_UNREACHABLE });
       }
-      setCellError(null);
-      cacheRef.current.set(cellKey, {
-        cell: result.cell,
-        fellBackTo: result.fellBackTo,
-      });
-      setCell(result.cell);
-      setCellFallback(result.fellBackTo);
     })();
     return () => {
       current = false;
     };
-  }, [cellKey, outlook]);
+  }, [cellKey, outlook, marketAttempt]);
+
+  // A reader who cannot reach the league minimum is told so without a price.
+  const cannotAfford =
+    cannotBidSentence(
+      isChopped ? platform.minBid : 0,
+      Math.max(0, Math.round(setup.remainingBudget)),
+    ) !== null;
+  const awaitingMarket = marketPending && !cannotAfford;
 
   // Matched to the player on screen: the last player's outlook is still held for
   // one render after a new pick.
@@ -235,6 +250,7 @@ export function ManualResult({
     if (refusal || hold !== "none" || !player || !outlook || !manual?.marginal || !budgetValid) {
       return null;
     }
+    if (awaitingMarket) return null;
 
     const totalBudget = Math.max(1, Math.round(setup.leagueBudget));
     const remaining = Math.max(0, Math.round(setup.remainingBudget));
@@ -310,13 +326,8 @@ export function ManualResult({
       aliveCount: isChopped ? setup.aliveCount : null,
     });
 
+    // A failed market read is said above the card, not in here.
     const notices = [...outlook.notices, ...built.notices];
-    if (cellError) notices.push(cellError);
-    if (!cell) {
-      notices.push(
-        "We could not read a market price for this situation, so there is no chance-to-win figure here.",
-      );
-    }
 
     return {
       mode: "manual",
@@ -365,7 +376,6 @@ export function ManualResult({
     goal,
     cell,
     cellFallback,
-    cellError,
     isChopped,
     aliveFraction,
     upgradeStrength,
@@ -373,12 +383,16 @@ export function ManualResult({
     defender,
     refusal,
     hold,
+    awaitingMarket,
   ]);
 
   // The default goal is the calculator's opinion about this player, so it
   // reapplies when the player or the situation changes, and a reader's own
   // choice survives everything else.
-  const goalDefault = view?.goalDefault ?? settings.goal.defaultGoal;
+  // Held while the market is read, so the wait does not undo the reader's choice.
+  const inDangerNow = isChopped && (setup.danger === "bottomTwo" || setup.danger === "nearCut");
+  const goalDefault =
+    view?.goalDefault ?? (awaitingMarket && inDangerNow ? "sure" : settings.goal.defaultGoal);
   useEffect(() => {
     setGoal(goalDefault);
     setAnnouncement(null);
@@ -422,6 +436,27 @@ export function ManualResult({
       ? cannotBidSentence(isChopped ? platform.minBid : 0, Math.round(setup.remainingBudget))
       : null;
 
+  // There is an upgrade to price and its market price is still on the way.
+  const readingMarket = awaitingMarket && Boolean(manual?.marginal);
+  const marketFailure =
+    cellError !== null && view !== null && view.cannotBid === null
+      ? `${NO_MARKET_PRICE} ${cellError}`
+      : null;
+  const retryingMarket = readingMarket && retriedMarket !== null && retriedMarket === cellKey;
+
+  // The button goes once the price is in. Focus moves to the answer unless the
+  // reader has already gone somewhere else.
+  useEffect(() => {
+    if (retriedMarket === null) return;
+    if (retriedMarket !== cellKey) {
+      setRetriedMarket(null);
+      return;
+    }
+    if (marketPending || cellError !== null) return;
+    if (document.activeElement === document.body) resultRef.current?.focus();
+    setRetriedMarket(null);
+  }, [retriedMarket, cellKey, marketPending, cellError]);
+
   // The one place a result or an error is announced from. The copies on screen
   // carry no live role of their own.
   const liveSummary = !player
@@ -434,8 +469,10 @@ export function ManualResult({
         ? RESERVE_UNCHECKED
         : loading || hold === "checking"
         ? reading
+        : readingMarket
+        ? READING_MARKET
         : view
-          ? liveMessage(view, goal)
+          ? [liveMessage(view, goal), marketFailure].filter(Boolean).join(" ")
           : fallbackCannotBid
             ? `Not enough FAAB left. ${fallbackCannotBid}`
             : fallback
@@ -457,6 +494,25 @@ export function ManualResult({
       <p className="sr-only" role="status" aria-live="polite">
         {announcement ?? liveSummary}
       </p>
+
+      {(marketFailure !== null || retryingMarket) && (
+        <div className="space-y-3 border-t border-line pt-6">
+          <p className="text-base text-ink">{retryingMarket ? READING_MARKET : marketFailure}</p>
+          {/* Stays mounted and focusable while the request runs. */}
+          <button
+            type="button"
+            className="ss-btn min-h-11"
+            aria-disabled={retryingMarket}
+            onClick={() => {
+              if (retryingMarket) return;
+              setRetriedMarket(cellKey);
+              setMarketAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       {!player ? (
         <EmptyState />
@@ -483,10 +539,10 @@ export function ManualResult({
             Try again
           </button>
         </div>
-      ) : loading || hold === "checking" ? (
+      ) : retryingMarket ? null : loading || hold === "checking" || readingMarket ? (
         <p className="flex items-center gap-2 border-t border-line pt-6 text-base text-ink-muted">
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-          {reading}
+          {loading || hold === "checking" ? reading : READING_MARKET}
         </p>
       ) : view ? (
         <BidResult
@@ -515,6 +571,13 @@ const DEFENDER_NO_PROJECTION =
   "No weekly projections are published for this defender right now, and no value source ranks defenders, so there is no bid to show.";
 
 const UNPRICED = "We could not price this player right now.";
+
+const READING_MARKET = "Reading the market price for this situation.";
+
+const NO_MARKET_PRICE =
+  "We could not read a market price for this situation, so there is no chance-to-win figure here.";
+
+const MARKET_UNREACHABLE = "We could not reach the server. Check your connection and try again.";
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));

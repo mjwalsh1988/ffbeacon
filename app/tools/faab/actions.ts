@@ -342,7 +342,7 @@ export async function fetchLeagueFreeAgents(input: {
   if (!league) {
     return {
       ok: false,
-      error: "That league did not finish syncing. Pick it again in a moment.",
+      error: "That league did not finish syncing. Try again in a moment.",
     };
   }
 
@@ -397,7 +397,7 @@ export async function fetchLeagueFreeAgents(input: {
       return {
         ok: false,
         error:
-          "We hold no rosters for this league yet, so we cannot tell who is available. Pick it again in a moment.",
+          "We hold no rosters for this league yet, so we cannot tell who is available. Try again in a moment.",
       };
     }
     // THE DEFENDERS NOBODY HOLDS (plan R-6, IDP-312), only once the IDP switch
@@ -786,7 +786,7 @@ export async function runLeagueBid(input: {
   if (!league) {
     return {
       ok: false,
-      error: "That league did not finish syncing. Pick it again in a moment.",
+      error: "That league did not finish syncing. Try again in a moment.",
     };
   }
 

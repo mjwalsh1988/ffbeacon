@@ -141,6 +141,10 @@ const UNREACHABLE =
   "We could not reach the server. Check your connection and try again.";
 const unreachable = () => ({ ok: false as const, error: UNREACHABLE });
 
+/** Said when an answer arrives for a question the reader has since changed. */
+const DROPPED =
+  "The player or league changed while we were pricing, so that answer was not shown. Price it again.";
+
 export function LeaguePanel({
   formatName,
   needLevel,
@@ -199,6 +203,8 @@ export function LeaguePanel({
    * shape the Beacon Breakdown and Signal Check pickers use.
    */
   const [committedLeagueId, setCommittedLeagueId] = useState<string>("");
+  // Raised by "Try again": the same league committed twice changes no state.
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [query, setQuery] = useState("");
   const [player, setPlayer] = useState<FaabPlayer | null>(null);
@@ -259,6 +265,8 @@ export function LeaguePanel({
    * together. Switching costs no server call: the report carries both numbers.
    */
   const [goal, setGoal] = useState<GoalKey>("value");
+  /** Which of the two answers on screen arrived last, so that one is said. */
+  const [lastAnswer, setLastAnswer] = useState<"one" | "all">("one");
 
   const [checkingAll, startCheckingAll] = useTransition();
   const [allRows, setAllRows] = useState<MultiLeagueRow[] | null>(null);
@@ -344,9 +352,20 @@ export function LeaguePanel({
     document.getElementById(FAAB_LEAGUE_HEADING_ID)?.focus();
   }, []);
 
+  // One number per kind of pricing request. It is raised whenever the question
+  // changes, and an answer that carries an old number is dropped: it belongs to
+  // another player or league.
+  const bidRun = useRef(0);
+  const allRun = useRef(0);
+  useEffect(() => {
+    bidRun.current += 1;
+  }, [selectedLeagueId]);
+
   // A new player invalidates every answer on screen. A stale bid sitting under a
   // different name is the one failure here that could cost somebody money.
   useEffect(() => {
+    bidRun.current += 1;
+    allRun.current += 1;
     setReport(null);
     setAllRows(null);
     setBidError(null);
@@ -437,8 +456,7 @@ export function LeaguePanel({
         if (!synced.ok) {
           // A league we have never read has nothing to fall back on. One we
           // already hold keeps working off the stored rosters rather than
-          // locking the reader out over a five-second cooldown; picking it
-          // again retries the refresh.
+          // locking the reader out over a five-second cooldown.
           if (firstRead) {
             setFreeAgentError(synced.error);
             return;
@@ -494,7 +512,7 @@ export function LeaguePanel({
     // `leagues` and the acting handle come through refs above, so neither
     // belongs here. The account does: two people can share a league, and the
     // same league under another name is another roster.
-  }, [committedLeagueId, sleeperUserId, formatSlug, sourceSlug]);
+  }, [committedLeagueId, sleeperUserId, formatSlug, sourceSlug, loadAttempt]);
 
   /**
    * One lookup.
@@ -536,7 +554,10 @@ export function LeaguePanel({
         return;
       }
 
-      // Every answer on screen was about the last list's rosters.
+      // Every answer on screen, or still on its way, was about the last list's
+      // rosters.
+      bidRun.current += 1;
+      allRun.current += 1;
       setReport(null);
       setAllRows(null);
       setBidError(null);
@@ -625,6 +646,8 @@ export function LeaguePanel({
   const priceOne = useCallback(() => {
     if (!player?.sleeper_id || !selected?.rosterId) return;
     setBidError(null);
+    setAnnouncement(null);
+    const run = ++bidRun.current;
     startPricing(async () => {
       const result = await runLeagueBid({
         ownTeam: ownList,
@@ -635,6 +658,10 @@ export function LeaguePanel({
         fallbackBudget,
         sourceSlug,
       }).catch(unreachable);
+      if (run !== bidRun.current) {
+        setAnnouncement(DROPPED);
+        return;
+      }
       if (!result.ok) {
         setBidError(result.error);
         setReport(null);
@@ -651,12 +678,15 @@ export function LeaguePanel({
         ...analyticsBid(result.report.ladder, result.report.ladder.goal),
       });
       setReport(result.report);
+      setLastAnswer("one");
     });
   }, [ownList, player, selected, needLevel, fallbackBudget, sourceSlug]);
 
   const priceAll = useCallback(() => {
     if (!player?.sleeper_id || !sleeperUserId) return;
     setAllError(null);
+    setAnnouncement(null);
+    const run = ++allRun.current;
     startCheckingAll(async () => {
       const result = await runAllLeagueBids({
         ownTeam: ownList,
@@ -667,6 +697,10 @@ export function LeaguePanel({
         fallbackBudget,
         sourceSlug,
       }).catch(unreachable);
+      if (run !== allRun.current) {
+        setAnnouncement(DROPPED);
+        return;
+      }
       if (!result.ok) {
         setAllError(result.error);
         setAllRows(null);
@@ -676,6 +710,7 @@ export function LeaguePanel({
       setAllRows(result.rows);
       setAllNotChecked(result.notChecked);
       setAllStaleNotice(result.staleNotice);
+      setLastAnswer("all");
     });
   }, [ownList, player, sleeperUserId, priceable, needLevel, fallbackBudget, sourceSlug]);
 
@@ -699,6 +734,7 @@ export function LeaguePanel({
   const changeGoal = useCallback((next: GoalKey) => {
     setAnnouncement(null);
     setGoal(next);
+    setLastAnswer("one");
   }, []);
 
   /**
@@ -861,6 +897,13 @@ export function LeaguePanel({
                     if (loadingAgents) return;
                     // Cleared so the region is free for the sync line.
                     setAnnouncement(null);
+                    // The load failed: run it again, and remember the league
+                    // only if this one succeeds.
+                    if (freeAgentError && selectedLeagueId === committedLeagueId) {
+                      rememberPressedRef.current = selectedLeagueId;
+                      setLoadAttempt((n) => n + 1);
+                      return;
+                    }
                     setCommittedLeagueId(selectedLeagueId);
                     // Pressing it makes this the member's current league too.
                     // A league already loaded here is stored, so it is
@@ -887,9 +930,11 @@ export function LeaguePanel({
                 >
                   {loadingAgents
                     ? "Loading free agents..."
-                    : selectedLeagueId === committedLeagueId
-                      ? "League loaded"
-                      : "Use this league"}
+                    : selectedLeagueId !== committedLeagueId
+                      ? "Use this league"
+                      : freeAgentError
+                        ? "Try again"
+                        : "League loaded"}
                 </button>
 
                 {leagues.some((l) => !l.synced || l.rosterId === null) && (
@@ -995,7 +1040,7 @@ export function LeaguePanel({
               ? "Syncing this league from Sleeper. This takes a few seconds."
               : pricing || checkingAll
                 ? "Working on it."
-                : view
+                : view && !(lastAnswer === "all" && allRows)
                   ? [liveMessage(view, goal), report?.playoffNote].filter(Boolean).join(" ")
                   : allRows
                     ? [checkedLeaguesMessage(allRows), allStaleNotice].filter(Boolean).join(" ")

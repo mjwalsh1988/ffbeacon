@@ -13,7 +13,7 @@ import {
   type,
   unmount,
 } from "../trade-calculator/characterization-harness";
-import { createElement, useState } from "react";
+import { createElement, useState, type ReactNode } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LeaguePanel } from "./league-panel";
@@ -38,12 +38,50 @@ vi.mock("./actions", () => ({
 vi.mock("@/app/actions/sleeper-handle", () => ({ saveSleeperHandle: vi.fn(), clearSleeperHandle: vi.fn() }));
 vi.mock("@/app/actions/current-league", () => ({ rememberCurrentLeague: vi.fn() }));
 vi.mock("@/lib/cockpit/current-league-event", () => ({ announceCurrentLeague: vi.fn() }));
+vi.mock("@/components/faab/bid-view", async (original) => ({
+  ...(await original<object>()),
+  liveMessage: () => "Bid said.",
+  analyticsBid: () => ({}),
+}));
+vi.mock("@/components/faab/bid-result", () => ({
+  viewFromLeagueReport: () => ({}),
+  BidResult: ({
+    onAnnounce,
+    allLeaguesAction,
+  }: {
+    onAnnounce: (message: string) => void;
+    allLeaguesAction: ReactNode;
+  }) =>
+    createElement(
+      "div",
+      null,
+      createElement("button", { type: "button", onClick: () => onAnnounce("Copied.") }, "Copy bid"),
+      allLeaguesAction,
+    ),
+}));
+const REPORT = {
+  headline: "Bid",
+  goalDefault: "value",
+  leagueKind: "redraft",
+  ladder: { goal: "value" },
+  injuredStarters: [],
+  playoffNote: null,
+};
 vi.mock("@/components/faab/player-combobox", () => ({
   PlayerCombobox: ({ onSelect }: { onSelect: (p: object) => void }) =>
     createElement(
-      "button",
-      { type: "button", onClick: () => onSelect({ sleeper_id: "77", name: "Test Back" }) },
-      "Pick Test Back",
+      "div",
+      null,
+      createElement(
+        "button",
+        { type: "button", onClick: () => onSelect({ sleeper_id: "77", name: "Test Back" }) },
+        "Pick Test Back",
+      ),
+      createElement(
+        "button",
+        { type: "button", onClick: () => onSelect({ sleeper_id: "88", name: "Another Back" }) },
+        "Pick Another Back",
+      ),
     ),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), currentSection: () => "faab" }));
@@ -316,5 +354,123 @@ describe("FAAB panel, every-league bids from older rosters", () => {
     await tick();
     const said = all().filter((el) => el.getAttribute("aria-live") === "polite").map((el) => el.textContent);
     expect(said.join(" ")).toContain("Older rosters were used.");
+  });
+});
+
+describe("FAAB panel, late answers and a failed load", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("self", globalThis);
+    vi.stubGlobal("FormData", class {});
+    vi.stubGlobal("cancelAnimationFrame", clearTimeout);
+    vi.resetAllMocks();
+    vi.mocked(rememberCurrentLeague).mockResolvedValue(undefined as never);
+    vi.mocked(syncConnectedLeague).mockResolvedValue({ ok: true, patch: { synced: true, rosterId: 1 } } as never);
+    vi.mocked(fetchLeagueFreeAgents).mockResolvedValue({
+      ok: true,
+      players: [{ sleeper_id: "77", name: "Test Back" }],
+      rostered: 0,
+      positions: ["RB"],
+      valueBoard: null,
+      onReserve: [],
+      week: null,
+    } as never);
+  });
+  afterEach(async () => {
+    await unmount();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const said = () =>
+    all()
+      .filter((el) => el.getAttribute("aria-live") === "polite")
+      .map((el) => el.textContent)
+      .join(" ");
+
+  it("says the every-league answer when a one-league bid is already on screen", async () => {
+    vi.mocked(runLeagueBid).mockResolvedValue({ ok: true, report: REPORT } as never);
+    vi.mocked(runAllLeagueBids).mockResolvedValue({
+      ok: true,
+      rows: [],
+      notChecked: 0,
+      cap: 10,
+      staleNotice: "Older rosters were used.",
+    });
+    await load();
+    let form = byRole("button", "Price this bid").parentNode as FakeElement;
+    while (form.localName !== "form") form = form.parentNode as FakeElement;
+    await fire(form, "submit");
+    await tick();
+    expect(said()).toContain("Bid said.");
+    await click(byRole("button", "Copy bid"));
+    expect(said()).toContain("Copied.");
+    await click(byRole("button", "Check this bid in all 2 of my leagues"));
+    await tick();
+    expect(said()).toContain("Older rosters were used.");
+    expect(said()).not.toContain("Bid said.");
+  });
+
+  const load = async () => {
+    answer(list("me", "Home", "Work"));
+    await open(SAVED);
+    await click(byRole("button", "Use this league"));
+    await tick();
+    await click(byRole("button", "Pick Test Back"));
+    await tick();
+  };
+  const held = () => {
+    let resolve!: (value: unknown) => void;
+    const promise = new Promise((r) => {
+      resolve = r;
+    });
+    return { promise: promise as never, resolve };
+  };
+
+  it("drops one league's bid that answers after another league was highlighted", async () => {
+    const late = held();
+    vi.mocked(runLeagueBid).mockReturnValueOnce(late.promise);
+    await load();
+    let form = byRole("button", "Price this bid").parentNode as FakeElement;
+    while (form.localName !== "form") form = form.parentNode as FakeElement;
+    await fire(form, "submit");
+    const radios = all().filter((el) => el.getAttribute("type") === "radio");
+    await click(radios[1]);
+    late.resolve({ ok: false, error: "Old answer" });
+    await tick();
+    expect(pageText()).not.toContain("Old answer");
+    expect(said()).toContain("that answer was not shown");
+  });
+
+  it("drops an every-league answer for a player who was swapped out", async () => {
+    const late = held();
+    vi.mocked(runAllLeagueBids).mockReturnValueOnce(late.promise);
+    await load();
+    await click(byRole("button", "Check this bid in all 2 of my leagues"));
+    await click(byRole("button", "Pick Another Back"));
+    await tick();
+    late.resolve({ ok: true, rows: [], notChecked: 0, cap: 10, staleNotice: "Old answer" });
+    await tick();
+    expect(pageText()).not.toContain("Old answer");
+    expect(pageText()).not.toContain("across your leagues");
+    expect(said()).toContain("that answer was not shown");
+  });
+
+  it("offers Try again after a failed load, and remembers the league once it loads", async () => {
+    vi.mocked(fetchLeagueFreeAgents).mockResolvedValueOnce({ ok: false, error: "Read failed." } as never);
+    answer(list("me", "Home", "Work"));
+    await open(SAVED);
+    await click(byRole("button", "Use this league"));
+    await tick();
+    expect(pageText()).toContain("Read failed.");
+    expect(queryRole("button", "League loaded")).toBeNull();
+    expect(rememberCurrentLeague).not.toHaveBeenCalled();
+
+    await click(byRole("button", "Try again"));
+    await tick();
+    expect(fetchLeagueFreeAgents).toHaveBeenCalledTimes(2);
+    expect(pageText()).not.toContain("Read failed.");
+    expect(byRole("button", "League loaded")).toBeTruthy();
+    expect(rememberCurrentLeague).toHaveBeenCalledTimes(1);
   });
 });

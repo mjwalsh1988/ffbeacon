@@ -1,13 +1,15 @@
 import { ungradedDefenderSlots } from "@/lib/league-lineups/build";
 import type { Metadata } from "next";
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
 import { matchViewerRoster } from "@/lib/league-viewer";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
+import { getSyncedLeague } from "@/lib/league-synced-page";
+import { LeagueLoadError } from "@/components/league-load-error";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
@@ -60,7 +62,7 @@ import { isOutForWeek } from "@/lib/chopped/team-state";
  *   question a manager actually has on a Sunday morning: "am I starting the
  *   right nine people, and is there anything I should do about it".
  *
- * THE SLOW WORK IS BEHIND A BOUNDARY. `pulseLeagueCore` runs first so the
+ * THE SLOW WORK IS BEHIND A BOUNDARY. The core sync runs first so the
  * masthead, the tabs and the intro paint immediately; the derived half (the
  * matchup slate, Power Pulse, the Positional WAR curve this page READS) runs
  * inside the Suspense boundary underneath. That is the same split every other
@@ -97,41 +99,6 @@ import { isOutForWeek } from "@/lib/chopped/team-state";
  */
 
 export const dynamic = "force-dynamic";
-
-/**
- * The core sync and the league row, once per request.
- *
- * The page body only, behind its refusals: generateMetadata reads the stored
- * row (storedLeagueForMetadata) and never syncs. Cached with React's
- * per-request `cache()`, not the Next data cache, so there is no legality
- * question about what lives inside it. The sync is INSIDE the cache rather than beside it: a league nobody has opened
- * before does not exist in our tables until that call writes it, and a cached
- * read that ran ahead of the sync would return null, cache the null, and 404 a
- * league created two lines later.
- *
- * Reads the row off `pulseLeagueCore`'s own result rather than selecting it
- * again: every column this page asks for (id, sleeper_league_id, name, season,
- * status, total_rosters, last_pulsed_at, roster_positions, scoring_settings,
- * metadata, format_config_id) is already in LEAGUE_CORE_COLUMNS. The fallback
- * select only runs on the null branch the core's own contract allows.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
 
 export async function generateMetadata({
   params,
@@ -192,7 +159,8 @@ export default async function LeagueLineupsPage({
   const sp = await searchParams;
   const adminClient = createAdminClient();
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();

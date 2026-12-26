@@ -5,6 +5,8 @@ import {
   click,
   liveTexts,
   mount,
+  pageText,
+  queryRole,
   tick,
   unmount,
 } from "../trade-calculator/characterization-harness";
@@ -16,15 +18,24 @@ import { fetchMarketCell, fetchPlayerOutlook } from "./actions";
 
 vi.mock("./actions", () => ({ fetchMarketCell: vi.fn(), fetchPlayerOutlook: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+const noticesSeen = vi.hoisted(() => [] as string[][]);
 vi.mock("@/components/faab/bid-result", async () => {
   const react = await import("react");
   return {
-    BidResult: ({ onAnnounce }: { onAnnounce: (message: string) => void }) =>
-      react.createElement(
+    BidResult: ({
+      view,
+      onAnnounce,
+    }: {
+      view: { notices: string[] };
+      onAnnounce: (message: string) => void;
+    }) => {
+      noticesSeen.push(view.notices);
+      return react.createElement(
         "button",
         { type: "button", onClick: () => onAnnounce("Copied the bid to your clipboard.") },
         "Copy bid",
-      ),
+      );
+    },
   };
 });
 
@@ -62,9 +73,29 @@ const PLAYER = {
   injury_status: null,
 };
 
+const CELL = {
+  cellKey: "c",
+  leagueKind: "redraft",
+  superflex: "yes",
+  position: "RB",
+  phase: "any",
+  bidders: "any",
+  sampleSize: 500,
+  zeroShare: 0.1,
+  p05: 0,
+  p10: 1,
+  p25: 3,
+  p50: 8,
+  p75: 15,
+  p90: 25,
+  p95: 35,
+};
+
 function Harness() {
   const [budget, setBudget] = useState(100);
   const [formatSlug, setFormatSlug] = useState("redraft-1qb-ppr");
+  const [superflex, setSuperflex] = useState(false);
+  const [broke, setBroke] = useState(false);
   return createElement(
     "div",
     null,
@@ -74,16 +105,18 @@ function Harness() {
       { type: "button", onClick: () => setFormatSlug("redraft-1qb-half") },
       "Change format",
     ),
+    createElement("button", { type: "button", onClick: () => setSuperflex((v) => !v) }, "Superflex"),
+    createElement("button", { type: "button", onClick: () => setBroke(true) }, "Chopped, no money"),
     createElement(ManualResult, {
       player: PLAYER,
       formatSlug,
       formatName: "Redraft PPR",
       setup: {
-        leagueType: "redraft",
-        superflex: false,
+        leagueType: broke ? "chopped" : "redraft",
+        superflex,
         teams: 12,
         starters: 9,
-        remainingBudget: budget,
+        remainingBudget: broke ? 0 : budget,
         leagueBudget: 100,
         style: "typical",
         competition: "auto",
@@ -91,7 +124,7 @@ function Harness() {
         startCount: 12,
         aliveCount: 12,
         danger: "midPack",
-        platform: "sleeper",
+        platform: broke ? "ffpc" : "sleeper",
       },
       budgetValid: true,
       settings: DEFAULT_FAAB_SETTINGS,
@@ -131,6 +164,71 @@ describe("manual FAAB result, the one status region", () => {
     expect(after).not.toBe(COPIED);
     expect(after).not.toBe(before);
     expect(after).toMatch(/FAAB|bid/i);
+  });
+
+  const NO_PRICE = "We could not read a market price";
+  const reading = "Reading the market price for this situation.";
+
+  it("prices nothing on the last market while the new one is read", async () => {
+    vi.mocked(fetchMarketCell).mockReturnValueOnce(new Promise(() => {}) as never);
+    await click(byRole("button", "Superflex"));
+    await tick();
+    expect(liveTexts()).toEqual([reading]);
+    expect(queryRole("button", "Copy bid")).toBeNull();
+    expect(pageText()).not.toContain(NO_PRICE);
+  });
+
+  const DROPPED = "We could not reach the server. Check your connection and try again.";
+
+  it("shows and says the warning when the connection drops, and reads again on Try again", async () => {
+    vi.mocked(fetchMarketCell).mockRejectedValueOnce(new Error("offline"));
+    await click(byRole("button", "Superflex"));
+    await tick();
+    expect(byRole("button", "Copy bid")).toBeTruthy();
+    expect(pageText()).toContain(NO_PRICE);
+    expect(liveTexts()[0]).toContain(DROPPED);
+    expect(noticesSeen.at(-1)).not.toContain(DROPPED);
+
+    let land!: (value: unknown) => void;
+    vi.mocked(fetchMarketCell).mockReturnValueOnce(
+      new Promise((resolve) => {
+        land = resolve;
+      }) as never,
+    );
+    const button = byRole("button", "Try again");
+    button.focus();
+    await click(button);
+    await tick();
+    expect(liveTexts()).toEqual([reading]);
+    expect(byRole("button", "Try again")).toBe(button);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+
+    land({ ok: true, cell: CELL, fellBackTo: null });
+    await tick();
+    expect(queryRole("button", "Try again")).toBeNull();
+    expect(pageText()).not.toContain(NO_PRICE);
+    expect(liveTexts()[0]).not.toContain(DROPPED);
+  });
+
+  it("says Not enough FAAB left without waiting for the market", async () => {
+    vi.mocked(fetchMarketCell).mockReturnValue(new Promise(() => {}) as never);
+    await click(byRole("button", "Chopped, no money"));
+    await tick();
+    expect(liveTexts()[0]).not.toBe(reading);
+    expect(byRole("button", "Copy bid")).toBeTruthy();
+  });
+
+  it("drops an old market error once a price has been read", async () => {
+    vi.mocked(fetchMarketCell).mockResolvedValue({ ok: true, cell: CELL, fellBackTo: null } as never);
+    await click(byRole("button", "Superflex"));
+    await tick();
+    await click(byRole("button", "Superflex"));
+    await tick();
+    expect(noticesSeen.at(-1)).not.toContain("No market yet.");
+    // Back to the first situation, now from the cache.
+    await click(byRole("button", "Superflex"));
+    await tick();
+    expect(noticesSeen.at(-1)).not.toContain("No market yet.");
   });
 
   it("says the failure after a format change that fails", async () => {

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
+import { getSyncedLeague } from "@/lib/league-synced-page";
+import { LeagueLoadError } from "@/components/league-load-error";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
@@ -78,36 +80,6 @@ import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-read
 
 export const dynamic = "force-dynamic";
 
-/**
- * The core sync and the league row, once per request.
- *
- * The page body only, behind its refusals, cached per request (React's
- * `cache()`, not the Next data cache). generateMetadata reads the stored row
- * (storedLeagueForMetadata) and never syncs; a league we hold no row for gets a
- * plain title.
- *
- * The page body still does its own follow-up select for manager_ledger_status,
- * which LEAGUE_CORE_COLUMNS does not carry (only this route reads it); this
- * helper only has to guarantee the sync ran, not carry every column.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
-
 export async function generateMetadata({
   params,
 }: {
@@ -179,22 +151,25 @@ export default async function DecisionsPage({
     getSyncedLeague(sleeperLeagueId),
     resolveSleeperViewer(supabase, sp.username),
   ]);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const pulseCached = synced.cached;
 
   const searchedUsername = viewer?.username ?? null;
   const linkUsername = viewerLinkUsername(viewer);
   // This page needs manager_ledger_status, which LEAGUE_CORE_COLUMNS does not
   // carry (only this route reads it), so it keeps its own select rather than
-  // widening the shared list for one caller. Read after pulseLeagueCore
-  // resolves so it reflects the row that sync just wrote, not a pre-sync one.
-  const { data: league } = await supabase
+  // widening the shared list for one caller. Read after the sync resolves so it
+  // reflects the row that sync just wrote, not a pre-sync one.
+  const { data: league, error: leagueError } = await supabase
     .from("leagues")
     .select(
       "id, sleeper_league_id, name, season, status, total_rosters, last_pulsed_at, roster_positions, scoring_settings, metadata, manager_ledger_status",
     )
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  // A failed read is not a missing league.
+  if (leagueError) return <LeagueLoadError />;
   if (!league) notFound();
 
   // Independent of each other, so they run together rather than in a queue.

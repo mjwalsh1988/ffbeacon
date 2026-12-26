@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore } from "@/lib/league-pulse";
+import { pulseLeagueCore } from "@/lib/league-pulse";
+import { syncedLeagueFrom } from "@/lib/league-synced-page";
+import { LeagueLoadError } from "@/components/league-load-error";
 import { deriveLeagueAfterResponse } from "@/lib/league-derive-after";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
@@ -53,24 +55,16 @@ import { loadChoppedOutTeam } from "@/lib/chopped/reader-out";
 
 export const dynamic = "force-dynamic";
 
-/** The core sync and the league row, once per request (as on Lineups). */
+/**
+ * The core sync and the league row, once per request. A failed sync answers from
+ * the stored row (lib/league-synced-page.ts).
+ */
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
   const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-  if (!pulse.cached) deriveLeagueAfterResponse(pulse.leagueRowId);
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
+  if (pulse.ok) {
+    if (!pulse.cached) deriveLeagueAfterResponse(pulse.leagueRowId);
+  }
+  return syncedLeagueFrom(sleeperLeagueId, pulse);
 });
 
 export async function generateMetadata({
@@ -137,7 +131,8 @@ export default async function LeagueWaiversPage({
   const sp = await searchParams;
   const adminClient = createAdminClient();
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();
