@@ -69,7 +69,7 @@ describe("the bar hears a league picked inside a tool", () => {
   it("listens for the event and drops the links built for the old league", () => {
     expect(strip).toContain("window.addEventListener(CURRENT_LEAGUE_EVENT, onPick);");
     expect(strip).toContain("window.removeEventListener(CURRENT_LEAGUE_EVENT, onPick);");
-    expect(strip).toMatch(/action: null,\s*tradeLine: undefined,/);
+    expect(strip).toMatch(/leagueHref: leagueHref\(picked\.sleeperLeagueId, "", null\),\s*action: null,/);
   });
 
   it("the FAAB panel never refreshes the page for it and stays quiet on somebody else's leagues", () => {

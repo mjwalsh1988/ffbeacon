@@ -996,7 +996,7 @@ export function LeaguePanel({
               : pricing || checkingAll
                 ? "Working on it."
                 : view
-                  ? liveMessage(view, goal)
+                  ? [liveMessage(view, goal), report?.playoffNote].filter(Boolean).join(" ")
                   : allRows
                     ? [checkedLeaguesMessage(allRows), allStaleNotice].filter(Boolean).join(" ")
                     : "")}
@@ -1060,7 +1060,7 @@ export function LeaguePanel({
  * A list of stacked rows rather than a table, so nothing has to be dropped on a
  * phone. Every figure a desktop reader sees is present at every width.
  */
-function MultiLeagueList({
+export function MultiLeagueList({
   rows,
   notChecked,
   staleNotice,
@@ -1094,7 +1094,7 @@ function MultiLeagueList({
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <p className="text-base font-bold text-ink">{row.leagueName}</p>
-              {row.status === "ok" && row.report && (
+              {row.status === "ok" && row.report && !row.report.cannotBidNote && (
                 <p className="ss-fig text-sm font-semibold text-ink">
                   Bid {row.report.ladder.bid.dollars} FAAB
                   {winPercent(row.report.ladder.bid) !== null
@@ -1107,14 +1107,16 @@ function MultiLeagueList({
 
             {row.status === "ok" && row.report ? (
               <p className="mt-1 text-base leading-normal text-ink-muted">
-                {row.report.marginal?.isBenchOnly
+                {(row.report.marginal?.isBenchOnly
                   ? `Does not crack ${username ? "the" : "your"} lineup here. Bench value only.`
                   : `+${row.report.marginal?.netPointsPerWeek.toFixed(1) ?? "0.0"} a week, starts ${row.report.marginal?.weeksStarting ?? 0} of ${row.report.marginal?.weeksConsidered ?? 0} weeks.` +
                     (row.report.marginal?.playoffOddsBefore != null &&
                     row.report.marginal?.playoffOddsAfter != null
                       ? ` Playoff odds ${row.report.marginal.playoffOddsBefore.toFixed(0)}% to ${row.report.marginal.playoffOddsAfter.toFixed(0)}%.`
                       : "") +
-                    ` ${row.report.market.yourBudget} FAAB left.`}
+                    ` ${row.report.market.yourBudget} FAAB left.`) +
+                  (row.report.playoffNote ? ` ${row.report.playoffNote}` : "") +
+                  (row.report.cannotBidNote ? ` ${row.report.cannotBidNote}` : "")}
               </p>
             ) : row.status === "rostered" ? (
               <p className="mt-1 text-sm text-ink-muted">

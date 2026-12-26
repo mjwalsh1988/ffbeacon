@@ -131,6 +131,12 @@ describe("the panel's live region", () => {
     expect(source).toContain("`${report.player.name}: ${liveMessage(view, activeGoal)}`");
   });
 
+  it("speaks the playoff sentence after the bid", () => {
+    expect(source).toContain(
+      '[`${report.player.name}: ${liveMessage(view, activeGoal)}`, report.playoffNote].filter(Boolean).join(" ")',
+    );
+  });
+
   it("points only the row whose bid is on screen up to it", () => {
     expect(source).toContain("shownBidId={report ? pricedId : null}");
   });

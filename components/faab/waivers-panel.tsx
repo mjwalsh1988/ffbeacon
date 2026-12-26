@@ -313,7 +313,7 @@ export function WaiversPanel({
           (pricing
             ? "Working on it."
             : report && view && activeGoal
-              ? `${report.player.name}: ${liveMessage(view, activeGoal)}`
+              ? [`${report.player.name}: ${liveMessage(view, activeGoal)}`, report.playoffNote].filter(Boolean).join(" ")
               : "")}
       </p>
       <p className="sr-only" role="status" aria-live="polite">

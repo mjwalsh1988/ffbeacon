@@ -542,7 +542,7 @@ export async function loadPlayerValues(
   const out = new Map<string, number>();
   if (!formatConfigId || playerIds.length === 0) return out;
 
-  const [{ data: sources }, { data: rows }] = await Promise.all([
+  const [{ data: sources, error: sourcesError }, { data: rows, error: rowsError }] = await Promise.all([
     supabase
       .from("source_registry")
       .select("slug, priority")
@@ -555,6 +555,9 @@ export async function loadPlayerValues(
       .in("player_id", playerIds.slice(0, PAGE)),
   ]);
 
+  // A failed read is not a player with no value.
+  const readError = sourcesError ?? rowsError;
+  if (readError) throw new Error(`faab player values read failed: ${readError.message}`);
   if (!rows || rows.length === 0) return out;
 
   const bySource = new Map<string, Map<string, number>>();
@@ -833,7 +836,8 @@ export async function loadEliteValue(
     .order("current_value", { ascending: false })
     .range(Math.max(0, rank - 1), Math.max(0, rank - 1));
   if (preferredSource) query = query.eq("source", preferredSource);
-  const { data } = await query;
+  const { data, error } = await query;
+  if (error) throw new Error(`faab elite value read failed: ${error.message}`);
   const value = numberFrom(data?.[0]?.current_value);
   return value && value > 0 ? value : null;
 }

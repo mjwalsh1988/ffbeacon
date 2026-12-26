@@ -25,6 +25,7 @@ import { closestScoringBase } from "@/lib/league-scoring";
 import { resolveLiveWeek } from "@/lib/live-week";
 import {
   loadAccuracy,
+  loadCompletedResults,
   loadDefenseSplits,
   loadLeague,
   loadPlayers,
@@ -81,6 +82,7 @@ import { buildLadder, upgradeStrengthOf } from "./ladder";
 import { buildReasons } from "./reasons";
 import { teamWords } from "./team-words";
 import { simulateAuction, type AuctionRival } from "./auction";
+import { playoffNote, playoffSituation, playoffWeekWeights } from "./playoff-weights";
 import {
   biddersKey,
   choppedPhase,
@@ -430,7 +432,9 @@ export async function calculateLeagueFaab(
   // filled in below once the odds are known. Counting them in full would
   // price every roster as though it were already in the bracket.
   const playoffWeeks: number[] = [];
-  if (!chopped && settings.playoffValue.enabled) {
+  // A league with no playoffs has no playoff weeks once the default start arrives.
+  const noPlayoffsNow = league.hasPlayoffs === false && currentWeek >= league.playoffWeekStart;
+  if (!chopped && settings.playoffValue.enabled && !noPlayoffsNow) {
     const weekCount = playoffWeekCount(
       Math.max(2, Math.floor(league.playoffTeams || 4)),
       league.playoffRoundType,
@@ -767,14 +771,35 @@ export async function calculateLeagueFaab(
   // Held for every later rebuild of the swap, so none of them counts a playoff
   // week in full. No odds means no honest weight for a playoff week, so they
   // are left out of the average rather than counted as certainties.
-  const weekWeights = new Map<number, number>();
-  if (playoffWeeks.length > 0) {
+  let weekWeights = new Map<number, number>();
+  // Once the playoffs have started there are no odds, so the bracket decides.
+  let situation =
+    !chopped && currentWeek >= league.playoffWeekStart && (settings.playoffValue.enabled || noPlayoffsNow)
+      ? playoffSituation(league, rosters, mine.sleeperRosterId, currentWeek)
+      : null;
+  // Sleeper is late with winners, so the stored scores are read. A failed read throws.
+  if (situation?.kind === "unknown" && situation.reason === "results") {
+    situation = playoffSituation(
+      league,
+      rosters,
+      mine.sleeperRosterId,
+      currentWeek,
+      await loadCompletedResults(supabase, input.leagueRowId, league.season),
+    );
+  }
+  // Every rebuild of the swap uses these, so a skipped week is left out of all of it.
+  let lineupArgs = swapArgs;
+  if (situation?.kind === "alive") {
+    weekWeights = playoffWeekWeights(league, situation, allWeeks);
+    lineupArgs = { ...swapArgs, weeks: allWeeks.filter((week) => (weekWeights.get(week) ?? 1) > 0) };
+    swap = computeLineupSwap({ ...lineupArgs, weekWeights });
+  } else if (playoffWeeks.length > 0) {
     const reachOdds =
       oddsBefore === null ? 0 : Math.min(1, Math.max(0, oddsBefore.playoff / 100));
     for (const week of playoffWeeks) {
       weekWeights.set(week, settings.playoffValue.playoffWeekWeight * reachOdds);
     }
-    swap = computeLineupSwap({ ...swapArgs, weekWeights });
+    swap = computeLineupSwap({ ...lineupArgs, weekWeights });
   }
 
   let marginal: MarginalValue = {
@@ -1309,7 +1334,7 @@ export async function calculateLeagueFaab(
         }
         // The swap has to be rebuilt on the new numbers, or the blend would
         // be a figure nothing in the answer actually used.
-        swap = computeLineupSwap({ ...swapArgs, weekWeights });
+        swap = computeLineupSwap({ ...lineupArgs, weekWeights });
         // The reported figures come off the swap, so they are rebuilt with
         // it. The playoff odds are NOT re-simulated: a blend of a few points
         // a week does not move a season's odds enough to be worth a second
@@ -1473,7 +1498,7 @@ export async function calculateLeagueFaab(
   const superflexQbEmergency =
     superflex &&
     candidate.position === "QB" &&
-    marginal.weeks.some((w) => w.week === currentWeek && w.startsForYou) &&
+    marginal.weeks[0]?.startsForYou === true &&
     marginal.netPointsPerWeek >= QB_EMERGENCY_MIN_POINTS &&
     injuredStarters.some((s) => s.position === "QB" && s.playerId !== candidate.playerId);
 
@@ -1521,7 +1546,20 @@ export async function calculateLeagueFaab(
   // page opens on "make sure I win" for them and says why.
   const goalDefault = choppedOutcome?.goalDefault ?? settings.goal.defaultGoal;
 
+  // With nothing left to play for, a dynasty or keeper team pays for the player
+  // to keep and nothing else. Everyone else pays the league minimum.
+  const seasonDone = situation?.kind === "eliminated" || situation?.kind === "over";
+  const assetOnly = seasonDone && valueContext.isKeeperLeague && dynastyValuePct !== null;
+  const minimumOnly = seasonDone && !assetOnly;
   const ladder = buildLadder({
+    minimumOnly,
+    assetOnly,
+    // A budget nobody told us is not a budget of zero.
+    moneyKnown:
+      Number.isFinite(input.budgetOverride ?? NaN) ||
+      (money.totalBudget !== null
+        ? myBudgetRow !== undefined
+        : Number.isFinite(input.fallbackBudget ?? NaN)),
     ownTeam,
     marginal,
     playerSignals,
@@ -1549,6 +1587,19 @@ export async function calculateLeagueFaab(
     choppedHeadline:
       choppedOutcome && choppedOutcome.goalDefault === "sure" ? "Survive this week" : null,
   });
+
+  const playoffSentence =
+    situation === null
+      ? null
+      : playoffNote({
+          situation,
+          ownTeam,
+          currentWeek,
+          // With the dynasty setting off, "no dynasty value for him" would be false.
+          keeper: valueContext.isKeeperLeague && settings.dynastyValue.enabled,
+          hasDynastyValue: dynastyValuePct !== null,
+          cannotBid: ladder.cannotBidNote !== null,
+        });
 
   // ---- who else wants him, by name ----------------------------------------
   // Real team names, because they are already public on the league page and
@@ -1608,7 +1659,9 @@ export async function calculateLeagueFaab(
     positionalWar = null;
   }
 
-  const reasons = buildReasons({
+  // Every reason is about lineup points, which a finished season does not have.
+  const cannotBid = ladder.cannotBidNote !== null;
+  const reasons = seasonDone || cannotBid ? [] : buildReasons({
     ownTeam,
     interestedRivals,
     rivalsWithStarterOut,
@@ -1642,7 +1695,7 @@ export async function calculateLeagueFaab(
 
   const notices = [...ladder.notices];
   if (breakoutNote) notices.push(breakoutNote);
-  if (money.totalBudget === null) {
+  if (money.totalBudget === null && !seasonDone && !cannotBid) {
     notices.push(
       "This league does not publish a FAAB budget through Sleeper, so we could not read anyone's remaining money. The bid below is priced on the roster upgrade alone.",
     );
@@ -1651,7 +1704,7 @@ export async function calculateLeagueFaab(
   // schedule, no opponent and no playoff odds BY DESIGN, and telling its
   // reader we could not find them is the same category error as running a
   // playoff simulation on it.
-  if (oddsBefore === null && !chopped) {
+  if (oddsBefore === null && !chopped && situation === null && !cannotBid) {
     notices.push(
       currentWeek >= league.playoffWeekStart
         ? `The fantasy regular season is over, so there are no playoff odds. This bid is priced on ${words.your} lineup points for week ${currentWeek}${
@@ -1693,7 +1746,11 @@ export async function calculateLeagueFaab(
       aggressionLabel: ladder.aggressionLabel,
       isDumpCandidate: ladder.isDumpCandidate,
       headline: ladder.headline,
-      explanation: ladder.explanation,
+      explanation: [playoffSentence, ladder.explanation].filter(Boolean).join(" "),
+      playoffNote: playoffSentence,
+      // No goal, rival table, chart or signal list beside a single answer.
+      oneBid: seasonDone || cannotBid,
+      cannotBidNote: ladder.cannotBidNote,
       notices,
       confidence,
       leagueKind: chopped ? "chopped" : "standard",

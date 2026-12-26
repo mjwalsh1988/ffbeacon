@@ -58,6 +58,10 @@ export type BidView = {
   /** Which goal the card opens on. Chopped danger can flip it. */
   goalDefault: GoalKey;
   isDumpCandidate: boolean;
+  /** One figure for both goals, so the other goal is not shown. */
+  oneBid?: boolean;
+  /** Why no bid is possible. When set, no bid figure is shown, spoken or copied. */
+  cannotBid?: string | null;
   marginal: MarginalValue | null;
   signals: FaabSignal[];
   /** Null in manual mode: without a league there is no competition to read. */
@@ -173,6 +177,7 @@ export function analyticsBid(
  * chopped clause only in a chopped league.
  */
 export function liveMessage(view: BidView, goal: GoalKey): string {
+  if (view.cannotBid) return `${view.headline}. ${view.cannotBid}`;
   const rungs = rungsForGoal(view.ladder, goal, view.remainingBudget);
   const win = winPercent(rungs.bid);
   const parts = [
@@ -207,7 +212,7 @@ export function copyText(view: BidView, goal: GoalKey): string {
  * without a Sleeper id or without a priced win chance gets no button at all.
  */
 export function shareImageHref(view: BidView, goal: GoalKey): string | null {
-  if (!view.sleeperId) return null;
+  if (!view.sleeperId || view.cannotBid) return null;
   const rungs = rungsForGoal(view.ladder, goal, view.remainingBudget);
   const win = winPercent(rungs.bid);
   if (win === null) return null;

@@ -5,7 +5,9 @@ import {
   groupAuctions,
   loadGameLogs,
   loadLeagueMoney,
+  loadEliteValue,
   loadLeagueValueContext,
+  loadPlayerValues,
   loadSeasonAverages,
   type AuctionTransactionRow,
 } from "./league-load";
@@ -382,5 +384,31 @@ describe("loadSeasonAverages", () => {
     await expect(
       loadSeasonAverages(client(null, { message: "down" }), [{ playerId: "wr", position: "WR" }], 2026, scoring),
     ).rejects.toThrow("down");
+  });
+});
+
+describe("a failed value read", () => {
+  /** Every query on `failing` errors; the others come back empty. */
+  function client(failing: string) {
+    const from = (table: string) => {
+      const answer =
+        table === failing ? { data: null, error: { message: "down" } } : { data: [], error: null };
+      const query: Record<string, unknown> = {
+        then: (resolve: (value: unknown) => unknown) => resolve(answer),
+      };
+      for (const step of ["select", "eq", "in", "order", "range"]) query[step] = () => query;
+      return query;
+    };
+    return { from } as never;
+  }
+
+  it.each(["source_registry", "player_value_trends"])("throws when %s fails", async (table) => {
+    await expect(loadPlayerValues(client(table), "f", ["p"])).rejects.toThrow("values read failed");
+  });
+
+  it("throws instead of answering with no elite value", async () => {
+    await expect(loadEliteValue(client("player_value_trends"), "f", 12)).rejects.toThrow(
+      "elite value read failed",
+    );
   });
 });

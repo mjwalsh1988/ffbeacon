@@ -105,7 +105,9 @@ export function BidResult({
             <span className="ml-2 font-normal text-ink-subtle">{view.subtitle}</span>
           </h3>
 
-          <GoalToggle goal={goal} onChange={onGoalChange} name={`${ids}-goal`} />
+          {!view.oneBid && (
+            <GoalToggle goal={goal} onChange={onGoalChange} name={`${ids}-goal`} />
+          )}
 
           <BidHero view={view} goal={goal} />
 
@@ -113,13 +115,13 @@ export function BidResult({
         </div>
       </div>
 
-      <WinChanceChart view={view} goal={goal} />
+      {!view.oneBid && <WinChanceChart view={view} goal={goal} />}
 
       <BidReasons reasons={view.reasons} />
 
       {view.chopped && <ChoppedCard chopped={view.chopped} ownTeam={view.ownTeam} />}
 
-      {view.mode === "league" && (
+      {view.mode === "league" && !view.oneBid && (
         <RivalTable
           rivals={view.rivals}
           notInterested={view.rivalsNotInterested}
@@ -129,7 +131,7 @@ export function BidResult({
 
       {view.market && <MarketCard view={view} market={view.market} />}
 
-      {view.marginal && !benchOnly && <ImpactGrid view={view} />}
+      {view.marginal && !benchOnly && !view.oneBid && <ImpactGrid view={view} />}
 
       {view.marginal &&
         (view.marginal.dropOptions.length > 0 || view.marginal.dropNote) && (
@@ -142,7 +144,7 @@ export function BidResult({
         )}
 
       {((view.marginal?.weeks.length ?? 0) > 0 ||
-        view.signals.length > 0 ||
+        (!view.oneBid && view.signals.length > 0) ||
         view.notices.length > 0) && (
         <details
           ref={detailsRef}
@@ -155,7 +157,8 @@ export function BidResult({
             {view.marginal && view.marginal.weeks.length > 0 && (
               <WeekStrip weeks={view.marginal.weeks} mode={view.mode} ownTeam={view.ownTeam} />
             )}
-            <SignalList signals={view.signals} />
+            {/* Nothing moved a one-figure bid. */}
+            {!view.oneBid && <SignalList signals={view.signals} />}
             {view.notices.map((note) => (
               <p
                 key={note}
@@ -201,6 +204,8 @@ export function viewFromLeagueReport(report: LeagueFaabReport): BidView {
     ladder: report.ladder,
     goalDefault: report.goalDefault,
     isDumpCandidate: report.isDumpCandidate,
+    oneBid: report.oneBid,
+    cannotBid: report.cannotBidNote,
     marginal: report.marginal,
     signals: report.signals,
     market: report.market,

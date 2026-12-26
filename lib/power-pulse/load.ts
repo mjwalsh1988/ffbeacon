@@ -81,6 +81,8 @@ export type LeagueRow = {
   scoringSettings: ScoringSettings;
   playoffTeams: number;
   playoffWeekStart: number;
+  /** False when Sleeper has no playoff start week, so the start above is a default. */
+  hasPlayoffs?: boolean;
   /**
    * Sleeper's playoff_round_type, see PLAYOFF_ROUND_TYPE. It changes who
    * wins, not just how long it takes: a two-week round sums two draws, which
@@ -340,6 +342,7 @@ export async function loadLeague(
     playoffTeams: positiveIntOrNull(settings.playoff_teams) ?? DEFAULT_PLAYOFF_TEAMS,
     playoffWeekStart:
       positiveIntOrNull(settings.playoff_week_start) ?? DEFAULT_PLAYOFF_WEEK_START,
+    hasPlayoffs: positiveIntOrNull(settings.playoff_week_start) !== null,
     // Zero is a real value here (one week per round) rather than an absent one,
     // so intOrNull, not positiveIntOrNull.
     playoffRoundType: intOrNull(settings.playoff_round_type) ?? 0,

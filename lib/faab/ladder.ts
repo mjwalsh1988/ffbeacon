@@ -91,6 +91,15 @@ export type LadderInput = {
   interestedRivals?: number | null;
   /** Superflex league where one of the reader's starting quarterbacks is out. */
   superflexQbEmergency?: boolean;
+  /** Nothing left to play for: every rung is the league's minimum bid. */
+  minimumOnly?: boolean;
+  /**
+   * Dynasty or keeper team whose season is done: worth is the dynasty value
+   * alone. The rival model reads this week's lineups, so no price comes from it.
+   */
+  assetOnly?: boolean;
+  /** False when nothing tells us what the team has left. */
+  moneyKnown?: boolean;
   /** Chopped leagues get their own headline and their own reasons. */
   choppedHeadline?: string | null;
   /**
@@ -116,6 +125,8 @@ export type LadderInput = {
 };
 
 export type LadderOutput = {
+  /** Set when the league minimum is more than the money left. No figure is shown. */
+  cannotBidNote: string | null;
   ladder: BidLadder;
   aggressionLabel: AggressionLabel;
   isDumpCandidate: boolean;
@@ -228,6 +239,21 @@ function rungFor(
   };
 }
 
+/**
+ * Sleeper refuses every claim from a team holding less than the league
+ * minimum, so there is no bid to show. Null when a bid is possible.
+ */
+export function cannotBidSentence(
+  minBid: number,
+  remainingBudget: number,
+  ownTeam?: boolean,
+): string | null {
+  const budget = Math.max(0, Math.floor(remainingBudget || 0));
+  if (minBid <= budget) return null;
+  const w = teamWords(ownTeam);
+  return `This league's minimum bid is ${minBid} FAAB and ${w.you} ${w.have} ${budget} left, so ${w.you} cannot claim him.`;
+}
+
 export function buildLadder(input: LadderInput): LadderOutput {
   const { marginal, market, settings, remainingBudget } = input;
   const notices: string[] = [];
@@ -236,7 +262,8 @@ export function buildLadder(input: LadderInput): LadderOutput {
   const budget = Math.max(0, Math.floor(remainingBudget || 0));
   const totalBudget = Math.max(1, Math.floor(input.totalBudget || budget || 1));
   const minBid = Math.max(0, Math.floor(input.minBid || 0));
-  const winChanceAt = input.winChanceAt ?? null;
+  const assetOnly = input.assetOnly === true;
+  const winChanceAt = assetOnly ? null : (input.winChanceAt ?? null);
 
   const upgradeStrength = upgradeStrengthOf(marginal, settings.marginal, settings.playoffValue);
 
@@ -271,8 +298,9 @@ export function buildLadder(input: LadderInput): LadderOutput {
         )
       : pointsWorthPct;
 
-  const worthPct =
-    input.worthPctOverride !== null && input.worthPctOverride !== undefined
+  const worthPct = assetOnly
+    ? clamp(input.dynastyValuePct ?? 0, 0, 100)
+    : input.worthPctOverride !== null && input.worthPctOverride !== undefined
       ? clamp(input.worthPctOverride, 0, 100)
       : blendedWorthPct;
 
@@ -315,7 +343,10 @@ export function buildLadder(input: LadderInput): LadderOutput {
   // the danger boost and in flipping the default goal to "make sure I win".
   // Layering this dump on top threw both disciplines away and printed 90% of
   // budget in a format whose p99 is 70%.
+  const minimumOnly = input.minimumOnly === true;
   const isDumpCandidate =
+    !minimumOnly &&
+    !assetOnly &&
     dumpCfg.enabled &&
     input.worthPctOverride == null &&
     !alreadyCooked &&
@@ -354,7 +385,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
     notices.push(settings.copy.dumpNote);
   }
 
-  if (alreadyCooked && dumpCfg.enabled) {
+  if (alreadyCooked && dumpCfg.enabled && !minimumOnly && !assetOnly) {
     notices.push(
       `${w.Your} playoff odds sit at ${marginal?.playoffOddsBefore?.toFixed(0)}%. One waiver claim does not fix that, so this is not the week to empty the budget no matter how good he looks.`,
     );
@@ -367,6 +398,9 @@ export function buildLadder(input: LadderInput): LadderOutput {
   if (budget > 0 && startsSomewhere) {
     walkAwayDollars = Math.max(walkAwayDollars, Math.min(minBid, budget));
   }
+  // Sleeper refuses a bid under the league minimum, whatever he is worth.
+  if (assetOnly) walkAwayDollars = Math.max(walkAwayDollars, Math.min(minBid, budget));
+  if (minimumOnly) walkAwayDollars = Math.min(minBid, budget);
 
   // ---- PRICE: the cheapest bid that reaches each goal ----------------------
   // BINARY SEARCH, not a scan. `winChanceAt` is monotone non-decreasing in
@@ -390,8 +424,9 @@ export function buildLadder(input: LadderInput): LadderOutput {
   }
 
   const goalCfg = settings.goal;
-  const benchOnly = marginal?.isBenchOnly === true;
-  const nobodyElseBids = (input.noRivalShare ?? 0) >= 0.95;
+  // A player to keep is worth paying for whether or not he starts this week.
+  const benchOnly = !assetOnly && marginal?.isBenchOnly === true;
+  const nobodyElseBids = !assetOnly && (input.noRivalShare ?? 0) >= 0.95;
 
   let valueDollars: number;
   let sureDollars: number;
@@ -400,7 +435,14 @@ export function buildLadder(input: LadderInput): LadderOutput {
   // break the promise the copy makes about how far over worth it will go.
   let sureCap = budget;
 
-  if (benchOnly || nobodyElseBids) {
+  if (assetOnly) {
+    // Rivals are not modeled here, but nobody can bid money they do not hold.
+    valueDollars =
+      market.richestRivalBudget === null
+        ? walkAwayDollars
+        : Math.min(walkAwayDollars, Math.max(minBid, market.richestRivalBudget + 1));
+    sureDollars = valueDollars;
+  } else if (benchOnly || nobodyElseBids || minimumOnly) {
     // He is insurance, or nobody else wants him. Either way the answer is the
     // smallest bid the league accepts, and paying more buys nothing at all.
     valueDollars = Math.min(minBid, budget);
@@ -428,7 +470,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
     return dollars + 1 <= cap ? dollars + 1 : dollars;
   }
 
-  if (!benchOnly && !nobodyElseBids) {
+  if (!benchOnly && !nobodyElseBids && !minimumOnly && !assetOnly) {
     valueDollars = oddNudge(valueDollars, Math.min(walkAwayDollars, budget));
     sureDollars = oddNudge(sureDollars, Math.min(sureCap, budget));
   }
@@ -445,6 +487,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
   // "He will cost more than he is worth to you" is a real answer and one the
   // old ladder could only express by printing the same number three times.
   const priceAboveWorth =
+    !minimumOnly &&
     walkAwayRung.winChance !== null && walkAwayRung.winChance < goalCfg.valueTarget;
 
   // The curve, sampled once here so both modes carry the same thing and the
@@ -463,7 +506,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
   const bidPctOfRemaining = budget > 0 ? (bid.dollars / budget) * 100 : 0;
   const aggressionLabel = aggressionFor(isDumpCandidate, bidPctOfRemaining);
 
-  const { headline, explanation } = describe({
+  const described = describe({
     ownTeam: input.ownTeam,
     marginal,
     market,
@@ -477,6 +520,30 @@ export function buildLadder(input: LadderInput): LadderOutput {
     overWorth: Math.max(0, bid.dollars - walkAwayRung.dollars),
     choppedHeadline: input.choppedHeadline ?? null,
   });
+  // His worth before the money left is applied.
+  const worthMoreThanBudget = Math.round((worthPct / 100) * totalBudget) > budget;
+  // Why a capped bid is under his worth.
+  const richest = market.richestRivalBudget;
+  const aboutRivals =
+    richest !== null && valueRung.dollars < walkAwayRung.dollars
+      ? `The richest rival has ${richest} FAAB left, so ${richest + 1 < minBid ? "the league minimum" : valueRung.dollars} is enough.`
+      : null;
+  // Every card type: no figure is right when the minimum cannot be met.
+  const cannotBidNote =
+    input.moneyKnown === false ? null : cannotBidSentence(minBid, budget, input.ownTeam);
+  // The playoff sentence in front of the card says why.
+  const { headline, explanation } = cannotBidNote
+    ? { headline: "Not enough FAAB left", explanation: cannotBidNote }
+    : minimumOnly || (assetOnly && walkAwayRung.dollars <= minBid)
+      ? { headline: "Bid the minimum", explanation: "" }
+      : assetOnly
+        ? {
+            headline: "A player to keep",
+            explanation: worthMoreThanBudget
+              ? `On dynasty value he is worth more than the ${budget} FAAB ${w.you} ${w.have} left. ${aboutRivals ?? "We have no estimate of what rivals will pay for him."}`
+              : `On dynasty value he is worth up to ${walkAwayRung.dollars} FAAB to ${w.you}. ${aboutRivals ?? "We have no estimate of what rivals will pay for that."}`,
+          }
+        : described;
 
   // THE OVERBID WARNING.
   //
@@ -490,7 +557,7 @@ export function buildLadder(input: LadderInput): LadderOutput {
   // else really is bidding, and the price really is above his worth here. A
   // warning that fired on every claim would be read as decoration.
   const scarce = (input.scarcityShare ?? 0) >= settings.goal.scarceShare;
-  if (scarce && !nobodyElseBids && budget > 0) {
+  if (scarce && !nobodyElseBids && !minimumOnly && !assetOnly && budget > 0) {
     const p75 = input.rivalTop?.p75 ?? null;
     const p90 = input.rivalTop?.p90 ?? null;
     const bidWinPct =
@@ -519,7 +586,8 @@ export function buildLadder(input: LadderInput): LadderOutput {
     }
   }
 
-  if (input.confidence === "low") notices.push(settings.copy.thinDataNote);
+  // "The range is wide" is not true of a single figure.
+  if (input.confidence === "low" && !minimumOnly && !assetOnly) notices.push(settings.copy.thinDataNote);
 
   return {
     ladder: {
@@ -528,16 +596,20 @@ export function buildLadder(input: LadderInput): LadderOutput {
       stretch,
       walkAway: walkAwayRung,
       priceAboveWorth,
-      rivalTop: input.rivalTop ?? null,
+      // A one-figure card does not point at another figure.
+      rivalTop:
+        assetOnly || minimumOnly || cannotBidNote ? null : (input.rivalTop ?? null),
       budgetAfterBid: Math.max(0, budget - bid.dollars),
       bidsByGoal: { value: valueRung, sure: sureRung },
-      winCurve,
+      winCurve: cannotBidNote ? [] : winCurve,
     },
     aggressionLabel,
-    isDumpCandidate,
+    isDumpCandidate: isDumpCandidate && !cannotBidNote,
     headline,
     explanation,
-    notices,
+    cannotBidNote,
+    // Every notice the ladder writes is about a bid.
+    notices: cannotBidNote ? [] : notices,
     upgradeStrength,
     worthPct,
     pointsWorthPct,

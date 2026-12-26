@@ -506,7 +506,10 @@ export async function loadLineupView(
       // nothing renders the figure. Every redraft league was paying for a read
       // it then discarded.
       isKeeperLeague
-        ? loadPlayerValues(admin, formatConfigId, playerIds, sourceSlug)
+        ? loadPlayerValues(admin, formatConfigId, playerIds, sourceSlug).catch((error: unknown) => {
+            console.error("[lineups] player value read failed", error);
+            return "unavailable" as const;
+          })
         : Promise.resolve(new Map<string, number>()),
       sideRows.length > 0
         ? loadSetLineupStates(admin, league, season, week, currentWeek, sideRows, nowMs)
@@ -649,6 +652,7 @@ export async function loadLineupView(
 
   const valueBySleeperId = new Map<string, number>();
   for (const [sleeperId, row] of players) {
+    if (marketValues === "unavailable") break;
     const value = marketValues.get(row.playerId);
     if (value !== undefined) valueBySleeperId.set(sleeperId, value);
   }
@@ -703,15 +707,23 @@ export async function loadLineupView(
     });
   }
 
-  const drops: DropResult = buildDropOptions({
-    benchable: [...built.bench, ...built.reserve, ...built.taxi],
-    restOfSeasonPerWeek,
-    valueBySleeperId,
-    isKeeperLeague,
-    seatedSleeperIds,
-    idpEnabled: idpReads.loadsDefenders,
-    protectedDefenderIds: protectedDefenders,
-  });
+  // Without values the keeper guard cannot run, so no cut is named.
+  const drops: DropResult =
+    marketValues === "unavailable"
+      ? {
+          options: [],
+          unjudged: null,
+          note: "We could not read player values, so no cuts are suggested. Reload the page to try again.",
+        }
+      : buildDropOptions({
+          benchable: [...built.bench, ...built.reserve, ...built.taxi],
+          restOfSeasonPerWeek,
+          valueBySleeperId,
+          isKeeperLeague,
+          seatedSleeperIds,
+          idpEnabled: idpReads.loadsDefenders,
+          protectedDefenderIds: protectedDefenders,
+        });
 
   // THE METER IS CLAIMED HERE, after every validation and only when the panel
   // is actually going to do the work. A past week and an uncovered format both

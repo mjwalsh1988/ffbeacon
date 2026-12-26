@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   loadSetLineupStates: vi.fn(),
   loadLeagueFreeAgents: vi.fn(),
   claim: vi.fn(),
+  loadPlayerValues: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -37,7 +38,7 @@ vi.mock("@/lib/league-positional-war-data", () => ({
   loadPositionalWarView: async () => null,
 }));
 vi.mock("@/lib/faab/free-agents", () => ({ loadLeagueFreeAgents: mocks.loadLeagueFreeAgents }));
-vi.mock("@/lib/faab/league-load", () => ({ loadPlayerValues: async () => new Map() }));
+vi.mock("@/lib/faab/league-load", () => ({ loadPlayerValues: mocks.loadPlayerValues }));
 vi.mock("./rate-limit", () => ({ claimLineupWaiverSlot: mocks.claim }));
 vi.mock("@/lib/league-schedule/data", () => ({
   loadSetLineupStates: mocks.loadSetLineupStates,
@@ -103,7 +104,7 @@ function roster(id: number, eliminatedWeek: number | null) {
   };
 }
 
-function load(sleeperRosterId: number, week: number) {
+function load(sleeperRosterId: number, week: number, isKeeperLeague = false) {
   return loadLineupView(client(), client(), {
     leagueRowId: "l",
     season: 2026,
@@ -114,7 +115,7 @@ function load(sleeperRosterId: number, week: number) {
     playoffTeams: 6,
     formatConfigId: "f",
     sourceSlug: "s",
-    isKeeperLeague: false,
+    isKeeperLeague,
     statusVariant: "redraft",
   });
 }
@@ -155,6 +156,17 @@ describe("loadLineupView in a chopped league", () => {
     expect(result.ok && result.view.waiversState).toBe("unavailable");
     expect(result.ok && result.view.waivers).toEqual([]);
     expect(mocks.claim).not.toHaveBeenCalled();
+  });
+
+  it("names no cut when the player values cannot be read", async () => {
+    mocks.loadPlayerValues.mockRejectedValue(new Error("read failed"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await load(2, 5, true);
+    log.mockRestore();
+    expect(result.ok && result.view.dropOptions).toEqual([]);
+    expect(result.ok && result.dropNote).toBe(
+      "We could not read player values, so no cuts are suggested. Reload the page to try again.",
+    );
   });
 
   it("counts the chop week itself as played", async () => {

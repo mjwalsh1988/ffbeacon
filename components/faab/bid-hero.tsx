@@ -28,6 +28,9 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
   const otherWin = winPercent(other);
   const w = teamWords(view.ownTeam);
 
+  // The headline and explanation say why there is no bid.
+  if (view.cannotBid) return null;
+
   return (
     <div className="mt-4">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -46,9 +49,13 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
         {rungs.budgetAfterBid} FAAB.
       </p>
 
-      <p className="mt-3 text-base leading-normal text-ink">
-        Worth up to {rungs.walkAway.dollars} FAAB to {w.you}. Above that, let him go.
-      </p>
+      {/* A one-figure card says what he is worth in its explanation, which can
+          tell the money left apart from his worth. */}
+      {!view.oneBid && (
+        <p className="mt-3 text-base leading-normal text-ink">
+          Worth up to {rungs.walkAway.dollars} FAAB to {w.you}. Above that, let him go.
+        </p>
+      )}
 
       {goal === "sure" && overWorth > 0 && (
         <p className="mt-1.5 text-base leading-normal text-ink-muted">
@@ -69,11 +76,13 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
       {/* The other goal's number, beside the recommendation rather than
           behind the toggle: a reader should be able to see what the other
           answer would be before they ask for it. */}
-      <p className="mt-3 text-base leading-normal text-ink-muted">
-        {goal === "value" ? "To make sure of him: " : "The value bid instead: "}
-        {other.dollars} FAAB
-        {otherWin === null ? "." : `, ${otherWin}% chance to win.`}
-      </p>
+      {!view.oneBid && (
+        <p className="mt-3 text-base leading-normal text-ink-muted">
+          {goal === "value" ? "To make sure of him: " : "The value bid instead: "}
+          {other.dollars} FAAB
+          {otherWin === null ? "." : `, ${otherWin}% chance to win.`}
+        </p>
+      )}
 
       {view.ladder.rivalTop && (
         <p className="mt-1.5 text-base leading-normal text-ink-muted">

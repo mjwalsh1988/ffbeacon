@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -5,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * correctly, so it asserts direction and consistency, not exact dollars.
  */
 
+vi.mock("@/lib/analytics", () => ({ trackEvent: () => {}, currentSection: () => "faab" }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: () => unknown) => fn }));
 vi.mock("@/lib/supabase/server", () => ({
   createCachedReadClient: () => ({}),
@@ -28,6 +31,18 @@ const world = vi.hoisted(() => ({
   averages: new Map<string, number>(),
   freeDefenders: [] as string[],
   positionsAsked: [] as unknown[],
+  playoffTeams: 2,
+  roundType: 0,
+  bracket: null as Array<Record<string, unknown>> | null,
+  hasPlayoffs: true,
+  /** Roster id to its final weekly scores. */
+  results: new Map<number, Array<{ week: number; points: number }>>(),
+  resultsError: false,
+  minBid: 0,
+  rivalBudget: 100,
+  /** Dynasty value of every player on team 1, so a cut costs something. */
+  ownValue: 0,
+  noBudgetRow: false,
 }));
 
 vi.mock("@/lib/live-week", () => ({ resolveLiveWeek: async () => world.week }));
@@ -50,13 +65,19 @@ vi.mock("@/lib/power-pulse/load", () => ({
     name: "Test",
     chopped: world.chopped,
     playoffWeekStart: 15,
-    playoffTeams: 2,
-    playoffRoundType: 0,
+    playoffTeams: world.playoffTeams,
+    playoffRoundType: world.roundType,
+    winnersBracket: world.bracket,
+    hasPlayoffs: world.hasPlayoffs,
     medianMatch: false,
     rosterPositions: world.idp ? ["QB", "RB", "WR", "LB", "SUPER_FLEX", "BN"] : ["QB", "RB", "WR", "SUPER_FLEX", "BN"],
     scoringSettings: { rec_yd: 0.1, rec_td: 6, idp_tkl_solo: 1 },
   }),
   loadRosters: async () => world.rosters,
+  loadCompletedResults: async () => {
+    if (world.resultsError) throw new Error("power pulse results load failed: down");
+    return world.results;
+  },
   loadPlayers: async (_: unknown, ids: string[], options?: { positions?: unknown }) => {
     world.positionsAsked.push(options?.positions);
     return new Map([...world.players].filter(([id]) => ids.includes(id)));
@@ -92,14 +113,25 @@ vi.mock("./league-load", async (original) => ({
   ...(await original<object>()),
   loadLeagueMoney: async () => ({
     totalBudget: 100,
-    minBid: 0,
+    minBid: world.minBid,
     sleeperType: 0,
     waiverOrder: world.waiverOrder,
-    budgets: [1, 2, 3, 4].map((team) => ({ sleeperRosterId: team, remaining: 100 })),
+    budgets: [1, 2, 3, 4]
+      .filter((team) => !(world.noBudgetRow && team === 1))
+      .map((team) => ({
+        sleeperRosterId: team,
+        remaining: team === 1 ? 100 : world.rivalBudget,
+      })),
   }),
   loadTeamNames: async () => new Map([[2, "Rivals"]]),
   loadLeagueValueContext: async () => ({ formatConfigId: null, valueSourceSlug: null, isKeeperLeague: world.keeper }),
-  loadPlayerValues: async () => (world.keeper ? new Map([["claim", 5000]]) : new Map()),
+  loadPlayerValues: async () =>
+    world.keeper
+      ? new Map([
+          ["claim", 5000],
+          ...["QB1", "RB1", "WR1", "QBB1", "LB1"].map((id) => [id, world.ownValue] as const),
+        ])
+      : new Map(),
   loadEliteValue: async () => (world.keeper ? 6000 : null),
   loadPulseRank: async () => null,
   loadSeasonAverages: async (_: unknown, players: Array<{ playerId: string }>) =>
@@ -126,6 +158,7 @@ vi.mock("@/lib/league-positional-war-data", () => ({ loadPositionalWarView: asyn
 
 import { DEFAULT_FAAB_SETTINGS } from "./default-settings";
 import { calculateLeagueFaab } from "./league-faab";
+import { BidResult, viewFromLeagueReport } from "@/components/faab/bid-result";
 
 function add(id: string, position: string, points: number) {
   world.players.set(id, {
@@ -175,6 +208,16 @@ beforeEach(() => {
   world.averages = new Map();
   world.freeDefenders = [];
   world.positionsAsked = [];
+  world.playoffTeams = 2;
+  world.roundType = 0;
+  world.bracket = null;
+  world.hasPlayoffs = true;
+  world.results = new Map();
+  world.resultsError = false;
+  world.minBid = 0;
+  world.rivalBudget = 100;
+  world.ownValue = 0;
+  world.noBudgetRow = false;
   const base = { QB: 18, RB: 11, WR: 13 } as const;
   for (const team of [1, 2, 3, 4]) {
     for (const [position, points] of Object.entries(base)) add(`${position}${team}`, position, points);
@@ -408,13 +451,13 @@ describe("a chopped league bid on a defender", () => {
 });
 
 describe("after the fantasy regular season", () => {
-  it("says the season is over, not that no schedule is stored", async () => {
+  it("says the bracket could not be read, not that no schedule is stored", async () => {
     world.week = 15;
-    const notices = (await price()).notices.join(" ");
-    expect(notices).toContain(
-      "The fantasy regular season is over, so there are no playoff odds. This bid is priced on your lineup points for week 15 only.",
+    const report = await price();
+    expect(report.playoffNote).toBe(
+      "We could not read this league's playoff bracket, so this bid is not priced for the playoffs. It counts your lineup for week 15 only.",
     );
-    expect(notices).not.toContain("no stored schedule");
+    expect(report.notices.join(" ")).not.toContain("no stored schedule");
   });
 });
 
@@ -422,8 +465,8 @@ describe("after the regular season in a dynasty league", () => {
   it("says the dynasty value is in the price", async () => {
     world.week = 15;
     world.keeper = true;
-    expect((await price()).notices.join(" ")).toContain(
-      "This bid is priced on your lineup points for week 15 and his dynasty value.",
+    expect((await price()).playoffNote).toContain(
+      "It counts his dynasty value and your lineup for week 15.",
     );
   });
 });
@@ -448,5 +491,457 @@ describe("a rostered player", () => {
     expect(world.projectionReads).toBe(0);
     const single = await price("RB2");
     expect(single.availability).toBe("rostered");
+  });
+});
+
+/** A title game. Null winner means not played yet. */
+const game = (r: number, m: number, t1: number | null, t2: number | null, w: number | null = null) => ({
+  r,
+  m,
+  t1,
+  t2,
+  w,
+  l: w === null ? null : w === t1 ? t2 : t1,
+  ...(r > 1 && m === 9 ? { p: 1 } : {}),
+});
+
+describe("a league minimum above the money left", () => {
+  const short = async (extra: Record<string, unknown> = {}) => {
+    const result = await outcome("claim", { budgetOverride: 2, ...extra });
+    if (!result.ok) throw new Error(result.error);
+    return result.report;
+  };
+  const card = (report: Awaited<ReturnType<typeof short>>) =>
+    renderToStaticMarkup(
+      createElement(BidResult, {
+        view: viewFromLeagueReport(report),
+        goal: "value",
+        onGoalChange: () => {},
+        onAnnounce: () => {},
+      }),
+    );
+
+  it.each([
+    [false, true, "you have 2 left, so you cannot claim him."],
+    [true, false, "this team has 2 left, so this team cannot claim him."],
+  ])("gives an ordinary card no figure, chopped %s, own team %s", async (chopped, ownTeam, end) => {
+    world.chopped = chopped;
+    world.minBid = 5;
+    const report = await short({ ownTeam });
+    expect(report.headline).toBe("Not enough FAAB left");
+    expect(report.cannotBidNote).toBe(`This league's minimum bid is 5 FAAB and ${end}`);
+    expect(report.explanation).toBe(report.cannotBidNote);
+    expect(report.reasons).toEqual([]);
+    const html = card(report);
+    expect(html).toContain("Not enough FAAB left");
+    expect(html).not.toMatch(/Bid \d|walk away|Worth up to|Copy bid|Share image|chance to win/i);
+  });
+
+  it("is unaffected with no minimum, even with nothing left", async () => {
+    const report = await short({ budgetOverride: 0 });
+    expect(report.cannotBidNote).toBeNull();
+    expect(card(report)).toContain("Copy bid");
+  });
+
+  it("does not read an unknown budget as zero", async () => {
+    world.minBid = 5;
+    world.noBudgetRow = true;
+    expect((await price()).cannotBidNote).toBeNull();
+  });
+});
+
+describe("bids in the fantasy playoffs", () => {
+  /** Four teams make it: two rounds, weeks 15 and 16. */
+  const fourTeams = (semi: number | null = null) => {
+    world.playoffTeams = 4;
+    world.bracket = [
+      game(1, 1, 1, 4, semi),
+      game(1, 2, 2, 3, semi === null ? null : 2),
+      game(2, 9, semi, semi === null ? null : 2),
+    ];
+  };
+  /** Give the claim a bigger week, to see how much that week counts. */
+  const bigWeek = (week: number) => {
+    for (const row of world.projections) {
+      if (row.playerId === "claim" && row.week === week) {
+        Object.assign(row, { statLine: { rec_yd: 400 }, ppr: 40, halfPpr: 40, std: 40 });
+      }
+    }
+  };
+  /** Points a week the claim adds in each week, from the report itself. */
+  const added = (report: Awaited<ReturnType<typeof price>>) =>
+    new Map(report.marginal?.weeks.map((w) => [w.week, w.pointsAdded]));
+  const weighted = (report: Awaited<ReturnType<typeof price>>, weights: Array<[number, number]>) =>
+    weights.reduce((sum, [week, weight]) => sum + (added(report).get(week) ?? 0) * weight, 0) /
+    weights.reduce((sum, [, weight]) => sum + weight, 0);
+
+  it("counts the next week at half for a team still alive", async () => {
+    world.week = 15;
+    fourTeams();
+    bigWeek(16);
+    const report = await price();
+    expect(report.marginal?.netPointsPerWeek).toBeCloseTo(weighted(report, [[15, 1], [16, 0.5]]), 5);
+    expect(report.playoffNote).toBe(
+      "Your team is still in the playoffs. This bid counts the current round in full and gives later rounds less weight, because they may not be reached.",
+    );
+    expect(report.explanation.startsWith(report.playoffNote as string)).toBe(true);
+  });
+
+  it("counts half, then a quarter, with three rounds left", async () => {
+    world.week = 15;
+    world.playoffTeams = 8;
+    world.bracket = [
+      game(1, 1, 1, 4),
+      game(1, 2, 2, 3),
+      game(2, 3, null, null),
+      game(3, 9, null, null),
+    ];
+    bigWeek(17);
+    const report = await price();
+    expect(report.marginal?.netPointsPerWeek).toBeCloseTo(
+      weighted(report, [[15, 1], [16, 0.5], [17, 0.25]]),
+      5,
+    );
+  });
+
+  it("counts both weeks of a two-week round the same", async () => {
+    world.week = 15;
+    world.roundType = 2;
+    fourTeams();
+    bigWeek(16);
+    const report = await price();
+    expect(report.marginal?.netPointsPerWeek).toBeCloseTo(
+      weighted(report, [[15, 1], [16, 1], [17, 0.5], [18, 0.5]]),
+      5,
+    );
+  });
+
+  it("skips this week for a team on a bye", async () => {
+    world.week = 15;
+    world.playoffTeams = 3;
+    world.bracket = [game(1, 1, 2, 3), game(2, 9, 1, null)];
+    bigWeek(16);
+    const report = await price();
+    expect(report.marginal?.netPointsPerWeek).toBeCloseTo(added(report).get(16) as number, 5);
+    expect(report.playoffNote).toBe(
+      "Your team has a playoff bye, so this week does not count. The bid starts with the next game.",
+    );
+    expect(report.marginal?.weeksConsidered).toBe(1);
+  });
+
+  it("counts only what is left in the last round", async () => {
+    world.week = 16;
+    fourTeams(1);
+    const report = await price();
+    expect(report.marginal?.weeksConsidered).toBe(1);
+    expect(report.playoffNote).toBe(
+      "Your team is in the last playoff round. This bid counts the weeks left in it.",
+    );
+  });
+
+  it("bids the minimum for an eliminated redraft team", async () => {
+    world.week = 16;
+    fourTeams(4);
+    const report = await price();
+    expect(report.headline).toBe("Bid the minimum");
+    expect([report.ladder.bid.dollars, report.ladder.bidsByGoal.sure.dollars, report.ladder.walkAway.dollars]).toEqual([0, 0, 0]);
+    expect(report.isDumpCandidate).toBe(false);
+    expect(report.reasons).toEqual([]);
+    expect(report.explanation).toBe(
+      "Your team is out of the playoffs, so this claim cannot win you the title. Bid the league minimum if you still want him.",
+    );
+    expect(report.oneBid).toBe(true);
+    expect(report.ladder.rivalTop).toBeNull();
+    // Nothing on the card argues with a single minimum figure.
+    expect(report.notices.join(" ")).not.toMatch(/deliberately wide|roster upgrade alone/);
+  });
+
+  it("words the minimum bid for a looked-up team", async () => {
+    world.week = 16;
+    fourTeams(4);
+    const result = await outcome("claim", { ownTeam: false });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.report.playoffNote).toContain("This team is out of the playoffs, so this claim cannot win it the title.");
+  });
+
+  it("prices an eliminated dynasty team on dynasty value only", async () => {
+    world.week = 16;
+    world.keeper = true;
+    fourTeams(4);
+    const quiet = await price();
+    bigWeek(16);
+    const loud = await price();
+    const figures = (r: typeof quiet) => [
+      r.ladder.bid.dollars,
+      r.ladder.bidsByGoal.sure.dollars,
+      r.ladder.walkAway.dollars,
+    ];
+    expect(figures(loud)).toEqual(figures(quiet));
+    expect(quiet.ladder.walkAway.dollars).toBeGreaterThan(0);
+    expect(loud.isDumpCandidate).toBe(false);
+    expect(loud.headline).toBe("A player to keep");
+    expect(loud.reasons).toEqual([]);
+    expect(loud.explanation).not.toContain("points a week");
+    expect(loud.playoffNote).toBe("Your team is out of the playoffs. This bid counts his dynasty value only.");
+  });
+
+  it("bids above the minimum for a player to keep who would not start", async () => {
+    world.week = 16;
+    world.keeper = true;
+    fourTeams(4);
+    for (const row of world.projections) {
+      if (row.playerId === "claim") Object.assign(row, { statLine: { rec_yd: 1 }, ppr: 0.1, halfPpr: 0.1, std: 0.1 });
+    }
+    const report = await price();
+    expect(report.marginal?.isBenchOnly).toBe(true);
+    expect(report.ladder.bid.dollars).toBeGreaterThan(0);
+    expect(report.headline).toBe("A player to keep");
+  });
+
+  it("bids the minimum when an eliminated dynasty team has no value for him", async () => {
+    world.week = 16;
+    world.keeper = true;
+    fourTeams(4);
+    const result = await outcome("WR2");
+    if (!result.ok) throw new Error(result.error);
+    expect(result.report.ladder.walkAway.dollars).toBe(0);
+    expect(result.report.playoffNote).toBe(
+      "Your team is out of the playoffs and we have no dynasty value for him. Bid the league minimum if you still want him.",
+    );
+  });
+
+  it.each([
+    ["starts this week", 16],
+    ["sits on the bench", 0.1],
+  ])("holds an eliminated dynasty bid at the league minimum when he %s", async (_name, points) => {
+    world.week = 16;
+    world.keeper = true;
+    world.minBid = 1;
+    // Every player he could replace is worth more, so his worth comes to nothing.
+    world.ownValue = 9000;
+    fourTeams(4);
+    for (const row of world.projections) {
+      if (row.playerId === "claim") {
+        Object.assign(row, { statLine: { rec_yd: points * 10 }, ppr: points, halfPpr: points, std: points });
+      }
+    }
+    const report = await price();
+    expect([report.ladder.bid.dollars, report.ladder.bidsByGoal.sure.dollars, report.ladder.walkAway.dollars]).toEqual([1, 1, 1]);
+    expect(report.headline).toBe("Bid the minimum");
+  });
+
+  it("does not bid a player to keep past what the richest rival holds", async () => {
+    world.week = 16;
+    world.keeper = true;
+    world.rivalBudget = 12;
+    fourTeams(4);
+    const report = await price();
+    expect(report.ladder.walkAway.dollars).toBeGreaterThan(13);
+    expect([report.ladder.bid.dollars, report.ladder.bidsByGoal.sure.dollars]).toEqual([13, 13]);
+    expect(report.explanation).toContain(
+      `On dynasty value he is worth up to ${report.ladder.walkAway.dollars} FAAB to you. The richest rival has 12 FAAB left, so 13 is enough.`,
+    );
+  });
+
+  it("says the league minimum is enough when the rivals hold less than it", async () => {
+    world.week = 16;
+    world.keeper = true;
+    world.rivalBudget = 0;
+    world.minBid = 5;
+    fourTeams(4);
+    const report = await price();
+    expect(report.ladder.bid.dollars).toBe(5);
+    expect(report.explanation).toContain("The richest rival has 0 FAAB left, so the league minimum is enough.");
+  });
+
+  it.each([
+    [false, true, "you have 2 left, so you cannot claim him."],
+    [true, true, "you have 2 left, so you cannot claim him."],
+    [true, false, "this team has 2 left, so this team cannot claim him."],
+  ])("says there is no bid under an unaffordable minimum, keeper %s, own team %s", async (keeper, ownTeam, end) => {
+    world.week = 16;
+    world.keeper = keeper;
+    world.minBid = 5;
+    fourTeams(4);
+    const result = await outcome("claim", { ownTeam, budgetOverride: 2 });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.report.headline).toBe("Not enough FAAB left");
+    expect(result.report.cannotBidNote).toBe(`This league's minimum bid is 5 FAAB and ${end}`);
+    expect(result.report.explanation).toContain(result.report.cannotBidNote as string);
+    expect(result.report.explanation).not.toContain("Bid the league minimum");
+  });
+
+  it.each([
+    [true, "he is worth more than the 12 FAAB you have left."],
+    [false, "he is worth more than the 12 FAAB this team has left."],
+  ])("says so when the money left is the limit, own team %s", async (ownTeam, sentence) => {
+    world.week = 16;
+    world.keeper = true;
+    fourTeams(4);
+    const result = await outcome("claim", { ownTeam, budgetOverride: 12 });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.report.explanation).toContain(sentence);
+    expect(result.report.explanation).not.toContain("worth up to");
+    expect(result.report.ladder.walkAway.dollars).toBe(12);
+  });
+
+  it("does not speak of a dynasty value when the setting is off", async () => {
+    world.week = 16;
+    world.keeper = true;
+    fourTeams(4);
+    const result = await outcome("claim", {
+      settings: {
+        ...DEFAULT_FAAB_SETTINGS,
+        dynastyValue: { ...DEFAULT_FAAB_SETTINGS.dynastyValue, enabled: false },
+      },
+    });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.report.playoffNote).toBe(
+      "Your team is out of the playoffs, so this claim cannot win you the title. Bid the league minimum if you still want him.",
+    );
+  });
+
+  it("reads the winners off the stored scores when Sleeper is late", async () => {
+    world.week = 16;
+    fourTeams();
+    world.results = new Map([
+      [1, [{ week: 15, points: 90 }]],
+      [4, [{ week: 15, points: 120 }]],
+      [2, [{ week: 15, points: 100 }]],
+      [3, [{ week: 15, points: 80 }]],
+    ]);
+    expect((await price()).playoffNote).toContain("Your team is out of the playoffs");
+    world.results.set(1, [{ week: 15, points: 130 }]);
+    expect((await price()).playoffNote).toContain("Your team is in the last playoff round");
+  });
+
+  it.each([
+    ["no scores", []],
+    ["a tie", [[1, 100], [4, 100]]],
+  ] as Array<[string, number[][]]>)("says we do not have the results with %s", async (_name, rows) => {
+    world.week = 16;
+    fourTeams();
+    world.results = new Map(rows.map(([team, points]) => [team, [{ week: 15, points }]]));
+    expect((await price()).playoffNote).toBe(
+      "We do not have the results of the last playoff round yet, so this bid is not priced for the playoffs. It counts your lineup for week 16 only.",
+    );
+  });
+
+  it("does not turn a failed score read into an answer", async () => {
+    world.week = 16;
+    fourTeams();
+    world.resultsError = true;
+    await expect(outcome()).rejects.toThrow("results load failed");
+  });
+
+  it("knows a team that missed the field is out while results are late", async () => {
+    world.week = 16;
+    fourTeams();
+    // A fifth team takes a semifinal place, so team 1 missed the field.
+    world.rosters.push({ ...world.rosters[3], sleeperRosterId: 5 });
+    world.bracket = [game(1, 1, 2, 4), game(1, 2, 3, 5), game(2, 9, null, null)];
+    expect((await price()).playoffNote).toContain("Your team is out of the playoffs");
+  });
+
+  it("knows a team that lost an earlier round is out while the next is late", async () => {
+    world.week = 17;
+    world.playoffTeams = 8;
+    world.bracket = [
+      game(1, 1, 1, 4, 4),
+      game(1, 2, 2, 3, 2),
+      game(2, 3, 4, 2),
+      game(3, 9, null, null),
+    ];
+    expect((await price()).playoffNote).toContain("Your team is out of the playoffs");
+  });
+
+  it("keeps a bye team alive while the first round is late", async () => {
+    world.week = 16;
+    world.playoffTeams = 3;
+    world.bracket = [game(1, 1, 2, 3), game(2, 9, 1, null)];
+    expect((await price()).playoffNote).toContain("Your team is in the last playoff round");
+  });
+
+  it("leaves a bye week out of the weeks counted and the bench test", async () => {
+    world.week = 15;
+    world.playoffTeams = 3;
+    world.bracket = [game(1, 1, 2, 3), game(2, 9, 1, null)];
+    for (const row of world.projections) {
+      if (row.playerId === "claim" && row.week !== 15) {
+        Object.assign(row, { statLine: { rec_yd: 1 }, ppr: 0.1, halfPpr: 0.1, std: 0.1 });
+      }
+    }
+    const report = await price();
+    expect(report.marginal?.weeksConsidered).toBe(1);
+    expect(report.marginal?.weeks.map((w) => w.week)).toEqual([16]);
+    expect(report.marginal?.isBenchOnly).toBe(true);
+  });
+
+  it("tells a league with no playoffs nothing about a bracket", async () => {
+    world.week = 15;
+    world.hasPlayoffs = false;
+    const report = await price();
+    expect(report.playoffNote).toBe(
+      "This league has no playoffs set in Sleeper. This bid counts your lineup for week 15 only.",
+    );
+    expect(report.marginal?.weeksConsidered).toBe(1);
+    expect(report.oneBid).toBeFalsy();
+  });
+
+  it("keeps the half and the quarter whatever the admin playoff weight is", async () => {
+    world.week = 15;
+    fourTeams();
+    bigWeek(16);
+    const result = await outcome("claim", {
+      settings: {
+        ...DEFAULT_FAAB_SETTINGS,
+        playoffValue: { ...DEFAULT_FAAB_SETTINGS.playoffValue, playoffWeekWeight: 3 },
+      },
+    });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.report.marginal?.netPointsPerWeek).toBeCloseTo(
+      weighted(result.report, [[15, 1], [16, 0.5]]),
+      5,
+    );
+  });
+
+  it("says the playoffs are over once the title game is past", async () => {
+    world.week = 17;
+    fourTeams(1);
+    expect((await price()).playoffNote).toContain("This league's playoffs are over");
+  });
+
+  it.each([
+    ["no bracket", null],
+    ["no playoff settings, so the default six teams do not match the bracket", "mismatch"],
+  ])("does not guess with %s", async (_name, kind) => {
+    world.week = 16;
+    fourTeams();
+    if (kind === null) world.bracket = null;
+    if (kind === "mismatch") world.playoffTeams = 6;
+    const report = await price();
+    expect(report.playoffNote).toContain("We could not read this league's playoff bracket");
+    expect(report.marginal?.weeksConsidered).toBeGreaterThan(0);
+  });
+
+  it("leaves regular season bids as they were, to the cent", async () => {
+    const out: unknown[] = [];
+    for (const week of [10, 14]) {
+      world.week = week;
+      // A bracket already stored must not reach a regular season bid.
+      fourTeams();
+      world.playoffTeams = 2;
+      for (const candidate of ["claim", "WR2"]) {
+        const r = await price(candidate);
+        expect(r.playoffNote).toBeNull();
+        out.push([week, r.ladder.bid.dollars, r.ladder.bidsByGoal.sure.dollars, r.ladder.walkAway.dollars, r.headline]);
+      }
+    }
+    expect(out).toEqual([
+      [10, 21, 32, 87, "Empty the clip"],
+      [10, 0, 0, 0, "Not an upgrade"],
+      [14, 33, 54, 60, "Priority add"],
+      [14, 0, 0, 0, "Not an upgrade"],
+    ]);
   });
 });

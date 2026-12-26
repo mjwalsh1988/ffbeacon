@@ -838,6 +838,15 @@ export interface LeagueFaabReport {
   /** The paragraph under it. */
   explanation: string;
   notices: string[];
+  /**
+   * Set once the fantasy playoffs have started: how the bid was priced for
+   * them. It also opens the explanation.
+   */
+  playoffNote?: string | null;
+  /** No goal choice: the season is done, or no bid is possible. */
+  oneBid?: boolean;
+  /** Why no bid is possible: the league minimum is more than the money left. */
+  cannotBidNote?: string | null;
   confidence: FaabConfidence;
   /** Standard leagues and chopped ones are different games, not one game. */
   leagueKind: LeagueKind;

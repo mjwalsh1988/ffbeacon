@@ -71,24 +71,26 @@ export function BidActions({
   return (
     <div className="border-t border-line pt-6">
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() =>
-            write(
-              copyText(view, goal),
-              "bid",
-              "Copied the bid to your clipboard.",
-            )
-          }
-          className="ss-btn ss-btn-sm"
-        >
-          {copied === "bid" ? (
-            <Check aria-hidden="true" className="h-4 w-4" />
-          ) : (
-            <Copy aria-hidden="true" className="h-4 w-4" />
-          )}
-          {copied === "bid" ? "Copied" : "Copy bid"}
-        </button>
+        {!view.cannotBid && (
+          <button
+            type="button"
+            onClick={() =>
+              write(
+                copyText(view, goal),
+                "bid",
+                "Copied the bid to your clipboard.",
+              )
+            }
+            className="ss-btn ss-btn-sm"
+          >
+            {copied === "bid" ? (
+              <Check aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <Copy aria-hidden="true" className="h-4 w-4" />
+            )}
+            {copied === "bid" ? "Copied" : "Copy bid"}
+          </button>
+        )}
 
         {imageHref && (
           <button

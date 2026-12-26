@@ -10,7 +10,7 @@ import { biddersFor, choppedPlatform, type ManualSetupState } from "./manual-set
 import type { FaabPlayer } from "@/components/faab/player-combobox";
 import { computeManualMarginal } from "@/lib/faab/manual";
 import { isDefender } from "@/lib/site";
-import { buildLadder, upgradeStrengthOf } from "@/lib/faab/ladder";
+import { buildLadder, cannotBidSentence, upgradeStrengthOf } from "@/lib/faab/ladder";
 import { buildMarket } from "@/lib/faab/market";
 import { buildReasons } from "@/lib/faab/reasons";
 import { combinedMultiplier } from "@/lib/faab/signals";
@@ -325,6 +325,8 @@ export function ManualResult({
       subtitle: `${setup.teams}-team, start ${setup.starters}, ${defender ? "Sleeper default IDP scoring" : formatName}${setup.superflex ? ", superflex" : ""}`,
       headline: built.headline,
       explanation: built.explanation,
+      oneBid: built.cannotBidNote !== null,
+      cannotBid: built.cannotBidNote,
       confidence: outlook.confidence,
       ladder: built.ladder,
       goalDefault: inDanger ? "sure" : settings.goal.defaultGoal,
@@ -332,7 +334,7 @@ export function ManualResult({
       marginal: manual.marginal,
       signals: [...outlook.signals, ...market.signals],
       market: null,
-      notices,
+      notices: built.cannotBidNote ? [] : notices,
       replacement:
         manual.replacementRank !== null && manual.replacementPointsPerWeek !== null
           ? {
@@ -340,7 +342,7 @@ export function ManualResult({
               pointsPerWeek: manual.replacementPointsPerWeek,
             }
           : null,
-      reasons,
+      reasons: built.cannotBidNote ? [] : reasons,
       rivals: [],
       rivalsNotInterested: 0,
       injuredStarters: [],
@@ -414,6 +416,12 @@ export function ManualResult({
   const answered = error !== null || (outlook !== null && outlook.playerId === playerId);
   const unpriced = error ?? (defender ? DEFENDER_NO_PROJECTION : null);
 
+  // The rank and value estimate answers to the same league minimum.
+  const fallbackCannotBid =
+    fallback && budgetValid
+      ? cannotBidSentence(isChopped ? platform.minBid : 0, Math.round(setup.remainingBudget))
+      : null;
+
   // The one place a result or an error is announced from. The copies on screen
   // carry no live role of their own.
   const liveSummary = !player
@@ -428,7 +436,9 @@ export function ManualResult({
         ? reading
         : view
           ? liveMessage(view, goal)
-          : fallback
+          : fallbackCannotBid
+            ? `Not enough FAAB left. ${fallbackCannotBid}`
+            : fallback
             ? `Recommended bid ${fallback.lowBid} to ${fallback.highBid} FAAB.${error ? ` ${error}` : ""}`
             : answered
               ? (unpriced ?? UNPRICED)
@@ -485,6 +495,10 @@ export function ManualResult({
           onGoalChange={changeGoal}
           onAnnounce={setAnnouncement}
         />
+      ) : fallbackCannotBid ? (
+        <p className="border-t border-line pt-6 text-base text-ink">
+          Not enough FAAB left. {fallbackCannotBid}
+        </p>
       ) : (
         <FallbackResult result={fallback} error={unpriced} />
       )}
