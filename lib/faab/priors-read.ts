@@ -115,23 +115,35 @@ const cachedRead = unstable_cache(readAllCells, ["faab-market-priors"], {
  * first end-to-end run of the chopped model failed.
  */
 export async function loadPriorCellsCached(minCellSamples: number): Promise<PriorCell[]> {
+  return (await loadPriorMarketCached(minCellSamples)).cells;
+}
+
+/**
+ * The same read for a page that has to tell a failed read from an empty
+ * market: `failed` is true when the cells could not be read at all.
+ */
+export async function loadPriorMarketCached(
+  minCellSamples: number,
+): Promise<{ cells: PriorCell[]; failed: boolean }> {
   let read: CellRead;
   try {
     read = await cachedRead();
   } catch {
     try {
       read = await readAllCells();
-    } catch {
-      return [];
+    } catch (error) {
+      console.error("[faab] market read failed", error);
+      return { cells: [], failed: true };
     }
   }
   // The table holds this season's cells and last season's. Every consumer
   // gets exactly one cell per key, chosen by the per-cell rule in
   // mergeSeasonCells, so no page can quote last year's price while this
   // year's cell already has enough auctions behind it.
-  return mergeSeasonCells(
+  const cells = mergeSeasonCells(
     read.cells,
     minCellSamples,
     currentPriorSeason(read.maxLeagueSeason, Date.now()),
   );
+  return { cells, failed: false };
 }

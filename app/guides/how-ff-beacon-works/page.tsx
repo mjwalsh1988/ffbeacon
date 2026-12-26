@@ -320,8 +320,9 @@ function MatchupSection() {
         defense), then pulled back toward a neutral 1.0 by how much that position&apos;s matchup
         signal has actually held up from one year to the next. Whole-defense scoring persists the
         most (a measured year-over-year correlation around 0.32); wide receiver persists the
-        least, measuring essentially flat to slightly negative. A wide receiver&apos;s matchup
-        adjustment moves less than a running back&apos;s for exactly that reason.
+        least, measuring essentially flat to slightly negative. By default receivers and
+        quarterbacks get no matchup adjustment at all, because their matchup numbers did not hold
+        up from one year to the next.
       </p>
       <p className="mt-4 leading-relaxed text-ink-muted">
         The number applied to any given projection blends the two most recently played seasons,
@@ -424,18 +425,20 @@ function ValuesSection({
           className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
           the rankings board
-        </Link>{" "}
-        and{" "}
+        </Link>
+        , come from {listSentence(activeSourceNames)}. Pick the one you trust in the site header
+        and values across the site follow it, league power rankings included. Some places use FF
+        Beacon values whichever source you pick: the{" "}
         <Link
           href="/tools/trade-calculator"
           className="font-medium text-accent underline underline-offset-2 hover:text-accent/80"
         >
-          the Trade Calculator
+          Trade Calculator
         </Link>
-        , come from {listSentence(activeSourceNames)}. Pick the one you trust in the site header
-        and every value on the site follows it, including trade grades and league power rankings.
-        This is a separate system from the weekly projections above: a value answers what a
-        player is worth right now, a projection answers what the player is expected to score this week.
+        , Trade Ideas, trade grades, the FAAB calculator, a league&apos;s Waivers page, On The
+        Clock and Game Plan. This is a separate system from the weekly projections above: a value
+        answers what a player is worth right now, a projection answers what the player is expected
+        to score this week.
       </p>
       <p className="mt-4 leading-relaxed text-ink-muted">
         A source only ever prices the formats it actually publishes, so the format picker hides
@@ -446,9 +449,8 @@ function ValuesSection({
       {pickSource && (
         <p className="mt-4 leading-relaxed text-ink-muted">
           A draft pick is priced by your value source when that source has a value for it.
-          Where it does not, the pick is priced by {pickSource.display_name}, and trade tools
-          say so. Tools that give a verdict, such as Trade Ideas, use{" "}
-          {pickSource.display_name} for players and picks.
+          Where it does not, the pick is priced by {pickSource.display_name}. Trade tools price
+          every pick from FF Beacon values.
         </p>
       )}
     </section>

@@ -551,6 +551,7 @@ export async function loadFaabSettings(supabase: Client): Promise<FaabSettings> 
       .eq("id", FAAB_SETTINGS_ID)
       .maybeSingle();
 
+    if (error) console.error("[faab] settings read failed, using defaults", error);
     if (error || !data?.settings) return { ...DEFAULT_FAAB_SETTINGS };
 
     const parsed = faabSettingsSchema.safeParse(data.settings);

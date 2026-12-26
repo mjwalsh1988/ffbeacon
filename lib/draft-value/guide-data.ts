@@ -49,9 +49,11 @@ export interface BoardBuckets {
   marketAdpKey: string | null;
   marketSource: string | null;
   season: number | null;
+  /** True for a list whose read failed. It is empty because nothing came back. */
+  failed: { steals: boolean; swings: boolean; fades: boolean };
 }
 
-const EMPTY: BoardBuckets = {
+const EMPTY: Omit<BoardBuckets, "failed"> = {
   steals: [],
   swings: [],
   fades: [],
@@ -170,12 +172,21 @@ export async function loadBoardBuckets(
     bucket("fade", true),
   ]);
 
+  for (const res of [stealRes, swingRes, fadeRes]) {
+    if (res.error) console.error("[draft-guide] board read failed", res.error);
+  }
+  const failed = {
+    steals: Boolean(stealRes.error),
+    swings: Boolean(swingRes.error),
+    fades: Boolean(fadeRes.error),
+  };
+
   const stealRows = (stealRes.data ?? []) as unknown as JoinedRow[];
   const swingRows = (swingRes.data ?? []) as unknown as JoinedRow[];
   const fadeRows = (fadeRes.data ?? []) as unknown as JoinedRow[];
 
   const first = stealRows[0] ?? swingRows[0] ?? fadeRows[0];
-  if (!first) return EMPTY;
+  if (!first) return { ...EMPTY, failed };
 
   // Team names and brand colors for the cards, in one query for the whole page
   // rather than a join per bucket. nfl_teams is 32 rows.
@@ -186,10 +197,12 @@ export async function loadBoardBuckets(
   )];
   const teams = new Map<string, { name: string; color: string | null }>();
   if (abbrs.length > 0) {
-    const { data: teamRows } = await supabase
+    const { data: teamRows, error: teamError } = await supabase
       .from("nfl_teams")
       .select("abbreviation, name, primary_color")
       .in("abbreviation", abbrs);
+    // Team names and colors are trim: the board still renders without them.
+    if (teamError) console.error("[draft-guide] team read failed", teamError);
     for (const t of teamRows ?? []) {
       teams.set(t.abbreviation, { name: t.name, color: t.primary_color });
     }
@@ -207,6 +220,7 @@ export async function loadBoardBuckets(
     marketAdpKey: first.market_adp_key,
     marketSource: first.market_source,
     season: first.season,
+    failed,
   };
 }
 
@@ -226,11 +240,20 @@ export async function loadBoardBuckets(
  */
 export async function loadFormatsWithBoards(
   supabase: Client,
-): Promise<{ formats: { slug: string; display: string }[]; season: number | null }> {
-  const { data: present } = await supabase
+): Promise<{
+  formats: { slug: string; display: string }[];
+  season: number | null;
+  /** True when either read failed, so "no boards" cannot be concluded. */
+  failed: boolean;
+}> {
+  const { data: present, error: presentError } = await supabase
     .from("draft_value_board_formats")
     .select("format_slug, season")
     .order("season", { ascending: false });
+  if (presentError) {
+    console.error("[draft-guide] board list read failed", presentError);
+    return { formats: [], season: null, failed: true };
+  }
 
   // A view's columns are all nullable to PostgREST, so both are narrowed here.
   const rows = (present ?? []).flatMap((r) =>
@@ -238,24 +261,26 @@ export async function loadFormatsWithBoards(
       ? [{ season: r.season, format_slug: r.format_slug }]
       : [],
   );
-  if (rows.length === 0) return { formats: [], season: null };
+  if (rows.length === 0) return { formats: [], season: null, failed: false };
 
   // The board describes one season at a time. When a rollover leaves two in the
   // table, the newest is the one to show.
   const season = rows.reduce((max, r) => Math.max(max, r.season), rows[0].season);
   const slugs = new Set(rows.filter((r) => r.season === season).map((r) => r.format_slug));
 
-  const { data: formats } = await supabase
+  const { data: formats, error: formatsError } = await supabase
     .from("format_configs")
     .select("slug, display_name, display_order")
     .eq("is_active", true)
     .order("display_order", { ascending: true });
+  if (formatsError) console.error("[draft-guide] format read failed", formatsError);
 
   return {
     formats: (formats ?? [])
       .filter((f) => slugs.has(f.slug))
       .map((f) => ({ slug: f.slug, display: f.display_name })),
     season,
+    failed: Boolean(formatsError),
   };
 }
 

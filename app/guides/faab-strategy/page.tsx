@@ -16,7 +16,9 @@ import { isDiscordMember } from "@/lib/discord-membership";
 import { BidBandsFigure, BidLadderFigure, PickupWorthFigure } from "./faab-figures";
 import { BidWorksheet, PreBidChecklist } from "./faab-classroom";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadPriorCellsCached } from "@/lib/faab/priors-read";
+import { loadPriorMarketCached } from "@/lib/faab/priors-read";
+import type { LeagueDumpSettings } from "@/lib/faab/types";
+import { allInRuleText } from "@/lib/guides/faab-all-in";
 import { loadFaabSettings } from "@/lib/faab/settings";
 import { calendarMultiplier } from "@/lib/faab/market";
 import {
@@ -212,7 +214,14 @@ type FaabMarket = {
   phases: (MarketSlice & { multiplier: number | null })[];
   chopped: MarketRead | null;
   updatedAt: string | null;
+  /** True when the cells could not be read. Never shown as a thin sample. */
+  failed: boolean;
+  /** The live all-in settings the calculator runs on. */
+  dump: LeagueDumpSettings;
 };
+
+const MARKET_FAILED =
+  "The measured market could not be loaded just now. Reload the page to try again.";
 
 // The REDRAFT pool, not the pooled "any" cells. Redraft, dynasty and chopped
 // leagues are measured separately and never mixed: the pooled bidder cells
@@ -236,7 +245,7 @@ const PHASE_CELLS: { key: string; label: string; week: number }[] = [
 
 async function loadFaabMarket(): Promise<FaabMarket> {
   const settings = await loadFaabSettings(createAdminClient());
-  const cells = await loadPriorCellsCached(settings.priors.minCellSamples);
+  const { cells, failed } = await loadPriorMarketCached(settings.priors.minCellSamples);
   const minSamples = settings.priors.minCellSamples;
   const calendar = settings.market.calendar;
 
@@ -255,6 +264,8 @@ async function loadFaabMarket(): Promise<FaabMarket> {
     bidders,
     phases,
     chopped,
+    failed,
+    dump: settings.leagueDump,
     updatedAt: newestBuiltAt([
       chopped,
       ...bidders.map((b) => b.read),
@@ -347,11 +358,11 @@ export default async function FaabStrategyGuide() {
             <TimingSection market={market} />
             <RoomSection />
             <DropSection />
-            <AllInSection />
+            <AllInSection dump={market.dump} />
             <DynastySection />
             <ChoppedSection market={market} />
             <MistakesSection />
-            <ExampleSection />
+            <ExampleSection dump={market.dump} />
             <ChecklistSection />
             <FaqSection />
             <ClosingSection />
@@ -845,6 +856,7 @@ function TimingSection({ market }: { market: FaabMarket }) {
           the dearest tenth of winning bids cleared above {pctText(peak!.read!.p90)} percent.
         </Para>
       )}
+      {market.failed && <Para>{MARKET_FAILED}</Para>}
       <GuideTable
         caption="Winning bids as a share of the league's whole budget, measured across the redraft leagues synced into FF Beacon, beside what the calculator does with each stretch. A multiplier above 1 means it expects rivals to bid up."
         head={[
@@ -857,6 +869,9 @@ function TimingSection({ market }: { market: FaabMarket }) {
         rows={market.phases.map((phase) => {
           const multiplier =
             phase.multiplier === null ? "Off" : `${phase.multiplier.toFixed(2)}x`;
+          if (market.failed) {
+            return [phase.label, "Not loaded", "Not loaded", "Not loaded", multiplier];
+          }
           if (!phase.read || !phase.read.enough) {
             return [
               phase.label,
@@ -1031,7 +1046,7 @@ function DropSection() {
 
 /* ---------- Lesson 7: when to spend it all ---------- */
 
-function AllInSection() {
+function AllInSection({ dump }: { dump: LeagueDumpSettings }) {
   return (
     <section aria-labelledby="all-in-heading" className="mt-12">
       <GuideSectionHeader
@@ -1048,22 +1063,31 @@ function AllInSection() {
       </Para>
       <Para>
         When all three are true, go big. A player like that rarely reaches waivers, and the
-        season he wins you is worth more than anything the leftover dollars could have bought.
-        The calculator&apos;s own all-in verdict is, by default, a bid of about 70 percent of what
-        you have left with a walk-away line near 90, and it only runs the ceiling all the way to
-        100 when the hole he fills is a starter you need right now. It flags the case on its own
-        when a claim adds about 12 points of playoff odds, or about 3.5 points a week to your
-        lineup.
+        season he wins you is worth more than anything the leftover dollars could have bought.{" "}
+        {allInRuleText(dump)}
       </Para>
       <Para>
         When even one of the three is false, do not. The saddest bid on the wire is a last-place
         team spending its whole budget on a player who will win it two meaningless games in
-        December. With a Sleeper league connected, if your{" "}
-        <Link href="/guides/fantasy-football-playoffs#odds-heading" className={LINK_CLASS}>
-          playoff odds
-        </Link>{" "}
-        are already 5 percent or lower, the calculator will not tell you to empty the budget,
-        and neither will I.
+        December.{" "}
+        {dump.enabled ? (
+          <>
+            With a Sleeper league connected, if your{" "}
+            <Link href="/guides/fantasy-football-playoffs#odds-heading" className={LINK_CLASS}>
+              playoff odds
+            </Link>{" "}
+            are already {dump.loserOddsCeiling} percent or lower, the calculator will not tell you
+            to empty the budget, and neither will I.
+          </>
+        ) : (
+          <>
+            If your{" "}
+            <Link href="/guides/fantasy-football-playoffs#odds-heading" className={LINK_CLASS}>
+              playoff odds
+            </Link>{" "}
+            are close to zero, I would not empty the budget.
+          </>
+        )}{" "}
         Save it, or better, trade the player you would have cut to a contender for a pick.
       </Para>
       <KeyIdea>
@@ -1160,7 +1184,9 @@ function ChoppedSection({ market }: { market: FaabMarket }) {
         one that raises your ceiling.
       </Para>
       <Para>
-        {chopped?.enough ? (
+        {market.failed ? (
+          MARKET_FAILED
+        ) : chopped?.enough ? (
           <>
             The chopped leagues synced into this site show how lopsided that market is. Across{" "}
             {sampleText(chopped)}, {shareText(chopped.zeroShare)} percent of winning claims cost
@@ -1248,7 +1274,11 @@ function MistakesSection() {
 
 /* ---------- Worked example ---------- */
 
-function ExampleSection() {
+function ExampleSection({ dump }: { dump: LeagueDumpSettings }) {
+  // The invented claim gains 8 points of odds and about 3 a week. It is only
+  // "short of the all-in line" while the live line sits above both.
+  const shortOfAllIn =
+    dump.enabled && dump.oddsPointsThreshold > 8 && dump.pointsPerWeekThreshold > 3;
   return (
     <section aria-labelledby="example-heading" className="mt-12">
       <GuideSectionHeader
@@ -1279,7 +1309,9 @@ function ExampleSection() {
           [
             "3. Odds",
             "What does that do to my playoff chances?",
-            "From about 70 percent to about 78 percent. Real, and short of the calculator's all-in line",
+            shortOfAllIn
+              ? "From about 70 percent to about 78 percent. Real, and short of the calculator's all-in line"
+              : "From about 70 percent to about 78 percent. A real gain",
           ],
           [
             "4. Kind of pickup",

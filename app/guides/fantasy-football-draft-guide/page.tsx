@@ -177,6 +177,15 @@ export default async function DraftGuidePage({
       ? await loadBoardBuckets(supabase, { formatSlug: activeSlug, season: 0 })
       : await loadBoardBuckets(supabase, { formatSlug: activeSlug, season });
   const market = marketLabel(board.marketSource, board.marketAdpKey);
+  // A list is unread when its own read failed, or when it is empty and the list
+  // of boards could not be read, since the season asked for may then be wrong.
+  const unread = {
+    steals: board.failed.steals || (boardFormats.failed && board.steals.length === 0),
+    swings: board.failed.swings || (boardFormats.failed && board.swings.length === 0),
+    fades: board.failed.fades || (boardFormats.failed && board.fades.length === 0),
+  };
+  const count = (entries: BoardEntry[], failed: boolean) =>
+    failed ? "Not loaded" : String(entries.length);
 
   const jsonLd = [
     {
@@ -239,12 +248,13 @@ export default async function DraftGuidePage({
           title="The draft guide: who the room is late on"
           chips={[
             { label: "Guide", tone: "cyan" },
-            { label: activeFormat?.display ?? activeSlug, tone: "purple" },
+            // Never the slug: with no name to show, there is no chip.
+            ...(activeFormat ? [{ label: activeFormat.display, tone: "purple" as const }] : []),
           ]}
           stats={[
-            { label: "Steals", value: String(board.steals.length), accent: "cyan" },
-            { label: "Swings", value: String(board.swings.length), accent: "purple" },
-            { label: "Fades", value: String(board.fades.length) },
+            { label: "Steals", value: count(board.steals, unread.steals), accent: "cyan" },
+            { label: "Swings", value: count(board.swings, unread.swings), accent: "purple" },
+            { label: "Fades", value: count(board.fades, unread.fades) },
           ]}
         >
           <p className="flex flex-col gap-2">
@@ -273,13 +283,18 @@ export default async function DraftGuidePage({
           <>
             {/* The format is what the whole board answers to, so it leads the
                 rail rather than sitting in the flow where scrolling loses it. */}
-            <FormatSwitcher formats={formats} activeSlug={activeSlug} fellBack={fellBack} />
+            <FormatSwitcher
+              formats={formats}
+              activeSlug={activeSlug}
+              fellBack={fellBack}
+              failed={boardFormats.failed}
+            />
             <GuideToc items={TOC_ITEMS} />
           </>
         }
       >
         <article>
-          <TheShortVersion market={market} format={activeFormat?.display ?? activeSlug} />
+          <TheShortVersion market={market} format={activeFormat?.display ?? "your format"} />
 
           <div className="text-[17px] leading-[1.6] sm:text-[19px]">
             <HowThisWorks market={market} />
@@ -290,6 +305,7 @@ export default async function DraftGuidePage({
               heading="Steals"
               blurb="Players our board wants earlier than the room takes them, measured against how the room prices their position, and only where we have enough data on both sides to mean it."
               entries={board.steals}
+              failed={unread.steals}
               emptyText="No steals clear the confidence bar in this format right now. That is a real answer, not a missing one."
             />
 
@@ -299,6 +315,7 @@ export default async function DraftGuidePage({
               heading="Late-round swings"
               blurb="Available after pick 100, projects above a replacement starter, and the read is thinner. These are darts, and they are supposed to be."
               entries={board.swings}
+              failed={unread.swings}
               emptyText="Nothing in this format currently qualifies as a late-round swing."
             />
 
@@ -308,6 +325,7 @@ export default async function DraftGuidePage({
               heading="Fades"
               blurb="The other direction. The room is spending earlier on these players than our board says they are worth."
               entries={board.fades}
+              failed={unread.fades}
               emptyText="No fades clear the confidence bar in this format right now."
             />
 
@@ -374,12 +392,20 @@ function FormatSwitcher({
   formats,
   activeSlug,
   fellBack,
+  failed,
 }: {
   formats: { slug: string; display: string }[];
   activeSlug: string;
   fellBack: boolean;
+  failed: boolean;
 }) {
-  if (formats.length === 0) return null;
+  if (formats.length === 0) {
+    return failed ? (
+      <p className="border-t border-line-soft pt-4 text-sm text-ink-muted">
+        The format list could not be loaded just now.
+      </p>
+    ) : null;
+  }
   return (
     <nav
       aria-labelledby="format-switcher-heading"
@@ -463,6 +489,7 @@ function BoardSection({
   heading,
   blurb,
   entries,
+  failed,
   emptyText,
 }: {
   id: string;
@@ -470,6 +497,7 @@ function BoardSection({
   heading: string;
   blurb: string;
   entries: BoardEntry[];
+  failed: boolean;
   emptyText: string;
 }) {
   return (
@@ -479,7 +507,9 @@ function BoardSection({
 
       {entries.length === 0 ? (
         <p className="mt-6 border-t border-line-soft pt-4 text-sm text-ink-muted">
-          {emptyText}
+          {failed
+            ? "This list could not be loaded just now. Reload the page to try again."
+            : emptyText}
         </p>
       ) : (
         // role="list" because Tailwind preflight sets list-style:none, and

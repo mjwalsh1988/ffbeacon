@@ -383,7 +383,7 @@ export default async function AboutPage() {
         <Panel
           eyebrow="Data"
           title="Where the numbers come from"
-          helper="You pick the source and the format. The rest of the site follows that choice."
+          helper="You pick the source and the format for the values you browse."
         >
           <div className="space-y-4 text-[18px] leading-[1.6] text-ink-muted">
             <p>
@@ -393,14 +393,16 @@ export default async function AboutPage() {
                   <span className="font-semibold text-ink">
                     {listSentence(counts.sourceNames)}
                   </span>
-                  . Pick the one you trust and every page follows it, including the
-                  trade grades and the league power rankings.
+                  . Pick the one you trust and values across the site follow it, league power
+                  rankings included. Trade grades, the FAAB calculator, On The Clock and Game Plan
+                  always use FF Beacon values.
                 </>
               ) : (
                 <>
                   Player values come from several public sources plus FF Beacon&apos;s
-                  own. Pick the one you trust and every page follows it, including the
-                  trade grades and the league power rankings.
+                  own. Pick the one you trust and values across the site follow it, league power
+                  rankings included. Trade grades, the FAAB calculator, On The Clock and Game Plan
+                  always use FF Beacon values.
                 </>
               )}
             </p>

@@ -147,7 +147,7 @@ export function buildLlmsFullTxt(
 
   h3("Value sources");
   p(
-    `${data.sources.length} value sources are live. The reader picks one in the site header and every value on the site follows it. The default is ${data.sources.find((s) => s.isDefault)?.display ?? "the first active source"}.`,
+    `${data.sources.length} value sources are live. The reader picks one in the site header and values across the site follow it. Trade grades, the FAAB calculator, On The Clock and Game Plan always use FF Beacon values. The default is ${data.sources.find((s) => s.isDefault)?.display ?? "the first active source"}.`,
   );
   for (const s of data.sources) {
     const formats = s.supportedFormatSlugs;
