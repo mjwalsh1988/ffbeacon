@@ -7,6 +7,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore } from "@/lib/league-pulse";
+import { deriveLeagueAfterResponse } from "@/lib/league-derive-after";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
@@ -58,6 +59,7 @@ const TITLE_ID = "checkout-title";
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
   const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
   if (!pulse.ok) return null;
+  if (!pulse.cached) deriveLeagueAfterResponse(pulse.leagueRowId);
   const league =
     pulse.league ??
     (

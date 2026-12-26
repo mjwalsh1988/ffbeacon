@@ -38,6 +38,7 @@ import {
   clearNotFoundSighting,
   handleSleeperLeagueNotFound,
   LEAGUE_FETCH_FAILED_ERROR,
+  LEAGUE_SAVE_FAILED_ERROR,
 } from "@/lib/league-removal";
 import { deriveLeagueFormat, deriveFormatSlug } from "@/lib/sleeper-to-format";
 import {
@@ -70,6 +71,61 @@ import {
 import type { Database, Json } from "@/lib/database.types";
 
 export const LEAGUE_PULSE_TTL_MS = 60 * 60 * 1000; // 60 minutes
+
+/** The shortest gap between two tries at a capture a league is still owed. */
+export const CAPTURE_RETRY_MS = 15 * 60 * 1000; // 15 minutes
+
+/**
+ * Whether a league's capture set (transactions, brackets, draft picks) is still
+ * owed from its last sync, whoever ran it: a page that syncs only the core
+ * rows, or a request cut off between the two halves, leaves it that way.
+ * `capture_attempted_at` holds the retry gap, which covers a failing stage and a
+ * finished league that is still settling (both keep an old completed stamp).
+ * A frozen league is never owed anything.
+ */
+export function captureIsOwed(
+  row: {
+    last_pulsed_at: string | null;
+    capture_completed_at: string | null;
+    capture_attempted_at: string | null;
+    frozen_at: string | null;
+  },
+  now: number = Date.now(),
+): boolean {
+  if (row.frozen_at || !row.last_pulsed_at) return false;
+  if (
+    row.capture_completed_at &&
+    Date.parse(row.capture_completed_at) >= Date.parse(row.last_pulsed_at)
+  ) {
+    return false;
+  }
+  return !(
+    row.capture_attempted_at && now - Date.parse(row.capture_attempted_at) < CAPTURE_RETRY_MS
+  );
+}
+
+/**
+ * The stored stamps captureIsOwed reads, or null when they cannot be read,
+ * including before migration 0414 adds the attempt column. Null means only the
+ * caller's own resync flag decides.
+ */
+export async function readCaptureState(
+  supabase: ServiceClient,
+  leagueRowId: string,
+): Promise<Parameters<typeof captureIsOwed>[0] | null> {
+  try {
+    // Untyped: the column arrives with migration 0414, ahead of regenerated types.
+    const { data, error } = await (supabase as unknown as SupabaseClient)
+      .from("leagues")
+      .select("last_pulsed_at, capture_completed_at, capture_attempted_at, frozen_at")
+      .eq("id", leagueRowId)
+      .maybeSingle();
+    if (error || !data || !("capture_attempted_at" in data)) return null;
+    return data as Parameters<typeof captureIsOwed>[0];
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Whether a stored league is inside the 60-minute cache, so a pulse would not
@@ -571,7 +627,7 @@ export async function pulseLeagueCore(
       // Sleeper itself answered that this league does not exist. Evidence, but
       // one answer is never enough to delete anything: lib/league-removal.ts
       // records the first sighting and deletes only on a second one at least
-      // an hour later with no successful sync in between.
+      // LEAGUE_REMOVAL_CONFIRM_MS later with no successful sync in between.
       if (!existing) {
         return {
           ok: false as const,
@@ -679,9 +735,12 @@ export async function pulseLeagueCore(
       .single();
 
     if (upsertErr || !upserted) {
+      console.warn(
+        `[pulseLeague] core ${sleeperLeagueId}: league upsert failed: ${upsertErr?.message ?? "unknown"}`,
+      );
       return {
         ok: false as const,
-        error: `Failed to upsert league: ${upsertErr?.message ?? "unknown"}`,
+        error: LEAGUE_SAVE_FAILED_ERROR,
         sleeperLeagueId,
       };
     }
@@ -778,18 +837,26 @@ export async function pulseLeagueCore(
         upsertLeagueDrafts(supabase, leagueRowId, draftDetails),
       ]);
     } catch (err) {
-      const writeFailed = `Saving the league failed: ${(err as Error).message}`;
+      // The database's own words stay on the server: the leagues table is
+      // public and the league page reads it, so only the fixed sentence is
+      // stored. `syncFailed` below is server-side and keeps the detail.
+      const writeFailed = `${LEAGUE_SAVE_FAILED_ERROR}: ${(err as Error).message}`;
       await supabase
         .from("leagues")
         .update({
           pulse_status: "error",
-          pulse_error: writeFailed,
+          pulse_error: LEAGUE_SAVE_FAILED_ERROR,
           updated_at: new Date().toISOString(),
         })
         .eq("id", leagueRowId);
       console.warn(`[pulseLeague] core ${sleeperLeagueId}: ${writeFailed}`);
       if (!existing) {
-        return { ok: false as const, error: writeFailed, sleeperLeagueId, reason: "error" as const };
+        return {
+          ok: false as const,
+          error: LEAGUE_SAVE_FAILED_ERROR,
+          sleeperLeagueId,
+          reason: "error" as const,
+        };
       }
       return {
         ok: true as const,
@@ -802,7 +869,7 @@ export async function pulseLeagueCore(
           ...(upserted as unknown as LeagueCoreRow),
           last_pulsed_at: existing.last_pulsed_at,
           pulse_status: "error",
-          pulse_error: writeFailed,
+          pulse_error: LEAGUE_SAVE_FAILED_ERROR,
         },
         syncFailed: writeFailed,
       };
@@ -858,9 +925,12 @@ export async function pulseLeagueCore(
       })
       .eq("id", leagueRowId);
     if (stampErr) {
+      console.warn(
+        `[pulseLeague] core ${sleeperLeagueId}: could not mark league pulsed: ${stampErr.message}`,
+      );
       return {
         ok: false as const,
-        error: `Failed to mark league pulsed: ${stampErr.message}`,
+        error: LEAGUE_SAVE_FAILED_ERROR,
         sleeperLeagueId,
       };
     }
@@ -1149,7 +1219,7 @@ async function runSharedDerivedPass(
   const { syncs, force } = wants;
   const startedAt = Date.now();
 
-  const [{ data: league }, rostersChangedAt] = await Promise.all([
+  const [{ data: league }, rostersChangedAt, captureState] = await Promise.all([
     supabase
       .from("leagues")
       .select(
@@ -1170,8 +1240,11 @@ async function runSharedDerivedPass(
     // that saw it. Read on its own so a missing column (before migration 0316)
     // degrades to "no change on record" instead of failing the select above.
     readRostersChangedAt(supabase, leagueRowId),
+    syncs ? null : readCaptureState(supabase, leagueRowId),
   ]);
   if (!league) return;
+  // A league whose last sync never got its capture set takes it now.
+  const pulls = syncs || (captureState !== null && captureIsOwed(captureState));
 
   const season = Number(league.season ?? 0);
   const legValue = Number(league.leg);
@@ -1215,7 +1288,7 @@ async function runSharedDerivedPass(
   await Promise.all([
     (async () => {
       // A frozen league never goes back to Sleeper; its stored rows are final.
-      if (syncs && !league.frozen_at) {
+      if (pulls && !league.frozen_at) {
         await timed("capture-set", () =>
           captureLeagueRawData(
             supabase,
@@ -1467,6 +1540,14 @@ export async function captureLeagueRawData(
     };
   }
 
+  // Stamped before the requests, so the retry gap in captureIsOwed also covers
+  // a capture that is running now or is cut off partway. Fails harmlessly
+  // before migration 0414 adds the column.
+  await (supabase as unknown as SupabaseClient)
+    .from("leagues")
+    .update({ capture_attempted_at: new Date().toISOString() })
+    .eq("id", leagueRowId);
+
   // THE LAST CAPTURE OF A PAST SEASON. Everything is fetched in full (every
   // transaction week from week 0, the whole matchup slate, every completed
   // draft), and if all of it lands the league is frozen below. A stage that
@@ -1693,6 +1774,16 @@ export async function pulseLeagueFootprint(
       .eq("id", core.leagueRowId)
       .maybeSingle();
     captureIncomplete = !captureState?.capture_completed_at;
+    // A stamp from mid-season is not a final one. A past season is owed its
+    // last capture until it is frozen, and a finished league one made at or
+    // after its last sync (lib/manager-pulse/freshness.ts).
+    const stored = core.league;
+    if (stored && !stored.frozen_at) {
+      captureIncomplete ||=
+        isPastSeason(core.season) ||
+        (stored.status === "complete" &&
+          Date.parse(stored.capture_completed_at ?? "") < Date.parse(stored.last_pulsed_at ?? ""));
+    }
   }
 
   const raw = await coalesce(`footprint-derived:${core.leagueRowId}:${force}`, async () => {

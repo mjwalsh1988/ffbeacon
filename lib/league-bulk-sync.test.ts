@@ -458,6 +458,31 @@ describe("runLeagueSyncWorker", () => {
     expect(mockPulseLeagueCore).toHaveBeenCalledWith(admin, "L1", { resyncSettled: true });
   });
 
+  it("retries a league Sleeper did not fully answer for, with a fixed reason", async () => {
+    mockLoadSettings.mockResolvedValue(buildSettings({ jobConcurrency: 1, jobsPerClaim: 12, passBudgetSeconds: 60, maxCallsPerPass: 2400 }));
+    mockPulseLeagueCore.mockResolvedValue({
+      ok: true,
+      leagueRowId: "row",
+      sleeperLeagueId: "L1",
+      season: 2026,
+      cached: true,
+      counts: { rosters: 0, users: 0 },
+      league: null,
+      syncFailed: "Saving the league failed: relation secrets does not exist",
+    });
+    const { admin, updateCalls } = makeFakeAdmin({
+      tableHandlers: baseTableHandlers(),
+      rpcHandler: makeRpcHandler({ leaseOk: true, jobs: [makeJob()] }),
+    });
+
+    const summary = await runLeagueSyncWorker(admin, { holder: "test-holder" });
+
+    expect(summary.retried).toBe(1);
+    expect(summary.done).toBe(0);
+    expect(mockPulseLeagueDerived).not.toHaveBeenCalled();
+    expect(updateCalls.map((c) => c.payload.last_error)).toContain("This league could not be synced in full");
+  });
+
   it("stops claiming once a lease renewal returns false", async () => {
     mockLoadSettings.mockResolvedValue(buildSettings({ jobConcurrency: 2, jobsPerClaim: 12, passBudgetSeconds: 60, maxCallsPerPass: 2400 }));
 

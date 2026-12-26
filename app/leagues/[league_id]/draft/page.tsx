@@ -6,6 +6,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
 import { LEAGUE_CORE_COLUMNS, pulseLeagueCore } from "@/lib/league-pulse";
+import { deriveLeagueAfterResponse } from "@/lib/league-derive-after";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
@@ -65,6 +66,7 @@ const ROOM_FAILED_MESSAGE = "We could not load the draft room. Try again.";
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
   const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
   if (!pulse.ok && pulse.reason === "not_found") return "missing" as const;
+  if (pulse.ok && !pulse.cached) deriveLeagueAfterResponse(pulse.leagueRowId);
 
   const league =
     (pulse.ok ? pulse.league : null) ??

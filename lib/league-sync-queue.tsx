@@ -120,6 +120,8 @@ export function LeagueSyncProvider({ children }: { children: ReactNode }) {
 
       void (async () => {
         let failure: string | null = null;
+        // The shared signed-out budget says its own wait, far past the cooldown.
+        let busy = false;
         try {
           const res = await fetch(
             `/api/leagues/${encodeURIComponent(leagueId)}/sync`,
@@ -134,7 +136,10 @@ export function LeagueSyncProvider({ children }: { children: ReactNode }) {
             reason?: string;
           };
 
-          if (res.status === 429) {
+          if (res.status === 429 && body.reason === "busy" && body.error) {
+            busy = true;
+            failure = body.error;
+          } else if (res.status === 429) {
             failure =
               body.reason === "in_flight"
                 ? "Another league is still syncing. Try again in a moment."
@@ -158,7 +163,9 @@ export function LeagueSyncProvider({ children }: { children: ReactNode }) {
         if (failure) {
           setErrors((prev) => ({ ...prev, [leagueId]: failure as string }));
           setAnnouncement(
-            `${leagueName} did not sync. ${failure} You can try again in ${COOLDOWN_SECONDS} seconds.`,
+            busy
+              ? `${leagueName} did not sync. ${failure}`
+              : `${leagueName} did not sync. ${failure} You can try again in ${COOLDOWN_SECONDS} seconds.`,
           );
         } else {
           setSucceeded((prev) => new Set(prev).add(leagueId));

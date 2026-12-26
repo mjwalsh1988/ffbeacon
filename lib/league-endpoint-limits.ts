@@ -10,6 +10,22 @@
  * client IP, and never a key the caller supplies).
  */
 
+/**
+ * League syncs by signed-out callers, all of them together, across the Sync
+ * button, the tool pickers and Refresh. The limits above and in
+ * lib/league-on-demand-sync.ts count one caller, which a caller with many
+ * addresses walks around. Signed-in members are never counted here.
+ */
+export const GUEST_SYNC_SITE_BUDGET = {
+  bucket: "league-sync-guests",
+  sharedKey: "all",
+  max: 60,
+  windowSeconds: 300,
+} as const;
+
+export const GUEST_SYNC_BUSY_MESSAGE =
+  "Too many signed-out visitors are syncing leagues right now. Sign in, or try again in 5 minutes.";
+
 /** Force refresh: a person pressing a button, so a few a minute is plenty. */
 export const REFRESH_ACTOR_BUDGET = {
   bucket: "league-refresh",

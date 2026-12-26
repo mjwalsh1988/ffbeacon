@@ -16,11 +16,18 @@
  * at least LEAGUE_REMOVAL_CONFIRM_MS later AND nothing synced the league
  * successfully in between. One odd Sleeper response never deletes data.
  *
+ * TWO CHECKS AGAINST SLEEPER BEING WRONG ABOUT MANY LEAGUES AT ONCE. Before a
+ * delete, the most recently synced other league is looked up: if Sleeper does
+ * not serve that one either, or does not answer, nothing is deleted. And at
+ * most LEAGUE_REMOVAL_DAILY_CAP leagues are deleted a day; reaching the cap
+ * emails the owner once.
+ *
  * WHAT GOES. Every foreign key into `leagues` cascades (checked against the live
  * schema on 2026-09-29): rosters, league_users, league_transactions,
  * league_matchups, league_drafts, league_activity, the Power Pulse, trade-value,
  * Positional WAR and Manager Ledger caches, league_refresh_attempts,
- * community_leagues and league_relay_posts, and would_you_rather_trades with its
+ * community_leagues and league_relay_posts, members' saved Game Plan choices
+ * (migration 0403), and would_you_rather_trades with its
  * votes, polls and Discord votes. `positional_war_curves.first_league_id` is
  * ON DELETE SET NULL, which is right: a curve is shared by fingerprint across
  * leagues. So no migration was needed for the cascade, and the league row is
@@ -44,11 +51,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { lookupSleeperLeague } from "@/lib/sleeper";
+import { sendLeagueRemovalCapEmail } from "@/lib/email/league-removal-emails";
 
 type ServiceClient = SupabaseClient<Database>;
 
 /** How long after the first not-found answer the second one must come. */
-export const LEAGUE_REMOVAL_CONFIRM_MS = 60 * 60 * 1000;
+export const LEAGUE_REMOVAL_CONFIRM_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
+
+/** The most leagues deleted in one day. */
+export const LEAGUE_REMOVAL_DAILY_CAP = 10;
+
+const DAY_SECONDS = 86_400;
 
 /**
  * The pulse_error written when Sleeper answered that the league does not exist.
@@ -56,6 +69,9 @@ export const LEAGUE_REMOVAL_CONFIRM_MS = 60 * 60 * 1000;
  * the wording rows already carry in production.
  */
 export const LEAGUE_NOT_FOUND_ERROR = "Sleeper league fetch returned null";
+
+/** The only words stored or shown when one of our own writes fails. */
+export const LEAGUE_SAVE_FAILED_ERROR = "Saving the league failed";
 
 /** The pulse_error written when the league request itself failed. */
 export const LEAGUE_FETCH_FAILED_ERROR = "Sleeper league fetch failed";
@@ -97,7 +113,11 @@ export type NotFoundOutcome =
   | { outcome: "first_sighting" }
   | { outcome: "waiting" }
   | { outcome: "deleted" }
+  /** Due for deletion, and one of the checks above stopped it. */
+  | { outcome: "held"; reason: RemovalHold }
   | { outcome: "error"; error: string };
+
+export type RemovalHold = "known_league_unconfirmed" | "daily_cap";
 
 /**
  * Handle one definitive not-found answer for a league we hold. Records the
@@ -128,6 +148,11 @@ export async function handleSleeperLeagueNotFound(
     );
 
     if (decision === "delete") {
+      const hold = await holdRemoval(supabase, league.id, now);
+      if (hold) {
+        await markNotFound(supabase, league.id, now, false);
+        return { outcome: "held", reason: hold };
+      }
       const removed = await removeLeague(supabase, league);
       return removed.ok ? { outcome: "deleted" } : { outcome: "error", error: removed.error };
     }
@@ -136,6 +161,61 @@ export async function handleSleeperLeagueNotFound(
   } catch (err) {
     return { outcome: "error", error: (err as Error).message };
   }
+}
+
+/** Why a league due for deletion must be kept for now, or null to delete it. */
+async function holdRemoval(
+  supabase: ServiceClient,
+  leagueRowId: string,
+  now: number,
+): Promise<RemovalHold | null> {
+  if (!(await sleeperServesKnownLeague(supabase, leagueRowId))) return "known_league_unconfirmed";
+  if (await claimDaily(supabase, "league-removal", LEAGUE_REMOVAL_DAILY_CAP)) return null;
+  if (await claimDaily(supabase, "league-removal-cap-email", 1)) {
+    const sent = await sendLeagueRemovalCapEmail({
+      occurredAt: new Date(now).toISOString(),
+      cap: LEAGUE_REMOVAL_DAILY_CAP,
+    });
+    if (!sent.ok) console.warn("[league-removal] could not email the owner about the daily cap");
+  }
+  return "daily_cap";
+}
+
+/**
+ * Whether Sleeper serves the most recently synced other league right now. A
+ * missing answer, a failed one, and no league to ask about all mean no.
+ */
+async function sleeperServesKnownLeague(
+  supabase: ServiceClient,
+  exceptRowId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("leagues")
+    .select("sleeper_league_id")
+    .neq("id", exceptRowId)
+    .eq("pulse_status", "complete")
+    .order("last_pulsed_at", { ascending: false, nullsFirst: false })
+    .limit(1);
+  const known = data?.[0]?.sleeper_league_id;
+  if (error || !known) return false;
+  return (await lookupSleeperLeague(known)).status === "found";
+}
+
+/** One slot of a site-wide daily count. A count that cannot be read refuses. */
+async function claimDaily(supabase: ServiceClient, bucket: string, max: number): Promise<boolean> {
+  // The durable limiter of migration 0137, on the caller's service client:
+  // lib/rate-limit-claim.ts needs a request, and the scripts have none.
+  const { data, error } = await supabase.rpc("try_claim_rate_limit" as never, {
+    p_bucket: bucket,
+    p_key: "all",
+    p_max_requests: max,
+    p_window_seconds: DAY_SECONDS,
+  } as never);
+  if (error) {
+    console.warn(`[league-removal] ${bucket} claim failed: ${error.message}`);
+    return false;
+  }
+  return data === true;
 }
 
 async function markNotFound(

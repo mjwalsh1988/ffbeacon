@@ -385,7 +385,7 @@ export default async function LeagueDeepViewPage({
               role="alert"
               className="mb-4 text-sm text-signal-danger"
             >
-              Last refresh failed: {league.pulse_error}
+              The last refresh of this league failed, so what you see may be out of date.
             </p>
           ) : null}
           {isChoppedLeague ? (

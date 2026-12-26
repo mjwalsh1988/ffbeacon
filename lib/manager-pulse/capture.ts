@@ -137,6 +137,45 @@ async function leaguesWithInFlightFootprintJob(
   return out;
 }
 
+/** A past season whose capture failed this often is left alone for a while. */
+export const FAILED_CAPTURE_LIMIT = 2;
+/** How far back failed captures count against FAILED_CAPTURE_LIMIT. */
+export const FAILED_CAPTURE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The leagues whose footprint job has used all its tries FAILED_CAPTURE_LIMIT
+ * times inside the window. On a failed read, none: one extra try is cheap.
+ */
+async function leaguesThatKeepFailing(
+  admin: SupabaseClient<Database>,
+  sleeperLeagueIds: string[],
+  nowMs: number,
+): Promise<Set<string>> {
+  const out = new Set<string>();
+  const failures = new Map<string, number>();
+  const since = new Date(nowMs - FAILED_CAPTURE_WINDOW_MS).toISOString();
+  try {
+    for (let i = 0; i < sleeperLeagueIds.length; i += ID_CHUNK) {
+      const { data, error } = await admin
+        .from("league_sync_jobs")
+        .select("sleeper_league_id")
+        .eq("job_kind", "footprint")
+        .eq("status", "failed")
+        .gte("finished_at", since)
+        .in("sleeper_league_id", sleeperLeagueIds.slice(i, i + ID_CHUNK));
+      if (error) return new Set();
+      for (const row of data ?? []) {
+        const count = (failures.get(row.sleeper_league_id) ?? 0) + 1;
+        failures.set(row.sleeper_league_id, count);
+        if (count >= FAILED_CAPTURE_LIMIT) out.add(row.sleeper_league_id);
+      }
+    }
+  } catch {
+    return new Set();
+  }
+  return out;
+}
+
 /**
  * Start (or resume, via the fresh-league short-circuit) a capture for one
  * Sleeper handle. Never throws: every failure mode is a member of
@@ -247,11 +286,13 @@ export async function startManagerCapture(params: {
     capture_completed_at: string | null;
     status: string | null;
     season: number;
+    frozen_at: string | null;
+    last_pulsed_at: string | null;
   }[] = [];
   for (let i = 0; i < sleeperLeagueIds.length; i += 200) {
     const { data } = await admin
       .from("leagues")
-      .select("sleeper_league_id, capture_completed_at, status, season")
+      .select("sleeper_league_id, capture_completed_at, status, season, frozen_at, last_pulsed_at")
       .in("sleeper_league_id", sleeperLeagueIds.slice(i, i + 200));
     if (data) leagueRows.push(...data);
   }
@@ -262,14 +303,29 @@ export async function startManagerCapture(params: {
       capture_completed_at: row.capture_completed_at,
       status: row.status,
       season: row.season,
+      frozen_at: row.frozen_at,
+      last_pulsed_at: row.last_pulsed_at,
     });
   }
 
   const nowMs = Date.now();
   // seasonTo is already "the current NFL season" (resolveSeasonWindowSize only
   // moves seasonFrom), so it is reused rather than computed a second time.
-  const needsCapture = (sleeperLeagueId: string): boolean =>
+  const owed = (sleeperLeagueId: string): boolean =>
     managerPulseNeedsCapture(stateByLeague.get(sleeperLeagueId), settings, nowMs, seasonTo);
+  // A past season that can never be captured in full would otherwise be queued,
+  // and charged, on every report.
+  // Built from the discovered seasons, so a league whose first capture always
+  // fails, and so has no stored row, is paused too.
+  const gaveUp = await leaguesThatKeepFailing(
+    admin,
+    leagueSeasons
+      .filter((ls) => ls.season < seasonTo && owed(ls.sleeperLeagueId))
+      .map((ls) => ls.sleeperLeagueId),
+    nowMs,
+  );
+  const needsCapture = (sleeperLeagueId: string): boolean =>
+    !gaveUp.has(sleeperLeagueId) && owed(sleeperLeagueId);
 
   // THE BUDGET IS CHARGED FOR NEW WORK ONLY. A league somebody is already
   // capturing with a footprint job is one `enqueue_manager_pulse_capture` will
@@ -360,6 +416,9 @@ export async function startManagerCapture(params: {
     league_name: ls.leagueName,
     league_category: ls.category,
     needs_capture: needsCapture(ls.sleeperLeagueId),
+    // Not queued and not read: stored as failed (migration 0417), so the report
+    // never counts it as part of the history.
+    paused: gaveUp.has(ls.sleeperLeagueId),
   }));
 
   const enqueueResult = await admin.rpc("enqueue_manager_pulse_capture", {

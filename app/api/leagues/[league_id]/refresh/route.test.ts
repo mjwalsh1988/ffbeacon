@@ -70,6 +70,16 @@ describe("POST /api/leagues/[id]/refresh", () => {
     expect(pulseLeague).not.toHaveBeenCalled();
   });
 
+  it("refuses a signed-out caller once the shared budget is used up", async () => {
+    claimRateLimitSlot.mockImplementation(async (p: { bucket: string }) => p.bucket === "league-refresh");
+    const res = await call("123");
+    expect(res.status).toBe(429);
+    expect(claimRateLimitSlot).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: "league-sync-guests", sharedKey: "all" }),
+    );
+    expect(pulseLeague).not.toHaveBeenCalled();
+  });
+
   it("forces a pulse when both limits pass, with no sign-in required", async () => {
     const res = await call("123");
     expect(res.status).toBe(200);

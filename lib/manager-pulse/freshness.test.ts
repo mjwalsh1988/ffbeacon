@@ -18,6 +18,8 @@ function state(overrides: Partial<LeagueCaptureState>): LeagueCaptureState {
     capture_completed_at: null,
     status: null,
     season: CURRENT_SEASON,
+    frozen_at: null,
+    last_pulsed_at: null,
     ...overrides,
   };
 }
@@ -47,15 +49,34 @@ describe("isSettledLeagueSeason", () => {
 });
 
 describe("managerPulseNeedsCapture: the five rows of the freshness table", () => {
-  it("settled and complete: never needs recapture", () => {
+  const needs = (row: LeagueCaptureState) =>
+    managerPulseNeedsCapture(row, DEFAULT_MANAGER_PULSE_SETTINGS, NOW_MS, CURRENT_SEASON);
+
+  it("a frozen past season never needs recapture", () => {
     const row = state({
       status: "complete",
       season: CURRENT_SEASON - 1,
       capture_completed_at: OLD_ISO,
+      frozen_at: OLD_ISO,
     });
-    expect(managerPulseNeedsCapture(row, DEFAULT_MANAGER_PULSE_SETTINGS, NOW_MS, CURRENT_SEASON)).toBe(
-      false,
-    );
+    expect(needs(row)).toBe(false);
+  });
+
+  it("a past season captured mid-season and never frozen needs capture", () => {
+    const row = state({
+      status: "in_season",
+      season: CURRENT_SEASON - 1,
+      capture_completed_at: RECENT_ISO,
+      last_pulsed_at: OLD_ISO,
+    });
+    expect(needs(row)).toBe(true);
+  });
+
+  it("a finished current season needs a capture made at or after its last sync", () => {
+    const row = { status: "complete", season: CURRENT_SEASON };
+    expect(needs(state({ ...row, capture_completed_at: RECENT_ISO, last_pulsed_at: OLD_ISO }))).toBe(false);
+    expect(needs(state({ ...row, capture_completed_at: OLD_ISO, last_pulsed_at: RECENT_ISO }))).toBe(true);
+    expect(needs(state({ ...row, capture_completed_at: OLD_ISO }))).toBe(true);
   });
 
   it("settled and incomplete: needs capture", () => {

@@ -13,6 +13,9 @@ export type LeagueCaptureState = {
   capture_completed_at: string | null;
   status: string | null;
   season: number | null;
+  /** Set when a past season's last capture landed in full (lib/league-pulse.ts). */
+  frozen_at: string | null;
+  last_pulsed_at: string | null;
 };
 
 /** Sleeper marks a finished league 'complete'; a past season is finished by definition. */
@@ -24,11 +27,12 @@ export function isSettledLeagueSeason(state: LeagueCaptureState, currentSeason: 
  * Manager Pulse's freshness rule, and nobody else's. League Pulse keeps its
  * own 60-minute TTL in pulseLeagueCore.
  *
- *   settled and complete       never
- *   settled and incomplete     yes
- *   unsettled and complete     when older than captureStaleAfterDays
- *   unsettled and incomplete   yes
- *   no row at all              yes
+ *   no row at all                  yes
+ *   frozen                         never
+ *   never captured                 yes
+ *   past season, not frozen        yes (a capture made mid-season is not final)
+ *   current season, complete       until captured at or after its last sync
+ *   unsettled                      when older than captureStaleAfterDays
  */
 export function managerPulseNeedsCapture(
   state: LeagueCaptureState | null | undefined,
@@ -36,8 +40,15 @@ export function managerPulseNeedsCapture(
   nowMs: number,
   currentSeason: number,
 ): boolean {
-  if (!state || !state.capture_completed_at) return true;
-  if (isSettledLeagueSeason(state, currentSeason)) return false;
+  if (!state) return true;
+  if (state.frozen_at) return false;
+  if (!state.capture_completed_at) return true;
+  if (isSettledLeagueSeason(state, currentSeason)) {
+    if (state.season !== null && state.season < currentSeason) return true;
+    return !(
+      Date.parse(state.capture_completed_at) >= Date.parse(state.last_pulsed_at ?? "")
+    );
+  }
   const ageMs = nowMs - Date.parse(state.capture_completed_at);
   return ageMs > settings.capture.captureStaleAfterDays * 86_400_000;
 }

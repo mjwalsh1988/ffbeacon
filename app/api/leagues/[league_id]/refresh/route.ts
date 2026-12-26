@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { pulseLeague } from "@/lib/league-pulse";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
-import { REFRESH_ACTOR_BUDGET } from "@/lib/league-endpoint-limits";
+import {
+  GUEST_SYNC_BUSY_MESSAGE,
+  GUEST_SYNC_SITE_BUDGET,
+  REFRESH_ACTOR_BUDGET,
+} from "@/lib/league-endpoint-limits";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 const RATE_LIMIT_SECONDS = 60;
@@ -13,6 +17,9 @@ const RATE_LIMIT_SECONDS = 60;
  * PUBLIC by design. Any visitor (guest, signed-in non-commissioner, commissioner,
  * or FF Beacon admin) may request a refresh of a Sleeper league. There is no
  * commissioner, admin, or logged-in requirement.
+ *
+ * A signed-out caller also draws on GUEST_SYNC_SITE_BUDGET, shared with the
+ * Sync button, after the two limits below and never for a frozen league.
  *
  * Two limits protect it, both claimed only after the request has been
  * validated and the league found, so a malformed or unknown id spends nothing:
@@ -74,7 +81,7 @@ export async function POST(
   // Look up league row id from the sleeper id.
   const { data: leagueRow, error: leagueErr } = await adminClient
     .from("leagues")
-    .select("id")
+    .select("id, frozen_at")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
   if (leagueErr) {
@@ -125,6 +132,18 @@ export async function POST(
       {
         error: `Rate limited. Try again in up to ${RATE_LIMIT_SECONDS} seconds.`,
         retryInSeconds: RATE_LIMIT_SECONDS,
+      },
+      { status: 429 },
+    );
+  }
+
+  // SITE-WIDE LIMIT for signed-out callers, claimed only for a request that is
+  // about to reach Sleeper.
+  if (!user && !leagueRow.frozen_at && !(await claimRateLimitSlot(GUEST_SYNC_SITE_BUDGET))) {
+    return NextResponse.json(
+      {
+        error: GUEST_SYNC_BUSY_MESSAGE,
+        retryInSeconds: GUEST_SYNC_SITE_BUDGET.windowSeconds,
       },
       { status: 429 },
     );

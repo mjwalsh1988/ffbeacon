@@ -432,7 +432,15 @@ describe("startManagerCapture", () => {
 
     const admin = makeFakeAdmin({
       leagues: () => ({
-        data: [{ sleeper_league_id: "L1", capture_completed_at: NOW_ISO, status: "complete", season: 2026 }],
+        data: [
+          {
+            sleeper_league_id: "L1",
+            capture_completed_at: NOW_ISO,
+            last_pulsed_at: NOW_ISO,
+            status: "complete",
+            season: 2026,
+          },
+        ],
         error: null,
       }),
       managerPulseRun: () => freshRun({ status: "computing", leagues_total: 1, leagues_done: 1 }),
@@ -472,6 +480,121 @@ describe("startManagerCapture", () => {
     const enqueueCall = admin.rpcCalls.find((c) => c.name === "enqueue_manager_pulse_capture");
     const payload = enqueueCall?.args as { p_leagues: Array<{ needs_capture: boolean }> };
     expect(payload.p_leagues[0].needs_capture).toBe(false);
+  });
+
+  it.each([
+    [1, true],
+    [2, false],
+  ])("after %i failed captures of a past season, queues it again: %s", async (failures, queues) => {
+    mockGetSleeperUser.mockResolvedValue({
+      user_id: "u1",
+      username: "testuser",
+      display_name: "Test",
+      avatar: null,
+    });
+    mockClaimLookup.mockResolvedValue({ ok: true });
+    mockGetSleeperLeagues.mockResolvedValue([
+      {
+        league_id: "L1",
+        name: "League One",
+        season: "2024",
+        sport: "nfl",
+        status: "complete",
+        total_rosters: 12,
+        settings: { type: 0 },
+        previous_league_id: null,
+      },
+    ]);
+    const admin = makeFakeAdmin({
+      // Captured once, never frozen.
+      leagues: () => ({
+        data: [
+          { sleeper_league_id: "L1", capture_completed_at: NOW_ISO, status: "in_season", season: 2024 },
+        ],
+        error: null,
+      }),
+      // The same answer serves the in-flight read, which finds nothing to link.
+      leagueSyncJobs: () => ({
+        data: Array.from({ length: failures }, () => ({ sleeper_league_id: "L1" })),
+        error: null,
+      }),
+      managerPulseRun: () => freshRun(),
+      managerPulseRunLeagues: () => runLeagueRows(["fresh"]),
+      managerPulseLiveReports: noLiveReport,
+      rpc: (name) => {
+        if (name === "try_claim_manager_pulse") {
+          return { data: { claimed: true, run_id: "run-1" }, error: null };
+        }
+        if (name === "enqueue_manager_pulse_capture") {
+          return { data: { leagues: 1, queued: 0, fresh: 1, linked: 0 }, error: null };
+        }
+        return { data: null, error: null };
+      },
+    });
+
+    await startManagerCapture({
+      admin,
+      userId: "user-1",
+      handle: "testuser",
+      seasons: 3,
+      settings: DEFAULT_MANAGER_PULSE_SETTINGS,
+    });
+
+    const enqueueCall = admin.rpcCalls.find((c) => c.name === "enqueue_manager_pulse_capture");
+    const payload = enqueueCall?.args as {
+      p_leagues: Array<{ needs_capture: boolean; paused: boolean }>;
+    };
+    expect(payload.p_leagues[0].needs_capture).toBe(queues);
+    // Paused, never "fresh": migration 0417 stores it as failed.
+    expect(payload.p_leagues[0].paused).toBe(!queues);
+  });
+
+  it("pauses a past league that has failed twice and never had a stored row", async () => {
+    mockGetSleeperUser.mockResolvedValue({
+      user_id: "u1",
+      username: "testuser",
+      display_name: "Test",
+      avatar: null,
+    });
+    mockClaimLookup.mockResolvedValue({ ok: true });
+    mockGetSleeperLeagues.mockResolvedValue([
+      {
+        league_id: "L1",
+        name: "League One",
+        season: "2024",
+        sport: "nfl",
+        status: "complete",
+        total_rosters: 12,
+        settings: { type: 0 },
+        previous_league_id: null,
+      },
+    ]);
+    const admin = makeFakeAdmin({
+      leagues: () => ({ data: [], error: null }),
+      leagueSyncJobs: () => ({
+        data: [{ sleeper_league_id: "L1" }, { sleeper_league_id: "L1" }],
+        error: null,
+      }),
+      managerPulseRun: () => freshRun(),
+      managerPulseRunLeagues: () => runLeagueRows(["failed"]),
+      managerPulseLiveReports: noLiveReport,
+      rpc: (name) =>
+        name === "try_claim_manager_pulse"
+          ? { data: { claimed: true, run_id: "run-1" }, error: null }
+          : { data: { leagues: 1, queued: 0, fresh: 0, linked: 0, failed: 1 }, error: null },
+    });
+
+    await startManagerCapture({
+      admin,
+      userId: "user-1",
+      handle: "testuser",
+      seasons: 3,
+      settings: DEFAULT_MANAGER_PULSE_SETTINGS,
+    });
+
+    const enqueueCall = admin.rpcCalls.find((c) => c.name === "enqueue_manager_pulse_capture");
+    const payload = enqueueCall?.args as { p_leagues: Array<{ paused: boolean }> };
+    expect(payload.p_leagues[0].paused).toBe(true);
   });
 
   it("decides freshness from the captureStaleAfterDays setting, not a hardcoded number", async () => {

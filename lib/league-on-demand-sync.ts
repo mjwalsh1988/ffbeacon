@@ -1,10 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import {
+  captureIsOwed,
   isLeaguePulseFresh,
   pulseLeagueCore,
   pulseLeagueDerived,
+  readCaptureState,
 } from "@/lib/league-pulse";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import {
+  GUEST_SYNC_BUSY_MESSAGE,
+  GUEST_SYNC_SITE_BUDGET,
+} from "@/lib/league-endpoint-limits";
 import { preDraftVerdictIsReopened, withinRetryBackoff } from "@/lib/league-power-pulse";
 
 /**
@@ -21,6 +28,11 @@ import { preDraftVerdictIsReopened, withinRetryBackoff } from "@/lib/league-powe
  * League Pulse list, the FAAB calculator, and the Breakdown cannot buy three
  * sync budgets. The claim is atomic (a SECURITY DEFINER RPC behind a row lock),
  * so two picks landing together collapse into one sync.
+ *
+ * SIGNED-OUT CALLERS ALSO SHARE ONE SITE-WIDE BUDGET
+ * (GUEST_SYNC_SITE_BUDGET), claimed after their own slot and only when a sync
+ * is really needed, so one visitor cannot use it up and a fresh or frozen
+ * league costs none of it.
  *
  * The slot is released in a finally, so a sync that throws costs a cooldown
  * rather than locking the visitor out until the lease expires.
@@ -51,6 +63,8 @@ export type LeagueSyncFailure =
   | "in_flight"
   /** This visitor synced something moments ago. */
   | "cooldown"
+  /** Signed-out visitors together have used up their shared budget. */
+  | "busy"
   /** Sleeper does not know about this league. */
   | "not_found"
   /** The claim itself could not be evaluated, or the sync threw. */
@@ -129,7 +143,8 @@ export async function refreshStaleLeagues(
       try {
         // A finished league can still trade, and the caller prices its rosters.
         const core = await pulseLeagueCore(admin, sleeperLeagueId, { resyncSettled: true });
-        if (!core.ok) {
+        // A failed child request left the old rows in place: not refreshed.
+        if (!core.ok || core.syncFailed) {
           failed += 1;
           continue;
         }
@@ -211,8 +226,9 @@ export async function syncLeagueOnDemand(
   sleeperLeagueId: string,
   actorKey: string,
   options: {
-    /** The Sync button: a fresh copy with no projection still gets one. Tools
-     *  that only read rosters leave this off and never pay the cooldown. */
+    /** The Sync button: a fresh copy with no projection still gets one, and
+     *  one still owed its transactions and brackets takes them. Tools that only
+     *  read rosters leave this off and never pay the cooldown. */
     calculateIfMissing?: boolean;
   } = {},
 ): Promise<LeagueSyncOutcome> {
@@ -230,11 +246,13 @@ export async function syncLeagueOnDemand(
     .maybeSingle();
   // A frozen past season is a stored snapshot and is never synced again.
   if (stored?.frozen_at) return { ok: true, cached: true };
-  // Set when the stored copy is fresh and only the calculation is missing.
+  // Set when the stored copy is fresh and only its derived half is missing.
   let calculateOnly: string | null = null;
   if (stored && isLeaguePulseFresh(stored)) {
-    if (!options.calculateIfMissing || !powerPulseIsOwed(stored)) {
-      return { ok: true, cached: true };
+    if (!options.calculateIfMissing) return { ok: true, cached: true };
+    if (!powerPulseIsOwed(stored)) {
+      const capture = await readCaptureState(admin, stored.id);
+      if (!capture || !captureIsOwed(capture)) return { ok: true, cached: true };
     }
     calculateOnly = stored.id;
   }
@@ -278,6 +296,16 @@ export async function syncLeagueOnDemand(
   }
 
   try {
+    // Every caller's actor key starts "user:" or "ip:" (lib/rate-limit-actor.ts).
+    if (!actorKey.startsWith("user:") && !(await claimRateLimitSlot(GUEST_SYNC_SITE_BUDGET))) {
+      return {
+        ok: false,
+        reason: "busy",
+        error: GUEST_SYNC_BUSY_MESSAGE,
+        retryInSeconds: GUEST_SYNC_SITE_BUDGET.windowSeconds,
+      };
+    }
+
     if (calculateOnly) {
       await pulseLeagueDerived(admin, calculateOnly, { resynced: false });
       return { ok: true, cached: true };

@@ -62,6 +62,10 @@ export type LeagueMaintenanceResult = {
     firstSightings: number;
     waiting: number;
     deleted: number;
+    /** Due for deletion and kept: see lib/league-removal.ts. */
+    held: number;
+    /** Of those held, the ones the daily deletion cap stopped. */
+    heldByCap: number;
     errors: string[];
   };
   sleeperCalls: number;
@@ -127,6 +131,8 @@ export async function recheckNotFoundLeagues(
     firstSightings: 0,
     waiting: 0,
     deleted: 0,
+    held: 0,
+    heldByCap: 0,
     errors: [],
   };
   const { data, error } = await supabase
@@ -151,6 +157,10 @@ export async function recheckNotFoundLeagues(
     else if (result.outcome === "first_sighting") out.firstSightings += 1;
     else if (result.outcome === "waiting") out.waiting += 1;
     else if (result.outcome === "deleted") out.deleted += 1;
+    else if (result.outcome === "held") {
+      out.held += 1;
+      if (result.reason === "daily_cap") out.heldByCap += 1;
+    }
     else out.errors.push(`${leagues[i].sleeper_league_id}: ${result.error}`);
   });
   return out;
@@ -179,6 +189,13 @@ export async function runLeagueMaintenance(
   const { result: notFound, calls } = await countSleeperCalls(() =>
     recheckNotFoundLeagues(supabase, now),
   );
+  // The owner's alert email is sent once and not retried, so the cron health
+  // check is told too.
+  if (notFound.heldByCap > 0) {
+    failedSteps.push(
+      `leagueRemoval: daily deletion limit reached, ${notFound.heldByCap} leagues kept`,
+    );
+  }
   return {
     stuckSyncsReset,
     blueprintPrune,

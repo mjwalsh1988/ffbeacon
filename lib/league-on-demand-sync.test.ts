@@ -1,12 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/league-pulse", () => ({
+vi.mock("@/lib/league-pulse", async (importOriginal) => ({
+  captureIsOwed: (await importOriginal<typeof import("@/lib/league-pulse")>()).captureIsOwed,
+  readCaptureState: vi.fn(async () => null),
   isLeaguePulseFresh: vi.fn(() => false),
   pulseLeagueCore: vi.fn(),
   pulseLeagueDerived: vi.fn(async () => ({ transactions: 0 })),
 }));
 
-import { isLeaguePulseFresh, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+vi.mock("@/lib/rate-limit-claim", () => ({
+  claimRateLimitSlot: vi.fn(async () => true),
+}));
+
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
+import {
+  isLeaguePulseFresh,
+  pulseLeagueCore,
+  pulseLeagueDerived,
+  readCaptureState,
+} from "@/lib/league-pulse";
 import { refreshStaleLeagues, syncLeagueOnDemand } from "./league-on-demand-sync";
 
 /** Stored row for the freshness check, a claim that always succeeds, and a release. */
@@ -93,6 +105,39 @@ describe("syncLeagueOnDemand", () => {
   });
 });
 
+describe("the budget signed-out callers share", () => {
+  const failed = {
+    ok: false as const,
+    error: "Sleeper league fetch failed",
+    sleeperLeagueId: "L1",
+    reason: "sleeper_failed" as const,
+  };
+
+  it("refuses a guest once it is used up, and releases their slot", async () => {
+    vi.mocked(claimRateLimitSlot).mockResolvedValueOnce(false);
+    const admin = fakeAdmin(null);
+    const rpc = vi.spyOn(admin as { rpc: (name: string) => unknown }, "rpc");
+    const outcome = await syncLeagueOnDemand(admin, "L1", "ip:abc");
+    expect(outcome).toMatchObject({ ok: false, reason: "busy", retryInSeconds: 300 });
+    expect(pulseLeagueCore).not.toHaveBeenCalled();
+    expect(rpc.mock.calls.map((call) => call[0])).toEqual([
+      "try_claim_league_sync",
+      "release_league_sync",
+    ]);
+  });
+
+  it("never counts a signed-in member", async () => {
+    vi.mocked(pulseLeagueCore).mockResolvedValue(failed);
+    await syncLeagueOnDemand(fakeAdmin(null), "L1", "user:u1");
+    expect(claimRateLimitSlot).not.toHaveBeenCalled();
+  });
+
+  it("costs a guest nothing for a frozen league", async () => {
+    await syncLeagueOnDemand(fakeAdmin({ frozen_at: "2026-11-13T00:00:00Z" }), "L1", "ip:abc");
+    expect(claimRateLimitSlot).not.toHaveBeenCalled();
+  });
+});
+
 describe("syncLeagueOnDemand on a fresh stored copy", () => {
   const press = async (
     status: string | null,
@@ -168,6 +213,26 @@ describe("syncLeagueOnDemand on a fresh stored copy", () => {
     },
   );
 
+  const owedState = (attemptedAt: string | null) => ({
+    last_pulsed_at: new Date(Date.now() - 60_000).toISOString(),
+    capture_completed_at: null,
+    capture_attempted_at: attemptedAt,
+    frozen_at: null,
+  });
+
+  it("takes a capture the league is still owed before saying it synced", async () => {
+    vi.mocked(readCaptureState).mockResolvedValueOnce(owedState(null));
+    const { admin } = await press("ok");
+    expect(pulseLeagueDerived).toHaveBeenCalledWith(admin, "row", { resynced: false });
+  });
+
+  it("leaves an owed capture alone inside the retry gap", async () => {
+    vi.mocked(readCaptureState).mockResolvedValueOnce(owedState(new Date().toISOString()));
+    const { claims } = await press("ok");
+    expect(pulseLeagueDerived).not.toHaveBeenCalled();
+    expect(claims).toEqual([]);
+  });
+
   it("does not calculate for a caller that did not ask", async () => {
     const { claims } = await press(null, false);
     expect(pulseLeagueDerived).not.toHaveBeenCalled();
@@ -188,6 +253,25 @@ describe("refreshStaleLeagues", () => {
     ]);
     await refreshStaleLeagues(admin, ["L1"], { derived: false, max: 5, concurrency: 1 });
     expect(pulseLeagueCore).toHaveBeenCalledWith(admin, "L1", { resyncSettled: true });
+  });
+
+  it("counts a league Sleeper did not fully answer for as failed", async () => {
+    vi.mocked(pulseLeagueCore).mockResolvedValue({
+      ok: true,
+      leagueRowId: "row",
+      sleeperLeagueId: "L1",
+      season: 2026,
+      cached: true,
+      counts: { rosters: 0, users: 0 },
+      league: null,
+      syncFailed: "Sleeper did not answer for: rosters",
+    });
+    const admin = fakeAdmin(null, [
+      { sleeper_league_id: "L1", last_pulsed_at: null, pulse_status: "error", frozen_at: null },
+    ]);
+    const result = await refreshStaleLeagues(admin, ["L1"], { derived: true, max: 5, concurrency: 1 });
+    expect(result).toEqual({ refreshed: 0, failed: 1 });
+    expect(pulseLeagueDerived).not.toHaveBeenCalled();
   });
 
   it("never refreshes a frozen league", async () => {

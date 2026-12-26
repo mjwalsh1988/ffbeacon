@@ -80,6 +80,7 @@ vi.mock("@/lib/league-matchups", async (importOriginal) => {
 import {
   pulseLeagueFootprint,
   pulseLeagueCore,
+  pulseLeagueDerived,
   captureLeagueRawData,
   bracketStartWeekOf,
   isLeagueSettled,
@@ -1555,6 +1556,42 @@ describe("stored playoff brackets survive a sync", () => {
     });
     const result = await pulseLeagueFootprint(client, SLEEPER_LEAGUE_ID);
     expect(result.ok).toBe(ok);
+  });
+});
+
+describe("pulseLeagueDerived: a capture still owed from an earlier sync", () => {
+  const owedRow = {
+    last_pulsed_at: "2026-10-01T00:00:00.000Z",
+    capture_completed_at: null,
+    capture_attempted_at: null,
+    frozen_at: null,
+  };
+
+  /** The rankings freshness gate reads one row; a fresh one skips the recompute. */
+  function withFreshRankings(client: ReturnType<typeof makeFakeClient>["client"]) {
+    const inner = client as unknown as { from: (table: string) => unknown };
+    const from = inner.from;
+    const chain: Record<string, unknown> = {};
+    for (const name of ["select", "eq", "order", "limit"]) chain[name] = () => chain;
+    chain.maybeSingle = async () => ({ data: { generated_at: new Date().toISOString() }, error: null });
+    inner.from = (table) => (table === "league_power_rankings_cache" ? chain : from(table));
+    return client;
+  }
+
+  it("takes the capture set even though this caller synced nothing", async () => {
+    const { client, leagueUpdates } = makeFakeClient({ cacheRow: owedRow });
+    await pulseLeagueDerived(withFreshRankings(client), LEAGUE_ROW_ID, { includePositionalWar: false });
+    expect(leagueUpdates.some((u) => "capture_attempted_at" in u)).toBe(true);
+  });
+
+  it("leaves it alone inside the retry gap", async () => {
+    const { client, leagueUpdates } = makeFakeClient({
+      cacheRow: { ...owedRow, capture_attempted_at: new Date().toISOString() },
+    });
+    await pulseLeagueDerived(withFreshRankings(client), `${LEAGUE_ROW_ID}-gap`, {
+      includePositionalWar: false,
+    });
+    expect(leagueUpdates.some((u) => "capture_attempted_at" in u)).toBe(false);
   });
 });
 

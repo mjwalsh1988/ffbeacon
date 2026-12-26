@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { pulseLeagueCore, pulseLeagueDerived, pulseLeagueFootprint } from "@/lib/league-pulse";
+import { LEAGUE_SAVE_FAILED_ERROR } from "@/lib/league-removal";
 import { currentNflSeason, mapLimit } from "@/lib/sleeper";
 import { configureSleeperBudget, countSleeperCalls } from "@/lib/sleeper-budget";
 import {
@@ -502,13 +503,27 @@ async function syncOneLeague(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (job.job_kind === "footprint") {
     const result = await pulseLeagueFootprint(admin, job.sleeper_league_id);
-    return result.ok ? { ok: true } : { ok: false, error: result.error };
+    if (result.ok) return { ok: true };
+    // The job's last_error is readable by its owner, so a failed write's
+    // database text stops here.
+    return {
+      ok: false,
+      error: result.error.startsWith(LEAGUE_SAVE_FAILED_ERROR)
+        ? LEAGUE_SAVE_FAILED_ERROR
+        : result.error,
+    };
   }
   // A 'pulse' job is the reader pressing Sync all, so a finished league is
   // synced too. The 60 minute cache still applies.
   const core = await pulseLeagueCore(admin, job.sleeper_league_id, { resyncSettled: true });
   if (!core.ok) {
     return { ok: false, error: core.error || "Sleeper did not return that league" };
+  }
+  // Sleeper answered for the league but not for all of it, or a write failed.
+  // The stored rows are old, so the job is retried. A fixed sentence, because
+  // `syncFailed` can carry database text and the owner can read last_error.
+  if (core.syncFailed) {
+    return { ok: false, error: "This league could not be synced in full" };
   }
   await pulseLeagueDerived(admin, core.leagueRowId, { resynced: !core.cached });
   return { ok: true };
@@ -538,7 +553,7 @@ async function runOneJob(
   try {
     const { data: league, error: leagueErr } = await admin
       .from("leagues")
-      .select("capture_completed_at, status, season, frozen_at")
+      .select("capture_completed_at, last_pulsed_at, status, season, frozen_at")
       .eq("sleeper_league_id", job.sleeper_league_id)
       .maybeSingle();
     if (leagueErr) return { ok: false, error: `league read failed: ${leagueErr.message}` };

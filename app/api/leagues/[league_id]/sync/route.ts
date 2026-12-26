@@ -33,7 +33,8 @@ import { suspendedJson } from "@/lib/account-tracking/reader-access";
  *   400 { error: "Invalid league id" }
  *   403 { error: "Invalid request" }                    (missing same-origin header)
  *   404 { error: "We could not find that league on Sleeper." }
- *   429 { error, retryInSeconds, reason: "in_flight" | "cooldown" }
+ *   429 { error, retryInSeconds, reason: "in_flight" | "cooldown" | "busy" }
+ *       ("busy": the budget every signed-out visitor shares is used up)
  *   500 { error }
  */
 
@@ -83,7 +84,11 @@ export async function POST(
     return NextResponse.json({ ok: true, cached: outcome.cached });
   }
 
-  if (outcome.reason === "in_flight" || outcome.reason === "cooldown") {
+  if (
+    outcome.reason === "in_flight" ||
+    outcome.reason === "cooldown" ||
+    outcome.reason === "busy"
+  ) {
     return NextResponse.json(
       {
         error: outcome.error,
