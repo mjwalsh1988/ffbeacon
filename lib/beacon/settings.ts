@@ -170,7 +170,6 @@ export interface SignalWeight {
   signalType: string;
   sourceSlug: string | null;
   weight: number;
-  confidenceCap: number;
   isEnabled: boolean;
   params: Record<string, unknown>;
 }
@@ -314,13 +313,12 @@ export async function loadSignalWeights(
 ): Promise<SignalWeight[]> {
   const { data, error } = await supabase
     .from("beacon_signal_weights")
-    .select("signal_type, source_slug, weight, confidence_cap, is_enabled, params");
+    .select("signal_type, source_slug, weight, is_enabled, params");
   if (error) throw error;
   return (data ?? []).map((r) => ({
     signalType: r.signal_type,
     sourceSlug: r.source_slug,
     weight: Number(r.weight),
-    confidenceCap: Number(r.confidence_cap),
     isEnabled: r.is_enabled,
     params: (r.params as Record<string, unknown>) ?? {},
   }));

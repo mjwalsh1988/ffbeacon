@@ -10,6 +10,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+/** Record the run before the platform limit can kill it (see lib/cron-runs.ts). */
+const RUN_BUDGET_MS = 285_000;
+
 /**
  * GET /api/cron/build-beacon-projections
  *
@@ -56,9 +59,11 @@ export async function GET(req: Request) {
       // Only a run that actually wrote rows changed what a reader would see.
       if (!built.skipped) revalidateTag(CACHE_TAGS.playerProjections);
       return built;
-    });
+    }, { timeoutMs: RUN_BUDGET_MS });
     return NextResponse.json(result);
   } catch (err) {
+    // The build may have written some rows before it failed or was cut.
+    revalidateTag(CACHE_TAGS.playerProjections);
     const message = err instanceof Error ? err.message : String(err);
     console.error("[cron/build-beacon-projections] failed", message);
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

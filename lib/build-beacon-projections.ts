@@ -50,11 +50,7 @@ import {
 } from "./sleeper";
 import { firstUnplayedWeek, loadStoredTeams, resolveDefaultStartWeek } from "./projection-run-window";
 import { withRetry } from "./supabase/retry";
-import {
-  DEFAULT_POWER_PULSE_SETTINGS,
-  mergePowerPulseSettings,
-} from "./power-pulse/default-settings";
-import type { ProjectionSettings } from "./projections/default-settings";
+import { loadPowerPulseSettingsForJob } from "./power-pulse/job-settings";
 import {
   computeBeaconProjections,
   type EngineSubject,
@@ -155,7 +151,7 @@ export async function runBuildBeaconProjections(
     return out;
   };
 
-  const settings = await loadProjectionSettings(supabase);
+  const settings = (await loadPowerPulseSettingsForJob(supabase)).beaconProjections;
 
   let season = opts.season ?? null;
   let fromWeek = opts.fromWeek ?? null;
@@ -481,24 +477,6 @@ export async function runBuildBeaconProjections(
 // ---------------------------------------------------------------------------
 // loading
 // ---------------------------------------------------------------------------
-
-async function loadProjectionSettings(
-  supabase: ServiceClient,
-): Promise<ProjectionSettings> {
-  try {
-    const { data } = await supabase
-      .from("league_power_pulse_settings")
-      .select("settings")
-      .eq("id", "global")
-      .maybeSingle();
-    if (data?.settings) {
-      return mergePowerPulseSettings(data.settings).beaconProjections;
-    }
-  } catch {
-    // A missing settings row is the fresh-database case, not a failure.
-  }
-  return DEFAULT_POWER_PULSE_SETTINGS.beaconProjections;
-}
 
 /** The completed seasons the usage model reads, plus the live one. */
 function historyWindow(season: number): number[] {

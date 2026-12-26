@@ -1,29 +1,28 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { updateSignalWeight } from "@/app/admin/beacon/actions";
+import { answerOr, LOST_SAVE } from "@/lib/lost-connection";
 
 export type WeightRow = {
   id: string;
   signal_type: string;
   source_slug: string | null;
   weight: number;
-  confidence_cap: number;
   is_enabled: boolean;
 };
 
-/** Per-signal / per-source weight, confidence cap, and enable toggle editor. */
+/** Per-signal / per-source weight and enable toggle editor. */
 export function SignalWeightsTable({ weights }: { weights: WeightRow[] }) {
   return (
     <div className="overflow-x-auto ss-scroll">
       <table className="ss-table w-full">
-        <caption className="sr-only">FF Beacon signal weights, confidence caps, and enable toggles</caption>
+        <caption className="sr-only">FF Beacon signal weights and enable toggles</caption>
         <thead>
           <tr className="text-left text-xs uppercase tracking-wide text-ink-subtle">
             <th scope="col">Signal</th>
             <th scope="col">Source</th>
             <th scope="col">Weight</th>
-            <th scope="col">Conf. cap</th>
             <th scope="col">Enabled</th>
             <th scope="col">Save</th>
           </tr>
@@ -40,10 +39,13 @@ export function SignalWeightsTable({ weights }: { weights: WeightRow[] }) {
 
 function WeightTableRow({ row }: { row: WeightRow }) {
   const [weight, setWeight] = useState(String(row.weight));
-  const [cap, setCap] = useState(String(row.confidence_cap));
   const [enabled, setEnabled] = useState(row.is_enabled);
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
+  const weightRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  const invalid = refused && !weight.trim();
   const label = `${row.signal_type}${row.source_slug ? ` (${row.source_slug})` : ""}`;
 
   return (
@@ -52,17 +54,16 @@ function WeightTableRow({ row }: { row: WeightRow }) {
       <td className="font-mono text-xs text-ink-subtle">{row.source_slug ?? "global"}</td>
       <td>
         <input
+          ref={weightRef}
           aria-label={`Weight for ${label}`}
+          aria-describedby={invalid ? errorId : undefined}
+          aria-invalid={invalid || undefined}
           type="number" step="any" value={weight}
-          onChange={(e) => setWeight(e.target.value)}
-          className="ss-field w-20"
-        />
-      </td>
-      <td>
-        <input
-          aria-label={`Confidence cap for ${label}`}
-          type="number" step="0.05" min="0" max="1" value={cap}
-          onChange={(e) => setCap(e.target.value)}
+          onChange={(e) => {
+            setWeight(e.target.value);
+            if (refused) setStatus(null);
+            setRefused(false);
+          }}
           className="ss-field w-20"
         />
       </td>
@@ -78,22 +79,32 @@ function WeightTableRow({ row }: { row: WeightRow }) {
         <button
           type="button"
           disabled={pending}
-          onClick={() =>
+          onClick={() => {
+            if (!weight.trim()) {
+              setStatus("Enter a weight.");
+              setRefused(true);
+              weightRef.current?.focus();
+              return;
+            }
+            setRefused(false);
             startTransition(async () => {
               setStatus(null);
-              const res = await updateSignalWeight(row.id, {
-                weight: Number(weight),
-                confidenceCap: Number(cap),
-                isEnabled: enabled,
-              });
+              const res = await answerOr(
+                () =>
+                  updateSignalWeight(row.id, {
+                    weight,
+                    isEnabled: enabled,
+                  }),
+                LOST_SAVE,
+              );
               setStatus(res.ok ? "Saved" : res.error);
-            })
-          }
+            });
+          }}
           className="ss-btn ss-btn-outline ss-btn-sm"
         >
           {pending ? "..." : "Save"}
         </button>
-        <span aria-live="polite" className="ml-2 text-xs text-ink-muted">{status}</span>
+        <span id={errorId} aria-live="polite" className="ml-2 text-xs text-ink-muted">{status}</span>
       </td>
     </tr>
   );

@@ -19,7 +19,7 @@ export const BEACON_SUBPAGES = [
   {
     href: "/admin/beacon/weights",
     label: "Signal weights",
-    description: "Weight, confidence cap, and enable toggle for each signal and source.",
+    description: "Weight and enable toggle for each signal and source.",
   },
   {
     href: "/admin/beacon/bands",

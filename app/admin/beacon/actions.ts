@@ -57,20 +57,21 @@ export async function updateBeaconSetting(key: string, raw: string): Promise<Act
   return { ok: true };
 }
 
+/** The weight arrives as typed: Number("") is 0, so a blank must be seen here. */
 export async function updateSignalWeight(
   id: string,
-  fields: { weight: number; confidenceCap: number; isEnabled: boolean },
+  fields: { weight: string; isEnabled: boolean },
 ): Promise<ActionResult> {
   const { userId } = await requireAdmin("/admin/beacon");
-  if (!Number.isFinite(fields.weight) || fields.weight < 0) return fail("Weight must be >= 0.");
-  if (!Number.isFinite(fields.confidenceCap) || fields.confidenceCap < 0 || fields.confidenceCap > 1)
-    return fail("Confidence cap must be between 0 and 1.");
+  const typed = String(fields.weight ?? "").trim();
+  if (!typed) return fail("Enter a weight.");
+  const weight = Number(typed);
+  if (!Number.isFinite(weight) || weight < 0) return fail("The weight must be a number, 0 or higher.");
   const admin = createAdminClient();
   const { error } = await admin
     .from("beacon_signal_weights")
     .update({
-      weight: fields.weight,
-      confidence_cap: fields.confidenceCap,
+      weight,
       is_enabled: fields.isEnabled,
       updated_by: userId,
       updated_at: new Date().toISOString(),

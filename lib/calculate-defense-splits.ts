@@ -73,11 +73,8 @@ import { IDP_PRESETS } from "./idp/scoring-presets";
 import { scoreIdpLine } from "./idp/stat-line";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import {
-  DEFAULT_POWER_PULSE_SETTINGS,
-  mergePowerPulseSettings,
-  type PowerPulseSettings,
-} from "./power-pulse/default-settings";
+import type { PowerPulseSettings } from "./power-pulse/default-settings";
+import { loadPowerPulseSettingsForJob } from "./power-pulse/job-settings";
 import {
   adjustForOpponents,
   clampMultiplier,
@@ -189,7 +186,7 @@ export async function runCalculateDefenseSplits(
 ): Promise<DefenseSplitsResult> {
   const started = Date.now();
 
-  const settings = await loadSettings(supabase);
+  const settings = await loadPowerPulseSettingsForJob(supabase);
   const seasons = options.seasons ?? (await recentSeasons(supabase));
   let rowsWritten = 0;
   const failures: string[] = [];
@@ -260,21 +257,6 @@ function isStatementTimeout(message: string): boolean {
 
 function isTransient(message: string): boolean {
   return /fetch failed|socket|ETIMEDOUT|ECONNRESET|EAI_AGAIN|network|503|504|timeout/i.test(message);
-}
-
-async function loadSettings(supabase: ServiceClient): Promise<PowerPulseSettings> {
-  try {
-    const { data } = await supabase
-      .from("league_power_pulse_settings")
-      .select("settings")
-      .eq("id", "global")
-      .maybeSingle();
-    if (data?.settings) return mergePowerPulseSettings(data.settings);
-  } catch {
-    // Fall through to defaults. A missing settings row is the fresh-database
-    // case, not a failure, and the code defaults are a complete document.
-  }
-  return DEFAULT_POWER_PULSE_SETTINGS;
 }
 
 /**

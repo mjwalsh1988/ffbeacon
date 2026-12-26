@@ -56,6 +56,7 @@ import {
 import { normalizeSlice, type SourcePlayerValue } from "./beacon/normalize";
 import { combine } from "./beacon/engine";
 import { assertNotFloored } from "./beacon/floor-guard";
+import { loadLatestPicks, newestOfEachPick, picksNoLongerListed } from "./beacon/latest-picks";
 import type { ValueBand } from "./beacon/types";
 
 const SOURCE_SLUG = "ffbeacon";
@@ -78,6 +79,8 @@ export interface CalculateBeaconResult {
   pickRows: number;
   /** Pick rows a manual pick signal moved this run (0 when none are active). */
   pickSignalsApplied: number;
+  /** Picks the price source stopped listing, by season. They keep their last price. */
+  picksNotListed: string[];
   statProfiles: number;
   perfAdjusted: number;
   aiCalls: number;
@@ -89,7 +92,7 @@ export interface CalculateBeaconResult {
   startedAt: string;
   finishedAt: string;
   durationMs: number;
-  /** One entry per board, or set of picks, that got no rows and was left as it was. */
+  /** One entry per board that had rows before, or set of picks, that got none tonight. */
   failedSteps: string[];
 }
 
@@ -255,8 +258,9 @@ export async function runCalculateBeaconValues(
     // so stat_performance (and future custom-format compute) read fresh profiles.
     const profileResult = await materializeStatProfiles(supabase);
 
-    // stat_value (B3: K/DEF only). Computed once, reused across formats, and
-    // independent of external sources, so K/DEF survive a total external outage.
+    // stat_value (B3: K/DEF only). Computed once and reused across formats. The
+    // scores need no external source, but they are only added to a board that has
+    // skill players, so a total external outage writes no K/DEF rows either.
     const statWeightRow = findWeight(weights, "stat_value", null);
     const statValueEnabled = statWeightRow?.isEnabled ?? false;
     const statWeight = statWeightRow?.weight ?? 1;
@@ -771,26 +775,25 @@ export async function runCalculateBeaconValues(
       .map((f) => f.id);
     let pickRows = 0;
     let pickSignalsApplied = 0;
+    let picksNotListed: string[] = [];
     if (dynastyFormatIds.length > 0) {
-      // Paged over the whole history (10k+ rows) with id breaking captured_at
-      // ties; a single read stopped at the newest 1000. Throws on a failed page.
-      const ktcPicks = await fetchAllRows("ktc draft_pick_values for ffbeacon", (from, to) =>
-        supabase
-          .from("draft_pick_values")
-          .select("season, round, pick_position, format_config_id, value, metadata, captured_at")
-          .eq("source", "ktc")
-          .in("format_config_id", dynastyFormatIds)
-          .order("captured_at", { ascending: false })
-          .order("id", { ascending: true })
-          .range(from, to),
-      );
-      // KTC picks carry historical snapshots; keep only the latest per pick key
-      // so the single ffbeacon captured_at does not collide on the conflict key.
-      const latestPick = new Map<string, (typeof ktcPicks)[number]>();
-      for (const p of ktcPicks) {
-        const key = `${p.season}|${p.round}|${p.pick_position}|${p.format_config_id}`;
-        if (!latestPick.has(key)) latestPick.set(key, p);
-      }
+      // One row a pick, whatever its age: a used pick keeps its last price.
+      const latestPicks =
+        (await loadLatestPicks(supabase, "ktc", dynastyFormatIds)) ??
+        // Without the function, the whole history is paged and gives the same rows.
+        newestOfEachPick(
+          await fetchAllRows("ktc draft_pick_values for ffbeacon", (from, to) =>
+            supabase
+              .from("draft_pick_values")
+              .select("season, round, pick_position, format_config_id, value, metadata, captured_at")
+              .eq("source", "ktc")
+              .in("format_config_id", dynastyFormatIds)
+              .order("captured_at", { ascending: false })
+              .order("id", { ascending: true })
+              .range(from, to),
+          ),
+        );
+      picksNotListed = picksNoLongerListed(latestPicks);
       // Global FF Beacon-only pick multiplier (admin setting, default 1). KTC and
       // every other source stay untouched; only these source='ffbeacon' rows are
       // scaled. Guarded non-negative and rounded to a whole number like all other
@@ -799,7 +802,7 @@ export async function runCalculateBeaconValues(
         Number.isFinite(settings.pickValueMultiplier) && settings.pickValueMultiplier >= 0
           ? settings.pickValueMultiplier
           : 1;
-      const pickInserts = [...latestPick.values()].map((p) => ({
+      const pickInserts = latestPicks.map((p) => ({
         season: p.season,
         round: p.round,
         pick_position: p.pick_position,
@@ -881,9 +884,22 @@ export async function runCalculateBeaconValues(
       });
     }
 
-    const failedSteps = ffbeaconFormats
-      .filter((f) => !rowsByFormat.has(f.id))
-      .map((f) => `values ${f.slug}: no rows were worked out, so the old values stay`);
+    // A board that has never held a value is not expected to have one tonight.
+    // One that has is reported every night until it is filled again.
+    const failedSteps: string[] = [];
+    for (const f of ffbeaconFormats.filter((f) => !rowsByFormat.has(f.id))) {
+      const { data: stored, error: storedErr } = await supabase
+        .from("player_value_history")
+        .select("captured_at")
+        .eq("format_config_id", f.id)
+        .eq("source", SOURCE_SLUG)
+        .order("captured_at", { ascending: false })
+        .limit(1);
+      // An unanswered question is reported, not taken for "never had a board".
+      if (storedErr || (stored ?? []).length > 0) {
+        failedSteps.push(`values ${f.slug}: no rows were worked out, so the old values stay`);
+      }
+    }
     if (dynastyFormatIds.length > 0 && pickRows === 0) {
       failedSteps.push("values picks: no dynasty pick rows were written, so the old pick values stay");
     }
@@ -907,7 +923,11 @@ export async function runCalculateBeaconValues(
         : "";
     const pickSignalNote =
       pickSignalsApplied > 0 ? ` Manual pick signals moved ${pickSignalsApplied} pick rows.` : "";
-    const notes = `${freshnessNote} Stat profiles: ${profileResult.profiles}. Perf-adjusted skill players: ${perfByPlayer.size}.${aiNote}${calibrationNote}${pickSignalNote}`;
+    const picksNotListedNote =
+      picksNotListed.length > 0
+        ? ` Picks the price source no longer lists, kept at their last price: ${picksNotListed.join("; ")}.`
+        : "";
+    const notes = `${freshnessNote} Stat profiles: ${profileResult.profiles}. Perf-adjusted skill players: ${perfByPlayer.size}.${aiNote}${calibrationNote}${pickSignalNote}${picksNotListedNote}`;
 
     await withRetry(
       async () => {
@@ -946,6 +966,7 @@ export async function runCalculateBeaconValues(
       factorSaturated,
       pickRows,
       pickSignalsApplied,
+      picksNotListed,
       statProfiles: profileResult.profiles,
       perfAdjusted: perfByPlayer.size,
       aiCalls,

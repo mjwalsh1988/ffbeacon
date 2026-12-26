@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/lib/membership/test-db";
 import { bustMemo } from "@/lib/memo-ttl";
+import { NO_PICKS_FUNCTION, withPicksFunction } from "./beacon/latest-picks.test-support";
 import { runCalculateBeaconValues } from "./calculate-beacon-values";
 
 /** A recompute with a flattened position writes no value and no pick. */
@@ -74,10 +75,14 @@ const writes = (db: ReturnType<typeof fakeDb>, table: string) =>
 
 beforeEach(() => bustMemo("settings:beacon"));
 
+/** The run with the pick function missing, so picks come from the stored rows. */
+const calculate = (db: ReturnType<typeof fakeDb>) =>
+  runCalculateBeaconValues(withPicksFunction(db.client, NO_PICKS_FUNCTION));
+
 describe("runCalculateBeaconValues with a flattened position", () => {
   it("writes values and picks on a healthy run", async () => {
     const db = seed(band("WR", 1, 10000));
-    await runCalculateBeaconValues(db.client);
+    await calculate(db);
     expect(writes(db, "player_value_history")).not.toHaveLength(0);
     expect(writes(db, "draft_pick_values")).not.toHaveLength(0);
   });
@@ -92,13 +97,13 @@ describe("runCalculateBeaconValues with a flattened position", () => {
       te_premium_bonus: 0.5,
     });
     db.tables.beacon_value_bands.push({ ...band("WR", 9500, 10000), format_config_id: "f2" });
-    await runCalculateBeaconValues(db.client);
+    await calculate(db);
     expect(writes(db, "player_value_history")).not.toHaveLength(0);
   });
 
   it("writes neither and marks the run as an error", async () => {
     const db = seed(band("WR", 0, 0));
-    await expect(runCalculateBeaconValues(db.client)).rejects.toThrow(
+    await expect(calculate(db)).rejects.toThrow(
       "dynasty-ppr-std WR (30 of 30)",
     );
     expect(writes(db, "player_value_history")).toEqual([]);

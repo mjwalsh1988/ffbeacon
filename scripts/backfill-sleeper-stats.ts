@@ -198,6 +198,7 @@ async function main() {
   );
 
   console.log(`\nDone. Upserted ${grandRows} player_stats rows. Unmatched samples at ${UNMATCHED_LOG_PATH}.`);
+  console.log("If this changed a finished season, run npm run calculate:projection-accuracy so its grades use the new stats.");
 }
 
 main().catch((err) => {

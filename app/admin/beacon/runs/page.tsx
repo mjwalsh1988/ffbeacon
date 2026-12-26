@@ -60,7 +60,9 @@ export default async function BeaconRunsPage() {
                       <RunField label="Factor saturated">{r.factor_saturated ?? "n/a"}</RunField>
                       <RunField label="AI calls">{r.ai_calls ?? "n/a"}</RunField>
                     </dl>
-                    {dropped.length > 0 && (
+                    {r.notes && <p className="mt-3 text-xs text-ink-muted">{r.notes}</p>}
+                    {/* The note already names the dropped sources. */}
+                    {!r.notes && dropped.length > 0 && (
                       <p className="mt-3 text-xs text-signal-warning">
                         Sources dropped for staleness: {dropped.join(", ")}
                       </p>

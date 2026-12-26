@@ -11,7 +11,9 @@
  * up about 3%.
  */
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
 import {
   ACCURACY_WRITE_CHUNK,
   replaceAccuracyRows,
@@ -19,8 +21,22 @@ import {
   currentSeasonWeekWeight,
   latestPlayedWeek,
   positionBaselineRatio,
+  readProjectionRows,
+  runCalculateProjectionAccuracy,
   tagProjectionRows,
 } from "./calculate-projection-accuracy";
+
+type StoredRow = Omit<Parameters<typeof readProjectionRows>[0][number], "id"> & {
+  players: { position: string } | null;
+};
+
+/** Stored rows through both steps, with each player's position beside his row. */
+function tag(rows: StoredRow[]) {
+  return tagProjectionRows(
+    readProjectionRows(rows.map((row, i) => ({ ...row, id: `row-${i}` }))),
+    new Map(rows.map((row) => [row.player_id ?? "", row.players?.position ?? ""])),
+  );
+}
 
 /** One graded player's ratio accumulator, as the calc builds it. */
 function player(meanRatio: number, weight: number) {
@@ -325,6 +341,20 @@ describe("replaceAccuracyRows (C6: readers never see a partial table)", () => {
   });
 });
 
+describe("replaceAccuracyRows after a nightly run", () => {
+  it("removes old rows only from the seasons it graded, and the blended rows", async () => {
+    const or = vi.fn(() => Promise.resolve({ error: null }));
+    const client = {
+      from: () => ({
+        upsert: () => Promise.resolve({ error: null }),
+        delete: () => ({ neq: () => ({ or }) }),
+      }),
+    } as unknown as Parameters<typeof replaceAccuracyRows>[0];
+    await replaceAccuracyRows(client, [], "RUN", [2026, 2025]);
+    expect(or).toHaveBeenCalledWith("season.is.null,season.in.(2026,2025)");
+  });
+});
+
 describe("tagProjectionRows (one scan, the same two sets the two reads produced)", () => {
   const base = {
     season: 2026,
@@ -336,7 +366,7 @@ describe("tagProjectionRows (one scan, the same two sets the two reads produced)
   };
 
   it("puts a row with a PPR figure in the offense set and a defender in the defender set", () => {
-    const tagged = tagProjectionRows([
+    const tagged = tag([
       { ...base, player_id: "wr", projected_pts_ppr: 14.2, players: { position: "WR" } },
       {
         ...base,
@@ -355,7 +385,7 @@ describe("tagProjectionRows (one scan, the same two sets the two reads produced)
   });
 
   it("drops an unprojected offensive week and a row with no player, as the filtered reads did", () => {
-    const tagged = tagProjectionRows([
+    const tagged = tag([
       { ...base, player_id: "qb2", projected_pts_ppr: null, players: { position: "QB" } },
       { ...base, player_id: null, projected_pts_ppr: 9, players: null },
     ]);
@@ -363,7 +393,7 @@ describe("tagProjectionRows (one scan, the same two sets the two reads produced)
   });
 
   it("keeps a defender row that also carries a PPR figure in both sets", () => {
-    const tagged = tagProjectionRows([
+    const tagged = tag([
       { ...base, player_id: "db", projected_pts_ppr: 2, players: { position: "DB" } },
     ]);
     expect(tagged.map((t) => t.kind)).toEqual(["offense", "defender"]);
@@ -384,11 +414,11 @@ describe("tagProjectionRows and a ruled-out week", () => {
       availability: "out",
       players: { position: "LB" },
     });
-    expect(tagProjectionRows([row(2025), row(2026)]).map((t) => t.row.out)).toEqual([false, true]);
+    expect(tag([row(2025), row(2026)]).map((t) => t.row.out)).toEqual([false, true]);
   });
 
   it("reads the out mark off the stored row, for defenders too", () => {
-    const tagged = tagProjectionRows([
+    const tagged = tag([
       {
         player_id: "lb",
         season: 2026,
@@ -403,5 +433,292 @@ describe("tagProjectionRows and a ruled-out week", () => {
       },
     ]);
     expect(tagged.map((t) => [t.kind, t.row.out])).toEqual([["defender", true]]);
+  });
+});
+
+type FakeRow = Record<string, unknown>;
+
+/**
+ * The parts of the client the whole run uses, over in-memory tables. A read
+ * answers at most 1,000 rows, as the API does.
+ */
+function fakeDatabase(tables: Record<string, FakeRow[]>) {
+  const read: Array<{ table: string; row: FakeRow }> = [];
+  const broken = new Map<string, { code?: string; message: string }>();
+  const writes: string[] = [];
+  const order = (a: unknown, b: unknown) =>
+    a === b ? 0 : (a as string) < (b as string) ? -1 : 1;
+
+  function from(table: string) {
+    const filters: Array<(row: FakeRow) => boolean> = [];
+    const sorts: Array<[string, boolean]> = [];
+    let op: "select" | "upsert" | "delete" = "select";
+    let values: FakeRow[] = [];
+    let keys: string[] = [];
+    let start = 0;
+    let limit = 1000;
+    const where = (f: (row: FakeRow) => boolean) => (filters.push(f), builder);
+
+    const run = () => {
+      const error = broken.get(table);
+      if (error) return { data: null, error };
+      const rows = (tables[table] ??= []);
+      const hit = (row: FakeRow) => filters.every((f) => f(row));
+      if (op !== "select") writes.push(`${op} ${table}`);
+      if (op === "delete") {
+        tables[table] = rows.filter((row) => !hit(row));
+        return { data: null, error: null };
+      }
+      if (op === "upsert") {
+        const keyOf = (row: FakeRow) => keys.map((k) => String(row[k] ?? "")).join("|");
+        const at = new Map(rows.map((row, i) => [keyOf(row), i]));
+        // As jsonb would store it: a copy, never the caller's own objects.
+        for (const value of structuredClone(values)) {
+          const i = at.get(keyOf(value));
+          if (i === undefined) rows.push(value);
+          else rows[i] = { ...rows[i], ...value };
+        }
+        return { data: null, error: null };
+      }
+      const sorted = rows.filter(hit).sort((a, b) => {
+        for (const [column, up] of sorts) {
+          const by = order(a[column], b[column]);
+          if (by !== 0) return up ? by : -by;
+        }
+        return 0;
+      });
+      const data = sorted.slice(start, start + Math.min(limit, 1000));
+      for (const row of data) read.push({ table, row });
+      return { data, error: null };
+    };
+
+    const builder = {
+      select: () => builder,
+      upsert: (v: FakeRow | FakeRow[], o: { onConflict: string }) => {
+        op = "upsert";
+        values = Array.isArray(v) ? v : [v];
+        keys = o.onConflict.split(",");
+        return builder;
+      },
+      delete: () => ((op = "delete"), builder),
+      eq: (c: string, v: unknown) => where((r) => r[c] === v),
+      neq: (c: string, v: unknown) => where((r) => r[c] !== v),
+      not: (c: string) => where((r) => r[c] != null),
+      gt: (c: string, v: unknown) => where((r) => order(r[c], v) > 0),
+      lt: (c: string, v: unknown) => where((r) => order(r[c], v) < 0),
+      lte: (c: string, v: unknown) => where((r) => order(r[c], v) <= 0),
+      // Only the stale delete's filter: blended rows, or one of these seasons.
+      or: (filter: string) => {
+        const seasons = /in\.\((.*)\)/.exec(filter)![1].split(",").map(Number);
+        return where((r) => r.season === null || seasons.includes(r.season as number));
+      },
+      order: (c: string, o: { ascending: boolean }) => (sorts.push([c, o.ascending]), builder),
+      limit: (n: number) => ((limit = n), builder),
+      range: (a: number, b: number) => ((start = a), (limit = b - a + 1), builder),
+      maybeSingle: async () => {
+        const { data, error } = run();
+        return { data: data?.[0] ?? null, error };
+      },
+      then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+        Promise.resolve(run()).then(resolve, reject),
+    };
+    return builder;
+  }
+  return {
+    client: { from } as unknown as SupabaseClient<Database>,
+    tables,
+    read,
+    writes,
+    broken,
+  };
+}
+
+describe("a nightly run over saved finished seasons (audit 213)", () => {
+  // Ids that scatter the seasons among each other, as random uuids do.
+  const uuid = (n: number) => {
+    const mixed = Math.imul(n + 1, 2654435761) >>> 0;
+    return `${mixed.toString(16).padStart(8, "0")}-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
+  };
+  const POSITIONS = ["WR", "RB", "LB"];
+  const PLAYERS = 1100;
+
+  function league() {
+    const players = Array.from({ length: PLAYERS }, (_, i) => ({
+      id: uuid(i),
+      position: POSITIONS[i % 3],
+    }));
+    const projections: FakeRow[] = [];
+    const stats: FakeRow[] = [];
+    let n = PLAYERS;
+    const addWeek = (i: number, season: number, week: number, source: string) => {
+      const defender = i % 3 === 2;
+      const points = 3 + ((i * 7 + week * 3 + season) % 170) / 10;
+      const out = season === 2026 && i % 40 === 0 && week === 1;
+      const none = i % 50 === 1;
+      projections.push({
+        id: uuid((n += 1)),
+        player_id: uuid(i),
+        sleeper_player_id: String(i).padStart(6, "0"),
+        season,
+        season_type: "regular",
+        week,
+        source,
+        projected_pts_ppr: defender || none ? null : out ? 0 : points,
+        projected_pts_half_ppr: defender || none ? null : out ? 0 : points * 0.9,
+        projected_pts_std: defender || none ? null : out ? 0 : points * 0.8,
+        stat_line: defender && !out ? { idp_tkl_solo: points / 3, idp_tkl_ast: 1.1 } : null,
+        availability: out ? "out" : "projected",
+        updated_at: `${season}-12-01T00:00:00+00:00`,
+      });
+    };
+    for (let i = 0; i < PLAYERS; i += 1) {
+      for (const season of [2024, 2025, 2026]) {
+        // Two weeks for everyone would only make the test slower.
+        for (const week of i < 90 ? [1, 2, 3] : [1]) {
+          addWeek(i, season, week, "sleeper");
+          if (season === 2026) addWeek(i, season, week, "ffbeacon");
+          if (i % 9 === 0) continue;
+          const scored = ((i * 11 + week * 5 + season) % 230) / 10;
+          stats.push({
+            id: uuid((n += 1)),
+            player_id: uuid(i),
+            season,
+            season_type: "regular",
+            week,
+            gp: i % 13 === 0 ? 0 : 1,
+            pts_ppr: scored,
+            pts_half_ppr: scored * 0.9,
+            pts_std: scored * 0.8,
+            idp_tkl_solo: i % 3 === 2 ? scored / 4 : null,
+          });
+        }
+      }
+    }
+    return { players, player_weekly_projections: projections, player_stats: stats };
+  }
+
+  const stored = (db: ReturnType<typeof fakeDatabase>) =>
+    db.tables.player_projection_accuracy
+      .map((row) => JSON.stringify({ ...row, computed_at: null }))
+      .sort();
+  const seasonsRead = (db: ReturnType<typeof fakeDatabase>, table: string) =>
+    [...new Set(db.read.filter((r) => r.table === table).map((r) => r.row.season))].sort();
+
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  async function afterFullRun() {
+    const db = fakeDatabase(league());
+    const result = await runCalculateProjectionAccuracy(db.client, { full: true });
+    const rows = stored(db);
+    db.read.length = 0;
+    return { db, rows, result };
+  }
+
+  it("stores the same rows and summary as a full run, without the old stats", async () => {
+    const { db, rows, result } = await afterFullRun();
+    expect(rows.length).toBeGreaterThan(1000);
+    db.tables.player_projection_accuracy = [];
+
+    const nightly = await runCalculateProjectionAccuracy(db.client);
+    expect(stored(db)).toEqual(rows);
+    expect({ ...nightly, durationMs: 0 }).toEqual({ ...result, durationMs: 0 });
+    expect(seasonsRead(db, "player_stats")).toEqual([2026]);
+    // More than one page of saved players each season, so the read was paged.
+    expect(
+      db.read.filter((r) => r.table === "finished_projection_weeks" && r.row.season === 2024),
+    ).toHaveLength(PLAYERS);
+  });
+
+  it("follows a changed position, which the saved weeks do not carry", async () => {
+    const { db } = await afterFullRun();
+    db.tables.players[0].position = "LB";
+    await runCalculateProjectionAccuracy(db.client);
+    const nightly = stored(db);
+    await runCalculateProjectionAccuracy(db.client, { full: true });
+    // A nightly run leaves no row of the old position behind either.
+    expect(nightly).toEqual(stored(db));
+  });
+
+  it("does not save a finished season that had nothing to grade", async () => {
+    const tables = league();
+    const player = tables.players[0].id;
+    tables.player_weekly_projections.push({
+      ...tables.player_weekly_projections[0],
+      id: uuid(900_000),
+      season: 2023,
+      projected_pts_ppr: null,
+      stat_line: { idp_tkl_solo: 4 },
+    });
+    tables.player_stats.push({
+      ...tables.player_stats[0],
+      id: uuid(900_001),
+      player_id: player,
+      season: 2023,
+      week: 1,
+      gp: 1,
+      idp_tkl_solo: 5,
+    });
+    const db = fakeDatabase(tables);
+    await runCalculateProjectionAccuracy(db.client, { full: true });
+    expect(db.tables.finished_projection_seasons.map((r) => r.season).sort()).toEqual([2024, 2025]);
+
+    // He becomes a linebacker, so the season can now be graded.
+    db.tables.players[0].position = "LB";
+    await runCalculateProjectionAccuracy(db.client);
+    const nightly = stored(db);
+    expect(db.tables.player_projection_accuracy.some((r) => r.season === 2023)).toBe(true);
+    await runCalculateProjectionAccuracy(db.client, { full: true });
+    expect(nightly).toEqual(stored(db));
+  });
+
+  it("keeps the rows of a season it did not grade, which a full run clears", async () => {
+    const { db } = await afterFullRun();
+    const old = { player_id: uuid(0), season: 2019, scoring: "pts_ppr", source: "sleeper" };
+    db.tables.player_projection_accuracy.push(old);
+    const kept = () => db.tables.player_projection_accuracy.some((r) => r.season === 2019);
+    await runCalculateProjectionAccuracy(db.client);
+    expect(kept()).toBe(true);
+    await runCalculateProjectionAccuracy(db.client, { full: true });
+    expect(kept()).toBe(false);
+  });
+
+  it("reads a season in full again, and saves it, when its save cannot be used", async () => {
+    const { db } = await afterFullRun();
+    // One player's saved weeks are gone, and one 2024 projection is newer.
+    const lost = db.tables.finished_projection_weeks.findIndex((r) => r.season === 2025);
+    db.tables.finished_projection_weeks.splice(lost, 1);
+    db.tables.player_weekly_projections.find((r) => r.season === 2024)!.updated_at =
+      "2999-01-01T00:00:00+00:00";
+    await runCalculateProjectionAccuracy(db.client);
+    expect(seasonsRead(db, "player_stats")).toEqual([2024, 2025, 2026]);
+
+    db.read.length = 0;
+    await runCalculateProjectionAccuracy(db.client);
+    expect(seasonsRead(db, "player_stats")).toEqual([2024, 2026]);
+  });
+
+  it("reads a season in full when it was saved under other grading rules", async () => {
+    const { db } = await afterFullRun();
+    db.tables.finished_projection_seasons.find((r) => r.season === 2025)!.grading_rules = "older";
+    await runCalculateProjectionAccuracy(db.client);
+    expect(seasonsRead(db, "player_stats")).toEqual([2025, 2026]);
+  });
+
+  it("grades everything and saves nothing before migration 0429", async () => {
+    const { rows } = await afterFullRun();
+    const db = fakeDatabase(league());
+    db.broken.set("finished_projection_seasons", { code: "PGRST205", message: "no table" });
+    await runCalculateProjectionAccuracy(db.client);
+    expect(stored(db)).toEqual(rows);
+    expect(db.writes.some((w) => w.includes("finished_"))).toBe(false);
+  });
+
+  it("writes nothing when the saved settings cannot be read (audit 310)", async () => {
+    const db = fakeDatabase(league());
+    db.broken.set("league_power_pulse_settings", { message: "permission denied" });
+    await expect(runCalculateProjectionAccuracy(db.client)).rejects.toThrow("could not be read");
+    expect(db.writes).toEqual([]);
   });
 });

@@ -189,6 +189,7 @@ async function main(): Promise<void> {
       `[backfill-idp-columns] ${season}: scanned ${scanned}, updated ${updated} in ${Math.round((Date.now() - started) / 1000)}s`,
     );
   }
+  console.log("If this changed a finished season, run npm run calculate:projection-accuracy so its grades use the new stats.");
 }
 
 const isRunDirectly =

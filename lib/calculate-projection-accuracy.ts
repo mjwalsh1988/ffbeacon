@@ -77,6 +77,14 @@
  * source, pooled and per-position mean absolute error and mean error (bias)
  * over graded PLAYED weeks in PPR, the only two questions "is this source
  * better" and "is this source biased" actually need answered.
+ *
+ * WHAT A NIGHTLY RUN READS. The current season comes from the full tables.
+ * Finished seasons come from lib/finished-projection-weeks.ts, which keeps
+ * their weeks exactly, so every row is still graded and written and the stored
+ * figures match a full run. `full: true` (npm run
+ * calculate:projection-accuracy) reads every season from the full tables and
+ * saves the finished ones again. It is needed after an old season's stat lines
+ * are corrected.
  */
 
 import { isDefender } from "./site";
@@ -85,7 +93,18 @@ import { normalizeProjectedIdpLine, scoreIdpLine } from "./idp/stat-line";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { firstUnplayedWeek } from "./projection-run-window";
-import { DEFAULT_POWER_PULSE_SETTINGS, mergePowerPulseSettings } from "./power-pulse/default-settings";
+import type { PowerPulseSettings } from "./power-pulse/default-settings";
+import { loadPowerPulseSettingsForJob } from "./power-pulse/job-settings";
+import {
+  actualKey,
+  listFinishedSeasons,
+  loadFinishedSeason,
+  saveFinishedSeason,
+  type ActualRow,
+  type ProjectedWeek,
+  type SeasonWeeks,
+} from "./finished-projection-weeks";
+import { mapWithConcurrency } from "./supabase/fetch-all";
 import { withRetry } from "./supabase/retry";
 
 type ServiceClient = SupabaseClient<Database>;
@@ -93,24 +112,20 @@ type ServiceClient = SupabaseClient<Database>;
 const PAGE = 1000;
 
 /**
- * Paging is by id keyset (id > the last id seen), never by offset: the graded
- * window reaches back to 2020 once defender history is in, and a deep offset
- * over hundreds of thousands of rows hits the statement timeout.
+ * Stats are paged by id keyset (id > the last id seen), never by offset: a deep
+ * offset over a season's tens of thousands of rows hits the statement timeout.
  */
 const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
 
 /**
- * The two large reads (projections, then actuals) are each split into four id
- * ranges read at the same time.
+ * A season of stats is split into four id ranges read at the same time.
  * Each page costs about half a second on player_stats, nearly all of it heap
  * reads (EXPLAIN, 2026-09-24: 450 to 475 ms and 900-odd buffer reads per 1,000
  * rows), so four streams overlap that wait instead of queueing it.
  *
  * Ranges are (lower, upper]: the first lower bound is ZERO_UUID, exactly where
  * the single stream started, and the last range has no upper bound. Their
- * union is therefore the same row set, and concatenating them in range order
- * gives the same ascending id order the single stream produced, which matters
- * for the projections: accumulate() sums floats in row order.
+ * union is therefore the same row set, in the same ascending id order.
  */
 const ID_RANGE_BOUNDS = [
   "40000000-0000-0000-0000-000000000000",
@@ -302,18 +317,6 @@ type ProjectionRow = {
   out?: boolean;
 };
 
-type ActualRow = {
-  playerId: string;
-  season: number;
-  week: number;
-  gp: number;
-  ppr: number | null;
-  halfPpr: number | null;
-  std: number | null;
-  /** idp123 points from the typed IDP columns; null when the row has none. */
-  idp123: number | null;
-};
-
 /**
  * Per-position figures within one source, over graded PLAYED weeks in PPR
  * (see the header comment for why PPR only: this is a glance-at-it scoreboard,
@@ -358,21 +361,33 @@ export type ProjectionAccuracyResult = {
 
 export async function runCalculateProjectionAccuracy(
   supabase: ServiceClient,
-  options: { currentSeason?: number } = {},
+  options: {
+    currentSeason?: number;
+    /** Read every season from the full tables, whatever is saved. */
+    full?: boolean;
+  } = {},
 ): Promise<ProjectionAccuracyResult> {
   const started = Date.now();
+  const readAt = new Date(started).toISOString();
 
-  // The settings and positions reads depend on nothing and are started now so
-  // they overlap the projection read. loadSettings never rejects. The positions
-  // promise is awaited only after the actuals, the point where the sequential
-  // version first ran it, so an earlier failure still surfaces first and an
-  // empty projection table still returns without depending on it.
-  const settingsPending = loadSettings(supabase);
+  // Both reads depend on nothing, so they start now. Either can fail while
+  // another read is still being awaited; the no-op catch only stops that being
+  // reported as unhandled. The failure still surfaces at its own await.
+  const settingsPending = loadPowerPulseSettingsForJob(supabase);
+  settingsPending.catch(() => {});
   const positionsPending = loadPositions(supabase);
   positionsPending.catch(() => {});
-  const projections = await loadProjections(supabase);
+
+  const storedSeasons = await listProjectionSeasons(supabase);
   const settings = await settingsPending;
-  if (projections.length === 0) {
+  const positions = await positionsPending;
+  const { projections, actuals, newestSeason, unsaved } = await loadWeeks(
+    supabase,
+    storedSeasons,
+    positions,
+    options.full ?? false,
+  );
+  if (newestSeason === null) {
     return {
       playersScored: 0,
       rowsWritten: 0,
@@ -384,30 +399,14 @@ export async function runCalculateProjectionAccuracy(
 
   // "Current season" is not a per-source concept, it is a calendar fact, so it
   // is picked once from every source's projections pooled together.
-  const seasons = [...new Set(projections.map((p) => p.season))].sort((a, b) => b - a);
-  const currentSeason = options.currentSeason ?? seasons[0];
+  const currentSeason = options.currentSeason ?? newestSeason;
 
   // Actuals and positions are not source-specific either: a player's real
   // stat line and his position do not depend on whose projection is being
   // graded against them, so both are loaded once and shared by every source.
-  // Offensive actuals only for seasons with an offensive projection; seasons
-  // that only defender history reaches read defender weeks alone (the partial
-  // index on def_snp). Reading every position for 2020 on would roughly triple
-  // this load for rows nothing grades.
-  const offenseSeasons = [...new Set(projections.filter((p) => p.ppr !== null).map((p) => p.season))];
-  const idpOnlySeasons = [
-    ...new Set(projections.filter((p) => p.idp123 !== null).map((p) => p.season)),
-  ].filter((s) => !offenseSeasons.includes(s));
-  // Every row for every graded season, as before. A defender-only read of the
-  // idp-only seasons (def_snp not null) was tried and reverted: it saved no
-  // time (144 s against 142 s) and changed grading, because a special-teams
-  // week with no defensive snap stopped counting as a game played.
-  const actuals = await loadActuals(supabase, [...new Set([...offenseSeasons, ...idpOnlySeasons])]);
-  const positions = await positionsPending;
-
   // Index actuals for O(1) join.
   const actualByKey = new Map<string, ActualRow>();
-  for (const a of actuals) actualByKey.set(`${a.playerId}|${a.season}|${a.week}`, a);
+  for (const a of actuals) actualByKey.set(actualKey(a.playerId, a.season, a.week), a);
 
   const seasonWeightFor = (season: number): number => {
     const distance = currentSeason - season;
@@ -551,7 +550,17 @@ export async function runCalculateProjectionAccuracy(
     );
   }
 
-  await replaceAccuracyRows(supabase, allInserts, new Date().toISOString());
+  await replaceAccuracyRows(
+    supabase,
+    allInserts,
+    new Date().toISOString(),
+    options.full ? undefined : [...new Set(projections.map((p) => p.season))],
+  );
+  // After the rows readers need, so running out of time here costs only a
+  // slower run tomorrow.
+  for (const { season, weeks } of unsaved) {
+    await saveFinishedSeason(supabase, season, weeks, GRADING_RULES, readAt);
+  }
 
   return {
     playersScored: allPlayers.size,
@@ -561,7 +570,6 @@ export async function runCalculateProjectionAccuracy(
     perSource,
   };
 }
-
 
 type AccuracyInsert = Database["public"]["Tables"]["player_projection_accuracy"]["Insert"] & {
   /** Migration 0411. Not in the generated types until they are rebuilt. */
@@ -593,7 +601,9 @@ export const ACCURACY_WRITE_CHUNK = 500;
  *   2. every row is stamped with this run's `computed_at`, and only AFTER all
  *      upserts succeed are the rows NOT carrying that stamp deleted. Those are
  *      the players who fell out of the feed, which is what the wholesale delete
- *      existed to clear.
+ *      existed to clear. A nightly run names `gradedSeasons`, and then a
+ *      season it did not grade keeps every row it has. The blended rows are
+ *      graded by every run.
  *
  * A failure part way leaves every key readable (old or new figures) and skips
  * the stale delete, so the next run finishes the job. Never throws away rows
@@ -603,6 +613,7 @@ export async function replaceAccuracyRows(
   supabase: ServiceClient,
   rows: readonly AccuracyInsert[],
   runStamp: string,
+  gradedSeasons?: readonly number[],
 ): Promise<void> {
   const stamped = rows.map((row) => ({ ...row, computed_at: runStamp }));
   // Set once the database says it has no shown-availability columns yet, so
@@ -636,10 +647,13 @@ export async function replaceAccuracyRows(
 
   await withRetry(
     async () => {
-      const { error } = await supabase
+      const stale = supabase
         .from("player_projection_accuracy")
         .delete()
         .neq("computed_at", runStamp);
+      const { error } = await (gradedSeasons
+        ? stale.or(`season.is.null,season.in.(${gradedSeasons.join(",")})`)
+        : stale);
       if (error) throw error;
     },
     { label: "player_projection_accuracy stale delete" },
@@ -873,7 +887,7 @@ export function toInsert(
   /** His position's average ratio, or null when the pool was too thin to use. */
   baseline: number | null,
   source: string,
-  settings: ReturnType<typeof mergePowerPulseSettings>,
+  settings: PowerPulseSettings,
 ): AccuracyInsert {
   const meanRatio = acc.ratioWeight > 0 ? acc.ratioSum / acc.ratioWeight : null;
 
@@ -939,20 +953,6 @@ function pick(
   return row.ppr;
 }
 
-async function loadSettings(supabase: ServiceClient) {
-  try {
-    const { data } = await supabase
-      .from("league_power_pulse_settings")
-      .select("settings")
-      .eq("id", "global")
-      .maybeSingle();
-    if (data?.settings) return mergePowerPulseSettings(data.settings);
-  } catch {
-    // Fall through to defaults.
-  }
-  return DEFAULT_POWER_PULSE_SETTINGS;
-}
-
 /**
  * The first season whose 'out' marks were recorded as the weeks happened.
  * Earlier seasons were backfilled, so their marks carry each player's injury
@@ -965,18 +965,25 @@ const RULED_OUT_FROM_SEASON = 2026;
 /** Positions whose projection rows are graded on idp123 from the stat line. */
 const DEFENDER_POSITIONS = new Set(["DL", "LB", "DB"]);
 
+/**
+ * What a saved week's figures were built with. A finished season saved under
+ * other rules is read from the full tables again. Raise the version after a
+ * change to projectedIdp123, actualIdp123 or readProjectionRows that this text
+ * would not show.
+ */
+export const GRADING_RULES = JSON.stringify({
+  version: 1,
+  ruledOutFrom: RULED_OUT_FROM_SEASON,
+  idp123: IDP123,
+});
+
 /** One projection row, tagged by which of the two graded sets it belongs to. */
 type TaggedProjection = { kind: "offense" | "defender"; row: ProjectionRow };
 
-/**
- * Split one scanned page into the offense set and the defender set, exactly
- * as the two separate reads selected them: offense is every row with a PPR
- * figure (a row with none grades on no offensive base), defender is every row
- * whose player is DL, LB or DB, whatever its PPR column holds. A row meeting
- * both lands in both, as it did before. Pure, exported for the test.
- */
-export function tagProjectionRows(
+/** A stored projection row as the grading reads it. Exported for the test. */
+export function readProjectionRows(
   rows: ReadonlyArray<{
+    id: string;
     player_id: string | null;
     season: number | string;
     week: number | string;
@@ -986,36 +993,42 @@ export function tagProjectionRows(
     projected_pts_std: unknown;
     stat_line: unknown;
     availability?: string | null;
-    players: { position?: string | null } | null;
   }>,
-): TaggedProjection[] {
-  const out: TaggedProjection[] = [];
+): ProjectedWeek[] {
+  const out: ProjectedWeek[] = [];
   for (const row of rows) {
     if (!row.player_id) continue;
-    const base = {
+    out.push({
+      id: row.id,
       playerId: row.player_id,
       season: Number(row.season),
       week: Number(row.week),
       source: row.source,
+      ppr: numOrNull(row.projected_pts_ppr),
+      halfPpr: numOrNull(row.projected_pts_half_ppr),
+      std: numOrNull(row.projected_pts_std),
+      idp123: projectedIdp123(row.stat_line),
       out: row.availability === "out" && Number(row.season) >= RULED_OUT_FROM_SEASON,
-    };
-    if (numOrNull(row.projected_pts_ppr) !== null) {
-      out.push({
-        kind: "offense",
-        row: {
-          ...base,
-          ppr: numOrNull(row.projected_pts_ppr),
-          halfPpr: numOrNull(row.projected_pts_half_ppr),
-          std: numOrNull(row.projected_pts_std),
-          idp123: null,
-        },
-      });
-    }
-    if (DEFENDER_POSITIONS.has(row.players?.position ?? "")) {
-      out.push({
-        kind: "defender",
-        row: { ...base, ppr: null, halfPpr: null, std: null, idp123: projectedIdp123(row.stat_line) },
-      });
+    });
+  }
+  return out;
+}
+
+/**
+ * Split projected weeks into the offense set and the defender set: offense is
+ * every row with a PPR figure (a row with none grades on no offensive base),
+ * defender is every row whose player is DL, LB or DB, whatever its PPR column
+ * holds. A row meeting both lands in both. Pure, exported for the test.
+ */
+export function tagProjectionRows(
+  rows: readonly ProjectedWeek[],
+  positions: ReadonlyMap<string, string>,
+): TaggedProjection[] {
+  const out: TaggedProjection[] = [];
+  for (const { id: _id, ...row } of rows) {
+    if (row.ppr !== null) out.push({ kind: "offense", row: { ...row, idp123: null } });
+    if (DEFENDER_POSITIONS.has(positions.get(row.playerId) ?? "")) {
+      out.push({ kind: "defender", row: { ...row, ppr: null, halfPpr: null, std: null } });
     }
   }
   return out;
@@ -1028,65 +1041,163 @@ export function tagProjectionRows(
  */
 const SCAN_PAGE = 500;
 
-async function loadProjections(supabase: ServiceClient): Promise<ProjectionRow[]> {
-  // ONE scan where there used to be two. The offense read filtered on
-  // projected_pts_ppr through the primary key, and 85 percent of the table has
-  // no PPR figure (defenders, unprojected weeks), so each 1,000 rows it
-  // returned cost about 6,700 heap visits: 2.6 seconds per page cold (EXPLAIN,
-  // 2026-09-29). The defender read walked the same index again for the other
-  // rows. Eight such streams at once, beside the other stats calcs, crossed the
-  // 8-second statement timeout on 2026-09-22, 09-28 and 09-29. A single
-  // unfiltered scan returns every row it visits, and tagProjectionRows splits
-  // it into the same two sets the two reads produced, in the same order.
-  const scanRange = async (lower: string, upper: string | null): Promise<TaggedProjection[]> => {
-    const out: TaggedProjection[] = [];
-    for (let lastId = ""; ; ) {
+/** How many weeks of projections are read at the same time. */
+const WEEK_READS = 4;
+
+type LoadedWeeks = {
+  /** Offense first, then defenders, each in ascending row id order. */
+  projections: ProjectionRow[];
+  actuals: ActualRow[];
+  /** The newest season with a projection to grade. Null when there is none. */
+  newestSeason: number | null;
+  /** Finished seasons this run read in full, to be saved for the next one. */
+  unsaved: Array<{ season: number; weeks: SeasonWeeks }>;
+};
+
+/**
+ * Every projected week and the stat lines to grade it against. The row order is
+ * part of the result: accumulate() sums floats in the order it is given, so a
+ * season must land in the same places whichever store it came from.
+ */
+async function loadWeeks(
+  supabase: ServiceClient,
+  seasons: readonly number[],
+  positions: ReadonlyMap<string, string>,
+  full: boolean,
+): Promise<LoadedWeeks> {
+  const saved = seasons.length > 1 ? await listFinishedSeasons(supabase) : null;
+  const projected: ProjectedWeek[] = [];
+  const actuals: ActualRow[] = [];
+  const unsaved: LoadedWeeks["unsaved"] = [];
+  let newestSeason: number | null = null;
+
+  for (const season of seasons) {
+    const finished = newestSeason !== null;
+    let weeks =
+      finished && !full
+        ? await loadFinishedSeason(supabase, saved?.get(season), GRADING_RULES)
+        : null;
+    if (!weeks) {
+      const rows = await loadProjections(supabase, season);
+      const gradeable = tagProjectionRows(rows, positions).length > 0;
+      weeks = { projected: rows, actuals: gradeable ? await loadActuals(supabase, season) : [] };
+      // With nothing to grade, the stats were not read, so there is no whole
+      // season to save.
+      if (finished && saved && gradeable) unsaved.push({ season, weeks });
+      if (gradeable && !finished) newestSeason = season;
+    }
+    for (const row of weeks.projected) projected.push(row);
+    for (const row of weeks.actuals) actuals.push(row);
+  }
+
+  // Ids are lowercase uuids, so text order is the database's id order.
+  projected.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const tagged = tagProjectionRows(projected, positions);
+  const projections: ProjectionRow[] = [];
+  for (const t of tagged) if (t.kind === "offense") projections.push(t.row);
+  for (const t of tagged) if (t.kind === "defender") projections.push(t.row);
+  return { projections, actuals, newestSeason, unsaved };
+}
+
+/** Every season with a regular season projection, newest first. */
+async function listProjectionSeasons(supabase: ServiceClient): Promise<number[]> {
+  const out: number[] = [];
+  for (;;) {
+    const before = out.at(-1);
+    const next = await withRetry(
+      async () => {
+        let q = supabase
+          .from("player_weekly_projections")
+          .select("season")
+          .eq("season_type", "regular")
+          .not("player_id", "is", null);
+        if (before !== undefined) q = q.lt("season", before);
+        const { data, error } = await q.order("season", { ascending: false }).limit(1);
+        if (error) throw new Error(`accuracy season list failed: ${error.message}`);
+        return data?.[0] ?? null;
+      },
+      { label: "accuracy season list" },
+    );
+    if (!next) return out;
+    out.push(Number(next.season));
+  }
+}
+
+/** Each source of one season with the first and last week it covers. */
+async function listSeasonSources(
+  supabase: ServiceClient,
+  season: number,
+): Promise<Array<{ source: string; from: number; to: number }>> {
+  const edge = (column: "source" | "week", source: string | null, ascending: boolean, after = "") =>
+    withRetry(
+      async () => {
+        let q = supabase
+          .from("player_weekly_projections")
+          .select("source, week")
+          .eq("season", season)
+          .eq("season_type", "regular")
+          .not("player_id", "is", null);
+        q = source === null ? q.gt("source", after) : q.eq("source", source);
+        const { data, error } = await q.order(column, { ascending }).limit(1);
+        if (error) throw new Error(`accuracy source list failed: ${error.message}`);
+        return data?.[0] ?? null;
+      },
+      { label: `accuracy sources ${season}` },
+    );
+
+  const out: Array<{ source: string; from: number; to: number }> = [];
+  for (let after = ""; ; ) {
+    const next = await edge("source", null, true, after);
+    if (!next) return out;
+    const { source } = next;
+    const [first, last] = [await edge("week", source, true), await edge("week", source, false)];
+    out.push({ source, from: Number(first?.week), to: Number(last?.week) });
+    after = source;
+  }
+}
+
+/**
+ * One season of every source's projections, one source and week at a time. That
+ * follows the table's unique key (source, season_type, season, week,
+ * sleeper_player_id), so a page visits only rows it returns. Walking a season
+ * by row id would pass over every other season to find them.
+ */
+async function loadProjections(supabase: ServiceClient, season: number): Promise<ProjectedWeek[]> {
+  const parts = (await listSeasonSources(supabase, season)).flatMap(({ source, from, to }) =>
+    Array.from({ length: to - from + 1 }, (_, i) => ({ source, week: from + i })),
+  );
+  const pages = await mapWithConcurrency(parts, WEEK_READS, async ({ source, week }) => {
+    const out: ProjectedWeek[] = [];
+    for (let after: string | null = null; ; ) {
+      const cursor: string | null = after;
       const data = await withRetry(
         async () => {
           let q = supabase
             .from("player_weekly_projections")
             .select(
-              "id, player_id, season, week, source, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, stat_line, availability, players(position)",
+              "id, player_id, sleeper_player_id, season, week, source, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, stat_line, availability",
             )
+            .eq("source", source)
             .eq("season_type", "regular")
+            .eq("season", season)
+            .eq("week", week)
             .not("player_id", "is", null)
-            // Ordered, because Postgres promises nothing about row order without one
-            // and .range() pages over whatever order it happens to give. On a table
-            // the projection sync rewrites daily that handed back 8,771 rows twice
-            // across forty pages and skipped as many, which graded some players on
-            // the same week two or three times and others on no week at all.
-            .order("id", { ascending: true })
-            .gt("id", lastId || lower);
-          if (upper) q = q.lte("id", upper);
+            // Unique within one source's week, so no page repeats or skips a row.
+            .order("sleeper_player_id", { ascending: true });
+          if (cursor !== null) q = q.gt("sleeper_player_id", cursor);
           const { data: page, error } = await q.limit(SCAN_PAGE);
-          // Thrown INSIDE the retry, so a statement timeout is retried. The
-          // client returns errors rather than throwing them, and the old code
-          // checked the error only after withRetry had returned, so a timeout
-          // was never retried once.
+          // Thrown INSIDE the retry, so a statement timeout is retried.
           if (error) throw new Error(`accuracy projection load failed: ${error.message}`);
           return page ?? [];
         },
-        { label: `accuracy projections after ${lastId || lower}` },
+        { label: `accuracy projections ${source} ${season} week ${week}` },
       );
-      if (data.length === 0) break;
-      lastId = data[data.length - 1].id;
-      out.push(
-        ...tagProjectionRows(
-          data as unknown as Parameters<typeof tagProjectionRows>[0],
-        ),
-      );
-      if (data.length < SCAN_PAGE) break;
+      out.push(...readProjectionRows(data));
+      if (data.length < SCAN_PAGE) return out;
+      after = data[data.length - 1].sleeper_player_id;
     }
-    return out;
-  };
-
-  // Offense first, defenders second: the order the two reads produced, each in
-  // ascending id order across the ranges.
-  const tagged = await readByIdRanges(scanRange);
-  const out: ProjectionRow[] = [];
-  for (const t of tagged) if (t.kind === "offense") out.push(t.row);
-  for (const t of tagged) if (t.kind === "defender") out.push(t.row);
-  return out;
+  });
+  return pages.flat();
 }
 
 /**
@@ -1097,12 +1208,12 @@ async function loadProjections(supabase: ServiceClient): Promise<ProjectionRow[]
 export const ACTUAL_SELECT =
   "id, player_id, season, week, gp, pts_ppr, pts_half_ppr, pts_std, idp_tkl, idp_tkl_solo, idp_tkl_ast, idp_tkl_loss, idp_sack, idp_sack_yd, idp_qb_hit, idp_int, idp_int_ret_yd, idp_pass_def, idp_pass_def_3p, idp_ff, idp_fum_rec, idp_fum_ret_yd, idp_def_td, idp_safe, idp_blk_kick";
 
-async function loadActuals(
-  supabase: ServiceClient,
-  seasons: number[],
-  opts: { defendersOnly?: boolean } = {},
-): Promise<ActualRow[]> {
-  if (seasons.length === 0) return [];
+/**
+ * Every stat row of the season. A read of defenders alone was tried for the
+ * seasons only defenders are graded in, and reverted: a special teams week with
+ * no defensive snap stopped counting as a game played.
+ */
+async function loadActuals(supabase: ServiceClient, season: number): Promise<ActualRow[]> {
   return readByIdRanges(async (lower, upper) => {
     const out: ActualRow[] = [];
     for (let lastId = ""; ; ) {
@@ -1112,9 +1223,7 @@ async function loadActuals(
             .from("player_stats")
             .select(ACTUAL_SELECT)
             .eq("season_type", "regular")
-            .in("season", seasons);
-          // Defender weeks only: served by the partial index on def_snp.
-          if (opts.defendersOnly) q = q.not("def_snp", "is", null);
+            .eq("season", season);
           if (upper) q = q.lte("id", upper);
           const { data: page, error } = await q
             .order("id", { ascending: true })
