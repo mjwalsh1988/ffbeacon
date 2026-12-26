@@ -345,7 +345,12 @@ export default function PrivacyPage() {
               identifier. Where you are not, we count it against a{" "}
               <strong className="text-ink">salted one-way hash</strong> of your IP
               address. We store the hash, not the address, and the hash cannot be
-              reversed back to an IP.
+              reversed back to an IP. The live draft tool, On The Clock, needs an
+              account but counts its limits against the hash of your IP address.
+            </p>
+            <p className="mt-2">
+              Our sign-in provider, Supabase, keeps the IP address of each active
+              session, and your account page shows it to you.
             </p>
             <p className="mt-2">
               When a page on our site hits an error in your browser, we save the error message

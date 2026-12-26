@@ -6,6 +6,7 @@
  * expected value is written out by hand.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createHash } from "node:crypto";
 
 const { events, rpcMock, loadSettingsMock, fetchMock, loadSavedMock, ensureIdMock, formatState } =
   vi.hoisted(() => ({
@@ -103,6 +104,10 @@ function settings(enabled: boolean, maxActiveLeagues: number) {
 }
 
 const HEADERS = { "x-requested-with": "ff-beacon", "x-real-ip": "203.0.113.7" };
+
+/** The limit key: SHA-256 of purpose, salt and address, never the address. */
+const IP_KEY = createHash("sha256").update("on-the-clock:card-test-salt:203.0.113.7").digest("hex");
+vi.stubEnv("LEAGUE_SYNC_IP_SALT", "card-test-salt");
 
 async function call(qs = "?username=Mike&season=2026", headers: Record<string, string> = HEADERS) {
   const res = await GET(new Request(`http://test/api/on-the-clock/leagues${qs}`, { headers }));
@@ -441,11 +446,11 @@ describe("refusals and failures", () => {
     expect(rpcMock.mock.calls).toStrictEqual([
       [
         "try_claim_on_the_clock_ip_budget",
-        { p_ip_key: "203.0.113.7", p_max_requests: 40, p_window_seconds: 60 },
+        { p_ip_key: IP_KEY, p_max_requests: 40, p_window_seconds: 60 },
       ],
       [
         "try_claim_on_the_clock_lookup",
-        { p_ip: "203.0.113.7", p_username: "mike", p_window_seconds: 10 },
+        { p_ip: IP_KEY, p_username: "mike", p_window_seconds: 10 },
       ],
     ]);
   });

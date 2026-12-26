@@ -17,7 +17,7 @@ import {
   isValidSeason,
   normalizeUsername,
 } from "@/lib/on-the-clock/validation";
-import { getTrustedClientIp } from "@/lib/client-ip";
+import { onTheClockIpKey } from "@/lib/on-the-clock/ip-key";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { ffbeaconFormatCandidates } from "@/lib/on-the-clock/format-detect";
 import { buildLeagueCard, stageOf } from "@/lib/on-the-clock/league-card";
@@ -154,10 +154,10 @@ export async function GET(req: Request) {
   // fan-out, then the per-(ip, username) cooldown. normalizeUsername already
   // re-validates, so the non-null assertion is safe after isValidUsername.
   const normalized = normalizeUsername(usernameRaw)!;
-  const ip = getTrustedClientIp(req);
   let allowed: boolean;
   try {
     // Fail closed: if a guard cannot be evaluated, do not fan out to Sleeper.
+    const ip = onTheClockIpKey(req);
     allowed =
       (await claimIpBudget(admin, ip)) &&
       (await claimLookup(admin, {

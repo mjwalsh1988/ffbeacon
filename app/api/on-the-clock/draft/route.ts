@@ -5,7 +5,7 @@ import { readDraftCache } from "@/lib/on-the-clock/cache";
 import { performDraftSync } from "@/lib/on-the-clock/sleeper-sync";
 import { isValidDraftId } from "@/lib/on-the-clock/validation";
 import { syncWindows } from "@/lib/on-the-clock/sync-windows";
-import { getTrustedClientIp } from "@/lib/client-ip";
+import { onTheClockIpKey } from "@/lib/on-the-clock/ip-key";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
@@ -74,6 +74,17 @@ export async function GET(req: Request) {
   // warm-and-fresh path, and as the fallback shape if the sync attempt yields none.
   const existing = await readDraftCache(admin, draftId);
 
+  // The limit key is a hash and needs its salt. Without it nothing can be
+  // counted, so nothing is synced. 502, because the client reads 503 as
+  // switched off.
+  let ipKey: string;
+  try {
+    ipKey = onTheClockIpKey(req);
+  } catch (err) {
+    console.error("[on-the-clock/draft] rate-limit key failed", err);
+    return json({ error: "Try again in a moment." }, 502);
+  }
+
   // Auto-resync through the durable lock. When the cooldown has elapsed (or the
   // cache is cold) this fetches Sleeper and refreshes the cache; when the draft was
   // synced within the cooldown window the claim is denied inside the RPC and the
@@ -84,7 +95,7 @@ export async function GET(req: Request) {
     season: existing?.draft.season,
     cooldownSeconds: settings.sync.cooldownSeconds,
     lockSeconds: settings.sync.lockSeconds,
-    ipKey: getTrustedClientIp(req),
+    ipKey,
   });
 
   const cache = outcome.cache ?? existing;

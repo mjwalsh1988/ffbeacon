@@ -5,7 +5,7 @@ import { claimLookup, claimIpBudget } from "@/lib/on-the-clock/cache";
 import { getOrCreateDraftSnapshot } from "@/lib/on-the-clock/draft-snapshot";
 import { changedInjuryIds, loadInjuryBySleeperId } from "@/lib/on-the-clock/injury-since-draft";
 import { isValidDraftId } from "@/lib/on-the-clock/validation";
-import { getTrustedClientIp } from "@/lib/client-ip";
+import { onTheClockIpKey } from "@/lib/on-the-clock/ip-key";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
@@ -94,9 +94,9 @@ export async function GET(req: Request) {
   if (!existingRow) {
     // Only the CREATE path fans out to Sleeper, so the guards live here. Per-IP budget
     // (FFB-SEC-002) first, then the per-(ip, draft) cooldown. Fail closed.
-    const ip = getTrustedClientIp(req);
     let allowed: boolean;
     try {
+      const ip = onTheClockIpKey(req);
       allowed =
         (await claimIpBudget(admin, ip)) &&
         (await claimLookup(admin, {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { createAdminClient } from "@/lib/supabase/server";
-import { getTrustedClientIp } from "@/lib/client-ip";
+import { onTheClockIpKey } from "@/lib/on-the-clock/ip-key";
 import { claimPulseBudget, PULSE_BUDGET_WINDOW_SECONDS } from "@/lib/on-the-clock/cache";
 import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import {
@@ -108,7 +108,7 @@ export async function POST(req: Request) {
   // Fails CLOSED: a throttle that cannot answer must not open the door.
   let withinBudget: boolean;
   try {
-    withinBudget = await claimPulseBudget(admin, getTrustedClientIp(req));
+    withinBudget = await claimPulseBudget(admin, onTheClockIpKey(req));
   } catch (err) {
     console.error("[on-the-clock/pulse] rate-limit guard failed", err);
     withinBudget = false;

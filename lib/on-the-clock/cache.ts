@@ -90,7 +90,10 @@ export async function releaseSync(admin: Client, draftId: string): Promise<void>
   if (error) throw new Error(`release_on_the_clock_sync failed: ${error.message}`);
 }
 
-/** Durable per-(ip, username) throttle for the leagues lookup route. */
+/**
+ * Durable per-(ip, username) throttle for the leagues lookup route. Every `ip`
+ * and `ipKey` in these wrappers is the hash from ./ip-key, never an address.
+ */
 export async function claimLookup(
   admin: Client,
   params: { ip: string; username: string; windowSeconds: number },

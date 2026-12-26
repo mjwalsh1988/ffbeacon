@@ -6,7 +6,7 @@ import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { claimLookup, claimIpBudget } from "@/lib/on-the-clock/cache";
 import { isValidLeagueId } from "@/lib/on-the-clock/validation";
 import { shapeLeagueTrades } from "@/lib/on-the-clock/transactions-shape";
-import { getTrustedClientIp } from "@/lib/client-ip";
+import { onTheClockIpKey } from "@/lib/on-the-clock/ip-key";
 import { liveWeekFromKickoffs, loadLastKickoffByWeek } from "@/lib/nfl-week";
 import { transactionWalkArgs } from "@/lib/on-the-clock/transaction-walk";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
@@ -102,9 +102,9 @@ export async function GET(req: Request) {
   // transaction feed). First the identifier-independent per-IP budget (FFB-SEC-002),
   // then the per-(ip, league) cooldown. Short-circuits so a globally throttled caller
   // never consumes the per-league slot. Fail closed if either cannot evaluate.
-  const ip = getTrustedClientIp(req);
   let allowed: boolean;
   try {
+    const ip = onTheClockIpKey(req);
     allowed =
       (await claimIpBudget(admin, ip)) &&
       (await claimLookup(admin, {

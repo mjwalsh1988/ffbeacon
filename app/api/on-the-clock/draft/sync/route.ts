@@ -8,7 +8,7 @@ import {
   claimSyncRequestBudget,
   SYNC_REQUEST_BUDGET_WINDOW_SECONDS,
 } from "@/lib/on-the-clock/cache";
-import { getTrustedClientIp } from "@/lib/client-ip";
+import { onTheClockIpKey } from "@/lib/on-the-clock/ip-key";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
@@ -117,11 +117,13 @@ export async function POST(req: Request) {
   //
   // Set far above real use: a dozen viewers on a dozen drafts behind one office
   // or carrier address produce a couple of hundred a minute at most.
-  const ip = getTrustedClientIp(req);
+  let ipKey = "";
   let withinRequestBudget: boolean;
   try {
-    withinRequestBudget = await claimSyncRequestBudget(admin, ip);
-  } catch {
+    ipKey = onTheClockIpKey(req);
+    withinRequestBudget = await claimSyncRequestBudget(admin, ipKey);
+  } catch (err) {
+    console.error("[on-the-clock/draft/sync] rate-limit guard failed", err);
     withinRequestBudget = false; // fail closed
   }
   if (!withinRequestBudget) {
@@ -167,7 +169,7 @@ export async function POST(req: Request) {
       // longer one; a press spends the short one.
       cooldownSeconds: trigger === "auto" ? autoRefreshSeconds : cooldownSeconds,
       lockSeconds,
-      ipKey: ip,
+      ipKey,
       knownLastSyncedAt,
     });
     // Identifier-independent per-IP Sleeper fan-out budget exhausted (FFB-SEC-002).
