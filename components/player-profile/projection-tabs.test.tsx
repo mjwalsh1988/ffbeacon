@@ -18,7 +18,10 @@ const row = (week: number) => ({
   played: false,
 });
 
-const state = vi.hoisted(() => ({ clock: { season: 2026, currentWeek: 16, gradedSeason: 2026 } }));
+const state = vi.hoisted(() => ({
+  clock: { season: 2026, currentWeek: 16, gradedSeason: 2026 },
+  weekly: [] as object[],
+}));
 
 vi.mock("@/lib/player-profile-cache", () => ({
   loadWeeklyProjectionsCached: async () => ({
@@ -28,7 +31,7 @@ vi.mock("@/lib/player-profile-cache", () => ({
   }),
   resolveProfileProjectionSourceCached: async () => "sleeper",
   loadPositionalFinishesCached: async () => [],
-  loadWeeklyStatsCached: async () => [],
+  loadWeeklyStatsCached: async () => state.weekly,
   loadProjectionsMapCached: async () => new Map(),
   loadValueSeriesCached: async () => ({ points: [], windowed: false }),
   loadTrendsCached: async () => null,
@@ -115,6 +118,7 @@ const sidebarSummary = async () =>
 
 beforeEach(() => {
   state.clock = { season: 2026, currentWeek: 16, gradedSeason: 2026 };
+  state.weekly = [];
   vi.useFakeTimers({ toFake: ["Date"] });
   // Friday: week 15 is over, and so is Thursday's week 16 game.
   vi.setSystemTime(new Date("2026-12-25T18:00:00Z"));
@@ -145,5 +149,26 @@ describe("profile tabs and finished weeks", () => {
     state.clock = { season: 2027, currentWeek: 1, gradedSeason: 2026 };
     expect(await statsCard()).toBeNull();
     expect((await sidebarSummary()).upcomingWeeks).toBe(0);
+  });
+});
+
+/** Every named header in the tree, as [visible text, full name]. */
+function namedHeaders(node: ReactNode): [unknown, unknown][] {
+  if (Array.isArray(node)) return node.flatMap(namedHeaders);
+  if (!isValidElement(node)) return [];
+  const props = node.props as Props;
+  if (node.type === "th" && props["aria-label"]) return [[props.children, props["aria-label"]]];
+  return namedHeaders(props.children as ReactNode);
+}
+
+describe("career table headers", () => {
+  it("names the games and points per game columns", async () => {
+    state.weekly = [{ season: 2025, week: 1, gp: 1 }];
+    const headers = namedHeaders(
+      await StatsTab({ player, scoringKey: "pts_ppr", scoringLabel: "PPR" }),
+    );
+    expect(headers).toContainEqual(["G", "Games played"]);
+    expect(headers).toContainEqual(["PPR/G", "PPR points per game"]);
+    expect(headers).toContainEqual(["Car", "Carries"]);
   });
 });

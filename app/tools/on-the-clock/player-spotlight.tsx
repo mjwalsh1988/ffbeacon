@@ -46,13 +46,13 @@ type Variant = "best" | "need" | "aligned";
 
 const VARIANT: Record<Variant, { label: string; sub: string; icon: LucideIcon; accent: string }> = {
   best: {
-    label: "Pure Value",
+    label: "Best Available",
     sub: "Highest value left on the board",
     icon: TrendingUp,
     accent: "text-violet-ink",
   },
   need: {
-    label: "Roster Need",
+    label: "Team Need",
     sub: "Best fit for your roster",
     icon: Target,
     accent: "text-accent",

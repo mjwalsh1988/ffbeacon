@@ -144,16 +144,10 @@ export function PulseRankingsTable({
       <div className="overflow-x-auto ss-scroll">
         <table className="ss-table w-full text-base">
           <caption className="sr-only">
-            Power Pulse rankings, ordered by Power Pulse score. Columns: rank,
-            team, Power Pulse score, outlook (competing, mid-table, or
-            rebuilding), {emphasis.winsFirst ? "leverage" : "value"} rank with
-            the difference between the two rankings,{" "}
-            {chopped
-              ? "weeks expected to last, chance of being chopped this week, chance of being the last team standing,"
-              : regular
-                ? "projected record, title odds, playoff odds,"
-                : "record, result, seed,"}{" "}
-            and lineup efficiency. Activate a team to open its full breakdown.
+            Power Pulse rankings, ordered by score. Use the button at the end of a
+            row for the full breakdown. On a phone, use the team name. Up or down
+            shows how far the {emphasis.winsFirst ? "leverage" : "value"} rank
+            differs from the Power Pulse rank.
           </caption>
           <thead>
             <tr>

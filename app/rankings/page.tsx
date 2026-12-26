@@ -132,7 +132,7 @@ export default async function RankingsPage({
             list, which is the working control. */}
         <div className="mt-8 max-w-[70ch]">
           <p className="text-[17px] leading-relaxed text-ink">
-            Pick your league&apos;s format to see every player ranked for its scoring, with the seven-day move beside each one. Every format has its own board, rebuilt nightly.
+            Pick your league&apos;s format to see every player ranked for its scoring, with 30-day movement beside each one. Every format has its own board, rebuilt nightly.
           </p>
           <div className="mt-4">
             <Link href="/tools/custom-rankings" className="ss-btn ss-btn-outline">

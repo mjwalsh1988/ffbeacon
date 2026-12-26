@@ -159,27 +159,32 @@ export function GameLogTable({
         <table className="ss-table min-w-[760px] text-sm">
           <thead className="text-left text-ink-subtle">
             <tr>
-              <th scope="col" className="font-semibold">
+              <th scope="col" aria-label="Week" className="font-semibold">
                 Wk
               </th>
-              <th scope="col" className="font-semibold">
+              <th scope="col" aria-label="Opponent" className="font-semibold">
                 Opp
               </th>
               {cols.map((c) => (
-                <th key={c.label} scope="col" className="text-right font-semibold">
+                <th
+                  key={c.label}
+                  scope="col"
+                  aria-label={c.name}
+                  className="text-right font-semibold"
+                >
                   {c.label}
                 </th>
               ))}
-              <th scope="col" className="text-right font-semibold">
+              <th scope="col" aria-label="Share of team snaps" className="text-right font-semibold">
                 Snap%
               </th>
               <th scope="col" className="text-right font-semibold">
                 {scoringLabel}
               </th>
-              <th scope="col" className="text-right font-semibold">
+              <th scope="col" aria-label="Projected points" className="text-right font-semibold">
                 Proj
               </th>
-              <th scope="col" className="text-right font-semibold">
+              <th scope="col" aria-label="Points above or below projection" className="text-right font-semibold">
                 +/-
               </th>
             </tr>

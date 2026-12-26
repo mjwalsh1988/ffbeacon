@@ -339,18 +339,23 @@ export async function StatsTab({
                       <th scope="col" className="px-4 py-3.5 font-semibold">
                         Season
                       </th>
-                      <th scope="col" className="px-4 py-3.5 text-right font-semibold">
+                      <th scope="col" aria-label="Games played" className="px-4 py-3.5 text-right font-semibold">
                         G
                       </th>
                       {cols.map((c) => (
-                        <th key={c.label} scope="col" className="px-4 py-3.5 text-right font-semibold">
+                        <th
+                          key={c.label}
+                          scope="col"
+                          aria-label={c.name}
+                          className="px-4 py-3.5 text-right font-semibold"
+                        >
                           {c.label}
                         </th>
                       ))}
                       <th scope="col" className="px-4 py-3.5 text-right font-semibold">
                         PPR
                       </th>
-                      <th scope="col" className="px-4 py-3.5 text-right font-semibold">
+                      <th scope="col" aria-label="PPR points per game" className="px-4 py-3.5 text-right font-semibold">
                         PPR/G
                       </th>
                     </tr>

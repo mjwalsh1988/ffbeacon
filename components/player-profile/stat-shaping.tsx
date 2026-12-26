@@ -174,6 +174,9 @@ export type StatCol = {
   deltas?: StatMetric[];
 };
 
+/** A column whose short visible label also has a full header name. */
+export type NamedStatCol = StatCol & { name: string };
+
 function num(v: number | null | undefined): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
@@ -238,42 +241,42 @@ function fmt(v: number): string {
 
 /** Position-specific stat columns, matching the prior profile layout. Each
  *  column carries the comparable stat(s) behind its projection differential. */
-export function statColumns(position: string): StatCol[] {
+export function statColumns(position: string): NamedStatCol[] {
   const p = (position || "").toUpperCase();
   if (p === "QB")
     return [
       {
-        label: "Cmp/Att",
+        label: "Cmp/Att", name: "Completions and attempts",
         get: (s) => `${fmt(s.pass_cmp)}/${fmt(s.pass_att)}`,
         deltas: [metric("pass_cmp"), metric("pass_att")],
       },
-      { label: "Pass Yd", get: (s) => fmt(s.pass_yd), deltas: [metric("pass_yd")] },
-      { label: "Pass TD", get: (s) => fmt(s.pass_td), deltas: [metric("pass_td")] },
-      { label: "INT", get: (s) => fmt(s.pass_int), deltas: [metric("pass_int")] },
-      { label: "Rush Yd", get: (s) => fmt(s.rush_yd), deltas: [metric("rush_yd")] },
-      { label: "Rush TD", get: (s) => fmt(s.rush_td), deltas: [metric("rush_td")] },
+      { label: "Pass Yd", name: "Passing yards", get: (s) => fmt(s.pass_yd), deltas: [metric("pass_yd")] },
+      { label: "Pass TD", name: "Passing touchdowns", get: (s) => fmt(s.pass_td), deltas: [metric("pass_td")] },
+      { label: "INT", name: "Interceptions thrown", get: (s) => fmt(s.pass_int), deltas: [metric("pass_int")] },
+      { label: "Rush Yd", name: "Rushing yards", get: (s) => fmt(s.rush_yd), deltas: [metric("rush_yd")] },
+      { label: "Rush TD", name: "Rushing touchdowns", get: (s) => fmt(s.rush_td), deltas: [metric("rush_td")] },
     ];
   if (p === "RB")
     return [
-      { label: "Car", get: (s) => fmt(s.rush_att), deltas: [metric("rush_att")] },
-      { label: "Rush Yd", get: (s) => fmt(s.rush_yd), deltas: [metric("rush_yd")] },
-      { label: "Rush TD", get: (s) => fmt(s.rush_td), deltas: [metric("rush_td")] },
-      { label: "Rec", get: (s) => fmt(s.rec), deltas: [metric("rec")] },
-      { label: "Rec Yd", get: (s) => fmt(s.rec_yd), deltas: [metric("rec_yd")] },
-      { label: "Rec TD", get: (s) => fmt(s.rec_td), deltas: [metric("rec_td")] },
+      { label: "Car", name: "Carries", get: (s) => fmt(s.rush_att), deltas: [metric("rush_att")] },
+      { label: "Rush Yd", name: "Rushing yards", get: (s) => fmt(s.rush_yd), deltas: [metric("rush_yd")] },
+      { label: "Rush TD", name: "Rushing touchdowns", get: (s) => fmt(s.rush_td), deltas: [metric("rush_td")] },
+      { label: "Rec", name: "Receptions", get: (s) => fmt(s.rec), deltas: [metric("rec")] },
+      { label: "Rec Yd", name: "Receiving yards", get: (s) => fmt(s.rec_yd), deltas: [metric("rec_yd")] },
+      { label: "Rec TD", name: "Receiving touchdowns", get: (s) => fmt(s.rec_td), deltas: [metric("rec_td")] },
     ];
   if (p === "WR" || p === "TE")
     return [
-      { label: "Tgt", get: (s) => fmt(s.rec_tgt), deltas: [metric("rec_tgt")] },
-      { label: "Rec", get: (s) => fmt(s.rec), deltas: [metric("rec")] },
-      { label: "Rec Yd", get: (s) => fmt(s.rec_yd), deltas: [metric("rec_yd")] },
-      { label: "Rec TD", get: (s) => fmt(s.rec_td), deltas: [metric("rec_td")] },
-      { label: "Rush Yd", get: (s) => fmt(s.rush_yd), deltas: [metric("rush_yd")] },
+      { label: "Tgt", name: "Targets", get: (s) => fmt(s.rec_tgt), deltas: [metric("rec_tgt")] },
+      { label: "Rec", name: "Receptions", get: (s) => fmt(s.rec), deltas: [metric("rec")] },
+      { label: "Rec Yd", name: "Receiving yards", get: (s) => fmt(s.rec_yd), deltas: [metric("rec_yd")] },
+      { label: "Rec TD", name: "Receiving touchdowns", get: (s) => fmt(s.rec_td), deltas: [metric("rec_td")] },
+      { label: "Rush Yd", name: "Rushing yards", get: (s) => fmt(s.rush_yd), deltas: [metric("rush_yd")] },
     ];
   return [
-    { label: "Rush Yd", get: (s) => fmt(s.rush_yd), deltas: [metric("rush_yd")] },
-    { label: "Rec", get: (s) => fmt(s.rec), deltas: [metric("rec")] },
-    { label: "Rec Yd", get: (s) => fmt(s.rec_yd), deltas: [metric("rec_yd")] },
+    { label: "Rush Yd", name: "Rushing yards", get: (s) => fmt(s.rush_yd), deltas: [metric("rush_yd")] },
+    { label: "Rec", name: "Receptions", get: (s) => fmt(s.rec), deltas: [metric("rec")] },
+    { label: "Rec Yd", name: "Receiving yards", get: (s) => fmt(s.rec_yd), deltas: [metric("rec_yd")] },
   ];
 }
 

@@ -256,7 +256,9 @@ export const SAMPLE_MANAGER_REPORT: ManagerReport = {
     runnerUps: { all: 1, dynasty: 1, redraft: 0 },
     playoffRate: { all: 0.56, dynasty: 0.6, redraft: 0.5 },
     lastPlaceFinishes: { all: 1, dynasty: 0, redraft: 1 },
-    avgFinishPercentile: { all: 0.58, dynasty: 0.62, redraft: 0.53 },
+    // First and second place seasons only, as the real loader has it. Redraft
+    // has none. Audit 58 must restore whole-history figures.
+    avgFinishPercentile: { all: 0.97, dynasty: 0.97, redraft: null },
     pointsForRank: { all: 0.55, dynasty: 0.6, redraft: 0.5 },
     // Redraft side null on purpose: too few finished redraft league-seasons
     // for a points-against rank to mean anything yet.

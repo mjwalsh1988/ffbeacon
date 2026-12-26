@@ -9,9 +9,9 @@
  * Two labels are written to head off a misreading:
  *   - Average finish is a PERCENTILE of league size, not a raw rank, so 3rd in
  *     a 10-team league and 3rd in a 14-team league are told apart.
- *   - Points against is the OPPONENTS' scoring, so a high number is bad luck,
- *     not something the manager did. The label says so directly rather than
- *     trusting a reader to infer it from a rank sitting next to "points for".
+ *   - Points against is the OPPONENTS' scoring, flipped so 100% is the fewest
+ *     in the league. The label gives the scale and the sub line says the
+ *     manager does not control it.
  */
 
 import { SectionFrame } from "./section-frame";
@@ -87,20 +87,23 @@ export function ResultsSection({
           value={lastPlaceFinishes === null ? null : formatCount(lastPlaceFinishes)}
           emptyReason="Not enough settled seasons"
         />
+        {/* The loader only sets a finish for a champion or a runner-up, so the
+            sub line says so. Audit 58 derives real placements; drop it then. */}
         <ResultRow
-          label="Average finish, as a share of the league"
+          label="Average finish (100% is first place)"
           value={avgFinishPercentile === null ? null : formatPercent(avgFinishPercentile)}
-          emptyReason="Not enough settled seasons"
+          sub="Only counts seasons that ended in first or second place."
+          emptyReason="Not enough first or second place seasons"
         />
         <ResultRow
-          label="Points scored, ranked within their league"
+          label="Points scored (100% is most in the league)"
           value={pointsForRank === null ? null : formatPercent(pointsForRank)}
           emptyReason="Not enough settled seasons"
         />
         <ResultRow
-          label="Points scored against them, ranked within their league"
+          label="Points against (100% is fewest in the league)"
           value={pointsAgainstRank === null ? null : formatPercent(pointsAgainstRank)}
-          sub="Their opponents' scoring. Not something the manager controlled."
+          sub="Their opponents' scoring, which they do not control."
           emptyReason="Not enough settled seasons"
         />
       </dl>

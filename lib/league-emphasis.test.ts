@@ -55,3 +55,9 @@ describe("emphasisForDynastyFlag", () => {
     );
   });
 });
+
+describe("the redraft value hint", () => {
+  it("says the table is ordered by Power Pulse score", () => {
+    expect(emphasisForCategory("redraft").valueHint).toContain("ordered by Power Pulse score");
+  });
+});

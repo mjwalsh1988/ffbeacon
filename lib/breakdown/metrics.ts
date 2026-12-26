@@ -137,8 +137,8 @@ export const METRICS: Metric[] = [
   /* ---------------------------------------------------------------- */
   {
     key: "value",
-    label: "FF Beacon Value",
-    help: "Current market value on the trusted FF Beacon scale for this format.",
+    label: "Market value",
+    help: "What the market says he is worth in this format.",
     group: "Market",
     scored: true,
     guard: 0.02,

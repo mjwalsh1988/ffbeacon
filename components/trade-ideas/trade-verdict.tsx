@@ -76,7 +76,7 @@ const UNAVAILABLE = "Not available";
 const GAP_COPY = {
   lineup:
     "No weekly projections in this league, so lineup impact is unavailable.",
-  simulation: "No regular season games left, so the odds are unavailable.",
+  simulation: "We could not simulate the season.",
   picks: "This league has no published pick values.",
 } as const;
 
@@ -905,7 +905,8 @@ function TheirSide({
             accent="accent"
           />
         )}
-        {seasonOver ? null : gaps.simulation ? (
+        {/* A chopped league has no playoffs, so there are no odds to show. */}
+        {seasonOver || gaps.simulationCause === "chopped" ? null : gaps.simulation ? (
           <GapTile label="Their playoff odds" reason={GAP_COPY.simulation} />
         ) : (
           <div className="border-t border-line-soft py-3">

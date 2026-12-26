@@ -70,8 +70,7 @@ export function SignInGate({ votesUsed }: { votesUsed: number }) {
       </div>
 
       <p className="mt-4 text-sm text-ink-muted">
-        Nothing else on FF Beacon is behind a sign-in. The rankings, the tools and
-        the other game stay open.
+        Most of FF Beacon works without an account.
       </p>
     </div>
   );

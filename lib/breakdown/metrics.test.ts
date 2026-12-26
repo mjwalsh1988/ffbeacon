@@ -230,3 +230,10 @@ describe("scalar ordering matches share ordering", () => {
     }
   });
 });
+
+describe("the value row", () => {
+  it("is named Market value", () => {
+    const row = METRICS.find((m) => m.key === "value");
+    expect(row?.label).toBe("Market value");
+  });
+});

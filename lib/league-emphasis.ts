@@ -48,7 +48,7 @@ const WINS_FIRST: LeagueEmphasis = {
   winsFirst: true,
   valueLabel: "Trade leverage",
   valueHint:
-    "What these players are worth in a deal. In a redraft league that is a bargaining position rather than a standing, so the table is ordered by projected wins.",
+    "Teams are ordered by Power Pulse score. Leverage rank is what their players would bring in a trade.",
 };
 
 const VALUE_FIRST: LeagueEmphasis = {
