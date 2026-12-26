@@ -71,7 +71,7 @@ export default async function BeaconBriefModerationPage() {
     admin
       .from("beacon_brief_moderation")
       .select(
-        "id, created_at, type, raw_name, candidates, article_id, detail, articles(title, slug), news_ingestions(text, author_handle, external_url, media, quoted, retweeted)",
+        "id, created_at, type, raw_name, candidates, article_id, ingestion_id, detail, articles(title, slug), news_ingestions(text, author_handle, external_url, media, quoted, retweeted)",
       )
       .eq("status", "pending")
       .or("type.neq.failed_task,detail->>job_type.is.null,detail->>job_type.neq.relay_grounding")
@@ -95,6 +95,26 @@ export default async function BeaconBriefModerationPage() {
     for (const e of editionRows ?? []) editionIdByArticle.set(e.article_id, e.id);
   }
 
+  // A name is linked to its post's Relay, and a held Relay stays hidden after
+  // the choice, so each row says which case it is.
+  const matchIngestionIds = [
+    ...new Set(
+      (data ?? []).flatMap((m) =>
+        (m.type === "player_match" || m.type === "team_match") && m.ingestion_id ? [m.ingestion_id] : [],
+      ),
+    ),
+  ];
+  const relayStatusByIngestion = new Map<string, string>();
+  let relaysRead = true;
+  for (let i = 0; i < matchIngestionIds.length; i += 200) {
+    const { data: relayRows, error } = await admin
+      .from("relays")
+      .select("ingestion_id, status")
+      .in("ingestion_id", matchIngestionIds.slice(i, i + 200));
+    if (error) relaysRead = false;
+    for (const r of relayRows ?? []) relayStatusByIngestion.set(r.ingestion_id, r.status);
+  }
+
   const items: ModerationItem[] = (data ?? []).map((m) => {
     const art = (m as { articles?: { title?: string; slug?: string } | null })
       .articles;
@@ -115,10 +135,13 @@ export default async function BeaconBriefModerationPage() {
         id: m.id,
         created_at: m.created_at,
         rawName: m.raw_name ?? "(unknown)",
+        reason: (m.detail as { reason?: string } | null)?.reason ?? null,
         candidates,
         articleTitle,
         articleSlug,
         articleReady: Boolean(m.article_id),
+        relayStatus:
+          relayStatusByIngestion.get(m.ingestion_id ?? "") ?? (relaysRead ? null : "unknown"),
         post,
       };
     }

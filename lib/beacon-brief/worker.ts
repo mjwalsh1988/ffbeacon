@@ -1090,15 +1090,28 @@ async function postDiscordCard(
   // Pre-post sentinel: record the target webhook BEFORE sending so a crash between
   // the send and the id-write cannot cause a duplicate repost (guard 2 above). On a
   // clean send failure we clear it again so a legitimate retry can repost.
-  const { error: sentinelErr } = await admin
+  // Set only while it is empty, so of two jobs running at once one sends.
+  const { data: claimed, error: sentinelErr } = await admin
     .from("news_ingestions")
     .update({ discord_webhook_id: settings.webhookId })
-    .eq("id", ingestion.id);
+    .eq("id", ingestion.id)
+    .is("discord_webhook_id", null)
+    .is("discord_message_id", null)
+    .select("id");
   if (sentinelErr)
     return {
       ok: false,
       error: `failed to set pre-post sentinel: ${sentinelErr.message}`,
     };
+  if ((claimed ?? []).length === 0) {
+    await logBeaconBrief(admin, {
+      stage: "discord_post",
+      level: "warn",
+      ingestionId: ingestion.id,
+      message: "another job is already sending this card; not sending a second one",
+    });
+    return { ok: true };
+  }
 
   const res = await postWebhookMessage(url, message);
   await logBeaconBrief(admin, {

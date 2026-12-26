@@ -71,18 +71,39 @@ function weekLabel(week: number | null, season: string): string {
   return `${season} week ${week}`;
 }
 
+function FailureItem({ failure }: { failure: GroundingFailure }) {
+  if (failure.check === "lookup") {
+    return <li>The player names in this Relay could not be looked up. Try again in a few minutes.</li>;
+  }
+  return (
+    <li>
+      &quot;{failure.token}&quot; ({failure.check} check, in the {failure.where})
+    </li>
+  );
+}
+
+/** The failures that are words, not a lookup that did not answer. */
+function wordCount(failures: GroundingFailure[]): number {
+  return failures.filter((f) => f.check !== "lookup").length;
+}
+
+/** "Still hidden" and why, shared by the list and the announcement. */
+function hiddenReason(failures: GroundingFailure[]): string {
+  const words = wordCount(failures);
+  if (words === 0) return "the player names could not be looked up.";
+  return `${words} ${words === 1 ? "word is" : "words are"} not in the source post.`;
+}
+
 function FailureList({ failures }: { failures: GroundingFailure[] }) {
   if (failures.length === 0) return null;
   return (
     <div className="mt-2">
       <p className="text-sm font-medium text-ink">
-        Still hidden: {failures.length} {failures.length === 1 ? "token" : "tokens"} the source post does not contain.
+        Still hidden: {hiddenReason(failures)}
       </p>
       <ul role="list" className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">
         {failures.map((f, i) => (
-          <li key={i}>
-            &quot;{f.token}&quot; ({f.check} check, in the {f.where})
-          </li>
+          <FailureItem key={i} failure={f} />
         ))}
       </ul>
     </div>
@@ -238,7 +259,7 @@ function EditPanel({
             { ok: true },
             res.status === "published"
               ? "Saved. The Relay grounds against its source post and is published."
-              : `Saved, but it stays hidden: ${res.failures.length} ${res.failures.length === 1 ? "token is" : "tokens are"} not in the source post.`,
+              : `Saved, but it stays hidden: ${hiddenReason(res.failures)}`,
             res.failures,
           );
         });
@@ -311,16 +332,14 @@ function ReviewContext({ review }: { review: RelayReview }) {
     <div className="mt-3 space-y-2">
       <p className="text-sm font-medium text-ink">
         Held for review {formatEastern(review.heldAt)}.
-        {review.failures.length > 0
-          ? ` The grounding check could not find ${review.failures.length === 1 ? "this word" : "these words"} in the source post:`
+        {wordCount(review.failures) > 0
+          ? ` The grounding check could not find ${wordCount(review.failures) === 1 ? "this word" : "these words"} in the source post:`
           : ""}
       </p>
       {review.failures.length > 0 ? (
         <ul role="list" className="list-disc space-y-0.5 pl-5 text-sm text-ink">
           {review.failures.map((f, i) => (
-            <li key={i}>
-              &quot;{f.token}&quot; ({f.check} check, in the {f.where})
-            </li>
+            <FailureItem key={i} failure={f} />
           ))}
         </ul>
       ) : (
@@ -353,7 +372,7 @@ function RelayRow({
 }: {
   relay: RelayAdminRow;
   pending: boolean;
-  announce: (res: { ok: boolean; error?: string }, okMsg: string) => void;
+  announce: (res: { ok: boolean; error?: string; note?: string; warning?: string }, okMsg: string) => void;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [lastFailures, setLastFailures] = useState<GroundingFailure[]>([]);
@@ -600,10 +619,10 @@ export function RelaysManager({
   const [status, setStatus] = useState<Status>(null);
   const resultRef = useRef<HTMLParagraphElement>(null);
 
-  const announce = (res: { ok: boolean; error?: string; warning?: string }, okMsg: string) => {
+  const announce = (res: { ok: boolean; error?: string; note?: string; warning?: string }, okMsg: string) => {
     setStatus(
       res.ok
-        ? { msg: res.warning ? `${okMsg} ${res.warning}` : okMsg, error: Boolean(res.warning) }
+        ? { msg: [okMsg, res.note, res.warning].filter(Boolean).join(" "), error: Boolean(res.warning) }
         : { msg: `Failed: ${res.error ?? "unknown error"}`, error: true },
     );
     resultRef.current?.focus();

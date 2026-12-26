@@ -269,6 +269,12 @@ describe("searchFantasyPlayers, the IDP pool (plan R-15)", () => {
     expect(
       seasons?.filters.find((f) => f.op === "gte")?.args,
     ).toEqual(["games_20_snaps", 1]);
+    // A defender has a row a season and season type: a page edge needs all three.
+    expect(seasons?.filters.filter((f) => f.op === "order").map((f) => f.args[0])).toEqual([
+      "player_id",
+      "season",
+      "season_type",
+    ]);
   });
 });
 

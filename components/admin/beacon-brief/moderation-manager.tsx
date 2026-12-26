@@ -39,10 +39,14 @@ export interface MatchItem {
   id: string;
   created_at: string;
   rawName: string;
+  /** Why it needs review (PendingReason); null on rows from before it was recorded. */
+  reason: string | null;
   candidates: { id: string; label: string }[];
   articleTitle: string | null;
   articleSlug: string | null;
   articleReady: boolean;
+  /** The status of the post's Relay; null when it has none, "unknown" when that could not be read. */
+  relayStatus: string | null;
   post: IngestedPost | null;
 }
 
@@ -234,6 +238,23 @@ function DeletionRow({
   );
 }
 
+/** What the owner is told before the buttons that link somebody. */
+function matchReasonText(reason: string | null, kind: "player" | "team"): string {
+  if (reason === "not_in_post") {
+    return `The post does not name this ${kind}. The AI may have guessed. Read the post before you link anyone.`;
+  }
+  if (reason === "shared_name") {
+    return "The post gives only part of a name that other players share, and nothing in it says which one is meant. Read the post before you link anyone.";
+  }
+  if (reason === "lookup_failed") {
+    return `The database did not answer, so this name was not checked. The ${kind} may well exist. Read the post, then choose the correct ${kind} below, or dismiss it.`;
+  }
+  if (reason === "ambiguous") {
+    return `More than one ${kind} has this name, so nobody was linked. Choose the correct ${kind} below, or dismiss it.`;
+  }
+  return `This ${kind} name could not be confidently matched, so it was not auto-linked. Choose the correct ${kind} below to link it, or dismiss it.`;
+}
+
 function MatchResolver({
   item,
   teams,
@@ -247,6 +268,11 @@ function MatchResolver({
 }) {
   const isPlayer = item.type === "player_match";
   const kindLabel = isPlayer ? "player" : "team";
+  const describedBy = `${rowDescribedBy(item.id)} mod-${item.id}-reason`;
+
+  const isHidden = item.relayStatus === "hidden";
+  /** What is still to do after a choice, said with it. */
+  const nextStep = isHidden ? " The Relay is still hidden. Publish it from the Relays page." : "";
 
   // Player search state (only used for player_match).
   const [query, setQuery] = useState("");
@@ -272,10 +298,11 @@ function MatchResolver({
         Unmatched {kindLabel}:{" "}
         <span className="text-accent">{item.rawName}</span>
       </p>
-      <p className="mt-1 text-sm text-ink-muted">
-        This {kindLabel} name could not be confidently matched, so it was not
-        auto-linked. Choose the correct {kindLabel} below to link it to the
-        article, or dismiss it.
+      <p
+        id={`mod-${item.id}-reason`}
+        className={`mt-1 text-sm ${item.reason === "not_in_post" || item.reason === "shared_name" ? "text-signal-warning" : "text-ink-muted"}`}
+      >
+        {matchReasonText(item.reason, kindLabel)}
       </p>
       {item.articleTitle && (
         <p className="mt-1 text-xs text-ink-subtle">
@@ -294,10 +321,26 @@ function MatchResolver({
           </Link>
         </p>
       )}
-      {!item.articleReady && (
+      {isHidden && (
+        <p className="mt-1 text-sm text-ink-muted">
+          The Relay for this post is hidden. Linking a {kindLabel} does not publish it.{" "}
+          <Link
+            href="/admin/brief-desk/relays"
+            className="inline-flex min-h-[44px] items-center font-semibold text-accent underline"
+          >
+            Open the Relays review
+          </Link>
+        </p>
+      )}
+      {!item.articleReady && item.relayStatus === null && (
         <p className="mt-1 text-xs text-signal-warning">
-          The article is still being written. You can resolve this once it
-          exists (usually within a minute).
+          The Relay for this post is still being written. You can link a {kindLabel} once it exists
+          (usually within a minute).
+        </p>
+      )}
+      {!item.articleReady && item.relayStatus === "unknown" && (
+        <p className="mt-1 text-xs text-signal-warning">
+          The Relay for this post could not be read. Reload the page to see whether it is published.
         </p>
       )}
       <p className="mt-1 text-xs text-ink-subtle">
@@ -314,11 +357,11 @@ function MatchResolver({
               <li key={c.id}>
                 <button
                   type="button"
-                  aria-describedby={rowDescribedBy(item.id)}
+                  aria-describedby={describedBy}
                   disabled={pending}
                   className={btnClass}
                   onClick={() =>
-                    run(() => resolveMatch(item.id, c.id), `Linked ${c.label}.`)
+                    run(() => resolveMatch(item.id, c.id), `Linked ${c.label}.${nextStep}`)
                   }
                 >
                   Link {c.label}
@@ -341,7 +384,7 @@ function MatchResolver({
             />
             <button
               type="button"
-              aria-describedby={rowDescribedBy(item.id)}
+              aria-describedby={describedBy}
               disabled={searching}
               className={btnClass}
               onClick={doSearch}
@@ -363,13 +406,13 @@ function MatchResolver({
                 <li key={p.id}>
                   <button
                     type="button"
-                    aria-describedby={rowDescribedBy(item.id)}
+                    aria-describedby={describedBy}
                     disabled={pending}
                     className={btnClass}
                     onClick={() =>
                       run(
                         () => resolveMatch(item.id, p.id),
-                        `Linked ${p.full_name}.`,
+                        `Linked ${p.full_name}.${nextStep}`,
                       )
                     }
                   >
@@ -404,11 +447,11 @@ function MatchResolver({
           </label>
           <button
             type="button"
-            aria-describedby={rowDescribedBy(item.id)}
+            aria-describedby={describedBy}
             disabled={pending || !teamId}
             className={btnClass}
             onClick={() =>
-              run(() => resolveMatch(item.id, teamId), "Linked the team.")
+              run(() => resolveMatch(item.id, teamId), `Linked the team.${nextStep}`)
             }
           >
             Link selected team
@@ -419,11 +462,11 @@ function MatchResolver({
       <div className="mt-3">
         <button
           type="button"
-          aria-describedby={rowDescribedBy(item.id)}
+          aria-describedby={describedBy}
           disabled={pending}
           className={btnClass}
           onClick={() =>
-            run(() => dismissMatch(item.id), "Dismissed (no link).")
+            run(() => dismissMatch(item.id), `Dismissed (no link).${nextStep}`)
           }
         >
           Dismiss (no link)

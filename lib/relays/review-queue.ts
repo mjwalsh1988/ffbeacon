@@ -36,7 +36,7 @@ function parseFailures(detail: Json | null): GroundingFailure[] {
     if (!f || typeof f !== "object") continue;
     const { check, token, where } = f as Record<string, unknown>;
     if (
-      (check === "number" || check === "name" || check === "fact") &&
+      (check === "number" || check === "name" || check === "fact" || check === "lookup") &&
       typeof token === "string" &&
       (where === "headline" || where === "fact" || where === "timeline")
     ) {

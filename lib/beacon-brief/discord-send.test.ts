@@ -349,3 +349,76 @@ describe("settings that cannot be read", () => {
     expect((await loadBriefDeskSettings(fakeAdmin())).discordBriefsEnabled).toBe(false);
   });
 });
+
+describe("the first card of a held Relay the owner publishes", () => {
+  const HOUR = 3_600_000;
+  function held(post: Row = {}, hoursOld = 1) {
+    table("news_ingestions").push({ id: "i", text: "Post.", metadata: {}, ...post });
+    table("relays").push({
+      id: "r",
+      slug: "a-report",
+      ingestion_id: "i",
+      status: "hidden",
+      headline: "Post.",
+      facts: [],
+      timeline: null,
+      source_posted_at: new Date(Date.now() - hoursOld * HOUR).toISOString(),
+    });
+  }
+  const publish = () => setRelayStatus(fakeAdmin(), "r", "published", "Read", { force: true });
+  const jobs = () => table("beacon_brief_queue").filter((j) => j.job_type === "discord_post");
+
+  it("is queued once", async () => {
+    held();
+    expect(await publish()).toEqual({ ok: true, note: "Its Discord card is queued." });
+    await setRelayStatus(fakeAdmin(), "r", "hidden", "Wait");
+    expect((await publish()).note).toBe("Its Discord card is already queued.");
+    expect(jobs()).toMatchObject([{ payload: { ingestion_id: "i", relay_id: "r" } }]);
+  });
+
+  it.each([
+    ["it has a card", { discord_message_id: "m", discord_webhook_id: "w" }, 1, "note", "sent earlier"],
+    ["a send was never confirmed", { discord_webhook_id: "w" }, 1, "warning", "may have been sent"],
+    ["the post is old", {}, 25, "note", "more than 24 hours old"],
+  ] as const)("is not queued when %s", async (_why, post, hours, key, said) => {
+    held(post, hours);
+    expect((await publish())[key]).toContain(said);
+    expect(jobs()).toEqual([]);
+  });
+
+  it("is not queued while Discord is off, or when the post cannot be read", async () => {
+    held();
+    table("beacon_settings").push({ category: "beacon_brief", key: "bb_discord_enabled", value: false });
+    expect((await publish()).note).toContain("Discord posting is off");
+    table("relays")[0].status = "hidden";
+    state.fail = (name) => (name === "news_ingestions" ? "500" : null);
+    expect((await publish()).warning).toContain("could not check");
+    expect(jobs()).toEqual([]);
+  });
+});
+
+describe("two jobs for one card at the same moment", () => {
+  it("send it once: the second finds the post claimed", async () => {
+    workerTables();
+    table("news_ingestions").push({ id: "i", text: "post", media: [], metadata: {} });
+    table("beacon_brief_queue").push({
+      id: "j",
+      job_type: "discord_post",
+      payload: { ingestion_id: "i" },
+      status: "pending",
+      attempts: 0,
+    });
+    sweep();
+    const send = vi.fn(async () => new Response(JSON.stringify({ id: "m" }), { status: 200 }));
+    vi.stubGlobal("fetch", send);
+    // The other worker claims it after this one read the post and before it claims.
+    state.fail = (name, op) => {
+      if (name === "news_ingestions" && op === "update") table(name)[0].discord_webhook_id ??= "other";
+      return null;
+    };
+    await runWorker(fakeAdmin());
+    expect(send).not.toHaveBeenCalled();
+    expect(table("news_ingestions")[0].discord_webhook_id).toBe("other");
+    expect(table("beacon_brief_queue")[0].status).toBe("done");
+  });
+});

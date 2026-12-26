@@ -30,7 +30,15 @@ import { logBeaconBrief } from "@/lib/beacon-brief/ai";
 import { slugify } from "@/lib/beacon-brief/slug";
 import type { CategorizeResult, QueueJobPayload } from "@/lib/beacon-brief/types";
 import { normalizeRelayExtraction } from "./extract";
-import { checkRelayGrounding, type GroundingFailure } from "./grounding";
+import { playersInCard } from "./card-names";
+import {
+  checkRelayGrounding,
+  ungroundedNames,
+  type GroundingFailure,
+  type GroundingPost,
+  type GroundingRelay,
+  type GroundingResult,
+} from "./grounding";
 import {
   RELAY_HEADLINE_MIN,
   parseRelayFacts,
@@ -40,7 +48,7 @@ import {
   type RelayStatus,
 } from "./types";
 import { assignRelayWeek, type NflStateLike } from "./week";
-import { enqueueCardRefresh, republishAttachedRelay } from "./threads";
+import { enqueueCardRefresh, pendingDiscordPost, republishAttachedRelay } from "./threads";
 import { loadBeaconBriefSettings } from "@/lib/beacon-brief/settings";
 import { enqueueQueueJob } from "@/lib/beacon-brief/queue";
 
@@ -145,6 +153,93 @@ function slugSuffix(ingestionId: string): string {
   return createHash("sha1").update(ingestionId).digest("hex").slice(0, 6);
 }
 
+/** The address of a Relay that has no headline safe to build one from. */
+function placeholderSlug(ingestionId: string): string {
+  return `relay-${slugSuffix(ingestionId)}`;
+}
+
+/** The players and teams the model named, from a classify result, stored or fresh. */
+function modelNamesOf(ai: unknown): string[] {
+  if (!ai || typeof ai !== "object") return [];
+  const { players, teams } = ai as { players?: unknown; teams?: unknown };
+  return [players, teams].flatMap((list) =>
+    Array.isArray(list) ? list.filter((n): n is string => typeof n === "string") : [],
+  );
+}
+
+/** Said in place of a failing word when the names in a card could not be looked up. */
+const LOOKUP_FAILURE: GroundingFailure = {
+  check: "lookup",
+  token: "the player names in this Relay could not be looked up",
+  where: "fact",
+};
+
+/**
+ * The grounding check on a card, with the players the card itself names added
+ * to the names it looks for. `post` comes back with them, for the address and
+ * the tags. A lookup that fails fails the check: the Relay is held.
+ */
+async function groundCard(
+  admin: Admin,
+  post: GroundingPost,
+  relay: GroundingRelay,
+  joined: readonly string[] = [],
+): Promise<GroundingResult & { post: GroundingPost; lookedUp: boolean }> {
+  const prose = [...relay.facts.map((f) => f.label), relay.timeline ?? ""];
+  const inCard = await playersInCard(admin, post, { prose, joined });
+  const known = { ...post, modelNames: [...(post.modelNames ?? []), ...(inCard ?? [])] };
+  const { failures } = checkRelayGrounding(known, relay);
+  const all = inCard ? failures : [...failures, LOOKUP_FAILURE];
+  return { ok: all.length === 0, failures: all, post: known, lookedUp: inCard !== null };
+}
+
+/**
+ * The model writes the address and the tags as well, so neither may name a
+ * player or team the Relay could not. The address is the suggested one, else
+ * the headline, else empty for the placeholder; a tag that names one is dropped.
+ */
+function groundedAddressAndTags(
+  post: GroundingPost,
+  ai: CategorizeResult,
+  headline: string,
+  /** False when the players they name could not be looked up: neither is used. */
+  lookedUp: boolean,
+): { slugBase: string; tags: string[] } {
+  // A name the model put in the headline and not in its lists counts too.
+  const inHeadline = checkRelayGrounding(post, { headline, facts: [], timeline: null })
+    .failures.filter((f) => f.check === "name")
+    .map((f) => f.token);
+  // As one name, so "JalinHyatt" in a tag is caught as well as the two words.
+  const known = { ...post, modelNames: [...(post.modelNames ?? []), inHeadline.join(" ")] };
+  const isClean = (text: string) => lookedUp && ungroundedNames(known, text).length === 0;
+  const suggested = ai.suggested_slug ?? "";
+  return {
+    slugBase: suggested && isClean(suggested) ? suggested : inHeadline.length === 0 ? headline : "",
+    tags: (ai.tags ?? []).filter(isClean),
+  };
+}
+
+/**
+ * A new address for a held Relay going out for the first time. It was written
+ * under the placeholder because its headline named somebody the post did not;
+ * the owner has now settled the headline. Null when the address stays: nobody
+ * has seen a placeholder address, and any other may already be shared.
+ */
+async function slugOnFirstPublish(
+  admin: Admin,
+  relay: { slug: string; status: string; ingestion_id: string },
+  headline: string,
+): Promise<string | null> {
+  if (relay.status !== "hidden" || relay.slug !== placeholderSlug(relay.ingestion_id)) return null;
+  const { data: card, error } = await admin
+    .from("news_ingestions")
+    .select("discord_message_id")
+    .eq("id", relay.ingestion_id)
+    .maybeSingle();
+  if (error || card?.discord_message_id) return null;
+  return uniqueRelaySlug(admin, headline, relay.ingestion_id);
+}
+
 /**
  * A slug that is not already taken by another Relay.
  *
@@ -154,7 +249,7 @@ function slugSuffix(ingestionId: string): string {
  */
 async function uniqueRelaySlug(admin: Admin, base: string, ingestionId: string): Promise<string> {
   const suffix = slugSuffix(ingestionId);
-  const slug = slugify(base).slice(0, 72) || `relay-${suffix}`;
+  const slug = (base.trim() ? slugify(base).slice(0, 72) : "") || placeholderSlug(ingestionId);
   const { data: taken } = await admin.from("relays").select("id").eq("slug", slug).maybeSingle();
   if (!taken) return slug;
   return `${slug}-${suffix}`;
@@ -244,6 +339,9 @@ export interface RelayAssessment {
   status: RelayStatus;
   statusReason: string | null;
   failures: GroundingFailure[];
+  /** The address to build a slug from; empty when nothing safe names the Relay. */
+  slugBase: string;
+  tags: string[];
 }
 
 /**
@@ -256,34 +354,39 @@ export async function assessRelay(admin: Admin, input: WriteRelayInput): Promise
   const { ingestion, ai, refs } = input;
   const names = await loadReferenceNames(admin, refs.playerIds, refs.teamIds);
 
-  let extraction = normalizeRelayExtraction(ai.relay);
+  const post: GroundingPost = {
+    text: ingestion.text ?? "",
+    quotedText: quotedText(ingestion.quoted),
+    retweetedText: quotedText(ingestion.retweeted),
+    playerNames: names.playerNames,
+    teamNames: names.teamNames,
+    modelNames: modelNamesOf(ai),
+  };
+
+  const extracted = normalizeRelayExtraction(ai.relay);
   let status: RelayStatus = "published";
   let statusReason: string | null = null;
   let failures: GroundingFailure[] = [];
 
-  if (!extraction) {
-    extraction = fallbackExtraction(ai, ingestion.text);
-    if (!extraction) return null;
+  const extraction = extracted ?? fallbackExtraction(ai, ingestion.text);
+  if (!extraction) return null;
+  const grounding = await groundCard(admin, post, extraction, [ai.suggested_slug ?? "", ...(ai.tags ?? [])]);
+  if (!extracted) {
     status = "hidden";
     statusReason = "extraction";
-  } else {
-    const grounding = checkRelayGrounding(
-      {
-        text: ingestion.text ?? "",
-        quotedText: quotedText(ingestion.quoted),
-        retweetedText: quotedText(ingestion.retweeted),
-        playerNames: names.playerNames,
-        teamNames: names.teamNames,
-      },
-      extraction,
-    );
-    if (!grounding.ok) {
-      status = "hidden";
-      statusReason = "grounding";
-      failures = grounding.failures;
-    }
+  } else if (!grounding.ok) {
+    status = "hidden";
+    statusReason = "grounding";
+    failures = grounding.failures;
   }
-  return { names, extraction, status, statusReason, failures };
+  return {
+    names,
+    extraction,
+    status,
+    statusReason,
+    failures,
+    ...groundedAddressAndTags(grounding.post, ai, extraction.headline, grounding.lookedUp),
+  };
 }
 
 export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<WriteRelayResult> {
@@ -310,11 +413,11 @@ export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<
   if (!assessed) {
     throw new Error(`relay: no usable headline for ingestion ${ingestion.id}`);
   }
-  const { names, extraction, status, statusReason, failures } = assessed;
+  const { names, extraction, status, statusReason, failures, slugBase, tags } = assessed;
 
   const postedAt = sourcePostedAt(ingestion);
   const week = assignRelayWeek(input.nflState, postedAt);
-  const slug = await uniqueRelaySlug(admin, ai.suggested_slug || extraction.headline, ingestion.id);
+  const slug = await uniqueRelaySlug(admin, slugBase, ingestion.id);
 
   const cardHost =
     input.discord && status === "published" && input.discordCardHostIngestionId
@@ -330,7 +433,7 @@ export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<
     availability: extraction.availability,
     category_id: refs.categoryId,
     relevance_tier: ai.relevance_tier ?? 0,
-    tags: ai.tags ?? [],
+    tags,
     season: week.season,
     week: week.week,
     source_handle: ingestion.author_handle ?? "",
@@ -536,7 +639,13 @@ export async function updateRelayText(
   admin: Admin,
   relayId: string,
   edit: RelayTextEdit,
-  opts: { publishIfGrounded: boolean; discord?: boolean; resolvedBy?: string | null },
+  opts: {
+    publishIfGrounded: boolean;
+    discord?: boolean;
+    resolvedBy?: string | null;
+    /** The fresh classify result this text came from, when a native edit was re-read. */
+    ai?: CategorizeResult;
+  },
 ): Promise<{ ok: boolean; status: RelayStatus; failures: GroundingFailure[]; error?: string }> {
   const discord = opts.discord !== false;
   const { data: relay } = await admin.from("relays").select("*").eq("id", relayId).maybeSingle();
@@ -546,7 +655,7 @@ export async function updateRelayText(
   }
   const { data: ingestion } = await admin
     .from("news_ingestions")
-    .select("id, text, quoted, retweeted, discord_message_id")
+    .select("id, text, quoted, retweeted, discord_message_id, ai_result")
     .eq("id", relay.ingestion_id)
     .maybeSingle();
   if (!ingestion) return { ok: false, status: relay.status as RelayStatus, failures: [], error: "Source post not found." };
@@ -563,13 +672,15 @@ export async function updateRelayText(
   }
 
   const names = await namesForRelay(admin, relayId);
-  const grounding = checkRelayGrounding(
+  const grounding = await groundCard(
+    admin,
     {
       text: ingestion.text ?? "",
       quotedText: quotedText(ingestion.quoted),
       retweetedText: quotedText(ingestion.retweeted),
       playerNames: names.playerNames,
       teamNames: names.teamNames,
+      modelNames: [...modelNamesOf(ingestion.ai_result), ...modelNamesOf(opts.ai)],
     },
     normalized,
   );
@@ -579,9 +690,11 @@ export async function updateRelayText(
       ? "published"
       : (relay.status as RelayStatus)
     : "hidden";
+  const slug = nextStatus === "published" ? await slugOnFirstPublish(admin, relay, normalized.headline) : null;
   const { error } = await admin
     .from("relays")
     .update({
+      ...(slug ? { slug } : {}),
       headline: normalized.headline,
       facts: normalized.facts as unknown as JsonColumn,
       timeline: normalized.timeline,
@@ -648,8 +761,9 @@ export async function updateRelayText(
 }
 
 /**
- * Hide, unhide or retract a Relay. A retraction edits the Discord card through
- * the existing discord_patch job and, when a published Brief already cites the
+ * Hide, unhide or retract a Relay. Publishing a held one queues its Discord
+ * card when it never had one (queueFirstCard). A retraction edits the Discord
+ * card through the existing discord_patch job and, when a published Brief already cites the
  * Relay, opens a brief_correction moderation row against that Brief. The
  * system never edits a published Brief on its own.
  *
@@ -677,10 +791,17 @@ export async function setRelayStatus(
     /** The admin who made the decision, recorded on the closed review row. */
     resolvedBy?: string | null;
   } = {},
-): Promise<{ ok: boolean; error?: string; warning?: string; failures?: GroundingFailure[] }> {
+): Promise<{
+  ok: boolean;
+  error?: string;
+  /** What happened to the Discord card, when a Relay was published. */
+  note?: string;
+  warning?: string;
+  failures?: GroundingFailure[];
+}> {
   const { data: relay } = await admin
     .from("relays")
-    .select("id, ingestion_id, status, brief_id, headline, kind, facts, timeline, availability, discord_card_ingestion_id")
+    .select("id, slug, ingestion_id, status, brief_id, headline, kind, facts, timeline, availability, discord_card_ingestion_id, source_posted_at")
     .eq("id", relayId)
     .maybeSingle();
   if (!relay) return { ok: false, error: "Relay not found." };
@@ -691,6 +812,13 @@ export async function setRelayStatus(
 
   if (status === "published" && relay.status !== "published" && !options.force) {
     const check = await recheckStoredGrounding(admin, relay);
+    if (check && check.failures.length > 0 && check.failures.every((f) => f.check === "lookup")) {
+      return {
+        ok: false,
+        error: "The player names in this Relay could not be looked up. Try again in a few minutes.",
+        failures: check.failures,
+      };
+    }
     if (check && !check.ok) {
       return {
         ok: false,
@@ -702,11 +830,12 @@ export async function setRelayStatus(
     }
   }
 
+  const slug = status === "published" ? await slugOnFirstPublish(admin, relay, relay.headline) : null;
   // brief_id is read back from the write itself: an approval may have stamped it
   // since the read above.
   const { data: updated, error } = await admin
     .from("relays")
-    .update({ status, status_reason: reason?.trim() || null, updated_at: new Date().toISOString() })
+    .update({ ...(slug ? { slug } : {}), status, status_reason: reason?.trim() || null, updated_at: new Date().toISOString() })
     .eq("id", relayId)
     .select("brief_id")
     .maybeSingle();
@@ -732,6 +861,10 @@ export async function setRelayStatus(
   }
 
   let warning: string | undefined;
+  let note: string | undefined;
+  if (status === "published" && relay.status === "hidden" && !relay.discord_card_ingestion_id) {
+    ({ note, warning } = await queueFirstCard(admin, relay));
+  }
   if (status === "retracted") {
     const payload: QueueJobPayload = {
       ingestion_id: relay.ingestion_id,
@@ -772,7 +905,44 @@ export async function setRelayStatus(
       }
     }
   }
-  return { ok: true, ...(warning ? { warning } : {}) };
+  return { ok: true, ...(note ? { note } : {}), ...(warning ? { warning } : {}) };
+}
+
+/** Past this age a report is not news any more, and its card would read as if it were. */
+const FIRST_CARD_MAX_AGE_HOURS = 24;
+
+/**
+ * Queue the Discord card of a held Relay that was just published, unless it has
+ * one, may have one or has one on the way. Says which, for the owner. Two jobs
+ * for one post still send one card: the worker claims the post before it sends.
+ */
+async function queueFirstCard(
+  admin: Admin,
+  relay: { id: string; ingestion_id: string; source_posted_at: string },
+): Promise<{ note?: string; warning?: string }> {
+  const { data: card, error } = await admin
+    .from("news_ingestions")
+    .select("discord_message_id, discord_webhook_id")
+    .eq("id", relay.ingestion_id)
+    .maybeSingle();
+  if (error || !card) {
+    return { warning: "The site could not check for a Discord card, so none was queued. Look at the channel. To try again, hide the Relay and unhide it." };
+  }
+  if (card.discord_message_id) return { note: "Its Discord card was sent earlier." };
+  if (card.discord_webhook_id) {
+    return { warning: "Its Discord card may have been sent earlier, so a second one was not queued. Check the channel." };
+  }
+  if (!(await loadBeaconBriefSettings(admin)).discordEnabled) {
+    return { note: "Discord posting is off, so no card was sent." };
+  }
+  if (await pendingDiscordPost(admin, relay.ingestion_id)) return { note: "Its Discord card is already queued." };
+  if (Date.now() - new Date(relay.source_posted_at).getTime() > FIRST_CARD_MAX_AGE_HOURS * 3_600_000) {
+    return { note: `The post is more than ${FIRST_CARD_MAX_AGE_HOURS} hours old, so no Discord card was sent.` };
+  }
+  const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relay.id, role_ids: [] };
+  return (await enqueueQueueJob(admin, "discord_post", payload))
+    ? { note: "Its Discord card is queued." }
+    : { warning: "Its Discord card could not be queued." };
 }
 
 export const RETRACT_CARD_WARNING =
@@ -803,18 +973,20 @@ async function recheckStoredGrounding(
 ): Promise<{ ok: boolean; failures: GroundingFailure[] } | null> {
   const { data: ingestion } = await admin
     .from("news_ingestions")
-    .select("id, text, quoted, retweeted")
+    .select("id, text, quoted, retweeted, ai_result")
     .eq("id", relay.ingestion_id)
     .maybeSingle();
   if (!ingestion) return null;
   const names = await namesForRelay(admin, relay.id);
-  return checkRelayGrounding(
+  return groundCard(
+    admin,
     {
       text: ingestion.text ?? "",
       quotedText: quotedText(ingestion.quoted),
       retweetedText: quotedText(ingestion.retweeted),
       playerNames: names.playerNames,
       teamNames: names.teamNames,
+      modelNames: modelNamesOf(ingestion.ai_result),
     },
     {
       headline: relay.headline,

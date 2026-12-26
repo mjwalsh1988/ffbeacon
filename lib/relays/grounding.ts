@@ -19,7 +19,21 @@
  *             and in the fact labels and values must appear in the post, in its
  *             quoted or retweeted text, or in the player and team names the
  *             matcher resolved for this post (so "Eagles" may appear when the
- *             post said "PHI" and the team matched).
+ *             post said "PHI" and the team matched). A resolved player name is
+ *             only as safe as the link behind it, so the matcher links a player
+ *             the post itself names (lib/beacon-brief/player-grounding.ts) and
+ *             nobody else. Without that rule a name the model invented was
+ *             resolved to a real player and then passed this check on the
+ *             strength of its own link. Teams are held to the same rule
+ *             (lib/beacon-brief/team-grounding.ts): the post names the team, or
+ *             it is the current team of a player the post names. A link the
+ *             owner made by hand in Moderation licenses the name whatever the
+ *             post says.
+ *             A fact label and the timeline are checked for two kinds of name
+ *             only, because their other capitalized words are framing
+ *             ("Practice Status"): an NFL team, and any player or team the model
+ *             named for this post (modelNames), whom the caller adds the players it finds in
+ *             the card itself to (./card-names.ts).
  *   facts     Every fact value must share at least one content word, or one
  *             matched number, with the post.
  *   teams     A city followed directly by a nickname must be a real NFL team,
@@ -41,10 +55,19 @@ export interface GroundingPost {
   text: string;
   quotedText?: string | null;
   retweetedText?: string | null;
-  /** Full names of the players the matcher resolved for this post. */
+  /**
+   * Full names of the players linked to this post: by the matcher, which links
+   * only a player the post names, or by the owner in Moderation.
+   */
   playerNames: string[];
-  /** Team names, abbreviations, nicknames and cities the matcher resolved. */
+  /** Names and abbreviations of the teams linked to this post, on the same terms. */
   teamNames: string[];
+  /**
+   * Every player and team the model named for this post, linked or not, and
+   * every player found in the card's own text (./card-names.ts). Those the post
+   * and the links do not license are the names it may have invented.
+   */
+  modelNames?: readonly string[];
 }
 
 export interface GroundingRelay {
@@ -54,7 +77,8 @@ export interface GroundingRelay {
 }
 
 export interface GroundingFailure {
-  check: "number" | "name" | "fact";
+  /** "lookup": the player names in the card could not be checked. */
+  check: "number" | "name" | "fact" | "lookup";
   /** The token that the post does not contain. */
   token: string;
   where: "headline" | "fact" | "timeline";
@@ -71,7 +95,7 @@ export interface GroundingResult {
  * here is checked, and an unnecessary check is a false failure the admin can
  * clear in a click, which is the safe direction.
  */
-const SKIP_CAPITALISED = new Set([
+export const SKIP_CAPITALISED = new Set([
   "a", "an", "the", "and", "or", "but", "of", "to", "in", "on", "at", "by", "for",
   "with", "from", "as", "is", "are", "was", "were", "be", "been", "has", "have",
   "had", "will", "would", "can", "could", "should", "may", "might", "not", "no",
@@ -90,16 +114,17 @@ const SKIP_CAPITALISED = new Set([
 ]);
 
 /**
- * The one kind of word a fact LABEL is checked for: an NFL team's city or
- * nickname. A label is the model's own framing of a value ("Timeline",
- * "Practice status", "Outcome"), written in title case, so every capitalized
- * word in it looks like a name to the general check and none of them is a
- * claim about the world. Checking labels the way values are checked hid twelve
+ * One of the two kinds of word a fact LABEL is checked for: an NFL team's city
+ * or nickname. The other is a name the model gave for this post. A label is
+ * the model's own framing of a value ("Timeline", "Practice status",
+ * "Outcome"), written in title case, so every capitalized word in it looks
+ * like a name to the general check and none of them is a claim about the world. Checking labels the way values are checked hid twelve
  * of eighteen Relays in one backfill run over words like "Event" and
  * "Assessment". What a label CAN smuggle in is a team ("Chiefs sent" on a post
- * that never says Chiefs), so that is the one thing looked for.
+ * that never says Chiefs) or a second player, whose name the prompt asks for as
+ * the label, so those are what is looked for.
  */
-const NFL_TEAM_WORDS = new Set([
+export const NFL_TEAM_WORDS = new Set([
   "cardinals", "falcons", "ravens", "bills", "panthers", "bears", "bengals", "browns",
   "cowboys", "broncos", "lions", "packers", "texans", "colts", "jaguars", "jags",
   "chiefs", "raiders", "chargers", "rams", "dolphins", "vikings", "patriots", "pats",
@@ -125,7 +150,7 @@ const NFL_TEAM_WORDS = new Set([
  * Kansas City. A city word with no entry is not checked, so a former home
  * ("Oakland Raiders") is left to the other checks.
  */
-const CITY_NICKNAMES: Record<string, readonly string[]> = {
+export const CITY_NICKNAMES: Record<string, readonly string[]> = {
   arizona: ["cardinals"],
   atlanta: ["falcons"],
   baltimore: ["ravens"],
@@ -314,6 +339,28 @@ const SHORTHAND: Record<string, string> = {
 };
 
 /**
+ * The city and nickname words of each team the post named by its abbreviation in
+ * a matchup: "at TB", "vs. MIN", "#BUFvsMIN", and the first team of "GB vs. NE"
+ * when both sides are teams. Only there. The same letters
+ * elsewhere are carries (CAR), touchbacks (TB), superflex (SF), a Super Bowl
+ * (LV), a shouted word (WAS, TEN) or a state (NE), and reading those as teams
+ * would let a relay name a team the post never did.
+ */
+export function matchupTeamWords(text: string): Set<string> {
+  const set = new Set<string>();
+  for (const m of text.matchAll(/(?<![A-Za-z0-9])(?:[Aa]t|[Vv]s\.?|VS\.?|[Vv]ersus|[Aa]gainst|@)\s+([A-Z]{2,3})(?![A-Za-z0-9_-])/g)) {
+    for (const w of TEAM_ABBREVIATIONS[m[1]] ?? []) set.add(w);
+  }
+  for (const m of text.matchAll(/(?<![A-Za-z0-9])([A-Z]{2,3})\s+(?:at|vs\.?|@)\s+([A-Z]{2,3})(?![A-Za-z0-9_-])/g)) {
+    if (TEAM_ABBREVIATIONS[m[2]]) for (const w of TEAM_ABBREVIATIONS[m[1]] ?? []) set.add(w);
+  }
+  for (const m of text.matchAll(/#([A-Z]{2,3})vs([A-Z]{2,3})(?![A-Za-z0-9])/g)) {
+    for (const abbr of [m[1], m[2]]) for (const w of TEAM_ABBREVIATIONS[abbr] ?? []) set.add(w);
+  }
+  return set;
+}
+
+/**
  * The haystack: every word of the post, plus each hyphenated word's parts
  * ("Pro-Bowl" licenses "Pro Bowl"), plus the position abbreviations the post's
  * position words license.
@@ -328,17 +375,7 @@ function buildHaystack(text: string): Set<string> {
   for (const [word, abbr] of Object.entries(POSITION_WORDS)) {
     if (lower.includes(word)) set.add(abbr);
   }
-  // A team the post named by its abbreviation, in a matchup: "at TB", "vs.
-  // MIN", "#BUFvsMIN". Only there. The same letters elsewhere are carries
-  // (CAR), touchbacks (TB), superflex (SF), a Super Bowl (LV), a shouted word
-  // (WAS, TEN) or a state (NE), and reading those as teams would let a relay
-  // name a team the post never did.
-  for (const m of text.matchAll(/(?<![A-Za-z0-9])(?:[Aa]t|[Vv]s\.?|VS\.?|[Vv]ersus|[Aa]gainst|@)\s+([A-Z]{2,3})(?![A-Za-z0-9_-])/g)) {
-    for (const w of TEAM_ABBREVIATIONS[m[1]] ?? []) set.add(w);
-  }
-  for (const m of text.matchAll(/#([A-Z]{2,3})vs([A-Z]{2,3})(?![A-Za-z0-9])/g)) {
-    for (const abbr of [m[1], m[2]]) for (const w of TEAM_ABBREVIATIONS[abbr] ?? []) set.add(w);
-  }
+  for (const w of matchupTeamWords(text)) set.add(w);
   addTeamShortNames(set, text);
   for (const [short, long] of Object.entries(SHORTHAND)) {
     if (set.has(short)) for (const w of long.split(/[\s-]+/)) set.add(w);
@@ -374,7 +411,7 @@ function standsAlone(text: string, token: string): boolean {
  * The reverse of POSITION_WORDS. Every word here is a common noun: none of
  * them can smuggle in a player or a team.
  */
-const ABBREVIATION_WORDS: Record<string, readonly string[]> = {
+export const ABBREVIATION_WORDS: Record<string, readonly string[]> = {
   QB: ["quarterback"],
   RB: ["running", "back"],
   WR: ["wide", "receiver"],
@@ -405,7 +442,7 @@ const ABBREVIATION_WORDS: Record<string, readonly string[]> = {
  * the club at once; the pair check still refuses a city joined to the wrong
  * nickname, and reads the word before "Bay" to tell Green Bay from Tampa Bay.
  */
-const TEAM_ABBREVIATIONS: Record<string, readonly string[]> = {
+export const TEAM_ABBREVIATIONS: Record<string, readonly string[]> = {
   ARI: ["arizona", "cardinals"],
   ATL: ["atlanta", "falcons"],
   BAL: ["baltimore", "ravens"],
@@ -445,7 +482,7 @@ const TEAM_ABBREVIATIONS: Record<string, readonly string[]> = {
  * A nickname's short form and the nickname, the same team either way. A
  * nickname never licenses a city: "Chargers" in a post is not "Los Angeles".
  */
-const TEAM_SHORT_NAMES: ReadonlyArray<readonly [string, string]> = [
+export const TEAM_SHORT_NAMES: ReadonlyArray<readonly [string, string]> = [
   ["Bucs", "buccaneers"],
   ["Jags", "jaguars"],
   ["Pats", "patriots"],
@@ -583,12 +620,12 @@ function isRewordedVerb(key: string, verbStems: ReadonlySet<string>): boolean {
  */
 const CURLY_SINGLE = new RegExp(`[${String.fromCharCode(0x2018, 0x2019, 0x201b, 0x02bc)}]`, "g");
 const CURLY_DOUBLE = new RegExp(`[${String.fromCharCode(0x201c, 0x201d)}]`, "g");
-function straighten(text: string): string {
+export function straighten(text: string): string {
   return text.replace(CURLY_SINGLE, "'").replace(CURLY_DOUBLE, '"');
 }
 
 /** Letters and digits only, lowercased: how a name is compared with a handle. */
-function bareWord(word: string): string {
+export function bareWord(word: string): string {
   return stripPossessive(word.toLowerCase()).replace(/[^a-z0-9]/g, "");
 }
 
@@ -597,7 +634,7 @@ function bareWord(word: string): string {
  * Schmit, and "@EquitySports" is Equity Sports: two or three words in a row
  * that spell a handle exactly are that account's name, not an invention.
  */
-function postHandles(text: string): Set<string> {
+export function postHandles(text: string): Set<string> {
   const set = new Set<string>();
   // Not an email address: nothing word-like may sit against the at sign.
   for (const m of text.matchAll(/(?<![A-Za-z0-9._])@([A-Za-z0-9_]{2,15})/g)) set.add(m[1].toLowerCase().replace(/_/g, ""));
@@ -609,7 +646,7 @@ function postHandles(text: string): Set<string> {
  * a handle. A run never crosses punctuation: "Signed by Josh. Allen is out"
  * does not spell "@joshallen".
  */
-function wordsSpellingHandles(rawWords: string[], handles: ReadonlySet<string>): Set<number> {
+export function wordsSpellingHandles(rawWords: string[], handles: ReadonlySet<string>): Set<number> {
   const out = new Set<number>();
   if (handles.size === 0) return out;
   const bare = rawWords.map(bareWord);
@@ -643,8 +680,69 @@ function isCapitalizedName(token: string): boolean {
   return /^[A-Z0-9][A-Za-z0-9'.-]*$/.test(token);
 }
 
+/** Every word a name in a relay may use: the post's own, and the linked names'. */
+export function licensedWords(post: GroundingPost): { words: Set<string>; bare: Set<string> } {
+  const text = postText(post);
+  const words = buildHaystack(text);
+  for (const word of spelledOutShorthand(text)) words.add(word);
+  for (const name of [...post.playerNames, ...post.teamNames]) {
+    for (const t of wordTokens(name)) {
+      words.add(t);
+      if (t.includes("-")) for (const part of t.split("-")) if (part) words.add(part);
+    }
+  }
+  // "Bucs" for a team linked as the Buccaneers.
+  addTeamShortNames(words, "");
+  return { words, bare: new Set([...words].map((h) => h.replace(/[^a-z0-9]/g, ""))) };
+}
+
+function postText(post: GroundingPost): string {
+  return straighten([post.text, post.quotedText ?? "", post.retweetedText ?? ""].join("\n"));
+}
+
+/**
+ * The words of `text` that name an NFL team, or a player or team from
+ * modelNames, which neither the post nor a link licenses. Used on fact labels,
+ * the timeline, the web address and the tags: text whose other words cannot be
+ * told from framing. `capitalized` skips lowercase words, for text written as
+ * prose.
+ */
+export function ungroundedNames(
+  post: GroundingPost,
+  text: string,
+  { capitalized = false }: { capitalized?: boolean } = {},
+): string[] {
+  const { words, bare } = licensedWords(post);
+  const isLicensed = (word: string) => words.has(word) || bare.has(word);
+  const suspect = new Set([...NFL_TEAM_WORDS].filter((w) => !isLicensed(w)));
+  const runTogether: string[] = [];
+  for (const name of post.modelNames ?? []) {
+    const parts = straighten(name).split(/[\s-]+/).map(bareWord).filter(Boolean);
+    const unlicensed = parts.filter(
+      (w) => w.length >= 3 && w !== "iii" && !SKIP_CAPITALISED.has(w) && !isLicensed(w),
+    );
+    for (const w of unlicensed) suspect.add(w);
+    if (unlicensed.length > 0 && parts.length > 1) runTogether.push(parts.join(""));
+  }
+
+  const raw = straighten(text).split(/\s+/).filter(Boolean);
+  const spelled = wordsSpellingHandles(raw, postHandles(postText(post)));
+  const out: string[] = [];
+  for (const [i, word] of raw.entries()) {
+    if (spelled.has(i)) continue;
+    for (const part of word.split(/[-/_]+/)) {
+      const token = part.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "");
+      if (!token || (capitalized && !/^[A-Z0-9]/.test(token))) continue;
+      const key = bareWord(token);
+      // "JalinHyatt", the way a tag is written.
+      if (suspect.has(key) || runTogether.some((name) => key.includes(name))) out.push(token);
+    }
+  }
+  return out;
+}
+
 export function checkRelayGrounding(post: GroundingPost, storedRelay: GroundingRelay): GroundingResult {
-  const haystackText = straighten([post.text, post.quotedText ?? "", post.retweetedText ?? ""].join("\n"));
+  const haystackText = postText(post);
   const relay: GroundingRelay = {
     headline: straighten(storedRelay.headline),
     facts: storedRelay.facts.map((f) => ({ label: straighten(f.label), value: straighten(f.value) })),
@@ -657,14 +755,7 @@ export function checkRelayGrounding(post: GroundingPost, storedRelay: GroundingR
   // post's own words, and the team a matchup abbreviation or a short name in
   // the post stands for, and nothing else.
   const postHaystack = buildHaystack(haystackText);
-  const haystack = new Set(postHaystack);
-  for (const word of spelledOutShorthand(haystackText)) haystack.add(word);
-  for (const name of [...post.playerNames, ...post.teamNames]) {
-    for (const t of wordTokens(name)) haystack.add(t);
-  }
-  // "Bucs" for a team the matcher resolved as the Buccaneers.
-  addTeamShortNames(haystack, "");
-  const haystackBare = new Set([...haystack].map((h) => h.replace(/[^a-z0-9]/g, "")));
+  const { words: haystack, bare: haystackBare } = licensedWords(post);
   const postStems = new Set([...postHaystack].flatMap(looseStems));
   const verbStems = postVerbStems(haystackText);
   const resolvedTeamWords = new Set(post.teamNames.flatMap((name) => wordTokens(name)));
@@ -772,12 +863,19 @@ export function checkRelayGrounding(post: GroundingPost, storedRelay: GroundingR
     }
   };
 
+  const checkInventedNames = (text: string, where: GroundingFailure["where"]) => {
+    for (const token of ungroundedNames(post, text, { capitalized: true })) {
+      failures.push({ check: "name", token, where });
+    }
+  };
+
   checkNumbers(relay.headline, "headline");
   checkNames(relay.headline, "headline");
   checkTeamPairs(relay.headline, "headline");
   if (relay.timeline) {
     checkNumbers(relay.timeline, "timeline");
     checkTeamPairs(relay.timeline, "timeline");
+    checkInventedNames(relay.timeline, "timeline");
   }
 
   for (const fact of relay.facts) {
@@ -786,15 +884,8 @@ export function checkRelayGrounding(post: GroundingPost, storedRelay: GroundingR
     checkTeamPairs(fact.value, "fact");
     checkTeamPairs(fact.label, "fact");
     // The label renders in the card's <dt> and in the Discord text as
-    // "Label: value", so a team name in it is checked like one in the value.
-    // Nothing else in a label is (see NFL_TEAM_WORDS).
-    for (const raw of fact.label.split(/\s+/)) {
-      const token = raw.replace(/^[^A-Za-z0-9$]+|[^A-Za-z0-9]+$/g, "");
-      const key = stripPossessive(token.toLowerCase());
-      if (!NFL_TEAM_WORDS.has(key)) continue;
-      if (haystack.has(key) || haystackBare.has(key.replace(/[^a-z0-9]/g, ""))) continue;
-      failures.push({ check: "name", token, where: "fact" });
-    }
+    // "Label: value". Only names in it are checked (see NFL_TEAM_WORDS).
+    checkInventedNames(fact.label, "fact");
 
     const contentWords = wordTokens(fact.value).filter(
       (w) => w.length >= 3 && !STOPWORDS.has(w) && !/^\d/.test(w),

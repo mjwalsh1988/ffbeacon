@@ -35,6 +35,8 @@ import {
 } from "./held";
 import { loadBeaconBriefSettings } from "./settings";
 import { matchReferences } from "./match";
+import { postTextOf } from "./player-grounding";
+import { classifyContent } from "./player-initials";
 import { matchBlockedKeywords, parseBlocklist } from "./keyword-filter";
 import {
   eligibleMergeCandidates,
@@ -290,6 +292,7 @@ async function openMatchModeration(
     status: "pending",
     raw_name: p.rawName,
     candidates: p.candidates as unknown as Json,
+    detail: { reason: p.reason } as unknown as JsonColumn,
   }));
   const { error } = await admin.from("beacon_brief_moderation").insert(rows);
   if (error) {
@@ -977,6 +980,9 @@ async function processRevision(
     item?: BeaconBriefSourceItem;
     /** The held row this post already has, when it is being released. */
     claim?: HeldClaim | null;
+    /** Names that need review, opened once this post has a Relay to link them to. */
+    pending?: PendingReferenceMatch[];
+    reviews?: MatchReview[];
   },
 ): Promise<void> {
   // Revisions insert immediately: the patch job needs the row id, and there is
@@ -1143,6 +1149,7 @@ async function processRevision(
           message: `relay write failed for follow-up ${ingestionId}: ${message}`,
         });
       }
+      await openMatchModeration(admin, ingestionId, opts.pending ?? [], opts.reviews ?? []);
     }
   }
 
@@ -1191,7 +1198,7 @@ async function refreshRelayForNativeEdit(
       stage: "categorize",
       model: settings.modelTriage,
       system: classifyPrompt,
-      userContent: JSON.stringify(compactItem(item)),
+      userContent: await classifyContent(admin, compactItem(item)),
       schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
       ingestionId: priorIngestionId,
       sourceId: source.id,
@@ -1227,7 +1234,7 @@ async function refreshRelayForNativeEdit(
     admin,
     relay.id,
     { headline: extraction.headline, facts: extraction.facts, timeline: extraction.timeline },
-    { publishIfGrounded: relay.status === "published" },
+    { publishIfGrounded: relay.status === "published", ai: ai ?? undefined },
   );
   await logBeaconBrief(admin, {
     stage: "revision_link",
@@ -1472,7 +1479,7 @@ async function processItem(
       stage: "categorize",
       model: settings.modelTriage,
       system: classifyPrompt,
-      userContent: JSON.stringify(compactItem(item)),
+      userContent: await classifyContent(admin, compactItem(item)),
       schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
       ingestionId: claim?.id ?? null,
       sourceId: source.id,
@@ -1594,8 +1601,9 @@ async function processItem(
     return;
   }
 
-  // Resolve references with confidence: only exact, unambiguous matches auto-link.
-  const refs = await matchReferences(admin, ai, settings);
+  // Resolve references with confidence: only an exact, unambiguous match on a
+  // player the post itself names auto-links.
+  const refs = await matchReferences(admin, ai, settings, postTextOf(item));
   const resolved = {
     categoryId: refs.categoryId,
     playerIds: refs.playerIds,
@@ -1675,6 +1683,8 @@ async function processItem(
       nflState,
       item,
       claim,
+      pending: refs.pending,
+      reviews,
     });
     return;
   }
@@ -1882,7 +1892,7 @@ export async function forcePushFilteredPost(
       stage: "categorize",
       model: settings.modelTriage,
       system: await classifySystemPrompt(admin, settings, categorySlugs),
-      userContent: JSON.stringify(compactFromRow(row)),
+      userContent: await classifyContent(admin, compactFromRow(row)),
       schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
       ingestionId,
       sourceId: row.source_id,
@@ -1901,7 +1911,7 @@ export async function forcePushFilteredPost(
     }
   }
 
-  const refs = await matchReferences(admin, ai, settings);
+  const refs = await matchReferences(admin, ai, settings, postTextOf(row));
   const aiStored = {
     ...ai,
     resolved: {

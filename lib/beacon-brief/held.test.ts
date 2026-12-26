@@ -34,6 +34,8 @@ const state = vi.hoisted(() => ({
   sourceActive: true,
   /** The post every new post threads into, or null. */
   thread: null as null | string,
+  /** Names the matcher sends to review. */
+  pending: [] as Array<Record<string, unknown>>,
   emails: [] as string[],
   sendOk: true,
   nextId: 0,
@@ -101,7 +103,7 @@ vi.mock("./email", () => ({
   sendBeaconBriefMatchDigestEmail: async () => {},
 }));
 vi.mock("./match", () => ({
-  matchReferences: async () => ({ categoryId: null, playerIds: [], teamIds: [], roleIds: [], pending: [] }),
+  matchReferences: async () => ({ categoryId: null, playerIds: [], teamIds: [], roleIds: [], pending: state.pending }),
 }));
 vi.mock("./followup", () => ({
   eligibleMergeCandidates: () => [],
@@ -280,6 +282,7 @@ beforeEach(() => {
     articles: false,
     sourceActive: true,
     thread: null,
+    pending: [],
     emails: [],
     sendOk: true,
     nextId: 0,
@@ -592,6 +595,30 @@ describe("other posts whose job was not queued", () => {
     state.fetched = [fresh(101)];
     await run();
     expect(statuses()).toEqual(["published"]);
+  });
+});
+
+describe("a name that needs review", () => {
+  it.each([
+    ["a new story", null],
+    ["a follow-up", "earlier"],
+  ])("opens its Moderation row on %s", async (_name, thread) => {
+    state.thread = thread;
+    state.pending = [
+      { kind: "player", reason: "not_in_post", rawName: "Jalin Hyatt", candidates: [{ id: "p", label: "Jalin Hyatt" }] },
+    ];
+    state.fetched = [fresh(101)];
+    await run();
+    expect(state.relays).toEqual(["post 101"]);
+    const rows = table("beacon_brief_moderation").flat();
+    expect(rows).toHaveLength(1);
+    // One insert of a list, which this fake keeps as one row keyed by position.
+    expect((rows[0] as Row)["0"]).toMatchObject({
+      type: "player_match",
+      raw_name: "Jalin Hyatt",
+      ingestion_id: table("news_ingestions")[0].id,
+      detail: { reason: "not_in_post" },
+    });
   });
 });
 

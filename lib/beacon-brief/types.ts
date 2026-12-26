@@ -123,8 +123,19 @@ export interface MatchCandidate {
   label: string;
 }
 
+/**
+ * Why a name needs review. "not_in_post": it resolved, but the post does not
+ * name that player or team, so the model may have guessed. "ambiguous": several
+ * players have the name. "shared_name": the post has only part of his name, it
+ * fits other players too, and nothing says which one is meant. "no_match": it
+ * resolved to nobody. "lookup_failed": the database did not answer, so nothing
+ * is known about the name.
+ */
+export type PendingReason = "not_in_post" | "ambiguous" | "shared_name" | "no_match" | "lookup_failed";
+
 /** A reference (player/team) name that did not confidently auto-resolve. */
 export interface PendingReferenceMatch {
+  reason: PendingReason;
   kind: "player" | "team";
   rawName: string;
   candidates: MatchCandidate[];

@@ -13,8 +13,9 @@
  *      gates apply exactly as they do live, so an old low-relevance story
  *      becomes nothing, which is the point of replaying the gates.
  *   2. Resolves references: the article's own article_players and
- *      article_teams when the post produced an article (those links were
- *      already reviewed), else the matcher's confident ids.
+ *      article_teams when the post produced an article, else the matcher's
+ *      confident ids. The article links are taken as they are: some were made
+ *      by the old matcher, which did not check that the post names the player.
  *   3. Runs the grounding check and writes the Relay through writeRelay with
  *      discord: false. A failing Relay is written hidden and lands in the
  *      moderation queue like a live one. An old report must never go out to
@@ -38,6 +39,8 @@ import { runStructuredCall } from "../lib/beacon-brief/ai";
 import { loadBeaconBriefSettings } from "../lib/beacon-brief/settings";
 import { loadBriefDeskSettings } from "../lib/brief-desk/settings";
 import { matchReferences } from "../lib/beacon-brief/match";
+import { postTextOf } from "../lib/beacon-brief/player-grounding";
+import { classifyContent } from "../lib/beacon-brief/player-initials";
 import { postAddsNewInformation } from "../lib/beacon-brief/merge";
 import type { CategorizeResultWithRelay } from "../lib/beacon-brief/types";
 import { RELAY_SCHEMA_FRAGMENT, withRelaySection } from "../lib/relays/extract";
@@ -251,6 +254,7 @@ async function main() {
   const byWeek = new Map<string, number>();
   const writtenRelayIds: string[] = [];
   const groundingFailures: string[] = [];
+  let unreviewed = 0;
 
   for (const [i, row] of todo.entries()) {
     const label = `[${i + 1}/${todo.length}] ${row.id.slice(0, 8)}`;
@@ -263,7 +267,7 @@ async function main() {
       stage: "categorize",
       model: settings.modelTriage,
       system,
-      userContent: JSON.stringify(compactFromRow(row)),
+      userContent: await classifyContent(admin, compactFromRow(row)),
       schema: SCHEMA as unknown as Record<string, unknown>,
       ingestionId: row.id,
       sourceId: row.source_id,
@@ -284,7 +288,7 @@ async function main() {
       continue;
     }
 
-    // References: the reviewed article links when there are any, else the matcher.
+    // References: the article's links when there are any, else the matcher.
     let refs: { categoryId: string | null; playerIds: string[]; teamIds: string[] } | null = null;
     if (row.article_id) {
       const [{ data: ap }, { data: at }, { data: art }] = await Promise.all([
@@ -301,7 +305,8 @@ async function main() {
       }
     }
     if (!refs) {
-      const matched = await matchReferences(admin, ai, settings);
+      const matched = await matchReferences(admin, ai, settings, postTextOf(row));
+      unreviewed += matched.pending.length;
       refs = { categoryId: matched.categoryId, playerIds: matched.playerIds, teamIds: matched.teamIds };
     }
 
@@ -383,6 +388,7 @@ async function main() {
   // than a statement about this run, and it false-positives on any long --apply.
   const queued = await queuedDiscordJobsFor(admin, writtenRelayIds);
   console.log("\nCounts:", counts);
+  console.log(`Names the matcher did not link, with no review row opened: ${unreviewed}.`);
   if (byWeek.size > 0) {
     console.log("By week:");
     for (const [k, v] of [...byWeek.entries()].sort()) console.log(`  ${k}: ${v}`);

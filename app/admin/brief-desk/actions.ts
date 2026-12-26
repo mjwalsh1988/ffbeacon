@@ -33,7 +33,7 @@ import type { GroundingFailure } from "@/lib/relays/grounding";
 import type { RelayStatus } from "@/lib/relays/types";
 
 export type ActionResult =
-  | { ok: true; warning?: string; discord?: "queued" | "off" }
+  | { ok: true; note?: string; warning?: string; discord?: "queued" | "off" }
   | { ok: false; error: string };
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
@@ -255,7 +255,7 @@ export async function unhideRelay(relayId: string): Promise<ActionResult> {
   if (!res.ok) return fail(res.error ?? "unhide failed");
   revalidatePath(RELAYS);
   revalidatePath("/brief");
-  return { ok: true };
+  return { ok: true, note: res.note, warning: res.warning };
 }
 
 /**
@@ -272,7 +272,7 @@ export async function publishRelayAnyway(relayId: string): Promise<ActionResult>
   if (!res.ok) return fail(res.error ?? "publish failed");
   revalidatePath(RELAYS);
   revalidatePath("/brief");
-  return { ok: true };
+  return { ok: true, note: res.note, warning: res.warning };
 }
 
 export async function retractRelay(relayId: string, reason: string): Promise<ActionResult> {

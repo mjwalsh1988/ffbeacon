@@ -13,11 +13,31 @@
  *    teams; cities are not ("New York", "Los Angeles"), so an ambiguous city falls
  *    through to moderation with ranked suggestions rather than guessing. Never a
  *    substring guess.
- *  - Players: exactly ONE player whose normalized full_name equals the
- *    normalized AI name -> auto-link. Multiple exacts -> disambiguate by a
- *    referenced team; if exactly one plays for a referenced team, auto-link,
- *    else moderation. No exact -> never auto-link; moderation with the top
- *    trigram-similar candidates as ranked suggestions.
+ *    The team must also be the POST's and not the model's: the post names it
+ *    (./team-grounding.ts), or it is the current team of a player linked below,
+ *    which is a fact from our database. Otherwise it goes to moderation with
+ *    the resolved team first, and none of its Discord roles are collected.
+ *    When two men on NFL teams share a name and a team name picked one of them,
+ *    he cannot vouch for a team, or the model's guess would prove itself.
+ *  - Players: two tests, and both must pass to auto-link.
+ *      1. Exactly ONE player has a normalized full_name equal to the normalized
+ *         AI name. With several, one who plays for a referenced team is taken;
+ *         otherwise moderation.
+ *      2. The POST names that player (./player-grounding.ts). When it does not,
+ *         the name came from the model, so it goes to moderation with the
+ *         matched player as the first suggestion. The same goes for a post that
+ *         has only part of his name and spells out another man that part fits,
+ *         ranked or not: "Zach Allen" is not Josh Allen.
+ *    When the post has only a first name, a surname or initials, and they fit
+ *    another ranked player, a second sign is needed: the post names his current
+ *    team, or has his position right before the name ("QB Allen") and nobody
+ *    else it fits plays that position. Without one it goes to moderation with
+ *    the players it fits, him first.
+ *    A read that fails is tried twice, then the name goes to moderation as
+ *    "lookup_failed". It is never taken for "no such player".
+ *    No exact match -> moderation, with the top trigram-similar players as
+ *    ranked suggestions. Bare initials ("JSN") -> moderation, with the players
+ *    who have those initials first.
  *
  *    NO RELEVANCE FILTER IS APPLIED TO PLAYERS, deliberately. This used to gate
  *    on `players.status` being active or ir, which failed in the one case that
@@ -29,9 +49,13 @@
  *    whoever it is written about, and the matcher's job is to identify the
  *    person named, not to judge whether that person still matters.
  *
- *    The safety here is the EXACT normalized name match plus the one-result
- *    rule, which is what actually prevents a wrong link. A status check never
- *    contributed to that and only ever removed correct answers.
+ *    An exact match alone is NOT what makes a link safe. It proves that a
+ *    player by that name exists, and the model can name a real player the post
+ *    never mentioned: a post about "JSN" came back as Jalin Hyatt, matched him
+ *    exactly, and was published about the wrong man. Test 2 is the safety, and
+ *    the grounding check depends on it, because a linked player's name is
+ *    allowed in a Relay (lib/relays/grounding.ts). A link the owner makes by
+ *    hand in Moderation does not come through here and is not tested.
  *
  * Confident matches flow into article_players / article_teams (and Discord role
  * pings). Non-confident names become PendingReferenceMatch entries that the
@@ -40,10 +64,23 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import {
+  namesAround,
+  partsOfName,
+  postGivesPosition,
+  postNamesNamesake,
+  postNamesPlayer,
+  type PostText,
+} from "./player-grounding";
+import { playersWhoFit, playersWithInitials } from "./player-initials";
+import { playersNamed } from "./players-named";
+import { readTwice } from "./read-twice";
+import { postNamesTeam } from "./team-grounding";
 import type { BeaconBriefSettings } from "./settings";
 import type {
   CategorizeResult,
   MatchCandidate,
+  PendingReason,
   PendingReferenceMatch,
   ReferenceMatchResult,
 } from "./types";
@@ -191,6 +228,10 @@ export function resolveTeamReference(
   return null;
 }
 
+function teamLabel(t: TeamRow): string {
+  return `${t.name} (${t.abbreviation})`;
+}
+
 function rankTeams(
   rawName: string,
   teams: TeamRow[],
@@ -199,7 +240,7 @@ function rankTeams(
   return teams
     .map((t) => ({
       id: t.id,
-      label: `${t.name} (${t.abbreviation})`,
+      label: teamLabel(t),
       score: Math.max(
         diceSimilarity(rawName, t.name),
         diceSimilarity(rawName, t.abbreviation),
@@ -217,7 +258,6 @@ type PlayerCandidate = {
   status: string | null;
   team: string | null;
   pos: string | null;
-  sim: number | null;
 };
 
 function playerLabel(c: PlayerCandidate): string {
@@ -228,14 +268,63 @@ function playerLabel(c: PlayerCandidate): string {
 }
 
 /**
+ * Whether a post that has only part of this player's name can mean somebody
+ * else. Null when it cannot, or when the post names him in full; else why it
+ * needs review and who else fits, a man the post spells out first.
+ */
+async function partialNameDoubt(
+  admin: Admin,
+  post: PostText,
+  match: PlayerCandidate,
+  similar: readonly PlayerCandidate[],
+  loadTeams: () => Promise<TeamRow[] | null>,
+): Promise<{ reason: PendingReason; others: PlayerCandidate[] } | null> {
+  const name = match.full_name;
+  const parts = partsOfName(post, name);
+  if (!name || parts.length === 0) return null;
+
+  const [rankedFits, spelled] = await Promise.all([
+    playersWhoFit(admin, parts),
+    playersNamed(admin, namesAround(post, parts.map((p) => p.word))),
+  ]);
+  const asCandidate = (p: { position: string | null } & Omit<PlayerCandidate, "pos">): PlayerCandidate => ({
+    ...p,
+    pos: p.position,
+  });
+  const sharers = (rankedFits ?? []).filter((p) => p.id !== match.id).map(asCandidate);
+  const isSpelledOut = (c: PlayerCandidate) => postNamesNamesake(post, name, [c.full_name]);
+  const byId = (list: PlayerCandidate[]) => [...new Map(list.map((c) => [c.id, c])).values()].filter((c) => c.id !== match.id);
+  const known = byId([...sharers, ...similar]);
+  const spelledOut = byId([...known, ...(spelled ?? []).map(asCandidate)]).filter(isSpelledOut);
+  const others = byId([...spelledOut, ...known]);
+  // A second sign does not help here: "Josh Allen vs. the Chargers" has Keenan Allen's team.
+  if (spelledOut.length > 0) return { reason: "not_in_post", others };
+  // Somebody else may be spelled out, and nobody can say.
+  if (!spelled) return { reason: "lookup_failed", others };
+
+  if (rankedFits && sharers.length === 0) return null;
+  // "WR Brown" fits six receivers. After a failed read nobody knows how many.
+  if (rankedFits && !sharers.some((p) => p.pos === match.pos) && postGivesPosition(post, name, match.pos)) return null;
+  if (match.team) {
+    const teams = await loadTeams();
+    if (!teams) return { reason: "lookup_failed", others };
+    const own = teams.find((t) => t.abbreviation.toLowerCase() === match.team?.toLowerCase());
+    if (own && postNamesTeam(post, own, teams, [name])) return null;
+  }
+  return { reason: rankedFits ? "shared_name" : "lookup_failed", others };
+}
+
+/**
  * Resolve AI-named refs to confident ids plus a list of names needing review.
- * Teams are matched first because their abbreviations disambiguate same-name
- * players.
+ * Teams are resolved first because their abbreviations disambiguate same-name
+ * players, and linked last because a linked player's own team is allowed.
  */
 export async function matchReferences(
   admin: Admin,
   ai: CategorizeResult,
   settings: BeaconBriefSettings,
+  /** The post the names were read from. A player it does not name is not linked. */
+  post: PostText,
 ): Promise<ReferenceMatchResult> {
   const roleIds = new Set<string>();
   const pending: PendingReferenceMatch[] = [];
@@ -255,25 +344,37 @@ export async function matchReferences(
     }
   }
 
-  // Teams: exact abbreviation or exact name only. Load the small table once.
+  // Teams: resolved here, linked after the players. Load the small table once.
   const teamIds: string[] = [];
   const matchedTeamAbbrevs = new Set<string>();
+  const resolvedTeams = new Map<string, { team: TeamRow; rawName: string }>();
+  let teams: TeamRow[] = [];
+  /** Every team, or null when they could not be read. */
+  const loadTeams = async (): Promise<TeamRow[] | null> => {
+    if (teams.length > 0) return teams;
+    const rows = await readTwice(admin, "the NFL teams", () =>
+      admin.from("nfl_teams").select("id, abbreviation, name, discord_role_ids"),
+    );
+    if (rows) teams = rows;
+    return rows;
+  };
   const teamNames = dedupeNames(ai.teams);
   if (teamNames.length > 0) {
-    const { data: allTeams } = await admin
-      .from("nfl_teams")
-      .select("id, abbreviation, name, discord_role_ids");
-    const teams = (allTeams ?? []) as TeamRow[];
+    const loaded = await loadTeams();
     for (const rawTeam of teamNames) {
       if (!normalizeName(rawTeam)) continue;
+      if (!loaded) {
+        pending.push({ kind: "team", reason: "lookup_failed", rawName: rawTeam, candidates: [] });
+        continue;
+      }
       const t = resolveTeamReference(rawTeam, teams);
       if (t) {
-        pushUnique(teamIds, t.id);
         matchedTeamAbbrevs.add(t.abbreviation.toLowerCase());
-        for (const r of t.discord_role_ids ?? []) roleIds.add(r);
+        if (!resolvedTeams.has(t.id)) resolvedTeams.set(t.id, { team: t, rawName: rawTeam });
       } else {
         pending.push({
           kind: "team",
+          reason: "no_match",
           rawName: rawTeam,
           candidates: rankTeams(rawTeam, teams, settings.matchCandidateLimit),
         });
@@ -281,56 +382,97 @@ export async function matchReferences(
     }
   }
 
-  // Players: exact-normalized name match only (with team disambiguation).
+  // Players: an exact-normalized name match (with team disambiguation) on a
+  // player the post names.
   // No relevance filter, deliberately: see the note in the file header.
   const playerIds: string[] = [];
+  const linkedNames: string[] = [];
+  // Current teams of the linked players who can vouch for one.
+  const playerTeams = new Set<string>();
   for (const rawPlayer of dedupeNames(ai.players)) {
     const norm = normalizeName(rawPlayer);
     if (norm.length < 2) continue;
     const queryName = rawPlayer.replace(/[(),*]/g, " ").trim() || rawPlayer;
 
-    const { data } = await admin.rpc("bb_player_match_candidates", {
-      p_name: queryName,
-      p_limit: settings.matchCandidateLimit,
-      p_threshold: settings.matchSimilarityThreshold,
-    });
-    const list = (data ?? []) as PlayerCandidate[];
+    const found = await readTwice(admin, `the players named like "${rawPlayer}"`, () =>
+      admin.rpc("bb_player_match_candidates", {
+        p_name: queryName,
+        p_limit: settings.matchCandidateLimit,
+        p_threshold: settings.matchSimilarityThreshold,
+      }),
+    );
+    if (!found) {
+      pending.push({ kind: "player", reason: "lookup_failed", rawName: rawPlayer, candidates: [] });
+      continue;
+    }
+    const list = found as PlayerCandidate[];
 
     // Every candidate with a matching name, whatever their roster situation.
-    // The exact-name rule and the one-result rule below are what make a link
-    // safe; a status filter never did, and only ever deleted right answers.
     const exactMatches = list.filter(
       (c) => c.full_name && normalizeName(c.full_name) === norm,
     );
 
-    if (exactMatches.length === 1) {
-      pushUnique(playerIds, exactMatches[0].id);
-      continue;
-    }
-    if (exactMatches.length > 1) {
+    if (exactMatches.length > 0) {
       const byTeam = exactMatches.filter(
         (c) => c.team && matchedTeamAbbrevs.has(c.team.toLowerCase()),
       );
-      if (byTeam.length === 1) {
-        pushUnique(playerIds, byTeam[0].id);
+      const match =
+        exactMatches.length === 1
+          ? exactMatches[0]
+          : byTeam.length === 1
+            ? byTeam[0]
+            : null;
+      const doubt = match ? await partialNameDoubt(admin, post, match, list, loadTeams) : null;
+      if (match && !doubt && postNamesPlayer(post, match.full_name)) {
+        pushUnique(playerIds, match.id);
+        if (match.full_name) linkedNames.push(match.full_name);
+        // Lamar Jackson the cornerback has no team, so the quarterback can vouch.
+        const onlyOneOnATeam = exactMatches.filter((c) => c.team).length === 1;
+        if (match.team && onlyOneOnATeam) playerTeams.add(match.team.toLowerCase());
         continue;
       }
+      // Either several players share the name, or the post does not name the one
+      // who matched. In the second case similar names are offered after him.
+      const ranked = match
+        ? [match, ...(doubt?.others ?? list.filter((c) => c !== match))].slice(0, Math.max(1, settings.matchCandidateLimit))
+        : exactMatches;
       pending.push({
         kind: "player",
+        // The exact matches share one name, so the first answers for them all.
+        reason: doubt?.reason ?? (match || !postNamesPlayer(post, exactMatches[0].full_name) ? "not_in_post" : "ambiguous"),
         rawName: rawPlayer,
-        candidates: exactMatches.map((c) => ({
-          id: c.id,
-          label: playerLabel(c),
-        })),
+        candidates: ranked.map((c) => ({ id: c.id, label: playerLabel(c) })),
       });
       continue;
     }
 
-    // No confident current exact match: never auto-link. Offer ranked suggestions.
+    // No exact match: never auto-link. Offer ranked suggestions, led by the
+    // players with these initials when the name is only initials.
+    const withInitials = await playersWithInitials(admin, rawPlayer);
+    const byInitials = (withInitials ?? []).map((p) => ({ ...p, pos: p.position }));
+    const seen = new Set(byInitials.map((p) => p.id));
     pending.push({
       kind: "player",
+      reason: withInitials ? "no_match" : "lookup_failed",
       rawName: rawPlayer,
-      candidates: list.map((c) => ({ id: c.id, label: playerLabel(c) })),
+      candidates: [...byInitials, ...list.filter((c) => !seen.has(c.id))]
+        .slice(0, Math.max(1, settings.matchCandidateLimit))
+        .map((c) => ({ id: c.id, label: playerLabel(c) })),
+    });
+  }
+
+  for (const { team, rawName } of resolvedTeams.values()) {
+    if (playerTeams.has(team.abbreviation.toLowerCase()) || postNamesTeam(post, team, teams, linkedNames)) {
+      pushUnique(teamIds, team.id);
+      for (const r of team.discord_role_ids ?? []) roleIds.add(r);
+      continue;
+    }
+    const others = rankTeams(rawName, teams, settings.matchCandidateLimit).filter((c) => c.id !== team.id);
+    pending.push({
+      kind: "team",
+      reason: "not_in_post",
+      rawName,
+      candidates: [{ id: team.id, label: teamLabel(team) }, ...others].slice(0, Math.max(1, settings.matchCandidateLimit)),
     });
   }
 

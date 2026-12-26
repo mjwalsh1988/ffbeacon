@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkRelayGrounding, numberCandidates } from "./grounding";
+import { checkRelayGrounding, numberCandidates, ungroundedNames } from "./grounding";
 
 const POST = {
   text: "Eagles are placing RB Saquon Barkley on IR with a high ankle sprain, per source. He is expected to miss 4-6 weeks. His deal was $54 million over three years.",
@@ -571,5 +571,62 @@ describe("checkRelayGrounding, what the looser rules must still refuse", () => {
       { headline: "Bucs passer Baker Mayfield is limited.", facts: [], timeline: null },
     );
     expect(out.failures).toEqual([]);
+  });
+});
+
+describe("a name the model invented, outside the headline", () => {
+  const text = "More history for JSN this season:\n\n11th game with 100 Rec yds, T-most in a season in NFL history";
+  const check = (
+    relay: { label?: string; value?: string; timeline?: string },
+    { modelNames = ["Jalin Hyatt", "Titans"], playerNames = [] as string[], teamNames = [] as string[] } = {},
+  ) =>
+    checkRelayGrounding(
+      { text, playerNames, teamNames, modelNames },
+      {
+        headline: "JSN records his 11th game with 100 Rec yds this season.",
+        facts: relay.label ? [{ label: relay.label, value: relay.value ?? "11th game with 100 Rec yds" }] : [],
+        timeline: relay.timeline ?? null,
+      },
+    );
+
+  it("fails a fact label", () => {
+    expect(check({ label: "Jalin Hyatt" }).failures).toEqual([
+      { check: "name", token: "Jalin", where: "fact" },
+      { check: "name", token: "Hyatt", where: "fact" },
+    ]);
+    expect(check({ label: "Hyatt's total" }).ok).toBe(false);
+  });
+
+  it("fails the timeline, for a player and for a team", () => {
+    expect(check({ timeline: "Jalin Hyatt, Titans, this season" }).failures.map((f) => [f.token, f.where])).toEqual([
+      ["Jalin", "timeline"],
+      ["Hyatt", "timeline"],
+      ["Titans", "timeline"],
+    ]);
+  });
+
+  it("allows it once he is linked", () => {
+    expect(check({ label: "Jalin Hyatt" }, { playerNames: ["Jalin Hyatt"] }).ok).toBe(true);
+  });
+
+  it("allows framing words, and a name the post has", () => {
+    expect(check({ label: "Practice Status And Assessment", timeline: "This Season" }).ok).toBe(true);
+    expect(check({ label: "JSN" }, { modelNames: ["JSN"] }).ok).toBe(true);
+  });
+});
+
+describe("ungroundedNames, for a web address or a tag", () => {
+  const named = (text: string, playerNames: string[] = []) =>
+    ungroundedNames({ text: "JSN again. PHI next.", playerNames, teamNames: ["Philadelphia Eagles"], modelNames: ["Jalin Hyatt"] }, text);
+
+  it("finds a player and a team in any case and joined", () => {
+    expect(named("jalin-hyatt-11th-game")).toEqual(["jalin", "hyatt"]);
+    expect(named("vrabel-titans-help")).toEqual(["titans"]);
+    expect(named("JalinHyatt")).toEqual(["JalinHyatt"]);
+  });
+
+  it("leaves licensed names and other words", () => {
+    expect(named("jsn-eagles-record-game")).toEqual([]);
+    expect(named("jalin-hyatt", ["Jalin Hyatt"])).toEqual([]);
   });
 });

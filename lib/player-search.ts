@@ -125,6 +125,8 @@ export async function rankedPlayerIdSet(
         .select("player_id")
         .gte("generated_at", cutoff)
         .order("player_id", { ascending: true })
+        // A player has many rows, so player_id alone leaves ties at a page edge.
+        .order("id", { ascending: true })
         .range(offset, offset + RANKED_PAGE - 1);
       if (error) throw error;
       const page = data ?? [];
@@ -180,6 +182,9 @@ export async function idpRelevantPlayerIdSet(
         .in("season", [season, season - 1])
         .gte("games_20_snaps", 1)
         .order("player_id", { ascending: true })
+        // One row a season and season type, so player_id alone leaves ties.
+        .order("season", { ascending: true })
+        .order("season_type", { ascending: true })
         .range(offset, offset + RANKED_PAGE - 1);
       if (error) throw error;
       const page = data ?? [];

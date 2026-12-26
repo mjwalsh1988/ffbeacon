@@ -26,13 +26,15 @@ export async function resolveReferenceMatch(
 
   const { data: mod } = await admin
     .from("beacon_brief_moderation")
-    .select("id, type, status, article_id, ingestion_id")
+    .select("id, type, status, article_id, ingestion_id, detail")
     .eq("id", moderationId)
     .maybeSingle();
   if (!mod || mod.status !== "pending")
     throw new Error("This item is no longer pending.");
   if (mod.type !== "player_match" && mod.type !== "team_match")
     throw new Error("This item is not a reference match.");
+  // Why the name was held stays on the settled row, so it can be counted later.
+  const held = mod.detail && typeof mod.detail === "object" && !Array.isArray(mod.detail) ? mod.detail : {};
   if (!mod.article_id) {
     // Since the Relay pipeline (migration 0284) a post has a Relay whether or
     // not it ever has an article, and the Relay is what the player profiles and
@@ -53,7 +55,7 @@ export async function resolveReferenceMatch(
             status: "approved",
             resolved_at: new Date().toISOString(),
             resolved_by: resolvedBy,
-            detail: { resolved_ref_id: chosenId, linked_to: "relay" } as unknown as JsonColumn,
+            detail: { ...held, resolved_ref_id: chosenId, linked_to: "relay" } as unknown as JsonColumn,
           })
           .eq("id", moderationId)
           .eq("status", "pending");
@@ -79,7 +81,7 @@ export async function resolveReferenceMatch(
     throw new Error(
       abandoned
         ? "No article was written for this post, so there is nothing to link. Dismiss this item instead."
-        : "The article is still being written. Try again in a moment.",
+        : "The Relay for this post is still being written. Try again in a moment.",
     );
   }
 
@@ -119,7 +121,7 @@ export async function resolveReferenceMatch(
       status: "approved",
       resolved_at: new Date().toISOString(),
       resolved_by: resolvedBy,
-      detail: { resolved_ref_id: chosenId } as unknown as JsonColumn,
+      detail: { ...held, resolved_ref_id: chosenId } as unknown as JsonColumn,
     })
     .eq("id", moderationId)
     .eq("status", "pending");
