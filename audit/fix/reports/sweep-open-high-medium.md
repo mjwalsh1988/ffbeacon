@@ -1,0 +1,403 @@
+Sweep for open High and Medium audit issues, 2026-12-26
+
+Source of severity: audit/fix/index.json (field priority), built from audit/findings.json. Decisions from audit/DECISIONS.txt.
+
+Counts
+- High: 37 listed, 4 Skip, 33 to build.
+- Medium: 326 listed, 8 Skip, 318 to build (317 Approve, 1 Modify).
+- High committed: 33
+- High deferred by owner decision (Skip): 4
+- Medium NOT HANDLED: 2
+- Medium already fixed, no change: 2
+- Medium built, uncommitted: 56
+- Medium committed: 258
+- Medium deferred by owner decision (Skip): 8
+
+NOT HANDLED (High or Medium)
+Both have no code change to make. The owner decision says the build agent makes the change in the Vercel dashboard, and it has not been made.
+- #201 Medium: Vercel bot protection challenges share images, favicons and the robot files (robots.txt, sitemaps, ads.txt, llms files), so link previews break. Files named: none in code (firewall rules); steps in audit/fix/reports/build-M-SEO-04-1.md. Related code: lib/og/picture-request.ts, app/api/admin/brief-cache.
+- #248 Medium: news feeds and the AI guide file are blocked by the bot check. Files: app/brief/rss.xml/route.ts, app/brief/relays.xml/route.ts, app/llms.txt/route.ts, app/llms-full.txt/route.ts, public/be0374e062dc4aaf9603541eb303e58d.txt; steps in audit/fix/reports/build-M-SEO-01-1.md.
+- The two reports give overlapping firewall rules. Use one combined set (the M-SEO-04-1 rules leave out the two feeds and the IndexNow key file).
+
+The three asked about
+- #1323 is Low, not High or Medium. NOT HANDLED: app/auth/signout/route.ts line 31 still calls signOut() with no scope, so signing out on one device signs out every device. The owner note asks for scope local. reports/review-M-Z01-1-2.md says to schedule it.
+- #201 and #248: see above.
+- Build report follow-ups: no High or Medium issue number listed under Left for a follow-up is unhandled. Unnumbered follow-up notes were not matched to issue numbers.
+
+Not an issue gap, but owed at release
+- #8, #9, #11, #12, #34: code committed, release steps still owed (see the list).
+- The optional database function for #216 is not built (needs owner agreement); the issue itself is built.
+
+Low and Suggestion
+- Low: 989 listed, 21 Skip, 968 to build. Fixed along the way: #364, #606, #1033, #1047, #1112, #1201, #1210, #1258, #1344 (9). Remaining: 959.
+- #647 is only partly fixed (trade part, with #21) and is counted as remaining. #398 is probably closed by #357 and #358 (reports/build-M-WF13-1.md), not verified, counted as remaining. #710 is named in commit 36614f70 as still open.
+- Suggestion: 260 listed, 14 Skip, 246 to build. Fixed along the way: none found. Remaining: 246.
+
+How this was checked
+- State comes from audit numbers in commit messages since 6592666f, the build reports, and batches.json. Each of the 56 uncommitted issues is named in its batch's build report, and all ten reports record review fixes. The code of each issue was not re-read, and no tests were run.
+- Low and Suggestion fixes come from commit messages and build reports, so an unrecorded fix would not appear.
+
+Every High and Medium issue
+- #1 High: Committed 78ac98fd
+- #2 High: Committed aea73325
+- #3 High: Committed daaf9182
+- #4 High: Committed 78ac98fd
+- #5 High: Committed 6592666f
+- #6 High: Committed 708ca9a4
+- #7 High: Committed 527531e7
+- #8 High: Committed 7e7a8c2b. Release step owed: apply migration 0410 and run both rebuilds
+- #9 High: Committed 950f9a23. Release step owed: apply migration 0409 and refresh roster rates
+- #10 High: Committed 78ac98fd
+- #11 High: Committed 78ac98fd. Release step owed: run the stored chat cleanup after deploy
+- #12 High: Committed 78ac98fd. Release step owed: run the stored results repair after deploy
+- #13 High: Committed cbbbfc4d
+- #14 High: Committed c4b34ba6
+- #15 High: Committed daaf9182
+- #16 High: Committed b255e036
+- #17 High: Committed cbbbfc4d
+- #18 High: Committed 08bc022e
+- #19 High: Committed 6592666f
+- #20 High: Committed 0533cf5c
+- #21 High: Committed 1cf6ca46
+- #22 High: Committed 6592666f
+- #23 High: Deferred. DECISIONS.txt: "#23 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #24 High: Deferred. DECISIONS.txt: "#24 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #25 High: Deferred. DECISIONS.txt: "#25 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #26 High: Deferred. DECISIONS.txt: "#26 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #27 High: Committed 7e7a8c2b
+- #28 High: Committed 0c5f66de
+- #29 High: Committed c4b34ba6
+- #30 High: Committed ab30e7da, 8c97f210
+- #31 High: Committed de101258
+- #32 High: Committed cb90c504
+- #33 High: Committed aa2a6bec
+- #34 High: Committed 6aaff01f. Release step owed: paste the two email templates after deploy
+- #35 High: Committed 08bc022e
+- #36 High: Committed bbf41193
+- #37 High: Committed bcff0740
+- #38 Medium: Committed 0e2c5ffd
+- #39 Medium: Committed 0e2c5ffd
+- #40 Medium: Built, uncommitted, M-Z01-2-1
+- #41 Medium: Committed dab7feaf
+- #42 Medium: Committed f42542de
+- #43 Medium: Committed 6bdace60, e224b1c1
+- #44 Medium: Already fixed, no change (reports/build-M-Z04.md)
+- #45 Medium: Committed 9a9f2ac8
+- #46 Medium: Committed 9a9f2ac8
+- #47 Medium: Committed 81295019
+- #48 Medium: Committed 73283859
+- #49 Medium: Committed 55e58a1e
+- #50 Medium: Committed 6dfd8251
+- #51 Medium: Committed 6dfd8251
+- #52 Medium: Committed 6dfd8251
+- #53 Medium: Committed 1f950b8c
+- #54 Medium: Committed 1f950b8c
+- #55 Medium: Committed 1f950b8c
+- #56 Medium: Committed 1f950b8c
+- #57 Medium: Committed 1f950b8c
+- #58 Medium: Committed 1f950b8c
+- #59 Medium: Committed f5f15f86
+- #60 Medium: Committed f012c838
+- #61 Medium: Committed f012c838
+- #62 Medium: Committed f012c838
+- #63 Medium: Committed cba81ee2
+- #64 Medium: Built, uncommitted, M-Z09-3-1
+- #65 Medium: Built, uncommitted, M-Z09-3-1
+- #66 Medium: Committed d860edde
+- #67 Medium: Built, uncommitted, M-Z11-2-2
+- #68 Medium: Built, uncommitted, M-Z11-3-1
+- #69 Medium: Committed 0c8c616e
+- #70 Medium: Committed 0c8c616e
+- #71 Medium: Committed 0c8c616e
+- #72 Medium: Committed 0e992825
+- #73 Medium: Committed 6bc15605
+- #74 Medium: Committed cba81ee2, 6bc15605
+- #75 Medium: Built, uncommitted, M-Z12-4-1
+- #76 Medium: Built, uncommitted, M-Z12-4-1
+- #77 Medium: Built, uncommitted, M-Z12-4-1
+- #78 Medium: Built, uncommitted, M-Z12-5-1
+- #79 Medium: Built, uncommitted, M-Z12-5-1
+- #80 Medium: Built, uncommitted, M-Z12-5-1
+- #81 Medium: Committed 93ea79b7
+- #82 Medium: Committed 93ea79b7
+- #83 Medium: Committed b9c38ddf
+- #84 Medium: Committed c1a58749
+- #85 Medium: Committed c1a58749
+- #86 Medium: Committed 81c27af8
+- #87 Medium: Committed 81c27af8
+- #88 Medium: Committed d130324b
+- #89 Medium: Committed d130324b
+- #90 Medium: Committed ae386cc1
+- #91 Medium: Committed ae386cc1
+- #92 Medium: Committed ae386cc1
+- #93 Medium: Committed 1640a9b0
+- #94 Medium: Committed 1640a9b0
+- #95 Medium: Committed 0e2c5ffd
+- #96 Medium: Committed 0e2c5ffd
+- #97 Medium: Committed 9614b03a
+- #98 Medium: Committed 9614b03a
+- #99 Medium: Built, uncommitted, M-Z01-2-1
+- #100 Medium: Committed dab7feaf
+- #101 Medium: Committed f42542de
+- #102 Medium: Committed 59f4fc28
+- #103 Medium: Committed 59f4fc28
+- #104 Medium: Committed 9a9f2ac8
+- #105 Medium: Committed 9a9f2ac8
+- #106 Medium: Committed 81295019
+- #107 Medium: Committed 73283859
+- #108 Medium: Committed dab7feaf, 73283859
+- #109 Medium: Committed 55e58a1e
+- #110 Medium: Committed 6dfd8251
+- #111 Medium: Committed 6dfd8251
+- #112 Medium: Committed cbbbfc4d, 6dfd8251
+- #113 Medium: Committed 1f950b8c
+- #114 Medium: Committed 1f950b8c
+- #115 Medium: Committed 1f950b8c
+- #116 Medium: Committed 1f950b8c
+- #117 Medium: Committed c4b34ba6
+- #118 Medium: Committed 1f950b8c
+- #119 Medium: Committed f5f15f86
+- #120 Medium: Committed cffcdbae
+- #121 Medium: Committed cffcdbae
+- #122 Medium: Built, uncommitted, M-Z08-2-2
+- #123 Medium: Built, uncommitted, M-Z08-2-2
+- #124 Medium: Committed cffcdbae
+- #125 Medium: Built, uncommitted, M-Z08-2-2
+- #126 Medium: Built, uncommitted, M-Z08-3-1
+- #127 Medium: Built, uncommitted, M-Z08-3-1
+- #128 Medium: Built, uncommitted, M-Z08-3-1
+- #129 Medium: Committed f012c838
+- #130 Medium: Committed f012c838
+- #131 Medium: Committed f012c838
+- #132 Medium: Committed f012c838
+- #133 Medium: Committed 2a3b9628
+- #134 Medium: Committed 2a3b9628
+- #135 Medium: Committed f012c838
+- #136 Medium: Built, uncommitted, M-Z09-3-1
+- #137 Medium: Built, uncommitted, M-Z09-3-1
+- #138 Medium: Committed a0b77f7c
+- #139 Medium: Committed a0b77f7c
+- #140 Medium: Built, uncommitted, M-Z10-2-1
+- #141 Medium: Built, uncommitted, M-Z10-2-1
+- #142 Medium: Built, uncommitted, M-Z10-2-1
+- #143 Medium: Built, uncommitted, M-Z10-2-1
+- #144 Medium: Built, uncommitted, M-Z10-2-1
+- #145 Medium: Committed d860edde
+- #146 Medium: Committed d860edde
+- #147 Medium: Committed d860edde
+- #148 Medium: Committed d860edde, e22db31b
+- #149 Medium: Committed d860edde
+- #150 Medium: Built, uncommitted, M-Z10-4-1
+- #151 Medium: Built, uncommitted, M-Z10-4-1
+- #152 Medium: Committed 37fb1278
+- #153 Medium: Committed 37fb1278
+- #154 Medium: Committed 37fb1278
+- #155 Medium: Committed 0c8c616e
+- #156 Medium: Committed 0e992825
+- #157 Medium: Committed 0e992825
+- #158 Medium: Committed 6bc15605
+- #159 Medium: Committed 6bc15605
+- #160 Medium: Deferred. DECISIONS.txt: "#160 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #161 Medium: Built, uncommitted, M-Z12-4-1
+- #162 Medium: Built, uncommitted, M-Z12-5-1
+- #163 Medium: Built, uncommitted, M-Z12-5-1
+- #164 Medium: Deferred. DECISIONS.txt: "#164 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #165 Medium: Deferred. DECISIONS.txt: "#165 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #166 Medium: Deferred. DECISIONS.txt: "#166 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #167 Medium: Deferred. DECISIONS.txt: "#167 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #168 Medium: Committed b9c38ddf
+- #169 Medium: Committed b9c38ddf
+- #170 Medium: Committed b9c38ddf
+- #171 Medium: Committed b9c38ddf
+- #172 Medium: Committed b9c38ddf
+- #173 Medium: Committed 10578968
+- #174 Medium: Committed 3a9edf08
+- #175 Medium: Committed 3a9edf08
+- #176 Medium: Committed 3a9edf08
+- #177 Medium: Committed 3a9edf08
+- #178 Medium: Committed 3a9edf08
+- #179 Medium: Committed c6c19050
+- #180 Medium: Committed c6c19050
+- #181 Medium: Committed c6c19050
+- #182 Medium: Committed c6c19050
+- #183 Medium: Committed c6c19050
+- #184 Medium: Committed c6c19050
+- #185 Medium: Committed c6c19050
+- #186 Medium: Committed c6c19050
+- #187 Medium: Committed c6c19050
+- #188 Medium: Committed c6c19050
+- #189 Medium: Committed 3a9edf08
+- #190 Medium: Committed 3a9edf08
+- #191 Medium: Committed 3a9edf08
+- #192 Medium: Committed 3a9edf08
+- #193 Medium: Committed 36614f70
+- #194 Medium: Committed 36614f70
+- #195 Medium: Committed 36614f70
+- #196 Medium: Committed 36614f70
+- #197 Medium: Committed 36614f70
+- #198 Medium: Committed 36614f70
+- #199 Medium: Committed 36614f70
+- #200 Medium: Committed a1581f85
+- #201 Medium: NOT HANDLED (a1581f85 says the firewall change is not in it)
+- #202 Medium: Committed 9a9f2ac8
+- #203 Medium: Committed 81295019
+- #204 Medium: Committed 81295019
+- #205 Medium: Committed 55e58a1e
+- #206 Medium: Committed 55e58a1e
+- #207 Medium: Already fixed, no change (reports/build-M-Z07.md)
+- #208 Medium: Committed 1f950b8c
+- #209 Medium: Committed f5f15f86
+- #210 Medium: Committed f012c838
+- #211 Medium: Built, uncommitted, M-Z10-2-1
+- #212 Medium: Committed d860edde
+- #213 Medium: Built, uncommitted, M-Z11-2-2
+- #214 Medium: Committed 37fb1278
+- #215 Medium: Built, uncommitted, M-Z11-2-2
+- #216 Medium: Built, uncommitted, M-Z12-5-1
+- #217 Medium: Committed b9c38ddf
+- #218 Medium: Committed b9c38ddf
+- #219 Medium: Deferred. DECISIONS.txt: "#219 (Skip): Keep as is."
+- #220 Medium: Committed 10578968
+- #221 Medium: Committed ab30e7da, 8c97f210
+- #222 Medium: Committed 10578968
+- #223 Medium: Committed 10578968
+- #224 Medium: Committed 1859632d
+- #225 Medium: Committed 1859632d
+- #226 Medium: Committed 1859632d
+- #227 Medium: Committed 1859632d
+- #228 Medium: Committed 7f2c400c
+- #229 Medium: Committed 8641bb34
+- #230 Medium: Committed 8641bb34
+- #231 Medium: Committed b486ef13
+- #232 Medium: Committed 9614b03a
+- #233 Medium: Committed 9614b03a
+- #234 Medium: Built, uncommitted, M-Z01-2-1
+- #235 Medium: Committed f42542de
+- #236 Medium: Committed f42542de
+- #237 Medium: Committed f42542de
+- #238 Medium: Committed 59f4fc28
+- #239 Medium: Committed 9a9f2ac8
+- #240 Medium: Committed f5f15f86
+- #241 Medium: Committed f5f15f86
+- #242 Medium: Built, uncommitted, M-Z08-2-2
+- #243 Medium: Built, uncommitted, M-Z09-3-1
+- #244 Medium: Committed 37fb1278
+- #245 Medium: Committed 0e992825
+- #246 Medium: Committed 2ba18b5f
+- #247 Medium: Committed 2ba18b5f
+- #248 Medium: NOT HANDLED (2ba18b5f says the firewall change is not in it)
+- #249 Medium: Committed 6ec525ec
+- #250 Medium: Committed b86d51e1
+- #251 Medium: Committed d45ca523
+- #252 Medium: Committed d45ca523
+- #253 Medium: Committed 526650d0
+- #254 Medium: Committed 526650d0
+- #255 Medium: Committed 526650d0
+- #256 Medium: Committed 9614b03a
+- #257 Medium: Committed 0e992825, 0e2c5ffd
+- #258 Medium: Committed 0e2c5ffd
+- #259 Medium: Built, uncommitted, M-Z01-2-1
+- #260 Medium: Built, uncommitted, M-Z01-2-1
+- #261 Medium: Committed d39322e0
+- #262 Medium: Committed d39322e0
+- #263 Medium: Committed d39322e0
+- #264 Medium: Committed f42542de
+- #265 Medium: Committed f42542de
+- #266 Medium: Committed f42542de
+- #267 Medium: Committed f42542de
+- #268 Medium: Committed 6bdace60
+- #269 Medium: Committed 6bdace60
+- #270 Medium: Committed 59f4fc28
+- #271 Medium: Committed 59f4fc28
+- #272 Medium: Committed 59f4fc28
+- #273 Medium: Committed 59f4fc28
+- #274 Medium: Committed 78ac98fd
+- #275 Medium: Committed 59f4fc28
+- #276 Medium: Committed 9a9f2ac8
+- #277 Medium: Committed 9a9f2ac8
+- #278 Medium: Committed 81295019
+- #279 Medium: Committed 81295019
+- #280 Medium: Committed 1f950b8c
+- #281 Medium: Committed f5f15f86
+- #282 Medium: Committed f5f15f86
+- #283 Medium: Committed f5f15f86
+- #284 Medium: Committed cffcdbae
+- #285 Medium: Built, uncommitted, M-Z08-2-2 (the import format reads are already in f5f15f86)
+- #286 Medium: Committed cffcdbae
+- #287 Medium: Built, uncommitted, M-Z08-3-1
+- #288 Medium: Built, uncommitted, M-Z08-3-1
+- #289 Medium: Built, uncommitted, M-Z08-3-1
+- #290 Medium: Committed f012c838
+- #291 Medium: Committed cba81ee2
+- #292 Medium: Committed 2a3b9628
+- #293 Medium: Committed cba81ee2
+- #294 Medium: Committed cba81ee2
+- #295 Medium: Committed cba81ee2
+- #296 Medium: Built, uncommitted, M-Z09-3-1
+- #297 Medium: Built, uncommitted, M-Z09-3-1
+- #298 Medium: Built, uncommitted, M-Z09-3-1
+- #299 Medium: Committed a0b77f7c
+- #300 Medium: Committed a0b77f7c
+- #301 Medium: Committed a0b77f7c
+- #302 Medium: Built, uncommitted, M-Z10-2-1
+- #303 Medium: Committed d860edde
+- #304 Medium: Committed d860edde
+- #305 Medium: Committed d860edde
+- #306 Medium: Built, uncommitted, M-Z10-4-1
+- #307 Medium: Built, uncommitted, M-Z10-4-1
+- #308 Medium: Committed 9bd86ed4
+- #309 Medium: Committed 9bd86ed4
+- #310 Medium: Built, uncommitted, M-Z11-2-2
+- #311 Medium: Built, uncommitted, M-Z11-3-1
+- #312 Medium: Built, uncommitted, M-Z11-3-1
+- #313 Medium: Committed 0c8c616e
+- #314 Medium: Committed 0c8c616e
+- #315 Medium: Deferred. DECISIONS.txt: "#315 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #316 Medium: Built, uncommitted, M-Z12-4-1
+- #317 Medium: Built, uncommitted, M-Z12-4-1
+- #318 Medium: Built, uncommitted, M-Z12-4-1
+- #319 Medium: Deferred. DECISIONS.txt: "#319 (Skip): Not needed. The Ask BEAM feature is being removed."
+- #320 Medium: Committed b9c38ddf
+- #321 Medium: Committed b9c38ddf
+- #322 Medium: Committed b9c38ddf
+- #323 Medium: Committed 9614b03a
+- #324 Medium: Committed d39322e0
+- #325 Medium: Committed f5f15f86
+- #326 Medium: Built, uncommitted, M-Z11-2-2
+- #327 Medium: Committed 6ec525ec
+- #328 Medium: Committed 6ec525ec
+- #329 Medium: Committed 6ec525ec
+- #330 Medium: Committed 6ec525ec
+- #331 Medium: Committed 6ec525ec
+- #332 Medium: Committed 6ec525ec
+- #333 Medium: Committed 3ab6c076
+- #334 Medium: Committed 3ab6c076
+- #335 Medium: Committed 3ab6c076
+- #336 Medium: Committed 3ab6c076
+- #337 Medium: Committed 10578968
+- #338 Medium: Committed 10578968
+- #339 Medium: Committed 8641bb34
+- #340 Medium: Committed 526650d0, 8641bb34
+- #341 Medium: Committed 8641bb34
+- #342 Medium: Committed 8641bb34
+- #343 Medium: Committed b86d51e1
+- #344 Medium: Committed b86d51e1
+- #345 Medium: Committed b86d51e1
+- #346 Medium: Committed 66a78c50
+- #347 Medium: Committed 66a78c50
+- #348 Medium: Committed 66a78c50
+- #349 Medium: Committed 66a78c50
+- #350 Medium: Committed 66a78c50
+- #351 Medium: Committed 66a78c50
+- #352 Medium: Committed 66a78c50
+- #353 Medium: Committed d45ca523
+- #354 Medium: Committed d45ca523
+- #355 Medium: Committed d45ca523
+- #356 Medium: Committed d45ca523
+- #357 Medium: Committed bcff0740, 526650d0
+- #358 Medium: Committed 526650d0
+- #359 Medium: Committed 526650d0
+- #360 Medium: Committed 526650d0
+- #361 Medium: Committed 526650d0
+- #362 Medium: Committed 77287691
+- #363 Medium: Committed 77287691

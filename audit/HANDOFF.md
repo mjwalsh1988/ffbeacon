@@ -1464,3 +1464,113 @@ to the owner with the "tell the owner" list above.
 Last wave launched (one per zone): M-Z01-2-1, M-Z08-2-2, M-Z09-3-1, M-Z10-2-1,
 M-Z11-2-2 (Opus), M-Z12-4-1. Waiting for their zone: M-Z08-3-1, M-Z10-4-1,
 M-Z11-3-1, M-Z12-5-1. Then gate 14, commits, and the strict stop with the safe push.
+
+LAST WAVE STATUS, 2026-12-26 (morning). Replaces the "Owed now" and "Last wave
+launched" lines above.
+
+Committed since the round two note: progress.md entries AUDIT-FIX-68 to 85 (alone),
+then the audit folder. Nothing pushed. No migration applied (0409 to 0429 unapplied).
+
+All ten remaining Medium groups are now started. State (all uncommitted):
+- M-Z09-3-1: two reviews, all fixes applied. Ready for the gate. Owner decision in
+  its report: a one-time repair of stored draft snapshots that hold wrong grades
+  (picked by condition, 11 rows today), after the deploy. Not run.
+- M-Z10-2-1: one review, fixes applied. Ready. "Text for the owner to see" in its
+  report (offseason Who Should I Start heading, first paragraph, meta description).
+- M-Z10-4-1: one review, fixes applied. Ready. verify:idp-invariant passed in review;
+  run it again at the gate.
+- M-Z08-2-2: two reviews, all fixes applied. Ready.
+- M-Z01-2-1: first review fixes applied; SECOND review running (Supabase fetch layer).
+- M-Z11-2-2 (Opus build): first review running. Migrations 0428 and 0429; the
+  reviewer is to say whether they must be applied before the deploy, and a one-time
+  regrade (npm run calculate:projection-accuracy, writes) after 0429.
+- M-Z12-4-1: two reviews; builder applying the second review's four findings
+  (worker checks card age at send time; Send again stays a deliberate override;
+  held never public sends at any age). Needs a short third check after.
+- M-Z08-3-1: built; first review running.
+- M-Z12-5-1: built; first review running. Needs getAvailableSourcesStrict from
+  M-Z01-2-1's lib/source.ts: commit M-Z01-2-1 first.
+- M-Z11-3-1: building.
+
+Shared files to split by hunk at the commit round: app/admin/beacon/actions.ts and
+components/admin/signal-weights-table.tsx (M-Z11-2-2 and M-Z01-2-1),
+components/rankings/rankings-view.tsx (M-Z01-2-1), app/tools/who-should-i-start/page.tsx
+(M-Z10-2-1 and M-Z10-4-1), app/api/cron/recalculate-derived/route.ts (M-Z10-4-1),
+components/trade-ideas/trade-verdict.tsx and lib/trade-finder-grade.ts (M-Z08-2-2 and
+M-Z08-3-1), lib/league-relay/relay.ts, lib/beacon-brief and lib/relays/write.ts
+(M-Z12-4-1), lib/brief-desk/publish.ts and backfill.ts (M-Z12-5-1).
+
+Then: gate 14 on a quiet tree (typecheck, lint, npm test --silent, build,
+verify:idp-invariant), a new commit map and messages (commit-map-wave4c.json,
+commit-msgs-wave4c.json; change the two file names in the scratchpad stage.js and
+commit.js, then "stage.js snapshot"), one commit per batch, progress entries from
+AUDIT-FIX-86, the audit folder commit, then step F: the strict stop and safe push.
+
+More for the owner at the final report: Moderation Retry no longer sends a card for
+a post public more than a day (Send again still does); the draft snapshot repair;
+the offseason Who Should I Start wording; an optional database function for the
+Brief Desk bench read (#216).
+
+ROUND THREE COMMITTED AND BUG FIXES, 2026-12-26 (afternoon). NEWEST. Replaces "LAST WAVE STATUS".
+
+Every High and Medium code item is built, reviewed, gated and committed. Nothing is
+pushed (origin/main at b689c384). No migration is applied (0409 to 0431 unapplied; the
+last applied live migration is dated 2026-12-24).
+
+Gate 14 (quiet tree, before the ten commits): typecheck, lint, 1329 test files and 16518
+tests, build, verify:idp-invariant "every sampled ordinary league is identical".
+Ten commits in the order of audit/fix/commit-map-wave4c.json: a5415cc6 M-Z01-2-1,
+a81d13b6 M-Z09-3-1, 013fd230 M-Z08-2-2, 87fe2de1 M-Z08-3-1, 02ab9e3c M-Z10-2-1,
+adb1efad M-Z10-4-1, 591fbd4b M-Z11-2-2 (migrations 0428, 0429), c067a0b1 M-Z11-3-1,
+a09f5c96 M-Z12-4-1, b654cdab M-Z12-5-1. Then 41f695af progress entries 86 to 95.
+
+Sweep (audit/fix/reports/sweep-open-high-medium.md): High 37 (33 committed, 4 Skip).
+Medium 326 (all committed or already fixed or Skip except #201 and #248, which are the
+Vercel firewall dashboard steps, no code). Low remaining 959 (9 fixed along the way),
+Suggestion 246. #1323 (signout signs out every device) is Low, not handled.
+
+Two reader bug reports arrived 2026-12-26 and the owner asked for them in this push:
+- BUG-RELAY-BADGES, commit 5800535d. Investigation, its review, build, three reviews.
+  Migrations 0430 (before deploy) and 0431 (prompt, after deploy). One-time script
+  scripts/fix-relay-status-badges.ts (dry run by default; last dry run 1,139 of 1,606
+  badges removed, 467 kept; run --apply after the deploy, then hand-set Alex Singleton
+  to "Expected to miss time", then clear the caches the build report names). The St.
+  Brown headline is already true and is not changed. One known gap is a test.todo.
+- BUG-PLUS-EXPIRY, commit b331259e. Investigation, its review, build, three reviews.
+  No migration. Owner rule: every coupon expiry is the end of that Eastern day, 11:59 PM.
+  Ships together with e224b1c1.
+Gate 15 before those two commits: typecheck, lint, 16975 tests passed and 1 todo, build.
+Then progress entries BUGFIX-RELAY-BADGES and BUGFIX-PLUS-EXPIRY (committed alone).
+
+Owner decisions, 2026-12-26: all 32 open decisions answered "approved with your
+recommendations". The list and the answers are at the top of
+audit/fix/reports/open-owner-decisions.md. In this push: terms date moves to the release
+day with the privacy date; after the release, repair the 11 draft snapshots, close
+correction row 406671d0, repair the league missing its winners bracket. Next round, in
+this order: shorter playoff Brief (before 2027-01-12), Super Bowl edition (before
+2027-02-09), then guide question cleanup, recheck final weeks, scores on every real
+sync, commissioner overrides, late-accepted trades, strip mascot messages, search
+highlight, limits on the 17 remaining picture routes. The FAAB redraft eliminated-rivals
+rule is also a later change.
+
+Owner instructions added this day: the firewall rules are made through Claude in Chrome
+in the Vercel dashboard; progress.md, this handoff and the audit folder are fully
+updated and the tree is clean before any push; the owner wants to be at the computer for
+migration approval prompts (a reviewer's dry run expired overnight waiting for one).
+
+NEXT: follow audit/fix/RELEASE-RUNBOOK.md (being written by an Opus agent from this
+handoff and every migration file) step by step: phase 1 migrations before the push,
+types regenerated, final gate, clean tree; phase 2 the push (never force) and the live
+check; phase 3 after-deploy migrations, scripts, repairs and dashboard steps. Record row
+counts before any statement that deletes or rewrites rows. If a step is not safe or
+cannot be verified, do not push that part; stop and tell the owner exactly why. Then
+the plain final report. Do not start any Low or Suggestion group.
+
+RELEASE START STATE, 2026-12-26 about 1:05 PM Eastern (runbook step 1.3). Read only.
+origin/main is b9b04002 (the earlier note saying b689c384 was wrong; b689c384 is unpushed).
+Last applied live migration: 20261224181323 client_error_reports. None of 0409 to 0431 applied.
+Counts: player_positional_finishes 26128, player_idp_seasons 14483, player_roster_rates 2794,
+player_projection_accuracy 21412, relays with a badge 2293, user_ranking_boards 12 (most for one
+person 3), donation_receipts 0, guide_question_submissions 3 (3 with an ip hash).
+Runbook step 1.1 done: terms date set to December 26, 2026 (commit on main). The runbook
+(audit/fix/RELEASE-RUNBOOK.md) is being reviewed by an Opus agent before any migration is applied.
