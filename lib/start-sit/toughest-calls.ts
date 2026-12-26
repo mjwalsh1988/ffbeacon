@@ -503,7 +503,7 @@ export async function loadStartSitToughestCalls(
   // position with a smaller cut than 36 just carries a few extra rows this
   // file filters back out in selectToughestCalls (the pure startable-cut
   // step), which is where that filter is meant to be testable from anyway.
-  const { data } = await db
+  const { data, error } = await db
     .from("rankings")
     .select(
       "position_rank, players!inner(id, slug, first_name, last_name, full_name, position, team, external_ids, metadata)",
@@ -514,6 +514,8 @@ export async function loadStartSitToughestCalls(
     .lte("position_rank", TOUGHEST_CALLS_MAX_STARTABLE_CUT)
     .order("position_rank")
     .limit(1000);
+  // Thrown, so the cached wrapper never stores a list built on a failed read.
+  if (error) throw new Error(`toughest calls: rankings read failed: ${error.message}`);
 
   const candidates: StartSitCandidate[] = [];
   const positionRankByPlayer = new Map<string, number>();
@@ -567,7 +569,7 @@ export async function loadStartSitToughestCalls(
   // pattern lib/start-sit/load.ts's own availability read follows.
   const availabilityByPlayer = new Map<string, "projected" | "out">();
   if (playerIds.length > 0) {
-    const { data: availabilityRows } = await db
+    const { data: availabilityRows, error: availabilityError } = await db
       .from("player_weekly_projections")
       .select("player_id, availability")
       .eq("season", season)
@@ -575,6 +577,9 @@ export async function loadStartSitToughestCalls(
       .eq("week", week)
       .eq("source", projectionSource)
       .in("player_id", playerIds);
+    if (availabilityError) {
+      throw new Error(`toughest calls: availability read failed: ${availabilityError.message}`);
+    }
     for (const row of availabilityRows ?? []) {
       if (!row.player_id) continue;
       availabilityByPlayer.set(row.player_id, row.availability === "out" ? "out" : "projected");
@@ -674,15 +679,18 @@ export type LoadStartSitToughestCallsCachedParams = {
  * rankingsSource is in the key), revalidate 6 hours, tagged
  * CACHE_TAGS.playerProjections so the nightly projection sync and any
  * injury-driven re-sync revalidate it.
+ *
+ * A failed read throws inside the cached function, so nothing is stored. This
+ * one request gets null, never an empty list, and the next one reads again.
  */
 export async function loadStartSitToughestCallsCached(
   params: LoadStartSitToughestCallsCachedParams,
-): Promise<ToughestCallsResult> {
+): Promise<ToughestCallsResult | null> {
   const { supabase, formatConfigId, format, rankingsSource, season, week } = params;
 
   const projectionSource = await resolveToughestCallsProjectionSource(supabase, season, week);
 
-  return unstable_cache(
+  const compute = unstable_cache(
     async () => {
       const cached = createCachedReadClient();
       const { result } = await loadStartSitToughestCalls({
@@ -700,5 +708,12 @@ export async function loadStartSitToughestCallsCached(
       revalidate: TOUGHEST_CALLS_REVALIDATE_SECONDS,
       tags: [CACHE_TAGS.playerProjections],
     },
-  )();
+  );
+
+  try {
+    return await compute();
+  } catch (err) {
+    console.error("[start-sit] toughest calls failed", err);
+    return null;
+  }
 }

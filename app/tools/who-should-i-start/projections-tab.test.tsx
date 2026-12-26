@@ -1,0 +1,72 @@
+/** A missing week is a bye only when that week's slate says so. */
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { BreakdownExtras, BreakdownPlayer } from "@/lib/beacon-breakdown";
+import type { GameEnvironment } from "@/lib/nfl-game-environment";
+import { MIN_COMPLETE_SLATE_TEAMS } from "@/lib/start-sit/load";
+import { ProjectionsTab } from "./projections-tab";
+
+vi.mock("server-only", () => ({}));
+
+const week = (n: number) => ({
+  week: n,
+  points: 10,
+  rawPoints: 10,
+  sigma: 1,
+  opponent: "NYJ",
+  opponentMultiplier: 1,
+});
+const projection = (weeks: number[]) =>
+  ({
+    weeks: weeks.map(week),
+    totalPoints: 10 * weeks.length,
+    perGame: 10,
+    floorPoints: 1,
+    ceilingPoints: 20,
+    nextWeek: week(weeks[0]),
+    scheduleMultiplier: 1,
+  }) as BreakdownExtras["projection"];
+
+const player = (id: string, team: string) => ({ id, slug: id, name: id, team }) as BreakdownPlayer;
+
+/** A full slate that holds every team but the ones named. */
+const slate = (absent: string[]) =>
+  new Map(
+    [...Array.from({ length: MIN_COMPLETE_SLATE_TEAMS }, (_, i) => `T${i}`), "ATL", "BUF"]
+      .filter((t) => !absent.includes(t))
+      .map((t) => [t, {} as GameEnvironment]),
+  );
+
+const render = (slates: Map<number, Map<string, GameEnvironment>>) =>
+  renderToStaticMarkup(
+    <ProjectionsTab
+      sides={[player("full", "BUF"), player("gap", "ATL"), player("none", "ATL")]}
+      extras={
+        new Map([
+          ["full", { projection: projection([3, 4, 5]) } as BreakdownExtras],
+          ["gap", { projection: projection([3]) } as BreakdownExtras],
+        ])
+      }
+      projectionSourceDisplay="Sleeper"
+      slates={slates}
+    />,
+  );
+
+/** The text of every cell that is exactly the given word. */
+const count = (html: string, word: string) => html.split(`>${word}<`).length - 1;
+
+describe("a week with no projection", () => {
+  it("says Bye only for the week the player's team is off", () => {
+    const html = render(new Map([[4, slate(["ATL"])], [5, slate([])]]));
+    // Two ATL players in the table for week 4, and one in the strip.
+    expect(count(html, "Bye")).toBe(3);
+    expect(count(html, "No projection")).toBeGreaterThan(0);
+  });
+
+  it("calls nothing a bye without a schedule", () => {
+    const html = render(new Map());
+    expect(count(html, "Bye")).toBe(0);
+    // Table: gap twice, none three times. Strip: gap twice.
+    expect(count(html, "No projection")).toBe(7);
+  });
+});

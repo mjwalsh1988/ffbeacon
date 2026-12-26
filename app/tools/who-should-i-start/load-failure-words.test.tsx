@@ -46,6 +46,18 @@ describe("the Market tab", () => {
     expect(html.match(/Could not be loaded/g)).toHaveLength(4);
   });
 
+  it("says trades could not be read, never that there are none", () => {
+    const html = renderToStaticMarkup(
+      <MarketTab
+        sides={[{ player, market: null, trades: [], tradesFailed: true }]}
+        sourceDisplay="FF Beacon"
+        formatDisplay="PPR"
+      />,
+    );
+    expect(html).toContain("Real trades could not be loaded for Alpha. Reload the page to try again.");
+    expect(html).not.toContain("None of these players");
+  });
+
   it("keeps the thin-data wording when everything answered", () => {
     const html = market();
     expect(html).toContain("Not enough value history yet to chart for PPR");

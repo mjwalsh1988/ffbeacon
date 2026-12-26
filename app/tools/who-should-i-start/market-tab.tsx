@@ -56,6 +56,8 @@ export type MarketSide = {
   player: BreakdownPlayer;
   market: BreakdownMarket | null;
   trades: PlayerTrade[];
+  /** The trades read failed, so an empty list is not "no trades". */
+  tradesFailed?: boolean;
 };
 
 const W = 640;
@@ -477,6 +479,13 @@ function ValueOverlayChart({
 
 function TradeEvidence({ sides }: { sides: MarketSide[] }) {
   const withTrades = sides.filter((s) => s.trades.length > 0);
+  const unread = sides.filter((s) => s.tradesFailed).map((s) => s.player.name);
+  const unreadNote =
+    unread.length > 0 ? (
+      <p role="status" className="mt-2 text-sm text-ink-muted">
+        {`Real trades could not be loaded for ${unread.join(", ")}. Reload the page to try again.`}
+      </p>
+    ) : null;
   if (withTrades.length === 0) {
     return (
       <section aria-labelledby="trade-evidence-heading">
@@ -487,10 +496,12 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
           <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
           Real trades
         </h4>
-        <p className="mt-2 border-t border-line pt-3 text-sm text-ink-muted">
-          None of these players have turned up in a trade in any league we have synced. This fills
-          in as more leagues run through League Pulse.
-        </p>
+        {unreadNote ?? (
+          <p className="mt-2 border-t border-line pt-3 text-sm text-ink-muted">
+            None of these players have turned up in a trade in any league we have synced. This fills
+            in as more leagues run through League Pulse.
+          </p>
+        )}
       </section>
     );
   }
@@ -509,6 +520,7 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
           Actual deals from leagues synced through League Pulse. What people paid, not what a
           calculator says they should have.
         </p>
+        {unreadNote}
       </div>
 
       <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">

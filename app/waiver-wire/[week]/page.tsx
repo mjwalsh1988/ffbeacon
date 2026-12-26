@@ -12,6 +12,7 @@ import {
 import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { formatEasternDate } from "@/lib/datetime";
+import { offseasonSeasonFor } from "@/lib/waiver-wire/offseason-build";
 import {
   laterAddsNote,
   pastWeekIntro,
@@ -252,6 +253,14 @@ function faqFor(week: number, board: WaiverBoard, hero: WaiverBoard["rows"][numb
   ];
 }
 
+/** The masthead description once the regular season is over. */
+function offseasonIntro(board: WaiverBoard, week: number, season: number): string {
+  const after = ` The ${season} regular season is over, so there are no claims left to make.`;
+  return board.savedAt
+    ? `The week ${week} waiver wire as it was saved on ${formatEasternDate(board.savedAt)}, before that week's games.${after}`
+    : `The week ${week} waiver wire, rebuilt with today's rosters and rankings. It is kept so the link still works.${after}`;
+}
+
 export default async function WaiverWeekPage({
   params,
   searchParams,
@@ -301,6 +310,8 @@ export default async function WaiverWeekPage({
 
   const position = parsePosition(search.pos);
   const phase = weekPhase(week, context.currentWeek);
+  // Season over: there is no live week to send anyone to and no claim left.
+  const offseasonSeason = offseasonSeasonFor(context);
   // The headline add. `?pos=` only picks the board's opening tab now, so the
   // hero stays whichever tab a shared link opens on.
   const hero = topPickup(board.rows);
@@ -433,7 +444,9 @@ export default async function WaiverWeekPage({
           chips={chips}
           stats={stats}
           description={
-            phase === "past"
+            offseasonSeason !== null
+              ? offseasonIntro(board, week, offseasonSeason)
+              : phase === "past"
               ? pastWeekIntro(board, week)
               : `Who is still available, whose role just changed, and what to bid. Ranked by what a player adds over the last startable option at his position, not by how loud his Sunday was.`
           }
@@ -477,10 +490,12 @@ export default async function WaiverWeekPage({
             <span className="font-medium text-ink">Week {week} has been played.</span>{" "}
             {pastWeekNote(board, week)}{" "}
             <Link
-              href={weekPath(context.currentWeek)}
+              href={offseasonSeason !== null ? "/waiver-wire" : weekPath(context.currentWeek)}
               className="ss-link font-semibold text-ink"
             >
-              Open week {context.currentWeek} instead
+              {offseasonSeason !== null
+                ? "Open the offseason waiver wire page"
+                : `Open week ${context.currentWeek} instead`}
             </Link>
             .
           </p>

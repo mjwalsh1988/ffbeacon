@@ -52,6 +52,17 @@ describe("buildStartSitDescription", () => {
   });
 });
 
+describe("buildStartSitDescription once the season is over", () => {
+  it("names no week, keeps the main phrases and fits", () => {
+    const description = buildStartSitDescription(19);
+    expect(description).not.toMatch(/Week \d/);
+    expect(description).toContain("Who should I start?");
+    expect(description).toContain("start/sit tool");
+    expect(description).toContain("The regular season is over");
+    expect(description.length).toBeLessThanOrEqual(155);
+  });
+});
+
 describe("buildStartSitOgImagePath", () => {
   const input = { slugs: ["a", "b"], start: 1, week: 16, format: "redraft-ppr-tep", source: "ffbeacon" };
 

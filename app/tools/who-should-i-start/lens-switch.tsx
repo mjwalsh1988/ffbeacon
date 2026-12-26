@@ -17,6 +17,9 @@
  * closure is not serializable), so the caller renders all three panels ahead
  * of time and hands them over as plain nodes.
  *
+ * With one lens to show (the offseason, where no week or rest of season is left
+ * to decide) there is no chooser: the line saying what it weighs, then its panel.
+ *
  * Default lens is "This week": the board's headline verdict above these tabs
  * is always this week's call, so the background tab should open already
  * agreeing with it.
@@ -32,15 +35,28 @@ const DEFAULT_HEAD_TO_HEAD_LENS: LensId = "this-week";
 export function LensSwitch({
   panels,
   defaultLens = DEFAULT_HEAD_TO_HEAD_LENS,
+  only,
 }: {
   /** One pre-rendered panel per lens, built from that lens's GroupEdge. */
   panels: Record<LensId, ReactNode>;
   defaultLens?: LensId;
+  /** The one lens that is true to show. Its panel is the only one rendered. */
+  only?: LensId;
 }) {
   const headingId = useId();
   const blurbId = useId();
   const [active, setActive] = useState<LensId>(defaultLens);
   const activeLens = LENSES.find((l) => l.id === active) ?? LENSES[0];
+
+  if (only) {
+    const lens = LENSES.find((l) => l.id === only) ?? LENSES[0];
+    return (
+      <div className="border-t border-line pt-6">
+        <p className="text-sm leading-relaxed text-ink-muted">{lens.blurb}</p>
+        <div className="mt-6">{panels[lens.id]}</div>
+      </div>
+    );
+  }
 
   return (
     <div>

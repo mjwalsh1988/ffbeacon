@@ -21,6 +21,9 @@
  * identity comes from PLAYER_SERIES in components/chart-kit.tsx, indexed by
  * a player's position in `sides`, never by NFL position.
  *
+ * A week with no projection is called a bye only when that week's slate says so
+ * (detectOnBye, the board's rule). Otherwise it reads "No projection".
+ *
  * Degrades honestly. With no projected weeks on file there is no chart and no
  * hedged number, just a sentence saying we have nothing yet, because a season
  * total of 0.0 reads as a real answer and is not one.
@@ -42,6 +45,13 @@ import {
   markerPath,
   type SeriesStyle,
 } from "@/components/chart-kit";
+import { detectOnBye } from "@/lib/start-sit/load";
+import type { Slates } from "./load-slates";
+
+/** What a week with no projection is called for one player. */
+function missingWeekWords(slates: Slates, team: string | null, week: number): string {
+  return detectOnBye(team, slates.get(week) ?? new Map(), null) ? "Bye" : "No projection";
+}
 
 /** One player's projection row, resolved from the group's extras map. */
 type Row = { player: BreakdownPlayer; projection: BreakdownProjection | null };
@@ -66,9 +76,12 @@ export function ProjectionsTab({
   sides,
   extras,
   projectionSourceDisplay,
+  slates,
 }: {
   sides: BreakdownPlayer[];
   extras: Map<string, BreakdownExtras>;
+  /** Each remaining week's games. A week that is missing calls nobody on bye. */
+  slates: Slates;
   /** projectionSourceDisplay() of the resolved slug, e.g. "Sleeper" or "FF Beacon". */
   projectionSourceDisplay: string;
 }) {
@@ -102,8 +115,8 @@ export function ProjectionsTab({
         ))}
       </div>
 
-      <WeeklyProjectionChart rows={rows} />
-      <ScheduleStrip rows={rows} />
+      <WeeklyProjectionChart rows={rows} slates={slates} />
+      <ScheduleStrip rows={rows} slates={slates} />
       <RangeBars rows={rows} />
 
       <p className="text-xs leading-relaxed text-ink-subtle">
@@ -236,7 +249,7 @@ function PlayerLegend({ rows }: { rows: Row[] }) {
 /* Weekly projected points, N series on one axis                       */
 /* ------------------------------------------------------------------ */
 
-function WeeklyProjectionChart({ rows }: { rows: Row[] }) {
+function WeeklyProjectionChart({ rows, slates }: { rows: Row[]; slates: Slates }) {
   const weeksByRow = rows.map((r) => r.projection?.weeks ?? []);
   const allWeeks = [...new Set(weeksByRow.flat().map((w) => w.week))].sort((x, y) => x - y);
 
@@ -301,7 +314,9 @@ function WeeklyProjectionChart({ rows }: { rows: Row[] }) {
                 const w = byWeekMaps[i].get(week);
                 return (
                   <Fragment key={r.player.slug}>
-                    <Td numeric>{w ? w.points.toFixed(1) : "Bye"}</Td>
+                    <Td numeric>
+                      {w ? w.points.toFixed(1) : missingWeekWords(slates, r.player.team, week)}
+                    </Td>
                     <Td>{w?.opponent ?? "-"}</Td>
                   </Fragment>
                 );
@@ -387,7 +402,7 @@ function matchupTone(m: number): { cls: string; label: string } {
   return { cls: "border-flare bg-flare text-on-flare", label: "Hard" };
 }
 
-function ScheduleStrip({ rows }: { rows: Row[] }) {
+function ScheduleStrip({ rows, slates }: { rows: Row[]; slates: Slates }) {
   const withWeeks = rows.filter((r) => r.projection && r.projection.weeks.length > 0);
   if (withWeeks.length === 0) return null;
 
@@ -465,13 +480,13 @@ function ScheduleStrip({ rows }: { rows: Row[] }) {
                     return (
                       <li
                         key={week}
-                        className={`flex w-11 shrink-0 flex-col items-center border py-1 text-center ${
+                        className={`flex w-16 shrink-0 flex-col items-center border py-1 text-center leading-tight ${
                           tone ? tone.cls : "border-dashed border-line text-ink"
                         }`}
                       >
                         <span className="text-[11px] font-semibold">W{week}</span>
                         <span className="text-[11px] font-bold">
-                          {w ? (w.opponent ?? "-") : "Bye"}
+                          {w ? (w.opponent ?? "-") : missingWeekWords(slates, r.player.team, week)}
                         </span>
                         <span className="text-[11px]">{tone?.label ?? ""}</span>
                       </li>

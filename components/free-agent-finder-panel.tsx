@@ -120,7 +120,13 @@ export function FreeAgentFinder({
 
   const totalLeagues = sleeperLeagueIds.length;
 
+  // Raised by every new pick and by Clear, so a late answer for an earlier
+  // player is dropped rather than shown under the current name.
+  const runRef = useRef(0);
+
   async function runSearch(next: SearchablePlayer) {
+    const run = ++runRef.current;
+    setPending(false);
     setPlayer(next);
     setReport(null);
     setReserveNotice(null);
@@ -143,19 +149,23 @@ export function FreeAgentFinder({
         sleeperLeagueIds,
         sleeperUserId,
       });
+      if (run !== runRef.current) return;
       if (result.ok) {
         setReport(result.report);
         setReserveNotice(result.reserveNotice);
         setStaleNotice(result.staleNotice);
       } else setError(result.error);
     } catch {
+      if (run !== runRef.current) return;
       setError("The search did not go through. Try that again.");
     } finally {
-      setPending(false);
+      if (run === runRef.current) setPending(false);
     }
   }
 
   function clearPlayer() {
+    runRef.current += 1;
+    setPending(false);
     setPlayer(null);
     setReport(null);
     setReserveNotice(null);

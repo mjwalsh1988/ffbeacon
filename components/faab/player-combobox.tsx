@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReservedFreeAgent } from "@/lib/faab/free-agents";
 import { injuryWords, reserveClause } from "@/lib/injury-reserve";
+import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
 import { isDefender, positionNoun } from "@/lib/site";
 
 export type FaabPlayer = {
@@ -130,7 +131,8 @@ export function PlayerCombobox({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [open, setOpen] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(0);
+  // No option is active until the reader presses an arrow (lib/keyboard-navigation).
+  const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
 
   const matches = useMemo(() => {
     const q = searchKey(query);
@@ -149,12 +151,14 @@ export function PlayerCombobox({
     return out;
   }, [players, query]);
 
-  // Clamp the active index whenever the visible match list changes (e.g. user
-  // types another character and the matching set shrinks).
+  // Typing and picking reset the highlight below. This covers a player list that
+  // shrinks under it.
   useEffect(() => {
-    if (activeIdx >= matches.length) setActiveIdx(0);
+    if (activeIdx >= matches.length) setActiveIdx(NO_ACTIVE_OPTION);
   }, [matches.length, activeIdx]);
 
+  // Leaving the box drops the highlight as well, so reopening it cannot leave a
+  // stale option for Enter to pick.
   // Click-outside closes the listbox.
   useEffect(() => {
     if (!open) return;
@@ -163,6 +167,7 @@ export function PlayerCombobox({
       if (!node) return;
       if (node.contains(event.target as Node)) return;
       setOpen(false);
+      setActiveIdx(NO_ACTIVE_OPTION);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown);
@@ -199,6 +204,7 @@ export function PlayerCombobox({
     (player: FaabPlayer, fromPointer: boolean) => {
       onSelect(player);
       setOpen(false);
+      setActiveIdx(NO_ACTIVE_OPTION);
       // Defocus after a mouse or touch pick so the on-screen keyboard collapses;
       // users wanted to see the recommendation after selecting. A keyboard pick
       // keeps focus in the input so the reader does not lose their place.
@@ -208,14 +214,11 @@ export function PlayerCombobox({
   );
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
+      const key = event.key;
       setOpen(true);
-      setActiveIdx((i) => Math.min(matches.length - 1, i + 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setOpen(true);
-      setActiveIdx((i) => Math.max(0, i - 1));
+      setActiveIdx((i) => nextComboboxIndex(i, key, matches.length));
     } else if (event.key === "Enter") {
       if (open && matches[activeIdx]) {
         event.preventDefault();
@@ -225,6 +228,7 @@ export function PlayerCombobox({
       if (open) {
         event.preventDefault();
         setOpen(false);
+        setActiveIdx(NO_ACTIVE_OPTION);
       }
     } else if (event.key === "Home") {
       if (open) {
@@ -251,6 +255,7 @@ export function PlayerCombobox({
         const next = event.relatedTarget as Node | null;
         if (next && wrapperRef.current?.contains(next)) return;
         setOpen(false);
+        setActiveIdx(NO_ACTIVE_OPTION);
       }}
     >
       <label htmlFor={inputId} className="ss-field-label">
@@ -279,6 +284,7 @@ export function PlayerCombobox({
             typedRef.current = true;
             onQueryChange(event.target.value);
             setOpen(true);
+            setActiveIdx(NO_ACTIVE_OPTION);
             // Editing invalidates the current selection; the caller re-resolves
             // on the next commit.
             if (selected && event.target.value !== selected.name) {
@@ -296,7 +302,7 @@ export function PlayerCombobox({
             onClick={() => {
               onQueryChange("");
               onSelect(null);
-              setActiveIdx(0);
+              setActiveIdx(NO_ACTIVE_OPTION);
               setOpen(true);
               inputRef.current?.focus();
             }}

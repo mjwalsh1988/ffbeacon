@@ -401,7 +401,7 @@ function ConfidenceMeter({
  * players were left off and why, combined into one alert. Null when every
  * requested slug resolved to a player on the board.
  */
-function buildMissingPlayersAlert(board: StartSitBoardData): string | null {
+export function buildMissingPlayersAlert(board: StartSitBoardData): string | null {
   const parts: string[] = [];
 
   if (board.notFoundSlugs.length > 0) {

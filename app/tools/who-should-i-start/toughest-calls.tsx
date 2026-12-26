@@ -119,10 +119,14 @@ function gridAnchorText(pair: ToughestCallsPair, index: number): string {
 
 export function ToughestCalls({
   result,
+  missing = null,
   basePath,
   week,
 }: {
-  result: ToughestCallsResult;
+  /** Null when the list could not be built. Never the same as an empty list. */
+  result: ToughestCallsResult | null;
+  /** What was not there to build it from, when that is why it is null. */
+  missing?: "format" | "rankings" | null;
   /** The board's own path, e.g. "/tools/who-should-i-start"; every link is {basePath}?p=a,b. */
   basePath: string;
   week: number;
@@ -136,13 +140,21 @@ export function ToughestCalls({
         eyebrow={`Week ${week}`}
         title={<>This week&apos;s toughest start/sit calls</>}
         intro={
-          result.grid.length > 0
+          result && result.grid.length > 0
             ? `Real Week ${week} comparisons with the verdict already worked out. Open any of them on the board for the full breakdown.`
             : undefined
         }
       />
 
-      {result.grid.length === 0 ? (
+      {result === null ? (
+        <p className="border-t border-line-soft pt-4 leading-relaxed text-ink-muted">
+          {missing === "format"
+            ? "There are no toughest calls to show, because no scoring format is available right now. Reload the page to try again."
+            : missing === "rankings"
+              ? "There are no toughest calls to show, because no player rankings are available for this scoring format right now. Reload the page to try again."
+              : "The toughest calls could not be loaded. Reload the page to try again."}
+        </p>
+      ) : result.grid.length === 0 ? (
         <p className="border-t border-line-soft pt-4 leading-relaxed text-ink-muted">
           Week {week}&apos;s projections are not published yet, so there is nothing close enough to call a toughest
           matchup. Check back once this week&apos;s numbers are in, or put any two players into the board above.

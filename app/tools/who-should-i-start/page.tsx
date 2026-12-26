@@ -29,7 +29,9 @@ import { loadLeagueMode, type LeagueModeResult } from "@/lib/breakdown/league-mo
 import { affectsEdge, BREAKDOWN_READ_LABEL, type BreakdownRead } from "@/lib/breakdown/types";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
-import { findPlayerTrades } from "@/lib/player-trades";
+import { findPlayerTradesCached } from "@/lib/player-profile-cache";
+import type { PlayerTrade } from "@/lib/player-trades";
+import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import {
   getActiveFormats,
@@ -82,6 +84,7 @@ import { StartSitPicker, type StartSitPickedPlayer } from "./start-sit-picker";
 import { WeekSelect } from "./week-select";
 import {
   StartSitBoard,
+  buildMissingPlayersAlert,
   type StartSitBoardFormMap,
   type StartSitBoardMarketMap,
 } from "./start-sit-board";
@@ -100,6 +103,7 @@ import { ReliabilityTab } from "./reliability-tab";
 import { MarketTab } from "./market-tab";
 import { StatsCompare } from "./stats-compare";
 import { loadBreakdownStats } from "./load-stats";
+import { loadSlates, type Slates } from "./load-slates";
 import {
   TOOL_PATH,
   START_SIT_BOARD_HEADING_ID,
@@ -194,19 +198,44 @@ async function resolveStartSitEntries(
   players: StartSitPickedPlayer[];
   defenderSlugs: string[];
   side: StartSitSide;
+  /** Entries that match no player, such as an old link's slug. */
+  unknownSlugs: string[];
   /** A typed name could not be looked up, which is not the same as unknown. */
   lookupFailed: boolean;
+  /** The players read failed, so nothing is known about any entry. */
+  readFailed: boolean;
 }> {
   if (rawEntries.length === 0) {
-    return { slugs: [], players: [], defenderSlugs: [], side: "offense", lookupFailed: false };
+    return {
+      slugs: [],
+      players: [],
+      defenderSlugs: [],
+      side: "offense",
+      unknownSlugs: [],
+      lookupFailed: false,
+      readFailed: false,
+    };
   }
   let lookupFailed = false;
 
   const db = supabase as SupabaseClient<Database>;
-  const { data } = await db
+  const { data, error } = await db
     .from("players")
     .select("slug, full_name, first_name, last_name, position, team, external_ids")
     .in("slug", rawEntries);
+  // A failed read says nothing about who exists, so no entry is judged on it.
+  if (error) {
+    console.error("[who-should-i-start] players read failed", error);
+    return {
+      slugs: [],
+      players: [],
+      defenderSlugs: [],
+      side: "offense",
+      unknownSlugs: [],
+      lookupFailed: false,
+      readFailed: true,
+    };
+  }
 
   const bySlug = new Map<string, PlayerIdentityRow>();
   for (const row of (data ?? []) as unknown as PlayerIdentityRow[]) {
@@ -291,7 +320,9 @@ async function resolveStartSitEntries(
     isDefender(resolved.find((r) => r.slug === slug)?.player?.position),
   );
 
-  return { slugs, players, defenderSlugs, side, lookupFailed };
+  const unknownSlugs = slugs.filter((slug) => !resolved.find((r) => r.slug === slug)?.player);
+
+  return { slugs, players, defenderSlugs, side, unknownSlugs, lookupFailed, readFailed: false };
 }
 
 /** One league lookup per request: the metadata and the page body both need it. */
@@ -319,7 +350,8 @@ export async function generateMetadata({
   const rawEntries = parseRawPlayerEntries(params);
   let imagePath = "/api/og/page/beacon-breakdown";
 
-  if (rawEntries.length >= MIN_START_SIT_PLAYERS) {
+  // With the season over there is no board to picture, so the page image stands.
+  if (rawEntries.length >= MIN_START_SIT_PLAYERS && clock.currentWeek <= REGULAR_SEASON_WEEKS) {
     const [{ slugs }, formatResolution, sourceResolution, registry, activeFormats] =
       await Promise.all([
         resolveStartSitEntriesOnce(JSON.stringify(rawEntries)),
@@ -425,7 +457,11 @@ export default async function WhoShouldIStartPage({
   // pair is replaced first: the league's own format and FF Beacon values. The
   // header's format and source, and ?format= and ?source=, are ignored for
   // pricing. Stored league row only: no Sleeper request.
-  const league = requestedLeague(params);
+  //
+  // Not after the regular season: there is no lineup left to set, and no league
+  // panel to leave a league with, so an old league link is priced as any visit.
+  const offseason = remainingWeeksFrom(clock.currentWeek).length === 0;
+  const league = offseason ? null : requestedLeague(params);
   const { found, failed, leagueContext, leagueScoring, valueInputs } = await loadLeagueInputsOnce(
     league?.leagueId ?? null,
     formatResolution.slug,
@@ -468,7 +504,9 @@ export default async function WhoShouldIStartPage({
     players: initialPlayers,
     defenderSlugs,
     side: boardSideOfBall,
+    unknownSlugs,
     lookupFailed,
+    readFailed,
   } = await entriesPromise;
   // The breakdown compares offensive players only and refuses a whole group
   // that holds a defender, so it is handed the others (IDP-127 review): one
@@ -482,7 +520,9 @@ export default async function WhoShouldIStartPage({
   const defensiveBoard = boardSideOfBall === "defense";
   const breakdownSlugs = defensiveBoard
     ? []
-    : finalSlugs.filter((slug) => !defenderSlugs.includes(slug));
+    : // An unknown entry is left out too: the loader refuses a whole group that
+      // holds one, and the board already says a player was not found.
+      finalSlugs.filter((slug) => !defenderSlugs.includes(slug) && !unknownSlugs.includes(slug));
   const hasPlayers = finalSlugs.length >= MIN_START_SIT_PLAYERS;
   const initialStart = clampStartCount(parseStartCountParam(params.start), finalSlugs.length);
 
@@ -497,6 +537,8 @@ export default async function WhoShouldIStartPage({
   // never the no-argument currentProjectionSourceCached(). The board itself
   // (inside the Suspense boundary) resolves its own copy for the SELECTED
   // week; the two agree whenever the switch has not moved mid-render.
+  // What the toughest calls cannot be built without, named on the page.
+  const callsMissing = !formatRow?.id ? "format" : !rankingsSource ? "rankings" : null;
   const [projectionSourceSlug, toughestCalls] = await Promise.all([
     clock.season != null
       ? resolveProjectionSourceForWindow({
@@ -507,7 +549,7 @@ export default async function WhoShouldIStartPage({
           settings: pulseSettings.beaconProjections,
         })
       : Promise.resolve(null),
-    clock.season != null && formatRow?.id && rankingsSource
+    !offseason && clock.season != null && formatRow?.id && rankingsSource
       ? loadStartSitToughestCallsCached({
           supabase,
           formatConfigId: formatRow.id,
@@ -516,7 +558,9 @@ export default async function WhoShouldIStartPage({
           season: clock.season,
           week: clock.currentWeek,
         })
-      : Promise.resolve<ToughestCallsResult>(emptyToughestCallsResult()),
+      : Promise.resolve<ToughestCallsResult | null>(
+          clock.season != null && callsMissing ? null : emptyToughestCallsResult(),
+        ),
   ]);
 
   const projectionSourceName = projectionSourceDisplay(projectionSourceSlug);
@@ -528,7 +572,9 @@ export default async function WhoShouldIStartPage({
     projectionSourceSlug,
   );
 
-  const closestCalls = buildStartSitClosestCalls(toughestCalls.byPosition, TOOL_PATH);
+  const closestCalls = toughestCalls
+    ? buildStartSitClosestCalls(toughestCalls.byPosition, TOOL_PATH)
+    : {};
 
   const description = buildStartSitDescription(clock.currentWeek);
   const jsonLd = [
@@ -561,7 +607,11 @@ export default async function WhoShouldIStartPage({
         <PageMasthead
           eyebrow="Tools"
           title={START_SIT_H1}
-          description="Put your players in and get a start/sit verdict built from this week's projections and matchups, with a confidence figure to back it."
+          description={
+            offseason
+              ? "The regular season is over. Start/sit verdicts return when projections for next season are published."
+              : "Put your players in and get a start/sit verdict built from this week's projections and matchups, with a confidence figure to back it."
+          }
         />
 
         {/* The league bar (CK-T141). Nothing at all for a guest, a member with
@@ -571,7 +621,7 @@ export default async function WhoShouldIStartPage({
         <Suspense fallback={null}>
           <LeagueBar
             resolveAction={(league, handle, candidates) => {
-              if (!hasPlayers || firstParamValue(params.league)) return null;
+              if (offseason || !hasPlayers || firstParamValue(params.league)) return null;
               if (!handle.sleeperUserId) return null;
               // The stored rosters the bar already read for its ownership
               // check, so the link costs no read of its own.
@@ -620,10 +670,21 @@ export default async function WhoShouldIStartPage({
               tabIndex={-1}
               className="ss-display scroll-mt-4 text-[clamp(32px,4.5vw,44px)] text-ink"
             >
-              Who should I start in Week {selectedWeek}?
+              {offseason
+                ? "Who should I start? Verdicts return next season"
+                : `Who should I start in Week ${selectedWeek}?`}
             </h2>
 
             <div className="mt-6 space-y-6">
+              {readFailed && (
+                <p role="alert" className="text-base text-signal-danger">
+                  The players in this link could not be loaded just now.{" "}
+                  {/* A full page load: the same address again. */}
+                  <a href={retryHref(params)} className="ss-link inline-flex min-h-11 items-center">
+                    Try again
+                  </a>
+                </p>
+              )}
               {lookupFailed && (
                 <p role="alert" className="text-base text-signal-danger">
                   Some players could not be looked up just now, so a name may be
@@ -649,12 +710,24 @@ export default async function WhoShouldIStartPage({
                 }
                 sourceDisplay={sourceDisplay}
               />
-              <WeekSelect currentWeek={clock.currentWeek} weeks={remainingWeeks} />
+              {offseason ? (
+                <p className="text-base leading-relaxed text-ink-muted">
+                  {`The ${clock.season ? `${clock.season} ` : ""}regular season is over, so there is no weekly verdict to give. Two or more offensive players can still be compared here.`}
+                </p>
+              ) : (
+                <WeekSelect currentWeek={clock.currentWeek} weeks={remainingWeeks} />
+              )}
             </div>
 
             {hasPlayers && (
               <div className="mt-8">
-                <Suspense fallback={<AnalysisSkeleton />}>
+                <Suspense
+                  fallback={
+                    <AnalysisSkeleton
+                      label={offseason ? "Loading the comparison." : "Working out who to start."}
+                    />
+                  }
+                >
                   <BoardSection
                     finalSlugs={finalSlugs}
                     breakdownSlugs={breakdownSlugs}
@@ -670,22 +743,22 @@ export default async function WhoShouldIStartPage({
                     leagueFormatHeld={leagueContext?.coverage !== "none"}
                     pulseSettings={pulseSettings}
                     basePath={TOOL_PATH}
+                    offseason={offseason}
                   />
                 </Suspense>
               </div>
             )}
             {/* Outside the hasPlayers branch so the indexed empty state links
                 the weather page too. */}
-            <p className="mt-6 text-sm leading-relaxed text-ink-muted">
-              Before you lock in a kicker or a quarterback, check{" "}
-              <Link
-                href="/season/weather"
-                className="ss-link font-medium"
-              >
-                this week&apos;s game day weather
-              </Link>
-              .
-            </p>
+            {!offseason && (
+              <p className="mt-6 text-sm leading-relaxed text-ink-muted">
+                Before you lock in a kicker or a quarterback, check{" "}
+                <Link href="/season/weather" className="ss-link font-medium">
+                  this week&apos;s game day weather
+                </Link>
+                .
+              </p>
+            )}
 
             {/* The rankings link sits below the tool: nothing but the title
                 and the picker comes before the working control. */}
@@ -698,9 +771,16 @@ export default async function WhoShouldIStartPage({
 
         {/* The page's column is the one measure for the tool and the blocks
             under it. */}
-        <div className="mt-12 md:mt-16">
-          <ToughestCalls result={toughestCalls} basePath={TOOL_PATH} week={clock.currentWeek} />
-        </div>
+        {!offseason && (
+          <div className="mt-12 md:mt-16">
+            <ToughestCalls
+              result={toughestCalls}
+              missing={callsMissing}
+              basePath={TOOL_PATH}
+              week={clock.currentWeek}
+            />
+          </div>
+        )}
 
         <div>
           <WrittenSections
@@ -759,11 +839,21 @@ async function loadFreshestProjectionTimestamp(
   return data?.updated_at ?? null;
 }
 
-function AnalysisSkeleton() {
+/** This page's own address, with every parameter it was asked for. */
+function retryHref(params: StartSitSearchParams): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    const first = firstParamValue(value);
+    if (first) query.set(key, first);
+  }
+  return `${TOOL_PATH}?${query.toString()}`;
+}
+
+function AnalysisSkeleton({ label }: { label: string }) {
   return (
     <div className="space-y-6">
       <p role="status" className="sr-only">
-        Working out who to start.
+        {label}
       </p>
       <div aria-hidden="true" className="space-y-6">
         <div className="h-24 animate-pulse motion-reduce:animate-none bg-wash" />
@@ -824,6 +914,7 @@ async function BoardSection({
   leagueFormatHeld,
   pulseSettings,
   basePath,
+  offseason,
 }: {
   finalSlugs: string[];
   /** finalSlugs without defenders (empty on a defensive board): the breakdown compares offense only. */
@@ -842,6 +933,8 @@ async function BoardSection({
   leagueFormatHeld: boolean;
   pulseSettings: Awaited<ReturnType<typeof loadPowerPulseSettings>>;
   basePath: string;
+  /** The regular season is over: the comparison only, with no verdict or league view. */
+  offseason: boolean;
 }) {
   const supabase = await createClient();
 
@@ -867,11 +960,17 @@ async function BoardSection({
           sourceParam: leagueValues?.sourceSlug ?? firstParamValue(params.source),
           pulseSettings,
           leagueScoring,
-        }).catch((err: unknown) => {
-          console.error("[who-should-i-start] comparison load failed", err);
-          comparisonFailed = true;
-          return { ok: false as const, missing: [] as string[] };
         })
+          .then((lookup) => {
+            // A group the loader refuses is said below, never silently dropped.
+            if (!lookup.ok) comparisonFailed = true;
+            return lookup;
+          })
+          .catch((err: unknown) => {
+            console.error("[who-should-i-start] comparison load failed", err);
+            comparisonFailed = true;
+            return { ok: false as const, missing: [] as string[] };
+          })
       : Promise.resolve({ ok: false as const, missing: [] as string[] }),
   ]);
 
@@ -939,10 +1038,11 @@ async function BoardSection({
     const rosterIdRaw = firstParamValue(params.roster);
     const leagueId = firstParamValue(params.league);
     const rosterId = rosterIdRaw ? Number(rosterIdRaw) : NaN;
-    const wantsLeague = Boolean(leagueId) && Number.isInteger(rosterId) && rosterId > 0;
+    const wantsLeague =
+      !offseason && Boolean(leagueId) && Number.isInteger(rosterId) && rosterId > 0;
 
     let accountUnread = false;
-    const [resolvedGate, leagueAvatar, stats, tradesEntries, leagueMode] = await Promise.all([
+    const [resolvedGate, leagueAvatar, stats, tradesEntries, leagueMode, slates] = await Promise.all([
       resolveHandleGate(supabase, undefined, {
         onReadFailed: () => void (accountUnread = true),
       }),
@@ -952,10 +1052,16 @@ async function BoardSection({
         group.sides.map((p) => ({ id: p.id, name: p.name, position: p.position })),
       ),
       Promise.all(
-        group.sides.map(
-          async (p) =>
-            [p.id, p.sleeperId ? await findPlayerTrades(supabase, p.sleeperId, { limit: 3 }) : []] as const,
-        ),
+        group.sides.map(async (p) => {
+          if (!p.sleeperId) return [p.id, [] as PlayerTrade[]] as const;
+          // The profile's cached read. Null is a failure, said on the Market tab.
+          try {
+            return [p.id, await findPlayerTradesCached(p.sleeperId, 3)] as const;
+          } catch (err) {
+            console.error("[who-should-i-start] trades read failed", err);
+            return [p.id, null] as const;
+          }
+        }),
       ),
       wantsLeague && leagueId
         ? loadLeagueMode({
@@ -964,6 +1070,9 @@ async function BoardSection({
             sleeperIds: group.sides.map((p) => p.sleeperId),
           })
         : Promise.resolve<LeagueModeResult>({ report: null, notice: null }),
+      !offseason && board.season != null
+        ? loadSlates(supabase, board.season, board.currentWeek)
+        : Promise.resolve<Slates>(new Map()),
     ]);
 
     const handleGate = withReadFailed(resolvedGate, accountUnread);
@@ -1005,7 +1114,7 @@ async function BoardSection({
             to try again.
           </LoadFailure>
         ) : (
-          <LensSwitch panels={panels} />
+          <LensSwitch panels={panels} only={offseason ? "dynasty" : undefined} />
         ),
       },
     ];
@@ -1037,6 +1146,7 @@ async function BoardSection({
             sides={group.sides}
             extras={extras}
             projectionSourceDisplay={projectionSourceDisplay(board.projectionSource)}
+            slates={slates}
           />
         ),
       },
@@ -1060,6 +1170,7 @@ async function BoardSection({
               player,
               market: extras.get(player.id)?.market ?? null,
               trades: tradesById.get(player.id) ?? [],
+              tradesFailed: tradesById.get(player.id) === null,
             }))}
             failedReads={failedReads}
             sourceDisplay={context.sourceDisplay}
@@ -1090,25 +1201,27 @@ async function BoardSection({
             />
           </Suspense>
         )}
-        <LeaguePanel
-          active={
-            leagueReport
-              ? {
-                  sleeperLeagueId: leagueReport.league.sleeperLeagueId,
-                  name: leagueReport.league.name,
-                  teamName: leagueReport.team.name,
-                  record: leagueReport.team.record,
-                  season: leagueReport.league.season,
-                  scoringDescription: leagueReport.league.scoringDescription,
-                  avatar: leagueAvatar,
-                }
-              : null
-          }
-          handleGate={handleGate}
-          defaultSeason={currentNflSeason()}
-          applyHrefBase={buildBoardUrl(basePath, params, { league: undefined, roster: undefined })}
-          clearHref={buildBoardUrl(basePath, params, { league: undefined, roster: undefined })}
-        />
+        {!offseason && (
+          <LeaguePanel
+            active={
+              leagueReport
+                ? {
+                    sleeperLeagueId: leagueReport.league.sleeperLeagueId,
+                    name: leagueReport.league.name,
+                    teamName: leagueReport.team.name,
+                    record: leagueReport.team.record,
+                    season: leagueReport.league.season,
+                    scoringDescription: leagueReport.league.scoringDescription,
+                    avatar: leagueAvatar,
+                  }
+                : null
+            }
+            handleGate={handleGate}
+            defaultSeason={currentNflSeason()}
+            applyHrefBase={buildBoardUrl(basePath, params, { league: undefined, roster: undefined })}
+            clearHref={buildBoardUrl(basePath, params, { league: undefined, roster: undefined })}
+          />
+        )}
 
         {leagueMode.notice && (
           <p
@@ -1142,6 +1255,26 @@ async function BoardSection({
         <LoadFailure>
           The player comparison could not be loaded. Reload the page to try again.
         </LoadFailure>
+      </div>
+    );
+  }
+
+  if (offseason) {
+    // The board is all verdict, so only its note about left out players stays.
+    const missing = buildMissingPlayersAlert(board);
+    return (
+      <div className="space-y-6">
+        {missing && (
+          <p role="alert" className="text-sm font-medium text-ink">
+            {missing}
+          </p>
+        )}
+        {tabsContent ?? (
+          <p role="status" className="text-sm leading-relaxed text-ink-muted">
+            Add at least two offensive players to compare them. Defensive players cannot be
+            compared until next season&apos;s projections are published.
+          </p>
+        )}
       </div>
     );
   }

@@ -99,6 +99,9 @@ function toInt(v: unknown): number | null {
 /**
  * Every trade across all leagues that includes the given Sleeper player id,
  * newest first. `limit` caps the number of trades returned.
+ *
+ * Throws when a read fails. An empty list means there are no trades, and the
+ * cached wrapper (lib/player-profile-cache.ts) must never store a failure as one.
  */
 export async function findPlayerTrades(
   supabase: AnySupabase,
@@ -116,10 +119,11 @@ export async function findPlayerTrades(
   // instead of the old `adds->>"id" is not null` expression filter that forced a
   // seq scan. The RPC already filters type='trade', orders newest-first, and caps
   // the limit. sleeperId is validated above: digits or an exact team code.
-  const { data: txRows } = await db.rpc("find_player_trade_transactions", {
+  const { data: txRows, error: txError } = await db.rpc("find_player_trade_transactions", {
     p_sleeper_id: sleeperId,
     p_limit: limit,
   });
+  if (txError) throw new Error(`player trades read failed: ${txError.message}`);
 
   const trades = txRows ?? [];
   if (trades.length === 0) return [];
@@ -132,9 +136,11 @@ export async function findPlayerTrades(
   // league_users is NOT read here, and that is the whole privacy control: a
   // manager's name cannot leak onto a public player page through a field that
   // was never fetched. See the module header.
-  const [{ data: leagueRows }] = await Promise.all([
-    db.from("leagues").select("id, sleeper_league_id, name, season, format_config_id").in("id", leagueIds),
-  ]);
+  const { data: leagueRows, error: leagueError } = await db
+    .from("leagues")
+    .select("id, sleeper_league_id, name, season, format_config_id")
+    .in("id", leagueIds);
+  if (leagueError) throw new Error(`trade leagues read failed: ${leagueError.message}`);
 
   const leagueById = new Map(
     (leagueRows ?? []).map((l) => [
@@ -155,10 +161,11 @@ export async function findPlayerTrades(
   );
   const formatById = new Map<string, string>();
   if (formatIds.length > 0) {
-    const { data: fmts } = await db
+    const { data: fmts, error: fmtError } = await db
       .from("format_configs")
       .select("id, display_name")
       .in("id", formatIds);
+    if (fmtError) throw new Error(`trade formats read failed: ${fmtError.message}`);
     for (const f of fmts ?? []) formatById.set(f.id, f.display_name);
   }
 
@@ -171,7 +178,9 @@ export async function findPlayerTrades(
       }
     }
   }
-  const playerLookup = await resolveSleeperPlayers(supabase, Array.from(allSleeperIds));
+  const playerLookup = await resolveSleeperPlayers(supabase, Array.from(allSleeperIds), {
+    throwOnError: true,
+  });
 
   const asset = (sleeperPlayerId: string): TradeAsset => {
     const p = playerLookup[sleeperPlayerId];

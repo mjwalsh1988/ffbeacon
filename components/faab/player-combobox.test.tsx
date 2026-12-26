@@ -48,7 +48,7 @@ describe("PlayerCombobox", () => {
   it("closes the list when focus leaves the wrapper", () => {
     expect(source).toContain("onBlur={(event) => {");
     expect(source).toContain("wrapperRef.current?.contains(next)");
-    expect(source).toMatch(/contains\(next\)\) return;\s+setOpen\(false\);/);
+    expect(source).toMatch(/contains\(next\)\) return;\s+setOpen\(false\);\s+setActiveIdx\(NO_ACTIVE_OPTION\);/);
   });
 
   it("keeps the scrolling list out of the Tab order", () => {

@@ -6,12 +6,19 @@ const m = vi.hoisted(() => ({
   gate: {} as unknown,
   fails: false,
   compare: "ok" as "ok" | "throws" | "partial",
+  week: 3,
+  search: "down" as "down" | "empty",
+  compared: [] as string[][],
+  readFails: false,
+  leagueAsked: [] as (string | null)[],
+  sides: [] as { id: string; name: string; sleeperId: string | null }[],
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/player-search", async (original) => ({
   ...(await original<object>()),
   searchFantasyPlayers: async () => {
+    if (m.search === "empty") return [];
     throw new Error("down");
   },
 }));
@@ -22,7 +29,7 @@ vi.mock("@/lib/supabase/server", () => {
   q.then = (resolve: (v: unknown) => unknown) =>
     resolve({
       data: ["a", "b"].map((slug) => ({ slug, full_name: slug, position: "WR", team: null, external_ids: null })),
-      error: null,
+      error: m.readFails ? { message: "timeout" } : null,
     });
   const client = { from: () => q };
   return { createClient: async () => client, createAdminClient: () => client };
@@ -35,7 +42,7 @@ vi.mock("@/lib/sleeper-handle/resolve", () => ({
 }));
 vi.mock("@/lib/start-sit/clock", async (original) => ({
   ...(await original<object>()),
-  resolveSeasonClock: async () => ({ season: 2026, currentWeek: 3 }),
+  resolveSeasonClock: async () => ({ season: 2026, currentWeek: m.week }),
 }));
 vi.mock("@/lib/power-pulse/settings", async (original) => {
   const real = await original<typeof import("@/lib/power-pulse/settings")>();
@@ -56,7 +63,7 @@ vi.mock("@/lib/projections/source", async (original) => ({
   resolveProjectionSourceForWindow: async () => null,
 }));
 vi.mock("./league-inputs", () => ({
-  loadStartSitLeagueInputs: async () => ({
+  loadStartSitLeagueInputs: async (_client: unknown, leagueId: string | null) => (m.leagueAsked.push(leagueId), {
     found: true,
     failed: false,
     leagueContext: null,
@@ -68,6 +75,8 @@ vi.mock("@/lib/start-sit/load", async (original) => ({
   ...(await original<object>()),
   loadStartSitBoard: async () => ({
     candidates: [],
+    notFoundSlugs: [],
+    refusedPlayers: [],
     projections: [],
     startCount: 1,
     week: 3,
@@ -81,17 +90,24 @@ vi.mock("@/lib/start-sit/load", async (original) => ({
 vi.mock("@/lib/start-sit/engine", () => ({ computeStartSit: () => ({}) }));
 vi.mock("@/lib/beacon-breakdown", async (original) => ({
   ...(await original<object>()),
-  loadBreakdown: async () => {
+  loadBreakdown: async (_client: unknown, slugs: string[]) => {
+    m.compared.push(slugs);
     if (m.compare === "throws") throw new Error("down");
     return {
       ok: true,
       result: {
-        group: { sides: [], edges: {} },
+        group: { sides: m.sides, edges: {} },
         extras: new Map(),
         context: {},
         failedReads: m.compare === "partial" ? ["values", "projections"] : [],
       },
     };
+  },
+}));
+vi.mock("./load-slates", () => ({ loadSlates: async () => new Map() }));
+vi.mock("@/lib/player-profile-cache", () => ({
+  findPlayerTradesCached: async () => {
+    throw new Error("down");
   },
 }));
 vi.mock("./load-stats", () => ({ loadBreakdownStats: async () => [] }));
@@ -111,6 +127,11 @@ vi.mock("@/lib/breakdown/league-mode", async (original) => ({
 import Page from "./page";
 import { BreakdownTabs, type BreakdownTab } from "./breakdown-tabs";
 import { LeaguePanel } from "./league-panel";
+import { StartSitBoard } from "./start-sit-board";
+import { WeekSelect } from "./week-select";
+import { ToughestCalls } from "./toughest-calls";
+import { MarketTab } from "./market-tab";
+import { LensSwitch } from "./lens-switch";
 
 type El = ReactElement<Record<string, unknown>>;
 /** The first element in a tree of the given component. */
@@ -148,6 +169,12 @@ const saved = (sleeperUserId: string | null) => ({
 beforeEach(() => {
   m.fails = false;
   m.compare = "ok";
+  m.week = 3;
+  m.search = "down";
+  m.compared = [];
+  m.readFails = false;
+  m.leagueAsked = [];
+  m.sides = [];
 });
 
 describe("Who Should I Start, a typed name that could not be looked up", () => {
@@ -243,5 +270,88 @@ describe("Who Should I Start, a comparison that did not load", () => {
 
   it("says nothing of the kind when everything loads", async () => {
     expect(await failures()).toEqual([]);
+  });
+});
+
+/** The page and the board under it, the board's function called once. */
+async function rendered(p: string) {
+  m.gate = { kind: "guest" };
+  const page = await Page({ searchParams: Promise.resolve({ p, league: "123", roster: "1" }) });
+  const section = find(page, (t) => typeof t === "function" && t.name === "BoardSection")!;
+  const tree = await (section.type as unknown as (p: unknown) => Promise<ReactNode>)(section.props);
+  return { page, tree };
+}
+
+describe("Who Should I Start, a link with a player that matches nobody", () => {
+  it("compares the players that do match", async () => {
+    m.search = "empty";
+    const { tree } = await rendered("a,b,gone-player-1");
+    expect(m.compared).toEqual([["a", "b"]]);
+    expect(find(tree, (t) => t === BreakdownTabs)).not.toBeNull();
+  });
+});
+
+describe("Who Should I Start, a trade read that failed", () => {
+  it("keeps the board and tells the Market tab", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.sides = [{ id: "1", name: "a", sleeperId: "11" }];
+    const { tree } = await rendered("a,b");
+    const tabs = find(tree, (t) => t === BreakdownTabs)!.props.tabs as BreakdownTab[];
+    const market = find(tabs.find((t) => t.id === "market")!.content, (t) => t === MarketTab)!;
+    expect(market.props.sides).toMatchObject([{ trades: [], tradesFailed: true }]);
+  });
+});
+
+describe("Who Should I Start after the regular season", () => {
+  it("shows no verdict, week picker or weekly calls, and keeps the comparison", async () => {
+    m.week = 19;
+    const { page, tree } = await rendered("a,b");
+    expect(find(page, (t) => t === WeekSelect)).toBeNull();
+    expect(find(page, (t) => t === ToughestCalls)).toBeNull();
+    expect(find(tree, (t) => t === StartSitBoard)).toBeNull();
+    expect(find(tree, (t) => t === LeaguePanel)).toBeNull();
+    expect(find(tree, (t) => t === BreakdownTabs)).not.toBeNull();
+    expect(JSON.stringify(find(page, (t) => t === "h2"))).toContain(
+      "Who should I start? Verdicts return next season",
+    );
+    // An old league link is not priced by the league it can no longer leave.
+    expect(m.leagueAsked).toEqual([null]);
+    const tabs = find(tree, (t) => t === BreakdownTabs)!.props.tabs as BreakdownTab[];
+    expect(find(tabs[0].content, (t) => t === LensSwitch)!.props.only).toBe("dynasty");
+  });
+
+  it("says so when there are not two offensive players to compare", async () => {
+    m.week = 19;
+    m.compare = "ok";
+    m.search = "empty";
+    const { tree } = await rendered("a,gone-player-1");
+    expect(JSON.stringify(tree)).toContain("Add at least two offensive players to compare them.");
+  });
+
+  it("keeps them during the season", async () => {
+    const { page, tree } = await rendered("a,b");
+    expect(find(page, (t) => t === WeekSelect)).not.toBeNull();
+    expect(find(tree, (t) => t === StartSitBoard)).not.toBeNull();
+  });
+});
+
+/** Every string in a tree, components left unrendered. */
+function strings(node: ReactNode): string {
+  if (typeof node === "string") return node;
+  if (Array.isArray(node)) return node.map(strings).join(" ");
+  if (!node || typeof node !== "object" || !("props" in node)) return "";
+  return strings((node as El).props.children as ReactNode);
+}
+
+describe("Who Should I Start, a players read that failed", () => {
+  it("says it could not load, offers another try and calls nobody unknown", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.readFails = true;
+    m.search = "empty";
+    m.gate = { kind: "guest" };
+    const page = await Page({ searchParams: Promise.resolve({ p: "a,b" }) });
+    expect(JSON.stringify(find(page, (t) => t === "a"))).toContain("/tools/who-should-i-start?p=a%2Cb");
+    expect(strings(page)).toContain("The players in this link could not be loaded just now.");
+    expect(find(page, (t) => typeof t === "function" && t.name === "BoardSection")).toBeNull();
   });
 });

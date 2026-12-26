@@ -13,6 +13,7 @@
  * and 2.5.
  */
 
+import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import { SLEEPER_ID_PATTERN } from "@/lib/sleeper-id-pattern";
 import { MIN_START_SIT_PLAYERS, MAX_START_SIT_PLAYERS } from "@/lib/start-sit/types";
 
@@ -50,8 +51,14 @@ export const START_SIT_H1 =
  * (resolveSeasonClock's currentWeek), never the reader's selected ?week=: the
  * description is what a shared link previews as regardless of which week the
  * page happens to be showing when it is crawled.
+ *
+ * A week past the last one means the regular season is over, so no week is
+ * named.
  */
 export function buildStartSitDescription(week: number): string {
+  if (week > REGULAR_SEASON_WEEKS) {
+    return "Who should I start? Beacon Breakdown is the free fantasy football start/sit tool. The regular season is over, and weekly verdicts return next season.";
+  }
   return `Who should I start this week? Put any players into Beacon Breakdown, the free start/sit tool, and get a Week ${week} verdict from projections and matchups.`;
 }
 
