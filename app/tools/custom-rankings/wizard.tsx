@@ -29,6 +29,7 @@ import {
 import { IDP_POSITIONS, positionHeading } from "@/lib/site";
 import type { RunPayload } from "@/lib/ranking-boards/run-payload";
 import { startRunAction } from "./actions";
+import { LOGIN_HREF } from "./guest-cap-dialog";
 import type { WizardBoard, WizardFormat, WizardLimits, WizardSource } from "./types";
 
 const STEPS = [
@@ -153,7 +154,9 @@ export function Wizard({
   // ---- Step 4: build.
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const start = () => {
+  // The board's open run could not be saved, so it was not replaced.
+  const [canDiscard, setCanDiscard] = useState(false);
+  const start = (discardUnsaved = false) => {
     setError(null);
     startTransition(async () => {
       const result = await startRunAction({
@@ -165,7 +168,10 @@ export function Wizard({
         sourceSlug: sourceSlug || null,
         depth,
         startRank: startFrom === "rank" ? Math.trunc(Number(startRank)) || 1 : 1,
+        ...(discardUnsaved ? { discardUnsaved: true } : {}),
       });
+      // Cleared only now: removing the pressed button early would drop focus.
+      setCanDiscard(!result.ok && Boolean(result.canDiscard));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -394,7 +400,10 @@ export function Wizard({
                 <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-warning" />
                 <span>
                   Guest boards are deleted {limits.retentionHours} hours after your last change.
-                  Sign in to keep yours.
+                  <a href={LOGIN_HREF} className="ss-link font-bold">
+                    Sign in to keep yours
+                  </a>
+                  .
                   {hasGuestBoard ? " Starting a new run replaces the guest board you have now." : ""}
                 </span>
               </p>
@@ -403,6 +412,18 @@ export function Wizard({
               <p role="alert" className="text-sm text-signal-danger">
                 {error}
               </p>
+            )}
+            {canDiscard && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!pending) start(true);
+                }}
+                aria-disabled={pending}
+                className={buttonQuiet}
+              >
+                Start over without saving the earlier run
+              </button>
             )}
           </div>
         )}
@@ -425,7 +446,7 @@ export function Wizard({
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </button>
           ) : (
-            <button type="button" onClick={start} disabled={pending} className={buttonPrimary}>
+            <button type="button" onClick={() => start()} disabled={pending} className={buttonPrimary}>
               <Play aria-hidden="true" className="h-4 w-4" />
               {pending ? "Loading players..." : "Start ranking"}
             </button>

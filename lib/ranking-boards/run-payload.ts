@@ -50,6 +50,8 @@ export type RunPayload = {
   boardChange?: BoardChange | null;
   /** Said with the question when it is about another run than the one asked for. */
   boardNotice?: BoardNotice;
+  /** A new run's first board write did not happen. */
+  saveFailed?: true;
 };
 
 /** The newest season that has finished: the one before the season in

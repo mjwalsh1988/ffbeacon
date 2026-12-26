@@ -50,9 +50,10 @@ import { BoardSoFar } from "./board-so-far";
 import { PlaceAtRank } from "./place-at-rank";
 import { StreakPrompt } from "./streak-prompt";
 import { FinishedSummary, TierPass } from "./finished-summary";
-import { GuestCapDialog } from "./guest-cap-dialog";
+import { GuestCapDialog, LOGIN_HREF } from "./guest-cap-dialog";
 
 const toolButton = "ss-btn ss-btn-outline ss-btn-sm";
+const SAVE_FAILED_KEPT = "Your run is kept, but the board could not be saved. It will be tried again at the next save.";
 
 const UNKNOWN: CardPlayer = {
   playerId: "",
@@ -89,13 +90,15 @@ export function Runner({
   const isGuest = ref.kind === "guest";
   const [answers, setAnswers] = useState<Answer[]>(payload.answers);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(payload.saveFailed ? SAVE_FAILED_KEPT : null);
   const [lifted, setLifted] = useState<1 | 2 | null>(null);
   const [placing, setPlacing] = useState(false);
   const [capDismissed, setCapDismissed] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finished, setFinished] = useState(false);
   const [stopped, setStopped] = useState(false);
+  // Starting over was refused because the board could not be written.
+  const [canDiscard, setCanDiscard] = useState(false);
   // Tier lines a save removed because the board ended before them. Shown and
   // announced, never dropped silently (the same rule My Beacon's editor keeps).
   const [tierNotice, setTierNotice] = useState<string | null>(null);
@@ -149,6 +152,7 @@ export function Runner({
             removedTierBreaks?: number[];
             boardChange?: BoardChange;
             initialBreaks?: number[];
+            saveFailed?: true;
           }
         | { ok: false; error: string; answers?: Answer[] }
       >,
@@ -163,6 +167,9 @@ export function Runner({
             noteRemovedTiers(r.removedTierBreaks);
             if (r.boardChange) raiseBoardChange(r.boardChange);
             if (r.initialBreaks) setTierStart(r.initialBreaks);
+            if (r.saveFailed) {
+              setError(SAVE_FAILED_KEPT);
+            }
           }
         } catch {
           setError("Could not reach the server. Your last answer may not be saved.");
@@ -184,6 +191,7 @@ export function Runner({
         return;
       }
       setError(null);
+      setCanDiscard(false);
       const expected = answers.length;
       setAnswers([...answers, answer]);
       setMessage(announcement(verdict.state, cards, comparison));
@@ -293,6 +301,10 @@ export function Runner({
   }, [state.phase, isGuest, boardChange, finished, finishing, finishFailed, finish]);
 
   const stop = () => {
+    setError(null);
+    setCanDiscard(false);
+    setStopped(false);
+    setMessage("");
     runInChain(async () => {
       const r = await stopAction(ref);
       if (r.ok && r.boardChange) {
@@ -311,14 +323,22 @@ export function Runner({
     });
   };
 
-  const startOver = () => {
+  const startOver = (anyway = false) => {
+    // Saving a finished board already ended its run.
+    if (finished) {
+      onRestart();
+      return;
+    }
+    setError(null);
     runInChain(async () => {
-      const r = await discardRunAction(ref);
+      const r = await discardRunAction(ref, anyway);
       // A refused discard leaves the run in place, so stay on it and say why.
       if (!r.ok) {
         setError(r.error);
+        setCanDiscard(Boolean(r.canDiscard));
         return;
       }
+      setCanDiscard(false);
       if (r.boardChange) {
         raiseBoardChange(r.boardChange, "restart");
         return;
@@ -470,7 +490,11 @@ export function Runner({
           {isGuest && payload.guest?.expiresAt && (
             <p className="text-xs text-signal-warning">
               Guest board: deleted {payload.guest.retentionHours} hours after your last change
-              (about {formatEastern(payload.guest.expiresAt)} if you stop now). Sign in to keep it.
+              (about {formatEastern(payload.guest.expiresAt)} if you stop now).{" "}
+              <a href={LOGIN_HREF} className="ss-link font-bold">
+                Sign in to keep it
+              </a>
+              .
             </p>
           )}
         </div>
@@ -642,11 +666,16 @@ export function Runner({
 
         <button
           type="button"
-          onClick={startOver}
+          onClick={() => startOver()}
           className="inline-flex min-h-11 items-center text-sm font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
         >
           {isGuest ? "Start over (deletes this guest board)" : "Start a different run"}
         </button>
+        {canDiscard && (
+          <button type="button" onClick={() => startOver(true)} className={`${toolButton} ml-3`}>
+            Start a different run without saving
+          </button>
+        )}
         </>
         )}
 

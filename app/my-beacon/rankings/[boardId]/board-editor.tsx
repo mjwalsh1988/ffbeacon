@@ -35,6 +35,13 @@ import { AddTierBreakForm, TierBreakLineControls } from "./tier-break-controls";
 import { CommunityPanel } from "./community-panel";
 
 const SAVE_DEBOUNCE_MS = 700;
+/** A save whose request never came back. */
+const UNREACHABLE = "Could not save your changes. They will be tried again with your next change.";
+/** An import with no reply: the board on the server is unknown, so nothing may
+ * be saved over it until the page has read it again. */
+const UNCONFIRMED = "We could not confirm the import. Reload this page to see your board.";
+
+type SaveState = "idle" | "saving" | "saved" | "error" | "held";
 
 type DragItem = { kind: "player"; id: string } | { kind: "break"; rank: number };
 
@@ -91,7 +98,7 @@ export function BoardEditor({
   const [tierLabels, setTierLabels] = useState<Record<string, string>>(initialTierLabels);
   const [players, setPlayers] = useState<BoardPlayer[]>(initialPlayers);
   const [positionFilter, setPositionFilter] = useState<PositionFilter>("all");
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveState, setSaveState] = useState<SaveState>("idle");
   // Polite, human announcement of the most recent structural change, for
   // screen readers (the visual list updates instantly for sighted users).
   const [announcement, setAnnouncement] = useState("");
@@ -111,34 +118,85 @@ export function BoardEditor({
   const breaksRef = useRef(tierBreaks);
   breaksRef.current = tierBreaks;
 
-  const flushPlayers = useCallback(async () => {
-    const snapshot = playersRef.current;
-    const removals = Array.from(pendingRemovals.current);
-    pendingRemovals.current = new Set();
-    setSaveState("saving");
-    // The action re-derives ownership, validates every id and normalizes the
-    // breaks against the saved length.
-    const result = await saveBoardPlayers(
-      boardId,
-      removals,
-      snapshot.map((p) => p.playerId),
-      breaksRef.current,
-    );
-    if (result.ok) {
-      setSaveState("saved");
-    } else {
-      // Re-queue the removals we pulled so they aren't lost on a transient error.
-      removals.forEach((id) => pendingRemovals.current.add(id));
-      setSaveError(result.error);
-      setSaveState("error");
-    }
-  }, [boardId]);
+  type MetaPatch = {
+    name?: string;
+    tiersEnabled?: boolean;
+    tierLabels?: Record<string, string>;
+  };
+  const pendingMeta = useRef<MetaPatch>({});
+  const metaTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Saves run one at a time, in the order they were asked for, so an older one
+  // can never land or report after a newer one.
+  const saveChain = useRef<Promise<void>>(Promise.resolve());
+  const queuedSaves = useRef(0);
+  // Which of the two saves last failed, so the next change retries it and the
+  // other one succeeding does not read as "Saved".
+  const playersFailed = useRef(false);
+  const metaFailed = useRef(false);
+  // While an import runs, a due save waits. After one with no reply, every save
+  // waits for a reload.
+  const importing = useRef(false);
+  const saveWaited = useRef(false);
+  const held = useRef(false);
 
-  const schedulePlayerSave = useCallback(() => {
+  /** Queue a save. A job answers with its failure sentence, or null. "Saved"
+   * shows only once nothing is waiting and nothing is still unsaved. */
+  const enqueueSave = useCallback((job: () => Promise<string | null>) => {
+    queuedSaves.current += 1;
+    saveChain.current = saveChain.current.then(async () => {
+      const error = held.current ? null : await job();
+      queuedSaves.current -= 1;
+      if (error !== null) {
+        setSaveError(error);
+        setSaveState("error");
+      } else if (queuedSaves.current === 0) {
+        const unsaved = playersFailed.current || metaFailed.current;
+        setSaveState((state) => (state !== "saving" ? state : unsaved ? "error" : "saved"));
+      }
+    });
+    return saveChain.current;
+  }, []);
+
+  const flushPlayers = useCallback(
+    () =>
+      enqueueSave(async () => {
+        const snapshot = playersRef.current;
+        const removals = Array.from(pendingRemovals.current);
+        pendingRemovals.current = new Set();
+        setSaveState("saving");
+        let error: string | null;
+        try {
+          // The action re-derives ownership, validates every id and normalizes
+          // the breaks against the saved length.
+          const result = await saveBoardPlayers(
+            boardId,
+            removals,
+            snapshot.map((p) => p.playerId),
+            breaksRef.current,
+          );
+          error = result.ok ? null : result.error;
+        } catch {
+          error = UNREACHABLE;
+        }
+        playersFailed.current = error !== null;
+        if (error !== null) {
+          // Queue the removals again, except for a player added back since.
+          const onBoard = new Set(playersRef.current.map((p) => p.playerId));
+          for (const id of removals) {
+            if (!onBoard.has(id)) pendingRemovals.current.add(id);
+          }
+        }
+        return error;
+      }),
+    [boardId, enqueueSave],
+  );
+
+  const armPlayerSave = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      void flushPlayers();
+      if (importing.current) saveWaited.current = true;
+      else void flushPlayers();
     }, SAVE_DEBOUNCE_MS);
   }, [flushPlayers]);
 
@@ -153,50 +211,50 @@ export function BoardEditor({
   }, [flushPlayers]);
 
   // ----- board meta persistence -----------------------------------------
-  type MetaPatch = {
-    name?: string;
-    tiersEnabled?: boolean;
-    tierLabels?: Record<string, string>;
-  };
-  const pendingMeta = useRef<MetaPatch>({});
-  const metaTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const writeMeta = useCallback(
-    async (patch: MetaPatch): Promise<boolean> => {
-      setSaveState("saving");
-      const result = await saveBoardMeta(boardId, patch);
-      if (!result.ok) setSaveError(result.error);
-      setSaveState(result.ok ? "saved" : "error");
-      return result.ok;
-    },
-    [boardId],
+    () =>
+      enqueueSave(async () => {
+        const patch = pendingMeta.current;
+        if (Object.keys(patch).length === 0) return null;
+        pendingMeta.current = {};
+        setSaveState("saving");
+        let error: string | null;
+        try {
+          const result = await saveBoardMeta(boardId, patch);
+          error = result.ok ? null : result.error;
+        } catch {
+          error = UNREACHABLE;
+        }
+        metaFailed.current = error !== null;
+        // Queue a failed change again, underneath anything newer.
+        if (error !== null) pendingMeta.current = { ...patch, ...pendingMeta.current };
+        return error;
+      }),
+    [boardId, enqueueSave],
   );
+
+  const armMetaSave = useCallback(() => {
+    if (metaTimer.current) clearTimeout(metaTimer.current);
+    metaTimer.current = setTimeout(() => {
+      metaTimer.current = null;
+      // An import arms this again when it ends.
+      if (!importing.current) void writeMeta();
+    }, SAVE_DEBOUNCE_MS);
+  }, [writeMeta]);
+
+  const schedulePlayerSave = useCallback(() => {
+    armPlayerSave();
+    if (metaFailed.current) armMetaSave();
+  }, [armPlayerSave, armMetaSave]);
 
   const saveMeta = useCallback(
     (patch: MetaPatch) => {
       pendingMeta.current = { ...pendingMeta.current, ...patch };
-      if (metaTimer.current) clearTimeout(metaTimer.current);
-      metaTimer.current = setTimeout(() => {
-        metaTimer.current = null;
-        const toWrite = pendingMeta.current;
-        pendingMeta.current = {};
-        if (Object.keys(toWrite).length > 0) void writeMeta(toWrite);
-      }, SAVE_DEBOUNCE_MS);
+      armMetaSave();
+      if (playersFailed.current) armPlayerSave();
     },
-    [writeMeta],
+    [armMetaSave, armPlayerSave],
   );
-
-  /** Cancel and hand back any queued meta patch, so an import can write it
-   * first rather than let it land afterwards and clobber newer values. */
-  const takePendingMeta = useCallback((): MetaPatch => {
-    if (metaTimer.current) {
-      clearTimeout(metaTimer.current);
-      metaTimer.current = null;
-    }
-    const queued = pendingMeta.current;
-    pendingMeta.current = {};
-    return queued;
-  }, []);
 
   /** Apply a new player list, keeping the lines at their ranks and dropping
    * (and announcing) any line the shorter board no longer reaches. */
@@ -227,33 +285,60 @@ export function BoardEditor({
     async (
       imported: ImportedRankingPlayer[],
       provenance: { formatSlug: string; sourceSlug: string | null },
-    ): Promise<boolean> => {
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      if (held.current) return { ok: false, error: UNCONFIRMED };
+      importing.current = true;
+      saveWaited.current = saveTimer.current !== null || playersFailed.current;
       if (saveTimer.current) {
         clearTimeout(saveTimer.current);
         saveTimer.current = null;
       }
-      pendingRemovals.current = new Set();
+      if (metaTimer.current) {
+        clearTimeout(metaTimer.current);
+        metaTimer.current = null;
+      }
+      // A failed import leaves the board as it was, so what was waiting to be
+      // saved on it is still wanted.
+      const resume = () => {
+        importing.current = false;
+        if (saveWaited.current) armPlayerSave();
+      };
 
-      const queuedMeta = takePendingMeta();
-      if (Object.keys(queuedMeta).length > 0) {
-        const ok = await writeMeta(queuedMeta);
-        if (!ok) {
-          setSaveState("error");
-          return false;
-        }
+      // A save already on its way must land before the import does, and a
+      // queued name or tier change is written first. This waits for both.
+      await writeMeta();
+      if (Object.keys(pendingMeta.current).length > 0 && metaFailed.current) {
+        resume();
+        return { ok: false, error: "The rankings were not imported. Try again." };
       }
 
-      setSaveState("saving");
-      const result = await replaceBoardFromImport(
-        boardId,
-        imported.map((p) => ({ playerId: p.playerId, tier: p.tier })),
-        provenance,
-      );
+      let result: Awaited<ReturnType<typeof replaceBoardFromImport>>;
+      try {
+        result = await replaceBoardFromImport(
+          boardId,
+          imported.map((p) => ({ playerId: p.playerId, tier: p.tier })),
+          provenance,
+        );
+      } catch {
+        result = { ok: false, unconfirmed: true, error: UNCONFIRMED };
+      }
       if (!result.ok) {
-        setSaveError(result.error);
-        setSaveState("error");
-        return false;
+        if (result.unconfirmed) {
+          held.current = true;
+          setAnnouncement("");
+          setSaveState("held");
+        } else {
+          resume();
+        }
+        return { ok: false, error: result.error };
       }
+      // The old list is gone: nothing queued for it applies any more.
+      importing.current = false;
+      pendingRemovals.current = new Set();
+      playersFailed.current = false;
+      delete pendingMeta.current.tierLabels;
+      if (Object.keys(pendingMeta.current).length > 0) armMetaSave();
+      else metaFailed.current = false;
 
       // The table never stores name/position/etc, so rebuild the display list
       // from the import payload, in the SERVER's persisted order.
@@ -276,7 +361,7 @@ export function BoardEditor({
       setPlayers(next);
       setTierBreaks(result.tierBreaks);
       setTierLabels({});
-      setSaveState("saved");
+      setSaveState(metaFailed.current ? "error" : "saved");
       const tierNote =
         result.importedTiers && tiersEnabled
           ? ` with ${result.tierBreaks.length + 1} tiers from the source`
@@ -284,9 +369,9 @@ export function BoardEditor({
       setAnnouncement(
         `Imported ${next.length} player${next.length === 1 ? "" : "s"} from rankings${tierNote}.`,
       );
-      return true;
+      return { ok: true };
     },
-    [boardId, takePendingMeta, writeMeta, tiersEnabled],
+    [boardId, writeMeta, armPlayerSave, armMetaSave, tiersEnabled],
   );
 
   // ----- mutations -------------------------------------------------------
@@ -556,7 +641,9 @@ export function BoardEditor({
 
       {/* Live region: structural changes are announced politely. */}
       <p aria-live="polite" className="sr-only">
-        {announcement}
+        {saveState === "held" && announcement
+          ? `${announcement} Not saved until you reload this page.`
+          : announcement}
       </p>
 
       <CommunityPanel
@@ -684,7 +771,7 @@ function BoardHeader({
   scope: BoardScope;
   includesDefenders: boolean;
   playerCount: number;
-  saveState: "idle" | "saving" | "saved" | "error";
+  saveState: SaveState;
   saveError: string | null;
   onCommitName: (value: string) => void;
 }) {
@@ -725,13 +812,15 @@ function BoardHeader({
   );
 }
 
-function SaveIndicator({
-  state,
-  error,
-}: {
-  state: "idle" | "saving" | "saved" | "error";
-  error: string | null;
-}) {
+function SaveIndicator({ state, error }: { state: SaveState; error: string | null }) {
+  // Not a live region: the import's own message has already said why.
+  if (state === "held") {
+    return (
+      <p key="held" className="shrink-0 text-sm font-medium text-signal-danger">
+        Not saving until you reload this page
+      </p>
+    );
+  }
   const map = {
     idle: { text: "All changes saved", tone: "text-ink-subtle" },
     saving: { text: "Saving...", tone: "text-ink-muted" },

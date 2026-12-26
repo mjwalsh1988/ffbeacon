@@ -171,6 +171,19 @@ async function Builder({
   ]);
 
   let run: LoadedRun | null = null;
+  // A signed-in reader who still holds a guest board is offered it: after a
+  // sign-in from the header (never claimed without asking, the browser may be
+  // shared), or to try a claim link's failed claim again. A failed read offers
+  // nothing and keeps the cookie.
+  let guestBoardName: string | null = null;
+  if (user && guestId) {
+    const { data } = await admin
+      .from("ranking_guest_boards")
+      .select("name")
+      .eq("guest_id", guestId)
+      .maybeSingle();
+    guestBoardName = data?.name ?? null;
+  }
   let boards: WizardBoard[] = [];
   if (user) {
     // With a board named in the URL its run loads in the same wave.
@@ -243,6 +256,7 @@ async function Builder({
       presetBoardId={presetBoardId}
       hasGuestBoard={!user && Boolean(run)}
       claim={claim && Boolean(user) && Boolean(guestId)}
+      guestBoardName={guestBoardName}
       publishedFormatSlugs={publishedFormatSlugs}
     />
   );

@@ -53,7 +53,7 @@ export function ImportFromRankings({
   onImport: (
     players: ImportedRankingPlayer[],
     provenance: { formatSlug: string; sourceSlug: string | null },
-  ) => Promise<boolean>;
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
   const sourceId = useId();
   const formatId = useId();
@@ -143,9 +143,9 @@ export function ImportFromRankings({
         });
         return;
       }
-      const ok = await onImport(json.players, { formatSlug, sourceSlug: json.source });
-      if (!ok) {
-        setMessage({ kind: "error", text: "Imported the rankings but saving failed. Try again." });
+      const saved = await onImport(json.players, { formatSlug, sourceSlug: json.source });
+      if (!saved.ok) {
+        setMessage({ kind: "error", text: saved.error });
         return;
       }
       const fallbackNote = json.fellBack
@@ -248,7 +248,6 @@ export function ImportFromRankings({
       <div aria-live="polite" className="min-h-[1.25rem]">
         {message && (
           <p
-            role={message.kind === "error" ? "alert" : undefined}
             className={`mt-2 text-sm ${
               message.kind === "error" ? "text-signal-danger" : "text-signal-success"
             }`}

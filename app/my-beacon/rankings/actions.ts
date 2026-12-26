@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import type { JsonColumn } from "@/lib/json-column";
 import {
+  BOARD_LIMIT_MESSAGE,
   BOARD_SCOPES,
+  MAX_BOARDS_PER_ACCOUNT,
   MAX_BOARD_NAME_LENGTH,
   MAX_BOARD_PLAYERS,
   breaksFromTiers,
@@ -86,6 +88,16 @@ export async function createBoard(
   // any other scope, so it is dropped here rather than failing the insert.
   const includesDefenders = scope === "overall" && rawIncludesDefenders === true;
 
+  const { count, error: countError } = await supabase
+    .from(BOARDS_TABLE)
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id);
+  if (countError || count === null) {
+    console.error("[rankings] count boards failed", countError?.code, countError?.message);
+    return { ok: false, error: "Could not create the board. Please try again." };
+  }
+  if (count >= MAX_BOARDS_PER_ACCOUNT) return { ok: false, error: BOARD_LIMIT_MESSAGE };
+
   const { data, error } = await supabase
     .from(BOARDS_TABLE)
     .insert({ user_id: user.id, name, scope, includes_defenders: includesDefenders })
@@ -93,6 +105,8 @@ export async function createBoard(
     .single();
   if (error || !data) {
     console.error("[rankings] create board failed", error?.code, error?.message);
+    // The database holds the same limit, for two creates at once.
+    if (error?.message?.includes("board_limit")) return { ok: false, error: BOARD_LIMIT_MESSAGE };
     return { ok: false, error: "Could not create the board. Please try again." };
   }
 
@@ -295,9 +309,25 @@ export type ImportedBoardPlayer = {
   tier: number | null;
 };
 
+/** The one call to replace_ranking_board, typed here so the seed source can be
+ * null, which generated function types do not allow for. */
+type ReplaceBoardClient = {
+  rpc(
+    fn: "replace_ranking_board",
+    args: {
+      p_board_id: string;
+      p_player_ids: string[];
+      p_tier_breaks: number[];
+      p_format_config_id: string;
+      p_seed_source_slug: string | null;
+    },
+  ): PromiseLike<{ error: { code?: string; message: string } | null }>;
+};
+
 /**
- * Replace the whole board with an imported rankings list: deletes every
- * existing row, then inserts the imported set. The source's published tiers
+ * Replace the whole board with an imported rankings list. One database function
+ * (migration 0415) deletes the rows, sets the board and inserts the new list in
+ * a single transaction, so a failure leaves the old board as it was. The source's published tiers
  * become tier BREAKS (a line wherever the source's tier changes between two
  * neighbors), and the tier labels reset, because a label named for the old
  * tier 2 would now sit on whatever the source put there.
@@ -323,7 +353,9 @@ export async function replaceBoardFromImport(
       /** True when the source carried tiers that became breaks. */
       importedTiers: boolean;
     }
-  | { ok: false; error: string }
+  /** `unconfirmed`: no reply came back, so the board may or may not have
+   * been replaced. */
+  | { ok: false; error: string; unconfirmed?: true }
 > {
   const supabase = await createClient();
   const {
@@ -366,41 +398,30 @@ export async function replaceBoardFromImport(
   const hasTiers = imported.some((p) => p.tier !== null);
   const tierBreaks = hasTiers ? breaksFromTiers(imported.map((p) => p.tier)) : [];
 
-  const { error: deleteError } = await supabase
-    .from(BOARD_PLAYERS_TABLE)
-    .delete()
-    .eq("board_id", boardId);
-  if (deleteError) {
-    return { ok: false, error: "Could not replace the board. Please try again." };
-  }
-
-  const nowIso = new Date().toISOString();
-  const { error: metaError } = await supabase
-    .from(BOARDS_TABLE)
-    .update({
-      tier_breaks: tierBreaks,
-      tier_labels: {},
-      format_config_id: resolved.format.id,
-      seed_source_slug: resolved.sourceSlug,
-      left_off_player_ids: [],
-      updated_at: nowIso,
-    })
-    .eq("id", boardId);
-  if (metaError) {
-    return { ok: false, error: "Could not replace the board. Please try again." };
-  }
-
-  if (order.length > 0) {
-    const rows = order.map((playerId, index) => ({
-      board_id: boardId,
-      player_id: playerId,
-      rank_position: index + 1,
-      updated_at: nowIso,
-    }));
-    const { error: insertError } = await supabase.from(BOARD_PLAYERS_TABLE).insert(rows);
-    if (insertError) {
-      return { ok: false, error: "Could not replace the board. Please try again." };
+  // The function runs with the caller's rights, so the owner and suspension
+  // policies apply to every row it touches.
+  const { error: replaceError } = await (supabase as unknown as ReplaceBoardClient).rpc(
+    "replace_ranking_board",
+    {
+      p_board_id: boardId,
+      p_player_ids: order,
+      p_tier_breaks: tierBreaks,
+      p_format_config_id: resolved.format.id,
+      p_seed_source_slug: resolved.sourceSlug,
+    },
+  );
+  if (replaceError) {
+    console.error("[rankings] replace board failed", replaceError.code, replaceError.message);
+    // A database code means the transaction rolled back. Without one the reply
+    // was lost, and the change may have been committed.
+    if (!replaceError.code) {
+      return {
+        ok: false,
+        unconfirmed: true,
+        error: "We could not confirm the import. Reload this page to see your board.",
+      };
     }
+    return { ok: false, error: "Could not replace the board. Your old list is unchanged. Please try again." };
   }
 
   return { ok: true, order, tierBreaks, importedTiers: tierBreaks.length > 0 };

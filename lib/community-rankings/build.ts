@@ -76,7 +76,7 @@ export async function buildCommunityRankings(
     admin
       .from("user_ranking_boards")
       .select(
-        "id, user_id, scope, includes_defenders, format_config_id, community_opt_out, updated_at, seed_source_slug, left_off_player_ids",
+        "id, user_id, scope, includes_defenders, format_config_id, community_opt_out, updated_at, seed_source_slug, left_off_player_ids, user_ranking_board_players(count)",
       )
       .eq("community_opt_out", false)
       .not("format_config_id", "is", null)
@@ -84,11 +84,29 @@ export async function buildCommunityRankings(
       .range(from, to),
   );
 
-  // Ordered player ids per candidate board, one paged read for all of them.
+  // Which boards count is decided from their player counts alone, so only the
+  // players of those boards are loaded: at most one per account, format and
+  // scope, however many boards an account keeps.
+  const raw: BoardRow[] = boardRows.map((b) => ({
+    id: b.id,
+    userId: b.user_id,
+    scope: b.scope,
+    includesDefenders: b.includes_defenders,
+    formatConfigId: b.format_config_id,
+    optOut: b.community_opt_out,
+    updatedAt: b.updated_at,
+    playerCount:
+      (b.user_ranking_board_players as unknown as { count: number }[] | null)?.[0]?.count ?? 0,
+    seedSourceSlug: b.seed_source_slug,
+    leftOff: b.left_off_player_ids ?? [],
+  }));
+  const { boards: counted, countsByFormat, accountsByFormat } = eligibleBoardsByFormat(raw, community);
+
+  // Ordered player ids per counted board, one paged read for all of them.
   const orderByBoard = new Map<string, Array<{ playerId: string; rank: number; id: string }>>();
   const boardPlayers = await fetchAllRowsInChunks(
     "community board players",
-    boardRows.map((b) => b.id),
+    counted.map((b) => b.id),
     (chunk, from, to) =>
       admin
         .from("user_ranking_board_players")
@@ -106,20 +124,6 @@ export async function buildCommunityRankings(
   for (const list of orderByBoard.values()) {
     list.sort((a, b) => a.rank - b.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
-
-  const raw: BoardRow[] = boardRows.map((b) => ({
-    id: b.id,
-    userId: b.user_id,
-    scope: b.scope,
-    includesDefenders: b.includes_defenders,
-    formatConfigId: b.format_config_id,
-    optOut: b.community_opt_out,
-    updatedAt: b.updated_at,
-    playerCount: orderByBoard.get(b.id)?.length ?? 0,
-    seedSourceSlug: b.seed_source_slug,
-    leftOff: b.left_off_player_ids ?? [],
-  }));
-  const { boards: counted, countsByFormat, accountsByFormat } = eligibleBoardsByFormat(raw, community);
 
   // Pools are shared across boards: one rankings read per (source, format),
   // one defender seed per position set.

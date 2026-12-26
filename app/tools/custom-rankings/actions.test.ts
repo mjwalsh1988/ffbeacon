@@ -16,12 +16,20 @@ let tables: Record<string, Row[]>;
 /** Set to make the player upsert fail, or to run a save just after the rows are read. */
 let failUpsert = false;
 let afterRowsRead: (() => void) | null = null;
+/** Set to make a single row read of the board fail. */
+let failBoardRead = false;
+/** The database's answer to a board insert, a failed guest read and a failed run delete. */
+let insertError: { message: string } | null = null;
+let failGuestRead = false;
+let failDelete = false;
+const clearGuestCookie = vi.fn(async () => {});
 
 function query(table: string) {
   const filters: ((r: Row) => boolean)[] = [];
   const orders: string[] = [];
   let op: "select" | "update" | "delete" = "select";
   let patch: Row = {};
+  let counting = false;
   const run = () => {
     const rows = tables[table].filter((r) => filters.every((f) => f(r)));
     if (op === "update") rows.forEach((r) => Object.assign(r, structuredClone(patch)));
@@ -35,7 +43,7 @@ function query(table: string) {
     return structuredClone(sorted);
   };
   const q = {
-    select: () => q,
+    select: (_columns?: string, opts?: { head?: boolean }) => ((counting = opts?.head === true), q),
     eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), q),
     gte: (k: string, v: number) => (filters.push((r) => (r[k] as number) >= v), q),
     in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), q),
@@ -47,7 +55,14 @@ function query(table: string) {
       hook?.();
       return Promise.resolve({ data, error: null });
     },
-    maybeSingle: () => Promise.resolve({ data: run()[0] ?? null, error: null }),
+    insert: () => ({
+      select: () => ({ single: async () => ({ data: null, error: insertError }) }),
+    }),
+    maybeSingle: () =>
+      (failBoardRead && table === "user_ranking_boards") ||
+      (failGuestRead && table === "ranking_guest_boards")
+        ? Promise.resolve({ data: null, error: { message: "no" } })
+        : Promise.resolve({ data: run()[0] ?? null, error: null }),
     update: (next: Row) => ((op = "update"), (patch = next), q),
     delete: () => ((op = "delete"), q),
     upsert: (rows: Row | Row[]) => {
@@ -67,8 +82,11 @@ function query(table: string) {
       }
       return Promise.resolve({ error: null });
     },
-    then: (resolve: (v: { data: Row[]; error: null }) => unknown) =>
-      resolve({ data: run(), error: null }),
+    then: (resolve: (v: { data: Row[]; count: number | null; error: unknown }) => unknown) => {
+      if (failDelete && op === "delete") return resolve({ data: [], count: null, error: { message: "no" } });
+      const data = run();
+      return resolve({ data, count: counting ? data.length : null, error: null });
+    },
   };
   return q;
 }
@@ -91,11 +109,21 @@ let checkpointEvery = 25;
 vi.mock("@/lib/ranking-boards/settings", () => ({
   loadRankingBuilderSettings: async () => ({
     builder: { checkpointEvery },
+    guests: { retentionHours: 48 },
     limits: { answersPerMinute: 100 },
   }),
 }));
+vi.mock("@/lib/ranking-boards/guest", () => ({
+  readGuestId: async () => "guest",
+  ensureGuestId: async () => "guest",
+  clearGuestCookie: () => clearGuestCookie(),
+}));
 vi.mock("@/lib/ranking-boards/provenance", () => ({
   resolveBoardProvenance: async () => ({ format: { slug: "f" } }),
+}));
+vi.mock("@/lib/ranking-boards/seed", () => ({
+  loadOffenseSeed: async () => ({ players: [{ playerId: p(1) }], formatDisplay: "F" }),
+  loadDefenderSeed: async () => ({ players: [] }),
 }));
 vi.mock("@/lib/source", () => ({ getActiveFormats: async () => [] }));
 vi.mock("@/lib/ranking-boards/run-payload", () => ({
@@ -105,6 +133,7 @@ vi.mock("@/lib/ranking-boards/run-payload", () => ({
 
 import {
   answerAction,
+  claimGuestBoardAction,
   discardRunAction,
   finishAction,
   resolveBoardChangeAction,
@@ -182,6 +211,11 @@ const difference = {
 
 beforeEach(() => {
   failUpsert = false;
+  failBoardRead = false;
+  failGuestRead = false;
+  failDelete = false;
+  insertError = null;
+  clearGuestCookie.mockClear();
   afterRowsRead = null;
   checkpointEvery = 25;
   seed(keepAll);
@@ -377,5 +411,123 @@ describe("a board nobody edited", () => {
   it("a rename or community switch is not a hand edit", async () => {
     Object.assign(tables.user_ranking_boards[0], { name: "New name", community_opt_out: true });
     expect(await stopAction(ref)).not.toHaveProperty("boardChange");
+  });
+});
+
+describe("a board that cannot be written", () => {
+  beforeEach(() => {
+    failUpsert = true;
+  });
+
+  it("does not say saved on save and stop", async () => {
+    expect(await stopAction(ref)).toEqual({
+      ok: false,
+      error: "Could not save the board. Your run is kept. Try again.",
+    });
+  });
+
+  it("keeps the run on start over, until the reader drops it unsaved", async () => {
+    expect(await discardRunAction(ref)).toMatchObject({ ok: false, canDiscard: true });
+    expect(runRow().answer_count).toBe(3);
+    expect(await discardRunAction(ref, true)).toEqual({ ok: true });
+    expect(tables.ranking_builder_runs).toEqual([]);
+  });
+
+  it("does not replace an open run with a new one", async () => {
+    const r = await startRunAction({ mode: "board", boardId: BOARD, scope: "overall", formatSlug: "f" });
+    expect(r).toMatchObject({ ok: false, canDiscard: true });
+    expect(runRow().answers).toEqual(keepAll);
+  });
+
+  it("stores an answer and says the board was not saved", async () => {
+    checkpointEvery = 1;
+    seed([{ a: "prefer" }]);
+    const r = await answerAction({ ref, expected: 1, answer: { a: "leave" }, pair: [p(3), p(1)] });
+    expect(r).toMatchObject({ ok: true, count: 2, saveFailed: true });
+    expect(runRow().answer_count).toBe(2);
+  });
+
+  it("changes nothing when the board's tier lines cannot be read", async () => {
+    failUpsert = false;
+    failBoardRead = true;
+    seed([{ a: "keep" }, { a: "prefer" }]);
+    expect(await stopAction(ref)).toMatchObject({ ok: false });
+    expect(boardIds()).toEqual(start);
+    expect(tables.user_ranking_boards[0].tier_breaks).toEqual([2]);
+  });
+});
+
+describe("an account at its board limit", () => {
+  beforeEach(() => {
+    const one = tables.user_ranking_boards[0];
+    tables.user_ranking_boards = Array.from({ length: 50 }, (_, i) => ({ ...one, id: `board-${i}` }));
+  });
+
+  it("is told so before a new run makes a board", async () => {
+    expect(await startRunAction({ mode: "new", scope: "overall", formatSlug: "f" })).toEqual({
+      ok: false,
+      error: "You can keep 50 boards. Delete one on My Rankings to make room.",
+    });
+    expect(tables.user_ranking_boards).toHaveLength(50);
+  });
+});
+
+describe("undo and ending a run", () => {
+  it("undoes and says the board was not saved", async () => {
+    seed(keepAll, { checkpoint: 3 });
+    failUpsert = true;
+    expect(await undoAction({ ref, expected: 3 })).toMatchObject({
+      ok: true,
+      count: 2,
+      saveFailed: true,
+    });
+  });
+
+  it("reports a run that would not delete, and keeps the unsaved choice open", async () => {
+    seed(keepAll, { checkpoint: 3 });
+    failDelete = true;
+    expect(await discardRunAction(ref)).toEqual({ ok: false, error: "Could not end the run. Try again." });
+    expect(await discardRunAction(ref, true)).toEqual({
+      ok: false,
+      error: "Could not end the run. Try again.",
+      canDiscard: true,
+    });
+  });
+});
+
+describe("the database's board limit", () => {
+  it("is told in plain words when a new run's board is refused", async () => {
+    insertError = { message: "board_limit: an account keeps at most 50 ranking boards" };
+    tables.user_ranking_boards = [];
+    const r = await startRunAction({ mode: "new", scope: "overall", formatSlug: "f" });
+    expect(r).toEqual({
+      ok: false,
+      error: "You can keep 50 boards. Delete one on My Rankings to make room.",
+    });
+  });
+});
+
+describe("claiming a guest board", () => {
+  beforeEach(() => {
+    tables.ranking_guest_boards = [{ id: "g", guest_id: "guest", name: "Sunday", player_ids: start }];
+  });
+
+  it("keeps the guest board and cookie at the limit, and says when it goes", async () => {
+    const one = tables.user_ranking_boards[0];
+    tables.user_ranking_boards = Array.from({ length: 50 }, (_, i) => ({ ...one, id: `board-${i}` }));
+    expect(await claimGuestBoardAction()).toEqual({
+      ok: false,
+      error:
+        "You can keep 50 boards. Delete one on My Rankings, then come back here to keep your guest board. It is still deleted 48 hours after your last change.",
+    });
+    expect(tables.ranking_guest_boards).toHaveLength(1);
+    expect(clearGuestCookie).not.toHaveBeenCalled();
+  });
+
+  it("keeps the cookie when the guest board cannot be read", async () => {
+    failGuestRead = true;
+    expect(await claimGuestBoardAction()).toMatchObject({ ok: false });
+    expect(tables.ranking_guest_boards).toHaveLength(1);
+    expect(clearGuestCookie).not.toHaveBeenCalled();
   });
 });

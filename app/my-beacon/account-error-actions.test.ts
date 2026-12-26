@@ -39,6 +39,8 @@ vi.mock("@/lib/supabase/server", () => ({
     // "no current password to ask for".
     rpc: async () => ({ data: h.unlink ? true : false, error: null }),
     from: () => ({
+      // The board count before a create.
+      select: () => ({ eq: async () => ({ count: 0, error: null }) }),
       insert: () => ({
         select: () => ({ single: async () => ({ data: null, error: h.write }) }),
       }),

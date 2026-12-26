@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RunPayload } from "@/lib/ranking-boards/run-payload";
 import { Wizard } from "./wizard";
 import { Runner } from "./runner";
@@ -31,6 +31,7 @@ export function RankerApp({
   presetBoardId,
   hasGuestBoard,
   claim,
+  guestBoardName = null,
   publishedFormatSlugs,
 }: {
   initialPayload: RunPayload | null;
@@ -45,11 +46,19 @@ export function RankerApp({
   hasGuestBoard: boolean;
   /** ?claim=1 with a signed-in reader and a guest cookie. */
   claim: boolean;
+  /** The guest board a signed-in reader can still keep, when there is one. */
+  guestBoardName?: string | null;
   /** Formats whose community board is published, for the finished run's link. */
   publishedFormatSlugs: string[];
 }) {
   const [payload, setPayload] = useState<RunPayload | null>(initialPayload);
   const [claimMessage, setClaimMessage] = useState("");
+  const [claimFailed, setClaimFailed] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+  // A claim link claims by itself, so its button appears only after a failure,
+  // and then stays through each retry.
+  const [retryOffered, setRetryOffered] = useState(false);
+  const claimRunning = useRef(false);
   const startRef = useRef<HTMLDivElement>(null);
   const claimed = useRef(false);
 
@@ -71,37 +80,54 @@ export function RankerApp({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The sign-in hand-off: carry the guest board into the account once, then
-  // drop ?claim=1 from the address and load the page on the claimed board. A
-  // full load: a client navigation to the same path was fetched and not shown.
+  // Carry the guest board into the account, then load the page on the claimed
+  // board. A full load: a client navigation to the same path was fetched and
+  // not shown.
+  const claimGuestBoard = useCallback(async () => {
+    if (claimRunning.current) return;
+    claimRunning.current = true;
+    setClaiming(true);
+    setClaimFailed(false);
+    setClaimMessage("Saving your board.");
+    let result: Awaited<ReturnType<typeof claimGuestBoardAction>>;
+    try {
+      result = await claimGuestBoardAction();
+    } catch {
+      result = { ok: false, error: "Could not save your board. Try again." };
+    }
+    if (!result.ok) {
+      claimRunning.current = false;
+      setClaiming(false);
+      setRetryOffered(true);
+      setClaimFailed(true);
+      setClaimMessage(result.error);
+      return;
+    }
+    if (result.boardId) {
+      try {
+        window.sessionStorage.setItem(
+          CLAIMED_STORAGE_KEY,
+          JSON.stringify({
+            boardId: result.boardId,
+            at: Date.now(),
+            message: "Your guest board is now saved to your account.",
+          }),
+        );
+      } catch {
+        // Storage can be blocked. The board still opens.
+      }
+      window.location.replace(`/tools/custom-rankings?board=${result.boardId}`);
+    } else {
+      window.location.replace("/tools/custom-rankings");
+    }
+  }, []);
+
+  // The sign-in hand-off: a claim link claims once, without a press.
   useEffect(() => {
     if (!claim || claimed.current) return;
     claimed.current = true;
-    void (async () => {
-      const result = await claimGuestBoardAction();
-      if (!result.ok) {
-        setClaimMessage(result.error);
-        return;
-      }
-      if (result.boardId) {
-        try {
-          window.sessionStorage.setItem(
-            CLAIMED_STORAGE_KEY,
-            JSON.stringify({
-              boardId: result.boardId,
-              at: Date.now(),
-              message: "Your guest board is now saved to your account.",
-            }),
-          );
-        } catch {
-          // Storage can be blocked. The board still opens.
-        }
-        window.location.replace(`/tools/custom-rankings?board=${result.boardId}`);
-      } else {
-        window.location.replace("/tools/custom-rankings");
-      }
-    })();
-  }, [claim]);
+    void claimGuestBoard();
+  }, [claim, claimGuestBoard]);
 
   // The reader kept the board they edited: load the setup for that board, and
   // say what happened once it is there.
@@ -139,9 +165,31 @@ export function RankerApp({
 
   return (
     <div ref={startRef}>
-      <p role="status" className={claimMessage ? "mb-4 text-sm text-signal-success" : "sr-only"}>
+      <p
+        role="status"
+        className={
+          claimMessage
+            ? `mb-4 text-sm ${claimFailed ? "text-signal-danger" : claiming ? "text-ink" : "text-signal-success"}`
+            : "sr-only"
+        }
+      >
         {claimMessage}
       </p>
+      {guestBoardName && (!claim || retryOffered) && (
+        <div className="mb-6 space-y-3 border-b border-line pb-4">
+          <p className="text-sm text-ink">
+            This browser has a guest board named {guestBoardName}. Keep it only if it is yours.
+          </p>
+          <button
+            type="button"
+            onClick={() => void claimGuestBoard()}
+            aria-disabled={claiming}
+            className="ss-btn ss-btn-violet"
+          >
+            Keep the board you built as a guest
+          </button>
+        </div>
+      )}
       {payload ? (
         <Runner
           key={`${payload.ref.kind}:${payload.ref.kind === "board" ? payload.ref.boardId : "guest"}`}

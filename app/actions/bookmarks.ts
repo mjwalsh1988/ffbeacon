@@ -324,38 +324,36 @@ async function barPreference(caller: Caller): Promise<boolean> {
   return data?.bookmarks_bar_enabled ?? true;
 }
 
+/** How many position updates run at once. */
+const REINDEX_BATCH = 8;
+
 /**
- * Write positions 0..n-1 over the given order, in ONE request.
+ * Write positions 0..n-1 over the given order.
  *
- * It used to send one UPDATE per changed row in parallel, which is fine for a
- * move (two neighbors swap) and is not fine for a delete: removing the first
- * of forty bookmarks rewrote thirty-nine positions, so a single press fired
- * thirty-nine concurrent statements at the pooler to maintain a number nothing
- * renders. One upsert keyed on the primary key does the same work in one round
- * trip whatever the list looks like.
- *
- * `path` and `label` ride along because an upsert has to carry every NOT NULL
- * column; they are the values just read, so nothing changes. Returns true when
- * the write failed, so the caller can say so rather than reporting a reorder
- * that did not happen.
+ * Plain updates, never an upsert: the 40 bookmark limit is a BEFORE INSERT
+ * trigger (migration 0280), and Postgres runs it for an upsert even when the
+ * row only ends up updated, so a full list could not be reordered. They go a
+ * few at a time, because removing the first of forty rewrites thirty-nine
+ * positions. Returns true when a write failed, so the caller can say so rather
+ * than report a reorder that did not happen.
  */
 async function reindex(caller: Caller, ordered: Bookmark[]): Promise<boolean> {
   const changed = ordered
     .map((bookmark, position) => ({ bookmark, position }))
     .filter(({ bookmark, position }) => bookmark.sortOrder !== position);
-  if (changed.length === 0) return false;
 
   const nowIso = new Date().toISOString();
-  const { error } = await caller.supabase.from(TABLE).upsert(
-    changed.map(({ bookmark, position }) => ({
-      id: bookmark.id,
-      user_id: caller.userId,
-      path: bookmark.path,
-      label: bookmark.label,
-      sort_order: position,
-      updated_at: nowIso,
-    })),
-    { onConflict: "id" },
-  );
-  return Boolean(error);
+  for (let i = 0; i < changed.length; i += REINDEX_BATCH) {
+    const results = await Promise.all(
+      changed.slice(i, i + REINDEX_BATCH).map(({ bookmark, position }) =>
+        caller.supabase
+          .from(TABLE)
+          .update({ sort_order: position, updated_at: nowIso })
+          .eq("id", bookmark.id)
+          .eq("user_id", caller.userId),
+      ),
+    );
+    if (results.some((result) => result.error)) return true;
+  }
+  return false;
 }

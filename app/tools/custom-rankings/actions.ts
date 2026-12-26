@@ -21,9 +21,11 @@ import { getActiveFormats } from "@/lib/source";
 import type { BoardChange } from "@/lib/ranking-boards/board-change";
 import { positionHeading } from "@/lib/site";
 import {
+  BOARD_LIMIT_MESSAGE,
   isBoardScope,
   isDefenderScope,
   isSinglePositionScope,
+  MAX_BOARDS_PER_ACCOUNT,
   MAX_BOARD_NAME_LENGTH,
   MAX_BOARD_PLAYERS,
   scopePositions,
@@ -66,7 +68,11 @@ import { headers } from "next/headers";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Fail = { ok: false; error: string };
+/** `canDiscard`: the board could not be written, so the run was kept. The
+ * reader may still drop it without saving. */
+type Fail = { ok: false; error: string; canDiscard?: boolean };
+
+const SAVE_FAILED = "Could not save the board. Your run is kept. Try again.";
 
 export type StartRunInput = {
   /** "new" makes a board; "board" runs over an existing one. */
@@ -80,7 +86,21 @@ export type StartRunInput = {
   /** For a run over an existing board: re-check from this rank (1 = the top). */
   startRank?: number;
   name?: string;
+  /** Replace the board's open run even though it cannot be saved first. */
+  discardUnsaved?: boolean;
 };
+
+/** Whether the account is at its board limit, or null when the read failed. */
+async function atBoardLimit(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<boolean | null> {
+  const { count, error } = await supabase
+    .from("user_ranking_boards")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId);
+  return error || count === null ? null : count >= MAX_BOARDS_PER_ACCOUNT;
+}
 
 function defaultBoardName(scope: BoardScope, formatDisplay: string, includesDefenders: boolean): string {
   const what =
@@ -134,6 +154,11 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
   if (!user && input.mode === "board") {
     return { ok: false, error: "Sign in to build on a saved board." };
   }
+  if (user && input.mode === "new") {
+    const full = await atBoardLimit(supabase, user.id);
+    if (full === null) return { ok: false, error: "Could not create the board. Please try again." };
+    if (full) return { ok: false, error: BOARD_LIMIT_MESSAGE };
+  }
 
   const provenance = await resolveBoardProvenance(supabase, input.formatSlug, null);
   if (!provenance) return { ok: false, error: "Pick a format." };
@@ -170,8 +195,9 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
     const openRun = await loadAccountRun(supabase, board.id);
     // No saved list means the board is not known to hold the last checkpoint.
     const unsaved = openRun !== null && openRun.answers.length > openRun.checkpointCount;
-    if (openRun && (unsaved || openRun.savedBoard === null)) {
-      const { boardChange } = await checkpoint(supabase, openRun, openRun.answers, true, settings);
+    if (openRun && input.discardUnsaved !== true && (unsaved || openRun.savedBoard === null)) {
+      const { saveFailed, boardChange } = await checkpoint(supabase, openRun, openRun.answers, true, settings);
+      if (saveFailed) return { ok: false, error: SAVE_FAILED, canDiscard: true };
       // The board was edited by hand: open that run and ask which to keep.
       if (boardChange) {
         return {
@@ -200,11 +226,12 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
     }
     initialBoard = rows.map((r) => r.player_id);
     // Read after the flush above, which can move or remove a tier line.
-    const { data: breaksRow } = await supabase
+    const { data: breaksRow, error: breaksError } = await supabase
       .from("user_ranking_boards")
       .select("tier_breaks")
       .eq("id", board.id)
       .maybeSingle();
+    if (breaksError) return { ok: false, error: "Could not read that board." };
     initialBreaks = breaksRow?.tier_breaks ?? [];
     boardName = board.name;
     const requested = Number.isInteger(input.startRank) ? (input.startRank as number) : 1;
@@ -323,6 +350,7 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
         })
         .select("id")
         .single();
+      if (error?.message?.includes("board_limit")) return { ok: false, error: BOARD_LIMIT_MESSAGE };
       if (error || !created) return { ok: false, error: "Could not create the board." };
       boardId = created.id;
     } else if (boardId) {
@@ -349,9 +377,14 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
     const run = await loadAccountRun(supabase, boardId!);
     if (!run) return { ok: false, error: "Could not start the run." };
     // An empty board becomes its first seed player straight away; write that.
-    await checkpoint(supabase, run, run.answers, true);
+    // The board and run exist by now, so a failure is told on the run's own
+    // screen: an error here would have the reader make a second board.
+    const { saveFailed } = await checkpointStored(supabase, run, run.answers, true);
     revalidatePath("/my-beacon/rankings");
-    return { ok: true, payload: await buildRunPayload(run, settings) };
+    return {
+      ok: true,
+      payload: { ...(await buildRunPayload(run, settings)), ...(saveFailed ? { saveFailed } : {}) },
+    };
   }
 
   const guestId = await ensureGuestId();
@@ -457,14 +490,15 @@ async function adoptBoard(
 
 /** Write the board rows when the checkpoint rule says so (account runs).
  * Returns the tier lines the write removed, for the reader to be told, and the
- * difference when a board edited by hand stopped the write. */
+ * difference when a board edited by hand stopped the write. `saveFailed` means
+ * the write was due and did not happen. */
 async function checkpoint(
   supabase: Awaited<ReturnType<typeof createClient>>,
   run: AccountRun,
   answers: Answer[],
   force: boolean,
   known?: Awaited<ReturnType<typeof loadRankingBuilderSettings>>,
-): Promise<{ removedTierBreaks: number[]; boardChange?: BoardChange }> {
+): Promise<{ removedTierBreaks: number[]; boardChange?: BoardChange; saveFailed?: true }> {
   const settings = known ?? (await loadRankingBuilderSettings(createAdminClient()));
   const state = foldRun(run.setup, answers).state;
   const due =
@@ -484,7 +518,20 @@ async function checkpoint(
   return {
     removedTierBreaks: flushed.removedTierBreaks,
     ...(flushed.changed ? { boardChange: flushed.changed } : {}),
+    ...(!flushed.ok && !flushed.changed ? { saveFailed: true as const } : {}),
   };
+}
+
+/** checkpoint for an answer or undo that is already stored: a failed read is
+ * reported like a failed write, never as a refusal of the answer. */
+async function checkpointStored(
+  ...args: Parameters<typeof checkpoint>
+): ReturnType<typeof checkpoint> {
+  try {
+    return await checkpoint(...args);
+  } catch {
+    return { removedTierBreaks: [], saveFailed: true };
+  }
 }
 
 export type SaveResult =
@@ -499,6 +546,8 @@ export type AnswerResult =
       removedTierBreaks?: number[];
       /** Set when the board was edited by hand, so nothing was written to it. */
       boardChange?: BoardChange;
+      /** The answer is stored, but the board write it was due did not happen. */
+      saveFailed?: true;
       /** With the "tiers" answer: the lines the tier pass starts from. */
       initialBreaks?: number[];
     }
@@ -563,7 +612,7 @@ export async function answerAction(input: {
       ok: true,
       count: next.length,
       ...(answer.a === "tiers" ? { initialBreaks: run.setup.initialBreaks } : {}),
-      ...(await checkpoint(supabase, run, next, false, settings)),
+      ...(await checkpointStored(supabase, run, next, false, settings)),
     };
   }
 
@@ -612,7 +661,7 @@ export async function undoAction(input: { ref: RunRef; expected: number }): Prom
     if (!written) return { ok: false, error: "Could not undo. Try again." };
     const saved =
       next.length < run.checkpointCount
-        ? await checkpoint(supabase, { ...run, checkpointCount: next.length }, next, true, settings)
+        ? await checkpointStored(supabase, { ...run, checkpointCount: next.length }, next, true, settings)
         : { removedTierBreaks: [] };
     return { ok: true, count: next.length, ...saved };
   }
@@ -637,7 +686,8 @@ export async function stopAction(ref: RunRef): Promise<SaveResult> {
   const { run } = loaded;
   if (run.kind === "guest") return { ok: true, boardId: null };
   const supabase = loaded.supabase as Awaited<ReturnType<typeof createClient>>;
-  const saved = await checkpoint(supabase, run, run.answers, true);
+  const { saveFailed, ...saved } = await checkpoint(supabase, run, run.answers, true);
+  if (saveFailed) return { ok: false, error: SAVE_FAILED };
   revalidatePath("/my-beacon/rankings");
   return { ok: true, boardId: run.boardId, ...saved };
 }
@@ -669,16 +719,20 @@ export async function finishAction(ref: RunRef): Promise<SaveResult> {
   // The run stays open until the reader says which version to keep.
   if (flushed.changed) return { ok: true, boardId: run.boardId, boardChange: flushed.changed };
   if (!flushed.ok) return { ok: false, error: "Could not save the board. Try again." };
-  await supabase.from("ranking_builder_runs").delete().eq("id", run.runId);
+  // The board is saved either way, so a run that will not delete is only logged.
+  const { error: endError } = await supabase.from("ranking_builder_runs").delete().eq("id", run.runId);
+  if (endError) console.error("[ranker] end finished run failed", endError.code, endError.message);
   revalidatePath("/my-beacon/rankings");
   return { ok: true, boardId: run.boardId, removedTierBreaks: flushed.removedTierBreaks };
 }
 
 /** Start over: drop the run (and, for a guest, the guest board with it). An
  * account board gets any answers since the last checkpoint first. A board edited
- * by hand since then is not written: the run stays and the reader is asked. */
+ * by hand since then is not written: the run stays and the reader is asked.
+ * A write that fails keeps the run too; `anyway` drops it without writing. */
 export async function discardRunAction(
   ref: RunRef,
+  anyway?: boolean,
 ): Promise<{ ok: true; boardChange?: BoardChange } | Fail> {
   const loaded = await loadRunFor(ref);
   if (!loaded.ok) return loaded;
@@ -687,18 +741,22 @@ export async function discardRunAction(
     const supabase = loaded.supabase as Awaited<ReturnType<typeof createClient>>;
     // Nothing new to save, on a board known to hold the last save, means
     // nothing to write over it.
-    if (run.answers.length > run.checkpointCount || run.savedBoard === null) {
-      const { boardChange } = await checkpoint(supabase, run, run.answers, true);
+    if (anyway !== true && (run.answers.length > run.checkpointCount || run.savedBoard === null)) {
+      const { saveFailed, boardChange } = await checkpoint(supabase, run, run.answers, true);
+      if (saveFailed) return { ok: false, error: SAVE_FAILED, canDiscard: true };
       if (boardChange) return { ok: true, boardChange };
     }
-    await supabase.from("ranking_builder_runs").delete().eq("id", run.runId);
-    return { ok: true };
+    const { error } = await supabase.from("ranking_builder_runs").delete().eq("id", run.runId);
+    // `canDiscard` again keeps the "without saving" button the reader pressed.
+    return error
+      ? { ok: false, error: "Could not end the run. Try again.", ...(anyway === true ? { canDiscard: true } : {}) }
+      : { ok: true };
   }
-  await (loaded.supabase as ReturnType<typeof createAdminClient>)
+  const { error } = await (loaded.supabase as ReturnType<typeof createAdminClient>)
     .from("ranking_guest_boards")
     .delete()
     .eq("id", run.guestBoardId);
-  return { ok: true };
+  return error ? { ok: false, error: "Could not end the run. Try again." } : { ok: true };
 }
 
 /**
@@ -754,6 +812,12 @@ export async function resolveBoardChangeAction(
   return { ok: true, removedTierBreaks: flushed.removedTierBreaks };
 }
 
+/** The board limit, as told to someone whose guest board is waiting. */
+async function guestLimitMessage(): Promise<string> {
+  const { guests } = await loadRankingBuilderSettings(createAdminClient());
+  return `You can keep ${MAX_BOARDS_PER_ACCOUNT} boards. Delete one on My Rankings, then come back here to keep your guest board. It is still deleted ${guests.retentionHours} hours after your last change.`;
+}
+
 /**
  * Carry a guest board into the signed-in account (plan section 8): one step,
  * after sign-in, triggered by the tool page seeing ?claim=1. The guest row
@@ -777,13 +841,15 @@ export async function claimGuestBoardAction(): Promise<
   if (!guestId) return { ok: true, boardId: null };
 
   const admin = createAdminClient();
-  const { data: guest } = await admin
+  const { data: guest, error: guestError } = await admin
     .from("ranking_guest_boards")
     .select(
       "id, name, scope, includes_defenders, format_config_id, seed_source_slug, player_ids, left_off_player_ids, run_setup, run_answers, answer_count",
     )
     .eq("guest_id", guestId)
     .maybeSingle();
+  // A failed read keeps the cookie, which is the only way back to the board.
+  if (guestError) return { ok: false, error: "Could not save your board. Try again." };
   if (!guest) {
     await clearGuestCookie();
     return { ok: true, boardId: null };
@@ -795,6 +861,11 @@ export async function claimGuestBoardAction(): Promise<
   // the board, its rows and its run all exist. Two tabs landing on ?claim=1 at
   // once both copy; the delete below decides which copy survives, and the
   // loser removes its own (the board's rows and run cascade with it).
+
+  // At the board limit nothing is copied, and the guest board stays as it is.
+  const full = await atBoardLimit(supabase, user.id);
+  if (full === null) return { ok: false, error: "Could not save your board. Try again." };
+  if (full) return { ok: false, error: await guestLimitMessage() };
 
   const { data: created, error } = await supabase
     .from("user_ranking_boards")
@@ -809,6 +880,7 @@ export async function claimGuestBoardAction(): Promise<
     })
     .select("id")
     .single();
+  if (error?.message?.includes("board_limit")) return { ok: false, error: await guestLimitMessage() };
   if (error || !created) return { ok: false, error: "Could not save your board. Try again." };
 
   const order = (guest.player_ids ?? []).slice(0, MAX_BOARD_PLAYERS);
