@@ -14,7 +14,6 @@ import {
   markPaidIfWon,
   recordRefund,
 } from "@/lib/commerce/orders";
-import { formatMoney } from "@/lib/commerce/constants";
 import { loadAllProducts, snapshotProduct } from "@/lib/commerce/products";
 import { manualMethodWords } from "@/lib/commerce/manual-methods";
 import { loadCommerceSettings, type CommerceSettings } from "@/lib/commerce/settings";
@@ -25,9 +24,15 @@ import {
 } from "@/lib/email/membership-emails";
 import { retrieveSubscription, stripeRequest } from "@/lib/stripe/client";
 import { graceEndsAt } from "./access";
+import {
+  findAlert,
+  sendAlert,
+  UNRECOGNIZED_KIND,
+  unrecognizedRenewalNotice,
+} from "./admin-alerts";
 import { boardLimitsDiffer } from "./copy";
 import { isFeaturePremium } from "./features";
-import { insertMembershipEvent } from "./events";
+import { insertMembershipEvent, recordMembershipEvent } from "./events";
 import { notifyMembershipAdmin, sendMembershipEmail } from "./notify";
 import { includedReviewFor } from "./perks";
 import { MIN_CHARGE_CENTS } from "./pricing";
@@ -41,7 +46,10 @@ import { loadPeriods } from "./store";
 import {
   cancelSubscriptionNow,
   newCardCharges,
+  noteCancelFailed,
+  stopInvoices,
   STRIPE_PRODUCTS,
+  type CancelReason,
   type SubscriptionRow,
 } from "./stripe";
 import { isAccountSuspended } from "@/lib/account-tracking/suspension";
@@ -287,6 +295,7 @@ async function unrecognizedRenewal(
   invoice: Invoice,
   ours: OurInvoice,
   settings: CommerceSettings,
+  livemode: boolean | null,
 ): Promise<RenewalHandled> {
   const result = ignored("no-subscription");
   const earlier = await admin
@@ -297,29 +306,33 @@ async function unrecognizedRenewal(
     .limit(1);
   if (earlier.error) throw new Error(earlier.error.message);
   if (earlier.data?.length) return result;
-  await insertMembershipEvent(admin, {
+  const data = {
+    invoiceId: ours.invoiceId,
+    stripeSubscriptionId: ours.stripeId,
+    paidCents: invoice.amount_paid ?? 0,
+    userId: ours.metadata.user_id ?? null,
+    livemode,
+    adminEmailed: false,
+  };
+  const saved = await recordMembershipEvent(admin, {
     // The account may be gone, so its id is data and not a reference.
     userId: null,
-    kind: "renewal_unrecognized",
+    kind: UNRECOGNIZED_KIND,
     title: "Stripe charged a renewal this site has no record of",
-    data: {
-      invoiceId: ours.invoiceId,
-      stripeSubscriptionId: ours.stripeId,
-      paidCents: invoice.amount_paid ?? 0,
-      userId: ours.metadata.user_id ?? null,
-    },
+    data,
   });
+  // Stripe sends the event again, so the alert is not lost with the write.
+  if (!saved) throw new Error("A charge with no record could not be saved.");
   return {
     ...result,
+    // An email that does not go out is tried again by the hourly run.
     followUp: async () => {
-      await notifyMembershipAdmin(settings, {
-        subject: "A renewal was charged with no membership on record",
-        lines: [
-          `Stripe charged ${formatMoney(invoice.amount_paid ?? 0)} for a Beacon Plus renewal, and this site has no subscription that matches it. No access was given.`,
-          `Stripe subscription: ${ours.stripeId}. Invoice: ${ours.invoiceId}. Account: ${ours.metadata.user_id ?? "not named"}.`,
-          "Open the subscription in Stripe. Cancel it if it should not be running, and refund the payment if nothing was owed.",
-        ],
+      const event = await findAlert(admin, UNRECOGNIZED_KIND, {
+        "data->>invoiceId": ours.invoiceId,
       });
+      // With no event there is nothing to try again from, so it is sent all the same.
+      if (!event) await notifyMembershipAdmin(settings, unrecognizedRenewalNotice(data));
+      else await sendAlert(admin, event, unrecognizedRenewalNotice(data), settings);
     },
   };
 }
@@ -553,6 +566,13 @@ async function syncPaidRenewal(
   paidAtIso: string,
   fresh: boolean,
 ): Promise<void> {
+  // A cancel that got no answer can leave its reason on a renewal that still runs
+  // and is paying, where it would later keep a chargeback hold from being lifted.
+  // The other reasons are cancels that can still be owed.
+  const stale =
+    fresh && (row.cancel_reason === "customer" || row.cancel_reason === "payment_failed")
+      ? { cancel_reason: null }
+      : {};
   const read = await retrieveSubscription(row.stripe_subscription_id as string);
   if (!read.ok) {
     if (!fresh) throw new Error("Stripe could not read the renewed subscription.");
@@ -561,7 +581,7 @@ async function syncPaidRenewal(
       "[membership] could not read the renewed subscription",
       row.id,
     );
-    await updateLive(admin, row.id, { status: "active", past_due_since: null });
+    await updateLive(admin, row.id, { status: "active", past_due_since: null, ...stale });
     return;
   }
   const sub = read.data as unknown as StripeSubscriptionObject;
@@ -573,6 +593,7 @@ async function syncPaidRenewal(
     cancel_at_period_end: stopsAtPeriodEnd(sub) ?? false,
     ...(periodEnd ? { current_period_end: periodEnd } : {}),
     ...terms,
+    ...stale,
   });
   if ((terms.plan ?? row.plan) !== "season" || !periodEnd) return;
   const membership = await loadMembershipSettings(admin);
@@ -665,7 +686,7 @@ async function handleInvoicePaid(
   if (invoice.billing_reason !== "subscription_cycle")
     return ignored("not-a-renewal");
   const row = await rowForInvoice(admin, ours);
-  if (!row) return unrecognizedRenewal(admin, invoice, ours, settings);
+  if (!row) return unrecognizedRenewal(admin, invoice, ours, settings, event.livemode ?? null);
   const { invoiceId } = ours;
   const paidAt = invoice.status_transitions?.paid_at;
   const paidAtIso = paidAt ? iso(paidAt) : eventIso(event);
@@ -874,6 +895,28 @@ async function handleUpdated(
   return { handled: true, reason: "synced" };
 }
 
+/** The hourly run stops the invoice. The owner is told, as it may be charged first. */
+async function reportOpenInvoice(
+  admin: Client,
+  row: SubscriptionRow,
+  reason: CancelReason,
+): Promise<void> {
+  await noteCancelFailed(admin, {
+    userId: row.user_id,
+    subscriptionId: row.id,
+    orderId: row.origin_order_id,
+    reason,
+  });
+  await notifyMembershipAdmin(null, {
+    subject: "A canceled renewal may still have an invoice to charge",
+    lines: [
+      "A Beacon Plus renewal was canceled, and its waiting invoice could not be checked or stopped. The member may still be charged.",
+      `Stripe subscription: ${row.stripe_subscription_id}. Account: ${row.user_id}.`,
+      "The hourly check tries again. Open the subscription in Stripe, void any invoice that is waiting, and refund it if it was already paid.",
+    ],
+  });
+}
+
 async function handleDeleted(
   admin: Client,
   event: RenewalEvent,
@@ -907,6 +950,13 @@ async function handleDeleted(
     })
     .eq("id", row.id);
   if (error) throw new Error(error.message);
+
+  // We asked for this end and may not have heard the answer, so an invoice Stripe
+  // had already drafted is still waiting. One with no reason of ours is left alone:
+  // monthly's last short month before a season is still collected.
+  if (row.status !== "canceled" && row.cancel_reason && !(await stopInvoices(sub.id as string))) {
+    await reportOpenInvoice(admin, row, row.cancel_reason as CancelReason);
+  }
 
   const earlier = await admin
     .from("membership_events")

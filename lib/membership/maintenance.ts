@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Twelve
+ * The hourly Beacon Plus housekeeping, run by the order-maintenance cron. Thirteen
  * steps over memberships, never leagues. Each is safe to run again, capped per
  * run and oldest first. A row or a step that fails does not stop the next one;
  * the run reports the failures at the end. What decides who has access and who is
@@ -22,9 +22,11 @@ import "server-only";
  *   9. Try the declined card and membership ended emails that failed again.
  *  10. The same for the email that a renewal stopped for a chargeback is back on
  *      (hold-emails.ts).
- *  11. Remind a member whose access ends and will not renew
+ *  11. Email the admin again about an alert whose email did not go out
+ *      (admin-alerts.ts).
+ *  12. Remind a member whose access ends and will not renew
  *      (membership_periods.reminders_sent).
- *  12. Remind a season or yearly member, and one moving to a smaller plan, before
+ *  13. Remind a season or yearly member, and one moving to a smaller plan, before
  *      the card is charged (membership_subscriptions.renewal_reminder_sent_for).
  *
  * Orders and subscriptions of the other Stripe mode are left alone (stripeMode):
@@ -48,6 +50,16 @@ import type { BuiltEmail } from "@/lib/email/order-emails";
 import { sendEmail } from "@/lib/email/send";
 import { retrieveSubscription, stripeMode, type SubscriptionInvoice } from "@/lib/stripe/client";
 import { graceEndsAt } from "./access";
+import {
+  CODE_NOT_ISSUED_KIND,
+  codeNotIssuedNotice,
+  LEFT_RENEWAL_KIND,
+  leftRenewalNotice,
+  markAlert,
+  sendAlert,
+  UNRECOGNIZED_KIND,
+  unrecognizedRenewalNotice,
+} from "./admin-alerts";
 import { accountsWithHolds, settleChargebackHolds } from "./chargeback-hold";
 import { hasOpenChargeback, readCardBlock } from "./open-chargebacks";
 import type { MembershipSettings } from "./default-settings";
@@ -60,6 +72,7 @@ import { accessOutline, coverageEnd, effectiveEnd } from "./periods";
 import { resendMissedPerkCodeEmails } from "./perk-email";
 import { perkProductSlug } from "./perks";
 import { handleRenewalEvent, type RenewalEvent } from "./renewals";
+import { scheduledEnd } from "./season-switch";
 import { seasonWindow } from "./seasons";
 import { loadMembershipSettingsStrict } from "./settings";
 import { loadPeriods, toPeriod } from "./store";
@@ -112,6 +125,7 @@ export const MAINTENANCE_CAPS = {
   chargebackHolds: 40,
   refunds: 10,
   waitingRenewals: 20,
+  adminAlerts: 20,
 };
 
 export type MembershipMaintenanceResult = {
@@ -132,6 +146,8 @@ export type MembershipMaintenanceResult = {
   refundsFinished: number;
   /** Season pass renewals set up after monthly stopped. */
   waitingRenewals: number;
+  /** Alerts to the admin that went out on a later try. */
+  adminAlerts: number;
   /** True when the deadline stopped a step before its rows ran out. */
   partial: boolean;
 };
@@ -329,20 +345,24 @@ const PAID_ORDER_COLUMNS =
 /**
  * Paid orders that waited for a chargeback on the payment they were credited for,
  * however long ago they were paid: a bank can take months. One that turned into a
- * credit conflict is with the admin and is left to the look-back like any other.
+ * credit conflict is with the admin and is left to the look-back like any other,
+ * unless the admin has not been emailed about it yet.
  */
 async function waitingOnChargeback(admin: Client, already: PaidOrder[]): Promise<PaidOrder[]> {
   const events = await readAll((from, to) =>
     admin
       .from("membership_events")
-      .select("order_id, kind")
+      .select("order_id, kind, data")
       .in("kind", [CREDIT_DISPUTED, "credit_conflict"])
       .order("created_at")
       .order("id")
       .range(from, to),
   );
   const skip = new Set<string | null>([null, ...already.map((o) => o.id)]);
-  for (const e of events) if (e.kind === "credit_conflict") skip.add(e.order_id);
+  for (const e of events) {
+    const owed = (e.data as { adminEmailed?: boolean } | null)?.adminEmailed === false;
+    if (e.kind === "credit_conflict" && !owed) skip.add(e.order_id);
+  }
   const ids = [...new Set(events.flatMap((e) => (skip.has(e.order_id) ? [] : (e.order_id ?? []))))];
   const orders: PaidOrder[] = [];
   for (let from = 0; from < ids.length; from += ORDER_PAGE) {
@@ -1233,6 +1253,91 @@ async function retryHoldEmails(run: Run, count: () => void): Promise<void> {
   }
 }
 
+/**
+ * Email the admin again about an alert that never went out. One that is no longer
+ * true is closed without an email: the order was refunded, its access ended or has
+ * its code now, or monthly no longer renews.
+ */
+async function retryAdminAlerts(run: Run, count: () => void): Promise<void> {
+  const { admin, now } = run;
+  const owed = await readAll((from, to) =>
+    admin
+      .from("membership_events")
+      .select("id, kind, order_id, data")
+      .in("kind", [CODE_NOT_ISSUED_KIND, LEFT_RENEWAL_KIND, UNRECOGNIZED_KIND])
+      .eq("data->>adminEmailed", "false")
+      // A newer one may still be with the request that wrote it.
+      .lte("created_at", new Date(now.getTime() - SETTLE_MS).toISOString())
+      .order("created_at")
+      .order("id")
+      .range(from, to),
+  );
+  const cap = MAINTENANCE_CAPS.adminAlerts;
+  for (const row of rotated(owed, cap, now).slice(0, cap)) {
+    if (run.outOfTime()) return;
+    await run.attempt(row.id, async () => {
+      const event = { id: row.id, data: (row.data ?? {}) as Record<string, unknown> };
+      if (row.kind === UNRECOGNIZED_KIND) {
+        if (!ofThisMode(event.data as { livemode?: boolean | null })) return;
+        const settings = await loadCommerceSettings(admin);
+        const notice = unrecognizedRenewalNotice(event.data);
+        if (await sendAlert(admin, event, notice, settings)) count();
+        return;
+      }
+      const close = async () => {
+        await markAlert(admin, event, null);
+      };
+      if (!row.order_id) return close();
+      const order = await admin
+        .from("orders")
+        .select("order_number, payment_status, user_id, livemode")
+        .eq("id", row.order_id)
+        .maybeSingle();
+      if (order.error) throw new Error(order.error.message);
+      if (order.data && !ofThisMode(order.data)) return;
+      if (order.data?.payment_status !== "paid") return close();
+      // A deleted account is owed no code and has no renewal.
+      if (!order.data.user_id) return close();
+      const number = order.data.order_number;
+      if (row.kind === CODE_NOT_ISSUED_KIND) {
+        const code = await admin
+          .from("coupons")
+          .select("code")
+          .eq("source_order_id", row.order_id)
+          .maybeSingle();
+        if (code.error) throw new Error(code.error.message);
+        if (code.data) return close();
+        const period = await admin
+          .from("membership_periods")
+          .select("revoked_at")
+          .eq("order_id", row.order_id)
+          .maybeSingle();
+        if (period.error) throw new Error(period.error.message);
+        // Access that was ended gets no code.
+        if (period.data?.revoked_at) return close();
+      } else {
+        const live = await admin
+          .from("membership_subscriptions")
+          .select("plan, cancel_at_period_end, renewal_held_at, metadata")
+          .eq("user_id", order.data.user_id)
+          .in("status", LIVE)
+          .maybeSingle();
+        if (live.error) throw new Error(live.error.message);
+        const monthly = live.data?.plan === "monthly" ? live.data : null;
+        // Off, or set to stop. One held for a chargeback may still charge again.
+        const stops =
+          !!monthly && (monthly.cancel_at_period_end || scheduledEnd(monthly) !== null);
+        if (!monthly || (stops && !monthly.renewal_held_at)) return close();
+      }
+      const notice =
+        row.kind === CODE_NOT_ISSUED_KIND
+          ? codeNotIssuedNotice(number, String(event.data.slug))
+          : leftRenewalNotice(number);
+      if (await sendAlert(admin, event, notice)) count();
+    });
+  }
+}
+
 interface RefundedOrder {
   id: string;
   user_id: string | null;
@@ -1449,6 +1554,7 @@ export async function runMembershipMaintenance(
     cancelsRetried: 0,
     refundsFinished: 0,
     waitingRenewals: 0,
+    adminAlerts: 0,
     partial: false,
   };
   const failures: string[] = [];
@@ -1506,6 +1612,7 @@ export async function runMembershipMaintenance(
   });
   await step("member emails", (run) => retryMemberEmails(run, count("memberEmails")));
   await step("hold emails", (run) => retryHoldEmails(run, count("memberEmails")));
+  await step("admin alerts", (run) => retryAdminAlerts(run, count("adminAlerts")));
   await step("expiry reminders", async (run) =>
     expiryReminders(run, await settings(), count("expiryReminders")),
   );

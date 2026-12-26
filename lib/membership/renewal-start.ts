@@ -12,7 +12,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
 import type { Database } from "@/lib/database.types";
-import { insertMembershipEvent } from "./events";
+import { alertOncePerOrder, LEFT_RENEWAL_KIND, leftRenewalNotice } from "./admin-alerts";
 import {
   createSubscriptionForOrder,
   keepMonthlyUntilSeason,
@@ -42,31 +42,25 @@ export async function startRenewalForOrder(
   return createSubscriptionForOrder(admin, order);
 }
 
-const LEFT = "smaller_renewal_left";
-
 /** Tell the admin, once per order, about a monthly renewal nobody was asked about. */
 async function reportLeftRenewal(admin: SupabaseClient<Database>, order: Order): Promise<void> {
-  const { data, error } = await admin
-    .from("membership_events")
-    .select("id")
-    .eq("order_id", order.id)
-    .eq("kind", LEFT)
-    .limit(1);
-  if (error) throw new Error(error.message);
-  if (data?.length) return;
-  await insertMembershipEvent(admin, {
-    userId: order.user_id,
-    kind: LEFT,
-    orderId: order.id,
-    title: "A season pass was paid for while a newer monthly renewal runs",
-  });
+  const notice = leftRenewalNotice(order.order_number);
+  const saved = await alertOncePerOrder(
+    admin,
+    {
+      userId: order.user_id,
+      kind: LEFT_RENEWAL_KIND,
+      orderId: order.id,
+      title: "A season pass was paid for while a newer monthly renewal runs",
+    },
+    notice,
+  );
+  if (saved) return;
+  // Nothing brings this order back, so with no event it is emailed all the same.
   // Loaded here: the notice module imports the order module, which imports this one.
   const { notifyMembershipAdmin } = await import("./notify");
-  await notifyMembershipAdmin(null, {
-    subject: "A season pass was paid for while monthly still renews",
-    lines: [
-      `Order ${order.order_number} is a season pass that starts later. Its member started a monthly renewal after placing that order, and was not asked what should happen to it.`,
-      "Monthly keeps charging the card until it is turned off. Ask the member what they want, then turn the monthly renewal off from their page under Membership if it should stop.",
-    ],
-  });
+  // Failing the step has the hourly run repeat it.
+  if (!(await notifyMembershipAdmin(null, notice))) {
+    throw new Error("The admin was not told about a monthly renewal that still runs.");
+  }
 }

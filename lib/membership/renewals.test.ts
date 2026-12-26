@@ -189,6 +189,22 @@ describe("a renewal a recurring coupon made free", () => {
   });
 });
 
+describe("a charge with no record that cannot be saved", () => {
+  it("asks Stripe to send the event again", async () => {
+    db.failNext("membership_events", "insert");
+    await expect(
+      paid({
+        parent: {
+          subscription_details: {
+            subscription: "sub_x",
+            metadata: { product: "ffbeacon_membership" },
+          },
+        },
+      }),
+    ).rejects.toThrow("could not be saved");
+  });
+});
+
 describe("invoice.paid", () => {
   it("creates one paid order, fulfills it and updates the row", async () => {
     seed({ status: "past_due", past_due_since: PAID_AT });
@@ -669,7 +685,7 @@ describe("customer.subscription.updated", () => {
     const real = globalThis.fetch;
     vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
       init?.method === "DELETE"
-        ? Promise.resolve(new Response("down", { status: 500 }))
+        ? Promise.resolve(new Response("no", { status: 400 }))
         : real(url, init),
     );
     await expect(run("customer.subscription.updated", subscription)).rejects.toThrow("unpaid");
@@ -731,6 +747,72 @@ describe("customer.subscription.updated", () => {
     seed({ status: "canceled" });
     await run("customer.subscription.updated", stripeSub());
     expect(row().status).toBe("canceled");
+  });
+});
+
+describe("a cancel of ours whose answer was lost", () => {
+  /** A drafted invoice waiting; `writes` collects what is posted to it. */
+  function draft(stops: boolean) {
+    const writes: string[] = [];
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (url.includes("/invoices?")) {
+        return Promise.resolve(
+          stops
+            ? Response.json({
+                data: [{ id: "in_d", status: "draft", billing_reason: "subscription_cycle" }],
+              })
+            : new Response("down", { status: 500 }),
+        );
+      }
+      if (url.includes("/invoices/in_d")) {
+        writes.push(String(init?.body));
+        return Promise.resolve(Response.json({ id: "in_d" }));
+      }
+      return real(url, init);
+    });
+    return writes;
+  }
+  const deleted = () => run("customer.subscription.deleted", stripeSub({ status: "canceled" }));
+
+  it("holds the draft once", async () => {
+    seed({ cancel_reason: "customer" });
+    const writes = draft(true);
+    await deleted();
+    await deleted();
+    expect(writes).toEqual(["auto_advance=false"]);
+    expect(kinds()).not.toContain("subscription_cancel_failed");
+  });
+
+  it("notes it and emails the owner when the draft cannot be checked", async () => {
+    seed({ cancel_reason: "customer" });
+    draft(false);
+    await deleted();
+    await deleted();
+    expect(kinds().filter((k) => k === "subscription_cancel_failed")).toHaveLength(1);
+    expect(
+      mocks.send.mock.calls.filter(([m]) => m.subject.includes("may still have an invoice")),
+    ).toHaveLength(1);
+  });
+
+  it("leaves a draft alone when the end was not ours", async () => {
+    seed();
+    const writes = draft(true);
+    await deleted();
+    expect(writes).toEqual([]);
+  });
+});
+
+describe("a leftover cancel reason on a renewal that paid", () => {
+  it.each([
+    ["customer", null],
+    ["payment_failed", null],
+    ["upgrade", "upgrade"],
+    ["admin", "admin"],
+  ])("%s becomes %s", async (before, after) => {
+    seed({ status: "past_due", past_due_since: PAID_AT, cancel_reason: before });
+    await paid();
+    expect(row().cancel_reason ?? null).toBe(after);
   });
 });
 

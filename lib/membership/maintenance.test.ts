@@ -40,6 +40,7 @@ vi.mock("./stripe", () => ({
   CANCEL_REASONS: ["customer", "admin", "payment_failed", "upgrade", "plan_change", "refund"],
   cancelSubscriptionNow: h.cancel,
   cancelRenewal: h.hold,
+  resumeHeldRenewal: async () => "changed",
   cycleInvoices: h.invoices,
   createSubscriptionForOrder: h.createSubscription,
   RENEWAL_WAITING: "renewal_waiting",
@@ -136,6 +137,7 @@ const nothing = {
   cancelsRetried: 0,
   refundsFinished: 0,
   waitingRenewals: 0,
+  adminAlerts: 0,
   partial: false,
 };
 const subjects = () => h.sendEmail.mock.calls.map((c) => c[0].subject as string);
@@ -190,6 +192,167 @@ describe("runMembershipMaintenance", () => {
     d.failNext("orders", "select");
     await expect(run(d)).rejects.toThrow("membership fulfillment: boom");
     expect(subjects()).toHaveLength(2);
+  });
+});
+
+describe("admin alerts that never went out", () => {
+  const event = (id: string, kind: string, data: Row, over: Row = {}): Row => ({
+    id,
+    kind,
+    order_id: "o1",
+    data,
+    created_at: at(-1),
+    ...over,
+  });
+  const unpaid = { adminEmailed: false };
+  const unrecognized = event(
+    "u",
+    "renewal_unrecognized",
+    { ...unpaid, invoiceId: "in_9", stripeSubscriptionId: "sub_9", paidCents: 799, userId: null },
+    { order_id: null },
+  );
+  /** A complete order, so the fulfillment step has nothing to do. */
+  const seed = (events: Row[], over: Record<string, Row[]> = {}) =>
+    db({
+      orders: [order("o1", { order_number: "FFB-1", paid_at: at(-40) })],
+      membership_events: events,
+      membership_subscriptions: [subscription("m", { plan: "monthly" })],
+      ...over,
+    });
+  const owed = (d: Db) => d.tables.membership_events.map((e) => (e.data as Row).adminEmailed);
+
+  it("sends each kind once, and leaves an older event alone", async () => {
+    const d = seed([
+      event("a", "code_not_issued", { ...unpaid, slug: "team-review-premium" }),
+      event("b", "smaller_renewal_left", { ...unpaid }),
+      unrecognized,
+      event("c", "smaller_renewal_left", {}),
+    ]);
+    expect((await run(d)).adminAlerts).toBe(3);
+    expect(subjects().map((s) => s.replace("[Beacon Plus] ", "")).sort()).toEqual([
+      "A paid member is owed a review code",
+      "A renewal was charged with no membership on record",
+      "A season pass was paid for while monthly still renews",
+    ]);
+    expect(owed(d)).toEqual([true, true, true, undefined]);
+    expect((await run(d)).adminAlerts).toBe(0);
+    expect(h.sendEmail).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps an alert owed while the email fails", async () => {
+    h.sendEmail.mockResolvedValue({ ok: false, error: "down" });
+    const d = seed([unrecognized]);
+    expect((await run(d)).adminAlerts).toBe(0);
+    expect(owed(d)).toEqual([false]);
+    h.sendEmail.mockResolvedValue({ ok: true, id: "e" });
+    expect((await run(d)).adminAlerts).toBe(1);
+  });
+
+  it("closes without an email an alert the order no longer needs", async () => {
+    const code = seed([event("a", "code_not_issued", { ...unpaid, slug: "x" })], {
+      coupons: [{ id: "c", code: "PLUS1", source_order_id: "o1" }],
+    });
+    await run(code);
+    const refunded = seed([event("b", "smaller_renewal_left", { ...unpaid })]);
+    refunded.tables.orders[0].payment_status = "refunded";
+    await run(refunded);
+    expect(h.sendEmail).not.toHaveBeenCalled();
+    expect([...owed(code), ...owed(refunded)]).toEqual([null, null]);
+  });
+
+  const left = () => event("b", "smaller_renewal_left", { ...unpaid });
+  const noCode = () => event("a", "code_not_issued", { ...unpaid, slug: "x" });
+
+  it("leaves a fresh event to the request that wrote it", async () => {
+    const d = seed([{ ...unrecognized, created_at: at(-1 / 288) }]);
+    expect((await run(d)).adminAlerts).toBe(0);
+    expect(h.sendEmail).not.toHaveBeenCalled();
+    expect(owed(d)).toEqual([false]);
+  });
+
+  it("closes a code alert once the order's access has ended", async () => {
+    const d = seed([noCode()], {
+      membership_periods: [period("p", { order_id: "o1", revoked_at: at(-1) })],
+    });
+    await run(d);
+    expect(h.sendEmail).not.toHaveBeenCalled();
+    expect(owed(d)).toEqual([null]);
+  });
+
+  it.each([
+    ["is gone", []],
+    ["is off", [subscription("m", { plan: "monthly", cancel_at_period_end: true })]],
+    ["is set to stop", [subscription("m", { plan: "monthly", metadata: { cancel_at: 1 } })]],
+    ["is another plan", [subscription("m")]],
+  ])("closes the monthly alert when monthly %s", async (_what, rows) => {
+    const d = seed([left()], { membership_subscriptions: rows as Row[] });
+    await run(d);
+    expect(subjects().join()).not.toContain("monthly still renews");
+    expect(owed(d)[0]).toBeNull();
+  });
+
+  it("still sends it while a held monthly renewal may charge again", async () => {
+    const d = seed([left()], {
+      membership_subscriptions: [
+        subscription("m", { plan: "monthly", cancel_at_period_end: true, renewal_held_at: at(-1) }),
+      ],
+    });
+    expect((await run(d)).adminAlerts).toBe(1);
+  });
+
+  it("leaves a test purchase's alerts alone", async () => {
+    const test = { ...unrecognized, data: { ...(unrecognized.data as Row), livemode: false } };
+    const d = seed([left(), test], {
+      orders: [order("o1", { order_number: "FFB-1", livemode: false })],
+    });
+    await run(d);
+    expect(h.sendEmail).not.toHaveBeenCalled();
+    expect(owed(d)).toEqual([false, false]);
+  });
+
+  it("sends nothing while the event cannot be written", async () => {
+    const d = seed([unrecognized]);
+    d.failNext("membership_events", "update");
+    await expect(run(d)).rejects.toThrow("not marked");
+    expect(h.sendEmail).not.toHaveBeenCalled();
+    expect(owed(d)).toEqual([false]);
+  });
+
+  it("records a failed mark after a sent email", async () => {
+    const d = seed([unrecognized]);
+    h.sendEmail.mockImplementation(async () => {
+      d.failNext("membership_events", "update");
+      return { ok: true, id: "e" };
+    });
+    await expect(run(d)).rejects.toThrow("not marked");
+  });
+
+  it("does not put back an account id removed while the email was sent", async () => {
+    const d = seed([{ ...unrecognized, data: { ...(unrecognized.data as Row), userId: "u" } }]);
+    h.sendEmail.mockImplementation(async () => {
+      delete (d.tables.membership_events[0].data as Row).userId;
+      return { ok: true, id: "e" };
+    });
+    await run(d);
+    expect(d.tables.membership_events[0].data).not.toHaveProperty("userId");
+    expect(owed(d)).toEqual([true]);
+  });
+
+  it("closes a code alert whose account is gone", async () => {
+    const d = seed([noCode()], {
+      orders: [order("o1", { order_number: "FFB-1", user_id: null, paid_at: at(-40) })],
+    });
+    await run(d);
+    expect(h.sendEmail).not.toHaveBeenCalled();
+    expect(owed(d)).toEqual([null]);
+  });
+
+  it("sends no more than the cap in a run", async () => {
+    const many = Array.from({ length: MAINTENANCE_CAPS.adminAlerts + 5 }, (_, i) => ({
+      ...unrecognized,
+      id: `u${i}`,
+    }));
+    expect((await run(seed(many))).adminAlerts).toBe(MAINTENANCE_CAPS.adminAlerts);
   });
 });
 
@@ -366,6 +529,21 @@ describe("fulfillment repair", () => {
       refunded.tables.orders[0].payment_status = "refunded";
       await run(refunded);
       expect(h.fulfill).not.toHaveBeenCalled();
+    });
+
+    it("keeps trying an old credit conflict the admin was never emailed about", async () => {
+      const conflict = (adminEmailed?: boolean) => ({
+        id: "2",
+        order_id: "o1",
+        kind: "credit_conflict",
+        data: { adminEmailed },
+        created_at: at(-5),
+      });
+      await run(waiting([conflict(true)]));
+      await run(waiting([conflict(undefined)]));
+      expect(h.fulfill).not.toHaveBeenCalled();
+      await run(waiting([conflict(false)]));
+      expect(h.fulfill).toHaveBeenCalledTimes(1);
     });
 
     it("is read once when it is recent too", async () => {

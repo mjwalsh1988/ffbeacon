@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { countCouponRedemptions, REDEEMING_STATUSES } from "@/lib/commerce/coupons";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
+import { alertOncePerOrder, CODE_NOT_ISSUED_KIND, codeNotIssuedNotice } from "./admin-alerts";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
 import { programStart } from "./features";
@@ -96,13 +97,27 @@ export async function issuePerkCodeForOrder(
     });
   }
   if (!product) {
-    await insertMembershipEvent(admin, {
-      userId,
-      kind: "code_not_issued",
-      orderId: order.id,
-      title: "Included review code NOT issued: the product is missing or off",
-      note: `Order ${order.order_number} is owed a code for ${slug}.`,
-    });
+    // Once per order, with an email to the admin. It never fails the code step.
+    try {
+      await alertOncePerOrder(
+        admin,
+        {
+          userId,
+          kind: CODE_NOT_ISSUED_KIND,
+          orderId: order.id,
+          title: "Included review code NOT issued: the product is missing or off",
+          note: `Order ${order.order_number} is owed a code for ${slug}.`,
+          data: { slug },
+        },
+        codeNotIssuedNotice(order.order_number, slug),
+      );
+    } catch (err) {
+      console.error(
+        "[membership] missing review code not reported",
+        order.id,
+        err instanceof Error ? err.message : err,
+      );
+    }
     return null;
   }
 

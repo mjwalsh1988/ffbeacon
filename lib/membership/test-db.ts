@@ -82,7 +82,9 @@ const BAD_AMOUNT: Failure = { code: "23514", message: "orders_check" };
 function read(row: Row, column: string): unknown {
   const [head, key] = column.split("->>");
   if (!key) return row[head];
-  return (row[head] as Row | null | undefined)?.[key];
+  const value = (row[head] as Row | null | undefined)?.[key];
+  // `->>` answers text, so a stored false reads as "false".
+  return typeof value === "boolean" || typeof value === "number" ? String(value) : value;
 }
 
 /** Missing values sort last, as the database sorts them ascending. */

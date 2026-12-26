@@ -80,6 +80,7 @@ beforeEach(() => {
   calls = [];
   queued = {};
   onCall = () => {};
+  vi.mocked(sendEmail).mockClear();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(NOW));
   bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
@@ -678,9 +679,40 @@ describe("ending a renewal", () => {
 
   it("keeps the row, and its old reason, when Stripe refuses", async () => {
     const d = seeded();
-    queued["DELETE /subscriptions/sub_old"] = [[500, {}]];
+    queued["DELETE /subscriptions/sub_old"] = [[400, {}]];
     expect(await cancelSubscriptionNow(d.client, subs(d)[0], "admin")).toBe(false);
     expect(subs(d)[0]).toMatchObject({ status: "active", cancel_reason: null });
+  });
+
+  it.each([500, 502, 503, 504])(
+    "keeps the new reason after a Stripe %s, whose result is not known",
+    async (status) => {
+      const d = seeded();
+      queued["DELETE /subscriptions/sub_old"] = [[status, {}]];
+      expect(await cancelSubscriptionNow(d.client, subs(d)[0], "admin")).toBe(false);
+      expect(subs(d)[0]).toMatchObject({ status: "active", cancel_reason: "admin" });
+    },
+  );
+
+  it("ends it when the answer is lost but Stripe shows it canceled", async () => {
+    const d = seeded();
+    queued["DELETE /subscriptions/sub_old"] = [[500, {}]];
+    queued["GET /subscriptions/sub_old"] = [[200, { id: "sub_old", status: "canceled" }]];
+    expect(await cancelSubscriptionNow(d.client, subs(d)[0], "admin")).toBe(true);
+    expect(subs(d)[0]).toMatchObject({ status: "canceled" });
+    expect(calls.some((c) => c.path.startsWith("/invoices?"))).toBe(true);
+  });
+
+  it("notes it and emails the owner when Stripe cannot be read either", async () => {
+    const d = seeded();
+    vi.mocked(sendEmail).mockClear();
+    queued["DELETE /subscriptions/sub_old"] = [[500, {}]];
+    queued["GET /subscriptions/sub_old"] = [[500, {}]];
+    expect(await cancelSubscriptionNow(d.client, subs(d)[0], "customer", { actor: "customer" })).toBe(
+      false,
+    );
+    expect(kinds(d)).toEqual(["subscription_cancel_failed"]);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the new reason when the answer is lost, for the event that follows", async () => {
@@ -731,6 +763,12 @@ describe("a change that may have gone through", () => {
   it.each(changes)("%s: says so when no answer came back", async (_name, make, method, act) => {
     const d = make();
     timesOut(method, PATH);
+    expect(await act(d)).toMatchObject({ ok: false, unconfirmed: true });
+  });
+
+  it.each(changes)("%s: says so after a server fault at Stripe", async (_name, make, method, act) => {
+    const d = make();
+    queued[`${method} ${PATH}`] = [[503, {}]];
     expect(await act(d)).toMatchObject({ ok: false, unconfirmed: true });
   });
 
@@ -1306,6 +1344,20 @@ describe("a bigger plan confirmed late, after a smaller renewal began", () => {
     expect(subs(d)[0].status).toBe("active");
     expect(kinds(d)).toEqual(["smaller_renewal_left"]);
     expect(sendEmail).toHaveBeenCalledTimes(1);
+    // With no event and no email, the step fails so the hourly run repeats it.
+    const lost = db(late, { membership_subscriptions: [old] as unknown as Rows });
+    lost.tables.orders.push(newer);
+    lost.failNext("membership_events", "insert");
+    vi.mocked(sendEmail).mockResolvedValueOnce({ ok: false, skipped: false, error: "down" });
+    await expect(startRenewalForOrder(lost.client, late)).rejects.toThrow("not told");
+    // With no event saved, the admin is still emailed.
+    const unsaved = db(late, { membership_subscriptions: [old] as unknown as Rows });
+    unsaved.tables.orders.push(newer);
+    unsaved.failNext("membership_events", "insert");
+    vi.mocked(sendEmail).mockClear();
+    await startRenewalForOrder(unsaved.client, late);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(kinds(unsaved)).toEqual([]);
   });
 });
 

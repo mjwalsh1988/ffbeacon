@@ -103,9 +103,14 @@ function need<T>(result: StripeResult<T>, what: string): T {
 const isMissing = (result: StripeResult<unknown>) =>
   !result.ok && result.reason === "error" && result.detail === "stripe 404";
 
-/** No answer came back, so Stripe may or may not have done what was asked. */
+/**
+ * No answer came back, or one of Stripe's own server faults (5xx), so Stripe may
+ * or may not have done what was asked.
+ */
 const isUnanswered = (result: StripeResult<unknown>) =>
-  !result.ok && result.reason === "error" && result.detail === "request failed";
+  !result.ok &&
+  result.reason === "error" &&
+  (result.detail === "request failed" || /^stripe 5\d\d$/.test(result.detail));
 
 const idOf = (value: string | { id: string } | null | undefined) =>
   typeof value === "string" ? value : (value?.id ?? null);
@@ -330,14 +335,22 @@ async function findAtStripe(customer: string, orderId: string): Promise<Subscrip
 /** "unconfirmed" when Stripe gave no answer, or our own record of it failed. */
 type EndResult = "ended" | "refused" | "unconfirmed";
 
+/** "unknown": unconfirmed, and Stripe could not be read to find out. */
+type DeleteResult = EndResult | "unknown";
+
 /** `livemode` is the row's: a 404 only means "already gone" when the modes match. */
-async function deleteAtStripe(subscriptionId: string, livemode: Livemode): Promise<EndResult> {
+async function deleteAtStripe(subscriptionId: string, livemode: Livemode): Promise<DeleteResult> {
   if (stripeMode(livemode) === "other") return "refused";
   const result = await stripeRequest(`/subscriptions/${encodeURIComponent(subscriptionId)}`, {
     method: "DELETE",
   });
   if (result.ok || (isMissing(result) && stripeMode(livemode) === "same")) return "ended";
-  return isUnanswered(result) ? "unconfirmed" : "refused";
+  if (!isUnanswered(result)) return "refused";
+  // It may have been done all the same, so Stripe is asked how it stands now.
+  const read = await retrieveSubscription(subscriptionId);
+  if (isMissing(read) && stripeMode(livemode) === "same") return "ended";
+  if (!read.ok) return "unknown";
+  return read.data.status === "canceled" ? "ended" : "unconfirmed";
 }
 
 /** The renewal invoices of a subscription, newest first. Throws on a failed read. */
@@ -365,7 +378,7 @@ export async function hasUnsettledInvoice(subscriptionId: string): Promise<boole
  * stops collecting finalized invoices itself, and does not promise it for a
  * draft. A subscription's draft cannot be deleted, so it is held instead.
  */
-async function stopInvoices(subscriptionId: string): Promise<boolean> {
+export async function stopInvoices(subscriptionId: string): Promise<boolean> {
   try {
     let stopped = true;
     for (const invoice of await cycleInvoices(subscriptionId)) {
@@ -400,6 +413,34 @@ export async function noteCancelFailed(
     kind: "subscription_cancel_failed",
     title: "A renewal could not be canceled. It is tried again every hour.",
     data: { reason },
+  });
+}
+
+/**
+ * A member or the admin asked for a renewal to end and Stripe cannot say whether
+ * it did, so a charge may still be on its way. The hourly run cancels it again,
+ * and the owner is emailed.
+ */
+async function reportUnknownCancel(
+  admin: Client,
+  row: SubscriptionRow,
+  reason: CancelReason,
+): Promise<void> {
+  await noteCancelFailed(admin, {
+    userId: row.user_id,
+    subscriptionId: row.id,
+    orderId: row.origin_order_id,
+    reason,
+  });
+  // Loaded here: the notice module imports the order module, which imports this one.
+  const { notifyMembershipAdmin } = await import("./notify");
+  await notifyMembershipAdmin(null, {
+    subject: "A renewal cancel could not be confirmed",
+    lines: [
+      "Stripe did not say whether a Beacon Plus renewal was canceled, and could not be read to check. The member may still be charged.",
+      `Stripe subscription: ${row.stripe_subscription_id ?? "not recorded"}. Account: ${row.user_id}.`,
+      "The hourly check tries the cancel again. Open the subscription in Stripe to make sure it is canceled and that no invoice is waiting to be charged.",
+    ],
   });
 }
 
@@ -444,6 +485,11 @@ async function endSubscription(
       const answer = await deleteAtStripe(stripeId, row.livemode);
       // With no answer the reason stays: the deleted event may still be coming.
       if (answer === "refused") await updateRow(admin, row.id, { cancel_reason: before });
+      if (answer === "unknown") {
+        // A system path is run again and notes its own failure.
+        if (by.actor !== "system") await reportUnknownCancel(admin, row, recorded);
+        return "unconfirmed";
+      }
       if (answer !== "ended") return answer;
       gone = true;
       invoicesStopped = await stopInvoices(stripeId);
@@ -542,7 +588,7 @@ async function endHeldNow(
             .eq("cancel_reason", "admin");
           if (undone.error) throw new Error(undone.error.message);
         }
-        return changeFailed(answer === "unconfirmed");
+        return changeFailed(answer !== "refused");
       }
       invoicesStopped = await stopInvoices(stripeId);
     }

@@ -27,6 +27,7 @@ import type { JsonColumn } from "@/lib/json-column";
 import { formatMoney } from "@/lib/commerce/constants";
 import { membershipSummary } from "@/lib/commerce/describe";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
+import { alertOncePerOrder } from "./admin-alerts";
 import type { MembershipSettings } from "./default-settings";
 import { replacementWindow } from "./eligibility";
 import { insertMembershipEvent } from "./events";
@@ -325,8 +326,9 @@ async function markAccessWaiting(
 
 /**
  * The customer paid and got nothing, and only the admin can settle it. Recorded
- * and reported once per order, however often the grant is tried again. `why` is
- * what became of the credited time: it ended, or the bank took its money back.
+ * once per order, however often the grant is tried again, and emailed until one
+ * email goes out. `why` is what became of the credited time: it ended, or the bank
+ * took its money back.
  */
 async function reportCreditConflict(
   admin: Client,
@@ -338,26 +340,26 @@ async function reportCreditConflict(
   const lost = "lostOrderIds" in why;
   try {
     await markAccessWaiting(admin, order.id, context);
-    if (await eventExists(admin, "credit_conflict", { order_id: order.id })) return;
-    await insertMembershipEvent(admin, {
-      userId: order.user_id,
-      kind: "credit_conflict",
-      orderId: order.id,
-      title: lost
-        ? "Not granted: this order was credited for a payment that lost a chargeback"
-        : "Not granted: this order was credited for time that had already ended elsewhere",
-      note: `The order used ${formatMoney(creditCents)} of upgrade credit.`,
-      data: { ...why, creditCents },
-    });
-    // Loaded here: the notice module imports the order module, which imports this one.
-    const { notifyMembershipAdmin } = await import("./notify");
-    await notifyMembershipAdmin(null, {
-      subject: "A paid Beacon Plus order gave no access",
-      lines: [
-        `Order ${order.order_number} is paid, but no access was given. It used ${formatMoney(creditCents)} of credit for an earlier membership ${lost ? "payment that has since lost a chargeback" : "that something else had already ended"}.`,
-        "Open the order in admin. Refund it, or give the member access from their page under Membership.",
-      ],
-    });
+    await alertOncePerOrder(
+      admin,
+      {
+        userId: order.user_id,
+        kind: "credit_conflict",
+        orderId: order.id,
+        title: lost
+          ? "Not granted: this order was credited for a payment that lost a chargeback"
+          : "Not granted: this order was credited for time that had already ended elsewhere",
+        note: `The order used ${formatMoney(creditCents)} of upgrade credit.`,
+        data: { ...why, creditCents },
+      },
+      {
+        subject: "A paid Beacon Plus order gave no access",
+        lines: [
+          `Order ${order.order_number} is paid, but no access was given. It used ${formatMoney(creditCents)} of credit for an earlier membership ${lost ? "payment that has since lost a chargeback" : "that something else had already ended"}.`,
+          "Open the order in admin. Refund it, or give the member access from their page under Membership.",
+        ],
+      },
+    );
   } catch (err) {
     console.error(
       "[membership] credit conflict not reported",
@@ -377,23 +379,24 @@ async function reportCreditDisputed(
   const { creditCents } = context;
   try {
     await markAccessWaiting(admin, order.id, context);
-    if (await eventExists(admin, CREDIT_DISPUTED_KIND, { order_id: order.id })) return;
-    await insertMembershipEvent(admin, {
-      userId: order.user_id,
-      kind: CREDIT_DISPUTED_KIND,
-      orderId: order.id,
-      title: "Access is waiting: a payment this order was credited for has an open chargeback",
-      note: `The order used ${formatMoney(creditCents)} of upgrade credit.`,
-      data: { orderIds, creditCents },
-    });
-    const { notifyMembershipAdmin } = await import("./notify");
-    await notifyMembershipAdmin(null, {
-      subject: "A paid Beacon Plus order is waiting on a chargeback",
-      lines: [
-        `Order ${order.order_number} is paid, but no access was given yet. It used ${formatMoney(creditCents)} of credit for an earlier membership payment that has an open chargeback.`,
-        "If the chargeback closes without a loss, the hourly check gives the access, starting then. If you do not want to wait, refund the order, or give the member a short bridge from their page under Membership.",
-      ],
-    });
+    await alertOncePerOrder(
+      admin,
+      {
+        userId: order.user_id,
+        kind: CREDIT_DISPUTED_KIND,
+        orderId: order.id,
+        title: "Access is waiting: a payment this order was credited for has an open chargeback",
+        note: `The order used ${formatMoney(creditCents)} of upgrade credit.`,
+        data: { orderIds, creditCents },
+      },
+      {
+        subject: "A paid Beacon Plus order is waiting on a chargeback",
+        lines: [
+          `Order ${order.order_number} is paid, but no access was given yet. It used ${formatMoney(creditCents)} of credit for an earlier membership payment that has an open chargeback.`,
+          "If the chargeback closes without a loss, the hourly check gives the access, starting then. If you do not want to wait, refund the order, or give the member a short bridge from their page under Membership.",
+        ],
+      },
+    );
   } catch (err) {
     console.error(
       "[membership] disputed credit not reported",
