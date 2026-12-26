@@ -5,7 +5,7 @@
 
 import { positionNoun } from "@/lib/site";
 import { shuffle } from "../random";
-import { MAX_DRAWS, positionOf, seasonPhrase, statLinePlayers, statSeasons, type StatFilter } from "./shared";
+import { MAX_DRAWS, positionOf, seasonPhrase, statLinePlayers, statSeasons, throughWeek, type StatFilter } from "./shared";
 import type { TemplateFamily, TemplateParams } from "./types";
 
 export interface GameLineThreshold {
@@ -76,17 +76,22 @@ export const gameLine: TemplateFamily = {
     const all: TemplateParams[] = [];
     for (const position of POSITIONS)
       for (const season of statSeasons(ctx))
-        for (const t of GAME_LINE_THRESHOLDS[position]) all.push({ position, season, threshold: t.id });
+        for (const t of GAME_LINE_THRESHOLDS[position]) {
+          const params: TemplateParams = { position, season, threshold: t.id };
+          if (season === ctx.season && ctx.completedWeek !== null) params.through_week = ctx.completedWeek;
+          all.push(params);
+        }
     return shuffle(all, rng).slice(0, MAX_DRAWS);
   },
   position: positionOf,
   text(params, ctx) {
     const t = threshold(params);
-    return `Name a ${positionNoun(String(params.position))} who had ${t.phrase} in one game ${seasonPhrase(Number(params.season), ctx)}.`;
+    return `Name a ${positionNoun(String(params.position))} who had ${t.phrase} in one game ${seasonPhrase(Number(params.season), ctx, params)}.`;
   },
-  answers(admin, params) {
+  answers(admin, params, ctx) {
     return statLinePlayers(admin, {
       season: Number(params.season),
+      maxWeek: Number(params.season) === ctx.season ? throughWeek(params, ctx) : null,
       position: String(params.position),
       all: threshold(params).all,
     });

@@ -23,8 +23,19 @@ export function statSeasons(ctx: GenerationContext): number[] {
   return ctx.completedWeek !== null ? [...prior, ctx.season] : prior;
 }
 
-export function seasonPhrase(season: number, ctx: GenerationContext): string {
-  return season === ctx.season ? "in the current season" : `in the ${season} season`;
+/**
+ * The last week of the current season a draw counts, frozen in its params so
+ * the text and the answer query name the same week. Games played after the
+ * puzzle is built are outside it.
+ */
+export function throughWeek(params: TemplateParams, ctx: GenerationContext): number | null {
+  return typeof params.through_week === "number" ? params.through_week : ctx.completedWeek;
+}
+
+export function seasonPhrase(season: number, ctx: GenerationContext, params: TemplateParams): string {
+  return season === ctx.season
+    ? `through week ${throughWeek(params, ctx)} of the current season`
+    : `in the ${season} season`;
 }
 
 /** Every combination of the option lists, in seeded random order, capped. */
@@ -80,6 +91,7 @@ interface StatsBuilder {
   gte(col: string, v: number): StatsBuilder;
   or(expr: string): StatsBuilder;
   eq(col: string, v: string | number): StatsBuilder;
+  lte(col: string, v: number): StatsBuilder;
   order(col: string, o: { ascending: boolean }): StatsBuilder;
   range(from: number, to: number): PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
 }
@@ -92,7 +104,15 @@ interface StatsBuilder {
  */
 export async function statLinePlayers(
   admin: Client,
-  opts: { season: number; position: string; all: StatFilter[]; any?: StatFilter[]; opponent?: string },
+  opts: {
+    season: number;
+    position: string;
+    all: StatFilter[];
+    any?: StatFilter[];
+    opponent?: string;
+    /** Count no week after this one. */
+    maxWeek?: number | null;
+  },
 ): Promise<string[]> {
   const rows = await fetchAllRows<{ player_id: string }>("long shot stat line", (from, to) => {
     let q = admin
@@ -104,6 +124,7 @@ export async function statLinePlayers(
     for (const f of opts.all) q = q.gte(f.col, f.min);
     if (opts.any && opts.any.length > 0) q = q.or(opts.any.map((f) => `${f.col}.gte.${f.min}`).join(","));
     if (opts.opponent) q = q.eq("opponent", opts.opponent);
+    if (typeof opts.maxWeek === "number") q = q.lte("week", opts.maxWeek);
     return q.order("id", { ascending: true }).range(from, to) as PromiseLike<{
       data: { player_id: string }[] | null;
       error: { message: string } | null;
@@ -117,7 +138,13 @@ export async function statLinePlayersAcross(
   admin: Client,
   seasons: readonly number[],
   opts: { position: string; all: StatFilter[]; any?: StatFilter[]; opponent?: string },
+  /** A week limit for one season of the list, the current one. */
+  limit?: { season: number; maxWeek: number | null },
 ): Promise<string[]> {
-  const sets = await Promise.all(seasons.map((season) => statLinePlayers(admin, { ...opts, season })));
+  const sets = await Promise.all(
+    seasons.map((season) =>
+      statLinePlayers(admin, { ...opts, season, maxWeek: limit?.season === season ? limit.maxWeek : null }),
+    ),
+  );
   return distinct(sets.flat());
 }

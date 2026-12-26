@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
+import { bustMemo } from "@/lib/memo-ttl";
 import {
   startRound,
   purchaseHint,
@@ -22,6 +23,9 @@ import { DEFAULT_SIGNAL_SCOUT_SETTINGS } from "./default-settings";
 import { CLUE_DEFINITIONS } from "./clues";
 import { currentEasternGameDate } from "./streaks";
 import type { SignalScoutSettings } from "./types";
+
+// The pool and ranked reads are memoised; each case queues its own rows.
+beforeEach(() => bustMemo(""));
 
 // ---------------------------------------------------------------------------
 // Reusable chainable mock (queue-based per table, mirroring clues.test.ts's

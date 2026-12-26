@@ -48,6 +48,7 @@ function emptyStatsBundle(): StatsBundle {
     hasData: false,
     seasons: [],
     lastSeason: null,
+    seasonInProgress: null,
     careerHighs: { points: null, totalYards: null },
     pointsPerGame: {},
     finishes: { seasons: [], bestFinish: null },
@@ -61,6 +62,7 @@ function statsBundleFor(opts: {
   careerHighYards?: CareerHighEntry | null;
   finishes?: FinishRow[];
   bestFinish?: FinishRow | null;
+  seasonInProgress?: number | null;
 }): StatsBundle {
   const pointsPerGame: Record<number, number | null> = {};
   for (const s of opts.seasons) {
@@ -70,6 +72,7 @@ function statsBundleFor(opts: {
     hasData: opts.seasons.length > 0,
     seasons: opts.seasons,
     lastSeason: opts.lastSeason ?? opts.seasons[0] ?? null,
+    seasonInProgress: opts.seasonInProgress ?? null,
     careerHighs: {
       points: opts.careerHighPoints ?? null,
       totalYards: opts.careerHighYards ?? null,
@@ -677,5 +680,42 @@ describe("assembleClueFacts", () => {
     expect(facts.teamName).toBeNull();
     expect(facts.conference).toBeNull();
     expect(callCounts.nfl_teams ?? 0).toBe(0);
+  });
+});
+
+describe("generateClueCandidates during a season", () => {
+  const current = makeSeasonAgg(2026, 8, { pts_ppr: 150, rec: 50, rec_yd: 700, rec_td: 6 });
+  const prior = makeSeasonAgg(2025, 17, { pts_ppr: 120 });
+  const rankNow: FinishRow = { season: 2026, finish: 12, playersRanked: 200 };
+
+  it("never calls the season in progress finished or last season", () => {
+    const stats = statsBundleFor({
+      seasons: [current, prior],
+      careerHighPoints: { season: 2026, value: 150 },
+      finishes: [rankNow],
+      bestFinish: { season: 2025, finish: 30, playersRanked: 200 },
+      seasonInProgress: 2026,
+    });
+    const clues = generateClueCandidates(baseFacts({ stats }));
+    const byKey = new Map(clues.map((c) => [c.clueKey, c]));
+    expect(byKey.get("last_season_points_range")?.label).toBe("PPR points range this season so far");
+    expect(byKey.get("positional_finish")).toMatchObject({
+      label: "Positional rank so far",
+      displayValue: "Currently WR12 in 2026",
+    });
+    expect(byKey.get("season_games_played")?.displayValue).toBe("8 games played so far in 2026");
+    expect(byKey.get("season_stat_line")?.displayValue).toBe("50 receptions, 700 yards, 6 touchdowns so far in 2026");
+    expect(byKey.get("career_high_points")?.displayValue).toContain("so far in 2026");
+    expect(byKey.get("best_positional_finish")?.displayValue).toBe("Best finish since 2020: WR30 in 2025");
+  });
+
+  it("words a best rank from this season the same for a rookie and a veteran", () => {
+    const bestOf = (seasons: SeasonAgg[]) => {
+      const stats = statsBundleFor({ seasons, finishes: [rankNow], bestFinish: rankNow, seasonInProgress: 2026 });
+      return generateClueCandidates(baseFacts({ stats })).find((c) => c.clueKey === "best_positional_finish")
+        ?.displayValue;
+    };
+    expect(bestOf([current])).toBe("Best finish since 2020: WR12 so far in 2026");
+    expect(bestOf([current, prior])).toBe(bestOf([current]));
   });
 });

@@ -9,8 +9,16 @@ import type { FaqAccordionItem } from "@/components/faq-accordion";
 import { ToolExplainer } from "@/components/tool-explainer";
 import type { LongShotSettings } from "@/lib/long-shot/types";
 
+const percent = (share: number) => Math.round(share * 1000) / 10;
+
+/** The smallest answer set any enabled prompt family may have. */
+function fewestAnswers(s: LongShotSettings): number {
+  return Math.min(...Object.values(s.templates).filter((t) => t.enabled).map((t) => t.min_answers));
+}
+
 export function buildLongShotFaq(s: LongShotSettings): FaqAccordionItem[] {
   const p = s.tiers.points;
+  const b = s.tiers.bands;
   return [
     {
       question: "Is Long Shot free?",
@@ -18,7 +26,7 @@ export function buildLongShotFaq(s: LongShotSettings): FaqAccordionItem[] {
     },
     {
       question: "How are points decided?",
-      answer: `Every correct answer is ranked by how many of our redraft leagues roster that player. The most rostered quarter of answers are Chalk (${p.chalk} points), then Field (${p.field}), Deep (${p.deep}), Sleeper (${p.sleeper}), and the rarest tenth are Long Shots (${p.long_shot}). A wrong answer or a timeout scores 0.`,
+      answer: `Every correct answer is scored by the share of our redraft leagues that roster that player. ${percent(b.field)} percent or more is Chalk (${p.chalk} points), ${percent(b.deep)} to under ${percent(b.field)} percent is Field (${p.field}), ${percent(b.sleeper)} to under ${percent(b.deep)} percent is Deep (${p.deep}), ${percent(b.long_shot)} to under ${percent(b.sleeper)} percent is Sleeper (${p.sleeper}), and under ${percent(b.long_shot)} percent is a Long Shot (${p.long_shot}). If every correct answer to a prompt lands in the same one of those bands, the answers are ranked against each other and spread over that tier and up to two rarer ones. A retired player scores by how well known he is: the longer the career and the more honors, the fewer the points. A wrong answer or a timeout scores 0.`,
     },
     {
       question: "What is a Lone Signal?",
@@ -37,6 +45,7 @@ export function buildLongShotFaq(s: LongShotSettings): FaqAccordionItem[] {
 
 export function WrittenSections({ settings }: { settings: LongShotSettings }) {
   const p = settings.tiers.points;
+  const fewest = fewestAnswers(settings);
   return (
     <ToolExplainer
       id="long-shot-explainer"
@@ -45,7 +54,7 @@ export function WrittenSections({ settings }: { settings: LongShotSettings }) {
       title="How to play Long Shot"
       intro="Five fantasy prompts a day, the same five for everyone. Each one has many right answers. Name a player who fits, and the fewer people who roster him, the more he is worth."
       steps={[
-        { icon: Target, title: "Read the prompt", body: "Something like a running back with 100 rushing yards and a touchdown in one game this season. There are always at least eight correct players." },
+        { icon: Target, title: "Read the prompt", body: `Something like a running back with 100 rushing yards and a touchdown in one game.${Number.isFinite(fewest) ? ` Every prompt has at least ${fewest} correct players.` : ""}` },
         { icon: Zap, title: "Beat the clock", body: `Hurry-Up gives you ${settings.timer.seconds} seconds a prompt. Pick a player from the search and press Answer.` },
         { icon: Flame, title: "Go deep", body: `The obvious answer scores ${p.chalk}. The one nobody rosters scores ${p.long_shot}. The tier depends on how many of our leagues roster him.` },
         { icon: Trophy, title: "Come back tomorrow", body: "Your total goes on the daily board, your streak grows a day, and a new puzzle is up at midnight Eastern." },

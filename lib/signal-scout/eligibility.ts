@@ -18,6 +18,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { memoTtl } from "@/lib/memo-ttl";
+import { rankedPlayerIdSet } from "@/lib/player-search";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import type { SignalScoutSettings, SignalTier } from "./types";
 
@@ -171,14 +173,8 @@ export function evaluatePlayerEligibility(input: PlayerEligibilityInput): Player
   return { checks, eligible: checks.every((check) => check.pass) };
 }
 
-/**
- * A player is fantasy relevant when a source has ranked them within this
- * window. Mirrors RELEVANCE_WINDOW_DAYS in lib/player-search.ts: rankings
- * membership, not players.status/team, is the trustworthy "currently
- * relevant" signal (players.team carries offseason false-nulls; status is
- * unreliable for filtering retired/inactive players out).
- */
-const RANKINGS_WINDOW_DAYS = 90;
+/** How long one process holds the players read of the pool. */
+const POOL_TTL_MS = 5 * 60 * 1000;
 
 export type PlayerEligibilityInputWithoutCoverage = Omit<PlayerEligibilityInput, "clueCoverage">;
 
@@ -186,6 +182,10 @@ export type PlayerEligibilityInputWithoutCoverage = Omit<PlayerEligibilityInput,
  * Assemble per-player evaluation inputs for every player in the admin-configured
  * position pool. Does not compute clueCoverage: callers (the eligibility screen,
  * and eventually target selection) layer that in once the clue generator exists.
+ *
+ * The players read and the ranked set answer the same for every player, so
+ * both are held in memory for a few minutes. The hidden list is read live, so
+ * an admin hide takes effect on the next round.
  */
 export async function loadEligiblePool(
   supabase: SupabaseClient<Database>,
@@ -193,27 +193,23 @@ export async function loadEligiblePool(
 ): Promise<PlayerEligibilityInputWithoutCoverage[]> {
   const eligiblePositions: string[] = settings.pool.eligible_positions;
 
-  // Paged: .limit() cannot lift PostgREST's 1000-row cap.
-  const pool = await fetchAllRows("signal scout candidate players", (from, to) =>
-    supabase
-      .from("players")
-      .select("id, position, birth_date, years_experience, height_inches, weight_lbs")
-      .in("position", eligiblePositions)
-      .order("id", { ascending: true })
-      .range(from, to),
+  const poolKey = `signal-scout:pool:${[...eligiblePositions].sort().join(",")}`;
+  const pool = await memoTtl(poolKey, POOL_TTL_MS, () =>
+    // Paged: .limit() cannot lift PostgREST's 1000-row cap.
+    fetchAllRows("signal scout candidate players", (from, to) =>
+      supabase
+        .from("players")
+        .select("id, position, birth_date, years_experience, height_inches, weight_lbs")
+        .in("position", eligiblePositions)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
   );
   if (pool.length === 0) return [];
 
-  const cutoff = new Date(Date.now() - RANKINGS_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const rankedRows = await fetchAllRows("signal scout ranked players", (from, to) =>
-    supabase
-      .from("rankings")
-      .select("player_id")
-      .gte("generated_at", cutoff)
-      .order("id", { ascending: true })
-      .range(from, to),
-  );
-  const rankedIds = new Set(rankedRows.map((row) => row.player_id));
+  // Rankings membership in the last 90 days, the site's one definition of
+  // "currently relevant" (lib/player-search.ts).
+  const rankedIds = await rankedPlayerIdSet(supabase);
 
   const { data: hiddenRows, error: hiddenError } = await supabase
     .from("signal_scout_player_overrides")

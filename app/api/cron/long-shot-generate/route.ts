@@ -11,6 +11,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const RUN_BUDGET_MS = 280_000;
+/**
+ * The stored result holds the try log the admin page reads, which passes the
+ * ledger's 2 KB default on an ordinary night. This job runs once a day, and
+ * two dates of every family tried fit comfortably here.
+ */
+const MAX_LOG_BYTES = 64 * 1024;
 
 /**
  * GET /api/cron/long-shot-generate, 17:00 UTC daily (plan 6 and 17.6).
@@ -59,7 +65,7 @@ export async function GET(req: Request) {
         const allSkipped = runs.every((r) => "skipped" in r && r.skipped === true);
         return { runs, failedSteps, ...(allSkipped ? { skipped: true } : {}) };
       },
-      { timeoutMs: RUN_BUDGET_MS },
+      { timeoutMs: RUN_BUDGET_MS, maxResultBytes: MAX_LOG_BYTES },
     );
     return NextResponse.json({ ok: true, result });
   } catch (err) {

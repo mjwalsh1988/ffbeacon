@@ -395,7 +395,7 @@ export type GeneratedClue = {
   specificity: number;
 };
 
-function emit(out: GeneratedClue[], key: string, displayValue: string): void {
+function emit(out: GeneratedClue[], key: string, displayValue: string, label?: string): void {
   const def = DEF_BY_KEY.get(key);
   if (!def) {
     // Should never happen; every call site below uses a literal key from
@@ -406,7 +406,8 @@ function emit(out: GeneratedClue[], key: string, displayValue: string): void {
     clueKey: def.key,
     tier: def.tier,
     category: def.category,
-    label: def.label,
+    // The label is stored with the round, so an override holds for that round.
+    label: label ?? def.label,
     displayValue,
     specificity: def.specificity,
   });
@@ -569,16 +570,21 @@ const SEASON_STAT_CLUES: SeasonStatClue[] = [
   { key: "season_carries_exact", positions: ["RB"], extract: (l) => l.rush_att, unit: "carries" },
 ];
 
-function seasonStatLine(position: string, season: number, line: StatLine): string | null {
+/** "in 2025", or "so far in 2026" while that season is being played. */
+function inSeason(season: number, bundle: StatsBundle): string {
+  return season === bundle.seasonInProgress ? `so far in ${season}` : `in ${season}`;
+}
+
+function seasonStatLine(position: string, when: string, line: StatLine): string | null {
   const p = position.toUpperCase();
   if (p === "QB") {
-    return `${Math.round(line.pass_cmp)} of ${Math.round(line.pass_att)} passing, ${Math.round(line.pass_yd)} yards, ${Math.round(line.pass_td)} touchdowns, ${Math.round(line.pass_int)} interceptions in ${season}`;
+    return `${Math.round(line.pass_cmp)} of ${Math.round(line.pass_att)} passing, ${Math.round(line.pass_yd)} yards, ${Math.round(line.pass_td)} touchdowns, ${Math.round(line.pass_int)} interceptions ${when}`;
   }
   if (p === "RB") {
-    return `${Math.round(line.rush_att)} carries, ${Math.round(line.rush_yd)} rush yards, ${Math.round(line.rush_td)} rush touchdowns, ${Math.round(line.rec)} receptions in ${season}`;
+    return `${Math.round(line.rush_att)} carries, ${Math.round(line.rush_yd)} rush yards, ${Math.round(line.rush_td)} rush touchdowns, ${Math.round(line.rec)} receptions ${when}`;
   }
   if (p === "WR" || p === "TE") {
-    return `${Math.round(line.rec)} receptions, ${Math.round(line.rec_yd)} yards, ${Math.round(line.rec_td)} touchdowns in ${season}`;
+    return `${Math.round(line.rec)} receptions, ${Math.round(line.rec_yd)} yards, ${Math.round(line.rec_td)} touchdowns ${when}`;
   }
   return null;
 }
@@ -650,7 +656,12 @@ export function generateClueCandidates(facts: ClueFacts): GeneratedClue[] {
   const bundle = facts.stats;
   if (bundle.hasData) {
     if (bundle.lastSeason && bundle.lastSeason.games > 0) {
-      emit(out, "last_season_points_range", pointsRangeDisplay(bundle.lastSeason.line.pts_ppr));
+      emit(
+        out,
+        "last_season_points_range",
+        pointsRangeDisplay(bundle.lastSeason.line.pts_ppr),
+        bundle.lastSeason.season === bundle.seasonInProgress ? "PPR points range this season so far" : undefined,
+      );
     }
 
     const namedSeasonNumber = bundle.careerHighs.points?.season ?? null;
@@ -658,36 +669,38 @@ export function generateClueCandidates(facts: ClueFacts): GeneratedClue[] {
       namedSeasonNumber !== null ? (bundle.seasons.find((s) => s.season === namedSeasonNumber) ?? null) : null;
 
     if (namedSeason && namedSeason.games > 0) {
+      const when = inSeason(namedSeason.season, bundle);
       const ppg = bundle.pointsPerGame[namedSeason.season] ?? null;
       if (ppg !== null) {
         emit(
           out,
           "season_points_exact",
-          `${namedSeason.line.pts_ppr.toFixed(1)} PPR points (${ppg.toFixed(1)} per game) in ${namedSeason.season}`,
+          `${namedSeason.line.pts_ppr.toFixed(1)} PPR points (${ppg.toFixed(1)} per game) ${when}`,
         );
       }
-      emit(out, "season_games_played", `${namedSeason.games} games played in ${namedSeason.season}`);
+      emit(out, "season_games_played", `${namedSeason.games} games played ${when}`);
 
       const totalYards = namedSeason.line.pass_yd + namedSeason.line.rush_yd + namedSeason.line.rec_yd;
-      emit(out, "season_total_yards_range", `${totalYardsRangeDisplay(totalYards)} in ${namedSeason.season}`);
+      emit(out, "season_total_yards_range", `${totalYardsRangeDisplay(totalYards)} ${when}`);
 
       const positionUpper = facts.position.toUpperCase();
       for (const statClue of SEASON_STAT_CLUES) {
         if (!statClue.positions.includes(positionUpper)) continue;
         const value = statClue.extract(namedSeason.line);
-        emit(out, statClue.key, `${Math.round(value)} ${statClue.unit} in ${namedSeason.season}`);
+        emit(out, statClue.key, `${Math.round(value)} ${statClue.unit} ${when}`);
       }
 
-      const statLine = seasonStatLine(facts.position, namedSeason.season, namedSeason.line);
+      const statLine = seasonStatLine(facts.position, when, namedSeason.line);
       if (statLine !== null) emit(out, "season_stat_line", statLine);
 
       const finishForNamedSeason = bundle.finishes.seasons.find((f) => f.season === namedSeason.season) ?? null;
       if (finishForNamedSeason) {
-        emit(
-          out,
-          "positional_finish",
-          `Finished ${facts.position.toUpperCase()}${finishForNamedSeason.finish} in ${namedSeason.season}`,
-        );
+        const rank = `${facts.position.toUpperCase()}${finishForNamedSeason.finish} in ${namedSeason.season}`;
+        if (namedSeason.season === bundle.seasonInProgress) {
+          emit(out, "positional_finish", `Currently ${rank}`, "Positional rank so far");
+        } else {
+          emit(out, "positional_finish", `Finished ${rank}`);
+        }
       }
     }
 
@@ -695,21 +708,24 @@ export function generateClueCandidates(facts: ClueFacts): GeneratedClue[] {
       emit(
         out,
         "career_high_points",
-        `Best season since 2020: ${bundle.careerHighs.points.value.toFixed(1)} PPR points in ${bundle.careerHighs.points.season}`,
+        `Best season since 2020: ${bundle.careerHighs.points.value.toFixed(1)} PPR points ${inSeason(bundle.careerHighs.points.season, bundle)}`,
       );
     }
     if (bundle.careerHighs.totalYards) {
       emit(
         out,
         "career_high_yards",
-        `Best season since 2020: ${Math.round(bundle.careerHighs.totalYards.value)} total yards in ${bundle.careerHighs.totalYards.season}`,
+        `Best season since 2020: ${Math.round(bundle.careerHighs.totalYards.value)} total yards ${inSeason(bundle.careerHighs.totalYards.season, bundle)}`,
       );
     }
     if (bundle.finishes.bestFinish) {
+      const best = bundle.finishes.bestFinish;
+      // One wording for every player: a rank from the season in progress is
+      // marked "so far" and says nothing about whether earlier seasons exist.
       emit(
         out,
         "best_positional_finish",
-        `Best finish since 2020: ${facts.position.toUpperCase()}${bundle.finishes.bestFinish.finish} in ${bundle.finishes.bestFinish.season}`,
+        `Best finish since 2020: ${facts.position.toUpperCase()}${best.finish} ${inSeason(best.season, bundle)}`,
       );
     }
   }

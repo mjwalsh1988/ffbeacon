@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
+import { bustMemo } from "@/lib/memo-ttl";
 import {
   evaluatePlayerEligibility,
   loadEligiblePool,
@@ -220,15 +221,15 @@ describe("evaluatePlayerEligibility", () => {
  * Mirrors the mocking style in lib/signal-scout/settings.test.ts.
  */
 function pagedRows<T>(rows: T[], error: unknown) {
-  return {
-    order: () => ({
-      range: (from: number, to: number) =>
-        Promise.resolve({
-          data: error ? null : rows.slice(from, Math.min(to + 1, from + 1000)),
-          error: error ?? null,
-        }),
-    }),
+  const chain = {
+    order: () => chain,
+    range: (from: number, to: number) =>
+      Promise.resolve({
+        data: error ? null : rows.slice(from, Math.min(to + 1, from + 1000)),
+        error: error ?? null,
+      }),
   };
+  return chain;
 }
 
 function mockSupabase(opts: {
@@ -276,6 +277,20 @@ function mockSupabase(opts: {
 }
 
 describe("loadEligiblePool", () => {
+  // Both reads are memoised; each case brings its own rows.
+  beforeEach(() => bustMemo(""));
+
+  it("reads the hidden list live while the pool and ranked set are memoised", async () => {
+    const player = { id: "p1", position: "WR", birth_date: null, years_experience: 1, height_inches: 70, weight_lbs: 200 };
+    const first = await loadEligiblePool(
+      mockSupabase({ players: [player], rankedPlayerIds: ["p1"] }),
+      DEFAULT_SIGNAL_SCOUT_SETTINGS,
+    );
+    expect(first[0]).toMatchObject({ inRankingsWindow: true, hiddenOverride: false });
+    const second = await loadEligiblePool(mockSupabase({ hiddenPlayerIds: ["p1"] }), DEFAULT_SIGNAL_SCOUT_SETTINGS);
+    expect(second[0]).toMatchObject({ inRankingsWindow: true, hiddenOverride: true });
+  });
+
   it("returns an empty array when there are no candidate players", async () => {
     const supabase = mockSupabase({ players: [] });
     const pool = await loadEligiblePool(supabase, DEFAULT_SIGNAL_SCOUT_SETTINGS);

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
+import { userAgent } from "next/server";
 import {
   BarChart3,
   Newspaper,
@@ -29,8 +31,7 @@ import {
   selectTradeId,
 } from "@/lib/would-you-rather/round";
 import { countActivePool, growPool, POOL_LOW_WATER_MARK } from "@/lib/would-you-rather/pool";
-import { sumDiscordVotes } from "@/lib/would-you-rather/discord";
-import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { loadVoteTotal } from "@/lib/would-you-rather/vote-total";
 import type { WyrErrorCode, WyrRound } from "@/lib/would-you-rather/types";
 import { WouldYouRatherClient } from "./would-you-rather-client";
 import { loadDecisionValuesNames } from "@/lib/decision-values-names";
@@ -89,7 +90,8 @@ export default async function WouldYouRatherPage() {
   let used = 0;
   let remaining: number | null = null;
   let poolSize = 0;
-  let votesCast = 0;
+  // Started now so it runs beside the round load.
+  const voteTotal = loadVoteTotal(admin);
 
   if (!settings.game_enabled) {
     initialError = "game_disabled";
@@ -137,41 +139,18 @@ export default async function WouldYouRatherPage() {
           voted.add(tradeId);
           continue;
         }
-        await markServed(admin, loaded.pool);
+        // A crawler is not a player: its views must not move the served counts
+        // that decide which trades are offered first.
+        if (!userAgent({ headers: await headers() }).isBot) await markServed(admin, loaded.pool);
         initialRound = loaded.round;
       }
       if (!initialRound && !initialError) initialError = "pool_empty";
     }
   }
 
-  // Masthead figures. Two counts, both cheap head queries, and neither of them
-  // says anything about any individual trade.
+  // Masthead figures. Neither says anything about any individual trade.
   if (poolSize === 0) poolSize = await countActivePool(admin);
-  const { count: voteCount } = await admin
-    .from("would_you_rather_votes")
-    .select("id", { count: "exact", head: true });
-  // "Site and Discord" has to be true of the number. Discord votes are not rows
-  // in would_you_rather_votes (nobody's identity is attached to most of them);
-  // they are the per-trade discord_votes_a / discord_votes_b totals, recomputed
-  // from the polls. Only trades that have ever been polled carry any, which is
-  // a few a day, so this reads a small paged set rather than the whole pool.
-  let discordVotes = 0;
-  try {
-    const polled = await fetchAllRows("wyr discord vote totals", (from, to) =>
-      admin
-        .from("would_you_rather_trades")
-        .select("discord_votes_a, discord_votes_b")
-        .or("discord_votes_a.gt.0,discord_votes_b.gt.0")
-        .order("id", { ascending: true })
-        .range(from, to),
-    );
-    discordVotes = sumDiscordVotes(polled);
-  } catch (err) {
-    // The site count still stands on its own; the masthead is not worth an
-    // error page.
-    console.error("[would-you-rather] discord vote total failed", err);
-  }
-  votesCast = (voteCount ?? 0) + discordVotes;
+  const votesCast = await voteTotal;
 
   // Names only, for the grading notice. Says nothing about any trade.
   const decisionNames = await loadDecisionValuesNames();
@@ -204,7 +183,7 @@ export default async function WouldYouRatherPage() {
             },
             {
               label: "Votes cast",
-              value: votesCast.toLocaleString(),
+              value: votesCast === null ? "Not available" : votesCast.toLocaleString(),
               detail: "Site and Discord",
               accent: "purple",
             },

@@ -7,9 +7,10 @@
  *
  * useId-wired ids, role=combobox input with aria-activedescendant, a
  * debounced fetch with a canceled flag, outside-click close, arrow, Enter
- * and Escape handling, onMouseDown commit, and an sr-only status that speaks
- * only about search results. A rate_limited answer keeps the last good
- * results on screen rather than clearing them.
+ * and Escape handling, onMouseDown commit, and a status that speaks only about
+ * search results (sr-only unless it has to explain an old list). A rate_limited
+ * answer keeps the last good results on screen and the search is tried again
+ * twice. Enter picks nothing while the list belongs to earlier text.
  *
  * The listbox renders at most MAX_OPTIONS options so arrowing through results
  * under a clock is bounded.
@@ -37,7 +38,14 @@ export type SearchOutcome = { ok: true; results: SearchPlayerResult[] } | { ok: 
 
 export const MAX_OPTIONS = 8;
 
-export type SearchPhase = "idle" | "loading" | "ok" | "rate_limited" | "error";
+/** How long to wait before each retry of a rate limited search. */
+export const RATE_RETRY_DELAYS_MS = [2000, 4000] as const;
+
+/** "rate_limited" has a retry coming; "rate_limit_final" does not. */
+export type SearchPhase = "idle" | "loading" | "ok" | "rate_limited" | "rate_limit_final" | "error";
+
+const RATE_WAIT_TEXT = "Hold on, searching soon";
+const RATE_FINAL_TEXT = "Too many searches. Change the text to try again.";
 
 export function firstSelectableIndex(results: readonly SearchPlayerResult[], ruledOut: ReadonlySet<string>): number {
   return results.findIndex((r) => !ruledOut.has(r.id));
@@ -77,14 +85,23 @@ export type KeyAction =
 /** Pure: what a key press does to the combobox. */
 export function comboboxKeyAction(
   key: string,
-  state: { open: boolean; activeIdx: number; results: readonly SearchPlayerResult[]; ruledOut: ReadonlySet<string> },
+  state: {
+    open: boolean;
+    activeIdx: number;
+    results: readonly SearchPlayerResult[];
+    ruledOut: ReadonlySet<string>;
+    /** The results answer earlier text than what is typed now. */
+    stale?: boolean;
+  },
 ): KeyAction {
-  const { open, activeIdx, results, ruledOut } = state;
+  const { open, activeIdx, results, ruledOut, stale } = state;
   if (key === "ArrowDown") return { type: "move", index: nextSelectableIndex(results, ruledOut, activeIdx, 1) };
   if (key === "ArrowUp") return { type: "move", index: nextSelectableIndex(results, ruledOut, activeIdx, -1) };
   if (key === "Enter") {
     const r = results[activeIdx];
-    return open && activeIdx >= 0 && r && !ruledOut.has(r.id) ? { type: "commit", index: activeIdx } : { type: "none" };
+    return open && !stale && activeIdx >= 0 && r && !ruledOut.has(r.id)
+      ? { type: "commit", index: activeIdx }
+      : { type: "none" };
   }
   if (key === "Escape") return open ? { type: "close" } : { type: "none" };
   return { type: "none" };
@@ -150,6 +167,8 @@ export function PlayerGuessCombobox({
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<SearchPlayerResult[]>([]);
   const [phase, setPhase] = useState<SearchPhase>("idle");
+  // The typed text the results on screen answer.
+  const [resultsFor, setResultsFor] = useState("");
   const [activeIdx, setActiveIdx] = useState(-1);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef(search);
@@ -178,21 +197,28 @@ export function PlayerGuessCombobox({
     }
     let canceled = false;
     const controller = new AbortController();
+    let retries = 0;
+    let timer: ReturnType<typeof setTimeout>;
     setPhase("loading");
-    const timer = setTimeout(async () => {
+    async function run() {
       try {
         const outcome = await searchRef.current(trimmed, controller.signal);
         if (canceled) return;
         const next = applySearchOutcome({ results: resultsRef.current, phase: "loading" }, outcome);
         setResults(next.results);
         setPhase(next.phase);
+        if (outcome.ok) setResultsFor(trimmed);
+        if (next.phase !== "rate_limited") return;
+        if (retries < RATE_RETRY_DELAYS_MS.length) timer = setTimeout(run, RATE_RETRY_DELAYS_MS[retries++]);
+        else setPhase("rate_limit_final");
       } catch (err) {
         if (canceled) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         setResults([]);
         setPhase("error");
       }
-    }, debounceMs);
+    }
+    timer = setTimeout(run, debounceMs);
     return () => {
       canceled = true;
       clearTimeout(timer);
@@ -218,7 +244,10 @@ export function PlayerGuessCombobox({
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    const action = comboboxKeyAction(e.key, { open, activeIdx, results, ruledOut: ruledOutSet });
+    const stale = resultsFor !== trimmed;
+    // An ignored Enter must not fall through to a surrounding form either.
+    if (e.key === "Enter" && stale && showList) e.preventDefault();
+    const action = comboboxKeyAction(e.key, { open, activeIdx, results, ruledOut: ruledOutSet, stale });
     if (action.type === "move") {
       e.preventDefault();
       setOpen(true);
@@ -233,14 +262,15 @@ export function PlayerGuessCombobox({
   }
 
   const showList = open && longEnough;
+  const rateText = phase === "rate_limited" ? RATE_WAIT_TEXT : phase === "rate_limit_final" ? RATE_FINAL_TEXT : null;
   const statusText = !longEnough
     ? ""
     : phase === "loading"
       ? "Searching"
       : phase === "error"
         ? "Search failed. Keep typing to retry."
-        : phase === "rate_limited" && results.length === 0
-          ? "Hold on, searching soon"
+        : rateText !== null
+          ? rateText
           : results.length === 0
             ? "No players found"
             : `${results.length} ${results.length === 1 ? "result" : "results"}`;
@@ -276,7 +306,12 @@ export function PlayerGuessCombobox({
       <p id={helpId} className="mt-1 text-[13px] text-ink-muted">
         {helpText}
       </p>
-      <p id={statusId} aria-live="polite" className="sr-only">
+      <p
+        id={statusId}
+        aria-live="polite"
+        // Shown when an old list is still up, so the reason is not only spoken.
+        className={longEnough && rateText !== null && results.length > 0 ? "mt-1 text-[13px] text-ink-muted" : "sr-only"}
+      >
         {statusText}
       </p>
 
@@ -291,8 +326,8 @@ export function PlayerGuessCombobox({
             <li className="px-3 py-3 text-sm text-ink-subtle">
               {phase === "loading"
                 ? "Searching..."
-                : phase === "rate_limited"
-                  ? "Hold on, searching soon."
+                : rateText !== null
+                  ? rateText
                   : phase === "error"
                     ? "Search failed. Keep typing to retry."
                     : `No players found for "${trimmed}".`}

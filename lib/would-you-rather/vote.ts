@@ -155,7 +155,10 @@ export function parseGuestVoteReply(data: unknown): CastGuestVoteResult {
   }
 }
 
-/** The side this voter already chose on this trade, if any. */
+/**
+ * The side this voter already chose on this trade, if any. Throws when the
+ * read fails, which is not the same answer as "no vote".
+ */
 export async function readExistingVote(
   admin: Client,
   tradeId: string,
@@ -170,7 +173,8 @@ export async function readExistingVote(
     voter.kind === "user"
       ? query.eq("user_id", voter.userId)
       : query.eq("guest_id", voter.guestId);
-  const { data } = await query.maybeSingle();
+  const { data, error } = await query.maybeSingle();
+  if (error) throw new Error(`existing vote read failed: ${error.message}`);
   const side = data?.side;
   return side === "a" || side === "b" ? side : null;
 }

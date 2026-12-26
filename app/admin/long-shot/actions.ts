@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
 import { addDays, currentEasternGameDate, isValidGameDate } from "@/lib/game-date";
-import { generatePuzzle } from "@/lib/long-shot/generate";
+import { generatePuzzle, planPuzzle, type PlannedPuzzle } from "@/lib/long-shot/generate";
 import { coalesce } from "@/lib/request-coalesce";
 import { settlePuzzle } from "@/lib/long-shot/settle";
 import { loadLongShotSettings, saveLongShotSettings, validateLongShotSettings } from "@/lib/long-shot/settings";
@@ -36,6 +36,10 @@ export async function saveLongShotSettingsAction(raw: unknown): Promise<ActionRe
  * its prompts into a live player's answers. Coalesced on the same key inline
  * generation uses, so the two can never interleave. A date with no puzzle is
  * simply generated with salt 0.
+ *
+ * The new puzzle is planned BEFORE the old one is deleted, so a day that
+ * cannot be rebuilt keeps the puzzle it has. Attempts are checked again right
+ * before the delete, because planning takes a while.
  */
 async function regenerate(gameDate: string): Promise<ActionResult> {
   const admin = createAdminClient();
@@ -46,27 +50,66 @@ async function regenerate(gameDate: string): Promise<ActionResult> {
       .eq("game_date", gameDate)
       .maybeSingle();
     if (error) return { ok: false, error: "Could not read the puzzle." };
-    let salt = 0;
-    if (existing) {
+    const kept = existing ? "The old puzzle was kept." : "Nothing was written.";
+
+    async function refusal(puzzleId: string): Promise<ActionResult | null> {
       const { count, error: cErr } = await admin
         .from("long_shot_attempts")
         .select("id", { count: "exact", head: true })
-        .eq("puzzle_id", existing.id);
-      if (cErr) return { ok: false, error: "Could not check for attempts." };
-      if ((count ?? 0) > 0) {
-        return { ok: false, error: `Refused: ${count} attempt${count === 1 ? "" : "s"} already exist for ${gameDate}.` };
-      }
-      const { error: dErr } = await admin.from("long_shot_puzzles").delete().eq("id", existing.id);
-      if (dErr) return { ok: false, error: "Could not remove the old puzzle." };
-      salt = existing.seed_salt + 1;
+        .eq("puzzle_id", puzzleId);
+      if (cErr) return { ok: false, error: "Could not check for attempts. The old puzzle was kept." };
+      if ((count ?? 0) === 0) return null;
+      return { ok: false, error: `Refused: ${count} attempt${count === 1 ? "" : "s"} already exist for ${gameDate}.` };
     }
+
+    if (existing) {
+      const early = await refusal(existing.id);
+      if (early) return early;
+    }
+    const salt = existing ? existing.seed_salt + 1 : 0;
     const settings = await loadLongShotSettings(admin);
-    const result = await generatePuzzle(admin, gameDate, "admin", salt, settings);
-    if (!result.ok) return { ok: false, error: `No prompt passed its bounds for ${gameDate}. Nothing was written.` };
-    return {
-      ok: true,
-      message: `Built ${gameDate} with salt ${salt}: ${result.promptCount} prompt${result.promptCount === 1 ? "" : "s"}${result.status === "short" ? " (short day)" : ""}.`,
-    };
+    let plan: PlannedPuzzle;
+    try {
+      plan = await planPuzzle(admin, gameDate, salt, settings);
+    } catch (err) {
+      console.error("[long-shot] regenerate could not plan", err);
+      return { ok: false, error: `Could not build a new puzzle for ${gameDate}. ${kept}` };
+    }
+    if (plan.prompts.length === 0) {
+      return { ok: false, error: `No prompt passed its bounds for ${gameDate}. ${kept}` };
+    }
+
+    if (existing) {
+      const late = await refusal(existing.id);
+      if (late) return late;
+      const { data: removed, error: dErr } = await admin
+        .from("long_shot_puzzles")
+        .delete()
+        .eq("id", existing.id)
+        .select("id");
+      if (dErr) return { ok: false, error: "Could not remove the old puzzle." };
+      if (!removed || removed.length === 0) {
+        return { ok: false, error: `Another process changed ${gameDate} first, so nothing was removed. Reload to see it.` };
+      }
+    }
+    try {
+      const result = await generatePuzzle(admin, gameDate, "admin", salt, settings, plan);
+      if (!result.created) {
+        return { ok: false, error: `Another process built ${gameDate} first, so this one was not saved. Reload to see it.` };
+      }
+      return {
+        ok: true,
+        message: `Built ${gameDate} with salt ${salt}: ${result.promptCount} prompt${result.promptCount === 1 ? "" : "s"}${result.status === "short" ? " (short day)" : ""}.${existing ? " The old puzzle was removed." : ""}`,
+      };
+    } catch (err) {
+      console.error("[long-shot] regenerate could not write", err);
+      return {
+        ok: false,
+        error: existing
+          ? `The old puzzle for ${gameDate} was removed, but the new one could not be saved. Regenerate again.`
+          : `Could not save the puzzle for ${gameDate}. Nothing was written.`,
+      };
+    }
   });
   // The key is shared with inline generation so the two cannot interleave; if
   // a player's start was already generating this date, this call joined it.

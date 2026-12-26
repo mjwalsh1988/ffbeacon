@@ -227,6 +227,29 @@ describe("loadStatsBundle", () => {
     expect(finishesSelectSpy).toHaveBeenCalledWith("season, finish, players_ranked");
   });
 
+  it("marks the season in progress until its regular season is over", async () => {
+    const rows = [makeRow(2026, 1, 25), makeRow(2025, 1, 20)];
+    const finishRows = [
+      { season: 2026, finish: 2, players_ranked: 60 },
+      { season: 2025, finish: 20, players_ranked: 60 },
+    ];
+    const during = await loadStatsBundle(
+      mockStatsSupabase(rows, { data: finishRows, error: null }).supabase,
+      "player-now",
+      new Date("2026-10-01T00:00:00Z"),
+    );
+    expect(during.seasonInProgress).toBe(2026);
+    expect(during.finishes.bestFinish?.season).toBe(2026);
+
+    const after = await loadStatsBundle(
+      mockStatsSupabase(rows, { data: finishRows, error: null }).supabase,
+      "player-now",
+      new Date("2027-02-01T00:00:00Z"),
+    );
+    expect(after.seasonInProgress).toBeNull();
+    expect(after.finishes.bestFinish?.season).toBe(2026);
+  });
+
   it("tolerates an empty finishes result and still returns the rest of the bundle", async () => {
     const rows = [makeRow(2021, 1, 20)];
     const { supabase } = mockStatsSupabase(rows, { data: [], error: null });

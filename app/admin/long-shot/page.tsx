@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
 import { formatEastern } from "@/lib/datetime";
 import { addDays, currentEasternGameDate } from "@/lib/game-date";
-import type { TryLog } from "@/lib/long-shot/generate";
+import { readTryLog } from "@/lib/long-shot/try-log";
 import { loadLongShotSettings } from "@/lib/long-shot/settings";
 import { loadPlayerInfo } from "@/lib/long-shot/tallies";
 import { TEMPLATE_LABELS } from "@/lib/long-shot/template-labels";
@@ -119,12 +119,7 @@ export default async function LongShotAdminPage() {
   }));
 
   // The try log: every family tried in the last 14 generate runs.
-  type RunResult = { runs?: Array<{ gameDate?: string; log?: TryLog[]; skipped?: boolean }> };
-  const tries = (genRuns.data ?? []).flatMap((run) =>
-    ((run.result as RunResult | null)?.runs ?? []).flatMap((r) =>
-      (r.log ?? []).map((t) => ({ gameDate: r.gameDate ?? "", ranAt: run.started_at, ...t })),
-    ),
-  );
+  const { tries, omittedRuns } = readTryLog(genRuns.data ?? []);
   const lastGen = genRuns.data?.[0];
   const lastSettle = settleRun.data?.[0];
 
@@ -201,8 +196,16 @@ export default async function LongShotAdminPage() {
       </Section>
 
       <Section title="Family tries, last 14 generate runs">
+        {omittedRuns.length > 0 && (
+          <p className="mb-3 text-sm text-ink-muted">
+            Log too large to keep for {omittedRuns.length === 1 ? "the run" : "the runs"} of{" "}
+            {omittedRuns.map((ranAt) => formatEastern(ranAt)).join("; ")}.
+          </p>
+        )}
         {tries.length === 0 ? (
-          <p className="text-sm text-ink-muted">No generate runs recorded yet.</p>
+          <p className="text-sm text-ink-muted">
+            {omittedRuns.length > 0 ? "No tries to show." : "No generate runs recorded yet."}
+          </p>
         ) : (
           <div className="overflow-x-auto ss-scroll">
             <table className="ss-table w-full min-w-[640px] text-xs">

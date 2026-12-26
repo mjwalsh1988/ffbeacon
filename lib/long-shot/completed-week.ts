@@ -5,10 +5,16 @@
  * percent of the week before it, or, for week 1, at least 1,500 rows. A week
  * under that share is in progress (one Thursday game has landed) and the week
  * before it is used. Used by game_line, opponent_line and waiver_wire.
+ *
+ * The share alone passes with the Monday night game unplayed, and a prompt
+ * that says "through week N" must not be built on part of week N. So from
+ * Sunday until Tuesday 6:00 AM Eastern (after the nightly stats sync) the
+ * latest week in the data is never counted.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { formatEasternWeekday } from "@/lib/datetime";
 
 type Client = SupabaseClient<Database>;
 
@@ -34,6 +40,22 @@ export function pickCompletedWeek(
   return latestWeek - 1;
 }
 
+/**
+ * A season's regular season is over once January 12 of the following year has
+ * arrived: the last week 18 games are played before then.
+ */
+export function isRegularSeasonOver(season: number, now: Date): boolean {
+  return now.getTime() >= Date.UTC(season + 1, 0, 12);
+}
+
+/** Pure: Sunday 00:00 to Tuesday 06:00 Eastern, when a week's games are still to be played or synced. */
+export function weekStillBeingPlayed(now: Date): boolean {
+  const day = formatEasternWeekday(now.toISOString());
+  if (day === "Sunday" || day === "Monday") return true;
+  const sixHoursAgo = new Date(now.getTime() - 6 * 60 * 60 * 1000).toISOString();
+  return day === "Tuesday" && formatEasternWeekday(sixHoursAgo) === "Monday";
+}
+
 async function countWeek(admin: Client, season: number, week: number): Promise<number> {
   const { count, error } = await admin
     .from("player_stats")
@@ -45,7 +67,11 @@ async function countWeek(admin: Client, season: number, week: number): Promise<n
   return count ?? 0;
 }
 
-export async function findCompletedWeek(admin: Client, season: number): Promise<CompletedWeekResult> {
+export async function findCompletedWeek(
+  admin: Client,
+  season: number,
+  now: Date = new Date(),
+): Promise<CompletedWeekResult> {
   const { data, error } = await admin
     .from("player_stats")
     .select("week")
@@ -60,5 +86,9 @@ export async function findCompletedWeek(admin: Client, season: number): Promise<
     countWeek(admin, season, latestWeek),
     latestWeek > 1 ? countWeek(admin, season, latestWeek - 1) : Promise.resolve(0),
   ]);
-  return { week: pickCompletedWeek(latestWeek, latestCount, priorCount), latestWeek, latestCount, priorCount };
+  let week = pickCompletedWeek(latestWeek, latestCount, priorCount);
+  if (week === latestWeek && !isRegularSeasonOver(season, now) && weekStillBeingPlayed(now)) {
+    week = latestWeek > 1 ? latestWeek - 1 : null;
+  }
+  return { week, latestWeek, latestCount, priorCount };
 }

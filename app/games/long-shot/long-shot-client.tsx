@@ -51,6 +51,9 @@ type View =
   | { kind: "completed"; completed: CompletedDto }
   | { kind: "paused" };
 
+// The loading view has a Try again button, so it never says to reload.
+const PROMPT_STALLED_COPY = "Something went wrong. Your attempt is saved.";
+
 export function viewFromState(state: PageStateDto): View {
   if (state.active) return state.active.hasPending ? { kind: "loading" } : { kind: "resume", attempt: state.active };
   if (state.hurryUpToday?.status === "completed" && state.todayCompleted) {
@@ -82,6 +85,9 @@ export function LongShotClient({
   const [state, setState] = useState<PageStateDto>(initialState);
   const [view, setView] = useState<View>(() => viewFromState(initialState));
   const [busy, setBusy] = useState(false);
+  // Set once a fetch for the pending prompt has come back without one, so the
+  // loading view can offer another try.
+  const [stalled, setStalled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [boardsKey, setBoardsKey] = useState(0);
@@ -145,6 +151,10 @@ export function LongShotClient({
       } else {
         const s = await reloadState();
         if (s) setView(viewFromState(s));
+        else {
+          setError(GENERIC_ERROR_COPY);
+          announce(GENERIC_ERROR_COPY);
+        }
       }
     },
     [announce, reloadState],
@@ -171,29 +181,32 @@ export function LongShotClient({
   );
 
   const goNext = useCallback(
-    async (attemptId: string) => {
+    async (attemptId: string, fromLoading = false) => {
       setBusy(true);
       setError(null);
       const res = await nextPrompt(attemptId);
       setBusy(false);
       if (res.ok) {
         await applyStartOrNext(res.data);
-        return;
+      } else if (!(await handleCommonError(res))) {
+        const copy = copyFor(res.code === "network" ? "server_error" : res.code);
+        const msg = fromLoading && copy === GENERIC_ERROR_COPY ? PROMPT_STALLED_COPY : copy;
+        setError(msg);
+        announce(msg);
       }
-      if (await handleCommonError(res)) return;
-      const msg = copyFor(res.code === "network" ? "server_error" : res.code);
-      setError(msg);
-      announce(msg);
+      // Read only by the loading view, which is still up if nothing arrived.
+      setStalled(true);
     },
     [announce, applyStartOrNext, handleCommonError],
   );
 
   // A resumed attempt whose prompt is already on the clock is fetched at once.
   useEffect(() => {
+    setStalled(false);
     if (view.kind === "loading" && state.active) {
       // No state announcement: the prompt loads at once and the timer region
       // speaks for it, and only one region may speak per event.
-      void goNext(state.active.attemptId);
+      void goNext(state.active.attemptId, true);
     }
     // Only on entering the loading state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -313,7 +326,28 @@ export function LongShotClient({
   if (view.kind === "paused") {
     main = <p className="text-lg text-ink">Long Shot is paused. Check back soon.</p>;
   } else if (view.kind === "loading") {
-    main = <p className="text-base text-ink-muted">Loading your prompt.</p>;
+    const attemptId = state.active?.attemptId;
+    const failedToLoad = stalled && !busy;
+    main = (
+      <div>
+        <p className="text-base text-ink-muted">{failedToLoad ? "Your prompt did not load." : "Loading your prompt."}</p>
+        {failedToLoad && error && (
+          <p className="mt-3 text-sm text-signal-danger">
+            {error === GENERIC_ERROR_COPY ? PROMPT_STALLED_COPY : error}
+          </p>
+        )}
+        {stalled && attemptId && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => goNext(attemptId, true)}
+            className="ss-btn ss-btn-lamp mt-6 min-h-14 w-full sm:w-auto"
+          >
+            Try again
+          </button>
+        )}
+      </div>
+    );
   } else if (view.kind === "prompt") {
     const p = view.prompt;
     main = (

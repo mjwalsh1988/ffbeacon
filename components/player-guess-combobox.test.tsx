@@ -2,7 +2,9 @@
 import "@/app/tools/trade-calculator/characterization-dom";
 import {
   allByRole,
+  byId,
   byRole,
+  fire,
   mount,
   tick,
   type,
@@ -112,5 +114,70 @@ describe("player guess combobox", () => {
       results: [],
       phase: "error",
     });
+  });
+});
+
+describe("player guess combobox while the list is old or limited", () => {
+  const press = async (key: string) => fire(byRole("combobox"), "keydown", { key });
+  const start = async (
+    search: (q: string) => Promise<{ ok: true; results: SearchPlayerResult[] } | { ok: false; code: string }>,
+    onSelect: (p: SearchPlayerResult) => void = () => {},
+  ) => {
+    vi.useFakeTimers();
+    await mount(
+      createElement(PlayerGuessCombobox, {
+        disabled: false,
+        ruledOutIds: [],
+        label: "Guess",
+        helpText: "Type a name",
+        debounceMs: 100,
+        minLength: 2,
+        showTeamLogos: false,
+        search,
+        onSelect,
+      }),
+    );
+  };
+  const stop = async () => {
+    await unmount();
+    vi.useRealTimers();
+  };
+  const status = () => allByRole("combobox")[0].getAttribute("aria-describedby")!.split(" ")[1];
+
+  it("ignores Enter while the results answer earlier text", async () => {
+    // React reads the selection on a key event; the in-memory DOM has none.
+    Object.assign(window, { getSelection: () => ({ anchorNode: null, anchorOffset: 0, focusNode: null, focusOffset: 0 }) });
+    const onSelect = vi.fn();
+    await start(async () => ({ ok: true, results }), onSelect);
+    try {
+      await type(byRole("combobox"), "ab");
+      await tick(150);
+      await type(byRole("combobox"), "abc");
+      await press("Enter");
+      expect(onSelect).not.toHaveBeenCalled();
+      await tick(150);
+      await press("Enter");
+      expect(onSelect).toHaveBeenCalledWith(results[0]);
+    } finally {
+      await stop();
+    }
+  });
+
+  it("tries a rate limited search twice more, then says to change the text", async () => {
+    const search = vi.fn(async () => ({ ok: false as const, code: "rate_limited" }));
+    await start(search);
+    try {
+      await type(byRole("combobox"), "ab");
+      await tick(150);
+      expect(byId(status())!.textContent).toBe("Hold on, searching soon");
+      await tick(2000);
+      await tick(4000);
+      expect(search).toHaveBeenCalledTimes(3);
+      expect(byId(status())!.textContent).toBe("Too many searches. Change the text to try again.");
+      await tick(30_000);
+      expect(search).toHaveBeenCalledTimes(3);
+    } finally {
+      await stop();
+    }
   });
 });

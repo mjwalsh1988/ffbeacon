@@ -65,9 +65,18 @@ export interface CandidatePrompt {
 
 export type AnswersLoader = (family: TemplateFamily, params: TemplateParams) => Promise<string[]>;
 
-/** Pure: the memory key for a draw. Keys sorted, because jsonb reorders them. */
+/**
+ * Pure: the memory key for a draw. Keys sorted, because jsonb reorders them.
+ * through_week is left out: it moves every week, and the same line "through
+ * week 9" is still the prompt that ran "through week 8".
+ */
 export function paramsKey(templateKey: string, params: TemplateParams): string {
-  const sorted = Object.fromEntries(Object.keys(params).sort().map((k) => [k, params[k]]));
+  const sorted = Object.fromEntries(
+    Object.keys(params)
+      .filter((k) => k !== "through_week")
+      .sort()
+      .map((k) => [k, params[k]]),
+  );
   return `${templateKey}:${JSON.stringify(sorted)}`;
 }
 
@@ -191,7 +200,7 @@ export async function loadGenerationContext(
   const seasons: number[] = [];
   for (let s = STATS_FLOOR_SEASON; s <= season; s++) seasons.push(s);
   const [completed, sources, formats, rateSeason, ready, recentKeys] = await Promise.all([
-    findCompletedWeek(admin, season),
+    findCompletedWeek(admin, season, now),
     getAvailableSources(admin),
     getActiveFormats(admin),
     chooseRateSeason(admin, settings.tiers.min_rate_leagues),
@@ -299,9 +308,11 @@ export async function generatePuzzle(
   generatedBy: "cron" | "inline" | "admin",
   salt = 0,
   settingsArg?: LongShotSettings,
+  /** A plan already built with this date, salt and settings, so it is not built twice. */
+  planArg?: PlannedPuzzle,
 ): Promise<GenerateResult> {
   const settings = settingsArg ?? (await loadLongShotSettings(admin));
-  const plan = await planPuzzle(admin, gameDate, salt, settings);
+  const plan = planArg ?? (await planPuzzle(admin, gameDate, salt, settings));
   const base = {
     gameDate,
     completedWeek: plan.completed,

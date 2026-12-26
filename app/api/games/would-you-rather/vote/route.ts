@@ -7,7 +7,7 @@ import {
   minimalReview,
   reloadPool,
 } from "@/lib/would-you-rather/round";
-import { castGuestVote, castVote } from "@/lib/would-you-rather/vote";
+import { castGuestVote, castVote, readExistingVote } from "@/lib/would-you-rather/vote";
 import {
   guestVotesRemaining,
   guestVotesUsed,
@@ -59,7 +59,9 @@ const bodySchema = z.object({
  * the round read; the authoritative one is castGuestVote, which counts and
  * inserts in one transaction so parallel votes cannot overrun the cap. A guest
  * at their limit gets the sign-in state, and no vote of theirs lands, so the
- * count they are shown and the count that exists never disagree.
+ * count they are shown and the count that exists never disagree. The exception
+ * is a trade they have already voted on: a guest whose last free vote was saved
+ * but whose reply was lost presses again and gets that vote's reveal.
  */
 export async function POST(req: Request) {
   if (!requireFfBeaconHeader(req)) return privateJson({ ok: false, error: "bad_request" }, 400);
@@ -102,7 +104,7 @@ export async function POST(req: Request) {
     const used = await guestVotesUsed(admin, voter, actorKey);
     const remainingBefore =
       voter.kind === "guest" ? guestVotesRemaining(settings.guest_vote_limit, used) : null;
-    if (voter.kind === "guest" && remainingBefore === 0) {
+    if (voter.kind === "guest" && remainingBefore === 0 && !(await readExistingVote(admin, parsed.tradeId, voter))) {
       return fail("guest_limit_reached", 0);
     }
 

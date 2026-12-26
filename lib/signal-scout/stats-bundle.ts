@@ -17,6 +17,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { isRegularSeasonOver } from "@/lib/long-shot/completed-week";
 import { type WeeklyStatRow } from "@/lib/player-profile";
 import { aggregateSeasons, type GameRow, type SeasonAgg } from "@/components/player-profile/stat-shaping";
 
@@ -33,6 +34,8 @@ export type StatsBundle = {
   seasons: SeasonAgg[];
   /** The most recent season with at least one game played (gp > 0), or null. */
   lastSeason: SeasonAgg | null;
+  /** The season in this bundle still being played, or null. Clues must not call it finished. */
+  seasonInProgress: number | null;
   careerHighs: {
     points: CareerHighEntry | null;
     totalYards: CareerHighEntry | null;
@@ -168,6 +171,7 @@ async function loadFinishes(
 export async function loadStatsBundle(
   supabase: SupabaseClient<Database>,
   playerId: string,
+  now: Date = new Date(),
 ): Promise<StatsBundle> {
   const { data, error } = await supabase
     .from("player_stats")
@@ -191,6 +195,7 @@ export async function loadStatsBundle(
   const seasons = aggregateSeasons(gameRows);
   const lastSeason = seasons.find((s) => s.games > 0) ?? null;
   const careerHighs = deriveCareerHighs(seasons);
+  const seasonInProgress = seasons.find((s) => !isRegularSeasonOver(s.season, now))?.season ?? null;
 
   const pointsPerGameBySeason: Record<number, number | null> = {};
   for (const s of seasons) {
@@ -209,6 +214,7 @@ export async function loadStatsBundle(
     hasData,
     seasons,
     lastSeason,
+    seasonInProgress,
     careerHighs,
     pointsPerGame: pointsPerGameBySeason,
     finishes,

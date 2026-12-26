@@ -77,6 +77,10 @@ const SUSPENDED_PANEL = "wyr-suspended";
 const SUSPENDED_TEXT =
   "This account is suspended, so that is not available. Contact support if you think this is a mistake.";
 const EMPTY_PANEL = "wyr-empty";
+const VOTE_UNCONFIRMED_TEXT = "We could not confirm your vote. Press the same side again to check.";
+const NEXT_FAILED_TEXT = "The next trade did not load. Try again.";
+const TRADE_GONE_TEXT = "This trade is no longer available. Try another trade.";
+const TOO_QUICK_TEXT = "That was too quick. Wait a moment and try again.";
 
 export interface WouldYouRatherClientProps {
   /**
@@ -112,7 +116,13 @@ export function WouldYouRatherClient({
   const [phase, setPhase] = useState<Phase>(() => initialPhase(initialRound, initialError));
   const [pendingSide, setPendingSide] = useState<WyrSide | null>(null);
   const [loadingNext, setLoadingNext] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // The sentence for a request that failed, or null.
+  const [failure, setFailure] = useState<string | null>(() => {
+    if (initialPhase(initialRound, initialError) !== "failed") return null;
+    return initialError === "rate_limited" ? TOO_QUICK_TEXT : NEXT_FAILED_TEXT;
+  });
+  // A vote whose reply never came back may still have been saved.
+  const unconfirmedVote = useRef(false);
   const [remaining, setRemaining] = useState<number | null>(initialGuestVotesRemaining);
   const [used, setUsed] = useState(guestVotesUsed);
   const [announcement, setAnnouncement] = useState("");
@@ -152,42 +162,47 @@ export function WouldYouRatherClient({
    * control they pressed has usually been unmounted by the time they would
    * have found out.
    */
-  const applyError = useCallback((code: WyrErrorCode) => {
+  const applyError = useCallback((code: WyrErrorCode, during: "vote" | "next") => {
     switch (code) {
       case "guest_limit_reached":
       case "guest_play_disabled":
         setPhase("gate");
-        setFailed(false);
+        setFailure(null);
         setAnnouncement("That was your last free vote. Sign in to keep playing.");
         focusPanel.current = GATE_PANEL;
         return;
       case "suspended":
         setPhase("suspended");
-        setFailed(false);
+        setFailure(null);
         setAnnouncement("This account is suspended.");
         focusPanel.current = SUSPENDED_PANEL;
         return;
       case "game_disabled":
         setPhase("off");
-        setFailed(false);
+        setFailure(null);
         setAnnouncement("Would You Rather is paused right now.");
         focusPanel.current = OFF_PANEL;
         return;
       case "pool_empty":
         setPhase("empty");
-        setFailed(false);
+        setFailure(null);
         setAnnouncement("There is no new trade to show you right now.");
         focusPanel.current = EMPTY_PANEL;
         return;
-      case "rate_limited":
-        setFailed(true);
-        setPhase("failed");
-        setAnnouncement("That was too quick. Wait a moment and try again.");
-        return;
-      default:
-        setFailed(true);
-        setPhase("failed");
-        setAnnouncement("That did not go through. Nothing was recorded.");
+      default: {
+        const gone = during === "vote" && (code === "not_found" || code === "bad_request");
+        const sentence = gone
+          ? TRADE_GONE_TEXT
+          : code === "rate_limited"
+            ? TOO_QUICK_TEXT
+            : during === "vote"
+              ? VOTE_UNCONFIRMED_TEXT
+              : NEXT_FAILED_TEXT;
+        setFailure(sentence);
+        // A result already on screen stays; the error shows beside Next trade.
+        setPhase((p) => (p === "revealed" ? p : "failed"));
+        setAnnouncement(sentence);
+      }
     }
   }, []);
 
@@ -197,7 +212,9 @@ export function WouldYouRatherClient({
     abortRef.current = controller;
 
     setLoadingNext(true);
-    setFailed(false);
+    // Emptied so that the same failure twice is spoken twice. The sentence on
+    // screen stays until there is an answer.
+    setAnnouncement("");
     try {
       const result = await fetchNextRound(controller.signal);
       if (result.ok) {
@@ -205,15 +222,17 @@ export function WouldYouRatherClient({
         setReview(null);
         setRemaining(result.guestVotesRemaining);
         setPhase("board");
+        setFailure(null);
+        unconfirmedVote.current = false;
         setAnnouncement("New trade loaded. Read both sides, then pick a winner.");
         focusPanel.current = BOARD_PANEL;
       } else {
         setRemaining(result.guestVotesRemaining ?? remainingRef.current);
-        applyError(result.error);
+        applyError(result.error, "next");
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
-      applyError("server_error");
+      applyError("server_error", "next");
     } finally {
       setLoadingNext(false);
     }
@@ -227,27 +246,32 @@ export function WouldYouRatherClient({
       abortRef.current = controller;
 
       setPendingSide(side);
-      setFailed(false);
+      setAnnouncement("");
       try {
         const result = await submitVote(round.tradeId, side, controller.signal);
         if (result.ok) {
           setReview(result.review);
           setRemaining(result.guestVotesRemaining);
-          if (!result.review.alreadyVoted) {
+          // An earlier send of this vote that got no reply counts as this one.
+          if (!result.review.alreadyVoted || unconfirmedVote.current) {
             setUsed((n) => n + 1);
             trackEvent("tool_use", { tool: "would_you_rather" });
           }
+          unconfirmedVote.current = false;
           setPhase("revealed");
+          setFailure(null);
           const said = outcomeSentence(result.review);
           setAnnouncement(result.review.verdict && notice ? `${said} ${notice}` : said);
           focusPanel.current = firstRevealPanel(result.review);
         } else {
           setRemaining(result.guestVotesRemaining ?? remainingRef.current);
-          applyError(result.error);
+          if (result.error === "server_error") unconfirmedVote.current = true;
+          applyError(result.error, "vote");
         }
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        applyError("server_error");
+        unconfirmedVote.current = true;
+        applyError("server_error", "vote");
       } finally {
         setPendingSide(null);
       }
@@ -343,8 +367,8 @@ export function WouldYouRatherClient({
         </Panel>
       )}
 
-      {failed && phase === "failed" && (
-        <FailureNote onRetry={loadNext} retrying={loadingNext} />
+      {phase === "failed" && (
+        <FailureNote message={failure ?? ""} onRetry={loadNext} retrying={loadingNext} />
       )}
 
       {phase === "empty" && (
@@ -449,7 +473,8 @@ export function WouldYouRatherClient({
             </Panel>
           </div>
 
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-3">
+            {failure && <p className="text-base font-bold text-ink">{failure}</p>}
             <button
               type="button"
               onClick={loadNext}
@@ -581,15 +606,12 @@ function GuestAllowance({ remaining }: { remaining: number }) {
  * without focus moving anywhere: the button that was pressed re-enables in
  * place, and a reader who cannot see the strip appear needs to be told.
  */
-function FailureNote({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
+function FailureNote({ message, onRetry, retrying }: { message: string; onRetry: () => void; retrying: boolean }) {
   return (
     <div role="alert" className="py-6">
       <p className="flex items-start gap-2 text-base font-bold leading-relaxed text-ink">
         <AlertTriangle aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-flare-ink" />
-        <span>
-          That did not go through, and nothing was recorded. Trying again costs
-          you nothing.
-        </span>
+        <span>{message}</span>
       </p>
       <button
         type="button"

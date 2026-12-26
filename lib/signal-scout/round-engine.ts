@@ -409,8 +409,10 @@ async function selectTarget(
   if (structuralPool.length === 0) return { ok: false, code: "pool_empty" };
 
   const poolIds = structuralPool.map((p) => p.id);
-  const ranks = await loadLatestOverallRanks(supabase, poolIds);
-  const excluded = await loadRecentTargetIds(supabase, identity);
+  const [ranks, excluded] = await Promise.all([
+    loadLatestOverallRanks(supabase, poolIds),
+    loadRecentTargetIds(supabase, identity),
+  ]);
 
   const structuralById = new Map(structuralPool.map((p) => [p.id, p]));
   const tried = new Set<string>();

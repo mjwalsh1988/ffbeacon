@@ -568,6 +568,12 @@ export type RecordCronRunOptions<T> = {
    * the finalize, and its row says "running" until the health pass closes it.
    */
   timeoutMs?: number;
+  /**
+   * Raise the stored result cap for a job whose result is read back in full
+   * (Long Shot's try log). Only for a job that runs rarely; not read on the
+   * quietWhen path.
+   */
+  maxResultBytes?: number;
 };
 
 export async function recordCronRun<T>(
@@ -579,7 +585,7 @@ export async function recordCronRun<T>(
   const timeoutMs = options?.timeoutMs;
   const run =
     timeoutMs && timeoutMs > 0 ? () => withTimeBudget(fn(), timeoutMs, jobName) : fn;
-  if (!options?.quietWhen) return recordCronRunAlways(admin, jobName, run);
+  if (!options?.quietWhen) return recordCronRunAlways(admin, jobName, run, options?.maxResultBytes);
   return recordCronRunQuiet(admin, jobName, run, options.quietWhen);
 }
 
@@ -616,6 +622,7 @@ async function recordCronRunAlways<T>(
   admin: SupabaseClient<Database>,
   jobName: CronJobName,
   fn: () => Promise<T>,
+  maxResultBytes?: number,
 ): Promise<T> {
   const started = Date.now();
   const startedAt = new Date(started).toISOString();
@@ -647,7 +654,7 @@ async function recordCronRunAlways<T>(
       status,
       finished_at: new Date().toISOString(),
       duration_ms: Date.now() - started,
-      result: withAlertMarker(truncateResult(fields.result ?? null), alertedAt),
+      result: withAlertMarker(truncateResult(fields.result ?? null, maxResultBytes), alertedAt),
       error: fields.error ?? null,
     };
     await boundedLedgerWrite(async () => {
@@ -826,7 +833,7 @@ function describeError(err: unknown): string {
 const MAX_RESULT_BYTES = 2048;
 
 /**
- * Shrink a cron result to fit MAX_RESULT_BYTES, in a way that still reads as
+ * Shrink a cron result to fit maxBytes (MAX_RESULT_BYTES by default), in a way that still reads as
  * the real result rather than as an opaque blob or invalid JSON.
  *
  * A plain object keeps every top-level key: each value is included as-is
@@ -838,11 +845,11 @@ const MAX_RESULT_BYTES = 2048;
  * store) has no top-level keys to preserve piecewise, so the whole value is
  * replaced with a marker naming its size instead.
  */
-function truncateResult(result: Json | null): Json | null {
+function truncateResult(result: Json | null, maxBytes: number = MAX_RESULT_BYTES): Json | null {
   if (result === null) return null;
 
   const fullBytes = byteLength(result);
-  if (fullBytes <= MAX_RESULT_BYTES) return result;
+  if (fullBytes <= maxBytes) return result;
 
   if (typeof result !== "object" || Array.isArray(result)) {
     return {
@@ -860,7 +867,7 @@ function truncateResult(result: Json | null): Json | null {
     const value = obj[key];
     const valueBytes = byteLength(value);
     const entryBytes = byteLength(key) + valueBytes + 4; // quotes, colon, comma, slack
-    if (used + entryBytes > MAX_RESULT_BYTES) {
+    if (used + entryBytes > maxBytes) {
       out[key] = `[omitted: ${valueBytes} bytes]`;
       used += byteLength(out[key]) + byteLength(key) + 4;
       continue;

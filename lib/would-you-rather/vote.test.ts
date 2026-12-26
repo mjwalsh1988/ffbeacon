@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { castGuestVote, parseGuestVoteReply } from "./vote";
+import { readExistingVote, castGuestVote, parseGuestVoteReply } from "./vote";
 
 describe("parseGuestVoteReply", () => {
   it("reads an inserted vote with the allowance it spent", () => {
@@ -61,5 +61,19 @@ describe("castGuestVote", () => {
     } as unknown as SupabaseClient<Database>;
     const out = await castGuestVote(admin, { tradeId: "t", guestId: "g", side: "b", actorKey: null, limit: 2 });
     expect(out).toEqual({ ok: false, error: "server_error" });
+  });
+});
+
+describe("readExistingVote", () => {
+  it("throws on a failed read instead of answering no vote", async () => {
+    const q = {
+      select: () => q,
+      eq: () => q,
+      limit: () => q,
+      maybeSingle: async () => ({ data: null, error: { message: "boom" } }),
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const admin = { from: () => q } as any;
+    await expect(readExistingVote(admin, "t", { kind: "guest", userId: null, guestId: "g" })).rejects.toThrow("boom");
   });
 });

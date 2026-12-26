@@ -16,6 +16,7 @@ import {
   seasonPhrase,
   statLinePlayersAcross,
   statSeasons,
+  throughWeek,
   type StatFilter,
 } from "./shared";
 import type { TemplateFamily, TemplateParams } from "./types";
@@ -71,22 +72,27 @@ export const opponentLine: TemplateFamily = {
     const seasons = [ALL_SEASONS, ALL_SEASONS, ...statSeasons(ctx)];
     return sampleDraws(rng, MAX_DRAWS, () => {
       const position = pick(POSITIONS, rng);
-      return {
+      const params: TemplateParams = {
         position,
         opponent: pick(NFL_TEAMS, rng).code,
         season: pick(seasons, rng),
         threshold: pick(OPPONENT_THRESHOLDS[position], rng).id,
       };
+      const coversCurrent = params.season === ALL_SEASONS || params.season === ctx.season;
+      if (coversCurrent && ctx.completedWeek !== null) params.through_week = ctx.completedWeek;
+      return params;
     });
   },
   position: positionOf,
   text(params, ctx) {
     const t = threshold(params);
     const team = nflTeamName(String(params.opponent)) ?? String(params.opponent);
+    const week = throughWeek(params, ctx);
+    const allSeasonsEnd = week === null ? String(ctx.season - 1) : `week ${week} of the current season`;
     const when =
       Number(params.season) === ALL_SEASONS
-        ? `in any season since ${STATS_FLOOR_SEASON}`
-        : seasonPhrase(Number(params.season), ctx);
+        ? `in any season from ${STATS_FLOOR_SEASON} through ${allSeasonsEnd}`
+        : seasonPhrase(Number(params.season), ctx, params);
     return `Name a ${positionNoun(String(params.position))} who ${t.phrase} against the ${team} ${when}.`;
   },
   answers(admin, params, ctx) {
@@ -97,6 +103,6 @@ export const opponentLine: TemplateFamily = {
       all: t.all,
       any: t.any,
       opponent: String(params.opponent),
-    });
+    }, { season: ctx.season, maxWeek: throughWeek(params, ctx) });
   },
 };

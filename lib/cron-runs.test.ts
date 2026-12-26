@@ -250,3 +250,20 @@ describe("recordCronRun", () => {
     expect(alertMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("recordCronRun maxResultBytes", () => {
+  const big = { runs: ["x".repeat(3000)] };
+  const stored = async (maxResultBytes?: number) => {
+    const { client, writes } = ledgerClient();
+    await recordCronRun(client, "long-shot-generate", async () => big, { maxResultBytes });
+    return writes.find((w) => w.op === "upsert")!.payload.result;
+  };
+
+  it("keeps a long try log when the job raises the cap", async () => {
+    expect(await stored(64 * 1024)).toEqual(big);
+  });
+
+  it("shortens it at the default cap", async () => {
+    expect(await stored()).toMatchObject({ truncated: true });
+  });
+});
