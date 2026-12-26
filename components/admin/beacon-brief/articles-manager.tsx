@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { Archive, Trash2 } from "lucide-react";
 import {
+  archiveBriefArticle,
   deleteArticle,
   getArticleDetail,
   searchPlayers,
@@ -13,12 +15,17 @@ import {
 } from "@/app/admin/beacon-brief/actions";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatEastern } from "@/lib/datetime";
+import { answerOr, LOST_CHECK, LOST_SAVE } from "@/lib/lost-connection";
 
 export interface ArticleRow {
   id: string;
   title: string;
   slug: string;
   status: string;
+  /** A weekly Brief: its words and approval belong to the Brief desk. */
+  isBrief: boolean;
+  /** The Brief's review page on the desk, when it has an edition. */
+  editionId: string | null;
   category_id: string | null;
   tags: string[];
   tl_dr: string | null;
@@ -53,15 +60,18 @@ function ArticleEditor({
   categories,
   teams,
   onDeleted,
+  onArchived,
 }: {
   article: ArticleRow;
   categories: CategoryOption[];
   teams: TeamOption[];
   onDeleted: (warning?: string) => void;
+  onArchived: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [deleteDiscord, setDeleteDiscord] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [status, setStatus] = useState<{ msg: string; error: boolean } | null>(
     null,
   );
@@ -70,11 +80,23 @@ function ArticleEditor({
   const performDelete = () =>
     startTransition(async () => {
       setStatus(null);
-      const res = await deleteArticle(article.id, {
-        deleteDiscordPost: willDeleteDiscord,
-      });
+      const res = await answerOr(
+        () => deleteArticle(article.id, { deleteDiscordPost: willDeleteDiscord }),
+        LOST_CHECK,
+      );
       if (res.ok) {
         onDeleted(res.warning);
+      } else {
+        setStatus({ msg: `Failed: ${res.error}`, error: true });
+      }
+    });
+
+  const performArchive = () =>
+    startTransition(async () => {
+      setStatus(null);
+      const res = await answerOr(() => archiveBriefArticle(article.id), LOST_CHECK);
+      if (res.ok) {
+        onArchived();
       } else {
         setStatus({ msg: `Failed: ${res.error}`, error: true });
       }
@@ -96,16 +118,30 @@ function ArticleEditor({
   );
   const [revisions, setRevisions] = useState<ArticleDetail["revisions"]>([]);
   const [detailLoaded, setDetailLoaded] = useState(false);
+  const [detailFailed, setDetailFailed] = useState(false);
+  const [detailAttempt, setDetailAttempt] = useState(0);
+  const statusRef = useRef<HTMLParagraphElement>(null);
 
   // Player search
   const [pQuery, setPQuery] = useState("");
   const [pResults, setPResults] = useState<PlayerOption[]>([]);
   const [searched, setSearched] = useState(false);
+  const [searchLost, setSearchLost] = useState(false);
 
   useEffect(() => {
     let active = true;
-    getArticleDetail(article.id).then((d) => {
+    answerOr(() => getArticleDetail(article.id), null).then((d) => {
       if (!active) return;
+      if (!d) {
+        setDetailFailed(true);
+        return;
+      }
+      // The retry button leaves with the failure, so focus moves to the news.
+      if (detailAttempt > 0) {
+        setStatus({ msg: "Teams, players and history loaded.", error: false });
+        statusRef.current?.focus();
+      }
+      setDetailFailed(false);
       setTeamIds(d.teams.map((t) => t.id));
       setPlayers(d.players);
       setRevisions(d.revisions);
@@ -114,7 +150,7 @@ function ArticleEditor({
     return () => {
       active = false;
     };
-  }, [article.id]);
+  }, [article.id, detailAttempt]);
 
   const run = (
     fn: () => Promise<{ ok: boolean; error?: string }>,
@@ -122,7 +158,8 @@ function ArticleEditor({
   ) =>
     startTransition(async () => {
       setStatus(null);
-      const res = await fn();
+      // Both saves hold typed text and are safe to repeat.
+      const res = await answerOr(fn, LOST_SAVE);
       setStatus(
         res.ok
           ? { msg: okMsg, error: false }
@@ -132,9 +169,12 @@ function ArticleEditor({
 
   const doSearch = () =>
     startTransition(async () => {
-      const results = await searchPlayers(pQuery);
-      setPResults(results);
-      setSearched(true);
+      setSearchLost(false);
+      // Null is no answer, which is not the same as no players found.
+      const results = await answerOr(() => searchPlayers(pQuery), null);
+      setPResults(results ?? []);
+      setSearched(results !== null);
+      setSearchLost(results === null);
     });
 
   const addPlayer = (p: PlayerOption) => {
@@ -154,9 +194,11 @@ function ArticleEditor({
       {/* Success announces politely; failures announce assertively (role=alert).
           Both regions stay mounted so the screen reader picks up the change. */}
       <p
+        ref={statusRef}
+        tabIndex={-1}
         role="status"
         aria-live="polite"
-        className="min-h-[1.25rem] text-sm text-ink-muted"
+        className="min-h-[1.25rem] text-sm text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
       >
         {status && !status.error ? status.msg : ""}
       </p>
@@ -165,9 +207,87 @@ function ArticleEditor({
         aria-live="assertive"
         className="text-sm text-signal-danger"
       >
-        {status && status.error ? status.msg : ""}
+        {status && status.error
+          ? status.msg
+          : detailFailed
+            ? "The teams, players and history did not load."
+            : ""}
       </p>
+      {(detailFailed || (detailAttempt > 0 && !detailLoaded)) && (
+        <button
+          type="button"
+          // Not disabled while it loads: it keeps focus until the answer.
+          aria-disabled={!detailFailed}
+          className={`${btnClass} min-h-[44px]`}
+          onClick={() => {
+            if (!detailFailed) return;
+            setDetailFailed(false);
+            setDetailAttempt((n) => n + 1);
+          }}
+        >
+          Load details again
+        </button>
+      )}
 
+      {article.isBrief ? (
+        <section aria-labelledby={`brief-${article.id}`} className="space-y-3">
+          <h2
+            id={`brief-${article.id}`}
+            className="text-sm font-semibold text-ink"
+          >
+            Brief
+          </h2>
+          <p className="text-sm text-ink-muted">
+            This is a weekly Brief. Its words and its approval are handled on
+            the Brief desk. You can still change its assignments or delete it
+            here.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href={
+                article.editionId
+                  ? `/admin/brief-desk/editions/${article.editionId}`
+                  : "/admin/brief-desk/editions"
+              }
+              className={`${btnClass} inline-flex min-h-[44px] items-center`}
+            >
+              {article.editionId
+                ? "Open this Brief on the Brief desk"
+                : "Open the Brief desk"}
+            </Link>
+            {article.status === "published" && (
+              <button
+                type="button"
+                // Not disabled: the dialog hands focus back here as the
+                // archive starts, and a disabled button cannot take it.
+                aria-disabled={pending}
+                className={`${btnClass} inline-flex items-center gap-2`}
+                onClick={() => {
+                  if (pending) return;
+                  setArchiveOpen(true);
+                }}
+              >
+                <Archive className="h-4 w-4" aria-hidden="true" />
+                Archive this Brief
+              </button>
+            )}
+          </div>
+          {archiveOpen && (
+            <ConfirmDialog
+              icon={Archive}
+              tone="danger"
+              title="Archive this Brief?"
+              description={`"${article.title}" comes off the public site, and no admin page can put it back. If its week is the latest one, a new draft can be written for review.`}
+              confirmLabel="Archive Brief"
+              onConfirm={() => {
+                setArchiveOpen(false);
+                performArchive();
+              }}
+              onCancel={() => setArchiveOpen(false)}
+            />
+          )}
+        </section>
+      ) : (
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-ink">Content</legend>
         <label className="block text-sm">
@@ -240,6 +360,7 @@ function ArticleEditor({
           Save content
         </button>
       </fieldset>
+      )}
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-ink">Assignments</legend>
@@ -289,7 +410,9 @@ function ArticleEditor({
         <fieldset className="text-sm">
           <legend className="mb-1 block font-medium text-ink">Players</legend>
           {!detailLoaded ? (
-            <p className="text-xs text-ink-subtle">Loading...</p>
+            <p className="text-xs text-ink-subtle">
+              {detailFailed ? "Not loaded." : "Loading..."}
+            </p>
           ) : (
             <ul className="mb-2 flex flex-wrap gap-2">
               {players.map((p) => (
@@ -333,6 +456,11 @@ function ArticleEditor({
             </button>
           </div>
           <div aria-live="polite">
+            {searchLost && (
+              <p className="mt-2 text-xs text-signal-danger">
+                The search did not go through. Try again.
+              </p>
+            )}
             {searched && pResults.length === 0 && (
               <p className="mt-2 text-xs text-ink-subtle">No players found.</p>
             )}
@@ -388,7 +516,9 @@ function ArticleEditor({
       <section aria-label="Revision history">
         <h2 className="text-sm font-semibold text-ink">Revision history</h2>
         {revisions.length === 0 ? (
-          <p className="mt-1 text-xs text-ink-subtle">No revisions recorded.</p>
+          <p className="mt-1 text-xs text-ink-subtle">
+            {detailLoaded ? "No revisions recorded." : "Not loaded."}
+          </p>
         ) : (
           <ul className="mt-2 space-y-1 text-xs text-ink-muted">
             {revisions.map((r) => (
@@ -435,9 +565,12 @@ function ArticleEditor({
         )}
         <button
           type="button"
-          disabled={pending}
+          aria-disabled={pending}
           className={`${btnClass} mt-3 inline-flex items-center gap-2 hover:border-signal-danger`}
-          onClick={() => setConfirmOpen(true)}
+          onClick={() => {
+            if (pending) return;
+            setConfirmOpen(true);
+          }}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           Delete article permanently
@@ -489,6 +622,7 @@ export function ArticlesManager({
   const [openId, setOpenId] = useState<string | null>(null);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
   const [notice, setNotice] = useState<string | null>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
   const categoryName = (id: string | null) =>
     categories.find((c) => c.id === id)?.name ?? "Uncategorized";
 
@@ -498,14 +632,23 @@ export function ArticlesManager({
     setNotice(warning ? `Article deleted. ${warning}` : "Article deleted.");
   };
 
+  // The Archive button leaves the page with the refreshed row, so focus moves
+  // to the message that says what happened.
+  const handleArchived = () => {
+    setNotice("Brief archived.");
+    noticeRef.current?.focus();
+  };
+
   const visible = articles.filter((a) => !deletedIds.has(a.id));
 
   return (
     <div className="space-y-3">
       <p
+        ref={noticeRef}
+        tabIndex={-1}
         role="status"
         aria-live="polite"
-        className="min-h-[1.25rem] text-sm text-ink-muted"
+        className="min-h-[1.25rem] text-sm text-ink-muted focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
       >
         {notice ?? ""}
       </p>
@@ -576,6 +719,7 @@ export function ArticlesManager({
                       categories={categories}
                       teams={teams}
                       onDeleted={(warning) => handleDeleted(a.id, warning)}
+                      onArchived={handleArchived}
                     />
                   </div>
                 )}

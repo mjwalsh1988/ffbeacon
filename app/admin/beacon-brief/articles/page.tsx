@@ -83,7 +83,7 @@ export default async function BeaconBriefArticlesPage({
   let query = admin
     .from("articles")
     .select(
-      "id, title, slug, status, category_id, tags, tl_dr, meta_description, content_md",
+      "id, title, slug, status, article_type, category_id, tags, tl_dr, meta_description, content_md",
     )
     .order("created_at", { ascending: false })
     .limit(50);
@@ -155,11 +155,25 @@ export default async function BeaconBriefArticlesPage({
     }
   }
 
+  // Each listed Brief links to its review page on the Brief desk. A failed
+  // read leaves the link pointing at the desk's list of editions.
+  const editionByArticle = new Map<string, string>();
+  const briefIds = rows.filter((a) => a.article_type === "brief").map((a) => a.id);
+  if (briefIds.length > 0) {
+    const { data: editions } = await admin
+      .from("brief_editions")
+      .select("id, article_id")
+      .in("article_id", briefIds);
+    for (const e of editions ?? []) editionByArticle.set(e.article_id, e.id);
+  }
+
   const articles: ArticleRow[] = rows.map((a) => ({
     id: a.id,
     title: a.title,
     slug: a.slug,
     status: a.status,
+    isBrief: a.article_type === "brief",
+    editionId: editionByArticle.get(a.id) ?? null,
     category_id: a.category_id,
     tags: a.tags ?? [],
     tl_dr: a.tl_dr,

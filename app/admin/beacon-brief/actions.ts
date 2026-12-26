@@ -1,7 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
+import { bustMemo } from "@/lib/memo-ttl";
+import { HAS_EDITIONS_MEMO_KEY } from "@/lib/sitemap/sections";
 import { createAdminClient } from "@/lib/supabase/server";
 import { approveDeletion, rejectDeletion } from "@/lib/beacon-brief/deletion";
 import { forcePushFilteredPost } from "@/lib/beacon-brief/curate";
@@ -209,6 +211,40 @@ export async function deleteCategory(id: string): Promise<ActionResult> {
 
 // -------- Articles --------
 
+/**
+ * Refresh the public pages that show an article. Without it a change waits for
+ * each page's own revalidate window.
+ */
+function revalidateArticle(slug: string) {
+  revalidatePath("/brief");
+  revalidatePath("/brief/editions");
+  revalidatePath(`/brief/${slug}`);
+  revalidatePath("/brief/rss.xml");
+}
+
+/** The stored row an edit here has to respect. */
+async function readArticleForEdit(
+  admin: ReturnType<typeof createAdminClient>,
+  id: string,
+) {
+  const { data, error } = await admin
+    .from("articles")
+    .select("article_type, status, published_at, slug")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) console.error("article read failed:", error.message);
+  return { current: data, failed: Boolean(error) };
+}
+
+const UNREAD_ARTICLE =
+  "Could not read this article, so nothing was saved. Try again.";
+
+/**
+ * Save an article's words and status. A Brief is refused: only the Brief desk
+ * approves one, and its public page is drawn from the edition, not from these
+ * fields. published_at is written only when an article goes live with no date
+ * stored, so an edit never moves it up as new.
+ */
 export async function updateArticleContent(
   id: string,
   fields: {
@@ -224,6 +260,15 @@ export async function updateArticleContent(
   if (!fields.title.trim()) return fail("Title is required.");
   if (!["draft", "published", "archived"].includes(fields.status))
     return fail("Invalid status.");
+  const { current, failed } = await readArticleForEdit(admin, id);
+  if (failed) return fail(UNREAD_ARTICLE);
+  if (!current) return fail("That article was not found.");
+  if (current.article_type === "brief")
+    return fail(
+      "This is a Brief, so nothing was saved. Edit and approve it on the Brief desk.",
+    );
+  const now = new Date().toISOString();
+  const goingLive = fields.status === "published" && !current.published_at;
   const { error } = await admin
     .from("articles")
     .update({
@@ -232,13 +277,44 @@ export async function updateArticleContent(
       tl_dr: fields.tl_dr.trim() || null,
       content_md: fields.content_md,
       status: fields.status,
-      published_at:
-        fields.status === "published" ? new Date().toISOString() : null,
-      last_updated: new Date().toISOString(),
+      ...(goingLive ? { published_at: now } : {}),
+      last_updated: now,
     })
     .eq("id", id);
   if (error) return fail(error.message);
   revalidatePath(`${BB}/articles`);
+  if (current.status === "published" || fields.status === "published")
+    revalidateArticle(current.slug);
+  return { ok: true };
+}
+
+/**
+ * Take a live Brief off the public site. This is the one status change a Brief
+ * can have here: the desk archives rejected editions only. published_at stays.
+ */
+export async function archiveBriefArticle(id: string): Promise<ActionResult> {
+  await requireAdmin(`${BB}/articles`);
+  if (typeof id !== "string" || !UUID_RE.test(id))
+    return fail("That article was not found.");
+  const admin = createAdminClient();
+  const { current, failed } = await readArticleForEdit(admin, id);
+  if (failed) return fail(UNREAD_ARTICLE);
+  if (!current) return fail("That article was not found.");
+  if (current.article_type !== "brief" || current.status !== "published")
+    return fail("Only a published Brief can be archived here.");
+  const { data: archived, error } = await admin
+    .from("articles")
+    .update({ status: "archived", last_updated: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "published")
+    .select("id");
+  if (error) return fail(error.message);
+  if (!archived || archived.length === 0)
+    return fail("This Brief changed before it could be archived. Reload the page.");
+  revalidatePath(`${BB}/articles`);
+  revalidateArticle(current.slug);
+  revalidateTag("home");
+  bustMemo(HAS_EDITIONS_MEMO_KEY);
   return { ok: true };
 }
 

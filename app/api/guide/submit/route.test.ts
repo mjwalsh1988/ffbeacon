@@ -1,14 +1,12 @@
 /**
- * The form's per-network limit is counted and stored as a salted hash of the
- * client IP, never an unsalted one and never the account.
+ * The form's per-network limit is claimed in one database call under a salted
+ * hash of the client IP, never an unsalted one and never the account.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createHash, createHmac } from "node:crypto";
 
 const m = vi.hoisted(() => ({
-  countEq: vi.fn(),
-  count: vi.fn(),
-  countError: null as { message: string } | null,
+  rpc: vi.fn(),
   insert: vi.fn(),
   after: vi.fn(),
   claim: vi.fn(),
@@ -25,13 +23,8 @@ vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedJson: async ()
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) } }),
   createAdminClient: () => ({
+    rpc: m.rpc,
     from: () => ({
-      select: () => ({
-        eq: (column: string, value: string) => {
-          m.countEq(column, value);
-          return { gte: async () => ({ count: m.count(), error: m.countError }) };
-        },
-      }),
       insert: (row: unknown) => {
         m.insert(row);
         return { select: () => ({ single: async () => ({ data: { id: "s1" }, error: null }) }) };
@@ -57,20 +50,29 @@ import { POST } from "./route";
 
 const KEY = createHash("sha256").update("guide-submit:test-salt:203.0.113.7").digest("hex");
 
-function req() {
+function req(extra: Record<string, string> = {}) {
   return new Request("http://test/api/guide/submit", {
     method: "POST",
-    headers: { origin: "http://test", "x-real-ip": "203.0.113.7" },
+    headers: { origin: "http://test", "x-real-ip": "203.0.113.7", ...extra },
     body: "{}",
   });
+}
+
+/** The limiter as the database applies it: five claims a window, per key. */
+function fiveAWindow() {
+  const used = new Map<string, number>();
+  return async (_name: string, args: { p_key: string; p_max_requests: number }) => {
+    const next = (used.get(args.p_key) ?? 0) + 1;
+    used.set(args.p_key, next);
+    return { data: next <= args.p_max_requests, error: null };
+  };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("LEAGUE_SYNC_IP_SALT", "test-salt");
-  m.count.mockReturnValue(0);
+  m.rpc.mockImplementation(fiveAWindow());
   m.email = null;
-  m.countError = null;
 });
 
 afterEach(() => {
@@ -79,17 +81,31 @@ afterEach(() => {
 });
 
 describe("POST /api/guide/submit IP hash", () => {
-  it("counts and stores the same salted hash, even signed in", async () => {
+  it("claims the salted network hash, even signed in, and stores none", async () => {
     const res = await POST(req());
     expect(res.status).toBe(200);
-    expect(m.countEq).toHaveBeenCalledWith("ip_hash", KEY);
-    expect(m.insert).toHaveBeenCalledWith(expect.objectContaining({ ip_hash: KEY }));
+    expect(m.rpc).toHaveBeenCalledWith("try_claim_rate_limit", {
+      p_bucket: "guide-submit-network",
+      p_key: KEY,
+      p_max_requests: 5,
+      p_window_seconds: 600,
+    });
+    expect(m.insert.mock.calls[0][0]).not.toHaveProperty("ip_hash");
   });
 
-  it("refuses the sixth message in the window", async () => {
-    m.count.mockReturnValue(5);
-    const res = await POST(req());
-    expect(res.status).toBe(429);
+  it("lets five of eight simultaneous messages through", async () => {
+    const statuses = await Promise.all(Array.from({ length: 8 }, async () => (await POST(req())).status));
+    expect(statuses.filter((s) => s === 200)).toHaveLength(5);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(3);
+    expect(m.insert).toHaveBeenCalledTimes(5);
+    expect(m.after).toHaveBeenCalledTimes(5);
+  });
+
+  it("refuses an oversized body before claiming a slot", async () => {
+    const res = await POST(req({ "content-length": "32769" }));
+    expect(res.status).toBe(413);
+    expect((await res.json()).error).toContain("michael@ffbeacon.com");
+    expect(m.rpc).not.toHaveBeenCalled();
     expect(m.insert).not.toHaveBeenCalled();
   });
 
@@ -137,14 +153,10 @@ describe("POST /api/guide/submit confirmation", () => {
   });
 });
 
-describe("POST /api/guide/submit when the count cannot be read", () => {
-  it.each([
-    ["errors", { message: "down" }, null],
-    ["has no figure", null, null],
-  ])("saves and emails nothing when the read %s", async (_name, error, count) => {
+describe("POST /api/guide/submit when the claim fails", () => {
+  it("saves and emails nothing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    m.countError = error;
-    m.count.mockReturnValue(count);
+    m.rpc.mockResolvedValue({ data: null, error: { message: "down" } });
     expect((await POST(req())).status).toBe(503);
     expect(m.insert).not.toHaveBeenCalled();
     expect(m.after).not.toHaveBeenCalled();

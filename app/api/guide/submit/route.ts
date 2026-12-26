@@ -22,7 +22,8 @@ import { suspendedJson } from "@/lib/account-tracking/reader-access";
  *   2. Honeypot: a non-empty hidden `company` field means a bot; we reject with a
  *      deliberately generic message and never persist or email.
  *   3. Server-side validation mirroring the DB CHECK constraints.
- *   4. Coarse per-IP rate limit (salted IP hash, 10-minute window).
+ *   4. Per-network rate limit (salted IP hash, 10-minute window), claimed in one
+ *      database call, after a cap on the declared body size.
  * On success it queues the row and fires two emails (team always; asker only when
  * they provided an address, and only a few a day to any one address). Email
  * failures never fail the request: the queue is
@@ -31,8 +32,16 @@ import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 export const runtime = "nodejs";
 
-const RATE_WINDOW_MS = 10 * 60 * 1000;
+/** Messages one network may send in ten minutes. */
+const RATE_BUCKET = "guide-submit-network";
+const RATE_WINDOW_SECONDS = 10 * 60;
 const RATE_MAX = 5;
+
+/**
+ * The largest declared body read. A 2,000 character message with a name and an
+ * address is under this even when every character is escaped to six bytes.
+ */
+const MAX_BODY_BYTES = 32_768;
 
 /** Confirmations one address is sent in a day, whoever typed it. */
 const CONFIRMATIONS_PER_ADDRESS = 3;
@@ -83,6 +92,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Request blocked." }, { status: 403 });
   }
 
+  if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "That message is too long to send. Shorten it, or email michael@ffbeacon.com.",
+      },
+      { status: 413 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -115,9 +135,9 @@ export async function POST(req: Request) {
     if (blocked) return blocked;
   }
 
-  // The salted hash follows the network, signed in or not, and is what both the
-  // count below and the insert use. It throws without a salt: nothing can be
-  // limited then, so nothing is saved or emailed.
+  // The salted hash follows the network, signed in or not. It is the limit's key
+  // only and is not saved with the message. It throws without a salt: nothing
+  // can be limited then, so nothing is saved or emailed.
   let ipHash: string;
   try {
     ipHash = hashClientIp(req, "guide-submit");
@@ -128,19 +148,25 @@ export async function POST(req: Request) {
 
   const admin = createAdminClient();
 
-  // Coarse rate limit: cap submissions per IP in the rolling window.
-  const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
-  const { count, error: countError } = await admin
-    .from("guide_question_submissions")
-    .select("id", { count: "exact", head: true })
-    .eq("ip_hash", ipHash)
-    .gte("created_at", since);
-  // An unread count is not zero: nothing can be limited, so nothing is saved.
-  if (countError || count === null) {
-    console.error("[guide/submit] rate-limit count failed", countError?.message);
+  // One database call counts and claims the slot, so requests sent at the same
+  // moment cannot all pass. The rpc is called here, not through
+  // claimRateLimitSlot, because a failed call and a full limit need different
+  // answers.
+  const { data: claimed, error: claimError } = await admin.rpc(
+    "try_claim_rate_limit" as never,
+    {
+      p_bucket: RATE_BUCKET,
+      p_key: ipHash,
+      p_max_requests: RATE_MAX,
+      p_window_seconds: RATE_WINDOW_SECONDS,
+    } as never,
+  );
+  // A failed claim is not a free slot: nothing is saved or emailed.
+  if (claimError) {
+    console.error("[guide/submit] rate-limit claim failed", claimError.message);
     return cannotSend();
   }
-  if (count >= RATE_MAX) {
+  if (!claimed) {
     return NextResponse.json(
       {
         ok: false,
@@ -171,7 +197,6 @@ export async function POST(req: Request) {
       email: v.value.email,
       question: v.value.question,
       submitted_user_id: submittedUserId,
-      ip_hash: ipHash,
     })
     .select("id")
     .single();

@@ -5,6 +5,7 @@ import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { MAX_LEAGUES_PER_ACCOUNT } from "@/lib/account-tracking/league-activity";
 import { LOGIN_EVENT_RETENTION_DAYS } from "@/lib/account-tracking/store";
+import { formatEasternLongDate } from "@/lib/datetime";
 import { BLUEPRINT_CACHE_RETENTION_DAYS } from "@/lib/league-maintenance";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
@@ -23,8 +24,10 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "December 25, 2026";
-const EFFECTIVE_DATE_ISO = "2026-12-25";
+/** The day of the page's last change. Set it to the release day. */
+const EFFECTIVE_DATE_ISO = "2026-12-26";
+// Noon UTC, so the Eastern calendar date is the one written above.
+const EFFECTIVE_DATE = formatEasternLongDate(`${EFFECTIVE_DATE_ISO}T12:00:00Z`);
 const OPERATOR = SITE.author.legalName;
 const CONTACT = SITE.legalContactEmail;
 
@@ -744,7 +747,7 @@ export default function PrivacyPage() {
               </li>
               <li>
                 Rate-limit hashes: many are deleted within about two days. Some,
-                such as those saved with a contact message, a game or a league
+                such as those saved with a game or a league
                 sync, are kept longer. Limits counted against your account are deleted with
                 it.
               </li>
