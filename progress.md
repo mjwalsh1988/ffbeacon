@@ -20584,3 +20584,124 @@ AUDIT-FIX-85 | completed | Held reports get their Discord card at any age (2026-
      | passed, build completed, verify:idp-invariant identical); single
      | commits were not gated one by one; not checked in a browser or with a
      | screen reader.
+AUDIT-FIX-86 | completed | Admin saves, read time limits, public names (2026-12-26)
+     | Audit #260, #99, #40, #259, #234, a5415cc6. An admin save with no
+     | answer says so and keeps the text, an emptied number box keeps its
+     | figure, a failed source or format read does not look like an empty
+     | list. Page reads give up after 10 seconds, admin reads after 45, the
+     | session check is waited on for 5. Writes are not limited or re-sent.
+     | Public names are cleaned and cut to 80. No migration. Still open: the
+     | auth library repeats a failing token refresh on its own. Three
+     | reviews, applied. Not checked in a browser or with a screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-87 | completed | On The Clock does not score or lock missing data (2026-12-26)
+     | Audit #137, #136, #243, #297, #296, #298, #64, #65, a81d13b6. A team
+     | with nothing projected gets no construction or lineup score, the
+     | stored league decides the format, a draft is not locked while the NFL
+     | week or its values cannot be read, and a completed draft saves every
+     | pick. #137 has no code change. No migration. Still open: drafts
+     | already locked with wrong grades (11 rows at build time) need a
+     | one-time repair after the deploy, owner decides, not run. Two
+     | reviews, applied. Not checked in a browser or with a screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-88 | completed | Trade grades and start/sit use only what was read (2026-12-26)
+     | Audit #122, #123, #125, #242, #285, 013fd230. A grade is not worked
+     | out or saved from settings or rules that could not be read. A player
+     | on bye or ruled out is not favored this week. A roster with open
+     | spots is not called full, the tight end premium applies to tight ends
+     | only, and a side over the limit is refused before any lookup. No
+     | migration. Still open: trade suggestion cards show no grade after a
+     | failed read without saying why. Two reviews, applied. Not checked in
+     | a browser or with a screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-89 | completed | Trade Ideas and Trade Finder say what is missing (2026-12-26)
+     | Audit #287, #128, #289, #126, #288, #127, 87fe2de1. Leagues that
+     | failed to load are named and can be searched again, and the reasons
+     | agree with the call on value. The projection window runs from the
+     | current week to the league's last week, with its own sentence for
+     | missing projections, schedule or playoffs. Discord reports follow the
+     | same rules. No migration. Still open: no limit on saving a trade,
+     | and chopped survival odds can come from an old row and price one cut
+     | where two are made. Three reviews, applied. Not checked in a browser
+     | or with a screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-90 | completed | Start/sit, waivers and player search offseason (2026-12-26)
+     | Audit #143, #211, #302, #144, #142, #141, #140, #307, 02ab9e3c. The
+     | start/sit and weekly waiver pages say the season is over once it is.
+     | A failed read is not shown as no trades, a bye or an unknown player.
+     | Enter in the FAAB player search picks only a highlighted player, and
+     | a late Free Agent Finder answer is dropped. No migration. Still owed:
+     | the owner checks the offseason start/sit title, description and text.
+     | Some offseason waiver and start/sit copy still speaks of the week.
+     | One review, applied. Not checked in a browser or with a screen
+     | reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-91 | completed | Lineup advice and rostered percent failures (2026-12-26)
+     | Audit #151, #150, #306, adb1efad. Pickup advice names the open lineup
+     | spot, a blank rank is not shown as 0th, a matchup with blank opponent
+     | points reports no result, and a failed rostered percent rebuild marks
+     | the job failed and emails the owner. No migration. Still open: the
+     | Lineups season loader ignores failed ledger and matchup reads (audit
+     | #1231, #1233). One review, applied. Not checked in a browser or with
+     | a screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-92 | completed | Beacon values and projection jobs (2026-12-26)
+     | Audit #326, #310, #67, #215, #213, 591fbd4b. The confidence cap
+     | setting is removed, a failed settings read stops the job, only the
+     | newest pick prices are read, finished seasons are not read again
+     | nightly, and Runs and monitoring shows each run's note. Still owed:
+     | apply 0428 and 0429 (before or after the deploy, not applied), check
+     | their access, regenerate types, then run the projection accuracy
+     | script once, after 0411 is applied and away from 09:00 UTC, and
+     | compare a nightly run with a full run. Two reviews, applied. Not
+     | checked in a browser or with a screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-93 | completed | Player and community ranking read failures (2026-12-26)
+     | Audit #68, #312, #311, c067a0b1. A failed read is said in its own
+     | section and is not cached for a day or shown as nothing there. The
+     | community rankings page is not set to noindex and shows no zeros when
+     | its lists cannot be read. A player address the database rejects is
+     | still not found. No migration. Two reviews, applied. Not checked in a
+     | browser or with a screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-94 | completed | Brief retries, corrections and Discord age (2026-12-26)
+     | Audit #318, #77, #75, #161, #317, #76, #316, a09f5c96. A story whose
+     | Relay failed can be written again, a correction or deletion that did
+     | not save stays on the owner's list, a card for a post public more
+     | than 24 hours waits in Moderation for Send again, and the guide panel
+     | offers another try. #161 was already fixed. No migration. Still open:
+     | some deletion, moderation and feed reads or writes still ignore
+     | errors. Three reviews, applied. Not checked in a browser or with a
+     | screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
+AUDIT-FIX-95 | completed | Brief Desk missing data needs approval (2026-12-26)
+     | Audit #79, #80, #163, #216, #78, #162, b654cdab. An edition with
+     | missing data needs the owner's tick to publish, a failed read stops
+     | the run, a missed week is not read as the return week, a failed save
+     | restores the old draft, a picked title stays, and shutouts count in
+     | team records. No migration. Note: a draft stored before the deploy
+     | asks for no tick, so read its warnings by hand. Still open: the
+     | #216 database function (not built), and some season clock callers
+     | still read a failed read as no season. Three reviews, applied. Not
+     | checked in a browser or with a screen reader.
+     | The gate passed before the commits (typecheck, lint, npm test 1329
+     | files and 16518 tests, build, verify:idp-invariant: every sampled
+     | ordinary league is identical). Nothing pushed, no migration applied.
