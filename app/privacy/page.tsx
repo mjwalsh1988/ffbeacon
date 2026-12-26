@@ -589,9 +589,9 @@ export default function PrivacyPage() {
               <li>
                 <strong className="text-ink">Resend</strong>, transactional and digest
                 email delivery: sign-in messages, receipts for donations and purchases, order
-                updates, review codes, membership reminders, and notices about a declined
-                payment, a cancellation, a plan change or the end of a membership. Processes on
-                our instructions, and receives the recipient address and the message.
+                updates, review codes, membership reminders, notices about a declined
+                payment, a cancellation, a plan change or the end of a membership, and
+                confirmations and answers to questions you send us. Processes on our instructions, and receives the recipient address and the message.
               </li>
               <li>
                 <strong className="text-ink">Google</strong> and{" "}
@@ -686,9 +686,11 @@ export default function PrivacyPage() {
                 to delete the account.
               </li>
               <li>
-                Questions and messages you send through the guide and contact forms: until we
-                delete them. When an account is deleted we delete the ones sent while signed in
-                to it, and the ones sent with its confirmed email address.
+                Messages you send through a contact form: deleted 12 months after we mark them
+                handled, unless we did not record which form sent them. Those, and questions you
+                send through the guide, are kept until we delete them. When an account is deleted
+                we delete the ones sent while signed in to it, and the ones sent with its
+                confirmed email address.
               </li>
               <li>
                 Trades you saved in the Signal Check trade calculator: deleted with your account

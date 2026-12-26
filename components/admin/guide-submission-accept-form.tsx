@@ -80,7 +80,9 @@ export function GuideSubmissionAcceptForm({
         return;
       }
       announce("Question accepted and published.");
-      router.push(`/admin/signal-guide/${encodeURIComponent(res.pageKey)}`);
+      // The form is gone after the move, so the page it lands on reports the email.
+      const notice = res.email === "none" ? "" : `?answerEmail=${res.email}`;
+      router.push(`/admin/signal-guide/${encodeURIComponent(res.pageKey)}${notice}`);
       router.refresh();
     });
   };

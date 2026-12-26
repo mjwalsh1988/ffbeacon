@@ -17,7 +17,7 @@ export default async function AdminSignalGuidePage() {
   await requireAdmin("/admin/signal-guide");
 
   const admin = createAdminClient();
-  const [{ data: pages }, { data: entries }, { count: pendingCount }] = await Promise.all([
+  const [{ data: pages }, { data: entries }, { count: pendingCount, error: pendingError }] = await Promise.all([
     admin
       .from("guide_pages")
       .select("id, page_key, title, description, route_example, display_order")
@@ -31,7 +31,8 @@ export default async function AdminSignalGuidePage() {
       .select("id", { count: "exact", head: true })
       .eq("status", "pending"),
   ]);
-  const pending = pendingCount ?? 0;
+  // A failed count is not zero waiting.
+  const pending = pendingError ? null : pendingCount;
 
   const counts = new Map<string, { questions: number; terms: number }>();
   for (const e of entries ?? []) {
@@ -71,20 +72,24 @@ export default async function AdminSignalGuidePage() {
             <Inbox aria-hidden="true" className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="font-semibold text-ink">Community questions</p>
+            <p className="font-semibold text-ink">Questions and messages</p>
             <p className="mt-0.5 text-sm text-ink-muted">
-              Questions visitors asked when they could not find an answer.
+              Guide questions and contact form messages from visitors.
             </p>
           </div>
         </div>
         <span className="inline-flex items-center gap-2">
-          {pending > 0 && (
+          {pending !== null && pending > 0 && (
             <span className="inline-flex min-w-[1.75rem] items-center justify-center bg-violet px-2 py-0.5 text-sm font-semibold text-on-violet">
               {pending}
             </span>
           )}
           <span className="text-sm font-semibold text-accent">
-            {pending > 0 ? `${pending} pending` : "Review"}
+            {pending === null
+              ? "Waiting count: Not available"
+              : pending > 0
+                ? `${pending} pending`
+                : "Review"}
           </span>
           <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-subtle" />
         </span>

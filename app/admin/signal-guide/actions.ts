@@ -10,6 +10,10 @@ import {
   type GuideEntryInput,
   type GuidePageMetaInput,
 } from "@/lib/guide/validate";
+import { sendEmail } from "@/lib/email/send";
+import { buildPublishedAnswerEmail } from "@/lib/email/guide-emails";
+import { toFormKind } from "@/lib/guide/form-kind";
+import { guidePageTitle } from "@/lib/guide/registry";
 
 /**
  * Admin-only writes for the Signal Guide. Every action re-validates admin status
@@ -21,6 +25,7 @@ import {
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 export type RowResult = { ok: true; row: GuideEntry } | { ok: false; error: string };
+type AnswerEmail = "sent" | "failed" | "none";
 
 const ADMIN_ROOT = "/admin/signal-guide";
 const ENTRY_COLUMNS =
@@ -291,16 +296,28 @@ function revalidateSubmissions() {
   revalidatePath(ADMIN_ROOT);
 }
 
-/** Mark a submission denied (removed from the pending queue, kept for the record). */
+/**
+ * Close a waiting submission without publishing it: "Deny" on a guide question,
+ * "Mark as handled" on a contact message. Both are stored as denied. resolved_at
+ * is the start of a contact message's 12 months (lib/guide/retention.ts).
+ */
 export async function denySubmission(id: string): Promise<ActionResult> {
   await requireAdmin(SUBMISSIONS_ROOT);
   if (typeof id !== "string" || id.length === 0) return fail("Could not find that submission.");
   const admin = createAdminClient();
-  const { error } = await admin
+  const { data: closed, error } = await admin
     .from("guide_question_submissions")
-    .update({ status: "denied", updated_at: new Date().toISOString() })
-    .eq("id", id);
+    .update({
+      status: "denied",
+      resolved_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    // A stale tab must not restamp a row that was already closed.
+    .eq("status", "pending")
+    .select("id");
   if (error) return fail("Could not update that submission. Please try again.");
+  if (!closed?.length) return fail("That was already handled. Reload to see it.");
   revalidateSubmissions();
   return { ok: true };
 }
@@ -318,14 +335,18 @@ export async function deleteSubmission(id: string): Promise<ActionResult> {
 
 /**
  * Accept a submission: create a real guide entry from it (on the chosen page,
- * optionally global) and mark the submission accepted. Returns the destination
- * page_key so the client can navigate to that page's manager.
+ * optionally global) and mark the submission accepted. The answer is then emailed
+ * to the asker, if they left an address. A contact message is refused: it is
+ * private. Returns the destination page_key so the client can navigate to that
+ * page's manager, and what became of the email.
  */
 export async function createEntryFromSubmission(
   submissionId: string,
   targetPageKey: string,
   input: GuideEntryInput,
-): Promise<{ ok: true; pageKey: string } | { ok: false; error: string }> {
+): Promise<
+  { ok: true; pageKey: string; email: AnswerEmail } | { ok: false; error: string }
+> {
   await requireAdmin(SUBMISSIONS_ROOT);
   if (typeof submissionId !== "string" || submissionId.length === 0) {
     return fail("Could not find that submission.");
@@ -340,10 +361,19 @@ export async function createEntryFromSubmission(
   // from creating a duplicate entry for an already-handled question.
   const { data: submission } = await admin
     .from("guide_question_submissions")
-    .select("id, status")
+    .select("*")
     .eq("id", submissionId)
     .maybeSingle();
   if (!submission) return fail("Could not find that submission.");
+  // The form that sent it. kind is from migration 0425; the generated types do
+  // not have it yet.
+  const kind = toFormKind((submission as { kind?: unknown }).kind);
+  if (kind === "message") {
+    return fail("That is a contact message, so it cannot be published.");
+  }
+  if (kind === null) {
+    return fail("It is not known which form sent this, so it cannot be published.");
+  }
   if (submission.status !== "pending") {
     return fail("That question was already handled.");
   }
@@ -352,6 +382,19 @@ export async function createEntryFromSubmission(
   if (!pageId) return fail("Could not find the destination page.");
 
   const nextOrder = await nextOrderForGroup(admin, pageId, v.value.kind, v.value.isGlobal);
+
+  // Take the question before publishing: of two requests, or an accept and a
+  // deny, only the one that moves it off pending goes on.
+  const now = new Date().toISOString();
+  const { data: taken, error: takeError } = await admin
+    .from("guide_question_submissions")
+    .update({ status: "accepted", resolved_at: now, updated_at: now })
+    .eq("id", submissionId)
+    .eq("status", "pending")
+    .select("id");
+  if (takeError) return fail("Could not create the entry. Please try again.");
+  if (!taken?.length) return fail("That question was already handled.");
+
   const { data: row, error } = await admin
     .from("guide_entries")
     .insert({
@@ -365,25 +408,75 @@ export async function createEntryFromSubmission(
     })
     .select("id")
     .single();
-  if (error || !row) return fail("Could not create the entry. Please try again.");
-
-  const { error: updErr } = await admin
-    .from("guide_question_submissions")
-    .update({
-      status: "accepted",
-      resolved_entry_id: row.id,
-      resolved_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", submissionId);
-  if (updErr) {
-    // The entry was created; surface a soft error but don't roll back the content.
-    console.error("[signal-guide] accepted submission but failed to mark it", updErr);
+  if (error || !row) {
+    const { error: backError } = await admin
+      .from("guide_question_submissions")
+      .update({ status: "pending", resolved_at: null, updated_at: new Date().toISOString() })
+      .eq("id", submissionId);
+    if (backError) {
+      console.error("[signal-guide] could not return a question to waiting", backError);
+      return fail(
+        "The answer was not published, and the question could not be put back in the waiting list. Find it under handled.",
+      );
+    }
+    return fail("Could not create the entry. Please try again.");
   }
+
+  const { error: linkError } = await admin
+    .from("guide_question_submissions")
+    .update({ resolved_entry_id: row.id })
+    .eq("id", submissionId);
+  if (linkError) {
+    console.error("[signal-guide] published but could not link the entry", linkError);
+  }
+
+  const email = submission.email
+    ? await sendAnswerOnce(admin, submissionId, submission.email, {
+        answer: v.value.body,
+        pageTitle: guidePageTitle(targetPageKey),
+        onEveryPage: v.value.isGlobal,
+      })
+    : "none";
 
   revalidateSubmissions();
   revalidate(targetPageKey);
-  return { ok: true, pageKey: targetPageKey };
+  return { ok: true, pageKey: targetPageKey, email };
+}
+
+/**
+ * Claim the one answer email for a submission in the database, then send it. Two
+ * requests cannot both win the claim, so the address is written to once. A claim
+ * that fails sends nothing.
+ */
+async function sendAnswerOnce(
+  admin: ReturnType<typeof createAdminClient>,
+  submissionId: string,
+  to: string,
+  content: Parameters<typeof buildPublishedAnswerEmail>[0],
+): Promise<AnswerEmail> {
+  // answer_email_claimed_at is from migration 0425; the generated types do not
+  // have it until they are regenerated.
+  const { data: claimed, error } = await admin
+    .from("guide_question_submissions")
+    .update({ answer_email_claimed_at: new Date().toISOString() } as never)
+    .eq("id", submissionId)
+    .is("answer_email_claimed_at" as never, null)
+    .select("id");
+  if (error) {
+    console.error("[signal-guide] could not claim the answer email", error.message);
+    return "failed";
+  }
+  // Already claimed: the request that claimed it did the sending.
+  if (!claimed?.length) return "none";
+
+  const mail = buildPublishedAnswerEmail(content);
+  const sent = await sendEmail({
+    to,
+    subject: "Your question has an answer | FF Beacon",
+    html: mail.html,
+    text: mail.text,
+  });
+  return sent.ok ? "sent" : "failed";
 }
 
 export async function updatePageMeta(

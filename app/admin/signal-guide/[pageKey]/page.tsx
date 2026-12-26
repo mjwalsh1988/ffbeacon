@@ -9,6 +9,8 @@ import {
   GuidePageMetaForm,
 } from "@/components/admin/guide-entries-manager";
 import { GuideSubmissionAcceptForm } from "@/components/admin/guide-submission-accept-form";
+import { GuideAnswerEmailNotice } from "@/components/admin/guide-answer-email-notice";
+import { toFormKind } from "@/lib/guide/form-kind";
 import type { GuideEntry, GuideEntryKind } from "@/lib/guide/types";
 
 export const dynamic = "force-dynamic";
@@ -66,10 +68,10 @@ export default async function AdminSignalGuidePageManage({
   searchParams,
 }: {
   params: Promise<{ pageKey: string }>;
-  searchParams: Promise<{ submission?: string }>;
+  searchParams: Promise<{ submission?: string; answerEmail?: string }>;
 }) {
   const { pageKey } = await params;
-  const { submission: submissionId } = await searchParams;
+  const { submission: submissionId, answerEmail } = await searchParams;
   await requireAdmin(`/admin/signal-guide/${pageKey}`);
 
   const admin = createAdminClient();
@@ -106,7 +108,7 @@ export default async function AdminSignalGuidePageManage({
       submissionId
         ? admin
             .from("guide_question_submissions")
-            .select("id, name, email, question, status")
+            .select("*")
             .eq("id", submissionId)
             .maybeSingle()
         : Promise.resolve({ data: null }),
@@ -120,9 +122,12 @@ export default async function AdminSignalGuidePageManage({
   const globalQuestions = globalEntries.filter((e) => e.kind === "question");
   const globalTerms = globalEntries.filter((e) => e.kind === "term");
 
-  // Only surface the accept form for a submission that is still pending.
-  const acceptSubmission =
-    pendingSub && pendingSub.status === "pending" ? pendingSub : null;
+  // Only surface the accept form for a guide question that is still pending.
+  // Anything else is private; older owner emails still link here with one.
+  const waiting = pendingSub && pendingSub.status === "pending" ? pendingSub : null;
+  // kind is from migration 0425; the generated types do not have it yet.
+  const kind = toFormKind((waiting as { kind?: unknown } | null)?.kind);
+  const acceptSubmission = kind === "question" ? waiting : null;
 
   return (
     <div>
@@ -145,6 +150,22 @@ export default async function AdminSignalGuidePageManage({
       </p>
 
       <div className="mt-8 space-y-10">
+        {(answerEmail === "sent" || answerEmail === "failed") && (
+          <GuideAnswerEmailNotice sent={answerEmail === "sent"} />
+        )}
+
+        {waiting && !acceptSubmission && (
+          <p className="border-t border-line pt-6 text-sm leading-relaxed text-ink">
+            {kind === "message"
+              ? "This is a contact message, so it cannot be published."
+              : "It is not known which form sent this, so it cannot be published."}{" "}
+            <Link href="/admin/signal-guide/submissions" className="ss-link text-violet-ink">
+              Reply to it or mark it as handled in the list
+            </Link>
+            .
+          </p>
+        )}
+
         {acceptSubmission && (
           <GuideSubmissionAcceptForm
             submissionId={acceptSubmission.id}

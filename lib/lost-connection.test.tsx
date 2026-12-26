@@ -120,8 +120,12 @@ describe("forms with no connection", () => {
             page_key: "p",
             pageTitle: "Page",
             createdAtLabel: "today",
+            isMessage: false,
+            formUnknown: false,
+            handledLabel: null,
           },
         ]}
+        emptyText="Nothing is waiting."
       />,
     );
     await press(root, /^Deny$/);

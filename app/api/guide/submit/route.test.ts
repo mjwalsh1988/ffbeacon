@@ -37,7 +37,7 @@ vi.mock("@/lib/email/layout", () => ({ EMAIL_SITE_URL: "http://test" }));
 vi.mock("@/lib/email/guide-emails", () => ({
   buildAdminNotificationEmail: () => ({ html: "", text: "" }),
   buildAskerConfirmationEmail: () => ({ html: "", text: "" }),
-  isContactMessage: () => true,
+  isContactPage: () => true,
 }));
 vi.mock("@/lib/guide/validate", () => ({
   validateSubmissionInput: () => ({
@@ -150,6 +150,27 @@ describe("POST /api/guide/submit confirmation", () => {
     expect(to).toHaveLength(1);
     expect(to).not.toContain("Reader@Example.com");
     expect(m.insert).toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/guide/submit form kind", () => {
+  const send = (body: object) =>
+    POST(
+      new Request("http://test/api/guide/submit", {
+        method: "POST",
+        headers: { origin: "http://test", "x-real-ip": "203.0.113.7" },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  it.each([
+    [{ kind: "question" }, "question"],
+    [{ kind: "message" }, "message"],
+    [{}, null],
+    [{ kind: "other" }, null],
+  ])("saves %o on a page with both forms as %s", async (body, kind) => {
+    expect((await send(body)).status).toBe(200);
+    expect(m.insert.mock.calls[0][0]).toMatchObject({ kind });
   });
 });
 

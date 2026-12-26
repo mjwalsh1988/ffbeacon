@@ -68,7 +68,14 @@ export function ContactPanel({
       const res = await fetch("/api/guide/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pageKey, name, email, question: message, company }),
+        body: JSON.stringify({
+          pageKey,
+          kind: "message",
+          name,
+          email,
+          question: message,
+          company,
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;

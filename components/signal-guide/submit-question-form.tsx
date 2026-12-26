@@ -13,7 +13,7 @@ import { ArrowLeft, CheckCircle2, Mail, Send } from "lucide-react";
  *     nor screen-reader users ever fill it; only bots do.
  *
  * Prefill: when the visitor is signed in, name + email are fetched once from
- * /api/guide/viewer. Email is optional; providing it guarantees a reply.
+ * /api/guide/viewer. Email is optional; a published answer is emailed to it.
  */
 export function SubmitQuestionForm({
   pageKey,
@@ -87,7 +87,7 @@ export function SubmitQuestionForm({
       const res = await fetch("/api/guide/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pageKey, name, email, question, company }),
+        body: JSON.stringify({ pageKey, kind: "question", name, email, question, company }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
@@ -114,11 +114,9 @@ export function SubmitQuestionForm({
           </span>
           <h2 className="mt-4 text-lg font-semibold text-ink">Question received</h2>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
-            Thanks{name ? `, ${name.split(" ")[0]}` : ""}. We will add a clear answer to the
-            Signal knowledge base.
-            {email
-              ? " Because you shared your email, we will also reply directly once it is answered."
-              : ""}
+            Thanks{name ? `, ${name.split(" ")[0]}` : ""}. We read every question. If we
+            publish an answer, it goes in the guide.
+            {email ? " We will also email it to you." : ""}
           </p>
         </div>
         <button
@@ -149,8 +147,7 @@ export function SubmitQuestionForm({
           Ask the Signal team
         </h2>
         <p className="mt-1 text-sm text-ink-muted">
-          Didn&apos;t find what you needed on {pageTitle}? Send your question and we&apos;ll add
-          it to the Signal knowledge base.
+          Didn&apos;t find what you needed on {pageTitle}? Send us your question.
         </p>
       </div>
 
@@ -211,8 +208,7 @@ export function SubmitQuestionForm({
             >
               <Mail aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
               <span>
-                Add your email and we&apos;ll reply with the answer once it&apos;s ready. Sharing it
-                guarantees a response from our team.
+                Add your email and we&apos;ll send you the answer if we publish one.
               </span>
             </p>
           </div>

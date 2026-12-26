@@ -8,8 +8,9 @@ import { EMAIL_SITE_URL } from "@/lib/email/layout";
 import {
   buildAdminNotificationEmail,
   buildAskerConfirmationEmail,
-  isContactMessage,
+  isContactPage,
 } from "@/lib/email/guide-emails";
+import { toFormKind, type FormKind } from "@/lib/guide/form-kind";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
 /**
@@ -128,9 +129,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: v.error }, { status: 400 });
   }
 
+  // Which form sent it. A page with no contact form can only have sent a
+  // question. On a page with both, a tab opened before the forms said which is
+  // not recorded.
+  const contactPage = isContactPage(v.value.pageKey);
+  const kind: FormKind | null = contactPage ? toFormKind(raw.kind) : "question";
+
   // A suspended account may not post a question. The contact forms share this
   // route and stay open: the suspension notice sends people to them.
-  if (!isContactMessage(v.value.pageKey)) {
+  if (!contactPage || kind === "question") {
     const blocked = await suspendedJson();
     if (blocked) return blocked;
   }
@@ -191,13 +198,15 @@ export async function POST(req: Request) {
 
   const { data: inserted, error } = await admin
     .from("guide_question_submissions")
+    // kind is from migration 0425; the generated types do not have it yet.
     .insert({
       page_key: v.value.pageKey,
       name: v.value.name,
       email: v.value.email,
       question: v.value.question,
       submitted_user_id: submittedUserId,
-    })
+      kind,
+    } as never)
     .select("id")
     .single();
 
@@ -218,20 +227,25 @@ export async function POST(req: Request) {
     email: v.value.email,
     question: v.value.question,
     pageKey: v.value.pageKey,
+    kind,
   };
+  const isQuestion = kind === "question";
 
-  const reviewUrl = `${EMAIL_SITE_URL}/admin/signal-guide/${encodeURIComponent(
-    v.value.pageKey,
-  )}?submission=${inserted.id}`;
+  // A message is private, so its link opens the list, never the publish form.
+  const reviewUrl = isQuestion
+    ? `${EMAIL_SITE_URL}/admin/signal-guide/${encodeURIComponent(
+        v.value.pageKey,
+      )}?submission=${inserted.id}`
+    : `${EMAIL_SITE_URL}/admin/signal-guide/submissions`;
 
   after(async () => {
     const adminMail = buildAdminNotificationEmail({ ...emailData, reviewUrl });
     const tasks: Promise<unknown>[] = [
       sendEmail({
         to: ADMIN_EMAIL,
-        subject: isContactMessage(v.value.pageKey)
-          ? `New contact message from ${v.value.name}`
-          : `New Signal question from ${v.value.name}`,
+        subject: isQuestion
+          ? `New Signal question from ${v.value.name}`
+          : `New contact message from ${v.value.name}`,
         html: adminMail.html,
         text: adminMail.text,
         // Let the team reply straight to the asker when an address was given.
@@ -260,9 +274,9 @@ export async function POST(req: Request) {
       tasks.push(
         sendEmail({
           to: v.value.email,
-          subject: isContactMessage(v.value.pageKey)
-            ? "We received your message | FF Beacon"
-            : "We received your question | FF Beacon",
+          subject: isQuestion
+            ? "We received your question | FF Beacon"
+            : "We received your message | FF Beacon",
           html: askerMail.html,
           text: askerMail.text,
         }),
