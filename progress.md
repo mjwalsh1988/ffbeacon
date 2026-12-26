@@ -19995,3 +19995,25 @@ AUDIT-FIX-27 | completed | Best ball dynasty leagues are treated as dynasty (202
      | be dropped. Startup picks resolve in 58 such leagues.
      | Gate for AUDIT-FIX-21 to 27: typecheck, lint, tests, build.
      | Nothing pushed.
+AUDIT-FIX-28 | completed | A news source with Relays cannot be deleted (2026-12-25)
+     | Audit #36. Exact count through the stored posts; a failed count
+     | refuses. One review, applied. Not checked in a browser.
+AUDIT-FIX-29 | completed | League page and League Pulse wording (2026-12-25)
+     | Audit #179 to #188. Strength of schedule caption visible, hidden
+     | full heading names. One review, applied. Not checked in a browser.
+AUDIT-FIX-30 | completed | Nine labels and sentences corrected (2026-12-25)
+     | Audit #174 to #178, #189 to #192. Manager Pulse average finish row
+     | and sample made true. One review, applied.
+AUDIT-FIX-31 | completed | Best ball boards say they use regular values (2026-12-25)
+     | Audit #84, wording only, on the board and in the FAQ. One review,
+     | applied. Same commit as AUDIT-FIX-32.
+AUDIT-FIX-32 | completed | Tied values no longer show rank movement (2026-12-25)
+     | Audit #85. Ties broken by player id. The nightly job corrects the
+     | stored trends. One review, no changes needed.
+AUDIT-FIX-33 | completed | 30-day wording, My Rankings, plain account errors (2026-12-25)
+     | Audit #193 to #199. Four guide_entries rows corrected on the live
+     | database (counted 4, updated 4). One review, applied.
+AUDIT-FIX-34 | completed | WAR label, refresh schedule copy, failed order reads (2026-12-25)
+     | Audit #90, #91, #92. One review, applied. No schedule changed.
+     | Gate for AUDIT-FIX-28 to 34: typecheck, lint, tests (14,071), build,
+     | on the whole tree. Nothing pushed.
