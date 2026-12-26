@@ -19,6 +19,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const NOT_AVAILABLE = "Not available";
+
 /** Reads go through the session client, so RLS scopes them to this reader. */
 export default async function OrdersPage({
   searchParams,
@@ -46,7 +48,11 @@ export default async function OrdersPage({
       )}
       {membership && <div className="mb-12">{membership}</div>}
       <Panel eyebrow="Yours" title="Orders" helper="Every review and membership you have bought, and where it is.">
-        {list.total === 0 ? (
+        {list.failed ? (
+          <p className="text-sm leading-relaxed text-ink">
+            We could not load your orders. Reload the page to try again.
+          </p>
+        ) : list.total === 0 ? (
           suspended ? (
             <p className="text-sm leading-relaxed text-ink-muted">No orders on this account.</p>
           ) : (
@@ -64,11 +70,22 @@ export default async function OrdersPage({
         ) : (
           <>
             <dl className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
-              <FigureTile label="Open" value={figures.open} tone="cyan" srSuffix={figures.open === 1 ? "order" : "orders"} />
-              <FigureTile label="Reviews delivered" value={figures.delivered} tone="positive" />
+              <FigureTile
+                label="Open"
+                value={figures.open ?? NOT_AVAILABLE}
+                tone="cyan"
+                compact={figures.open === null}
+                srSuffix={figures.open === null ? undefined : figures.open === 1 ? "order" : "orders"}
+              />
+              <FigureTile
+                label="Reviews delivered"
+                value={figures.delivered ?? NOT_AVAILABLE}
+                tone={figures.delivered === null ? "ink" : "positive"}
+                compact={figures.delivered === null}
+              />
               <FigureTile
                 label="Spent"
-                value={formatMoney(figures.spentCents)}
+                value={figures.spentCents === null ? NOT_AVAILABLE : formatMoney(figures.spentCents)}
                 compact
                 className="col-span-2 sm:col-span-1"
               />
@@ -79,7 +96,7 @@ export default async function OrdersPage({
             <Pager
               basePath="/my-beacon/orders"
               paramName="page"
-              currentPage={page}
+              currentPage={list.page ?? page}
               totalPages={totalPages}
               label="Orders pages"
             />

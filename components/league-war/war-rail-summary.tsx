@@ -124,8 +124,8 @@ export async function WarRailSummary({
   // all. An empty finding card is worse than no card, and the Positional WAR
   // page itself carries the honest reason.
   if (!view || view.curves.every((c) => c.curve.length === 0)) return null;
-  // A settled league keeps its last curve (the regular season's final weeks)
-  // and the card says so in its eyebrow; only an error hides it.
+  // A settled league keeps its last curve, whichever weeks it covers, and the
+  // card says so in its eyebrow; only an error hides it.
   if (view.status === "error") return null;
 
   const { scarcest, deepest } = selectScarcestAndDeepest(view.curves);

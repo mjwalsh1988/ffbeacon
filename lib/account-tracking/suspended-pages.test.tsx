@@ -12,7 +12,8 @@ const m = vi.hoisted(() => ({
   sleeperLeagues: vi.fn(),
   activeRound: vi.fn(async () => null),
   pageState: vi.fn(),
-  orders: { rows: [] as unknown[], total: 0, pageSize: 20 },
+  orders: { rows: [] as unknown[], total: 0, pageSize: 20 } as Record<string, unknown>,
+  figures: { open: 0, delivered: 0, spentCents: 0 } as Record<string, number | null>,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -69,7 +70,7 @@ vi.mock("@/app/games/long-shot/long-shot-client", () => ({ LongShotClient: () =>
 
 vi.mock("@/lib/commerce/orders", () => ({
   listOrdersForOwner: async () => m.orders,
-  loadOwnerFigures: async () => ({ open: 0, delivered: 0, spentCents: 0 }),
+  loadOwnerFigures: async () => m.figures,
 }));
 vi.mock("@/components/dashboard-panel", () => ({
   Panel: ({ children }: { children: React.ReactNode }) => <section>{children}</section>,
@@ -88,6 +89,8 @@ const count = (html: string, text: string) => html.split(text).length - 1;
 beforeEach(() => {
   vi.clearAllMocks();
   m.state = "suspended";
+  m.orders = { rows: [], total: 0, pageSize: 20 };
+  m.figures = { open: 0, delivered: 0, spentCents: 0 };
 });
 
 describe("a suspended account on a reachable page", () => {
@@ -135,5 +138,37 @@ describe("a suspended account on a reachable page", () => {
     const html = renderToStaticMarkup(await OrdersPage({ searchParams: Promise.resolve({}) }));
     expect(html).not.toContain("suspended");
     expect(html).toContain("/tools/league-pulse");
+  });
+});
+
+describe("the orders list when a read fails", () => {
+  const render = async () =>
+    renderToStaticMarkup(await OrdersPage({ searchParams: Promise.resolve({}) }));
+
+  it("says the orders could not be loaded, and never that there are none", async () => {
+    m.state = "active";
+    m.orders = { rows: [], total: 0, pageSize: 20, page: 1, failed: true };
+    const html = await render();
+    expect(html).not.toContain('role="alert"');
+    expect(html).toContain("We could not load your orders. Reload the page to try again.");
+    expect(html).not.toContain("No orders");
+  });
+
+  it("shows a failed figure in words, with no unit after it", async () => {
+    m.state = "active";
+    m.orders = { rows: [], total: 1, pageSize: 20, page: 1, failed: false };
+    m.figures = { open: null, delivered: null, spentCents: null };
+    const html = await render();
+    expect(count(html, "Not available")).toBe(3);
+    expect(html).not.toContain("$0.00");
+    expect(html).not.toContain('sr-only');
+    expect(html).not.toContain("text-signal-positive");
+  });
+
+  it("shows the page that was read when the one asked for is past the end", async () => {
+    m.state = "active";
+    m.orders = { rows: [], total: 25, pageSize: 20, page: 2, failed: false };
+    const html = renderToStaticMarkup(await OrdersPage({ searchParams: Promise.resolve({ page: "9" }) }));
+    expect(html.replace(/<[^>]+>|<!-- -->/g, "")).toContain("Page 2 of 2");
   });
 });

@@ -29,7 +29,7 @@ import {
   Target,
   Trophy,
 } from "lucide-react";
-import { START_SIT_FAQ } from "@/lib/start-sit/copy";
+import { REFRESH_SCHEDULE_COPY, START_SIT_FAQ } from "@/lib/start-sit/copy";
 import { MAX_START_SIT_PLAYERS } from "@/lib/start-sit/types";
 import { FeatureIconTile, FeatureSectionHeader } from "@/components/feature-section-header";
 import { FaqAccordion } from "@/components/faq-accordion";
@@ -359,8 +359,8 @@ function HowCalculatedSection({ projectionSourceName }: { projectionSourceName: 
         <div className="flex items-start gap-3 border-t border-line-soft pt-4">
           <FeatureIconTile icon={Clock} size="sm" />
           <p className="text-sm leading-relaxed text-ink-muted">
-            Projections and injury designations refresh once a day; the timestamp above the board is the exact time
-            the numbers you are looking at were last pulled.
+            {REFRESH_SCHEDULE_COPY} The timestamp above the board is the exact time the numbers you are looking at
+            were last pulled.
           </p>
         </div>
         <LinkTile

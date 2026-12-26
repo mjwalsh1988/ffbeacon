@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatEastern } from "@/lib/datetime";
 import {
   buildChartSummary,
   buildEmptyStateMessage,
@@ -8,6 +9,7 @@ import {
   buildNoProjectionLine,
   buildOverlayPositionLine,
   buildPastDepthLine,
+  buildClosedNote,
   warHeadingWeeks,
   weeksCoveredLabel,
 } from "./summary";
@@ -203,6 +205,15 @@ describe("empty state copy", () => {
   });
 });
 
+describe("buildClosedNote", () => {
+  it("says the kept figures are a projection that does not show how the weeks turned out", () => {
+    expect(buildClosedNote(true)).toBe(
+      " The regular season is over. This is the last projection calculated for those weeks. It does not show how they turned out.",
+    );
+    expect(buildClosedNote(false)).toBe("");
+  });
+});
+
 describe("weeksCoveredLabel and warHeadingWeeks (LPI-T08)", () => {
   it("names the weeks a curve covers", () => {
     expect(weeksCoveredLabel(10, 14)).toBe("Weeks 10 to 14");
@@ -210,12 +221,20 @@ describe("weeksCoveredLabel and warHeadingWeeks (LPI-T08)", () => {
     expect(weeksCoveredLabel(null, 14)).toBeNull();
   });
 
-  it("marks the last curve as the final result once the season is over", () => {
-    expect(warHeadingWeeks({ fromWeek: 14, throughWeek: 14, windowClosed: true })).toBe(
-      "Final result, week 14",
+  it("calls the kept curve the last projection and says when it was calculated", () => {
+    const generatedAt = "2026-09-09T15:00:00.000Z";
+    const label = warHeadingWeeks({ fromWeek: 1, throughWeek: 15, windowClosed: true, generatedAt });
+    expect(label).toBe(`Last projection, weeks 1 to 15, calculated ${formatEastern(generatedAt)}`);
+    expect(label).toContain("Sep 9, 2026");
+    expect(label).not.toContain("Final");
+  });
+
+  it("leaves the date out when none is stored, and adds nothing while the season runs", () => {
+    expect(warHeadingWeeks({ fromWeek: 14, throughWeek: 14, windowClosed: true, generatedAt: null })).toBe(
+      "Last projection, week 14",
     );
-    expect(warHeadingWeeks({ fromWeek: 10, throughWeek: 14, windowClosed: false })).toBe(
-      "Weeks 10 to 14",
-    );
+    expect(
+      warHeadingWeeks({ fromWeek: 10, throughWeek: 14, windowClosed: false, generatedAt: "2026-09-09T15:00:00.000Z" }),
+    ).toBe("Weeks 10 to 14");
   });
 });

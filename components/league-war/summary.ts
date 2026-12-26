@@ -185,17 +185,29 @@ export function weeksCoveredLabel(
 }
 
 /**
- * The eyebrow over the Positional WAR heading: the weeks covered, marked as
- * the final result once the regular season is over.
+ * The eyebrow over the Positional WAR heading: the weeks covered. Once the
+ * regular season is over it says this is the last projection and when it was
+ * calculated. Nothing here is ever "final": it is a projection, never the result
+ * of those weeks.
  */
 export function warHeadingWeeks(view: {
   fromWeek: number | null;
   throughWeek: number | null;
   windowClosed: boolean;
+  generatedAt: string | null;
 }): string {
   const weeks = weeksCoveredLabel(view.fromWeek, view.throughWeek);
   if (!weeks) return "Scarcity";
-  return view.windowClosed ? `Final result, ${weeks.toLowerCase()}` : weeks;
+  if (!view.windowClosed) return weeks;
+  const label = `Last projection, ${weeks.toLowerCase()}`;
+  return view.generatedAt ? `${label}, calculated ${formatEastern(view.generatedAt)}` : label;
+}
+
+/** Added to the panel's helper line once the regular season is over. */
+export function buildClosedNote(windowClosed: boolean): string {
+  return windowClosed
+    ? " The regular season is over. This is the last projection calculated for those weeks. It does not show how they turned out."
+    : "";
 }
 
 /** The one footnote line under the chart, per section 11.6 and 8.4. */

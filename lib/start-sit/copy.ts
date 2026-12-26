@@ -26,6 +26,15 @@ export type StartSitFaqEntry = {
  * questions, answered". Each answer opens with the answer itself, not a
  * restatement of the question.
  */
+/**
+ * How often injuries and projections refresh, shared by the FAQ, the tool's
+ * written section and the How FF Beacon Works guide. Must match vercel.json,
+ * and both projection jobs write nothing once week 18 is over
+ * (lib/projection-run-window.ts).
+ */
+export const REFRESH_SCHEDULE_COPY =
+  "Injury designations refresh every day, and several more times on Sundays, Mondays and Thursdays from September through February. Sleeper projections refresh on the same schedule until the NFL regular season ends. A game on any other day gets only the daily refresh. FF Beacon's own projections are built once a day until the NFL regular season ends.";
+
 export const START_SIT_FAQ: StartSitFaqEntry[] = [
   {
     question: "Can I compare more than two players?",
@@ -44,7 +53,7 @@ export const START_SIT_FAQ: StartSitFaqEntry[] = [
   {
     question: "How often is it updated?",
     answer:
-      "Projections and injury designations refresh once a day. The timestamp shown above the board is the exact time the numbers below it were last pulled.",
+      `${REFRESH_SCHEDULE_COPY} The timestamp shown above the board is the exact time the numbers below it were last pulled.`,
   },
   {
     question: "Is it free?",

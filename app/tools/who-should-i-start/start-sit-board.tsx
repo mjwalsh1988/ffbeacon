@@ -148,7 +148,7 @@ export function StartSitBoard({
 
       {noProjectionsYet && (
         <p className="text-sm leading-relaxed text-ink-muted">
-          No projections for Week {board.week} yet. Projections sync once a day, so check back soon.
+          No projections for Week {board.week} yet. Projections refresh every day until the NFL regular season ends, so check back soon.
         </p>
       )}
 

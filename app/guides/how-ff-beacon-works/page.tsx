@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAvailableSources, type SourceRegistryRow } from "@/lib/source";
 import { findPublishedGuide } from "@/lib/guides/published";
 import { pickSourceForDraftPicks } from "@/lib/league-format-resolution";
+import { REFRESH_SCHEDULE_COPY } from "@/lib/start-sit/copy";
 import { currentProjectionSourceCached } from "@/lib/projections/current-source";
 import {
   BEACON_SOURCE,
@@ -476,12 +477,12 @@ function GapsSection({ projectionSourceSlug }: { projectionSourceSlug: string })
 
       <GuideSubheading className="mt-6">Timing</GuideSubheading>
       <p className="mt-3 leading-relaxed text-ink-muted">
-        Sleeper&apos;s injury designation, the only place the site learns a player is
-        questionable, doubtful, or out, is synced once a day. A change to the injury report later
-        in the week, the official inactive list published shortly before kickoff, and anything
-        that happens to a player once a game is underway, all wait for the next day&apos;s sync
-        before a projection reflects them. That is true whichever engine is projecting: both read
-        the same daily sync for availability.
+        Sleeper&apos;s injury designation is the only place the site learns a player is questionable,
+        doubtful, or out. {REFRESH_SCHEDULE_COPY} An inactive list published shortly before a kickoff
+        on one of those other days is not picked up in time. The extra projection runs cover the
+        current week and the next one, and a game that has kicked off keeps the projection it had. A
+        designation that changes after FF Beacon&apos;s daily build does not move that engine&apos;s
+        figure until the next build.
       </p>
 
       <GuideSubheading className="mt-6">Game script from the betting market</GuideSubheading>

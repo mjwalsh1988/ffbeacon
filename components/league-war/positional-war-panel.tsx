@@ -68,6 +68,7 @@ import {
 import { matchCurveOwnership, splitUnmatchedOwners } from "./overlay";
 import {
   buildChartSummary,
+  buildClosedNote,
   buildEmptyStateMessage,
   buildEmptyStateQuietNote,
   buildFootnote,
@@ -308,11 +309,10 @@ export async function PositionalWarPanel({
   const noProjectionLine = buildNoProjectionLine(unmatchedSplit.noProjectionCount);
 
   // The weeks this curve covers, beside the heading. Once the regular season
-  // is over the last curve is kept and labeled as the final result.
+  // is over the last curve is kept and labeled as the last projection, with the
+  // time it was calculated.
   const headingWeeks = warHeadingWeeks(view);
-  const closedNote = view.windowClosed
-    ? " The regular season is over, so this is the last result."
-    : "";
+  const closedNote = buildClosedNote(view.windowClosed);
 
   if (isDashboard) {
     return (

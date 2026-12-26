@@ -68,14 +68,14 @@ export type WarView = {
   status: PositionalWarStatus | null;
   /**
    * generated_at older than the TTL AND the last attempt did not succeed.
-   * Never true once the window has closed: a finished regular season is not
-   * stale, it is final.
+   * Never true once the window has closed: a finished regular season has
+   * no newer projection to wait for.
    */
   isStale: boolean;
   /**
    * True once no regular season weeks remain (status "settled"). The stored
-   * curve is kept and shown as the last result, with its weeks, rather than
-   * cleared.
+   * curve is kept and shown as the last projection, with its weeks and when it
+   * was calculated, rather than cleared.
    */
   windowClosed: boolean;
   shallowPositions: PulsePosition[];

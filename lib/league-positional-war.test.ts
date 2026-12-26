@@ -464,7 +464,7 @@ describe("classifyPositionalWarResult", () => {
 /* ---------------------------------------------------------------------- */
 
 describe("calculateLeaguePositionalWar: empty week window", () => {
-  it("sets 'settled' and keeps the last curve as the final result, without touching the universe", async () => {
+  it("sets 'settled' and keeps the last curve, without touching the universe", async () => {
     wireOkPipeline();
     vi.mocked(loadLeague).mockResolvedValue(
       fakeLeague({ playoffWeekStart: 9 }) as never,

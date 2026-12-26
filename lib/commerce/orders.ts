@@ -356,24 +356,47 @@ export async function readOrderStrict(admin: Client, orderId: string): Promise<O
   return (data as unknown as Order | null) ?? null;
 }
 
+/**
+ * failed: the read did not answer, so the empty rows say nothing about whether
+ * there are orders. page: the page read, which is the last one when the page
+ * asked for is past it.
+ */
+export type OwnerOrderPage = OrderPage & { failed: boolean; page: number };
+
+/** PostgREST's answer to a range that starts past the last row. */
+const PAST_THE_END = "PGRST103";
+
 /** Pass the SESSION client, so RLS scopes the list. */
-export async function listOrdersForOwner(session: Client, page: number): Promise<OrderPage> {
-  const [from, to] = pageRange(page, CUSTOMER_ORDER_PAGE_SIZE);
+export async function listOrdersForOwner(session: Client, page: number): Promise<OwnerOrderPage> {
+  const size = CUSTOMER_ORDER_PAGE_SIZE;
+  const [from, to] = pageRange(page, size);
   const { data, count, error } = await session
     .from("orders")
     .select(OWNER_LIST_COLUMNS, { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id")
     .range(from, to);
-  if (error) console.error("[orders] owner list failed", error.message);
-  return {
-    rows: (data ?? []) as unknown as OrderListRow[],
-    total: count ?? 0,
-    pageSize: CUSTOMER_ORDER_PAGE_SIZE,
-  };
+  const rows = (data ?? []) as unknown as OrderListRow[];
+  const failed: OwnerOrderPage = { rows: [], total: 0, pageSize: size, page, failed: true };
+  if (page > 1 && (error ? error.code === PAST_THE_END : rows.length === 0)) {
+    const all = await session.from("orders").select("id", { count: "exact", head: true });
+    if (all.error) {
+      console.error("[orders] owner count failed", all.error.message);
+      return failed;
+    }
+    const last = Math.max(1, Math.ceil((all.count ?? 0) / size));
+    // Always an earlier page, so this ends even if rows change between reads.
+    return listOrdersForOwner(session, Math.min(last, page - 1));
+  }
+  if (error) {
+    console.error("[orders] owner list failed", error.message);
+    return failed;
+  }
+  return { rows, total: count ?? rows.length, pageSize: size, page, failed: false };
 }
 
-export type OwnerFigures = { open: number; delivered: number; spentCents: number };
+/** A null figure is a read that failed. It is never shown as zero or as a part sum. */
+export type OwnerFigures = { open: number | null; delivered: number | null; spentCents: number | null };
 
 /**
  * Keeps membership orders out of a review figure. A null test is needed because a
@@ -397,7 +420,10 @@ export async function loadOwnerFigures(session: Client): Promise<OwnerFigures> {
       .or(REVIEW_ORDERS_ONLY),
   ]);
 
-  let spentCents = 0;
+  if (open.error) console.error("[orders] open count failed", open.error.message);
+  if (delivered.error) console.error("[orders] delivered count failed", delivered.error.message);
+
+  let spentCents: number | null = 0;
   const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await session
@@ -408,12 +434,17 @@ export async function loadOwnerFigures(session: Client): Promise<OwnerFigures> {
       .range(from, from + PAGE - 1);
     if (error) {
       console.error("[orders] spent read failed", error.message);
+      spentCents = null;
       break;
     }
     for (const row of data ?? []) spentCents += row.amount_cents - row.refunded_cents;
     if ((data ?? []).length < PAGE) break;
   }
-  return { open: open.count ?? 0, delivered: delivered.count ?? 0, spentCents };
+  return {
+    open: open.error ? null : open.count,
+    delivered: delivered.error ? null : delivered.count,
+    spentCents,
+  };
 }
 
 export type AdminView = "attention" | "queue" | "awaiting" | "delivered" | "closed" | "all";

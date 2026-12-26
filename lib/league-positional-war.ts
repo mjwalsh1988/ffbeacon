@@ -731,8 +731,8 @@ export async function calculateLeaguePositionalWar(
     const reason = context.skipped;
     // No skip clears the cache. The empty-window reason (classified
     // 'settled') means the regular season is over, and the last curve, built
-    // for the season's final weeks, is kept and shown with those weeks as the
-    // final result (LPI-T08). Clearing it left the page empty from the first
+    // whenever the league was last opened in season, is kept and shown with its
+    // weeks as the last projection (LPI-T08). Clearing it left the page empty from the first
     // playoff week until next season. Every other skip is transient and
     // leaves the stored curve alone too. A new season reads a different
     // season's rows, so nothing stale carries over.
