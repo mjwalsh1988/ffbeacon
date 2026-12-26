@@ -321,6 +321,9 @@ export function DraftComplete({
      grade means the room could not be graded, and a placeholder would imply a
      zero. The whole panel is dropped when none of the tiles survive. */
   const tiles: ReactNode[] = [];
+  // Zero points means there was nothing to project (no week left, or no
+  // projections), so it is said in words and given no rank.
+  const noProjection = myPulse !== null && myPulse.meanStartingPoints <= 0;
   if (myGrade) {
     tiles.push(
       <Tile
@@ -339,8 +342,12 @@ export function DraftComplete({
         key="lineup"
         icon={Gauge}
         label="Projected starters"
-        value={myPulse.meanStartingPoints.toFixed(1)}
-        detail={`Points a week from your best lineup. ${ordinal(myPulse.rank)} in the league.`}
+        value={noProjection ? "No projection" : myPulse.meanStartingPoints.toFixed(1)}
+        detail={
+          noProjection
+            ? "There is no weekly projection to score your lineup with."
+            : `Points a week from your best lineup. ${ordinal(myPulse.rank)} in the league.`
+        }
       />,
     );
   }
@@ -369,7 +376,7 @@ export function DraftComplete({
       />,
     );
   }
-  if (myGrade?.biggestHole) {
+  if (myGrade?.biggestHole && !noProjection) {
     tiles.push(
       <Tile
         key="hole"
@@ -428,7 +435,7 @@ export function DraftComplete({
             </p>
             {gradesUnavailable ? (
               <p className="mt-2 text-base leading-relaxed text-ink">
-                Grades are not available for this draft.
+                This draft could not be graded yet.
               </p>
             ) : null}
           </div>

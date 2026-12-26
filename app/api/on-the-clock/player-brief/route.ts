@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { readOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { ON_THE_CLOCK_LOAD_FAILED } from "@/lib/on-the-clock/load-failed-message";
 import { loadPlayerBriefs, MAX_BRIEF_PLAYERS } from "@/lib/on-the-clock/player-brief";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
@@ -80,7 +81,13 @@ export async function GET(req: Request) {
   if (blocked) return blocked;
 
   const admin = createAdminClient();
-  const settings = await loadOnTheClockSettings(admin);
+  // A failed read is not the feature being off. 500, not 503: the client
+  // reads 503 as switched off and stops refreshing.
+  const settingsRead = await readOnTheClockSettings(admin);
+  if (!settingsRead.ok) {
+    return json({ error: ON_THE_CLOCK_LOAD_FAILED }, 500);
+  }
+  const { settings } = settingsRead;
   if (!settings.feature.enabled) {
     return json({ error: "On The Clock is not available yet." }, 503);
   }

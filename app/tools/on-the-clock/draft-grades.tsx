@@ -77,7 +77,11 @@ export function DraftGrades({
     return (
       <EmptyCard
         title="No grades yet."
-        body="Grades appear once there are picks we can price."
+        body={
+          inProgress
+            ? "Grades appear once there are picks we can price."
+            : "This draft could not be graded yet."
+        }
       />
     );
   }

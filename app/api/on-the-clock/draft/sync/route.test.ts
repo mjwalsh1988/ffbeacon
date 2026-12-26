@@ -19,7 +19,12 @@ vi.mock("@/lib/account-tracking/reader-access", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: createAdminClientMock }));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: signedInMock }));
-vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: loadSettingsMock }));
+vi.mock("@/lib/on-the-clock/settings", () => ({
+  readOnTheClockSettings: async (client: unknown) => {
+    const settings = await loadSettingsMock(client);
+    return settings ? { ok: true, settings } : { ok: false };
+  },
+}));
 vi.mock("@/lib/on-the-clock/cache", () => ({
   claimSyncRequestBudget: claimSyncRequestBudgetMock,
   SYNC_REQUEST_BUDGET_WINDOW_SECONDS: 60,
@@ -81,6 +86,14 @@ describe("POST /api/on-the-clock/draft/sync", () => {
     loadSettingsMock.mockResolvedValue({ feature: { enabled: false }, sync: SYNC });
     const res = await POST(post({ draft_id: "123" }));
     expect(res.status).toBe(503);
+    expect(performDraftSyncMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 500, not 503, when the settings cannot be read", async () => {
+    loadSettingsMock.mockResolvedValue(null);
+    const res = await POST(post({ draft_id: "123" }));
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe("We could not load On The Clock. Try again in a moment.");
     expect(performDraftSyncMock).not.toHaveBeenCalled();
   });
 

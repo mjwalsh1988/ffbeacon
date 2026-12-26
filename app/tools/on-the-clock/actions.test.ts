@@ -23,7 +23,7 @@ vi.mock("@/lib/signal-check/run-manual", () => ({
   UNREADABLE_TRADE_MESSAGE: "Unreadable.",
 }));
 vi.mock("@/lib/signal-check/settings", () => ({ loadSignalCheckSettings: m.signalSettings }));
-vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: m.loadSettings }));
+vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: m.loadSettings, readOnTheClockSettings: async (client: unknown) => ({ ok: true, settings: await m.loadSettings(client) }) }));
 vi.mock("@/lib/on-the-clock/format-detect", () => ({
   detectLeagueFormat: vi.fn(),
   ffbeaconFormatCandidatesOrNull: vi.fn(async () => null),

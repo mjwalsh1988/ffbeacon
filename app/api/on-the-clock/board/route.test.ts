@@ -35,7 +35,7 @@ vi.mock("@/lib/on-the-clock/cache", () => ({
 }));
 vi.mock("@/lib/on-the-clock/ip-key", () => ({ onTheClockIpKey: () => "net" }));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: signedInMock }));
-vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: loadSettingsMock }));
+vi.mock("@/lib/on-the-clock/settings", () => ({ readOnTheClockSettings: async (client: unknown) => ({ ok: true, settings: await loadSettingsMock(client) }) }));
 vi.mock("@/lib/on-the-clock/board-loader", () => ({ loadRankedBoard: loadBoardMock }));
 // history-lookup imports "server-only", so it must be mocked in the node test env.
 vi.mock("@/lib/on-the-clock/history-lookup", () => ({ resolveAdpSnapshot: resolveAdpMock }));

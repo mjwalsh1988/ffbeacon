@@ -11,9 +11,11 @@
  *   3. The draft is not complete -> report not-complete (live mode applies).
  *
  * A snapshot is permanent, so a failed Sleeper read behind the draft, league or
- * trades returns an error, saves nothing, and the next open tries again. The one
- * exception: when projections are unavailable (which can include Sleeper's NFL
- * state not answering) an empty pulse is still frozen on purpose.
+ * trades, or a failed database read of the format, pick values or ADP date,
+ * returns an error, saves nothing, and the next open tries again. So does an
+ * unknown NFL week (Sleeper's state not answering). Two exceptions lock on
+ * purpose: a value or ADP row lookup that throws falls back (current values, or
+ * no ADP), and any other projection failure freezes an empty pulse.
  *
  * The frozen board + cache + trades are the SAME shapes the live cockpit
  * consumes, so snapshot mode renders through the exact same components; the
@@ -40,7 +42,7 @@ import {
 import { computeDraftAwards, type Award } from "./awards";
 import { computeDraftGrades, type DraftGrade } from "./draft-grade";
 import { buildMarketCurve, computePickSurplus } from "./surplus";
-import { getDraftPulseWithVintage } from "./pulse-service";
+import { getDraftPulseWithVintage, resolveFromWeek } from "./pulse-service";
 import { tradeMarginsFor } from "./trade-margins";
 import type { DraftPulseResult } from "./draft-pulse";
 import { readDraftCache } from "./cache";
@@ -70,6 +72,9 @@ import type { DraftSnapshotPayload, FrozenBoard } from "./snapshot-types";
 import { loadInjuryBySleeperId, type InjuryBySleeperId } from "./injury-since-draft";
 import type { HistoryTransaction, TradeHistoryContext } from "./trade-history";
 import { shapeLeagueTrades } from "./transactions-shape";
+import { SnapshotReadError } from "./snapshot-read-error";
+import { NflWeekUnknownError } from "./nfl-week-unknown-error";
+import type { SleeperLeague } from "@/lib/sleeper";
 import type { OnTheClockSettings, ShapedDraftCache } from "./types";
 import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "./default-settings";
 
@@ -192,10 +197,23 @@ export function snapshotPickVerdict(input: {
 
 /**
  * Return the finalized snapshot for a completed draft, creating it on first
- * open. `formatSlug`/`formatLabel` are hints from the client's LeagueCard; when
- * absent the league is fetched from Sleeper once and the format re-detected.
+ * open. `formatSlug`, `formatLabel` and `leagueName` come from the reader's
+ * browser and are ignored: what is saved for everyone is worked out here from
+ * the league itself.
  */
 export async function getOrCreateDraftSnapshot(
+  admin: Client,
+  params: Parameters<typeof buildDraftSnapshot>[1],
+): Promise<DraftSnapshotOutcome> {
+  try {
+    return await buildDraftSnapshot(admin, params);
+  } catch (err) {
+    if (err instanceof SnapshotReadError) return { status: "error", message: err.message };
+    throw err;
+  }
+}
+
+async function buildDraftSnapshot(
   admin: Client,
   params: {
     draftId: string;
@@ -261,7 +279,7 @@ export async function getOrCreateDraftSnapshot(
   // 3. Completion + start times from the raw Sleeper draft object we cached.
   const { data: cacheRow, error: cacheRowErr } = await admin
     .from("on_the_clock_draft_cache")
-    .select("metadata, updated_at")
+    .select("metadata, league_metadata, updated_at")
     .eq("sleeper_draft_id", draftId)
     .maybeSingle();
   if (cacheRowErr)
@@ -280,24 +298,29 @@ export async function getOrCreateDraftSnapshot(
   const lookup = await lookupSleeperLeague(leagueId);
   if (lookup.status !== "found") return loadFailed;
 
-  // 4. Format: caller hint first, else re-detect from the Sleeper league.
-  let formatSlug = params.formatSlug ?? null;
-  let formatLabel = params.formatLabel ?? null;
-  let leagueName = params.leagueName ?? null;
-  if (!formatSlug) {
-    leagueName = leagueName ?? lookup.league.name ?? null;
-    // A failed read is not "no matching format": the fallback below would be
-    // frozen into the snapshot for good.
-    const candidates = await ffbeaconFormatCandidatesOrNull(admin);
-    if (!candidates) return loadFailed;
-    const detected = detectLeagueFormat(lookup.league, candidates);
-    formatSlug = detected?.slug ?? null;
-    formatLabel = detected?.label ?? null;
+  // Draft Pulse needs the NFL week. Asked before the board reads and the trade
+  // walk, so a visit while Sleeper is not answering stops here.
+  const seasonYear = Number(season);
+  if (
+    Number.isFinite(seasonYear) &&
+    (await resolveFromWeek(seasonYear, cache.draft.playoffWeekStart)) === null
+  ) {
+    return { status: "error", message: new NflWeekUnknownError().message };
   }
-  if (!formatSlug) {
-    formatSlug = settings.sourceFormat.defaultFormatFallback;
-    formatLabel = formatLabel ?? null;
-  }
+
+  // 4. Format and league name, from the league and never from the caller. The
+  //    league stored with the draft describes it as it was drafted; the one just
+  //    fetched covers a room stored without it.
+  const stored = cacheRow?.league_metadata as unknown as SleeperLeague | null | undefined;
+  const league = stored?.roster_positions?.length ? stored : lookup.league;
+  const leagueName = league.name ?? lookup.league.name ?? null;
+  // A failed read is not "no matching format": the fallback below would be
+  // frozen into the snapshot for good.
+  const candidates = await ffbeaconFormatCandidatesOrNull(admin);
+  if (!candidates) return loadFailed;
+  const detected = detectLeagueFormat(league, candidates);
+  const formatSlug = detected?.slug ?? settings.sourceFormat.defaultFormatFallback;
+  const formatLabel = detected?.label ?? null;
 
   const pool = inferPlayerPool({ formatSlug, rounds });
 
@@ -337,6 +360,7 @@ export async function getOrCreateDraftSnapshot(
         rookieSeason: season,
       });
     } catch (err) {
+      if (err instanceof SnapshotReadError) throw err;
       console.error(
         `[on-the-clock/draft-snapshot] value lookup failed (format=${slug}, target=${targetIso ?? "current"}); falling back`,
         err,
@@ -369,16 +393,20 @@ export async function getOrCreateDraftSnapshot(
           valueFormatSubstituted = true;
           usingCurrentValues = true;
           if (!realFormatLabel) {
-            const { data: realFormat } = await admin
+            const { data: realFormat, error: realFormatError } = await admin
               .from("format_configs")
               .select("display_name")
               .eq("slug", formatSlug)
               .maybeSingle();
+            if (realFormatError) {
+              throw new SnapshotReadError("format name", realFormatError.message);
+            }
             realFormatLabel = realFormat?.display_name ?? null;
           }
         }
       }
     } catch (err) {
+      if (err instanceof SnapshotReadError) throw err;
       console.error(
         "[on-the-clock/draft-snapshot] value-format fallback failed",
         err,
@@ -404,6 +432,7 @@ export async function getOrCreateDraftSnapshot(
       draftStartAtMs,
     });
   } catch (err) {
+    if (err instanceof SnapshotReadError) throw err;
     console.error(
       "[on-the-clock/draft-snapshot] ADP lookup failed; locking without ADP",
       err,
@@ -578,6 +607,10 @@ export async function getOrCreateDraftSnapshot(
     pulse = withVintage.pulse;
     projectionComputedAt = withVintage.projectionComputedAt;
   } catch (err) {
+    // A failed Sleeper read, so nothing is saved and the next open tries again.
+    if (err instanceof NflWeekUnknownError) {
+      return { status: "error", message: err.message };
+    }
     console.error("[on-the-clock/draft-snapshot] draft pulse failed", err);
   }
   const pulseTeams = pulse?.teams ?? [];

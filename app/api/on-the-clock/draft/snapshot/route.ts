@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { readOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { ON_THE_CLOCK_LOAD_FAILED } from "@/lib/on-the-clock/load-failed-message";
 import { claimLookup, claimIpBudget } from "@/lib/on-the-clock/cache";
 import { getOrCreateDraftSnapshot } from "@/lib/on-the-clock/draft-snapshot";
 import { changedInjuryIds, loadInjuryBySleeperId } from "@/lib/on-the-clock/injury-since-draft";
@@ -20,9 +21,8 @@ export const maxDuration = 60;
  * Sleeper trade fetch). Once a snapshot exists this route is a single DB read;
  * completed-draft results never change afterwards.
  *
- * `format` is the client's detected LeagueCard.formatSlug hint (validated
- * against the slug shape; the finalizer validates existence). `league_name` is
- * a display-only hint (sanitized, public Sleeper data).
+ * `format` and `league_name` are still accepted and shape checked, but the
+ * finalizer ignores them: what is saved for everyone comes from the league.
  *
  * Signed in readers only: a signed-out caller is a 401 after input validation,
  * before the feature switch, the database, any claim or Sleeper.
@@ -76,7 +76,13 @@ export async function GET(req: Request) {
   const leagueName = sanitizeLeagueName(url.searchParams.get("league_name"));
 
   const admin = createAdminClient();
-  const settings = await loadOnTheClockSettings(admin);
+  // A failed read is not the feature being off. 500, not 503: the client
+  // reads 503 as switched off and stops refreshing.
+  const settingsRead = await readOnTheClockSettings(admin);
+  if (!settingsRead.ok) {
+    return json({ error: ON_THE_CLOCK_LOAD_FAILED }, 500);
+  }
+  const { settings } = settingsRead;
   if (!settings.feature.enabled) {
     return json({ error: "On The Clock is not available yet." }, 503);
   }

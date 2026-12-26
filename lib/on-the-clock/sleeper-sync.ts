@@ -118,6 +118,11 @@ export function resolveAuthoritativeBinding(
   return { leagueId, season, mismatched };
 }
 
+/** The visitor gets one plain sentence; the real reason goes to the server log. */
+function logSyncError(what: string, draftId: string, error: unknown): void {
+  console.error(`[on-the-clock/sync] ${what} failed for draft ${draftId}`, error);
+}
+
 async function cacheOutcome(
   admin: Client,
   draftId: string,
@@ -164,7 +169,8 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
       let withinBudget: boolean;
       try {
         withinBudget = await claimIpBudget(admin, params.ipKey);
-      } catch {
+      } catch (err) {
+        logSyncError("rate limit claim", draftId, err);
         withinBudget = false;
       }
       if (!withinBudget) {
@@ -182,6 +188,8 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     if (draftObj) {
       leagueId = leagueId ?? draftObj.league_id ?? undefined;
       season = season ?? draftObj.season;
+    } else {
+      logSyncError("Sleeper draft request", draftId, "no answer");
     }
   }
   if (!leagueId || !season) {
@@ -199,7 +207,8 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
   let claim;
   try {
     claim = await claimSync(admin, { draftId, leagueId, season, cooldownSeconds, lockSeconds });
-  } catch {
+  } catch (err) {
+    logSyncError("sync claim", draftId, err);
     return cacheOutcome(admin, draftId, "error", 0, "Sync is temporarily unavailable. Try again shortly.");
   }
 
@@ -246,7 +255,8 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
       let withinBudget: boolean;
       try {
         withinBudget = await claimIpBudget(admin, params.ipKey);
-      } catch {
+      } catch (err) {
+        logSyncError("rate limit claim", draftId, err);
         withinBudget = false;
       }
       if (!withinBudget) {
@@ -263,6 +273,7 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
 
     if (!draftObj) draftObj = await getSleeperDraft(draftId);
     if (!draftObj) {
+      logSyncError("Sleeper draft request", draftId, "no answer");
       await releaseSync(admin, draftId, token);
       return cacheOutcome(admin, draftId, "error", 0, "Could not reach Sleeper. Try again shortly.");
     }
@@ -352,16 +363,18 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
       players: (r.players ?? []).filter(validPlayerId),
     }));
 
-    // How many picks the ledger has already seen for this draft, read BEFORE the
-    // cache row below overwrites it. A single-column primary-key lookup, and it
-    // is what lets the ledger write only the new picks instead of the whole
-    // array on every poll of a live draft.
+    // What the last sync stored, read BEFORE the cache row below overwrites it.
+    // The count lets the ledgers take only the new picks instead of the whole
+    // array on every poll of a live draft; the status says whether this is the
+    // first sync to see the draft finished.
     const { data: priorCache } = await admin
       .from("on_the_clock_draft_cache")
-      .select("pick_count")
+      .select("pick_count, draft_status")
       .eq("sleeper_draft_id", draftId)
       .maybeSingle();
     const existingPickCount = priorCache?.pick_count ?? 0;
+    const firstComplete =
+      draftObj.status === "complete" && priorCache?.draft_status !== "complete";
 
     const pickRows: PickInsert[] = picks.map((p) => {
       const sleeperPid = sanitizeSleeperPlayerId(p.player_id);
@@ -464,8 +477,11 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     // draft wrote on the order of 130,000 rows to persist 180 real picks, each
     // carrying a raw Sleeper object in metadata, with the index churn and dead
     // tuples that implies. `pickCount` is what the previous completeSync
-    // stored, so anything above it is genuinely new. A commissioner revert
-    // lowers the count, which makes the next sync re-send the tail and heal it.
+    // stored, so picks numbered above it are treated as new. That misses a pick
+    // whose ledger write failed, one undone and remade between two syncs, and
+    // any pick numbered below a count that ran ahead of it, so the ledger takes
+    // the whole list once, on the first sync that sees the draft complete. The
+    // timing ledger never does: it would date old picks to now.
     //
     // Hoisted above both non-fatal side-write blocks below (the draft-selections
     // ledger and the pick-observations timing ledger) so a failure in one can
@@ -473,6 +489,7 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     const alreadyRecorded = Number(existingPickCount ?? 0);
     const newPicks =
       alreadyRecorded > 0 ? picks.filter((p) => Number(p.pick_no) > alreadyRecorded) : picks;
+    const ledgerPicks = firstComplete ? picks : newPicks;
 
     // The durable ledger (draft_selections). Every pick this room sees is also a
     // data point for the Beacon Steals market model, and the live cache above is
@@ -487,33 +504,45 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
       // and the result is discarded when the league object failed to load, so
       // they are skipped entirely rather than run on every poll.
       const candidates =
-        league && newPicks.length > 0 ? await ffbeaconFormatCandidates(admin) : [];
+        league && ledgerPicks.length > 0 ? await ffbeaconFormatCandidates(admin) : [];
       const detected = league && candidates.length > 0 ? detectLeagueFormat(league, candidates) : null;
       const rounds = Number(draftObj.settings?.rounds ?? 0);
       const teams = Number(draftObj.settings?.teams ?? 0);
       const seasonNum = Number(authoritativeSeason);
-      if (newPicks.length > 0 && Number.isFinite(seasonNum) && seasonNum > 0) {
-        await recordDraftSelections(
+      if (ledgerPicks.length > 0 && Number.isFinite(seasonNum) && seasonNum > 0) {
+        const finalDraft = draftObj;
+        const record = () => recordDraftSelections(
           admin,
-          newPicks,
+          ledgerPicks,
           {
             sleeperDraftId: draftId,
             sleeperLeagueId: authoritativeLeagueId,
             season: seasonNum,
-            draftType: draftObj.type ?? null,
-            draftStatus: draftObj.status ?? null,
-            // Null when the league object failed to load this time. The next
-            // successful sync upserts the same rows with a real format, so the
-            // gap self-heals rather than sticking.
+            draftType: finalDraft.type ?? null,
+            draftStatus: finalDraft.status ?? null,
+            // Null when the league object failed to load this time. A null
+            // never overwrites a stored format, and the full send at completion
+            // fills the rows that went in without one.
             formatSlug: detected?.slug ?? null,
             playerPool: detected ? inferPlayerPool({ formatSlug: detected.slug, rounds }) : null,
             teams: Number.isFinite(teams) && teams > 0 ? teams : null,
             rounds: Number.isFinite(rounds) && rounds > 0 ? rounds : null,
-            draftedAt: epochMsToIso(draftObj.start_time),
+            draftedAt: epochMsToIso(finalDraft.start_time),
             ingestSource: "on_the_clock",
           },
           { playerIdBySleeperId: idMap },
         );
+        let result = await record();
+        // The full send runs once, so it gets a second try.
+        if (result?.ok === false) {
+          logSyncError("draft-selections write", draftId, result.error);
+          if (firstComplete) {
+            result = await record();
+            if (result?.ok === false) {
+              logSyncError("draft-selections retry", draftId, result.error);
+            }
+          }
+        }
       }
     } catch (ledgerErr) {
       console.error("[on-the-clock/sync] draft-selections ledger write failed", ledgerErr);
@@ -565,9 +594,12 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     });
 
     return cacheOutcome(admin, draftId, "synced", cooldownSeconds);
-  } catch {
+  } catch (err) {
+    logSyncError("sync", draftId, err);
     // Best-effort release; never let a release failure mask the original error.
-    await releaseSync(admin, draftId, token).catch(() => {});
+    await releaseSync(admin, draftId, token).catch((releaseErr: unknown) => {
+      logSyncError("lock release", draftId, releaseErr);
+    });
     return cacheOutcome(admin, draftId, "error", 0, "Sync failed. Try again shortly.");
   }
 }

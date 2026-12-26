@@ -126,7 +126,9 @@ export function RostersRankings({
   const showMine = subView === "mine" && hasMine;
 
   const pulseById = new Map(pulseTeams.map((t) => [t.rosterId, t]));
-  const pulseAvailable = pulseTeams.length > 0;
+  // Rows are not projections: with nothing to project every team scores zero
+  // and the ranks are a tie, so no rank, order or status label is built on them.
+  const pulseAvailable = pulseTeams.some((t) => t.meanStartingPoints > 0);
   // Whichever ordering is active, BOTH numbers stay on every card, mirroring the
   // League Pulse rule: switching the sort must never hide data.
   const byPulse = sortBy === "pulse" && pulseAvailable;
@@ -243,6 +245,7 @@ export function RostersRankings({
         <TeamRosterCard
           team={myTeam}
           pulse={pulseById.get(myTeam.rosterId) ?? null}
+          projected={pulseAvailable}
           status={statusFor(myTeam.rosterId)}
           teamCount={teams.length}
           isDynasty={isDynasty}
@@ -254,6 +257,7 @@ export function RostersRankings({
               <TeamRosterCard
                 team={t}
                 pulse={pulseById.get(t.rosterId) ?? null}
+                projected={pulseAvailable}
                 status={statusFor(t.rosterId)}
                 teamCount={teams.length}
                 isDynasty={isDynasty}
@@ -269,12 +273,15 @@ export function RostersRankings({
 function TeamRosterCard({
   team,
   pulse,
+  projected,
   status,
   teamCount,
   isDynasty = false,
 }: {
   team: TeamRollup;
   pulse: DraftPulseTeam | null;
+  /** False when no team in the room has a projected point. */
+  projected: boolean;
   status: TeamStatus | null;
   /** Teams in the draft, so a rank reads "1st of 12" rather than a bare "1st". */
   teamCount: number;
@@ -354,8 +361,12 @@ function TeamRosterCard({
             <StatTile
               icon={Activity}
               label="Draft Pulse"
-              value={String(pulse.score)}
-              sub={`${ordinalRank(pulse.rank)}${ofCount}, ${pulse.meanStartingPoints.toFixed(1)} pts/wk`}
+              value={projected ? String(pulse.score) : "No projection"}
+              sub={
+                projected
+                  ? `${ordinalRank(pulse.rank)}${ofCount}, ${pulse.meanStartingPoints.toFixed(1)} pts/wk`
+                  : undefined
+              }
               tone="cyan"
             />
           )}

@@ -205,6 +205,8 @@ interface RawComponent {
   evidence: Map<number, string>;
   /** Why the component is absent, when it is absent for everyone. */
   absentReason: string;
+  /** A reason that applies to one team only, ahead of absentReason. */
+  absentByRoster?: Map<number, string>;
   /**
    * The smallest spread, in this component's own RAW units, that is worth
    * curving. Below it the curve is skipped and the anchor stands alone.
@@ -302,9 +304,23 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
     // otherwise would be inventing a difference.
     minSpread: 2,
   };
+  const noLineup = new Map<number, string>();
+  lineup.absentByRoster = noLineup;
   for (const id of rosterIds) {
     const t = pulseById.get(id);
-    if (!t || t.projectedCount === 0) continue;
+    if (!t) continue;
+    if (t.projectedCount === 0) {
+      noLineup.set(id, "No drafted player has a projection, so the lineup was not scored.");
+      continue;
+    }
+    // No week left to project: the zero points are not a measurement.
+    if (input.startingSlotCount > 0 && t.startersFilled === 0) {
+      noLineup.set(
+        id,
+        "There are no projected starters in the weeks left, so the lineup was not scored.",
+      );
+      continue;
+    }
     lineup.raw.set(id, t.meanStartingPoints);
     const perSlot =
       input.startingSlotCount > 0
@@ -345,10 +361,25 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
     // guard exists to prevent.
     minSpread: 0.02,
   };
+  const unscored = new Map<number, string>();
+  construction.absentByRoster = unscored;
   if (input.startingSlotCount > 0) {
     for (const id of rosterIds) {
       const t = pulseById.get(id);
       if (!t) continue;
+      // With nothing projected, or no week left, the waiver share is zero
+      // because nothing was measured, not because the draft covered anything.
+      if (t.projectedCount === 0) {
+        unscored.set(id, "No drafted player has a projection, so construction was not scored.");
+        continue;
+      }
+      if (t.startersFilled === 0) {
+        unscored.set(
+          id,
+          "There are no projected starters in the weeks left, so construction was not scored.",
+        );
+        continue;
+      }
       const ownShare = clamp01(1 - t.waiverPointsShare);
       construction.raw.set(id, ownShare);
       construction.anchor.set(id, ownShare * 100);
@@ -520,7 +551,7 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
           why:
             weight <= 0
               ? "Switched off in the grade settings."
-              : component.absentReason,
+              : (component.absentByRoster?.get(r.rosterId) ?? component.absentReason),
         });
         continue;
       }
@@ -575,9 +606,13 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
               surplus: Math.round(worst.surplus),
             }
           : null,
-      biggestHole: pulse?.weakestSlot ?? null,
+      // Named only when some week was measured.
+      biggestHole: pulse && pulse.startersFilled > 0 ? pulse.weakestSlot : null,
     };
   });
+
+  // Nothing measured for anyone: a letter would rest on the 50 fallback alone.
+  if (grades.every((g) => g.components.length === 0)) return [];
 
   grades.sort((a, b) => b.score - a.score || a.rosterId - b.rosterId);
   grades.forEach((g, i) => {

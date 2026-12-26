@@ -27,6 +27,7 @@ import { mapSleeperToPlayerIds } from "@/lib/players/sleeper-map";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { startingSlots } from "@/lib/power-pulse/lineup";
 import { readDraftCache } from "./cache";
+import { NflWeekUnknownError } from "./nfl-week-unknown-error";
 import {
   computeDraftPulse,
   fallbackSlotsFromDraftSettings,
@@ -222,7 +223,8 @@ async function resolveContext(
       season,
       cache.draft.playoffWeekStart,
     );
-    if (fromWeek === null) return null;
+    // Not the same as a draft that was never synced, which is null.
+    if (fromWeek === null) throw new NflWeekUnknownError();
     const scoringEstimated =
       Object.keys(cache.draft.scoringSettings).length === 0;
 
@@ -294,6 +296,9 @@ async function resolveContext(
       settings.modelVersion,
       opts.includePreDraftRoster ? "pre" : "nopre",
       `w${throughWeek}`,
+      // The highest pick number alone does not move when a pick is filled in
+      // below one Sleeper already listed (a keeper in a late spot).
+      `n${cache.picks.length}`,
       dataVersion,
     ].join("|");
     const throughPickNo = cache.picks.reduce(

@@ -16,10 +16,11 @@ import {
 } from "lucide-react";
 import { currentNflSeason } from "@/lib/sleeper";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { readOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { isSignedIn } from "@/lib/sleeper-handle/resolve";
 import { OnTheClockClient } from "./on-the-clock-client";
 import { FeatureOffNotice } from "./feature-off-notice";
+import { LoadFailedNotice } from "./load-failed-notice";
 import { loadRoomProps } from "./load-room-props";
 import { parseRoomTarget } from "./room-entry";
 import { SignInNotice } from "./sign-in-notice";
@@ -86,7 +87,9 @@ export default async function OnTheClockPage({
 
   // Admin settings drive the feature gate, Realtime toggle, and sync cooldown.
   const admin = createAdminClient();
-  const settings = await loadOnTheClockSettings(admin);
+  // Null when the read failed, which is not the same as switched off.
+  const settingsRead = await readOnTheClockSettings(admin);
+  const settings = settingsRead.ok ? settingsRead.settings : null;
 
   const params = await searchParams;
   const supabase = await createClient();
@@ -133,7 +136,7 @@ export default async function OnTheClockPage({
               connect flow stays narrow and centered and only the room spreads
               out. */}
           <div>
-            {settings.feature.enabled && room && room.handleGate.kind !== "guest" ? (
+            {settings?.feature.enabled && room && room.handleGate.kind !== "guest" ? (
               <OnTheClockClient
                 masthead={<Masthead isMember={isMember} season={season} />}
                 defaultSeason={season}
@@ -152,7 +155,9 @@ export default async function OnTheClockPage({
               <>
                 <Masthead isMember={isMember} season={season} />
                 <div className="mt-8">
-                  {settings.feature.enabled ? (
+                  {!settings ? (
+                    <LoadFailedNotice />
+                  ) : settings.feature.enabled ? (
                     <SignInNotice
                       username={params.username}
                       league={params.league}

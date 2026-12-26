@@ -242,3 +242,72 @@ describe("format-aware weights", () => {
     expect(new Set(lineupWeights).size).toBe(1);
   });
 });
+
+describe("a league with no week left to project", () => {
+  const surplus = (rosterId: number, value: number) =>
+    ({ rosterId, surplus: value, pickNo: rosterId, playerName: `p${rosterId}` }) as Parameters<
+      typeof computeDraftGrades
+    >[0]["pickSurpluses"][number];
+  const graded = computeDraftGrades({
+    rollups: [1, 2, 3].map(rollup),
+    pulseTeams: [1, 2, 3].map((id) => ({ ...pulse(id, 0, 0), weakestSlot: "QB" })),
+    pickSurpluses: [surplus(1, 900), surplus(2, 100), surplus(3, -700)],
+    tradeMarginByRoster: new Map(),
+    startingSlotCount: SLOT_COUNT,
+    isDynasty: false,
+    settings: SETTINGS,
+    inProgress: false,
+  });
+
+  it("grades on what was measured and spreads the room", () => {
+    for (const g of graded) {
+      expect(g.components.map((c) => c.key)).toEqual(["market"]);
+      expect(g.biggestHole).toBeNull();
+      expect(g.review).not.toContain("0.0 points");
+      expect(g.review).not.toContain("loses the most points");
+    }
+    expect(graded.map((g) => g.rosterId)).toEqual([1, 2, 3]);
+    expect(graded[0].score).toBeGreaterThan(80);
+    expect(graded[2].score).toBeLessThan(40);
+    expect(graded[0].omitted.find((o) => o.key === "lineup")?.why).toBe(
+      "There are no projected starters in the weeks left, so the lineup was not scored.",
+    );
+  });
+});
+
+describe("a draft with nothing measured", () => {
+  it("has no grades at all", () => {
+    expect(grade([{ id: 1, points: 0, filled: 0 }, { id: 2, points: 0, filled: 0 }])).toEqual([]);
+  });
+});
+
+describe("roster construction, when nothing was measured", () => {
+  const run = (patch: Partial<DraftPulseTeam>) => {
+    const empty = { ...pulse(3, 0, 0), ...patch };
+    return computeDraftGrades({
+      rollups: [1, 2, 3].map(rollup),
+      pulseTeams: [pulse(1, 150, 10), pulse(2, 140, 10), empty],
+      pickSurpluses: [],
+      tradeMarginByRoster: new Map(),
+      startingSlotCount: SLOT_COUNT,
+      isDynasty: false,
+      settings: SETTINGS,
+      inProgress: false,
+    });
+  };
+
+  it.each([
+    ["no projected player", { projectedCount: 0 }, "No drafted player has a projection, so construction was not scored."],
+    [
+      "no week left",
+      { projectedCount: 15 },
+      "There are no projected starters in the weeks left, so construction was not scored.",
+    ],
+  ])("leaves the score out with %s", (_name, patch, why) => {
+    const graded = run(patch);
+    const team = graded.find((g) => g.rosterId === 3)!;
+    expect(constructionOf(team)).toBeNull();
+    expect(team.omitted.find((o) => o.key === "construction")?.why).toBe(why);
+    expect(constructionOf(graded.find((g) => g.rosterId === 1)!)).not.toBeNull();
+  });
+});

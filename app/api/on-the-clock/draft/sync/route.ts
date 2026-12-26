@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { readOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { ON_THE_CLOCK_LOAD_FAILED } from "@/lib/on-the-clock/load-failed-message";
 import { performDraftSync } from "@/lib/on-the-clock/sleeper-sync";
 import { isValidDraftId, isValidLeagueId, isValidSeason } from "@/lib/on-the-clock/validation";
 import { syncWindows } from "@/lib/on-the-clock/sync-windows";
@@ -136,7 +137,13 @@ export async function POST(req: Request) {
     );
   }
 
-  const settings = await loadOnTheClockSettings(admin);
+  // A failed read is not the feature being off. 500, not 503: the client
+  // reads 503 as switched off and stops refreshing.
+  const settingsRead = await readOnTheClockSettings(admin);
+  if (!settingsRead.ok) {
+    return json({ error: ON_THE_CLOCK_LOAD_FAILED }, 500);
+  }
+  const { settings } = settingsRead;
   if (!settings.feature.enabled) {
     return json({ error: "On The Clock is not available yet." }, 503);
   }

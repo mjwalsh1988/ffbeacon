@@ -5,21 +5,23 @@ import OnTheClockPage from "./page";
 
 const state = vi.hoisted(() => ({
   enabled: true,
+  readFails: false,
   kind: "guest",
   loadRoomProps: vi.fn(),
   client: null as null | Record<string, unknown>,
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/sleeper", () => ({ currentNflSeason: () => "2026" }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({}),
   createAdminClient: () => ({}),
 }));
 vi.mock("@/lib/on-the-clock/settings", () => ({
-  loadOnTheClockSettings: async () => ({
-    feature: { enabled: state.enabled },
-    sync: {},
-  }),
+  readOnTheClockSettings: async () =>
+    state.readFails
+      ? { ok: false }
+      : { ok: true, settings: { feature: { enabled: state.enabled }, sync: {} } },
 }));
 vi.mock("./load-room-props", () => ({
   loadRoomProps: async (...args: unknown[]) => {
@@ -56,6 +58,7 @@ async function render(params: Record<string, string | string[]> = {}) {
 describe("On The Clock page", () => {
   beforeEach(() => {
     state.enabled = true;
+    state.readFails = false;
     state.kind = "guest";
     state.loadRoomProps.mockClear();
     state.client = null;
@@ -102,6 +105,15 @@ describe("On The Clock page", () => {
     const html = await render();
     expect(html).toContain("draft room client");
     expect(html).not.toContain("Free account needed");
+  });
+
+  it("says a failed settings read is a load problem, not switched off", async () => {
+    state.readFails = true;
+    state.kind = "member-saved";
+    const html = await render();
+    expect(html).toContain("We could not load On The Clock.");
+    expect(html).not.toContain("switched off");
+    expect(html).not.toContain("draft room client");
   });
 
   it("says it is switched off before asking a guest to sign in", async () => {

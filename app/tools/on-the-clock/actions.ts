@@ -31,7 +31,8 @@ import {
   type RunSignalCheckResult,
 } from "@/lib/signal-check/run-manual";
 import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
-import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { loadOnTheClockSettings, readOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { ON_THE_CLOCK_LOAD_FAILED } from "@/lib/on-the-clock/load-failed-message";
 import { detectLeagueFormat, ffbeaconFormatCandidatesOrNull } from "@/lib/on-the-clock/format-detect";
 import type { SleeperLeague } from "@/lib/sleeper";
 
@@ -187,8 +188,11 @@ export async function analyzeDraftTrade(raw: unknown): Promise<AnalyzeDraftTrade
   }
 
   const admin = createAdminClient();
-  const settings = await loadOnTheClockSettings(admin);
-  if (!settings.feature.enabled) {
+  const settingsRead = await readOnTheClockSettings(admin);
+  if (!settingsRead.ok) {
+    return { ok: false, error: ON_THE_CLOCK_LOAD_FAILED, retry: true };
+  }
+  if (!settingsRead.settings.feature.enabled) {
     return { ok: false, error: "On The Clock is not available yet." };
   }
 

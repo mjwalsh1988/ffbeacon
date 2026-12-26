@@ -23,12 +23,12 @@ vi.mock("@/lib/supabase/server", () => {
   return { createAdminClient: () => ({ rpc: rpcMock, from: () => builder }) };
 });
 vi.mock("@/lib/on-the-clock/settings", () => ({
-  loadOnTheClockSettings: async () => ({
+  readOnTheClockSettings: async () => ({ ok: true, settings: {
     feature: { enabled: true },
     sync: { cooldownSeconds: 30, lockSeconds: 15, autoRefreshEnabled: true, autoRefreshSeconds: 60 },
     limits: { maxActiveLeagues: 10 },
     marginal: { maxCandidates: 10 },
-  }),
+  } }),
 }));
 vi.mock("@/lib/on-the-clock/sleeper-sync", () => ({ performDraftSync: performDraftSyncMock }));
 vi.mock("@/lib/on-the-clock/draft-snapshot", () => ({

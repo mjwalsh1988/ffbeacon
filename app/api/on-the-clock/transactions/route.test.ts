@@ -21,7 +21,7 @@ vi.mock("@/lib/account-tracking/reader-access", () => ({
 vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: m.signedIn }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: m.createAdmin }));
 vi.mock("@/lib/sleeper", () => ({ getAllSleeperTransactions: m.getTransactions }));
-vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: m.loadSettings }));
+vi.mock("@/lib/on-the-clock/settings", () => ({ readOnTheClockSettings: async (client: unknown) => ({ ok: true, settings: await m.loadSettings(client) }) }));
 vi.mock("@/lib/on-the-clock/cache", () => ({
   claimIpBudget: m.claimIp,
   claimLookup: m.claimLookup,

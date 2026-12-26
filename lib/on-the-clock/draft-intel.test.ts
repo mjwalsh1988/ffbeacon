@@ -325,14 +325,15 @@ describe("computeDraftGrades", () => {
       rollups: [rollup({ rosterId: 1 }), rollup({ rosterId: 2, rank: 2 })],
       pulseTeams: [],
       pickSurpluses: [],
-      tradeMarginByRoster: new Map(),
+      // One team has something measured, so the room is graded at all.
+      tradeMarginByRoster: new Map([[2, { total: 10, trades: 1 }]]),
       startingSlotCount: 0,
       isDynasty: false,
       settings: DEFAULT_ON_THE_CLOCK_SETTINGS.grades,
       inProgress: false,
     });
-    const grade = grades[0];
-    // Nothing had data, so nothing carries weight and the omissions are named.
+    const grade = grades.find((g) => g.rosterId === 1)!;
+    // Nothing had data for this team, so nothing carries weight and the omissions are named.
     expect(grade.components).toHaveLength(0);
     expect(grade.omitted.map((o) => o.key)).toContain("lineup");
     expect(grade.omitted.find((o) => o.key === "future")?.why).toContain("redraft");

@@ -45,6 +45,7 @@ import type { PickBucketValue, RankedPlayer } from "./board-types";
 import { MARKET_SOURCE_SLUG } from "@/lib/sync-sleeper-market";
 import { ROOKIE_ADP_SOURCE, ROOKIE_ADP_KEY } from "@/lib/sync-rookie-adp";
 import { pickFallbackFormat, type FormatLike } from "@/lib/format-fallback";
+import { SnapshotReadError } from "./snapshot-read-error";
 
 type Client = SupabaseClient<Database>;
 
@@ -274,11 +275,12 @@ export async function resolveHistoricalBoard(
 ): Promise<HistoricalBoard | null> {
   const { formatSlug, targetIso, draftStartAtMs, rookieSeason } = params;
 
-  const { data: format } = await admin
+  const { data: format, error: formatError } = await admin
     .from("format_configs")
     .select("id, slug, display_name")
     .eq("slug", formatSlug)
     .maybeSingle();
+  if (formatError) throw new SnapshotReadError("format", formatError.message);
   if (!format) return null;
 
   // 1. closest at-or-before the target; 2. closest after; 3. current.
@@ -367,7 +369,9 @@ export async function resolveHistoricalBoard(
     .order("captured_at", { ascending: false })
     .limit(PAGE);
   if (targetIso) picksQuery = picksQuery.lte("captured_at", targetIso);
-  let { data: pickRows } = await picksQuery;
+  const { data: firstRows, error: pickError } = await picksQuery;
+  if (pickError) throw new SnapshotReadError("pick value", pickError.message);
+  let pickRows = firstRows;
   if ((!pickRows || pickRows.length === 0) && targetIso) {
     const retry = await admin
       .from("draft_pick_values")
@@ -376,6 +380,7 @@ export async function resolveHistoricalBoard(
       .eq("source", FFBEACON_SOURCE_SLUG)
       .order("captured_at", { ascending: false })
       .limit(PAGE);
+    if (retry.error) throw new SnapshotReadError("pick value", retry.error.message);
     pickRows = retry.data;
   }
 
@@ -418,24 +423,26 @@ export async function pickValueFormatWithData(
   admin: Client,
   formatSlug: string,
 ): Promise<string | null> {
-  const { data: formats } = await admin
+  const { data: formats, error: formatsError } = await admin
     .from("format_configs")
     .select(
       "id, slug, display_name, league_type, scoring_type, is_superflex, display_order",
     )
     .eq("is_active", true);
+  if (formatsError) throw new SnapshotReadError("format list", formatsError.message);
   if (!formats || formats.length === 0) return null;
 
   // Existence probe per format: LIMIT 1 is an index-friendly point lookup on
   // (format_config_id, source), far cheaper than counting every value row.
   const withData = await Promise.all(
     formats.map(async (f) => {
-      const { data } = await admin
+      const { data, error } = await admin
         .from("player_value_history")
         .select("player_id")
         .eq("format_config_id", f.id)
         .eq("source", FFBEACON_SOURCE_SLUG)
         .limit(1);
+      if (error) throw new SnapshotReadError("value probe", error.message);
       return data && data.length > 0 ? f.slug : null;
     }),
   );
@@ -490,6 +497,7 @@ async function pickSnapshotDate(
       .order("snapshot_date", { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (before.error) throw new SnapshotReadError("ADP date", before.error.message);
     if (before.data?.snapshot_date)
       return { date: before.data.snapshot_date, after: false };
     const afterRow = await admin
@@ -500,6 +508,7 @@ async function pickSnapshotDate(
       .order("snapshot_date", { ascending: true })
       .limit(1)
       .maybeSingle();
+    if (afterRow.error) throw new SnapshotReadError("ADP date", afterRow.error.message);
     if (afterRow.data?.snapshot_date)
       return { date: afterRow.data.snapshot_date, after: true };
     return { date: null, after: false };
@@ -511,6 +520,7 @@ async function pickSnapshotDate(
     .order("snapshot_date", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (latest.error) throw new SnapshotReadError("ADP date", latest.error.message);
   return { date: latest.data?.snapshot_date ?? null, after: false };
 }
 

@@ -19,7 +19,7 @@ vi.mock("@/lib/account-tracking/reader-access", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: createAdminClientMock }));
 vi.mock("@/lib/league-reader", () => ({ leagueReaderSignedIn: signedInMock }));
-vi.mock("@/lib/on-the-clock/settings", () => ({ loadOnTheClockSettings: loadSettingsMock }));
+vi.mock("@/lib/on-the-clock/settings", () => ({ readOnTheClockSettings: async (client: unknown) => ({ ok: true, settings: await loadSettingsMock(client) }) }));
 vi.mock("@/lib/on-the-clock/cache", () => ({ readDraftCache: readDraftCacheMock }));
 vi.mock("@/lib/on-the-clock/sleeper-sync", () => ({ performDraftSync: performDraftSyncMock }));
 

@@ -9,7 +9,23 @@ vi.mock("@/lib/sleeper", async (importOriginal) => ({
 }));
 
 import { currentNflSeason } from "@/lib/sleeper";
-import { resolveFromWeek } from "./pulse-service";
+import { NflWeekUnknownError } from "./nfl-week-unknown-error";
+import { getDraftPulseWithVintage, resolveFromWeek } from "./pulse-service";
+
+vi.mock("./cache", () => ({
+  readDraftCache: async () => ({ draft: { season: String(currentNflSeason()), playoffWeekStart: 15 } }),
+}));
+
+describe("an unknown NFL week", () => {
+  it("is not reported as a draft that was never synced", async () => {
+    getNflState.mockResolvedValueOnce(null);
+    const admin = {} as Parameters<typeof getDraftPulseWithVintage>[0];
+    await expect(
+      getDraftPulseWithVintage(admin, "123456", { includePreDraftRoster: false }),
+    ).rejects.toBeInstanceOf(NflWeekUnknownError);
+    getNflState.mockReset();
+  });
+});
 
 describe("the memoized NFL state", () => {
   it("does not cache a failed request, and does cache an answer", async () => {
