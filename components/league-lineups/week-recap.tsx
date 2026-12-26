@@ -127,7 +127,9 @@ export function WeekRecapPanel({
         <p className="border-t border-line-soft py-4 text-sm leading-relaxed text-ink-muted">
           {recap.scored === null
             ? "This week has not settled, so there is no final score yet."
-            : `You scored ${fmtPoints(recap.scored)}. Sleeper published no opponent for this week, so there is no result to report.`}
+            : opponent !== null && opponent.actual === null
+              ? `You scored ${fmtPoints(recap.scored)}. The points for ${opponent.teamName} are not available, so there is no result to report.`
+              : `You scored ${fmtPoints(recap.scored)}. Sleeper published no opponent for this week, so there is no result to report.`}
         </p>
       )}
 

@@ -39,6 +39,7 @@ import { classifyTeamStatus, type TeamStatusVariant } from "@/lib/league-team-st
 import {
   buildLineup,
   buildLineupPlayer,
+  projectableSlotIndex,
   type BuildLineupInput,
   type BuiltLineup,
   type PositionalWarEntry,
@@ -158,6 +159,8 @@ export type LineupViewResult =
   | { ok: false; reason: "no-league" | "no-roster"; teams: LineupTeamOption[] };
 
 function finiteOrNull(value: unknown): number | null {
+  // Number(null) is 0, and a blank figure is not a zero.
+  if (value === null || value === undefined) return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
@@ -923,11 +926,9 @@ async function buildWaivers(args: {
     actualByPlayer: new Map(),
   };
 
-  // The baseline, straight from the fill the optimizer already ran.
-  const projectableIndex: number[] = [];
-  slots.forEach((slot, i) => {
-    if (slot.projectable) projectableIndex.push(i);
-  });
+  // The baseline, straight from the fill the optimizer already ran. A fill seat
+  // is named by the slot behind it: locked slots are not in the fill.
+  const fillSlotIndex = built.fillSlotIndex ?? projectableSlotIndex(slots);
 
   const projectableTokens = built.fillTokens;
   const baseCandidates = built.fillCandidates;
@@ -965,7 +966,7 @@ async function buildWaivers(args: {
     const pointsAdded = Math.max(0, withHim.total - baseTotal);
     const seatIndex = withHim.slots.findIndex((s) => s.playerId === row.playerId);
     const slotLabel =
-      seatIndex >= 0 ? (slots[projectableIndex[seatIndex]]?.label ?? null) : null;
+      seatIndex >= 0 ? (slots[fillSlotIndex[seatIndex]]?.label ?? null) : null;
 
     candidates.push({
       player,

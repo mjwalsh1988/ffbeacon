@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   trendsOk: true,
   rates: [] as Array<{ season: number; written: number; error: string | null }>,
+  ratesError: null as string | null,
   boards: { week: 3, saved: 24, deferred: 0, incomplete: 0, failed: 0 },
   save: vi.fn(),
   prune: vi.fn(),
@@ -42,7 +43,10 @@ vi.mock("@/lib/on-the-clock/settings", () => ({
 vi.mock("@/lib/source", () => ({ getActiveFormats: async () => [] }));
 vi.mock("@/lib/indexnow", () => ({ submitIndexNow: async () => {} }));
 vi.mock("@/lib/waiver-wire/roster-rates", () => ({
-  refreshRosterRates: async () => state.rates,
+  refreshRosterRates: async () => {
+    if (state.ratesError) throw new Error(state.ratesError);
+    return state.rates;
+  },
 }));
 vi.mock("@/lib/waiver-wire/save-boards", () => ({
   START_BUDGET_MS: 120_000,
@@ -59,6 +63,7 @@ async function run() {
 describe("recalculate-derived and the saved waiver board", () => {
   beforeEach(() => {
     state.trendsOk = true;
+    state.ratesError = null;
     state.rates = [{ season: 2026, written: 100, error: null }];
     state.save.mockReset();
     state.save.mockResolvedValue(state.boards);
@@ -73,7 +78,7 @@ describe("recalculate-derived and the saved waiver board", () => {
   });
 
   it.each([
-    ["a rate rebuild returned an error", () => (state.rates = [{ season: 2026, written: 0, error: "x" }])],
+    ["the rate rebuild threw", () => (state.ratesError = "x")],
     ["no season was rebuilt", () => (state.rates = [])],
     ["trends failed", () => (state.trendsOk = false)],
   ])("skips them and fails the run when %s", async (_, arrange) => {
@@ -82,6 +87,15 @@ describe("recalculate-derived and the saved waiver board", () => {
     expect(state.save).not.toHaveBeenCalled();
     expect(body.waiverBoards.skipped).toBe("inputs-failed");
     expect(body.failedSteps.join(" ")).toContain("waiverBoards");
+    expect(status).toBe(500);
+  });
+
+  it("records a failed rate rebuild as a failed step", async () => {
+    state.ratesError = "rpc down";
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { status, body } = await run();
+    log.mockRestore();
+    expect(body.failedSteps.join(" ")).toContain("rosterRates");
     expect(status).toBe(500);
   });
 

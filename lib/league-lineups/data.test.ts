@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => ({
   loadLeagueFreeAgents: vi.fn(),
   claim: vi.fn(),
   loadPlayerValues: vi.fn(),
+  loadPlayers: vi.fn(),
+  loadProjections: vi.fn(),
+  environment: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -15,15 +18,18 @@ vi.mock("@/lib/power-pulse/load", () => ({
   loadRosters: mocks.loadRosters,
   loadAccuracy: async () => new Map(),
   loadDefenseSplits: async () => new Map(),
-  loadPlayers: async () => new Map(),
-  loadProjections: async () => [],
+  loadPlayers: mocks.loadPlayers,
+  loadProjections: mocks.loadProjections,
   projectablePlayerIds: () => [],
   NAMING_POSITIONS: [],
 }));
 vi.mock("@/lib/power-pulse/settings", () => ({
-  loadPowerPulseSettings: async () => ({ beaconProjections: {} }),
+  loadPowerPulseSettings: async () => ({ ...(await import("@/lib/power-pulse/default-settings")).DEFAULT_POWER_PULSE_SETTINGS }),
 }));
-vi.mock("@/lib/power-pulse/default-settings", () => ({ idpEnabledFrom: () => false }));
+vi.mock("@/lib/power-pulse/default-settings", async (original) => ({
+  ...(await original<typeof import("@/lib/power-pulse/default-settings")>()),
+  idpEnabledFrom: () => false,
+}));
 vi.mock("@/lib/projections/source", () => ({
   resolveProjectionSourceForWindow: async () => "sleeper",
 }));
@@ -32,7 +38,8 @@ vi.mock("@/lib/projections/read", () => ({
 }));
 vi.mock("@/lib/sleeper", () => ({ getNflHomeAwayMap: async () => new Map() }));
 vi.mock("@/lib/nfl-game-environment", () => ({
-  loadGameEnvironment: async () => ({ average: null, byTeam: new Map() }),
+  loadGameEnvironment: mocks.environment,
+  environmentTier: () => null,
 }));
 vi.mock("@/lib/league-positional-war-data", () => ({
   loadPositionalWarView: async () => null,
@@ -45,6 +52,12 @@ vi.mock("@/lib/league-schedule/data", () => ({
 }));
 
 import { loadLineupView } from "./data";
+
+beforeEach(() => {
+  mocks.loadPlayers.mockResolvedValue(new Map());
+  mocks.loadProjections.mockResolvedValue([]);
+  mocks.environment.mockResolvedValue({ average: null, byTeam: new Map() });
+});
 
 const rows = [1, 2, 3].map((id) => ({
   sleeper_roster_id: id,
@@ -173,5 +186,66 @@ describe("loadLineupView in a chopped league", () => {
     await load(1, 4);
     const sides = mocks.loadSetLineupStates.mock.calls[0][5] as typeof rows;
     expect(sides.map((r) => r.sleeper_roster_id)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("loadLineupView waiver advice in a live week", () => {
+  const player = (id: string, position: string, team: string) => [
+    id,
+    { playerId: `p-${id}`, sleeperId: id, name: id, position, team, injuryStatus: null, depthOrder: null },
+  ] as const;
+  const projected = (id: string, points: number) => ({
+    playerId: `p-${id}`,
+    week: 5,
+    opponent: "SF",
+    statLine: null,
+    ppr: points,
+    halfPpr: points,
+    std: points,
+  });
+
+  it("names the open spot, not the spot a locked starter holds", async () => {
+    vi.clearAllMocks();
+    const all = new Map([player("qb1", "QB", "BUF"), player("wr1", "WR", "KC"), player("fa", "WR", "KC")]);
+    mocks.loadPlayers.mockImplementation(async (_: unknown, ids: string[]) =>
+      new Map([...all].filter(([id]) => ids.includes(id))),
+    );
+    const projections = [projected("qb1", 20), projected("wr1", 5), projected("fa", 15)];
+    mocks.loadProjections.mockImplementation(async () => projections);
+    // BUF has kicked off, KC has not.
+    mocks.environment.mockResolvedValue({
+      average: null,
+      byTeam: new Map([
+        ["BUF", { kickoffAt: new Date(Date.now() - 3_600_000).toISOString() }],
+        ["KC", { kickoffAt: new Date(Date.now() + 3_600_000).toISOString() }],
+      ]),
+    });
+    mocks.loadLeague.mockResolvedValue({
+      chopped: false,
+      scoringSettings: { rec: 1 },
+      rosterPositions: ["QB", "WR", "BN"],
+    });
+    mocks.loadRosters.mockResolvedValue([
+      { ...roster(1, null), playerSleeperIds: ["qb1", "wr1"], starterSleeperIds: ["qb1", "wr1"] },
+    ]);
+    mocks.loadSetLineupStates.mockResolvedValue(new Map());
+    mocks.loadLeagueFreeAgents.mockResolvedValue({
+      players: [{ player_id: "p-fa", sleeper_id: "fa", overall_rank: 5 }],
+    });
+    mocks.claim.mockResolvedValue(true);
+    const live = {
+      sleeper_roster_id: 1,
+      matchup_id: null,
+      points: 18,
+      is_final: false,
+      starter_ids: ["qb1", "wr1"],
+      starter_points: [18, 0],
+      player_points: { qb1: 18 },
+      metadata: {},
+    };
+    rows.splice(0, rows.length, live as never);
+
+    const result = await load(1, 5);
+    expect(result.ok && result.view.waivers.map((w) => w.slotLabel)).toEqual(["WR"]);
   });
 });

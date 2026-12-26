@@ -373,6 +373,11 @@ export type BuiltLineup = {
    */
   fillCandidates: LineupCandidate[];
   fillTokens: string[];
+  /**
+   * The index into `slots` behind each entry of `fillTokens`. Present only when
+   * a locked starter holds a slot: with none, it is every projectable slot.
+   */
+  fillSlotIndex?: number[];
   fillTotal: number | null;
   /**
    * The Sleeper ids the optimal fill actually seated.
@@ -778,6 +783,7 @@ export function buildLineup(input: BuildLineupInput): BuiltLineup {
     bySleeperId,
     fillCandidates: candidates,
     fillTokens: projectableTokens,
+    ...(lockedSlotCount > 0 ? { fillSlotIndex: fillIndex } : {}),
     fillTotal: baseFillTotal,
     optimalSleeperIds,
     actualTotal: input.isFinal ? (input.officialActualTotal ?? setTotal) : null,

@@ -28,6 +28,17 @@ describe("buildSeasonSeries", () => {
     expect(series.points[0].bestPossible).toBe(142);
   });
 
+  it("leaves a week with no stored total blank, never zero", () => {
+    const series = buildSeasonSeries({
+      ledgerWeeks: [ledgerWeek({ week: 1, officialPoints: null as unknown as number })],
+      projectedByWeek: new Map(),
+      viewedWeek: 1,
+    });
+    expect(series.points[0]?.scored ?? null).toBeNull();
+    expect(series.points[0]?.bestPossible ?? null).toBeNull();
+    expect(series.settledCount).toBe(0);
+  });
+
   it("takes efficiency from the gradable pair, not from the official one", () => {
     // An IDP league scores 40 points in slots the optimizer cannot touch. Using
     // official over (official plus pointsLeft) would read 140/150 = 93%; the

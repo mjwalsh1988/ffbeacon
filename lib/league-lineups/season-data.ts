@@ -90,6 +90,8 @@ export type LineupSeasonView = {
 };
 
 function numberOrNull(value: unknown): number | null {
+  // Number(null) is 0. The ledger leaves a rank null until enough weeks settle.
+  if (value === null || value === undefined) return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }

@@ -63,20 +63,27 @@ export async function seasonsToRefresh(admin: ServiceClient): Promise<number[]> 
     .select("season")
     .order("season", { ascending: false })
     .limit(1);
-  if (error || !data || data.length === 0) return [];
+  if (error) throw new Error(`roster rates: season read failed: ${error.message}`);
+  if (!data || data.length === 0) return [];
 
   const newest = Number(data[0].season);
-  if (!Number.isInteger(newest)) return [];
+  if (!Number.isInteger(newest)) throw new Error("roster rates: newest season is not a number");
 
-  const { count } = await admin
+  const { count, error: countError } = await admin
     .from("leagues")
     .select("id", { count: "exact", head: true })
     .eq("season", newest);
+  if (countError || count === null) {
+    throw new Error(`roster rates: league count failed: ${countError?.message ?? "no count"}`);
+  }
 
-  return (count ?? 0) >= MIN_LEAGUES_FOR_SEASON ? [newest] : [newest, newest - 1];
+  return count >= MIN_LEAGUES_FOR_SEASON ? [newest] : [newest, newest - 1];
 }
 
-/** Rebuild every season worth rebuilding. Never throws. */
+/**
+ * Rebuild every season worth rebuilding. Throws when a read or a rebuild fails,
+ * after trying every season, so the cron records the night as failed.
+ */
 export async function refreshRosterRates(
   admin: ServiceClient,
 ): Promise<RosterRateRefreshResult[]> {
@@ -84,6 +91,10 @@ export async function refreshRosterRates(
   const out: RosterRateRefreshResult[] = [];
   for (const season of seasons) {
     out.push(await refreshRosterRatesForSeason(admin, season));
+  }
+  const failed = out.filter((r) => r.error !== null);
+  if (failed.length > 0) {
+    throw new Error(`roster rates: ${failed.map((r) => `${r.season}: ${r.error}`).join("; ")}`);
   }
   return out;
 }

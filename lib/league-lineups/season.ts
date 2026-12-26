@@ -253,6 +253,8 @@ function round2(value: number): number {
 }
 
 function numberOrNull(value: unknown): number | null {
+  // Number(null) is 0, and a week with no stored figure is not a zero.
+  if (value === null || value === undefined) return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }

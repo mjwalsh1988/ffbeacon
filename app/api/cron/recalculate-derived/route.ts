@@ -150,9 +150,10 @@ export async function GET(req: Request) {
       // trends and roster rates it is built from. Skipped when any of them
       // failed: the first save of a week is kept for good.
       let waiverBoards: unknown = null;
-      // An empty list is a failed season read, not rates that were rebuilt.
+      // A failed rebuild threw above. An empty list means no league is stored,
+      // so no rate was built either.
       const ratesBuilt =
-        Array.isArray(rosterRates) && rosterRates.length > 0 && rosterRates.every((r) => !r.error);
+        Array.isArray(rosterRates) && rosterRates.length > 0;
       if (rankings.ok && trends.ok && ratesBuilt) {
         try {
           // A slow night leaves the boards less time, with room for the
