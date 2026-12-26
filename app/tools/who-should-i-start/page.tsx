@@ -26,6 +26,7 @@ import {
 } from "@/lib/beacon-breakdown";
 import type { MetricSide } from "@/lib/breakdown/metrics";
 import { loadLeagueMode, type LeagueModeResult } from "@/lib/breakdown/league-mode";
+import { affectsEdge, BREAKDOWN_READ_LABEL, type BreakdownRead } from "@/lib/breakdown/types";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { findPlayerTrades } from "@/lib/player-trades";
@@ -793,6 +794,18 @@ async function loadLeagueAvatar(sleeperLeagueId: string): Promise<string | null>
   }
 }
 
+/** What a card's recent form chart is handed when its weeks could not be read. */
+const FORM_NOT_LOADED = { season: null, weeks: [], failed: true };
+
+/** A part of the comparison that did not load, said where it would have been. */
+function LoadFailure({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="text-sm leading-relaxed text-ink-muted">
+      {children}
+    </p>
+  );
+}
+
 /**
  * The measured half: the board, the market map, and (when the group loaded)
  * the background tabs. loadStartSitBoard and loadBreakdown run in parallel
@@ -832,6 +845,9 @@ async function BoardSection({
 }) {
   const supabase = await createClient();
 
+  // The comparison is the tabs under the board. When it cannot be read the
+  // board still stands, so its failure is caught here and said below.
+  let comparisonFailed = false;
   const [board, groupLookup] = await Promise.all([
     loadStartSitBoard({
       supabase,
@@ -851,6 +867,10 @@ async function BoardSection({
           sourceParam: leagueValues?.sourceSlug ?? firstParamValue(params.source),
           pulseSettings,
           leagueScoring,
+        }).catch((err: unknown) => {
+          console.error("[who-should-i-start] comparison load failed", err);
+          comparisonFailed = true;
+          return { ok: false as const, missing: [] as string[] };
         })
       : Promise.resolve({ ok: false as const, missing: [] as string[] }),
   ]);
@@ -872,7 +892,8 @@ async function BoardSection({
   let tabsContent: ReactNode = null;
 
   if (groupLookup.ok) {
-    const { group, extras, context } = groupLookup.result;
+    const { group, extras, context, failedReads = [] } = groupLookup.result;
+    const failed = new Set(failedReads);
 
     // The per-week actual against projected list the Reliability tab draws,
     // handed to each card's recent form chart. Same load, no extra read.
@@ -884,6 +905,7 @@ async function BoardSection({
     recentForm = Object.fromEntries(
       group.sides.map((player) => {
         const reliability = extras.get(player.id)?.reliability ?? null;
+        if (failed.has("reliability")) return [player.id, FORM_NOT_LOADED];
         if (!reliability) return [player.id, null];
         const inCurrentSeason =
           reliability.season != null &&
@@ -899,7 +921,8 @@ async function BoardSection({
       }),
     );
 
-    if (context.sourceDisplay) {
+    // The card would read a missing value or rank as one we do not hold.
+    if (context.sourceDisplay && !failed.has("values") && !failed.has("ranks")) {
       market = Object.fromEntries(
         group.sides.map((player) => [
           player.id,
@@ -976,7 +999,14 @@ async function BoardSection({
         id: "head-to-head",
         label: "Head to head",
         icon: <Swords className="h-4 w-4" />,
-        content: <LensSwitch panels={panels} />,
+        content: affectsEdge(failedReads) ? (
+          <LoadFailure>
+            The head to head is not worked out because some figures did not load. Reload the page
+            to try again.
+          </LoadFailure>
+        ) : (
+          <LensSwitch panels={panels} />
+        ),
       },
     ];
 
@@ -1000,7 +1030,9 @@ async function BoardSection({
         id: "projections",
         label: "Projections",
         icon: <CalendarRange className="h-4 w-4" />,
-        content: (
+        content: failed.has("projections") ? (
+          <LoadFailure>Projections could not be loaded. Reload the page to try again.</LoadFailure>
+        ) : (
           <ProjectionsTab
             sides={group.sides}
             extras={extras}
@@ -1012,7 +1044,11 @@ async function BoardSection({
         id: "reliability",
         label: "Reliability",
         icon: <Activity className="h-4 w-4" />,
-        content: <ReliabilityTab sides={group.sides} extras={extras} />,
+        content: failed.has("reliability") ? (
+          <LoadFailure>Reliability could not be loaded. Reload the page to try again.</LoadFailure>
+        ) : (
+          <ReliabilityTab sides={group.sides} extras={extras} />
+        ),
       },
       {
         id: "market",
@@ -1025,6 +1061,7 @@ async function BoardSection({
               market: extras.get(player.id)?.market ?? null,
               trades: tradesById.get(player.id) ?? [],
             }))}
+            failedReads={failedReads}
             sourceDisplay={context.sourceDisplay}
             formatDisplay={context.formatDisplay}
           />
@@ -1082,9 +1119,29 @@ async function BoardSection({
           </p>
         )}
 
+        {failedReads.length > 0 && (
+          <LoadFailure>
+            {`Some figures could not be loaded: ${(Object.keys(BREAKDOWN_READ_LABEL) as BreakdownRead[])
+              .filter((read) => failed.has(read))
+              .map((read) => BREAKDOWN_READ_LABEL[read])
+              .join(", ")}. A blank here does not mean we have no data. Reload the page to try again.`}
+          </LoadFailure>
+        )}
+
         <BreakdownTabs tabs={tabs} />
 
         <PackageHandoff />
+      </div>
+    );
+  }
+
+  if (comparisonFailed) {
+    recentForm = Object.fromEntries(board.candidates.map((c) => [c.playerId, FORM_NOT_LOADED]));
+    tabsContent = (
+      <div className="mt-6">
+        <LoadFailure>
+          The player comparison could not be loaded. Reload the page to try again.
+        </LoadFailure>
       </div>
     );
   }

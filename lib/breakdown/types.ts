@@ -310,3 +310,37 @@ export type Takeaway = {
   winner: EdgeWinner;
   detail: string;
 };
+
+/**
+ * A comparison read that failed, as opposed to one that found nothing. The page
+ * names these so a blank figure is not taken for "we hold no data".
+ */
+export type BreakdownRead =
+  | "values"
+  | "trends"
+  | "ranks"
+  | "finishes"
+  | "projections"
+  | "reliability"
+  | "adp"
+  | "value-history";
+
+/** The words for each, in the order the page lists them. */
+export const BREAKDOWN_READ_LABEL: Record<BreakdownRead, string> = {
+  values: "values",
+  trends: "value trends",
+  ranks: "rankings",
+  finishes: "season finishes",
+  projections: "projections",
+  reliability: "reliability",
+  adp: "draft position",
+  "value-history": "value history",
+};
+
+/**
+ * Whether a leader can still be named. The composite is built from every read
+ * here except draft position and value history, which no metric weighs.
+ */
+export function affectsEdge(reads: readonly BreakdownRead[]): boolean {
+  return reads.some((read) => read !== "adp" && read !== "value-history");
+}

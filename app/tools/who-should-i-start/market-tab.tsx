@@ -34,6 +34,7 @@ import { LeagueOpenLink } from "@/components/league-open-link";
 import { ArrowLeftRight, LineChart } from "lucide-react";
 import type { BreakdownMarket, BreakdownPlayer } from "@/lib/beacon-breakdown";
 import type { PlayerTrade } from "@/lib/player-trades";
+import type { BreakdownRead } from "@/lib/breakdown/types";
 import { leaguePath } from "@/lib/league-links";
 import { formatEasternDate, formatEasternShortDate } from "@/lib/datetime";
 import {
@@ -86,10 +87,13 @@ export function MarketTab({
   sides,
   sourceDisplay,
   formatDisplay,
+  failedReads = [],
 }: {
   sides: MarketSide[];
   sourceDisplay: string | null;
   formatDisplay: string;
+  /** Reads that failed, so a blank is not passed off as a lack of data. */
+  failedReads?: BreakdownRead[];
 }) {
   return (
     <div className="space-y-6">
@@ -105,11 +109,21 @@ export function MarketTab({
 
       <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
         {sides.map((side, i) => (
-          <MarketCard key={side.player.slug} side={side} style={styleForIndex(i)} />
+          <MarketCard
+            key={side.player.slug}
+            side={side}
+            style={styleForIndex(i)}
+            failedReads={failedReads}
+          />
         ))}
       </div>
 
-      <ValueOverlayChart sides={sides} sourceDisplay={sourceDisplay} formatDisplay={formatDisplay} />
+      <ValueOverlayChart
+        sides={sides}
+        sourceDisplay={sourceDisplay}
+        formatDisplay={formatDisplay}
+        failed={failedReads.includes("value-history")}
+      />
 
       <TradeEvidence sides={sides} />
     </div>
@@ -126,8 +140,19 @@ function roundsRead(roundsLate: number | null, name: string): string | null {
     : `${name} is going roughly ${rounds} round${rounded >= 1.5 ? "s" : ""} earlier than our ranking suggests. You are paying up.`;
 }
 
-function MarketCard({ side, style }: { side: MarketSide; style: SeriesStyle }) {
+const NOT_LOADED = "Could not be loaded";
+
+function MarketCard({
+  side,
+  style,
+  failedReads,
+}: {
+  side: MarketSide;
+  style: SeriesStyle;
+  failedReads: BreakdownRead[];
+}) {
   const { player, market } = side;
+  const blank = (read: BreakdownRead) => (failedReads.includes(read) ? NOT_LOADED : "-");
   const read = roundsRead(market?.adpRoundsLate ?? null, player.name);
 
   return (
@@ -154,12 +179,12 @@ function MarketCard({ side, style }: { side: MarketSide; style: SeriesStyle }) {
       <dl className="mt-3 grid grid-cols-2 gap-2">
         <Stat
           label="Draft ADP"
-          value={market?.adp != null ? market.adp.toFixed(1) : "-"}
+          value={market?.adp != null ? market.adp.toFixed(1) : blank("adp")}
           hint={market?.adpBasis ?? undefined}
         />
         <Stat
           label="Our rank"
-          value={player.overallRank != null ? `#${player.overallRank}` : "-"}
+          value={player.overallRank != null ? `#${player.overallRank}` : blank("ranks")}
           hint={
             player.rankChange30d != null && player.rankChange30d !== 0
               ? `${player.rankChange30d > 0 ? "up" : "down"} ${Math.abs(player.rankChange30d)} in 30d`
@@ -171,7 +196,7 @@ function MarketCard({ side, style }: { side: MarketSide; style: SeriesStyle }) {
           value={
             market?.low30d != null && market?.high30d != null
               ? `${market.low30d.toLocaleString()} to ${market.high30d.toLocaleString()}`
-              : "-"
+              : blank("trends")
           }
           small
         />
@@ -180,7 +205,7 @@ function MarketCard({ side, style }: { side: MarketSide; style: SeriesStyle }) {
           value={
             market?.change90dPct != null
               ? `${market.change90dPct > 0 ? "+" : ""}${market.change90dPct.toFixed(1)}%`
-              : "-"
+              : blank("trends")
           }
           tone={
             market?.change90dPct == null
@@ -274,12 +299,18 @@ function ValueOverlayChart({
   sides,
   sourceDisplay,
   formatDisplay,
+  failed,
 }: {
   sides: MarketSide[];
   sourceDisplay: string | null;
   formatDisplay: string;
+  failed: boolean;
 }) {
   const seriesBySide = sides.map((s) => s.market?.series ?? []);
+
+  if (failed) {
+    return <ChartEmpty>Value history could not be loaded. Reload the page to try again.</ChartEmpty>;
+  }
 
   if (seriesBySide.every((series) => series.length < 2)) {
     return (

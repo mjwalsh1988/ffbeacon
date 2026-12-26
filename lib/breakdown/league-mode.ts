@@ -161,11 +161,21 @@ export async function loadLeagueMode(
   }
 
   const admin = createAdminClient();
-  const { data: league } = await admin
+  const { data: league, error: leagueError } = await admin
     .from("leagues")
     .select("id, season")
     .eq("sleeper_league_id", request.sleeperLeagueId)
     .maybeSingle();
+
+  // A failed read is not a league that never synced.
+  if (leagueError) {
+    console.error("[breakdown] league read failed", leagueError);
+    return {
+      report: null,
+      notice:
+        "We could not load that league just now. The general comparison is below. Reload the page to try again.",
+    };
+  }
 
   if (!league) {
     return {

@@ -19,7 +19,8 @@ import {
   projPointsLabel,
   roundsToZero,
 } from "@/lib/trade-finder/points-label";
-import { buildTradeOutcome } from "@/lib/trade-impact/outcome";
+import { buildTradeOutcome, type TradeOutcome } from "@/lib/trade-impact/outcome";
+import { simulationGapSentence } from "@/lib/trade-impact/reasons";
 import type { PositionalWarContext } from "@/lib/trade-impact/asset-notes";
 import type { LeagueEmphasis } from "@/lib/league-emphasis";
 import type {
@@ -127,6 +128,13 @@ const SEASON_REASONS = new Set<TradeReasonKind>([
   "direction-clash",
   "defender-caveat",
 ]);
+
+/** Why there are no odds, by the cause the evaluation recorded. */
+function oddsGapReason(gaps: ImpactGaps): string {
+  return gaps.simulationCause
+    ? simulationGapSentence(gaps.simulationCause)
+    : GAP_COPY.simulation;
+}
 
 /** The call on value alone, whatever season figures arrived with the impact. */
 function offseasonOutcome(impact: TradeImpact) {
@@ -303,7 +311,7 @@ export function TradeVerdict({
         helper={`${impact.formatDisplay} values from ${impact.sourceDisplay}.`}
         headingLevel={3}
       >
-        <ValueBody impact={impact} seasonOver={seasonOver} />
+        <ValueBody impact={impact} outcome={outcome} seasonOver={seasonOver} />
       </Panel>
 
       <p className="text-xs leading-relaxed text-ink-subtle">
@@ -388,12 +396,13 @@ function PerformanceBody({
             before={t.survivalBefore ?? null}
             after={t.survivalAfter ?? null}
             accent="accent"
+            missingReason="We could not work out survival odds for this week."
           />
         ) : noSim ? (
           <>
-            <GapTile label="Wins" reason={GAP_COPY.simulation} />
-            <GapTile label="Playoff odds" reason={GAP_COPY.simulation} />
-            <GapTile label="Title odds" reason={GAP_COPY.simulation} />
+            <GapTile label="Wins" reason={oddsGapReason(impact.gaps)} />
+            <GapTile label="Playoff odds" reason={oddsGapReason(impact.gaps)} />
+            <GapTile label="Title odds" reason={oddsGapReason(impact.gaps)} />
           </>
         ) : (
           <>
@@ -515,14 +524,17 @@ function OddsTile({
   before,
   after,
   accent,
+  missingReason = GAP_COPY.simulation,
 }: {
   label: string;
   before: number | null;
   after: number | null;
   accent: "accent" | "violet" | "ink";
+  /** Why a side has no figure. */
+  missingReason?: string;
 }) {
   if (before === null || after === null) {
-    return <GapTile label={label} reason={GAP_COPY.simulation} />;
+    return <GapTile label={label} reason={missingReason} />;
   }
   const color =
     accent === "violet"
@@ -578,13 +590,24 @@ function GapTile({ label, reason }: { label: string; reason: string }) {
 /* Value                                                               */
 /* ------------------------------------------------------------------ */
 
-function ValueBody({ impact, seasonOver }: { impact: TradeImpact; seasonOver: boolean }) {
+function ValueBody({
+  impact,
+  outcome,
+  seasonOver,
+}: {
+  impact: TradeImpact;
+  outcome: TradeOutcome;
+  seasonOver: boolean;
+}) {
   const t = impact.mine;
   const valueIn = sumValue(t.incoming);
   const valueOut = sumValue(t.outgoing);
-  const larger = Math.max(valueIn, valueOut);
-  const gapPct =
-    larger > 0 ? Math.round((Math.abs(valueIn - valueOut) / larger) * 100) : 0;
+  // The gap and its direction are the call's own, so the top of the page and
+  // this tile cannot disagree. Its totals may carry the package size
+  // adjustment, which the raw totals beside it do not.
+  const adjusted =
+    Math.round(outcome.valueIn) !== Math.round(valueIn) ||
+    Math.round(outcome.valueOut) !== Math.round(valueOut);
 
   return (
     <div>
@@ -614,11 +637,11 @@ function ValueBody({ impact, seasonOver }: { impact: TradeImpact; seasonOver: bo
         />
         <PlainTile
           label="Gap"
-          value={`${gapPct}%`}
+          value={`${Math.round(outcome.valueMarginPct)}%`}
           sub={
-            valueIn === valueOut
-              ? "Dead level"
-              : valueIn > valueOut
+            outcome.valueFavors === "even"
+              ? "About level"
+              : outcome.valueFavors === "you"
                 ? "Your way"
                 : "Their way"
           }
@@ -639,6 +662,14 @@ function ValueBody({ impact, seasonOver }: { impact: TradeImpact; seasonOver: bo
           />
         )}
       </dl>
+
+      {adjusted && (
+        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+          The gap includes an adjustment for package size, so it does not come straight from
+          Value in and Value out. The value totals at the top of the page include the same
+          adjustment.
+        </p>
+      )}
 
       <p className="mt-3 text-sm leading-relaxed text-ink-muted">
         Your roster goes from {fmtValue(t.valueBefore)} to{" "}
@@ -907,7 +938,7 @@ function TheirSide({
         )}
         {/* A chopped league has no playoffs, so there are no odds to show. */}
         {seasonOver || gaps.simulationCause === "chopped" ? null : gaps.simulation ? (
-          <GapTile label="Their playoff odds" reason={GAP_COPY.simulation} />
+          <GapTile label="Their playoff odds" reason={oddsGapReason(gaps)} />
         ) : (
           <div className="border-t border-line-soft py-3">
             <dt className="ss-label text-ink-subtle">

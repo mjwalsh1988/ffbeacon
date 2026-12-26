@@ -34,6 +34,8 @@ import type { ReliabilityWeek } from "@/lib/breakdown/types";
 export type RecentForm = {
   season: number | null;
   weeks: ReliabilityWeek[];
+  /** The weeks could not be read, which is not the same as having none. */
+  failed?: boolean;
 };
 
 /** How many of the most recent graded weeks the chart draws. */
@@ -109,6 +111,15 @@ function ScoredCell({ week }: { week: ReliabilityWeek }) {
 
 export function RecentFormChart({ form }: { form: RecentForm | null | undefined }) {
   const weeks = selectRecentFormWeeks(form?.weeks ?? []);
+
+  if (form?.failed) {
+    return (
+      <div className="border-t border-line-soft pt-3">
+        <p className="ss-label font-semibold text-ink-subtle">Recent form</p>
+        <p className="mt-1 text-sm leading-snug text-ink-muted">Recent form could not be loaded.</p>
+      </div>
+    );
+  }
 
   if (weeks.length === 0) {
     return (

@@ -52,6 +52,7 @@ vi.mock("@/lib/projections/source", () => ({
 type FakeAdminOptions = {
   rpcResult: boolean | null;
   league: { id: string } | null;
+  leagueError?: { message: string };
 };
 
 function makeFakeAdmin(opts: FakeAdminOptions) {
@@ -60,7 +61,8 @@ function makeFakeAdmin(opts: FakeAdminOptions) {
     from: vi.fn(() => ({
       select: () => ({
         eq: () => ({
-          maybeSingle: () => Promise.resolve({ data: opts.league, error: null }),
+          maybeSingle: () =>
+            Promise.resolve({ data: opts.league, error: opts.leagueError ?? null }),
         }),
       }),
     })),
@@ -207,6 +209,22 @@ describe("loadLeagueMode: league lookup and the rate limit, in order", () => {
     expect(result.notice).toMatch(/heavy work/);
     expect(activeAdmin.rpc).toHaveBeenCalledTimes(1);
     expect(calculateLeagueImpact).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadLeagueMode: a league that could not be read", () => {
+  it("says the load failed, not that the league never synced, and claims no slot", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    activeAdmin = makeFakeAdmin({ rpcResult: true, league: null, leagueError: { message: "down" } });
+    const result = await loadLeagueMode({
+      sleeperLeagueId: "123456",
+      rosterId: 1,
+      sleeperIds: ["1", "2"],
+    });
+    expect(result.report).toBeNull();
+    expect(result.notice).toContain("We could not load that league just now.");
+    expect(result.notice).not.toContain("did not finish syncing");
+    expect(activeAdmin.rpc).not.toHaveBeenCalled();
   });
 });
 

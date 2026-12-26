@@ -48,7 +48,7 @@ const COPY: Record<
   "rate-limited": {
     eyebrow: "Slow down a moment",
     title: "That is a lot of evaluations in one minute",
-    body: "You have run a lot of evaluations in the last minute. This one will run again shortly.",
+    body: "You have run a lot of evaluations in the last minute. Wait a minute, then press Try again.",
     Icon: Clock,
     live: true,
   },

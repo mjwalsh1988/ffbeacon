@@ -791,16 +791,25 @@ export function TradeFinder(props: TradeFinderProps) {
           setStatus(res.error);
           return;
         }
+        const remainingKeys = savedKeys.filter((k) => k !== shownSuggestion.key);
         setSavedKeys((keys) => keys.filter((k) => k !== shownSuggestion.key));
-        const nextSaved = (saved ?? []).filter(
-          (s) => s.suggestionKey !== shownSuggestion.key,
+        // A list that has not been fetched yet is not an empty one. It stays
+        // null, so opening the Saved tab still loads it, and the key list says
+        // how many are left.
+        // Filtered from what is held now: the list may have arrived while the
+        // removal was on its way.
+        setSaved((list) =>
+          list === null ? null : list.filter((s) => s.suggestionKey !== shownSuggestion.key),
         );
-        setSaved(nextSaved);
-        setSavedIndex((i) => Math.max(0, Math.min(i, nextSaved.length - 1)));
+        const left =
+          saved === null
+            ? remainingKeys.length
+            : saved.filter((s) => s.suggestionKey !== shownSuggestion.key).length;
+        setSavedIndex((i) => Math.max(0, Math.min(i, left - 1)));
         // The Remove button goes with the last card.
-        focusNext.current = tab === "saved" && nextSaved.length === 0;
+        focusNext.current = tab === "saved" && left === 0;
         setStatus(
-          nextSaved.length > 0
+          left > 0
             ? "Removed from your saved trades."
             : "Removed. You have no saved trades left.",
         );
@@ -839,6 +848,7 @@ export function TradeFinder(props: TradeFinderProps) {
     leagueIdOf,
     leagueNameOf,
     saved,
+    savedKeys,
     savePending,
     savedSet,
     shownGrade,

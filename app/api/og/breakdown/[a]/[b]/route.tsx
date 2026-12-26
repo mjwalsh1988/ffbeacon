@@ -7,6 +7,7 @@ import {
   EMPTY_EXTRAS,
 } from "@/lib/beacon-breakdown";
 import { loadBreakdownExtras } from "@/lib/breakdown/load-extras";
+import { affectsEdge, type BreakdownRead } from "@/lib/breakdown/types";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { isLensId, DEFAULT_LENS } from "@/lib/breakdown/types";
@@ -126,6 +127,7 @@ export async function GET(
       return notFoundImage("Players not found");
     }
 
+    const failed = new Set<BreakdownRead>(lookup.failedReads);
     const core = lookup.result;
     const context = core.context;
     const pulseSettings = await loadPowerPulseSettings(createAdminClient());
@@ -147,7 +149,11 @@ export async function GET(
         tePremiumPerReception: 0,
       },
       pulseSettings,
+      (read) => void failed.add(read),
     );
+
+    // A card that names a leader from half the figures would be shared as fact.
+    if (affectsEdge([...failed])) return loadFailureImage();
 
     result = assembleBreakdown({
       a: core.a,
@@ -162,7 +168,7 @@ export async function GET(
     });
   } catch (err) {
     console.error("[og/breakdown] load failed", err);
-    return notFoundImage("Comparison unavailable");
+    return loadFailureImage();
   }
 
   const { a, b, edge } = result;
@@ -474,7 +480,21 @@ function PlayerBlock({
   );
 }
 
-function notFoundImage(reason: string): Response {
+/**
+ * A read failed, which the next request may not. Nothing may keep this answer,
+ * or it would stand in for the real card after the database is back.
+ */
+function loadFailureImage(): Response {
+  return notFoundImage("Comparison unavailable", { status: 503, cache: "no-store" });
+}
+
+function notFoundImage(
+  reason: string,
+  { status, cache }: { status: number; cache: string } = {
+    status: 404,
+    cache: "public, max-age=60, s-maxage=300",
+  },
+): Response {
   return new ImageResponse(
     (
       <div
@@ -494,7 +514,7 @@ function notFoundImage(reason: string): Response {
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 16 }}>{reason}</p>
       </div>
     ),
-    { ...SIZE, fonts: OG_FONTS, status: 404, headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } },
+    { ...SIZE, fonts: OG_FONTS, status, headers: { "Cache-Control": cache } },
   );
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { TradeImpact, TeamImpact } from "@/lib/trade-impact/types";
 import { TradeVerdict } from "./trade-verdict";
+import { simulationGapSentence } from "@/lib/trade-impact/reasons";
 
 vi.mock("@/app/actions/trade-finder", () => ({}));
 vi.mock("@/app/actions/trade-impact", () => ({}));
@@ -92,7 +93,7 @@ const impact: TradeImpact = {
 const render = (gaps: TradeImpact["gaps"]) =>
   renderToStaticMarkup(
     <TradeVerdict
-      impact={{ ...impact, gaps }}
+      impact={{ ...impact, gaps, caveats: [] }}
       myTeamLabel="Team A"
       theirTeamLabel="Team B"
       sleeperLeagueId="1"
@@ -110,7 +111,61 @@ describe("missing season odds", () => {
   it("does not claim the season is out of games when the odds are not built", () => {
     const html = render({ lineup: false, simulation: true, picks: false, simulationCause: "not-built" });
     expect(html).toContain("Their playoff odds");
-    expect(html).toContain("We could not simulate the season.");
-    expect(html).not.toContain("No regular season games left");
+    expect(html).toContain("Projections for every team in this league are not built yet");
+    expect(html).not.toContain("no remaining games");
+  });
+
+  it.each([
+    ["out-of-date", "are out of date"],
+    ["engine-switch", "rebuilt on a new projection source"],
+    ["season-over", "no remaining games"],
+  ] as const)("gives the %s reason on the odds tiles", (simulationCause, words) => {
+    const html = render({ lineup: false, simulation: true, picks: false, simulationCause });
+    expect(html).toContain(words);
+  });
+
+  it("never tells a chopped league that its games ran out", () => {
+    const html = render({ lineup: false, simulation: true, picks: false, simulationCause: "chopped" });
+    expect(html).toContain("We could not work out survival odds for this week.");
+    expect(html).not.toContain("no remaining games");
+    expect(simulationGapSentence("chopped")).toContain("A chopped league has no playoffs");
+  });
+});
+
+describe("the value gap", () => {
+  const sides = (value?: TradeImpact["value"]) =>
+    renderToStaticMarkup(
+      <TradeVerdict
+        impact={{
+          ...impact,
+          value,
+          mine: {
+            ...team,
+            incoming: [{ ...player("p1", "Alpha One", 6000), isInactive: false }],
+            outgoing: [{ ...player("p2", "Bravo Two", 4000), isInactive: false }],
+          },
+        }}
+        myTeamLabel="Team A"
+        theirTeamLabel="Team B"
+        sleeperLeagueId="1"
+        seasonOver
+      />,
+    );
+  const gapTile = (html: string) => /Gap<\/dt>.*?<\/dd>/.exec(html)![0];
+
+  it("is the same share of both sides the call uses", () => {
+    const html = sides();
+    expect(gapTile(html)).toContain("20%");
+    expect(gapTile(html)).toContain("Your way");
+    expect(html).not.toContain("33%");
+    expect(html).not.toContain("adjustment for package size");
+  });
+
+  it("follows the adjusted totals, and says they are adjusted", () => {
+    const html = sides({ valueIn: 4500, valueOut: 5500, adjustment: 1500 } as never);
+    expect(gapTile(html)).toContain("10%");
+    expect(gapTile(html)).toContain("Their way");
+    expect(html).toContain("The gap includes an adjustment for package size");
+    expect(html).toContain("The value totals at the top of the page include the same");
   });
 });

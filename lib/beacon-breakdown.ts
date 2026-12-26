@@ -61,6 +61,7 @@ import { buildTakeaways, buildVerdict, resolveLensEdges } from "@/lib/breakdown/
 import { DEFAULT_LENS, LENSES, type LensId } from "@/lib/breakdown/types";
 import type { LeagueImpact, MetricSide } from "@/lib/breakdown/metrics";
 import type {
+  BreakdownRead,
   BeaconEdge,
   BreakdownExtras,
   BreakdownGroup,
@@ -134,7 +135,7 @@ export type BreakdownResult = {
 
 /** A player option returned when a slug is unknown. */
 export type BreakdownLookup =
-  | { ok: true; result: BreakdownResult }
+  | { ok: true; result: BreakdownResult; failedReads?: BreakdownRead[] }
   | {
       ok: false;
       missing: string[];
@@ -200,6 +201,7 @@ async function loadValues(
   playerIds: string[],
   formatConfigId: string | null,
   source: string | null,
+  onReadFailed: (read: BreakdownRead) => void,
 ): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (!formatConfigId || !source || playerIds.length === 0) return out;
@@ -207,7 +209,7 @@ async function loadValues(
   // Newest first, so the first row seen per player is the current one. Bounded
   // by a generous cap rather than paged: two players cannot have enough same-day
   // history to matter, and the order guarantees the newest lands first.
-  const { data } = await db
+  const { data, error } = await db
     .from("player_value_history")
     .select("player_id, value, captured_at")
     .eq("format_config_id", formatConfigId)
@@ -215,6 +217,10 @@ async function loadValues(
     .in("player_id", playerIds)
     .order("captured_at", { ascending: false })
     .limit(200);
+  if (error) {
+    console.error("[breakdown] value read failed", error);
+    onReadFailed("values");
+  }
 
   for (const row of data ?? []) {
     if (!row.player_id || out.has(row.player_id)) continue;
@@ -241,11 +247,12 @@ async function loadTrendsPair(
   playerIds: string[],
   formatConfigId: string | null,
   source: string | null,
+  onReadFailed: (read: BreakdownRead) => void,
 ): Promise<Map<string, TrendRecord>> {
   const out = new Map<string, TrendRecord>();
   if (!formatConfigId || !source || playerIds.length === 0) return out;
 
-  const { data } = await db
+  const { data, error } = await db
     .from("player_value_trends")
     .select(
       "player_id, current_value, change_7d, change_30d, change_30d_pct, change_90d_pct, trend_30d, high_30d, low_30d, volatility_30d, rank_change_30d",
@@ -253,6 +260,10 @@ async function loadTrendsPair(
     .eq("format_config_id", formatConfigId)
     .eq("source", source)
     .in("player_id", playerIds);
+  if (error) {
+    console.error("[breakdown] trend read failed", error);
+    onReadFailed("trends");
+  }
 
   for (const row of data ?? []) {
     out.set(row.player_id, {
@@ -274,14 +285,19 @@ async function loadTrendsPair(
 async function loadFinishesPair(
   db: SupabaseClient<Database>,
   playerIds: string[],
+  onReadFailed: (read: BreakdownRead) => void,
 ): Promise<Map<string, PositionalFinish[]>> {
   const out = new Map<string, PositionalFinish[]>();
   if (playerIds.length === 0) return out;
 
-  const { data } = await db
+  const { data, error } = await db
     .from("player_positional_finishes")
     .select("player_id, season, scoring, finish, total_points, players_ranked")
     .in("player_id", playerIds);
+  if (error) {
+    console.error("[breakdown] finish read failed", error);
+    onReadFailed("finishes");
+  }
 
   for (const row of data ?? []) {
     const list = out.get(row.player_id) ?? [];
@@ -328,6 +344,7 @@ type BreakdownCoreLookup =
        * before this field existed, since the OG route depends on it.
        */
       tePremiumPerReception: number;
+      failedReads: BreakdownRead[];
     }
   | { ok: false; missing: string[]; refusedSlugs?: string[] };
 
@@ -336,6 +353,9 @@ type BreakdownCoreLookup =
  * fields (value, rank, trend, recent finish, team color, age, injury) in one
  * wave. Slugs that match no active player come back in `missing` so the
  * caller can render a friendly "player not found" state.
+ *
+ * A failed players read throws, because "not found" would be a false answer.
+ * A failed figure read is named in `failedReads` and the rest still loads.
  *
  * Extras (projections, reliability, market) are NOT loaded here. For the pair
  * loader they belong to tabs behind their own Suspense boundaries, so the
@@ -355,7 +375,7 @@ async function loadBreakdownCore(
   // instead of firing a second, slug-keyed round trip once the resolver has
   // answered. That collapses a whole serialized query wave off the critical
   // path, the same way the player profile does it.
-  const [formatResolution, sourceResolution, { data: playerRows }, registry, activeFormats] =
+  const [formatResolution, sourceResolution, playersRes, registry, activeFormats] =
     await Promise.all([
       resolveFormatSlug(db, params.formatParam),
       resolveSourceSlug(db, params.sourceParam),
@@ -364,8 +384,12 @@ async function loadBreakdownCore(
       getActiveFormats(db),
     ]);
 
+  if (playersRes.error) {
+    throw new Error(`breakdown players read failed: ${playersRes.error.message}`);
+  }
+
   const bySlug = new Map<string, PlayerRow>();
-  for (const row of (playerRows ?? []) as unknown as PlayerRow[]) {
+  for (const row of (playersRes.data ?? []) as unknown as PlayerRow[]) {
     bySlug.set(row.slug, row);
   }
   const missing = slugs.filter((s) => !bySlug.has(s));
@@ -411,6 +435,15 @@ async function loadBreakdownCore(
   const playerIds = rows.map((r) => r.id);
   const teamAbbrs = [...new Set(rows.map((r) => r.team).filter((t): t is string => Boolean(t)))];
 
+  const failed = new Set<BreakdownRead>();
+  const onReadFailed = (read: BreakdownRead) => void failed.add(read);
+  // Neither list is ever empty on a working site, so an empty one is a failed
+  // read. Without it no value or rank is looked up, and the scoring falls back
+  // to a default the reader did not ask for.
+  if (registry.length === 0 || activeFormats.length === 0) {
+    for (const read of ["values", "trends", "ranks", "value-history"] as const) onReadFailed(read);
+  }
+
   // One wave for everything every side needs, run in parallel regardless of
   // how many sides there are: N players cost one round trip per read, not N.
   const [teamRowsRes, rankRowsRes, values, trends, finishes] = await Promise.all([
@@ -427,10 +460,14 @@ async function loadBreakdownCore(
           .in("player_id", playerIds)
           .order("generated_at", { ascending: false })
       : Promise.resolve({ data: [] as never[] }),
-    loadValues(db, playerIds, formatConfigId, valueSource),
-    loadTrendsPair(db, playerIds, formatConfigId, valueSource),
-    loadFinishesPair(db, playerIds),
+    loadValues(db, playerIds, formatConfigId, valueSource, onReadFailed),
+    loadTrendsPair(db, playerIds, formatConfigId, valueSource, onReadFailed),
+    loadFinishesPair(db, playerIds, onReadFailed),
   ]);
+  if ("error" in rankRowsRes && rankRowsRes.error) {
+    console.error("[breakdown] ranking read failed", rankRowsRes.error);
+    onReadFailed("ranks");
+  }
 
   const teamColors = new Map<string, string>();
   for (const t of teamRowsRes.data ?? []) {
@@ -513,6 +550,7 @@ async function loadBreakdownCore(
       fallbackBanner,
     },
     tePremiumPerReception: formatConfig?.te_premium_bonus ?? 0,
+    failedReads: [...failed],
   };
 }
 
@@ -546,7 +584,7 @@ export async function loadBreakdownPair(
     context: core.context,
   });
 
-  return { ok: true, result };
+  return { ok: true, result, failedReads: core.failedReads };
 }
 
 export type LoadBreakdownGroupParams = {
@@ -569,6 +607,8 @@ export type BreakdownGroupResult = {
   /** Projections, reliability, and market, keyed by player id. */
   extras: Map<string, BreakdownExtras>;
   context: BreakdownContext;
+  /** Reads that failed, core and extras together. Empty when all answered. */
+  failedReads?: BreakdownRead[];
 };
 
 export type BreakdownGroupLookup =
@@ -618,6 +658,8 @@ export async function loadBreakdown(
     overallRank: s.overallRank,
   }));
 
+  const failed = new Set<BreakdownRead>(core.failedReads);
+
   const rawExtras = await loadBreakdownExtras(
     supabase,
     extrasSubjects,
@@ -631,6 +673,7 @@ export async function loadBreakdown(
       leagueScoring: params.leagueScoring,
     },
     params.pulseSettings ?? DEFAULT_POWER_PULSE_SETTINGS,
+    (read) => void failed.add(read),
   );
 
   const extras = new Map<string, BreakdownExtras>(
@@ -653,6 +696,7 @@ export async function loadBreakdown(
       group: { sides, edges },
       extras,
       context,
+      failedReads: [...failed],
     },
   };
 }

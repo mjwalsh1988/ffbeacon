@@ -763,6 +763,9 @@ export function buildTradeCaveats(
 
 /** The caveat for a season simulation that did not run, by cause. */
 export function simulationGapSentence(cause: ImpactGaps["simulationCause"]): string {
+  if (cause === "chopped") {
+    return "A chopped league has no playoffs, so there are no playoff odds to show.";
+  }
   if (cause === "engine-switch") {
     return "The projections for the rest of this league are being rebuilt on a new projection source, so the odds figures are unavailable for now.";
   }

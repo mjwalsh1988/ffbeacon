@@ -400,3 +400,46 @@ describe("every league, older rosters", () => {
     expect(container.textContent).not.toContain(notice);
   });
 });
+
+describe("removing a bookmark before the saved list was ever loaded", () => {
+  const kept = (keys: string[]) => ({ ...(initial(["A", "B"]) as object), savedKeys: keys }) as never;
+  const savedRow = (key: string) => ({
+    suggestionKey: key,
+    sleeperLeagueId: "123",
+    leagueName: "L",
+    suggestion: deal(key),
+    grade: null,
+    savedAt: "2026-12-01T00:00:00Z",
+  });
+
+  it("counts what is left and still loads the Saved tab", async () => {
+    actions.removeSavedSuggestion.mockResolvedValue({ ok: true });
+    actions.listSavedSuggestions.mockResolvedValue({ ok: true, saved: [savedRow("Z")] });
+    await render({ initial: kept(["A", "Z"]) });
+    await press("Remove this trade from your saved trades");
+    expect(said()).toBe("Removed from your saved trades.");
+    await press("Saved");
+    expect(actions.listSavedSuggestions).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain("Deal Z");
+  });
+
+  it("drops the trade from a list that arrived while the removal was on its way", async () => {
+    let finish: (r: object) => void = () => {};
+    actions.removeSavedSuggestion.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    actions.listSavedSuggestions.mockResolvedValue({ ok: true, saved: [savedRow("A"), savedRow("Z")] });
+    await render({ initial: kept(["A", "Z"]) });
+    await press("Remove this trade from your saved trades");
+    await press("Saved");
+    expect(container.textContent).toContain("Deal A");
+    await act(async () => finish({ ok: true }));
+    expect(container.textContent).not.toContain("Deal A");
+    expect(container.textContent).toContain("Deal Z");
+  });
+
+  it("says none are left only when that was the last bookmark", async () => {
+    actions.removeSavedSuggestion.mockResolvedValue({ ok: true });
+    await render({ initial: kept(["A"]) });
+    await press("Remove this trade from your saved trades");
+    expect(said()).toBe("Removed. You have no saved trades left.");
+  });
+});

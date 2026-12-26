@@ -17,6 +17,7 @@ import type {
   PositionalWarContext,
 } from "@/lib/trade-impact/asset-notes";
 import type { TradeOutcome, OutcomeCall } from "@/lib/trade-impact/outcome";
+import { simulationGapSentence } from "@/lib/trade-impact/reasons";
 import type { ImpactGaps, ResolvedAsset, TeamImpact } from "@/lib/trade-impact/types";
 
 /**
@@ -440,13 +441,7 @@ function SeasonStrip({ outcome, gaps }: { outcome: TradeOutcome; gaps: ImpactGap
       {((gaps.simulation && gaps.simulationCause !== "chopped") || gaps.lineup) && (
         <p className="mt-3 text-sm leading-relaxed text-ink-subtle">
           {gaps.simulation && gaps.simulationCause !== "chopped"
-            ? gaps.simulationCause === "engine-switch"
-              ? "Projections for this league are being rebuilt on a new projection source, so the odds cannot be measured yet."
-              : gaps.simulationCause === "not-built"
-                ? "Projections for every team in this league are not built yet, so the odds cannot be measured yet."
-                : gaps.simulationCause === "out-of-date"
-                  ? "The projections for this league are out of date, so the odds cannot be measured yet."
-                  : "No regular season games left, so the odds cannot be measured."
+            ? simulationGapSentence(gaps.simulationCause)
             : "No weekly projections in this league, so the lineup cannot be measured."}
         </p>
       )}

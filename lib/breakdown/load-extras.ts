@@ -61,6 +61,7 @@ import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import { resolveSeasonClock, type SeasonClock } from "@/lib/start-sit/clock";
 import type {
+  BreakdownRead,
   BreakdownExtras,
   BreakdownMarket,
   BreakdownProjection,
@@ -158,6 +159,7 @@ async function loadProjectionRows(
   season: number,
   fromWeek: number,
   source: string,
+  onReadFailed: (read: BreakdownRead) => void,
 ): Promise<Map<string, Map<number, ProjectionRow>>> {
   const out = new Map<string, Map<number, ProjectionRow>>();
   if (playerIds.length === 0) return out;
@@ -184,6 +186,7 @@ async function loadProjectionRows(
     );
   } catch (err) {
     console.error("[breakdown] projection read failed", err);
+    onReadFailed("projections");
     return out;
   }
   for (const row of rows) {
@@ -219,11 +222,12 @@ async function loadAccuracyRows(
   playerIds: string[],
   scoring: ScoringBase,
   source: string,
+  onReadFailed: (read: BreakdownRead) => void,
 ): Promise<Map<string, AccuracyRecord>> {
   const out = new Map<string, AccuracyRecord>();
   if (playerIds.length === 0) return out;
 
-  const { data } = await db
+  const { data, error } = await db
     .from("player_projection_accuracy")
     .select(
       "player_id, shrunk_multiplier, beat_rate, availability_rate, ratio_stdev, mean_diff, weeks_played, weeks_projected",
@@ -236,6 +240,10 @@ async function loadAccuracyRows(
     .eq("source", source)
     .is("season", null)
     .in("player_id", playerIds);
+  if (error) {
+    console.error("[breakdown] reliability read failed", error);
+    onReadFailed("reliability");
+  }
 
   for (const row of data ?? []) {
     out.set(row.player_id, {
@@ -329,6 +337,7 @@ async function loadReliabilityWeeks(
   tePremium: number,
   source: string,
   playedThrough: number,
+  onReadFailed: (read: BreakdownRead) => void,
 ): Promise<Map<string, ReliabilityWeek[]>> {
   const out = new Map<string, ReliabilityWeek[]>();
   if (playerIds.length === 0) return out;
@@ -358,6 +367,14 @@ async function loadReliabilityWeeks(
       .eq("season_type", "regular")
       .in("player_id", playerIds),
   ]);
+
+  // Either half alone would draw weeks that look ungraded or never projected.
+  const failure = projRes.error ?? statRes.error;
+  if (failure) {
+    console.error("[breakdown] reliability weeks read failed", failure);
+    onReadFailed("reliability");
+    return out;
+  }
 
   type WeekBucket = ReliabilityWeekBucket;
   const byPlayer = new Map<string, Map<number, WeekBucket>>();
@@ -453,14 +470,19 @@ async function loadAdp(
   scoringKey: ScoringKey,
   isDynasty: boolean,
   isSuperflex: boolean,
+  onReadFailed: (read: BreakdownRead) => void,
 ): Promise<Map<string, { adp: number; basis: string }>> {
   const out = new Map<string, { adp: number; basis: string }>();
   if (playerIds.length === 0) return out;
 
-  const { data } = await db
+  const { data, error } = await db
     .from("player_market_latest")
     .select("player_id, adp")
     .in("player_id", playerIds);
+  if (error) {
+    console.error("[breakdown] draft position read failed", error);
+    onReadFailed("adp");
+  }
 
   const preferred = adpKeyPreference(scoringKey, isDynasty, isSuperflex);
 
@@ -485,6 +507,7 @@ async function loadValueSeriesPair(
   formatConfigId: string | null,
   source: string | null,
   days: number,
+  onReadFailed: (read: BreakdownRead) => void,
 ): Promise<Map<string, { t: string; value: number }[]>> {
   const out = new Map<string, { t: string; value: number }[]>();
   if (!formatConfigId || !source || playerIds.length === 0) return out;
@@ -508,6 +531,7 @@ async function loadValueSeriesPair(
     );
   } catch (err) {
     console.error("[breakdown] value series read failed", err);
+    onReadFailed("value-history");
     return out;
   }
   for (const row of rows) {
@@ -553,6 +577,8 @@ export async function loadBreakdownExtras(
   subjects: ExtrasSubject[],
   context: ExtrasContext,
   pulseSettings: PowerPulseSettings = DEFAULT_POWER_PULSE_SETTINGS,
+  /** Told which read failed, so the caller can say so. Never throws for one. */
+  onReadFailed: (read: BreakdownRead) => void = () => {},
 ): Promise<Map<string, BreakdownExtras>> {
   const db = supabase as SupabaseClient<Database>;
   const playerIds = subjects.map((s) => s.id);
@@ -562,6 +588,10 @@ export async function loadBreakdownExtras(
       : scoringBaseFor(context.scoringKey);
 
   const clock = await resolveSeasonClock(db);
+  // The clock does not report its own read errors. A season it could not name
+  // skips these reads, which is not the same as their finding nothing.
+  if (clock.season == null) onReadFailed("projections");
+  if (clock.gradedSeason == null) onReadFailed("reliability");
 
   // WHICH ENGINE THIS PAGE IS READING, resolved once and handed to all three
   // projection reads below so they cannot end up on different ones. It has to
@@ -586,15 +616,35 @@ export async function loadBreakdownExtras(
 
   const [projections, accuracy, shownAvailability, defense, adp, series, reliabilityWeeks] = await Promise.all([
     clock.season != null
-      ? loadProjectionRows(db, playerIds, clock.season, clock.currentWeek, projectionSource)
+      ? loadProjectionRows(db, playerIds, clock.season, clock.currentWeek, projectionSource, onReadFailed)
       : Promise.resolve(new Map<string, Map<number, ProjectionRow>>()),
-    loadAccuracyRows(db, playerIds, scoringBase, projectionSource),
+    loadAccuracyRows(db, playerIds, scoringBase, projectionSource, onReadFailed),
     loadShownAvailability(db, playerIds, scoringBase, projectionSource),
     defenseSeasons.length > 0
-      ? loadDefenseSplits(db as never, scoringBase, defenseSeasons)
+      ? loadDefenseSplits(db as never, scoringBase, defenseSeasons).catch((err: unknown) => {
+          // Every projection is adjusted by these, so without them there is
+          // none to show. The rest of the comparison still stands.
+          console.error("[breakdown] matchup read failed", err);
+          onReadFailed("projections");
+          return new Map<string, DefenseRow>();
+        })
       : Promise.resolve(new Map<string, DefenseRow>()),
-    loadAdp(db, playerIds, context.scoringKey, context.isDynasty, context.isSuperflex),
-    loadValueSeriesPair(db, playerIds, context.formatConfigId, context.valueSource, 90),
+    loadAdp(
+      db,
+      playerIds,
+      context.scoringKey,
+      context.isDynasty,
+      context.isSuperflex,
+      onReadFailed,
+    ),
+    loadValueSeriesPair(
+      db,
+      playerIds,
+      context.formatConfigId,
+      context.valueSource,
+      90,
+      onReadFailed,
+    ),
     clock.gradedSeason != null
       ? loadReliabilityWeeks(
           db,
@@ -604,6 +654,7 @@ export async function loadBreakdownExtras(
           context.tePremiumPerReception,
           projectionSource,
           reliabilityPlayedThrough(clock),
+          onReadFailed,
         )
       : Promise.resolve(new Map<string, ReliabilityWeek[]>()),
   ]);

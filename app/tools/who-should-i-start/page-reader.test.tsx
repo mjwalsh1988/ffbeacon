@@ -2,7 +2,11 @@
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ gate: {} as unknown, fails: false }));
+const m = vi.hoisted(() => ({
+  gate: {} as unknown,
+  fails: false,
+  compare: "ok" as "ok" | "throws" | "partial",
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/player-search", async (original) => ({
@@ -77,7 +81,18 @@ vi.mock("@/lib/start-sit/load", async (original) => ({
 vi.mock("@/lib/start-sit/engine", () => ({ computeStartSit: () => ({}) }));
 vi.mock("@/lib/beacon-breakdown", async (original) => ({
   ...(await original<object>()),
-  loadBreakdown: async () => ({ ok: true, result: { group: { sides: [], edges: {} }, extras: new Map(), context: {} } }),
+  loadBreakdown: async () => {
+    if (m.compare === "throws") throw new Error("down");
+    return {
+      ok: true,
+      result: {
+        group: { sides: [], edges: {} },
+        extras: new Map(),
+        context: {},
+        failedReads: m.compare === "partial" ? ["values", "projections"] : [],
+      },
+    };
+  },
 }));
 vi.mock("./load-stats", () => ({ loadBreakdownStats: async () => [] }));
 vi.mock("@/lib/breakdown/league-mode", async (original) => ({
@@ -132,6 +147,7 @@ const saved = (sleeperUserId: string | null) => ({
 
 beforeEach(() => {
   m.fails = false;
+  m.compare = "ok";
 });
 
 describe("Who Should I Start, a typed name that could not be looked up", () => {
@@ -181,5 +197,51 @@ describe("Who Should I Start, the reader's saved account", () => {
     expect((await board()).gate).toEqual({ kind: "member-unsaved" });
     m.fails = true;
     expect(await board()).toMatchObject({ gate: { kind: "member-unsaved", readFailed: true }, ownTeam: false });
+  });
+});
+
+describe("Who Should I Start, a comparison that did not load", () => {
+  /** Every string under the board, function components unrendered. */
+  const tree = async () => {
+    m.gate = { kind: "guest" };
+    const page = await Page({ searchParams: Promise.resolve({ p: "a,b", league: "123", roster: "1" }) });
+    const section = find(page, (t) => typeof t === "function" && t.name === "BoardSection");
+    return (section!.type as unknown as (p: unknown) => Promise<ReactNode>)(section!.props);
+  };
+  const failures = async () => {
+    const out: string[] = [];
+    const walk = (node: ReactNode) => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== "object" || !("props" in node)) return;
+      const el = node as El;
+      if (typeof el.type === "function" && el.type.name === "LoadFailure") {
+        out.push([el.props.children].flat().join(""));
+      }
+      if (el.type === BreakdownTabs) (el.props.tabs as BreakdownTab[]).forEach((t) => walk(t.content));
+      walk(el.props.children as ReactNode);
+    };
+    walk(await tree());
+    return out;
+  };
+
+  it("keeps the board and says the comparison could not be loaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.compare = "throws";
+    expect(await failures()).toEqual([
+      "The player comparison could not be loaded. Reload the page to try again.",
+    ]);
+  });
+
+  it("names what failed, and picks no head to head leader from the rest", async () => {
+    m.compare = "partial";
+    const said = (await failures()).join(" | ");
+    expect(said).toContain("The head to head is not worked out");
+    expect(said).toContain("Some figures could not be loaded: values, projections.");
+    expect(said).toContain("Projections could not be loaded.");
+    expect(said).not.toContain("Reliability could not be loaded.");
+  });
+
+  it("says nothing of the kind when everything loads", async () => {
+    expect(await failures()).toEqual([]);
   });
 });

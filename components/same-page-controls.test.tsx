@@ -107,6 +107,14 @@ describe("Try again on a trade evaluation", () => {
     expect(view.one(button, "retry").props["aria-disabled"]).toBe(true);
     expect(textOf(view.root)).toContain("Loading the evaluation again");
   });
+
+  it("tells a rate limited reader to press it, and promises no rerun", () => {
+    const view = renderInteractive(
+      <EvaluationState kind="rate-limited" retryHref="/leagues/1/trade-ideas?in=a#trade-evaluation" />,
+    );
+    expect(textOf(view.root)).toContain("Wait a minute, then press Try again.");
+    expect(textOf(view.root)).not.toContain("run again shortly");
+  });
 });
 
 describe("FragmentFocus", () => {
