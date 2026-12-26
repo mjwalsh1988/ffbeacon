@@ -46,6 +46,7 @@ import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor, scoringKeysArg } from "@/lib/power-pulse/idp-reads";
 import { pulseEligibility } from "@/lib/power-pulse/lineup";
 import { protectedDefenderIds } from "@/lib/league-lineups/defender-protection";
+import { playoffWeekCount } from "@/lib/power-pulse/simulate";
 import { simulateWithReplacements } from "@/lib/power-pulse/what-if";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
@@ -54,6 +55,7 @@ import {
   lineupSigma,
   startingSlots,
   type LineupCandidate,
+  type SlotEligibilityMap,
 } from "@/lib/power-pulse/lineup";
 import type { PulsePosition } from "@/lib/power-pulse/types";
 import {
@@ -403,8 +405,11 @@ export async function calculateLeagueFaab(
   // price every roster as though it were already in the bracket.
   const playoffWeeks: number[] = [];
   if (!chopped && settings.playoffValue.enabled) {
-    const rounds = playoffRoundCount(league.playoffTeams, league.playoffRoundType);
-    for (let i = 0; i < rounds; i += 1) {
+    const weekCount = playoffWeekCount(
+      Math.max(2, Math.floor(league.playoffTeams || 4)),
+      league.playoffRoundType,
+    );
+    for (let i = 0; i < weekCount; i += 1) {
       const week = league.playoffWeekStart + i;
       if (week > lastRegularWeek && week <= 18) playoffWeeks.push(week);
     }
@@ -654,7 +659,7 @@ export async function calculateLeagueFaab(
       for (const [week, value] of swap.weeklyBefore) weekMap.set(week, value);
     } else {
       for (const week of weeks) {
-        const lineup = buildLineupTotals(slots, byWeek.get(week) ?? []);
+        const lineup = buildLineupTotals(slots, byWeek.get(week) ?? [], idpReads.slotMap);
         weekMap.set(week, lineup);
       }
     }
@@ -1303,7 +1308,7 @@ export async function calculateLeagueFaab(
   }): Array<{ name: string; status: string; position: string }> => {
     const thisWeek = rosterWeeksById.get(roster.sleeperRosterId)?.get(currentWeek) ?? [];
     const starters = new Set(
-      buildOptimalLineup(slots, thisWeek)
+      buildOptimalLineup(slots, thisWeek, idpReads.slotMap)
         .slots.map((s) => s.playerId)
         .filter((id): id is string => Boolean(id)),
     );
@@ -1579,28 +1584,14 @@ export async function calculateLeagueFaab(
   };
 }
 
-/**
- * How many weeks a league's playoffs actually run for.
- *
- * Sleeper's playoff_round_type: 0 is one week a round, 1 is two weeks every
- * round, 2 is two weeks for the final only. A four-team bracket is two rounds,
- * six teams is three (the byes still play the same weeks), and the arithmetic
- * is the same ceil(log2) either way.
- */
-function playoffRoundCount(playoffTeams: number, playoffRoundType: number): number {
-  const teams = Math.max(2, Math.floor(playoffTeams || 4));
-  const rounds = Math.max(1, Math.ceil(Math.log2(teams)));
-  if (playoffRoundType === 1) return rounds * 2;
-  if (playoffRoundType === 2) return rounds + 1;
-  return rounds;
-}
-
 /** Optimal lineup total and spread for one week, for the rosters we do not swap. */
 function buildLineupTotals(
   slots: string[],
   candidates: LineupCandidate[],
+  // Required: the default map leaves every defensive slot empty.
+  slotMap: SlotEligibilityMap,
 ): { mean: number; sigma: number } {
-  const lineup = buildOptimalLineup(slots, candidates);
+  const lineup = buildOptimalLineup(slots, candidates, slotMap);
   return { mean: lineup.total, sigma: lineupSigma(lineup.slots) };
 }
 

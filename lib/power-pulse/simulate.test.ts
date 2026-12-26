@@ -206,13 +206,52 @@ describe("playoff round type", () => {
     expect(twoWeek).toBeGreaterThan(oneWeek + 0.02);
   });
 
-  it("treats round type 2 as a two-week championship", () => {
-    // With a two-team field the only round IS the championship, so type 2 must
-    // match type 1 here.
+  it("plays a two-week championship the same under both two-week types", () => {
+    // With a two-team field the only round IS the championship.
     expect(bracket(2).get(1)!.titleOdds).toBeCloseTo(
       bracket(1).get(1)!.titleOdds,
       2,
     );
+  });
+
+  /**
+   * Four teams with no spread, so each round type has exactly one champion and
+   * it is a different one for each: the weeks a round reads decide it.
+   */
+  const champion = (playoffRoundType: number) => {
+    const team = (sleeperRosterId: number, wins: number, scores: number[]) => ({
+      sleeperRosterId,
+      wins,
+      losses: 13 - wins,
+      ties: 0,
+      pointsFor: 1000,
+      mean: 0,
+      sigma: 0,
+      weeks: new Map(scores.map((mean, i) => [15 + i, { mean, sigma: 0 }])),
+    });
+    const results = simulateSeason(
+      [
+        team(1, 13, [100, 0, 200, 0]),
+        team(2, 12, [100, 150, 0, 0]),
+        team(3, 11, [10, 10, 10, 10]),
+        team(4, 10, [90, 50, 200, 200]),
+      ],
+      [],
+      { runs: 1, seed: 7, playoffTeams: 4, playoffWeekStart: 15, playoffRoundType },
+    );
+    return [...results].find(([, r]) => r.titleOdds === 1)?.[0];
+  };
+
+  it("plays one week a round under type 0", () => {
+    expect(champion(0)).toBe(2);
+  });
+
+  it("treats round type 1 as a two-week championship only", () => {
+    expect(champion(1)).toBe(1);
+  });
+
+  it("treats round type 2 as two weeks for every round", () => {
+    expect(champion(2)).toBe(4);
   });
 
   it("leaves an unset round type simulating exactly as it did before", () => {
@@ -312,8 +351,9 @@ describe("bracket shape and seeding (LPI-T04)", () => {
 
   it("counts the playoff weeks each round type runs", () => {
     expect(playoffWeekCount(6, 0)).toBe(3);
-    expect(playoffWeekCount(6, 1)).toBe(6);
-    expect(playoffWeekCount(6, 2)).toBe(4);
+    expect(playoffWeekCount(6, 1)).toBe(4);
+    expect(playoffWeekCount(6, 2)).toBe(6);
+    expect(playoffWeekCount(2, 1)).toBe(2);
     expect(playoffWeekCount(4, 0)).toBe(2);
     expect(playoffWeekCount(1, 0)).toBe(0);
   });

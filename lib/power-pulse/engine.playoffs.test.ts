@@ -135,6 +135,96 @@ describe("the playoff mode", () => {
   });
 });
 
+describe("a two-week final with leg 1 played", () => {
+  type Results = [number, { week: number; points: number }[]][];
+  const run = (currentWeek: number, results: Results) =>
+    new Map(
+      computePowerPulse({
+        ...playoffInput(),
+        currentWeek,
+        results: new Map(results),
+        league: fixtureLeague({ playoffTeams: 2, playoffWeekStart: 15, playoffRoundType: 1 }),
+      }).map((t) => [t.sleeperRosterId, t]),
+    );
+  const legOne = (rosterId: number, points: number): Results[number] => [
+    rosterId,
+    [{ week: 15, points }],
+  ];
+
+  it("starts from the real scores, so a big lead moves the title odds", () => {
+    // Rosters 4 and 3 are the field. Roster 3 leads by 140 after week 15.
+    const before = run(16, []);
+    const after = run(16, [legOne(3, 200), legOne(4, 60)]);
+    expect(after.get(3)!.titleOdds!).toBeGreaterThan(before.get(3)!.titleOdds! + 0.2);
+    expect(after.get(3)!.titleOdds).toBeGreaterThan(0.95);
+    // The played week is not part of the points per week average.
+    expect(after.get(3)!.expectedPointsPerWeek).toBe(before.get(3)!.expectedPointsPerWeek);
+  });
+
+  it("changes nothing before a leg of the round is played", () => {
+    const plain = run(15, []);
+    // A regular season week, and the week still being played.
+    const other = run(15, [
+      [3, [{ week: 14, points: 200 }]],
+      [4, [{ week: 15, points: 60 }]],
+    ]);
+    for (const id of [3, 4]) {
+      expect(other.get(id)!.titleOdds).toBe(plain.get(id)!.titleOdds);
+    }
+  });
+
+  it("draws a missing leg 1 score from the average and counts a real 0 as 0", () => {
+    // The loader leaves a score Sleeper never gave out of the results.
+    const missing = run(16, [legOne(4, 120)]);
+    const realZero = run(16, [legOne(4, 120), legOne(3, 0)]);
+    expect(realZero.get(3)!.titleOdds!).toBeLessThan(missing.get(3)!.titleOdds!);
+  });
+});
+
+describe("two weeks every round, semifinals settled", () => {
+  it("lets the stored bracket beat the scores and reads the final's played leg", () => {
+    // Rosters 4 and 3 won their semifinals. Week 17 is leg 1 of the final.
+    const winners = [
+      { m: 1, r: 1, t1: 4, t2: 1, w: 4, l: 1 },
+      { m: 2, r: 1, t1: 3, t2: 2, w: 3, l: 2 },
+      { m: 3, r: 2, p: 1, t1: 4, t2: 3, w: null, l: null, t1_from: { w: 1 }, t2_from: { w: 2 } },
+    ];
+    const out = computePowerPulse({
+      ...playoffInput(),
+      currentWeek: 18,
+      results: new Map([
+        [1, [{ week: 15, points: 500 }, { week: 16, points: 500 }]],
+        [3, [{ week: 17, points: 300 }]],
+        [4, [{ week: 17, points: 60 }]],
+      ]),
+      league: fixtureLeague({
+        playoffTeams: 4,
+        playoffWeekStart: 15,
+        playoffRoundType: 2,
+        winnersBracket: parseBracket(winners),
+      }),
+    });
+    const byId = new Map(out.map((t) => [t.sleeperRosterId, t]));
+    expect(byId.get(1)!.titleOdds).toBe(0);
+    expect(byId.get(3)!.titleOdds!).toBeGreaterThan(0.95);
+  });
+});
+
+describe("a chopped league and a played playoff week", () => {
+  it("is unchanged by a final score in a playoff-numbered week", () => {
+    const run = (results: [number, { week: number; points: number }[]][]) =>
+      computePowerPulse({
+        ...playoffInput(),
+        currentWeek: 16,
+        results: new Map(results),
+        league: fixtureLeague({ chopped: true }),
+      });
+    const strip = (rows: ReturnType<typeof run>) =>
+      rows.map((t) => ({ id: t.sleeperRosterId, weekly: t.weekly, points: t.expectedPointsPerWeek, title: t.titleOdds }));
+    expect(strip(run([[3, [{ week: 15, points: 200 }]]]))).toEqual(strip(run([])));
+  });
+});
+
 describe("the live week", () => {
   it("counts the points a locked lineup has already scored, with no spread left", () => {
     const input = fixturePowerPulseInput({

@@ -18,6 +18,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import {
   loadSchedule,
+  loadCompletedResults,
   loadAccuracy,
   loadPlayers,
   NAMING_POSITIONS,
@@ -87,6 +88,28 @@ describe("loadSchedule against the T626 sync change", () => {
     expect(weeks[1].isFinal).toBe(false);
     expect(weeks[0].opponents.get(1)).toBe(2);
     expect(weeks[0].opponents.get(2)).toBe(1);
+  });
+});
+
+describe("loadCompletedResults", () => {
+  it("leaves out a score Sleeper never gave and keeps a real 0", async () => {
+    let selected = "";
+    const builder: Record<string, unknown> = {
+      select: (cols: string) => ((selected = cols), builder),
+      eq: () => builder,
+      order: () =>
+        Promise.resolve({
+          data: [
+            { week: 15, sleeper_roster_id: 1, points: 0, raw_points: null },
+            { week: 15, sleeper_roster_id: 2, points: 0, raw_points: 0 },
+          ],
+          error: null,
+        }),
+    };
+    const out = await loadCompletedResults({ from: () => builder } as never, "league-1", 2026);
+    expect(selected).toContain("raw_points:metadata->points");
+    expect(out.has(1)).toBe(false);
+    expect(out.get(2)).toEqual([{ week: 15, points: 0 }]);
   });
 });
 

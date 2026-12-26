@@ -31,6 +31,7 @@
  *     read for the final order only (see lib/power-pulse/playoffs.ts).
  */
 
+import { PLAYOFF_ROUND_TYPE, playoffRoundLength } from "@/lib/playoff-round-type";
 import { createRng, normalDraw } from "./math";
 import type { ScheduleWeek, SimulationResult } from "./types";
 
@@ -42,6 +43,7 @@ export type SimTeam = {
   pointsFor: number;
   /**
    * Projected mean and spread for each remaining week, playoff weeks included.
+   * A playoff week already played holds its real score with no spread.
    * A playoff round reads the weeks it is played in, so a roster built for
    * weeks 15 to 17 is judged on weeks 15 to 17.
    */
@@ -61,9 +63,9 @@ export type SimOptions = {
   /** First playoff week. From Sleeper settings.playoff_week_start. */
   playoffWeekStart: number;
   /**
-   * Sleeper's playoff_round_type. 0 is one week per round, 1 is two weeks for
-   * every round, 2 is two weeks for the championship round only. Absent is
-   * treated as 0, which is what this simulated before it read the setting.
+   * Sleeper's playoff_round_type (see PLAYOFF_ROUND_TYPE). Absent is treated
+   * as one week a round, which is what this simulated before it read the
+   * setting.
    */
   playoffRoundType?: number;
   /**
@@ -115,11 +117,6 @@ export function pairKey(a: number, b: number): string {
   return a < b ? `${a}-${b}` : `${b}-${a}`;
 }
 
-/** Sleeper's three playoff round shapes. */
-const ROUND_ONE_WEEK = 0;
-const ROUND_TWO_WEEKS = 1;
-const ROUND_TWO_WEEK_FINAL = 2;
-
 /** Sleeper's playoff_seed_type values. */
 export const SEED_FIXED = 0;
 export const SEED_RESEED = 1;
@@ -135,9 +132,8 @@ export function nextPowerOfTwo(n: number): number {
 export function playoffWeekCount(fieldSize: number, roundType: number | undefined): number {
   if (fieldSize < 2) return 0;
   const rounds = Math.round(Math.log2(nextPowerOfTwo(fieldSize)));
-  if (roundType === ROUND_TWO_WEEKS) return rounds * 2;
-  if (roundType === ROUND_TWO_WEEK_FINAL) return rounds + 1;
-  return rounds;
+  // Every round but the last, then the championship.
+  return (rounds - 1) * playoffRoundLength(roundType, false) + playoffRoundLength(roundType, true);
 }
 
 /**
@@ -233,20 +229,12 @@ export function simulateSeason(
     (w) => w.week < options.playoffWeekStart,
   );
 
-  const roundType = options.playoffRoundType ?? ROUND_ONE_WEEK;
-  /** How many weeks one round runs, given whether it is the championship. */
-  const weeksForRound = (isFinal: boolean): number => {
-    if (roundType === ROUND_TWO_WEEKS) return 2;
-    if (roundType === ROUND_TWO_WEEK_FINAL && isFinal) return 2;
-    return 1;
-  };
+  const roundType = options.playoffRoundType ?? PLAYOFF_ROUND_TYPE.oneWeekRounds;
   /** The weeks round `k` (0 based) is played in. */
   const roundWeeks = (k: number, isFinal: boolean): number[] => {
-    const first =
-      roundType === ROUND_TWO_WEEKS
-        ? options.playoffWeekStart + 2 * k
-        : options.playoffWeekStart + k;
-    return Array.from({ length: weeksForRound(isFinal) }, (_, j) => first + j);
+    // Every round before this one ran the length of a non-championship round.
+    const first = options.playoffWeekStart + k * playoffRoundLength(roundType, false);
+    return Array.from({ length: playoffRoundLength(roundType, isFinal) }, (_, j) => first + j);
   };
 
   const rng = createRng(options.seed);
@@ -452,7 +440,7 @@ function reseedBracket(field: number[], byeCount: number, decide: Decide): numbe
   // Each pass at least halves the field (rounded up), so this terminates.
   while (remaining.length > 1) {
     // The final is the round that leaves exactly one team standing, which is
-    // the one with two entrants. Round type 2 lengthens only that one.
+    // the one with two entrants. A two-week final lengthens only that one.
     remaining = playRound(remaining, round, remaining.length <= 2);
     round += 1;
   }

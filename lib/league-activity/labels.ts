@@ -13,8 +13,10 @@
  * so the worst case of a new Sleeper field is a missed event rather than a
  * weekly card announcing that an internal counter went up by one.
  *
- * Pure and dependency-free, so both the detector and the renderer can use it.
+ * Pure, so both the detector and the renderer can use it.
  */
+
+import { PLAYOFF_ROUND_TYPE } from "@/lib/playoff-round-type";
 
 /* -------------------------------------------------------------------------- */
 /* League settings                                                            */
@@ -65,7 +67,11 @@ const LEAGUE_SETTINGS: Record<string, SettingSpec> = {
   playoff_round_type: {
     label: "Playoff round length",
     format: (v) =>
-      v === 2 ? "Two weeks per round" : v === 1 ? "Two weeks, final only" : "One week per round",
+      v === PLAYOFF_ROUND_TYPE.twoWeekRounds
+        ? "Two weeks per round"
+        : v === PLAYOFF_ROUND_TYPE.twoWeekFinal
+          ? "Two weeks, final only"
+          : "One week per round",
   },
   playoff_seed_type: {
     label: "Playoff bye order",

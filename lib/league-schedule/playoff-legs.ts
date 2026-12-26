@@ -1,13 +1,15 @@
 /**
  * Two-week playoff rounds.
  *
- * Sleeper's `playoff_round_type`: 0 is one week per round, 1 is a two-week
- * championship only, 2 is two weeks for every round. In a two-week round the
- * same two teams play both weeks and the round goes to the higher combined
- * score, so a result read off one week alone can name the wrong winner. Every
- * surface that reports a playoff result (the Schedule board, the Lineups recap,
- * the Leaderboards games) asks this module which weeks belong together. Pure.
+ * Which rounds run two weeks is Sleeper's `playoff_round_type`, spelled out in
+ * lib/playoff-round-type.ts. In a two-week round the same two teams play both
+ * weeks and the round goes to the higher combined score, so a result read off
+ * one week alone can name the wrong winner. Every surface that reports a
+ * playoff result (the Schedule board, the Lineups recap, the Leaderboards
+ * games) asks this module which weeks belong together. Pure.
  */
+
+import { playoffRoundLength } from "@/lib/playoff-round-type";
 
 export type PlayoffShape = {
   /** First playoff week. Null for a league with no bracket (chopped). */
@@ -35,9 +37,7 @@ export function playoffRoundWeeks(week: number, shape: PlayoffShape): number[] |
   const rounds = playoffRoundCount(shape.playoffTeams);
   let cursor = start;
   for (let round = 1; round <= rounds; round += 1) {
-    const twoWeeks =
-      shape.playoffRoundType === 2 || (shape.playoffRoundType === 1 && round === rounds);
-    const length = twoWeeks ? 2 : 1;
+    const length = playoffRoundLength(shape.playoffRoundType, round === rounds);
     if (week < cursor + length) {
       return Array.from({ length }, (_, i) => cursor + i);
     }

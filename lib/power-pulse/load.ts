@@ -82,8 +82,7 @@ export type LeagueRow = {
   playoffTeams: number;
   playoffWeekStart: number;
   /**
-   * Sleeper's playoff_round_type. 0 is one week per round, 1 is two weeks for
-   * every round, 2 is two weeks for the championship round only. It changes who
+   * Sleeper's playoff_round_type, see PLAYOFF_ROUND_TYPE. It changes who
    * wins, not just how long it takes: a two-week round sums two draws, which
    * cuts the spread by about 30 percent and hands the better team a real edge
    * that a single week does not.
@@ -1060,7 +1059,8 @@ export async function loadSchedule(
 /**
  * Actual weekly results for the current season, used by the form component.
  * Reads points straight off league_matchups so it reflects the league's own
- * scoring exactly, with no re-derivation.
+ * scoring exactly, with no re-derivation. The sync stores a score Sleeper never
+ * gave as 0, so the raw value in metadata decides: a row with none is left out.
  */
 export async function loadCompletedResults(
   supabase: ServiceClient,
@@ -1070,7 +1070,7 @@ export async function loadCompletedResults(
   const out = new Map<number, { week: number; points: number }[]>();
   const { data, error } = await supabase
     .from("league_matchups")
-    .select("week, sleeper_roster_id, points, is_final")
+    .select("week, sleeper_roster_id, points, is_final, raw_points:metadata->points")
     .eq("league_id", leagueRowId)
     .eq("season", season)
     .eq("is_final", true)
@@ -1078,6 +1078,7 @@ export async function loadCompletedResults(
   // Empty would switch the form component off for every team and cache that.
   if (error) throw new Error(`power pulse results load failed: ${error.message}`);
   for (const row of data ?? []) {
+    if (row.raw_points === null || row.raw_points === undefined) continue;
     const rosterId = Number(row.sleeper_roster_id);
     const list = out.get(rosterId) ?? [];
     list.push({ week: Number(row.week), points: Number(row.points ?? 0) });

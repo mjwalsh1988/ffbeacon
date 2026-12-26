@@ -270,7 +270,8 @@ type TeamWork = {
   /**
    * What the simulation draws from, week by week, playoff weeks included. The
    * same as the lineup totals except in the live week, where points already
-   * scored are fixed and only the unplayed part carries a spread.
+   * scored are fixed and only the unplayed part carries a spread, and a playoff
+   * week already played, which holds its real score.
    */
   simWeeks: Map<number, { mean: number; sigma: number }>;
   meanPoints: number;
@@ -572,6 +573,18 @@ export function computePowerPulse(
       realism,
     });
     if (liveWeek) simWeeks.set(currentWeek, liveWeek);
+    // A playoff week already played (leg 1 of a two-week round) is the score
+    // that was really put up, not a new draw. Simulation only: points per week
+    // stays an average of projections. A score Sleeper never gave is left out by
+    // loadCompletedResults, so a 0 here is a real 0.
+    if (!chopped) {
+      for (const result of input.results.get(roster.sleeperRosterId) ?? []) {
+        const played = result.week >= league.playoffWeekStart && result.week < currentWeek;
+        if (played) {
+          simWeeks.set(result.week, { mean: result.points, sigma: 0 });
+        }
+      }
+    }
 
     const weekCount = Math.max(1, weekLineups.length);
     for (const position of PULSE_POSITIONS) {

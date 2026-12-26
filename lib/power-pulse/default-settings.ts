@@ -377,7 +377,12 @@ export const DEFAULT_POWER_PULSE_SETTINGS: PowerPulseSettings = {
   //
   // pp-13 (2026-12-22): a team with no opponent left has no strength of
   // schedule (null) instead of 0.0 points and a shared 1st place rank.
-  modelVersion: "pp-13",
+  //
+  // pp-14 (2026-12-25): playoff_round_type 1 and 2 were read the wrong way
+  // round. 1 is a two-week championship only and 2 is two weeks every round, so
+  // playoff and title odds for those leagues were simulated on the wrong weeks.
+  // Also, a playoff week already played enters the simulation as its real score.
+  modelVersion: "pp-14",
 
   weights: {
     points: 0.55,

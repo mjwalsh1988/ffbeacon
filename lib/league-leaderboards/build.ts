@@ -75,7 +75,7 @@ export type LeaderboardInput = {
   bestBall: boolean;
   /** A chopped league: no head-to-head, so no games to list. */
   chopped?: boolean;
-  /** Sleeper's playoff_round_type (2 = two weeks per round, 1 = two-week final). */
+  /** Sleeper's playoff_round_type, see PLAYOFF_ROUND_TYPE. */
   playoffRoundType?: number;
   /** Teams in the bracket, which sets how many rounds there are. */
   playoffTeams?: number;
