@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   createSource,
   deleteSource,
@@ -27,7 +27,26 @@ const btnClass =
 
 export function SourcesManager({ sources }: { sources: SourceView[] }) {
   const [pending, startTransition] = useTransition();
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ msg: string; error: boolean } | null>(
+    null,
+  );
+  // The Delete or Deactivate button that was pressed. It is disabled while the
+  // action runs, which drops focus in a browser, so focus is put back when it
+  // finishes.
+  const pressedButton = useRef<HTMLButtonElement | null>(null);
+  const listHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const button = pressedButton.current;
+    if (pending || !button) return;
+    pressedButton.current = null;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== button) return;
+    // A deleted source takes its button with it. The detached row keeps its
+    // own children, so ask whether the page still holds the button.
+    if (document.body.contains(button)) button.focus();
+    else listHeading.current?.focus();
+  }, [pending]);
   const [label, setLabel] = useState("");
   const [handle, setHandle] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
@@ -41,13 +60,28 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
     startTransition(async () => {
       setStatus(null);
       const res = await fn();
-      setStatus(res.ok ? okMsg : `Failed: ${res.error}`);
+      setStatus(
+        res.ok
+          ? { msg: okMsg, error: false }
+          : { msg: `Failed: ${res.error}`, error: true },
+      );
     });
 
   return (
     <div className="space-y-6">
-      <p aria-live="polite" className="min-h-[1.25rem] text-sm text-ink-muted">
-        {status}
+      <p
+        role="status"
+        aria-live="polite"
+        className="min-h-[1.25rem] text-sm text-ink-muted"
+      >
+        {status && !status.error ? status.msg : ""}
+      </p>
+      <p
+        role="alert"
+        aria-live="assertive"
+        className="text-sm text-signal-danger"
+      >
+        {status && status.error ? status.msg : ""}
       </p>
 
       <form
@@ -105,7 +139,12 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
       </form>
 
       <section aria-labelledby="src-list">
-        <h2 id="src-list" className="text-base font-semibold text-ink">
+        <h2
+          id="src-list"
+          ref={listHeading}
+          tabIndex={-1}
+          className="text-base font-semibold text-ink"
+        >
           Sources
         </h2>
         {sources.length === 0 ? (
@@ -215,12 +254,13 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
                         disabled={pending}
                         className={btnClass}
                         aria-pressed={s.is_active}
-                        onClick={() =>
+                        onClick={(e) => {
+                          pressedButton.current = e.currentTarget;
                           run(
                             () => toggleSource(s.id, !s.is_active),
                             s.is_active ? "Deactivated." : "Activated.",
-                          )
-                        }
+                          );
+                        }}
                       >
                         {s.is_active ? "Deactivate" : "Activate"}
                       </button>
@@ -228,12 +268,13 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
                         type="button"
                         disabled={pending}
                         className={`${btnClass} hover:border-signal-danger`}
-                        onClick={() => {
+                        onClick={(e) => {
                           if (
                             confirm(
-                              `Delete source "${s.admin_label}"? Its ingestion history is removed too.`,
+                              `Delete source "${s.admin_label}"? This removes the source and its stored post history. A source that produced Relays cannot be deleted; deactivate it instead.`,
                             )
                           ) {
+                            pressedButton.current = e.currentTarget;
                             run(() => deleteSource(s.id), "Source deleted.");
                           }
                         }}

@@ -93,11 +93,42 @@ export async function toggleSource(
   return { ok: true };
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Delete a source that never produced a Relay. The delete cascades to the
+ * source's ingestions and from there to their Relays, which are published
+ * pages, so a source with any Relay is refused (Deactivate stops new posts).
+ */
 export async function deleteSource(id: string): Promise<ActionResult> {
   await requireAdmin(`${BB}/sources`);
+  if (typeof id !== "string" || !UUID_RE.test(id))
+    return fail("That source was not found.");
   const admin = createAdminClient();
+  const { count, error: countError } = await admin
+    .from("relays")
+    .select("id, news_ingestions!relays_ingestion_id_fkey!inner(source_id)", {
+      count: "exact",
+      head: true,
+    })
+    .eq("news_ingestions.source_id", id);
+  // A failed or missing count is not zero.
+  if (countError || count === null)
+    return fail(
+      "Could not check whether this source has Relays, so it was not deleted. Try again.",
+    );
+  if (count > 0)
+    return fail(
+      count === 1
+        ? "This source was not deleted. 1 Relay came from it, and deleting it would remove that published page. Use Deactivate instead."
+        : `This source was not deleted. ${count} Relays came from it, and deleting it would remove those published pages. Use Deactivate instead.`,
+    );
   const { error } = await admin.from("news_sources").delete().eq("id", id);
-  if (error) return fail(error.message);
+  if (error) {
+    console.error("deleteSource failed:", error.message);
+    return fail("The source could not be deleted. Try again.");
+  }
   revalidatePath(`${BB}/sources`);
   return { ok: true };
 }
