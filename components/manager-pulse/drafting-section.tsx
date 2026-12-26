@@ -2,8 +2,9 @@
  * Section 6.3: draft habits.
  *
  * Reach index, positional shape of the first rounds, rookie-versus-veteran
- * lean (dynasty only), keeper usage, average draft grade, then the draft
- * clock block.
+ * lean (dynasty only), keeper usage, On The Clock's average draft grade, picks
+ * against ADP (our own figure, which is not a grade and never says so), then
+ * the draft clock block.
  *
  * THE DRAFT CLOCK BLOCK NEEDS CARE. `draftPace` is a fact about the ROOM, not
  * the manager: it is rendered apart from the rest of the card, in wording
@@ -61,10 +62,12 @@ export function DraftingSection({
   const shapeSample = underLens(drafting.firstRoundsSampleSize, lens);
   const avgGrade = underLens(drafting.avgDraftGrade, lens);
   const avgGradeSample = underLens(drafting.avgDraftGradeSampleSize, lens);
+  const adpScore = underLens(drafting.avgAdpScore, lens);
+  const adpSample = underLens(drafting.avgAdpScoreSampleSize, lens);
 
   return (
     <SectionFrame id="drafting" title="Draft habits" accent="purple">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3">
         {/* The section's one hero figure: how far off market they pick. */}
         <StatTile
           label="Reach index"
@@ -77,9 +80,28 @@ export function DraftingSection({
         <StatTile
           label="Average draft grade"
           value={avgGrade === null ? null : formatRate(avgGrade)}
-          sub="From On The Clock's draft grading, averaged across drafts."
+          sub={
+            avgGrade !== null
+              ? "On The Clock's own grade, averaged over the drafts graded there."
+              : avgGradeSample
+                ? "Too few of their drafts have been graded in On The Clock for an average."
+                : "None of their drafts have been graded in On The Clock."
+          }
           sampleSize={formatSample(avgGradeSample, "draft") || undefined}
-          emptyReason="Not enough graded drafts"
+          emptyReason="No average yet"
+        />
+        <StatTile
+          label="Picks against ADP"
+          value={adpScore === null ? null : formatRate(adpScore)}
+          sub={
+            adpScore !== null
+              ? "How late they get players compared with where drafts usually take them, from 0 to 100. 50 is about average."
+              : adpSample
+                ? "Too few of their finished drafts are of a size and format we can compare with ADP for an average."
+                : "None of their finished drafts are of a size and format we can compare with ADP."
+          }
+          sampleSize={formatSample(adpSample, "draft") || undefined}
+          emptyReason="No average yet"
         />
         <StatTile
           label="Keeper usage"

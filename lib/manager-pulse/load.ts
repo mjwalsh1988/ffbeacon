@@ -35,6 +35,8 @@ import {
   type SleeperLeague,
 } from "@/lib/sleeper";
 import { deriveLeagueFormat, mapToFormatSlug } from "@/lib/sleeper-to-format";
+import { DEFAULT_PLAYOFF_TEAMS } from "@/lib/power-pulse/playoff-defaults";
+import { parseBracket, playoffStates } from "@/lib/power-pulse/playoffs";
 import { classifyDraftPool } from "@/lib/startup-draft";
 import { pickOwnRoster } from "@/lib/league-viewer";
 import { currentNflSeason } from "@/lib/nfl-season";
@@ -50,6 +52,8 @@ import {
   fetchAllRowsInChunks,
   fetchAllRowsInChunksByKeyset,
 } from "@/lib/supabase/fetch-all";
+import { isAdpEligibleDraftType } from "@/lib/draft-value/room-adp";
+import { adpScoreFromRoom, MIN_PICKS_FOR_ROOM_ADP, storedGradeFor } from "./draft-grades";
 import type {
   ManagerAvoidCandidate,
   ManagerDraftFacts,
@@ -61,6 +65,7 @@ import type {
   ManagerPickObservation,
   ManagerPlayerFacts,
   ManagerPulseInput,
+  ManagerRosteredPlayers,
   ManagerTrade,
   ManagerWeeklyMoves,
 } from "./input-types";
@@ -245,6 +250,7 @@ type RosterRow = {
   player_ids: Json;
   reserve_ids: Json;
   taxi_ids: Json;
+  division: Json;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -288,7 +294,7 @@ async function fetchRosters(admin: Client, leagueRowIds: string[]): Promise<Map<
       admin
         .from("rosters")
         .select(
-          "id, league_id, sleeper_roster_id, owner_user_id, co_owners, wins, losses, ties, points_for, points_against, player_ids, reserve_ids, taxi_ids",
+          "id, league_id, sleeper_roster_id, owner_user_id, co_owners, wins, losses, ties, points_for, points_against, player_ids, reserve_ids, taxi_ids, division:metadata->settings->division",
         )
         .in("league_id", idChunk)
         .order("league_id", { ascending: true })
@@ -344,6 +350,47 @@ function bracketsFromMetadata(metadata: Json): {
 }
 
 /**
+ * Where one team finished, 1 = first, once the title game has been played.
+ *
+ * The order is the one Power Pulse draws (lib/power-pulse/playoffs.ts): the
+ * places the brackets decide, then the rest of the playoff field by seed, then
+ * everyone else by record. A toilet bowl decides no places there, so it does
+ * not here. Null when no bracket is stored (chopped leagues have none), when
+ * the title game has no result, or when we hold fewer or more teams than the
+ * league has, since a place in a partial table means nothing.
+ */
+function finalPlace(leagueRow: LeagueRow, rosters: RosterRow[], rosterId: number): number | null {
+  if (leagueRow.total_rosters !== null && leagueRow.total_rosters !== rosters.length) return null;
+  const meta = (leagueRow.metadata ?? {}) as {
+    settings?: Record<string, unknown>;
+    brackets?: { winners?: unknown; losers?: unknown };
+  };
+  const setting = (key: string): number | null => {
+    const raw = meta.settings?.[key];
+    return raw === null || raw === undefined ? null : numberOrNull(raw);
+  };
+  const playoffTeams = setting("playoff_teams");
+  const { states } = playoffStates(
+    rosters.map((r) => ({
+      sleeperRosterId: r.sleeper_roster_id,
+      wins: Number(r.wins) || 0,
+      ties: Number(r.ties) || 0,
+      pointsFor: Number(r.points_for) || 0,
+      division: r.division === null || r.division === undefined ? null : numberOrNull(r.division),
+    })),
+    {
+      playoffTeams: playoffTeams !== null && playoffTeams > 0 ? playoffTeams : DEFAULT_PLAYOFF_TEAMS,
+      divisions: setting("divisions") ?? 0,
+      playoffType: setting("playoff_type") ?? 0,
+      winnersBracket: parseBracket(meta.brackets?.winners),
+      losersBracket: parseBracket(meta.brackets?.losers),
+    },
+    false,
+  );
+  return states.get(rosterId)?.finalPlace ?? null;
+}
+
+/**
  * Build the kept league-seasons: one per requested (sleeperLeagueId, season)
  * pair we hold AND can place this manager's roster in. Everything else is
  * dropped (a league we do not hold, an uncategorizable league, a league where
@@ -386,21 +433,33 @@ function buildLeagueSeasons(
       continue;
     }
 
-    const pointsForRankByRoster = rankDescending(
-      rosters.map((r) => ({ rosterId: r.sleeper_roster_id, value: Number(r.points_for) || 0 })),
-    );
-    const pointsAgainstRankByRoster = rankDescending(
-      rosters.map((r) => ({ rosterId: r.sleeper_roster_id, value: Number(r.points_against) || 0 })),
-    );
+    // Before a season starts every team has zero points, which would rank as a
+    // tie for first. No games or no points means no rank at all.
+    const played =
+      (Number(managerRoster.wins) || 0) +
+        (Number(managerRoster.losses) || 0) +
+        (Number(managerRoster.ties) || 0) >
+        0 && rosters.some((r) => Number(r.points_for) > 0);
+    const rankBy = (key: "points_for" | "points_against"): Record<number, number> =>
+      played
+        ? rankDescending(
+            rosters.map((r) => ({ rosterId: r.sleeper_roster_id, value: Number(r[key]) || 0 })),
+          )
+        : {};
+    const pointsForRankByRoster = rankBy("points_for");
+    const pointsAgainstRankByRoster = rankBy("points_against");
 
     const { usesFaab, faabBudget } = faabFromMetadata(leagueRow.metadata);
     const { championRosterId, runnerUpRosterId, playoffRosterIds } = bracketsFromMetadata(
       leagueRow.metadata,
     );
     const rosterId = managerRoster.sleeper_roster_id;
-    let finish: number | null = null;
-    if (championRosterId === rosterId) finish = 1;
-    else if (runnerUpRosterId === rosterId) finish = 2;
+    const finish =
+      championRosterId === rosterId
+        ? 1
+        : runnerUpRosterId === rosterId
+          ? 2
+          : finalPlace(leagueRow, rosters, rosterId);
 
     const meta = (leagueRow.metadata ?? {}) as { settings?: Record<string, unknown> };
     const sleeperLeagueType = numberOrNull(meta.settings?.type);
@@ -485,6 +544,7 @@ type DraftRow = {
   sleeper_draft_id: string;
   season: number;
   type: string | null;
+  status: string | null;
   start_time: string | null;
   settings: Json;
   metadata: Json;
@@ -498,7 +558,7 @@ async function fetchDrafts(admin: Client, leagueRowIds: string[]): Promise<Draft
     (idChunk, after, limit) => {
       let q = admin
         .from("league_drafts")
-        .select("id, league_id, sleeper_draft_id, season, type, start_time, settings, metadata")
+        .select("id, league_id, sleeper_draft_id, season, type, status, start_time, settings, metadata")
         .in("league_id", idChunk)
         .order("id", { ascending: true })
         .limit(limit);
@@ -551,20 +611,26 @@ async function fetchSelections(admin: Client, draftIds: string[]): Promise<Selec
 /* Phase 4: draft_market_adp                                                 */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * One room ADP, with how many picks of that player stand behind it. Not
+ * drafts_sampled, which counts every draft in the group, taken there or not.
+ */
+type RoomAdp = { adp: number; picksSampled: number };
+
 async function fetchMarketAdp(
   admin: Client,
   playerIds: string[],
   formatSlugs: string[],
   seasons: number[],
-): Promise<Map<string, number>> {
-  // key: `${format_slug}|${player_pool}|${season}|${player_id}` -> adp
-  const out = new Map<string, number>();
+): Promise<Map<string, RoomAdp>> {
+  // key: `${format_slug}|${player_pool}|${season}|${player_id}`
+  const out = new Map<string, RoomAdp>();
   if (playerIds.length === 0 || formatSlugs.length === 0 || seasons.length === 0) return out;
   // Ordered by the full primary key, so offset pages cannot overlap.
   const rows = await fetchAllRowsInChunks("manager-pulse draft_market_adp", playerIds, (idChunk, from, to) =>
     admin
       .from("draft_market_adp")
-      .select("player_id, adp, format_slug, player_pool, season")
+      .select("player_id, adp, picks_sampled, format_slug, player_pool, season")
       .in("player_id", idChunk)
       .in("format_slug", formatSlugs)
       .in("season", seasons)
@@ -575,8 +641,27 @@ async function fetchMarketAdp(
       .range(from, to),
   );
   for (const row of rows) {
-    out.set(`${row.format_slug}|${row.player_pool}|${row.season}|${row.player_id}`, Number(row.adp));
+    out.set(`${row.format_slug}|${row.player_pool}|${row.season}|${row.player_id}`, {
+      adp: Number(row.adp),
+      picksSampled: Number(row.picks_sampled) || 0,
+    });
   }
+  return out;
+}
+
+/** On The Clock's stored grades, by draft. A draft nobody opened there has no row. */
+async function fetchStoredDraftGrades(admin: Client, draftIds: string[]): Promise<Map<string, Json>> {
+  const out = new Map<string, Json>();
+  if (draftIds.length === 0) return out;
+  const rows = await fetchAllRowsInChunks("manager-pulse draft grades", draftIds, (idChunk, from, to) =>
+    admin
+      .from("on_the_clock_draft_snapshots")
+      .select("sleeper_draft_id, grades")
+      .in("sleeper_draft_id", idChunk)
+      .order("sleeper_draft_id", { ascending: true })
+      .range(from, to),
+  );
+  for (const row of rows) out.set(row.sleeper_draft_id, row.grades);
   return out;
 }
 
@@ -631,7 +716,7 @@ type TransactionRow = {
   drops: Json;
   draft_picks: Json;
   roster_ids: Json;
-  metadata: Json;
+  waiver_bid: string | null;
   created_at_sleeper: string | null;
 };
 
@@ -644,7 +729,7 @@ async function fetchTransactions(admin: Client, leagueRowIds: string[]): Promise
       admin
         .from("league_transactions")
         .select(
-          "id, league_id, sleeper_transaction_id, season, week, type, status, adds, drops, draft_picks, roster_ids, metadata, created_at_sleeper",
+          "id, league_id, sleeper_transaction_id, season, week, type, status, adds, drops, draft_picks, roster_ids, created_at_sleeper, waiver_bid:metadata->settings->>waiver_bid",
         )
         .in("league_id", idChunk)
         .eq("status", "complete")
@@ -778,7 +863,10 @@ async function fetchWidelyRostered(
   admin: Client,
   seasonTo: number,
   minRate: number,
-): Promise<Array<{ sleeperId: string; playerId: string; rate: number }>> {
+): Promise<{
+  season: number | null;
+  players: Array<{ sleeperId: string; playerId: string; rate: number }>;
+}> {
   const { data: head, error: headError } = await admin
     .from("player_roster_rates")
     .select("season, leagues_total")
@@ -789,7 +877,7 @@ async function fetchWidelyRostered(
     .limit(1)
     .maybeSingle();
   if (headError) throw new Error(`manager-pulse roster rates: ${headError.message}`);
-  if (!head) return [];
+  if (!head) return { season: null, players: [] };
 
   const rows = await fetchAllRows("manager-pulse widely rostered", (from, to) =>
     admin
@@ -800,7 +888,7 @@ async function fetchWidelyRostered(
       .order("sleeper_player_id", { ascending: true })
       .range(from, to),
   );
-  return rows.flatMap((row) =>
+  const players = rows.flatMap((row) =>
     row.player_id && row.leagues_total > 0
       ? [
           {
@@ -811,6 +899,7 @@ async function fetchWidelyRostered(
         ]
       : [],
   );
+  return { season: head.season, players };
 }
 
 /**
@@ -959,9 +1048,11 @@ type MatchupRow = {
 
 async function fetchMatchupsForManager(
   admin: Client,
-  leagueRowIds: string[],
+  /** The manager's own roster id in each league. */
+  rosterIdByLeagueRowId: Map<string, number>,
 ): Promise<Map<string, MatchupRow[]>> {
   const out = new Map<string, MatchupRow[]>();
+  const leagueRowIds = Array.from(rosterIdByLeagueRowId.keys());
   if (leagueRowIds.length === 0) return out;
   const rows = await fetchAllRowsInChunks(
     "manager-pulse league_matchups",
@@ -971,6 +1062,13 @@ async function fetchMatchupsForManager(
         .from("league_matchups")
         .select("id, league_id, sleeper_roster_id, week, is_final, starter_ids")
         .in("league_id", idChunk)
+        // Every roster id this manager holds in the chunk. The caller still
+        // matches the id to its own league, since roster 3 is theirs in one
+        // league and somebody else's in the next.
+        .in(
+          "sleeper_roster_id",
+          Array.from(new Set(idChunk.map((id) => rosterIdByLeagueRowId.get(id) as number))),
+        )
         .order("league_id", { ascending: true })
         .order("week", { ascending: true })
         .order("sleeper_roster_id", { ascending: true })
@@ -1025,6 +1123,7 @@ export async function loadManagerPulseInput(
     ledgers: [],
     weeklyMoves: [],
     avoidPool: [],
+    avoidSeason: null,
     everRosteredSleeperIds: [],
     leagueSeasonsSkipped: params.leagueSeasonsSkipped,
   };
@@ -1060,7 +1159,14 @@ export async function loadManagerPulseInput(
       fetchDrafts(admin, keptLeagueRowIds),
       fetchLedgerRows(admin, keptLeagueRowIds),
       fetchTransactions(admin, keptLeagueRowIds),
-      fetchMatchupsForManager(admin, keptLeagueRowIds),
+      fetchMatchupsForManager(
+        admin,
+        new Map(
+          Array.from(leagueRowIdToSeason).flatMap(([id, s]) =>
+            s.rosterId === null ? [] : [[id, s.rosterId] as const],
+          ),
+        ),
+      ),
     ]);
 
     const draftIds = draftRows.map((d) => d.sleeper_draft_id);
@@ -1127,6 +1233,8 @@ export async function loadManagerPulseInput(
         lastPickedAtMs,
         totalPicks,
         isStartup,
+        grade: null, // both filled below, once the picks and room ADP are loaded
+        adpScore: null,
       });
     }
 
@@ -1145,17 +1253,23 @@ export async function loadManagerPulseInput(
     const everRostered = new Set<string>();
     /** League rows where something shows the manager had at least one player. */
     const leagueRowsWithPlayers = new Set<string>();
+    /** The manager's stored roster in each league-season, by Sleeper id. */
+    const storedRosterBySeason: Array<{ season: ManagerLeagueSeason; sleeperIds: string[] }> = [];
     for (const [leagueRowId, season] of leagueRowIdToSeason) {
       const roster = (rostersByLeagueRowId.get(leagueRowId) ?? []).find(
         (r) => r.sleeper_roster_id === season.rosterId,
       );
       if (!roster) continue;
+      const held = new Set<string>();
       for (const ids of [roster.player_ids, roster.reserve_ids, roster.taxi_ids]) {
         for (const sid of asStringArray(ids)) {
           everRostered.add(sid);
-          if (sid !== "" && sid !== "0") leagueRowsWithPlayers.add(leagueRowId);
+          if (sid === "" || sid === "0") continue;
+          leagueRowsWithPlayers.add(leagueRowId);
+          held.add(sid);
         }
       }
+      storedRosterBySeason.push({ season, sleeperIds: Array.from(held) });
     }
 
     for (const row of selectionRows) {
@@ -1191,12 +1305,6 @@ export async function loadManagerPulseInput(
         isKeeper: Boolean(row.is_keeper),
         // marketAdp filled below, once distinct format slugs/seasons are known.
         marketAdp: null,
-        // ABSOLUTE: no per-pick grading is implemented here. draft_selections
-        // carries no grade column and lib/on-the-clock/draft-grade.ts is a
-        // pure compute function over a live/derived board, not a stored
-        // value this read layer may call. Every pick's grade is null; see
-        // the report for the sibling gap this leaves in ManagerDrafting.
-        grade: null,
         wasRookie: null, // filled below once players are loaded
       });
     }
@@ -1214,7 +1322,9 @@ export async function loadManagerPulseInput(
     // Collect every Sleeper player id referenced in adds/drops across every
     // transaction that touches this manager, across every league-season, so
     // the mapping query runs once for the whole report.
-    const sleeperIdsToMap = new Set<string>();
+    // The stored rosters are mapped with them, for the count of league-seasons
+    // a player was rostered in.
+    const sleeperIdsToMap = new Set<string>(storedRosterBySeason.flatMap((r) => r.sleeperIds));
     const relevantTransactionsByLeagueRowId = new Map<string, TransactionRow[]>();
     for (const [leagueRowId, rows] of transactionsByLeagueRowId) {
       const season = leagueRowIdToSeason.get(leagueRowId);
@@ -1240,6 +1350,13 @@ export async function loadManagerPulseInput(
     }
 
     const sleeperToPlayerId = await mapSleeperPlayerIds(admin, Array.from(sleeperIdsToMap));
+    const rosteredPlayers: ManagerRosteredPlayers[] = storedRosterBySeason.map(
+      ({ season, sleeperIds }) => ({
+        sleeperLeagueId: season.sleeperLeagueId,
+        season: season.season,
+        playerIds: sleeperIds.flatMap((sid) => sleeperToPlayerId.get(sid) ?? []),
+      }),
+    );
 
     const moves: ManagerMove[] = [];
     const trades: ManagerTrade[] = [];
@@ -1311,8 +1428,8 @@ export async function loadManagerPulseInput(
             if (pid) dropped.push(pid);
             else localUnmapped += 1;
           }
-          const meta = (row.metadata ?? {}) as { settings?: Record<string, unknown> };
-          const faabSpent = row.type === "waiver" ? numberOrNull(meta.settings?.waiver_bid) : null;
+          const faabSpent =
+            row.type === "waiver" && row.waiver_bid != null ? numberOrNull(row.waiver_bid) : null;
 
           localMoves.push({
             sleeperTransactionId: row.sleeper_transaction_id,
@@ -1369,20 +1486,24 @@ export async function loadManagerPulseInput(
 
         for (const row of tradeRows) {
           const adds = rosterMap(row.adds);
+          const drops = rosterMap(row.drops);
           const normalizedPicks = normalizePicks(row.draft_picks);
           const order = tradeRosterOrder(adds, normalizedPicks);
           const managerSide: SideKey | null =
             order.length === 2 ? (order[0] === rosterId ? "a" : order[1] === rosterId ? "b" : null) : null;
-          const otherRosterId =
-            order.length === 2 ? (order[0] === rosterId ? order[1] : order[0]) : null;
 
+          // Given up is what left this roster, whoever took it, so a trade of
+          // three or more teams counts both sides.
           const incomingPlayerIds: string[] = [];
           const outgoingPlayerIds: string[] = [];
           for (const [sid, rid] of Object.entries(adds)) {
             const pid = sleeperToPlayerId.get(sid);
             if (!pid) continue;
             if (rid === rosterId) incomingPlayerIds.push(pid);
-            else if (rid === otherRosterId) outgoingPlayerIds.push(pid);
+          }
+          for (const [sid, rid] of Object.entries(drops)) {
+            const pid = sleeperToPlayerId.get(sid);
+            if (pid && rid === rosterId) outgoingPlayerIds.push(pid);
           }
           // The round on each side, for the pick-flow chart. A pick whose
           // round Sleeper did not publish is still counted below; it just
@@ -1405,18 +1526,26 @@ export async function loadManagerPulseInput(
             (p) => Number(p.previous_owner_id) === rosterId,
           ).length;
 
-          // Counterparty identity, for the handles map.
-          if (otherRosterId != null) {
-            const otherRoster = ownerByRoster.get(otherRosterId);
-            if (otherRoster?.owner_user_id) {
-              const name = usersMap.get(otherRoster.owner_user_id);
-              if (name) localHandles[otherRoster.owner_user_id] = name;
-            }
+          // Every other team in the trade is a partner, named where we can.
+          const otherRosterIds = new Set<number>([
+            ...asNumberArray(row.roster_ids),
+            ...Object.values(adds),
+            ...Object.values(drops),
+            ...normalizedPicks
+              .flatMap((p) => [p.owner_id, p.previous_owner_id])
+              .filter((id) => id !== null && id !== undefined)
+              .map(Number),
+          ]);
+          otherRosterIds.delete(rosterId);
+          const counterpartyUserIds = Array.from(
+            new Set(
+              Array.from(otherRosterIds).flatMap((id) => ownerByRoster.get(id)?.owner_user_id ?? []),
+            ),
+          );
+          for (const userId of counterpartyUserIds) {
+            const name = usersMap.get(userId);
+            if (name) localHandles[userId] = name;
           }
-          const counterpartyUserIds =
-            otherRosterId != null && ownerByRoster.get(otherRosterId)?.owner_user_id
-              ? [ownerByRoster.get(otherRosterId)!.owner_user_id as string]
-              : [];
 
           const graded = managerSide ? analysis?.results.get(row.sleeper_transaction_id) : undefined;
           let marginPct: number | null = null;
@@ -1518,7 +1647,7 @@ export async function loadManagerPulseInput(
       params.seasonTo,
       params.settings.samples.minAvoidRosterRate,
     );
-    const unseen = widely.filter((w) => !everRostered.has(w.sleeperId));
+    const unseen = widely.players.filter((w) => !everRostered.has(w.sleeperId));
     const candidateRows = await fetchPlayers(
       admin,
       unseen.map((w) => w.playerId),
@@ -1567,13 +1696,75 @@ export async function loadManagerPulseInput(
       pick.wasRookie = player && player.draft_year != null ? player.draft_year === pick.season : null;
     }
 
-    // Backfill marketAdp now that distinct format slugs/seasons are known.
+    // Finished drafts this manager picked in. Each gets On The Clock's stored
+    // grade if it has one, and an ADP score either way.
+    const pickedDraftIds = new Set(picks.map((p) => p.sleeperDraftId));
+    const completeDraftIds = new Set(
+      draftRows.filter((d) => d.status === "complete").map((d) => d.sleeper_draft_id),
+    );
+    const finishedDrafts = drafts.filter(
+      (d) => pickedDraftIds.has(d.sleeperDraftId) && completeDraftIds.has(d.sleeperDraftId),
+    );
+    const storedGrades = await fetchStoredDraftGrades(
+      admin,
+      finishedDrafts.map((d) => d.sleeperDraftId),
+    );
+    const roomsToScore: ManagerDraftFacts[] = [];
+    const seasonByLeague = new Map(
+      leagueSeasons.map((s) => [`${s.sleeperLeagueId}|${s.season}`, s]),
+    );
+    const seasonOf = (draft: ManagerDraftFacts) =>
+      seasonByLeague.get(`${draft.sleeperLeagueId}|${draft.season}`);
+    for (const draft of finishedDrafts) {
+      const rosterId = seasonOf(draft)?.rosterId ?? null;
+      if (rosterId === null) continue;
+      draft.grade = storedGradeFor(storedGrades.get(draft.sleeperDraftId), rosterId);
+      if (isAdpEligibleDraftType(draft.draftType)) roomsToScore.push(draft);
+    }
+
+    // Backfill marketAdp now that distinct format slugs/seasons are known. The
+    // rooms to score need the ADP of everyone taken in them.
+    const adpPlayerIds = new Set(pickPlayerIds);
+    for (const draft of roomsToScore) {
+      for (const row of selectionsByDraft.get(draft.sleeperDraftId) ?? []) {
+        if (row.player_id) adpPlayerIds.add(row.player_id);
+        if (row.format_slug) distinctFormatSlugs.add(row.format_slug);
+      }
+    }
     const marketAdpMap = await fetchMarketAdp(
       admin,
-      Array.from(pickPlayerIds),
+      Array.from(adpPlayerIds),
       Array.from(distinctFormatSlugs),
       Array.from(distinctSeasons),
     );
+    for (const draft of roomsToScore) {
+      const season = seasonOf(draft);
+      if (!season || season.rosterId === null) continue;
+      const selections = selectionsByDraft.get(draft.sleeperDraftId) ?? [];
+      const room = selections.map((row) => {
+        const market = marketAdpMap.get(
+          `${row.format_slug}|${row.player_pool}|${draft.season}|${row.player_id}`,
+        );
+        return {
+          rosterId: row.roster_id,
+          pickNo: Number(row.pick_no),
+          isKeeper: Boolean(row.is_keeper),
+          playerPool: row.player_pool,
+          adp: market && market.picksSampled >= MIN_PICKS_FOR_ROOM_ADP ? market.adp : null,
+        };
+      });
+      draft.adpScore = adpScoreFromRoom(
+        room,
+        {
+          draftType: draft.draftType,
+          teams: draft.teams,
+          formatSlug: selections.find((row) => row.format_slug)?.format_slug ?? null,
+          rosterPositions: season.rosterPositions,
+          bestBall: season.category.startsWith("best-ball"),
+        },
+        season.rosterId,
+      );
+    }
     const selectionByDraftAndPick = new Map(
       selectionRows.map((s) => [`${s.sleeper_draft_id}|${s.pick_no}`, s]),
     );
@@ -1584,7 +1775,7 @@ export async function loadManagerPulseInput(
       const pool = row?.player_pool;
       if (!formatSlug || !pool) continue;
       const key = `${formatSlug}|${pool}|${pick.season}|${pick.playerId}`;
-      pick.marketAdp = marketAdpMap.get(key) ?? null;
+      pick.marketAdp = marketAdpMap.get(key)?.adp ?? null;
     }
 
     // ---------------------------------------------------------------------
@@ -1635,14 +1826,15 @@ export async function loadManagerPulseInput(
         if (row.is_final && (lastWeekPlayed === null || row.week > lastWeekPlayed)) {
           lastWeekPlayed = row.week;
         }
-        const starters = asStringArray(row.starter_ids);
-        if (starters.includes("0")) weeksWithIncompleteLineup += 1;
+        // An empty spot in a week still to be played is not a decision yet.
+        if (row.is_final && asStringArray(row.starter_ids).includes("0")) weeksWithIncompleteLineup += 1;
       }
 
       weeklyMoves.push({
         sleeperLeagueId: season.sleeperLeagueId,
         season: season.season,
         category: season.category,
+        isComplete: season.isComplete,
         movesByWeek,
         lastWeekPlayed,
         weeksWithIncompleteLineup,
@@ -1664,7 +1856,9 @@ export async function loadManagerPulseInput(
       leagueSeasons,
       players,
       avoidPool,
+      avoidSeason: widely.season,
       everRosteredSleeperIds: Array.from(everRostered),
+      rosteredPlayers,
       handles,
       drafts,
       picks,

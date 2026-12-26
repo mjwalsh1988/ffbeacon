@@ -9,7 +9,11 @@ import { redirect } from "next/navigation";
 import { AlertTriangle, Clock, SearchX, Users } from "lucide-react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isValidSleeperHandle } from "@/lib/manager-pulse/discover";
-import type { LeagueLens, ManagerReport } from "@/lib/manager-pulse/types";
+import type {
+  LeagueLens,
+  ManagerReport,
+  ManagerReportStaleReason,
+} from "@/lib/manager-pulse/types";
 import { describeReportCoverage } from "@/lib/manager-pulse/coverage";
 import { formatEastern } from "@/lib/datetime";
 import { SITE } from "@/lib/site";
@@ -68,6 +72,15 @@ import { LeaguesSection } from "@/components/manager-pulse/leagues-section";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+/** What follows "Showing the report generated ..." when an expired one is shown. */
+const STALE_NOTES: Record<ManagerReportStaleReason, string> = {
+  budget: "A fresh capture will be possible once your hourly budget refills.",
+  lookup_limit:
+    "You have reached the lookup limit for now, so we did not check for a newer one.",
+  unavailable: "We could not check for a newer one this time. Try again in a few minutes.",
+  build_failed: "The last try at a newer one did not finish. Try again in about 10 minutes.",
+};
 
 /**
  * These pages describe a named real person, assembled from their public
@@ -234,8 +247,7 @@ async function ManagerReportBoundary({
     <UnfinishedRefreshNote generatedAt={result.generatedAt} />
   ) : result.stale ? (
     <p role="status" className="text-xs text-ink-subtle">
-      Showing the report generated {formatEastern(result.generatedAt)}. A fresh
-      capture will be possible once your hourly budget refills.
+      {`Showing the report generated ${formatEastern(result.generatedAt)}. ${STALE_NOTES[result.staleReason ?? "unavailable"]}`}
     </p>
   ) : null;
   const coverageNote = coverage.sentence ? (

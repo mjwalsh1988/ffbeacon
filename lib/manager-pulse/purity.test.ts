@@ -79,6 +79,7 @@ const PURE_MODULE_NAMES = [
   "input-types.ts",
   "results.ts",
   "drafting.ts",
+  "draft-grades.ts",
   "affinity.ts",
   "trading.ts",
   "roster-ops.ts",

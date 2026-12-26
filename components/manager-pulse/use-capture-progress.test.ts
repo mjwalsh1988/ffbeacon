@@ -16,7 +16,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createCaptureProgressPoller } from "./use-capture-progress";
+import { createCaptureProgressPoller, REQUEST_TIMEOUT_MS, watchForResume } from "./use-capture-progress";
 import type { CaptureProgress } from "@/lib/manager-pulse/types";
 
 const RUN_ID = "run-1";
@@ -195,5 +195,49 @@ describe("createCaptureProgressPoller", () => {
 
     expect(abortSpy).toHaveBeenCalledTimes(1);
     expect(onStopped).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts a request that never answers as a failure, and tries again", async () => {
+    const fetchImpl = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    );
+    const onUnavailable = vi.fn();
+    const poller = createCaptureProgressPoller(
+      RUN_ID,
+      OPTIONS,
+      { onProgress: vi.fn(), onUnavailable, onStopped: vi.fn() },
+      fetchImpl as unknown as typeof fetch,
+    );
+
+    poller.start();
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + OPTIONS.failureBackoffMs);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync((REQUEST_TIMEOUT_MS + OPTIONS.failureBackoffMs) * 5);
+    expect(fetchImpl).toHaveBeenCalledTimes(6);
+    expect(onUnavailable).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("watchForResume", () => {
+  it("fires when the browser is back online or the tab is shown, and not once stopped", () => {
+    const win = new EventTarget();
+    const doc = Object.assign(new EventTarget(), { visibilityState: "hidden" as DocumentVisibilityState });
+    const onResume = vi.fn();
+    const stop = watchForResume(onResume, win as unknown as Window, doc as unknown as Document);
+
+    doc.dispatchEvent(new Event("visibilitychange"));
+    expect(onResume).not.toHaveBeenCalled();
+    doc.visibilityState = "visible";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    win.dispatchEvent(new Event("online"));
+    expect(onResume).toHaveBeenCalledTimes(2);
+
+    stop();
+    win.dispatchEvent(new Event("online"));
+    expect(onResume).toHaveBeenCalledTimes(2);
   });
 });

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import {
   loadManagerPulseSettings,
+  readManagerPulseSettingsForEdit,
   saveManagerPulseSettings,
   MANAGER_PULSE_SETTINGS_ID,
 } from "./settings";
@@ -26,7 +27,6 @@ type SelectResult = { data: { settings: unknown } | null; error: { message: stri
 function makeAdmin(opts: {
   selectResult?: SelectResult;
   selectThrows?: boolean;
-  upsertError?: { message: string } | null;
 } = {}) {
   const selectResult: SelectResult = opts.selectResult ?? { data: null, error: null };
   const maybeSingle = opts.selectThrows
@@ -34,9 +34,8 @@ function makeAdmin(opts: {
     : vi.fn().mockResolvedValue(selectResult);
   const eq = vi.fn(() => ({ maybeSingle }));
   const select = vi.fn(() => ({ eq }));
-  const upsert = vi.fn().mockResolvedValue({ error: opts.upsertError ?? null });
-  const from = vi.fn(() => ({ select, upsert }));
-  return { admin: { from } as unknown as SupabaseClient<Database>, from, select, eq, maybeSingle, upsert };
+  const from = vi.fn(() => ({ select }));
+  return { admin: { from } as unknown as SupabaseClient<Database>, from, select, eq, maybeSingle };
 }
 
 describe("loadManagerPulseSettings", () => {
@@ -82,29 +81,94 @@ describe("loadManagerPulseSettings", () => {
   });
 });
 
+describe("readManagerPulseSettingsForEdit", () => {
+  it("tells no saved row apart from a failed read", async () => {
+    expect(await readManagerPulseSettingsForEdit(makeAdmin().admin)).toEqual({
+      ok: true,
+      settings: DEFAULT_MANAGER_PULSE_SETTINGS,
+      updatedAt: null,
+    });
+    const failed = makeAdmin({ selectResult: { data: null, error: { message: "timeout" } } });
+    expect(await readManagerPulseSettingsForEdit(failed.admin)).toEqual({ ok: false });
+    expect(await readManagerPulseSettingsForEdit(makeAdmin({ selectThrows: true }).admin)).toEqual({
+      ok: false,
+    });
+  });
+
+  it("is not answered from the cache the site reads", async () => {
+    await loadManagerPulseSettings(makeAdmin().admin);
+    const data = { settings: { modelVersion: "stored" }, updated_at: "2026-01-01T00:00:00Z" };
+    const result = await readManagerPulseSettingsForEdit(
+      makeAdmin({ selectResult: { data, error: null } }).admin,
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      settings: { modelVersion: "stored" },
+      updatedAt: "2026-01-01T00:00:00Z",
+    });
+  });
+});
+
 describe("saveManagerPulseSettings", () => {
-  it("upserts the settings document keyed on the global row id", async () => {
-    const { admin, upsert } = makeAdmin();
-    const result = await saveManagerPulseSettings(
-      admin,
-      DEFAULT_MANAGER_PULSE_SETTINGS,
-      "user-1",
-    );
-    expect(result.ok).toBe(true);
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: MANAGER_PULSE_SETTINGS_ID,
-        settings: DEFAULT_MANAGER_PULSE_SETTINGS,
-        updated_by: "user-1",
+  /** One stored row that insert and update act on the way Postgres would. */
+  function makeStore(updatedAt: string | null, writeError?: { message: string; code?: string }) {
+    const store = { updatedAt, values: null as Record<string, unknown> | null };
+    const answer = (data: unknown, error: unknown = null) => ({
+      select: () => ({ maybeSingle: async () => ({ data, error }) }),
+    });
+    const write = (values: Record<string, unknown>) => {
+      store.values = values;
+      store.updatedAt = values.updated_at as string;
+      return answer({ updated_at: store.updatedAt });
+    };
+    const from = () => ({
+      insert: (values: Record<string, unknown>) => {
+        if (writeError) return answer(null, writeError);
+        if (store.updatedAt !== null) return answer(null, { code: "23505", message: "duplicate key" });
+        return write(values);
+      },
+      update: (values: Record<string, unknown>) => ({
+        eq: (_id: string, id: string) => ({
+          eq: (_column: string, expected: string) => {
+            if (writeError) return answer(null, writeError);
+            return id === MANAGER_PULSE_SETTINGS_ID && expected === store.updatedAt
+              ? write(values)
+              : answer(null);
+          },
+        }),
       }),
-      { onConflict: "id" },
-    );
+    });
+    return { store, admin: { from } as unknown as SupabaseClient<Database> };
+  }
+  const save = (admin: SupabaseClient<Database>, expected: string | null) =>
+    saveManagerPulseSettings(admin, DEFAULT_MANAGER_PULSE_SETTINGS, "user-1", expected);
+
+  it("saves the first time, and again with the stamp it returned", async () => {
+    const { admin, store } = makeStore(null);
+    const first = await save(admin, null);
+    expect(first).toEqual({ ok: true, updatedAt: store.updatedAt });
+    expect(store.values).toMatchObject({
+      id: MANAGER_PULSE_SETTINGS_ID,
+      settings: DEFAULT_MANAGER_PULSE_SETTINGS,
+      updated_by: "user-1",
+    });
+    expect((await save(admin, store.updatedAt)).ok).toBe(true);
+  });
+
+  it.each([
+    ["the row changed since the form was filled", "2026-01-02T00:00:00Z", "2026-01-01T00:00:00Z"],
+    ["a row appeared where the form found none", "2026-01-02T00:00:00Z", null],
+    ["the row is gone", null, "2026-01-01T00:00:00Z"],
+  ])("writes nothing when %s", async (_label, storedAt, expected) => {
+    const { admin, store } = makeStore(storedAt);
+    const result = await save(admin, expected);
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("Nothing was saved") });
+    expect(store.values).toBeNull();
   });
 
   it("returns the error message when the write fails", async () => {
-    const { admin } = makeAdmin({ upsertError: { message: "permission denied" } });
-    const result = await saveManagerPulseSettings(admin, DEFAULT_MANAGER_PULSE_SETTINGS, null);
-    expect(result).toEqual({ ok: false, error: "permission denied" });
+    const { admin } = makeStore(null, { message: "permission denied" });
+    expect(await save(admin, null)).toEqual({ ok: false, error: "permission denied" });
   });
 });
 

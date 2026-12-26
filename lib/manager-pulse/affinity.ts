@@ -6,7 +6,9 @@
  *
  * WHAT THIS MEASURES
  *   Exposure: how many distinct league-seasons a manager rostered a player in,
- *   weighted by how deliberately they got him. A drafted player is a
+ *   weighted by how deliberately they got him. A season counts when he is on
+ *   the stored roster, or when a pick, trade or claim shows he was there for
+ *   part of it. A drafted player is a
  *   statement; a waiver add is a hole filled. Favorites rank exposure
  *   against how commonly the player is rostered generally, so a universally
  *   owned player never reads as a preference. Avoids are the mirror image,
@@ -23,6 +25,7 @@
  *   `category`.
  */
 
+import { isAdpEligibleDraftType } from "@/lib/draft-value/room-adp";
 import type {
   ManagerAffinity,
   PlayerExposure,
@@ -53,6 +56,17 @@ const WEIGHT_DRAFTED_LATE = 1.5;
 const WEIGHT_TRADED_FOR = 2.0;
 const WEIGHT_WAIVER_CLAIM = 1.0;
 const WEIGHT_FREE_AGENT_ADD = 0.75;
+/**
+ * An auction pick. Its pick number is only the bidding order, so it cannot say
+ * early or late. The manager still paid for him, so it sits between the two.
+ */
+const WEIGHT_AUCTION = 2.25;
+/**
+ * A season in which he was on the roster with no draft pick, trade or claim to
+ * explain it: carried over from the year before, or kept. Holding a player is
+ * a choice, so it counts the same as a claim.
+ */
+const WEIGHT_CARRIED = 1.0;
 
 /** One (league, season) pair, used to key a manager's roster window. */
 type LeagueSeasonKey = string;
@@ -64,7 +78,7 @@ function leagueSeasonKey(sleeperLeagueId: string, season: number): LeagueSeasonK
 /**
  * The highest acquisition weight this player earned in ONE league-season,
  * from drafts, trades, and non-trade moves (waiver claims and free-agent
- * adds). A player touched by more than one route in the same league-season
+ * adds), or the carried weight when none of those put him there. A player touched by more than one route in the same league-season
  * counts once, at the best route: adding the weights would let a manager who
  * drafted a player, cut him, and re-added him off waivers look twice as keen
  * as one who simply kept him, which rewards roster churn rather than
@@ -88,12 +102,23 @@ function bestWeightPerLeagueSeason(
   }
 
   const earlyRoundCutoff = input.settings.draft.earlyRoundCutoff;
+  const auctionDraftIds = new Set(
+    input.drafts.filter((d) => !isAdpEligibleDraftType(d.draftType)).map((d) => d.sleeperDraftId),
+  );
 
   for (const pick of input.picks as ManagerDraftPick[]) {
     if (!pick.playerId || pick.isKeeper) continue;
     const key = leagueSeasonKey(pick.sleeperLeagueId, pick.season);
     const isEarly = pick.round !== null && pick.round <= earlyRoundCutoff;
-    record(pick.playerId, key, isEarly ? WEIGHT_DRAFTED_EARLY : WEIGHT_DRAFTED_LATE);
+    record(
+      pick.playerId,
+      key,
+      auctionDraftIds.has(pick.sleeperDraftId)
+        ? WEIGHT_AUCTION
+        : isEarly
+          ? WEIGHT_DRAFTED_EARLY
+          : WEIGHT_DRAFTED_LATE,
+    );
   }
 
   for (const trade of input.trades as ManagerTrade[]) {
@@ -110,6 +135,30 @@ function bestWeightPerLeagueSeason(
     for (const playerId of move.addedPlayerIds) {
       record(playerId, key, weight);
     }
+  }
+
+  // Last, so it only fills seasons nothing above explains. A player kept,
+  // traded away or cut without a recorded arrival began the season there.
+  function carried(playerId: string, key: LeagueSeasonKey) {
+    if (byPlayer.get(playerId)?.has(key)) return;
+    record(playerId, key, WEIGHT_CARRIED);
+  }
+  for (const pick of input.picks) {
+    if (pick.playerId && pick.isKeeper) {
+      carried(pick.playerId, leagueSeasonKey(pick.sleeperLeagueId, pick.season));
+    }
+  }
+  for (const roster of input.rosteredPlayers ?? []) {
+    const key = leagueSeasonKey(roster.sleeperLeagueId, roster.season);
+    for (const playerId of roster.playerIds) carried(playerId, key);
+  }
+  for (const trade of input.trades) {
+    const key = leagueSeasonKey(trade.sleeperLeagueId, trade.season);
+    for (const playerId of trade.outgoingPlayerIds) carried(playerId, key);
+  }
+  for (const move of input.moves) {
+    const key = leagueSeasonKey(move.sleeperLeagueId, move.season);
+    for (const playerId of move.droppedPlayerIds) carried(playerId, key);
   }
 
   return byPlayer;
@@ -198,14 +247,16 @@ function buildFavorites(
 
 /**
  * Every player id the manager is known to have had by any route: every pick
- * (keepers included), both sides of every trade, and every add and drop
- * (commissioner moves included). Wider than the exposure totals on purpose: a
- * keeper or a player traded away is not a preference signal, but it does mean
- * the manager had him.
+ * (keepers included), every stored roster, both sides of every trade, and every add and drop
+ * (commissioner moves included). Wider than the exposure totals: a player a
+ * commissioner put there is not a preference, but the manager did have him.
  */
 function everHadPlayerIds(input: ManagerPulseInput): Set<string> {
   const had = new Set<string>();
   for (const pick of input.picks) if (pick.playerId) had.add(pick.playerId);
+  for (const roster of input.rosteredPlayers ?? []) {
+    for (const id of roster.playerIds) had.add(id);
+  }
   for (const trade of input.trades) {
     for (const id of trade.incomingPlayerIds) had.add(id);
     for (const id of trade.outgoingPlayerIds) had.add(id);
@@ -358,6 +409,7 @@ export function computeAffinity(input: ManagerPulseInput): ManagerAffinity {
     avoidsSampleSize,
     avoidsMinSeasons: input.settings.samples.minAvoidSeasons,
     avoidsMinLeagueSeasons: input.settings.samples.minAvoidLeagueSeasons,
+    avoidsSeason: input.avoidSeason ?? null,
     repeatDrafts,
     repeatDraftsSampleSize,
   };

@@ -4,12 +4,12 @@ vi.mock("@/lib/sleeper", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/sleeper")>();
   return {
     ...actual,
-    getSleeperUser: vi.fn(),
+    lookupSleeperUser: vi.fn(),
     getSleeperLeaguesOrNull: vi.fn(),
   };
 });
 
-import { getSleeperLeaguesOrNull, getSleeperUser, type SleeperLeague } from "@/lib/sleeper";
+import { getSleeperLeaguesOrNull, lookupSleeperUser, type SleeperLeague } from "@/lib/sleeper";
 import { DEFAULT_MANAGER_PULSE_SETTINGS } from "./default-settings";
 import {
   HANDLE_PATTERN,
@@ -20,11 +20,11 @@ import {
   type DiscoveredLeagueSeason,
 } from "./discover";
 
-const mockGetSleeperUser = vi.mocked(getSleeperUser);
+const mockLookupUser = vi.mocked(lookupSleeperUser);
 const mockGetSleeperLeagues = vi.mocked(getSleeperLeaguesOrNull);
 
 beforeEach(() => {
-  mockGetSleeperUser.mockReset();
+  mockLookupUser.mockReset();
   mockGetSleeperLeagues.mockReset();
 });
 
@@ -92,43 +92,41 @@ describe("resolveManagerHandle", () => {
 
   it.each(invalidHandles)("never calls fetch for an invalid handle (%s)", async (_label, raw) => {
     const result = await resolveManagerHandle(raw);
-    expect(result).toBeNull();
-    expect(mockGetSleeperUser).not.toHaveBeenCalled();
+    expect(result).toEqual({ status: "not_found" });
+    expect(mockLookupUser).not.toHaveBeenCalled();
   });
 
   it("resolves a valid handle against Sleeper", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test User",
-      avatar: "abc123",
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test User", avatar: "abc123" },
     });
 
     const result = await resolveManagerHandle("testuser");
 
     expect(result).toEqual({
-      sleeperUserId: "u1",
-      handle: "testuser",
-      avatarUrl: "https://sleepercdn.com/avatars/abc123",
+      status: "found",
+      subject: {
+        sleeperUserId: "u1",
+        handle: "testuser",
+        avatarUrl: "https://sleepercdn.com/avatars/abc123",
+      },
     });
   });
 
   it("returns null avatarUrl when Sleeper has none on file", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test User",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test User", avatar: null },
     });
 
     const result = await resolveManagerHandle("testuser");
-    expect(result?.avatarUrl).toBeNull();
+    expect(result).toMatchObject({ status: "found", subject: { avatarUrl: null } });
   });
 
-  it("returns null for a handle Sleeper does not recognize", async () => {
-    mockGetSleeperUser.mockResolvedValue(null);
-    const result = await resolveManagerHandle("nobody_here");
-    expect(result).toBeNull();
+  it.each(["not_found", "failed"] as const)("passes %s through as itself", async (status) => {
+    mockLookupUser.mockResolvedValue({ status });
+    expect(await resolveManagerHandle("nobody_here")).toEqual({ status });
   });
 });
 

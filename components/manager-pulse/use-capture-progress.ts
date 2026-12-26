@@ -30,9 +30,14 @@
  *     cannot update state after the component using it is gone.
  *   - Never throws. A failed poll (network error, non-200, bad JSON) keeps
  *     the last known progress on screen and retries after `failureBackoffMs`;
- *     it does not blank the panel. After several consecutive failures it gives
- *     up quietly (`unavailable: true`) rather than polling forever against a
- *     run that will never answer.
+ *     it does not blank the panel. A request with no answer after
+ *     REQUEST_TIMEOUT_MS is a failed poll too, so a connection that hangs
+ *     cannot stop the polling without anybody being told.
+ *   - After several consecutive failures it gives up (`unavailable: true`)
+ *     rather than polling forever against a run that will never answer. It
+ *     starts again when the browser comes back online, when the tab is shown
+ *     again, or when the page calls `retry`. `unavailable` stays true until a
+ *     poll succeeds, with `polling` true while it is trying.
  *   - Does not poll at all when `initial.status` is already terminal.
  *
  * The scheduling loop itself (`createCaptureProgressPoller` below) carries no
@@ -40,16 +45,18 @@
  * no React rendering test harness (no jsdom, no @testing-library/react, no
  * react-test-renderer are installed), so a hook that only exposed its
  * behavior through `useEffect` would be untestable. `useCaptureProgress`
- * itself is a thin wrapper that starts one poller per (runId, initial.status)
+ * itself is a thin wrapper that starts one poller per run and per retry
  * and forwards its callbacks into React state.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { CaptureProgress } from "@/lib/manager-pulse/types";
 
 const DEFAULT_POLL_INTERVAL_MS = 2000;
 const DEFAULT_FAILURE_BACKOFF_MS = 8000;
 const DEFAULT_MAX_CONSECUTIVE_FAILURES = 6;
+/** How long one progress request may go unanswered before it counts as failed. */
+export const REQUEST_TIMEOUT_MS = 15_000;
 
 /**
  * The poll's load-governing constants, overridable by the caller. Left
@@ -119,8 +126,13 @@ export type CaptureProgressState = {
   progress: CaptureProgress;
   /** True while the hook still intends to poll again. */
   polling: boolean;
-  /** True once polling gave up after repeated failures. `progress` may still be stale-but-present. */
+  /**
+   * True once polling gave up after repeated failures, until a later poll
+   * succeeds. `progress` may still be stale-but-present.
+   */
   unavailable: boolean;
+  /** Start polling again now. Does nothing for a run that has finished. */
+  retry: () => void;
 };
 
 /** What `createCaptureProgressPoller` reports back; wired to React state by the hook, to nothing by a test. */
@@ -167,6 +179,12 @@ export function createCaptureProgressPoller(
     if (stopped) return;
     const thisController = new AbortController();
     controller = thisController;
+    // Its own flag, so a timeout is told apart from stop() aborting.
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      thisController.abort();
+    }, REQUEST_TIMEOUT_MS);
 
     try {
       const res = await fetchImpl(`/api/manager-pulse/runs/${runId}`, {
@@ -208,7 +226,7 @@ export function createCaptureProgressPoller(
 
       scheduleNext(options.pollIntervalMs);
     } catch {
-      if (thisController.signal.aborted || stopped) return;
+      if (stopped || (thisController.signal.aborted && !timedOut)) return;
 
       failures += 1;
       if (failures >= options.maxConsecutiveFailures) {
@@ -222,6 +240,8 @@ export function createCaptureProgressPoller(
       // rather than the normal interval, so a flaky connection does not turn
       // into a tight retry loop.
       scheduleNext(options.failureBackoffMs);
+    } finally {
+      clearTimeout(timeout);
     }
   };
 
@@ -230,6 +250,26 @@ export function createCaptureProgressPoller(
       void poll();
     },
     stop,
+  };
+}
+
+/**
+ * Call `onResume` when the browser comes back online or the tab is shown
+ * again. Returns the function that stops listening.
+ */
+export function watchForResume(
+  onResume: () => void,
+  win: Pick<Window, "addEventListener" | "removeEventListener"> = window,
+  doc: Pick<Document, "addEventListener" | "removeEventListener" | "visibilityState"> = document,
+): () => void {
+  const onVisibility = () => {
+    if (doc.visibilityState === "visible") onResume();
+  };
+  win.addEventListener("online", onResume);
+  doc.addEventListener("visibilitychange", onVisibility);
+  return () => {
+    win.removeEventListener("online", onResume);
+    doc.removeEventListener("visibilitychange", onVisibility);
   };
 }
 
@@ -244,6 +284,8 @@ export function useCaptureProgress(
   const [progress, setProgress] = useState<CaptureProgress>(initial);
   const [isPolling, setIsPolling] = useState<boolean>(!isTerminal(initial.status));
   const [unavailable, setUnavailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   const runId = initial.runId;
 
@@ -254,13 +296,15 @@ export function useCaptureProgress(
     }
 
     setIsPolling(true);
-    setUnavailable(false);
 
     const poller = createCaptureProgressPoller(
       runId,
       { pollIntervalMs, failureBackoffMs, maxConsecutiveFailures },
       {
-        onProgress: setProgress,
+        onProgress: (next) => {
+          setProgress(next);
+          setUnavailable(false);
+        },
         onUnavailable: () => setUnavailable(true),
         onStopped: () => setIsPolling(false),
       },
@@ -270,8 +314,13 @@ export function useCaptureProgress(
     return () => {
       poller.stop();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runId/initial.status identify the run; re-running on every new `initial` object reference (a fresh literal on each parent render) would restart polling for no reason. pollIntervalMs/failureBackoffMs/maxConsecutiveFailures are included so a genuine config change (not merely a new object identity) does restart the schedule.
-  }, [runId, pollIntervalMs, failureBackoffMs, maxConsecutiveFailures]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runId/initial.status identify the run; re-running on every new `initial` object reference (a fresh literal on each parent render) would restart polling for no reason. pollIntervalMs/failureBackoffMs/maxConsecutiveFailures are included so a genuine config change (not merely a new object identity) does restart the schedule, and attempt so that retry does.
+  }, [runId, pollIntervalMs, failureBackoffMs, maxConsecutiveFailures, attempt]);
 
-  return { progress, polling: isPolling, unavailable };
+  useEffect(() => {
+    if (!unavailable || isPolling) return;
+    return watchForResume(retry);
+  }, [unavailable, isPolling, retry]);
+
+  return { progress, polling: isPolling, unavailable, retry };
 }

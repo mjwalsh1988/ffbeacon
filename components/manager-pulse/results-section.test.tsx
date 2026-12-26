@@ -22,8 +22,8 @@ const results: ManagerResults = {
 describe("ResultsSection rank labels", () => {
   it("says which end of each percentage is good", () => {
     const html = renderToStaticMarkup(<ResultsSection results={results} lens="all" />);
-    expect(html).toContain("Average finish (100% is first place)");
-    expect(html).toContain("Only counts seasons that ended in first or second place.");
+    expect(html).toContain("Average finish");
+    expect(html).toContain("100% is first place and 0% is last.");
     expect(html).toContain("Points scored (100% is most in the league)");
     expect(html).toContain("Points against (100% is fewest in the league)");
     expect(html).toContain("which they do not control.");
@@ -32,12 +32,12 @@ describe("ResultsSection rank labels", () => {
   it("says in words why a finish figure is missing", () => {
     const none = { ...results, avgFinishPercentile: lenses(null) };
     const html = renderToStaticMarkup(<ResultsSection results={none} lens="redraft" />);
-    expect(html).toContain("Not enough first or second place seasons");
+    expect(html).toContain("Not enough finished seasons");
   });
 
-  it("shows a sample finish figure the label allows", () => {
+  it("shows a sample finish figure from every season, not only the best ones", () => {
     const html = renderToStaticMarkup(<SampleManagerReport />);
-    const row = html.slice(html.indexOf("Average finish (100% is first place)"));
-    expect(row.slice(0, row.indexOf("</dd>"))).toMatch(/>97%$/);
+    const row = html.slice(html.indexOf("Average finish"));
+    expect(row.slice(0, row.indexOf("</dd>"))).toMatch(/>62%$/);
   });
 });

@@ -157,7 +157,9 @@ function computePlayoffRate(
   return round4(made / known.length);
 }
 
-function countLastPlace(seasons: ManagerLeagueSeason[]): number {
+/** Null when no season in the lens has a known finish: that is not zero last places. */
+function countLastPlace(seasons: ManagerLeagueSeason[]): number | null {
+  if (!seasons.some((s) => s.finish !== null && s.teamCount !== null)) return null;
   let count = 0;
   for (const s of seasons) {
     if (

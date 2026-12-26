@@ -76,7 +76,6 @@ function draftPick(overrides: Partial<ManagerDraftPick> & { sleeperDraftId: stri
     sleeperPlayerId: null,
     isKeeper: false,
     marketAdp: null,
-    grade: null,
     wasRookie: null,
     ...overrides,
   };
@@ -217,6 +216,79 @@ describe("computeAffinity", () => {
     expect(entry?.leagueSeasonsRostered).toBe(1);
   });
 
+  describe("the count of league-seasons rostered", () => {
+    const p1 = { players: { p1: player({ playerId: "p1", leagueWideRosterRate: 0 }) } };
+    const seasons = [2023, 2024, 2025];
+    const leagueSeasons = seasons.map((season) => leagueSeason({ sleeperLeagueId: "L1", season }));
+    const held = (season: number) => ({ sleeperLeagueId: "L1", season, playerIds: ["p1"] });
+    const favorite = (input: Partial<ManagerPulseInput>) =>
+      computeAffinity(baseInput({ ...p1, leagueSeasons, ...input })).favourites[0];
+
+    it("includes every season he was held, not only the one he was drafted in", () => {
+      const picks = [
+        draftPick({ sleeperDraftId: "d", sleeperLeagueId: "L1", season: 2023, playerId: "p1", round: 1 }),
+      ];
+      const entry = favorite({ picks, rosteredPlayers: seasons.map(held) });
+      expect(entry.leagueSeasonsRostered).toBe(3);
+      // Drafted early once (3.0), then carried twice (1.0 each).
+      expect(entry.exposureScore).toBe(5);
+    });
+
+    it("counts a keeper, and a player who was only traded away or dropped", () => {
+      const entry = favorite({
+        picks: [
+          draftPick({ sleeperDraftId: "d", sleeperLeagueId: "L1", season: 2023, playerId: "p1", isKeeper: true }),
+        ],
+        trades: [
+          trade({ sleeperTransactionId: "t", sleeperLeagueId: "L1", season: 2024, outgoingPlayerIds: ["p1"] }),
+        ],
+        moves: [
+          move({
+            sleeperTransactionId: "m",
+            sleeperLeagueId: "L1",
+            season: 2025,
+            kind: "free_agent",
+            droppedPlayerIds: ["p1"],
+          }),
+        ],
+      });
+      expect(entry.leagueSeasonsRostered).toBe(3);
+      expect(entry.exposureScore).toBe(3);
+    });
+
+    it("counts a season once, keeping the weight of how he was acquired", () => {
+      const moves = [
+        move({
+          sleeperTransactionId: "m",
+          sleeperLeagueId: "L1",
+          season: 2023,
+          kind: "free_agent",
+          addedPlayerIds: ["p1"],
+        }),
+      ];
+      const entry = favorite({ moves, rosteredPlayers: [held(2023)] });
+      expect(entry.leagueSeasonsRostered).toBe(1);
+      expect(entry.exposureScore).toBe(0.75);
+    });
+  });
+
+  it("gives an auction pick one weight whatever its nomination order", () => {
+    const scoreAt = (round: number) =>
+      computeAffinity(
+        baseInput({
+          players: { p1: player({ playerId: "p1", leagueWideRosterRate: 0 }) },
+          leagueSeasons: [leagueSeason({ sleeperLeagueId: "L1", season: 2023 })],
+          drafts: [
+            { sleeperDraftId: "d", sleeperLeagueId: "L1", season: 2023, draftType: "auction" },
+          ] as unknown as ManagerPulseInput["drafts"],
+          picks: [
+            draftPick({ sleeperDraftId: "d", sleeperLeagueId: "L1", season: 2023, playerId: "p1", round }),
+          ],
+        }),
+      ).favourites[0].exposureScore;
+    expect(scoreAt(1)).toBe(scoreAt(14));
+  });
+
   it("ranks a rarely-rostered player above a universally-rostered one with the same raw exposure", () => {
     const result = computeAffinity(
       baseInput({
@@ -257,6 +329,7 @@ describe("computeAffinity", () => {
     const result = computeAffinity(
       baseInput({
         avoidPool: [candidate({ playerId: "widelyRostered" })],
+        avoidSeason: 2025,
         // Manager only played 2 seasons; default minAvoidSeasons is 3.
         leagueSeasons: [
           leagueSeason({ sleeperLeagueId: "L1", season: 2025 }),
@@ -266,6 +339,8 @@ describe("computeAffinity", () => {
     );
 
     expect(result.avoids.find((a) => a.playerId === "widelyRostered")).toBeUndefined();
+    // The season the shares were counted in travels with the list.
+    expect(result.avoidsSeason).toBe(2025);
   });
 
   it("never lists a player the manager rostered even once as an avoid", () => {

@@ -42,6 +42,8 @@ function nullReport(): ManagerReport {
       keeperUsageSampleSize: 0,
       avgDraftGrade: { all: null, dynasty: null, redraft: null },
       avgDraftGradeSampleSize: { all: null, dynasty: null, redraft: null },
+      avgAdpScore: { all: null, dynasty: null, redraft: null },
+      avgAdpScoreSampleSize: { all: null, dynasty: null, redraft: null },
       draftPace: null,
       perPickClock: null,
       autopick: null,

@@ -39,9 +39,13 @@ import {
   managerSectionElementId,
   type ManagerSection,
 } from "@/components/manager-shell";
-import { useCaptureProgress, type CaptureProgressPollingOptions } from "./use-capture-progress";
+import {
+  REQUEST_TIMEOUT_MS,
+  useCaptureProgress,
+  type CaptureProgressPollingOptions,
+} from "./use-capture-progress";
 import type { DecisionValuesNames } from "@/lib/decision-values-names";
-import { CaptureProgressPanel } from "./capture-progress";
+import { CaptureProgressPanel, LOADING_FINAL_TEXT } from "./capture-progress";
 
 /**
  * THE REPORT TREE IS LAZILY LOADED, and that is the point of the split.
@@ -63,9 +67,9 @@ const LiveReportBody = nextDynamic(() =>
 );
 
 /** How many times the client re-checks for `final: true` after the run itself
- *  reports "complete", before giving up and leaving the newest live report on
- *  screen. Finalize (lib/manager-pulse/finalize.ts) and this poll can race by
- *  a second, so a few retries at the normal poll interval cover that gap. */
+ *  reports "complete", before giving up, leaving the newest live report on
+ *  screen and saying the finished one could not be loaded. A failed request
+ *  spends a retry the same as an answer that is not final yet. */
 const FINAL_RETRY_LIMIT = 5;
 
 type ReportApiResponse = {
@@ -119,6 +123,9 @@ const EMPTY_REPORT_STATE: ReportState = {
   final: false,
 };
 
+/** What to do about a run that failed. The panel says that it did. */
+const RETRY_AFTER_FAILURE = "Reload this page in 10 minutes to try again.";
+
 export function LiveManagerReport({
   handle,
   initialProgress,
@@ -139,9 +146,30 @@ export function LiveManagerReport({
   // disagreeing about which numbers were current. The panel is now
   // presentational only and takes `progress` (and `unavailable`) as plain
   // props from here.
-  const { progress, unavailable } = useCaptureProgress(initialProgress, polling);
+  const { progress, polling: checking, unavailable, retry } = useCaptureProgress(
+    initialProgress,
+    polling,
+  );
 
   const [state, setState] = useState<ReportState>(EMPTY_REPORT_STATE);
+  const [finalUnavailable, setFinalUnavailable] = useState(false);
+
+  // The Check again button goes away once a check works. If the reader is
+  // still on it, focus would fall to the top of the page, so it moves to this
+  // component's root, which stays in place from the first render to the final
+  // report.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pressedCheckAgainRef = useRef(false);
+  const checkAgain = () => {
+    pressedCheckAgainRef.current = true;
+    retry();
+  };
+  useEffect(() => {
+    if (unavailable || !pressedCheckAgainRef.current) return;
+    pressedCheckAgainRef.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body) rootRef.current?.focus();
+  }, [unavailable]);
 
   const seenVersionRef = useRef(-1);
   const finalRetriesRef = useRef(0);
@@ -154,19 +182,47 @@ export function LiveManagerReport({
     if (!isCompleteTrigger && !versionRose) return;
     if (versionRose) seenVersionRef.current = progress.partialVersion;
 
-    const controller = new AbortController();
+    let controller: AbortController | null = null;
+    let requestTimer: ReturnType<typeof setTimeout> | null = null;
     let canceled = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
+    // Once the run itself says "complete", keep asking until the report route
+    // hands over the final report, or until the retry budget is spent. Used
+    // after a failed request as well: no later poll will trigger this effect
+    // again once the run is complete.
+    const retryFinal = () => {
+      if (canceled || !isCompleteTrigger) return;
+      if (finalRetriesRef.current >= FINAL_RETRY_LIMIT) {
+        setFinalUnavailable(true);
+        return;
+      }
+      finalRetriesRef.current += 1;
+      retryTimer = setTimeout(fetchOnce, polling.pollIntervalMs ?? 2000);
+    };
+
     const fetchOnce = async () => {
+      // One controller per request, so a request that hangs can be given up on
+      // and tried again. `canceled` is what tells an unmount from a timeout.
+      const request = new AbortController();
+      controller = request;
+      const timer = setTimeout(() => request.abort(), REQUEST_TIMEOUT_MS);
+      requestTimer = timer;
       try {
         const res = await fetch(`/api/manager-pulse/runs/${progress.runId}/report`, {
-          signal: controller.signal,
+          signal: request.signal,
           cache: "no-store",
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          retryFinal();
+          return;
+        }
         const body: unknown = await res.json();
-        if (canceled || !isReportApiResponse(body)) return;
+        if (canceled) return;
+        if (!isReportApiResponse(body)) {
+          retryFinal();
+          return;
+        }
 
         const report = isReportShape(body.report) ? body.report : null;
         if (report) {
@@ -179,18 +235,13 @@ export function LiveManagerReport({
           });
         }
 
-        // Once the run itself says "complete", keep asking until the report
-        // route says `final: true` too (finalize.ts writes the final report
-        // slightly after the run's own status flips), or until the retry
-        // budget is spent. A run that never finalizes is left showing its
-        // newest live report rather than spinning forever.
-        if (isCompleteTrigger && !body.final && finalRetriesRef.current < FINAL_RETRY_LIMIT) {
-          finalRetriesRef.current += 1;
-          retryTimer = setTimeout(fetchOnce, polling.pollIntervalMs ?? 2000);
-        }
+        if (!body.final || !report) retryFinal();
       } catch {
-        // A dropped fetch leaves the newest report on screen. The next
-        // partialVersion bump, or the completion retry above, tries again.
+        // A dropped or timed out fetch leaves the newest report on screen. While
+        // the run is still going, the next partialVersion bump tries again.
+        retryFinal();
+      } finally {
+        clearTimeout(timer);
       }
     };
 
@@ -198,7 +249,8 @@ export function LiveManagerReport({
 
     return () => {
       canceled = true;
-      controller.abort();
+      controller?.abort();
+      if (requestTimer) clearTimeout(requestTimer);
       if (retryTimer) clearTimeout(retryTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- state.final is read, not depended on: it is only used to short-circuit re-running this effect once we already have the final report, and adding it as a dependency would rerun the fetch on every state.final flip instead of only on the triggers this effect actually watches.
@@ -221,8 +273,13 @@ export function LiveManagerReport({
   // progress.status turns "complete", which happens before this state
   // finishes fetching the final report), so a reader has already been told
   // the run is done by the time the swap itself happens.
+  const failed = progress.status === "error";
+  // Every league is read and the finished report is on its way.
+  const loadingFinal = progress.status === "complete" && !state.final && !finalUnavailable;
+  const waiting = !failed && !unavailable && !finalUnavailable && !loadingFinal;
+
   return (
-    <div className="space-y-6">
+    <div ref={rootRef} tabIndex={-1} className="space-y-6 focus:outline-none">
       {/* One <h1> per page. During the whole live phase (report landed or
           not) this is it; ManagerMasthead below renders at heading level 2
           so there is never a second, conflicting h1 - and never one that
@@ -234,6 +291,9 @@ export function LiveManagerReport({
         <CaptureProgressPanel
           progress={progress}
           unavailable={unavailable}
+          checking={checking}
+          onCheckAgain={checkAgain}
+          finalUnavailable={finalUnavailable}
           liveCoverage={
             state.report ? { coverage: state.coverage, coverageTotal: state.coverageTotal } : null
           }
@@ -246,8 +306,9 @@ export function LiveManagerReport({
           for a reader looking at (or already inside) the report itself. */}
       {!state.final && state.report && (
         <p className="text-sm text-ink-muted">
-          Based on {state.coverage} of {state.coverageTotal} league-seasons so far. Updating as the
-          rest are read.
+          {`Based on ${state.coverage} of ${state.coverageTotal} league-seasons so far.${
+            loadingFinal ? ` ${LOADING_FINAL_TEXT}` : waiting ? " Updating as the rest are read." : ""
+          }${failed ? ` ${RETRY_AFTER_FAILURE}` : ""}`}
         </p>
       )}
 
@@ -260,7 +321,10 @@ export function LiveManagerReport({
           decisionNames={decisionNames}
         />
       ) : (
-        <PendingSections failed={progress.status === "error"} />
+        <PendingSections
+          failed={failed}
+          waitingText={loadingFinal ? LOADING_FINAL_TEXT : waiting ? "Still reading leagues" : null}
+        />
       )}
     </div>
   );
@@ -296,17 +360,15 @@ function ReportHeading({ handle }: { handle: string }) {
  * and a waiting notice each (moved here from app/tools/manager-pulse/[handle]/page.tsx,
  * MPS-T043/T044). No `lens` prop: there is no data yet to filter.
  */
-function PendingSections({ failed }: { failed: boolean }) {
+function PendingSections({ failed, waitingText }: { failed: boolean; waitingText: string | null }) {
   return (
     <div className="space-y-3">
       {/* The panel above already says it failed; this adds only what to do. */}
       {failed && (
-        <p className="text-sm text-ink-muted">
-          Reload this page in 10 minutes to try again.
-        </p>
+        <p className="text-sm text-ink-muted">{RETRY_AFTER_FAILURE}</p>
       )}
       {MANAGER_NAV_ITEMS.map((item) => (
-        <PendingSection key={item.id} id={item.id} label={item.label} failed={failed} />
+        <PendingSection key={item.id} id={item.id} label={item.label} waitingText={waitingText} />
       ))}
     </div>
   );
@@ -330,11 +392,12 @@ function PendingSections({ failed }: { failed: boolean }) {
 function PendingSection({
   id,
   label,
-  failed,
+  waitingText,
 }: {
   id: ManagerSection;
   label: string;
-  failed: boolean;
+  /** What the section is waiting for. Null once nothing is being read or loaded. */
+  waitingText: string | null;
 }) {
   const headingId = `${managerSectionElementId(id)}-heading`;
   return (
@@ -346,7 +409,7 @@ function PendingSection({
       <h2 id={headingId} className="text-sm font-semibold text-ink-muted">
         {label}
       </h2>
-      {!failed && <span className="text-xs text-ink-subtle">Still reading leagues</span>}
+      {waitingText && <span className="text-xs text-ink-subtle">{waitingText}</span>}
     </section>
   );
 }

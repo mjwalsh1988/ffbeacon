@@ -224,9 +224,19 @@ export type ManagerDrafting = {
   /** Share of roster spots filled by keepers, in leagues that carry keepers. */
   keeperUsageRate: number | null;
   keeperUsageSampleSize: number;
-  /** Grades come from lib/on-the-clock/draft-grade.ts. This section aggregates them, never regrades. */
+  /**
+   * Mean of On The Clock's own stored grades, 0 to 100. Null under the minimum
+   * number of graded drafts; the sample size says how many there are.
+   */
   avgDraftGrade: PoolableStat<number>;
   avgDraftGradeSampleSize: PoolableStat<number>;
+  /**
+   * Mean ADP score over finished drafts, 0 to 100, 50 is an average team
+   * (lib/manager-pulse/draft-grades.ts). Not a grade: never mixed with the one
+   * above and never labeled as one. Same minimum.
+   */
+  avgAdpScore: PoolableStat<number>;
+  avgAdpScoreSampleSize: PoolableStat<number>;
   draftPace: DraftPaceFact | null;
   perPickClock: DraftClockFact | null;
   autopick: AutopickFact | null;
@@ -240,12 +250,13 @@ export type PlayerExposure = {
   playerId: string;
   name: string;
   position: ManagerPosition | null;
-  /** Weighted by acquisition method: early draft counts most, waiver least, trade-in counts. */
+  /** Weighted by how he was acquired: early draft counts most, then trades, waivers, and simply being on the roster. */
   exposureScore: number;
   leagueSeasonsRostered: number;
   /**
    * For context. On a favorite, the share of all stored teams that have him. On
-   * an avoid, the share of leagues counted this season that roster him.
+   * an avoid, the share of leagues that roster him, counted in
+   * `ManagerAffinity.avoidsSeason`.
    */
   leagueWideRosterRate: number;
 };
@@ -265,6 +276,11 @@ export type ManagerAffinity = {
   /** The history an avoid needed when this report was built, for the copy. */
   avoidsMinSeasons?: number;
   avoidsMinLeagueSeasons?: number;
+  /**
+   * The season the avoids' league shares were counted in. It can be the season
+   * before the current one, so the copy names it. Null when we cannot say.
+   */
+  avoidsSeason?: number | null;
   repeatDrafts: RepeatDraftEntry[];
   repeatDraftsSampleSize: number;
 };
@@ -613,9 +629,26 @@ export type GetManagerFootprintRequest = {
   maxAge?: number;
 };
 
+/**
+ * Why an expired report was handed back instead of a newer one.
+ *
+ * - `budget`: the reader's hourly league budget is spent.
+ * - `lookup_limit`: the reader has used up their handle lookups.
+ * - `unavailable`: Sleeper, or our own queue, did not answer.
+ * - `build_failed`: the last build failed and may not be retried yet.
+ */
+export type ManagerReportStaleReason = "budget" | "lookup_limit" | "unavailable" | "build_failed";
+
 /** The full report. Never throws. */
 export type ManagerFootprintResult =
-  | { status: "ready"; report: ManagerReport; generatedAt: string; stale: boolean }
+  | {
+      status: "ready";
+      report: ManagerReport;
+      generatedAt: string;
+      stale: boolean;
+      /** Absent on a fresh report, and on one kept because refreshFailedAt is set. */
+      staleReason?: ManagerReportStaleReason;
+    }
   | { status: "building"; progress: CaptureProgress }
   | { status: "not_found"; handle: string }
   | {

@@ -112,7 +112,7 @@ export function RosterOpsSection({
           label="Abandonment"
           value={abandonmentCount === null ? null : formatCount(abandonmentCount)}
           sub="Seasons that ended with several quiet weeks and an incomplete lineup."
-          emptyReason="No settled seasons yet"
+          emptyReason="No finished seasons yet"
         />
       </div>
 

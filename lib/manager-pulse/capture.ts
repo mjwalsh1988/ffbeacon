@@ -237,10 +237,16 @@ export async function startManagerCapture(params: {
   }
 
   // 3. Resolve against Sleeper. Unknown handle, same outcome as an invalid one:
-  // neither reveals to the caller which case it was.
-  const resolved = params.resolved ?? (await resolveManagerHandle(trimmedHandle));
+  // neither reveals to the caller which case it was. A lookup Sleeper never
+  // answered is an error, not an unknown handle.
+  let resolved = params.resolved;
   if (!resolved) {
-    return { status: "not_found" };
+    const lookup = await resolveManagerHandle(trimmedHandle);
+    if (lookup.status === "failed") {
+      return { status: "error", detail: "Sleeper did not answer the handle lookup." };
+    }
+    if (lookup.status === "not_found") return { status: "not_found" };
+    resolved = lookup.subject;
   }
 
   const windowSize = resolveSeasonWindowSize(seasons, settings);
@@ -395,17 +401,23 @@ export async function startManagerCapture(params: {
   // The league-seasons discovery found and the per-lookup cap dropped. Written
   // BEFORE the enqueue, because a run that needs nothing queued moves straight
   // to 'computing' inside the enqueue and the drainer can finalize it at once;
-  // written after, the report could be built without the count. Non-fatal:
-  // a missing figure costs one sentence of coverage, not the lookup.
+  // written after, the report could be built without the count. A failed write
+  // ends the run here: the report would otherwise say no league was skipped.
   if (skippedAtDiscovery > 0) {
+    let failure: string | null = null;
     try {
       // Untyped: the column arrives with migration 0325, ahead of regenerated types.
-      await (admin as unknown as SupabaseClient)
+      const { error } = await (admin as unknown as SupabaseClient)
         .from("manager_pulse_runs")
         .update({ leagues_skipped: skippedAtDiscovery })
         .eq("id", runId);
-    } catch {
-      // See above.
+      failure = error?.message ?? null;
+    } catch (err) {
+      failure = err instanceof Error ? err.message : String(err);
+    }
+    if (failure !== null) {
+      await releaseFailedRun(admin, runId, "Could not save how many leagues were skipped.");
+      return { status: "error", detail: failure };
     }
   }
 
@@ -428,29 +440,7 @@ export async function startManagerCapture(params: {
   });
 
   if (enqueueResult.error) {
-    // THE RUN IS RELEASED, OR THE READER LOSES AN HOUR TO OUR ERROR.
-    //
-    // `try_claim_manager_pulse` has already written the run row with
-    // `counts_against_cooldown` defaulting true, and only a successful enqueue
-    // clears it. Returning here without doing anything would leave a run that
-    // queued nothing holding the reader's whole budget, so a transient
-    // database error on our side locks them out for an hour. The bulk sync
-    // equivalent has always deleted its own request row when it queued nothing
-    // (migration 0172); this is the same courtesy.
-    //
-    // The flag is cleared rather than the row deleted, because the row is also
-    // the observability record: an admin looking at /admin/manager-pulse/runs
-    // should see that this run happened and failed, not an absence.
-    await admin
-      .from("manager_pulse_runs")
-      .update({
-        status: "error",
-        detail: "Could not queue this lookup's leagues.",
-        counts_against_cooldown: false,
-        completed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", runId);
+    await releaseFailedRun(admin, runId, "Could not queue this lookup's leagues.");
     return { status: "error", detail: enqueueResult.error.message };
   }
 
@@ -477,6 +467,72 @@ export async function startManagerCapture(params: {
     ? { status: "warm", runId, progress }
     : { status: "started", runId, progress };
 }
+
+/**
+ * Close a run that queued nothing, without charging the reader for it.
+ *
+ * THE RUN IS RELEASED, OR THE READER LOSES AN HOUR TO OUR ERROR.
+ * `try_claim_manager_pulse` has already written the run row with
+ * `counts_against_cooldown` defaulting true, and only a successful enqueue
+ * clears it. Returning without this would leave a run that queued nothing
+ * holding the reader's whole budget, so a transient database error on our side
+ * locks them out for an hour. The bulk sync equivalent has always deleted its
+ * own request row when it queued nothing (migration 0172); this is the same
+ * courtesy.
+ *
+ * The flag is cleared rather than the row deleted, because the row is also the
+ * observability record: an admin looking at /admin/manager-pulse/runs should
+ * see that this run happened and failed, not an absence.
+ *
+ * TRIED TWICE, because whatever failed the run may have failed this too. If
+ * neither try works, readCaptureProgress closes the run once it is
+ * PENDING_RUN_STALE_MS old. Only a run still 'pending' is touched, so one that
+ * did get queued is never closed. Returns whether it closed the run.
+ *
+ * Never throws. The caller is already returning an error.
+ */
+async function releaseFailedRun(
+  admin: SupabaseClient<Database>,
+  runId: string,
+  detail: string,
+): Promise<boolean> {
+  let failure: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const now = new Date().toISOString();
+    try {
+      const { data, error } = await admin
+        .from("manager_pulse_runs")
+        .update({
+          status: "error",
+          detail,
+          counts_against_cooldown: false,
+          completed_at: now,
+          updated_at: now,
+        })
+        .eq("id", runId)
+        .eq("status", "pending")
+        .select("id");
+      if (!error) return (data ?? []).length > 0;
+      failure = error.message;
+    } catch (err) {
+      failure = err;
+    }
+  }
+  console.error("[manager-pulse] could not close a failed run", failure);
+  return false;
+}
+
+/**
+ * How old a 'pending' run is before somebody waiting on it is told it failed.
+ *
+ * 'pending' lasts from the claim to the enqueue, a moment inside one request.
+ * The drainer's own sweep waits a quarter of an hour (PENDING_RUN_ABANDON_MS in
+ * finalize.ts), which is too long for a reader looking at a progress bar with
+ * nothing behind it.
+ */
+const PENDING_RUN_STALE_MS = 60_000;
+const PENDING_RUN_STALE_DETAIL =
+  "This lookup was interrupted before its leagues were queued. Try again.";
 
 /**
  * Close out any league row whose JOB has already finished.
@@ -605,6 +661,15 @@ export async function readCaptureProgress(
       .eq("id", runId)
       .maybeSingle();
     if (runError || !run) return null;
+
+    if (
+      run.status === "pending" &&
+      Date.now() - Date.parse(run.requested_at) > PENDING_RUN_STALE_MS &&
+      (await releaseFailedRun(admin, runId, PENDING_RUN_STALE_DETAIL))
+    ) {
+      run.status = "error";
+      run.detail = PENDING_RUN_STALE_DETAIL;
+    }
 
     const { data: leagueRows } = await admin
       .from("manager_pulse_run_leagues")
@@ -796,7 +861,8 @@ export async function findOpenRun(
     }
 
     const progress = await readCaptureProgress(admin, data.id, params.settings);
-    if (!progress) return null;
+    // An error here is a run that was found stuck and has just been closed.
+    if (!progress || progress.status === "error") return null;
     return { runId: data.id, progress };
   } catch {
     return null;

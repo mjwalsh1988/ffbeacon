@@ -65,6 +65,14 @@ function avoidRule(affinity: ManagerAffinity): { leagueSeasons: string; seasons:
   };
 }
 
+/**
+ * When the avoids' league shares were counted. Named, never "this season": from
+ * March the newest season has too few leagues and the one before it is used.
+ */
+function countedIn(season: number | null | undefined): string {
+  return season ? `in the ${season} season` : "in the latest season we have";
+}
+
 /** A share of teams, never "0%" for a player some team does have. */
 function formatTeamShare(rate: number): string {
   return rate > 0 && rate < 0.005 ? "Under 1%" : formatPercent(rate);
@@ -92,7 +100,7 @@ export function AffinitySection({
           candidate players considered. */}
       <PlayerFigure
         title="Favorites"
-        description="The players they add most often, with early picks and trades counting for more."
+        description="The players they have rostered most often, with early picks and trades counting for more."
         players={affinity.favourites}
         sampleSize={affinity.favouritesSampleSize}
         sampleNoun="player"
@@ -109,6 +117,7 @@ export function AffinitySection({
         sampleNoun="candidate player"
         emptyReason={`No avoids to show. This list needs every league read, and ${rule.leagueSeasons} across ${rule.seasons}.`}
         variant="avoid"
+        season={affinity.avoidsSeason}
         isSample={isSample}
       />
 
@@ -134,10 +143,12 @@ export function AffinitySection({
 function PlayerTile({
   player,
   variant,
+  season,
   maxSeasons,
 }: {
   player: PlayerExposure;
   variant: "favorite" | "avoid";
+  season?: number | null;
   /** The largest league-season count in this list, so the bars are comparable. */
   maxSeasons: number;
 }) {
@@ -200,8 +211,8 @@ function PlayerTile({
 
       <p className="mt-2 text-xs leading-relaxed text-ink-muted">
         {variant === "favorite"
-          ? `Added in ${player.leagueSeasonsRostered} league-season${player.leagueSeasonsRostered === 1 ? "" : "s"}. ${formatTeamShare(player.leagueWideRosterRate)} of all teams on FF Beacon have ${player.position === "DEF" ? "them" : "him"}.`
-          : `Rostered in ${formatPercent(player.leagueWideRosterRate)} of the leagues we counted this season, and not on this manager's teams in the seasons covered.`}
+          ? `Rostered in ${player.leagueSeasonsRostered} league-season${player.leagueSeasonsRostered === 1 ? "" : "s"}. ${formatTeamShare(player.leagueWideRosterRate)} of all teams on FF Beacon have ${player.position === "DEF" ? "them" : "him"}.`
+          : `Rostered in ${formatPercent(player.leagueWideRosterRate)} of the leagues we counted ${countedIn(season)}, and not on this manager's teams in the seasons covered.`}
       </p>
     </li>
   );
@@ -215,6 +226,7 @@ function PlayerFigure({
   sampleNoun,
   emptyReason,
   variant,
+  season,
   isSample,
 }: {
   title: string;
@@ -224,6 +236,8 @@ function PlayerFigure({
   sampleNoun: string;
   emptyReason: string;
   variant: "favorite" | "avoid";
+  /** The season an avoid's league share was counted in. */
+  season?: number | null;
   isSample?: boolean;
 }) {
   const sampleNote = formatSample(sampleSize, sampleNoun);
@@ -243,8 +257,8 @@ function PlayerFigure({
 
   const summary =
     variant === "favorite"
-      ? `${title}: ${lead.name} leads, added in ${lead.leagueSeasonsRostered} of this manager's league-seasons. ${formatTeamShare(lead.leagueWideRosterRate)} of all teams on FF Beacon have the player. ${players.length} ${players.length === 1 ? "player" : "players"} listed.`
-      : `${title}: ${lead.name} leads, rostered in ${formatPercent(lead.leagueWideRosterRate)} of the leagues we counted this season and not on this manager's teams in the seasons covered. ${players.length} ${players.length === 1 ? "player" : "players"} listed.`;
+      ? `${title}: ${lead.name} leads, rostered in ${lead.leagueSeasonsRostered} of this manager's league-seasons. ${formatTeamShare(lead.leagueWideRosterRate)} of all teams on FF Beacon have the player. ${players.length} ${players.length === 1 ? "player" : "players"} listed.`
+      : `${title}: ${lead.name} leads, rostered in ${formatPercent(lead.leagueWideRosterRate)} of the leagues we counted ${countedIn(season)} and not on this manager's teams in the seasons covered. ${players.length} ${players.length === 1 ? "player" : "players"} listed.`;
 
   return (
     <ChartFigure
@@ -255,13 +269,14 @@ function PlayerFigure({
       tableLabel="View these as a table"
       table={
         <DataTable
-          caption={`${isSample ? "Sample data, not a real manager. " : ""}${title}: ${variant === "favorite" ? "player, position, league-seasons added, and the share of all teams on FF Beacon that have the player" : "player, position, league-seasons rostered, and the share of leagues counted this season that roster the player"}`}
+          caption={`${isSample ? "Sample data, not a real manager. " : ""}${title}: ${variant === "favorite" ? "player, position, league-seasons rostered, and the share of all teams on FF Beacon that have the player" : `player, position, league-seasons rostered, and the share of leagues counted ${countedIn(season)} that roster the player`}`}
           head={
             <>
               <Th>Player</Th>
               <Th>Position</Th>
               <Th numeric>
-                {variant === "favorite" ? "League-seasons added" : "League-seasons rostered"}
+                <span aria-hidden="true">Seasons</span>
+                <span className="sr-only">League-seasons rostered</span>
               </Th>
               <Th numeric>{variant === "favorite" ? "Share of all teams" : "Share of leagues"}</Th>
             </>
@@ -297,6 +312,7 @@ function PlayerFigure({
             key={player.playerId}
             player={player}
             variant={variant}
+            season={season}
             maxSeasons={maxSeasons}
           />
         ))}

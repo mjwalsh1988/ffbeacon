@@ -8,7 +8,8 @@
  *
  * Two labels are written to head off a misreading:
  *   - Average finish is a PERCENTILE of league size, not a raw rank, so 3rd in
- *     a 10-team league and 3rd in a 14-team league are told apart.
+ *     a 10-team league and 3rd in a 14-team league are told apart. The sub line
+ *     gives the scale.
  *   - Points against is the OPPONENTS' scoring, flipped so 100% is the fewest
  *     in the league. The label gives the scale and the sub line says the
  *     manager does not control it.
@@ -87,13 +88,11 @@ export function ResultsSection({
           value={lastPlaceFinishes === null ? null : formatCount(lastPlaceFinishes)}
           emptyReason="Not enough settled seasons"
         />
-        {/* The loader only sets a finish for a champion or a runner-up, so the
-            sub line says so. Audit 58 derives real placements; drop it then. */}
         <ResultRow
-          label="Average finish (100% is first place)"
+          label="Average finish"
           value={avgFinishPercentile === null ? null : formatPercent(avgFinishPercentile)}
-          sub="Only counts seasons that ended in first or second place."
-          emptyReason="Not enough first or second place seasons"
+          sub="100% is first place and 0% is last."
+          emptyReason="Not enough finished seasons"
         />
         <ResultRow
           label="Points scored (100% is most in the league)"

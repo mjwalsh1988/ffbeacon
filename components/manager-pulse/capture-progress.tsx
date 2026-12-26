@@ -7,7 +7,8 @@
  * estimate, and the failed count.
  *
  * Called as
- *   <CaptureProgressPanel progress={progress} unavailable={unavailable} liveCoverage={...} />
+ *   <CaptureProgressPanel progress={progress} unavailable={unavailable} checking={...}
+ *     onCheckAgain={...} finalUnavailable={...} liveCoverage={...} />
  * from live-manager-report.tsx (MPS-T043). PRESENTATIONAL ONLY: this panel
  * does not poll. It used to call useCaptureProgress itself while the parent
  * ALSO called it and passed the result down as `initial`, which started two
@@ -25,7 +26,9 @@
  * thirty seconds), and completion. Priority when more than one of these is
  * true on the same poll: completion, then any other status change, then the
  * five-league crossing, then the estimate, then the live-report update -
- * only one sentence is ever spoken per poll.
+ * only one sentence is ever spoken per poll. Losing the connection to the
+ * progress route, getting it back, and failing to load the finished report are
+ * announced as they happen.
  *
  * `detail` is server-written text (see the API route's own header) and is
  * rendered as a plain text node, never as HTML.
@@ -58,14 +61,29 @@ const WORKER_STALE_MS = 20_000;
 const ESTIMATE_ANNOUNCE_MIN_GAP_MS = 60_000;
 const LIVE_REPORT_ANNOUNCE_MIN_GAP_MS = 30_000;
 
+const FINAL_UNAVAILABLE_TEXT =
+  "The finished report could not be loaded. Reload this page to see it.";
+
+/** Said between the last league being read and the finished report arriving. */
+export const LOADING_FINAL_TEXT = "Loading the finished report.";
+
 export function CaptureProgressPanel({
   progress,
   unavailable = false,
+  checking = false,
+  onCheckAgain,
+  finalUnavailable = false,
   liveCoverage,
 }: {
   progress: CaptureProgress;
   /** True once the parent's poller has given up after repeated failures. */
   unavailable?: boolean;
+  /** True while the parent's poller is running, including a new try after giving up. */
+  checking?: boolean;
+  /** Start the parent's poller again. */
+  onCheckAgain?: () => void;
+  /** True once the run is complete and its finished report would not load. */
+  finalUnavailable?: boolean;
   /**
    * The newest live report's coverage figures, for the live-report
    * announcement only. `progress.partialVersion` tells this panel a live
@@ -100,7 +118,7 @@ export function CaptureProgressPanel({
     let next: string | null = null;
 
     if (statusJustChanged && progress.status === "complete") {
-      next = `Complete. ${progress.leaguesDone} of ${progress.leaguesTotal} leagues read.`;
+      next = `Complete. ${progress.leaguesDone} of ${progress.leaguesTotal} leagues read. ${LOADING_FINAL_TEXT}`;
     } else if (statusJustChanged) {
       next = RUN_STATUS_LABEL[progress.status];
     }
@@ -156,6 +174,23 @@ export function CaptureProgressPanel({
     if (next !== null) setAnnouncement(next);
   }, [progress, liveCoverage]);
 
+  const wasUnavailable = useRef(false);
+  useEffect(() => {
+    if (finalUnavailable) {
+      setAnnouncement(FINAL_UNAVAILABLE_TEXT);
+    } else if (unavailable) {
+      setAnnouncement(
+        checking
+          ? "Checking for updates."
+          : "Could not check for updates. Use the Check again button to try again.",
+      );
+    } else if (wasUnavailable.current && progress.status !== "complete") {
+      setAnnouncement("Updates are working again.");
+    }
+    wasUnavailable.current = unavailable;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- progress.status only picks whether the recovery sentence is needed (the completion sentence covers it otherwise); a status change on its own is announced by the effect above.
+  }, [unavailable, checking, finalUnavailable]);
+
   const isWaiting =
     progress.status === "capturing" &&
     progress.workerSeenAt !== null &&
@@ -198,9 +233,17 @@ export function CaptureProgressPanel({
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-semibold text-ink">{RUN_STATUS_LABEL[progress.status]}</h2>
         {unavailable ? (
-          <span className="text-xs text-ink-subtle">Could not check for updates</span>
+          <span className="text-xs text-ink-subtle">
+            {checking ? "Checking for updates" : "Could not check for updates"}
+          </span>
         ) : null}
       </div>
+      {unavailable && onCheckAgain ? (
+        <button type="button" onClick={onCheckAgain} className="ss-btn ss-btn-outline ss-btn-sm mt-3">
+          Check again
+        </button>
+      ) : null}
+      {finalUnavailable ? <p className="mt-3 text-sm text-ink">{FINAL_UNAVAILABLE_TEXT}</p> : null}
 
       <div className="mt-3">
         <ProgressBar
@@ -226,7 +269,7 @@ export function CaptureProgressPanel({
               ? `${progress.leaguesDone} of ${progress.leaguesTotal} leagues read`
               : "Preparing to read leagues"}
           </span>
-          <ElapsedClock requestedAt={progress.requestedAt} running={isRunning} />
+          <ElapsedClock requestedAt={progress.requestedAt} running={isRunning && !unavailable} />
         </p>
         {secondLine ? <p className="mt-1 text-xs text-ink-muted">{secondLine}</p> : null}
         {estimateText ? <p className="mt-1 text-xs text-ink-muted">{estimateText}</p> : null}

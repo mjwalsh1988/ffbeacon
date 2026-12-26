@@ -607,11 +607,15 @@ async function measureHandle(params: {
     note: null,
   };
 
-  const resolved = await resolveManagerHandle(handle);
-  if (!resolved) {
-    base.note = "handle did not resolve against Sleeper; not_found";
+  const lookup = await resolveManagerHandle(handle);
+  if (lookup.status !== "found") {
+    base.note =
+      lookup.status === "failed"
+        ? "Sleeper did not answer the handle lookup; failed"
+        : "handle did not resolve against Sleeper; not_found";
     return base;
   }
+  const resolved = lookup.subject;
   base.resolved = true;
   const sleeperUserId = resolved.sleeperUserId;
 

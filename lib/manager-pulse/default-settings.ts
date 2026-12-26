@@ -95,6 +95,7 @@ export type ManagerPulseSampleSettings = {
   minTradesForAgeLean: number;
   /** Times they paid up before we call it a habit. */
   minOverpaySample: number;
+  /** Also the drafts needed before the average draft grade or ADP score shows. */
   minDraftsForReach: number;
   /** Seasons a player was available to them, before an absence counts as an avoid. */
   minAvoidSeasons: number;
@@ -330,7 +331,17 @@ export const DEFAULT_MANAGER_PULSE_SETTINGS: ManagerPulseSettings = {
   // none of those fields, so it has to rescore rather than render half a card.
   // mp-5: the avoid list is drawn from the whole site, checked against stored
   // rosters, and needs a minimum history. Its rate is a share of leagues.
-  modelVersion: "mp-5",
+  // mp-9: the slot offsets below are per format as well as league size, and a
+  // format we have not measured gets no ADP score.
+  // mp-8: the ADP score takes off what the draft slot usually brings, and is
+  // left out for a draft size or type we have not measured.
+  // mp-7: the average draft grade is On The Clock's own only, the ADP score is a
+  // figure of its own, and the avoid list names the season it was counted in.
+  // mp-6: finishes cover every place, not only the final's two teams, favorites count every league-season on a stored roster,
+  // auctions are out of the pick-order figures, trades of three or more teams
+  // count what was given up, and unplayed or live seasons no longer rank or
+  // count as abandoned.
+  modelVersion: "mp-9",
 };
 
 /**

@@ -166,6 +166,15 @@ describe("computeResults", () => {
     expect(results.pointsAgainstRank.dynasty).toBeNull();
   });
 
+  it("counts last places from real finishes, and is unknown when no finish is known", () => {
+    const last = (finish: number | null) =>
+      computeResults(baseInput({ leagueSeasons: [season({ rosterId: 1, wins: 4, losses: 9, finish, teamCount: 10 })] }))
+        .lastPlaceFinishes.redraft;
+    expect(last(10)).toBe(1);
+    expect(last(9)).toBe(0);
+    expect(last(null)).toBeNull();
+  });
+
   it("nulls rates below the sample floor but still reports real counts", () => {
     // Default floor is 3; this lens has 2 league-seasons.
     const input = baseInput({

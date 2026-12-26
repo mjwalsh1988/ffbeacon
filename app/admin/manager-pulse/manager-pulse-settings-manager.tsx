@@ -180,10 +180,14 @@ function Group({
 
 export function ManagerPulseSettingsManager({
   initialSettings,
+  initialUpdatedAt,
 }: {
   initialSettings: ManagerPulseSettings;
+  /** When the settings shown were saved, or null when none have been. Sent back on save. */
+  initialUpdatedAt: string | null;
 }) {
   const [settings, setSettings] = useState<ManagerPulseSettings>(initialSettings);
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [status, setStatus] = useState<string>("");
   const [pending, startTransition] = useTransition();
 
@@ -197,7 +201,8 @@ export function ManagerPulseSettingsManager({
   const save = () => {
     setStatus("");
     startTransition(async () => {
-      const result = await saveManagerPulseSettingsAction(settings);
+      const result = await saveManagerPulseSettingsAction(settings, updatedAt);
+      if (result.ok) setUpdatedAt(result.updatedAt);
       setStatus(
         result.ok
           ? "Saved. Reports and tendency rows rebuild on their next view once the cache goes stale."
@@ -491,7 +496,7 @@ export function ManagerPulseSettingsManager({
           label="Drafts for reach"
           value={settings.samples.minDraftsForReach}
           onChange={(v) => patch("samples", { minDraftsForReach: Math.trunc(v) })}
-          hint="Drafts needed before a reach tendency is shown."
+          hint="Drafts needed before a reach tendency, an average draft grade or a picks against ADP figure is shown."
           step="1"
           min={MANAGER_PULSE_SETTING_BOUNDS.samples.minDraftsForReach.min}
           max={MANAGER_PULSE_SETTING_BOUNDS.samples.minDraftsForReach.max}

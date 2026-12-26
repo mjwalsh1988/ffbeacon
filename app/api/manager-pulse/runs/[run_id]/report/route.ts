@@ -107,7 +107,7 @@ export async function GET(
   }
 
   if (run.status === "complete") {
-    const { data: cached } = await admin
+    const { data: cached, error: cachedError } = await admin
       .from("manager_pulse_cache")
       .select("report, generated_at, league_seasons_counted")
       .eq("sleeper_user_id", run.sleeper_user_id)
@@ -116,6 +116,11 @@ export async function GET(
       .eq("model_version", settings.modelVersion)
       .maybeSingle();
 
+    // A failed read is not a missing report: the client retries a 500.
+    if (cachedError) {
+      console.error("[manager-pulse] stored report read failed", cachedError);
+      return NextResponse.json({ error: "Lookup failed" }, { status: 500, headers: NO_STORE_HEADERS });
+    }
     if (!cached) {
       return NextResponse.json({ error: "Not found" }, { status: 404, headers: NO_STORE_HEADERS });
     }
@@ -133,7 +138,7 @@ export async function GET(
     );
   }
 
-  const { data: live } = await admin
+  const { data: live, error: liveError } = await admin
     .from("manager_pulse_live_reports")
     .select("report, coverage, coverage_total, version, computed_at")
     .eq("sleeper_user_id", run.sleeper_user_id)
@@ -142,6 +147,10 @@ export async function GET(
     .eq("model_version", settings.modelVersion)
     .maybeSingle();
 
+  if (liveError) {
+    console.error("[manager-pulse] live report read failed", liveError);
+    return NextResponse.json({ error: "Lookup failed" }, { status: 500, headers: NO_STORE_HEADERS });
+  }
   if (!live) {
     return NextResponse.json(
       { final: false, version: 0, coverage: 0, coverageTotal: 0, computedAt: null, report: null },

@@ -493,6 +493,49 @@ describe("a run that could not load every trade", () => {
   });
 });
 
+describe("a write that fails", () => {
+  function setup(failing: "manager_pulse_cache" | "manager_pulse_tendencies") {
+    mockCompute.mockReturnValue(fakeReport());
+    mockFingerprint.mockReturnValue("new");
+    const upsert = (table: string) => () => ({
+      data: null,
+      error: table === failing ? { message: "disk full" } : null,
+    });
+    return makeFakeAdmin({
+      manager_pulse_runs: { select: () => ({ data: RUN_ROW, error: null }) },
+      manager_pulse_cache: { upsert: upsert("manager_pulse_cache") },
+      manager_pulse_tendencies: { upsert: upsert("manager_pulse_tendencies") },
+      manager_pulse_run_leagues: { select: () => runLeagueRows(["done"]) },
+      manager_pulse_live_reports: {},
+      manager_pulse_run_errors: {},
+    });
+  }
+  const closedAs = (calls: { table: string; op: string; args: unknown[] }[]) =>
+    calls
+      .filter((c) => c.table === "manager_pulse_runs" && c.op === "update")
+      .map((c) => (c.args[0] as { status: string }).status);
+  const recorded = (calls: { table: string; args: unknown[] }[]) =>
+    calls
+      .filter((c) => c.table === "manager_pulse_run_errors")
+      .map((c) => (c.args[0] as { message: string }).message);
+
+  it("closes the run as error and keeps the live report when the report is not saved", async () => {
+    const { admin, calls } = setup("manager_pulse_cache");
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(closedAs(calls)).toEqual(["error"]);
+    expect(recorded(calls)).toEqual(["report not saved: disk full"]);
+    expect(calls.some((c) => c.table === "manager_pulse_live_reports")).toBe(false);
+    expect(calls.some((c) => c.table === "manager_pulse_tendencies")).toBe(false);
+  });
+
+  it("still completes, and records why, when only the tendency row is not saved", async () => {
+    const { admin, calls } = setup("manager_pulse_tendencies");
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(closedAs(calls)).toEqual(["complete"]);
+    expect(recorded(calls)).toEqual(["tendency not saved: disk full"]);
+  });
+});
+
 describe("a partial history", () => {
   const pool = [{ playerId: "p1" }];
 

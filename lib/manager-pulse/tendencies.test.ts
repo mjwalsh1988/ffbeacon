@@ -118,7 +118,6 @@ function pick(
     sleeperPlayerId: null,
     isKeeper: false,
     marketAdp: null,
-    grade: null,
     wasRookie: null,
     category: "dynasty",
     ...overrides,

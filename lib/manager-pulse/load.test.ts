@@ -80,9 +80,12 @@ function makeQueryBuilder(sourceRows: Row[]) {
       cap = n;
       return builder;
     },
-    // The OR-clause player lookup is not parsed; tests that exercise it keep
-    // the fixture scoped to exactly the rows that should match.
-    or: () => builder,
+    // The one OR clause the loader sends: players by Sleeper id.
+    or: (clause: string) => {
+      const ids = clause.split(",").map((part) => part.slice("external_ids->>sleeper.eq.".length));
+      result = result.filter((r) => ids.includes(String((r.external_ids as Row | null)?.sleeper)));
+      return builder;
+    },
     // PostgREST returns at most 1000 rows, whatever range is asked for.
     range: (from: number, to: number) =>
       Promise.resolve({ data: result.slice(from, Math.min(to + 1, from + 1000)), error: null }),
@@ -339,7 +342,7 @@ describe("trade margin sign, from the manager's own seat", () => {
           // Player 9001 goes to roster 1 (the manager); player 9002 goes to
           // roster 2 (the counterparty, i.e. what the manager gave up).
           adds: { "9001": 1, "9002": 2 },
-          drops: {},
+          drops: { "9001": 2, "9002": 1 },
           draft_picks: [],
           roster_ids: [1, 2],
           metadata: {},
@@ -419,7 +422,7 @@ describe("trade margin sign, from the manager's own seat", () => {
           type: "trade",
           status: "complete",
           adds: { "9001": 1, "9002": 2 },
-          drops: {},
+          drops: { "9001": 2, "9002": 1 },
           draft_picks: [],
           roster_ids: [1, 2],
           metadata: {},
@@ -493,7 +496,7 @@ describe("ungraded trades", () => {
           type: "trade",
           status: "complete",
           adds: { "9001": 1, "9002": 2 },
-          drops: {},
+          drops: { "9001": 2, "9002": 1 },
           draft_picks: [],
           roster_ids: [1, 2],
           metadata: {},
@@ -846,8 +849,11 @@ describe("the avoid pool", () => {
     expect(result.avoidPool?.map((p) => p.playerId)).toEqual(["never"]);
     expect(result.avoidPool?.[0]).toMatchObject({ leagueWideRosterRate: 0.8, firstNflSeason: 2020 });
     expect(result.leagueSeasons[0].hasPlayers).toBe(true);
-    // Never acquired, so not among the manager's own players.
-    expect(result.players).toEqual({});
+    // Held, so counted as rostered. The one never held is not among them.
+    expect(result.rosteredPlayers).toEqual([
+      { sleeperLeagueId: "sleeper-league-1", season: 2026, playerIds: ["held"] },
+    ]);
+    expect(Object.keys(result.players)).toEqual(["held"]);
   });
 
   it("marks a league-season with nothing in it", async () => {
@@ -878,6 +884,8 @@ describe("the avoid pool", () => {
     );
 
     expect(result.avoidPool?.map((p) => p.playerId)).toEqual(["settled"]);
+    // The season the shares were counted in, not the one asked for.
+    expect(result.avoidSeason).toBe(2026);
   });
 
   it.each([
@@ -987,5 +995,276 @@ describe("the avoid pool", () => {
     const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
 
     expect(result.avoidPool).toHaveLength(1200);
+  });
+});
+
+describe("where a season finished", () => {
+  const winners = [
+    { r: 1, m: 1, t1: 1, t2: 4, w: 1, l: 4 },
+    { r: 1, m: 2, t1: 2, t2: 3, w: 2, l: 3 },
+    { r: 2, m: 3, t1: 1, t2: 2, t1_from: { w: 1 }, t2_from: { w: 2 }, w: 1, l: 2, p: 1 },
+    { r: 2, m: 4, t1: 4, t2: 3, t1_from: { l: 1 }, t2_from: { l: 2 }, w: 3, l: 4, p: 3 },
+  ];
+  /** Six teams, roster 1 the best record and 6 the worst, four in the playoffs. */
+  async function finishOf(rosterId: number, opts: { bracket?: unknown; teamsHeld?: number } = {}) {
+    const teams = Array.from({ length: opts.teamsHeld ?? 6 }, (_, i) => i + 1);
+    const client = fakeClient({
+      leagues: [
+        leagueRow({
+          total_rosters: 6,
+          metadata: {
+            settings: { playoff_teams: 4, playoff_type: 0 },
+            brackets: { winners: opts.bracket === undefined ? winners : opts.bracket, losers: [] },
+          },
+        }),
+      ],
+      rosters: teams.map((id) =>
+        rosterRow({
+          sleeper_roster_id: id,
+          owner_user_id: id === rosterId ? "user-1" : `user-x${id}`,
+          wins: 14 - id,
+          losses: id,
+          points_for: 2000 - id,
+        }),
+      ),
+    });
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+    return result.leagueSeasons[0].finish;
+  }
+
+  it.each([
+    [1, 1],
+    [2, 2],
+    [3, 3],
+    [4, 4],
+    [5, 5],
+    [6, 6],
+  ])("places roster %i at %i", async (rosterId, place) => {
+    expect(await finishOf(rosterId)).toBe(place);
+  });
+
+  it("knows no place before the title game, without a bracket, or with teams missing", async () => {
+    const unplayed = winners.map((m) => (m.p === 1 ? { ...m, w: null, l: null } : m));
+    expect(await finishOf(6, { bracket: unplayed })).toBeNull();
+    expect(await finishOf(6, { bracket: null })).toBeNull();
+    expect(await finishOf(5, { teamsHeld: 5 })).toBeNull();
+  });
+});
+
+describe("points ranks", () => {
+  it.each([
+    ["ranks a season with games in it", 3, { 1: 2, 2: 1 }],
+    ["has none for a season nobody has played", 0, {}],
+  ])("%s", async (_label, wins, expected) => {
+    const points = wins > 0 ? [900, 1000] : [0, 0];
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [
+        rosterRow({ sleeper_roster_id: 1, owner_user_id: "user-1", wins, points_for: points[0] }),
+        rosterRow({ sleeper_roster_id: 2, owner_user_id: "user-2", points_for: points[1] }),
+      ],
+    });
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+    expect(result.leagueSeasons[0].pointsForRankByRoster).toEqual(expected);
+  });
+});
+
+describe("a trade between three teams", () => {
+  it("counts what the manager gave up and names both partners", async () => {
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [1, 2, 3].map((n) =>
+        rosterRow({ sleeper_roster_id: n, owner_user_id: `user-${n}` }),
+      ),
+      league_users: [2, 3].map((n) => ({
+        league_id: "league-row-1",
+        sleeper_user_id: `user-${n}`,
+        display_name: `Manager ${n}`,
+      })),
+      league_transactions: [
+        {
+          league_id: "league-row-1",
+          sleeper_transaction_id: "three",
+          season: 2026,
+          week: 3,
+          type: "trade",
+          status: "complete",
+          adds: { "9001": 1, "9002": 2, "9003": 3 },
+          drops: { "9001": 3, "9002": 1, "9003": 2 },
+          draft_picks: [],
+          roster_ids: [1, 2, 3],
+          created_at_sleeper: null,
+        },
+      ],
+      players: ["9001", "9002", "9003"].map((sid) => ({ id: `p-${sid}`, external_ids: { sleeper: sid } })),
+    });
+    analyzeLeagueTrades.mockResolvedValue({ enabled: false, results: new Map() });
+
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+
+    expect(result.trades[0].incomingPlayerIds).toEqual(["p-9001"]);
+    expect(result.trades[0].outgoingPlayerIds).toEqual(["p-9002"]);
+    expect([...result.trades[0].counterpartyUserIds].sort()).toEqual(["user-2", "user-3"]);
+    expect(result.handles).toMatchObject({ "user-2": "Manager 2", "user-3": "Manager 3" });
+  });
+});
+
+describe("weekly lineups", () => {
+  const week = (leagueRowId: string, rosterId: number, n: number, isFinal: boolean, starters: string[]) => ({
+    league_id: leagueRowId,
+    sleeper_roster_id: rosterId,
+    week: n,
+    is_final: isFinal,
+    starter_ids: starters,
+  });
+
+  it("counts an empty spot only in a finished week, and only on the manager's own team", async () => {
+    const client = fakeClient({
+      leagues: [
+        leagueRow({ status: "in_season" }),
+        leagueRow({ id: "league-row-2", sleeper_league_id: "sleeper-league-2" }),
+      ],
+      rosters: [
+        rosterRow({ sleeper_roster_id: 1, owner_user_id: "user-1" }),
+        rosterRow({ league_id: "league-row-2", sleeper_roster_id: 2, owner_user_id: "user-1" }),
+      ],
+      league_matchups: [
+        week("league-row-1", 1, 1, true, ["1", "0"]),
+        week("league-row-1", 1, 2, false, ["0"]),
+        // Roster 2 is the manager's in the other league, not in this one.
+        week("league-row-1", 2, 1, true, ["0"]),
+        week("league-row-1", 2, 9, true, ["0"]),
+        week("league-row-2", 2, 1, true, ["1"]),
+      ],
+    });
+    const result = await loadManagerPulseInput(
+      client,
+      baseParams({
+        leagueSeasons: [
+          ...ONE_SEASON,
+          { sleeperLeagueId: "sleeper-league-2", season: 2026, category: "redraft", leagueName: null },
+        ],
+      }),
+    );
+    const byLeague = Object.fromEntries(result.weeklyMoves.map((w) => [w.sleeperLeagueId, w]));
+    expect(byLeague["sleeper-league-1"]).toMatchObject({
+      isComplete: false,
+      lastWeekPlayed: 1,
+      weeksWithIncompleteLineup: 1,
+    });
+    expect(byLeague["sleeper-league-2"]).toMatchObject({ isComplete: true, weeksWithIncompleteLineup: 0 });
+  });
+});
+
+describe("draft grades and ADP scores", () => {
+  const TEAMS = 10;
+  const ROUNDS = 4;
+  /** A ten-team room. Roster 1 always takes players well past their usual spot. */
+  function room(
+    status: string,
+    snapshots: Row[] = [],
+    picksSampled = 20,
+    formatSlug = "redraft-ppr-std",
+    rosterPositions = ["QB", "RB", "WR", "TE", "BN"],
+  ) {
+    const selections = Array.from({ length: TEAMS * ROUNDS }, (_, i) => ({
+      sleeper_draft_id: "d1",
+      pick_no: i + 1,
+      round: Math.floor(i / TEAMS) + 1,
+      roster_id: (i % TEAMS) + 1,
+      player_id: `p${i + 1}`,
+      sleeper_player_id: String(i + 1),
+      is_keeper: false,
+      player_pool: "everyone",
+      format_slug: formatSlug,
+    }));
+    return fakeClient({
+      leagues: [leagueRow({ roster_positions: rosterPositions })],
+      rosters: [rosterRow({ sleeper_roster_id: 1, owner_user_id: "user-1" })],
+      league_drafts: [
+        {
+          league_id: "league-row-1",
+          sleeper_draft_id: "d1",
+          season: 2026,
+          type: "snake",
+          status,
+          start_time: null,
+          settings: { teams: TEAMS },
+          metadata: {},
+        },
+      ],
+      draft_selections: selections,
+      draft_market_adp: selections.map((s) => ({
+        player_id: s.player_id,
+        adp: s.roster_id === 1 ? s.pick_no : s.pick_no * 3,
+        // Every draft in the group, however few of them took the player.
+        drafts_sampled: 20,
+        picks_sampled: picksSampled,
+        format_slug: formatSlug,
+        player_pool: "everyone",
+        season: 2026,
+      })),
+      on_the_clock_draft_snapshots: snapshots,
+    });
+  }
+  const draftOf = async (client: SupabaseClient<Database>) =>
+    (await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }))).drafts[0];
+
+  it("scores a draft On The Clock never graded against ADP, and leaves its grade empty", async () => {
+    const draft = await draftOf(room("complete"));
+    expect(draft.grade).toBeNull();
+    expect(draft.adpScore).toBeGreaterThan(50);
+  });
+
+  it("keeps On The Clock's grade and the ADP score apart when a draft has both", async () => {
+    const grades = [
+      { rosterId: 2, score: 12 },
+      { rosterId: 1, score: 41 },
+    ];
+    const draft = await draftOf(room("complete", [{ sleeper_draft_id: "d1", grades }]));
+    expect(draft.grade).toBe(41);
+    expect(draft.adpScore).toBeGreaterThan(50);
+  });
+
+  it("needs five picks of a player behind an ADP, not five drafts in the group", async () => {
+    expect((await draftOf(room("complete", [], 4))).adpScore).toBeNull();
+    expect((await draftOf(room("complete", [], 5))).adpScore).not.toBeNull();
+  });
+
+  it("reads the draft's format and the league's lineup, and gives no ADP score to one not measured", async () => {
+    expect((await draftOf(room("complete", [], 20, "redraft-ppr-sflex"))).adpScore).toBeNull();
+    const idp = ["QB", "RB", "WR", "TE", "LB", "BN"];
+    expect((await draftOf(room("complete", [], 20, "redraft-ppr-std", idp))).adpScore).toBeNull();
+  });
+
+  it("gives an unfinished draft neither", async () => {
+    expect(await draftOf(room("drafting"))).toMatchObject({ grade: null, adpScore: null });
+  });
+});
+
+describe("waiver bids", () => {
+  it("reads the bid, and leaves a claim with none unknown rather than zero", async () => {
+    const claim = (id: string, waiver_bid: string | null) => ({
+      league_id: "league-row-1",
+      sleeper_transaction_id: id,
+      season: 2026,
+      week: 1,
+      type: "waiver",
+      status: "complete",
+      adds: { "200": 1 },
+      drops: {},
+      draft_picks: [],
+      roster_ids: [1],
+      waiver_bid,
+      created_at_sleeper: null,
+    });
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ owner_user_id: "user-1" })],
+      league_transactions: [claim("a", "17"), claim("b", null)],
+      players: [{ id: "p", external_ids: { sleeper: "200" }, position: "RB" }],
+    });
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+    expect(result.moves.map((m) => m.faabSpent)).toEqual([17, null]);
   });
 });

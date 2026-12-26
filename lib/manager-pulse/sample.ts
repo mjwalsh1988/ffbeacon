@@ -256,9 +256,7 @@ export const SAMPLE_MANAGER_REPORT: ManagerReport = {
     runnerUps: { all: 1, dynasty: 1, redraft: 0 },
     playoffRate: { all: 0.56, dynasty: 0.6, redraft: 0.5 },
     lastPlaceFinishes: { all: 1, dynasty: 0, redraft: 1 },
-    // First and second place seasons only, as the real loader has it. Redraft
-    // has none. Audit 58 must restore whole-history figures.
-    avgFinishPercentile: { all: 0.97, dynasty: 0.97, redraft: null },
+    avgFinishPercentile: { all: 0.62, dynasty: 0.82, redraft: 0.36 },
     pointsForRank: { all: 0.55, dynasty: 0.6, redraft: 0.5 },
     // Redraft side null on purpose: too few finished redraft league-seasons
     // for a points-against rank to mean anything yet.
@@ -279,8 +277,10 @@ export const SAMPLE_MANAGER_REPORT: ManagerReport = {
     // Null on purpose: none of this manager's leagues carry keepers.
     keeperUsageRate: null,
     keeperUsageSampleSize: 0,
-    avgDraftGrade: { all: 75, dynasty: 78, redraft: 71 },
-    avgDraftGradeSampleSize: { all: 9, dynasty: 5, redraft: 4 },
+    avgDraftGrade: { all: 58, dynasty: 62, redraft: 54 },
+    avgDraftGradeSampleSize: { all: 4, dynasty: 2, redraft: 2 },
+    avgAdpScore: { all: 53, dynasty: 57, redraft: 48 },
+    avgAdpScoreSampleSize: { all: 9, dynasty: 5, redraft: 4 },
     draftPace: { secondsPerPick: 46, clockShareUsed: 0.38, draftsObserved: 9 },
     // Null on purpose: per-pick timing only exists once a draft has been
     // observed live, and this sample manager has none yet.
@@ -295,6 +295,7 @@ export const SAMPLE_MANAGER_REPORT: ManagerReport = {
     // history than this sample manager has, who also has leagues skipped.
     avoids: [],
     avoidsSampleSize: 0,
+    avoidsSeason: 2026,
     repeatDrafts: REPEAT_DRAFTS,
     repeatDraftsSampleSize: 5,
   },

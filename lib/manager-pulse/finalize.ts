@@ -20,7 +20,9 @@
  * wrong closes
  * it as error with a fixed, generic detail string (the real message goes to
  * the service-role-only manager_pulse_run_errors table). A run left open is a
- * reader stuck on a progress bar forever.
+ * reader stuck on a progress bar forever. A report that could not be SAVED is
+ * one of those errors: a run is complete only when its report is in the cache.
+ * The live report is kept in that case, since it is all the reader has.
  *
  * COVERAGE IS CARRIED, NEVER DROPPED. League-seasons the run could not read
  * are counted into report.limits.leagueSeasonsFailed, and the cap-dropped ones
@@ -94,12 +96,14 @@ async function readCachedReport(
 /**
  * Store a report and its tendency row.
  *
- * Non-fatal by design. A failed write means the next reader recomputes, which
- * is slower and correct. Failing the request instead would throw away a report
- * we have already built, which is slower and ruder.
+ * THROWS WHEN THE REPORT IS NOT SAVED, so the run closes as an error. Closed as
+ * complete, it would send the reader to a report that is not there and queue
+ * the whole build again. The tendency row is extra: a failure there is recorded
+ * and the saved report still counts.
  */
 async function writeReport(
   admin: Admin,
+  runId: string,
   params: {
     sleeperUserId: string;
     handle: string;
@@ -112,26 +116,26 @@ async function writeReport(
     tendency: ManagerTendency | null;
   },
 ): Promise<void> {
-  try {
-    const { error: reportError } = await admin.from("manager_pulse_cache").upsert(
-      {
-        sleeper_user_id: params.sleeperUserId,
-        sleeper_handle: params.handle,
-        season_from: params.seasonFrom,
-        season_to: params.seasonTo,
-        model_version: params.modelVersion,
-        report: params.report as unknown as Database["public"]["Tables"]["manager_pulse_cache"]["Insert"]["report"],
-        fingerprint: params.fingerprint,
-        league_seasons_counted: params.report.counts.leagueSeasons,
-        dynasty_seasons_counted: params.report.counts.dynasty,
-        redraft_seasons_counted: params.report.counts.redraft,
-        generated_at: params.report.generatedAt,
-      },
-      { onConflict: "sleeper_user_id,season_from,season_to,model_version" },
-    );
-    if (reportError) throw new Error(reportError.message);
+  const { error: reportError } = await admin.from("manager_pulse_cache").upsert(
+    {
+      sleeper_user_id: params.sleeperUserId,
+      sleeper_handle: params.handle,
+      season_from: params.seasonFrom,
+      season_to: params.seasonTo,
+      model_version: params.modelVersion,
+      report: params.report as unknown as Database["public"]["Tables"]["manager_pulse_cache"]["Insert"]["report"],
+      fingerprint: params.fingerprint,
+      league_seasons_counted: params.report.counts.leagueSeasons,
+      dynasty_seasons_counted: params.report.counts.dynasty,
+      redraft_seasons_counted: params.report.counts.redraft,
+      generated_at: params.report.generatedAt,
+    },
+    { onConflict: "sleeper_user_id,season_from,season_to,model_version" },
+  );
+  if (reportError) throw new Error(`report not saved: ${reportError.message}`);
 
-    if (!params.tendency) return;
+  if (!params.tendency) return;
+  try {
     const samples = tendencySamples(params.tendency);
     const { error: tendencyError } = await admin.from("manager_pulse_tendencies").upsert(
       {
@@ -151,10 +155,9 @@ async function writeReport(
     );
     if (tendencyError) throw new Error(tendencyError.message);
   } catch (err) {
-    console.error(
-      "[manager-pulse/finalize] report write failed:",
-      err instanceof Error ? err.message : err,
-    );
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[manager-pulse/finalize] tendency write failed:", message);
+    await recordRunError(admin, runId, new Error(`tendency not saved: ${message}`));
   }
 }
 
@@ -321,27 +324,6 @@ export async function sweepAbandonedPendingRuns(
   }
 }
 
-/**
- * League-seasons dropped at discovery by the per-lookup cap, as recorded on
- * the run by capture.ts. Read on its own so a database without migration 0325
- * reads zero rather than failing the finalize.
- */
-async function readLeaguesSkipped(admin: Admin, runId: string): Promise<number> {
-  try {
-    // Untyped: the column arrives with migration 0325, ahead of regenerated types.
-    const { data, error } = await (admin as unknown as SupabaseClient)
-      .from("manager_pulse_runs")
-      .select("leagues_skipped")
-      .eq("id", runId)
-      .maybeSingle();
-    if (error || !data) return 0;
-    const value = Number((data as { leagues_skipped?: unknown }).leagues_skipped);
-    return Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
-  } catch {
-    return 0;
-  }
-}
-
 type RunLeague = {
   sleeperLeagueId: string;
   season: number;
@@ -415,7 +397,7 @@ export async function finalizeManagerPulseRun(
   try {
     const { data: run, error: runError } = await admin
       .from("manager_pulse_runs")
-      .select("sleeper_user_id, sleeper_handle, season_from, season_to")
+      .select("sleeper_user_id, sleeper_handle, season_from, season_to, leagues_skipped")
       .eq("id", runId)
       .maybeSingle();
     if (runError || !run) {
@@ -442,7 +424,9 @@ export async function finalizeManagerPulseRun(
     // A 'skipped' row is a league-season the run recorded and did not read,
     // which for the reader is the same thing as a failed one.
     const leagueSeasonsFailed = runLeagueSet.failed + runLeagueSet.skippedRows;
-    const leagueSeasonsSkipped = await readLeaguesSkipped(admin, runId);
+    // League-seasons dropped at discovery by the per-lookup cap. Read with the
+    // run row, so a failed read ends the run instead of passing for zero.
+    const leagueSeasonsSkipped = Math.max(0, run.leagues_skipped ?? 0);
 
     if (runLeagues.length === 0) {
       if (leagueSeasonsFailed > 0) {
@@ -530,7 +514,7 @@ export async function finalizeManagerPulseRun(
     // exactly as it was.
     const tendency =
       leagueSeasonsFailed === 0 && tradesFailed === 0 ? buildTendency(input, report) : null;
-    await writeReport(admin, {
+    await writeReport(admin, runId, {
       sleeperUserId,
       handle,
       seasonFrom,

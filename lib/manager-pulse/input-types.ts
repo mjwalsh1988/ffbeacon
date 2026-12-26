@@ -75,9 +75,10 @@ export type ManagerLeagueSeason = {
   pointsFor: number | null;
   pointsAgainst: number | null;
   /**
-   * Final standing, 1 = first. Null when the season has not finished or when we
-   * could not read a bracket. Never guessed from the regular season record: a
-   * league with playoffs does not finish in points order.
+   * Final standing, 1 = first. Null until the title game has a result, when no
+   * bracket is stored, and when we do not hold every team in the league. The
+   * bracket decides the playoff places. Teams it does not place follow in
+   * order of record, the same order Power Pulse draws.
    */
   finish: number | null;
   championRosterId: number | null;
@@ -166,6 +167,18 @@ export type ManagerDraftFacts = {
    * Null when we cannot tell, which is not the same as false.
    */
   isStartup: boolean | null;
+  /**
+   * On The Clock's own stored grade for this manager in this draft, 0 to 100.
+   * Absent or null when nobody has had the draft graded there.
+   */
+  grade?: number | null;
+  /**
+   * How late this manager got players compared with where drafts usually take
+   * them, 0 to 100, from ./draft-grades. A different question from `grade`,
+   * and never a stand-in for it. Absent or null when it could not be scored,
+   * a draft of a size or format we have not measured included.
+   */
+  adpScore?: number | null;
 };
 
 export type ManagerDraftPick = {
@@ -185,8 +198,6 @@ export type ManagerDraftPick = {
   isKeeper: boolean;
   /** Market ADP for this player in this format and season. Null when unknown. */
   marketAdp: number | null;
-  /** Grade from lib/on-the-clock/draft-grade.ts. Never recomputed here. */
-  grade: number | null;
   /** True when the player was a rookie in this season. Null when unknown. */
   wasRookie: boolean | null;
 };
@@ -331,14 +342,23 @@ export type ManagerWeeklyMoves = {
   sleeperLeagueId: string;
   season: number;
   category: ManagerLeagueCategory;
+  /** True once this league-season is over. A live one is never called abandoned. */
+  isComplete: boolean;
   movesByWeek: Record<number, number>;
   /** The last week this league actually played, so a shape is measured over a real season. */
   lastWeekPlayed: number | null;
   /**
-   * Weeks in which the manager started an incomplete lineup. Part of the
+   * Finished weeks in which the manager started an incomplete lineup. Part of the
    * abandonment signal, and only meaningful alongside a run of zero moves.
    */
   weeksWithIncompleteLineup: number;
+};
+
+/** The players on this manager's stored roster in one league-season. */
+export type ManagerRosteredPlayers = {
+  sleeperLeagueId: string;
+  season: number;
+  playerIds: string[];
 };
 
 /* -------------------------------------------------------------------------- */
@@ -360,11 +380,15 @@ export type ManagerPulseInput = {
    * had them. Only the avoid list reads it. Absent means no avoid list.
    */
   avoidPool?: ManagerAvoidCandidate[];
+  /** The season the avoid pool's roster shares were counted in. */
+  avoidSeason?: number | null;
   /**
    * Sleeper ids this manager is known to have had: stored rosters, every draft
    * pick (keepers included), and every add and drop. Absent means none.
    */
   everRosteredSleeperIds?: string[];
+  /** Stored rosters, bench, reserve and taxi included. Absent means none. */
+  rosteredPlayers?: ManagerRosteredPlayers[];
   /** Sleeper user id to display handle, for naming trade partners. */
   handles: Record<string, string>;
   drafts: ManagerDraftFacts[];

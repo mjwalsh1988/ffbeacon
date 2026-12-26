@@ -19,10 +19,17 @@ vi.mock("./capture", () => ({
 // MPS-T001: service.ts must key its season window on this shared, pure
 // clock, never on a private copy. Mocked to a fixed season the same way
 // capture.test.ts mocks the sibling copy re-exported from "@/lib/sleeper".
+vi.mock("./discover", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./discover")>()),
+  resolveManagerHandle: vi.fn(),
+}));
+vi.mock("./rate-limit", () => ({ claimManagerLookupSlot: vi.fn() }));
 vi.mock("@/lib/nfl-season", () => ({ currentNflSeason: vi.fn(() => "2026") }));
 
 import { loadManagerPulseSettings } from "./settings";
 import { startManagerCapture, findOpenRun, type CaptureOutcome } from "./capture";
+import { resolveManagerHandle } from "./discover";
+import { claimManagerLookupSlot } from "./rate-limit";
 import { getManagerFootprint } from "./service";
 import { DEFAULT_MANAGER_PULSE_SETTINGS } from "./default-settings";
 import type { CaptureProgress, ManagerReport } from "./types";
@@ -30,6 +37,8 @@ import type { CaptureProgress, ManagerReport } from "./types";
 const mockLoadSettings = vi.mocked(loadManagerPulseSettings);
 const mockStartCapture = vi.mocked(startManagerCapture);
 const mockFindOpenRun = vi.mocked(findOpenRun);
+const mockResolveHandle = vi.mocked(resolveManagerHandle);
+const mockClaimLookup = vi.mocked(claimManagerLookupSlot);
 
 /** adminBypassThrottle off, so canBypassThrottle short-circuits before any query. */
 const SETTINGS_NO_BYPASS = {
@@ -120,6 +129,9 @@ beforeEach(() => {
   mockLoadSettings.mockReset();
   mockStartCapture.mockReset();
   mockFindOpenRun.mockReset();
+  mockResolveHandle.mockReset();
+  mockClaimLookup.mockReset();
+  mockClaimLookup.mockResolvedValue({ ok: true });
   mockLoadSettings.mockResolvedValue(SETTINGS_NO_BYPASS);
   mockFindOpenRun.mockResolvedValue(null);
 });
@@ -208,6 +220,64 @@ describe("a build that has just failed", () => {
     const result = await getManagerFootprint(admin, "user-1", request);
 
     expect(result.status).toBe("building");
+  });
+});
+
+describe("when a newer report cannot be made", () => {
+  const generatedAt = "2026-01-01T00:00:00.000Z";
+  const expired = { data: { report: {}, fingerprint: "fp", generated_at: generatedAt }, error: null };
+  const stale = (staleReason: string) => ({
+    status: "ready",
+    report: {},
+    generatedAt,
+    stale: true,
+    staleReason,
+  });
+  const byHandle = { handle: "someone" };
+  const byId = { sleeperUserId: "u1", handle: "someone" };
+
+  it("shows the expired report when Sleeper does not answer the handle lookup", async () => {
+    mockResolveHandle.mockResolvedValue({ status: "failed" });
+    expect(await getManagerFootprint(makeFakeAdmin(expired), "user-1", byHandle)).toEqual(
+      stale("unavailable"),
+    );
+  });
+
+  it("says error, never not found, when there is no report to fall back on", async () => {
+    mockResolveHandle.mockResolvedValue({ status: "failed" });
+    const result = await getManagerFootprint(makeFakeAdmin(), "user-1", byHandle);
+    expect(result.status).toBe("error");
+  });
+
+  it("still says not found when Sleeper answered that the handle does not exist", async () => {
+    mockResolveHandle.mockResolvedValue({ status: "not_found" });
+    const result = await getManagerFootprint(makeFakeAdmin(expired), "user-1", byHandle);
+    expect(result).toEqual({ status: "not_found", handle: "someone" });
+  });
+
+  it("shows the expired report when the lookup limit refuses, and asks Sleeper nothing", async () => {
+    mockClaimLookup.mockResolvedValue({ ok: false, retryAfterSeconds: 60 });
+    expect(await getManagerFootprint(makeFakeAdmin(expired), "user-1", byHandle)).toEqual(
+      stale("lookup_limit"),
+    );
+    expect(mockResolveHandle).not.toHaveBeenCalled();
+    expect(await getManagerFootprint(makeFakeAdmin(), "user-1", byHandle)).toEqual({
+      status: "throttled",
+      retryAfterSeconds: 60,
+    });
+  });
+
+  it("shows the expired report when the capture errors or the budget is spent", async () => {
+    mockStartCapture.mockResolvedValue({ status: "error", detail: "Sleeper did not answer for 2024" });
+    expect(await getManagerFootprint(makeFakeAdmin(expired), "user-1", byId)).toEqual(
+      stale("unavailable"),
+    );
+    expect(await getManagerFootprint(makeFakeAdmin(), "user-1", byId)).toEqual({
+      status: "error",
+      detail: "Sleeper did not answer for 2024",
+    });
+    mockStartCapture.mockResolvedValue({ status: "throttled", retryAfterSeconds: 60 });
+    expect(await getManagerFootprint(makeFakeAdmin(expired), "user-1", byId)).toEqual(stale("budget"));
   });
 });
 

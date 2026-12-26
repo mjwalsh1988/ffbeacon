@@ -25,7 +25,7 @@
  */
 
 import { categorizeLeague, type LeagueCategoryKey } from "@/lib/league-category";
-import { getSleeperUser, getSleeperLeaguesOrNull, mapLimit } from "@/lib/sleeper";
+import { lookupSleeperUser, getSleeperLeaguesOrNull, mapLimit } from "@/lib/sleeper";
 import type { ManagerLeagueCategory, ManagerPulseSettings } from "./types";
 
 /**
@@ -51,35 +51,49 @@ export type DiscoveredLeagueSeason = {
   previousLeagueId: string | null;
 };
 
+export type ManagerHandleSubject = {
+  sleeperUserId: string;
+  handle: string;
+  avatarUrl: string | null;
+};
+
+export type ManagerHandleLookup =
+  | { status: "found"; subject: ManagerHandleSubject }
+  | { status: "not_found" }
+  | { status: "failed" };
+
 /**
  * Resolve a validated handle to the Sleeper account it names.
  *
- * Returns null for an invalid handle shape (no network call at all) and for
- * a handle Sleeper does not recognize. `handle` on the result is Sleeper's
+ * `not_found` is an invalid handle shape (no network call at all) or a handle
+ * Sleeper answered that it does not know. `failed` is no usable answer from
+ * Sleeper, which says nothing about the handle. `handle` on the result is Sleeper's
  * own `username`, which may differ in case or content from what the caller
  * typed if Sleeper renamed the account; downstream code keys on
  * `sleeperUserId`, never on the typed string, for exactly that reason.
  */
-export async function resolveManagerHandle(
-  handle: string,
-): Promise<{ sleeperUserId: string; handle: string; avatarUrl: string | null } | null> {
-  if (!isValidSleeperHandle(handle)) return null;
+export async function resolveManagerHandle(handle: string): Promise<ManagerHandleLookup> {
+  if (!isValidSleeperHandle(handle)) return { status: "not_found" };
 
   // encodeURIComponent at the call site regardless of what HANDLE_PATTERN
-  // already guarantees about the characters in play. getSleeperUser encodes
+  // already guarantees about the characters in play. lookupSleeperUser encodes
   // again internally; encoding an already-safe [a-z0-9_] string is a no-op,
   // so the double encoding costs nothing and removes one place this could
   // ever drift.
-  const user = await getSleeperUser(encodeURIComponent(handle));
-  if (!user || !user.user_id) return null;
+  const lookup = await lookupSleeperUser(encodeURIComponent(handle));
+  if (lookup.status !== "found") return lookup;
 
+  const { user } = lookup;
   return {
-    sleeperUserId: user.user_id,
-    handle: user.username || handle,
-    // Through the shared builder, which validates the id. Sleeper returns this
-    // value, so it is trusted in practice, but there is one place that decides
-    // what a Sleeper avatar URL looks like and this is not a second one.
-    avatarUrl: sleeperAvatarUrl(user.avatar),
+    status: "found",
+    subject: {
+      sleeperUserId: user.user_id,
+      handle: user.username || handle,
+      // Through the shared builder, which validates the id. Sleeper returns this
+      // value, so it is trusted in practice, but there is one place that decides
+      // what a Sleeper avatar URL looks like and this is not a second one.
+      avatarUrl: sleeperAvatarUrl(user.avatar),
+    },
   };
 }
 

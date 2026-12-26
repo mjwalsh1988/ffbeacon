@@ -58,7 +58,6 @@ function makePick(overrides: Partial<ManagerDraftPick> = {}): ManagerDraftPick {
     sleeperPlayerId: "p1",
     isKeeper: false,
     marketAdp: null,
-    grade: null,
     wasRookie: null,
     ...overrides,
   };
@@ -156,18 +155,18 @@ describe("computeDrafting: reach index", () => {
 /* -------------------------------------------------------------------------- */
 
 describe("computeDrafting: keeper exclusion", () => {
-  it("excludes keepers from reach, positional shape and draft grade", () => {
-    const drafts = [makeDraft({ teams: 10 })];
+  it("excludes keepers from reach and positional shape", () => {
+    const drafts = [makeDraft({ teams: 10, grade: 80, adpScore: 44 })];
     const players = {
       p1: makePlayer({ playerId: "p1", position: "RB" }),
       p2: makePlayer({ playerId: "p2", position: "QB" }),
     };
     const picks = [
-      makePick({ pickNo: 5, marketAdp: 20, round: 1, playerId: "p1", grade: 80, isKeeper: false }),
+      makePick({ pickNo: 5, marketAdp: 20, round: 1, playerId: "p1", isKeeper: false }),
       // A keeper carried at a slot the league's rules set: wildly different
-      // ADP gap, a different position, and a low grade, all of which must be
-      // invisible to every figure below.
-      makePick({ pickNo: 1, marketAdp: 200, round: 1, playerId: "p2", grade: 10, isKeeper: true }),
+      // ADP gap and a different position, both of which must be invisible to
+      // the figures below.
+      makePick({ pickNo: 1, marketAdp: 200, round: 1, playerId: "p2", isKeeper: true }),
     ];
     const settings = settingsWith({ samples: { minDraftsForReach: 1 } });
     const result = computeDrafting(makeInput({ drafts, picks, players, settings }));
@@ -175,6 +174,47 @@ describe("computeDrafting: keeper exclusion", () => {
     expect(result.reachIndexRounds.dynasty).toBe(1.5);
     expect(result.firstRoundsShape.dynasty).toEqual({ RB: 1 });
     expect(result.avgDraftGrade.dynasty).toBe(80);
+    expect(result.avgAdpScore.dynasty).toBe(44);
+  });
+});
+
+describe("computeDrafting: auctions and grades", () => {
+  it("leaves an auction out of reach and shape, where the pick number means nothing", () => {
+    const players = { p1: makePlayer(), p2: makePlayer({ playerId: "p2", position: "QB" }) };
+    const drafts = [
+      makeDraft({ teams: 10 }),
+      makeDraft({ sleeperDraftId: "auction", teams: 10, draftType: "auction" }),
+    ];
+    const picks = [
+      makePick({ pickNo: 5, marketAdp: 20 }),
+      makePick({ sleeperDraftId: "auction", pickNo: 1, marketAdp: 200, playerId: "p2" }),
+    ];
+    const settings = settingsWith({ samples: { minDraftsForReach: 1 } });
+    const result = computeDrafting(makeInput({ drafts, picks, players, settings }));
+    expect(result.reachIndexRounds.all).toBe(1.5);
+    expect(result.firstRoundsShape.all).toEqual({ RB: 1 });
+  });
+
+  it("averages the two draft figures apart, each over its own drafts", () => {
+    const drafts = [
+      makeDraft({ sleeperDraftId: "a", grade: 80, adpScore: 30 }),
+      makeDraft({ sleeperDraftId: "b", grade: 50, adpScore: 40 }),
+      makeDraft({ sleeperDraftId: "c", grade: null, adpScore: 50 }),
+    ];
+    const result = computeDrafting(makeInput({ drafts }));
+    expect(result.avgDraftGrade.all).toBe(65);
+    expect(result.avgDraftGradeSampleSize.all).toBe(2);
+    expect(result.avgAdpScore.all).toBe(40);
+    expect(result.avgAdpScoreSampleSize.all).toBe(3);
+  });
+
+  it("gives no average under the minimum number of drafts, and still says how many there are", () => {
+    const drafts = [makeDraft({ grade: 80, adpScore: 30 })];
+    const result = computeDrafting(makeInput({ drafts }));
+    expect(result.avgDraftGrade.all).toBeNull();
+    expect(result.avgDraftGradeSampleSize.all).toBe(1);
+    expect(result.avgAdpScore.all).toBeNull();
+    expect(result.avgAdpScoreSampleSize.all).toBe(1);
   });
 });
 

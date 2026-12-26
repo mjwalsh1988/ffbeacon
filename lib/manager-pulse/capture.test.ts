@@ -6,7 +6,7 @@ vi.mock("@/lib/sleeper", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/sleeper")>();
   return {
     ...actual,
-    getSleeperUser: vi.fn(),
+    lookupSleeperUser: vi.fn(),
     getSleeperLeaguesOrNull: vi.fn(),
     currentNflSeason: vi.fn(() => "2026"),
   };
@@ -29,14 +29,14 @@ vi.mock("@/lib/league-sync-wake", () => ({
   wakeLeagueSyncWorker: vi.fn(),
 }));
 
-import { getSleeperLeaguesOrNull, getSleeperUser } from "@/lib/sleeper";
+import { getSleeperLeaguesOrNull, lookupSleeperUser } from "@/lib/sleeper";
 import { claimManagerLookupSlot } from "./rate-limit";
 import { wakeLeagueSyncWorker } from "@/lib/league-sync-wake";
 import { DEFAULT_MANAGER_PULSE_SETTINGS } from "./default-settings";
 import { countLeaguesToQueue, findOpenRun, readCaptureProgress, startManagerCapture } from "./capture";
 import type { ManagerPulseSettings } from "./types";
 
-const mockGetSleeperUser = vi.mocked(getSleeperUser);
+const mockLookupUser = vi.mocked(lookupSleeperUser);
 const mockGetSleeperLeagues = vi.mocked(getSleeperLeaguesOrNull);
 const mockClaimLookup = vi.mocked(claimManagerLookupSlot);
 const mockWakeWorker = vi.mocked(wakeLeagueSyncWorker);
@@ -51,6 +51,8 @@ type RpcCall = { name: string; args: unknown };
 type FakeAdminHandlers = {
   leagues?: () => FakeResponse;
   managerPulseRun?: () => FakeResponse;
+  /** Answers each write to manager_pulse_runs. */
+  managerPulseRunUpdate?: (values: Record<string, unknown>) => FakeResponse;
   managerPulseRunLeagues?: () => FakeResponse;
   leagueSyncJobs?: () => FakeResponse;
   managerPulseLiveReports?: () => FakeResponse;
@@ -113,7 +115,11 @@ function makeFakeAdmin(handlers: FakeAdminHandlers) {
                   ? handlers.managerPulseLiveReports
                   : undefined;
       if (!resolver) throw new Error(`fake admin: no handler for table ${table}`);
-      return { select: () => new Builder(resolver) };
+      return {
+        select: () => new Builder(resolver),
+        update: (values: Record<string, unknown>) =>
+          new Builder(() => handlers.managerPulseRunUpdate?.(values) ?? { data: null, error: null }),
+      };
     },
     rpc(name: string, args: unknown) {
       rpcCalls.push({ name, args });
@@ -156,7 +162,7 @@ function noLiveReport(): FakeResponse {
 }
 
 beforeEach(() => {
-  mockGetSleeperUser.mockReset();
+  mockLookupUser.mockReset();
   mockGetSleeperLeagues.mockReset();
   mockClaimLookup.mockReset();
   mockWakeWorker.mockReset();
@@ -184,7 +190,7 @@ describe("startManagerCapture", () => {
     });
 
     expect(result).toEqual({ status: "not_found" });
-    expect(mockGetSleeperUser).not.toHaveBeenCalled();
+    expect(mockLookupUser).not.toHaveBeenCalled();
     expect(mockClaimLookup).not.toHaveBeenCalled();
   });
 
@@ -200,7 +206,7 @@ describe("startManagerCapture", () => {
    * above), so garbage costs nothing. A plausible guess is not garbage.
    */
   it("spends a rate-limit slot on a well-formed handle Sleeper does not recognize", async () => {
-    mockGetSleeperUser.mockResolvedValue(null);
+    mockLookupUser.mockResolvedValue({ status: "not_found" });
     mockClaimLookup.mockResolvedValue({ ok: true });
     const admin = makeFakeAdmin({});
 
@@ -213,6 +219,20 @@ describe("startManagerCapture", () => {
 
     expect(result).toEqual({ status: "not_found" });
     expect(mockClaimLookup).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers error, never not found, when Sleeper did not answer the lookup", async () => {
+    mockLookupUser.mockResolvedValue({ status: "failed" });
+    mockClaimLookup.mockResolvedValue({ ok: true });
+
+    const result = await startManagerCapture({
+      admin: makeFakeAdmin({}),
+      userId: "user-1",
+      handle: "someone",
+      settings: DEFAULT_MANAGER_PULSE_SETTINGS,
+    });
+
+    expect(result).toEqual({ status: "error", detail: "Sleeper did not answer the handle lookup." });
   });
 
   /*
@@ -232,15 +252,13 @@ describe("startManagerCapture", () => {
     });
 
     expect(mockClaimLookup).not.toHaveBeenCalled();
-    expect(mockGetSleeperUser).not.toHaveBeenCalled();
+    expect(mockLookupUser).not.toHaveBeenCalled();
   });
 
   it("returns throttled when the lookup rate limit refuses", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: false, retryAfterSeconds: 60 });
     const admin = makeFakeAdmin({});
@@ -256,11 +274,9 @@ describe("startManagerCapture", () => {
   });
 
   it("returns empty when discovery finds no league-seasons", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: true });
     mockGetSleeperLeagues.mockResolvedValue([]);
@@ -285,11 +301,9 @@ describe("startManagerCapture", () => {
    * season's evidence.
    */
   it("returns error and claims no run when a season fails to load", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: true });
     mockGetSleeperLeagues.mockResolvedValue(null); // the one requested season failed
@@ -308,11 +322,9 @@ describe("startManagerCapture", () => {
   });
 
   it("returns throttled with the used/total figures on a budget reply from try_claim_manager_pulse", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: true });
     mockGetSleeperLeagues.mockResolvedValue([
@@ -364,11 +376,9 @@ describe("startManagerCapture", () => {
   });
 
   it("skips the enqueue RPC and just reads progress on a resumed claim", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: true });
     mockGetSleeperLeagues.mockResolvedValue([
@@ -410,11 +420,9 @@ describe("startManagerCapture", () => {
   });
 
   it("still creates a run and returns progress when every league is already fresh", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: true });
     mockGetSleeperLeagues.mockResolvedValue([
@@ -482,15 +490,67 @@ describe("startManagerCapture", () => {
     expect(payload.p_leagues[0].needs_capture).toBe(false);
   });
 
+  it.each(["an error reply", "a dropped connection"])(
+    "ends the run before queueing anything when the skipped count is not saved (%s)",
+    async (kind) => {
+      mockGetSleeperLeagues.mockResolvedValue(
+        ["L1", "L2"].map((id) => ({
+          league_id: id,
+          name: id,
+          season: "2026",
+          sport: "nfl",
+          status: "in_season",
+          total_rosters: 12,
+          settings: { type: 0 },
+          previous_league_id: null,
+        })),
+      );
+      const writes: Record<string, unknown>[] = [];
+      const admin = makeFakeAdmin({
+        leagues: () => ({ data: [], error: null }),
+        leagueSyncJobs: () => ({ data: [], error: null }),
+        managerPulseRun: () => freshRun(),
+        managerPulseRunUpdate: (values) => {
+          writes.push(values);
+          // The first try at closing the run fails as well. The second works.
+          if (!("leagues_skipped" in values) && writes.length > 2) {
+            return { data: [{ id: "run-1" }], error: null };
+          }
+          if (kind === "a dropped connection") throw new Error("write failed");
+          return { data: null, error: { message: "write failed" } };
+        },
+        rpc: () => ({ data: { claimed: true, run_id: "run-1" }, error: null }),
+      });
+
+      const result = await startManagerCapture({
+        admin,
+        userId: "user-1",
+        handle: "testuser",
+        seasons: 1,
+        settings: {
+          ...DEFAULT_MANAGER_PULSE_SETTINGS,
+          capture: { ...DEFAULT_MANAGER_PULSE_SETTINGS.capture, maxLeaguesPerRun: 1 },
+        },
+        resolved: { sleeperUserId: "u1", handle: "testuser", avatarUrl: null },
+      });
+
+      expect(result).toEqual({ status: "error", detail: "write failed" });
+      expect(admin.rpcCalls.map((c) => c.name)).toEqual(["try_claim_manager_pulse"]);
+      // Closed, and not charged to the reader.
+      expect(writes).toHaveLength(3);
+      expect(writes[0]).toEqual({ leagues_skipped: 1 });
+      expect(writes[1]).toMatchObject({ status: "error", counts_against_cooldown: false });
+      expect(writes[2]).toMatchObject({ status: "error", counts_against_cooldown: false });
+    },
+  );
+
   it.each([
     [1, true],
     [2, false],
   ])("after %i failed captures of a past season, queues it again: %s", async (failures, queues) => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: true });
     mockGetSleeperLeagues.mockResolvedValue([
@@ -550,11 +610,9 @@ describe("startManagerCapture", () => {
   });
 
   it("pauses a past league that has failed twice and never had a stored row", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: true });
     mockGetSleeperLeagues.mockResolvedValue([
@@ -598,11 +656,9 @@ describe("startManagerCapture", () => {
   });
 
   it("decides freshness from the captureStaleAfterDays setting, not a hardcoded number", async () => {
-    mockGetSleeperUser.mockResolvedValue({
-      user_id: "u1",
-      username: "testuser",
-      display_name: "Test",
-      avatar: null,
+    mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
     });
     mockClaimLookup.mockResolvedValue({ ok: true });
     mockGetSleeperLeagues.mockResolvedValue([
@@ -701,12 +757,10 @@ describe("startManagerCapture", () => {
     }
 
     it("wakes the worker once when the enqueue reports queued leagues", async () => {
-      mockGetSleeperUser.mockResolvedValue({
-        user_id: "u1",
-        username: "testuser",
-        display_name: "Test",
-        avatar: null,
-      });
+      mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
+    });
       mockClaimLookup.mockResolvedValue({ ok: true });
       mockGetSleeperLeagues.mockResolvedValue([
         {
@@ -741,12 +795,10 @@ describe("startManagerCapture", () => {
     });
 
     it("does not wake the worker when nothing was queued and the run is still capturing", async () => {
-      mockGetSleeperUser.mockResolvedValue({
-        user_id: "u1",
-        username: "testuser",
-        display_name: "Test",
-        avatar: null,
-      });
+      mockLookupUser.mockResolvedValue({
+      status: "found",
+      user: { user_id: "u1", username: "testuser", display_name: "Test", avatar: null },
+    });
       mockClaimLookup.mockResolvedValue({ ok: true });
       mockGetSleeperLeagues.mockResolvedValue([
         {
@@ -786,6 +838,55 @@ describe("startManagerCapture", () => {
 /* -------------------------------------------------------------------------- */
 /* readCaptureProgress                                                        */
 /* -------------------------------------------------------------------------- */
+
+describe("a run left pending with nothing queued", () => {
+  const stuck = (age: number, update: () => FakeResponse) => {
+    const writes: Record<string, unknown>[] = [];
+    const admin = makeFakeAdmin({
+      managerPulseRun: () =>
+        freshRun({ status: "pending", requested_at: new Date(Date.parse(NOW_ISO) - age).toISOString() }),
+      managerPulseRunUpdate: (values) => {
+        writes.push(values);
+        return update();
+      },
+      managerPulseRunLeagues: () => runLeagueRows([]),
+      managerPulseLiveReports: noLiveReport,
+    });
+    return { admin, writes };
+  };
+  const closed = () => ({ data: [{ id: "run-1" }], error: null });
+
+  it("is closed after a minute, uncharged, and reported as failed", async () => {
+    const { admin, writes } = stuck(61_000, closed);
+    const progress = await readCaptureProgress(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(progress?.status).toBe("error");
+    expect(progress?.detail).toContain("Try again.");
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({ status: "error", counts_against_cooldown: false });
+  });
+
+  it("is not resumed by the next page view", async () => {
+    const found = await findOpenRun(stuck(61_000, closed).admin, {
+      userId: "user-1",
+      sleeperUserId: "sleeper-1",
+      seasonFrom: 2023,
+      seasonTo: 2026,
+      settings: DEFAULT_MANAGER_PULSE_SETTINGS,
+    });
+    expect(found).toBeNull();
+  });
+
+  it("is left alone while its request may still be working", async () => {
+    const { admin, writes } = stuck(30_000, closed);
+    expect((await readCaptureProgress(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS))?.status).toBe("pending");
+    expect(writes).toEqual([]);
+  });
+
+  it("is not called failed when the enqueue got there first", async () => {
+    const { admin } = stuck(61_000, () => ({ data: [], error: null }));
+    expect((await readCaptureProgress(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS))?.status).toBe("pending");
+  });
+});
 
 describe("readCaptureProgress", () => {
   it("prefers the live grouped count over the run row's cached counters", async () => {

@@ -86,9 +86,11 @@
  *   least one week of an incomplete lineup. Both conditions, not either: a
  *   manager whose roster was set and simply needed nothing for the last month
  *   of the season is not absent, and this module attaches no adjective to the
- *   number either way. It returns 0, a real zero, when the lens has
- *   league-seasons and none of them qualify, and null only when the lens has
- *   no league-seasons (no `weeklyMoves` rows) at all.
+ *   number either way. Only FINISHED league-seasons are looked at (a quiet
+ *   August says nothing about a season still being played), and an incomplete
+ *   lineup counts only in a week that has finished. It returns 0, a real zero,
+ *   when the lens has finished league-seasons and none of them qualify, and
+ *   null when it has no finished league-season at all.
  */
 
 import { lensForCategory } from "./types";
@@ -361,7 +363,8 @@ function computeAbandonmentCount(
   lens: LeagueLens,
   behaviour: ManagerPulseSettings["behaviour"],
 ): number | null {
-  const inLens = filterByLens(weeklyMoves, lens);
+  // A live season cannot have been abandoned yet, so only finished ones count.
+  const inLens = filterByLens(weeklyMoves, lens).filter((w) => w.isComplete);
   if (inLens.length === 0) return null;
 
   let count = 0;

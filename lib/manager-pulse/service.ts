@@ -54,6 +54,7 @@ import type {
   ManagerFootprintResult,
   ManagerPulseSettings,
   ManagerReport,
+  ManagerReportStaleReason,
   ManagerTendency,
 } from "./types";
 
@@ -117,6 +118,23 @@ type CachedReport = {
   fingerprint: string;
   generatedAt: string;
 };
+
+/**
+ * An expired report, said to be one. Better than an error or a refusal: the
+ * reader asked for this manager and we have an answer for this manager.
+ */
+function staleResult(
+  cached: CachedReport,
+  staleReason: ManagerReportStaleReason,
+): ManagerFootprintResult {
+  return {
+    status: "ready",
+    report: cached.report,
+    generatedAt: cached.generatedAt,
+    stale: true,
+    staleReason,
+  };
+}
 
 /**
  * The stored report for this exact question, if there is one.
@@ -354,15 +372,21 @@ export async function getManagerFootprint(
       if (!bypassThrottle) {
         const lookupClaim = await claimManagerLookupSlot({ admin, userId, settings });
         if (!lookupClaim.ok) {
+          if (warmByHandle) return staleResult(warmByHandle, "lookup_limit");
           return { status: "throttled", retryAfterSeconds: lookupClaim.retryAfterSeconds };
         }
       }
 
-      const resolved = await resolveManagerHandle(trimmed);
-      if (!resolved) return { status: "not_found", handle: trimmed };
-      resolvedSubject = resolved;
-      sleeperUserId = resolved.sleeperUserId;
-      handle = resolved.handle;
+      const lookup = await resolveManagerHandle(trimmed);
+      if (lookup.status === "not_found") return { status: "not_found", handle: trimmed };
+      // No answer says nothing about whether the handle exists.
+      if (lookup.status === "failed") {
+        if (warmByHandle) return staleResult(warmByHandle, "unavailable");
+        return { status: "error", detail: "Sleeper did not answer the handle lookup." };
+      }
+      resolvedSubject = lookup.subject;
+      sleeperUserId = lookup.subject.sleeperUserId;
+      handle = lookup.subject.handle;
     }
 
     // 1. Warm cache. A reader whose report is already built pays nothing.
@@ -402,12 +426,7 @@ export async function getManagerFootprint(
       const retryAt = await failedRetryAt(admin, { userId, sleeperUserId, seasonFrom, seasonTo });
       if (retryAt) {
         return cached
-          ? {
-              status: "ready",
-              report: cached.report,
-              generatedAt: cached.generatedAt,
-              stale: true,
-            }
+          ? staleResult(cached, "build_failed")
           : { status: "error", detail: BUILD_FAILED_DETAIL, retryAt };
       }
     }
@@ -446,14 +465,7 @@ export async function getManagerFootprint(
       // A stale report beats a throttle message. The reader asked for this
       // manager, we have an answer for this manager, and the only thing the
       // cooldown is protecting is the Sleeper refetch we are declining to do.
-      if (cached) {
-        return {
-          status: "ready",
-          report: cached.report,
-          generatedAt: cached.generatedAt,
-          stale: true,
-        };
-      }
+      if (cached) return staleResult(cached, "budget");
       return {
         status: "throttled",
         retryAfterSeconds: capture.retryAfterSeconds,
@@ -461,7 +473,10 @@ export async function getManagerFootprint(
         budgetTotal: capture.budgetTotal,
       };
     }
-    if (capture.status === "error") return { status: "error", detail: capture.detail };
+    if (capture.status === "error") {
+      if (cached) return staleResult(cached, "unavailable");
+      return { status: "error", detail: capture.detail };
+    }
 
     // Both remaining outcomes ("started": still reading leagues, "warm":
     // done reading and waiting to be computed) hand back real progress and

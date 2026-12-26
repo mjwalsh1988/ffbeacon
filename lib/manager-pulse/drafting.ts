@@ -10,10 +10,15 @@
  *   board, so grading it as a draft decision measures the rules rather than
  *   the manager. This is the same exclusion the Manager Ledger's draft ledger
  *   makes (lib/manager-ledger/moves.ts roundBaselines / buildDraftLedger).
- *   Reach index, positional shape, rookie/veteran lean and the draft grade all
+ *   Reach index, positional shape, rookie/veteran lean and the ADP score all
  *   drop `isKeeper` picks before doing anything else. Keeper usage itself is
  *   the one figure that is ABOUT keepers, so it is the one figure that counts
  *   them.
+ *
+ * AUCTIONS HAVE NO PICK ORDER WORTH READING
+ *   In an auction the pick number is only the order players came up for
+ *   bidding, so auctions are left out of the reach index and the positional
+ *   shape, as they are out of the room ADP itself.
  *
  * DRAFT PACE IS A FACT ABOUT THE ROOM, NEVER ABOUT THE MANAGER
  *   `draftPace` on the returned `ManagerDrafting` is computed from the whole
@@ -31,6 +36,7 @@
  *   plainly rather than showing an empty chart.
  */
 
+import { isAdpEligibleDraftType } from "@/lib/draft-value/room-adp";
 import type { ManagerPosition } from "./types";
 import type {
   AutopickFact,
@@ -119,6 +125,7 @@ function reachIndexForLens(
     const draft = draftsById.get(pick.sleeperDraftId);
     const teams = draft?.teams;
     if (teams == null || teams <= 0) continue;
+    if (!isAdpEligibleDraftType(draft?.draftType ?? null)) continue;
     ratios.push((pick.marketAdp - pick.pickNo) / teams);
     draftIds.add(pick.sleeperDraftId);
   }
@@ -146,6 +153,7 @@ function reachIndexForLens(
 function shapeForLens(
   picks: ManagerDraftPick[],
   players: Record<string, ManagerPlayerFacts>,
+  draftsById: Map<string, ManagerDraftFacts>,
   earlyRoundCutoff: number,
   lens: Lens,
 ): { shape: DraftPositionShape; sampleSize: number } {
@@ -159,6 +167,7 @@ function shapeForLens(
     if (pick.isKeeper) continue;
     if (!inLens(pick.category, lens)) continue;
     if (pick.round == null || pick.round > earlyRoundCutoff) continue;
+    if (!isAdpEligibleDraftType(draftsById.get(pick.sleeperDraftId)?.draftType ?? null)) continue;
     const position = pick.playerId ? players[pick.playerId]?.position ?? null : null;
     if (position == null) continue;
     counts[position] = (counts[position] ?? 0) + 1;
@@ -240,27 +249,29 @@ function keeperUsage(picks: ManagerDraftPick[]): { value: number | null; sampleS
 }
 
 /* -------------------------------------------------------------------------- */
-/* Draft grade                                                                */
+/* Draft grade and ADP score                                                  */
 /* -------------------------------------------------------------------------- */
 
 /**
- * Mean of `pick.grade`, ignoring nulls. The grade itself comes from
- * lib/on-the-clock/draft-grade.ts and is never recomputed here; this is
- * aggregation only.
+ * Mean of one per-draft figure, ignoring drafts without it. Both figures come
+ * from ./draft-grades by way of load.ts; this only averages, one figure at a
+ * time. Under `minDrafts` there is no average, and the sample size says why.
  */
-function gradeForLens(
-  picks: ManagerDraftPick[],
+function draftFigureForLens(
+  drafts: ManagerDraftFacts[],
   lens: Lens,
+  figure: "grade" | "adpScore",
+  minDrafts: number,
 ): { value: number | null; sampleSize: number } {
-  const grades: number[] = [];
-  for (const pick of picks) {
-    if (pick.isKeeper) continue;
-    if (!inLens(pick.category, lens)) continue;
-    if (pick.grade == null) continue;
-    grades.push(pick.grade);
+  const scores: number[] = [];
+  for (const draft of drafts) {
+    if (!inLens(draft.category, lens)) continue;
+    const score = draft[figure];
+    if (score == null) continue;
+    scores.push(score);
   }
-  if (grades.length === 0) return { value: null, sampleSize: 0 };
-  return { value: mean(grades), sampleSize: grades.length };
+  if (scores.length < Math.max(1, minDrafts)) return { value: null, sampleSize: scores.length };
+  return { value: mean(scores), sampleSize: scores.length };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -441,6 +452,8 @@ export function computeDrafting(input: ManagerPulseInput): ManagerDrafting {
   const firstRoundsSampleSize: Record<Lens, number | null> = { all: null, dynasty: null, redraft: null };
   const avgDraftGrade: Record<Lens, number | null> = { all: null, dynasty: null, redraft: null };
   const avgDraftGradeSampleSize: Record<Lens, number | null> = { all: null, dynasty: null, redraft: null };
+  const avgAdpScore: Record<Lens, number | null> = { all: null, dynasty: null, redraft: null };
+  const avgAdpScoreSampleSize: Record<Lens, number | null> = { all: null, dynasty: null, redraft: null };
 
   for (const lens of LENSES) {
     const reach = reachIndexForLens(
@@ -453,13 +466,17 @@ export function computeDrafting(input: ManagerPulseInput): ManagerDrafting {
     reachIndexRounds[lens] = reach.value;
     reachIndexSampleSize[lens] = reach.sampleSize;
 
-    const shape = shapeForLens(picks, players, settings.draft.earlyRoundCutoff, lens);
+    const shape = shapeForLens(picks, players, draftsById, settings.draft.earlyRoundCutoff, lens);
     firstRoundsShape[lens] = shape.sampleSize > 0 ? shape.shape : null;
     firstRoundsSampleSize[lens] = shape.sampleSize;
 
-    const grade = gradeForLens(picks, lens);
+    const { minDraftsForReach } = settings.samples;
+    const grade = draftFigureForLens(drafts, lens, "grade", minDraftsForReach);
     avgDraftGrade[lens] = grade.value;
     avgDraftGradeSampleSize[lens] = grade.sampleSize;
+    const adpScore = draftFigureForLens(drafts, lens, "adpScore", minDraftsForReach);
+    avgAdpScore[lens] = adpScore.value;
+    avgAdpScoreSampleSize[lens] = adpScore.sampleSize;
   }
 
   const rookieVeteran = rookieVeteranLean(picks, draftsById);
@@ -476,6 +493,8 @@ export function computeDrafting(input: ManagerPulseInput): ManagerDrafting {
     keeperUsageSampleSize: keepers.sampleSize,
     avgDraftGrade: poolable(avgDraftGrade),
     avgDraftGradeSampleSize: poolable(avgDraftGradeSampleSize),
+    avgAdpScore: poolable(avgAdpScore),
+    avgAdpScoreSampleSize: poolable(avgAdpScoreSampleSize),
     draftPace: computeDraftPace(drafts),
     perPickClock: computePerPickClock(input),
     autopick: computeAutopick(input),

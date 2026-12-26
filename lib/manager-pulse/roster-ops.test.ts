@@ -88,6 +88,7 @@ function weekly(overrides: Partial<ManagerWeeklyMoves> = {}): ManagerWeeklyMoves
     sleeperLeagueId: "L1",
     season: 2025,
     category: "dynasty",
+    isComplete: true,
     movesByWeek: {},
     lastWeekPlayed: 14,
     weeksWithIncompleteLineup: 0,
@@ -385,6 +386,16 @@ describe("computeRosterOps: abandonment", () => {
     const result = computeRosterOps(input);
 
     expect(result.abandonmentCount.all).toBe(0);
+  });
+
+  it("leaves out a season still being played, and is null when that is all there is", () => {
+    const quiet = { movesByWeek: {}, weeksWithIncompleteLineup: 2 };
+    const live = weekly({ ...quiet, sleeperLeagueId: "L2", isComplete: false });
+    const onlyLive = computeRosterOps(makeInput({ weeklyMoves: [live] }));
+    const both = computeRosterOps(makeInput({ weeklyMoves: [weekly(quiet), live] }));
+
+    expect(onlyLive.abandonmentCount.all).toBeNull();
+    expect(both.abandonmentCount.all).toBe(1);
   });
 
   it("returns null for an empty lens", () => {
