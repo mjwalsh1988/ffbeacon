@@ -1574,3 +1574,85 @@ player_projection_accuracy 21412, relays with a badge 2293, user_ranking_boards 
 person 3), donation_receipts 0, guide_question_submissions 3 (3 with an ip hash).
 Runbook step 1.1 done: terms date set to December 26, 2026 (commit on main). The runbook
 (audit/fix/RELEASE-RUNBOOK.md) is being reviewed by an Opus agent before any migration is applied.
+
+RELEASE PROGRESS, 2026-12-26 about 1:50 PM Eastern. NEWEST. Follow audit/fix/RELEASE-RUNBOOK.md.
+Owner answers this hour: push now, list the 15 Stripe test mode cases as unverified (run
+before Beacon Plus starts 2027-02-01); close correction row 406671d0 without changing the
+week 12 article. The owner is at the computer for approval prompts; a prompt that expires
+(10 minutes) is simply sent again.
+Runbook steps DONE: 1.1 (terms date), 1.2 (audit commit), 1.3 (start counts above),
+1.4 to 1.20: migrations 0411, 0412, 0413, 0414, 0415, 0416, 0417, 0418, 0419, 0421, 0422,
+0424, 0425, 0427, 0428, 0429, 0430 APPLIED LIVE through apply_migration and each check
+passed (17 rows in schema_migrations; account_is_active true for a real account, false for
+a made-up one; anon reads of the value tables return rows; a live player page loads).
+0425 count before its update: 1 row labeled question; after: null 2, question 1.
+1.21 types regenerated (lib/database.types.ts, uncommitted) plus one fix in
+lib/calculate-projection-accuracy.ts (AccuracyInsert no longer extends the generated type).
+1.22 gate: typecheck pass, lint pass, 16975 tests pass and 1 todo; build was running;
+verify:idp-invariant still to run.
+NOT applied: 0409, 0410, 0420, 0423, 0426, 0431 (0410 is step 1.23, the others phase 3).
+NEXT: finish 1.22 (build, verify:idp-invariant), commit the types and the fix, 1.23 (count
+finishes per season, apply 0410, npm run calculate:finishes, npm run calculate:idp-seasons
+-- --all, counts again, expect about 22,300 finishes, stop outside 21,500 to 23,000),
+1.24 (records, clean tree, git fetch, counts), 2.1 git push origin main (never force),
+phase 2 live checks, then phase 3 in the runbook's order. Then the plain final report
+(Low remaining 959, Suggestion 246; Stripe cases unverified; draft snapshot repair script
+not written yet; next round items listed in the section above).
+
+ADDED BEFORE THE PUSH, 2026-12-26 about 2 PM Eastern (owner request): BUG-DEPTH-ROLE. On the
+player page an unavailable starter (Bijan Robinson, out, listed 5th) is labeled "Depth
+Piece". Fix: no slot-derived role label for an unavailable player (status only); his chip
+shows his usual role with the status if depth chart history exists, else the status alone;
+one line under the heading says the order changes while a player is out. A Sonnet builder is
+on it (report audit/fix/reports/build-BUG-DEPTH-ROLE.md). Then: Opus review, fixes by the
+same builder, the full gate again, one commit, a progress entry, then runbook step 1.23.
+The types file and the calculate-projection-accuracy.ts fix are still uncommitted: commit
+them alone first ("chore(types): regenerate database types after migrations 0411 to 0430").
+
+PROFILE FIXES BEFORE THE PUSH, 2026-12-26 about 3 PM Eastern. NEWEST. All uncommitted.
+BUG-DEPTH-ROLE: built, Opus review (pass after fixes), review fixes applied by the builder.
+  Includes the Beacon Ranker strip that replaces "Rank him yourself" (owner approved the
+  wording). No depth chart history is stored, so an unavailable player's chip is status only.
+  Reports: build-/review-BUG-DEPTH-ROLE.md. Left for the owner later: the comparison tool's
+  scoring still uses the depth slot for an unavailable player.
+BUG-GAMELOG-OPPONENT: built (Sonnet a1f477d6e1c60a794); Opus review a6ffef444f39457f3
+  running. Owner rules: opponent from the team schedule for weeks with no stat row; a played
+  week keeps its own stored team and opponent always (traded players); a Team column for all
+  players and a "Changed teams from X to Y after Week N." line; wider columns, table scrolls
+  in its own region. Reports: investigate-/build-/review-BUG-GAMELOG-OPPONENT.md.
+The two pieces share files (lib/player-profile.ts, player-profile-cache.ts, defender-tabs):
+  split hunks with the scratchpad stage.js map, or make ONE commit "fix(player profile)" if
+  hunks cannot be separated cleanly.
+THEN: review fixes by the same builder, my check in Chrome on a local build at desktop and
+  360 px (game log spacing, strip, chips), full gate again on a quiet tree (typecheck, lint,
+  npm test --silent, build, verify:idp-invariant), commits: types (database.types.ts plus
+  calculate-projection-accuracy.ts), the profile piece(s), progress.md entries, audit
+  records. Then runbook 1.23 onward.
+
+PROFILE FIXES COMMITTED, 2026-12-26. NEWEST.
+Depth role, ranker strip and game log: a43d1c76. Types: 56073706. Nothing pushed.
+Typecheck, lint, 17027 tests (1 todo) and build passed; checked in a browser locally.
+progress.md has the entries, including release migrations 0411 to 0430 (17 applied).
+NEXT: runbook 1.23 (migration 0410, finishes and idp-seasons rebuilds with counts),
+then 1.24, then the push.
+
+RUNBOOK 1.22 AND 1.23 DONE, 2026-12-26 about 2:45 PM Eastern (19:41 UTC). NEWEST.
+1.22 gate on the final tree: typecheck pass, lint pass, 17,027 tests pass and 1 todo (1,340
+files), build pass, verify:idp-invariant "every sampled ordinary league is identical".
+Commits: chore(types) and fix(player profile) (depth role, Beacon Ranker strip, game log).
+1.23: migration 0410 APPLIED LIVE, then npm run calculate:finishes and
+npm run calculate:idp-seasons -- --all.
+  player_positional_finishes before: 26,128 (2020:3332, 2021:3986, 2022:3808, 2023:3723,
+    2024:3773, 2025:3765, 2026:3741). After: 22,305 (2020:3217, 2021:3413, 2022:3169,
+    2023:3102, 2024:3122, 2025:3155, 2026:3127). Inside the 21,500 to 23,000 range.
+  player_idp_seasons before: 14,483 (2020:1296, 2021:1377, 2022:2399, 2023:2507, 2024:2451,
+    2025:2423, 2026:2030). After: 15,712 (2020:1298, 2021:2473, 2022:2403, 2023:2510,
+    2024:2468, 2025:2482, 2026:2078). 2021 rose by 1,096 and now matches its neighbors
+    (1,308 players); the old 2021 figure was the outlier. The runbook set no figure for this
+    table. Worth one look next round: why 2020 has about half the rows of later seasons.
+  Step f (open a veteran and a defender page) is folded into the phase 2 page checks: the
+  Chrome tab group dropped twice.
+18 migrations are now live: 0410 to 0419, 0421, 0422, 0424, 0425, 0427 to 0430 (not 0409,
+0420, 0423, 0426, 0431).
+NEXT: 1.24 (commit records, clean tree, fetch, counts), 2.1 git push origin main, phase 2
+checks, phase 3 in order, then the plain final report.

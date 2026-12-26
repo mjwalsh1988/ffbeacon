@@ -20733,3 +20733,51 @@ BUGFIX-PLUS-EXPIRY | completed | Review code rule and coupon end of day (2026-12
      | a browser, with a screen reader or against live Stripe.
      | The gate passed before the commits (typecheck, lint, 16975 tests
      | passed and 1 todo, build). Nothing pushed.
+BUGFIX-DEPTH-ROLE | completed | No depth role for an unavailable player (2026-12-26)
+     | Owner request. A player who is out or on a reserve list no longer
+     | gets a role label from the depth chart slot. The row and the chip
+     | show the status, since no depth chart history is stored. A line under
+     | the heading reads "Current depth chart. The order changes while a
+     | player is out." The comparison tool's Opportunity row shows the
+     | status too. No migration. One Opus review, fixes applied. Follow-ups,
+     | not done: teammates keep their slot labels; the comparison tool still
+     | scores Opportunity from the slot, so an unavailable player can be
+     | marked "Best" (owner decision). Not checked with a screen reader.
+     | Committed in a43d1c76. The gate passed (typecheck, lint, 17027 tests
+     | passed and 1 todo, build), and it was checked in a browser on the
+     | local build. Nothing pushed.
+BUGFIX-RANKER-STRIP | completed | Beacon Ranker strip on player profiles (2026-12-26)
+     | Owner request. The "Rank him yourself" link is now one full-width
+     | strip to the same page, labeled "Beacon Ranker", reading "Think
+     | <last name> belongs higher or lower? Build your own rankings and see
+     | how they compare." with the action "Start your rankings". A team
+     | defense reads "Think the <name> belong higher or lower?". Reviewed in
+     | the BUGFIX-DEPTH-ROLE Opus review, fixes applied. Follow-ups, not
+     | done: other links to the builder (the draft guide, My Beacon
+     | rankings, the rankings pages) were left as they were. Not checked
+     | with a screen reader. Committed in a43d1c76. Same gate and browser
+     | check as above. Nothing pushed.
+BUGFIX-GAMELOG-OPPONENT | completed | Game log opponent and team by week (2026-12-26)
+     | Owner request. A week with no stat line takes the opponent from the
+     | team's schedule, so a ruled out player still shows one. A played week
+     | keeps its stored team and opponent. Both game logs have a Team column,
+     | a line naming a change of team, weeks in order and more column room.
+     | A free agent gets no coming games from an old team. Kirk Cousins test
+     | case: LV then MIN, 18 games, no bye. No migration. Two Opus reviews,
+     | all findings fixed. Follow-ups, not done: a move inside a bye gap
+     | shows the new team's bye, which the data cannot prove; the overview
+     | sidebar's projection summary still reads the raw projection rows; a
+     | finished season's team should come from stat rows only (2025
+     | projection rows name the wrong team for 242 players); the ffbeacon
+     | projection rows were not checked against these team rules. Not
+     | checked with a screen reader. Committed in a43d1c76. The gate passed
+     | (typecheck, lint, 17027 tests passed and 1 todo, build), and it was
+     | checked in a browser on the local build. Nothing pushed.
+RELEASE-MIGRATIONS-APPLIED | completed | First 17 release migrations applied live (2026-12-26)
+     | Runbook steps 1.4 to 1.21. Migrations 0411, 0412, 0413, 0414, 0415,
+     | 0416, 0417, 0418, 0419, 0421, 0422, 0424, 0425, 0427, 0428, 0429 and
+     | 0430 are applied to the live database and each check passed.
+     | lib/database.types.ts regenerated (56073706, with one type fix in
+     | lib/calculate-projection-accuracy.ts). Still to apply: 0410 (step
+     | 1.23), then 0409, 0420, 0423, 0426 and 0431 (phase 3). Details in
+     | audit/HANDOFF.md under "RELEASE PROGRESS". Nothing pushed.
