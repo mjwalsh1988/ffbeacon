@@ -20118,3 +20118,12 @@ AUDIT-FIX-44 | completed | Account delete for admin and an analytics choice (202
      | reader.
      | Gate 9 passed before the commits: typecheck, lint (zero warnings),
      | 1,127 test files and 14,499 tests, build. Nothing pushed.
+AUDIT-FIX-RULE | standing | Stop after High and Medium, report, then push if safe (2026-12-25)
+     | Owner instruction. When every High and Medium audit item is built,
+     | reviewed, gated and committed, the fix work stops before any Low or
+     | Suggestion batch. At that stop the owner gets a plain report of what
+     | is done and what is left over, and all commits are pushed to main if
+     | it is safe: the gate passes, the migrations the code needs are
+     | applied first in the recorded order, and the live site is checked
+     | after. No push before that point. Details in audit/HANDOFF.md and
+     | audit/DECISIONS.txt.
