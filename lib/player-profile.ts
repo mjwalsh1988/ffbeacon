@@ -122,6 +122,20 @@ export type PositionalFinish = {
 
 export type ValuePoint = { t: string; value: number };
 
+/** The loaders behind the cache throw on a failed read, so no failure is stored
+ * as "there is no data". loadTeamRow is not cached: it logs and goes on. */
+function assertRead(error: { message: string } | null | undefined, what: string): void {
+  if (error) throw new Error(`${what} read failed: ${error.message}`);
+}
+
+/**
+ * The database rejecting the slug as text (a null byte or broken encoding in a
+ * crafted address). No player has such a slug, so it is a miss and not an outage.
+ */
+export function isInvalidSlugError(error: { code?: string }): boolean {
+  return error.code === "22021" || error.code === "22P05";
+}
+
 /**
  * Resolve the player row plus the global-header source/format context. Returns
  * null when the slug matches no player (caller should notFound()). Throws when
@@ -154,7 +168,9 @@ export async function loadPlayerAndContext(
       getAvailableSources(db),
     ]);
 
-  if (playerError) throw new Error(`player could not be read: ${playerError.message}`);
+  if (playerError && !isInvalidSlugError(playerError)) {
+    throw new Error(`player could not be read: ${playerError.message}`);
+  }
   if (!playerRaw) return null;
   const player = playerRaw as unknown as PlayerRow;
 
@@ -247,11 +263,13 @@ export async function loadTeamRow(
 ): Promise<NflTeamRow | null> {
   if (!team) return null;
   const db = supabase as SupabaseClient<Database>;
-  const { data } = await db
+  const { data, error } = await db
     .from("nfl_teams")
     .select("abbreviation, name, primary_color, secondary_color, tertiary_color, chant")
     .eq("abbreviation", team)
     .maybeSingle();
+  // Not cached and only colors and a chant, so the page goes on without them.
+  if (error) console.error("[player profile] team read failed", error.message);
   return (data as NflTeamRow | null) ?? null;
 }
 
@@ -278,8 +296,8 @@ export async function loadPositionalFinishes(
     query = query.in("season", seasons);
   }
   const { data, error } = await query;
-  if (error || !data) return [];
-  return data.map((r) => ({
+  assertRead(error, "positional finishes");
+  return (data ?? []).map((r) => ({
     season: Number(r.season),
     scoring: String(r.scoring) as ScoringKey,
     finish: Number(r.finish),
@@ -329,16 +347,18 @@ export async function loadValueSeries(
       .eq("format_config_id", formatConfigId)
       .eq("source", source);
 
-  const { data: windowRows } = await base()
+  const { data: windowRows, error: windowError } = await base()
     .gte("captured_at", sinceIso)
     .order("captured_at", { ascending: true });
+  assertRead(windowError, "value series");
 
   let rows = windowRows ?? [];
   let windowed = true;
   if (rows.length < 2) {
-    const { data: recent } = await base()
+    const { data: recent, error: recentError } = await base()
       .order("captured_at", { ascending: false })
       .limit(days);
+    assertRead(recentError, "value history");
     rows = (recent ?? []).slice().reverse();
     windowed = false;
   }
@@ -381,7 +401,7 @@ export async function loadTrends(
 ): Promise<TrendsRow | null> {
   if (!formatConfigId || !source) return null;
   const db = supabase as SupabaseClient<Database>;
-  const { data } = await db
+  const { data, error } = await db
     .from("player_value_trends")
     .select(
       "current_value, change_7d, change_7d_pct, change_30d, change_30d_pct, change_90d, change_90d_pct, trend_7d, trend_30d, high_30d, low_30d, volatility_30d, rank_change_7d, rank_change_30d, rank_change_90d, data_points_30d, show_trend_7d, show_trend_30d, show_trend_90d",
@@ -390,6 +410,7 @@ export async function loadTrends(
     .eq("format_config_id", formatConfigId)
     .eq("source", source)
     .maybeSingle();
+  assertRead(error, "value trends");
   return (data as TrendsRow | null) ?? null;
 }
 
@@ -402,7 +423,7 @@ export async function loadLatestValue(
 ): Promise<number | null> {
   if (!formatConfigId || !source) return null;
   const db = supabase as SupabaseClient<Database>;
-  const { data } = await db
+  const { data, error } = await db
     .from("player_value_history")
     .select("value")
     .eq("player_id", playerId)
@@ -411,6 +432,7 @@ export async function loadLatestValue(
     .order("captured_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  assertRead(error, "latest value");
   return data ? Number((data as { value: number }).value) : null;
 }
 
@@ -475,7 +497,7 @@ export async function loadWeeklyStats(
   playerId: string,
 ): Promise<WeeklyStatRow[]> {
   const db = supabase as SupabaseClient<Database>;
-  const { data } = await db
+  const { data, error } = await db
     .from("player_stats")
     .select(
       "season, week, opponent, snap_pct, gp, pass_cmp, pass_att, pass_yd, pass_td, pass_int, rush_att, rush_yd, rush_td, rec, rec_tgt, rec_yd, rec_td, pts_ppr, pts_half_ppr, pts_std",
@@ -484,6 +506,7 @@ export async function loadWeeklyStats(
     .eq("season_type", "regular")
     .order("season", { ascending: false })
     .order("week", { ascending: false });
+  assertRead(error, "weekly stats");
   return (data ?? []) as WeeklyStatRow[];
 }
 
@@ -617,7 +640,7 @@ export async function loadWeeklyProjections(
   source: string,
 ): Promise<PlayerProjections> {
   const db = supabase as SupabaseClient<Database>;
-  const { data } = await db
+  const { data, error } = await db
     .from("player_weekly_projections")
     .select(
       "season, week, opponent, team, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, stat_line",
@@ -628,18 +651,20 @@ export async function loadWeeklyProjections(
     .order("season", { ascending: false })
     .order("week", { ascending: true });
 
+  assertRead(error, "weekly projections");
   const all = data ?? [];
   if (all.length === 0) return { season: null, rows: [], seasonStarted: false };
 
   const season = Number(all[0].season);
   const seasonRows = all.filter((r) => Number(r.season) === season);
 
-  const { data: statWeeks } = await db
+  const { data: statWeeks, error: statError } = await db
     .from("player_stats")
     .select("week, gp")
     .eq("player_id", playerId)
     .eq("season", season)
     .eq("season_type", "regular");
+  assertRead(statError, "played weeks");
 
   const playedWeeks = new Set<number>();
   for (const s of statWeeks ?? []) {
@@ -794,7 +819,7 @@ export async function loadProjectionsMap(
   playerId: string,
 ): Promise<Map<string, ProjectedPointsSet>> {
   const db = supabase as SupabaseClient<Database>;
-  const { data } = await db
+  const { data, error } = await db
     .from("player_weekly_projections")
     .select(
       "season, week, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, stat_line",
@@ -802,6 +827,7 @@ export async function loadProjectionsMap(
     .eq("player_id", playerId)
     .eq("season_type", "regular")
     .eq("source", SLEEPER_SOURCE);
+  assertRead(error, "past projections");
 
   const map = new Map<string, ProjectedPointsSet>();
   for (const r of data ?? []) {
@@ -920,11 +946,12 @@ export async function loadDepthChart(
   // A defender's room is his SUB-position across all three defensive fantasy
   // positions (plan R-24): a 3-4 outside linebacker Sleeper lists as DL shares
   // his room with the outside linebackers it lists as LB.
-  const { data } = await db
+  const { data, error } = await db
     .from("players")
     .select("slug, full_name, first_name, last_name, external_ids, metadata")
     .eq("team", player.team)
     .in("position", defender ? [...IDP_POSITIONS] : [player.position]);
+  assertRead(error, "depth chart");
 
   let rows = data ?? [];
   let viewedSub: string | null = null;
@@ -1018,7 +1045,7 @@ export async function loadLatestArticle(
   playerId: string,
 ): Promise<LatestArticle | null> {
   const db = supabase as SupabaseClient<Database>;
-  const { data: link } = await db
+  const { data: link, error } = await db
     .from("relay_players")
     .select("relays!inner(headline, facts, source_posted_at, slug)")
     .eq("player_id", playerId)
@@ -1026,6 +1053,7 @@ export async function loadLatestArticle(
     .order("relays(source_posted_at)", { ascending: false })
     .limit(1)
     .maybeSingle();
+  assertRead(error, "latest headline");
   type Row = { headline: string; facts: unknown; source_posted_at: string; slug: string };
   const embedded = (link as unknown as { relays: Row | Row[] | null } | null)?.relays ?? null;
   const data = Array.isArray(embedded) ? (embedded[0] ?? null) : embedded;

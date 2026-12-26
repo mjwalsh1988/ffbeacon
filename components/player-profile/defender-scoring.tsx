@@ -266,6 +266,7 @@ const STATUS_WORDS: Record<Exclude<DefenderWeek["status"], "played">, string> = 
   unavailable: "Snap count unavailable",
   bye: "Bye week",
   missed: "Did not play",
+  unchecked: "Week could not be loaded",
   upcoming: "Not played yet",
 };
 

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Newspaper } from "lucide-react";
 import { formatEastern } from "@/lib/datetime";
 import type { LatestArticle } from "@/lib/player-profile";
+import { LoadFailed } from "@/components/player-profile/load-failed";
 
 /** Alias of the loader's row shape so the two cannot drift apart. */
 export type QuickNewsArticle = LatestArticle;
@@ -16,9 +17,12 @@ export type QuickNewsArticle = LatestArticle;
 export function QuickNews({
   article,
   playerName,
+  loadFailed = false,
 }: {
   article: QuickNewsArticle | null;
   playerName: string;
+  /** The headline could not be read, which is not "no headlines". */
+  loadFailed?: boolean;
 }) {
   return (
     <section aria-labelledby="quick-news-title">
@@ -31,7 +35,11 @@ export function QuickNews({
           >
             Latest headline
           </p>
-          {article ? (
+          {loadFailed ? (
+            <div className="mt-1">
+              <LoadFailed what="The latest headline" />
+            </div>
+          ) : article ? (
             <>
               <h2 className="mt-1 text-lg font-semibold leading-snug tracking-tight text-ink break-words">
                 {article.href ? (

@@ -5,7 +5,7 @@ import "server-only";
  * formats have a published community board. Aggregates only: counts, never a
  * board or a person. Cached for ten minutes, since a masthead count that is a
  * few minutes behind costs nothing and a per-visit count query costs every
- * visit.
+ * visit. A failed count throws, so zeros are never cached; callers catch.
  */
 
 import { unstable_cache } from "next/cache";
@@ -31,6 +31,8 @@ export const loadRankerSiteStats = unstable_cache(
         .select("eligible_boards, published, format_configs!inner(slug)")
         .eq("published", true),
     ]);
+    const failed = boards.error ?? rows.error ?? formats.error;
+    if (failed) throw new Error(`ranker site stats read failed: ${failed.message}`);
     const published = (formats.data ?? []) as unknown as {
       eligible_boards: number;
       format_configs: { slug: string } | null;

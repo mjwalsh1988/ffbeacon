@@ -34,6 +34,8 @@ import {
   loadWeeklyStatsCached,
   loadProjectionsMapCached,
 } from "@/lib/player-profile-cache";
+import { settleRead } from "@/lib/player-profile/settle-read";
+import { LoadFailed } from "@/components/player-profile/load-failed";
 import type {
   PlayerRow,
   ScoringKey,
@@ -54,16 +56,29 @@ export async function OverviewGameLog({
   scoringKey: ScoringKey;
   scoringLabel: string;
   tePremiumBonus: number;
-  /** The weekly projections the overview already loaded. Not re-read here. */
-  projections: PlayerProjections;
+  /** The weekly projections the overview already loaded. Not re-read here.
+   *  Null when they could not be read. */
+  projections: PlayerProjections | null;
 }) {
-  const [weeklyRaw, projMap] = await Promise.all([
-    loadWeeklyStatsCached(player.id),
+  const [weeklyRead, projMapRead] = await Promise.all([
+    settleRead("weekly stats", loadWeeklyStatsCached(player.id)),
     // Deliberately NOT given the resolved source: it grades published history
     // across every season and only Sleeper has one. Same call the Statistics
     // tab makes, so the two share a cache entry rather than each paying.
-    loadProjectionsMapCached(player.id),
+    settleRead("past projections", loadProjectionsMapCached(player.id)),
   ]);
+
+  // Without any one of the three the table would state something false: no
+  // games, no projection for a week, or a season nobody has published.
+  if (!projections || !weeklyRead.ok || !projMapRead.ok) {
+    return (
+      <Panel eyebrow="Season" title="Game log" headingLevel={2}>
+        <LoadFailed what="The game log" />
+      </Panel>
+    );
+  }
+  const weeklyRaw = weeklyRead.value;
+  const projMap = projMapRead.value;
 
   const gameRows: WeeklyGameRow[] = weeklyRaw.map((r) =>
     toGameRow(r, projMap, scoringKey, tePremiumBonus),

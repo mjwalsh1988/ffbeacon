@@ -112,13 +112,20 @@ export default async function BoardEditorPage({
   const tierLabels = (board.tier_labels ?? {}) as Record<string, string>;
   const boardFormat = formats.find((f) => f.id === board.format_config_id) ?? null;
 
+  let communityFailed = false;
   const [beacon, community] = await Promise.all([
     loadBeaconComparison(supabase, {
       scope,
       boardFormatSlug: boardFormat?.slug ?? null,
       readerFormatSlug: readerFormat.slug,
     }),
-    loadCommunityComparison({ scope, formatConfigId: board.format_config_id }),
+    loadCommunityComparison({ scope, formatConfigId: board.format_config_id }).catch(
+      (err: unknown) => {
+        console.error("[ranking board] community comparison read failed", err);
+        communityFailed = true;
+        return null;
+      },
+    ),
   ]);
 
   // Source + format options for "Start from our rankings". Only sources that
@@ -164,6 +171,11 @@ export default async function BoardEditorPage({
           )}
         </div>
         <p className="mt-3 text-base text-ink-muted">{beacon.note}</p>
+        {communityFailed && !readOnly && (
+          <p role="status" className="mt-2 text-base text-ink-muted">
+            The community comparison could not be loaded just now. Reload the page to try again.
+          </p>
+        )}
         {/* Build by comparing: Beacon Ranker opened on this board, which
             re-checks it two players at a time from the top or a chosen rank. */}
         {!readOnly && (

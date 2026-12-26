@@ -33,7 +33,8 @@ export function PlayerHero({
   player: PlayerRow;
   sleeperId: string | null;
   scoringLabel: string;
-  finishes: Array<Pick<PositionalFinish, "season" | "finish"> & { scoring?: string }>;
+  /** Null when they could not be read. */
+  finishes: Array<Pick<PositionalFinish, "season" | "finish"> & { scoring?: string }> | null;
   team: NflTeamRow | null;
   role: string | null;
   /** "defender" spells the position out for a screen reader, as bare words

@@ -8,6 +8,7 @@
 import { isDefender, positionNoun } from "@/lib/site";
 import { ordinal } from "@/lib/number-format";
 import { SCORING_KEYS, type PositionalFinish, type ScoringKey } from "@/lib/player-profile";
+import { LoadFailed } from "@/components/player-profile/load-failed";
 
 /** Position tags differ by fill and border style as well as letters. */
 const POS_CLASS: Record<string, string> = {
@@ -42,13 +43,14 @@ export function LastThreeFinishes({
 }: {
   position: string;
   /** A defender's idp123 finishes carry no PPR scoring key, so only the
-   *  season and the finish are required. */
-  finishes: Array<Pick<PositionalFinish, "season" | "finish"> & { scoring?: string }>;
+   *  season and the finish are required. Null when they could not be read. */
+  finishes: Array<Pick<PositionalFinish, "season" | "finish"> & { scoring?: string }> | null;
   emptyLabel?: string;
   /** Compact mode: on mobile the cards shrink and split the row evenly so all
    *  three fit on one line; at sm and up they restore to their natural size. */
   compact?: boolean;
 }) {
+  if (finishes === null) return <LoadFailed what="Positional finishes" />;
   if (finishes.length === 0) {
     return <p className="text-sm text-ink-muted">{emptyLabel}</p>;
   }
@@ -105,9 +107,11 @@ export function SeasonFinishesRail({
   emptyLabel = "No scored seasons on file to compute positional finishes.",
 }: {
   position: string;
-  finishes: PositionalFinish[];
+  /** Null when they could not be read. */
+  finishes: PositionalFinish[] | null;
   emptyLabel?: string;
 }) {
+  if (finishes === null) return <LoadFailed what="Positional finishes" />;
   // season -> scoring -> finish
   const bySeason = new Map<number, Map<ScoringKey, PositionalFinish>>();
   for (const f of finishes) {

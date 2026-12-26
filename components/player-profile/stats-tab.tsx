@@ -55,6 +55,8 @@ import {
   loadProjectionsMapCached,
   resolveProfileProjectionSourceCached,
 } from "@/lib/player-profile-cache";
+import { settleRead } from "@/lib/player-profile/settle-read";
+import { LoadFailed } from "@/components/player-profile/load-failed";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
 import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -77,18 +79,25 @@ export async function StatsTab({
   const projectionSource = await resolveProfileProjectionSourceCached();
   const projectionSourceLabel = projectionSourceDisplay(projectionSource);
 
-  const [finishes, weeklyRaw, projections, projMap, nflState, seasonClock] = await Promise.all([
-    loadPositionalFinishesCached(player.id),
-    loadWeeklyStatsCached(player.id),
-    loadWeeklyProjectionsCached(player.id, projectionSource),
+  const [finishesRead, weeklyRead, projectionsRead, projMapRead, nflState, seasonClock] = await Promise.all([
+    settleRead("positional finishes", loadPositionalFinishesCached(player.id)),
+    settleRead("weekly stats", loadWeeklyStatsCached(player.id)),
+    settleRead("weekly projections", loadWeeklyProjectionsCached(player.id, projectionSource)),
     // Deliberately NOT given the resolved source: it grades published history
     // across every season and only Sleeper has one. See lib/player-profile.ts.
-    loadProjectionsMapCached(player.id),
+    settleRead("past projections", loadProjectionsMapCached(player.id)),
     getNflState(),
     // Read outside the day-long projection cache, so the week cutoff moves with
     // the week.
     resolveSeasonClock(createAdminClient()),
   ]);
+
+  const finishes = finishesRead.ok ? finishesRead.value : null;
+  const weeklyRaw = weeklyRead.ok ? weeklyRead.value : [];
+  const projections = projectionsRead.ok
+    ? projectionsRead.value
+    : { season: null, rows: [], seasonStarted: false };
+  const projMap: Parameters<typeof toGameRow>[1] = projMapRead.ok ? projMapRead.value : new Map();
 
   // The current season's slate: kickoff times, so a week being played TODAY is
   // marked rather than rendered as an empty future week, and the weeks the
@@ -300,7 +309,20 @@ export async function StatsTab({
         {/* Main column: projections, career, weekly game log */}
         <div className="ss-stack min-w-0">
           {/* Weekly projections: a distinct ruled outlook, not a stat table. */}
-          {hasProjections && (
+          {/* The card grades this season's games, so it needs the stats too.
+              With no projections to show there is no card to speak for. */}
+          {(!projectionsRead.ok || (!weeklyRead.ok && hasProjections)) && (
+            <Panel eyebrow="Outlook" title="Weekly projections">
+              <LoadFailed
+                what={
+                  projectionsRead.ok
+                    ? "The stats behind the weekly projections card"
+                    : "Weekly projections"
+                }
+              />
+            </Panel>
+          )}
+          {weeklyRead.ok && hasProjections && (
             <WeeklyProjections
               cards={projectionCards}
               position={player.position}
@@ -331,7 +353,11 @@ export async function StatsTab({
             helper="Regular-season totals. PPR points shown for a consistent baseline."
             bodyClassName="p-0"
           >
-            {seasonAggs.length > 0 ? (
+            {!weeklyRead.ok ? (
+              <div className="px-4 py-6">
+                <LoadFailed what="Career totals" />
+              </div>
+            ) : seasonAggs.length > 0 ? (
               <StatScroll caption={`Career regular-season totals by year`}>
                 <table className="ss-table min-w-[640px] text-sm">
                   <thead className="text-left text-ink-subtle">
@@ -407,7 +433,9 @@ export async function StatsTab({
             title="Weekly stats"
             helper={`Week by week, earliest to latest. Choose a season to view actuals against projection.${gameLogEngineNote}`}
           >
-            {allSeasons.length > 0 ? (
+            {!weeklyRead.ok || !projMapRead.ok ? (
+              <LoadFailed what="Weekly stats" />
+            ) : allSeasons.length > 0 ? (
               <WeeklyStats
                 position={player.position}
                 rowsBySeason={rowsBySeason}

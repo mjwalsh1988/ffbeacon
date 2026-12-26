@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { getActiveFormats } from "@/lib/source";
+import { getActiveFormatsStrict } from "@/lib/source";
 import { resolveFormatSlug } from "@/lib/preferences";
 import { formatPhrase, type RankingFormat } from "@/lib/rankings-formats";
 import { pageShareMetadata } from "@/lib/page-og";
@@ -73,8 +73,10 @@ type Resolved = {
   format: CommunityFormat | null;
   /** The format the bare URL opens on: the first published one, if any. */
   defaultSlug: string | null;
-  publishedSlugs: string[];
-  state: CommunityPageState;
+  /** Null when which formats are published could not be read. */
+  publishedSlugs: string[] | null;
+  /** Null when this format's status could not be read. Never "not published". */
+  state: CommunityPageState | null;
   builtAt: string | null;
 };
 
@@ -82,18 +84,25 @@ type Resolved = {
 const resolvePage = cache(async (rawFormat: string | undefined): Promise<Resolved> => {
   const supabase = await createClient();
   const [activeFormats, stats, settings] = await Promise.all([
-    getActiveFormats(supabase),
-    loadRankerSiteStats().catch(() => null),
+    getActiveFormatsStrict(supabase).catch((err: unknown) => {
+      console.error("[community rankings] formats read failed", err);
+      return null;
+    }),
+    loadRankerSiteStats().catch((err: unknown) => {
+      console.error("[community rankings] site stats read failed", err);
+      return null;
+    }),
     loadRankingBuilderSettings(createAdminClient()),
   ]);
-  const formats = activeFormats as unknown as CommunityFormat[];
-  const publishedSlugs = formats
-    .map((f) => f.slug)
-    .filter((slug) => stats?.publishedFormatSlugs.includes(slug));
-  const defaultPublished = publishedSlugs[0] ?? null;
+  const formats = (activeFormats ?? []) as unknown as CommunityFormat[];
+  const publishedSlugs = stats
+    ? formats.map((f) => f.slug).filter((slug) => stats.publishedFormatSlugs.includes(slug))
+    : null;
+  const defaultPublished = publishedSlugs?.[0] ?? null;
 
   const requested = rawFormat?.trim().toLowerCase();
-  let format = requested ? (formats.find((f) => f.slug === requested) ?? null) : null;
+  const asked = requested ? (formats.find((f) => f.slug === requested) ?? null) : null;
+  let format = asked;
   if (!format && defaultPublished) {
     format = formats.find((f) => f.slug === defaultPublished) ?? null;
   }
@@ -103,13 +112,30 @@ const resolvePage = cache(async (rawFormat: string | undefined): Promise<Resolve
     format = formats.find((f) => f.slug === reader.slug) ?? formats[0] ?? null;
   }
 
-  const row = format ? await loadCommunityFormatRow(format.id) : null;
+  let row: Awaited<ReturnType<typeof loadCommunityFormatRow>> = null;
+  let rowFailed = false;
+  if (format) {
+    try {
+      row = await loadCommunityFormatRow(format.id);
+    } catch (err) {
+      console.error("[community rankings] format read failed", err);
+      rowFailed = true;
+    }
+  }
+  const state = communityPageState(row, settings.community.minBoardsToPublish);
+  // Unread: the formats, this format's row, or the published list when the page
+  // had to pick the format itself and the pick is not a published one (another
+  // format may be).
+  const unreadState =
+    activeFormats === null ||
+    rowFailed ||
+    (stats === null && !asked && state.kind !== "published");
   return {
     formats,
     format,
     defaultSlug: defaultPublished,
     publishedSlugs,
-    state: communityPageState(row, settings.community.minBoardsToPublish),
+    state: unreadState ? null : state,
     builtAt: row?.built_at ?? null,
   };
 });
@@ -121,7 +147,7 @@ const DESCRIPTION =
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const params = await searchParams;
   const resolved = await resolvePage(first(params.format));
-  const published = resolved.state.kind === "published" && resolved.format;
+  const published = resolved.state?.kind === "published" && resolved.format;
   const isDefault = !resolved.format || resolved.format.slug === resolved.defaultSlug;
   const path =
     published && !isDefault
@@ -135,8 +161,13 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     description: DESCRIPTION,
     // A noindex page gets no canonical: pointing it at another URL would ask
     // a crawler to treat a page we asked it not to index as a copy of one.
-    ...(published ? { alternates: { canonical: path } } : {}),
-    robots: published ? { index: true, follow: true } : { index: false, follow: true },
+    // With the published list unread, which URL is the default is not known.
+    ...(published && resolved.publishedSlugs ? { alternates: { canonical: path } } : {}),
+    // A failed read says nothing about the page, so it must not end as noindex.
+    robots:
+      published || resolved.state === null
+        ? { index: true, follow: true }
+        : { index: false, follow: true },
     ...pageShareMetadata({
       key: "community-rankings",
       title,
@@ -151,8 +182,18 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
   const resolved = await resolvePage(first(params.format));
   const { format, state } = resolved;
 
-  const rows =
-    state.kind === "published" && format ? await loadCommunityRankings(format.id) : [];
+  let rows: CommunityRankingRow[] = [];
+  let rowsFailed = false;
+  if (state?.kind === "published" && format) {
+    try {
+      rows = await loadCommunityRankings(format.id);
+    } catch (err) {
+      console.error("[community rankings] rankings read failed", err);
+      rowsFailed = true;
+    }
+  }
+  // The format's status or its player list: either one unread.
+  const unread = state === null || rowsFailed;
   const positionsPresent = POSITION_ORDER.filter((p) => rows.some((r) => r.position === p));
   const rawPos = first(params.pos)?.toUpperCase();
   const pos = rawPos && positionsPresent.includes(rawPos) ? rawPos : null;
@@ -161,7 +202,7 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
     : rows;
 
   const groups =
-    state.kind === "published"
+    state?.kind === "published"
       ? sortCommunityGroups(state.groups).filter((g) => shown.some((r) => r.groupKey === g))
       : [];
   // Rows whose group the format row did not name still belong on the page.
@@ -193,14 +234,26 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
           eyebrow="Rankings"
           title="Community fantasy football rankings"
           stats={[
-            { label: "Boards counted", value: String(state.boards), accent: "cyan" },
+            {
+              label: "Boards counted",
+              value: state ? String(state.boards) : "Not available",
+              accent: "cyan",
+            },
             {
               label: "Players listed",
-              value: state.kind === "published" ? String(state.playersListed) : "0",
+              value: !state
+                ? "Not available"
+                : state.kind === "published"
+                  ? String(state.playersListed)
+                  : "0",
             },
             {
               label: "Last rebuilt",
-              value: resolved.builtAt ? formatEastern(resolved.builtAt) : "Not built yet",
+              value: !state
+                ? "Not available"
+                : resolved.builtAt
+                  ? formatEastern(resolved.builtAt)
+                  : "Not built yet",
               accent: "plain",
             },
           ]}
@@ -212,7 +265,7 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
           publishedSlugs={resolved.publishedSlugs}
         />
 
-        {state.kind === "building" ? (
+        {state?.kind === "building" ? (
           <BuildingState
             phrase={phrase}
             boards={state.boards}
@@ -234,10 +287,10 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
                 shown separately rather than in one invented order.
               </p>
             ) : null}
-            {shown.length === 0 ? (
+            {unread || shown.length === 0 ? (
               <p className="mt-8 text-base text-ink-muted">
-                The community board for {phrase} could not be read just now. Try
-                again in a minute.
+                The community rankings for {phrase} could not be loaded just now.
+                Try again in a minute.
               </p>
             ) : (
               groups.map((group) => (
@@ -277,7 +330,7 @@ function FormatPicker({
 }: {
   formats: CommunityFormat[];
   currentSlug: string | null;
-  publishedSlugs: string[];
+  publishedSlugs: string[] | null;
 }) {
   if (formats.length === 0) return null;
   return (
@@ -291,7 +344,8 @@ function FormatPicker({
       <ul role="list" className="flex flex-wrap">
         {formats.map((f, i) => {
           const current = f.slug === currentSlug;
-          const published = publishedSlugs.includes(f.slug);
+          // Unread is not "not enough boards", so nothing is claimed.
+          const published = publishedSlugs === null || publishedSlugs.includes(f.slug);
           return (
             <li key={f.slug} className={i === 0 ? "" : "-ml-0.5"}>
               <Link

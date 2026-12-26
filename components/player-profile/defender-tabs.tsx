@@ -27,6 +27,8 @@ import { Panel } from "@/components/dashboard-panel";
 import { QuickNews } from "@/components/player-profile/quick-news";
 import { InjuryStatus } from "@/components/player-profile/injury-status";
 import { PlayerBioOverview } from "@/components/player-profile/player-bio-overview";
+import { LoadFailed } from "@/components/player-profile/load-failed";
+import { settleRead } from "@/lib/player-profile/settle-read";
 import { IdpRankLine } from "@/components/player-profile/idp-rank-line";
 import { DepthChartCard } from "@/components/player-profile/depth-chart-card";
 import { LastThreeFinishes } from "@/components/player-profile/positional-finishes";
@@ -126,37 +128,40 @@ export async function DefenderOverviewTab({
   finishesLast3,
 }: {
   player: PlayerRow;
-  finishesLast3: { season: number; finish: number }[];
+  /** Null when they could not be read. */
+  finishesLast3: { season: number; finish: number }[] | null;
 }) {
   const playerName = nameOf(player);
   const surname =
     player.last_name && player.last_name.trim() ? player.last_name : playerName.split(" ").slice(-1)[0];
 
-  const [data, depthChart, article] = await Promise.all([
-    loadDefenderData(player),
-    loadDepthChartCached(player),
-    loadLatestArticleCached(player.id),
+  const [dataRead, depthChartRead, articleRead] = await Promise.all([
+    settleRead("defender stats", loadDefenderData(player)),
+    settleRead("depth chart", loadDepthChartCached(player)),
+    settleRead("latest headline", loadLatestArticleCached(player.id)),
   ]);
-  const leagues = await loadReaderLeagues(data.season);
+  const data = dataRead.ok ? dataRead.value : null;
+  const depthChart = depthChartRead.ok ? depthChartRead.value : null;
+  const leagues = data ? await loadReaderLeagues(data.season) : [];
   // Links into League Pulse only once the IDP switch is on (plan IDP-314): with
   // it off, Lineups does not project him and the link would lead nowhere useful.
   const leagueLinks = idpEnabledFrom(await loadPowerPulseSettings(createAdminClient()))
     ? leagues.map((l) => ({ name: l.name, href: leaguePath(l.sleeperLeagueId, "/lineups") }))
     : [];
-  const engine = projectionSourceDisplay(data.projectionSource);
+  const engine = data ? projectionSourceDisplay(data.projectionSource) : "";
 
-  const lastFull = data.seasons.find((s) => s.season < Number(currentNflSeason()) && s.games > 0);
+  const lastFull = data?.seasons.find((s) => s.season < Number(currentNflSeason()) && s.games > 0);
   const summary = buildDefenderSummary({
     playerName,
     playerSurname: surname,
     position: player.position,
     scoringLabel: DEFENDER_FINISH_SCORING,
-    lastThreeFinishes: finishesLast3,
+    lastThreeFinishes: finishesLast3 ?? [],
     snapShare:
       lastFull && lastFull.avgSnapPct !== null
         ? { season: lastFull.season, pct: lastFull.avgSnapPct }
         : null,
-    nextWeek: data.nextWeek?.projected
+    nextWeek: data?.nextWeek?.projected
       ? {
           week: data.nextWeek.week,
           points: scoreIdpLine(data.nextWeek.projected, IDP_PRESETS.idp123),
@@ -168,71 +173,122 @@ export async function DefenderOverviewTab({
   const subCode = sleeperMeta(player).depth_chart_position;
   const roomLabel = subPositionPhrase(typeof subCode === "string" ? subCode : null);
 
+  const grid = (
+    <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="ss-stack min-w-0">
+        <QuickNews
+          article={articleRead.ok ? articleRead.value : null}
+          loadFailed={!articleRead.ok}
+          playerName={playerName}
+        />
+        <InjuryStatus player={player} playerName={playerName} />
+        {/* Under Suspense so the rankings read can never hold up the profile. */}
+        <Suspense fallback={null}>
+          <IdpRankLine playerId={player.id} position={player.position ?? ""} />
+        </Suspense>
+        <PlayerBioOverview player={player} />
+        {!depthChartRead.ok && (
+          <Panel eyebrow="Situation" title="Depth chart">
+            <LoadFailed what="The depth chart" />
+          </Panel>
+        )}
+        {depthChart && (
+          <DepthChartCard
+            room={depthChart.room}
+            viewedRole={depthChart.viewedRole}
+            position={player.position}
+            playerName={playerName}
+            roomLabel={roomLabel}
+          />
+        )}
+        {data ? (
+          <Panel
+            eyebrow="Production"
+            title={`${data.season} game log`}
+            helper="Defensive stat lines week by week, scored as chosen above"
+          >
+            <DefenderGameLog season={data.season} weeks={data.weeks} playerName={playerName} />
+          </Panel>
+        ) : (
+          <Panel eyebrow="Production" title="Game log">
+            <LoadFailed what="The game log" />
+          </Panel>
+        )}
+      </div>
+      <aside
+        aria-label="Player highlights"
+        tabIndex={0}
+        className="ss-stack min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
+      >
+        {data ? (
+          <DefenderThisWeek
+            next={data.nextWeek}
+            accuracy={data.accuracy}
+            playerName={playerName}
+            engineDisplay={engine}
+            leagueLinks={leagueLinks}
+          />
+        ) : (
+          <Panel eyebrow="Outlook" title="This week" headingLevel={3}>
+            <LoadFailed what="This week's projection" />
+          </Panel>
+        )}
+        <Panel
+          eyebrow="Production"
+          title="Positional finishes"
+          helper={`Last 3 seasons, ${DEFENDER_FINISH_SCORING}`}
+          headingLevel={3}
+        >
+          <LastThreeFinishes
+            position={player.position}
+            finishes={finishesLast3}
+            emptyLabel={`No ranked seasons among ${positionNoun(player.position, "plural")} yet`}
+          />
+        </Panel>
+        <NoMarketValueCard playerName={playerName} />
+      </aside>
+    </div>
+  );
+
   return (
     <PageBody>
       {summary && <p className="mb-6 text-sm leading-relaxed text-ink-muted">{summary}</p>}
-      <DefenderScoringProvider leagues={leagues} seasonTotal={seasonTotalOf(data)}>
-        <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="ss-stack min-w-0">
-            <QuickNews article={article} playerName={playerName} />
-            <InjuryStatus player={player} playerName={playerName} />
-            {/* Under Suspense so the rankings read can never hold up the profile. */}
-            <Suspense fallback={null}>
-              <IdpRankLine playerId={player.id} position={player.position ?? ""} />
-            </Suspense>
-            <PlayerBioOverview player={player} />
-            {depthChart && (
-              <DepthChartCard
-                room={depthChart.room}
-                viewedRole={depthChart.viewedRole}
-                position={player.position}
-                playerName={playerName}
-                roomLabel={roomLabel}
-              />
-            )}
-            <Panel
-              eyebrow="Production"
-              title={`${data.season} game log`}
-              helper="Defensive stat lines week by week, scored as chosen above"
-            >
-              <DefenderGameLog season={data.season} weeks={data.weeks} playerName={playerName} />
-            </Panel>
-          </div>
-          <aside
-            aria-label="Player highlights"
-            tabIndex={0}
-            className="ss-stack min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:pr-1 ss-scroll"
-          >
-            <DefenderThisWeek
-              next={data.nextWeek}
-              accuracy={data.accuracy}
-              playerName={playerName}
-              engineDisplay={engine}
-              leagueLinks={leagueLinks}
-            />
-            <Panel
-              eyebrow="Production"
-              title="Positional finishes"
-              helper={`Last 3 seasons, ${DEFENDER_FINISH_SCORING}`}
-              headingLevel={3}
-            >
-              <LastThreeFinishes
-                position={player.position}
-                finishes={finishesLast3}
-                emptyLabel={`No ranked seasons among ${positionNoun(player.position, "plural")} yet`}
-              />
-            </Panel>
-            <NoMarketValueCard playerName={playerName} />
-          </aside>
-        </div>
-      </DefenderScoringProvider>
+      {/* With no defender data there is no figure to score, so no selector. */}
+      {data ? (
+        <DefenderScoringProvider leagues={leagues} seasonTotal={seasonTotalOf(data)}>
+          {grid}
+        </DefenderScoringProvider>
+      ) : (
+        grid
+      )}
     </PageBody>
   );
 }
 
 export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
   const playerName = nameOf(player);
-  const data = await loadDefenderData(player);
+  const dataRead = await settleRead("defender stats", loadDefenderData(player));
+  if (!dataRead.ok) {
+    return (
+      <PageBody>
+        <div className="ss-stack">
+          <Panel eyebrow="Outlook" title="This week">
+            <LoadFailed what="This week's projection" />
+          </Panel>
+          <Panel eyebrow="Career" title="Season totals">
+            <LoadFailed what="Season totals" />
+          </Panel>
+          <Panel eyebrow="Production" title="Game log">
+            <LoadFailed what="The game log" />
+          </Panel>
+          <Panel eyebrow="Production" title="Positional finishes">
+            <LoadFailed what="Positional finishes" />
+          </Panel>
+        </div>
+      </PageBody>
+    );
+  }
+  const data = dataRead.value;
   const leagues = await loadReaderLeagues(data.season);
   // Links into League Pulse only once the IDP switch is on (plan IDP-314): with
   // it off, Lineups does not project him and the link would lead nowhere useful.

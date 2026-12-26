@@ -16,6 +16,7 @@
 
 import Link from "next/link";
 import { PageBody } from "@/components/app-shell/page-body";
+import { Panel } from "@/components/dashboard-panel";
 import { loadRankerSiteStats } from "@/lib/ranking-boards/community-state";
 import { loadCommunityRankForPlayer } from "@/lib/ranking-boards/community-page-data";
 import { communityRankLine } from "@/lib/ranking-boards/community-view";
@@ -51,6 +52,8 @@ import {
   loadLatestArticleCached,
   findPlayerTradesCached,
 } from "@/lib/player-profile-cache";
+import { settleRead } from "@/lib/player-profile/settle-read";
+import { LoadFailed } from "@/components/player-profile/load-failed";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { createClient } from "@/lib/supabase/server";
 import { loadPlayerTradePickOutcomes } from "@/lib/player-trade-pick-outcomes";
@@ -121,7 +124,8 @@ export async function OverviewTab({
   player: PlayerRow;
   sleeperId: string | null;
   context: PlayerContext;
-  finishesLast3: PositionalFinish[];
+  /** Null when they could not be read. */
+  finishesLast3: PositionalFinish[] | null;
 }) {
   const playerName =
     player.full_name ?? `${player.first_name ?? ""} ${player.last_name ?? ""}`.trim();
@@ -139,31 +143,55 @@ export async function OverviewTab({
   const supabase = await createClient();
 
   const [
-    valueSeries,
-    trends,
-    latestValue,
+    valueSeriesRead,
+    trendsRead,
+    latestValueRead,
     trades,
-    article,
-    depthChart,
-    projections,
+    articleRead,
+    depthChartRead,
+    projectionsRead,
     positionRank,
     communityRank,
     seasonClock,
   ] =
     await Promise.all([
-      loadValueSeriesCached(player.id, context.formatConfigId, context.valueSourceSlug, 30),
-      loadTrendsCached(player.id, context.formatConfigId, context.valueSourceSlug),
-      loadLatestValueCached(player.id, context.formatConfigId, context.valueSourceSlug),
-      sleeperId ? findPlayerTradesCached(sleeperId, 3) : Promise.resolve([]),
-      loadLatestArticleCached(player.id),
-      loadDepthChartCached(player),
-      loadWeeklyProjectionsCached(player.id, projectionSource),
+      // A failed read is said in its own panel and leaves the rest of the page.
+      settleRead(
+        "value series",
+        loadValueSeriesCached(player.id, context.formatConfigId, context.valueSourceSlug, 30),
+      ),
+      settleRead(
+        "value trends",
+        loadTrendsCached(player.id, context.formatConfigId, context.valueSourceSlug),
+      ),
+      settleRead(
+        "latest value",
+        loadLatestValueCached(player.id, context.formatConfigId, context.valueSourceSlug),
+      ),
+      // Null is a failed read, which the panel says. It is not "no trades".
+      sleeperId
+        ? findPlayerTradesCached(sleeperId, 3).catch((err: unknown) => {
+            console.error("[player overview] trades read failed", err);
+            return null;
+          })
+        : Promise.resolve([]),
+      settleRead("latest headline", loadLatestArticleCached(player.id)),
+      settleRead("depth chart", loadDepthChartCached(player)),
+      settleRead("weekly projections", loadWeeklyProjectionsCached(player.id, projectionSource)),
       loadPositionRank(supabase, player.id, context.formatConfigId, context.rankingsSourceSlug),
       loadCommunityRank(player.id, context.formatSlug, context.formatConfigId),
       // Read outside the day-long projection cache, so the week cutoff moves
       // with the week.
       resolveSeasonClock(createAdminClient()),
     ]);
+
+  const valueSeries = valueSeriesRead.ok ? valueSeriesRead.value : { points: [], windowed: false };
+  const trends = trendsRead.ok ? trendsRead.value : null;
+  const latestValue = latestValueRead.ok ? latestValueRead.value : null;
+  const depthChart = depthChartRead.ok ? depthChartRead.value : null;
+  const projections = projectionsRead.ok
+    ? projectionsRead.value
+    : { season: null, rows: [], seasonStarted: false };
 
   // The market signal for the reader's resolved format and source (Team
   // Blueprint plan 12.2). Defenders carry no market value, so none is read.
@@ -177,7 +205,7 @@ export async function OverviewTab({
   const [marketSettings, pickOutcomes, schedule] = await Promise.all([
     loadMarketSignalSettings(admin),
     // Only the trades the rail shows. draft_selections is service role only.
-    loadPlayerTradePickOutcomes(admin, trades),
+    loadPlayerTradePickOutcomes(admin, trades ?? []),
     liveSeason !== null ? loadSeasonScheduleCached(liveSeason) : null,
   ]);
   const [marketSignal, marketSignalChanges] =
@@ -214,7 +242,7 @@ export async function OverviewTab({
     nextProjectionWeek: projectionSummary.nextGame?.week ?? null,
     nextProjectionPoints: projectionSummary.nextGamePoints,
     projectionEngineDisplay: projectionSourceDisplay(projectionSource),
-    lastThreeFinishes: finishesLast3.map((f) => ({ season: f.season, finish: f.finish })),
+    lastThreeFinishes: (finishesLast3 ?? []).map((f) => ({ season: f.season, finish: f.finish })),
   });
 
   return (
@@ -239,9 +267,18 @@ export async function OverviewTab({
       </p>
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="ss-stack min-w-0">
-          <QuickNews article={article} playerName={playerName} />
+          <QuickNews
+            article={articleRead.ok ? articleRead.value : null}
+            loadFailed={!articleRead.ok}
+            playerName={playerName}
+          />
           <InjuryStatus player={player} playerName={playerName} />
           <PlayerBioOverview player={player} />
+          {!depthChartRead.ok && (
+            <Panel eyebrow="Situation" title="Depth chart">
+              <LoadFailed what="The depth chart" />
+            </Panel>
+          )}
           {depthChart && (
             <DepthChartCard
               room={depthChart.room}
@@ -259,7 +296,7 @@ export async function OverviewTab({
             scoringKey={context.scoringKey}
             scoringLabel={scoringLabel}
             tePremiumBonus={tePremiumBonus}
-            projections={projections}
+            projections={projectionsRead.ok ? projections : null}
           />
         </div>
         <aside
@@ -293,6 +330,16 @@ export async function OverviewTab({
             position={player.position}
             scoringLabel={scoringLabel}
             finishes={finishesLast3}
+            // With no format or source list the value reads return early
+            // without an error, which is not "no value".
+            valueFailed={
+              !valueSeriesRead.ok ||
+              !trendsRead.ok ||
+              !latestValueRead.ok ||
+              !context.formatConfigId ||
+              context.registry.length === 0
+            }
+            projectionsFailed={!projectionsRead.ok}
             projectionSummary={projectionSummary}
             projectionSourceLabel={projectionSourceDisplay(projectionSource)}
             tePremiumBonus={tePremiumBonus}

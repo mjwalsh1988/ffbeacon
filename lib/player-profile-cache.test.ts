@@ -32,6 +32,14 @@ describe("loadDefenderProfileCached", () => {
     expect(stored).toEqual([]);
   });
 
+  it("does not store a result built on a failed team slate read", async () => {
+    const data = { season: 2025, slateUnavailable: true } as DefenderProfileData;
+    vi.mocked(loadDefenderProfile).mockResolvedValue(data);
+
+    await expect(loadDefenderProfileCached(player, 2025, "src")).resolves.toBe(data);
+    expect(stored).toEqual([]);
+  });
+
   it("lets any other error reach the caller", async () => {
     vi.mocked(loadDefenderProfile).mockRejectedValue(new Error("boom"));
 

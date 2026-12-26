@@ -7,6 +7,9 @@ import "server-only";
  * format gets the same answer.
  *
  * Nothing here names a board or a person. The tables hold none.
+ *
+ * Every reader throws on a failed read, so the cache never stores one as "not
+ * published" or as a short list. Callers catch.
  */
 
 import { unstable_cache } from "next/cache";
@@ -40,7 +43,7 @@ export const loadCommunityFormatRow = unstable_cache(
       .select("eligible_boards, eligible_accounts, published, players_listed, groups, built_at")
       .eq("format_config_id", formatConfigId)
       .maybeSingle();
-    if (error || !data) return null;
+    if (error) throw new Error(`community format read failed: ${error.message}`);
     return data;
   },
   ["community-rankings:format-row", "v2"],
@@ -83,7 +86,8 @@ export const loadCommunityRankings = unstable_cache(
         .order("overall_rank", { ascending: true })
         .order("player_id", { ascending: true })
         .range(from, from + PAGE - 1);
-      if (error || !data) break;
+      if (error) throw new Error(`community rankings read failed: ${error.message}`);
+      if (!data) break;
       for (const row of data as unknown as RawRow[]) {
         const p = row.players;
         if (!p) continue;
@@ -127,7 +131,8 @@ export const loadCommunityRankForPlayer = unstable_cache(
       .eq("format_config_id", formatConfigId)
       .eq("player_id", playerId)
       .maybeSingle();
-    if (error || !data) return null;
+    if (error) throw new Error(`community rank read failed: ${error.message}`);
+    if (!data) return null;
     return { overallRank: data.overall_rank, boardsCount: data.boards_count };
   },
   ["community-rankings:player", "v1"],

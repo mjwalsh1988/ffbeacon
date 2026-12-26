@@ -144,13 +144,15 @@ export async function TradesTab({
     console.error("[player trades] tab failed", err);
     return (
       <Shell>
-        <div
-          role="alert"
-          className="flex items-start gap-3 border-l-2 border-flare-ink pl-4 text-sm text-signal-danger"
-        >
-          <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-          <p>We could not load trades for this player right now. Please try again shortly.</p>
-        </div>
+        <Panel eyebrow="Market" title="Trades">
+          <div
+            role="alert"
+            className="flex items-start gap-3 border-l-2 border-flare-ink pl-4 text-sm text-signal-danger"
+          >
+            <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>We could not load trades for this player right now. Please try again shortly.</p>
+          </div>
+        </Panel>
       </Shell>
     );
   }

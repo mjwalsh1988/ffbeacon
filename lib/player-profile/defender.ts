@@ -50,9 +50,19 @@ export type DefenderWeek = {
    * the check for snap counts failed. special: a stat row with no defensive
    * snap (special teams only). bye: the team did not play.
    * upcoming: not played yet. missed: the team played and he has no row, or
-   * his row is Sleeper's inactive placeholder (gp 0, no snaps).
+   * his row is Sleeper's inactive placeholder (gp 0, no snaps). unchecked: a
+   * past week with no row when the team slate could not be read, so a bye and a
+   * missed game cannot be told apart.
    */
-  status: "played" | "nocount" | "unavailable" | "special" | "bye" | "upcoming" | "missed";
+  status:
+    | "played"
+    | "nocount"
+    | "unavailable"
+    | "special"
+    | "bye"
+    | "upcoming"
+    | "missed"
+    | "unchecked";
   snaps: number | null;
   teamSnaps: number | null;
   snapPct: number | null;
@@ -100,6 +110,8 @@ export type DefenderProfileData = {
   projectionSource: string;
   /** The snap count check failed, so this result must not be cached. */
   snapCountsUnavailable?: boolean;
+  /** The team slate could not be read, so this result must not be cached. */
+  slateUnavailable?: boolean;
 };
 
 function num(v: unknown): number | null {
@@ -156,6 +168,8 @@ export function buildDefenderWeeks(input: {
   /** Weeks at or below this have been played by his team (league-wide when the team is unknown). */
   lastPlayedWeek: number;
   maxWeek?: number;
+  /** The team slate could not be read. */
+  slateUnknown?: boolean;
 }): DefenderWeek[] {
   const maxWeek = input.maxWeek ?? 18;
   const statByWeek = new Map(input.stats.map((s) => [s.week, s]));
@@ -191,7 +205,9 @@ export function buildDefenderWeeks(input: {
     const isBye = !teamPlays && input.slateWeeks.has(week) && !proj;
     let status: DefenderWeek["status"];
     if (isBye) status = "bye";
-    else if (week <= input.lastPlayedWeek) status = "missed";
+    else if (week <= input.lastPlayedWeek) {
+      status = input.slateUnknown && !proj ? "unchecked" : "missed";
+    }
     else status = "upcoming";
     out.push({
       week,
@@ -224,7 +240,7 @@ export async function loadDefenderProfile(
 ): Promise<DefenderProfileData> {
   const { season, projectionSource } = opts;
 
-  const emptySlate = {
+  const emptySlate: TeamSlate = {
     teamWeeks: new Map<number, string | null>(),
     slateWeeks: new Set<number>(),
   };
@@ -291,9 +307,23 @@ export async function loadDefenderProfile(
           .order("week", { ascending: false })
           .limit(1)
           .maybeSingle()
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
     player.team ? loadTeamSlate(supabase, player.team, season, projectionSource) : Promise.resolve(emptySlate),
   ]);
+
+  // A failed read would read as no games, no projections or "Did not play", and
+  // the result is cached for a day. The caller catches and says it in words.
+  for (const [what, res] of [
+    ["stats", statsRes],
+    ["projections", projRes],
+    ["seasons", seasonsRes],
+    ["finishes", finishesRes],
+    ["accuracy", accuracyRes],
+    ["played week", playedRes],
+    ["team played week", teamPlayedRes],
+  ] as const) {
+    if (res.error) throw new Error(`defender ${what} read failed: ${res.error.message}`);
+  }
 
   const snapCheck = await loadWeeksWithoutSnapCounts(
     supabase,
@@ -329,6 +359,7 @@ export async function loadDefenderProfile(
     projections,
     teamWeeks: slate.teamWeeks,
     slateWeeks: slate.slateWeeks,
+    slateUnknown: slate.failed,
     lastPlayedWeek: num(teamPlayedRes.data?.week) ?? num(playedRes.data?.week) ?? 0,
   });
 
@@ -371,6 +402,7 @@ export async function loadDefenderProfile(
     accuracy,
     projectionSource,
     ...(snapCheck.unknown.size > 0 ? { snapCountsUnavailable: true } : {}),
+    ...(slate.failed ? { slateUnavailable: true } : {}),
   };
 }
 
@@ -418,6 +450,12 @@ async function loadWeeksWithoutSnapCounts(
   return { missing: new Set(missing), unknown: new Set() };
 }
 
+type TeamSlate = {
+  teamWeeks: Map<number, string | null>;
+  slateWeeks: Set<number>;
+  failed?: boolean;
+};
+
 /**
  * The team's slate for one season, from its players' projection rows.
  *
@@ -432,7 +470,7 @@ async function loadTeamSlate(
   team: string,
   season: number,
   source: string,
-): Promise<{ teamWeeks: Map<number, string | null>; slateWeeks: Set<number> }> {
+): Promise<TeamSlate> {
   const teamWeeks = new Map<number, string | null>();
   let rows;
   try {
@@ -450,10 +488,11 @@ async function loadTeamSlate(
         .range(from, to),
     );
   } catch (err) {
-    // An empty slate claims no byes. A partial one would label every week
-    // after the failed page a bye.
+    // An empty slate claims no byes, and a past week with no row is marked
+    // unchecked. A partial one would label every week after the failed page a
+    // bye.
     console.error("[defender] team slate read failed", err);
-    return { teamWeeks, slateWeeks: new Set<number>() };
+    return { teamWeeks, slateWeeks: new Set<number>(), failed: true };
   }
   for (const row of rows) {
     if (!teamWeeks.has(Number(row.week))) teamWeeks.set(Number(row.week), row.opponent);

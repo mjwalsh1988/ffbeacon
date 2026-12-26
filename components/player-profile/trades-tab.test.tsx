@@ -122,6 +122,28 @@ describe("player page trade anonymity", () => {
     expect(html).not.toContain("/api/og/trade/");
   });
 
+  it("says recent trades could not be loaded, never that there are none", () => {
+    const html = renderToStaticMarkup(
+      OverviewSidebar({
+        valuePoints: [],
+        windowed: false,
+        latestValue: null,
+        trends: null,
+        sourceDisplay: null,
+        formatDisplay: "Dynasty PPR",
+        position: "WR",
+        scoringLabel: "PPR",
+        finishes: [],
+        projectionSummary: { season: null } as never,
+        trades: null,
+        focusSleeperId: "99",
+        nowMs: 0,
+      }),
+    );
+    expect(html).toContain("Recent trades could not be loaded. Reload the page to try again.");
+    expect(html).not.toContain("No trades in our system");
+  });
+
   it("puts none of them on the Overview tab's recent trades", () => {
     const tree = OverviewSidebar({
       valuePoints: [],

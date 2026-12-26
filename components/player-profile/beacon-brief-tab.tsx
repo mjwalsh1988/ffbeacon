@@ -12,6 +12,8 @@ import { Panel } from "@/components/dashboard-panel";
 import { RelayCard } from "@/components/relays/relay-card";
 import { loadRelaysForPlayer } from "@/lib/relays/load";
 import type { PlayerRow } from "@/lib/player-profile";
+import { settleRead } from "@/lib/player-profile/settle-read";
+import { LoadFailed } from "@/components/player-profile/load-failed";
 
 const PROFILE_RELAY_LIMIT = 5;
 
@@ -23,7 +25,11 @@ export async function BeaconBriefTab({
   playerName: string;
 }) {
   const supabase = await createClient();
-  const relays = await loadRelaysForPlayer(supabase, player.id, PROFILE_RELAY_LIMIT);
+  const read = await settleRead(
+    "player reports",
+    loadRelaysForPlayer(supabase, player.id, PROFILE_RELAY_LIMIT),
+  );
+  const relays = read.ok ? read.value : [];
 
   return (
     <PageBody>
@@ -32,7 +38,9 @@ export async function BeaconBriefTab({
         title="The Beacon Brief"
         helper={`The newest reports that mention ${playerName}`}
       >
-        {relays.length > 0 ? (
+        {!read.ok ? (
+          <LoadFailed what="Reports" />
+        ) : relays.length > 0 ? (
           <ul role="list" className="space-y-6">
             {relays.map((relay) => (
               <li key={relay.id}>

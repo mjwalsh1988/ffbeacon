@@ -9,11 +9,13 @@ import { SITE, isDefender, positionNoun } from "@/lib/site";
 import {
   loadPlayerAndContext,
   loadTeamRow,
+  isInvalidSlugError,
   recentFinishesForScoring,
   depthRoleForPlayer,
   SCORING_KEYS,
 } from "@/lib/player-profile";
 import { loadPositionalFinishesCached } from "@/lib/player-profile-cache";
+import { settleRead } from "@/lib/player-profile/settle-read";
 import { PageBody } from "@/components/app-shell/page-body";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
 import { PlayerHero } from "@/components/player-profile/player-hero";
@@ -125,7 +127,9 @@ export async function generateMetadata({
     .select("id, first_name, last_name, full_name, position, team")
     .eq("slug", slug)
     .maybeSingle();
-  if (error) throw new Error(`player could not be read: ${error.message}`);
+  if (error && !isInvalidSlugError(error)) {
+    throw new Error(`player could not be read: ${error.message}`);
+  }
   if (!player) {
     return { title: "Player not found" };
   }
@@ -270,19 +274,22 @@ async function PlayerPageBody({
 
   // Team colors/chant + positional finishes load once here; the last-3 slice is
   // shared by the hero and the overview sidebar so the RPC runs a single time.
-  const [team, allFinishes] = await Promise.all([
+  const [team, finishesRead] = await Promise.all([
     loadTeamRow(supabase, player.team),
-    loadPositionalFinishesCached(player.id),
+    settleRead("positional finishes", loadPositionalFinishesCached(player.id)),
   ]);
+  const allFinishes = finishesRead.ok ? finishesRead.value : [];
   const defender = isDefender(player.position);
   // A defender's finishes are ranked on Sleeper default IDP scoring, never on
   // the header format's PPR key (plan IDP-106, IDP-204).
-  const last3 = defender
+  const last3Read = defender
     ? allFinishes
         .filter((f) => (f.scoring as string) === "idp123")
         .sort((a, b) => b.season - a.season)
         .slice(0, 3)
     : recentFinishesForScoring(allFinishes, context.scoringKey, 3);
+  // Null is a failed read, which each panel says. It is not "no finishes".
+  const last3 = finishesRead.ok ? last3Read : null;
   const scoringLabel = defender
     ? DEFENDER_FINISH_SCORING
     : (SCORING_KEYS.find((s) => s.key === context.scoringKey)?.label ?? "PPR");

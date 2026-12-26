@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { BoardUsage } from "@/lib/membership/board-usage";
 
-const h = vi.hoisted(() => ({ usage: null as unknown, offer: "buy" }));
+const h = vi.hoisted(() => ({ usage: null as unknown, offer: "buy", communityDown: false }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedPage: async () => null }));
 vi.mock("@/lib/membership/board-limit", () => ({
@@ -54,7 +54,12 @@ vi.mock("@/lib/preferences", () => ({ resolveFormatSlug: async () => ({ slug: "f
 vi.mock("@/lib/ranking-boards/beacon-comparison", () => ({
   loadBeaconComparison: async () => ({ note: "Note.", comparison: null }),
 }));
-vi.mock("@/lib/ranking-boards/community-comparison", () => ({ loadCommunityComparison: async () => null }));
+vi.mock("@/lib/ranking-boards/community-comparison", () => ({
+  loadCommunityComparison: async () => {
+    if (h.communityDown) throw new Error("timeout");
+    return null;
+  },
+}));
 vi.mock("@/lib/ranking-boards/settings", () => ({
   loadRankingBuilderSettings: async () => ({ community: { minPlayersSingle: 1, minPlayersMulti: 1 } }),
 }));
@@ -93,6 +98,15 @@ it("sends a buyer with an order under way to their membership", async () => {
   const html = await show();
   expect(html).toMatch(/<a [^>]*href="\/my-beacon\/membership"[^>]*>Open your membership<\/a>/);
   expect(html).not.toContain("Get Beacon Plus");
+});
+
+it("opens the editor and says so when the community comparison cannot be read", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  h.communityDown = true;
+  const html = await show();
+  h.communityDown = false;
+  expect(html).toContain("THE EDITOR");
+  expect(html).toContain("The community comparison could not be loaded just now.");
 });
 
 it("opens the editor at the limit, and always while the limit is not sold", async () => {

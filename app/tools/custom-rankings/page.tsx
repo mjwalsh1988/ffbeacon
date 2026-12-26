@@ -60,16 +60,24 @@ export default async function CustomRankingsPage({
   searchParams: Promise<{ board?: string; claim?: string }>;
 }) {
   const params = await searchParams;
-  const stats = await loadRankerSiteStats();
+  // Only masthead counts and links to community boards, so the builder goes on
+  // without them.
+  const stats = await loadRankerSiteStats().catch((err: unknown) => {
+    console.error("[custom rankings] site stats read failed", err);
+    return null;
+  });
+  const publishedFormatSlugs = stats?.publishedFormatSlugs ?? [];
 
   const chips = ["Free", "Tiers and IDP"];
-  const statRows = [
-    { label: "Boards built", value: stats.boardsBuilt.toLocaleString("en-US") },
-    { label: "Players ranked", value: stats.playersRanked.toLocaleString("en-US") },
-    ...(stats.communityBoards > 0
-      ? [{ label: "In community rankings", value: stats.communityBoards.toLocaleString("en-US") }]
-      : []),
-  ];
+  const statRows = stats
+    ? [
+        { label: "Boards built", value: stats.boardsBuilt.toLocaleString("en-US") },
+        { label: "Players ranked", value: stats.playersRanked.toLocaleString("en-US") },
+        ...(stats.communityBoards > 0
+          ? [{ label: "In community rankings", value: stats.communityBoards.toLocaleString("en-US") }]
+          : []),
+      ]
+    : [];
 
   return (
     <main id="main">
@@ -101,7 +109,7 @@ export default async function CustomRankingsPage({
             <Builder
               boardParam={params.board}
               claim={params.claim === "1"}
-              publishedFormatSlugs={stats.publishedFormatSlugs}
+              publishedFormatSlugs={publishedFormatSlugs}
             />
           </Suspense>
         </div>
@@ -116,14 +124,21 @@ export default async function CustomRankingsPage({
               </li>
             ))}
           </ul>
-          <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-            {statRows.map((s) => (
-              <div key={s.label} className="flex flex-col">
-                <dt className="ss-label order-2 mt-1 text-ink-muted">{s.label}</dt>
-                <dd className="ss-display text-[32px]">{s.value}</dd>
-              </div>
-            ))}
-          </dl>
+          {!stats && (
+            <p className="mt-6 text-base text-ink-muted">
+              Board and player counts could not be loaded just now.
+            </p>
+          )}
+          {stats && (
+            <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+              {statRows.map((s) => (
+                <div key={s.label} className="flex flex-col">
+                  <dt className="ss-label order-2 mt-1 text-ink-muted">{s.label}</dt>
+                  <dd className="ss-display text-[32px]">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
         <Written />
       </PageBody>

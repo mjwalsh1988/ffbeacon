@@ -23,11 +23,13 @@ function loadCommunityRanks(
   return unstable_cache(
     async () => {
       const supabase = createCachedReadClient();
-      const { data: format } = await supabase
+      const { data: format, error } = await supabase
         .from("community_ranking_formats")
         .select("published")
         .eq("format_config_id", formatConfigId)
         .maybeSingle();
+      // Thrown, so a failed read is not cached as "not published".
+      if (error) throw new Error(`community format read failed: ${error.message}`);
       if (!format?.published) return { published: false, ranks: {} };
       const rows = await fetchAllRows("community ranks for comparison", (from, to) =>
         supabase

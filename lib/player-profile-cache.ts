@@ -180,8 +180,9 @@ export function findPlayerTradesCached(sleeperId: string, limit: number): Promis
  * part of the key is a version: bump it when DefenderProfileData changes shape
  * or what it holds, so an old cached entry is never handed to new code.
  *
- * A result built on a failed snap count read is returned but not cached: it is
- * thrown past the cache and caught here, so one timeout is not kept for a day.
+ * A result built on a failed snap count or team slate read is returned but not
+ * cached: it is thrown past the cache and caught here, so one timeout is not
+ * kept for a day. Every other failed read throws out of this function.
  */
 export function loadDefenderProfileCached(
   player: { id: string; team: string | null },
@@ -194,7 +195,7 @@ export function loadDefenderProfileCached(
         season,
         projectionSource,
       });
-      if (data.snapCountsUnavailable) throw new UncachedDefenderProfile(data);
+      if (data.snapCountsUnavailable || data.slateUnavailable) throw new UncachedDefenderProfile(data);
       return data;
     },
     [

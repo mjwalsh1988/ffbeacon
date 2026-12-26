@@ -12,6 +12,7 @@ import { ValueTrendChart } from "@/components/player-profile/value-trend-chart";
 import { LastThreeFinishes } from "@/components/player-profile/positional-finishes";
 import { ProjectionOutlook } from "@/components/player-profile/projection-outlook";
 import { MiniTrade } from "@/components/player-profile/mini-trade";
+import { LoadFailed } from "@/components/player-profile/load-failed";
 import type {
   PositionalFinish,
   ProjectionSummary,
@@ -38,6 +39,8 @@ export function OverviewSidebar({
   finishes,
   projectionSummary,
   projectionSourceLabel = "Sleeper",
+  valueFailed = false,
+  projectionsFailed = false,
   tePremiumBonus = 0,
   trades,
   pickOutcomes,
@@ -58,7 +61,11 @@ export function OverviewSidebar({
   formatDisplay: string;
   position: string;
   scoringLabel: string;
-  finishes: PositionalFinish[];
+  /** Null when they could not be read. */
+  finishes: PositionalFinish[] | null;
+  /** The value, its history or its trend could not be read. */
+  valueFailed?: boolean;
+  projectionsFailed?: boolean;
   projectionSummary: ProjectionSummary;
   /**
    * Whose projections the outlook panel is showing, resolved server side.
@@ -70,7 +77,8 @@ export function OverviewSidebar({
    */
   projectionSourceLabel?: string;
   tePremiumBonus?: number;
-  trades: PlayerTrade[];
+  /** Null when the trades could not be read. */
+  trades: PlayerTrade[] | null;
   /** What each shown trade's used picks became, by transaction id. */
   pickOutcomes?: Map<string, TradePickOutcomes>;
   focusSleeperId: string;
@@ -88,33 +96,39 @@ export function OverviewSidebar({
         helper={`${formatDisplay}${sourceDisplay ? `, ${sourceDisplay}` : ""}`}
         headingLevel={3}
       >
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <p className="ss-label font-semibold text-ink-subtle">
-              Current value
-            </p>
-            <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-ink">
-              {latestValue != null ? latestValue.toLocaleString() : "No value"}
-            </p>
-          </div>
-          {trends?.show_trend_30d && (
-            <TrendChip
-              direction={trends.trend_30d as "up" | "down" | "stable" | null}
-              delta={trends.change_30d}
-              deltaPct={trends.change_30d_pct}
-              windowLabel="30-day"
+        {valueFailed ? (
+          <LoadFailed what="The value trend" />
+        ) : (
+          <>
+            <div className="mb-3 flex items-end justify-between gap-3">
+              <div>
+                <p className="ss-label font-semibold text-ink-subtle">
+                  Current value
+                </p>
+                <p className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-ink">
+                  {latestValue != null ? latestValue.toLocaleString() : "No value"}
+                </p>
+              </div>
+              {trends?.show_trend_30d && (
+                <TrendChip
+                  direction={trends.trend_30d as "up" | "down" | "stable" | null}
+                  delta={trends.change_30d}
+                  deltaPct={trends.change_30d_pct}
+                  windowLabel="30-day"
+                />
+              )}
+            </div>
+            {marketSignal}
+            <ValueTrendChart
+              points={valuePoints}
+              sourceDisplay={sourceDisplay}
+              formatDisplay={formatDisplay}
+              windowed={windowed}
+              bands={valueBands}
+              bandWindowDays={valueBandWindowDays}
             />
-          )}
-        </div>
-        {marketSignal}
-        <ValueTrendChart
-          points={valuePoints}
-          sourceDisplay={sourceDisplay}
-          formatDisplay={formatDisplay}
-          windowed={windowed}
-          bands={valueBands}
-          bandWindowDays={valueBandWindowDays}
-        />
+          </>
+        )}
       </Panel>
 
       {/* 2. Positional finishes */}
@@ -128,18 +142,22 @@ export function OverviewSidebar({
       </Panel>
 
       {/* 3. Projected outlook (only when we hold projections) */}
-      {hasProjections && (
+      {(hasProjections || projectionsFailed) && (
         <Panel
           eyebrow="Outlook"
           title="Projected points"
           helper={`${projectionSourceLabel} projections, ${scoringLabel} scoring`}
           headingLevel={3}
         >
-          <ProjectionOutlook
-            summary={projectionSummary}
-            scoringLabel={scoringLabel}
-            tePremiumBonus={tePremiumBonus}
-          />
+          {projectionsFailed ? (
+            <LoadFailed what="Projections" />
+          ) : (
+            <ProjectionOutlook
+              summary={projectionSummary}
+              scoringLabel={scoringLabel}
+              tePremiumBonus={tePremiumBonus}
+            />
+          )}
         </Panel>
       )}
 
@@ -150,7 +168,11 @@ export function OverviewSidebar({
         helper="Across synced leagues"
         headingLevel={3}
       >
-        {trades.length > 0 ? (
+        {trades === null ? (
+          <p role="status" className="text-sm leading-relaxed text-ink-muted">
+            Recent trades could not be loaded. Reload the page to try again.
+          </p>
+        ) : trades.length > 0 ? (
           <div className="space-y-6">
             {trades.map((t, i) => (
               <MiniTrade

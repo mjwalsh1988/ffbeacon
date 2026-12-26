@@ -102,7 +102,7 @@ const player = {
   team: "PHI",
 } as never;
 
-const context = { scoringKey: "pts_ppr", tePremiumBonus: 0 } as never;
+const context = { scoringKey: "pts_ppr", tePremiumBonus: 0, registry: [] } as never;
 
 const statsCard = async () =>
   find(

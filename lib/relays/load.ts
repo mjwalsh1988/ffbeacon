@@ -420,7 +420,8 @@ export async function loadRelayChain(
   return { earlier, later };
 }
 
-/** The newest published Relays that mention a player, for the profile panel. */
+/** The newest published Relays that mention a player, for the profile panel.
+ *  Throws on a failed read, which is not "no report mentions him". */
 export async function loadRelaysForPlayer(
   supabase: ReaderClient,
   playerId: string,
@@ -429,10 +430,7 @@ export async function loadRelaysForPlayer(
   // Driven from relay_players (see loadFeedThroughJoin), so the read starts
   // at the player's index and five rows come back.
   const { rows, error } = await loadFeedThroughJoin(supabase, { playerId }, null, limit);
-  if (error) {
-    console.error("[relays] loadRelaysForPlayer failed", error);
-    return [];
-  }
+  if (error) throw new Error(`player relays could not be read: ${error.message}`);
   return hydrate(supabase, rows);
 }
 
