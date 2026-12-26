@@ -701,6 +701,8 @@ export function DraftRoom({
           onUndo={handleUndo}
           onReassign={handleReassign}
           busyPlayerIds={busyPlayerIds}
+          announcement={announcement}
+          failures={failures}
         />
 
         <Panel
@@ -728,6 +730,8 @@ export function DraftRoom({
           xl by the rail itself, where the sheet above is carrying it instead. */}
       <PageRail>
         <Panel
+          id="tracker-my-roster"
+          headingFocusable
           eyebrow="Your team"
           title="What you have taken"
           helper="The undo button puts anyone back on the board."
@@ -762,6 +766,8 @@ export function DraftRoom({
           headingLevel={2}
         >
           <TeamRosters
+            // Undoing the last pick here removes this whole panel.
+            emptiedFocusId="tracker-my-roster-title"
             groups={otherGroups}
             sourceLabel={board.sourceLabel}
             canReassign={tracker.trackingMode === "all"}

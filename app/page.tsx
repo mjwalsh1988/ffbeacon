@@ -231,9 +231,6 @@ export default async function HomePage() {
   // The content read starts first and is not awaited yet, so nothing below
   // waits behind it.
   const content = loadHomeContent();
-  // The member home returns without ever awaiting it, so a failure there must
-  // not go unhandled. The await further down still throws for everyone else.
-  content.catch(() => {});
   // The switch, from the cached layout read. It is known before the session is
   // asked anything, so with the switch off this page makes no session read of
   // its own, auth cookie or not: it costs what it cost before the cockpit.
@@ -280,7 +277,7 @@ export default async function HomePage() {
   // Plan is premium the free strip would be untrue. It reads memoized settings
   // and prices, never the reader, and runs beside the content read so the ad adds
   // no wait of its own.
-  const [{ latestBrief, relays, formats, sources }, gamePlanStrip] = await Promise.all([
+  const [{ latestBrief, relays, formats, sources, newsFailed }, gamePlanStrip] = await Promise.all([
     content,
     layout.homepage.blueprintStrip.enabled ? loadHomeStrip() : null,
   ]);
@@ -300,7 +297,7 @@ export default async function HomePage() {
       <ToolsSection cards={layout.homepage.cards} />
       <GamesSection />
       <GuidesSection />
-      <ArticlesSection latestBrief={latestBrief} relays={relays} />
+      <ArticlesSection latestBrief={latestBrief} relays={relays} newsFailed={newsFailed} />
       <SourcesFormatsSection formats={formats} sources={sources} />
       <FounderSection />
       <CtaSection memberContext={memberContext} />
@@ -836,6 +833,10 @@ function SourcesFormatsSection({
   formats: FormatRow[];
   sources: SourceRow[];
 }) {
+  // Both lists are never really empty, so an empty one is a read that failed.
+  // The section is left out: it would count zero sources or zero league types.
+  if (formats.length === 0 || sources.length === 0) return null;
+
   const activeFormatSlugs = new Set(formats.map((f) => f.slug));
   const beacon = sources.find((s) => s.slug === BEACON_SOURCE_SLUG) ?? null;
   const otherSources = sources.filter((s) => s.slug !== BEACON_SOURCE_SLUG);
@@ -1078,9 +1079,12 @@ function SourceCard({
 function ArticlesSection({
   latestBrief,
   relays,
+  newsFailed,
 }: {
   latestBrief: LatestBrief | null;
   relays: RelayCardData[];
+  /** A read failed, so an empty block is not "nothing published". */
+  newsFailed: boolean;
 }) {
   return (
     <section aria-labelledby="articles-heading" className="ss-page pt-12 md:pt-16">
@@ -1111,8 +1115,9 @@ function ArticlesSection({
               <BookOpen className="h-6 w-6" />
             </span>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-muted">
-              The desk has not accepted a report yet. The rankings, the FAAB
-              calculator, and league sync are live and updating daily.
+              {newsFailed
+                ? "We could not load the latest reports just now. Try again in a few minutes."
+                : "The desk has not accepted a report yet. The rankings, the FAAB calculator, and league sync are live and updating daily."}
             </p>
           </div>
         ) : (

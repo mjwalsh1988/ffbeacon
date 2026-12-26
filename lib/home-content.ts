@@ -23,6 +23,9 @@ import {
  * lib/brief-desk/publish.ts), so a fresh Brief shows up immediately rather
  * than waiting out the TTL. The five minute revalidate is the time-based
  * backstop for the Relays, format_configs and source_registry.
+ *
+ * A failed read is never cached. The cached function throws, carrying whatever
+ * did load, and loadHomeContent serves that once without storing it.
  */
 
 /** Two rows of three on a wide screen. */
@@ -52,44 +55,72 @@ export type HomeContent = {
   relays: RelayCardData[];
   formats: HomeFormatRow[];
   sources: HomeSourceRow[];
+  /** The Brief or Relay read failed, so an empty block does not mean none exist. */
+  newsFailed: boolean;
 };
+
+class IncompleteHomeContent extends Error {
+  constructor(
+    readonly content: HomeContent,
+    cause: unknown,
+  ) {
+    super("home content read failed", { cause });
+  }
+}
 
 async function fetchHomeContent(): Promise<HomeContent> {
   const supabase = createCachedReadClient();
 
-  const [latestBrief, relays, { data: formats }, { data: sources }] =
-    await Promise.all([
-      loadLatestBrief(supabase),
-      loadRecentRelays(supabase, HOMEPAGE_RELAY_COUNT),
-      supabase
-        .from("format_configs")
-        .select("slug, display_name, league_type, scoring_type, is_superflex, te_premium_bonus")
-        .eq("is_active", true)
-        .order("display_order"),
-      supabase
-        .from("source_registry")
-        .select(
-          "slug, display_name, description, data_type, update_cadence, supported_format_slugs, is_default",
-        )
-        .eq("is_active", true)
-        .order("priority"),
-    ]);
+  let newsError: unknown;
+  const reportNews = (error: unknown) => {
+    newsError ??= error;
+  };
 
-  return {
+  const [latestBrief, relays, formats, sources] = await Promise.all([
+    loadLatestBrief(supabase, reportNews),
+    loadRecentRelays(supabase, HOMEPAGE_RELAY_COUNT, reportNews),
+    supabase
+      .from("format_configs")
+      .select("slug, display_name, league_type, scoring_type, is_superflex, te_premium_bonus")
+      .eq("is_active", true)
+      .order("display_order"),
+    supabase
+      .from("source_registry")
+      .select(
+        "slug, display_name, description, data_type, update_cadence, supported_format_slugs, is_default",
+      )
+      .eq("is_active", true)
+      .order("priority"),
+  ]);
+
+  const content: HomeContent = {
     latestBrief,
     relays,
-    formats: formats ?? [],
-    sources: sources ?? [],
+    formats: formats.data ?? [],
+    sources: sources.data ?? [],
+    newsFailed: Boolean(newsError),
   };
+  const error = formats.error ?? sources.error ?? newsError;
+  if (error) throw new IncompleteHomeContent(content, error);
+  return content;
 }
 
 /** Cached wrapper. Re-created on every call, same as the player-profile-cache
  *  loaders: unstable_cache keys on the array passed as its second argument,
  *  not on the wrapper's identity, so this is cheap and correct to call from
- *  every render. */
-export function loadHomeContent(): Promise<HomeContent> {
-  return unstable_cache(fetchHomeContent, ["home-content-v2"], {
-    revalidate: 300,
-    tags: ["home"],
-  })();
+ *  every render. Never rejects: the home page renders without the content. */
+export async function loadHomeContent(): Promise<HomeContent> {
+  try {
+    return await unstable_cache(fetchHomeContent, ["home-content-v3"], {
+      revalidate: 300,
+      tags: ["home"],
+    })();
+  } catch (error) {
+    if (error instanceof IncompleteHomeContent) {
+      console.error("[home] content read failed, not cached", error.cause);
+      return error.content;
+    }
+    console.error("[home] content read failed, not cached", error);
+    return { latestBrief: null, relays: [], formats: [], sources: [], newsFailed: true };
+  }
 }

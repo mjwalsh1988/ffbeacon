@@ -21,9 +21,16 @@
  * one and opening the other.
  */
 
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { MobileNavDock } from "@/components/mobile-nav-dock";
 import { TeamRosters, type RosterEntry, type RosterGroup } from "./team-rosters";
+import { useRowHandoff } from "./use-row-handoff";
 
 type TabId = "mine" | "others";
 
@@ -35,6 +42,8 @@ export function RosterSheet({
   onUndo,
   onReassign,
   busyPlayerIds,
+  announcement = "",
+  failures = [],
 }: {
   myGroup: RosterGroup;
   otherGroups: RosterGroup[];
@@ -43,6 +52,10 @@ export function RosterSheet({
   onUndo: (playerId: string, name: string) => void;
   onReassign: (entry: RosterEntry, currentSlot: number | null) => void;
   busyPlayerIds: Set<string>;
+  /** What the room just did, and what did not save. Said again inside the
+   *  sheet, because a reader in a modal does not hear the page behind it. */
+  announcement?: string;
+  failures?: { id: number; text: string }[];
 }) {
   const baseId = useId();
   const [tab, setTab] = useState<TabId>("mine");
@@ -64,6 +77,15 @@ export function RosterSheet({
   const mineOnly = useMemo(() => [myGroup], [myGroup]);
   const shownGroups = tab === "mine" ? mineOnly : otherGroups;
 
+  // This list is inside a modal, so a row that goes must hand focus on here.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { handleUndo, handleReassign, forget } = useRowHandoff({
+    containerRef: panelRef,
+    groups: shownGroups,
+    onUndo,
+    onReassign,
+  });
+
   /**
    * Arrow keys move between tabs and take focus with them, which is what the
    * tab pattern promises. Home and End jump to the ends. Tab itself leaves the
@@ -81,10 +103,11 @@ export function RosterSheet({
       if (next === null) return;
       event.preventDefault();
       const id = tabs[next].id;
+      forget();
       setTab(id);
       tabRefs.current[id]?.focus();
     },
-    [tabs],
+    [forget, tabs],
   );
 
   const summary =
@@ -107,6 +130,14 @@ export function RosterSheet({
           content: (
             // No padding of its own: MobileNavDock already pads the sheet body.
             <div>
+              <p role="status" className="sr-only">
+                {announcement}
+              </p>
+              {failures.map((failure) => (
+                <p key={failure.id} role="alert" className="mb-3 text-sm text-signal-danger">
+                  {failure.text}
+                </p>
+              ))}
               <div
                 role="tablist"
                 aria-label="Which roster to show"
@@ -126,7 +157,10 @@ export function RosterSheet({
                       ref={(node) => {
                         tabRefs.current[entry.id] = node;
                       }}
-                      onClick={() => setTab(entry.id)}
+                      onClick={() => {
+                        forget();
+                        setTab(entry.id);
+                      }}
                       onKeyDown={(event) => onTabKeyDown(event, index)}
                       className="ss-seg -ml-0.5 flex-1 first:ml-0"
                     >
@@ -143,6 +177,7 @@ export function RosterSheet({
               </div>
 
               <div
+                ref={panelRef}
                 role="tabpanel"
                 id={`${baseId}-panel-${tab}`}
                 aria-labelledby={`${baseId}-tab-${tab}`}
@@ -158,9 +193,10 @@ export function RosterSheet({
                     groups={shownGroups}
                     sourceLabel={sourceLabel}
                     canReassign={canReassign}
-                    onUndo={onUndo}
-                    onReassign={onReassign}
+                    onUndo={handleUndo}
+                    onReassign={handleReassign}
                     busyPlayerIds={busyPlayerIds}
+                    handsOffFocus={false}
                   />
                 )}
               </div>

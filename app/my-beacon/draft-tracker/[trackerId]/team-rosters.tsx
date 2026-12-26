@@ -32,12 +32,13 @@
  * reasons that have nothing to do with any roster.
  */
 
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { RotateCcw, Shuffle, UserRoundX } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { PositionChip } from "@/components/position-chip";
 import { BOARD_POSITIONS, type BoardPosition, type TrackerPlayer } from "@/lib/draft-tracker/types";
 import { positionNounMap } from "@/lib/site";
+import { useRowHandoff } from "./use-row-handoff";
 
 export type RosterEntry = {
   playerId: string;
@@ -110,6 +111,53 @@ function positionSections(entries: RosterEntry[]): PositionSection[] {
 }
 
 export const TeamRosters = memo(function TeamRosters({
+  handsOffFocus = true,
+  emptiedFocusId,
+  ...props
+}: RosterListProps & {
+  /** False when the caller places focus itself after a row goes. */
+  handsOffFocus?: boolean;
+  /** Where focus goes if the whole list is taken off the page while holding it. */
+  emptiedFocusId?: string;
+}) {
+  return handsOffFocus ? (
+    <FocusKeepingList {...props} emptiedFocusId={emptiedFocusId} />
+  ) : (
+    <RosterList {...props} />
+  );
+});
+
+/** The list in the page rail and panel, which keeps focus when a row goes. */
+function FocusKeepingList({
+  emptiedFocusId,
+  ...props
+}: RosterListProps & { emptiedFocusId?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Runs before the list leaves the page, so focus can still be seen inside it.
+  useLayoutEffect(() => {
+    const container = ref.current;
+    return () => {
+      if (emptiedFocusId && container?.contains(document.activeElement)) {
+        document.getElementById(emptiedFocusId)?.focus();
+      }
+    };
+  }, [emptiedFocusId]);
+  const { handleUndo, handleReassign } = useRowHandoff({
+    containerRef: ref,
+    groups: props.groups,
+    onUndo: props.onUndo,
+    onReassign: props.onReassign,
+  });
+  return (
+    <div ref={ref} role="group" aria-label="Roster list" tabIndex={-1}>
+      <RosterList {...props} onUndo={handleUndo} onReassign={handleReassign} />
+    </div>
+  );
+}
+
+type RosterListProps = Parameters<typeof RosterList>[0];
+
+function RosterList({
   groups,
   sourceLabel,
   canReassign,
@@ -263,6 +311,7 @@ export const TeamRosters = memo(function TeamRosters({
                             {canReassign && (
                               <button
                                 type="button"
+                                data-row-move={playerId}
                                 aria-disabled={busy}
                                 onClick={() => {
                                   if (busy) return;
@@ -276,6 +325,7 @@ export const TeamRosters = memo(function TeamRosters({
                             )}
                             <button
                               type="button"
+                              data-row-undo={playerId}
                               aria-disabled={busy}
                               onClick={() => {
                                 if (busy) return;
@@ -299,4 +349,4 @@ export const TeamRosters = memo(function TeamRosters({
       })}
     </ul>
   );
-});
+}

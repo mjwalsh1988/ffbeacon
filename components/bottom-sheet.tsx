@@ -12,6 +12,35 @@ import { X } from "lucide-react";
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Tailwind's default screens, which this project does not override. */
+const SCREEN_WIDTHS: Record<string, number> = {
+  sm: 640,
+  md: 768,
+  lg: 1024,
+  xl: 1280,
+  "2xl": 1536,
+};
+
+/** The media query under which a `<screen>:hidden` gate hides the sheet. */
+function hiddenQuery(hideAboveClass: string): string | null {
+  const width = SCREEN_WIDTHS[hideAboveClass.split(":")[0] ?? ""];
+  return width ? `(min-width: ${width}px)` : null;
+}
+
+/**
+ * Focus the first control near `from` that takes it. A control hidden at this
+ * width refuses focus, so trying is the test.
+ */
+function focusNearest(from: HTMLElement) {
+  const up = (node: Node) => node.parentNode as HTMLElement | null;
+  for (let el = up(from); el && el !== document.body; el = up(el)) {
+    for (const candidate of el.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+      candidate.focus();
+      if (document.activeElement === candidate) return;
+    }
+  }
+}
+
 /**
  * Mobile-first bottom-sheet modal. Slides up from the viewport bottom, dims
  * the page behind, traps focus, closes on Esc or backdrop tap. Designed to
@@ -28,6 +57,13 @@ const FOCUSABLE =
  * desktop callers should provide a parallel UI (table cell, hover popover,
  * etc.) for the same content. The gate defaults to `md:hidden`; pass
  * `hideAboveClass` when the parallel desktop UI appears at a different width.
+ * A sheet left open past that width (a phone turned sideways) closes itself, so
+ * the scroll lock and focus trap never stay on something invisible.
+ *
+ * The focus effect reads `onClose` through a ref and never keys on it, as in
+ * SlideUpDialog. Callers pass inline handlers, and keying on one would
+ * move focus to the opener and back on every parent re-render. A caller that
+ * removes the focused control from the sheet has to place focus itself.
  *
  * Usage:
  *   <BottomSheet open={open} onClose={...} label="Player details">
@@ -75,6 +111,32 @@ export function BottomSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   const [entered, setEntered] = useState(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  // Safari on iPhone does not focus a button on tap, so the opener reads as
+  // body there. The last control tapped stands in for it.
+  const lastTappedRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open) return;
+    const onTap = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      lastTappedRef.current = target.closest?.<HTMLElement>("button, a[href]") ?? target;
+    };
+    document.addEventListener("click", onTap, true);
+    return () => document.removeEventListener("click", onTap, true);
+  }, [open]);
+
+  useEffect(() => {
+    const query = hiddenQuery(hideAboveClass);
+    if (!open || !query || !window.matchMedia) return;
+    const wide = window.matchMedia(query);
+    const onWidth = () => {
+      if (wide.matches) onCloseRef.current();
+    };
+    wide.addEventListener("change", onWidth);
+    return () => wide.removeEventListener("change", onWidth);
+  }, [open, hideAboveClass]);
 
   useEffect(() => {
     if (!open) return;
@@ -98,9 +160,14 @@ export function BottomSheet({
     }, 60);
 
     const onKey = (event: KeyboardEvent) => {
+      // A dialog opened over the sheet is the top layer and takes its own keys.
+      const own = sheetRef.current?.parentNode;
+      for (let node: Node | null = document.activeElement; node; node = node.parentNode) {
+        if (node !== own && (node as Element).getAttribute?.("aria-modal") === "true") return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       } else if (event.key === "Tab" && sheetRef.current) {
         const focusables = sheetRef.current.querySelectorAll<HTMLElement>(FOCUSABLE);
         if (focusables.length === 0) return;
@@ -126,8 +193,18 @@ export function BottomSheet({
       // the sheet and its trigger together, focusing the removed node silently
       // dumps focus on <body> and the reader loses their place entirely.
       if (previouslyFocused?.isConnected) previouslyFocused.focus?.();
+      // Closed by a wider screen: the trigger is often hidden there too.
+      const query = hiddenQuery(hideAboveClass);
+      if (!query || !window.matchMedia?.(query).matches) return;
+      const opener =
+        previouslyFocused && previouslyFocused !== document.body
+          ? previouslyFocused
+          : lastTappedRef.current;
+      if (!opener || !document.body.contains(opener) || document.activeElement === opener) return;
+      opener.focus?.();
+      if (document.activeElement !== opener) focusNearest(opener);
     };
-  }, [open, onClose]);
+  }, [open, hideAboveClass]);
 
   if (!mounted || !open) return null;
 

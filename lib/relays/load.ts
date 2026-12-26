@@ -31,6 +31,9 @@ type ReaderClient =
   | Awaited<ReturnType<typeof createClient>>
   | ReturnType<typeof createCachedReadClient>;
 
+/** Told about a failed read by the loaders that otherwise answer with nothing. */
+type ReportReadError = (error: unknown) => void;
+
 /** Cards per page on the hub. */
 export const RELAY_PAGE_SIZE = 30;
 
@@ -138,7 +141,11 @@ function chunk<T>(items: T[], size: number): T[][] {
  * Attach players, teams, category, the earlier Relay's slug and the covering
  * Brief to a page of rows. Four batched reads, never one per card.
  */
-async function hydrate(supabase: ReaderClient, rows: RelayRowLite[]): Promise<RelayCardData[]> {
+async function hydrate(
+  supabase: ReaderClient,
+  rows: RelayRowLite[],
+  onError?: ReportReadError,
+): Promise<RelayCardData[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const categoryIds = [...new Set(rows.map((r) => r.category_id).filter((v): v is string => Boolean(v)))];
@@ -148,28 +155,35 @@ async function hydrate(supabase: ReaderClient, rows: RelayRowLite[]): Promise<Re
   const playerLinks: Array<{ relay_id: string; is_primary: boolean; players: unknown }> = [];
   const teamLinks: Array<{ relay_id: string; nfl_teams: unknown }> = [];
   for (const batch of chunk(ids, ID_BATCH)) {
-    const [{ data: rp }, { data: rt }] = await Promise.all([
+    const [{ data: rp, error: rpError }, { data: rt, error: rtError }] = await Promise.all([
       supabase
         .from("relay_players")
         .select("relay_id, is_primary, players(slug, full_name, first_name, last_name, position, team)")
         .in("relay_id", batch),
       supabase.from("relay_teams").select("relay_id, nfl_teams(abbreviation, name)").in("relay_id", batch),
     ]);
+    if (rpError || rtError) onError?.(rpError ?? rtError);
     playerLinks.push(...((rp ?? []) as typeof playerLinks));
     teamLinks.push(...((rt ?? []) as typeof teamLinks));
   }
 
-  const [{ data: categories }, { data: follows }, { data: briefs }] = await Promise.all([
+  const [
+    { data: categories, error: categoriesError },
+    { data: follows, error: followsError },
+    { data: briefs, error: briefsError },
+  ] = await Promise.all([
     categoryIds.length
       ? supabase.from("news_categories").select("id, slug, name").in("id", categoryIds)
-      : Promise.resolve({ data: [] as { id: string; slug: string; name: string }[] }),
+      : Promise.resolve({ data: [] as { id: string; slug: string; name: string }[], error: null }),
     followIds.length
       ? supabase.from("relays").select("id, slug").in("id", followIds)
-      : Promise.resolve({ data: [] as { id: string; slug: string }[] }),
+      : Promise.resolve({ data: [] as { id: string; slug: string }[], error: null }),
     briefIds.length
       ? supabase.from("articles").select("id, slug, title").in("id", briefIds).eq("status", "published")
-      : Promise.resolve({ data: [] as { id: string; slug: string; title: string }[] }),
+      : Promise.resolve({ data: [] as { id: string; slug: string; title: string }[], error: null }),
   ]);
+  const readError = categoriesError ?? followsError ?? briefsError;
+  if (readError) onError?.(readError);
 
   const playersByRelay = new Map<string, RelayCardPlayer[]>();
   for (const link of playerLinks) {
@@ -439,15 +453,24 @@ export async function loadRelaysByIds(supabase: ReaderClient, ids: string[]): Pr
   return hydrate(supabase, rows);
 }
 
-/** The newest published Relays site-wide, for the homepage block. */
-export async function loadRecentRelays(supabase: ReaderClient, limit = 4): Promise<RelayCardData[]> {
-  const { data } = await supabase
+/**
+ * The newest published Relays site-wide, for the homepage block. A failed read
+ * still returns what there is; `onError` is how a caller that caches the answer
+ * learns not to.
+ */
+export async function loadRecentRelays(
+  supabase: ReaderClient,
+  limit = 4,
+  onError?: ReportReadError,
+): Promise<RelayCardData[]> {
+  const { data, error } = await supabase
     .from("relays")
     .select(RELAY_SELECT)
     .eq("status", "published")
     .order("source_posted_at", { ascending: false })
     .limit(limit);
-  return hydrate(supabase, (data ?? []) as RelayRowLite[]);
+  if (error) onError?.(error);
+  return hydrate(supabase, (data ?? []) as RelayRowLite[], onError);
 }
 
 export type LatestBrief = {
@@ -506,9 +529,15 @@ function briefFromRow(row: BriefRow): LatestBrief {
 const BRIEF_SELECT =
   "slug, title, tl_dr, published_at, season, week, period_start:metadata->>period_start, period_end:metadata->>period_end, phase:metadata->>phase";
 
-/** The newest published edition, or null when none exists yet. */
-export async function loadLatestBrief(supabase: ReaderClient): Promise<LatestBrief | null> {
-  const { data } = await supabase
+/**
+ * The newest published edition, or null when none exists yet. A failed read is
+ * also null; `onError` tells the two apart.
+ */
+export async function loadLatestBrief(
+  supabase: ReaderClient,
+  onError?: ReportReadError,
+): Promise<LatestBrief | null> {
+  const { data, error } = await supabase
     .from("articles")
     .select(BRIEF_SELECT)
     .eq("status", "published")
@@ -516,6 +545,7 @@ export async function loadLatestBrief(supabase: ReaderClient): Promise<LatestBri
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(1)
     .maybeSingle();
+  if (error) onError?.(error);
   return data ? briefFromRow(data as unknown as BriefRow) : null;
 }
 

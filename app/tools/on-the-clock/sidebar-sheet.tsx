@@ -100,12 +100,8 @@ export function SidebarSheet({
   const slotRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
 
-  // Stable, and it has to be. This component re-renders on every pick in the
-  // room (its children are rebuilt by the parent), and BottomSheet keys its
-  // focus-and-scroll-lock effect on this identity. A fresh closure each render
-  // tore that effect down and set it up again per pick, which moved focus twice
-  // a pick and rewrote document.body.style.overflow twice a pick, for as long
-  // as the sheet stayed open.
+  // Stable so the sheet is handed one callback across picks. BottomSheet reads
+  // it through a ref, so its focus and scroll lock no longer depend on this.
   const close = useCallback(() => setOpen(false), []);
 
   /**
