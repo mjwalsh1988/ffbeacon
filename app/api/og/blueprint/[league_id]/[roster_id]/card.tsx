@@ -24,6 +24,7 @@ import { ordinal } from "@/lib/league-team-status";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
 import { readCachedBlueprint } from "@/lib/league-blueprint/cache";
+import { gradesDraftCapital } from "@/lib/league-blueprint/grades";
 import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
 import { fullPictureCache, GRADE_ONLY_CACHE, loadGamePlanPaywall } from "@/lib/membership/game-plan-gate";
 import { readFeatureAccessForUser } from "@/lib/membership/access";
@@ -192,14 +193,19 @@ export async function loadBlueprintImage(
     };
   }
   const settings = await loadLeagueBlueprintSettings(admin);
+  // A plan stored before draft capital stopped being graded for its kind of
+  // league still carries an empty section until the page is opened again.
+  const view = gradesDraftCapital(cached.view.header.leagueKind)
+    ? cached.view
+    : { ...cached.view, capital: null };
   return {
     kind: "card",
-    card: buildBlueprintShareCard(cached.view, { leagueName: league.name }),
+    card: buildBlueprintShareCard(view, { leagueName: league.name }),
     bands: [settings.activity.lowBelow, settings.activity.highAbove],
     cache: signed
       ? signedPictureCache(new Date(), signed.expiresAt)
       : fullPictureCache(new Date(), paywall.startsAt),
-    description: describeBlueprint(cached.view),
+    description: describeBlueprint(view),
   };
 }
 
@@ -580,7 +586,7 @@ export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands
   const moverScale = [...card.risers, ...card.fallers].reduce((m, x) => Math.max(m, Math.abs(x.pct)), 0);
   const topSeason = card.capital ? card.capital.reduce((m, s) => Math.max(m, s.value), 0) : 0;
   const splitW = CW - gaugeW - 40;
-  // Draft capital is drawn for dynasty and keeper leagues only; elsewhere the
+  // Draft capital is drawn for dynasty leagues only; elsewhere the
   // section is left out and the card is that much shorter.
   const cardHeight = layout.height - (card.capital !== null ? 0 : h.capital + SHARE_GAP);
   // Every pick held is unpriced: the page's rule (capital-panel.tsx), not a zero total.

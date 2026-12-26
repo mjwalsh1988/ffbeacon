@@ -84,7 +84,7 @@ export function HowPowerPulseWorks({
             {chopped ? (
               <li>
                 <span className="font-semibold text-ink">The chop, not a schedule.</span>{" "}
-                This league eliminates the lowest score every week, so the
+                This league eliminates its lowest scorers week by week, so the
                 pairings Sleeper shows decide nothing and no bracket is
                 simulated. The rest of the season is played out thousands of
                 times to get each team's chance of going out this week and of

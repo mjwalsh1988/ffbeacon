@@ -2,7 +2,7 @@
  * Draft capital by season (plan 9.11). One ruled row per season: the season
  * as the row heading, the picks, the summed value as the row figure with
  * the league rank under it, and a bar drawn to the roster's richest season.
- * No hero. Drawn in dynasty and keeper leagues only (the page leaves it out
+ * No hero. Drawn in dynasty leagues only (the page leaves it out
  * elsewhere); a season whose picks are all unpriced reads "No pick values".
  */
 

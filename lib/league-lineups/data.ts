@@ -603,6 +603,7 @@ export async function loadLineupView(
       rosterId: sleeperRosterId,
       week,
       isFinal,
+      choppedPerWeek: league.choppedPerWeek,
       teams: weekRows.map((row) => {
         const rosterId = Number(row.sleeper_roster_id);
         const state = sideStates.get(rosterId);

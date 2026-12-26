@@ -558,7 +558,7 @@ async function PowerPulseBody({
               }
               helper={
                 view.chopped
-                  ? "Ordered by the chance of being the last team standing. One team is chopped every week, so there is no cut line and no bracket."
+                  ? "Ordered by the chance of being the last team standing. A chopped league has no cut line and no bracket."
                   : view.playoffPhase === "complete"
                     ? "Ordered by where each team finished after the title game."
                     : view.playoffPhase === "playoffs"

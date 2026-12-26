@@ -1253,6 +1253,12 @@ describe("the Power Pulse cache version", () => {
     ]) {
       expect(leagueResultFingerprint(fakeLeague(change) as never)).not.toBe(same);
     }
+    // A chopped league's count of chops a week is part of the answer.
+    const chopped = (choppedPerWeek: number) =>
+      leagueResultFingerprint(fakeLeague({ chopped: true, choppedPerWeek }) as never);
+    expect(chopped(2)).not.toBe(chopped(1));
+    // An ordinary league ignores it, so its stored row stays valid.
+    expect(leagueResultFingerprint(fakeLeague({ choppedPerWeek: 2 }) as never)).toBe(same);
     // Key order in the scoring document is not a change.
     expect(
       leagueResultFingerprint(fakeLeague({ scoringSettings: { a: 1, b: 2 } }) as never),

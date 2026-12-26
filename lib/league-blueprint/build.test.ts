@@ -91,10 +91,11 @@ describe("buildBlueprintView", () => {
     expect(redraft.standing.outlookNote).toMatch(/redraft/);
   });
 
-  it("grades draft capital in a keeper league and leaves it out of chopped", () => {
+  it("leaves draft capital out of keeper and chopped leagues", () => {
     const keeper = buildBlueprintView(inputs({ isDynasty: false, leagueKind: "keeper" }));
-    expect(keeper.grades.find((g) => g.key === "picks")!.grade).not.toBeNull();
-    expect(keeper.capital).not.toBeNull();
+    expect(keeper.grades.find((g) => g.key === "picks")!.grade).toBeNull();
+    expect(keeper.grades.find((g) => g.key === "picks")!.reason).toBe("Not scored in keeper leagues.");
+    expect(keeper.capital).toBeNull();
     const chopped = buildBlueprintView(inputs({ isDynasty: false, leagueKind: "chopped" }));
     expect(chopped.grades.find((g) => g.key === "picks")!.grade).toBeNull();
     expect(chopped.capital).toBeNull();

@@ -124,7 +124,7 @@ function buildCaseFor(
     if (team.chopOddsThisWeek !== null) {
       reasons.push({
         claim: "It is not the team going out this week",
-        evidence: `A ${pct(team.chopOddsThisWeek)} chance of being the lowest score in the league this week${
+        evidence: `A ${pct(team.chopOddsThisWeek)} chance of being chopped this week${
           team.expectedWeeksAlive !== null
             ? `, and it survives ${team.expectedWeeksAlive.toFixed(1)} more weeks on average`
             : ""
@@ -361,7 +361,7 @@ export function ProjectedChampion({
       title={title}
       helper={
         chopped
-          ? `${simulationRuns.toLocaleString("en-US")} simulated seasons of chops, one team out a week, on the teams still in.`
+          ? `${simulationRuns.toLocaleString("en-US")} simulated seasons of chops on the teams still in.`
           : phase === "playoffs"
             ? "The bracket is being played, so these odds count only the teams still alive."
             : `${simulationRuns.toLocaleString("en-US")} simulated seasons on your real schedule and bracket.`

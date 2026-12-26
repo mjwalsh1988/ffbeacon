@@ -39,12 +39,16 @@ describe("grades", () => {
     expect(gradeOf(r, "RB").pointsRank).toBeNull();
   });
 
-  it("does not score picks in redraft or chopped, and does in keeper", () => {
+  it("scores picks in dynasty only", () => {
     const r = computeGrades({ ...base, leagueKind: "redraft" });
     expect(gradeOf(r, "picks").grade).toBeNull();
     expect(gradeOf(r, "picks").reason).toBe("Not scored in redraft leagues.");
     expect(gradeOf(computeGrades({ ...base, leagueKind: "chopped" }), "picks").grade).toBeNull();
-    expect(gradeOf(computeGrades({ ...base, leagueKind: "keeper" }), "picks").grade).toBe(5);
+    expect(gradeOf(computeGrades({ ...base, leagueKind: "keeper" }), "picks").grade).toBeNull();
+    expect(gradeOf(computeGrades({ ...base, leagueKind: "keeper" }), "picks").reason).toBe(
+      "Not scored in keeper leagues.",
+    );
+    expect(gradeOf(computeGrades({ ...base, leagueKind: "dynasty" }), "picks").grade).toBe(5);
   });
 
   it("leaves a group with no figure ungraded and out of the overall", () => {

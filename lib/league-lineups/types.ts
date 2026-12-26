@@ -401,8 +401,9 @@ export type LineupOpponent = {
 };
 
 /**
- * A chopped league's week, framed around the cut line: the lowest score in the
- * league goes out, whoever it played. Built by lib/chopped/cut-line.ts.
+ * A chopped league's week, framed around the cut line: the lowest score (or
+ * scores) in the league goes out, whoever it played. Built by
+ * lib/chopped/cut-line.ts.
  */
 export type ChopWeek = CutLineWeek;
 

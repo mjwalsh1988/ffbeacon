@@ -49,12 +49,12 @@ import type { BlueprintPosition } from "./default-settings";
 export type { BlueprintPosition };
 
 /** Bumped on any formula change; a stale version rebuilds on next view. */
-export const BLUEPRINT_MODEL_VERSION = 8;
+export const BLUEPRINT_MODEL_VERSION = 9;
 
 /**
  * The kind of league, as the Blueprint reads it (Sleeper settings.type: 0
  * redraft, 1 keeper, 2 dynasty, 3 chopped). Draft capital is graded in dynasty
- * and keeper only; chopped reads survival (one roster cut a week), not playoffs.
+ * only; chopped reads survival (the lowest scorers cut each week), not playoffs.
  */
 export type BlueprintLeagueKind = "redraft" | "keeper" | "dynasty" | "chopped";
 
@@ -110,7 +110,7 @@ export type BlueprintGrade = {
   label: string;
   /**
    * 1 to 10. Null is "Not scored": the group has no figure to rank (no value
-   * and no projection), or it is draft capital outside dynasty and keeper. A
+   * and no projection), or it is draft capital outside dynasty. A
    * null grade is left out of the overall.
    */
   grade: number | null;

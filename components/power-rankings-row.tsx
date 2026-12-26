@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ownerLine } from "@/lib/team-label";
 import { leagueHrefWithParams } from "@/lib/league-links";
@@ -14,6 +14,9 @@ import type { OddsSummary } from "@/components/power-pulse/odds-format";
 /** What the sheet's focus trap counts as focusable, form fields included. */
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Where the sheet's md:hidden takes effect. */
+const WIDE_QUERY = "(min-width: 768px)";
 
 /**
  * One row of the Power Rankings table on the league overview.
@@ -90,6 +93,9 @@ export function PowerRankingsRow({
   showPicks?: boolean;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Where focus goes when the sheet closes because the screen grew past the
+  // phone layout: the button that opened it is hidden at that width.
+  const teamLinkRef = useRef<HTMLAnchorElement>(null);
   const teamHref = (() => {
     const qs = new URLSearchParams({
       tab: "teams",
@@ -121,6 +127,7 @@ export function PowerRankingsRow({
             <ChevronRight className="ml-auto h-4 w-4 text-ink-subtle" />
           </button>
           <Link
+            ref={teamLinkRef}
             href={teamHref}
             aria-label={`Open ${data.teamName} on the Teams tab. Chip filter will show only this team.`}
             className="hidden items-center gap-3 hover:text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus md:flex"
@@ -199,6 +206,7 @@ export function PowerRankingsRow({
           valueIsBeacon={valueIsBeacon}
           showPicks={showPicks}
           onClose={() => setSheetOpen(false)}
+          wideReturnRef={teamLinkRef}
         />
       )}
     </>
@@ -312,6 +320,7 @@ function TeamRankSheet({
   valueIsBeacon,
   showPicks,
   onClose,
+  wideReturnRef,
 }: {
   data: PowerRankingsRowData;
   teamCount: number;
@@ -319,6 +328,7 @@ function TeamRankSheet({
   valueIsBeacon: boolean;
   showPicks: boolean;
   onClose: () => void;
+  wideReturnRef: RefObject<HTMLAnchorElement | null>;
 }) {
   const labelId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -372,12 +382,24 @@ function TeamRankSheet({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    // The sheet is hidden by styling from this width up (md:hidden). Left open
+    // it would keep the scroll lock and the focus trap on something invisible,
+    // as happens when a phone is turned sideways.
+    const wideReturn = wideReturnRef.current;
+    const wide = window.matchMedia?.(WIDE_QUERY);
+    const onWidth = () => {
+      if (wide?.matches) onCloseRef.current();
+    };
+    wide?.addEventListener("change", onWidth);
+
     return () => {
+      wide?.removeEventListener("change", onWidth);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
-      previouslyFocused?.focus?.();
+      if (wide?.matches) wideReturn?.focus();
+      else previouslyFocused?.focus?.();
     };
-  }, [mounted]);
+  }, [mounted, wideReturnRef]);
 
   if (!mounted) return null;
 

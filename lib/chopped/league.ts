@@ -97,13 +97,21 @@ export function isChoppedLeague(
   return eliminatedWeeks.some((week) => week !== null);
 }
 
+/** How many of the latest chop weeks say what a normal week is. */
+const RECENT_CHOP_WEEKS = 3;
+
 /**
- * How many rosters this league chops per week, read off what it has actually
- * done. Sleeper publishes no setting for it: most leagues chop one, the 32
- * team leagues we hold chop two. The busiest week so far is the answer, and 1
- * before anyone has gone. The busiest rather than the latest, because a week
- * in which a league chops fewer (it has run out of teams) says nothing about
- * the weeks before.
+ * How many rosters this league chops in a normal week now, read off what it
+ * has actually done. Sleeper publishes no setting for it: most leagues chop
+ * one, the 32 team leagues we hold chop two, and some change partway through.
+ *
+ * The answer is the most common count over the last three weeks that had a
+ * chop (a tie going to the more recent week), but never more than the latest
+ * of those weeks cut, and 1 before anyone has gone. A league slowing from two
+ * to one is believed at once; a bigger latest week is read as a catch-up.
+ * Not the busiest week ever: a league that once cut two and has cut one since
+ * cuts one. A week with no elimination on record is not a chop week, so a gap
+ * never counts as zero.
  */
 export function chopsPerWeek(eliminatedWeeks: ReadonlyArray<number | null>): number {
   const byWeek = new Map<number, number>();
@@ -111,9 +119,21 @@ export function chopsPerWeek(eliminatedWeeks: ReadonlyArray<number | null>): num
     if (week === null) continue;
     byWeek.set(week, (byWeek.get(week) ?? 0) + 1);
   }
-  let most = 1;
-  for (const count of byWeek.values()) most = Math.max(most, count);
-  return most;
+  const recent = [...byWeek]
+    .sort(([a], [b]) => b - a)
+    .slice(0, RECENT_CHOP_WEEKS)
+    .map(([, count]) => count);
+  let answer = 1;
+  let seen = 0;
+  // Latest week first, and only a strictly higher tally replaces it.
+  for (const count of recent) {
+    const times = recent.filter((c) => c === count).length;
+    if (times > seen) {
+      answer = count;
+      seen = times;
+    }
+  }
+  return Math.min(answer, recent[0] ?? 1);
 }
 
 /**

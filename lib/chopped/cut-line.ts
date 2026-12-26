@@ -3,8 +3,15 @@
  *
  * A chopped league has no opponent: the lowest score in the whole league goes
  * out, whoever it was drawn against. So the week is four figures, not a
- * scoreline: your score, the lowest score among everyone else still alive, the
+ * scoreline: your score, the score to beat among everyone else still alive, the
  * margin between them, and your chance of staying above it.
+ *
+ * Some leagues chop two a week. The score to beat is then the second lowest
+ * among the others: a team is safe once that many others are below it.
+ *
+ * A settled week can disagree with the scores (a commissioner catching up on
+ * missed weeks, or another rule). Then there is no score to beat or margin,
+ * only the teams that went out.
  *
  * The chance is the same simulation lib/chopped/survival.ts plays for a whole
  * season, run for this one week, with each team's points already scored banked
@@ -31,8 +38,16 @@ export type CutLineTeam = {
 
 export type CutLineWeek = {
   score: number | null;
+  /** The score to beat: the lowest among the others, or the Nth lowest when N go out. */
   lowestOther: number | null;
   lowestTeamName: string | null;
+  /** How many teams go out this week. */
+  chopCount: number;
+  /**
+   * Set on a settled week whose record does not match the lowest scores: the
+   * teams that went out (empty when none is recorded). Null otherwise.
+   */
+  wentOut: string[] | null;
   margin: number | null;
   survivalChance: number | null;
   aliveCount: number;
@@ -48,6 +63,8 @@ export function buildCutLineWeek(input: {
   week: number;
   isFinal: boolean;
   teams: CutLineTeam[];
+  /** Rosters the league chops per week (chopsPerWeek). 1 when omitted. */
+  choppedPerWeek?: number;
 }): CutLineWeek {
   const { rosterId, week, isFinal } = input;
   // Alive going into this week: never chopped, or chopped this week or later.
@@ -56,19 +73,32 @@ export function buildCutLineWeek(input: {
   const alreadyOut = me !== null && me.eliminatedWeek !== null && me.eliminatedWeek < week;
   const others = alive.filter((t) => t.rosterId !== rosterId && t.score !== null);
 
-  let lowest: CutLineTeam | null = null;
-  for (const team of others) {
-    if (team.score === null) continue;
-    if (lowest === null || (lowest.score !== null && team.score < lowest.score)) lowest = team;
-  }
+  // A settled week reports what the league really did; an open one uses the
+  // league's usual count. A chop never takes the last survivor.
+  const out = isFinal ? alive.filter((t) => t.eliminatedWeek === week) : [];
+  const recorded = out.length;
+  const chopCount = Math.max(1, Math.min(recorded || (input.choppedPerWeek ?? 1), alive.length - 1));
+  const ranked = [...others].sort((a, b) => (a.score as number) - (b.score as number));
+  const lowest: CutLineTeam | null = ranked[Math.min(chopCount, ranked.length) - 1] ?? null;
 
   const anyScored = alive.some((t) => t.score !== null && t.score !== 0);
   const score = me && (anyScored || isFinal) ? me.score : null;
   const lowestOther = lowest && (anyScored || isFinal) ? lowest.score : null;
   const margin = score !== null && lowestOther !== null ? Math.round((score - lowestOther) * 100) / 100 : null;
 
+  // Do the recorded teams hold the lowest scores? With none recorded, the only
+  // contradiction is a team shown as surviving from below the line.
+  const highestOut = Math.max(...out.map((t) => t.score ?? -Infinity));
+  const mismatch =
+    isFinal &&
+    !alreadyOut &&
+    (recorded > 0
+      ? alive.some((t) => t.eliminatedWeek !== week && t.score !== null && t.score < highestOut)
+      : margin !== null && margin < 0);
+
   let survivalChance: number | null = null;
-  if (alreadyOut || !me) {
+  if (alreadyOut || !me || (isFinal && recorded === 0)) {
+    // With no cut on record for a settled week, nobody is known to have survived.
     survivalChance = null;
   } else if (isFinal) {
     survivalChance = me.eliminatedWeek === week ? 0 : 1;
@@ -81,7 +111,11 @@ export function buildCutLineWeek(input: {
         weeks: new Map([[week, { mean: t.expected as number, sigma: t.sigma }]]),
       }));
     if (field.length > 1 && field.some((t) => t.rosterId === rosterId)) {
-      const result = simulateSurvival(field, [week], { runs: RUNS, seed: SEED });
+      const result = simulateSurvival(field, [week], {
+        runs: RUNS,
+        seed: SEED,
+        choppedPerWeek: chopCount,
+      });
       const mine = result.get(rosterId);
       survivalChance = mine ? 1 - mine.pChoppedThisWeek : null;
     }
@@ -89,9 +123,11 @@ export function buildCutLineWeek(input: {
 
   return {
     score,
-    lowestOther,
-    lowestTeamName: lowestOther !== null ? (lowest?.teamName ?? null) : null,
-    margin,
+    lowestOther: mismatch ? null : lowestOther,
+    lowestTeamName: !mismatch && lowestOther !== null ? (lowest?.teamName ?? null) : null,
+    chopCount,
+    wentOut: mismatch ? out.map((t) => t.teamName) : null,
+    margin: mismatch ? null : margin,
     survivalChance,
     aliveCount: alive.length,
     alreadyOut,

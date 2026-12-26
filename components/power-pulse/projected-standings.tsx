@@ -83,7 +83,7 @@ export function ProjectedStandings({
       <table className="ss-table w-full text-sm">
         <caption className="sr-only">
           {chopped
-            ? "Projected survival order, ordered by the chance of being the last team standing. There are no playoffs in a chopped league: the lowest score each week is eliminated. Columns: position, team, chance of being chopped this week, chance of being last standing, and points per week."
+            ? "Projected survival order, ordered by the chance of being the last team standing. There are no playoffs in a chopped league: the lowest scorers are eliminated week by week. Columns: position, team, chance of being chopped this week, chance of being last standing, and points per week."
             : phase === "complete"
               ? "Final order of the season, from the title game and the consolation games. Columns: final place, team, regular season record, seed, result, and points per week."
               : phase === "playoffs"
@@ -219,7 +219,7 @@ export function ProjectedStandings({
       <p className="py-3 text-[13px] text-ink-subtle">
         {chopped ? (
           <>
-            No playoffs here: the lowest score in the league goes out every
+            No playoffs here: the lowest scorers in the league go out week by
             week, and the order above is the chance of being the one left.{" "}
             <Link
               href="/guides/chopped-league-strategy"

@@ -139,9 +139,44 @@ describe("chopsPerWeek", () => {
     expect(chopsPerWeek([null, null])).toBe(1);
   });
 
-  it("reads the busiest week", () => {
-    expect(chopsPerWeek([null, 2, 2, 1, 1])).toBe(2);
-    expect(chopsPerWeek([1, 2, 3, null])).toBe(1);
+  /** One entry per roster: the week it went out, from a count for each week. */
+  const chops = (...counts: number[]) =>
+    counts.flatMap((n, i) => Array<number>(n).fill(i + 1));
+
+  it("is one for a league that always chops one", () => {
+    expect(chopsPerWeek([null, ...chops(1, 1, 1, 1)])).toBe(1);
+  });
+
+  it("is two for a league that always chops two", () => {
+    expect(chopsPerWeek([null, ...chops(2, 2, 2, 2)])).toBe(2);
+  });
+
+  it("drops back to one after an early run of two", () => {
+    expect(chopsPerWeek(chops(2, 1, 1, 1))).toBe(1);
+    expect(chopsPerWeek(chops(2, 2, 2, 2, 1, 1))).toBe(1);
+    expect(chopsPerWeek(chops(2, 1, 1))).toBe(1);
+  });
+
+  it("believes a latest week that cut fewer", () => {
+    expect(chopsPerWeek(chops(2, 2, 1))).toBe(1);
+  });
+
+  it("follows a league that moved from one to two over the last three weeks", () => {
+    expect(chopsPerWeek(chops(1, 1, 1, 2, 2))).toBe(2);
+    expect(chopsPerWeek(chops(1, 2, 2))).toBe(2);
+  });
+
+  it("gives a tie to the more recent week, with fewer than three weeks on record", () => {
+    expect(chopsPerWeek(chops(1, 2))).toBe(2);
+    expect(chopsPerWeek(chops(2, 1))).toBe(1);
+    expect(chopsPerWeek(chops(1, 2, 3))).toBe(3);
+    expect(chopsPerWeek(chops(2))).toBe(2);
+  });
+
+  it("does not read a week with nothing on record as a week of no chops", () => {
+    // Weeks 2 and 4 are missing: the last three chop weeks are 1, 3 and 5.
+    expect(chopsPerWeek([1, 3, 3, 5, 5, null])).toBe(2);
+    expect(chopsPerWeek([1, 3, 5, 5])).toBe(1);
   });
 });
 

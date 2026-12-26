@@ -57,7 +57,7 @@ export function LockedGamePlan({
   grade: LockedGrade;
   monthlyPrice: string | null;
   notice: LockedNotice;
-  /** Dynasty and keeper leagues also cover picks and age. */
+  /** True where draft capital is graded (dynasty): adds the picks and age sentence. */
   draftLine: boolean;
   /** Set for a reader who has, or may have, Beacon Plus. */
   member?: MemberLock | null;

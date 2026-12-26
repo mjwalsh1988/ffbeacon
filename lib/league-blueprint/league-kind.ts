@@ -4,8 +4,8 @@
  *
  * The kind comes from Sleeper's settings.type (0 redraft, 1 keeper, 2
  * dynasty, 3 chopped), the same reading lib/league-category.ts makes, except
- * that keeper stays its own kind here: a keeper league carries picks, so its
- * draft capital is graded.
+ * that keeper stays its own kind here: it keeps players year to year. Its
+ * picks are not priced yet, so its draft capital is not graded.
  *
  * A league from a season before the current NFL season is frozen (LPI-T02):
  * never synced again, so its stored view is served as it is and says so.

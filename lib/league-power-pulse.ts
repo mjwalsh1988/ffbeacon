@@ -301,8 +301,8 @@ function fingerprintOf(value: unknown): string {
 /**
  * A short fingerprint of every league setting that changes a Power Pulse
  * result: the playoff shape (teams, start week, round type, seeding, losers
- * bracket), divisions, the median game, best ball, the chopped switch, the
- * starting slots and the scoring.
+ * bracket), divisions, the median game, best ball, the chopped switch and how
+ * many go out a week, the starting slots and the scoring.
  */
 export function leagueResultFingerprint(league: LeagueRow): string {
   return fingerprintOf({
@@ -315,6 +315,8 @@ export function leagueResultFingerprint(league: LeagueRow): string {
     medianMatch: league.medianMatch,
     bestBall: league.bestBall ?? false,
     chopped: league.chopped,
+    // Chopped leagues only, so an ordinary league's stored row stays valid.
+    ...(league.chopped ? { choppedPerWeek: league.choppedPerWeek ?? 1 } : {}),
     rosterPositions: league.rosterPositions,
     scoringSettings: league.scoringSettings,
   });

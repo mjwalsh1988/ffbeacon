@@ -35,7 +35,7 @@ export function SheetSkeleton({
   season: string;
   /** The reader's own team. */
   own?: boolean;
-  /** Draft capital is drawn in dynasty and keeper leagues only. */
+  /** Draft capital is drawn in dynasty leagues only. */
   showCapital?: boolean;
 }) {
   return (

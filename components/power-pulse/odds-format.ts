@@ -130,7 +130,7 @@ export function phaseLine(
   phase: PlayoffPhase | null,
   chopped: boolean,
 ): string {
-  if (chopped) return "One team is chopped each week, so there is no bracket.";
+  if (chopped) return "Teams are chopped as the season goes, so there is no bracket.";
   if (phase === "playoffs") return "The bracket is being played, so odds count only the teams still alive.";
   if (phase === "complete") return "The title game is played, so this is the final result.";
   return "The regular season is still being played, so these are odds.";

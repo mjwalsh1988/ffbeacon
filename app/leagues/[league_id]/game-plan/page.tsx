@@ -51,6 +51,7 @@ import { SpotlightCard } from "@/components/league-blueprint/spotlight-card";
 import { CallsPanel } from "@/components/league-blueprint/calls-panel";
 import { loadMarketSignalSettings } from "@/lib/market-signals/settings";
 import { CapitalPanel } from "@/components/league-blueprint/capital-panel";
+import { gradesDraftCapital } from "@/lib/league-blueprint/grades";
 import { PrioritiesPanel } from "@/components/league-blueprint/priorities-panel";
 import { StrategyPanel } from "@/components/league-blueprint/strategy-panel";
 import { ReviewOfferSection } from "@/components/commerce/review-offer-section";
@@ -325,7 +326,7 @@ export default async function LeagueBlueprintPage({
       teamCount: teams.length,
       own,
       grade,
-      draftLine: kind === "dynasty" || kind === "keeper",
+      draftLine: gradesDraftCapital(kind),
     };
     if (reader.kind === "member" || (reader.kind === "not-member" && reader.checkFailed)) {
       // They have paid, or may have, so nothing here is for sale.
@@ -488,7 +489,7 @@ export default async function LeagueBlueprintPage({
                   teamName={team.teamName}
                   season={season}
                   own={own}
-                  showCapital={["dynasty", "keeper"].includes(leagueKindOf(league.metadata).kind)}
+                  showCapital={gradesDraftCapital(leagueKindOf(league.metadata).kind)}
                 />
               }
             >
@@ -745,9 +746,9 @@ async function BlueprintBody({
       : chosenPlan;
   const bands: [number, number] = [settings.activity.lowBelow, settings.activity.highAbove];
   const T = view.header.teamCount;
-  // Draft capital is graded in dynasty and keeper only; elsewhere the section is
+  // Draft capital is graded in dynasty only; elsewhere the section is
   // left out, not shown empty. Numbers follow the sections that are drawn.
-  const showCapital = (view.header.leagueKind === "dynasty" || view.header.leagueKind === "keeper") && view.capital !== null;
+  const showCapital = gradesDraftCapital(view.header.leagueKind) && view.capital !== null;
   let n = 0;
   const num = () => String(++n).padStart(2, "0");
   return (

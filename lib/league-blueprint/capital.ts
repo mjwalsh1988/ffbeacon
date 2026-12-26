@@ -1,5 +1,5 @@
 /**
- * Draft capital by season (plan 6.12). Pure. Dynasty and keeper only.
+ * Draft capital by season (plan 6.12). Pure. Dynasty only.
  *
  * Reads the trade finder's PER-PICK valuation (each pick priced at its own
  * early, mid or late slot through the pick position resolver), never the

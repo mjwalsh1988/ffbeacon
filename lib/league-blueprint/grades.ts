@@ -9,7 +9,7 @@
  *
  * A group with no figure has no grade (null, "Not scored") and is left out of
  * the overall; with nothing graded the overall is null too. Draft capital is
- * graded in dynasty and keeper leagues only.
+ * graded in dynasty leagues only.
  */
 
 import { ordinal } from "@/lib/league-team-status";
@@ -47,7 +47,7 @@ function blend(
 
 export type GradeInput = {
   teamCount: number;
-  /** The league kind decides whether draft capital is graded (dynasty and keeper only). */
+  /** The league kind decides whether draft capital is graded (dynasty only). */
   leagueKind: BlueprintLeagueKind;
   isSuperflex: boolean;
   /** League value rank per position (cards.positionRanks). */
@@ -135,9 +135,13 @@ export function computeGrades(input: GradeInput): { grades: BlueprintGrade[]; ov
   return { grades, overall };
 }
 
-/** Draft capital is graded only where picks carry over: dynasty and keeper. */
+/**
+ * Draft capital is graded in dynasty only. A keeper league carries picks too,
+ * but nothing prices them yet, so grading it would report a team as holding
+ * none.
+ */
 export function gradesDraftCapital(kind: BlueprintLeagueKind): boolean {
-  return kind === "dynasty" || kind === "keeper";
+  return kind === "dynasty";
 }
 
 const LEAGUE_KIND_NOUN: Record<BlueprintLeagueKind, string> = {
