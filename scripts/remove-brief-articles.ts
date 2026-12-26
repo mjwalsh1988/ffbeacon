@@ -20,7 +20,8 @@
  * discord_webhook_id stay set. Keeping discord_webhook_id set matters: it is the
  * sentinel that stops handleDiscordPost from ever reposting the card.
  *
- * Dry run is the DEFAULT. Nothing is written without --apply.
+ * Dry run is the DEFAULT. Nothing is written without --apply. After --apply it
+ * asks the live site to drop its saved Brief data (scripts/_brief-cache.ts).
  *
  * Run:
  *   npm run remove:brief-articles -- --file slugs.txt
@@ -39,6 +40,7 @@
 
 import { readFileSync } from "node:fs";
 import { getServiceClient } from "./_supabase";
+import { clearLiveBriefCache } from "./_brief-cache";
 import { fetchAllRowsInChunks } from "../lib/supabase/fetch-all";
 
 /** Ids per `.in()` write, so a long slug list never overflows a request URL. */
@@ -157,12 +159,17 @@ async function main() {
     if (mErr) throw new Error(`moderation cleanup failed: ${mErr.message}`);
   }
 
-  for (const chunk of chunks(ids)) {
-    const { error: delErr } = await supabase
-      .from("articles")
-      .delete()
-      .in("id", chunk);
-    if (delErr) throw new Error(`article delete failed: ${delErr.message}`);
+  // finally: a delete that stops part way has still removed some articles.
+  try {
+    for (const chunk of chunks(ids)) {
+      const { error: delErr } = await supabase
+        .from("articles")
+        .delete()
+        .in("id", chunk);
+      if (delErr) throw new Error(`article delete failed: ${delErr.message}`);
+    }
+  } finally {
+    await clearLiveBriefCache();
   }
 
   for (const chunk of chunks(ingestionIds)) {

@@ -23,6 +23,7 @@
  */
 
 import { getServiceClient } from "./_supabase";
+import { clearLiveBriefCache } from "./_brief-cache";
 
 async function main() {
   const apply = process.argv.includes("--apply");
@@ -83,12 +84,17 @@ async function main() {
     if (error) throw new Error(`redirect upsert failed: ${error.message}`);
   }
   const ids = articles.map((a) => a.id);
-  for (let i = 0; i < ids.length; i += 200) {
-    const { error } = await admin
-      .from("articles")
-      .update({ status: "archived", last_updated: new Date().toISOString() })
-      .in("id", ids.slice(i, i + 200));
-    if (error) throw new Error(`archive update failed: ${error.message}`);
+  // finally: an archive that stops part way has still changed some articles.
+  try {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await admin
+        .from("articles")
+        .update({ status: "archived", last_updated: new Date().toISOString() })
+        .in("id", ids.slice(i, i + 200));
+      if (error) throw new Error(`archive update failed: ${error.message}`);
+    }
+  } finally {
+    await clearLiveBriefCache();
   }
   console.log(`\nArchived ${ids.length} article(s); ${redirects.length} redirect(s) recorded.`);
 }

@@ -40,6 +40,9 @@ export const CACHE_TAGS = {
   marketAdp: "market-adp",
   /** nfl_game_weather reads; the sync-nfl-weather cron busts this tag whenever it writes a row. */
   nflWeather: "nfl-weather",
+  /** Public Brief article and edition list reads (lib/beacon-brief/article-cache.ts),
+   *  cleared by every action that changes one. */
+  briefArticles: "brief-articles",
 } as const;
 
 export const CACHE_TTL = {

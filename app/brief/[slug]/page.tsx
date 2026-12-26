@@ -5,12 +5,12 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft, Users, Shield, Sparkles } from "lucide-react";
 import { createAdminClient, createCachedReadClient } from "@/lib/supabase/server";
+import { loadCachedArticle } from "@/lib/beacon-brief/cached-reads";
 import { lookupLegacyArticleRedirect } from "@/lib/relays/legacy-redirect";
 import { SITE } from "@/lib/site";
 import { formatEastern } from "@/lib/datetime";
 import {
   anyPlayerCurrentlyRanked,
-  loadArticle,
   loadRelatedArticles,
   loadSidebar,
   publishedArticleSlugs,
@@ -52,18 +52,9 @@ function editionImages(slug: string) {
 }
 
 /**
- * Articles are statically rendered and revalidated on a timer.
- *
- * Nothing on this page varies per visitor: the content is public, and the closing
- * Discord CTA now always renders its invite variant rather than checking the viewer's
- * membership. That check was the only per-request input, and it forced every article
- * view to render on demand. Prerendering instead serves articles from the edge cache,
- * which is the single biggest time-to-first-byte win available here and feeds directly
- * into Core Web Vitals.
- *
- * Five minutes is short enough that a revision published by the Beacon Brief worker
- * surfaces quickly, and long enough that a burst of traffic on a breaking story is
- * served almost entirely from cache.
+ * The page is built for each request: the root layout reads the edition cookie,
+ * so this setting saves no copy of the page. What is saved is the data, the
+ * article for 24 hours (lib/beacon-brief/article-cache.ts).
  */
 export const revalidate = 300;
 
@@ -82,16 +73,10 @@ export async function generateStaticParams() {
  * Request-scoped memo of the article load.
  *
  * Next.js calls generateMetadata and the page component separately for the same
- * request, and loadArticle runs three queries (article, players, teams). Without
- * this the render costs six. React cache() collapses them to one load per request,
- * which cuts time to first byte on every article view. Keyed on the slug only, so
- * both call sites share the entry (passing a per-call Supabase client would key
- * them apart and defeat the memo).
+ * request. React cache() collapses them to one load per request. Keyed on the
+ * slug only, so both call sites share the entry.
  */
-const getArticle = cache(async (slug: string) => {
-  const supabase = createCachedReadClient();
-  return loadArticle(supabase, slug);
-});
+const getArticle = cache(async (slug: string) => loadCachedArticle(slug));
 
 /**
  * Should search engines be told about this article?
@@ -327,7 +312,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
   const supabase = createCachedReadClient();
   // The filter rail and the categories in the site rail come from the same load
   // the listing pages use. It is a published-content read like the rest of this
-  // page, so it revalidates on the same 5-minute timer.
+  // page.
   const [related, sidebarData] = await Promise.all([
     loadRelatedArticles(supabase, article),
     loadSidebar(supabase),
@@ -705,8 +690,7 @@ export default async function BriefArticlePage({ params }: PageProps) {
         </div>
       </BriefShell>
 
-      {/* No isMember prop on purpose. Checking Discord membership reads the request,
-          which would make this page dynamic and lose the static render. The invite
+      {/* No isMember prop on purpose. The invite
           variant is the correct default for a page that is mostly reached from search
           by people who are not in the community yet. Member-aware CTAs still work on
           the dynamic pages. */}

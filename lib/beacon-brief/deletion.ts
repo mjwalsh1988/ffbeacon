@@ -31,6 +31,7 @@ import type { JsonColumn } from "@/lib/json-column";
 import { getXTweetsByIds } from "@/lib/x";
 import { loadRelayForIngestion, RETRACT_CARD_WARNING, setRelayStatus } from "@/lib/relays/write";
 import { logBeaconBrief } from "./ai";
+import { clearBriefArticleCache } from "./article-cache";
 import { beginXCall, recordXFailure, recordXSuccess } from "./health";
 import { enqueueQueueJob } from "./queue";
 import type { BeaconBriefSettings } from "./settings";
@@ -315,6 +316,7 @@ export async function approveDeletion(
       .from("articles")
       .update({ status: "archived", last_updated: new Date().toISOString() })
       .eq("id", mod.article_id);
+    clearBriefArticleCache();
   }
   if (mod.ingestion_id) {
     await admin

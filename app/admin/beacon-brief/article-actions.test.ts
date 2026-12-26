@@ -68,6 +68,7 @@ describe("updateArticleContent publish date", () => {
   it("keeps the date when a published article is saved, and refreshes its pages", async () => {
     expect(await updateArticleContent(ID, FIELDS)).toEqual({ ok: true });
     expect(written()).not.toHaveProperty("published_at");
+    expect(db.revalidateTag).toHaveBeenCalledWith("brief-articles");
     expect(paths()).toEqual(
       expect.arrayContaining(["/brief", "/brief/editions", "/brief/a-story", "/brief/rss.xml"]),
     );
@@ -120,6 +121,7 @@ describe("a Brief on the Articles screen", () => {
     expect(written()).not.toHaveProperty("published_at");
     expect(paths()).toContain("/brief/a-story");
     expect(db.revalidateTag).toHaveBeenCalledWith("home");
+    expect(db.revalidateTag).toHaveBeenCalledWith("brief-articles");
     expect(db.bust).toHaveBeenCalledWith("ref:brief:has-editions");
   });
 

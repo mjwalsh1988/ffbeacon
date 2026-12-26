@@ -25,6 +25,7 @@
  */
 
 import { revalidateTag } from "next/cache";
+import { clearBriefArticleCache } from "@/lib/beacon-brief/article-cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
@@ -298,6 +299,9 @@ export async function applyBackfill(
     await release();
     return { ok: false, error: editionError.message };
   }
+  // The live edition row has changed, so clear even if the article update below
+  // fails and the row is put back.
+  clearBriefArticleCache();
 
   const { data: updated, error: articleError } = await admin
     .from("articles")

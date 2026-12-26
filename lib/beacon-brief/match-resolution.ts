@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { linkRelayReference } from "@/lib/relays/write";
+import { clearBriefArticleCache } from "./article-cache";
 
 type Admin = SupabaseClient<Database>;
 
@@ -114,6 +115,7 @@ export async function resolveReferenceMatch(
       );
     if (error) throw new Error(error.message);
   }
+  clearBriefArticleCache();
 
   await admin
     .from("beacon_brief_moderation")

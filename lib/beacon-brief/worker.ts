@@ -19,6 +19,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidateTag } from "next/cache";
+import { clearBriefArticleCache } from "./article-cache";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
@@ -1550,6 +1551,7 @@ async function applyRewriteToArticle(
       last_updated: new Date().toISOString(),
     })
     .eq("id", article.id);
+  clearBriefArticleCache();
 
   // Rewriting never changes status, so the status read before the update still
   // tells us whether this content change is live. A draft's URL 404s, so
@@ -2246,6 +2248,9 @@ async function handleArticleWrite(
   // its cache early would win nothing and would just throw away five minutes
   // of a cache hit for every other reader.
   if (published) revalidateTag("home");
+  // Next drops the tag when the request ends, after the player and team links
+  // below are written.
+  if (published) clearBriefArticleCache();
 
   // Same gate as the cache bust above: a draft has no public URL to submit.
   if (published) pingIndexNowForArticle(slug);

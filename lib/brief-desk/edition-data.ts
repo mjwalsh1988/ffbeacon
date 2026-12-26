@@ -19,6 +19,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { createAdminClient, createCachedReadClient } from "@/lib/supabase/server";
 import { loadArticle, type FullArticle } from "@/lib/beacon-brief-feed";
+import { cachedBriefRead } from "@/lib/beacon-brief/article-cache";
 import { loadRelaysByIds, type RelayCardData } from "@/lib/relays/load";
 import { draftSchema } from "./draft-schema";
 import { parseEditionMetadata, type EditionMeta } from "./edition-metadata";
@@ -177,15 +178,23 @@ export async function loadPublishedEdition(
   const article = preloaded === undefined ? await loadArticle(supabase, slug) : preloaded;
   if (!article || article.articleType !== "brief") return null;
 
-  const admin: SupabaseClient<Database> = createAdminClient();
-  const [{ data: row }, { data: articleRow }] = await Promise.all([
-    admin
-      .from("brief_editions")
-      .select("draft_payload, season, week, period_start, period_end, cadence, relay_ids")
-      .eq("article_id", article.id)
-      .maybeSingle(),
-    supabase.from("articles").select("metadata, season, week").eq("id", article.id).eq("status", "published").maybeSingle(),
-  ]);
+  // Kept for a day with the article. The cited Relays and the players below are
+  // read fresh, so a retraction shows at once.
+  const { row, articleRow } = await cachedBriefRead(["brief-edition-v1", article.id], async () => {
+    const admin: SupabaseClient<Database> = createAdminClient();
+    const [edition, stored] = await Promise.all([
+      admin
+        .from("brief_editions")
+        .select("draft_payload, season, week, period_start, period_end, cadence, relay_ids")
+        .eq("article_id", article.id)
+        .maybeSingle(),
+      supabase.from("articles").select("metadata, season, week").eq("id", article.id).eq("status", "published").maybeSingle(),
+    ]);
+    return {
+      value: { row: edition.data, articleRow: stored.data },
+      keep: !edition.error && !stored.error && Boolean(edition.data) && Boolean(stored.data),
+    };
+  });
 
   const meta = parseEditionMetadata(articleRow?.metadata ?? null);
   const parsed = row ? draftSchema.safeParse(row.draft_payload) : null;

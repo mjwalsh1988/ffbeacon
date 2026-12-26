@@ -3,6 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
 import { bustMemo } from "@/lib/memo-ttl";
+import { clearBriefArticleCache } from "@/lib/beacon-brief/article-cache";
 import { HAS_EDITIONS_MEMO_KEY } from "@/lib/sitemap/sections";
 import { createAdminClient } from "@/lib/supabase/server";
 import { approveDeletion, rejectDeletion } from "@/lib/beacon-brief/deletion";
@@ -181,6 +182,7 @@ export async function updateCategory(
     })
     .eq("id", id);
   if (error) return fail(error.message);
+  clearBriefArticleCache();
   revalidatePath(`${BB}/categories`);
   return { ok: true };
 }
@@ -205,6 +207,7 @@ export async function deleteCategory(id: string): Promise<ActionResult> {
   const admin = createAdminClient();
   const { error } = await admin.from("news_categories").delete().eq("id", id);
   if (error) return fail(error.message);
+  clearBriefArticleCache();
   revalidatePath(`${BB}/categories`);
   return { ok: true };
 }
@@ -282,6 +285,7 @@ export async function updateArticleContent(
     })
     .eq("id", id);
   if (error) return fail(error.message);
+  clearBriefArticleCache();
   revalidatePath(`${BB}/articles`);
   if (current.status === "published" || fields.status === "published")
     revalidateArticle(current.slug);
@@ -311,6 +315,7 @@ export async function archiveBriefArticle(id: string): Promise<ActionResult> {
   if (error) return fail(error.message);
   if (!archived || archived.length === 0)
     return fail("This Brief changed before it could be archived. Reload the page.");
+  clearBriefArticleCache();
   revalidatePath(`${BB}/articles`);
   revalidateArticle(current.slug);
   revalidateTag("home");
@@ -337,6 +342,8 @@ export async function updateArticleAssignments(
     })
     .eq("id", id);
   if (aErr) return fail(aErr.message);
+  // Here, not at the end: a failed link write below still leaves this one saved.
+  clearBriefArticleCache();
 
   // Replace the player/team join sets.
   await admin.from("article_players").delete().eq("article_id", id);
@@ -430,6 +437,7 @@ export async function deleteArticle(
     .delete()
     .eq("id", articleId);
   if (delErr) return { ok: false, error: delErr.message };
+  clearBriefArticleCache();
 
   // Remove anything that still points at the now-deleted article's ingestion.
   for (const id of ingestionIds) {

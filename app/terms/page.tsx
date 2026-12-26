@@ -15,7 +15,8 @@ import { SITE } from "@/lib/site";
 import { SLEEPER_CHANGE_DAYS } from "@/lib/sleeper-handle/limit";
 
 // Section 9 states figures an admin can change, so the page cannot be fixed at
-// build time. A saved setting shows here within the hour.
+// build time. It is built for each request (the root layout reads the edition
+// cookie), and a saved setting shows within about a minute.
 export const revalidate = 3600;
 
 export const metadata: Metadata = {

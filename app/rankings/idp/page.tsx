@@ -23,7 +23,8 @@ import { SectionNav, type SectionNavItem } from "@/components/season-pulse/secti
  * adds no model.
  *
  * A static route, so it wins over the (board)/[format] segment without any
- * change to the format boards. No cookies are read, so the page caches.
+ * change to the format boards. The root layout reads the edition cookie, so the
+ * page is built for each request; its data is cached in lib/idp/rankings.ts.
  *
  * THE STATED EXCEPTION TO SOURCE AND FORMAT SYNC. No value source prices a
  * defender, so there is no source or format to follow, and the page says so in

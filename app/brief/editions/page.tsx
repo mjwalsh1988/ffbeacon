@@ -5,8 +5,8 @@ import { SITE } from "@/lib/site";
 import { pageShareMetadata } from "@/lib/page-og";
 import { serializeJsonLd } from "@/lib/json-ld";
 import { formatEasternDate } from "@/lib/datetime";
-import { createCachedReadClient } from "@/lib/supabase/server";
-import { loadPublishedBriefs, type LatestBrief } from "@/lib/relays/load";
+import { loadCachedPublishedBriefs } from "@/lib/beacon-brief/cached-reads";
+import type { LatestBrief } from "@/lib/relays/load";
 import { hasPublishedEditions } from "@/lib/sitemap/sections";
 import { formatPeriod, periodLabel } from "@/lib/brief-desk/period";
 import { PageBody } from "@/components/app-shell/page-body";
@@ -34,6 +34,8 @@ const TITLE = "The Beacon Brief: Every Edition";
 const DESCRIPTION =
   "What to do in dynasty and redraft about each period's fantasy football news, checked against the numbers. Every edition of The Beacon Brief by week.";
 
+// The page is built for each request (the root layout reads the edition cookie).
+// The list behind it is saved for 24 hours (lib/beacon-brief/article-cache.ts).
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -78,7 +80,8 @@ function groupBySeason(briefs: LatestBrief[]): Array<{ season: string; briefs: L
 }
 
 export default async function BriefEditionsPage() {
-  const briefs = await loadPublishedBriefs(createCachedReadClient());
+  // A failed read is an empty list here, and is never worded as "none yet".
+  const { briefs, failed } = await loadCachedPublishedBriefs();
   const groups = groupBySeason(briefs);
 
   const jsonLd = [
@@ -89,15 +92,19 @@ export default async function BriefEditionsPage() {
       description: DESCRIPTION,
       url: `${SITE.url}/brief/editions`,
       inLanguage: "en-US",
-      mainEntity: {
-        "@type": "ItemList",
-        itemListElement: briefs.map((b, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          name: b.title,
-          url: `${SITE.url}/brief/${b.slug}`,
-        })),
-      },
+      ...(failed
+        ? {}
+        : {
+            mainEntity: {
+              "@type": "ItemList",
+              itemListElement: briefs.map((b, i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                name: b.title,
+                url: `${SITE.url}/brief/${b.slug}`,
+              })),
+            },
+          }),
     },
     {
       "@context": "https://schema.org",
@@ -118,10 +125,14 @@ export default async function BriefEditionsPage() {
           eyebrow="The Beacon Brief"
           title="Every edition"
           description="One Brief per period, by season and week, newest first. Each one gathers the period's reports, checks them against the numbers, and says what to do."
-          chips={[{ label: `${briefs.length} ${briefs.length === 1 ? "edition" : "editions"}`, icon: BookOpen, tone: "cyan" }]}
+          chips={failed ? [] : [{ label: `${briefs.length} ${briefs.length === 1 ? "edition" : "editions"}`, icon: BookOpen, tone: "cyan" }]}
         />
 
-        {briefs.length === 0 ? (
+        {failed ? (
+          <p className="mt-6 py-12 text-[17px] leading-relaxed text-ink-muted">
+            The list of editions could not be loaded. Reload the page to try again. The latest reports are on <Link href="/brief" className="font-semibold text-accent underline underline-offset-2">the Brief hub</Link>.
+          </p>
+        ) : briefs.length === 0 ? (
           <p className="mt-6 py-12 text-[17px] leading-relaxed text-ink-muted">
             No edition has been published yet. The latest reports are on <Link href="/brief" className="font-semibold text-accent underline underline-offset-2">the Brief hub</Link>.
           </p>

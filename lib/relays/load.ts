@@ -551,14 +551,23 @@ export async function loadLatestBrief(
 
 /** Every published edition, newest first, for /brief/editions. */
 export async function loadPublishedBriefs(supabase: ReaderClient, limit = 200): Promise<LatestBrief[]> {
-  const { data } = await supabase
+  return (await readPublishedBriefs(supabase, limit)).briefs;
+}
+
+/** loadPublishedBriefs, keeping a failed read apart from an empty list. */
+export async function readPublishedBriefs(
+  supabase: ReaderClient,
+  limit = 200,
+): Promise<{ briefs: LatestBrief[]; failed: boolean }> {
+  const { data, error } = await supabase
     .from("articles")
     .select(BRIEF_SELECT)
     .eq("status", "published")
     .eq("article_type", "brief")
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(limit);
-  return ((data ?? []) as unknown as BriefRow[]).map(briefFromRow);
+  if (error) console.error("[brief] edition list read failed", error);
+  return { briefs: ((data ?? []) as unknown as BriefRow[]).map(briefFromRow), failed: Boolean(error) };
 }
 
 /**

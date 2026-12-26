@@ -25,6 +25,7 @@ import { submitIndexNow } from "@/lib/indexnow";
 import { bustMemo } from "@/lib/memo-ttl";
 import { HAS_EDITIONS_MEMO_KEY } from "@/lib/sitemap/sections";
 import { logBeaconBrief } from "@/lib/beacon-brief/ai";
+import { clearBriefArticleCache } from "@/lib/beacon-brief/article-cache";
 import { draftSchema } from "./draft-schema";
 import { enqueueQueueJob } from "@/lib/beacon-brief/queue";
 import { citedRelayIds } from "./cited-relays";
@@ -203,6 +204,8 @@ export async function approveEdition(
   if (!published) {
     return { ok: false, error: "This edition is no longer in review; it was approved or rejected by another action." };
   }
+  // Here, not at the end: the edition is live even if a later step dies.
+  clearBriefArticleCache();
 
   const fail = async (what: string, message: string) => {
     await logBeaconBrief(admin, {
@@ -311,6 +314,7 @@ export async function rejectEdition(
   const now = new Date().toISOString();
   const { error } = await admin.from("articles").update({ status: "rejected", last_updated: now }).eq("id", loaded.article.id);
   if (error) return { ok: false, error: error.message };
+  clearBriefArticleCache();
   await admin
     .from("brief_editions")
     .update({ review_notes: notes, reviewed_by: input.reviewedBy, reviewed_at: now })
@@ -334,6 +338,7 @@ export async function archiveEdition(admin: Admin, input: { editionId: string; r
     .update({ status: "archived", last_updated: new Date().toISOString() })
     .eq("id", loaded.article.id);
   if (error) return { ok: false, error: error.message };
+  clearBriefArticleCache();
   return { ok: true, slug: loaded.article.slug };
 }
 
@@ -423,6 +428,7 @@ export async function updateEditionText(
     .update({ title: draft.title, meta_description: draft.meta_description, tl_dr: draft.tl_dr, content_md: contentMd, last_updated: now })
     .eq("id", loaded.article.id);
   if (error) return { ok: false, error: error.message };
+  clearBriefArticleCache();
   await admin.from("brief_editions").update({ draft_payload: draft as unknown as JsonColumn }).eq("id", loaded.edition.id);
   await snapshotRevision(admin, loaded.article.id, draft.title, contentMd, "Owner edit from the review page");
   if (loaded.article.status === "published") {

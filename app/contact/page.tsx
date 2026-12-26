@@ -44,7 +44,11 @@ export const metadata: Metadata = {
   }),
 };
 
-/** The one answer that reads a setting (what the membership covers) follows it within the hour. */
+/**
+ * The page is built for each request (the root layout reads the edition cookie),
+ * and the one answer that reads a setting, what the membership covers, follows a
+ * save within about a minute.
+ */
 export const revalidate = 3600;
 
 /**
