@@ -1656,3 +1656,258 @@ npm run calculate:idp-seasons -- --all.
 0420, 0423, 0426, 0431).
 NEXT: 1.24 (commit records, clean tree, fetch, counts), 2.1 git push origin main, phase 2
 checks, phase 3 in order, then the plain final report.
+
+PUSHED, 2026-12-26 about 2:50 PM Eastern. NEWEST. Runbook 1.24 and 2.1 DONE.
+git push origin main: b9b04002..9998e47c, 111 commits, tree clean, origin had nothing new.
+Vercel (vercel.com/mjwalsh/ffbeacon/deployments) started building 9998e47 at once.
+ROLLBACK TARGET: the previous production deployment, commit b9b0400.
+NEXT: 2.2 confirm the deployment is Ready on 9998e47 (and /tools/ask-beam goes to /tools,
+terms and privacy show December 26, 2026), 2.3 the seven text and feed paths, 2.4 the page
+list signed out and signed in (include a veteran and a defender page for 1.23 f, Bijan
+Robinson week 16 = ATL and TB, Kirk Cousins 18 games), client_error_reports, then phase 3
+steps 3.0 to 3.27 in order. This section is uncommitted: commit it with the phase 3 records
+in the second small push (runbook 3.21).
+
+LIVE, 2026-12-26 about 2:57 PM Eastern (19:57 UTC). NEWEST. Runbook 2.2 to 2.4 mostly DONE.
+Deployment of 9998e47 is Ready (3m 33s). Rollback target b9b0400.
+2.3 curl: /ads.txt 200, /robots.txt 200, the other five 429 as expected (firewall, fixed in
+  3.3); all five return 200 with content from a browser.
+2.4 from a signed-in browser, all 200 with no error text: /, /rankings, /brief, /waiver-wire,
+  /tools, /tools/who-should-i-start, /tools/trade-calculator, /season, /donate, /plus,
+  /privacy and /terms (both show December 26, 2026), /login, /tools/custom-rankings,
+  Kirk Cousins; /tools/ask-beam goes to /tools. Bijan Robinson live: week 16 ATL and TB, no
+  Depth Piece on him, Beacon Ranker strip shown, finishes RB5, RB2, RB3.
+  client_error_reports: no rows since the deploy (2 rows at 19:35 UTC were before it).
+STILL TO CHECK in 2.4: a defender page, the week 15 Brief, one Relay page, one league
+  overview, and the signed-in pages (a league's Draft, Waivers, Power Pulse, Positional WAR,
+  Game Plan, My Beacon, a ranking board, /admin, Relays manager, Moderation).
+THEN PHASE 3 in the runbook's order, 3.0 to 3.27. Time limits: 3.5 (0431, badge script
+  --apply, Alex Singleton hand-set) before Tuesday's Brief; 3.8 (0409 and its rebuild) before
+  2026-12-29 10:00 UTC. 3.3 firewall rules and 3.4 CRON_SECRET in the Vercel dashboard through
+  Chrome. 3.24 needs the owner present. End with the second small push (3.21) and the final
+  plain report (Low 959 and Suggestion 246 remain; Stripe test cases unverified; draft
+  snapshot repair script not written; comparison tool scoring for an unavailable player and
+  the 2020 defender season row count are items for the next round).
+
+PHASE 3 LOG, 2026-12-26 from 3:05 PM Eastern. NEWEST. One line per step as it finishes.
+3.0 DONE: schema audit_backup created, usage false for anon, authenticated, service_role.
+3.3 IN PROGRESS: a Sonnet agent (a708d6e23c9d27506) is setting the Vercel firewall rules in
+    Chrome and writes its own section here. 3.4 follows it.
+3.1 and 3.2 (Supabase email templates, Stripe endpoint) wait for the browser to be free.
+3.5 a DONE: old Relay prompt copied to audit_backup.relay_prompt_before_0431 (1 row, no
+    practice_dnp), migration 0431 APPLIED LIVE (its own check passed).
+3.5 b DONE: dry run 1,613 with a badge, 1,142 to change (1,125 published), no NOT FOUND.
+3.5 c DONE at 22:05 UTC: --apply wrote 1,142 of 1,142. Old values saved outside the repo at
+    C:\Users\mjwal\Documents\ffbeacon-release-backups\before-2026-12-26T22-05-42-221Z.json.
+    Do NOT run the script again (it could undo hand-set badges).
+3.5 d TO DO in Chrome (admin Relays manager): set alex-singleton-out-broncos-bills-ankle-
+    procedure to "Expected to miss time", then check availability = sidelined. 3.5 f TO DO:
+    the St. Brown and Jeremiyah Love Relay pages show no game status.
+Then 3.6, 3.7 (needs a test board made on the live site first), 3.8 (0409, before
+2026-12-29 10:00 UTC), 3.9 onward, in the runbook's order.
+3.6 DONE: 0 rows to label, nothing written.
+3.8 a to c DONE (deadline met): player_roster_rates before 2026: 2,794. Migration 0409
+    APPLIED LIVE, npm run calculate:roster-rates wrote 1,649 players for 2026 (the runbook
+    expected about 1,650). 3.8 e TO DO: open /waiver-wire, percentages show with the new wording.
+Live migrations now: 0409 to 0419, 0421, 0422, 0424, 0425, 0427 to 0431 (not 0420, 0423, 0426).
+STILL TO DO, in order: 3.1, 3.2, 3.3 result and 3.4, 3.5 d and f, 3.7, 3.8 e, 3.9 to 3.27.
+3.8 d DONE: 2026 has 1,649 rows, window 21.
+3.9 DONE in the database: counts were 1, 1, 1, 0; copies in audit_backup (relay_address_relays
+    2, relay_address_teams 1, relay_address_posts 2); the block ran with no error (3 old
+    addresses, 2 relays, 1 team link, 2 posts). TO DO in Chrome: the three old addresses
+    redirect to the new ones (runbook lines 601 to 604).
+NEXT: 3.10 (regrade, read the runbook step; not in the 08:30 to 09:00 UTC window), then
+3.11 onward. Browser steps waiting: 3.1, 3.2, 3.4 after the firewall agent, 3.5 d and f,
+3.7, 3.8 e, 3.9 redirects, the rest of 2.4.
+3.10 a: player_projection_accuracy before the regrade, at about 22:20 UTC: 13,966 rows
+    (2020:742, 2021:639, 2022:768, 2023:440, 2024:2691, 2025:2824, 2026:5862). NOTE: the
+    release start count was 21,412, so something rewrote the table between 18:05 and 22:20 UTC
+    (probably the 19:55 UTC projection job, which ran just as the new code went live). CHECK
+    after the regrade: per season counts, cron_runs for that job, and whether the totals are
+    back near 21,412 or the new figure is the right one under the new grading rules.
+3.10 b RUNNING: npm run calculate:projection-accuracy (background task bb9qzkgey).
+    CORRECTION to the 3.10 a note: nothing rewrote the table. Every row is still from the
+    09:02 UTC nightly run, and the 7,446 rows missing from the per season list have a null
+    season (the all-seasons rows). The total is still 21,412. No action needed.
+3.10 b, c DONE at about 22:25 UTC: regrade wrote 21,397 rows for 3,050 players in 64 s.
+    finished_projection_seasons matches the runbook exactly: 2020 1,785; 2021 1,651; 2022
+    1,668; 2023 1,417; 2024 2,152; 2025 2,060.
+3.10 d MISMATCH, being investigated (read-only Opus agent): the runbook expected a shown
+    availability rate of about 0.67, 0.67, 0.65 for Jalen Hurts, Lamar Jackson and A.J. Brown.
+    The 2026 rows say 0.3571 (weeks_ruled_out 9), 0.3571 (9) and 0.2857 (10) for both sources.
+    Either the expectation was for another season or row, or the shown rate is wrong. Do not
+    regrade again until the report audit/fix/reports/investigate-SHOWN-RATE.md is read.
+3.10 e TO DO: the 09:00 UTC nightly run finishes with no error and leaves the finished
+    seasons unchanged (check cron_runs on 2026-12-27).
+3.11 a to d DONE: 1 picture redrawn as WebP (0 left, 0 rows outside the owner's folder),
+    migration 0426 APPLIED LIVE (bucket 524288, image/webp and image/png; constraint count 1).
+    3.11 e TO DO by the owner: upload a new profile picture, it saves and shows.
+3.12 DONE: 3 rows had a network hash; migration 0423 APPLIED LIVE; check the count is 0.
+Live migrations now: 0409 to 0419, 0421 to 0431 except 0420. Only 0420 (step 3.7, needs a
+    test board made on the live site first) and the new 0432 (step 3.20) remain.
+NEXT: 3.13 league chat keys, 3.14 league errors, 3.15 league results repair (copy 2,360 rows
+    first), 3.16 bracket repair, 3.17 (script not written), 3.18, 3.19, 3.20, 3.21 onward.
+
+## RUNBOOK 3.3 FIREWALL, 2026-12-26
+
+DONE and published (Vercel, ffbeacon, Firewall, Rules). The review listed only these 4 changes:
+crawler rule modified, crawler rule reordered, "Allow share images" created, "Allow brief
+cache clear" created. No other setting was touched. No IP blocking or system bypass rules exist.
+
+Rule list BEFORE (17, all enabled), name | condition | action:
+1. Deny bare-referrer league requests | path starts with /leagues/ AND header referer equals https://ffbeacon.com | Deny
+2. Challenge Singapore traffic | country equals SG | Challenge
+3. Deny proxy and hosting networks | AS number any of 398781, 9009, 212238, 62874, 30058, 154395, 55990 | Deny
+4. Deny YouBot | user agent contains YouBot | Deny
+5. Allow Beacon Brief desk routine | path starts with /api/brief-desk/ | Bypass
+6. Challenge deployment host traffic | host contains .vercel.app AND path does not start with /api/cron/ | Challenge
+7. Challenge league scraper spoofed browser builds | JA4 any of t13d1517h2_8daaf6152771_b6f405a00624, t13d1516h2_8daaf6152771_d8a2da3f94cd AND user agent any of 4 exact strings (Chrome 145 Windows, Edge 148 Mac, Chrome 146 Mac, Chrome 149 Mac) | Challenge
+8. Challenge Wave Broadband | AS number equals 11404 | Challenge
+9. Allow ads.txt and robots.txt | path matches ^/(ads|robots)\.txt$ | Bypass
+10. Deny search and AI crawlers on league pages | path starts with /leagues/ AND user agent matches (OAI-SearchBot|GPTBot|ClaudeBot|Claude-SearchBot|PerplexityBot|bingbot|Googlebot|Applebot|Bytespider|CCBot|YandexBot|meta-externalagent|DuckDuckBot|SemrushBot|AhrefsBot|MJ12bot|DotBot|PetalBot) | Deny
+11. Deny Meta web indexer | user agent contains meta-webindexer | Deny
+12. Deny traffic from Africa | continent equals Africa | Deny
+13. Deny traffic from scraper source countries | country any of AZ BD BY CN CO EC HK IN ID IR IQ KZ KP PK RU TH TR UZ VN | Deny
+14. Challenge traffic from low-reader countries | country any of BR PH SA AE | Challenge
+15. Challenge burst crawler on old Chrome builds | user agent matches the Windows Chrome 150 to 154 pattern AND JA4 equals t13d1517h2_8daaf6152771_cb7bf5808d99 | Challenge
+16. Allow email images | path matches ^/img/(ff-beacon-logo-email\.png|email/[a-z0-9-]+\.png)$ | Bypass
+17. Challenge league scraper on outdated desktop builds | JA4 equals t13d1516h2_8daaf6152771_d8a2da3f94cd AND user agent matches the old desktop Chrome or Firefox pattern | Challenge
+
+Rule list AFTER (19, all enabled): old 1 to 8 unchanged, then old 10 to 17 unchanged (now 9
+to 16), then
+17. Allow crawler files and icons (was 9, edited and moved to the end) | path matches expression | Bypass
+18. Allow share images | path matches expression | Bypass
+19. Allow brief cache clear | path equals /api/admin/brief-cache | Bypass
+
+Saved expressions, each read back from the saved draft and equal to the runbook character for
+character before publishing:
+17: ^/(robots\.txt|ads\.txt|llms\.txt|llms-full\.txt|be0374e062dc4aaf9603541eb303e58d\.txt|sitemap\.xml|sitemaps/(core|articles|players)\.xml|brief/(rss|relays)\.xml|manifest\.webmanifest|favicon\.ico|img/(favicon\.ico|ff-beacon-mark-96\.png|apple-touch-icon\.png|ff-beacon-logo\.png|author/michael-ff-beacon-founder\.jpg))$
+18: ^/api/og/(faab|start-sit|trade/[^/]+|breakdown/[^/]+/[^/]+|league/[0-9]+|team/[0-9]+/[0-9]+|matchup/[0-9]+/[0-9]+/[0-9]+(/share)?)$
+19: /api/admin/brief-cache
+The description of rule 17 was left as it was (it still speaks of the two files only).
+
+curl results after publishing:
+200 /ads.txt
+200 /robots.txt
+200 /llms.txt
+200 /llms-full.txt
+200 /be0374e062dc4aaf9603541eb303e58d.txt
+200 /brief/rss.xml
+200 /brief/relays.xml
+200 /sitemap.xml
+400 /api/og/faab (body "Invalid player id": the app's own answer to no parameters, so the
+    request passed the firewall; the runbook's expected 200 needs a real query)
+429 /
+429 /api/og/brief/x
+405 /api/admin/brief-cache (GET; reached the app. 3.4, the real POST, was not run)
+3.3 DONE (see the firewall section the agent wrote): 19 rules, all enabled; curl gives 200 for
+    the seven text and feed paths and /sitemap.xml, 429 for / and /api/og/brief/x.
+    /api/og/faab answers 400 "Invalid player id" to a bare request: it passed the firewall and
+    needs parameters, so the rule works.
+3.4 DONE: "Cleared the live site's saved Brief data." The cron secret matches.
+3.10 d RESOLVED: the regrade and the code are right; the runbook check named the wrong row.
+    0.67, 0.67 and 0.65 are the blended rows (season null, source sleeper): 0.6707, 0.6659,
+    0.6456. The 2026 rows (5/14, 5/14, 4/14) are correct and no page reads them. Report:
+    audit/fix/reports/investigate-SHOWN-RATE.md.
+    NEW BUG FOUND, NOT FIXED (next round, tell the owner): the league Lineups player window
+    still shows the old rate (Jalen Hurts 100%) under "Share of weeks played". Fix: pass the
+    shown rate through lib/league-lineups/data.ts and build.ts line 284.
+3.13 IN PROGRESS: counts before: leagues 2,266; draft cache (league_metadata) 71;
+    league_drafts 2,389; draft cache (metadata) 107. Leagues update run 3 times so far; repeat
+    each update until its count is 0 (runbook lines 676 to 710).
+3.13 DONE: all four counts are 0 (before: 2,266; 71; 2,389; 107). Count again on 2026-12-27:
+    it must still be 0.
+3.14 DONE: 1 league error shortened (confirm the count is 0).
+OWNER ASKED (about 5:45 PM Eastern): fix the Lineups shown rate bug now. BUG-LINEUPS-SHOWN-
+    RATE is with a Sonnet builder (a72472f94a8830c3b), report
+    audit/fix/reports/build-BUG-LINEUPS-SHOWN-RATE.md. Then: Opus review, fixes, full gate,
+    one commit, progress entry, and it ships in the second small push (3.21). Tell the owner
+    whether it was already on the audit list and whether other pages show the old rate.
+NEXT: 3.15 (runbook line 719: count, copy to audit_backup.league_activity_results, repair),
+    3.16, 3.17 (script not written), 3.18, 3.19, 3.20, then the browser steps.
+3.15 DONE: 2,355 league results to repair (2,360 expected); copy in
+    audit_backup.league_activity_results (50,265 rows, same as live); repair ran; 0 left.
+3.16 a: league d8d9d716 frozen_at 2026-11-14 01:11:53.487+00, no brackets. If the repair
+    fails, put that frozen_at back.
+3.16 DONE: bracket league captured (1 captured, 0 failed), frozen_at 2026-12-26 22:16:49+00,
+    winners bracket has 7 entries.
+3.17 NOT DONE: the draft snapshot repair script does not exist yet. Build it (Sonnet), one
+    Opus review, gate, dry run, --apply. Runbook lines 785 to 800. Can ship in the second push.
+3.18 RECORDED: Signal Scout counters 204 total, 196 to delete by the first 10:00 UTC job on
+    the new code. After it, to_delete must be 0.
+3.19 DONE: correction row 406671d0 approved at 22:17 UTC (owner's answer: close it, no
+    article change). 3.19a (optional prompt sentence about initials) NOT RUN: no owner answer.
+3.20 WAITS: the Ask BEAM drops (migration 0432) only after the new code has run a day with
+    no rollback, so not before 2026-12-27 20:00 UTC. 3.21 (types, second push) follows it;
+    the Lineups fix and the records can go in an earlier small push.
+BROWSER STEPS STILL TO DO: 3.1 Supabase email templates (owner approves the save and tests
+    the link), 3.2 Stripe endpoint event list, 3.5 d Alex Singleton hand-set and 3.5 f two
+    Relay pages, 3.7 test board then 0420, 3.8 e /waiver-wire, 3.9 three redirects, rest of
+    2.4 (signed-in pages, a defender page), 3.23 live behavior checks, 3.24 with the owner.
+AGENTS RUNNING at about 6 PM Eastern (22:20 UTC):
+  a72472f94a8830c3b Sonnet: BUG-LINEUPS-SHOWN-RATE build (then Opus review, fixes, gate, commit).
+  a38179162ae58f865 Sonnet: live browser checks (Alex Singleton hand-set, two Relay pages,
+    three redirects, /waiver-wire, signed-in pages, Stripe event list read only), report
+    audit/fix/reports/live-check-2026-12-26.md.
+  a5f6a29d50d1e0931 Sonnet: Q6 draft snapshot repair script, dry run only, report
+    audit/fix/reports/build-Q6-DRAFT-SNAPSHOT-REPAIR.md (then Opus review, gate, I run --apply).
+LEFT FOR ME after they report: 3.1 Supabase email templates (browser, owner approves the save
+    and tests the sign-in link), 3.7 (test board on the live site, then 0420), a second small
+    push with the Lineups fix, the repair script and the records, then on 2026-12-27 after
+    20:00 UTC: 3.20 Ask BEAM drops as 0432, 3.21 types and push, 3.10 e and 3.13 and 3.18
+    next-day counts, 3.23 to 3.27, and the final plain report.
+STATE at about 6:20 PM Eastern:
+  BUG-LINEUPS-SHOWN-RATE built (not on the audit list before). Opus review abab3209e0eaed83d
+    running; it also rules on the other places that show or fall back to the old rate (Who
+    Should I Start and matchup windows fall back; FAAB, draft value, On The Clock show it).
+    Fix every "must be the shown rate" ruling in this piece; bring the owner only real choices.
+  Q6 script built: scripts/repair-draft-snapshot-grades.ts, dry run 11 found, 11 would change,
+    0 skipped. DO NOT APPLY YET: the builder warns the current engine also drops the
+    construction component, so 4 redraft drafts would rest on market value alone and letters
+    jump (D to A+). Opus review a7c7f575c6600b7d3 is settling it and may hand back an owner
+    decision. Report: audit/fix/reports/review-Q6-DRAFT-SNAPSHOT-REPAIR.md.
+  Live browser checks agent a38179162ae58f865 still running.
+LIVE BROWSER CHECKS DONE (audit/fix/reports/live-check-2026-12-26.md): everything passed
+  except one. 3.5 d DONE (Alex Singleton = sidelined), 3.5 f, 3.8 e, 3.9 redirects, 2.4
+  signed-in pages, 3.2 (all 14 Stripe events present, nothing changed), no client error rows.
+  Not tested: phone width.
+  ONE FAILURE, being fixed: league Lineups, week in progress, shows "0.0 points scored" and a
+  negative difference for a player whose game has not been played (Sam LaPorta 0.0, 13.7
+  projected, -13.7). Piece BUG-LINEUPS-UNPLAYED-ZERO is with builder a72472f94a8830c3b
+  (report build-BUG-LINEUPS-UNPLAYED-ZERO.md), then Opus review.
+Q6 review: SAFE TO APPLY to all 11, script unchanged, no owner decision (dropping construction
+  is approved issue 136, live in a81d13b6). After the full gate: dry run, then
+  npx tsx --env-file=.env.local scripts/repair-draft-snapshot-grades.ts --apply, copy the
+  backup file to C:\Users\mjwal\Documents\ffbeacon-release-backups (it holds account names),
+  check the runbook 3.17 a query returns no rows. Do not edit grade settings before it.
+ORDER FROM HERE: Lineups review back, fixes; unplayed-zero built, reviewed, fixed; full gate;
+  Q6 --apply; commits (one per piece: shown rate, unplayed zero, Q6 script), progress.md
+  entries, records commit; second push; live check. Then 3.1 emails and 3.7 with the owner.
+STATE at about 7 PM Eastern. All uncommitted, three pieces in the tree:
+  1. BUG-LINEUPS-SHOWN-RATE plus BUG-SHOWN-RATE-READERS (one topic; builders a72472f94a8830c3b
+     and a435713b17fede8fe; first review done and its findings applied).
+  2. BUG-LINEUPS-UNPLAYED-ZERO (older bug from 87e2b68a; "Not played yet", no difference).
+  3. scripts/repair-draft-snapshot-grades.ts (reviewed, safe to apply to all 11).
+  Opus review a766d90e4646e41e8 is reviewing 1 and 2 together and maps files to pieces
+  (report review2-SHOWN-RATE-AND-UNPLAYED-ZERO.md). Fixes go to builder a435713b17fede8fe.
+  OWNER DECISION ASKED, no answer yet: FAAB "Misses time" line for players who missed time
+  only through ruled-out weeks: 1 leave, 2 show the line with no bid change (my pick), 3 show
+  and lower the bid. If answered 2 or 3, build it in piece 1 (review file item 9).
+  AFTER THE REVIEW: fixes, full gate, Q6 --apply (backup file to Documents\ffbeacon-release-
+  backups), commits per piece, progress.md entries, records, second push, live check, then
+  rebuild draft_value_targets (find the npm script) so its stored sentences use the new rate.
+GATE 17 (about 7:55 PM Eastern, tree with shown rate, unplayed zero and the Q6 script):
+  typecheck pass, lint pass, 17,073 tests pass and 1 todo (1,347 files), build pass,
+  verify:idp-invariant identical (run by the builder after its last change).
+3.17 DONE at 23:01 UTC: Q6 --apply wrote 11 of 11, 0 skipped. The runbook's selecting query
+  now returns 0 rows. Old grades saved outside the repo at
+  C:\Users\mjwal\Documents\ffbeacon-release-backups\draft-snapshot-grades-before-2026-12-26T23-01-36-771Z.json
+  (holds account names). Manager Pulse can show the old score for up to 24 hours.
+COMMITS for the second push: the Q6 script alone; shown rate and unplayed zero in ONE commit
+  because seven files hold both and three would need hand-split hunks; then records.
+AFTER THE SECOND PUSH: confirm the deploy is Ready, npm run calculate:draft-value (not
+  before), look at a league Lineups page (Sam LaPorta says "Not played yet"; Jalen Hurts
+  share of weeks 67%). Check week 18 kickoffs are stored before January 9.
+STILL OPEN: owner answer on FAAB "Misses time" (1, 2 or 3); 3.1 Supabase email templates;
+  3.7 test board then 0420; 3.19a optional; on 2026-12-27 after 20:00 UTC 3.20 (0432) and
+  3.21; next-day counts 3.10 e, 3.13, 3.18; 3.23 to 3.27; the final plain report.

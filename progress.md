@@ -20781,3 +20781,59 @@ RELEASE-MIGRATIONS-APPLIED | completed | First 17 release migrations applied liv
      | lib/calculate-projection-accuracy.ts). Still to apply: 0410 (step
      | 1.23), then 0409, 0420, 0423, 0426 and 0431 (phase 3). Details in
      | audit/HANDOFF.md under "RELEASE PROGRESS". Nothing pushed.
+BUGFIX-SHOWN-RATE-READERS | completed | Printed share of weeks played uses the shown rate (2026-12-26)
+     | Lineups, Who Should I Start (cards, Reliability tab, share image), the
+     | league matchup window, On The Clock (On the field, caveat, Iron Man),
+     | the draft value sentence and FAAB "Misses time" now print the stored
+     | shown availability rate. Model inputs (projections, draft value weight,
+     | bid discount, insurance weight) keep the old rate. A failed read says
+     | it could not be loaded. No migration. Two Opus reviews, findings
+     | applied. Not found by the audit list; the investigation of the regrade
+     | turned it up. Follow-ups, not done: the owner decision on the FAAB
+     | "Misses time" trigger, which still runs on the old rate; run npm run
+     | calculate:draft-value after the deploy (or wait for the 15:00 UTC job);
+     | saved drafts keep their stored Iron Man award. A finished week with a
+     | projection and no stat row is still left out of the rate. Not checked
+     | in a browser or with a screen reader.
+     | The gate: typecheck pass, lint pass, 17073 tests passed and 1 todo in
+     | 1347 files. build: see audit/HANDOFF.md.
+BUGFIX-LINEUPS-UNPLAYED-ZERO | completed | An unplayed game is not scored 0.0 (2026-12-26)
+     | A player whose game has not started now reads "Not played yet" with the
+     | projection and no difference, in League Lineups, the matchup views and
+     | the matchup share image. Older bug, from commit 87e2b68a, found by the
+     | live check (audit/fix/reports/live-check-2026-12-26.md). No migration.
+     | One Opus review, four Low findings applied. Follow-ups, not done:
+     | before January 9, 2027, check that week 18 has real kickoff times; a
+     | cached share image can show the old 0.0 for an hour or longer. Not
+     | checked in a browser or with a screen reader.
+     | The gate: typecheck pass, lint pass, 17073 tests passed and 1 todo in
+     | 1347 files. build: see audit/HANDOFF.md.
+Q6-DRAFT-SNAPSHOT-REPAIR | completed | One-time repair of saved draft grades (2026-12-26)
+     | scripts/repair-draft-snapshot-grades.ts rewrites only the grades of
+     | drafts saved when no week was left to project. Dry run: 11 found, 11
+     | would change, 0 skipped. Opus review: safe to apply to all 11. The
+     | --apply run is recorded in audit/HANDOFF.md. Follow-ups, not done: copy
+     | the backup file (it holds account names) outside the project; Manager
+     | Pulse can show the old score for up to 24 hours; no test covers the
+     | script's write path; a team with no priced pick can be graded on
+     | future picks alone (engine rule, not changed).
+     | The gate: typecheck pass, lint pass, 17073 tests passed and 1 todo in
+     | 1347 files. build: see audit/HANDOFF.md.
+RELEASE-AFTER-DEPLOY-STEPS | completed | After-deploy release steps run (2026-12-26)
+     | The release was pushed (9998e47c) and deployed on 2026-12-26; rollback
+     | target b9b0400. Done: firewall now 19 rules, all enabled; cron secret
+     | matches; migrations 0409 (1649 roster rates for 2026), 0423, 0426 and
+     | 0431 applied; Relay badge cleanup 1142 rows of 1142; one Relay set to
+     | expected to miss time; three Relay addresses moved and redirecting;
+     | projection accuracy regraded, 21397 rows; 1 avatar redrawn; league chat
+     | keys cleared (2266 leagues, 71 draft caches, 2389 drafts, 107 draft
+     | metadata, all 0 after); 1 league error shortened; 2355 league results
+     | repaired (copy in audit_backup); winners bracket captured, 7 entries;
+     | correction row closed; live browser checks passed except the unplayed
+     | 0.0 above; all 14 Stripe events present.
+     | Still open: migration 0420 (needs a test board on the live site); the
+     | Ask BEAM drops as 0432, not before 2026-12-27 20:00 UTC, then types and
+     | the second push; the Supabase email templates; the supervised account
+     | deletion; next-day counts (nightly accuracy run, league chat keys, 0 to
+     | delete for Signal Scout counters); a new profile picture upload by the
+     | owner; a phone width check.
