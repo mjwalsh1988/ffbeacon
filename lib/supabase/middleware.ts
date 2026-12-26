@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
+import { withVisitorUserAgent } from "@/lib/supabase/visitor-user-agent";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -9,6 +10,13 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_PUBLISHABLE_KEY!,
     {
+      // A refresh here rewrites the browser name stored on the session.
+      global: {
+        fetch: withVisitorUserAgent(
+          (input, init) => globalThis.fetch(input, init),
+          () => request.headers.get("user-agent"),
+        ),
+      },
       cookies: {
         getAll() {
           return request.cookies.getAll();

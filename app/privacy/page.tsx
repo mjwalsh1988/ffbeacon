@@ -135,8 +135,15 @@ export default function PrivacyPage() {
             <p className="mt-2">
               When you sign in we receive a unique identifier and email address from the
               authentication provider you choose (currently Google or Discord; an
-              email-link option may also be available). We do not receive or store your
-              password.
+              email-link option may also be available). We never receive your Google or
+              Discord password.
+            </p>
+            <p className="mt-2">
+              You can also make an account with an email address and a password. Supabase,
+              our sign-in provider, stores that password in protected form, and we do not
+              keep a copy in our own tables. When you reset or change it, the new password,
+              and your current one if we ask for it, passes through our server on its way to
+              Supabase.
             </p>
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
@@ -369,8 +376,9 @@ export default function PrivacyPage() {
               contact and question forms, and the error reports described below.
             </p>
             <p className="mt-2">
-              Our sign-in provider, Supabase, keeps the IP address of each active
-              session, and your account page shows it to you.
+              Our sign-in provider, Supabase, keeps a browser name and an IP address for
+              each active session. The address is often our own server&apos;s and not yours,
+              so your account page does not show it.
             </p>
             <p className="mt-2">
               When a page on our site hits an error in your browser, we save the error message
@@ -604,7 +612,14 @@ export default function PrivacyPage() {
                 sent to it.
               </li>
               <li>
-                <strong className="text-ink">Sleeper</strong>,{" "}
+                <strong className="text-ink">Sleeper</strong>. Our servers read public
+                league, player and statistics data from it, and send it a username you
+                enter so it can be looked up. Player photos, team logos and Sleeper avatars
+                load from Sleeper&apos;s image server straight into your browser, so Sleeper
+                sees what any website sees: your IP address, your browser details and that
+                the request came from our site.
+              </li>
+              <li>
                 <strong className="text-ink">KeepTradeCut</strong>,{" "}
                 <strong className="text-ink">FantasyCalc</strong>,{" "}
                 <strong className="text-ink">DynastyProcess</strong>, and odds
@@ -826,9 +841,9 @@ export default function PrivacyPage() {
               public and admin endpoints. Card data never reaches our servers at all.
             </p>
             <p className="mt-3">
-              No system is perfectly secure. Use a strong, unique passphrase on
-              whichever provider you sign in with, and turn on its two-factor
-              authentication. If we become aware of a breach affecting your personal
+              No system is perfectly secure. If you use a password here, make it a strong
+              one you use nowhere else. If you sign in with Google or Discord, turn on
+              their two-factor authentication. If we become aware of a breach affecting your personal
               data, we will notify you and any required regulator without undue delay.
               If you think you have found a vulnerability, email {CONTACT} rather than
               posting it publicly.

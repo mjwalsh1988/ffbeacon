@@ -3,7 +3,14 @@
 import { use, useEffect, useId, useRef, useState, useTransition } from "react";
 import { PasswordRules } from "@/components/password-rules";
 import { trackEvent } from "@/lib/analytics";
-import { loginErrorMessage } from "@/lib/auth/login-errors";
+import Link from "next/link";
+import {
+  isExistingAccountError,
+  isRefusedEmailError,
+  loginErrorMessage,
+  loginFormErrorMessage,
+  type LoginMethod,
+} from "@/lib/auth/login-errors";
 import {
   PASSWORD_MIN_LENGTH,
   PASSWORD_RULES,
@@ -26,6 +33,11 @@ import {
 } from "./signup-signals";
 
 type Mode = "signin" | "signup";
+
+type BrowserClient = ReturnType<typeof import("@/lib/supabase/client").createClient>;
+
+const LEGAL_LINK =
+  "inline-flex min-h-11 items-center font-medium text-violet-ink underline underline-offset-2";
 
 type Status =
   | { kind: "idle" }
@@ -66,6 +78,7 @@ export function LoginForm({
   const emailId = useId();
   const passwordId = useId();
   const trapId = useId();
+  const errorId = useId();
   const passwordRulesId = useId();
 
   // A new account's password has to meet the same rules as a changed one
@@ -130,22 +143,51 @@ export function LoginForm({
   // path along for the round-trip back here from Supabase.
   const callbackUrl = `${siteUrl}/auth/callback?next=${encodeURIComponent(safeNext)}`;
 
+  // True from a reset asked for with no address, or an address the service
+  // refused, until the address is edited.
+  const [emailRefused, setEmailRefused] = useState(false);
+
+  const showFailure = (
+    error: Parameters<typeof loginFormErrorMessage>[0],
+    method: LoginMethod,
+  ) => {
+    setStatus({ kind: "error", message: loginFormErrorMessage(error, method) });
+    if (method !== "provider" && isRefusedEmailError(error)) {
+      setEmailRefused(true);
+      emailRef.current?.focus();
+    }
+  };
+
+  // The browser Supabase client (242 kB of GoTrue + WebSocket code) is loaded
+  // only on the press that needs it, not in /login's own bundle. With the
+  // connection gone that load rejects, which inside a transition would swap the
+  // whole form for the error page. Null means it failed and the form says so.
+  const askSupabase = async <T,>(
+    method: LoginMethod,
+    call: (supabase: BrowserClient) => Promise<T>,
+  ): Promise<T | null> => {
+    try {
+      const { createClient } = await import("@/lib/supabase/client");
+      return await call(createClient());
+    } catch {
+      showFailure({ name: "AuthRetryableFetchError" }, method);
+      return null;
+    }
+  };
+
   const signInWith = (provider: "google" | "discord") => {
     setStatus({ kind: "idle" });
     // The finished sign-in is reported by /auth/callback; this counts the
     // attempts, so the two together show how many get lost on the way.
     trackEvent("login_start", { method: provider });
     startTransition(async () => {
-      // The browser Supabase client (242 kB of GoTrue + WebSocket code) is
-      // loaded only now, on the click that actually needs it, rather than in
-      // /login's own bundle on every visit.
-      const { createClient } = await import("@/lib/supabase/client");
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: callbackUrl },
-      });
-      if (error) setStatus({ kind: "error", message: error.message });
+      const answer = await askSupabase("provider", (supabase) =>
+        supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: callbackUrl },
+        }),
+      );
+      if (answer?.error) showFailure(answer.error, "provider");
     });
   };
 
@@ -174,12 +216,14 @@ export function LoginForm({
     if (!email) return;
     setStatus({ kind: "idle" });
     startTransition(async () => {
-      const { createClient } = await import("@/lib/supabase/client");
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: callbackUrl },
-      });
+      const answer = await askSupabase("link", (supabase) =>
+        supabase.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: callbackUrl },
+        }),
+      );
+      if (!answer) return;
+      const { error } = answer;
       if (!error) {
         // An email link is how most accounts are made, and the answer above
         // names no account, so the signals are left under a key made from the
@@ -196,7 +240,7 @@ export function LoginForm({
         );
       }
       if (error) {
-        setStatus({ kind: "error", message: error.message });
+        showFailure(error, "link");
       } else {
         // "email", the same word /auth/callback reports when the link is
         // followed, so the start and the finish line up in one funnel.
@@ -209,15 +253,13 @@ export function LoginForm({
   // Forgot password. The request goes through the server, which answers the
   // same way whether or not the address has an account, so the message below
   // never confirms one exists (app/login/password-reset-actions.ts).
-  // True from a reset asked for with no address until the address is edited.
-  const [emailMissing, setEmailMissing] = useState(false);
   const requestPasswordReset = () => {
     // aria-disabled, not disabled, keeps focus on the button while a request
     // is in flight; this is what actually stops a second one.
     if (pending) return;
     const address = email.trim();
     if (!address) {
-      setEmailMissing(true);
+      setEmailRefused(true);
       setStatus({
         kind: "error",
         message:
@@ -257,15 +299,14 @@ export function LoginForm({
     }
     setStatus({ kind: "idle" });
     startTransition(async () => {
-      const { createClient } = await import("@/lib/supabase/client");
-      const supabase = createClient();
       if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+        const answer = await askSupabase("signin", (supabase) =>
+          supabase.auth.signInWithPassword({ email, password }),
+        );
+        if (!answer) return;
+        const { error } = answer;
         if (error) {
-          setStatus({ kind: "error", message: error.message });
+          showFailure(error, "signin");
         } else {
           // Password sign-in never passes through /auth/callback, so it is
           // reported here.
@@ -280,11 +321,15 @@ export function LoginForm({
           window.location.assign(safeNext);
         }
       } else {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: callbackUrl },
-        });
+        const answer = await askSupabase("signup", (supabase) =>
+          supabase.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: callbackUrl },
+          }),
+        );
+        if (!answer) return;
+        const { data, error } = answer;
         if (!error && data.user) {
           // The trap field and the timing are only recorded. A filled trap
           // does not stop the sign-up, and nothing waits on either report.
@@ -304,8 +349,10 @@ export function LoginForm({
             secondsToSubmit,
           }).catch(() => {});
         }
-        if (error) {
-          setStatus({ kind: "error", message: error.message });
+        if (error && isExistingAccountError(error)) {
+          setStatus({ kind: "sent_confirm", email });
+        } else if (error) {
+          showFailure(error, "signup");
         } else if (data.user && !data.session) {
           // Email confirmation required, Supabase will send the
           // confirmation link, no session yet.
@@ -335,6 +382,20 @@ export function LoginForm({
           ? "Sign in to your account."
           : "Create a free account."}
       </h2>
+
+      {/* Above every way in, so it is read before an account is made. The
+          email link makes accounts from the sign-in view too. */}
+      <p className="mt-4 text-sm text-ink-muted">
+        By signing in or creating an account you agree to the{" "}
+        <Link href="/terms" className={LEGAL_LINK}>
+          Terms of Service
+        </Link>
+        . What we collect is in the{" "}
+        <Link href="/privacy" className={LEGAL_LINK}>
+          Privacy Policy
+        </Link>
+        .
+      </p>
 
       {/* OAuth row, horizontal on desktop, stacked on mobile per design. */}
       <div
@@ -377,12 +438,13 @@ export function LoginForm({
           type="email"
           autoComplete="email"
           required
-          aria-invalid={emailMissing ? true : undefined}
+          aria-invalid={emailRefused ? true : undefined}
+          aria-describedby={emailRefused && status.kind === "error" ? errorId : undefined}
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
-            if (emailMissing) {
-              setEmailMissing(false);
+            if (emailRefused) {
+              setEmailRefused(false);
               setStatus({ kind: "idle" });
             }
           }}
@@ -537,6 +599,7 @@ export function LoginForm({
       <div aria-live="polite" className="mt-4 min-h-[1.25rem] text-sm">
         {status.kind === "error" && (
           <p
+            id={errorId}
             role="alert"
             className="border-l-2 border-flare-ink py-1 pl-3 font-semibold text-flare-ink"
           >
@@ -562,7 +625,8 @@ export function LoginForm({
           <p className="border-l-2 border-line py-1 pl-3">
             Almost there. We sent a confirmation link to{" "}
             <span className="font-semibold">{status.email}</span>. Click it to
-            activate your account.
+            activate your account. If you already have an account, sign in or
+            reset your password.
           </p>
         )}
       </div>

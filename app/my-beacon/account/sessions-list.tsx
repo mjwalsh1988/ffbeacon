@@ -13,7 +13,6 @@ export type SessionRow = {
   refreshed_at: string | null;
   not_after: string | null;
   user_agent: string | null;
-  ip: string | null;
   /** True for the row that matches the current request's session. */
   is_current: boolean;
 };
@@ -49,6 +48,12 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
 
   return (
     <div className="space-y-6">
+      {sessions.some((s) => parseUserAgent(s.user_agent).label === UNKNOWN_DEVICE) && (
+        <p className="text-sm text-ink-muted">
+          Unknown device means we did not record which browser it was.
+        </p>
+      )}
+
       <ul role="list">
         {sessions.map((session) => {
           const parsed = parseUserAgent(session.user_agent);
@@ -75,12 +80,6 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
                     )}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-muted">
-                    {session.ip ? (
-                      <>
-                        IP {session.ip}
-                        <span aria-hidden="true">, </span>
-                      </>
-                    ) : null}
                     Last active {formatRelative(lastActive)}
                   </p>
                   {session.created_at && (
@@ -146,13 +145,15 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
 
 /* ---------- User agent parsing ---------- */
 
+const UNKNOWN_DEVICE = "Unknown device";
+
 type ParsedUA = {
   label: string;
   Icon: React.ComponentType<{ className?: string }>;
 };
 
 function parseUserAgent(ua: string | null): ParsedUA {
-  if (!ua) return { label: "Unknown device", Icon: Globe };
+  if (!ua) return { label: UNKNOWN_DEVICE, Icon: Globe };
 
   // Order matters, match the most specific patterns first. Mobile UA
   // strings often also contain Safari/Chrome, so device detection runs
@@ -161,18 +162,24 @@ function parseUserAgent(ua: string | null): ParsedUA {
   const Icon = isMobile ? Smartphone : Monitor;
 
   let device = "Unknown";
+  // An iPhone's string also says "like Mac OS X", so it is matched first.
   if (/Windows NT/i.test(ua)) device = "Windows";
+  else if (/iPhone|iPad|iPod/i.test(ua)) device = "iOS";
   else if (/Mac OS X|Macintosh/i.test(ua)) device = "macOS";
   else if (/Android/i.test(ua)) device = "Android";
-  else if (/iPhone|iPad|iPod/i.test(ua)) device = "iOS";
   else if (/Linux/i.test(ua)) device = "Linux";
 
   let browser = "browser";
-  if (/Edg\//i.test(ua)) browser = "Edge";
-  else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = "Chrome";
-  else if (/Firefox\//i.test(ua)) browser = "Firefox";
-  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Safari";
+  if (/Edg\/|EdgiOS\/|EdgA\//i.test(ua)) browser = "Edge";
   else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
+  else if (/CriOS\/|Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = "Chrome";
+  else if (/Firefox\/|FxiOS\//i.test(ua)) browser = "Firefox";
+  else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Safari";
+
+  // "node" or "Vercel Edge Functions": our own server, not the member's device.
+  if (device === "Unknown" && browser === "browser") {
+    return { label: UNKNOWN_DEVICE, Icon: Globe };
+  }
 
   return { label: `${browser} on ${device}`, Icon };
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { LOGIN_ERROR_MESSAGES, loginErrorCodeFor, loginErrorMessage } from "./login-errors";
+import {
+  isExistingAccountError,
+  LOGIN_ERROR_MESSAGES,
+  loginErrorCodeFor,
+  loginErrorMessage,
+  loginFormErrorMessage,
+} from "./login-errors";
 
 describe("loginErrorMessage", () => {
   it("returns the fixed message for each known code", () => {
@@ -44,5 +50,51 @@ describe("loginErrorCodeFor", () => {
     for (const input of [{ code: "otp_expired" }, { code: "x" }, null]) {
       expect(Object.keys(LOGIN_ERROR_MESSAGES)).toContain(loginErrorCodeFor(input));
     }
+  });
+});
+
+describe("loginFormErrorMessage", () => {
+  const methods = ["provider", "link", "signin", "signup"] as const;
+
+  it("never shows the service's own wording", () => {
+    for (const method of methods) {
+      const shown = loginFormErrorMessage(
+        { code: "something_new", message: "Database error saving new user" } as { code: string },
+        method,
+      );
+      expect(shown).toMatch(/^We could not /);
+      expect(shown).not.toContain("Check your email");
+      expect(shown).not.toContain("Database");
+    }
+  });
+
+  it("keeps the causes that need a different next step", () => {
+    const say = (code: string) => loginFormErrorMessage({ code }, "signin");
+    expect(say("email_not_confirmed")).toContain("not confirmed");
+    expect(say("over_request_rate_limit")).toContain("Too many tries");
+    expect(say("over_email_send_rate_limit")).toContain("Too many tries");
+    expect(say("validation_failed")).toBe("Enter a valid email address.");
+    expect(say("email_address_invalid")).toBe("Enter a valid email address.");
+    expect(say("invalid_credentials")).toContain("Check your email and password");
+    expect(say("user_banned")).toBe(say("invalid_credentials"));
+    for (const code of ["unexpected_failure", "request_timeout", ""]) {
+      expect(say(code)).toBe("We could not sign you in. Try again in a minute.");
+    }
+    expect(say("weak_password")).toContain("too weak");
+    expect(loginFormErrorMessage({ name: "AuthRetryableFetchError" }, "signin")).toContain(
+      "Check your connection",
+    );
+  });
+
+  it("does not blame the email address when a provider sign-in is refused", () => {
+    expect(loginFormErrorMessage({ code: "validation_failed" }, "provider")).toContain(
+      "could not start",
+    );
+  });
+
+  it("knows a sign-up refused for a taken address", () => {
+    expect(isExistingAccountError({ code: "user_already_exists" })).toBe(true);
+    expect(isExistingAccountError({ code: "email_exists" })).toBe(true);
+    expect(isExistingAccountError({ code: "weak_password" })).toBe(false);
   });
 });

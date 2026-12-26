@@ -20,6 +20,7 @@
  */
 
 import { useId, useRef, useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Send } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 
@@ -196,6 +197,20 @@ export function ContactPanel({
             onChange={(e) => setCompany(e.target.value)}
           />
         </div>
+
+        <p className="text-sm leading-relaxed text-ink-muted">
+          What we keep from this form is in the{" "}
+          {/* A new tab, so the message typed so far is not lost. */}
+          <Link
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center font-medium text-violet-ink underline underline-offset-2"
+          >
+            Privacy Policy (opens in a new tab)
+          </Link>
+          .
+        </p>
 
         <button
           type="submit"

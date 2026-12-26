@@ -66,9 +66,6 @@ export default async function AccountSettingsPage() {
     refreshed_at: s.refreshed_at,
     not_after: s.not_after,
     user_agent: s.user_agent,
-    // `ip` comes back as the Postgres `inet` type, supabase-js types
-    // it as `unknown`. It serializes as a string in practice.
-    ip: typeof s.ip === "string" ? s.ip : null,
     is_current: s.id === currentSessionId,
   }));
 

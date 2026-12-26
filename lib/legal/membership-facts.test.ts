@@ -219,3 +219,11 @@ it("the terms date a review code from the later start, and renew any payment mad
   expect(terms).toContain("by card, digital wallet or bank account, renews automatically until you cancel it.");
   expect(terms).toContain("PayPal and Venmo payments are one payment for one period and never renew.");
 });
+
+it("the privacy page says which passwords pass through our server", async () => {
+  m.load.mockResolvedValue(settings());
+  const privacy = text(renderToStaticMarkup(await PrivacyPage()));
+  expect(privacy).toContain(
+    "the new password, and your current one if we ask for it, passes through our server",
+  );
+});

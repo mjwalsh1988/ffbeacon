@@ -1,17 +1,21 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import type { Database } from "@/lib/database.types";
 import { retryingFetch } from "@/lib/supabase/retrying-fetch";
 import { createLeagueReadCachingFetch } from "@/lib/league-read-cache";
+import { withVisitorUserAgent } from "@/lib/supabase/visitor-user-agent";
 
 /**
  * The session client reads through this. It is the plain retrying fetch for
  * every request except a counted anonymous league view, where repeat reads are
  * answered from memory for a few minutes (lib/league-read-cache.ts).
  */
-const sessionClientFetch = createLeagueReadCachingFetch(retryingFetch);
+const sessionClientFetch = withVisitorUserAgent(
+  createLeagueReadCachingFetch(retryingFetch),
+  async () => (await headers()).get("user-agent"),
+);
 
 /**
  * The request-scoped session client.

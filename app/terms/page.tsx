@@ -156,13 +156,17 @@ export default async function TermsPage() {
             <p className="mt-3">
               Account creation is optional and most of the Service works without one.
               When you choose to sign in, you may authenticate through third-party
-              providers (currently Google and Discord) or via an email link. We rely on
-              those providers&apos; own terms and security; their handling of your
-              credentials is governed by their respective terms and privacy policies.
+              providers (currently Google and Discord), via an email link, or with an email
+              address and a password. For Google and Discord we rely on those
+              providers&apos; own terms and security; their handling of your credentials
+              is governed by their respective terms and privacy policies. A password for
+              {" "}{SITE.name} is stored in protected form by Supabase, our sign-in
+              provider.
             </p>
             <p className="mt-3">
               You are responsible for keeping your authentication method secure, which
-              means your email inbox, your Google account, or your Discord account. You
+              means your password, your email inbox, your Google account, or your Discord
+              account. You
               agree to notify us at {CONTACT} promptly if you believe your account has
               been accessed by someone else. You may not share an account, sell one, or
               use another person&apos;s account.

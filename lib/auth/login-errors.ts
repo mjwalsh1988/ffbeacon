@@ -13,6 +13,8 @@
  * nothing from the URL is ever rendered. Pure and client-safe.
  */
 
+import { passwordChangeErrorMessage } from "@/lib/auth/account-error-messages";
+
 export const LOGIN_ERROR_MESSAGES = {
   missing_code:
     "That sign-in link was incomplete. Start again from this page.",
@@ -54,4 +56,60 @@ export function loginErrorCodeFor(error: { code?: unknown } | null | undefined):
   // (lib/auth/email-link.ts) do not do this; links sent before them do.
   if (code === "pkce_code_verifier_not_found") return "other_browser";
   return EXPIRED_CODES.has(code) ? "link_expired" : GENERIC;
+}
+
+/** Which way in failed on /login. */
+export type LoginMethod = "provider" | "link" | "signin" | "signup";
+
+const FORM_FALLBACK: Record<LoginMethod, string> = {
+  provider: "We could not start the sign-in. Try again in a minute.",
+  link: "We could not send the sign-in link. Try again in a minute.",
+  signin: "We could not sign you in. Try again in a minute.",
+  signup: "We could not create your account. Try again in a minute.",
+};
+
+// The only refusals that are about what was typed. A banned account gets the
+// same sentence as a wrong password, so it is not revealed.
+const CREDENTIAL_CODES = new Set(["invalid_credentials", "user_banned"]);
+
+type FormError = { code?: unknown; name?: unknown; reasons?: unknown };
+
+/**
+ * The sentence /login shows when the sign-in service refuses. Read off
+ * `error.code` (and the error's class name for a lost connection), never the
+ * message text. None of these says whether an address has an account.
+ */
+export function loginFormErrorMessage(error: FormError, method: LoginMethod): string {
+  // What auth-js throws when the request never got an answer. It has no code.
+  if (error.name === "AuthRetryableFetchError") {
+    return "We could not reach the sign-in service. Check your connection and try again.";
+  }
+  const code = typeof error.code === "string" ? error.code : "";
+  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") {
+    return "Too many tries. Wait a few minutes and try again.";
+  }
+  if (method !== "provider" && isRefusedEmailError(error)) {
+    return "Enter a valid email address.";
+  }
+  if (code === "email_not_confirmed") {
+    return "Your email address is not confirmed yet. Open the confirmation link we sent you, then sign in.";
+  }
+  if (code === "weak_password") return passwordChangeErrorMessage(error);
+  if (method === "signin" && CREDENTIAL_CODES.has(code)) {
+    return "We could not sign you in. Check your email and password and try again.";
+  }
+  return FORM_FALLBACK[method];
+}
+
+/** The service refused the address itself, so the email field is at fault. */
+export function isRefusedEmailError(error: FormError): boolean {
+  return error.code === "email_address_invalid" || error.code === "validation_failed";
+}
+
+/**
+ * A sign-up refused because the address is taken. The form answers it exactly
+ * like a new sign-up, so it cannot be used to check who has an account.
+ */
+export function isExistingAccountError(error: FormError): boolean {
+  return error.code === "user_already_exists" || error.code === "email_exists";
 }
