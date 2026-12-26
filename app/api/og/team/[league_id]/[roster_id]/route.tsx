@@ -15,8 +15,18 @@ import {
   OG_WORDMARK,
 } from "@/lib/og/assets";
 import { clip, defenderFooterLine, displayName } from "@/lib/og/display-name";
+import {
+  isLeagueIdSegment,
+  knownSourceParam,
+  redirectToCanonical,
+  refuseOverPictureLimit,
+  wholeSegment,
+} from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
+
+/** The same ceiling as the matchup picture. */
+const MAX_ROSTER_ID = 64;
 
 const SIZE = { width: 1200, height: 630 } as const;
 const BG = OG_COLORS.ground;
@@ -112,26 +122,47 @@ export async function GET(
   { params }: { params: Promise<{ league_id: string; roster_id: string }> },
 ) {
   const { league_id: sleeperLeagueId, roster_id } = await params;
-  const url = new URL(request.url);
-  const sourceParam = url.searchParams.get("source");
-  const picksParam = url.searchParams.get("picks");
-  const sleeperRosterId = Number.parseInt(roster_id, 10);
-
-  if (
-    !sleeperLeagueId ||
-    sleeperLeagueId.length > 64 ||
-    !Number.isFinite(sleeperRosterId)
-  ) {
+  const sleeperRosterId = wholeSegment(roster_id, MAX_ROSTER_ID);
+  if (!isLeagueIdSegment(sleeperLeagueId) || sleeperRosterId === null) {
     return new Response("Invalid params", { status: 400 });
   }
 
+  const query = new URL(request.url).searchParams;
+  const sourceParam = await knownSourceParam(query.get("source"));
+  const picksParam = query.get("picks") === "off" ? "off" : null;
+  const canonical = new URLSearchParams();
+  if (sourceParam) canonical.set("source", sourceParam);
+  if (picksParam) canonical.set("picks", picksParam);
+  const suffix = canonical.toString();
+  const elsewhere = redirectToCanonical(request, suffix ? `?${suffix}` : "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
+
+  // A failed read answers 503 and is not stored, so a chat app does not keep an
+  // error picture and the next request tries again.
+  try {
+    return await drawTeam(sleeperLeagueId, sleeperRosterId, sourceParam, picksParam);
+  } catch (error) {
+    console.error("[og/team] could not draw the picture", error);
+    return notFoundImage("This team could not be loaded. Try again shortly.", 503);
+  }
+}
+
+async function drawTeam(
+  sleeperLeagueId: string,
+  sleeperRosterId: number,
+  sourceParam: string | null,
+  picksParam: "off" | null,
+): Promise<Response> {
   const supabase = createAdminClient();
-  const { data: league } = await supabase
+  const { data: league, error: leagueError } = await supabase
     .from("leagues")
     .select("id, name, season, status, metadata")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
-  if (!league) return notFoundImage(`League ${sleeperLeagueId} not found`);
+  if (leagueError) throw new Error(`league read failed: ${leagueError.message}`);
+  if (!league) return notFoundImage("That league is not on FF Beacon yet");
 
   const sleeperLeague = (league.metadata ?? {}) as unknown as SleeperLeague;
   const context = await resolveLeagueContext(
@@ -502,7 +533,7 @@ function PositionColumn({
                   the column becomes "A. St. Brown" rather than "Amon-Ra St....",
                   which is a string naming nobody. */}
               <p style={{ fontSize: 13, fontWeight: 500, color: INK, margin: 0, flex: 1 }}>
-                {displayName(p.name, p.topAtPosition || p.dropCandidate ? 14 : 17)}
+                {displayName(p.name, p.topAtPosition || p.dropCandidate || p.value === null ? 14 : 17)}
               </p>
               {(p.topAtPosition || p.dropCandidate) && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -675,7 +706,7 @@ function ValueTile({
   accent,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   accent?: boolean;
 }) {
   return (
@@ -704,7 +735,7 @@ function ValueTile({
       <p
         style={{
           ...OG_MONO_STYLE,
-          fontSize: 22,
+          fontSize: value === null ? 18 : 22,
           color: accent ? OG_COLORS.onLamp : INK,
           margin: "5px 0 0 0",
         }}
@@ -715,7 +746,7 @@ function ValueTile({
   );
 }
 
-function notFoundImage(reason: string): Response {
+function notFoundImage(reason: string, status = 404): Response {
   return new ImageResponse(
     <div
       style={{
@@ -748,20 +779,23 @@ function notFoundImage(reason: string): Response {
     </div>,
     {
       ...SIZE,
-      status: 404,
+      status,
       fonts: OG_FONTS,
       // next/og defaults a header-less response to `immutable, max-age=31536000`,
       // which would pin a "not found" image at the edge for a year and keep
       // serving it long after the league or the roster turns up.
-      headers: { "cache-control": "public, max-age=0, s-maxage=60" },
+      headers: {
+        "cache-control": status === 503 ? "no-store" : "public, max-age=0, s-maxage=60",
+      },
     },
   );
 }
 
 
 
-function formatNumber(n: number): string {
-  return Math.round(n).toLocaleString();
+/** A value nobody stored is said in words, never drawn as zero. */
+function formatNumber(n: number | null): string {
+  return n === null ? "No value" : Math.round(n).toLocaleString("en-US");
 }
 
 function ordinal(n: number): string {

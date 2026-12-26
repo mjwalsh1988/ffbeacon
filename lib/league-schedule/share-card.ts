@@ -121,6 +121,12 @@ export type ShareCard = {
    * has no total, and null on a tie, because a tie is not a lead.
    */
   margin: { teamName: string; points: number } | null;
+  /** "Leg 1 of 2" or "Leg 2 of 2" in a two-week playoff round, else null. */
+  roundLabel: string | null;
+  /** Both weeks added, on the second week of a two-week round, else null. */
+  combined: { home: number; away: number } | null;
+  /** Why a two-week round names no leader, else null. */
+  roundNote: string | null;
   /** One line under the rows saying what the numbers are and what they exclude. */
   footnote: string;
 };
@@ -199,9 +205,12 @@ export function buildShareCard(
   const showsResults = view.resultsVisible;
   const { home, away } = view;
 
-  const homeTotal = showsResults ? home.scoredTotal : home.projectedTotal;
-  const awayTotal = away ? (showsResults ? away.scoredTotal : away.projectedTotal) : null;
-  const lead = leadingSide(homeTotal, awayTotal);
+  const deciding = decidingScore(view);
+  const lead = deciding.leader;
+  const combined =
+    view.round?.leg === 2 && deciding.home !== null && deciding.away !== null
+      ? { home: deciding.home, away: deciding.away }
+      : null;
 
   // A win chance is a FORECAST, so it comes off the card the moment there are
   // real points to look at instead. Leaving it up would put a whole-week
@@ -250,9 +259,52 @@ export function buildShareCard(
     home: buildSide(home, showsResults, homePct, lead === "home"),
     away: away ? buildSide(away, showsResults, awayPct, lead === "away") : null,
     rows,
-    margin: buildMargin(view, homeTotal, awayTotal, lead),
+    margin: buildMargin(view, deciding.home, deciding.away, lead),
+    roundLabel: view.round ? `Leg ${view.round.leg} of 2` : null,
+    combined,
+    roundNote: roundNote(view),
     footnote: buildFootnote(view),
   };
+}
+
+/**
+ * The two figures a game is decided on, and who leads on them. An ordinary game
+ * is this week's totals. The first week of a two-week round has no winner, so a
+ * finished one names no leader. The second is decided on both weeks added
+ * together, and on nothing when the first week is not stored.
+ */
+export function decidingScore(view: MatchupView): {
+  home: number | null;
+  away: number | null;
+  leader: "home" | "away" | null;
+} {
+  const { home, away, round } = view;
+  const total = (side: MatchupSide) =>
+    view.resultsVisible ? side.scoredTotal : side.projectedTotal;
+  let homeTotal = total(home);
+  let awayTotal = away ? total(away) : null;
+  if (round?.leg === 2) {
+    // Rounded to cents, so two equal sums do not differ in the last binary digit.
+    const both = (first: number, second: number) => Math.round((first + second) * 100) / 100;
+    homeTotal = round.first && homeTotal !== null ? both(round.first.home, homeTotal) : null;
+    awayTotal = round.first && awayTotal !== null ? both(round.first.away, awayTotal) : null;
+  }
+  const noWinnerYet = round?.leg === 1 && view.isFinal;
+  return {
+    home: homeTotal,
+    away: awayTotal,
+    leader: noWinnerYet ? null : leadingSide(homeTotal, awayTotal),
+  };
+}
+
+/** Why a two-week round names no leader, or null when it needs no words. */
+export function roundNote(view: MatchupView): string | null {
+  if (view.round?.leg === 1 && view.isFinal) return "First week of two. The round is decided on both weeks added together";
+  if (view.round?.leg === 2 && view.round.first === null) {
+    if (view.round.firstPending) return "The first week of this round is not final yet";
+    return "The first week of this round is not on file, so no winner is shown";
+  }
+  return null;
 }
 
 function buildMargin(
@@ -326,7 +378,9 @@ export function describeShareCard(card: ShareCard): string {
         ? `no total available for ${side.teamName}`
         : `${side.teamName} ${side.total.toFixed(1)}`;
   const basis = card.basisLabel.toLowerCase();
-  const state = card.stateLabel.toLowerCase();
+  const state = card.roundLabel
+    ? `${card.stateLabel.toLowerCase()}, ${card.roundLabel.toLowerCase()}`
+    : card.stateLabel.toLowerCase();
 
   if (!card.away) {
     const solo =
@@ -340,10 +394,14 @@ export function describeShareCard(card: ShareCard): string {
     return `Week ${card.week} of ${card.leagueName}, ${state}. ${card.home.teamName} has no opponent this week, ${solo}.`;
   }
 
-  const head = `Week ${card.week} of ${card.leagueName}, ${state}. ${scoreOf(card.home)}, ${scoreOf(card.away)}, ${basis}.`;
-
-  if (card.margin) {
-    return `${head} ${card.margin.teamName} ahead by ${card.margin.points.toFixed(1)}.`;
+  let said = `Week ${card.week} of ${card.leagueName}, ${state}. ${scoreOf(card.home)}, ${scoreOf(card.away)}, ${basis}.`;
+  if (card.combined) {
+    const over = card.basisLabel === "Projected" ? "Projected over both weeks" : "Over both weeks";
+    said += ` ${over}, ${card.home.teamName} ${card.combined.home.toFixed(1)}, ${card.away.teamName} ${card.combined.away.toFixed(1)}.`;
   }
-  return head;
+  if (card.margin) {
+    said += ` ${card.margin.teamName} ahead by ${card.margin.points.toFixed(1)}.`;
+  }
+  if (card.roundNote) said += ` ${card.roundNote}.`;
+  return said;
 }

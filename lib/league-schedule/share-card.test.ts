@@ -333,3 +333,77 @@ describe("a chopped side on the share card", () => {
     expect(describeShareCard(card)).not.toContain("no total available");
   });
 });
+
+describe("a two-week playoff round", () => {
+  // Home scores 100 and away 90 this week.
+  const scored = (round: MatchupView["round"], isFinal = true) => {
+    const base = view();
+    return view({
+      isFinal,
+      resultsVisible: true,
+      round,
+      home: { ...base.home, scoredTotal: 100 },
+      away: { ...base.away!, scoredTotal: 90 },
+    });
+  };
+
+  it("names no winner after the first week", () => {
+    const card = buildShareCard(scored({ leg: 1, first: null, firstPending: false }), "League");
+    expect(card.home.leading).toBe(false);
+    expect(card.away!.leading).toBe(false);
+    expect(card.margin).toBeNull();
+    expect(card.roundLabel).toBe("Leg 1 of 2");
+    expect(describeShareCard(card)).toContain("decided on both weeks added together");
+  });
+
+  it("decides the second week on both added together", () => {
+    const card = buildShareCard(scored({ leg: 2, first: { home: 80, away: 120 }, firstPending: false }), "League");
+    expect(card.combined).toEqual({ home: 180, away: 210 });
+    expect(card.home.leading).toBe(false);
+    expect(card.away!.leading).toBe(true);
+    expect(card.margin).toEqual({ teamName: "Away Team", points: 30 });
+    expect(describeShareCard(card)).toContain("Over both weeks, Home Team 180.0, Away Team 210.0.");
+  });
+
+  it("claims nothing when the first week is not stored", () => {
+    const card = buildShareCard(scored({ leg: 2, first: null, firstPending: false }), "League");
+    expect(card.margin).toBeNull();
+    expect(card.home.leading).toBe(false);
+    expect(card.roundNote).toContain("not on file");
+  });
+
+  it("says the first week is not final yet when it is still pending", () => {
+    const card = buildShareCard(scored({ leg: 2, first: null, firstPending: true }), "League");
+    expect(card.roundNote).toBe("The first week of this round is not final yet");
+    expect(card.margin).toBeNull();
+  });
+
+  it("calls a tie over two weeks a tie, not a win by a rounding error", () => {
+    const base = view();
+    const card = buildShareCard(
+      view({
+        isFinal: true,
+        resultsVisible: true,
+        round: { leg: 2, first: { home: 90.12, away: 80.34 }, firstPending: false },
+        home: { ...base.home, scoredTotal: 80.34 },
+        away: { ...base.away!, scoredTotal: 90.12 },
+      }),
+      "League",
+    );
+    expect(card.margin).toBeNull();
+    expect(card.home.leading).toBe(false);
+    expect(card.away!.leading).toBe(false);
+  });
+
+  it("calls the two week sum projected before the second week starts", () => {
+    const card = buildShareCard(
+      view({
+        isFinal: false,
+        resultsVisible: false,
+        round: { leg: 2, first: { home: 80, away: 120 }, firstPending: false },
+      }),
+      "League",
+    );
+    expect(describeShareCard(card)).toContain("Projected over both weeks, ");
+  });
+});

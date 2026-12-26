@@ -15,6 +15,17 @@ export function showNoProjectionsNotice(
 }
 
 /**
+ * Why a team has no opponent. `playoffs` is a playoff week of a league with a
+ * bracket (never a chopped league), where an unpaired team has a bye or is out.
+ * The matchup page and both of its share pictures say it in these words.
+ */
+export function unpairedReason(playoffs: boolean): string {
+  return playoffs
+    ? "This team has a bye or is out of the bracket this week."
+    : "Sleeper paired this roster with nobody this week.";
+}
+
+/**
  * With nothing ranked ahead and no final score behind, the schedule table
  * would be a column of "No games" for every team.
  */

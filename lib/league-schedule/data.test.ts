@@ -42,14 +42,32 @@ vi.mock("@/lib/power-pulse/load", () => ({
   loadDefenseSplits: async () => new Map(),
 }));
 
-/** A query that answers with its table's rows whatever is filtered on it. */
+/** What each league_matchups read asked for: its columns and its week. */
+const reads: Array<{ columns: string; week: number | null }> = [];
+
+/** A query that answers with its table's rows, filtered only by week. */
 function client(tables: Record<string, unknown[]>) {
   const from = (table: string) => {
+    const read = { columns: "", week: null as number | null };
+    if (table === "league_matchups") reads.push(read);
     const chain: Record<string, unknown> = {
       then: (resolve: (value: unknown) => unknown) =>
-        resolve({ data: tables[table] ?? [], error: null }),
+        resolve({
+          data: (tables[table] ?? []).filter(
+            (r) => read.week === null || (r as { week: number }).week === read.week,
+          ),
+          error: null,
+        }),
     };
-    for (const name of ["select", "eq", "order"]) chain[name] = () => chain;
+    chain.select = (columns: string) => {
+      read.columns = columns;
+      return chain;
+    };
+    chain.eq = (column: string, value: number) => {
+      if (column === "week") read.week = value;
+      return chain;
+    };
+    chain.order = () => chain;
     return chain;
   };
   return { from } as never;
@@ -288,5 +306,104 @@ describe("loadMatchupDetail in a chopped league", () => {
     if (!result.ok) throw new Error(result.reason);
     expect(result.view.away?.outWeek).toBeUndefined();
     expect(result.view.away?.actualTotal).toBe(92);
+  });
+});
+
+describe("loadScheduleBoard reads", () => {
+  it("reads the lineups for the week in play only", async () => {
+    reads.length = 0;
+    await loadScheduleBoard(client(tables), {
+      leagueRowId: "l1",
+      season: 2026,
+      playoffWeekStart: 15,
+      currentWeek: 13,
+    });
+    expect(reads).toEqual([
+      { columns: "week, sleeper_roster_id, matchup_id, points, is_final", week: null },
+      { columns: "sleeper_roster_id, starter_ids, starter_points, player_points, metadata", week: 13 },
+    ]);
+  });
+
+  it("finds the week in play from the rows when there is no NFL state", async () => {
+    reads.length = 0;
+    const board = await loadScheduleBoard(client(tables), {
+      leagueRowId: "l1",
+      season: 2026,
+      playoffWeekStart: 15,
+      currentWeek: null,
+    });
+    expect(reads.map((r) => r.week)).toEqual([null, board.currentWeek]);
+    expect(board.weeks.find((w) => w.week === 13)!.matchups[0].home.projectedSet).toBe(10);
+  });
+});
+
+describe("loadMatchupDetail in a two-week round", () => {
+  const two = {
+    ...tables,
+    league_matchups: [15, 16].flatMap((week) => [
+      matchupRow(week, 1, true),
+      matchupRow(week, 3, true),
+    ]),
+    rosters: [],
+  };
+  const load = (week: number, rows = two) => {
+    m.loadLeague.mockResolvedValue({
+      chopped: false,
+      scoringSettings: null,
+      rosterPositions: ["QB"],
+      playoffWeekStart: 15,
+      playoffRoundType: 2,
+      playoffTeams: 6,
+    });
+    m.loadRosters.mockResolvedValue(
+      [1, 3].map((id) => ({
+        id: `r${id}`,
+        sleeperRosterId: id,
+        teamName: `Team ${id}`,
+        wins: 0,
+        losses: 0,
+        ties: 0,
+        playerSleeperIds: [],
+        starterSleeperIds: [],
+        reserveSleeperIds: [],
+        taxiSleeperIds: [],
+        eliminatedWeek: null,
+      })),
+    );
+    return loadMatchupDetail(client(rows), {} as never, {
+      leagueRowId: "l1",
+      season: 2026,
+      week,
+      sleeperRosterId: 1,
+      currentWeek: 17,
+    });
+  };
+
+  it("marks the first week, with no earlier points", async () => {
+    const result = await load(15);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.view.round).toEqual({ leg: 1, first: null, firstPending: false });
+  });
+
+  it("carries the first week's points into the second", async () => {
+    const result = await load(16);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.view.round).toEqual({
+      leg: 2,
+      first: { home: 91, away: 93 },
+      firstPending: false,
+    });
+  });
+
+  it("says the first week is pending when it is stored and not final", async () => {
+    const result = await load(16, {
+      ...two,
+      league_matchups: [15, 16].flatMap((week) => [
+        matchupRow(week, 1, false),
+        matchupRow(week, 3, false),
+      ]),
+    });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.view.round).toEqual({ leg: 2, first: null, firstPending: true });
   });
 });

@@ -12,6 +12,14 @@ import type {
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
 import { fitText, OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
+import { unpairedReason } from "@/lib/league-schedule/notices";
+import { decidingScore, roundNote } from "@/lib/league-schedule/share-card";
+import {
+  isLeagueIdSegment,
+  redirectToCanonical,
+  refuseOverPictureLimit,
+  wholeSegment,
+} from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -61,10 +69,11 @@ const MAX_ROSTER_ID = 64;
  * and a share card that triggered a league sync would let anyone with a URL
  * schedule work on our side.
  *
- * Query params: none. The week and the roster are the whole key.
+ * Query params: none. The week and the roster are the whole key, and a query
+ * string is redirected away.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   {
     params,
   }: {
@@ -77,22 +86,17 @@ export async function GET(
     roster_id: rosterParam,
   } = await params;
 
-  const week = Number.parseInt(weekParam, 10);
-  const sleeperRosterId = Number.parseInt(rosterParam, 10);
-  if (
-    !sleeperLeagueId ||
-    sleeperLeagueId.length > 64 ||
-    !Number.isFinite(week) ||
-    week < 1 ||
-    week > MAX_MATCHUP_WEEK ||
-    !Number.isFinite(sleeperRosterId) ||
-    sleeperRosterId < 1 ||
-    sleeperRosterId > MAX_ROSTER_ID
-  ) {
+  const week = wholeSegment(weekParam, MAX_MATCHUP_WEEK);
+  const sleeperRosterId = wholeSegment(rosterParam, MAX_ROSTER_ID);
+  if (!isLeagueIdSegment(sleeperLeagueId) || week === null || sleeperRosterId === null) {
     // A 400 with no image body, so a rejected id never reaches the renderer and
     // never becomes something worth caching.
     return new Response("Invalid params", { status: 400 });
   }
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
 
   const supabase = createAdminClient();
   const { data: league } = await supabase
@@ -136,6 +140,10 @@ export async function GET(
       ? away.scoredTotal
       : away.projectedTotal
     : null;
+  const deciding = decidingScore(view);
+  const bothWeeks = view.round?.leg === 2;
+  const note = roundNote(view);
+  const playoffs = week >= playoffWeekStart && !view.chopped;
   // A win chance is a whole-week forecast, so it comes off once there are real
   // points to look at instead.
   const homeProb = showsResults ? null : view.homeWinProb;
@@ -189,6 +197,7 @@ export async function GET(
         </div>
         <p style={{ fontSize: 15, color: INK_MUTED, margin: 0 }}>
           {clip(league.name, 38)}, week {week}, {state.toLowerCase()}
+          {view.round ? `, leg ${view.round.leg} of 2` : ""}
         </p>
       </div>
 
@@ -198,7 +207,8 @@ export async function GET(
           total={homeTotal}
           showsResults={showsResults}
           winProb={homeProb}
-          leading={awayTotal !== null && homeTotal !== null && homeTotal > awayTotal}
+          leading={deciding.leader === "home"}
+          combined={bothWeeks ? deciding.home : null}
         />
 
         <div
@@ -229,7 +239,8 @@ export async function GET(
             total={awayTotal}
             showsResults={showsResults}
             winProb={homeProb === null ? null : 1 - homeProb}
-            leading={awayTotal !== null && homeTotal !== null && awayTotal > homeTotal}
+            leading={deciding.leader === "away"}
+            combined={bothWeeks ? deciding.away : null}
           />
         ) : (
           <div
@@ -247,8 +258,7 @@ export async function GET(
               No opponent
             </p>
             <p style={{ fontSize: 15, color: INK_MUTED, margin: "10px 0 0 0" }}>
-              This league has an odd number of teams, so one roster sits out
-              each week.
+              {unpairedReason(playoffs)}
             </p>
           </div>
         )}
@@ -270,6 +280,7 @@ export async function GET(
               : showsResults
               ? "Live scores from Sleeper, with games still to play"
               : "Projected under this league's own scoring settings"}
+          {note ? `. ${note}` : ""}
         </p>
         <p style={{ fontSize: 15, color: INK_SUBTLE, margin: 0 }}>
           ffbeacon.com
@@ -299,6 +310,7 @@ function SidePanel({
   showsResults,
   winProb,
   leading,
+  combined,
 }: {
   side: MatchupSide;
   total: number | null;
@@ -307,6 +319,8 @@ function SidePanel({
   winProb: number | null;
   /** This side has the higher total: its total takes the one lamp highlight. */
   leading: boolean;
+  /** Both weeks added, on the second week of a two-week round, else null. */
+  combined: number | null;
 }) {
   const starters = topStarters(side, showsResults);
   const record = `${side.record.wins}-${side.record.losses}${
@@ -379,6 +393,7 @@ function SidePanel({
                   // Words in place of a total already say which figure is missing.
                   total === null ? null : showsResults ? "scored" : "projected",
                   winProb === null ? null : `${Math.round(winProb * 100)}% to win`,
+                  combined === null ? null : `${combined.toFixed(1)} ${showsResults ? "" : "projected "}over both weeks`,
                 ]
                   .filter(Boolean)
                   .join(", ")}

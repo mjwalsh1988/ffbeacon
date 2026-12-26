@@ -29,7 +29,8 @@ export type ShareCardPlayer = {
   position: string;
   /** NFL team abbreviation, or null for a free agent. */
   team: string | null;
-  value: number;
+  /** Null when the source has no price for the player. */
+  value: number | null;
   /** True when the player sits in a starting slot on the synced roster. */
   starter: boolean;
   /**
@@ -53,7 +54,8 @@ export type ShareCardPick = {
 export type ShareCardPositionGroup = {
   position: ValuedPosition;
   players: ShareCardPlayer[];
-  value: number;
+  /** Null when there is no stored rankings row for the team. */
+  value: number | null;
   /** 1 = most valuable at this position in the league. Null when nobody has value there. */
   rank: number | null;
 };
@@ -64,10 +66,11 @@ export type TeamShareCard = {
   record: { wins: number; losses: number; ties: number };
   teamCount: number;
   overallRank: number | null;
-  totalValue: number;
-  starterValue: number;
-  benchValue: number;
-  picksValue: number;
+  /** The four totals are null when there is no stored rankings row. */
+  totalValue: number | null;
+  starterValue: number | null;
+  benchValue: number | null;
+  picksValue: number | null;
   positions: ShareCardPositionGroup[];
   picks: ShareCardPick[];
   /**
@@ -88,7 +91,8 @@ export type TeamShareCard = {
  * needs (rosters, members, the power-rankings cache) and only resolves players
  * and trends for the target roster.
  *
- * Returns null when the roster is not in the league.
+ * Returns null when the roster is not in the league. Throws when the rosters,
+ * members or rankings read fails, so a failed read is never drawn as a team.
  */
 export async function loadTeamShareCard(
   supabase: AnySupabase,
@@ -135,6 +139,14 @@ export async function loadTeamShareCard(
     loadLeagueDraftSlots(supabase, leagueRowId),
   ]);
 
+  for (const [label, res] of [
+    ["rosters", rostersRes],
+    ["league users", usersRes],
+    ["power rankings", cacheRes],
+  ] as const) {
+    if (res.error) throw new Error(label + " read failed: " + res.error.message);
+  }
+
   const rosters = rostersRes.data ?? [];
   const target = rosters.find((r) => r.sleeper_roster_id === sleeperRosterId);
   if (!target) return null;
@@ -158,7 +170,8 @@ export async function loadTeamShareCard(
 
   // Only this roster's players get resolved and priced.
   const sleeperIds = asStringArray(target.player_ids);
-  const resolved = await resolvePlayers(supabase, sleeperIds);
+  // A failed read is not a team with no players, and this picture is cached.
+  const resolved = await resolvePlayers(supabase, sleeperIds, { throwOnError: true });
   const playerIds = Array.from(
     new Set([...resolved.values()].map((p) => p.id)),
   );
@@ -208,14 +221,14 @@ export async function loadTeamShareCard(
       name: p.full_name,
       position: p.position,
       team: p.team,
-      value: trends[p.id]?.current_value ?? 0,
+      value: trends[p.id]?.current_value ?? null,
       starter: starterSet.has(sid),
       topAtPosition: isTopAtPosition(positionRankById[p.id] ?? null),
       dropCandidate: dropIds.has(p.id),
     });
   }
   for (const pos of SHARE_CARD_POSITIONS) {
-    grouped[pos].sort((a, b) => b.value - a.value);
+    grouped[pos].sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   }
 
   // Per-position league rank comes from every team's cached breakdown, which is
@@ -256,8 +269,8 @@ export async function loadTeamShareCard(
     leagueStatus,
   );
 
-  const totalValue = row ? Number(row.total_value) : 0;
-  const picksValue = row ? Number(row.picks_value) : 0;
+  const totalValue = row ? Number(row.total_value) : null;
+  const picksValue = row ? Number(row.picks_value) : null;
 
   return {
     teamName,
@@ -265,9 +278,12 @@ export async function loadTeamShareCard(
     record: { wins: target.wins, losses: target.losses, ties: target.ties },
     teamCount: rosters.length,
     overallRank: overallRank(rosters, cacheByRoster, target.id, includePicks),
-    totalValue: includePicks ? totalValue : totalValue - picksValue,
-    starterValue: row ? Number(row.starter_value) : 0,
-    benchValue: row ? Number(row.bench_value) : 0,
+    totalValue:
+      includePicks || totalValue === null || picksValue === null
+        ? totalValue
+        : totalValue - picksValue,
+    starterValue: row ? Number(row.starter_value) : null,
+    benchValue: row ? Number(row.bench_value) : null,
     picksValue,
     positions,
     picks,
@@ -283,8 +299,8 @@ export async function loadTeamShareCard(
 
 type RosterLite = { id: string; sleeper_roster_id: number };
 
-function positionValue(row: CacheRow | null, pos: ValuedPosition): number {
-  if (!row || !row.positional_breakdowns) return 0;
+function positionValue(row: CacheRow | null, pos: ValuedPosition): number | null {
+  if (!row || !row.positional_breakdowns) return null;
   const breakdowns = row.positional_breakdowns as Record<
     string,
     { value?: number | null } | undefined
@@ -308,7 +324,7 @@ function rankPositions(
     rosters
       .map((r) => ({
         id: r.id,
-        value: positionValue(cacheByRoster.get(r.id) ?? null, pos),
+        value: positionValue(cacheByRoster.get(r.id) ?? null, pos) ?? 0,
       }))
       .sort((a, b) => b.value - a.value)
       .forEach((entry, i) => {

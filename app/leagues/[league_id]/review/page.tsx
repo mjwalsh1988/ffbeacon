@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore } from "@/lib/league-pulse";
+import { pulseLeagueCore } from "@/lib/league-pulse";
 import { deriveLeagueAfterResponse } from "@/lib/league-derive-after";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
@@ -20,6 +20,8 @@ import type { SleeperLeague } from "@/lib/sleeper";
 import { findReviewsInProgress } from "@/lib/commerce/orders";
 import { loadOfferState, tierOf } from "@/lib/commerce/offer";
 import { LeagueShell } from "@/components/league-shell";
+import { syncedLeagueFrom } from "@/lib/league-synced-page";
+import { LeagueLoadError } from "@/components/league-load-error";
 import { Panel } from "@/components/dashboard-panel";
 import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { Sheet } from "@/components/league-blueprint/sheet";
@@ -51,25 +53,12 @@ export async function generateMetadata({
 const FAMILY = "team-review";
 const TITLE_ID = "checkout-title";
 
-/**
- * The checkout, inside the league shell with the Blueprint tab active. Reached from
- * the offers, so it is not in LEAGUE_NAV_ITEMS. Nothing here prices anything: the
- * form shows the product's price and `createOrderAction` computes its own.
- */
 const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
   const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-  if (!pulse.cached) deriveLeagueAfterResponse(pulse.leagueRowId);
-  const league =
-    pulse.league ??
-    (
-      await (await createClient())
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
+  if (pulse.ok) {
+    if (!pulse.cached) deriveLeagueAfterResponse(pulse.leagueRowId);
+  }
+  return syncedLeagueFrom(sleeperLeagueId, pulse);
 });
 
 function rosterParam(value: string | undefined): number | null {
@@ -129,7 +118,8 @@ export default async function LeagueReviewPage({
   if (!/^\d{1,20}$/.test(sleeperLeagueId)) notFound();
 
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();

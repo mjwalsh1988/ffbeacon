@@ -52,6 +52,7 @@ import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { TeamFilter } from "@/components/team-filter";
 import { LeagueLoadError } from "@/components/league-load-error";
 import { LeagueShell } from "@/components/league-shell";
+import { guardPanel } from "@/lib/guard-league-panel";
 import { WarRailSection } from "@/components/league-war/positional-war-section";
 import { PulseFavoriteCard } from "@/components/league-rail/pulse-favorite-card";
 import { oddsSummary } from "@/components/power-pulse/odds-format";
@@ -747,6 +748,10 @@ export default async function LeagueDeepViewPage({
  * reader hears that work is in progress rather than sitting on silence, and
  * replaced in place the moment the real panel streams in.
  */
+async function PulseFavoriteSection(props: Parameters<typeof loadPulseFavoriteSection>[0]) {
+  return guardPanel({ id: "pulse-favorite", title: "Power Pulse favorite" }, () => loadPulseFavoriteSection(props));
+}
+
 /**
  * The Power Pulse favorite card, with its own read, inside its own boundary.
  *
@@ -760,7 +765,7 @@ export default async function LeagueDeepViewPage({
  * its own TTL (CLAUDE.md), and DerivedWork on this page already runs that. This
  * component never computes; it renders whatever the last run wrote, or nothing.
  */
-async function PulseFavoriteSection({
+async function loadPulseFavoriteSection({
   leagueRowId,
   season,
   powerPulseHref,
@@ -775,12 +780,16 @@ async function PulseFavoriteSection({
   return <PulseFavoriteCard favorite={favorite} powerPulseHref={powerPulseHref} />;
 }
 
+async function TradeDeadlineSection(props: Parameters<typeof loadTradeDeadlineSection>[0]) {
+  return guardPanel({ id: "trade-deadline", title: "Trade deadline" }, () => loadTradeDeadlineSection(props));
+}
+
 /**
  * The trade deadline notice. lib/league-season/trade-deadline.ts decides
  * whether there is one; a finished league has none, because the champion card
  * has taken its place.
  */
-async function TradeDeadlineSection({
+async function loadTradeDeadlineSection({
   leagueRowId,
   season,
   settings,
@@ -808,6 +817,10 @@ async function TradeDeadlineSection({
   return state ? <TradeDeadlineNotice state={state} tradeIdeasHref={tradeIdeasHref} /> : null;
 }
 
+async function SeasonResultSection(props: Parameters<typeof loadSeasonResultSection>[0]) {
+  return guardPanel({ id: "season-result", title: "Season result" }, () => loadSeasonResultSection(props));
+}
+
 /**
  * The champion, or the most recent chop, at the top of the overview.
  *
@@ -819,7 +832,7 @@ async function TradeDeadlineSection({
  * Renders nothing in an ordinary league mid-season, which is every league most
  * of the time. An empty card at the top of the page is worse than no card.
  */
-async function SeasonResultSection({
+async function loadSeasonResultSection({
   leagueRowId,
   season,
   searchedUsername,
@@ -892,6 +905,10 @@ function seasonResultCard(
   return null;
 }
 
+async function OverviewInsights(props: Parameters<typeof loadOverviewInsights>[0]) {
+  return guardPanel({ id: "league-insights", title: "Transactions and awards" }, () => loadOverviewInsights(props));
+}
+
 /**
  * The two-up findings row under the power rankings table.
  *
@@ -914,7 +931,7 @@ function seasonResultCard(
  * page passes it: the curve belongs to the rail card's boundary, which owns
  * that compute.
  */
-async function OverviewInsights({
+async function loadOverviewInsights({
   leagueRowId,
   leagueSeason,
   formatSlug,
@@ -1003,16 +1020,20 @@ async function OverviewInsights({
   );
 }
 
+async function WeekLeadersSection(props: Parameters<typeof loadWeekLeadersSection>[0]) {
+  return guardPanel({ id: "week-leaders", title: "Week leaders" }, () => loadWeekLeadersSection(props));
+}
+
 /**
  * The latest settled week's leaders, linking on to the Leaderboards section.
  *
  * Awaits pulseLeagueDerived for the reason OverviewInsights gives: the matchup
  * rows it reads are written by that pass, and it coalesces per league, so this
  * shares the rankings table's execution rather than starting a second sync.
- * A failure renders nothing: a missing taste of another page is not worth an
- * error state on the Overview.
+ * A week with nothing to show renders nothing. A failed read shows the panel
+ * that could not be loaded.
  */
-async function WeekLeadersSection({
+async function loadWeekLeadersSection({
   leagueRowId,
   sleeperLeagueId,
   linkUsername,
@@ -1051,6 +1072,10 @@ async function WeekLeadersSection({
   );
 }
 
+async function ActivitySection(props: Parameters<typeof loadActivitySection>[0]) {
+  return guardPanel({ id: "league-activity", title: "League activity" }, () => loadActivitySection(props));
+}
+
 /**
  * The activity log. THE ONLY ONE: capped and scrolling, right here.
  *
@@ -1069,7 +1094,7 @@ async function WeekLeadersSection({
  * survive the hop (`username`, `source`), plus the fragment that lands focus on
  * the panel heading rather than merely scrolling to it.
  */
-async function ActivitySection({
+async function loadActivitySection({
   leagueRowId,
   sleeperLeagueId,
   linkUsername,
@@ -1221,7 +1246,11 @@ function ExploreLink({
   );
 }
 
-async function TeamsPanel({
+async function TeamsPanel(props: Parameters<typeof loadTeamsPanel>[0]) {
+  return guardPanel({ id: "teams", title: "Teams" }, () => loadTeamsPanel(props));
+}
+
+async function loadTeamsPanel({
   leagueRowId,
   sleeperLeagueId,
   formatSlug,
@@ -1408,7 +1437,11 @@ async function PublicStandingsSection({
   );
 }
 
-async function PowerRankingsSection({
+async function PowerRankingsSection(props: Parameters<typeof loadPowerRankingsSection>[0]) {
+  return guardPanel({ id: "pr", title: "Power Rankings" }, () => loadPowerRankingsSection(props));
+}
+
+async function loadPowerRankingsSection({
   leagueRowId,
   sleeperLeagueId,
   formatSlug,
@@ -1578,12 +1611,7 @@ async function PowerRankingsSection({
         helper={`${formatDisplay}, ${sourceDisplay}`}
       >
         <p className="text-sm text-ink-muted">
-          No cached power rankings yet for {formatDisplay} via {sourceDisplay}. The cache
-          builds during the next sync; refresh in a moment, or run{" "}
-          <span className="font-mono text-ink">
-            npm run calculate:power-rankings -- --sleeper-league-id {sleeperLeagueId}
-          </span>{" "}
-          locally to backfill.
+          Power rankings for this league are not ready yet. Refresh the page in a minute.
         </p>
       </Panel>
     );
@@ -1864,8 +1892,12 @@ function noBlueprintFor(
   );
 }
 
+async function ReviewStripSection(props: Parameters<typeof loadReviewStripSection>[0]) {
+  return guardPanel(null, () => loadReviewStripSection(props));
+}
+
 /** The Personal Team Review strip, under the Blueprint call to action. */
-async function ReviewStripSection({
+async function loadReviewStripSection({
   leagueRowId,
   sleeperLeagueId,
   linkUsername,
@@ -1905,7 +1937,11 @@ async function ReviewStripSection({
   );
 }
 
-async function BlueprintCtaSection({
+async function BlueprintCtaSection(props: Parameters<typeof loadBlueprintCtaSection>[0]) {
+  return guardPanel(null, () => loadBlueprintCtaSection(props));
+}
+
+async function loadBlueprintCtaSection({
   leagueRowId,
   sleeperLeagueId,
   season,

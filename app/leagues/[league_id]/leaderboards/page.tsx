@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
@@ -14,6 +14,9 @@ import { matchViewerRoster } from "@/lib/league-viewer";
 import { isWeekSettled, loadLeaderboardsCached } from "@/lib/league-leaderboards/load";
 import type { LeaderboardsView } from "@/lib/league-leaderboards/types";
 import { LeagueShell } from "@/components/league-shell";
+import { guardPanel } from "@/lib/guard-league-panel";
+import { getSyncedLeague } from "@/lib/league-synced-page";
+import { LeagueLoadError } from "@/components/league-load-error";
 import { Panel } from "@/components/dashboard-panel";
 import { CopyImageButton } from "@/components/copy-image-button";
 import { ShareStrip } from "@/components/share-strip";
@@ -38,27 +41,6 @@ import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
-
-/**
- * The core sync and the league row, once per request, for the page body only:
- * generateMetadata never syncs. The sync is inside the cache for the reason
- * app/leagues/[league_id]/matchups/page.tsx gives: a league nobody has opened
- * does not exist in our tables until that call writes it.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-  const league =
-    pulse.league ??
-    (
-      await (await createClient())
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
 
 /**
  * The derived sync (it refreshes the matchup rows every list reads) and then
@@ -139,7 +121,8 @@ export default async function LeagueLeaderboardsPage({
   const requestedWeek = intOrNull(sp.week);
 
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();
@@ -214,7 +197,11 @@ export default async function LeagueLeaderboardsPage({
   );
 }
 
-async function LeaderboardsBody({
+async function LeaderboardsBody(props: Parameters<typeof loadLeaderboardsBody>[0]) {
+  return guardPanel({ id: "leaderboards-body", title: "Leaderboards" }, () => loadLeaderboardsBody(props));
+}
+
+async function loadLeaderboardsBody({
   leagueRowId,
   season,
   sleeperLeagueId,

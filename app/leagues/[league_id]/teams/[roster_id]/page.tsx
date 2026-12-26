@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
 import { LeagueLoadError } from "@/components/league-load-error";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
@@ -18,6 +17,7 @@ import type { SleeperLeague } from "@/lib/sleeper";
 import { TeamCard } from "@/components/team-card";
 import { PicksToggle } from "@/components/picks-toggle";
 import { LeagueShell } from "@/components/league-shell";
+import { getSyncedLeague } from "@/lib/league-synced-page";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { whoShouldIStartHref } from "@/lib/who-should-i-start-href";
@@ -38,35 +38,6 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ league_id: string; roster_id: string }>;
 type Search = Promise<{ source?: string; username?: string; picks?: string }>;
-
-/**
- * The core sync and the league row, once per request.
- *
- * This page used to read the leagues row without syncing, so a league nobody
- * had opened yet was a 404 here and a league opened last week served last
- * week's roster. It now goes through the same core sync every other section
- * route uses. Cached (React's per-request `cache()`, not the Next data cache).
- * The page body only: generateMetadata reads the stored row and never syncs.
- * Returns `{ ok: false }` for a failed sync, so the body can show the branded
- * retry state rather than a 404 for what may be a Sleeper outage.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return { ok: false as const };
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return { ok: true as const, league: league ?? null, cached: pulse.cached };
-});
 
 export async function generateMetadata({
   params,
@@ -169,12 +140,12 @@ export default async function TeamDetailPage({
   const adminClient = createAdminClient();
 
   // Same core sync as every other section route.
-  // A failed sync is the branded retry state, not a 404: Sleeper answers a
-  // missing league and an outage the same way (components/league-load-error.tsx).
+  // Only a league Sleeper says is not there is a 404. A failed sync answers from
+  // the stored row, or shows the retry state when there is none.
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced.ok) return <LeagueLoadError />;
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const league = synced.league;
-  if (!league) notFound();
 
   // The derived half: transaction history, the trade-value rankings the team
   // card's rank reads, and Power Pulse, whose status tag this page shows.

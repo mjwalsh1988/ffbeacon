@@ -22,19 +22,19 @@ const view = {
   away: null,
 } as unknown as MatchupView;
 
-const ODD = "One team sits out each week because this league has an odd number of teams.";
 
 describe("MatchupTable with no opponent", () => {
-  it("gives the odd number of teams as the reason in the regular season", () => {
+  it("says Sleeper paired the roster with nobody outside the playoffs", () => {
     const html = renderToStaticMarkup(<MatchupTable view={view} playoffs={false} />);
     expect(html).toContain("Night Owls has no opponent in week 7.");
-    expect(html).toContain(ODD);
+    expect(html).toContain("Sleeper paired this roster with nobody this week.");
+    expect(html).not.toContain("odd number");
   });
 
-  it("gives no reason in the playoffs", () => {
+  it("gives a bye or the bracket as the reason in the playoffs", () => {
     const html = renderToStaticMarkup(<MatchupTable view={view} playoffs />);
     expect(html).toContain("Night Owls has no opponent in week 7.");
-    expect(html).not.toContain("odd number");
+    expect(html).toContain("This team has a bye or is out of the bracket this week.");
   });
 });
 

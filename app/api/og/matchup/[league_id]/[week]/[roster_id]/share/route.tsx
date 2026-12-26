@@ -25,6 +25,12 @@ import {
   OG_WORDMARK,
 } from "@/lib/og/assets";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
+import { unpairedReason } from "@/lib/league-schedule/notices";
+import {
+  isLeagueIdSegment,
+  refuseOverPictureLimit,
+  wholeSegment,
+} from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -162,22 +168,15 @@ export async function GET(
     roster_id: rosterParam,
   } = await params;
 
-  const week = Number.parseInt(weekParam, 10);
-  const sleeperRosterId = Number.parseInt(rosterParam, 10);
-  if (
-    !sleeperLeagueId ||
-    sleeperLeagueId.length > 64 ||
-    !Number.isFinite(week) ||
-    week < 1 ||
-    week > MAX_MATCHUP_WEEK ||
-    !Number.isFinite(sleeperRosterId) ||
-    sleeperRosterId < 1 ||
-    sleeperRosterId > MAX_ROSTER_ID
-  ) {
+  const week = wholeSegment(weekParam, MAX_MATCHUP_WEEK);
+  const sleeperRosterId = wholeSegment(rosterParam, MAX_ROSTER_ID);
+  if (!isLeagueIdSegment(sleeperLeagueId) || week === null || sleeperRosterId === null) {
     // A 400 with no image body, so a rejected id never reaches the renderer and
     // never becomes something worth caching.
     return new Response("Invalid params", { status: 400 });
   }
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
 
   const supabase = createAdminClient();
   const { data: league } = await supabase
@@ -255,6 +254,7 @@ export async function GET(
       homeAvatar={homeAvatar}
       awayAvatar={awayAvatar}
       photos={photoBySleeperId}
+      playoffs={week >= playoffWeekStart && !result.view.chopped}
     />,
     {
       width: WIDTH,
@@ -270,10 +270,13 @@ function Card({
   homeAvatar,
   awayAvatar,
   photos,
+  playoffs,
 }: {
   card: ShareCard;
   homeAvatar: string | null;
   awayAvatar: string | null;
+  /** A playoff week of a league with a bracket. */
+  playoffs: boolean;
   /** Sleeper id to data URI. A miss is a placeholder, never a broken box. */
   photos: Map<string, string>;
 }) {
@@ -292,7 +295,7 @@ function Card({
       }}
     >
       <Header card={card} />
-      <Scoreboard card={card} homeAvatar={homeAvatar} awayAvatar={awayAvatar} />
+      <Scoreboard card={card} homeAvatar={homeAvatar} awayAvatar={awayAvatar} playoffs={playoffs} />
 
       <div
         style={{
@@ -358,6 +361,7 @@ function Header({ card }: { card: ShareCard }) {
         }}
       >
         {clip(card.leagueName, 34)}, week {card.week}, {card.stateLabel.toLowerCase()}
+        {card.roundLabel ? `, ${card.roundLabel.toLowerCase()}` : ""}
       </p>
     </div>
   );
@@ -375,10 +379,12 @@ function Scoreboard({
   card,
   homeAvatar,
   awayAvatar,
+  playoffs,
 }: {
   card: ShareCard;
   homeAvatar: string | null;
   awayAvatar: string | null;
+  playoffs: boolean;
 }) {
   const { home, away } = card;
 
@@ -393,9 +399,9 @@ function Scoreboard({
       }}
     >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-        <TeamBlock side={home} avatar={homeAvatar} align="left" accent={INK} basis={card.basisLabel} />
+        <TeamBlock side={home} avatar={homeAvatar} align="left" accent={INK} basis={card.basisLabel} combined={card.combined?.home ?? null} />
         {away ? (
-          <TeamBlock side={away} avatar={awayAvatar} align="right" accent={INK_MUTED} basis={card.basisLabel} />
+          <TeamBlock side={away} avatar={awayAvatar} align="right" accent={INK_MUTED} basis={card.basisLabel} combined={card.combined?.away ?? null} />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", width: 400 }}>
             <p style={{ ...OG_DISPLAY_STYLE, fontSize: 36, margin: 0 }}>No opponent</p>
@@ -408,7 +414,7 @@ function Scoreboard({
                 textAlign: "right",
               }}
             >
-              An odd number of teams, so one roster sits out this week.
+              {unpairedReason(playoffs)}
             </p>
           </div>
         )}
@@ -417,7 +423,7 @@ function Scoreboard({
       {away !== null && (
         <div style={{ display: "flex", marginTop: "auto" }}>
           {home.winPct !== null && away.winPct !== null ? (
-            <WinChance home={home} away={away} />
+            <WinChance home={home} away={away} thisWeekOnly={card.roundLabel !== null} />
           ) : (
             <MarginStrip card={card} />
           )}
@@ -433,12 +439,15 @@ function TeamBlock({
   align,
   accent,
   basis,
+  combined,
 }: {
   side: ShareCardSide;
   avatar: string | null;
   align: "left" | "right";
   accent: string;
   basis: string;
+  /** Both weeks added, on the second week of a two-week round, else null. */
+  combined: number | null;
 }) {
   const right = align === "right";
   return (
@@ -506,6 +515,9 @@ function TeamBlock({
           {side.outWeek === null
             ? `${basis.toLowerCase()}${side.projected === null ? "" : `, projected ${fmt(side.projected)}`}`
             : `in week ${side.outWeek}`}
+          {combined === null
+            ? ""
+            : `, ${basis === "Projected" ? "projected over " : ""}both weeks ${fmt(combined)}`}
         </p>
       </div>
     </div>
@@ -571,7 +583,16 @@ function Avatar({
   );
 }
 
-function WinChance({ home, away }: { home: ShareCardSide; away: ShareCardSide }) {
+function WinChance({
+  home,
+  away,
+  thisWeekOnly,
+}: {
+  home: ShareCardSide;
+  away: ShareCardSide;
+  /** In a two-week round the chance is for this week, not for the round. */
+  thisWeekOnly: boolean;
+}) {
   const homePct = home.winPct ?? 50;
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
@@ -590,7 +611,7 @@ function WinChance({ home, away }: { home: ShareCardSide; away: ShareCardSide })
             margin: 0,
           }}
         >
-          WIN CHANCE
+          {thisWeekOnly ? "WIN CHANCE THIS WEEK" : "WIN CHANCE"}
         </p>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -638,8 +659,8 @@ function MarginStrip({ card }: { card: ShareCard }) {
   const text = out
     ? `${clip(out.teamName, 24)} was chopped in week ${out.outWeek}`
     : card.margin
-      ? `${clip(card.margin.teamName, 24)} ahead by ${card.margin.points.toFixed(1)}`
-      : "Level, with nothing between the two totals";
+      ? `${clip(card.margin.teamName, 24)} ahead by ${card.margin.points.toFixed(1)}${card.combined ? " over both weeks" : ""}`
+      : (card.roundNote ?? "Level, with nothing between the two totals");
 
   return (
     <div

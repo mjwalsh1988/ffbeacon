@@ -439,11 +439,12 @@ function asStringArray(value: Json | null | undefined): string[] {
 export async function resolvePlayers(
   supabase: AnySupabase,
   sleeperIds: string[],
+  options: { throwOnError?: boolean } = {},
 ): Promise<Map<string, ResolvedPlayer>> {
   const map = new Map<string, ResolvedPlayer>();
   if (sleeperIds.length === 0) return map;
 
-  const lookup = await resolveSleeperPlayers(supabase, sleeperIds);
+  const lookup = await resolveSleeperPlayers(supabase, sleeperIds, options);
   for (const [sid, p] of Object.entries(lookup)) {
     map.set(sid, {
       id: p.id,

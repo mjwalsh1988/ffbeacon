@@ -49,6 +49,7 @@ import {
 } from "./lineups";
 import { buildMatchupView, type MatchupSideInput } from "./matchup";
 import type {
+  MatchupRound,
   MatchupView,
   ScheduleBoard,
   ScheduleMatchup,
@@ -267,12 +268,20 @@ export async function loadScheduleBoard(
   const { leagueRowId, season, playoffWeekStart } = params;
   const admin = adminClient ?? (supabase as ServiceClient);
 
-  const [matchupsRes, rostersRes, usersRes, cacheRes, league] = await Promise.all([
+  // The lineups, player points and Sleeper records are heavy, and only the week
+  // in play uses them, so they are read for that week alone.
+  const readLineups = (week: number) =>
     supabase
       .from("league_matchups")
-      .select(
-        "week, sleeper_roster_id, matchup_id, points, is_final, starter_ids, starter_points, player_points, metadata",
-      )
+      .select("sleeper_roster_id, starter_ids, starter_points, player_points, metadata")
+      .eq("league_id", leagueRowId)
+      .eq("season", season)
+      .eq("week", week);
+
+  const [matchupsRes, rostersRes, usersRes, cacheRes, league, earlyLineups] = await Promise.all([
+    supabase
+      .from("league_matchups")
+      .select("week, sleeper_roster_id, matchup_id, points, is_final")
       .eq("league_id", leagueRowId)
       .eq("season", season)
       .order("week", { ascending: true }),
@@ -295,11 +304,10 @@ export async function loadScheduleBoard(
       .eq("league_id", leagueRowId)
       .eq("season", season),
     loadLeague(admin, leagueRowId),
+    params.currentWeek === null ? null : readLineups(params.currentWeek),
   ]);
 
-  const matchupRows = readOrThrow("matchups", matchupsRes) as unknown as Array<
-    BoardMatchupRow & LiveWeekRow
-  >;
+  const matchupRows = readOrThrow("matchups", matchupsRes) as unknown as BoardMatchupRow[];
   const rosterRows = readOrThrow("rosters", rostersRes);
   const userRows = readOrThrow("league users", usersRes);
   const cacheRows = readOrThrow("power pulse cache", cacheRes);
@@ -392,7 +400,7 @@ export async function loadScheduleBoard(
 
   // Group by week, then pair within the week on matchup_id. The opponent is
   // derived rather than stored, matching how migration 0162 models it.
-  const byWeek = new Map<number, Array<BoardMatchupRow & LiveWeekRow>>();
+  const byWeek = new Map<number, BoardMatchupRow[]>();
   for (const row of matchupRows) {
     const week = Number(row.week);
     const list = byWeek.get(week) ?? [];
@@ -412,10 +420,29 @@ export async function loadScheduleBoard(
   const liveRows = (byWeek.get(currentWeek) ?? []).filter(
     (r) => !r.is_final && outWeekFor(Number(r.sleeper_roster_id), currentWeek) === null,
   );
-  const liveStates =
-    league && liveRows.length > 0
-      ? await loadSetLineupStates(admin, league, season, currentWeek, currentWeek, liveRows, Date.now())
-      : new Map<number, SideState>();
+  let liveStates = new Map<number, SideState>();
+  if (league && liveRows.length > 0) {
+    // With no NFL state the week in play comes from the rows above, so its
+    // lineups can only be read after them.
+    const lineups = readOrThrow(
+      "lineups",
+      earlyLineups ?? (await readLineups(currentWeek)),
+    ) as unknown as LiveWeekRow[];
+    const lineupByRoster = new Map(lineups.map((r) => [Number(r.sleeper_roster_id), r] as const));
+    const withLineups = liveRows.flatMap((row) => {
+      const lineup = lineupByRoster.get(Number(row.sleeper_roster_id));
+      return lineup ? [{ ...lineup, sleeper_roster_id: row.sleeper_roster_id }] : [];
+    });
+    liveStates = await loadSetLineupStates(
+      admin,
+      league,
+      season,
+      currentWeek,
+      currentWeek,
+      withLineups,
+      Date.now(),
+    );
+  }
 
   const pointsOf = (week: number, rosterId: number): number | null => {
     const row = (byWeek.get(week) ?? []).find((r) => Number(r.sleeper_roster_id) === rosterId);
@@ -852,9 +879,9 @@ export async function loadMatchupDetail(
   if (!home) return { ok: false, reason: "no-data" };
   const away = awayRow ? sideInputFor(awayRow) : null;
 
-  return {
-    ok: true,
-    view: buildMatchupView({
+  const round = away ? await loadRound(supabase, league, params, awayRow!) : undefined;
+
+  const view = buildMatchupView({
       week,
       season,
       currentWeek,
@@ -878,7 +905,55 @@ export async function loadMatchupDetail(
         [...environment.byTeam].map(([team, env]) => [team, env.kickoffAt] as const),
       ),
       nowMs: Date.now(),
-    }),
+  });
+
+  return {
+    ok: true,
+    view: { ...view, ...(round ? { round } : {}), ...(league.chopped ? { chopped: true } : {}) },
+  };
+}
+
+/**
+ * Which week of a two-week playoff round this is, with the first week's final
+ * points for the second, so the matchup page decides a round the way the board
+ * does. Undefined for a one-week game.
+ */
+async function loadRound(
+  supabase: AnyClient,
+  league: NonNullable<Awaited<ReturnType<typeof loadLeague>>>,
+  params: MatchupDetailParams,
+  awayRow: { sleeper_roster_id: number },
+): Promise<MatchupRound | undefined> {
+  const shape: PlayoffShape = {
+    playoffWeekStart: league.chopped ? null : league.playoffWeekStart,
+    playoffRoundType: league.playoffRoundType ?? 0,
+    playoffTeams: league.playoffTeams ?? 6,
+  };
+  const leg = playoffLeg(params.week, shape);
+  if (leg === null) return undefined;
+  const firstWeek = otherLegWeek(params.week, shape);
+  if (leg === 1 || firstWeek === null) return { leg, first: null, firstPending: false };
+
+  const { data, error } = await supabase
+    .from("league_matchups")
+    .select("week, sleeper_roster_id, matchup_id, points, is_final")
+    .eq("league_id", params.leagueRowId)
+    .eq("season", params.season)
+    .eq("week", firstWeek);
+  if (error) throw new Error(`matchup detail: first week read failed: ${error.message}`);
+  const rowFor = (rosterId: number) =>
+    (data ?? []).find(
+      (r) => Number(r.week) === firstWeek && Number(r.sleeper_roster_id) === rosterId,
+    );
+  const home = rowFor(params.sleeperRosterId);
+  const away = rowFor(Number(awayRow.sleeper_roster_id));
+  const paired =
+    !!home && !!away && home.matchup_id !== null && home.matchup_id === away.matchup_id;
+  const final = paired && !!home.is_final && !!away.is_final;
+  return {
+    leg,
+    first: final ? { home: Number(home.points ?? 0), away: Number(away.points ?? 0) } : null,
+    firstPending: paired && !final,
   };
 }
 

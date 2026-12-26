@@ -2,6 +2,12 @@ import { ImageResponse } from "next/og";
 import { teamLabelParts } from "@/lib/team-label";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import {
+  isLeagueIdSegment,
+  knownSourceParam,
+  redirectToCanonical,
+  refuseOverPictureLimit,
+} from "@/lib/og/picture-request";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { fitText, OG_COLORS as C, OG_DISPLAY_STYLE, OG_MONO_STYLE, OG_ROOT_STYLE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
 
@@ -43,11 +49,14 @@ export async function GET(
   { params }: { params: Promise<{ league_id: string }> },
 ) {
   const { league_id: sleeperLeagueId } = await params;
-  const sourceParam = new URL(request.url).searchParams.get("source");
-
-  if (!sleeperLeagueId || sleeperLeagueId.length > 64) {
+  if (!isLeagueIdSegment(sleeperLeagueId)) {
     return new Response("Invalid league id", { status: 400 });
   }
+  const sourceParam = await knownSourceParam(new URL(request.url).searchParams.get("source"));
+  const elsewhere = redirectToCanonical(request, sourceParam ? `?source=${sourceParam}` : "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
 
   const supabase = createAdminClient();
   const { data: league } = await supabase

@@ -3,7 +3,6 @@ import {
   CalendarOff,
   Scissors,
   TriangleAlert,
-  UserMinus,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Panel } from "@/components/dashboard-panel";
@@ -36,7 +35,6 @@ export function ScheduleEmpty({
     | "no-schedule"
     | "no-projections"
     | "missing-weeks"
-    | "unpaired"
     | "chopped";
   season: number | null;
   /** Only read for the "missing-weeks" case. Named in the copy, never counted. */
@@ -104,50 +102,29 @@ export function ScheduleEmpty({
     );
   }
 
-  if (kind === "missing-weeks") {
-    const weeks = listWords(missingWeeks);
-    const plural = missingWeeks.length === 1 ? "week" : "weeks";
-    return (
-      <EmptyPanel
-        eyebrow="Matchups"
-        title="The slate is incomplete"
-        helper={
-          missingWeeks.length === 0
-            ? "Some weeks did not come back from Sleeper."
-            : `Sleeper did not answer for ${plural} ${weeks}.`
-        }
-        icon={<TriangleAlert aria-hidden="true" className="h-5 w-5" />}
-      >
-        <p>
-          {missingWeeks.length === 0
-            ? "At least one week did not come back from Sleeper, so what is below is a partial schedule."
-            : `Nothing came back for ${plural} ${weeks}, so what is below is a partial schedule rather than the whole one.`}
-        </p>
-        <p>
-          Nothing about its shape can be concluded until those weeks load: who a team plays
-          twice, which stretch is hardest, and how the run into the playoffs looks all
-          depend on the games that are missing. A failed fetch is not evidence about a
-          league, so this page shows what it has and says what it does not.
-        </p>
-      </EmptyPanel>
-    );
-  }
-
+  const weeks = listWords(missingWeeks);
+  const plural = missingWeeks.length === 1 ? "week" : "weeks";
   return (
     <EmptyPanel
       eyebrow="Matchups"
-      title="No opponent this week"
-      helper="This roster is unpaired, so there is no matchup to open."
-      icon={<UserMinus aria-hidden="true" className="h-5 w-5" />}
+      title="The slate is incomplete"
+      helper={
+        missingWeeks.length === 0
+          ? "Some weeks did not come back from Sleeper."
+          : `Sleeper did not answer for ${plural} ${weeks}.`
+      }
+      icon={<TriangleAlert aria-hidden="true" className="h-5 w-5" />}
     >
       <p>
-        Sleeper leaves a roster unpaired when a league has an odd number of teams, and it
-        leaves the pairing key empty when it does. One team sits out each week as a result,
-        and this is that week for this team.
+        {missingWeeks.length === 0
+          ? "At least one week did not come back from Sleeper, so what is below is a partial schedule."
+          : `Nothing came back for ${plural} ${weeks}, so what is below is a partial schedule rather than the whole one.`}
       </p>
       <p>
-        Every other week on this schedule is unaffected. Pick another week from the control
-        bar above, or switch to the week view to see the games that are being played.
+        Nothing about its shape can be concluded until those weeks load: who a team plays
+        twice, which stretch is hardest, and how the run into the playoffs looks all
+        depend on the games that are missing. A failed fetch is not evidence about a
+        league, so this page shows what it has and says what it does not.
       </p>
     </EmptyPanel>
   );

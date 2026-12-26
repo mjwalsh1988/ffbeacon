@@ -11,12 +11,14 @@ import {
   SLEEPER_SOURCE,
   projectionSourceDisplay,
 } from "@/lib/projections/source-constants";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
+import { getSyncedLeague } from "@/lib/league-synced-page";
+import { LeagueLoadError } from "@/components/league-load-error";
 import { Panel } from "@/components/dashboard-panel";
 import {
   loadScheduleBoard,
@@ -63,39 +65,6 @@ import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
-
-/**
- * The core sync and the league row, once per request.
- *
- * The page body only, behind its refusals. generateMetadata reads the stored
- * row (storedLeagueForMetadata) and never syncs.
- *
- * THE SYNC HAS TO BE INSIDE THE CACHE, not beside it. The page reads the league
- * AFTER the core pulse deliberately: a league nobody has opened before does not
- * exist in our tables until that call writes it. A cached read that ran ahead
- * of the sync would return null, cache the null, and hand the page a 404 for a
- * league that was created two lines later.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-
-  // The row the core already read, rather than a second read of the same one.
-  // Every column this page asks for is already in LEAGUE_CORE_COLUMNS. The
-  // fallback only runs on the null branch the core's own contract allows.
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
 
 export async function generateMetadata({
   params,
@@ -165,7 +134,8 @@ export default async function LeagueMatchupsPage({
   // masthead, the tabs and the intro paint without waiting for it.
   const adminClient = createAdminClient();
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();

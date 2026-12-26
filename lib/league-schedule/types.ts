@@ -171,8 +171,25 @@ export type MatchupSide = {
   unprojectedSlots: number;
 };
 
+/** A matchup that is one week of a two-week playoff round. */
+export type MatchupRound = {
+  leg: 1 | 2;
+  /**
+   * The final first-week points of these two teams. Set on the second week
+   * only, and null there when the first week is not stored as final between
+   * the same two teams.
+   */
+  first: { home: number; away: number } | null;
+  /** The first week is stored between these two teams and is not final yet. */
+  firstPending: boolean;
+};
+
 /** A whole matchup, both sides. */
 export type MatchupView = {
+  /** Absent for a one-week game. */
+  round?: MatchupRound;
+  /** Set in a chopped league, where an unpaired team has no bye and no bracket. */
+  chopped?: boolean;
   week: number;
   season: number;
   isFinal: boolean;

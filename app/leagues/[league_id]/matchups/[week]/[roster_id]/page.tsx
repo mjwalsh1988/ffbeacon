@@ -7,12 +7,15 @@ import { formatTeamLabel, ownerLine } from "@/lib/team-label";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { LeagueShell } from "@/components/league-shell";
+import { guardPanel } from "@/lib/guard-league-panel";
+import { getSyncedLeague } from "@/lib/league-synced-page";
+import { LeagueLoadError } from "@/components/league-load-error";
 import { Panel } from "@/components/dashboard-panel";
 import { SleeperAvatar } from "@/components/sleeper-avatar";
 import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
@@ -30,7 +33,9 @@ import { MatchupTable } from "@/components/league-schedule/matchup-table";
 import { ShareStrip as SharedShareStrip } from "@/components/share-strip";
 import {
   buildShareCard,
+  decidingScore,
   describeShareCard,
+  roundNote,
 } from "@/lib/league-schedule/share-card";
 import { WinProbBar } from "@/components/league-schedule/win-prob-bar";
 import { BenchUpgrades } from "@/components/league-schedule/bench-upgrades";
@@ -50,6 +55,7 @@ import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-read
 import { eliminatedWeek, isChoppedLeague } from "@/lib/chopped/league";
 import { choppedOutWeek, isOutForWeek } from "@/lib/chopped/team-state";
 import { matchupDescription } from "@/lib/league-schedule/matchup-description";
+import { unpairedReason } from "@/lib/league-schedule/notices";
 
 export const dynamic = "force-dynamic";
 
@@ -64,41 +70,6 @@ export const dynamic = "force-dynamic";
  * 404 image at each of them for an hour.
  */
 const MAX_ROSTER_ID = 64;
-
-/**
- * The core sync and the league row, once per request.
- *
- * The page body only, behind its refusals. generateMetadata reads the stored
- * row (storedLeagueForMetadata) and never syncs.
- *
- * THE SYNC HAS TO BE INSIDE THE CACHE, not beside it. The page reads the league
- * AFTER the core pulse deliberately: a league nobody has opened before does not
- * exist in our tables until that call writes it. A cached read that ran ahead
- * of the sync would return null, cache the null, and hand the page a 404 for a
- * league that was created two lines later.
- *
- * Reads the row off `pulseLeagueCore`'s own result rather than selecting it
- * again: every column this page asks for is already in LEAGUE_CORE_COLUMNS.
- * The fallback select only runs on the null branch the core's own contract
- * allows.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
 
 /**
  * Both team names for the tab title and the share card.
@@ -313,7 +284,8 @@ export default async function LeagueMatchupPage({
 
   const adminClient = createAdminClient();
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();
@@ -396,6 +368,10 @@ export default async function LeagueMatchupPage({
   );
 }
 
+async function MatchupBody(props: Parameters<typeof loadMatchupBody>[0]) {
+  return guardPanel({ id: "matchup-body", title: "This matchup" }, () => loadMatchupBody(props));
+}
+
 /**
  * The matchup itself, behind the derived sync.
  *
@@ -404,7 +380,7 @@ export default async function LeagueMatchupPage({
  * make one page render two network requests for a number that cannot change
  * between them.
  */
-async function MatchupBody({
+async function loadMatchupBody({
   leagueRowId,
   sleeperLeagueId,
   season,
@@ -607,7 +583,7 @@ async function MatchupBody({
             <MatchupTable
               view={tableView}
               opponentChopped={aliveSides.length < sides.length}
-              playoffs={week >= playoffWeekStart}
+              playoffs={week >= playoffWeekStart && !board.chopped}
             />
           </Panel>
         )}
@@ -735,6 +711,9 @@ function MatchupHeader({
       : away.projectedTotal
     : null;
   const homeProb = view.homeWinProb;
+  // A two-week round is led and won on both weeks added together.
+  const deciding = decidingScore(view);
+  const note = roundNote(view);
 
   const awaiting = view.awaitingFinal === true;
   const state = isFinal
@@ -753,6 +732,7 @@ function MatchupHeader({
     >
       <p className="ss-kicker">
         Week {week}, {state.toLowerCase()}
+        {view.round ? `, leg ${view.round.leg} of 2` : ""}
       </p>
       <h2
         id="matchup-header"
@@ -774,7 +754,8 @@ function MatchupHeader({
           isFinal={isFinal}
           showsResults={showsResults}
           tone="home"
-          leading={!chopped && leadingSide(homeTotal, awayTotal) === "home"}
+          leading={!chopped && deciding.leader === "home"}
+          combined={view.round?.leg === 2 ? deciding.home : null}
         />
         {away ? (
           <SideSummary
@@ -783,7 +764,8 @@ function MatchupHeader({
             isFinal={isFinal}
             showsResults={showsResults}
             tone="away"
-            leading={!chopped && leadingSide(homeTotal, awayTotal) === "away"}
+            leading={!chopped && deciding.leader === "away"}
+            combined={view.round?.leg === 2 ? deciding.away : null}
           />
         ) : (
           <div className="border-t border-line-soft pt-4">
@@ -791,9 +773,7 @@ function MatchupHeader({
               {isPlayoffWeek ? "No playoff game" : "No opponent"}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              {isPlayoffWeek
-                ? "This team has a bye or is out of the bracket this week."
-                : "Sleeper paired this roster with nobody this week."}
+              {unpairedReason(isPlayoffWeek)}
             </p>
           </div>
         )}
@@ -802,7 +782,7 @@ function MatchupHeader({
       {away && homeProb !== null && !isFinal && (
         <div className="mt-4 border-t border-line-soft pt-4">
           <p className="ss-kicker">
-            Win chance
+            {view.round ? "Win chance this week" : "Win chance"}
           </p>
           <div className="mt-2">
             <WinProbBar
@@ -824,6 +804,12 @@ function MatchupHeader({
         <p className="mt-3 text-sm text-ink-muted">
           This week is final, so there is no win chance left to report. The
           scores above are what happened.
+        </p>
+      )}
+
+      {away && view.round && (
+        <p className="mt-3 text-sm text-ink-muted">
+          {note ?? "This round runs two weeks and is decided on both added together"}.
         </p>
       )}
 
@@ -863,21 +849,6 @@ function MatchupHeader({
 }
 
 /**
- * Which side is ahead on the two totals, or neither.
- *
- * A missing total on either side is not a lead for the other one, and a tie is
- * not a lead at all. Both come back null and no side is marked.
- */
-function leadingSide(
-  home: number | null,
-  away: number | null,
-): "home" | "away" | null {
-  if (home === null || away === null) return null;
-  if (home === away) return null;
-  return home > away ? "home" : "away";
-}
-
-/**
  * One team on the scoreboard.
  *
  * The number is the largest thing on the card and it sits under a word saying
@@ -893,9 +864,12 @@ function SideSummary({
   showsResults,
   tone,
   leading,
+  combined,
 }: {
   side: MatchupSide;
   total: number | null;
+  /** Both weeks added, on the second week of a two-week round, else null. */
+  combined: number | null;
   /** The week has settled. Drives the word "Won", and nothing else. */
   isFinal: boolean;
   /** Real points are on the board, so `total` is a score, not a forecast. */
@@ -972,6 +946,11 @@ function SideSummary({
           >
             {fmtPoints(total)}
             <span className="sr-only"> points</span>
+          </p>
+        )}
+        {combined !== null && (
+          <p className="mt-1 text-sm font-semibold text-ink">
+            {fmtPoints(combined)} points {showsResults ? "" : "projected "}over both weeks
           </p>
         )}
       </div>
@@ -1203,6 +1182,27 @@ function recentResults(
       const other = isHome ? matchup.away : matchup.home;
       // A week after this team was chopped is not form.
       if (!self || self.outWeek != null) continue;
+      // A two-week round is won on both weeks, so neither week is a result alone.
+      if (other && other.outWeek == null && matchup.leg !== null && matchup.leg !== undefined) {
+        const outcome =
+          matchup.leg === 1
+            ? "first week of a two-week round"
+            : self.won
+              ? "won the two-week round"
+              : other.won
+                ? "lost the two-week round"
+                : self.roundTotal != null && self.roundTotal === other.roundTotal
+                  ? "tied the two-week round"
+                  : "two-week round result not stored";
+        const total = matchup.leg === 2;
+        out.push({
+          week: week.week,
+          outcome,
+          points: total ? (self.roundTotal ?? null) : self.actual,
+          opponentPoints: total ? (other.roundTotal ?? null) : other.actual,
+        });
+        break;
+      }
       if (!other) {
         out.push({
           week: week.week,
