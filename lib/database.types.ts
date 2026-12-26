@@ -14,6 +14,37 @@ export type Database = {
   };
   public: {
     Tables: {
+      account_deletions: {
+        Row: {
+          account_id: string;
+          admin_id: string | null;
+          failed_step: string | null;
+          finished_at: string | null;
+          order_ids: string[];
+          started_at: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          admin_id?: string | null;
+          failed_step?: string | null;
+          finished_at?: string | null;
+          order_ids?: string[];
+          started_at?: string;
+          state?: string;
+        };
+        Update: {
+          account_id?: string;
+          admin_id?: string | null;
+          failed_step?: string | null;
+          finished_at?: string | null;
+          order_ids?: string[];
+          started_at?: string;
+          state?: string;
+        };
+        Relationships: [];
+      };
       account_login_events: {
         Row: {
           address_hash: string | null;
@@ -1699,11 +1730,18 @@ export type Database = {
           claimed_at: string | null;
           created_at: string;
           currency: string;
+          dispute_closed_at: string | null;
+          dispute_id: string | null;
+          dispute_status: string | null;
+          disputed_at: string | null;
           id: string;
           last_error: string | null;
           livemode: boolean | null;
           metadata: Json | null;
+          owner_alerted_at: string | null;
           receipt_sent_at: string | null;
+          refunded_at: string | null;
+          refunded_cents: number;
           status: string;
           stripe_payment_intent_id: string | null;
           stripe_session_id: string;
@@ -1717,11 +1755,18 @@ export type Database = {
           claimed_at?: string | null;
           created_at?: string;
           currency?: string;
+          dispute_closed_at?: string | null;
+          dispute_id?: string | null;
+          dispute_status?: string | null;
+          disputed_at?: string | null;
           id?: string;
           last_error?: string | null;
           livemode?: boolean | null;
           metadata?: Json | null;
+          owner_alerted_at?: string | null;
           receipt_sent_at?: string | null;
+          refunded_at?: string | null;
+          refunded_cents?: number;
           status?: string;
           stripe_payment_intent_id?: string | null;
           stripe_session_id: string;
@@ -1734,11 +1779,18 @@ export type Database = {
           claimed_at?: string | null;
           created_at?: string;
           currency?: string;
+          dispute_closed_at?: string | null;
+          dispute_id?: string | null;
+          dispute_status?: string | null;
+          disputed_at?: string | null;
           id?: string;
           last_error?: string | null;
           livemode?: boolean | null;
           metadata?: Json | null;
+          owner_alerted_at?: string | null;
           receipt_sent_at?: string | null;
+          refunded_at?: string | null;
+          refunded_cents?: number;
           status?: string;
           stripe_payment_intent_id?: string | null;
           stripe_session_id?: string;
@@ -2329,6 +2381,61 @@ export type Database = {
         };
         Relationships: [];
       };
+      finished_projection_seasons: {
+        Row: {
+          grading_rules: string;
+          row_count: number;
+          saved_at: string;
+          season: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          grading_rules: string;
+          row_count: number;
+          saved_at: string;
+          season: number;
+        };
+        Update: {
+          grading_rules?: string;
+          row_count?: number;
+          saved_at?: string;
+          season?: number;
+        };
+        Relationships: [];
+      };
+      finished_projection_weeks: {
+        Row: {
+          player_id: string;
+          saved_at: string;
+          season: number;
+          source: string;
+          weeks: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          player_id: string;
+          saved_at: string;
+          season: number;
+          source: string;
+          weeks: NonNullable<Json>;
+        };
+        Update: {
+          player_id?: string;
+          saved_at?: string;
+          season?: number;
+          source?: string;
+          weeks?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "finished_projection_weeks_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       format_configs: {
         Row: {
           created_at: string;
@@ -2552,10 +2659,12 @@ export type Database = {
       };
       guide_question_submissions: {
         Row: {
+          answer_email_claimed_at: string | null;
           created_at: string;
           email: string | null;
           id: string;
           ip_hash: string | null;
+          kind: string | null;
           name: string;
           page_key: string;
           question: string;
@@ -2567,10 +2676,12 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          answer_email_claimed_at?: string | null;
           created_at?: string;
           email?: string | null;
           id?: string;
           ip_hash?: string | null;
+          kind?: string | null;
           name: string;
           page_key: string;
           question: string;
@@ -2581,10 +2692,12 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          answer_email_claimed_at?: string | null;
           created_at?: string;
           email?: string | null;
           id?: string;
           ip_hash?: string | null;
+          kind?: string | null;
           name?: string;
           page_key?: string;
           question?: string;
@@ -4083,6 +4196,7 @@ export type Database = {
       };
       leagues: {
         Row: {
+          capture_attempted_at: string | null;
           capture_completed_at: string | null;
           capture_error: string | null;
           created_at: string;
@@ -4119,6 +4233,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          capture_attempted_at?: string | null;
           capture_completed_at?: string | null;
           capture_error?: string | null;
           created_at?: string;
@@ -4154,6 +4269,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          capture_attempted_at?: string | null;
           capture_completed_at?: string | null;
           capture_error?: string | null;
           created_at?: string;
@@ -5828,6 +5944,7 @@ export type Database = {
           sleeper_draft_id: string;
           sleeper_league_id: string;
           sync_locked_until: string | null;
+          sync_token: string | null;
           traded_picks: NonNullable<Json>;
           updated_at: string;
         };
@@ -5846,6 +5963,7 @@ export type Database = {
           sleeper_draft_id: string;
           sleeper_league_id: string;
           sync_locked_until?: string | null;
+          sync_token?: string | null;
           traded_picks?: NonNullable<Json>;
           updated_at?: string;
         };
@@ -5863,6 +5981,7 @@ export type Database = {
           sleeper_draft_id?: string;
           sleeper_league_id?: string;
           sync_locked_until?: string | null;
+          sync_token?: string | null;
           traded_picks?: NonNullable<Json>;
           updated_at?: string;
         };
@@ -6924,11 +7043,13 @@ export type Database = {
           sample_weight: number | null;
           scoring: string;
           season: number | null;
+          shown_availability_rate: number | null;
           shrunk_multiplier: number | null;
           source: string;
           weeks_beat: number;
           weeks_played: number;
           weeks_projected: number;
+          weeks_ruled_out: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -6944,11 +7065,13 @@ export type Database = {
           sample_weight?: number | null;
           scoring: string;
           season?: number | null;
+          shown_availability_rate?: number | null;
           shrunk_multiplier?: number | null;
           source?: string;
           weeks_beat?: number;
           weeks_played?: number;
           weeks_projected?: number;
+          weeks_ruled_out?: number | null;
         };
         Update: {
           availability_rate?: number | null;
@@ -6963,11 +7086,13 @@ export type Database = {
           sample_weight?: number | null;
           scoring?: string;
           season?: number | null;
+          shown_availability_rate?: number | null;
           shrunk_multiplier?: number | null;
           source?: string;
           weeks_beat?: number;
           weeks_played?: number;
           weeks_projected?: number;
+          weeks_ruled_out?: number | null;
         };
         Relationships: [
           {
@@ -8298,6 +8423,33 @@ export type Database = {
           },
         ];
       };
+      relay_previous_slugs: {
+        Row: {
+          created_at: string;
+          old_slug: string;
+          relay_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          old_slug: string;
+          relay_id: string;
+        };
+        Update: {
+          created_at?: string;
+          old_slug?: string;
+          relay_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "relay_previous_slugs_relay_id_fkey";
+            columns: ["relay_id"];
+            isOneToOne: false;
+            referencedRelation: "relays";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       relay_teams: {
         Row: {
           relay_id: string;
@@ -9595,6 +9747,7 @@ export type Database = {
           includes_defenders: boolean;
           left_off_player_ids: string[];
           name: string;
+          request_key: string | null;
           scope: string;
           seed_source_slug: string | null;
           tier_breaks: number[];
@@ -9612,6 +9765,7 @@ export type Database = {
           includes_defenders?: boolean;
           left_off_player_ids?: string[];
           name: string;
+          request_key?: string | null;
           scope?: string;
           seed_source_slug?: string | null;
           tier_breaks?: number[];
@@ -9628,6 +9782,7 @@ export type Database = {
           includes_defenders?: boolean;
           left_off_player_ids?: string[];
           name?: string;
+          request_key?: string | null;
           scope?: string;
           seed_source_slug?: string | null;
           tier_breaks?: number[];
@@ -9771,6 +9926,45 @@ export type Database = {
           season?: number;
         };
         Relationships: [];
+      };
+      waiver_wire_boards: {
+        Row: {
+          board: NonNullable<Json>;
+          format_config_id: string;
+          projection_source: string;
+          saved_at: string;
+          season: number;
+          source: string;
+          week: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          board: NonNullable<Json>;
+          format_config_id: string;
+          projection_source: string;
+          saved_at?: string;
+          season: number;
+          source: string;
+          week: number;
+        };
+        Update: {
+          board?: NonNullable<Json>;
+          format_config_id?: string;
+          projection_source?: string;
+          saved_at?: string;
+          season?: number;
+          source?: string;
+          week?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "waiver_wire_boards_format_config_id_fkey";
+            columns: ["format_config_id"];
+            isOneToOne: false;
+            referencedRelation: "format_configs";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       would_you_rather_discord_polls: {
         Row: {
@@ -10225,6 +10419,7 @@ export type Database = {
           claimed: boolean;
           cooldown_remaining_seconds: number;
           last_synced_at: string;
+          lock_token: string;
           locked_by_other: boolean;
         }[];
       };
@@ -10249,8 +10444,27 @@ export type Database = {
         Returns: undefined;
       };
       complete_on_the_clock_sync: {
-        Args: { p_draft_id: string; p_pick_count: number; p_status?: string };
+        Args: {
+          p_draft_id: string;
+          p_pick_count: number;
+          p_status?: string;
+          p_token?: string;
+        };
         Returns: undefined;
+      };
+      create_ranking_board: {
+        Args: {
+          p_format_config_id: string;
+          p_includes_defenders: boolean;
+          p_left_off_player_ids: string[];
+          p_limit: number;
+          p_name: string;
+          p_request_key: string;
+          p_scope: string;
+          p_seed_source_slug: string;
+          p_user_id: string;
+        };
+        Returns: string;
       };
       enqueue_bulk_league_sync: {
         Args: {
@@ -10359,6 +10573,27 @@ export type Database = {
           p_user_id: string;
         };
         Returns: Json;
+      };
+      latest_draft_pick_values: {
+        Args: { p_format_ids: string[]; p_source: string };
+        Returns: {
+          captured_at: string;
+          created_at: string;
+          format_config_id: string;
+          id: string;
+          metadata: NonNullable<Json>;
+          pick_position: string;
+          round: number;
+          season: number;
+          source: string;
+          value: number;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "draft_pick_values";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       league_sync_tick: {
         Args: { p_holder: string; p_lease_seconds: number; p_limit: number };
@@ -10498,12 +10733,22 @@ export type Database = {
         Returns: undefined;
       };
       release_on_the_clock_sync: {
-        Args: { p_draft_id: string };
+        Args: { p_draft_id: string; p_token?: string };
         Returns: undefined;
       };
       replace_community_rankings: {
         Args: { p_format: Json; p_format_config_id: string; p_rows: Json };
         Returns: number;
+      };
+      replace_ranking_board: {
+        Args: {
+          p_board_id: string;
+          p_format_config_id: string;
+          p_player_ids: string[];
+          p_seed_source_slug: string;
+          p_tier_breaks: number[];
+        };
+        Returns: undefined;
       };
       reset_sleeper_account: {
         Args: { p_admin_id: string; p_clear: boolean; p_user_id: string };
@@ -10670,6 +10915,15 @@ export type Database = {
       waiver_pickup_counts: {
         Args: { p_league_ids: string[]; p_season: number };
         Returns: Json;
+      };
+      write_on_the_clock_picks: {
+        Args: {
+          p_draft_id: string;
+          p_highest_pick_no: number;
+          p_picks: Json;
+          p_token: string;
+        };
+        Returns: boolean;
       };
     };
     Enums: {

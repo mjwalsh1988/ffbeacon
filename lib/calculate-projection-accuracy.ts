@@ -571,11 +571,8 @@ export async function runCalculateProjectionAccuracy(
   };
 }
 
-type AccuracyInsert = Database["public"]["Tables"]["player_projection_accuracy"]["Insert"] & {
-  /** Migration 0411. Not in the generated types until they are rebuilt. */
-  shown_availability_rate?: number | null;
-  weeks_ruled_out?: number;
-};
+/** shown_availability_rate and weeks_ruled_out come from migration 0411. */
+type AccuracyInsert = Database["public"]["Tables"]["player_projection_accuracy"]["Insert"];
 
 /** True when the write failed only because migration 0411 is not applied yet. */
 function isMissingShownColumns(error: { code?: string; message?: string }): boolean {
