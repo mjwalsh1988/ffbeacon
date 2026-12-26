@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getTrustedClientIp } from "@/lib/client-ip";
 
@@ -59,6 +59,15 @@ export async function resolveRateLimitActorKey(req: Request): Promise<string> {
     .update(`${resolveIpSalt()}:${ip}`)
     .digest("hex");
   return `ip:${hash}`;
+}
+
+/**
+ * A keyed hash of a value that must not be stored as typed, such as an address
+ * used as a rate limit key. The salt keys it, so a guessed value cannot be
+ * tested against the ledger. Throws with no salt in production.
+ */
+export function hashPrivateValue(value: string, purpose: string): string {
+  return createHmac("sha256", resolveIpSalt()).update(`${purpose}:${value}`).digest("hex");
 }
 
 /**

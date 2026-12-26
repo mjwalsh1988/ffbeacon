@@ -42,6 +42,7 @@ vi.mock("@/lib/commerce/stripe", () => ({
 vi.mock("@/lib/commerce/orders", async (original) => ({
   ...(await original<typeof import("@/lib/commerce/orders")>()),
   readOrder: async () => h.order,
+  readOrderStrict: async () => h.order,
   insertEvent: vi.fn(),
   emailCustomer: vi.fn(),
 }));

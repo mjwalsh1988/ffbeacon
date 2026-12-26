@@ -14,7 +14,7 @@
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { useRouter } from "next/navigation";
+import { useRouter, unstable_rethrow } from "next/navigation";
 import { createOrderAction } from "@/app/actions/commerce";
 import { trackEvent } from "@/lib/analytics";
 import { formatMoney } from "@/lib/commerce/constants";
@@ -290,7 +290,17 @@ export function useCheckoutSubmit(args: {
     const method: Method | "none" = args.free ? "none" : (args.method as Method);
 
     startTransition(async () => {
-      const result = await createOrderAction(args.buildInput(method));
+      let result: Awaited<ReturnType<typeof createOrderAction>>;
+      try {
+        result = await createOrderAction(args.buildInput(method));
+      } catch (err) {
+        // A redirect or a not found from the server is Next's to handle.
+        unstable_rethrow(err);
+        showError(
+          "The answer did not arrive, so the order may or may not have been placed. Check My Beacon, Orders before you try again.",
+        );
+        return;
+      }
 
       if (result.ok) {
         leave();

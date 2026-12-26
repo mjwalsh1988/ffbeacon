@@ -52,7 +52,7 @@ export async function loadCheckout(
   const now = args.now ?? new Date();
   try {
     const [commerce, settings] = await Promise.all([
-      loadCommerceSettings(admin),
+      loadCommerceSettings(admin, { forSale: true }),
       loadMembershipSettingsStrict(admin),
     ]);
     // The owner tests with sales off.

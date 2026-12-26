@@ -12,6 +12,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { formatEastern, formatEasternDate, formatEasternShortDate, formatRelative } from "@/lib/datetime";
 import { formatMoney } from "@/lib/commerce/constants";
+import { easternDayNumber } from "@/lib/commerce/figures";
 import type { Customer } from "@/lib/commerce/customers";
 import { listSubjectLine, type OrderListRow } from "@/lib/commerce/orders";
 import {
@@ -36,8 +37,6 @@ const METHOD_WORD: Record<PaymentMethod, string> = {
   complimentary: "free",
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 function dueLine(row: OrderListRow, now: Date): { text: string; late: boolean } | null {
   // A membership is never due and never delivered.
   if (isMembershipRow(row)) return null;
@@ -47,10 +46,12 @@ function dueLine(row: OrderListRow, now: Date): { text: string; late: boolean } 
       : null;
   }
   if (row.fulfillment_status === "cancelled" || !row.due_at) return null;
-  const days = Math.ceil((new Date(row.due_at).getTime() - now.getTime()) / DAY_MS);
-  if (days < 0) {
-    const late = Math.abs(days);
-    return { text: `Overdue by ${late} ${late === 1 ? "day" : "days"}`, late: true };
+  const due = new Date(row.due_at);
+  // Late is decided by the two times; the count is in Eastern calendar days.
+  const days = Math.abs(easternDayNumber(due) - easternDayNumber(now));
+  if (due.getTime() < now.getTime()) {
+    if (days === 0) return { text: "Overdue", late: true };
+    return { text: `Overdue by ${days} ${days === 1 ? "day" : "days"}`, late: true };
   }
   if (days === 0) return { text: "Due today", late: false };
   return { text: `Due in ${days} ${days === 1 ? "day" : "days"}`, late: false };

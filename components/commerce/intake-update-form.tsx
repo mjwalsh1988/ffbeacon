@@ -8,7 +8,7 @@
  */
 
 import { useId, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { updateIntakeAction } from "@/app/actions/commerce";
 import { TEAM_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import type { TeamReviewDirection } from "@/lib/commerce/types";
@@ -27,7 +27,16 @@ export function IntakeUpdateForm({ orderId }: { orderId: string }) {
     event.preventDefault();
     setError("");
     startTransition(async () => {
-      const result = await updateIntakeAction(orderId, { direction, questions, offLimits });
+      let result: Awaited<ReturnType<typeof updateIntakeAction>>;
+      try {
+        result = await updateIntakeAction(orderId, { direction, questions, offLimits });
+      } catch (err) {
+        unstable_rethrow(err);
+        setError(
+          "The answer did not arrive, so your answers may or may not be saved. Copy them, then reload the page to check before you send them again.",
+        );
+        return;
+      }
       if (result.ok) router.refresh();
       else setError(result.message);
     });

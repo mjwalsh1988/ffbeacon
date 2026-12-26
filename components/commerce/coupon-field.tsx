@@ -7,6 +7,7 @@
  */
 
 import { useId, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { previewCouponAction } from "@/app/actions/commerce";
 import { formatMoney } from "@/lib/commerce/constants";
 
@@ -31,7 +32,14 @@ export function CouponField({
 
   const apply = () => {
     startTransition(async () => {
-      const result = await previewCouponAction(productSlug, code);
+      let result: Awaited<ReturnType<typeof previewCouponAction>>;
+      try {
+        result = await previewCouponAction(productSlug, code);
+      } catch (err) {
+        unstable_rethrow(err);
+        setMessage("The code could not be checked. Try again in a moment.");
+        return;
+      }
       if (result.ok) {
         onApply({
           code: result.code,

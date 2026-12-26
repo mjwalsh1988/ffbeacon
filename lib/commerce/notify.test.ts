@@ -7,12 +7,15 @@ const sendEmail = vi.hoisted(() =>
 const lookupCustomers = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/email/send", () => ({ sendEmail }));
 vi.mock("./customers", () => ({ lookupCustomers, searchCustomers: vi.fn() }));
+const insertEvent = vi.hoisted(() => vi.fn());
 vi.mock("./orders", () => ({
+  insertEvent,
   readOrder: vi.fn(async () => ORDER),
   loadCustomerHistory: vi.fn(async () => ({ orderCount: 1, openChargebacksElsewhere: 0 })),
 }));
 
 import { DEFAULT_COMMERCE_SETTINGS } from "./default-settings";
+import { loadCustomerHistory } from "./orders";
 import {
   adminEmailFor,
   notifyDuplicatePayment,
@@ -42,6 +45,7 @@ type SentArgs = { to: string; replyTo?: string | null };
 const lastSend = () => sendEmail.mock.calls.at(-1)?.[0] as SentArgs;
 
 beforeEach(() => {
+  insertEvent.mockClear();
   sendEmail.mockClear();
   lookupCustomers.mockReset();
   lookupCustomers.mockResolvedValue(
@@ -99,5 +103,48 @@ describe("adminEmailFor", () => {
     delete process.env.ADMIN_NOTIFICATION_EMAIL;
     expect(adminEmailFor(null)).toBe("michael@ffbeacon.com");
     if (prior !== undefined) process.env.ADMIN_NOTIFICATION_EMAIL = prior;
+  });
+});
+
+describe("an urgent notice that does not go out", () => {
+  const send = () =>
+    notifyDuplicatePayment(admin, ORDER, DEFAULT_COMMERCE_SETTINGS, {
+      paymentIntentId: "pi_1",
+      amountCents: 1995,
+      dashboardUrl: "https://example.com",
+    } as never);
+
+  it.each([
+    ["fails", { ok: false, error: "rate limited" }, "rate limited"],
+    ["is skipped", { ok: false, skipped: true }, "email is not set up on the site"],
+  ])("is written on the order for the admin when it %s", async (_name, result, why) => {
+    sendEmail.mockResolvedValueOnce(result as never);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await send();
+    expect(insertEvent).toHaveBeenCalledWith(
+      admin,
+      expect.objectContaining({ orderId: "o1", kind: "note", visible: false }),
+    );
+    expect(insertEvent.mock.calls[0][1].body).toContain(why);
+  });
+
+  it("writes nothing when it is sent", async () => {
+    await send();
+    expect(insertEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("the paid notice", () => {
+  it("says when other chargebacks could not be checked", async () => {
+    vi.mocked(loadCustomerHistory).mockResolvedValueOnce(null);
+    await notifyOrderPaid(admin, ORDER.id, DEFAULT_COMMERCE_SETTINGS);
+    expect((sendEmail.mock.calls.at(-1)?.[0] as { text: string }).text).toContain(
+      "Other open chargebacks could not be checked.",
+    );
+  });
+
+  it("says nothing of them when there are none", async () => {
+    await notifyOrderPaid(admin, ORDER.id, DEFAULT_COMMERCE_SETTINGS);
+    expect((sendEmail.mock.calls.at(-1)?.[0] as { text: string }).text).not.toContain("chargeback");
   });
 });

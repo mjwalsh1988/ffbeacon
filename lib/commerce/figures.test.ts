@@ -227,3 +227,27 @@ describe("turnaroundDays", () => {
     ).toBe(2.8);
   });
 });
+
+describe("a delivery email that failed", () => {
+  const delivered: Partial<AttentionFields> = {
+    fulfillment_status: "delivered",
+    user_id: "u1",
+    delivery_email_failed: true,
+  };
+  it.each<[string, Partial<AttentionFields>, boolean]>([
+    ["delivered and not told", delivered, true],
+    ["refunded", { ...delivered, payment_status: "refunded" }, false],
+    ["not delivered", { ...delivered, fulfillment_status: "queued" }, false],
+    ["account deleted", { ...delivered, user_id: null }, false],
+    ["sent since", { ...delivered, delivery_email_failed: false }, false],
+  ])("agrees with the filter when %s", (_name, patch, expected) => {
+    const row = { ...BASE, ...patch, id: "o1" } as AttentionFields;
+    const ids = row.delivery_email_failed ? ["o1"] : [];
+    expect(needsAttention(row, NOW)).toBe(expected);
+    expect(evalFilter(attentionFilter(NOW, ids), row)).toBe(expected);
+  });
+
+  it("is named in the hint", () => {
+    expect(attentionHint([{ ...BASE, ...delivered }], NOW)).toBe("1 delivery email not sent");
+  });
+});

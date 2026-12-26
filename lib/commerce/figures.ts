@@ -30,10 +30,17 @@ export type AttentionFields = {
   paid_at: string | null;
   amount_cents: number;
   refunded_cents: number;
+  user_id?: string | null;
+  /**
+   * Not a column: the latest "review is ready" email on the order failed, or the
+   * delivery was never recorded. Both are on order_events, so the caller reads
+   * them and marks the row.
+   */
+  delivery_email_failed?: boolean;
 };
 
 export const ATTENTION_COLUMNS =
-  "payment_status, customer_reported_paid_at, due_at, fulfillment_status, dispute_status, duplicate_payment_intent_id, duplicate_resolved_at, mismatch_amount_cents, receipt_email_status, paid_at, amount_cents, refunded_cents";
+  "payment_status, customer_reported_paid_at, due_at, fulfillment_status, dispute_status, duplicate_payment_intent_id, duplicate_resolved_at, mismatch_amount_cents, receipt_email_status, paid_at, amount_cents, refunded_cents, user_id";
 
 export type AttentionReason =
   | "reported"
@@ -42,6 +49,7 @@ export type AttentionReason =
   | "duplicate"
   | "mismatch"
   | "receipt"
+  | "delivery"
   | "stalled";
 
 /** Why an order needs a look, in the order the hint names them. */
@@ -69,6 +77,15 @@ export function attentionReasons(order: AttentionFields, now: Date): AttentionRe
   ) {
     reasons.push("receipt");
   }
+  // Delivered, and the customer was not told. A deleted account cannot be told.
+  if (
+    order.delivery_email_failed &&
+    order.payment_status === "paid" &&
+    order.fulfillment_status === "delivered" &&
+    order.user_id
+  ) {
+    reasons.push("delivery");
+  }
   // Paid for and set to canceled: it is in no queue, so it would be forgotten.
   // A free order cannot be refunded and a partly refunded one has been dealt with,
   // so neither could ever leave the list.
@@ -91,7 +108,7 @@ export function needsAttention(order: AttentionFields, now: Date): boolean {
  * The same predicate for `.or()`. Timestamps are double-quoted because a colon and
  * a period are reserved inside a PostgREST logical filter.
  */
-export function attentionFilter(now: Date): string {
+export function attentionFilter(now: Date, deliveryFailedIds: string[] = []): string {
   const nowIso = now.toISOString();
   const hourAgo = new Date(now.getTime() - HOUR_MS).toISOString();
   return [
@@ -102,6 +119,11 @@ export function attentionFilter(now: Date): string {
     "mismatch_amount_cents.not.is.null",
     `and(payment_status.eq.paid,paid_at.lt."${hourAgo}",or(receipt_email_status.is.null,receipt_email_status.neq.sent))`,
     "and(payment_status.eq.paid,fulfillment_status.eq.cancelled,amount_cents.gt.0,refunded_cents.eq.0)",
+    ...(deliveryFailedIds.length > 0
+      ? [
+          `and(id.in.(${deliveryFailedIds.join(",")}),payment_status.eq.paid,fulfillment_status.eq.delivered,user_id.not.is.null)`,
+        ]
+      : []),
   ].join(",");
 }
 
@@ -112,6 +134,7 @@ const REASON_WORDS: Record<AttentionReason, [string, string]> = {
   duplicate: ["duplicate payment", "duplicate payments"],
   mismatch: ["amount mismatch", "amount mismatches"],
   receipt: ["receipt not sent", "receipts not sent"],
+  delivery: ["delivery email not sent", "delivery emails not sent"],
   stalled: ["paid order with canceled work", "paid orders with canceled work"],
 };
 
@@ -155,7 +178,7 @@ const EASTERN_YMD = new Intl.DateTimeFormat("en-CA", {
 });
 
 /** Whole calendar days since the epoch for the Eastern date of an instant. */
-function easternDayNumber(date: Date): number {
+export function easternDayNumber(date: Date): number {
   const [y, m, d] = EASTERN_YMD.format(date).split("-").map(Number);
   return Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
 }

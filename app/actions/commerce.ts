@@ -24,13 +24,16 @@ import type { LeagueCoreRow } from "@/lib/league-pulse";
 import {
   checkPrice,
   countOpenOrders,
+  countUnpaidReviews,
   createOrderResult,
   emailCustomer,
   findOpenDuplicate,
   insertEvent,
   markPaidIfWon,
   readOrder,
+  readOrderStrict,
 } from "@/lib/commerce/orders";
+import { MAX_UNPAID_REVIEWS_PER_ACCOUNT } from "@/lib/commerce/constants";
 import { loadActiveProducts, snapshotProduct } from "@/lib/commerce/products";
 import { manualMethodWords } from "@/lib/commerce/manual-methods";
 import { notifyOrderPlaced, notifyPaymentReported, notifyQuestionsAdded } from "@/lib/commerce/notify";
@@ -76,6 +79,20 @@ const STRIPE_RETRY_PER_MINUTE = 6;
 const UUID = /^[0-9a-f-]{36}$/;
 
 const NOT_YOURS = "We could not find that order.";
+const ORDER_UNREAD = "We could not load that order. Try again in a moment.";
+const TOO_MANY_UNPAID = `You have ${MAX_UNPAID_REVIEWS_PER_ACCOUNT} review orders waiting for payment. Pay for one or cancel one under My Beacon, Orders before you start another.`;
+const TOO_MANY_CONFIRMING = `You have ${MAX_UNPAID_REVIEWS_PER_ACCOUNT} review orders with a payment we are still confirming. You can order another once one is confirmed.`;
+
+/** Why this account may not hold another unpaid review order, or null. */
+async function unpaidLimitRefusal(
+  admin: ReturnType<typeof createAdminClient>,
+  userId: string,
+): Promise<string | null> {
+  const { total, reported } = await countUnpaidReviews(admin, userId);
+  if (total < MAX_UNPAID_REVIEWS_PER_ACCOUNT) return null;
+  // A reported payment cannot be paid again or canceled, so that is not advised.
+  return reported >= total ? TOO_MANY_CONFIRMING : TOO_MANY_UNPAID;
+}
 const RESET_FAILED = "We could not reset the payment page. Try again in a minute.";
 const SETTLING = "Your bank is still confirming the payment. Nothing more to do; this page updates when it lands.";
 const RENEWAL_ORDER =
@@ -128,7 +145,7 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
 
   // 2. Settings.
   const admin = createAdminClient();
-  const settings = await loadCommerceSettings(admin);
+  const settings = await loadCommerceSettings(admin, { forSale: true });
   if (!settings.storefront.enabled) return refused("Reviews are not on sale right now.");
   const method = input.paymentMethod;
   const methodOff =
@@ -243,6 +260,12 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
       method: price.complimentary ? "complimentary" : method,
     };
     return { ok: true, redirect: await openOrderPath(existing, asked) };
+  }
+
+  // One account may hold only so many places without paying. A free order holds none.
+  if (!price.complimentary) {
+    const full = await unpaidLimitRefusal(admin, user.id);
+    if (full) return refused(full);
   }
 
   // 10. Rate limit.
@@ -372,7 +395,7 @@ export async function previewCouponAction(
   if (suspended) return { ok: false, message: suspended };
 
   const admin = createAdminClient();
-  const settings = await loadCommerceSettings(admin);
+  const settings = await loadCommerceSettings(admin, { forSale: true });
   if (!settings.coupons.enabled) return { ok: false, message: "That code is not valid." };
 
   const allowed = await claimRateLimitSlot({
@@ -417,7 +440,13 @@ async function ownedOrder(orderId: unknown): Promise<Owned | Refused> {
   if (!user) return notYours;
   const suspended = await suspendedRefusal();
   if (suspended) return { ok: false, message: suspended };
-  const order = await readOrder(createAdminClient(), orderId);
+  let order: Order | null;
+  try {
+    order = await readOrderStrict(createAdminClient(), orderId);
+  } catch (err) {
+    console.error("[orders] read failed", orderId, err instanceof Error ? err.message : err);
+    return { ok: false, message: ORDER_UNREAD };
+  }
   if (!order || order.user_id !== user.id) return notYours;
   return { userId: user.id, email: user.email ?? null, order };
 }
@@ -441,9 +470,18 @@ export type ActionResult = { ok: true; redirect?: string } | { ok: false; messag
 async function reopenRefusal(order: Order, userId: string): Promise<string | null> {
   // A membership has its own check, in checkPayable.
   if (isMembershipContext(order.context)) return null;
-  if (order.payment_status !== "expired") return null;
+  // An unpaid order past its time no longer holds a place, so paying it late is
+  // counted against the account's limit like a reopened one.
+  const lapsed =
+    order.payment_status === "unpaid" &&
+    order.expires_at != null &&
+    Date.parse(order.expires_at) <= Date.now();
+  if (order.payment_status !== "expired" && !lapsed) return null;
   const admin = createAdminClient();
-  const settings = await loadCommerceSettings(admin);
+  const full = await unpaidLimitRefusal(admin, userId);
+  if (full) return full;
+  if (lapsed) return null;
+  const settings = await loadCommerceSettings(admin, { forSale: true });
   if (!settings.storefront.enabled) return "Reviews are not on sale right now.";
   const open = await countOpenOrders(admin, settings);
   if (settings.storefront.fullyBooked || open >= settings.storefront.maxOpenOrders) {
@@ -609,7 +647,7 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
   if (isRenewalOrder(order)) return { ok: false, message: RENEWAL_ORDER };
 
   const admin = createAdminClient();
-  const settings = await loadCommerceSettings(admin);
+  const settings = await loadCommerceSettings(admin, { forSale: true });
   if (!settings.payments.stripe || !stripeConfigured()) {
     return { ok: false, message: "That payment method is switched off at the moment. Pick another." };
   }
@@ -695,7 +733,7 @@ export async function switchPaymentMethodAction(
   if (isRenewalOrder(order)) return { ok: false, message: RENEWAL_ORDER };
 
   const admin = createAdminClient();
-  const settings = await loadCommerceSettings(admin);
+  const settings = await loadCommerceSettings(admin, { forSale: true });
   if (!settings.payments[method]) {
     return { ok: false, message: "That payment method is switched off at the moment. Pick another." };
   }

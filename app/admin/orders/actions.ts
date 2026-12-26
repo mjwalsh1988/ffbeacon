@@ -803,6 +803,22 @@ async function firstSectionText(orderId: string): Promise<string> {
   return rows.find((d) => d.kind === "section")?.body ?? "";
 }
 
+/** Whether the order's "delivered" event was ever saved. Null when it cannot be read. */
+async function deliveryRecorded(
+  admin: ReturnType<typeof createAdminClient>,
+  orderId: string,
+): Promise<boolean | null> {
+  const { data, error } = await admin
+    .from("order_events")
+    .select("id")
+    .eq("order_id", orderId)
+    .eq("kind", "delivered")
+    .limit(1);
+  return error ? null : (data ?? []).length > 0;
+}
+
+const HISTORY_UNREAD = "The order's history could not be read. Try again.";
+
 export async function publishDeliveryAction(
   orderId: unknown,
   options: unknown,
@@ -836,7 +852,14 @@ export async function publishDeliveryAction(
   }
 
   const now = new Date().toISOString();
-  const firstDelivery = !order.delivered_at;
+  // A publish that stopped half way leaves delivered_at set with no "delivered"
+  // event. That is still the first delivery, so the email goes out.
+  let firstDelivery = !order.delivered_at;
+  if (order.delivered_at) {
+    const recorded = await deliveryRecorded(admin, order.id);
+    if (recorded === null) return { ok: false, error: HISTORY_UNREAD };
+    firstDelivery = !recorded;
+  }
   if (order.fulfillment_status !== "delivered") {
     if (!canTransitionFulfillment(order.fulfillment_status, "delivered")) {
       return { ok: false, error: "That order cannot be delivered from where it is." };
@@ -852,21 +875,63 @@ export async function publishDeliveryAction(
       })
       .eq("id", order.id)
       .eq("fulfillment_status", order.fulfillment_status);
-    if (firstDelivery) move = move.is("delivered_at", null);
+    if (!order.delivered_at) move = move.is("delivered_at", null);
     const { data: moved, error } = await move.select("id").maybeSingle();
     if (error) return { ok: false, error: error.message };
     if (!moved) return { ok: false, error: "The order changed under you. Refresh and try again." };
   }
-  await publishAll(admin, order.id, now);
+  try {
+    await publishAll(admin, order.id, now);
+  } catch (err) {
+    console.error("[orders] publish failed", order.id, err instanceof Error ? err.message : err);
+    if (order.fulfillment_status === "delivered") {
+      return { ok: false, error: "The changes could not be published. Try again." };
+    }
+    // The status goes back, so pressing publish again is still the first delivery
+    // and sends the email. Conditional on what was just written.
+    const { data: undone, error: undoError } = await admin
+      .from("orders")
+      .update({
+        fulfillment_status: order.fulfillment_status,
+        delivered_at: order.delivered_at,
+        started_at: order.started_at,
+      })
+      .eq("id", order.id)
+      .eq("fulfillment_status", "delivered")
+      // A refund since the move leaves the work where the refund put it.
+      .eq("payment_status", "paid")
+      .eq("delivered_at", order.delivered_at ?? now)
+      .select("id")
+      .maybeSingle();
+    refresh(order.id);
+    if (undoError || !undone) {
+      return {
+        ok: false,
+        error:
+          "The review could not be published, and the order still reads delivered. Publish again.",
+      };
+    }
+    // The sections may have saved with only the answer lost, so nothing is promised.
+    return { ok: false, error: "The review may not have been published. Publish again." };
+  }
 
   if (firstDelivery) {
-    await insertEvent(admin, {
+    const recorded = await insertEvent(admin, {
       orderId: order.id,
       kind: "delivered",
       actor: "admin",
       actorUserId: userId,
       title: "Your review is ready",
     });
+    // Without the event the next publish reads as the first and would send again.
+    if (!recorded) {
+      refresh(order.id);
+      return {
+        ok: false,
+        error:
+          "The review is published, but the delivery could not be recorded, so no email was sent. Publish again.",
+      };
+    }
     const first = rows.find((d) => d.kind === "section")?.body ?? "";
     after(async () => {
       await emailCustomer(admin, order, "E5", { firstSection: first.slice(0, 1300) }, "admin", userId);
@@ -902,6 +967,14 @@ export async function resendDeliveryEmailAction(orderId: unknown): Promise<Actio
   }
   if (order.fulfillment_status !== "delivered") {
     return { ok: false, error: "This order has not been delivered." };
+  }
+  const recorded = await deliveryRecorded(admin, order.id);
+  if (recorded === null) return { ok: false, error: HISTORY_UNREAD };
+  if (!recorded) {
+    return {
+      ok: false,
+      error: "This delivery was not finished. Publish the review, which also sends the email.",
+    };
   }
   const first = await firstSectionText(order.id);
   const sent = await emailCustomer(admin, order, "E5", { firstSection: first.slice(0, 1300) }, "admin", userId);

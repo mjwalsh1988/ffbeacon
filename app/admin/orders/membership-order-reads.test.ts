@@ -15,6 +15,7 @@ const NOW = new Date("2027-05-15T16:00:00Z");
 let period: Record<string, unknown> | null;
 let events: Row[];
 let failing: string | null;
+let coupon: { id: string } | null;
 
 /** Filters by kind, sorts and limits as the database does. */
 function from(table: string) {
@@ -32,7 +33,10 @@ function from(table: string) {
       newestFirst = options?.ascending === false;
       return query;
     },
-    maybeSingle: async () => ({ data: error ? null : period, error }),
+    maybeSingle: async () => ({
+      data: error ? null : table === "coupons" ? coupon : period,
+      error,
+    }),
     limit: async (n: number) => {
       const rows = events
         .filter((e) => kinds.includes(e.kind))
@@ -64,6 +68,38 @@ beforeEach(() => {
   period = { ends_at: "2027-06-01T00:00:00Z", revoked_at: null };
   events = [];
   failing = null;
+  coupon = null;
+});
+
+describe("an included review code that was not made", () => {
+  beforeEach(() => {
+    events = [event("code_not_issued", "Included review code NOT issued")];
+  });
+
+  it("is said while none exists, in place of the recorded event", async () => {
+    const [notice, ...rest] = await load();
+    expect(rest).toEqual([]);
+    expect(notice).toMatchObject({
+      kind: "code_missing",
+      title: "This order includes a team review code that was not made",
+      onMemberPage: true,
+    });
+    expect(notice.note).toContain("create a code for this member under Orders, Coupons");
+  });
+
+  it("goes away once a code exists, after a refund, and after the access is removed", async () => {
+    coupon = { id: "c1" };
+    expect(await load()).toEqual([]);
+    coupon = null;
+    expect(await kindsOf({ payment_status: "refunded" })).toEqual(["access_still_on"]);
+    period = { ends_at: "2027-06-01T00:00:00Z", revoked_at: "2027-05-10T00:00:00Z" };
+    expect(await load()).toEqual([]);
+  });
+
+  it("throws when the code cannot be read", async () => {
+    failing = "coupons";
+    await expect(load()).rejects.toThrow("down");
+  });
 });
 
 describe("a paid order", () => {

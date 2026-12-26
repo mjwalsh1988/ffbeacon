@@ -139,6 +139,7 @@ export function DeliverableEditor({
   disputeOpen,
   delivered,
   everDelivered,
+  unfinished = false,
   paid,
 }: {
   orderId: string;
@@ -146,6 +147,8 @@ export function DeliverableEditor({
   disputeOpen: boolean;
   delivered: boolean;
   everDelivered: boolean;
+  /** The last publish stopped half way, so the customer has not been told. */
+  unfinished?: boolean;
   paid: boolean;
 }) {
   const sections = deliverables.filter((d) => d.kind === "section");
@@ -356,11 +359,21 @@ export function DeliverableEditor({
             Email the customer about this update
           </label>
         )}
+        {unfinished && (
+          <p id="publish-unfinished" className="text-sm font-semibold text-ink">
+            The last publish did not finish. Publish again to show the review and email the
+            customer.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={!canPublish || pending}
-            aria-describedby={publishReason ? "publish-reason" : undefined}
+            aria-describedby={
+              [unfinished && "publish-unfinished", publishReason && "publish-reason"]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
             onClick={() =>
               run(() =>
                 publishDeliveryAction(orderId, { acknowledgeChargeback: acknowledged, notify }),
@@ -368,7 +381,13 @@ export function DeliverableEditor({
             }
             className={`${ADMIN_PRIMARY} w-full sm:w-auto`}
           >
-            {pending ? "Publishing..." : everDelivered ? "Save changes" : "Publish and mark delivered"}
+            {pending
+              ? "Publishing..."
+              : unfinished
+                ? "Publish again"
+                : everDelivered
+                  ? "Save changes"
+                  : "Publish and mark delivered"}
           </button>
           {delivered && (
             <button

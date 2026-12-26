@@ -50,12 +50,14 @@ vi.mock("@/lib/commerce/coupons", () => ({
 vi.mock("@/lib/commerce/orders", () => ({
   checkPrice: () => ({ ok: true, amountCents: 1000, complimentary: false }),
   countOpenOrders: async () => 0,
+  countUnpaidReviews: async () => ({ total: 0, reported: 0 }),
   createOrder: spies.createOrder,
   emailCustomer: vi.fn(),
   findOpenDuplicate: async () => null,
   insertEvent: vi.fn(),
   markPaidIfWon: vi.fn(),
   readOrder: spies.readOrder,
+  readOrderStrict: spies.readOrder,
 }));
 vi.mock("@/lib/commerce/products", () => ({
   loadActiveProducts: async () => [{ slug: "review", intake_form: "team-review", price_cents: 1000 }],

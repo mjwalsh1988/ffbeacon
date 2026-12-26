@@ -6,7 +6,7 @@
  */
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { cancelOwnOrderAction } from "@/app/actions/commerce";
 import { SlideUpDialog } from "@/components/slide-up-dialog";
 
@@ -25,7 +25,16 @@ export function CancelOrderButton({
   const confirm = () => {
     setError("");
     startTransition(async () => {
-      const result = await cancelOwnOrderAction(orderId);
+      let result: Awaited<ReturnType<typeof cancelOwnOrderAction>>;
+      try {
+        result = await cancelOwnOrderAction(orderId);
+      } catch (err) {
+        unstable_rethrow(err);
+        setError(
+          "The answer did not arrive, so the order may or may not be canceled. Reload the page to check before you try again.",
+        );
+        return;
+      }
       if (result.ok) {
         setOpen(false);
         router.refresh();

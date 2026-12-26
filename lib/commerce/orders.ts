@@ -44,7 +44,7 @@ import { fulfillMembershipOrder, type MembershipFulfillment } from "@/lib/member
 import { revokePeriodForOrder } from "@/lib/membership/grants";
 import { loadMembershipSettings } from "@/lib/membership/settings";
 import { COUPON_NOT_VALID } from "./coupons";
-import { lookupCustomers } from "./customers";
+import { lookupCustomers, lookupCustomersStrict } from "./customers";
 import { notifyOrderPaid } from "./notify";
 import type {
   DisputeStatus,
@@ -296,6 +296,8 @@ export type OrderDetail = {
   events: OrderEvent[];
   messages: OrderMessage[];
   deliverables: OrderDeliverable[];
+  /** Which parts of the history did not load, so their empty lists say nothing. */
+  unread?: { events: boolean; messages: boolean };
 };
 
 /**
@@ -305,13 +307,18 @@ export type OrderDetail = {
 export const OWNER_ORDER_COLUMNS =
   "id, order_number, user_id, product_id, product_snapshot, origin, list_price_cents, discount_cents, amount_cents, currency, payment_method, payment_status, fulfillment_status, stripe_session_id, stripe_session_attempts, stripe_session_expires_at, stripe_payment_intent_id, livemode, external_payment_reference, customer_reported_paid_at, paid_at, paid_via, due_at, started_at, delivered_at, expires_at, reminder_sent_at, cancelled_at, refunded_cents, refunded_at, context, intake, coupon_id, coupon_code, created_at, updated_at";
 
+/**
+ * Null only ever means there is no such order for this client. A failed read of
+ * the order or of its review throws, so a paid order is never "not found" and a
+ * delivered one is never shown empty. History and messages can fail alone.
+ */
 async function loadDetail(
   client: Client,
   orderId: string,
   columns: string,
 ): Promise<OrderDetail | null> {
   const { data, error } = await client.from("orders").select(columns).eq("id", orderId).maybeSingle();
-  if (error) console.error("[orders] read failed", orderId, error.message);
+  if (error) throw new Error(`The order read failed: ${error.message}`);
   if (!data) return null;
 
   const [events, messages, deliverables] = await Promise.all([
@@ -324,11 +331,17 @@ async function loadDetail(
       .order("sort_order")
       .order("created_at"),
   ]);
+  if (deliverables.error) {
+    throw new Error(`The review read failed: ${deliverables.error.message}`);
+  }
+  if (events.error) console.error("[orders] events read failed", orderId, events.error.message);
+  if (messages.error) console.error("[orders] messages read failed", orderId, messages.error.message);
   return {
     order: data as unknown as Order,
     events: (events.data ?? []) as OrderEvent[],
     messages: messages.data ?? [],
     deliverables: (deliverables.data ?? []) as OrderDeliverable[],
+    unread: { events: !!events.error, messages: !!messages.error },
   };
 }
 
@@ -458,6 +471,114 @@ export const ADMIN_VIEWS: AdminView[] = [
   "all",
 ];
 
+/** Starts a range past the last row: an empty page, not a failed read. */
+function pastTheEnd(error: { code?: string }): boolean {
+  return error.code === PAST_THE_END;
+}
+
+/** The emails that tell a customer their review is there to read. */
+const DELIVERY_TEMPLATES = ["E5", "E12"];
+/** The most ids the attention filter carries, newest failures first. */
+const DELIVERY_FAILED_CAP = 150;
+
+/** How far back a delivery with no "delivered" event is still looked for. */
+const UNTOLD_DAYS = 30;
+
+/**
+ * Paid, delivered review orders from the last 30 days with no "delivered" event:
+ * a publish that stopped half way, so no email was even tried.
+ */
+async function loadUntoldDeliveryIds(admin: Client, now: Date): Promise<string[]> {
+  const PAGE = 1000;
+  const since = new Date(now.getTime() - UNTOLD_DAYS * DAY_MS).toISOString();
+  const ids: string[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin
+      .from("orders")
+      .select("id")
+      .eq("payment_status", "paid")
+      .eq("fulfillment_status", "delivered")
+      .gte("delivered_at", since)
+      .or(REVIEW_ORDERS_ONLY)
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`The delivered order read failed: ${error.message}`);
+    ids.push(...(data ?? []).map((row) => row.id));
+    if ((data ?? []).length < PAGE) break;
+  }
+  const untold = new Set(ids);
+  const CHUNK = 100;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const chunk = ids.slice(i, i + CHUNK);
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await admin
+        .from("order_events")
+        .select("order_id")
+        .eq("kind", "delivered")
+        .in("order_id", chunk)
+        .order("id")
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(`The delivery event read failed: ${error.message}`);
+      for (const row of data ?? []) untold.delete(row.order_id);
+      if ((data ?? []).length < PAGE) break;
+    }
+  }
+  return [...untold];
+}
+
+/**
+ * Orders whose customer may not know the review is ready: the latest "review is
+ * ready" email failed (a failed or skipped send with no later one that went out),
+ * or a recent delivery has no "delivered" event. Throws on a failed read, so
+ * Needs attention never reads as clear when it was not checked.
+ */
+export async function loadFailedDeliveryOrderIds(
+  admin: Client,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const PAGE = 1000;
+  const read = async (statuses: string[], orderIds: string[] | null) => {
+    const rows: Array<{ order_id: string; created_at: string }> = [];
+    for (let from = 0; ; from += PAGE) {
+      let query = admin
+        .from("order_events")
+        .select("order_id, created_at")
+        .eq("kind", "email_sent")
+        .in("data->>template", DELIVERY_TEMPLATES)
+        .in("data->>status", statuses);
+      if (orderIds) query = query.in("order_id", orderIds);
+      const { data, error } = await query
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(`The delivery email read failed: ${error.message}`);
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < PAGE) return rows;
+    }
+  };
+
+  const latestFailed = new Map<string, number>();
+  for (const row of await read(["failed", "skipped"], null)) {
+    if (!latestFailed.has(row.order_id)) latestFailed.set(row.order_id, Date.parse(row.created_at));
+  }
+  const ids = [...latestFailed.keys()];
+  const CHUNK = 100;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    for (const row of await read(["sent"], ids.slice(i, i + CHUNK))) {
+      const failedAt = latestFailed.get(row.order_id);
+      if (failedAt !== undefined && Date.parse(row.created_at) > failedAt) {
+        latestFailed.delete(row.order_id);
+      }
+    }
+  }
+  const left = [...new Set([...(await loadUntoldDeliveryIds(admin, now)), ...latestFailed.keys()])];
+  if (left.length > DELIVERY_FAILED_CAP) {
+    console.error("[orders] more failed delivery emails than Needs attention holds", left.length);
+  }
+  return left.slice(0, DELIVERY_FAILED_CAP);
+}
+
+/** Throws when the list cannot be read, so a failure is never an empty list. */
 export async function listOrdersForAdmin(
   admin: Client,
   view: AdminView,
@@ -468,7 +589,9 @@ export async function listOrdersForAdmin(
   let query = admin.from("orders").select(LIST_COLUMNS, { count: "exact" });
   switch (view) {
     case "attention":
-      query = query.or(attentionFilter(now)).order("created_at", { ascending: false });
+      query = query
+        .or(attentionFilter(now, await loadFailedDeliveryOrderIds(admin, now)))
+        .order("created_at", { ascending: false });
       break;
     case "queue":
       query = query
@@ -497,7 +620,7 @@ export async function listOrdersForAdmin(
       break;
   }
   const { data, count, error } = await query.order("id").range(from, to);
-  if (error) console.error("[orders] admin list failed", error.message);
+  if (error && !pastTheEnd(error)) throw new Error(`The order list read failed: ${error.message}`);
   return {
     rows: (data ?? []) as unknown as OrderListRow[],
     total: count ?? 0,
@@ -543,20 +666,21 @@ async function readRevenueRows(admin: Client, sinceIso: string): Promise<Revenue
   return rows;
 }
 
-/** The six tiles and the twelve bars. Five reads, none per order. */
+/** The six tiles and the twelve bars. None of the reads is per order. A failure throws. */
 export async function loadAdminFigures(admin: Client, now: Date): Promise<AdminFigures> {
   const countWhere = () => admin.from("orders").select("id", { count: "exact", head: true });
   const since30 = new Date(now.getTime() - 30 * DAY_MS).toISOString();
   // Twelve weeks ending Sunday can reach back as far as 13 calendar weeks.
   const since13Weeks = new Date(now.getTime() - 91 * DAY_MS).toISOString();
 
+  const deliveryFailed = await loadFailedDeliveryOrderIds(admin, now);
   const [attention, queued, inProgress, awaiting, revenueRows, delivered] = await Promise.all([
     // The exact count rides along with the rows, so the figure is right past the
     // 1000-row cap even when the hint's breakdown is over the first thousand.
     admin
       .from("orders")
-      .select(ATTENTION_COLUMNS, { count: "exact" })
-      .or(attentionFilter(now))
+      .select(`id, ${ATTENTION_COLUMNS}`, { count: "exact" })
+      .or(attentionFilter(now, deliveryFailed))
       .limit(1000),
     countWhere().eq("fulfillment_status", "queued").eq("payment_status", "paid"),
     countWhere().eq("fulfillment_status", "in_progress"),
@@ -572,7 +696,14 @@ export async function loadAdminFigures(admin: Client, now: Date): Promise<AdminF
       .limit(1000),
   ]);
 
-  const attentionRows = (attention.data ?? []) as unknown as AttentionFields[];
+  // A tile never shows zero for a count that was not read.
+  for (const read of [attention, queued, inProgress, awaiting, delivered]) {
+    if (read.error) throw new Error(`The order figures read failed: ${read.error.message}`);
+  }
+  const failedIds = new Set(deliveryFailed);
+  const attentionRows = ((attention.data ?? []) as unknown as Array<AttentionFields & { id: string }>).map(
+    (row) => ({ ...row, delivery_email_failed: failedIds.has(row.id) }),
+  );
   return {
     attention: attention.count ?? attentionRows.length,
     attentionHint: attentionHint(attentionRows, now),
@@ -619,6 +750,35 @@ export async function countOpenOrders(
 }
 
 /**
+ * One account's unpaid review orders that still hold a place, for the limit of
+ * MAX_UNPAID_REVIEWS_PER_ACCOUNT, and how many of them the customer has said are
+ * paid. Membership orders are left out. A count followed
+ * by an insert can be passed by a request sent at the same instant, which is
+ * accepted as it is for the store's own limit.
+ */
+export async function countUnpaidReviews(
+  admin: Client,
+  userId: string,
+  now: Date = new Date(),
+): Promise<{ total: number; reported: number }> {
+  const held = () =>
+    admin
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .in("payment_status", ["unpaid", "awaiting_confirmation"])
+      .or(REVIEW_ORDERS_ONLY)
+      .gt("expires_at", now.toISOString());
+  const [total, reported] = await Promise.all([
+    held(),
+    held().not("customer_reported_paid_at", "is", null),
+  ]);
+  const failure = total.error ?? reported.error;
+  if (failure) throw new Error(failure.message);
+  return { total: total.count ?? 0, reported: reported.count ?? 0 };
+}
+
+/**
  * An UNPAID order for the same thing. A paid one is never a duplicate. "The same
  * thing" is the product plus the context keys that name its subject: league and
  * roster for a team review, the share id for a trade review.
@@ -640,7 +800,8 @@ export async function findOpenDuplicate(
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) console.error("[orders] duplicate check failed", error.message);
+  // Not null: that would read as "no open order" and place a second one.
+  if (error) throw new Error(`The duplicate order check failed: ${error.message}`);
   return data?.id ?? null;
 }
 
@@ -652,11 +813,11 @@ export type ReviewInProgress = {
   dueAt: string | null;
 };
 
-/** The reader's paid, unfinished reviews in this league, by roster id. */
+/** The reader's paid, unfinished reviews in this league, by roster id. Null when unread. */
 export async function findReviewsInProgress(
   session: Client,
   sleeperLeagueId: string,
-): Promise<Record<number, ReviewInProgress>> {
+): Promise<Record<number, ReviewInProgress> | null> {
   const { data, error } = await session
     .from("orders")
     .select(
@@ -667,7 +828,10 @@ export async function findReviewsInProgress(
     .in("fulfillment_status", ["queued", "in_progress"])
     .order("created_at", { ascending: true })
     .limit(100);
-  if (error) console.error("[orders] in-progress read failed", error.message);
+  if (error) {
+    console.error("[orders] in-progress read failed", error.message);
+    return null;
+  }
 
   const byRoster: Record<number, ReviewInProgress> = {};
   type Row = {
@@ -734,7 +898,16 @@ export async function emailCustomer(
   const settings =
     order.context?.kind === "membership" ? await loadMembershipSettings(admin) : undefined;
   const built = renderOrderEmail(template, order, extra, settings);
-  const to = await customerEmailFor(admin, order.user_id);
+  // Strict: a failed lookup is not an account with no address.
+  let to: string | null = null;
+  let lookupFailed = false;
+  if (order.user_id) {
+    try {
+      to = (await lookupCustomersStrict(admin, [order.user_id])).get(order.user_id)?.email ?? null;
+    } catch {
+      lookupFailed = true;
+    }
+  }
 
   let result: EmailCustomerResult;
   if (!to) {
@@ -742,7 +915,7 @@ export async function emailCustomer(
       status: "failed",
       subject: built.subject,
       resendId: null,
-      error: "No email address on the account",
+      error: lookupFailed ? "The address could not be looked up" : "No email address on the account",
     };
   } else {
     const sent = await sendEmail({ to, subject: built.subject, html: built.html, text: built.text });
@@ -1135,7 +1308,7 @@ export async function loadCustomerHistory(
   admin: Client,
   userId: string | null,
   orderId: string,
-): Promise<CustomerHistory> {
+): Promise<CustomerHistory | null> {
   if (!userId) return { orderCount: 0, openChargebacksElsewhere: 0 };
   const [orders, disputes] = await Promise.all([
     admin
@@ -1149,5 +1322,10 @@ export async function loadCustomerHistory(
       .eq("dispute_status", "open")
       .neq("id", orderId),
   ]);
+  const failure = orders.error ?? disputes.error;
+  if (failure) {
+    console.error("[orders] customer history read failed", orderId, failure.message);
+    return null;
+  }
   return { orderCount: orders.count ?? 0, openChargebacksElsewhere: disputes.count ?? 0 };
 }

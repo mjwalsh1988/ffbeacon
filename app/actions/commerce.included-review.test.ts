@@ -47,7 +47,9 @@ vi.mock("@/lib/commerce/orders", async (original) => ({
   ...(await original<typeof import("@/lib/commerce/orders")>()),
   countOpenOrders: async () => 0,
   findOpenDuplicate: async () => null,
+  countUnpaidReviews: async () => ({ total: 0, reported: 0 }),
   readOrder: async () => h.order,
+  readOrderStrict: async () => h.order,
   createOrderResult: h.create,
   markPaidIfWon: async () => ({ won: true, followUp: async () => {} }),
 }));

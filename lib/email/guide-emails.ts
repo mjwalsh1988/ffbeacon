@@ -5,6 +5,9 @@
  *   2. buildAdminNotificationEmail  -> to the FF Beacon team
  *
  * Both reuse the branded light shell in ./layout.
+ *
+ * The visitor's confirmation goes to an address nobody has proved is theirs, so
+ * it repeats nothing they typed: no name and no message.
  */
 
 import { guidePageTitle } from "@/lib/guide/registry";
@@ -42,28 +45,20 @@ export function isContactMessage(pageKey: string): boolean {
 /** Confirmation to someone who wrote through a contact form. */
 function buildMessageConfirmationEmail(data: SubmissionEmailData) {
   const pageTitle = guidePageTitle(data.pageKey);
-  const firstName = data.name.split(" ")[0] || data.name;
   const promise =
     "Michael builds the site and reads this inbox himself. Because you left your email, the reply comes to this address.";
   const inner = `
-    ${emailHeading(`Thanks, ${firstName}. We got your message.`)}
+    ${emailHeading("Thanks. We got your message.")}
     ${emailParagraph(promise)}
-    ${emailParagraph("Here is a copy of what you sent us, for your records:")}
-    ${emailQuoteCard([
-      { label: "Your message", value: data.question },
-      { label: "Sent from", value: pageTitle },
-    ])}
+    ${emailQuoteCard([{ label: "Sent from", value: pageTitle }])}
     ${emailParagraph(
       `Have something to add? Reply to this email. For a lineup or trade question, the fastest answer is on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:none;">Discord</a>.`,
     )}`;
 
-  const text = `Thanks, ${data.name}. We got your message.
+  const text = `Thanks. We got your message.
 
 ${promise}
 
-Here is a copy of what you sent us:
-
-Your message: ${data.question}
 Sent from: ${pageTitle}
 
 Have something to add? Reply to this email. For a lineup or trade question, the fastest answer is on Discord: ${EMAIL_DISCORD_URL}`;
@@ -81,26 +76,19 @@ export function buildAskerConfirmationEmail(data: SubmissionEmailData) {
   if (isContactMessage(data.pageKey)) return buildMessageConfirmationEmail(data);
   const pageTitle = guidePageTitle(data.pageKey);
   const inner = `
-    ${emailHeading(`Thanks, ${data.name.split(" ")[0] || data.name}. We got your question.`)}
+    ${emailHeading("Thanks. We got your question.")}
     ${emailParagraph(
       "Our team will look into it and add a clear answer to the Signal knowledge base. Because you shared your email, we will also reply directly to let you know once it is answered.",
     )}
-    ${emailParagraph("Here is a copy of what you sent us, for your records:")}
-    ${emailQuoteCard([
-      { label: "Your question", value: data.question },
-      { label: "Page", value: pageTitle },
-    ])}
+    ${emailQuoteCard([{ label: "Page", value: pageTitle }])}
     ${emailParagraph(
       `Need a hand sooner? Reply to this email or join us on <a href="${EMAIL_DISCORD_URL}" target="_blank" style="color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:none;">Discord</a>.`,
     )}`;
 
-  const text = `Thanks, ${data.name}. We got your question.
+  const text = `Thanks. We got your question.
 
 Our team will look into it and add a clear answer to the Signal knowledge base. Because you shared your email, we will also reply directly to let you know once it is answered.
 
-Here is a copy of what you sent us:
-
-Your question: ${data.question}
 Page: ${pageTitle}
 
 Need a hand sooner? Reply to this email or join us on Discord: ${EMAIL_DISCORD_URL}`;

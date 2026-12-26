@@ -137,7 +137,7 @@ export async function loadPlusPage(now: Date = new Date()): Promise<PlusPageMode
       warn("review price", err);
       return { basic: null, premium: null };
     }),
-    loadCommerceSettings(admin),
+    loadCommerceSettings(admin, { forSale: true }),
     loadReader(admin, now, settings),
   ]);
   const plans: PlusPageInput["plans"] = {};

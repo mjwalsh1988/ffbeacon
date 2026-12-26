@@ -8,6 +8,10 @@
  * filled in rather than rejected; a wrong TYPE still fails. The storefront reads
  * this through the memo on every render, so a save lands within a minute on every
  * instance.
+ *
+ * A failed or invalid read never opens the store: the last good copy stands in,
+ * and with none, a caller that sells gets the store, the payment methods and the
+ * codes switched off.
  */
 
 import { z } from "zod";
@@ -146,21 +150,47 @@ export async function readCommerceSettingsStrict(
   return { settings: mergeCommerceSettings(data.settings), unreadable };
 }
 
+/** The last settings this server read or saved, or null when it has none. */
+let lastGood: CommerceSettings | null = null;
+
+/** The defaults with nothing on sale, for a server that has never read the row. */
+function closedDefaults(): CommerceSettings {
+  return {
+    ...d,
+    storefront: { ...d.storefront, enabled: false },
+    payments: { ...d.payments, stripe: false, paypal: false, venmo: false },
+    coupons: { enabled: false },
+  };
+}
+
 /**
  * One admin-edited row for every caller: memoized for a minute. Never throws. A
- * failed read answers with the defaults and is not kept, so the next call reads
- * again.
+ * failed or invalid read is not kept, so the next call reads again, and answers
+ * with the last good copy. With none, `forSale` (the storefront and the order
+ * actions) gets nothing on sale. The webhook and the hourly job leave it off:
+ * money already paid is still recorded, with the normal expiry and notice values.
  */
-export async function loadCommerceSettings(supabase: Client): Promise<CommerceSettings> {
+export async function loadCommerceSettings(
+  supabase: Client,
+  options: { forSale?: boolean } = {},
+): Promise<CommerceSettings> {
+  const load = () =>
+    memoTtl(COMMERCE_SETTINGS_MEMO_KEY, 60_000, async () => {
+      const read = await readCommerceSettingsStrict(supabase);
+      if (read.unreadable) throw new Error("The stored store settings are not valid.");
+      lastGood = read.settings;
+      return read.settings;
+    });
   try {
-    return await memoTtl(
-      COMMERCE_SETTINGS_MEMO_KEY,
-      60_000,
-      async () => (await readCommerceSettingsStrict(supabase)).settings,
-    );
+    // With no copy to fall back on, one failure is tried again: a fallback can be
+    // held for a minute by whoever builds on it (loadOfferState).
+    return await load().catch((err) => {
+      if (lastGood) throw err;
+      return load();
+    });
   } catch (err) {
-    console.error("[commerce] settings read failed", err instanceof Error ? err.message : err);
-    return DEFAULT_COMMERCE_SETTINGS;
+    console.error("[commerce] settings fallback", err instanceof Error ? err.message : err);
+    return lastGood ?? (options.forSale ? closedDefaults() : DEFAULT_COMMERCE_SETTINGS);
   }
 }
 
@@ -180,6 +210,7 @@ export async function saveCommerceSettings(
     { onConflict: "id" },
   );
   if (error) return { ok: false, error: error.message };
+  lastGood = settings;
   return { ok: true };
 }
 

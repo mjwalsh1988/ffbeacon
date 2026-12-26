@@ -41,3 +41,6 @@ export function formatMoney(cents: number): string {
     maximumFractionDigits: 2,
   })}`;
 }
+
+/** Unpaid review orders one account may hold at once, so one buyer cannot fill the store. */
+export const MAX_UNPAID_REVIEWS_PER_ACCOUNT = 3;

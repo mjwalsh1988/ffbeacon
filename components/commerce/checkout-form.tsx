@@ -64,8 +64,11 @@ export function CheckoutForm({
   initialRosterId: number;
   methods: PaymentMethod[];
   couponsEnabled: boolean;
-  /** The reader's reviews in progress here, by roster id. */
-  inProgress: Record<number, ReviewInProgress>;
+  /**
+   * The reader's reviews in progress here, by roster id. Null when the read
+   * failed, which is said and never taken for "none".
+   */
+  inProgress: Record<number, ReviewInProgress> | null;
   /** The value source on screen, so the order stores the Blueprint the reader saw. */
   sourceSlug: string | null;
 }) {
@@ -130,7 +133,13 @@ export function CheckoutForm({
 
   return (
     <form onSubmit={submit} noValidate className="ss-form-box">
-      <ReviewInProgressNotice review={inProgress[rosterId] ?? null} />
+      {inProgress === null && (
+        <p className="border-t border-line py-3 text-sm font-semibold text-ink">
+          We could not check whether a review of this team is already in progress. Look under My
+          Beacon, Orders before you order.
+        </p>
+      )}
+      <ReviewInProgressNotice review={inProgress?.[rosterId] ?? null} />
 
       <Fieldset number="01" title="Which review">
         {/* The fieldset is the group; a second radiogroup role here would announce it twice. */}

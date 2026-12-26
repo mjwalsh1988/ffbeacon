@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Route } from "next";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import {
   reportManualPaymentAction,
@@ -106,7 +106,16 @@ export function PayPanel({
   const run = (work: () => Promise<{ ok: true; redirect?: string } | { ok: false; message: string }>) => {
     setError("");
     startTransition(async () => {
-      const result = await work();
+      let result: Awaited<ReturnType<typeof work>>;
+      try {
+        result = await work();
+      } catch (err) {
+        unstable_rethrow(err);
+        setError(
+          "The answer did not arrive, so this may or may not have gone through. Reload the page to check before you try again.",
+        );
+        return;
+      }
       if (!result.ok) {
         setError(result.message);
         return;

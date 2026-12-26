@@ -15,7 +15,11 @@ vi.mock("@/lib/commerce/orders", () => ({ loadOrderForOwner }));
 vi.mock("@/lib/commerce/offer", () => ({
   loadOfferState: async () => ({ settings: {}, availability: { methods: [] } }),
 }));
-vi.mock("@/lib/commerce/reconcile", () => ({ canReconcile: () => false, reconcileStripeOrder: vi.fn() }));
+const reconcile = vi.hoisted(() => ({ can: false }));
+vi.mock("@/lib/commerce/reconcile", () => ({
+  canReconcile: () => reconcile.can,
+  reconcileStripeOrder: async () => "paid",
+}));
 vi.mock("@/lib/membership/given-access", () => ({ withGivenAccess: async (_admin: unknown, order: unknown) => order }));
 vi.mock("@/lib/membership/perk-codes", () => ({ listPerkCodes: async () => [] }));
 vi.mock("@/lib/membership/settings", () => ({ loadMembershipSettings: async () => ({}) }));
@@ -45,5 +49,19 @@ describe("order page breadcrumb", () => {
   it("names nothing when the reader cannot read the order", async () => {
     loadOrderForOwner.mockResolvedValue(null);
     await expect(open()).rejects.toThrow("not found");
+  });
+});
+
+describe("order page after a payment is recorded", () => {
+  it("still opens when the second read fails", async () => {
+    reconcile.can = true;
+    loadOrderForOwner.mockReset();
+    loadOrderForOwner
+      .mockResolvedValueOnce({
+        order: { id: ID, order_number: "FFB-100001", payment_status: "unpaid", context: {} },
+      })
+      .mockRejectedValueOnce(new Error("down"));
+    await expect(open()).resolves.toBeTruthy();
+    reconcile.can = false;
   });
 });

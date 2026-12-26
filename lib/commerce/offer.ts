@@ -34,7 +34,7 @@ export async function loadOfferState(admin: Client): Promise<OfferState> {
   return memoTtl(OFFER_MEMO_KEY, 60_000, async () => {
     const [allProducts, settings] = await Promise.all([
       loadActiveProducts(admin),
-      loadCommerceSettings(admin),
+      loadCommerceSettings(admin, { forSale: true }),
     ]);
     // A membership plan is never a review offer.
     const products = allProducts.filter((p) => p.intake_form !== "membership");

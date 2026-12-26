@@ -121,7 +121,7 @@ export async function createMembershipOrderAction(
   const admin = createAdminClient();
   // Strict: an order is never priced from the code defaults after a failed read.
   const [settings, membership] = await Promise.all([
-    loadCommerceSettings(admin),
+    loadCommerceSettings(admin, { forSale: true }),
     loadMembershipSettingsStrict(admin).catch(() => null),
   ]);
   if (!membership) return refused(READ_FAILED);
@@ -393,7 +393,7 @@ export async function previewMembershipQuoteAction(
 
   let coupon: Coupon | null = null;
   if (code) {
-    const settings = await loadCommerceSettings(admin);
+    const settings = await loadCommerceSettings(admin, { forSale: true });
     if (!settings.coupons.enabled) return { ok: false, message: BAD_CODE };
     const allowed = await claimRateLimitSlot({
       bucket: "order-coupon-preview",

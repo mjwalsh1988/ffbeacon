@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { hashClientIp } from "@/lib/rate-limit-actor";
+import { hashClientIp, hashPrivateValue } from "@/lib/rate-limit-actor";
 import { validateSubmissionInput } from "@/lib/guide/validate";
 import { sendEmail } from "@/lib/email/send";
 import { EMAIL_SITE_URL } from "@/lib/email/layout";
@@ -23,7 +24,8 @@ import { suspendedJson } from "@/lib/account-tracking/reader-access";
  *   3. Server-side validation mirroring the DB CHECK constraints.
  *   4. Coarse per-IP rate limit (salted IP hash, 10-minute window).
  * On success it queues the row and fires two emails (team always; asker only when
- * they provided an address). Email failures never fail the request: the queue is
+ * they provided an address, and only a few a day to any one address). Email
+ * failures never fail the request: the queue is
  * the source of truth.
  */
 
@@ -31,6 +33,10 @@ export const runtime = "nodejs";
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
+
+/** Confirmations one address is sent in a day, whoever typed it. */
+const CONFIRMATIONS_PER_ADDRESS = 3;
+const DAY_SECONDS = 24 * 60 * 60;
 
 const HONEYPOT_MESSAGE =
   "Unable to complete request. Please contact our support team at michael@ffbeacon.com or join our Discord for assistance.";
@@ -59,6 +65,17 @@ function sameOrigin(req: Request): boolean {
   // Neither header present: a real browser form POST always sends at least one, so
   // reject. This state-changing endpoint also sends email, so we fail closed.
   return false;
+}
+
+/** The answer when the network limit cannot be applied. */
+function cannotSend() {
+  return NextResponse.json(
+    {
+      ok: false,
+      error: "We could not send your message. Please try again, or email michael@ffbeacon.com.",
+    },
+    { status: 503 },
+  );
 }
 
 export async function POST(req: Request) {
@@ -106,25 +123,24 @@ export async function POST(req: Request) {
     ipHash = hashClientIp(req, "guide-submit");
   } catch (err) {
     console.error("[guide/submit] rate-limit key failed", err);
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "We could not send your message. Please try again, or email michael@ffbeacon.com.",
-      },
-      { status: 503 },
-    );
+    return cannotSend();
   }
 
   const admin = createAdminClient();
 
   // Coarse rate limit: cap submissions per IP in the rolling window.
   const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
-  const { count } = await admin
+  const { count, error: countError } = await admin
     .from("guide_question_submissions")
     .select("id", { count: "exact", head: true })
     .eq("ip_hash", ipHash)
     .gte("created_at", since);
-  if ((count ?? 0) >= RATE_MAX) {
+  // An unread count is not zero: nothing can be limited, so nothing is saved.
+  if (countError || count === null) {
+    console.error("[guide/submit] rate-limit count failed", countError?.message);
+    return cannotSend();
+  }
+  if (count >= RATE_MAX) {
     return NextResponse.json(
       {
         ok: false,
@@ -198,7 +214,23 @@ export async function POST(req: Request) {
       }),
     ];
 
+    // A refusal or a failed key skips only the confirmation, never the row or
+    // the team's notice. The ledger holds a keyed hash, not the address.
+    let confirm = false;
     if (v.value.email) {
+      try {
+        confirm = await claimRateLimitSlot({
+          bucket: "guide-confirmation-address",
+          max: CONFIRMATIONS_PER_ADDRESS,
+          windowSeconds: DAY_SECONDS,
+          sharedKey: `email:${hashPrivateValue(v.value.email.trim().toLowerCase(), "guide-confirmation")}`,
+        });
+      } catch (err) {
+        console.error("[guide/submit] confirmation key failed", err);
+      }
+    }
+
+    if (v.value.email && confirm) {
       const askerMail = buildAskerConfirmationEmail(emailData);
       tasks.push(
         sendEmail({

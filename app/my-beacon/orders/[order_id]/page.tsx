@@ -53,7 +53,10 @@ export default async function OrderPage({
   if (canReconcile(detail.order, new Date())) {
     const result = await reconcileStripeOrder(admin, detail.order, offer.settings);
     if (result === "paid") {
-      detail = (await loadOrderForOwner(supabase, orderId)) ?? detail;
+      // The payment is recorded; a failed second read must not take the page down.
+      const fresh = await loadOrderForOwner(supabase, orderId).catch(() => null);
+      if (fresh) detail = fresh;
+      else confirming = true;
     } else if (sp.session_id && sp.session_id === detail.order.stripe_session_id) {
       confirming = detail.order.payment_status === "unpaid";
     } else if (result === "throttled") {

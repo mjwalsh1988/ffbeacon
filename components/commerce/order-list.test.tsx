@@ -47,3 +47,20 @@ describe("order list chips", () => {
     }
   });
 });
+
+describe("the admin due line", () => {
+  // NOW is 8:00 AM Eastern on December 2.
+  const line = (due_at: string) =>
+    lists({ payment_status: "paid", fulfillment_status: "queued", due_at })[1];
+
+  it.each([
+    ["half an hour late", "2026-12-02T11:30:00Z", ">Overdue<"],
+    ["late since yesterday evening", "2026-12-02T01:00:00Z", ">Overdue by 1 day<"],
+    ["a day and a half late", "2026-11-30T23:00:00Z", ">Overdue by 2 days<"],
+    ["due in two hours", "2026-12-02T14:00:00Z", ">Due today<"],
+    ["due tomorrow", "2026-12-03T14:00:00Z", ">Due in 1 day<"],
+    ["due in three days", "2026-12-05T14:00:00Z", ">Due in 3 days<"],
+  ])("reads right when %s", (_name, due, text) => {
+    expect(line(due)).toContain(text);
+  });
+});

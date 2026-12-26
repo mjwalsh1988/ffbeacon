@@ -482,7 +482,11 @@ export function OrderSheet({
       <IntakeSection number={number["what-you-told"]} order={order} readOnly={readOnly} />
 
       <SheetSection id="timeline" number={number.timeline} title="Timeline">
-        <OrderTimeline events={events} messages={messages} />
+        <OrderTimeline
+          events={events}
+          messages={messages}
+          unread={detail.unread?.events || detail.unread?.messages}
+        />
       </SheetSection>
 
       <SheetSection id="help" number={number.help} title="Help">

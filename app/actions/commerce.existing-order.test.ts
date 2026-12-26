@@ -6,6 +6,10 @@ const h = vi.hoisted(() => ({
   order: {} as Record<string, unknown> | null,
   resolve: vi.fn(),
   create: vi.fn(),
+  duplicate: "open" as string | null,
+  unpaid: 0,
+  reported: 0,
+  unread: false,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -35,8 +39,13 @@ vi.mock("@/lib/commerce/order-snapshot", () => ({
 vi.mock("@/lib/commerce/orders", async (original) => ({
   ...(await original<typeof import("@/lib/commerce/orders")>()),
   countOpenOrders: async () => 0,
-  findOpenDuplicate: async () => "open",
+  findOpenDuplicate: async () => h.duplicate,
+  countUnpaidReviews: async () => ({ total: h.unpaid, reported: h.reported }),
   readOrder: async () => h.order,
+  readOrderStrict: async () => {
+    if (h.unread) throw new Error("down");
+    return h.order;
+  },
   createOrderResult: h.create,
 }));
 vi.mock("@/lib/commerce/products", () => ({
@@ -57,7 +66,7 @@ vi.mock("@/lib/commerce/intake", () => ({
   intakeSchema: { safeParse: vi.fn() },
 }));
 
-import { createOrderAction } from "./commerce";
+import { cancelOwnOrderAction, createOrderAction, startStripeCheckoutAction } from "./commerce";
 
 const form = {
   kind: "trade-review",
@@ -81,6 +90,66 @@ beforeEach(() => {
   };
   h.resolve.mockReset();
   h.create.mockReset();
+  h.duplicate = "open";
+  h.unpaid = 0;
+  h.reported = 0;
+  h.unread = false;
+});
+
+const ID = "ce97f51a-9aa0-4711-879b-829db1a09739";
+const TOO_MANY =
+  "You have 3 review orders waiting for payment. Pay for one or cancel one under My Beacon, Orders before you start another.";
+
+describe("unpaid orders on one account", () => {
+  it("refuses a new order at three, before anything is written", async () => {
+    h.duplicate = null;
+    h.unpaid = 3;
+    expect(await createOrderAction(form)).toEqual({ ok: false, code: "refused", message: TOO_MANY });
+    expect(h.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [3, "You have 3 review orders with a payment we are still confirming. You can order another once one is confirmed."],
+    [2, TOO_MANY],
+  ])("with %i of 3 reported paid, says what can be done", async (reported, message) => {
+    h.duplicate = null;
+    h.unpaid = 3;
+    h.reported = reported;
+    expect(await createOrderAction(form)).toEqual({ ok: false, code: "refused", message });
+    expect(h.create).not.toHaveBeenCalled();
+  });
+
+  it("allows the third", async () => {
+    h.duplicate = null;
+    h.unpaid = 2;
+    h.create.mockResolvedValue({ ok: false, reason: "failed", message: "stop here" });
+    await createOrderAction({ ...form, kind: "trade-review" });
+    expect(h.create).toHaveBeenCalled();
+  });
+
+  it("still sends a repeat to the open order", async () => {
+    h.unpaid = 3;
+    expect(await createOrderAction(form)).toEqual(PLAIN);
+  });
+
+  it.each([
+    ["an expired order", { payment_status: "expired", expires_at: null }],
+    ["an unpaid one past its time", { payment_status: "unpaid", expires_at: "2020-01-01T00:00:00Z" }],
+  ])("refuses to reopen %s at three", async (_name, over) => {
+    h.unpaid = 3;
+    h.order = { id: ID, user_id: "u", payment_method: "stripe", context: { kind: "trade-review" }, ...over };
+    expect(await startStripeCheckoutAction(ID)).toEqual({ ok: false, message: TOO_MANY });
+  });
+});
+
+describe("an order that cannot be read", () => {
+  it("is said to be unread, not missing", async () => {
+    h.unread = true;
+    expect(await cancelOwnOrderAction(ID)).toEqual({
+      ok: false,
+      message: "We could not load that order. Try again in a moment.",
+    });
+  });
 });
 
 describe("an order placed while one is open", () => {

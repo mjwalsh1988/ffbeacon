@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Order } from "@/lib/commerce/types";
 import type { Database } from "@/lib/database.types";
 import { renewalHoldWords } from "@/lib/membership/admin";
+import { CODE_NOT_ISSUED_KIND } from "@/lib/membership/admin-alerts";
 import {
   CREDIT_DISPUTED_KIND,
   CREDIT_KEPT_KIND,
@@ -132,6 +133,7 @@ export async function loadMembershipNotices(
         CREDIT_KEPT_KIND,
         REVIEW_USED_LATE_KIND,
         LATE_PAYMENT_EMAIL_KIND,
+        CODE_NOT_ISSUED_KIND,
       ])
       .order("created_at")
       .order("id")
@@ -152,7 +154,14 @@ export async function loadMembershipNotices(
   // Told below while the order has no access. Once it has some, it is out of date.
   const insideSeason = all.some((n) => n.kind === INSIDE_SEASON);
   const creditDisputed = all.some((n) => n.kind === CREDIT_DISPUTED_KIND);
-  const recorded = all.filter((n) => n.kind !== INSIDE_SEASON && n.kind !== CREDIT_DISPUTED_KIND);
+  // Told below only while the code is still missing and still owed.
+  const codeMissing = all.some((n) => n.kind === CODE_NOT_ISSUED_KIND);
+  const recorded = all.filter(
+    (n) =>
+      n.kind !== INSIDE_SEASON &&
+      n.kind !== CREDIT_DISPUTED_KIND &&
+      n.kind !== CODE_NOT_ISSUED_KIND,
+  );
   const failures = openFailures(steps.data ?? []);
 
   const notices: MembershipNotice[] = [];
@@ -198,6 +207,21 @@ export async function loadMembershipNotices(
       "This order was refunded, but its access is still on",
       "The hourly check tries again. If this is still here after a few hours, remove the access by hand on the member's page.",
     );
+  }
+  if (codeMissing && paid && order.user_id !== null && period && !period.revoked_at) {
+    const code = await admin
+      .from("coupons")
+      .select("id")
+      .eq("source_order_id", order.id)
+      .maybeSingle();
+    if (code.error) throw new Error(code.error.message);
+    if (!code.data) {
+      state(
+        "code_missing",
+        "This order includes a team review code that was not made",
+        "The review product is missing or switched off. Switch it back on, and the hourly check makes the code if the payment was in the last 30 days. After that, create a code for this member under Orders, Coupons. If you have already done that, nothing more is needed.",
+      );
+    }
   }
   if (order.dispute_status === "open" && order.user_id) {
     state(

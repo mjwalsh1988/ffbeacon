@@ -31,6 +31,7 @@ vi.mock("@/lib/commerce/order-snapshot", () => ({
 vi.mock("@/lib/commerce/orders", async (original) => ({
   ...(await original<typeof import("@/lib/commerce/orders")>()),
   countOpenOrders: async () => 0,
+  countUnpaidReviews: async () => ({ total: 99, reported: 0 }),
   findOpenDuplicate: async () => null,
   createOrderResult: async () => ({ ok: true, order: { id: "new" } }),
   markPaidIfWon: h.markPaid,

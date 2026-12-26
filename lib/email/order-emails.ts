@@ -848,7 +848,8 @@ export function buildAdminOrderPlaced(order: Order): BuiltEmail {
 export function buildAdminOrderPaid(
   order: Order,
   customer: { displayName: string; email: string | null },
-  openChargebacksElsewhere: number,
+  /** Null when the count could not be read. */
+  openChargebacksElsewhere: number | null,
 ): BuiltEmail {
   const coupon =
     order.coupon_code && order.discount_cents > 0
@@ -869,11 +870,13 @@ export function buildAdminOrderPaid(
           : [...(access ? [`Access: ${access}.`] : []), renewalSentence(order.context)]
         : [`Due by ${formatEastern(order.due_at)}.`]),
       ...(intake ? [intake] : []),
-      ...(openChargebacksElsewhere > 0
-        ? [
-            `${openChargebacksElsewhere} open chargeback${openChargebacksElsewhere === 1 ? "" : "s"} on another order.`,
-          ]
-        : []),
+      ...(openChargebacksElsewhere === null
+        ? ["Other open chargebacks could not be checked."]
+        : openChargebacksElsewhere > 0
+          ? [
+              `${openChargebacksElsewhere} open chargeback${openChargebacksElsewhere === 1 ? "" : "s"} on another order.`,
+            ]
+          : []),
     ],
     order.id,
   );

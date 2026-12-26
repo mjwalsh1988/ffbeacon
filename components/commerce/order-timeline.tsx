@@ -15,12 +15,20 @@ function eventTitle(event: OrderEvent): string {
 export function OrderTimeline({
   events,
   messages,
+  unread = false,
 }: {
   events: OrderEvent[];
   messages: OrderMessage[];
+  /** Some of the history or the messages did not load. */
+  unread?: boolean;
 }) {
   return (
     <>
+      {unread && (
+        <p className="mb-3 text-sm font-semibold text-ink">
+          Some of this history could not be loaded just now. Reload the page to see all of it.
+        </p>
+      )}
       <ol className={RULED}>
         {events.map((event) => (
           <li key={event.id} className="py-3">

@@ -133,6 +133,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
   ]);
   const customer = order.user_id ? customers?.get(order.user_id) : undefined;
 
+  // delivered_at with no "delivered" event is a publish that stopped half way. A
+  // history that could not be read says nothing, so it is not taken for that.
+  const unfinished =
+    order.delivered_at != null &&
+    !detail.unread?.events &&
+    !events.some((e) => e.kind === "delivered");
+
   const now = new Date();
   const dispute = disputeChip(order.dispute_status);
   const { context, intake, product_snapshot: product } = order;
@@ -221,6 +228,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
       <p className="mt-1 text-sm text-ink-muted">Placed {formatEastern(order.created_at)}</p>
       <OrdersSubnav />
 
+      {(detail.unread?.events || detail.unread?.messages) && (
+        <p className="mt-4 text-sm font-semibold text-signal-danger">
+          Part of this order&apos;s history could not be loaded just now, so notes, notices and
+          messages may be missing. Reload the page before you act on it.
+        </p>
+      )}
+
       <OrderBanners data={bannerData(order, events, now)} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
@@ -246,7 +260,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 <Leader label="Member since">{formatEasternDate(customer.memberSince)}</Leader>
               )}
               <Leader label="Orders">
-                {order.user_id ? (
+                {!history ? (
+                  UNREAD
+                ) : order.user_id ? (
                   <Link
                     href={`/admin/orders?customer=${order.user_id}` as Route}
                     className={`${LINK} min-w-11 justify-end`}
@@ -259,7 +275,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 )}
               </Leader>
             </dl>
-            {history.openChargebacksElsewhere > 0 && (
+            {history && history.openChargebacksElsewhere > 0 && (
               <p className="mt-2 text-sm font-semibold text-signal-danger">
                 {history.openChargebacksElsewhere} open chargeback
                 {history.openChargebacksElsewhere === 1 ? "" : "s"} on another order
@@ -534,8 +550,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 orderId={order.id}
                 deliverables={deliverables}
                 disputeOpen={order.dispute_status === "open"}
-                delivered={order.fulfillment_status === "delivered"}
-                everDelivered={order.delivered_at != null}
+                delivered={order.fulfillment_status === "delivered" && !unfinished}
+                everDelivered={order.delivered_at != null && !unfinished}
+                unfinished={unfinished}
                 paid={order.payment_status === "paid"}
               />
             </Panel>

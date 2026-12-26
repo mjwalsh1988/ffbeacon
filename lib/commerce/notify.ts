@@ -7,7 +7,8 @@
  * and nothing else in lib/commerce.
  *
  * The duplicate, mismatch and chargeback notices have no switch: they are always
- * sent. Logs carry order numbers, never an address.
+ * sent. When one of those does not go out, an internal note says so on the order.
+ * Logs carry order numbers, never an address.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -27,7 +28,7 @@ import {
 import { SELLER_EMAIL } from "./constants";
 import { lookupCustomers } from "./customers";
 import type { CommerceSettings } from "./default-settings";
-import { loadCustomerHistory, readOrder } from "./orders";
+import { insertEvent, loadCustomerHistory, readOrder } from "./orders";
 import type { Order } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -46,7 +47,7 @@ async function sendNotice(
   order: Pick<Order, "order_number" | "user_id">,
   settings: CommerceSettings | null,
   email: BuiltEmail,
-): Promise<void> {
+): Promise<Awaited<ReturnType<typeof sendEmail>>> {
   let replyTo: string | null | undefined;
   if (order.user_id) {
     const customers = await lookupCustomers(admin, [order.user_id]);
@@ -62,6 +63,31 @@ async function sendNotice(
   if (!result.ok && !result.skipped) {
     console.error("[orders] admin notice failed", order.order_number, result.error);
   }
+  return result;
+}
+
+/**
+ * A money notice with no switch. It is tried once; a send that fails or is skipped
+ * is written on the order, for the admin alone.
+ */
+async function sendUrgentNotice(
+  admin: Client,
+  order: Order,
+  settings: CommerceSettings,
+  email: BuiltEmail,
+): Promise<void> {
+  const result = await sendNotice(admin, order, settings, email);
+  if (result.ok) return;
+  await insertEvent(admin, {
+    orderId: order.id,
+    kind: "note",
+    actor: "system",
+    visible: false,
+    title: "An urgent email to you was not sent",
+    body: `"${email.subject}" was not sent: ${
+      result.skipped ? "email is not set up on the site" : result.error
+    }. Check this order and act on it.`,
+  });
 }
 
 /** A1, only when `notifyOnNew`. */
@@ -95,7 +121,8 @@ export async function notifyOrderPaid(
     buildAdminOrderPaid(
       order,
       { displayName: customer?.displayName ?? "Unknown", email: customer?.email ?? null },
-      history.openChargebacksElsewhere,
+      // Null when it could not be read, which the email says.
+      history?.openChargebacksElsewhere ?? null,
     ),
   );
 }
@@ -125,7 +152,7 @@ export async function notifyDuplicatePayment(
   settings: CommerceSettings,
   args: Parameters<typeof buildAdminDuplicatePayment>[1],
 ): Promise<void> {
-  await sendNotice(admin, order, settings, buildAdminDuplicatePayment(order, args));
+  await sendUrgentNotice(admin, order, settings, buildAdminDuplicatePayment(order, args));
 }
 
 /** A5. Always sent. */
@@ -135,7 +162,7 @@ export async function notifyAmountMismatch(
   settings: CommerceSettings,
   args: Parameters<typeof buildAdminAmountMismatch>[1],
 ): Promise<void> {
-  await sendNotice(admin, order, settings, buildAdminAmountMismatch(order, args));
+  await sendUrgentNotice(admin, order, settings, buildAdminAmountMismatch(order, args));
 }
 
 /** A6. Always sent. */
@@ -145,7 +172,7 @@ export async function notifyDisputeOpened(
   settings: CommerceSettings,
   args: Parameters<typeof buildAdminDisputeOpened>[1],
 ): Promise<void> {
-  await sendNotice(admin, order, settings, buildAdminDisputeOpened(order, args));
+  await sendUrgentNotice(admin, order, settings, buildAdminDisputeOpened(order, args));
 }
 
 /** A7. Always sent. */
@@ -155,5 +182,5 @@ export async function notifyDisputeClosed(
   settings: CommerceSettings,
   args: Parameters<typeof buildAdminDisputeClosed>[1],
 ): Promise<void> {
-  await sendNotice(admin, order, settings, buildAdminDisputeClosed(order, args));
+  await sendUrgentNotice(admin, order, settings, buildAdminDisputeClosed(order, args));
 }

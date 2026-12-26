@@ -3,14 +3,19 @@
  * client IP, never an unsalted one and never the account.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 const m = vi.hoisted(() => ({
   countEq: vi.fn(),
   count: vi.fn(),
+  countError: null as { message: string } | null,
   insert: vi.fn(),
   after: vi.fn(),
+  claim: vi.fn(),
+  send: vi.fn(),
+  email: null as string | null,
 }));
+vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: m.claim }));
 
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
@@ -24,7 +29,7 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => ({
         eq: (column: string, value: string) => {
           m.countEq(column, value);
-          return { gte: async () => ({ count: m.count() }) };
+          return { gte: async () => ({ count: m.count(), error: m.countError }) };
         },
       }),
       insert: (row: unknown) => {
@@ -34,17 +39,17 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
   }),
 }));
-vi.mock("@/lib/email/send", () => ({ sendEmail: vi.fn() }));
+vi.mock("@/lib/email/send", () => ({ sendEmail: m.send }));
 vi.mock("@/lib/email/layout", () => ({ EMAIL_SITE_URL: "http://test" }));
 vi.mock("@/lib/email/guide-emails", () => ({
-  buildAdminNotificationEmail: vi.fn(),
-  buildAskerConfirmationEmail: vi.fn(),
+  buildAdminNotificationEmail: () => ({ html: "", text: "" }),
+  buildAskerConfirmationEmail: () => ({ html: "", text: "" }),
   isContactMessage: () => true,
 }));
 vi.mock("@/lib/guide/validate", () => ({
   validateSubmissionInput: () => ({
     ok: true,
-    value: { pageKey: "contact", name: "N", email: null, question: "Q" },
+    value: { pageKey: "contact", name: "N", email: m.email, question: "Q" },
   }),
 }));
 
@@ -64,6 +69,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("LEAGUE_SYNC_IP_SALT", "test-salt");
   m.count.mockReturnValue(0);
+  m.email = null;
+  m.countError = null;
 });
 
 afterEach(() => {
@@ -97,6 +104,48 @@ describe("POST /api/guide/submit IP hash", () => {
       ok: false,
       error: "We could not send your message. Please try again, or email michael@ffbeacon.com.",
     });
+    expect(m.insert).not.toHaveBeenCalled();
+    expect(m.after).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/guide/submit confirmation", () => {
+  const run = async () => {
+    m.email = "Reader@Example.com";
+    expect((await POST(req())).status).toBe(200);
+    await m.after.mock.calls[0][0]();
+    return m.send.mock.calls.map(([mail]) => (mail as { to: string }).to);
+  };
+
+  it("is limited per address, by a key that holds no address", async () => {
+    m.claim.mockResolvedValue(true);
+    expect(await run()).toContain("Reader@Example.com");
+    const key = createHmac("sha256", "test-salt")
+      .update("guide-confirmation:reader@example.com")
+      .digest("hex");
+    expect(m.claim).toHaveBeenCalledWith(
+      expect.objectContaining({ max: 3, windowSeconds: 86400, sharedKey: `email:${key}` }),
+    );
+  });
+
+  it("is skipped over the limit, while the team still hears", async () => {
+    m.claim.mockResolvedValue(false);
+    const to = await run();
+    expect(to).toHaveLength(1);
+    expect(to).not.toContain("Reader@Example.com");
+    expect(m.insert).toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/guide/submit when the count cannot be read", () => {
+  it.each([
+    ["errors", { message: "down" }, null],
+    ["has no figure", null, null],
+  ])("saves and emails nothing when the read %s", async (_name, error, count) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.countError = error;
+    m.count.mockReturnValue(count);
+    expect((await POST(req())).status).toBe(503);
     expect(m.insert).not.toHaveBeenCalled();
     expect(m.after).not.toHaveBeenCalled();
   });
