@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Monitor, Smartphone, Globe } from "lucide-react";
 import { revokeOtherSessions } from "./actions";
+import { answerOr, LOST } from "@/lib/lost-connection";
 import { formatEastern } from "@/lib/datetime";
 
 export type SessionRow = {
@@ -33,7 +34,7 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
   const signOutOthers = () => {
     setStatus({ kind: "idle" });
     startTransition(async () => {
-      const res = await revokeOtherSessions();
+      const res = await answerOr(() => revokeOtherSessions(), LOST);
       if (res.ok) {
         setStatus({
           kind: "success",

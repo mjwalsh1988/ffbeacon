@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 /**
  * Site-wide error boundary.
@@ -22,8 +23,9 @@ import Link from "next/link";
  * app/leagues/loading.tsx for the full write-up), and it is worth being explicit
  * that the two cases differ.
  *
- * reset() re-renders the failed segment in place, which recovers a transient
- * failure (a dropped database connection, a timed-out query) without a full
+ * reset() alone only clears the error on screen, so a failed server render is
+ * shown again from the same payload. Try again asks the server for the page
+ * again with router.refresh() and resets in the same transition, without a full
  * document reload. The home link is the escape hatch when it fails again.
  *
  * Laid out as a Signal Sheet page: a 6 px rule, a display headline and ss-btn
@@ -36,6 +38,13 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+  const retry = () =>
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+
   useEffect(() => {
     console.error("[app error boundary]", error);
     // A caught error never reaches window; this is what reports it.
@@ -59,7 +68,7 @@ export default function Error({
             </p>
           )}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={reset} className="ss-btn">
+            <button type="button" onClick={retry} className="ss-btn">
               Try again
             </button>
             <Link href="/" className="ss-btn ss-btn-outline">

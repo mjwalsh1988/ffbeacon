@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { updateBeaconSetting } from "@/app/admin/beacon/actions";
+import { answerOr, LOST_SAVE } from "@/lib/lost-connection";
 import type { SettingRow } from "./setting-field";
 
 /**
@@ -36,7 +37,7 @@ export function AiModelField({ setting }: { setting: SettingRow }) {
   const save = () =>
     startTransition(async () => {
       setStatus(null);
-      const res = await updateBeaconSetting(setting.key, effective);
+      const res = await answerOr(() => updateBeaconSetting(setting.key, effective), LOST_SAVE);
       setStatus(res.ok ? "Saved." : `Failed: ${res.error}`);
     });
 

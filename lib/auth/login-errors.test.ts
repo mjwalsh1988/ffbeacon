@@ -5,7 +5,9 @@ import {
   loginErrorCodeFor,
   loginErrorMessage,
   loginFormErrorMessage,
+  loginReturnCodeFor,
 } from "./login-errors";
+import { connectReturnCodeFor, connectReturnMessage } from "./account-error-messages";
 
 describe("loginErrorMessage", () => {
   it("returns the fixed message for each known code", () => {
@@ -50,6 +52,26 @@ describe("loginErrorCodeFor", () => {
     for (const input of [{ code: "otp_expired" }, { code: "x" }, null]) {
       expect(Object.keys(LOGIN_ERROR_MESSAGES)).toContain(loginErrorCodeFor(input));
     }
+  });
+});
+
+describe("what a provider sends back", () => {
+  it("calls only a plain access_denied a cancel", () => {
+    expect(loginReturnCodeFor("access_denied", null)).toBe("canceled");
+    expect(loginReturnCodeFor("access_denied", "otp_expired")).toBe("link_expired");
+    expect(loginReturnCodeFor("access_denied", "signup_disabled")).toBe("auth_failed");
+    expect(loginReturnCodeFor("server_error", null)).toBe("auth_failed");
+  });
+
+  it("maps a failed connect to the fixed account sentences", () => {
+    expect(connectReturnCodeFor("access_denied", null)).toBe("canceled");
+    expect(connectReturnCodeFor("server_error", "identity_already_exists")).toBe("in_use");
+    expect(connectReturnCodeFor("server_error", null)).toBe("failed");
+    expect(connectReturnMessage("canceled")).toBe(
+      "Connecting the account was canceled. Nothing changed.",
+    );
+    expect(connectReturnMessage("Call 555 0100")).toBeNull();
+    expect(connectReturnMessage("toString")).toBeNull();
   });
 });
 

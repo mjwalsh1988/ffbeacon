@@ -24,6 +24,7 @@ import {
   GUIDE_PAGE_TITLE_MAX,
   GUIDE_PAGE_DESCRIPTION_MAX,
 } from "@/lib/guide/validate";
+import { answerOr, LOST, LOST_CREATE, LOST_SAVE } from "@/lib/lost-connection";
 
 /**
  * Admin manager for one Signal Guide section (questions OR terms on a single
@@ -95,7 +96,7 @@ export function GuideEntriesManager({
     const prev = list;
     setList((l) => l.map((e) => (e.id === entry.id ? { ...e, is_published: next } : e)));
     startTransition(async () => {
-      const res = await setEntryPublished(entry.id, pageKey, next);
+      const res = await answerOr(() => setEntryPublished(entry.id, pageKey, next), LOST);
       if (res.ok) {
         announce(
           `${entry.heading} is now ${next ? "published and visible to visitors" : "unpublished and hidden from visitors"}.`,
@@ -116,7 +117,7 @@ export function GuideEntriesManager({
     [reordered[idx], reordered[targetIdx]] = [reordered[targetIdx], reordered[idx]];
     setList(reordered);
     startTransition(async () => {
-      const res = await moveEntry(entry.id, pageKey, direction);
+      const res = await answerOr(() => moveEntry(entry.id, pageKey, direction), LOST);
       if (res.ok) {
         announce(`${entry.heading} moved to position ${targetIdx + 1} of ${list.length}.`);
       } else {
@@ -128,7 +129,7 @@ export function GuideEntriesManager({
 
   const onDelete = (entry: GuideEntry) => {
     startTransition(async () => {
-      const res = await deleteEntry(entry.id, pageKey);
+      const res = await answerOr(() => deleteEntry(entry.id, pageKey), LOST);
       if (res.ok) {
         setList((l) => l.filter((e) => e.id !== entry.id));
         setConfirmingDelete(null);
@@ -407,12 +408,11 @@ function GuideEntryForm({
       return;
     }
     startTransition(async () => {
-      const res = await onSubmit({
-        kind,
-        heading: heading.trim(),
-        body: body.trim(),
-        isGlobal,
-      });
+      const res = await answerOr(
+        () => onSubmit({ kind, heading: heading.trim(), body: body.trim(), isGlobal }),
+        // `initial` is set when an existing entry is being edited.
+        initial ? LOST_SAVE : LOST_CREATE,
+      );
       if (!res.ok) {
         setError(res.error);
         headingRef.current?.focus();
@@ -535,7 +535,10 @@ export function GuidePageMetaForm({
       return;
     }
     startTransition(async () => {
-      const res = await updatePageMeta(pageKey, { title: title.trim(), description });
+      const res = await answerOr(
+        () => updatePageMeta(pageKey, { title: title.trim(), description }),
+        LOST_SAVE,
+      );
       if (!res.ok) {
         setError(res.error);
         announce(`Failed to save: ${res.error}`);

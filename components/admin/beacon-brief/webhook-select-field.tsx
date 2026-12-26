@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { updateBeaconSetting } from "@/app/admin/beacon/actions";
+import { answerOr, LOST_SAVE } from "@/lib/lost-connection";
 
 export interface WebhookOption {
   id: string;
@@ -30,7 +31,7 @@ export function WebhookSelectField({
   const save = () =>
     startTransition(async () => {
       setStatus(null);
-      const res = await updateBeaconSetting("bb_webhook_id", value);
+      const res = await answerOr(() => updateBeaconSetting("bb_webhook_id", value), LOST_SAVE);
       setStatus(res.ok ? "Saved." : `Failed: ${res.error}`);
     });
 

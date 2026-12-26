@@ -16,6 +16,7 @@ import { researchTick, warningTick } from "@/lib/brief-desk/review-ticks";
 import type { Draft, DraftBlock, DraftSection, ValidationReport } from "@/lib/brief-desk/types";
 import type { RelayFact } from "@/lib/relays/types";
 import { formatEastern } from "@/lib/datetime";
+import { answerOr, LOST_ACTION, LOST_SAVE } from "@/lib/lost-connection";
 
 export interface CitedRelay {
   id: string;
@@ -39,7 +40,12 @@ export interface ResearchRow {
 
 type Status = { msg: string; error: boolean } | null;
 type RunResult = { ok: boolean; error?: string; warning?: string; discord?: "queued" | "off" };
-type RunFn = (fn: () => Promise<RunResult>, okMsg: string) => void;
+type RunFn = (
+  fn: () => Promise<RunResult>,
+  okMsg: string,
+  /** What to say when no answer comes. The page holds typed text, so never "reload". */
+  lost?: typeof LOST_ACTION,
+) => void;
 
 const DISCORD_RESULT = {
   queued: " The Discord post is queued.",
@@ -204,6 +210,7 @@ function BlockCard({
             run(
               () => saveEditionText(editionId, { blocks: { [block.id]: { caption, conclusion } } }),
               `Saved the caption and conclusion for block ${block.id}.`,
+              LOST_SAVE,
             );
           }}
         >
@@ -310,6 +317,7 @@ function SectionView({
             run(
               () => saveEditionText(editionId, { sections: { [section.id]: body } }),
               `Saved the body of ${section.heading}.`,
+              LOST_SAVE,
             );
           }}
         >
@@ -350,6 +358,7 @@ function HeadEditor({
         run(
           () => saveEditionText(editionId, { title, meta_description: meta, tl_dr: tlDr }),
           "Saved the title, meta description and summary.",
+          LOST_SAVE,
         );
       }}
     >
@@ -397,7 +406,7 @@ function EditorTakeEditor({
       className="space-y-2 border-t border-line-soft pt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        run(() => saveEditionText(editionId, { editor_take: take }), take.trim() ? "Saved your take." : "Removed your take.");
+        run(() => saveEditionText(editionId, { editor_take: take }), take.trim() ? "Saved your take." : "Removed your take.", LOST_SAVE);
       }}
     >
       <h3 className="text-sm font-semibold text-ink">Your editor&apos;s take</h3>
@@ -444,6 +453,7 @@ function GameRecapEditor({
         run(
           () => saveEditionText(editionId, { games: { [game.game_key]: { headline, recap_md: recap, ...(game.fun_stat ? { fun_stat_text: fun } : {}) } } }),
           `Saved the ${label} recap.`,
+          LOST_SAVE,
         );
       }}
     >
@@ -526,10 +536,10 @@ export function EditionReview({
   const titleOptions = draft?.title_options ?? [];
   const needsTitle = inReview && titleOptions.length > 0;
 
-  const run: RunFn = (fn, okMsg) =>
+  const run: RunFn = (fn, okMsg, lost = LOST_ACTION) =>
     startTransition(async () => {
       setResult(null);
-      const res = await fn();
+      const res = await answerOr(fn, lost);
       setResult(
         res.ok
           ? {
@@ -548,7 +558,7 @@ export function EditionReview({
     else updated.delete(tick);
     setTickSet(updated);
     startTransition(async () => {
-      const res = await saveEditionReviewTicks(editionId, [...updated]);
+      const res = await answerOr(() => saveEditionReviewTicks(editionId, [...updated]), LOST_ACTION);
       if (!res.ok) {
         setResult({ msg: `Failed to save the tick: ${res.error}`, error: true });
         resultRef.current?.focus();

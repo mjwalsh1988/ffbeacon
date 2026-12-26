@@ -18,7 +18,12 @@ import { loadDonationHealth } from "@/lib/donate/receipt-alerts";
 import { ImageWithFallback } from "@/components/image-with-fallback";
 import { Pager } from "@/components/admin/pager";
 import { formatRelative, formatEastern, formatDuration } from "@/lib/datetime";
-import { checkDataFreshness, staleOnly, type FreshnessResult } from "@/lib/data-freshness";
+import {
+  checkDataFreshness,
+  staleOnly,
+  unreadOnly,
+  type FreshnessResult,
+} from "@/lib/data-freshness";
 import type { Json } from "@/lib/database.types";
 import type { User } from "@supabase/supabase-js";
 
@@ -116,9 +121,12 @@ export default async function AdminOverviewPage({
 
   // Latest run per job, one lookup per job name (see comment above).
   const latestByJob = new Map<string, LatestRun>();
-  for (const { data: run } of latestRuns) {
-    if (run) latestByJob.set(run.job_name, run as LatestRun);
-  }
+  const unreadJobs = new Set<string>();
+  latestRuns.forEach(({ data: run, error }, i) => {
+    // A failed read is not a job that has never run.
+    if (error) unreadJobs.add(CRON_JOBS[i].name);
+    else if (run) latestByJob.set(run.job_name, run as LatestRun);
+  });
 
   // Auth is the source of truth for the user list (email, display name,
   // last sign-in, created at). user_preferences rows are created lazily
@@ -226,8 +234,11 @@ export default async function AdminOverviewPage({
       <StatsSection stats={stats} />
       <DonationHealth {...donations} />
       <DataFreshnessSection results={freshness} nowMs={nowMs} />
-      <CronHealthSection latestByJob={latestByJob} nowMs={nowMs} />
-      <RecentLeaguesSection leagues={recentLeagues.data ?? []} nowMs={nowMs} />
+      <CronHealthSection latestByJob={latestByJob} unreadJobs={unreadJobs} nowMs={nowMs} />
+      <RecentLeaguesSection
+        leagues={recentLeagues.error ? null : (recentLeagues.data ?? [])}
+        nowMs={nowMs}
+      />
       <UsersSection
         users={userRows}
         nowMs={nowMs}
@@ -389,6 +400,9 @@ function UsersSection({
 
 /** How old a table is allowed to look before the label changes. */
 function freshnessTone(result: FreshnessResult): { label: string; className: string } {
+  if (result.readFailed) {
+    return { label: "Could not be read", className: "ss-tag ss-tag-flare" };
+  }
   if (result.level === "stale") {
     return {
       label: "Stale",
@@ -400,7 +414,8 @@ function freshnessTone(result: FreshnessResult): { label: string; className: str
   }
   if (result.idleReason) {
     return {
-      label: result.outOfSeason ? "Off season" : "Before kickoff",
+      // Before kickoff and after the season both idle; the sentence below says which.
+      label: result.outOfSeason ? "Off season" : "Idle",
       className: "ss-tag",
     };
   }
@@ -427,6 +442,20 @@ function DataFreshnessSection({
   nowMs: number;
 }) {
   const stale = staleOnly(results);
+  const unread = unreadOnly(results);
+  const empty = results.filter((r) => r.level === "unknown" && !r.readFailed);
+  const names = (list: FreshnessResult[]) => list.map((r) => r.label).join(", ");
+  const tables = (n: number) => `${n} table${n === 1 ? "" : "s"}`;
+  const problems = [
+    stale.length > 0 &&
+      `${tables(stale.length)} ${
+        stale.length === 1 ? "has not been written within its limit" : "have not been written within their limits"
+      }: ${names(stale)}. The site is still serving those rows as if they were current.`,
+    unread.length > 0 && `${tables(unread.length)} could not be checked: ${names(unread)}.`,
+    empty.length > 0 &&
+      `${tables(empty.length)} ${empty.length === 1 ? "has" : "have"} no rows to check: ${names(empty)}.`,
+  ].filter((line): line is string => Boolean(line));
+  const alarm = stale.length > 0 || unread.length > 0;
   return (
     <section aria-labelledby="admin-freshness-heading">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -443,19 +472,17 @@ function DataFreshnessSection({
 
       <p
         className={`mt-6 text-sm ${
-          stale.length > 0
+          alarm
             ? "border-l-2 border-flare-ink pl-4 font-semibold text-signal-danger"
             : "text-ink"
         }`}
-        role={stale.length > 0 ? "alert" : undefined}
+        role={alarm ? "alert" : undefined}
       >
-        {stale.length > 0
-          ? `${stale.length} table${stale.length === 1 ? "" : "s"} ${
-              stale.length === 1 ? "has" : "have"
-            } not been written in over 48 hours: ${stale
-              .map((r) => r.label)
-              .join(", ")}. The site is still serving those rows as if they were current.`
-          : "Every watched table has been written in the last 48 hours."}
+        {problems.length > 0
+          ? problems.join(" ")
+          : results.some((r) => r.idleReason)
+            ? "Every watched table is within its limit or has nothing to write right now."
+            : "Every watched table was written within its limit."}
       </p>
 
       <ul role="list" className="mt-6">
@@ -484,11 +511,17 @@ function DataFreshnessSection({
                       {formatRelative(result.newestAt, nowMs)}
                     </span>
                   ) : (
-                    <span className="text-ink-muted">None</span>
+                    <span className="text-ink-muted">
+                      {result.readFailed ? "Could not be read" : "None"}
+                    </span>
                   )}
                 </Field>
                 <Field label="Written">
-                  {result.newestAt ? formatEastern(result.newestAt) : "n/a"}
+                  {result.newestAt
+                    ? formatEastern(result.newestAt)
+                    : result.readFailed
+                      ? "Could not be read"
+                      : "n/a"}
                 </Field>
                 <Field label="Alerts after">{result.maxAgeHours} hours</Field>
               </dl>
@@ -510,9 +543,11 @@ function DataFreshnessSection({
 
 function CronHealthSection({
   latestByJob,
+  unreadJobs,
   nowMs,
 }: {
   latestByJob: Map<string, LatestRun>;
+  unreadJobs: Set<string>;
   nowMs: number;
 }) {
   return (
@@ -546,6 +581,7 @@ function CronHealthSection({
               label={job.label}
               schedule={describeCronSchedule(job.schedule, nowMs)}
               run={run}
+              unread={unreadJobs.has(job.name)}
               nowMs={nowMs}
             />
           );
@@ -559,12 +595,15 @@ function CronHealthRow({
   label,
   schedule,
   run,
+  unread,
   nowMs,
 }: {
   name: CronJobName;
   label: string;
   schedule: string;
   run: LatestRun | undefined;
+  /** The job log read failed, so whether it ran is not known. */
+  unread: boolean;
   nowMs: number;
 }) {
   const summary = run ? summarizeCronResult(run.result) : [];
@@ -575,7 +614,7 @@ function CronHealthRow({
           <p className="font-semibold text-ink">{label}</p>
           <p className="mt-1 text-xs text-ink-subtle">{schedule}</p>
         </div>
-        <CronStatusBadge status={run?.status ?? "none"} />
+        <CronStatusBadge status={unread ? "unread" : (run?.status ?? "none")} />
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
@@ -584,6 +623,8 @@ function CronHealthRow({
             <span title={formatEastern(run.started_at)}>
               {formatRelative(run.started_at, nowMs)}
             </span>
+          ) : unread ? (
+            "Could not be read"
           ) : (
             "No runs yet"
           )}
@@ -611,13 +652,14 @@ function RecentLeaguesSection({
   leagues,
   nowMs,
 }: {
+  /** Null when the list could not be read. */
   leagues: Array<{
     sleeper_league_id: string;
     name: string | null;
     season: number | null;
     total_rosters: number | null;
     last_pulsed_at: string | null;
-  }>;
+  }> | null;
   nowMs: number;
 }) {
   return (
@@ -630,7 +672,11 @@ function RecentLeaguesSection({
         Recently pulsed leagues
       </h2>
 
-      {leagues.length === 0 ? (
+      {leagues === null ? (
+        <p role="alert" className="mt-6 text-sm text-signal-danger">
+          The league list could not be read.
+        </p>
+      ) : leagues.length === 0 ? (
         <p className="mt-6 text-sm text-ink-muted">
           No leagues have been pulsed yet.
         </p>

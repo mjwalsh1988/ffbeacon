@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { createManualSignal } from "@/app/admin/beacon/actions";
 import { PICK_SLOTS } from "@/lib/beacon/pick-slots";
+import { answerOr, LOST_CREATE } from "@/lib/lost-connection";
 
 type PlayerOpt = { id: string; name: string; position: string; team: string | null };
 type Format = { id: string; slug: string; usesPicks: boolean };
@@ -90,19 +91,23 @@ export function ManualComposer({
         }
         start(async () => {
           setStatus(null);
-          const res = await createManualSignal({
-            target: isPick ? "pick" : "player",
-            playerId: isPick ? null : playerId,
-            pickSeason: isPick ? Number(pickSeason) : null,
-            pickRound: isPick ? Number(pickRound) : null,
-            pickPositions: isPick ? slots : null,
-            formatConfigId: (isPick ? pickFormatId : formatId) || null,
-            adjustmentType,
-            magnitude: Number(magnitude),
-            silent: isPick ? false : silent,
-            reason,
-            decayDays: decayDays ? Number(decayDays) : null,
-          });
+          const res = await answerOr(
+            () =>
+              createManualSignal({
+                target: isPick ? "pick" : "player",
+                playerId: isPick ? null : playerId,
+                pickSeason: isPick ? Number(pickSeason) : null,
+                pickRound: isPick ? Number(pickRound) : null,
+                pickPositions: isPick ? slots : null,
+                formatConfigId: (isPick ? pickFormatId : formatId) || null,
+                adjustmentType,
+                magnitude: Number(magnitude),
+                silent: isPick ? false : silent,
+                reason,
+                decayDays: decayDays ? Number(decayDays) : null,
+              }),
+            LOST_CREATE,
+          );
           setStatus(
             res.ok
               ? `Created ${res.created} signal${res.created === 1 ? "" : "s"}. Recompute to apply.`

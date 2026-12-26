@@ -102,6 +102,11 @@ export type FreshnessResult = {
    * than being left to infer it from a green badge.
    */
   idleReason: string | null;
+  /**
+   * The newest-row read failed, so nothing is known about this table. Set apart
+   * from the "unknown" level, which an empty table also gets on purpose.
+   */
+  readFailed?: true;
 };
 
 /**
@@ -312,6 +317,11 @@ export function staleOnly(results: readonly FreshnessResult[]): FreshnessResult[
     .sort((a, b) => (b.ageHours ?? 0) - (a.ageHours ?? 0));
 }
 
+/** The tables whose newest row could not be read. */
+export function unreadOnly(results: readonly FreshnessResult[]): FreshnessResult[] {
+  return results.filter((r) => r.readFailed === true);
+}
+
 /* ------------------------------------------------------------------ *
  * The part that reads rows.
  * ------------------------------------------------------------------ */
@@ -365,7 +375,7 @@ export async function checkDataFreshness(
           `[data-freshness] could not read ${spec.table}, so its freshness is unknown:`,
           err instanceof Error ? err.message : JSON.stringify(err),
         );
-        return gradeFreshness(spec, null, nowMs, state);
+        return { ...gradeFreshness(spec, null, nowMs, state), readFailed: true as const };
       }
     }),
   );

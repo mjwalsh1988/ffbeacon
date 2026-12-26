@@ -22,6 +22,8 @@ export const LOGIN_ERROR_MESSAGES = {
     "That sign-in link has expired or was already used. Request a new one below.",
   auth_failed:
     "We could not finish signing you in. Please try again.",
+  canceled:
+    "Sign-in was canceled. Choose a way to sign in below.",
   other_browser:
     "That sign-in only works in the browser that started it. If you followed an emailed link, request a new one below. If you just confirmed a new account, you can sign in with your password.",
 } as const;
@@ -56,6 +58,19 @@ export function loginErrorCodeFor(error: { code?: unknown } | null | undefined):
   // (lib/auth/email-link.ts) do not do this; links sent before them do.
   if (code === "pkce_code_verifier_not_found") return "other_browser";
   return EXPIRED_CODES.has(code) ? "link_expired" : GENERIC;
+}
+
+/**
+ * Map what a provider sends back on /auth/callback in place of a code
+ * (`?error=&error_code=`) to a code in the fixed set. Backing out arrives as
+ * access_denied with no error_code of its own.
+ */
+export function loginReturnCodeFor(error: string, errorCode: string | null): LoginErrorCode {
+  if (errorCode && EXPIRED_CODES.has(errorCode)) return "link_expired";
+  if (error === "access_denied" && (!errorCode || errorCode === "access_denied")) {
+    return "canceled";
+  }
+  return GENERIC;
 }
 
 /** Which way in failed on /login. */

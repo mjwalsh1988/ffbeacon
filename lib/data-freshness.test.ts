@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
+  checkDataFreshness,
   FRESHNESS_SPECS,
   gradeFreshness,
   isBeforeKickoff,
@@ -226,5 +227,37 @@ describe("the kickoff gate on player stats", () => {
     const r = gradeFreshness(SEASONAL, hoursAgo(MAY, 2000), MAY, { ...REGULAR_BEFORE_KICKOFF });
     expect(r.outOfSeason).toBe(true);
     expect(r.idleReason).toContain("Out of season");
+  });
+});
+
+describe("checkDataFreshness", () => {
+  it("flags a read that failed, and not a table that is empty", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const answers: Record<string, unknown> = {
+      players: { data: null, error: { message: "timeout" } },
+      player_value_trends: { data: null, error: null },
+    };
+    const admin = {
+      from: (table: string) => {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          order: () => chain,
+          limit: () => chain,
+          maybeSingle: () => chain,
+          overrideTypes: async () => answers[table],
+        };
+        return chain;
+      },
+    } as unknown as Parameters<typeof checkDataFreshness>[0];
+
+    const [failed, empty] = await checkDataFreshness(admin, AUGUST, [
+      SPEC,
+      { ...SPEC, table: "player_value_trends" },
+    ]);
+    expect(failed).toMatchObject({ level: "unknown", readFailed: true });
+    expect(empty.level).toBe("unknown");
+    expect(empty.readFailed).toBeUndefined();
+    vi.restoreAllMocks();
   });
 });

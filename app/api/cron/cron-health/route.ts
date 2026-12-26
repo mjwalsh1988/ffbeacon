@@ -10,7 +10,7 @@ import {
   pruneCronRuns,
 } from "@/lib/cron-health";
 import { sendCronHealthEmail } from "@/lib/email/cron-health-emails";
-import { checkDataFreshness, staleOnly } from "@/lib/data-freshness";
+import { checkDataFreshness, staleOnly, unreadOnly } from "@/lib/data-freshness";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,6 +62,12 @@ const SELF = new Set<string>(["cron-health"]);
  * before this looks. Runs every day whether or not anything is wrong; the email
  * only goes out when something is.
  *
+ * A part of the check that could not run (abandoned runs not closed, a table
+ * not read, the digest not sent, the ledger not pruned) is returned in
+ * `failedSteps`, so the run is recorded as failed and the immediate failure
+ * email goes out. So does a throw. A run the platform never starts is watched
+ * from another daily job (lib/cron-health-watch.ts).
+ *
  * Auth: `Authorization: Bearer <CRON_SECRET>` only.
  */
 export async function GET(req: Request) {
@@ -92,22 +98,22 @@ export async function GET(req: Request) {
       // Jobs that ran and recorded a failure (see findFailingJobs).
       const failing = findFailingJobs(CRON_JOBS, recentByJob, SELF);
 
-      // Freshness never fails the job. A read that errors grades as unknown
-      // rather than stale, and a thrown one here would take the missed-run
-      // check down with it.
+      // A freshness problem never stops the run: a thrown one here would take
+      // the missed-run check down with it. It is reported as a failed step.
+      let freshnessError: string | null = null;
       let freshness: Awaited<ReturnType<typeof checkDataFreshness>> = [];
       try {
         freshness = await checkDataFreshness(supabase, nowMs);
       } catch (err) {
-        console.warn(
-          "[cron/cron-health] freshness check failed:",
-          err instanceof Error ? err.message : String(err),
-        );
+        freshnessError = err instanceof Error ? err.message : String(err);
+        console.warn("[cron/cron-health] freshness check failed:", freshnessError);
       }
       const staleTables = staleOnly(freshness);
+      const unreadTables = unreadOnly(freshness).map((r) => r.label);
 
       const anything =
         missed.length > 0 || stalledReportable.length > 0 || staleTables.length > 0 || failing.length > 0;
+      let emailed = false;
       if (anything) {
         // Loud in the platform log as well as in the mailbox: an alert that
         // depends on one delivery channel is an alert with a single point of
@@ -123,12 +129,13 @@ export async function GET(req: Request) {
           "| failing:",
           failing.map((f) => `${f.name} (${f.failedInARow} in a row)`).join(", ") || "none",
         );
-        await sendCronHealthEmail({
+        const sent = await sendCronHealthEmail({
           missed,
           stalled: stalledReportable,
           stale: staleTables,
           failing,
         });
+        emailed = sent?.ok === true;
       }
 
       // Pruning runs last and on its own error boundary. A retention problem is
@@ -143,8 +150,17 @@ export async function GET(req: Request) {
         console.warn("[cron/cron-health] prune failed:", pruneError);
       }
 
+      const failedSteps = [
+        abandonError && `closing abandoned runs: ${abandonError}`,
+        freshnessError && `freshness check: ${freshnessError}`,
+        unreadTables.length > 0 && `tables that could not be read: ${unreadTables.join(", ")}`,
+        anything && !emailed && "email: the digest was not sent",
+        pruneError && `pruning the ledger: ${pruneError}`,
+      ].filter((step): step is string => Boolean(step));
+
       return {
         ok: true as const,
+        failedSteps,
         jobsChecked: CRON_JOBS.length - SELF.size,
         missed,
         stalled: stalledReportable,
@@ -155,9 +171,11 @@ export async function GET(req: Request) {
           ageHours: r.ageHours === null ? null : Number(r.ageHours.toFixed(1)),
           maxAgeHours: r.maxAgeHours,
         })),
-        tablesChecked: freshness.length,
+        tablesChecked: freshness.length - unreadTables.length,
+        unreadTables,
+        freshnessError,
         failing,
-        emailed: anything,
+        emailed,
         pruned: pruned?.deleted ?? 0,
         pruneCapped: pruned?.capped ?? false,
         pruneByWindow: pruned?.byWindow ?? [],

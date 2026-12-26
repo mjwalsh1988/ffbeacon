@@ -15,6 +15,7 @@ import {
   type RelayFact,
 } from "@/lib/relays/types";
 import { formatEastern } from "@/lib/datetime";
+import { answerOr, LOST, LOST_CREATE, LOST_SAVE } from "@/lib/lost-connection";
 
 export interface RelayAdminRow {
   id: string;
@@ -148,7 +149,7 @@ function ReasonPanel({
         }
         setError(null);
         startTransition(async () => {
-          const res = await action(relayId, reason);
+          const res = await answerOr(() => action(relayId, reason), LOST_CREATE);
           onDone(
             res,
             verb === "Retract"
@@ -245,11 +246,15 @@ function EditPanel({
         }
         setError(null);
         startTransition(async () => {
-          const res = await editRelay(relay.id, {
-            headline: h,
-            facts: facts.map((f) => ({ label: f.label.trim(), value: f.value.trim() })).filter((f) => f.label && f.value),
-            timeline: timeline.trim() || null,
-          });
+          const res = await answerOr(
+            () =>
+              editRelay(relay.id, {
+                headline: h,
+                facts: facts.map((f) => ({ label: f.label.trim(), value: f.value.trim() })).filter((f) => f.label && f.value),
+                timeline: timeline.trim() || null,
+              }),
+            { ...LOST_SAVE, failures: [] },
+          );
           setFailures(res.failures);
           if (!res.ok) {
             onDone({ ok: false, error: res.error }, "", res.failures);
@@ -477,7 +482,7 @@ function RelayRow({
               disabled={pending || unhiding}
               onClick={() =>
                 startUnhide(async () => {
-                  const res = await unhideRelay(relay.id);
+                  const res = await answerOr(() => unhideRelay(relay.id), LOST);
                   announce(res, "Unhidden and published.");
                 })
               }
@@ -497,7 +502,7 @@ function RelayRow({
               disabled={pending || unhiding}
               onClick={() =>
                 startUnhide(async () => {
-                  const res = await publishRelayAnyway(relay.id);
+                  const res = await answerOr(() => publishRelayAnyway(relay.id), LOST);
                   announce(res, "Published over the grounding check.");
                 })
               }

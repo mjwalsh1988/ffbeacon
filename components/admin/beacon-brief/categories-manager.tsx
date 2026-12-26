@@ -7,6 +7,7 @@ import {
   toggleCategory,
   updateCategory,
 } from "@/app/admin/beacon-brief/actions";
+import { answerOr, LOST_CHECK, LOST_CREATE, LOST_SAVE } from "@/lib/lost-connection";
 
 export interface CategoryView {
   id: string;
@@ -49,10 +50,11 @@ export function CategoriesManager({
   const run = (
     fn: () => Promise<{ ok: boolean; error?: string }>,
     okMsg: string,
+    lost: typeof LOST_CHECK = LOST_CHECK,
   ) =>
     startTransition(async () => {
       setStatus(null);
-      const res = await fn();
+      const res = await answerOr(fn, lost);
       setStatus(res.ok ? okMsg : `Failed: ${res.error}`);
     });
 
@@ -79,7 +81,7 @@ export function CategoriesManager({
               setOrder("0");
             }
             return res;
-          }, "Category added.");
+          }, "Category added.", LOST_CREATE);
         }}
       >
         <h2 className="text-base font-semibold text-ink">Add a category</h2>
@@ -203,7 +205,7 @@ export function CategoriesManager({
                             );
                             if (res.ok) setEditId(null);
                             return res;
-                          }, "Category updated.")
+                          }, "Category updated.", LOST_SAVE)
                         }
                       >
                         Save

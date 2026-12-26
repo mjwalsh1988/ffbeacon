@@ -30,6 +30,10 @@ const VARIANTS: Record<string, Variant> = {
     label: "No runs yet",
     className: "ss-tag-dashed",
   },
+  unread: {
+    label: "Could not be read",
+    className: "ss-tag-flare",
+  },
 };
 
 export function CronStatusBadge({ status }: { status: string }) {

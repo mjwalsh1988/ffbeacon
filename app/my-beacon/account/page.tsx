@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { ShieldCheck, KeyRound, Link2, Mail, Monitor } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { ConnectNotice } from "./connect-notice";
 import { IdentityManager, type IdentityRow } from "./identity-manager";
 import { PasswordForm } from "./password-form";
 import { EmailForm } from "./email-form";
 import { SessionsList, type SessionRow } from "./sessions-list";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
+import { connectReturnMessage } from "@/lib/auth/account-error-messages";
 
 export const metadata: Metadata = {
   title: "Account Settings",
@@ -15,7 +17,11 @@ export const metadata: Metadata = {
     "Manage your FF Beacon account: linked sign-in providers, password, email, and active sessions.",
 };
 
-export default async function AccountSettingsPage() {
+export default async function AccountSettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ connect_error?: string }>;
+}) {
   const blocked = await suspendedPage();
   if (blocked) return blocked;
 
@@ -93,8 +99,12 @@ export default async function AccountSettingsPage() {
   const lastSignInAt = user.last_sign_in_at ?? null;
   const createdAt = user.created_at ?? null;
 
+  const connectError = connectReturnMessage((await searchParams).connect_error);
+
   return (
     <div className="ss-stack">
+      {connectError && <ConnectNotice message={connectError} />}
+
       <AccountOverviewSection
         email={user.email ?? null}
         emailConfirmedAt={emailConfirmedAt}

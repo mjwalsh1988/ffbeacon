@@ -46,7 +46,7 @@ export default async function AdminCronLogsPage({
     .limit(FEED_LIMIT);
   if (activeJob) query = query.eq("job_name", activeJob);
 
-  const { data: runs } = await query;
+  const { data: runs, error: runsError } = await query;
   const nowMs = Date.now();
 
   return (
@@ -67,7 +67,11 @@ export default async function AdminCronLogsPage({
 
       <JobFilter activeJob={activeJob} />
 
-      {!runs || runs.length === 0 ? (
+      {runsError ? (
+        <p role="alert" className="text-sm text-signal-danger border-t border-line-soft pt-4">
+          The run log could not be read. Reload the page to try again.
+        </p>
+      ) : !runs || runs.length === 0 ? (
         <p className="text-sm text-ink-muted border-t border-line-soft pt-4">
           {activeJob
             ? "No runs recorded for this job yet. Runs appear here the first time the cron fires after this logging was added."

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarClock, Check, Mail, Trash2, X } from "lucide-react";
 import { useAdminAnnouncer } from "@/components/admin/admin-controls";
 import { denySubmission, deleteSubmission } from "@/app/admin/signal-guide/actions";
+import { answerOr, LOST } from "@/lib/lost-connection";
 
 export type PendingSubmission = {
   id: string;
@@ -40,7 +41,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
     const prev = list;
     setList((l) => l.filter((s) => s.id !== sub.id));
     startTransition(async () => {
-      const res = await denySubmission(sub.id);
+      const res = await answerOr(() => denySubmission(sub.id), LOST);
       if (res.ok) {
         announce(`Denied the question from ${sub.name}.`);
       } else {
@@ -55,7 +56,7 @@ export function GuideSubmissionsManager({ initial }: { initial: PendingSubmissio
     setList((l) => l.filter((s) => s.id !== sub.id));
     setConfirmingDelete(null);
     startTransition(async () => {
-      const res = await deleteSubmission(sub.id);
+      const res = await answerOr(() => deleteSubmission(sub.id), LOST);
       if (res.ok) {
         announce(`Deleted the question from ${sub.name}.`);
       } else {

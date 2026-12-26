@@ -6,6 +6,7 @@ import {
   forcePushFiltered,
 } from "@/app/admin/beacon-brief/actions";
 import { formatEastern } from "@/lib/datetime";
+import { answerOr, LOST } from "@/lib/lost-connection";
 import { PostContext, type IngestedPost } from "./moderation-manager";
 
 /** One post held in the Filtered review queue. */
@@ -72,7 +73,7 @@ export function FilteredManager({ items }: { items: FilteredItem[] }) {
   ) =>
     startTransition(async () => {
       setStatus(null);
-      const res = await fn();
+      const res = await answerOr(fn, LOST);
       setStatus(
         res.ok
           ? { msg: res.warning ?? okMsg, error: Boolean(res.warning) }

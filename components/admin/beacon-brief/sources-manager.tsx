@@ -8,6 +8,7 @@ import {
   updateSource,
 } from "@/app/admin/beacon-brief/actions";
 import { formatEastern } from "@/lib/datetime";
+import { answerOr, LOST_CHECK, LOST_CREATE, LOST_SAVE } from "@/lib/lost-connection";
 
 export interface SourceView {
   id: string;
@@ -56,10 +57,11 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
   const run = (
     fn: () => Promise<{ ok: boolean; error?: string }>,
     okMsg: string,
+    lost: typeof LOST_CHECK = LOST_CHECK,
   ) =>
     startTransition(async () => {
       setStatus(null);
-      const res = await fn();
+      const res = await answerOr(fn, lost);
       setStatus(
         res.ok
           ? { msg: okMsg, error: false }
@@ -94,7 +96,7 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
               setHandle("");
             }
             return res;
-          }, "Source added.");
+          }, "Source added.", LOST_CREATE);
         }}
       >
         <h2 className="text-base font-semibold text-ink">Add a source</h2>
@@ -192,7 +194,7 @@ export function SourcesManager({ sources }: { sources: SourceView[] }) {
                             );
                             if (res.ok) setEditId(null);
                             return res;
-                          }, "Source updated.")
+                          }, "Source updated.", LOST_SAVE)
                         }
                       >
                         Save

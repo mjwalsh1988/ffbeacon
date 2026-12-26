@@ -35,13 +35,6 @@ export const CRON_ALERT_COOLDOWN_HOURS = 6;
 /** The key on `cron_runs.result` that marks a run as the one that alerted. */
 export const ALERT_MARKER_KEY = "alertEmailedAt";
 
-/** Jobs that never send an immediate alert, with the reason. */
-const NO_IMMEDIATE_ALERT = new Set<string>([
-  // The health check emails through its own digest; alerting on its own
-  // failure from inside itself would double every report.
-  "cron-health",
-]);
-
 /** How long the cooldown lookup may take before it is treated as failed. */
 const LOOKUP_BUDGET_MS = 5_000;
 
@@ -58,9 +51,12 @@ export function resetAlertMemoForTests(): void {
 
 export type AlertDecision = { send: true } | { send: false; reason: string };
 
-/** Whether this job may alert now, given whether an alert is already inside the cooldown. Pure. */
-export function decideAlert(jobName: string, alertedWithinCooldown: boolean): AlertDecision {
-  if (NO_IMMEDIATE_ALERT.has(jobName)) return { send: false, reason: "job reports through its own digest" };
+/**
+ * Whether a job may alert now, given whether an alert is already inside the
+ * cooldown. Pure. cron-health is included: its digest cannot report a run that
+ * threw before the digest was built.
+ */
+export function decideAlert(alertedWithinCooldown: boolean): AlertDecision {
   if (alertedWithinCooldown) return { send: false, reason: "already alerted inside the cooldown" };
   return { send: true };
 }
@@ -95,7 +91,7 @@ export async function maybeAlertCronFailure(
     let alertedWithinCooldown =
       memo !== undefined && nowMs - memo < CRON_ALERT_COOLDOWN_HOURS * 3_600_000;
 
-    if (!alertedWithinCooldown && !NO_IMMEDIATE_ALERT.has(args.jobName)) {
+    if (!alertedWithinCooldown) {
       const lookup = admin
         .from("cron_runs")
         .select("id")
@@ -117,7 +113,7 @@ export async function maybeAlertCronFailure(
       if (outcome && !outcome.error) alertedWithinCooldown = (outcome.data ?? []).length > 0;
     }
 
-    const decision = decideAlert(args.jobName, alertedWithinCooldown);
+    const decision = decideAlert(alertedWithinCooldown);
     if (!decision.send) return null;
 
     const sent = await sendCronFailureEmail({

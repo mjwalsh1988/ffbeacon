@@ -93,6 +93,54 @@ describe("/auth/callback", () => {
     expect(response.headers.get("location")).toBe("https://ffbeacon.com/");
   });
 
+  it("says a canceled sign-in was canceled", async () => {
+    const response = await visit("?error=access_denied&error_description=nope");
+    expect(response.headers.get("location")).toBe("https://ffbeacon.com/login?error=canceled");
+    expect(auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it("returns a member who backed out of connecting to the account page", async () => {
+    const response = await visit(
+      "?error=access_denied",
+      "ff_oauth_return=%2Fmy-beacon%2Faccount",
+    );
+    expect(response.headers.get("location")).toBe(
+      "https://ffbeacon.com/my-beacon/account?connect_error=canceled",
+    );
+    expect(response.cookies.get("ff_oauth_return")).toMatchObject({ value: "", maxAge: 0 });
+  });
+
+  it("names an account already in use, never the provider's words", async () => {
+    const response = await visit(
+      "?error=server_error&error_code=identity_already_exists&error_description=Call+555",
+      "ff_oauth_return=%2Fmy-beacon%2Faccount",
+    );
+    expect(response.headers.get("location")).toBe(
+      "https://ffbeacon.com/my-beacon/account?connect_error=in_use",
+    );
+  });
+
+  it("sends a signed-out reader with a stale linking cookie to sign in", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: null } });
+    const response = await visit(
+      "?error=access_denied",
+      "ff_oauth_return=%2Fmy-beacon%2Faccount",
+    );
+    expect(response.headers.get("location")).toBe("https://ffbeacon.com/login?error=canceled");
+  });
+
+  it.each([
+    ["a failed code exchange", "?code=abc"],
+    ["a return with neither a code nor an error", ""],
+  ])("returns a connecting member to the account page after %s", async (_name, query) => {
+    auth.exchangeCodeForSession.mockResolvedValue({ error: { code: "otp_expired" } });
+    const response = await visit(query, "ff_oauth_return=%2Fmy-beacon%2Faccount");
+    expect(response.headers.get("location")).toBe(
+      "https://ffbeacon.com/my-beacon/account?connect_error=failed",
+    );
+    expect(response.cookies.get("ff_oauth_return")).toMatchObject({ value: "", maxAge: 0 });
+  });
+
   it("sends a link opened in another browser to the message that says so", async () => {
     auth.exchangeCodeForSession.mockResolvedValue({
       error: { code: "pkce_code_verifier_not_found" },

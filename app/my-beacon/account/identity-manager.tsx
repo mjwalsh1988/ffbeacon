@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Link2, Link2Off, ShieldCheck, Mail } from "lucide-react";
 import { connectErrorMessage } from "@/lib/auth/account-error-messages";
 import { unlinkProviderIdentity } from "./actions";
+import { answerOr, LOST } from "@/lib/lost-connection";
 
 /**
  * Shape of the minimum identity fields this component needs. We only pass
@@ -105,14 +106,21 @@ export function IdentityManager({
       // The browser Supabase client (242 kB of GoTrue + WebSocket code) is
       // loaded only now, on the click that actually needs the OAuth
       // redirect, rather than in every /my-beacon page's bundle.
-      const { createClient } = await import("@/lib/supabase/client");
-      const supabase = createClient();
-      const { error } = await supabase.auth.linkIdentity({
-        provider,
-        options: { redirectTo: callbackUrl },
-      });
+      // With the connection gone the client's own load rejects.
+      const { error } = await answerOr(
+        async () => {
+          const { createClient } = await import("@/lib/supabase/client");
+          return createClient().auth.linkIdentity({
+            provider,
+            options: { redirectTo: callbackUrl },
+          });
+        },
+        { error: { code: undefined, message: "no answer" } },
+      );
       if (error) {
         console.error("[account] connect failed", error.code, error.message);
+        // Nothing is coming back, so the next sign-in is not account linking.
+        document.cookie = "ff_oauth_return=; Path=/; Max-Age=0; SameSite=Lax";
         setStatus({
           kind: "error",
           message: connectErrorMessage(error, labelFor(provider)),
@@ -138,7 +146,10 @@ export function IdentityManager({
         return;
       }
 
-      const result = await unlinkProviderIdentity(identity.identity_id);
+      const result = await answerOr(
+        () => unlinkProviderIdentity(identity.identity_id),
+        LOST,
+      );
       if (!result.ok) {
         setStatus({ kind: "error", message: result.error });
       } else {

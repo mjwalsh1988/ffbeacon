@@ -26,7 +26,7 @@ import {
   emailQuoteCard,
   EMAIL_SITE_URL,
 } from "./layout";
-import { sendEmail } from "./send";
+import { sendEmail, type SendEmailResult } from "./send";
 import { formatEastern } from "../datetime";
 import type { AbandonedRuns, CronFailure, CronMiss } from "../cron-health";
 import type { FreshnessResult } from "../data-freshness";
@@ -57,7 +57,8 @@ function describeStaleness(result: FreshnessResult): string {
 
 /**
  * One email covering every job that is overdue, every run left in flight, and
- * every table that has stopped moving.
+ * every table that has stopped moving. Returns what the mail service answered,
+ * or null when there was nothing to send.
  *
  * Stale tables belong in the same email as missed jobs because they are the same
  * failure seen from the other end, and the table view catches a case the job
@@ -70,11 +71,11 @@ export async function sendCronHealthEmail(args: {
   stalled: AbandonedRuns[];
   stale?: FreshnessResult[];
   failing?: CronFailure[];
-}): Promise<void> {
+}): Promise<SendEmailResult | null> {
   const { missed, stalled } = args;
   const stale = args.stale ?? [];
   const failing = args.failing ?? [];
-  if (missed.length === 0 && stalled.length === 0 && stale.length === 0 && failing.length === 0) return;
+  if (missed.length === 0 && stalled.length === 0 && stale.length === 0 && failing.length === 0) return null;
   const url = `${EMAIL_SITE_URL}/admin/crons`;
 
   const describeFailure = (f: CronFailure) =>
@@ -93,7 +94,7 @@ export async function sendCronHealthEmail(args: {
     })),
     ...stalled.map((s) => ({
       label: `${s.name} never finished`,
-      value: `${describeAbandoned(s)} The invocation started and was killed before it could report a result, so each run has now been recorded as failed.`,
+      value: `${describeAbandoned(s)} The invocation started and was killed before it could report a result.`,
     })),
     ...stale.map((r) => ({
       label: `${r.label} has gone stale`,
@@ -116,7 +117,7 @@ export async function sendCronHealthEmail(args: {
       : missed.length > 0
         ? "Nothing failed. These jobs were never invoked at all, which is why nothing else on the site can tell you about it: the run ledger only records invocations that started, so a job the platform skips leaves no row, no error, and a health panel that still shows its previous success."
         : stalled.length > 0
-          ? "A run started and then died before it could record a result. The row is still marked running."
+          ? "A run started and then died before it could record a result."
           : "These tables have stopped moving. Another job writing to the same table can hide this, which is why value sources are checked one at a time.";
 
   const innerHtml = [
@@ -162,14 +163,16 @@ export async function sendCronHealthEmail(args: {
     textBody,
   });
 
-  await sendEmail({
+  return sendEmail({
     to: CRON_HEALTH_ALERT_TO,
     subject:
       failing.length > 0
         ? "FF Beacon: a scheduled job is failing"
-        : missed.length > 0 || stalled.length > 0
+        : missed.length > 0
           ? "FF Beacon: a scheduled job did not run"
-          : "FF Beacon: a table has stopped updating",
+          : stalled.length > 0
+            ? "FF Beacon: a scheduled job never finished"
+            : "FF Beacon: a table has stopped updating",
     html,
     text,
   });

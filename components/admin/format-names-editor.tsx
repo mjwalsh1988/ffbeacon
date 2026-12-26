@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { updateFormatDisplayName } from "@/app/admin/beacon/actions";
+import { answerOr, LOST_SAVE } from "@/lib/lost-connection";
 
 export type FormatNameRow = {
   id: string;
@@ -37,7 +38,7 @@ function FormatNameField({ format }: { format: FormatNameRow }) {
   const save = () =>
     startTransition(async () => {
       setStatus(null);
-      const res = await updateFormatDisplayName(format.id, value);
+      const res = await answerOr(() => updateFormatDisplayName(format.id, value), LOST_SAVE);
       if (res.ok) {
         setSaved(value);
         setStatus(`Saved. This format now reads as "${value.trim()}".`);

@@ -16,17 +16,11 @@ import "./globals.css";
  * is imported. globals.css is imported directly so the theme tokens still apply
  * and no color is hardcoded. The html element carries data-edition="night" so
  * the night tokens are set without the layout. The layout's font variables are
- * absent here, so type falls back to the system and Arial Narrow stacks. The reload is a full document load rather than reset(),
- * because a root layout that failed once will usually fail again on a re-render
- * of the same tree.
+ * absent here, so type falls back to the system and Arial Narrow stacks. Try
+ * again is a full document load, because reset() only re-renders the same
+ * failed payload.
  */
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
     console.error("[global error boundary]", error);
     // A caught error never reaches window; this is what reports it.
@@ -53,7 +47,7 @@ export default function GlobalError({
               </p>
             )}
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button type="button" onClick={() => reset()} className="ss-btn">
+              <button type="button" onClick={() => window.location.reload()} className="ss-btn">
                 Try again
               </button>
               {/* A plain anchor on purpose: this screen replaces the root

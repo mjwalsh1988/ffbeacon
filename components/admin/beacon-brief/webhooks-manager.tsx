@@ -7,6 +7,7 @@ import {
   toggleWebhook,
   updateWebhook,
 } from "@/app/admin/system/actions";
+import { answerOr, LOST_CHECK, LOST_CREATE, LOST_SAVE } from "@/lib/lost-connection";
 
 export interface WebhookView {
   id: string;
@@ -32,10 +33,11 @@ export function WebhooksManager({ webhooks }: { webhooks: WebhookView[] }) {
   const run = (
     fn: () => Promise<{ ok: boolean; error?: string }>,
     okMsg: string,
+    lost: typeof LOST_CHECK = LOST_CHECK,
   ) =>
     startTransition(async () => {
       setStatus(null);
-      const res = await fn();
+      const res = await answerOr(fn, lost);
       setStatus(res.ok ? okMsg : `Failed: ${res.error}`);
     });
 
@@ -55,7 +57,7 @@ export function WebhooksManager({ webhooks }: { webhooks: WebhookView[] }) {
               setNewUrl("");
             }
             return res;
-          }, "Webhook added.");
+          }, "Webhook added.", LOST_CREATE);
         }}
       >
         <h2 className="text-base font-semibold text-ink">Add a webhook</h2>
@@ -140,7 +142,7 @@ export function WebhooksManager({ webhooks }: { webhooks: WebhookView[] }) {
                             );
                             if (res.ok) setEditId(null);
                             return res;
-                          }, "Webhook updated.")
+                          }, "Webhook updated.", LOST_SAVE)
                         }
                       >
                         Save

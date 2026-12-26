@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 /**
  * Route-level error boundary for /games/long-shot. error.message is never
@@ -9,6 +10,14 @@ import Link from "next/link";
  * attempt is saved server-side, so a retry resumes it.
  */
 export default function LongShotError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const router = useRouter();
+  // reset() alone shows the same failed payload, so the page is asked for again.
+  const retry = () =>
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+
   useEffect(() => {
     console.error("[long-shot]", error);
     // A caught error never reaches window; this is what reports it.
@@ -27,7 +36,7 @@ export default function LongShotError({ error, reset }: { error: Error & { diges
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <button
               type="button"
-              onClick={reset}
+              onClick={retry}
               className="ss-btn ss-btn-violet"
             >
               Try again

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 /**
  * Route-level error boundary for /games/would-you-rather.
@@ -21,6 +22,14 @@ export default function WouldYouRatherError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+  // reset() alone shows the same failed payload, so the page is asked for again.
+  const retry = () =>
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+
   useEffect(() => {
     console.error("[would-you-rather]", error);
     // A caught error never reaches window; this is what reports it.
@@ -47,7 +56,7 @@ export default function WouldYouRatherError({
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={reset}
+              onClick={retry}
               className="ss-btn ss-btn-violet"
             >
               Retry

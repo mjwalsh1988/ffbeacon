@@ -17,6 +17,7 @@ import {
   SettingsSection,
   settingsInputCls,
 } from "./settings-form-kit";
+import { answerOr, LOST_SAVE } from "@/lib/lost-connection";
 
 export function CommerceSettingsManager({ initialSettings }: { initialSettings: CommerceSettings }) {
   const router = useRouter();
@@ -33,7 +34,7 @@ export function CommerceSettingsManager({ initialSettings }: { initialSettings: 
   const save = () => {
     setStatus("");
     startTransition(async () => {
-      const result = await saveCommerceSettingsAction(s);
+      const result = await answerOr(() => saveCommerceSettingsAction(s), LOST_SAVE);
       setStatus(result.ok ? "Saved. It lands everywhere within a minute." : result.error);
       if (result.ok) router.refresh();
     });

@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Save } from "lucide-react";
 import { saveProfile } from "./actions";
+import { answerOr, LOST_SAVE } from "@/lib/lost-connection";
 
 const MAX_NAME = 80;
 const MAX_BIO = 2000;
@@ -48,12 +49,10 @@ export function ProfileForm({
     event.preventDefault();
     setStatus({ kind: "idle" });
     startTransition(async () => {
-      const profileResult = await saveProfile({
-        firstName,
-        lastName,
-        displayName,
-        bio,
-      });
+      const profileResult = await answerOr(
+        () => saveProfile({ firstName, lastName, displayName, bio }),
+        LOST_SAVE,
+      );
       if (!profileResult.ok) {
         setStatus({ kind: "error", message: profileResult.error });
         return;

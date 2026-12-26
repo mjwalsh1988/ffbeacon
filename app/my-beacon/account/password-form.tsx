@@ -7,6 +7,7 @@ import { PasswordField } from "@/components/password-field";
 import { PasswordRules } from "@/components/password-rules";
 import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "@/lib/password-rules";
 import { changePassword } from "./actions";
+import { answerOr, LOST_PASSWORD } from "@/lib/lost-connection";
 
 type Status =
   | { kind: "idle" }
@@ -89,7 +90,10 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
       // itself (re-deriving hasPassword server-side rather than trusting this
       // form's prop), so a live session cookie alone can never hijack the
       // account permanently.
-      const result = await changePassword({ currentPassword, newPassword });
+      const result = await answerOr(
+        () => changePassword({ currentPassword, newPassword }),
+        LOST_PASSWORD,
+      );
       if (!result.ok) {
         setStatus({ kind: "error", message: result.error });
         return;

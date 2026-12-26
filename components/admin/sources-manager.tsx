@@ -7,6 +7,7 @@ import {
   moveSource,
 } from "@/app/admin/beacon/actions";
 import { AdminSwitch, useAdminAnnouncer } from "@/components/admin/admin-controls";
+import { answerOr, LOST } from "@/lib/lost-connection";
 
 export type ManagedSource = {
   slug: string;
@@ -49,7 +50,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
     const prev = list;
     setList((l) => l.map((s) => (s.slug === slug ? { ...s, is_active: next } : s)));
     startTransition(async () => {
-      const res = await toggleSource(slug, next);
+      const res = await answerOr(() => toggleSource(slug, next), LOST);
       if (res.ok) {
         announce(`${src.display_name} is now ${next ? "active and included in the blend" : "inactive and dropped from the blend"}.`);
       } else {
@@ -65,7 +66,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
     const prev = list;
     setList((l) => l.map((s) => ({ ...s, is_default: s.slug === slug })));
     startTransition(async () => {
-      const res = await setDefaultSource(slug);
+      const res = await answerOr(() => setDefaultSource(slug), LOST);
       if (res.ok) {
         announce(`${src.display_name} is now the site-wide default source.`);
       } else {
@@ -85,7 +86,7 @@ export function SourcesManager({ sources }: { sources: ManagedSource[] }) {
     [reordered[idx], reordered[targetIdx]] = [reordered[targetIdx], reordered[idx]];
     setList(reordered);
     startTransition(async () => {
-      const res = await moveSource(slug, direction);
+      const res = await answerOr(() => moveSource(slug, direction), LOST);
       if (res.ok) {
         announce(`${src.display_name} moved to position ${targetIdx + 1} of ${list.length}.`);
       } else {

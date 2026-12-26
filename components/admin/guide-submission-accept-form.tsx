@@ -7,6 +7,7 @@ import { AdminSwitch, useAdminAnnouncer } from "@/components/admin/admin-control
 import { createEntryFromSubmission } from "@/app/admin/signal-guide/actions";
 import type { GuideEntryKind } from "@/lib/guide/types";
 import { GUIDE_BODY_MAX, GUIDE_HEADING_MAX } from "@/lib/guide/validate";
+import { answerOr, LOST_CREATE } from "@/lib/lost-connection";
 
 /**
  * Turns a community submission into a published guide entry. Shown at the top of a
@@ -63,12 +64,16 @@ export function GuideSubmissionAcceptForm({
       return;
     }
     startTransition(async () => {
-      const res = await createEntryFromSubmission(submissionId, targetPageKey, {
-        kind,
-        heading: heading.trim(),
-        body: body.trim(),
-        isGlobal,
-      });
+      const res = await answerOr(
+        () =>
+          createEntryFromSubmission(submissionId, targetPageKey, {
+            kind,
+            heading: heading.trim(),
+            body: body.trim(),
+            isGlobal,
+          }),
+        LOST_CREATE,
+      );
       if (!res.ok) {
         setError(res.error);
         announce(`Could not save: ${res.error}`);

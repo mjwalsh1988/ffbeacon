@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { completeSignIn } from "@/lib/auth/after-sign-in";
-import { loginErrorCodeFor } from "@/lib/auth/login-errors";
+import {
+  connectReturnCodeFor,
+  type ConnectReturnCode,
+} from "@/lib/auth/account-error-messages";
+import { loginErrorCodeFor, loginReturnCodeFor } from "@/lib/auth/login-errors";
 import { createClient } from "@/lib/supabase/server";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { SIGNUP_SIGNALS_COOKIE } from "@/app/login/signup-signals";
@@ -22,8 +26,33 @@ export async function GET(request: NextRequest) {
     : null;
   const candidate = nextParam ?? decodedCookieReturn ?? "/";
 
+  // A way back that did not sign anyone in. The linking cookie says this was a
+  // member connecting an account; a signed-out reader can still hold a stale
+  // one, so the session decides. The cookie is cleared either way: left in place
+  // it would mark the next real sign-in as account linking.
+  const refuse = async (loginCode: string, connectCode: ConnectReturnCode) => {
+    let target = `/login?error=${loginCode}`;
+    if (cookieReturn) {
+      const { data } = await (await createClient()).auth.getUser();
+      if (data.user) target = `/my-beacon/account?connect_error=${connectCode}`;
+    }
+    const refused = NextResponse.redirect(`${origin}${target}`);
+    if (cookieReturn) {
+      refused.cookies.set("ff_oauth_return", "", { path: "/", maxAge: 0 });
+    }
+    return refused;
+  };
+
   if (!code) {
-    return NextResponse.redirect(`${origin}/login?error=missing_code`);
+    // Canceling at Google or Discord, or a refusal there, comes back with
+    // `error` and no code.
+    const providerError = searchParams.get("error");
+    const errorCode = searchParams.get("error_code");
+    if (!providerError) return refuse("missing_code", "failed");
+    return refuse(
+      loginReturnCodeFor(providerError, errorCode),
+      connectReturnCodeFor(providerError, errorCode),
+    );
   }
 
   const supabase = await createClient();
@@ -32,7 +61,7 @@ export async function GET(request: NextRequest) {
   if (error) {
     // A code from a fixed set, never the provider's message: /login renders
     // only the sentence it has for a known code (lib/auth/login-errors.ts).
-    return NextResponse.redirect(`${origin}/login?error=${loginErrorCodeFor(error)}`);
+    return refuse(loginErrorCodeFor(error), "failed");
   }
 
   // The same validation /login applies, from the one shared helper, so the

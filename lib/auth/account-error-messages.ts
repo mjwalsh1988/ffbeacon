@@ -60,6 +60,35 @@ export function connectErrorMessage(error: CodedError, label: string): string {
   return `We could not connect ${label}. Try again.`;
 }
 
+/**
+ * The only sentences /my-beacon/account shows for its own `?connect_error=`,
+ * set by /auth/callback when connecting a provider comes back without one.
+ */
+const CONNECT_RETURN_MESSAGES = {
+  canceled: "Connecting the account was canceled. Nothing changed.",
+  // Also sent when the account is already on this member, so not "another".
+  in_use: "That account is already connected to an FF Beacon account.",
+  failed: "We could not connect that account. Try again.",
+} as const;
+
+export type ConnectReturnCode = keyof typeof CONNECT_RETURN_MESSAGES;
+
+export function connectReturnCodeFor(error: string, errorCode: string | null): ConnectReturnCode {
+  if (errorCode === "identity_already_exists") return "in_use";
+  if (error === "access_denied" && (!errorCode || errorCode === "access_denied")) {
+    return "canceled";
+  }
+  return "failed";
+}
+
+/** Null for anything outside the set, so nothing from the address is shown. */
+export function connectReturnMessage(code: unknown): string | null {
+  if (typeof code !== "string") return null;
+  return Object.prototype.hasOwnProperty.call(CONNECT_RETURN_MESSAGES, code)
+    ? CONNECT_RETURN_MESSAGES[code as ConnectReturnCode]
+    : null;
+}
+
 export function disconnectErrorMessage(error: CodedError): string {
   if (codeOf(error) === "single_identity_not_deletable") {
     return "Can't disconnect your only sign-in method. Set a password first or link another provider.";

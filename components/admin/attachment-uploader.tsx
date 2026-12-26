@@ -23,13 +23,18 @@ import { ATTACHMENT_MIME_TYPES, MAX_ATTACHMENT_BYTES, ORDER_FILES_BUCKET } from 
 import type { OrderDeliverable } from "@/lib/commerce/types";
 import { createClient } from "@/lib/supabase/client";
 import { ActionStatus, ADMIN_BUTTON, ADMIN_DANGER, ADMIN_LABEL, WORKING } from "./order-action";
+import { answerOr, LOST_ORDER_FILE } from "@/lib/lost-connection";
+
+/** The storage client returns a dropped connection as an error. */
+const UPLOAD_DROPPED =
+  "The upload did not finish. Save any open section, then reload the page and press Retry on that file.";
 
 async function putFile(start: UploadStart, file: File): Promise<string | null> {
   if (!start.ok) return start.error;
   const { error } = await createClient()
     .storage.from(ORDER_FILES_BUCKET)
     .uploadToSignedUrl(start.path, start.token, file, { contentType: file.type });
-  if (error) return "The upload did not finish. Try again.";
+  if (error) return UPLOAD_DROPPED;
   const done = await finalizeAttachmentAction(start.deliverableId);
   return done.ok ? null : done.error;
 }
@@ -58,14 +63,16 @@ export function AttachmentUploader({
     }
     setStatus(`Uploading ${file.name}`);
     startTransition(async () => {
-      const start = retryId
-        ? await retryAttachmentUploadAction(retryId)
-        : await requestAttachmentUploadAction(orderId, {
-            fileName: file.name,
-            mimeType: file.type,
-            size: file.size,
-          });
-      const error = await putFile(start, file);
+      const error = await answerOr(async () => {
+        const start = retryId
+          ? await retryAttachmentUploadAction(retryId)
+          : await requestAttachmentUploadAction(orderId, {
+              fileName: file.name,
+              mimeType: file.type,
+              size: file.size,
+            });
+        return putFile(start, file);
+      }, LOST_ORDER_FILE.error);
       if (error) {
         setFailed(true);
         setStatus(error);
@@ -74,7 +81,8 @@ export function AttachmentUploader({
       }
       setRetryFor(null);
       if (input.current) input.current.value = "";
-      router.refresh();
+      // A refresh with no connection would replace the page.
+      if (error !== LOST_ORDER_FILE.error && error !== UPLOAD_DROPPED) router.refresh();
     });
   };
 
@@ -82,10 +90,10 @@ export function AttachmentUploader({
     setFailed(false);
     setStatus(WORKING);
     startTransition(async () => {
-      const result = await deleteDeliverableAction(id);
+      const result = await answerOr(() => deleteDeliverableAction(id), LOST_ORDER_FILE);
       setFailed(!result.ok);
       setStatus(result.ok ? "Removed." : result.error);
-      router.refresh();
+      if (result !== LOST_ORDER_FILE) router.refresh();
     });
   };
 

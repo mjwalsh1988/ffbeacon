@@ -38,12 +38,8 @@ const args = {
 
 describe("decideAlert", () => {
   it("sends on a first failure and holds inside the cooldown", () => {
-    expect(decideAlert("sync-ktc", false)).toEqual({ send: true });
-    expect(decideAlert("sync-ktc", true).send).toBe(false);
-  });
-
-  it("never alerts cron-health on itself, which reports through its digest", () => {
-    expect(decideAlert("cron-health", false).send).toBe(false);
+    expect(decideAlert(false)).toEqual({ send: true });
+    expect(decideAlert(true).send).toBe(false);
   });
 });
 
@@ -59,6 +55,17 @@ describe("maybeAlertCronFailure", () => {
     expect(marked).toBe("2026-09-29T07:00:30.000Z");
     expect(sendMock).toHaveBeenCalledTimes(1);
     expect(calls).toEqual(["result->>alertEmailedAt"]);
+  });
+
+  it("alerts when the health check itself fails", async () => {
+    const { client } = lookupClient({ data: [], error: null });
+    const marked = await maybeAlertCronFailure(client, {
+      ...args,
+      jobName: "cron-health",
+      error: "ledger read failed",
+    });
+    expect(marked).not.toBeNull();
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ jobName: "cron-health" }));
   });
 
   it("stays silent when the ledger already holds an alert inside the cooldown", async () => {

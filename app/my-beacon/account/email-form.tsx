@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import { Mail } from "lucide-react";
 import { updateEmail } from "./actions";
+import { answerOr, LOST_EMAIL } from "@/lib/lost-connection";
 
 type Status =
   | { kind: "idle" }
@@ -33,7 +34,7 @@ export function EmailForm({ currentEmail }: { currentEmail: string | null }) {
     setStatus({ kind: "idle" });
 
     startTransition(async () => {
-      const result = await updateEmail(cleaned);
+      const result = await answerOr(() => updateEmail(cleaned), LOST_EMAIL);
       if (!result.ok) {
         setStatus({ kind: "error", message: result.error });
       } else {

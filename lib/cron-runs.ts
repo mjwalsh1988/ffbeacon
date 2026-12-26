@@ -789,7 +789,7 @@ const MAX_ERROR_CHARS = 2000;
  * its named fields pulled out first, and falls back to JSON rather than to the
  * default toString.
  */
-function errMsg(err: unknown): string {
+export function errMsg(err: unknown): string {
   const raw = describeError(err);
   return raw.length > MAX_ERROR_CHARS
     ? `${raw.slice(0, MAX_ERROR_CHARS)} [truncated]`

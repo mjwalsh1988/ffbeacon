@@ -13,6 +13,7 @@ import {
   type PlayerOption,
 } from "@/app/admin/beacon-brief/actions";
 import { formatEastern } from "@/lib/datetime";
+import { answerOr, LOST } from "@/lib/lost-connection";
 
 /** The ingested source post a moderation item refers to, shown for context. */
 export interface IngestedPost {
@@ -279,15 +280,19 @@ function MatchResolver({
   const [results, setResults] = useState<PlayerOption[]>([]);
   const [searched, setSearched] = useState(false);
   const [searching, startSearch] = useTransition();
+  const [searchLost, setSearchLost] = useState(false);
 
   // Team picker state (only used for team_match).
   const [teamId, setTeamId] = useState("");
 
   const doSearch = () =>
     startSearch(async () => {
-      const r = await searchPlayers(query);
-      setResults(r);
-      setSearched(true);
+      setSearchLost(false);
+      // Null is no answer, which is not the same as no players found.
+      const r = await answerOr(() => searchPlayers(query), null);
+      setResults(r ?? []);
+      setSearched(r !== null);
+      setSearchLost(r === null);
     });
 
   const resultsId = `match-results-${item.id}`;
@@ -393,6 +398,11 @@ function MatchResolver({
             </button>
           </div>
           <div aria-live="polite" aria-busy={searching} id={resultsId}>
+            {searchLost && (
+              <p className="mt-2 text-xs text-signal-danger">
+                The search did not go through. Try again.
+              </p>
+            )}
             {searched && results.length === 0 && (
               <p className="mt-2 text-xs text-ink-subtle">No players found.</p>
             )}
@@ -641,7 +651,7 @@ export function ModerationManager({
   const run: RunFn = (fn, okMsg) =>
     startTransition(async () => {
       setStatus(null);
-      const res = await fn();
+      const res = await answerOr(fn, LOST);
       setStatus(
         res.ok
           ? res.warning
