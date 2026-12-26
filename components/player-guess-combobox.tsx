@@ -90,6 +90,23 @@ export function comboboxKeyAction(
   return { type: "none" };
 }
 
+/**
+ * Pure: the color classes of one option. The highlighted row is filled with
+ * ink, so nothing inside it may set a text color of its own: the name and the
+ * position line take the row's ground color.
+ */
+export function optionTone(isActive: boolean, ruledOut: boolean): { row: string; meta: string } {
+  if (ruledOut) return { row: "cursor-not-allowed opacity-50", meta: "text-ink-subtle" };
+  // The outline is for forced-colors mode, which drops the fill.
+  if (isActive) {
+    return {
+      row: "cursor-pointer bg-ink text-ground forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-2px]",
+      meta: "",
+    };
+  }
+  return { row: "cursor-pointer text-ink hover:bg-wash", meta: "text-ink-subtle" };
+}
+
 export interface PlayerGuessComboboxProps {
   disabled: boolean;
   ruledOutIds: string[];
@@ -284,6 +301,7 @@ export function PlayerGuessCombobox({
             results.map((r, i) => {
               const ruledOut = ruledOutSet.has(r.id);
               const isActive = i === activeIdx;
+              const tone = optionTone(isActive, ruledOut);
               return (
                 <li
                   key={r.id}
@@ -298,13 +316,7 @@ export function PlayerGuessCombobox({
                     e.preventDefault();
                     commit(r);
                   }}
-                  className={`flex min-h-11 items-center gap-3 border-b border-line-soft px-3 py-2 text-[15px] ${
-                    ruledOut
-                      ? "cursor-not-allowed opacity-50"
-                      : isActive
-                        ? "cursor-pointer bg-ink text-ground"
-                        : "cursor-pointer text-ink hover:bg-wash"
-                  }`}
+                  className={`flex min-h-11 items-center gap-3 border-b border-line-soft px-3 py-2 text-[15px] ${tone.row}`}
                 >
                   <PlayerHeadshot sleeperId={r.sleeperId} name="" size={28} />
                   {showTeamLogos && (
@@ -313,8 +325,8 @@ export function PlayerGuessCombobox({
                     </span>
                   )}
                   <span className="min-w-0 flex-1 truncate">
-                    <span className="text-ink">{r.name}</span>
-                    <span className="ml-2 text-xs text-ink-subtle">
+                    <span>{r.name}</span>
+                    <span className={`ml-2 text-xs ${tone.meta}`}>
                       {r.position ?? "?"}
                       {r.note ? `, ${r.note}` : showTeam ? `, ${r.team ?? "FA"}` : ""}
                     </span>

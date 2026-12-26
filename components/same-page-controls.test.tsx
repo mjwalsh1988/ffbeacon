@@ -250,6 +250,37 @@ describe("header menus", () => {
     },
   );
 
+  // A hover fill on the chosen row would put ground text on wash.
+  it.each([
+    [
+      "source",
+      <SourceToggle key="s" options={sources} initialSlug="alpha" currentFormatSlug="one" allFormats={[]} />,
+    ],
+    ["format", <FormatToggle key="f" options={formats} initialSlug="one" />],
+  ])("keeps the chosen %s row's ink fill under the pointer", (_name, element) => {
+    const view = renderInteractive(element);
+    view.click(view.one(trigger, "trigger"));
+    const [chosen, other] = view.all(item).map((n) => String(n.props.className));
+    expect(chosen).toContain("bg-ink text-ground");
+    expect(chosen).not.toContain("hover:bg-wash");
+    expect(other).toContain("hover:bg-wash");
+  });
+
+  it("sets no text color on the warnings inside the chosen source row", () => {
+    const options = sources.map((s) => ({ ...s, supported_format_slugs: ["two"] }));
+    const view = renderInteractive(
+      <SourceToggle options={options} initialSlug="alpha" currentFormatSlug="one" allFormats={[]} />,
+    );
+    view.click(view.one(trigger, "trigger"));
+    const notes = view.all((n) => n.tag === "span" && textOf(n).trim() === "(changes format)");
+    const tips = view.all((n) => n.props.role === "tooltip");
+    // The first of each is in the chosen row.
+    expect(String(notes[0].props.className)).not.toContain("text-accent");
+    expect(String(tips[0].props.className)).not.toContain("text-ink-muted");
+    expect(String(notes[1].props.className)).toContain("text-accent");
+    expect(String(tips[1].props.className)).toContain("text-ink-muted");
+  });
+
   it("saves a format inside a league without loading, with the note on the button", async () => {
     stubWindow("/leagues/1", "");
     const view = renderInteractive(<FormatToggle options={formats} initialSlug="one" />);

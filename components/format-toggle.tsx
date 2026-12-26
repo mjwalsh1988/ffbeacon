@@ -201,8 +201,8 @@ export function FormatToggle({
   // clips anything outside it). A background shift alone measured 1.07:1
   // against its neighbors, which is not a focus indicator anyone can see.
   const itemClass = inline
-    ? "flex min-h-11 w-full items-center justify-between px-3 py-3 text-left text-sm hover:bg-wash focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2"
-    : "flex w-full items-center justify-between px-3 py-3 text-left text-sm hover:bg-wash focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2";
+    ? "flex min-h-11 w-full items-center justify-between px-3 py-3 text-left text-sm focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2"
+    : "flex w-full items-center justify-between px-3 py-3 text-left text-sm focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2";
 
   if (visibleOptions.length === 1) {
     // Real text rather than an aria-label on a span: a label on an element
@@ -289,7 +289,7 @@ export function FormatToggle({
                   aria-checked={isSelected}
                   tabIndex={index === activeIndex ? 0 : -1}
                   onClick={() => void selectFormat(option.slug)}
-                  className={`${itemClass} ${isSelected ? "bg-ink text-ground" : "text-ink"}`}
+                  className={`${itemClass} ${isSelected ? "bg-ink text-ground" : "text-ink hover:bg-wash"}`}
                 >
                   <span>
                     <FormatNameText displayName={option.display_name} />

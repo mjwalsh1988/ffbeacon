@@ -1,9 +1,22 @@
-import { describe, expect, it } from "vitest";
+// First: installs the in-memory DOM that react-dom reads when it loads.
+import "@/app/tools/trade-calculator/characterization-dom";
+import {
+  allByRole,
+  byRole,
+  mount,
+  tick,
+  type,
+  unmount,
+} from "@/app/tools/trade-calculator/characterization-harness";
+import { createElement } from "react";
+import { describe, expect, it, vi } from "vitest";
 import {
   MAX_OPTIONS,
+  PlayerGuessCombobox,
   applySearchOutcome,
   comboboxKeyAction,
   firstSelectableIndex,
+  optionTone,
   type SearchPlayerResult,
 } from "./player-guess-combobox";
 
@@ -45,6 +58,48 @@ describe("player guess combobox", () => {
   it("closes on Escape when open", () => {
     expect(comboboxKeyAction("Escape", { open: true, activeIdx: 0, results, ruledOut: new Set() }).type).toBe("close");
     expect(comboboxKeyAction("Escape", { open: false, activeIdx: 0, results, ruledOut: new Set() }).type).toBe("none");
+  });
+
+  it("sets no text color inside the ink-filled highlighted option", () => {
+    const active = optionTone(true, false);
+    expect(active.row).toContain("bg-ink text-ground");
+    expect(active.meta).toBe("");
+  });
+
+  it("paints no ink text on the name or position of the highlighted row", async () => {
+    vi.useFakeTimers();
+    try {
+      await mount(
+        createElement(PlayerGuessCombobox, {
+          disabled: false,
+          ruledOutIds: [],
+          label: "Guess",
+          helpText: "Type a name",
+          debounceMs: 1,
+          minLength: 2,
+          showTeamLogos: false,
+          search: async () => ({ ok: true as const, results }),
+          onSelect: () => {},
+        }),
+      );
+      await type(byRole("combobox"), "ab");
+      await tick();
+      const selected = allByRole("option").find((o) => o.getAttribute("aria-selected") === "true")!;
+      const text = selected.all().find((el) => el.getAttribute("class")?.includes("truncate"))!;
+      expect(text.textContent).toContain("a");
+      const classes = [text, ...text.all()].flatMap((el) => (el.getAttribute("class") ?? "").split(" "));
+      expect(classes.filter((c) => c.startsWith("text-ink"))).toEqual([]);
+    } finally {
+      await unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the quieter position line on options that are not highlighted", () => {
+    expect(optionTone(false, false).meta).toBe("text-ink-subtle");
+    const ruledOut = optionTone(true, true);
+    expect(ruledOut.row).not.toContain("bg-ink");
+    expect(ruledOut.meta).toBe("text-ink-subtle");
   });
 
   it("keeps prior results on screen on a rate_limited answer", () => {

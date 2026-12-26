@@ -251,8 +251,8 @@ export function SourceToggle({
   // A 2px cyan outline drawn inside the row marks the focused option; the
   // background shift alone was 1.07:1 and could not be seen.
   const itemClass = inline
-    ? "flex min-h-11 w-full items-start justify-between gap-3 px-3 py-3 text-left text-sm hover:bg-wash focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2"
-    : "flex w-full items-start justify-between gap-3 px-3 py-3 text-left text-sm hover:bg-wash focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2";
+    ? "flex min-h-11 w-full items-start justify-between gap-3 px-3 py-3 text-left text-sm focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2"
+    : "flex w-full items-start justify-between gap-3 px-3 py-3 text-left text-sm focus:outline focus:outline-3 focus:outline-focus focus:-outline-offset-2";
 
   // If no source supports the current format, keep the control visible as a
   // static label so screen-reader users know the affordance still exists and
@@ -382,7 +382,7 @@ export function SourceToggle({
                   onClick={() => void selectSource(option.slug)}
                   aria-label={ariaLabel}
                   aria-describedby={tooltipText ? tooltipId : undefined}
-                  className={`${itemClass} ${isSelected ? "bg-ink text-ground" : "text-ink"}`}
+                  className={`${itemClass} ${isSelected ? "bg-ink text-ground" : "text-ink hover:bg-wash"}`}
                 >
                   <span className="flex flex-col gap-0.5">
                     <span className="flex items-center gap-1.5">
@@ -393,7 +393,7 @@ export function SourceToggle({
                       {option.slug === BEACON_SOURCE_SLUG && <BeaconValueIcon />}
                       <span className="font-medium">{option.display_name}</span>
                       {!formatSupported && (
-                        <span className="text-xs font-normal text-accent">
+                        <span className={`text-xs font-normal ${isSelected ? "" : "text-accent"}`}>
                           (changes format)
                         </span>
                       )}
@@ -406,7 +406,7 @@ export function SourceToggle({
                       <span
                         id={tooltipId}
                         role="tooltip"
-                        className="hidden text-xs font-normal text-ink-muted group-hover:block group-focus-within:block"
+                        className={`hidden text-xs font-normal group-hover:block group-focus-within:block ${isSelected ? "" : "text-ink-muted"}`}
                       >
                         {tooltipText}
                       </span>
