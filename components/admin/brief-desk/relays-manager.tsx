@@ -209,7 +209,11 @@ function EditPanel({
 }: {
   relay: RelayAdminRow;
   panelId: string;
-  onDone: (res: { ok: boolean; error?: string }, okMsg: string, failures: GroundingFailure[]) => void;
+  onDone: (
+    res: { ok: boolean; error?: string; note?: string; warning?: string },
+    okMsg: string,
+    failures: GroundingFailure[],
+  ) => void;
   onCancel: () => void;
 }) {
   const id = useId();
@@ -261,7 +265,7 @@ function EditPanel({
             return;
           }
           onDone(
-            { ok: true },
+            { ok: true, note: res.note, warning: res.warning },
             res.status === "published"
               ? "Saved. The Relay grounds against its source post and is published."
               : `Saved, but it stays hidden: ${hiddenReason(res.failures)}`,
@@ -311,7 +315,7 @@ function EditPanel({
       </label>
       <input id={`${id}-t`} className={inputClass} value={timeline} onChange={(e) => setTimeline(e.target.value)} />
       <p className="text-xs text-ink-subtle">
-        Every number and name must appear in the source post. Saving re-runs that check; a pass publishes the Relay and patches its Discord card, a miss keeps it hidden and lists what failed.
+        Every number and name must appear in the source post. Saving re-runs that check; a miss keeps it hidden and lists what failed. A pass publishes the Relay and updates its Discord card. With no card yet, one is sent, but a post over 24 hours old gets one only if the report was never public.
       </p>
       <FailureList failures={failures} />
       <div className="flex flex-wrap gap-2">
@@ -352,6 +356,10 @@ function ReviewContext({ review }: { review: RelayReview }) {
           No failing words were recorded. The extraction fell back to the suggested title, which was never checked.
         </p>
       )}
+      <p className="text-sm text-ink">
+        Publishing sends its Discord card if it has none. A post over 24 hours old gets one only if the report was never
+        public.
+      </p>
       <figure>
         <figcaption className="text-xs font-medium text-ink-subtle">Source post</figcaption>
         {review.postText.trim() ? (

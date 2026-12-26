@@ -200,6 +200,13 @@ export async function pendingDiscordPost(
   return row ? { runAfter: row.run_after } : null;
 }
 
+/** Past this age a report is not news any more, and its card would read as if it were. */
+export const CARD_MAX_AGE_HOURS = 24;
+
+export function isTooOldForCard(sourcePostedAt: string): boolean {
+  return Date.now() - new Date(sourcePostedAt).getTime() > CARD_MAX_AGE_HOURS * 3_600_000;
+}
+
 /** The ingestion id whose Discord card shows this Relay. */
 export function cardHostId(relay: Pick<RelayRow, "ingestion_id" | "discord_card_ingestion_id">): string {
   return relay.discord_card_ingestion_id ?? relay.ingestion_id;
@@ -289,9 +296,9 @@ export async function resolveCardHost(
  */
 export async function republishAttachedRelay(
   admin: Admin,
-  relay: Pick<RelayRow, "id" | "ingestion_id" | "discord_card_ingestion_id">,
+  relay: Pick<RelayRow, "id" | "ingestion_id" | "discord_card_ingestion_id" | "source_posted_at">,
   editWindowMinutes: number,
-): Promise<"refreshed" | "own_card"> {
+): Promise<"refreshed" | "own_card" | "too_old"> {
   const hostId = relay.discord_card_ingestion_id;
   if (hostId) {
     const { data: host } = await admin
@@ -311,6 +318,8 @@ export async function republishAttachedRelay(
       return "refreshed";
     }
   }
+  // An attached Relay was public when it was written, so it is old news by now.
+  if (isTooOldForCard(relay.source_posted_at)) return "too_old";
   await admin.from("relays").update({ discord_card_ingestion_id: null }).eq("id", relay.id);
   const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relay.id, role_ids: [] };
   await enqueueQueueJob(admin, "discord_post", payload);

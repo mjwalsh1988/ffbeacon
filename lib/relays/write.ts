@@ -49,7 +49,13 @@ import {
 } from "./types";
 import { assignRelayWeek, type NflStateLike } from "./week";
 import { isPreviousRelaySlug, recordPreviousRelaySlug } from "./previous-slugs";
-import { enqueueCardRefresh, pendingDiscordPost, republishAttachedRelay } from "./threads";
+import {
+  CARD_MAX_AGE_HOURS,
+  enqueueCardRefresh,
+  isTooOldForCard,
+  pendingDiscordPost,
+  republishAttachedRelay,
+} from "./threads";
 import { loadBeaconBriefSettings } from "@/lib/beacon-brief/settings";
 import { enqueueQueueJob } from "@/lib/beacon-brief/queue";
 
@@ -326,19 +332,21 @@ async function openGroundingModeration(
  * closes its row: publishing marks it approved, keeping it hidden or
  * retracting it marks it rejected, the same two outcomes Skip and Retry write.
  *
- * Idempotent. Only pending rows move, so a second call is a no-op.
+ * Idempotent. "approved" also moves rejected rows: it is the record that the
+ * Relay was public (heldAndNeverPublic). "rejected" moves only pending ones.
+ * False when the write failed.
  */
 export async function settleRelayReview(
   admin: Admin,
   ingestionId: string,
   outcome: "approved" | "rejected",
   resolvedBy?: string | null,
-): Promise<void> {
+): Promise<boolean> {
   const { error } = await admin
     .from("beacon_brief_moderation")
     .update({ status: outcome, resolved_at: new Date().toISOString(), resolved_by: resolvedBy ?? null })
     .eq("ingestion_id", ingestionId)
-    .eq("status", "pending")
+    .in("status", outcome === "approved" ? ["pending", "rejected"] : ["pending"])
     .eq("type", "failed_task")
     .filter("detail->>job_type", "eq", "relay_grounding");
   if (error) {
@@ -349,6 +357,7 @@ export async function settleRelayReview(
       message: `relay review row could not be closed after the owner decided it: ${error.message}`,
     });
   }
+  return !error;
 }
 
 export interface RelayAssessment {
@@ -664,7 +673,15 @@ export async function updateRelayText(
     /** The fresh classify result this text came from, when a native edit was re-read. */
     ai?: CategorizeResult;
   },
-): Promise<{ ok: boolean; status: RelayStatus; failures: GroundingFailure[]; error?: string }> {
+): Promise<{
+  ok: boolean;
+  status: RelayStatus;
+  failures: GroundingFailure[];
+  error?: string;
+  /** What happened to the Discord card, when there is something to tell. */
+  note?: string;
+  warning?: string;
+}> {
   const discord = opts.discord !== false;
   const { data: relay } = await admin.from("relays").select("*").eq("id", relayId).maybeSingle();
   if (!relay) return { ok: false, status: "hidden", failures: [], error: "Relay not found." };
@@ -709,6 +726,11 @@ export async function updateRelayText(
       : (relay.status as RelayStatus)
     : "hidden";
   const slug = nextStatus === "published" ? await slugOnFirstPublish(admin, relay, normalized.headline) : null;
+  // A public Relay going hidden: put on record that it was public, before the write.
+  const recorded =
+    nextStatus === "hidden" && relay.status === "published"
+      ? await settleRelayReview(admin, relay.ingestion_id, "approved", opts.resolvedBy)
+      : true;
   const write = admin
     .from("relays")
     .update({
@@ -750,7 +772,12 @@ export async function updateRelayText(
     }
   }
 
+  let note: string | undefined;
+  let warning: string | undefined = recorded ? undefined : NOT_RECORDED_WARNING;
   if (grounding.ok && nextStatus === "published") {
+    // Read before the review row is closed, which marks it approved.
+    const neverPublic =
+      discord && relay.status === "hidden" ? await heldAndNeverPublic(admin, relay.ingestion_id) : false;
     await settleRelayReview(admin, relay.ingestion_id, "approved", opts.resolvedBy);
     if (!discord) {
       // Nothing to enqueue, by the caller's instruction.
@@ -765,7 +792,8 @@ export async function updateRelayText(
         });
       } else {
         const settings = await loadBeaconBriefSettings(admin);
-        await republishAttachedRelay(admin, relay, settings.discordEditWindowMinutes);
+        const sent = await republishAttachedRelay(admin, relay, settings.discordEditWindowMinutes);
+        if (sent === "too_old") note = OLD_POST_NOTE;
       }
     } else if (ingestion.discord_message_id) {
       const payload: QueueJobPayload = {
@@ -775,13 +803,17 @@ export async function updateRelayText(
       };
       await enqueueQueueJob(admin, "discord_patch", payload);
     } else if (relay.status !== "published") {
-      // Published for the first time from the queue: it never had a card.
-      const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relayId, role_ids: [] };
-      await enqueueQueueJob(admin, "discord_post", payload);
+      ({ note, warning } = await queueFirstCard(admin, relay, neverPublic));
     }
   }
 
-  return { ok: true, status: nextStatus, failures: grounding.failures };
+  return {
+    ok: true,
+    status: nextStatus,
+    failures: grounding.failures,
+    ...(note ? { note } : {}),
+    ...(warning ? { warning } : {}),
+  };
 }
 
 /**
@@ -855,6 +887,12 @@ export async function setRelayStatus(
   }
 
   const slug = status === "published" ? await slugOnFirstPublish(admin, relay, relay.headline) : null;
+  // A public Relay going hidden: put on record that it was public, before the write.
+  const wasPublic = status === "hidden" && relay.status === "published";
+  const recorded = wasPublic
+    ? await settleRelayReview(admin, relay.ingestion_id, "approved", options.resolvedBy)
+    : true;
+
   // brief_id is read back from the write itself: an approval may have stamped it
   // since the read above.
   const write = admin
@@ -867,16 +905,27 @@ export async function setRelayStatus(
   if (slug && !updated) return { ok: false, error: CHANGED_WHILE_PUBLISHING };
   const briefId = updated?.brief_id ?? relay.brief_id;
 
+  // Read before the review row is closed, which marks it approved.
+  const neverPublic =
+    status === "published" && relay.status === "hidden"
+      ? await heldAndNeverPublic(admin, relay.ingestion_id)
+      : false;
+
   // Whatever the owner decided here, the review row is answered.
-  await settleRelayReview(admin, relay.ingestion_id, status === "published" ? "approved" : "rejected", options.resolvedBy);
+  if (!wasPublic) {
+    await settleRelayReview(admin, relay.ingestion_id, status === "published" ? "approved" : "rejected", options.resolvedBy);
+  }
 
   // A Relay shown as an update on another post's card: publishing or hiding it
   // re-renders that card so it matches the site. A retraction reaches the same
   // card through the discord_patch below, which the worker redirects to it.
+  let warning: string | undefined = recorded ? undefined : NOT_RECORDED_WARNING;
+  let note: string | undefined;
   if (relay.discord_card_ingestion_id && status !== "retracted" && status !== relay.status) {
     if (status === "published") {
       const settings = await loadBeaconBriefSettings(admin);
-      await republishAttachedRelay(admin, relay, settings.discordEditWindowMinutes);
+      const sent = await republishAttachedRelay(admin, relay, settings.discordEditWindowMinutes);
+      if (sent === "too_old") note = OLD_POST_NOTE;
     } else {
       await enqueueCardRefresh(admin, {
         hostIngestionId: relay.discord_card_ingestion_id,
@@ -885,10 +934,8 @@ export async function setRelayStatus(
     }
   }
 
-  let warning: string | undefined;
-  let note: string | undefined;
   if (status === "published" && relay.status === "hidden" && !relay.discord_card_ingestion_id) {
-    ({ note, warning } = await queueFirstCard(admin, relay));
+    ({ note, warning } = await queueFirstCard(admin, relay, neverPublic));
   }
   if (status === "retracted") {
     const payload: QueueJobPayload = {
@@ -933,17 +980,42 @@ export async function setRelayStatus(
   return { ok: true, ...(note ? { note } : {}), ...(warning ? { warning } : {}) };
 }
 
-/** Past this age a report is not news any more, and its card would read as if it were. */
-const FIRST_CARD_MAX_AGE_HOURS = 24;
+const OLD_POST_NOTE = `The post is more than ${CARD_MAX_AGE_HOURS} hours old, so no Discord card was sent.`;
 
 /**
- * Queue the Discord card of a held Relay that was just published, unless it has
+ * True for a Relay that was held for review and has never been public, false
+ * for any other, null when the review rows cannot be read. A row opened by a
+ * failed edit does not count: that Relay could have been public before it. An
+ * approved row means it was published.
+ */
+async function heldAndNeverPublic(admin: Admin, ingestionId: string): Promise<boolean | null> {
+  const { data, error } = await admin
+    .from("beacon_brief_moderation")
+    .select("status, detail")
+    .eq("ingestion_id", ingestionId)
+    .eq("type", "failed_task")
+    .filter("detail->>job_type", "eq", "relay_grounding");
+  if (error || !data) return null;
+  if (data.some((row) => row.status === "approved")) return false;
+  return data.some((row) => {
+    const reason = (row.detail as { error?: unknown } | null)?.error;
+    return !String(reason ?? "").startsWith("grounding failed after an edit");
+  });
+}
+
+/**
+ * Queue the first Discord card of a Relay that was just published, unless it has
  * one, may have one or has one on the way. Says which, for the owner. Two jobs
  * for one post still send one card: the worker claims the post before it sends.
+ *
+ * A held report that was never public has no age limit: publishing it by hand is
+ * deliberate. Anything else, such as a public or backfilled Relay that was
+ * hidden and published again, sends no card for an old post.
  */
 async function queueFirstCard(
   admin: Admin,
   relay: { id: string; ingestion_id: string; source_posted_at: string },
+  neverPublic: boolean | null,
 ): Promise<{ note?: string; warning?: string }> {
   const { data: card, error } = await admin
     .from("news_ingestions")
@@ -951,7 +1023,7 @@ async function queueFirstCard(
     .eq("id", relay.ingestion_id)
     .maybeSingle();
   if (error || !card) {
-    return { warning: "The site could not check for a Discord card, so none was queued. Look at the channel. To try again, hide the Relay and unhide it." };
+    return { warning: "The site could not check for a Discord card, so none was queued. Look at the channel. For a post under 24 hours old, hiding and unhiding the Relay tries again." };
   }
   if (card.discord_message_id) return { note: "Its Discord card was sent earlier." };
   if (card.discord_webhook_id) {
@@ -961,14 +1033,21 @@ async function queueFirstCard(
     return { note: "Discord posting is off, so no card was sent." };
   }
   if (await pendingDiscordPost(admin, relay.ingestion_id)) return { note: "Its Discord card is already queued." };
-  if (Date.now() - new Date(relay.source_posted_at).getTime() > FIRST_CARD_MAX_AGE_HOURS * 3_600_000) {
-    return { note: `The post is more than ${FIRST_CARD_MAX_AGE_HOURS} hours old, so no Discord card was sent.` };
+  if (neverPublic !== true && isTooOldForCard(relay.source_posted_at)) {
+    return neverPublic === null
+      ? {
+          warning: `The site could not check whether this report was public before. The post is more than ${CARD_MAX_AGE_HOURS} hours old, so no Discord card was queued.`,
+        }
+      : { note: OLD_POST_NOTE };
   }
   const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relay.id, role_ids: [] };
   return (await enqueueQueueJob(admin, "discord_post", payload))
     ? { note: "Its Discord card is queued." }
     : { warning: "Its Discord card could not be queued." };
 }
+
+export const NOT_RECORDED_WARNING =
+  "The site could not record that this report was public. Publishing it again could send a new Discord card for an old post. Check the channel before you do.";
 
 export const RETRACT_CARD_WARNING =
   "The Discord card change could not be queued, so the card may still show this report. Edit or delete it in Discord.";

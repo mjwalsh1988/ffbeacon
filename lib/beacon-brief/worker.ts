@@ -71,7 +71,7 @@ import {
   type CardRelayInput,
   type CombinedCardEmbed,
 } from "@/lib/relays/render";
-import { loadCardUpdates, pendingDiscordPost } from "@/lib/relays/threads";
+import { isTooOldForCard, loadCardUpdates, pendingDiscordPost } from "@/lib/relays/threads";
 import { parseRelayFacts, type RelayRow } from "@/lib/relays/types";
 import { loadRelayForIngestion } from "@/lib/relays/write";
 import { chooseCardMediaIndex, discordSnowflakeTimeMs } from "./thread";
@@ -1272,6 +1272,15 @@ async function postUpdatesOnTheirOwn(
   const updates = (await loadCardUpdates(admin, host.id)).filter((r) => r.status === "published");
   let sent = 0;
   for (const update of updates) {
+    if (isTooOldForCard(update.source_posted_at)) {
+      await logBeaconBrief(admin, {
+        stage: "discord_post",
+        level: "warn",
+        ingestionId: update.ingestion_id,
+        message: `relay ${update.id} is too old for a card of its own; none posted`,
+      });
+      continue;
+    }
     const ingestion = await loadIngestion(admin, update.ingestion_id);
     if (!ingestion) continue;
     if (sent > 0 && settings.discordPaceMs > 0) await sleep(settings.discordPaceMs);

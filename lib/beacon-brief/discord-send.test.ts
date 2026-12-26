@@ -48,6 +48,8 @@ import {
   RETRACT_UNCHECKED_CARD_WARNING,
   RETRACT_UNKNOWN_CARD_WARNING,
   setRelayStatus,
+  updateRelayText,
+  NOT_RECORDED_WARNING,
 } from "@/lib/relays/write";
 
 const table = (name: string) => (state.tables[name] ??= []);
@@ -352,14 +354,24 @@ describe("settings that cannot be read", () => {
 
 describe("the first card of a held Relay the owner publishes", () => {
   const HOUR = 3_600_000;
+  const TEXT = "The team signed a punter today.";
+  const review = (status = "pending", error = "grounding failed: x") =>
+    table("beacon_brief_moderation").push({
+      id: `m${table("beacon_brief_moderation").length}`,
+      ingestion_id: "i",
+      type: "failed_task",
+      status,
+      detail: { job_type: "relay_grounding", error },
+    });
   function held(post: Row = {}, hoursOld = 1) {
-    table("news_ingestions").push({ id: "i", text: "Post.", metadata: {}, ...post });
+    table("news_ingestions").push({ id: "i", text: TEXT, metadata: {}, ...post });
     table("relays").push({
       id: "r",
       slug: "a-report",
       ingestion_id: "i",
       status: "hidden",
-      headline: "Post.",
+      headline: TEXT,
+      kind: "other",
       facts: [],
       timeline: null,
       source_posted_at: new Date(Date.now() - hoursOld * HOUR).toISOString(),
@@ -376,24 +388,170 @@ describe("the first card of a held Relay the owner publishes", () => {
     expect(jobs()).toMatchObject([{ payload: { ingestion_id: "i", relay_id: "r" } }]);
   });
 
+  const routes = [
+    ["Unhide", () => setRelayStatus(fakeAdmin(), "r", "published", null)],
+    ["Publish anyway", publish],
+    [
+      "the edit form",
+      () => updateRelayText(fakeAdmin(), "r", { headline: TEXT, facts: [], timeline: null }, { publishIfGrounded: true }),
+    ],
+  ] as const;
+  const OLD = "more than 24 hours old";
+
+  it.each(routes)("is queued by %s however old, for a report never public", async (_route, press) => {
+    held({}, 24 * 90);
+    review();
+    expect(await press()).toMatchObject({ ok: true, note: "Its Discord card is queued." });
+    expect(jobs()).toHaveLength(1);
+  });
+
+  const hide = () => setRelayStatus(fakeAdmin(), "r", "hidden", "Wait");
+  const failedEdit = () =>
+    updateRelayText(
+      fakeAdmin(),
+      "r",
+      { headline: "The team signed 9 punters today.", facts: [], timeline: null },
+      { publishIfGrounded: true },
+    );
+  const statuses = () => table("beacon_brief_moderation").map((m) => m.status);
+
+  it.each(routes)("is queued by %s for a report that was kept hidden", async (_route, press) => {
+    held({}, 24 * 90);
+    review("rejected");
+    review("rejected", "grounding failed after an edit: x.");
+    await press();
+    expect(jobs()).toHaveLength(1);
+    expect(statuses()).toEqual(["approved", "approved"]);
+  });
+
+  it.each(routes)("is not queued by %s after a kept hidden report was published and hidden", async (_route, press) => {
+    held({}, 24 * 90);
+    review("rejected");
+    table("beacon_settings").push({ category: "beacon_brief", key: "bb_discord_enabled", value: false });
+    expect((await press()).note).toContain("Discord posting is off");
+    table("beacon_settings").length = 0;
+    await hide();
+    expect((await press()).note).toContain(OLD);
+    expect(jobs()).toEqual([]);
+  });
+
+  describe.each([
+    ["Hide", hide],
+    ["a failed edit", failedEdit],
+  ])("a public Relay with only a rejected row, hidden by %s", (_how, takeDown) => {
+    it.each(routes)("gets no card from %s", async (_route, press) => {
+      held({}, 24 * 90);
+      review("rejected");
+      table("relays")[0].status = "published";
+      await takeDown();
+      expect(table("relays")[0].status).toBe("hidden");
+      // Unhide re-checks the stored text, so give it text that passes.
+      table("relays")[0].headline = TEXT;
+      expect((await press()).note).toContain(OLD);
+      expect(jobs()).toEqual([]);
+    });
+  });
+
   it.each([
-    ["it has a card", { discord_message_id: "m", discord_webhook_id: "w" }, 1, "note", "sent earlier"],
-    ["a send was never confirmed", { discord_webhook_id: "w" }, 1, "warning", "may have been sent"],
-    ["the post is old", {}, 25, "note", "more than 24 hours old"],
-  ] as const)("is not queued when %s", async (_why, post, hours, key, said) => {
-    held(post, hours);
+    ["Hide", hide],
+    ["a failed edit", failedEdit],
+  ])("warns when %s cannot record that the Relay was public", async (_how, takeDown) => {
+    held();
+    review("rejected");
+    table("relays")[0].status = "published";
+    state.fail = (t, op) => (t === "beacon_brief_moderation" && op === "update" ? "57014" : null);
+    expect(await takeDown()).toMatchObject({ ok: true, warning: NOT_RECORDED_WARNING });
+  });
+
+  it.each(routes)("is not queued by %s for an old report that was public", async (_route, press) => {
+    held({}, 25);
+    // Public once: approved, then hidden after a failed edit.
+    review("approved");
+    review("rejected", "grounding failed after an edit: x.");
+    expect((await press()).note).toContain(OLD);
+    expect(jobs()).toEqual([]);
+  });
+
+  it.each(routes)("is not queued by %s for an old backfilled or once public report", async (_route, press) => {
+    held({}, 24 * 90);
+    expect((await press()).note).toContain(OLD);
+    expect(jobs()).toEqual([]);
+    table("relays")[0].status = "hidden";
+    review("rejected", "grounding failed after an edit: x.");
+    expect((await press()).note).toContain(OLD);
+    expect(jobs()).toEqual([]);
+  });
+
+  it.each(routes)("is not queued by %s for an old post when the review rows cannot be read", async (_route, press) => {
+    held({}, 25);
+    review();
+    state.fail = (t, op) => (t === "beacon_brief_moderation" && op === "select" ? "57014" : null);
+    expect((await press()).warning).toContain("could not check whether this report was public");
+    expect(jobs()).toEqual([]);
+  });
+
+  it.each(routes)("is not given by %s to an old update on another card", async (_route, press) => {
+    held({}, 25);
+    table("relays")[0].discord_card_ingestion_id = "host";
+    expect((await press()).note).toContain(OLD);
+    expect(jobs()).toEqual([]);
+    expect(table("relays")[0].discord_card_ingestion_id).toBe("host");
+  });
+
+  it.each([
+    ["it has a card", { discord_message_id: "m", discord_webhook_id: "w" }, "note", "sent earlier"],
+    ["a send was never confirmed", { discord_webhook_id: "w" }, "warning", "may have been sent"],
+  ] as const)("is not queued when %s", async (_why, post, key, said) => {
+    held(post, 24 * 90);
+    review();
     expect((await publish())[key]).toContain(said);
     expect(jobs()).toEqual([]);
   });
 
   it("is not queued while Discord is off, or when the post cannot be read", async () => {
-    held();
+    held({}, 24 * 90);
+    review();
     table("beacon_settings").push({ category: "beacon_brief", key: "bb_discord_enabled", value: false });
     expect((await publish()).note).toContain("Discord posting is off");
     table("relays")[0].status = "hidden";
     state.fail = (name) => (name === "news_ingestions" ? "500" : null);
     expect((await publish()).warning).toContain("could not check");
     expect(jobs()).toEqual([]);
+  });
+});
+
+describe("updates whose story card will never show them", () => {
+  it("get cards of their own only when under 24 hours old", async () => {
+    workerTables();
+    table("news_ingestions").push({ id: "h", text: "story", media: [], metadata: {} });
+    for (const [id, hours] of [["old", 25], ["new", 1]] as const) {
+      table("news_ingestions").push({ id, text: "post", media: [], metadata: {} });
+      table("relays").push({
+        id: `r-${id}`,
+        ingestion_id: id,
+        status: "published",
+        headline: "The team signed a punter today.",
+        kind: "other",
+        facts: [],
+        source_handle: "h",
+        source_posted_at: new Date(Date.now() - hours * 3_600_000).toISOString(),
+        discord_card_ingestion_id: "h",
+      });
+    }
+    table("beacon_brief_queue").push({
+      id: "j",
+      job_type: "discord_patch",
+      payload: { ingestion_id: "new", target_ingestion_id: "h", card_refresh: true },
+      status: "pending",
+      attempts: 0,
+    });
+    sweep();
+    const send = vi.fn(async () => new Response(JSON.stringify({ id: "m" }), { status: 200 }));
+    vi.stubGlobal("fetch", send);
+
+    await runWorker(fakeAdmin());
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(table("relays").map((r) => r.discord_card_ingestion_id)).toEqual(["h", null]);
   });
 });
 

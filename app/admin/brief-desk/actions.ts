@@ -244,7 +244,7 @@ export async function hideRelay(relayId: string, reason: string): Promise<Action
   if (!res.ok) return fail(res.error ?? "hide failed");
   revalidatePath(RELAYS);
   revalidatePath("/brief");
-  return { ok: true };
+  return { ok: true, ...(res.warning ? { warning: res.warning } : {}) };
 }
 
 export async function unhideRelay(relayId: string): Promise<ActionResult> {
@@ -292,7 +292,7 @@ export async function retractRelay(relayId: string, reason: string): Promise<Act
 }
 
 export type EditRelayResult =
-  | { ok: true; status: RelayStatus; failures: GroundingFailure[] }
+  | { ok: true; status: RelayStatus; failures: GroundingFailure[]; note?: string; warning?: string }
   | { ok: false; error: string; failures: GroundingFailure[] };
 
 /**
@@ -311,7 +311,7 @@ export async function editRelay(relayId: string, edit: RelayTextEdit): Promise<E
   if (!res.ok) return { ok: false, error: res.error ?? "edit failed", failures: res.failures };
   revalidatePath(RELAYS);
   revalidatePath("/brief");
-  return { ok: true, status: res.status, failures: res.failures };
+  return { ok: true, status: res.status, failures: res.failures, note: res.note, warning: res.warning };
 }
 
 // -------- Settings --------
