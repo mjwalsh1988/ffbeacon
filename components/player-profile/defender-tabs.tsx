@@ -196,6 +196,7 @@ export async function DefenderOverviewTab({
           <DepthChartCard
             room={depthChart.room}
             viewedRole={depthChart.viewedRole}
+            viewedStatus={depthChart.viewedStatus}
             position={player.position}
             playerName={playerName}
             roomLabel={roomLabel}
@@ -207,7 +208,13 @@ export async function DefenderOverviewTab({
             title={`${data.season} game log`}
             helper="Defensive stat lines week by week, scored as chosen above"
           >
-            <DefenderGameLog season={data.season} weeks={data.weeks} playerName={playerName} />
+            <DefenderGameLog
+              season={data.season}
+              weeks={data.weeks}
+              playerName={playerName}
+              teamNotes={data.teamNotes ?? []}
+              slateUnavailable={data.slateUnavailable === true}
+            />
           </Panel>
         ) : (
           <Panel eyebrow="Production" title="Game log">
@@ -323,7 +330,13 @@ export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
               title={`${data.season} game log`}
               helper="Defensive stat lines week by week, scored as chosen above"
             >
-              <DefenderGameLog season={data.season} weeks={data.weeks} playerName={playerName} />
+              <DefenderGameLog
+                season={data.season}
+                weeks={data.weeks}
+                playerName={playerName}
+                teamNotes={data.teamNotes ?? []}
+                slateUnavailable={data.slateUnavailable === true}
+              />
             </Panel>
           </div>
           <aside aria-label="Positional finishes" className="min-w-0">

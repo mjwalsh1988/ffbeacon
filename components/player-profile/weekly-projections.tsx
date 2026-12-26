@@ -29,6 +29,8 @@ export type ProjectionWeekCard = {
   week: number;
   opponent: string | null;
   team: string | null;
+  /** A free agent's week: no game is claimed for him. */
+  noTeam?: boolean;
   /** Projected points for the active scoring, TEP already applied server-side. */
   points: number | null;
   /** Raw projected stat map for the detail panel's component stats. */
@@ -198,7 +200,7 @@ export function WeeklyProjections({
                     onClick={() => setOpenWeek(c.week)}
                     aria-haspopup="dialog"
                     aria-label={`Week ${c.week}${
-                      c.opponent ? ` versus ${c.opponent}` : ""
+                      c.opponent ? ` versus ${c.opponent}` : c.noTeam ? ", no team" : ""
                     }, ${fmtPts(c.points)} projected ${scoringLabel} points. Open the full projection.`}
                     className="ss-row-edge group flex min-h-[44px] w-full flex-col border-t border-line-soft py-3 text-left hover:bg-wash"
                   >
@@ -207,7 +209,7 @@ export function WeeklyProjections({
                         Wk {c.week}
                       </span>
                       <span className="text-xs font-medium text-ink-muted">
-                        {c.opponent ? `vs ${c.opponent}` : "TBD"}
+                        {c.opponent ? `vs ${c.opponent}` : c.noTeam ? "No team" : "TBD"}
                       </span>
                     </span>
                     <span className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">

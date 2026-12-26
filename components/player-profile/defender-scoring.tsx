@@ -48,6 +48,7 @@ import type {
   DefenderWeek,
   ReaderIdpLeague,
 } from "@/lib/player-profile/defender";
+import { GameLogTeam, LOG_HEAD, TeamChangeNote } from "@/components/player-profile/game-log-team";
 
 /* ---------- the scoring choice ---------- */
 
@@ -243,7 +244,17 @@ function TackleCell({ line }: { line: StatLine }) {
   );
 }
 
-function Th({ children, numeric = true, title }: { children: ReactNode; numeric?: boolean; title?: string }) {
+function Th({
+  children,
+  numeric = true,
+  title,
+  className = "",
+}: {
+  children: ReactNode;
+  numeric?: boolean;
+  title?: string;
+  className?: string;
+}) {
   return (
     // The abbreviation stays one real text node and the spelled-out form is
     // the header's own name, so a reader pointing at the header finds it
@@ -251,7 +262,7 @@ function Th({ children, numeric = true, title }: { children: ReactNode; numeric?
     <th
       scope="col"
       aria-label={title}
-      className={`font-semibold ${numeric ? "text-right" : "text-left"}`}
+      className={`font-semibold ${numeric ? "text-right" : "text-left"} ${className}`.trim()}
     >
       {children}
     </th>
@@ -268,39 +279,55 @@ const STATUS_WORDS: Record<Exclude<DefenderWeek["status"], "played">, string> = 
   missed: "Did not play",
   unchecked: "Week could not be loaded",
   upcoming: "Not played yet",
+  noteam: "No team",
 };
 
 export function DefenderGameLog({
   season,
   weeks,
   playerName,
+  teamNotes,
+  slateUnavailable,
 }: {
   season: number;
   weeks: DefenderWeek[];
   playerName: string;
+  /** Lines saying his team changed within this season. */
+  teamNotes: readonly string[];
+  /** A team's schedule could not be read. */
+  slateUnavailable: boolean;
 }) {
   const option = useScoring();
   const cols = DEFENDER_COLUMNS;
   return (
+    <>
+    {slateUnavailable && (
+      <p className="py-3 text-sm leading-relaxed text-ink-muted">
+        The season schedule could not be loaded just now, so byes and some opponents may be
+        missing. Reload the page to try again.
+      </p>
+    )}
+    <TeamChangeNote notes={teamNotes} />
     <StatScroll caption={`${playerName}, ${season} weekly defensive stat lines, scored in ${option.label}`}>
-      <table className="ss-table min-w-[900px] text-sm">
+      <table className="ss-table min-w-[900px] whitespace-nowrap text-sm">
         <caption className="sr-only">
           {playerName}, {season} weekly defensive stat lines. Points are in {option.label}.
         </caption>
         <thead className="text-left text-ink-subtle">
           <tr>
-            <Th numeric={false} title="Week">Wk</Th>
-            <Th numeric={false} title="Opponent">Opp</Th>
-            <Th title="Share of team defensive snaps">Snap%</Th>
-            <Th title="Tackles, solo and assisted">Tkl</Th>
+            <Th numeric={false} title="Week" className="whitespace-nowrap">Wk</Th>
+            <Th numeric={false} className={LOG_HEAD.team}>Team</Th>
+            <Th numeric={false} title="Opponent" className={LOG_HEAD.opponent}>Opp</Th>
+            <Th title="Share of team defensive snaps" className={LOG_HEAD.figure}>Snap%</Th>
+            <Th title="Tackles, solo and assisted" className={LOG_HEAD.figure}>Tkl</Th>
             {cols.map((c) => (
-              <Th key={c.label} title={c.name}>
+              <Th key={c.label} title={c.name} className={LOG_HEAD.figure}>
                 {c.label}
               </Th>
             ))}
-            <Th title="Points">Pts</Th>
-            <Th title="Projected points">Proj</Th>
-            <Th title="Points against projection">+/-</Th>
+            <Th title="Points" className={LOG_HEAD.figure}>Pts</Th>
+            <Th title="Projected points" className={LOG_HEAD.figure}>Proj</Th>
+            <Th title="Points against projection" className={LOG_HEAD.figure}>+/-</Th>
           </tr>
         </thead>
         <tbody>
@@ -314,6 +341,9 @@ export function DefenderGameLog({
                   <th scope="row" className="whitespace-nowrap text-left font-mono font-medium text-ink">
                     {w.week}
                   </th>
+                  <td className="text-ink-muted">
+                    <GameLogTeam team={w.team} />
+                  </td>
                   <td className="text-ink-muted">{w.opponent ?? "-"}</td>
                   <td className="text-right font-mono tabular-nums text-ink-muted">
                     {w.snapPct !== null ? `${Math.round(w.snapPct * 100)}%` : "No count"}
@@ -356,7 +386,17 @@ export function DefenderGameLog({
                 <th scope="row" className="whitespace-nowrap text-left font-mono font-medium text-ink-subtle">
                   {w.week}
                 </th>
-                <td className="text-ink-subtle">{w.opponent ?? "-"}</td>
+                <td className="text-ink-subtle">
+                  {w.status === "noteam" ? "No team" : <GameLogTeam team={w.team} />}
+                </td>
+                <td className="text-ink-subtle">
+                  {w.opponent ??
+                    (w.status === "bye"
+                      ? "-"
+                      : slateUnavailable && w.status !== "noteam"
+                        ? "Could not load"
+                        : "Not on record")}
+                </td>
                 <td colSpan={cols.length + 3} className="text-xs uppercase tracking-wider text-ink-subtle">
                   {STATUS_WORDS[w.status]}
                 </td>
@@ -370,6 +410,7 @@ export function DefenderGameLog({
         </tbody>
       </table>
     </StatScroll>
+    </>
   );
 }
 

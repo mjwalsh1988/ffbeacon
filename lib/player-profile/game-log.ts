@@ -15,14 +15,13 @@
  *   BYE       the team has no game that week. Rendered as a real, dimmed row
  *             saying BYE WEEK, not omitted. An absent row reads as missing
  *             data, and a reader cannot tell it from a week we failed to sync.
- *   UPCOMING  a game with no stat line yet. Opponent plus dashes, and a marker
+ *   NO LINE   a game with no stat line. Opponent plus dashes, and a marker
  *             when it is being played today.
  *
- * A BYE IS ONLY CLAIMED WHEN THE SLATE CAN SUPPORT IT. `byeWeeksFor` answers
- * from weeks the odds feed actually holds, so a week the feed has not reached
- * yields no bye rather than a confident wrong one. A week that is neither
- * played, nor a known bye, nor projected simply does not appear, which is the
- * honest outcome for "we do not know what happens that week".
+ * THE OPPONENT COMES FROM THE TEAM'S SCHEDULE, for every week the team has a
+ * game, whether or not he plays. A BYE IS ONLY CLAIMED from weeks the odds
+ * feed actually holds, so a week the feed has not reached yields no bye rather
+ * than a confident wrong one.
  *
  * Pure. Every caller passes the data it already loaded.
  */
@@ -35,8 +34,8 @@ import {
   type WeeklyStatRow,
 } from "@/lib/player-profile";
 import { byeWeeksFor, kickoffKey, type SeasonSchedule } from "@/lib/season-schedule";
-import { GAME_LENGTH_MS } from "@/lib/league-schedule/win-chance";
-import { SITE_TIME_ZONE } from "@/lib/datetime";
+import { isGameOver } from "@/lib/game-day";
+import { storedTeams, teamForWeek, type TeamContext } from "@/lib/player-profile/team-weeks";
 import type {
   PendingWeekRow,
   WeeklyGameRow,
@@ -61,6 +60,7 @@ export function toGameRow(
     season: r.season,
     week: r.week,
     opponent: r.opponent,
+    team: r.team ?? null,
     snap_pct: r.snap_pct,
     gp: r.gp,
     pass_cmp: r.pass_cmp ?? 0,
@@ -82,16 +82,8 @@ export function toGameRow(
   };
 }
 
-const EASTERN_CLOCK = new Intl.DateTimeFormat("en-US", {
-  timeZone: SITE_TIME_ZONE,
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 /**
- * The weeks whose game for his team is over. A kickoff at exactly 12:00 AM
- * Eastern is how a game with no time yet is stored, so it says nothing.
+ * The weeks whose game for his team is over.
  */
 export function finishedGameWeeks(
   rows: readonly Pick<ProjectionWeek, "week" | "team">[],
@@ -100,51 +92,82 @@ export function finishedGameWeeks(
 ): Set<number> {
   const weeks = new Set<number>();
   for (const r of rows) {
-    const kickoff = Date.parse(schedule.kickoffs[kickoffKey(r.week, r.team) ?? ""] ?? "");
-    if (!Number.isFinite(kickoff) || EASTERN_CLOCK.format(kickoff) === "00:00") continue;
-    if (nowMs >= kickoff + GAME_LENGTH_MS) weeks.add(r.week);
+    const kickoff = schedule.kickoffs[kickoffKey(r.week, r.team) ?? ""];
+    if (isGameOver(kickoff, nowMs)) weeks.add(r.week);
   }
   return weeks;
+}
+
+/** Who the team plays that week, or null when the schedule cannot say. */
+export function scheduledOpponent(
+  schedule: SeasonSchedule,
+  week: number,
+  team: string | null | undefined,
+): string | null {
+  return schedule.opponents?.[kickoffKey(week, team) ?? ""] ?? null;
 }
 
 /**
  * Every week of one season that is not already a played row.
  *
- * Byes first, then projected games, then sorted, so the caller renders one
- * ordered list and the table is the season top to bottom.
+ * Each week the schedule holds, plus each projected week. The opponent is the
+ * schedule's, for the team he was on that week, so a player who is ruled out
+ * still shows who his team plays. A week is a bye only when that team has no
+ * game in it. A free agent is given no game after his last stat row.
  */
 export function buildPendingWeeks(params: {
-  /** Weeks that already have a stat line, so they are not duplicated. */
-  playedWeeks: Set<number>;
-  /** The projected slate, which covers every week the team plays. */
+  /** This season's stat rows. Those weeks are not repeated. */
+  statRows: readonly { week: number; team?: string | null }[];
+  /** His projection rows for the season. */
   projectionWeeks: readonly ProjectionWeek[];
   schedule: SeasonSchedule;
-  /** The player's team, for the bye lookup. */
-  team: string | null;
+  /** His team today. Null for a free agent, and for a finished season. */
+  currentTeam: string | null;
+  /** It is the current season and he has no team today. */
+  freeAgent?: boolean;
+  nowMs?: number;
 }): PendingWeekRow[] {
-  const { playedWeeks, projectionWeeks, schedule, team } = params;
+  const { statRows, projectionWeeks, schedule, currentTeam, freeAgent = false } = params;
+  const nowMs = params.nowMs ?? Date.now();
+
+  const played = new Set(statRows.map((r) => r.week));
+  const projected = new Map(projectionWeeks.map((r) => [r.week, r]));
+  const context: TeamContext = {
+    currentTeam,
+    hasBye: (team, week) => byeWeeksFor(schedule, team).has(week),
+  };
+  const stored = storedTeams(projectionWeeks, statRows, context);
+  const lastStatWeek = Math.max(0, ...played);
+  /** His old team's game is over, or with no game of its own, the whole week. */
+  const isOver = (week: number, team: string | null) => {
+    const own = schedule.kickoffs[kickoffKey(week, team) ?? ""];
+    if (own) return isGameOver(own, nowMs);
+    const all = Object.entries(schedule.kickoffs).filter(([key]) => key.startsWith(`${week}|`));
+    return all.length > 0 && all.every(([, kickoff]) => isGameOver(kickoff, nowMs));
+  };
 
   const rows: PendingWeekRow[] = [];
-  const seen = new Set<number>();
-
-  for (const week of byeWeeksFor(schedule, team)) {
-    // A bye the player somehow has a stat line for is not a bye. Trust the
-    // stat line: it is a record of something that happened, and the schedule
-    // read is an inference from another feed's coverage.
-    if (playedWeeks.has(week)) continue;
-    seen.add(week);
-    rows.push({ week, opponent: null, team, kickoffAt: null, isBye: true });
-  }
-
-  for (const r of projectionWeeks) {
-    if (playedWeeks.has(r.week) || seen.has(r.week)) continue;
-    seen.add(r.week);
+  for (const week of new Set([...schedule.weeksCovered, ...projected.keys()])) {
+    if (played.has(week)) continue;
+    const team = teamForWeek(week, stored, context);
+    if (freeAgent && week > lastStatWeek && !isOver(week, team)) {
+      // With no schedule a finished week cannot be told from one to come.
+      const noTeam = !schedule.failed;
+      rows.push({ week, opponent: null, team: null, kickoffAt: null, isBye: false, noTeam });
+      continue;
+    }
+    // A projection row naming another team is stale and says nothing here.
+    const row = projected.get(week);
+    const projection = row?.team && row.team !== team ? undefined : row;
+    const scheduled = scheduledOpponent(schedule, week, team);
+    const isBye =
+      !scheduled && !projection?.opponent && byeWeeksFor(schedule, team).has(week);
     rows.push({
-      week: r.week,
-      opponent: r.opponent,
-      team: r.team,
-      kickoffAt: schedule.kickoffs[kickoffKey(r.week, r.team) ?? ""] ?? null,
-      isBye: false,
+      week,
+      opponent: isBye ? null : (scheduled ?? projection?.opponent ?? null),
+      team,
+      kickoffAt: isBye ? null : (schedule.kickoffs[kickoffKey(week, team) ?? ""] ?? null),
+      isBye,
     });
   }
 

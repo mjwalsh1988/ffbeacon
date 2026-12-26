@@ -43,7 +43,7 @@ export function loadPositionalFinishesCached(playerId: string) {
 export function loadWeeklyStatsCached(playerId: string) {
   return unstable_cache(
     () => loadWeeklyStats(createCachedReadClient(), playerId),
-    ["player-weekly-stats", playerId],
+    ["player-weekly-stats", "v2", playerId],
     { revalidate: CACHE_TTL.daily, tags: [CACHE_TAGS.playerStats] },
   )();
 }
@@ -97,7 +97,7 @@ export async function loadProjectionsMapCached(playerId: string) {
 export function loadDepthChartCached(player: Pick<PlayerRow, "slug" | "team" | "position">) {
   return unstable_cache(
     () => loadDepthChart(createCachedReadClient(), player),
-    ["player-depth-chart", player.team ?? "none", player.position, player.slug],
+    ["player-depth-chart-v2", player.team ?? "none", player.position, player.slug],
     { revalidate: CACHE_TTL.daily, tags: [CACHE_TAGS.playerDepth] },
   )();
 }
@@ -201,7 +201,7 @@ export function loadDefenderProfileCached(
     [
       "player-defender-profile",
       player.id,
-      "v2",
+      "v4",
       player.team ?? "none",
       String(season),
       projectionSource,

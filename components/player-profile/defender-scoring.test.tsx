@@ -113,6 +113,8 @@ describe("games with no snap counts", () => {
           { ...blank, week: 18, status: "played", line: { idp_sack: 1 } },
         ]}
         playerName="Roquan Smith"
+        teamNotes={[]}
+        slateUnavailable={false}
       />
       <DefenderCareerTable
         seasons={[{ season: 2025, position: "LB", games: 1, games20: 0, avgSnapPct: null, line: { idp_sack: 1 } }]}
@@ -135,7 +137,13 @@ describe("games with no snap counts", () => {
 describe("initial render (Sleeper default, no storage)", () => {
   const html = renderToStaticMarkup(
     <DefenderScoringProvider leagues={[]} seasonTotal={{ season: 2026, line: ROQUAN_WEEK, games: 1 }}>
-      <DefenderGameLog season={2026} weeks={weeks} playerName="Roquan Smith" />
+      <DefenderGameLog
+        season={2026}
+        weeks={weeks}
+        playerName="Roquan Smith"
+        teamNotes={[]}
+        slateUnavailable={false}
+      />
       <DefenderCareerTable seasons={[]} playerName="Roquan Smith" />
       <DefenderThisWeek
         next={weeks[2]}
@@ -174,5 +182,33 @@ describe("initial render (Sleeper default, no storage)", () => {
 
   it("never prints an offensive column", () => {
     expect(html).not.toMatch(/Rec Yd|Rush Yd|Tgt|PPR/);
+  });
+});
+
+describe("defense log team column and notes", () => {
+  const blank = { snaps: null, teamSnaps: null, snapPct: null, line: {}, projected: null };
+  const html = renderToStaticMarkup(
+    <DefenderScoringProvider leagues={[]} seasonTotal={null}>
+      <DefenderGameLog
+        season={2026}
+        weeks={[
+          { ...blank, week: 7, team: "TEN", opponent: "CLE", status: "missed" },
+          { ...blank, week: 8, team: "CHI", opponent: null, status: "upcoming" },
+          { ...blank, week: 9, team: null, opponent: null, status: "noteam" },
+        ]}
+        playerName="Jeffery Simmons"
+        teamNotes={["Changed teams from TEN to CHI after Week 7."]}
+        slateUnavailable
+      />
+    </DefenderScoringProvider>,
+  );
+
+  it("has a Team column, the note, and says the schedule could not load", () => {
+    expect(html).toMatch(/<th scope="col"[^>]*>Team<\/th>/);
+    expect(html).toContain("TEN</span>");
+    expect(html).toContain("Changed teams from TEN to CHI after Week 7.");
+    expect(html).toContain("The season schedule could not be loaded just now");
+    expect(html).toContain("Could not load");
+    expect(html.match(/>No team</g)).toHaveLength(2);
   });
 });

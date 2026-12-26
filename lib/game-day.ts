@@ -18,6 +18,7 @@
  */
 
 import { SITE_TIME_ZONE } from "@/lib/datetime";
+import { GAME_LENGTH_MS } from "@/lib/league-schedule/win-chance";
 
 /** The calendar date in Eastern, as "YYYY-MM-DD", for comparison only. */
 export function easternDateKey(value: Date | string | number): string | null {
@@ -41,6 +42,26 @@ export function isGameDay(
   const game = easternDateKey(kickoffAt);
   if (!game) return false;
   return game === easternDateKey(now);
+}
+
+/**
+ * True when the game has had time to finish. A kickoff at exactly 12:00 AM
+ * Eastern is how a game with no time yet is stored, so it says nothing.
+ */
+export function isGameOver(
+  kickoffAt: string | null | undefined,
+  now: Date | number,
+): boolean {
+  const kickoff = Date.parse(kickoffAt ?? "");
+  if (!Number.isFinite(kickoff)) return false;
+  const clock = new Intl.DateTimeFormat("en-US", {
+    timeZone: SITE_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(kickoff);
+  if (clock === "00:00") return false;
+  return Number(now) >= kickoff + GAME_LENGTH_MS;
 }
 
 /** What a week's row in a game log is showing. */

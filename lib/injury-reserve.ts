@@ -15,6 +15,8 @@
  * never a relevance filter (see the header of lib/player-search.ts).
  */
 
+import { LONG_TERM_INJURY_STATUSES } from "@/lib/power-pulse/project";
+
 export const RESERVE_STATUSES: ReadonlySet<string> = new Set(["IR", "PUP", "NA", "DNR"]);
 
 /** One player's stored row for the week in question. */
@@ -101,6 +103,17 @@ export function injuryWords(
     default:
       return null;
   }
+}
+
+/**
+ * The status words for a player who is not playing: Out, or one of the
+ * designations in LONG_TERM_INJURY_STATUSES. Null when he is available, which
+ * includes Questionable, Doubtful, no status and a status we do not know.
+ */
+export function notPlayingWords(status: string | null | undefined): string | null {
+  const s = normalize(status);
+  if (s !== "OUT" && !LONG_TERM_INJURY_STATUSES.has(s)) return null;
+  return injuryWords(s, 0, false);
 }
 
 /** Stands in for a status when the reason a player is left out is having no team. */

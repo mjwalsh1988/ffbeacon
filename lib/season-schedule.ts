@@ -1,12 +1,14 @@
 /**
- * When each team plays, for one season.
+ * When each team plays, and who, for one season.
  *
  * WHY THIS EXISTS. The player profile's weekly game log used to render only the
  * weeks a player had a stat line for, so a current season showed three rows in
  * week 4 and the fourteen weeks still to come were simply absent. A reader
  * could not tell a bye from a week that had not happened from a week we had
  * failed to sync. Showing every week needs two things this module supplies:
- * who the team plays, and when that game kicks off.
+ * who the team plays, and when that game kicks off. Both come from here: a
+ * player's projection row has no opponent when he is ruled out, and his team
+ * still has a game.
  *
  * WHERE THE DATA COMES FROM. `nfl_game_odds`, which the odds sync already
  * populates weekly and which carries `kickoff_at` per game. It is the only
@@ -18,9 +20,6 @@
  * eighteen, so a week with no row here is a week with no KNOWN kickoff, never
  * a week with no game. Every consumer treats a missing entry as unknown and
  * says so, rather than rendering an absence as a bye.
- *
- * The opponent still comes from the projections, which cover the full slate.
- * This adds the clock and nothing else.
  */
 
 import { unstable_cache } from "next/cache";
@@ -44,6 +43,10 @@ export type SeasonSchedule = {
   kickoffs: SeasonKickoffs;
   /** Weeks the feed holds at least one game for, ascending. */
   weeksCovered: number[];
+  /** Who each team plays, keyed like `kickoffs`. */
+  opponents?: Record<string, string>;
+  /** The read failed. Not the same as a schedule with nothing in it. */
+  failed?: boolean;
 };
 
 export function kickoffKey(week: number, team: string | null | undefined): string | null {
@@ -65,6 +68,7 @@ async function loadSeasonSchedule(season: number): Promise<SeasonSchedule> {
   // A plain object rather than a Map, because this crosses the server to
   // client boundary as a prop and a Map does not survive serialization.
   const out: SeasonKickoffs = {};
+  const opponents: Record<string, string> = {};
   const weeks = new Set<number>();
   // Thrown so unstable_cache does not keep a failed read for an hour.
   if (error || !data) {
@@ -78,15 +82,22 @@ async function loadSeasonSchedule(season: number): Promise<SeasonSchedule> {
     if (!Number.isInteger(week)) continue;
     weeks.add(week);
     // Both sides of the same game share the one kickoff.
-    for (const team of [row.home_team, row.away_team]) {
+    for (const [team, other] of [
+      [row.home_team, row.away_team],
+      [row.away_team, row.home_team],
+    ]) {
       const key = kickoffKey(week, team);
       // First row wins. A duplicate should be impossible under the table's
       // unique key, and a page must not fail to render because one exists.
-      if (key && !out[key]) out[key] = kickoff;
+      if (!key || out[key]) continue;
+      out[key] = kickoff;
+      const code = (other ?? "").trim().toUpperCase();
+      if (code) opponents[key] = code;
     }
   }
   return {
     kickoffs: out,
+    opponents,
     weeksCovered: [...weeks].sort((a, b) => a - b),
   };
 }
@@ -116,7 +127,7 @@ export function byeWeeksFor(
 
 /**
  * Memoized per season. The odds sync revalidates the tag it shares. A failed
- * read answers with an empty schedule and is not cached.
+ * read answers with an empty schedule marked `failed` and is not cached.
  */
 export async function loadSeasonScheduleCached(
   season: number,
@@ -124,11 +135,11 @@ export async function loadSeasonScheduleCached(
   try {
     return await unstable_cache(
       () => loadSeasonSchedule(season),
-      ["season-schedule", String(season)],
+      ["season-schedule-v2", String(season)],
       { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerProjections] },
     )();
   } catch (err) {
     console.error("[season-schedule]", (err as Error).message);
-    return { kickoffs: {}, weeksCovered: [] };
+    return { kickoffs: {}, weeksCovered: [], failed: true };
   }
 }

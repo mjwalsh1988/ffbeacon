@@ -26,6 +26,7 @@ import { PlayerBioOverview } from "@/components/player-profile/player-bio-overvi
 import { DepthChartCard } from "@/components/player-profile/depth-chart-card";
 import { OverviewGameLog } from "@/components/player-profile/overview-game-log";
 import { OverviewSidebar } from "@/components/player-profile/overview-sidebar";
+import { RankerStrip } from "@/components/player-profile/ranker-strip";
 import { MarketSignalBadge } from "@/components/player-profile/market-signal-badge";
 import { loadPlayerSignal, loadSignalChanges } from "@/lib/market-signals/read";
 import { loadMarketSignalSettings } from "@/lib/market-signals/settings";
@@ -251,20 +252,19 @@ export async function OverviewTab({
         <p className="mb-4 text-sm leading-relaxed text-ink-muted">{summary}</p>
       )}
       {/* Beside the rank figure above: where Beacon Ranker users put him (only
-          once his format's community board has published), and the builder. */}
-      <p className="mb-6 flex flex-wrap items-center gap-x-4 text-sm">
-        {communityRank && (
+          once his format's community board has published). The builder's own
+          strip follows. */}
+      {communityRank && (
+        <p className="mb-2 text-sm">
           <Link
             href={`/rankings/community?format=${context.formatSlug}`}
             className={PROFILE_LINK}
           >
             {communityRankLine(communityRank.overallRank, communityRank.boardsCount)}
           </Link>
-        )}
-        <Link href="/tools/custom-rankings" className={PROFILE_LINK}>
-          Rank him yourself
-        </Link>
-      </p>
+        </p>
+      )}
+      <RankerStrip playerSurname={playerSurname} teamDefense={player.position === "DEF"} />
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="ss-stack min-w-0">
           <QuickNews
@@ -283,6 +283,7 @@ export async function OverviewTab({
             <DepthChartCard
               room={depthChart.room}
               viewedRole={depthChart.viewedRole}
+              viewedStatus={depthChart.viewedStatus}
               position={player.position}
               playerName={playerName}
             />

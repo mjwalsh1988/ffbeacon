@@ -33,6 +33,8 @@ export function WeeklyStats({
   position,
   rowsBySeason,
   pendingBySeason,
+  scheduleFailedSeason,
+  teamNotesBySeason,
   nowIso,
   seasons,
   scoringLabel,
@@ -42,11 +44,14 @@ export function WeeklyStats({
   position: string;
   rowsBySeason: Record<number, WeeklyGameRow[]>;
   /**
-   * Weeks with no stat line yet, by season. In practice only the current one
-   * has any: a finished season has a row for every game its team played, and a
-   * week it does not have is a bye rather than a gap.
+   * Weeks with no stat line, by season. Only the current one has any: the
+   * schedule is not held for a finished season, which shows its stat rows.
    */
   pendingBySeason?: Record<number, PendingWeekRow[]>;
+  /** Lines saying his team changed, by season. */
+  teamNotesBySeason: Record<number, string[]>;
+  /** The season whose schedule could not be read, if any. */
+  scheduleFailedSeason: number | null;
   /** Server render time, so "is the game today" is not read off the client clock. */
   nowIso?: string;
   seasons: number[];
@@ -173,6 +178,8 @@ export function WeeklyStats({
         season={season}
         rows={rows}
         pending={pending}
+        scheduleFailed={season === scheduleFailedSeason}
+        teamNotes={teamNotesBySeason[season] ?? []}
         scoringLabel={scoringLabel}
         compare={compare}
         nowIso={nowIso}

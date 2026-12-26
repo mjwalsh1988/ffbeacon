@@ -76,6 +76,9 @@ const { StatsTab } = await import("./stats-tab");
 const { OverviewTab } = await import("./overview-tab");
 const { WeeklyProjections } = await import("./weekly-projections");
 const { OverviewSidebar } = await import("./overview-sidebar");
+const { WeeklyStats } = await import("./weekly-stats");
+const { OverviewGameLog } = await import("./overview-game-log");
+const { GameLogTable } = await import("./game-log-table");
 
 type Props = Record<string, unknown>;
 
@@ -170,5 +173,37 @@ describe("career table headers", () => {
     expect(headers).toContainEqual(["G", "Games played"]);
     expect(headers).toContainEqual(["PPR/G", "PPR points per game"]);
     expect(headers).toContainEqual(["Car", "Carries"]);
+  });
+});
+
+describe("profile tabs and the game log's notes", () => {
+  const played = [{ season: 2026, week: 1, gp: 1, team: "DAL", opponent: "NYG" }];
+  const note = "Now listed with PHI. The last stats on record with DAL are from Week 1.";
+
+  it("statistics passes the notes and the schedule state", async () => {
+    state.weekly = played;
+    const log = find(
+      await StatsTab({ player, scoringKey: "pts_ppr", scoringLabel: "PPR" }),
+      WeeklyStats,
+    );
+    expect(log?.teamNotesBySeason).toEqual({ 2026: [note] });
+    expect(log?.scheduleFailedSeason).toBeNull();
+  });
+
+  it("overview passes them too", async () => {
+    state.weekly = played;
+    const log = find(
+      await OverviewGameLog({
+        player,
+        playerName: "Test Back",
+        scoringKey: "pts_ppr",
+        scoringLabel: "PPR",
+        tePremiumBonus: 0,
+        projections: { season: 2026, rows: [row(17)], seasonStarted: true },
+      }),
+      GameLogTable,
+    );
+    expect(log?.teamNotes).toEqual([note]);
+    expect(log?.scheduleFailed).toBe(false);
   });
 });

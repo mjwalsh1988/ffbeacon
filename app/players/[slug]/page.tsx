@@ -11,7 +11,7 @@ import {
   loadTeamRow,
   isInvalidSlugError,
   recentFinishesForScoring,
-  depthRoleForPlayer,
+  depthChipForPlayer,
   SCORING_KEYS,
 } from "@/lib/player-profile";
 import { loadPositionalFinishesCached } from "@/lib/player-profile-cache";
@@ -293,7 +293,7 @@ async function PlayerPageBody({
   const scoringLabel = defender
     ? DEFENDER_FINISH_SCORING
     : (SCORING_KEYS.find((s) => s.key === context.scoringKey)?.label ?? "PPR");
-  const depthRole = depthRoleForPlayer(player);
+  const depthChip = depthChipForPlayer(player);
 
   const fullName =
     player.full_name ??
@@ -394,7 +394,8 @@ async function PlayerPageBody({
             scoringLabel={scoringLabel}
             finishes={last3}
             team={team}
-            role={depthRole}
+            role={depthChip.role}
+            roleStatus={depthChip.status}
             {...(defender ? { variant: "defender" as const } : {})}
           />
 

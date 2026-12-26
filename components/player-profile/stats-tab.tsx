@@ -18,8 +18,10 @@ import { PageBody } from "@/components/app-shell/page-body";
 import { Panel } from "@/components/dashboard-panel";
 import { SeasonFinishesRail } from "@/components/player-profile/positional-finishes";
 import { WeeklyStats } from "@/components/player-profile/weekly-stats";
-import { loadSeasonScheduleCached } from "@/lib/season-schedule";
+import { loadSeasonScheduleCached, type SeasonSchedule } from "@/lib/season-schedule";
 import { buildPendingWeeks, finishedGameWeeks, toGameRow } from "@/lib/player-profile/game-log";
+import { currentNflSeason } from "@/lib/nfl-season";
+import { teamNotes } from "@/lib/player-profile/team-weeks";
 import { WeeklyProjections } from "@/components/player-profile/weekly-projections";
 import { projectionSourceDisplay, SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import {
@@ -102,10 +104,39 @@ export async function StatsTab({
   // The current season's slate: kickoff times, so a week being played TODAY is
   // marked rather than rendered as an empty future week, and the weeks the
   // feed covers, which is what makes a bye distinguishable from a gap.
-  const schedule =
+  const schedule: SeasonSchedule =
     projections.season != null
       ? await loadSeasonScheduleCached(projections.season)
       : { kickoffs: {}, weeksCovered: [] };
+  // A week with a stat row keeps that row's opponent. The schedule only fills
+  // in the weeks without one.
+  const playedOpponents = new Map(
+    weeklyRaw.filter((r) => r.season === projections.season).map((r) => [r.week, r.opponent]),
+  );
+  const current =
+    projections.season != null && projections.season >= Number(currentNflSeason());
+  // Every week of the projection season with no stat row. The log, the cards
+  // and the accuracy table all read the team and opponent from it.
+  const pending =
+    projections.season == null
+      ? []
+      : buildPendingWeeks({
+          statRows: weeklyRaw.filter((r) => r.season === projections.season),
+          projectionWeeks: projections.rows,
+          schedule,
+          currentTeam: current ? player.team : null,
+          freeAgent: current && !player.team,
+        });
+  const pendingByWeek = new Map(pending.map((p) => [p.week, p]));
+  const opponentFor = (r: { week: number; opponent: string | null }) => {
+    const week = pendingByWeek.get(r.week);
+    return playedOpponents.get(r.week) ?? (week ? week.opponent : r.opponent);
+  };
+  // Leaves out a row left over from an old team, in a week that is a bye.
+  const ahead = {
+    ...projections,
+    rows: projections.rows.filter((r) => !pendingByWeek.get(r.week)?.isBye),
+  };
   // Upcoming weeks become clickable cards; points carry any TE premium already.
   // In the live week, a game that is over is no longer ahead of him either.
   const clock =
@@ -115,7 +146,7 @@ export async function StatsTab({
           finishedWeeks: finishedGameWeeks(projections.rows, schedule, Date.now()),
         }
       : seasonClock;
-  const upcomingProjections = upcomingProjectionRows(projections, clock);
+  const upcomingProjections = upcomingProjectionRows(ahead, clock);
   // Not gated on upcoming weeks: the card also holds the season's accuracy chart
   // and beat rate, which outlast the last week. An earlier season's is not kept.
   const hasProjections =
@@ -125,13 +156,14 @@ export async function StatsTab({
       projections.season >= seasonClock.season);
   const projectionCards = upcomingProjections.map((r) => ({
     week: r.week,
-    opponent: r.opponent,
+    opponent: opponentFor(r),
     team: r.team,
+    noTeam: pendingByWeek.get(r.week)?.noTeam === true,
     points: effectiveProjectedPoints(r, scoringKey, tePremiumBonus),
     stats: r.stats,
   }));
   const projectionSummary = summarizeProjections(
-    projections,
+    ahead,
     scoringKey,
     tePremiumBonus,
     clock,
@@ -156,29 +188,13 @@ export async function StatsTab({
     .sort((a, b) => b - a);
 
   /**
-   * Every remaining week of the current season, so the game log is the whole
-   * season rather than only the part that has happened.
-   *
-   * The opponent comes from the weekly projections, which cover the full slate
-   * from week one; the kickoff comes from the odds feed, which covers only the
-   * games a book has priced, so it is frequently null and that means "we do not
-   * know when", never "there is no game".
-   *
-   * Only the CURRENT season gets these. A finished season already has a row for
-   * every game its team played, and a week missing from one of those is a bye.
-   * Manufacturing placeholder rows for 2021 would invent fourteen empty weeks
-   * for a player who was not in the league.
+   * The rest of the projection season, so the game log is the whole season.
+   * Only that season gets these: inventing placeholder weeks for 2021 would
+   * show empty weeks for a player who was not in the league.
    */
   const pendingBySeason: Record<number, PendingWeekRow[]> = {};
-  if (projections.season != null) {
-    const season = projections.season;
-    const pending = buildPendingWeeks({
-      playedWeeks: new Set((rowsBySeason[season] ?? []).map((r) => r.week)),
-      projectionWeeks: projections.rows,
-      schedule,
-      team: player.team,
-    });
-    if (pending.length > 0) pendingBySeason[season] = pending;
+  if (projections.season != null && pending.length > 0) {
+    pendingBySeason[projections.season] = pending;
   }
 
   // A season the player has no stat line in at all, but which we hold a slate
@@ -188,6 +204,15 @@ export async function StatsTab({
   const allSeasons = Array.from(
     new Set([...weeklySeasons, ...Object.keys(pendingBySeason).map(Number)]),
   ).sort((a, b) => b - a);
+
+  // Where his team changed, per season, for the line over the game log.
+  const teamNotesBySeason: Record<number, string[]> = {};
+  for (const s of allSeasons) {
+    teamNotesBySeason[s] = teamNotes(
+      rowsBySeason[s] ?? [],
+      s >= Number(currentNflSeason()) ? player.team : null,
+    );
+  }
 
   // Accuracy series for the projections section: ALWAYS the current projection
   // season (2026). The projection line spans every week; the actual line fills in
@@ -206,7 +231,7 @@ export async function StatsTab({
           .sort((a, b) => a.week - b.week)
           .map((row) => ({
             week: row.week,
-            opponent: row.opponent,
+            opponent: opponentFor(row),
             projected: effectiveProjectedPoints(row, scoringKey, tePremiumBonus),
             actual: actualByKey.get(`${currentSeason}-${row.week}`) ?? null,
             prior: actualByKey.get(`${currentSeason - 1}-${row.week}`) ?? null,
@@ -440,6 +465,8 @@ export async function StatsTab({
                 position={player.position}
                 rowsBySeason={rowsBySeason}
                 pendingBySeason={pendingBySeason}
+                teamNotesBySeason={teamNotesBySeason}
+                scheduleFailedSeason={schedule.failed ? projections.season : null}
                 // Stamped on the server so "is this game today" is decided
                 // once, in Eastern, rather than read off each reader's clock
                 // and disagreeing with the HTML on hydration.

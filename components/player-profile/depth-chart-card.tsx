@@ -1,8 +1,9 @@
 /**
  * Depth chart card (overview). Shows the whole position room for the player's
  * team, ordered starter-first by Sleeper's depth_chart_order, with the viewed
- * player highlighted and every player tagged with a plain-language role via the
- * shared RoleBadge. Teammate names link to their own profiles. The parent hides
+ * player highlighted and each player tagged with a plain-language role via the
+ * shared RoleBadge. A player who is not playing shows his status in place of
+ * the role. Teammate names link to their own profiles. The parent hides
  * this card entirely when no depth data exists, so it never renders empty.
  * Server component.
  */
@@ -16,12 +17,15 @@ import type { DepthChartEntry } from "@/lib/player-profile";
 export function DepthChartCard({
   room,
   viewedRole,
+  viewedStatus,
   position,
   playerName,
   roomLabel = null,
 }: {
   room: DepthChartEntry[];
   viewedRole: string | null;
+  /** Shown in place of the role when the viewed player is not playing. */
+  viewedStatus: string | null;
   position: string;
   playerName: string;
   /** A defender's sub-position in words ("left inside linebacker"): his room. */
@@ -36,8 +40,19 @@ export function DepthChartCard({
           ? `Where ${playerName} sits on the depth chart at ${roomLabel}`
           : `Where ${playerName} sits in the ${position} room`
       }
-      action={viewedRole ? <RoleBadge role={viewedRole} /> : undefined}
+      action={
+        viewedRole ? (
+          <RoleBadge role={viewedRole} />
+        ) : viewedStatus ? (
+          <span className="ss-tag ss-tag-flare max-w-[calc(100vw-2*var(--page-pad))] whitespace-normal leading-tight">
+            {viewedStatus}
+          </span>
+        ) : undefined
+      }
     >
+      <p className="mb-2 text-sm text-ink-muted">
+        Current depth chart. The order changes while a player is out.
+      </p>
       <ol>
         {room.map((e) => (
           <li

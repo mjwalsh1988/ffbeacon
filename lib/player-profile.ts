@@ -33,6 +33,7 @@ import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import { lineFromProjection, type StatLine } from "@/components/player-profile/stat-shaping";
 import { IDP_POSITIONS, isDefender } from "@/lib/site";
 import { defenderDepthRole, subPositionLabel } from "@/lib/player-profile/defender-depth";
+import { notPlayingWords } from "@/lib/injury-reserve";
 import { collapseToDays, rollingBands } from "@/lib/market-signals/bollinger";
 import { DEFAULT_MARKET_SIGNAL_SETTINGS, type MarketSignalSettings } from "@/lib/market-signals/default-settings";
 
@@ -442,6 +443,8 @@ export type WeeklyStatRow = {
   season: number;
   week: number;
   opponent: string | null;
+  /** The team he was on for this game. Read by the profile only. */
+  team?: string | null;
   snap_pct: number | null;
   gp: number | null;
   pass_cmp: number | null;
@@ -500,7 +503,7 @@ export async function loadWeeklyStats(
   const { data, error } = await db
     .from("player_stats")
     .select(
-      "season, week, opponent, snap_pct, gp, pass_cmp, pass_att, pass_yd, pass_td, pass_int, rush_att, rush_yd, rush_td, rec, rec_tgt, rec_yd, rec_td, pts_ppr, pts_half_ppr, pts_std",
+      "season, week, opponent, snap_pct, gp, pass_cmp, pass_att, pass_yd, pass_td, pass_int, rush_att, rush_yd, rush_td, rec, rec_tgt, rec_yd, rec_td, pts_ppr, pts_half_ppr, pts_std, team:metadata->>team",
     )
     .eq("player_id", playerId)
     .eq("season_type", "regular")
@@ -921,12 +924,33 @@ export function depthRoleLabel(position: string, order: number | null): string |
   return order === 1 ? "Starter" : order === 2 ? "Backup" : "Dart Throw";
 }
 
-/** The viewed player's own depth-chart role, from their Sleeper metadata. */
-export function depthRoleForPlayer(
+/**
+ * The role a slot gives, or the status that replaces it. A player who is not
+ * playing is moved down the chart for as long as he is out, so his slot says
+ * nothing about his role. No earlier chart is stored (the sync overwrites the
+ * slot), so there is no usual role to show in its place.
+ */
+function depthChip(
+  position: string,
+  order: number | null,
+  injuryStatus: string | null,
+): { role: string | null; status: string | null } {
+  const role = depthRoleLabel(position, order);
+  const status = notPlayingWords(injuryStatus);
+  if (!status) return { role, status: null };
+  return { role: null, status: role ? status : null };
+}
+
+/** The viewed player's own depth-chart role or status, from their Sleeper metadata. */
+export function depthChipForPlayer(
   player: Pick<PlayerRow, "position" | "metadata">,
-): string | null {
+): { role: string | null; status: string | null } {
   const meta = sleeperMeta(player);
-  return depthRoleLabel(player.position, intOrNull(meta.depth_chart_order));
+  return depthChip(
+    player.position,
+    intOrNull(meta.depth_chart_order),
+    typeof meta.injury_status === "string" ? meta.injury_status : null,
+  );
 }
 
 /**
@@ -939,7 +963,12 @@ export function depthRoleForPlayer(
 export async function loadDepthChart(
   supabase: AnySupabase,
   player: Pick<PlayerRow, "slug" | "team" | "position">,
-): Promise<{ room: DepthChartEntry[]; viewedRole: string | null } | null> {
+): Promise<{
+  room: DepthChartEntry[];
+  viewedRole: string | null;
+  /** Set in place of viewedRole when the viewed player is not playing. */
+  viewedStatus: string | null;
+} | null> {
   if (!player.team) return null;
   const db = supabase as SupabaseClient<Database>;
   const defender = isDefender(player.position);
@@ -1010,10 +1039,17 @@ export async function loadDepthChart(
     order: e.order,
     injuryStatus: e.injuryStatus,
     isViewed: e.isViewed,
-    role: depthRoleLabel(player.position, e.order),
+    role: depthChip(player.position, e.order, e.injuryStatus).role,
     subPosition: defender ? subPositionLabel(viewedSub) : null,
   }));
-  return { room: roomOut, viewedRole: roomOut.find((e) => e.isViewed)?.role ?? null };
+  const viewed = roomOut.find((e) => e.isViewed);
+  return {
+    room: roomOut,
+    viewedRole: viewed?.role ?? null,
+    viewedStatus: viewed
+      ? depthChip(player.position, viewed.order, viewed.injuryStatus).status
+      : null,
+  };
 }
 
 /* ---------------------------------------------------------------- news ---- */

@@ -25,11 +25,12 @@
 
 import { gameLogHelper } from "@/lib/player-profile/game-log-helper";
 import { currentNflSeason } from "@/lib/nfl-season";
+import { teamNotes } from "@/lib/player-profile/team-weeks";
 import Link from "next/link";
 import { Panel } from "@/components/dashboard-panel";
 import { GameLogTable } from "@/components/player-profile/game-log-table";
 import { toGameRow, buildPendingWeeks } from "@/lib/player-profile/game-log";
-import { loadSeasonScheduleCached } from "@/lib/season-schedule";
+import { loadSeasonScheduleCached, type SeasonSchedule } from "@/lib/season-schedule";
 import {
   loadWeeklyStatsCached,
   loadProjectionsMapCached,
@@ -108,16 +109,17 @@ export async function OverviewGameLog({
   // Only the live season gets placeholder weeks. A finished season already
   // holds a row per game its team played, so inventing "upcoming" weeks for
   // last year would be inventing a schedule that has already happened.
-  const schedule = isFallback
+  const schedule: SeasonSchedule = isFallback
     ? { kickoffs: {}, weeksCovered: [] }
     : await loadSeasonScheduleCached(season);
   const pending = isFallback
     ? []
     : buildPendingWeeks({
-        playedWeeks: new Set(rows.map((r) => r.week)),
+        statRows: weeklyRaw.filter((r) => r.season === season),
         projectionWeeks: projections.rows,
         schedule,
-        team: player.team,
+        currentTeam: season >= Number(currentNflSeason()) ? player.team : null,
+        freeAgent: season >= Number(currentNflSeason()) && !player.team,
       });
 
   if (rows.length === 0 && pending.length === 0) return null;
@@ -125,10 +127,11 @@ export async function OverviewGameLog({
   // Only asked on the fallback branch, and cached: is a LATER season already
   // on the slate? If so, "next season has not been published" is false.
   const liveSeason = Number(currentNflSeason());
+  const later =
+    isFallback && liveSeason > season ? await loadSeasonScheduleCached(liveSeason) : null;
+  // A failed read cannot say the next schedule is unpublished.
   const laterSeasonScheduled =
-    isFallback && liveSeason > season
-      ? (await loadSeasonScheduleCached(liveSeason)).weeksCovered.length > 0
-      : false;
+    later !== null && (later.failed === true || later.weeksCovered.length > 0);
 
   return (
     <Panel
@@ -152,6 +155,11 @@ export async function OverviewGameLog({
         season={season}
         rows={rows}
         pending={pending}
+        scheduleFailed={schedule.failed === true}
+        teamNotes={teamNotes(
+          weeklyRaw.filter((r) => r.season === season),
+          season >= Number(currentNflSeason()) ? player.team : null,
+        )}
         scoringLabel={scoringLabel}
         // Stamped on the server so "is this game today" is decided once, in
         // Eastern, rather than read off each reader's clock and disagreeing

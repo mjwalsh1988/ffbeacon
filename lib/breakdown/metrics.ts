@@ -47,6 +47,7 @@ import {
   youthScore,
 } from "./scoring";
 import type { BreakdownExtras, BreakdownPlayer, LensId } from "./types";
+import { notPlayingWords } from "@/lib/injury-reserve";
 
 /** What a league connection contributes to a single player's comparison. */
 export type LeagueImpact = {
@@ -257,7 +258,12 @@ export const METRICS: Metric[] = [
     group: "Production",
     scored: true,
     guard: 0.05,
-    display: (s) => s.player.depthRole ?? "-",
+    // A player who is not playing has been moved down the chart, so the role
+    // his slot gives is not shown. His status is.
+    display: (s) =>
+      s.player.depthRole
+        ? (notPlayingWords(s.player.injuryStatus) ?? s.player.depthRole)
+        : "-",
     note: (s) =>
       s.player.depthOrder != null ? `Depth chart slot ${s.player.depthOrder}` : undefined,
     share: (a, b) => shareHigh(roleWeight(a.player.depthRole), roleWeight(b.player.depthRole)),

@@ -21,8 +21,7 @@
  * The season rolls over in March: before March we are still reading last
  * season, from March onward the new one has begun.
  */
-export function currentNflSeason(): string {
-  const now = new Date();
+export function currentNflSeason(now: Date = new Date()): string {
   const year = now.getMonth() >= 2 ? now.getFullYear() : now.getFullYear() - 1;
   return String(year);
 }

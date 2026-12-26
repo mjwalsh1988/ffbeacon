@@ -11,8 +11,8 @@
  * THREE KINDS OF ROW, and the rules are in lib/player-profile/game-log.ts:
  * a played week with real numbers (or "Did not play" and dashes, when the
  * stat row is for a game he missed), a BYE rendered dimmed and inset with the
- * week number intact, and an upcoming week of dashes that gains a marker on
- * the day its game is played.
+ * week number intact, and a week with no stat line, which is dashes beside the
+ * opponent and gains a marker on the day its game is played.
  *
  * MOBILE. `StatScroll` is the shared horizontally scrolling frame every stat
  * table on the profile uses: focusable, named, and with the table at its own
@@ -32,7 +32,9 @@ import {
   type WeeklyGameRow,
   type PendingWeekRow,
 } from "@/components/player-profile/stat-shaping";
-import { weekRowState } from "@/lib/game-day";
+import { isGameOver, weekRowState } from "@/lib/game-day";
+import { currentNflSeason } from "@/lib/nfl-season";
+import { GameLogTeam, LOG_HEAD, TeamChangeNote } from "@/components/player-profile/game-log-team";
 
 /** Ink for a good outcome, flare red for a bad one (the sign carries it too),
  *  muted when the delta rounds to zero (on projection) so a displayed "0" is
@@ -139,12 +141,14 @@ export function GameLogTable({
   compare = false,
   nowIso,
   caption,
+  scheduleFailed,
+  teamNotes,
 }: {
   position: string;
   season: number;
   /** Played weeks, ascending. */
   rows: WeeklyGameRow[];
-  /** Byes and weeks still to come, ascending. */
+  /** Byes and weeks with no stat line, ascending. */
   pending: PendingWeekRow[];
   scoringLabel: string;
   /** Show the per-stat beat/miss sub-line. Off on the overview, which has no toggle. */
@@ -152,6 +156,10 @@ export function GameLogTable({
   /** Server render time, so "is the game today" is not read off the client clock. */
   nowIso?: string;
   caption?: string;
+  /** The season schedule could not be read. */
+  scheduleFailed: boolean;
+  /** Lines saying his team changed within this season. */
+  teamNotes: readonly string[];
 }) {
   const cols = statColumns(position);
   /**
@@ -164,15 +172,26 @@ export function GameLogTable({
    */
   const now = nowIso ? new Date(nowIso) : new Date();
 
-  return (
-    <StatScroll caption={caption ?? `${season} weekly stat lines`}>
-        <table className="ss-table min-w-[760px] text-sm">
+  const name = caption ?? `${season} weekly stat lines`;
+  // One list in week order, each entry keeping its own row markup.
+  const weeks = [
+    ...rows.map((r) => ({ week: r.week, played: r, pending: null })),
+    ...pending.map((p) => ({ week: p.week, played: null, pending: p })),
+  ].sort((a, b) => a.week - b.week);
+
+  const table = (
+    <StatScroll caption={name}>
+        <table className="ss-table min-w-[760px] whitespace-nowrap text-sm">
+          <caption className="sr-only">{name}</caption>
           <thead className="text-left text-ink-subtle">
             <tr>
-              <th scope="col" aria-label="Week" className="font-semibold">
+              <th scope="col" aria-label="Week" className="whitespace-nowrap font-semibold">
                 Wk
               </th>
-              <th scope="col" aria-label="Opponent" className="font-semibold">
+              <th scope="col" className={`${LOG_HEAD.team} font-semibold`}>
+                Team
+              </th>
+              <th scope="col" aria-label="Opponent" className={`${LOG_HEAD.opponent} font-semibold`}>
                 Opp
               </th>
               {cols.map((c) => (
@@ -180,110 +199,125 @@ export function GameLogTable({
                   key={c.label}
                   scope="col"
                   aria-label={c.name}
-                  className="text-right font-semibold"
+                  className={`${LOG_HEAD.figure} text-right font-semibold`}
                 >
                   {c.label}
                 </th>
               ))}
-              <th scope="col" aria-label="Share of team snaps" className="text-right font-semibold">
+              <th scope="col" aria-label="Share of team snaps" className={`${LOG_HEAD.figure} text-right font-semibold`}>
                 Snap%
               </th>
-              <th scope="col" className="text-right font-semibold">
+              <th scope="col" className={`${LOG_HEAD.figure} text-right font-semibold`}>
                 {scoringLabel}
               </th>
-              <th scope="col" aria-label="Projected points" className="text-right font-semibold">
+              <th scope="col" aria-label="Projected points" className={`${LOG_HEAD.figure} text-right font-semibold`}>
                 Proj
               </th>
-              <th scope="col" aria-label="Points above or below projection" className="text-right font-semibold">
+              <th scope="col" aria-label="Points above or below projection" className={`${LOG_HEAD.figure} text-right font-semibold`}>
                 +/-
               </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
-              if (isMissedGame(r)) {
+            {weeks.map((entry) => {
+              if (entry.played) {
+                const r = entry.played;
+                if (isMissedGame(r)) {
+                  return (
+                    <tr key={`${r.season}-${r.week}`} className="align-top">
+                      <th
+                        scope="row"
+                        className="whitespace-nowrap text-left font-mono font-medium text-ink-subtle"
+                      >
+                        {r.week}
+                      </th>
+                      <td className="text-ink-subtle">
+                        <GameLogTeam team={r.team} />
+                      </td>
+                      <td className="text-ink-subtle">
+                        {r.opponent ?? "-"}
+                        <span className="ss-label block font-semibold">Did not play</span>
+                      </td>
+                      {/* One cell per column, as on the pending rows: the stat
+                          columns, snaps and points, then the projection we
+                          stored, then no difference as there is no result. */}
+                      {Array.from({ length: cols.length + 2 }, (_, i) => (
+                        <td key={i} className="text-right font-mono tabular-nums text-ink-subtle">
+                          -
+                        </td>
+                      ))}
+                      <td className="text-right font-mono tabular-nums text-ink-subtle">
+                        {r.proj_active != null ? r.proj_active.toFixed(1) : "-"}
+                      </td>
+                      <td className="text-right font-mono tabular-nums text-ink-subtle">-</td>
+                    </tr>
+                  );
+                }
+                const line = lineFromGame(r);
+                const snap = r.snap_pct != null ? `${Math.round(r.snap_pct * 100)}%` : "-";
+                const delta = r.proj_active != null ? r.pts_active - r.proj_active : null;
                 return (
-                  <tr key={`${r.season}-${r.week}`} className="align-top">
+                  <tr key={`${r.season}-${r.week}`} className="align-top hover:bg-wash">
                     <th
                       scope="row"
-                      className="whitespace-nowrap text-left font-mono font-medium text-ink-subtle"
+                      className="whitespace-nowrap text-left font-mono font-medium text-ink"
                     >
                       {r.week}
                     </th>
-                    <td className="text-ink-subtle">
-                      {r.opponent ?? "-"}
-                      <span className="ss-label block font-semibold">Did not play</span>
+                    <td className="text-ink-muted">
+                      <GameLogTeam team={r.team} />
                     </td>
-                    {/* One cell per column, as on the pending rows: the stat
-                        columns, snaps and points, then the projection we
-                        stored, then no difference as there is no result. */}
-                    {Array.from({ length: cols.length + 2 }, (_, i) => (
-                      <td key={i} className="text-right font-mono tabular-nums text-ink-subtle">
-                        -
+                    <td className="text-ink-muted">{r.opponent ?? "-"}</td>
+                    {cols.map((c) => (
+                      <td key={c.label} className="text-right">
+                        <span className="block font-mono tabular-nums text-ink-muted">
+                          {c.get(line)}
+                        </span>
+                        {compare && <DeltaLine col={c} actual={line} proj={r.proj_line} />}
                       </td>
                     ))}
+                    <td className="text-right font-mono tabular-nums text-ink-muted">
+                      {snap}
+                    </td>
+                    <td className="text-right font-mono font-semibold tabular-nums text-ink">
+                      {r.pts_active.toFixed(1)}
+                    </td>
                     <td className="text-right font-mono tabular-nums text-ink-subtle">
                       {r.proj_active != null ? r.proj_active.toFixed(1) : "-"}
                     </td>
-                    <td className="text-right font-mono tabular-nums text-ink-subtle">-</td>
+                    <td
+                      className={`text-right font-mono font-semibold tabular-nums ${
+                        delta == null
+                          ? "text-ink-subtle"
+                          : delta >= 0
+                            ? "text-signal-success"
+                            : "text-signal-danger"
+                      }`}
+                    >
+                      {delta == null ? "-" : `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}`}
+                    </td>
                   </tr>
                 );
               }
-              const line = lineFromGame(r);
-              const snap = r.snap_pct != null ? `${Math.round(r.snap_pct * 100)}%` : "-";
-              const delta = r.proj_active != null ? r.pts_active - r.proj_active : null;
-              return (
-                <tr key={`${r.season}-${r.week}`} className="align-top hover:bg-wash">
-                  <th
-                    scope="row"
-                    className="whitespace-nowrap text-left font-mono font-medium text-ink"
-                  >
-                    {r.week}
-                  </th>
-                  <td className="text-ink-muted">{r.opponent ?? "-"}</td>
-                  {cols.map((c) => (
-                    <td key={c.label} className="text-right">
-                      <span className="block font-mono tabular-nums text-ink-muted">
-                        {c.get(line)}
-                      </span>
-                      {compare && <DeltaLine col={c} actual={line} proj={r.proj_line} />}
-                    </td>
-                  ))}
-                  <td className="text-right font-mono tabular-nums text-ink-muted">
-                    {snap}
-                  </td>
-                  <td className="text-right font-mono font-semibold tabular-nums text-ink">
-                    {r.pts_active.toFixed(1)}
-                  </td>
-                  <td className="text-right font-mono tabular-nums text-ink-subtle">
-                    {r.proj_active != null ? r.proj_active.toFixed(1) : "-"}
-                  </td>
-                  <td
-                    className={`text-right font-mono font-semibold tabular-nums ${
-                      delta == null
-                        ? "text-ink-subtle"
-                        : delta >= 0
-                          ? "text-signal-success"
-                          : "text-signal-danger"
-                    }`}
-                  >
-                    {delta == null ? "-" : `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}`}
-                  </td>
-                </tr>
-              );
-            })}
-
-            {/* The rest of the season. A row per week with no stat line yet:
-                the opponent, dashes for every figure, and a live marker when
-                the game is being played today. A missing week is not a bye and
-                should not read as one, which is what an absent row did. */}
-            {pending.map((p) => {
+              // A week with no stat line: the opponent, dashes for every
+              // figure, and a live marker when the game is being played today.
+              // A missing week is not a bye and should not read as one, which
+              // is what an absent row did.
+              const p = entry.pending;
               const state = weekRowState({
                 hasStats: false,
                 kickoffAt: p.kickoffAt,
                 now,
               });
               const live = !p.isBye && state === "in-progress";
+              // Said only where it is known to be true: with no opponent or no
+              // schedule there is no telling whether the game has been played.
+              const note =
+                live || scheduleFailed || !p.opponent
+                  ? null
+                  : season < Number(currentNflSeason(now)) || isGameOver(p.kickoffAt, now)
+                    ? ", no stats recorded"
+                    : ", not played yet";
               return (
                 <tr
                   key={`pending-${season}-${p.week}`}
@@ -308,15 +342,19 @@ export function GameLogTable({
                     {p.week}
                   </th>
                   <td className="text-ink-subtle">
+                    {p.noTeam ? "No team" : <GameLogTeam team={p.team} />}
+                  </td>
+                  <td className="text-ink-subtle">
                     {p.isBye ? (
                       <span className="ss-label font-semibold text-ink-subtle">
                         Bye week
                       </span>
                     ) : (
                       <span className="flex items-center gap-2">
-                        {p.opponent ?? "-"}
+                        {p.opponent ??
+                          (scheduleFailed && !p.noTeam ? "Could not load" : "Not on record")}
                         {live && <LiveMarker />}
-                        {!live && <span className="sr-only">, not played yet</span>}
+                        {note && <span className="sr-only">{note}</span>}
                       </span>
                     )}
                   </td>
@@ -346,5 +384,17 @@ export function GameLogTable({
           </tbody>
         </table>
       </StatScroll>
+  );
+  return (
+    <>
+      {scheduleFailed && (
+        <p className="py-3 text-sm leading-relaxed text-ink-muted">
+          The season schedule could not be loaded just now, so byes and some opponents may be
+          missing. Reload the page to try again.
+        </p>
+      )}
+      <TeamChangeNote notes={teamNotes} />
+      {table}
+    </>
   );
 }

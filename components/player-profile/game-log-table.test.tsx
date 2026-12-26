@@ -35,7 +35,7 @@ function gameRow(over: Partial<WeeklyGameRow> = {}): WeeklyGameRow {
 /** The text of each cell in the one body row. */
 function cells(row: WeeklyGameRow): string[] {
   const html = renderToStaticMarkup(
-    <GameLogTable position="WR" season={2026} rows={[row]} pending={[]} scoringLabel="PPR" />,
+    <GameLogTable position="WR" season={2026} rows={[row]} pending={[]} scoringLabel="PPR" scheduleFailed={false} teamNotes={[]} />,
   );
   const body = html.slice(html.indexOf("<tbody"));
   return [...body.matchAll(/<(th|td)[^>]*>(.*?)<\/\1>/g)].map((m) =>
@@ -44,39 +44,39 @@ function cells(row: WeeklyGameRow): string[] {
 }
 
 describe("GameLogTable missed games", () => {
-  const columns = 2 + statColumns("WR").length + 4;
+  const columns = 3 + statColumns("WR").length + 4;
 
   it("says Did not play, keeps the stored projection and prints no other figure", () => {
     const out = cells(gameRow());
     expect(out).toHaveLength(columns);
     expect(out[0]).toBe("9");
-    expect(out[1]).toBe("MIA Did not play");
-    expect(out.slice(2)).toEqual([...Array(columns - 4).fill("-"), "12.3", "-"]);
+    expect(out[2]).toBe("MIA Did not play");
+    expect(out.slice(3)).toEqual([...Array(columns - 5).fill("-"), "12.3", "-"]);
   });
 
   it("invents no projection for a missed game that had none", () => {
     const out = cells(gameRow({ proj_active: null }));
     expect(out).toHaveLength(columns);
-    expect(out.slice(2)).toEqual(Array(columns - 2).fill("-"));
+    expect(out.slice(3)).toEqual(Array(columns - 3).fill("-"));
   });
 
   it("keeps the figures of a scoreless game he played", () => {
     const out = cells(gameRow({ gp: 1 }));
     expect(out).toHaveLength(columns);
-    expect(out[1]).toBe("MIA");
+    expect(out[2]).toBe("MIA");
     expect(out[columns - 3]).toBe("0.0");
     expect(out[columns - 1]).toBe("-12.3");
   });
 
   it("keeps the figures of a gp 0 row that has offensive snaps", () => {
     const out = cells(gameRow({ snap_pct: 0.4 }));
-    expect(out[1]).toBe("MIA");
+    expect(out[2]).toBe("MIA");
     expect(out[columns - 4]).toBe("40%");
   });
 
   it("keeps the figures of a gp 0 row that has points", () => {
     const out = cells(gameRow({ pts_ppr: 6.2, pts_active: 6.2 }));
-    expect(out[1]).toBe("MIA");
+    expect(out[2]).toBe("MIA");
     expect(out[columns - 3]).toBe("6.2");
   });
 });
@@ -84,7 +84,7 @@ describe("GameLogTable missed games", () => {
 describe("GameLogTable headers", () => {
   it("puts each full name on its own column", () => {
     const html = renderToStaticMarkup(
-      <GameLogTable position="WR" season={2026} rows={[]} pending={[]} scoringLabel="PPR" />,
+      <GameLogTable position="WR" season={2026} rows={[]} pending={[]} scoringLabel="PPR" scheduleFailed={false} teamNotes={[]} />,
     );
     const headers = [...html.matchAll(/<th [^>]*aria-label="([^"]+)"[^>]*>([^<]*)<\/th>/g)];
     expect(headers.map((m) => [m[2], m[1]])).toEqual([
@@ -132,13 +132,15 @@ describe("GameLogTable kickers and team defenses", () => {
         rows={[gameRow({ gp: 1, pts_ppr: 9, pts_active: 9 })]}
         pending={[{ week: 10, opponent: "GB", team: "DET", kickoffAt: null, isBye: false }]}
         scoringLabel="PPR"
+        scheduleFailed={false}
+        teamNotes={[]}
       />,
     );
     expect(html).not.toMatch(/Rush|Rec/);
-    // Wk, Opp, Snap%, points, Proj and +/-, in the head and in both rows.
-    expect(html.match(/<th scope="col"/g)).toHaveLength(6);
+    // Wk, Team, Opp, Snap%, points, Proj and +/-, in the head and in both rows.
+    expect(html.match(/<th scope="col"/g)).toHaveLength(7);
     for (const row of html.slice(html.indexOf("<tbody")).split("</tr>").slice(0, 2)) {
-      expect(row.match(/<t[hd][ >]/g)).toHaveLength(6);
+      expect(row.match(/<t[hd][ >]/g)).toHaveLength(7);
     }
   });
 
@@ -150,6 +152,8 @@ describe("GameLogTable kickers and team defenses", () => {
           rowsBySeason={{ 2026: [gameRow({ gp: 1 })] }}
           seasons={[2026]}
           scoringLabel="PPR"
+          teamNotesBySeason={{}}
+          scheduleFailedSeason={null}
         />,
       );
     expect(render("K")).not.toContain("Vs projection");

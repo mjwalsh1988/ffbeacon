@@ -192,3 +192,93 @@ describe("loadReaderIdpLeagues", () => {
     ]);
   });
 });
+
+describe("buildDefenderWeeks for a player traded mid season", () => {
+  const row = { snaps: 50, teamSnaps: 60, snapPct: 0.8, line: { idp_tkl_solo: 3 } };
+  const slates = new Map([
+    ["CAR", new Map([1, 2, 3, 4].map((w) => [w, `c${w}`]))],
+    ["ATL", new Map([1, 2, 3, 4].map((w) => [w, `a${w}`]))],
+  ]);
+  const weeks = buildDefenderWeeks({
+    stats: [
+      { ...row, week: 1, team: "CAR", opponent: "XYZ" },
+      { ...row, week: 3, team: "ATL", opponent: "a3" },
+    ],
+    projections: [],
+    teamWeeks: slates.get("ATL")!,
+    slates,
+    currentTeam: "ATL",
+    slateWeeks: new Set([1, 2, 3, 4]),
+    lastPlayedWeek: 3,
+    maxWeek: 4,
+  });
+
+  it("keeps played rows and uses the team of each week for the rest", () => {
+    expect(weeks.map((w) => [w.team, w.opponent])).toEqual([
+      ["CAR", "XYZ"],
+      ["CAR", "c2"],
+      ["ATL", "a3"],
+      ["ATL", "a4"],
+    ]);
+  });
+});
+
+describe("buildDefenderWeeks review cases", () => {
+  const row = { snaps: 50, teamSnaps: 60, snapPct: 0.8, line: { idp_tkl_solo: 3 } };
+  const all = Array.from({ length: 18 }, (_, i) => i + 1);
+  const slate = (bye: number) =>
+    new Map<number, string | null>(all.filter((w) => w !== bye).map((w) => [w, `OPP${w}`]));
+
+  // Jeffery Simmons, live 2026 rows: TEN through week 7, CHI from week 8, and a
+  // left over TEN projection row (at JAX) in week 10, which is CHI's bye.
+  const chi = slate(10);
+  const simmons = {
+    stats: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11].map((week) => ({
+      ...row,
+      week,
+      team: week < 8 ? "TEN" : "CHI",
+      opponent: `OPP${week}`,
+    })),
+    projections: [
+      { week: 9, team: "CHI", opponent: "TB", line: null },
+      { week: 10, team: "TEN", opponent: "JAX", line: { idp_tkl_solo: 2 } },
+      { week: 11, team: "CHI", opponent: "NO", line: null },
+    ],
+    teamWeeks: chi,
+    slates: new Map([
+      ["TEN", slate(9)],
+      ["CHI", chi],
+    ]),
+    currentTeam: "CHI",
+    slateWeeks: new Set(all),
+    lastPlayedWeek: 15,
+  };
+
+  it("shows the new team's bye, not the old team's game", () => {
+    const week = buildDefenderWeeks(simmons)[9];
+    expect(week).toMatchObject({ team: "CHI", status: "bye", opponent: null, projected: null });
+  });
+
+  it("claims no bye for a team whose slate could not be read", () => {
+    const weeks = buildDefenderWeeks({
+      ...simmons,
+      stats: simmons.stats.filter((s) => s.week !== 2),
+      slates: new Map([["CHI", chi]]),
+      slateUnknown: true,
+    });
+    expect(weeks[1]).toMatchObject({ team: "TEN", status: "unchecked" });
+  });
+
+  it("gives a free agent no game after his last stat row", () => {
+    const weeks = buildDefenderWeeks({
+      ...simmons,
+      currentTeam: null,
+      freeAgent: true,
+      lastPlayedWeek: 15,
+    });
+    expect(weeks[11]).toMatchObject({ team: "CHI", status: "missed" });
+    for (const week of weeks.slice(14)) {
+      expect(week).toMatchObject({ team: null, opponent: null, status: "noteam" });
+    }
+  });
+});

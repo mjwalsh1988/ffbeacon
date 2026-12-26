@@ -1,7 +1,8 @@
 /**
  * Player masthead. The page opens on the player's identity: a kicker, then the
  * name set at poster size in the display face, with the position, team,
- * status and depth-role tags and a square headshot beside it. Next come the
+ * status and depth-role tags and a square headshot beside it (a player who is
+ * not playing shows his status in place of the role). Next come the
  * player's last three positional finishes for the active format's scoring. The
  * team crest appears twice: sharp inside the team tag, and as low-strength
  * texture in the top-right corner. A flat Team Anthem band in the team's colors
@@ -28,6 +29,7 @@ export function PlayerHero({
   finishes,
   team,
   role,
+  roleStatus,
   variant = "offense",
 }: {
   player: PlayerRow;
@@ -37,6 +39,8 @@ export function PlayerHero({
   finishes: Array<Pick<PositionalFinish, "season" | "finish"> & { scoring?: string }> | null;
   team: NflTeamRow | null;
   role: string | null;
+  /** Shown in place of the role when he is not playing. */
+  roleStatus: string | null;
   /** "defender" spells the position out for a screen reader, as bare words
    * after the code. An offense position is the code alone. */
   variant?: "offense" | "defender";
@@ -109,6 +113,11 @@ export function PlayerHero({
                 </span>
               )}
               {role && <RoleBadge role={role} />}
+              {roleStatus && (
+                <span className="ss-tag ss-tag-flare max-w-full whitespace-normal leading-tight">
+                  {roleStatus}
+                </span>
+              )}
             </div>
 
             <h1

@@ -27,6 +27,13 @@ import { normalizeProjectedIdpLine, type StatLine } from "@/lib/idp/stat-line";
 import { IDP_SCORING_KEYS } from "@/lib/idp/scoring-presets";
 import { hasIdpStat } from "@/lib/idp/seasons";
 import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
+import { currentNflSeason } from "@/lib/nfl-season";
+import {
+  storedTeams,
+  teamForWeek,
+  teamNotes,
+  type TeamContext,
+} from "@/lib/player-profile/team-weeks";
 
 type Db = SupabaseClient<Database>;
 
@@ -42,6 +49,8 @@ const LINE_SELECT = DEFENDER_LINE_KEYS.join(", ");
 /** One week in the game log. */
 export type DefenderWeek = {
   week: number;
+  /** The team he was on that week, or null when not on record. */
+  team?: string | null;
   opponent: string | null;
   /**
    * played: a stat row with defensive snaps, or with an IDP stat in a team game
@@ -52,7 +61,8 @@ export type DefenderWeek = {
    * upcoming: not played yet. missed: the team played and he has no row, or
    * his row is Sleeper's inactive placeholder (gp 0, no snaps). unchecked: a
    * past week with no row when the team slate could not be read, so a bye and a
-   * missed game cannot be told apart.
+   * missed game cannot be told apart. noteam: a free agent's week still to
+   * come.
    */
   status:
     | "played"
@@ -62,7 +72,8 @@ export type DefenderWeek = {
     | "bye"
     | "upcoming"
     | "missed"
-    | "unchecked";
+    | "unchecked"
+    | "noteam";
   snaps: number | null;
   teamSnaps: number | null;
   snapPct: number | null;
@@ -112,6 +123,8 @@ export type DefenderProfileData = {
   snapCountsUnavailable?: boolean;
   /** The team slate could not be read, so this result must not be cached. */
   slateUnavailable?: boolean;
+  /** Lines saying his team changed within the season. */
+  teamNotes?: string[];
 };
 
 function num(v: unknown): number | null {
@@ -132,6 +145,7 @@ export function lineFromColumns(row: Record<string, unknown>): StatLine {
 
 type StatWeekRow = {
   week: number;
+  team?: string | null;
   opponent: string | null;
   snaps: number | null;
   teamSnaps: number | null;
@@ -149,7 +163,12 @@ type StatWeekRow = {
   snapCountsUnknown?: boolean;
 };
 
-type ProjectionWeekRow = { week: number; opponent: string | null; line: StatLine | null };
+type ProjectionWeekRow = {
+  week: number;
+  team?: string | null;
+  opponent: string | null;
+  line: StatLine | null;
+};
 
 /**
  * Every regular-season week of one season, in order, from the pieces the
@@ -170,16 +189,52 @@ export function buildDefenderWeeks(input: {
   maxWeek?: number;
   /** The team slate could not be read. */
   slateUnknown?: boolean;
+  /** Each team's slate, for a player with more than one team. Without it
+   *  `teamWeeks` answers for every week. */
+  slates?: ReadonlyMap<string, ReadonlyMap<number, string | null>>;
+  /** His team today. Null for a free agent, and for a finished season. */
+  currentTeam?: string | null;
+  /** It is the current season and he has no team today. */
+  freeAgent?: boolean;
 }): DefenderWeek[] {
   const maxWeek = input.maxWeek ?? 18;
   const statByWeek = new Map(input.stats.map((s) => [s.week, s]));
   const projByWeek = new Map(input.projections.map((p) => [p.week, p]));
+  const slateFor = (team: string | null) =>
+    input.slates ? input.slates.get(team ?? "") : input.teamWeeks;
+  const context: TeamContext = {
+    currentTeam: input.currentTeam ?? null,
+    hasBye: (team, week) => {
+      const slate = slateFor(team);
+      return !!slate && !slate.has(week) && input.slateWeeks.has(week);
+    },
+  };
+  const stored = storedTeams(input.projections, input.stats, context);
+  const lastStatWeek = Math.max(0, ...input.stats.map((s) => s.week));
   const out: DefenderWeek[] = [];
   for (let week = 1; week <= maxWeek; week++) {
     const stat = statByWeek.get(week);
-    const proj = projByWeek.get(week);
-    const opponent =
-      stat?.opponent ?? proj?.opponent ?? input.teamWeeks.get(week) ?? null;
+    const team = teamForWeek(week, stored, context);
+    // The latest played week may still have games to come, so it counts.
+    if (input.freeAgent && !stat && week > lastStatWeek && week >= input.lastPlayedWeek) {
+      out.push({
+        week,
+        team: null,
+        opponent: null,
+        status: "noteam",
+        snaps: null,
+        teamSnaps: null,
+        snapPct: null,
+        line: {},
+        projected: null,
+      });
+      continue;
+    }
+    // A projection row naming another team is stale: its opponent and line go.
+    const row = projByWeek.get(week);
+    const proj = row?.team && row.team !== team ? undefined : row;
+    const teamWeeks = slateFor(team);
+    const opponent = stat?.opponent ?? proj?.opponent ?? teamWeeks?.get(week) ?? null;
     const projected = proj?.line && Object.keys(proj.line).length > 0 ? proj.line : null;
     if (stat) {
       const onField = stat.snaps !== null && stat.snaps > 0;
@@ -191,6 +246,7 @@ export function buildDefenderWeeks(input: {
       else status = stat.snapCountsUnknown ? "unavailable" : "special";
       out.push({
         week,
+        team,
         opponent,
         status,
         snaps: stat.snaps,
@@ -201,8 +257,7 @@ export function buildDefenderWeeks(input: {
       });
       continue;
     }
-    const teamPlays = input.teamWeeks.has(week);
-    const isBye = !teamPlays && input.slateWeeks.has(week) && !proj;
+    const isBye = !!teamWeeks && !teamWeeks.has(week) && input.slateWeeks.has(week) && !proj;
     let status: DefenderWeek["status"];
     if (isBye) status = "bye";
     else if (week <= input.lastPlayedWeek) {
@@ -211,6 +266,7 @@ export function buildDefenderWeeks(input: {
     else status = "upcoming";
     out.push({
       week,
+      team,
       opponent: isBye ? null : opponent,
       status,
       snaps: null,
@@ -254,7 +310,7 @@ export async function loadDefenderProfile(
       .order("week", { ascending: true }),
     supabase
       .from("player_weekly_projections")
-      .select("week, opponent, stat_line")
+      .select("week, team, opponent, stat_line")
       .eq("player_id", player.id)
       .eq("season", season)
       .eq("season_type", "regular")
@@ -335,6 +391,7 @@ export async function loadDefenderProfile(
     const row = r as unknown as Record<string, unknown>;
     return {
       week: Number(row.week),
+      team: (row.team as string | null) ?? null,
       opponent: (row.opponent as string | null) ?? null,
       snaps: num(row.def_snp),
       teamSnaps: num(row.tm_def_snp),
@@ -348,18 +405,42 @@ export async function loadDefenderProfile(
 
   const projections: ProjectionWeekRow[] = (projRes.data ?? []).map((r) => ({
     week: Number(r.week),
+    team: r.team ?? null,
     opponent: r.opponent ?? null,
     line: r.stat_line
       ? normalizeProjectedIdpLine(r.stat_line as Record<string, unknown>)
       : null,
   }));
 
+  // Every team he was on this season has its own slate.
+  // A team whose slate could not be read gets no entry, so it claims no bye.
+  const current = season >= Number(currentNflSeason());
+  const currentTeam = current ? player.team : null;
+  const teams = new Set([...projections, ...stats].flatMap((r) => (r.team ? [r.team] : [])));
+  const slates = new Map<string, Map<number, string | null>>();
+  if (player.team && !slate.failed) slates.set(player.team, slate.teamWeeks);
+  const slateWeeks = new Set(teams.size === 0 && !currentTeam ? [] : slate.slateWeeks);
+  let slateFailed = slate.failed === true;
+  for (const team of teams) {
+    if (team === player.team) continue;
+    const other = await loadTeamSlate(supabase, team, season, projectionSource);
+    if (other.failed) {
+      slateFailed = true;
+      continue;
+    }
+    slates.set(team, other.teamWeeks);
+    for (const week of other.slateWeeks) slateWeeks.add(week);
+  }
+
   const weeks = buildDefenderWeeks({
     stats,
     projections,
     teamWeeks: slate.teamWeeks,
-    slateWeeks: slate.slateWeeks,
-    slateUnknown: slate.failed,
+    slates,
+    currentTeam,
+    freeAgent: current && !player.team,
+    slateWeeks,
+    slateUnknown: slateFailed,
     lastPlayedWeek: num(teamPlayedRes.data?.week) ?? num(playedRes.data?.week) ?? 0,
   });
 
@@ -402,7 +483,8 @@ export async function loadDefenderProfile(
     accuracy,
     projectionSource,
     ...(snapCheck.unknown.size > 0 ? { snapCountsUnavailable: true } : {}),
-    ...(slate.failed ? { slateUnavailable: true } : {}),
+    ...(slateFailed ? { slateUnavailable: true } : {}),
+    teamNotes: teamNotes(stats, currentTeam),
   };
 }
 

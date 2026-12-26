@@ -38,6 +38,8 @@ export type GameRow = StatLine & {
  *  weekly game log and the projected-vs-actual chart. Kept separate from GameRow
  *  so unrelated GameRow consumers (Beacon Breakdown, Signal Scout) are untouched. */
 export type WeeklyGameRow = GameRow & {
+  /** The team he was on for this game. */
+  team?: string | null;
   /** Actual fantasy points in the active scoring (TE premium applied). */
   pts_active: number;
   /** Projected points for the same week/scoring (TE premium applied), null when
@@ -78,6 +80,8 @@ export type PendingWeekRow = {
    * the opponent goes, which says the same thing and says it on purpose.
    */
   isBye: boolean;
+  /** A free agent's week still to come. */
+  noTeam?: boolean;
 };
 
 /** One week of projected-vs-actual points for the accuracy chart. `actual` is

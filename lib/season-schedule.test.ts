@@ -41,6 +41,7 @@ describe("loadSeasonScheduleCached", () => {
     expect(await loadSeasonScheduleCached(2026)).toEqual({
       kickoffs: {},
       weeksCovered: [],
+      failed: true,
     });
     expect(db.cached.size).toBe(0);
     expect(log).toHaveBeenCalled();
@@ -62,6 +63,7 @@ describe("loadSeasonScheduleCached", () => {
         "1|KC": "2026-09-11T00:20:00Z",
         "1|BUF": "2026-09-11T00:20:00Z",
       },
+      opponents: { "1|KC": "BUF", "1|BUF": "KC" },
       weeksCovered: [1],
     });
     expect(db.cached.size).toBe(1);
