@@ -20705,3 +20705,31 @@ AUDIT-FIX-95 | completed | Brief Desk missing data needs approval (2026-12-26)
      | The gate passed before the commits (typecheck, lint, npm test 1329
      | files and 16518 tests, build, verify:idp-invariant: every sampled
      | ordinary league is identical). Nothing pushed, no migration applied.
+BUGFIX-RELAY-BADGES | completed | Status badges match the source post (2026-12-26)
+     | Reader bug report, 5800535d. A badge shows only when the source post
+     | states that status about the report's own player, and the week only
+     | with a game status. Ten new labels cover practice reports and roster
+     | moves, the owner can change a badge in admin, and the weekly Brief
+     | follows the same rules. Still owed: apply 0430 before the deploy and
+     | 0431 after it (not applied), then run
+     | scripts/fix-relay-status-badges.ts (dry run, then --apply, not run;
+     | last dry run removes or changes 1,139 of 1,606 badges), set the Alex
+     | Singleton report to "Expected to miss time" by hand, and do this
+     | before the week 16 Brief is drafted on December 29. Known gap: one
+     | far-fetched sentence still reads as "Traded". Three reviews, applied.
+     | Not checked in a browser or with a screen reader.
+     | The gate passed before the commits (typecheck, lint, 16975 tests
+     | passed and 1 todo, build). Nothing pushed.
+BUGFIX-PLUS-EXPIRY | completed | Review code rule and coupon end of day (2026-12-26)
+     | Reader bug report, b331259e. The sales page and checkout state the
+     | same review code rule as the terms, whose words do not change. Every
+     | coupon and code works through 11:59 PM Eastern on its last day. An
+     | admin date that cannot be read is refused, and an unpaid card review
+     | order cannot be reopened past 24 hours. No coupons or membership
+     | orders existed, so nothing stored needs correcting. No migration.
+     | e224b1c1 (unpushed) must ship with this. Still open: the Progress
+     | section of an unpaid order past 24 hours reads "Waiting for your
+     | payment." until it is closed. Three reviews, applied. Not checked in
+     | a browser, with a screen reader or against live Stripe.
+     | The gate passed before the commits (typecheck, lint, 16975 tests
+     | passed and 1 todo, build). Nothing pushed.
