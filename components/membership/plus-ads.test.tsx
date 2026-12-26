@@ -20,6 +20,13 @@ describe("PlusHomeStrip", () => {
     expect(before).toContain('href="/plus"');
     expect(before).toContain("<h3");
   });
+
+  it("names the ranking boards only when their limit is sold", () => {
+    expect(html(<PlusHomeStrip {...props} variant="after" />)).not.toContain("ranking boards");
+    expect(html(<PlusHomeStrip {...props} variant="after" boardLimit={25} />)).toContain(
+      "Beacon Plus also gives you up to 25 ranking boards.",
+    );
+  });
 });
 
 describe("PlusOverviewBlock", () => {

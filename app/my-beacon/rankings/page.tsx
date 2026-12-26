@@ -11,6 +11,12 @@ import {
 } from "@/lib/ranking-boards";
 import { CreateBoardForm } from "./create-board-form";
 import { DeleteBoardButton } from "./delete-board-button";
+import { BoardUsagePanel } from "@/components/membership/board-usage-panel";
+import { GamePlanAheadNotice, loadGamePlanNoticeDate } from "@/components/membership/game-plan-ahead-notice";
+import { loadMonthlyPrice } from "@/lib/membership/game-plan-gate";
+import { loadBoardLimit, loadBoardOffer } from "@/lib/membership/board-limit";
+import { boardsToDelete, canAddBoard, LIMIT_UNREAD_PAGE, type BoardUsage } from "@/lib/membership/board-usage";
+import { boardCostSentence } from "@/lib/membership/copy";
 
 export const metadata: Metadata = {
   title: "My Rankings",
@@ -37,13 +43,17 @@ export default async function MyRankingsPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data } = await supabase
-    .from("user_ranking_boards")
-    .select(
-      "id, name, scope, includes_defenders, tiers_enabled, updated_at, user_ranking_board_players(count)",
-    )
-    .eq("user_id", user!.id)
-    .order("created_at", { ascending: true });
+  const [{ data, error: listError }, limit] = await Promise.all([
+    supabase
+      .from("user_ranking_boards")
+      .select(
+        "id, name, scope, includes_defenders, tiers_enabled, updated_at, user_ranking_board_players(count)",
+      )
+      .eq("user_id", user!.id)
+      .order("created_at", { ascending: true }),
+    loadBoardLimit(),
+  ]);
+  if (listError) console.error("[rankings] list boards failed", listError.code, listError.message);
 
   const boards: BoardSummary[] = (data ?? []).map((row) => {
     const countRel = row.user_ranking_board_players as unknown as
@@ -60,8 +70,24 @@ export default async function MyRankingsPage() {
     };
   });
 
+  // The limit shows only while it is sold; otherwise the page is as it was.
+  const usage: BoardUsage | null =
+    limit && limit.plan !== "everyone" && !listError ? { ...limit, count: boards.length } : null;
+  const offer = usage ? await loadBoardOffer(usage) : null;
+  const monthlyPrice = offer === "buy" ? await loadMonthlyPrice() : null;
+  const aheadDate =
+    limit?.plan === "everyone" ? await loadGamePlanNoticeDate(new Date(), "ranking-boards") : null;
+  const locked = usage !== null && boardsToDelete(usage) > 0;
+  const canCreate = !listError && limit !== null && (!usage || canAddBoard(usage));
+
   return (
     <div className="space-y-12">
+      {aheadDate && limit && (
+        <GamePlanAheadNotice
+          startDate={aheadDate}
+          sentence={boardCostSentence("before", aheadDate, limit) ?? undefined}
+        />
+      )}
       <section aria-labelledby="rankings-intro-heading" className="ss-section">
         <div className="max-w-2xl">
           <SectionEyebrow>Your boards</SectionEyebrow>
@@ -86,23 +112,37 @@ export default async function MyRankingsPage() {
           </p>
         </div>
 
-        <div className="mt-6">
-          <CreateBoardForm />
-        </div>
+        {canCreate && (
+          <div className="mt-6">
+            <CreateBoardForm />
+          </div>
+        )}
+        {limit === null && <p className="mt-6 text-base text-ink">{LIMIT_UNREAD_PAGE}</p>}
       </section>
+
+      {usage && <BoardUsagePanel usage={usage} offer={offer} monthlyPrice={monthlyPrice} onBoardList />}
 
       <section aria-labelledby="board-list-heading" className="ss-section">
         <SectionEyebrow>Saved boards</SectionEyebrow>
         <h2
           id="board-list-heading"
+          tabIndex={-1}
           className="ss-display mt-2 text-[28px] sm:text-[32px]"
         >
-          {boards.length === 0
-            ? "No boards yet."
-            : `${boards.length} board${boards.length === 1 ? "" : "s"}`}
+          {listError
+            ? "Your boards did not load"
+            : boards.length === 0
+              ? "No boards yet."
+              : `${boards.length} board${boards.length === 1 ? "" : "s"}`}
         </h2>
 
-        {boards.length === 0 ? (
+        {listError ? (
+          <p className="mt-6 text-base text-ink">
+            We could not read your boards right now. Nothing has been deleted. Reload this page to try again.
+          </p>
+        ) : boards.length === 0 ? (
+          // Both sentences point at the create form, so they go when it does.
+          canCreate && (
           <div className="mt-6">
             <p className="text-[17px] font-bold text-ink">
               Create your first ranking board above.
@@ -120,6 +160,7 @@ export default async function MyRankingsPage() {
               , which asks you about two players at a time.
             </p>
           </div>
+          )
         ) : (
           <ul role="list" className="mt-6">
             {boards.map((board) => (
@@ -162,7 +203,7 @@ export default async function MyRankingsPage() {
                 <Link
                   href={`/my-beacon/rankings/${board.id}`}
                   className="ss-btn ss-btn-outline ss-btn-sm mt-3"
-                  aria-label={`Open and edit board ${board.name}`}
+                  aria-label={`${locked ? "Open" : "Open and edit"} board ${board.name}`}
                 >
                   Open board
                   <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

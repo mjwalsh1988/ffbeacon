@@ -19,7 +19,13 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({
   suspendedRefusal: async () => null,
 }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/membership/settings", async () => {
+  const { mergeMembershipSettings } = await import("@/lib/membership/default-settings");
+  return { loadMembershipSettingsStrict: async () => mergeMembershipSettings({}) };
+});
 vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => ({ rpc: async () => ({ data: null, error: h.write }) }),
   createClient: async () => ({
     auth: {
       getUser: async () => ({
@@ -41,9 +47,6 @@ vi.mock("@/lib/supabase/server", () => ({
     from: () => ({
       // The board count before a create.
       select: () => ({ eq: async () => ({ count: 0, error: null }) }),
-      insert: () => ({
-        select: () => ({ single: async () => ({ data: null, error: h.write }) }),
-      }),
       upsert: async () => ({ error: h.write }),
     }),
   }),

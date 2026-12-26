@@ -59,7 +59,9 @@ export function buyerView(
     },
     ...PREMIUM_FEATURES.map((feature) => ({
       label: `${feature.name} today`,
-      value: isFeaturePremium(settings, feature.key, now) ? "For members only" : "Free for everyone",
+      value: isFeaturePremium(settings, feature.key, now)
+        ? feature.premiumText(settings)
+        : feature.openText(settings),
     })),
     {
       label: season.inSeason ? "Season under way" : "Next season",

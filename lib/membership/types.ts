@@ -30,7 +30,7 @@ export const PLAN_RANK: Record<MembershipPlan, number> = {
 };
 
 /** A premium feature. The union grows as features are added. */
-export type FeatureKey = "game-plan";
+export type FeatureKey = "game-plan" | "ranking-boards";
 
 export type PeriodSource = "order" | "admin";
 

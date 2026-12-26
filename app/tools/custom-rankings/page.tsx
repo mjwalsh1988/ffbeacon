@@ -1,5 +1,6 @@
 import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { pageShareMetadata } from "@/lib/page-og";
@@ -20,6 +21,11 @@ import { readGuestId } from "@/lib/ranking-boards/guest";
 import { loadRankerSiteStats } from "@/lib/ranking-boards/community-state";
 import { PageBody } from "@/components/app-shell/page-body";
 import { SectionLoadingCard } from "@/components/section-loading-card";
+import { BoardUsagePanel } from "@/components/membership/board-usage-panel";
+import { loadBoardCost } from "@/lib/membership/ad-state";
+import { loadBoardOffer, loadBoardUsage } from "@/lib/membership/board-limit";
+import { boardsToDelete, canAddBoard, LIMIT_UNREAD_PAGE } from "@/lib/membership/board-usage";
+import { loadMonthlyPrice } from "@/lib/membership/game-plan-gate";
 import { RankerApp } from "./ranker-app";
 import { WrittenSections } from "./written-sections";
 import type { WizardBoard } from "./types";
@@ -126,7 +132,10 @@ export default async function CustomRankingsPage({
 }
 
 async function Written() {
-  const settings = await loadRankingBuilderSettings(createAdminClient());
+  const [settings, boardCost] = await Promise.all([
+    loadRankingBuilderSettings(createAdminClient()),
+    loadBoardCost(),
+  ]);
   return (
     <div className="mt-12 md:mt-16">
       <WrittenSections
@@ -136,6 +145,7 @@ async function Written() {
         retentionHours={settings.guests.retentionHours}
         defaultDepthMulti={settings.builder.defaultDepthMulti}
         defaultDepthSingle={settings.builder.defaultDepthSingle}
+        boardCost={boardCost}
       />
     </div>
   );
@@ -184,6 +194,35 @@ async function Builder({
       .maybeSingle();
     guestBoardName = data?.name ?? null;
   }
+  const usage = user ? await loadBoardUsage(supabase, user.id) : null;
+  const atLimit = usage !== null && usage.plan !== "everyone" && !canAddBoard(usage);
+  const offer = atLimit ? await loadBoardOffer(usage) : null;
+  const panel = atLimit ? (
+    <BoardUsagePanel
+      usage={usage}
+      offer={offer}
+      monthlyPrice={offer === "buy" ? await loadMonthlyPrice() : null}
+      className="mb-8"
+    />
+  ) : null;
+  // Every run writes to a board, so none can start until boards are deleted.
+  if (usage && boardsToDelete(usage) > 0) {
+    return (
+      <>
+        {panel}
+        {guestBoardName && (
+          <p className="mb-6 max-w-[65ch] text-base leading-relaxed text-ink">
+            This browser also has a guest board named {guestBoardName}. To keep it, make room for one more board, then
+            come back here. It is deleted {settings.guests.retentionHours} hours after your last change to it.
+          </p>
+        )}
+        <Link href="/my-beacon/rankings" className="ss-btn ss-btn-outline min-h-11">
+          Open My Rankings
+        </Link>
+      </>
+    );
+  }
+
   let boards: WizardBoard[] = [];
   if (user) {
     // With a board named in the URL its run loads in the same wave.
@@ -230,34 +269,38 @@ async function Builder({
     }));
 
   return (
-    <RankerApp
-      initialPayload={payload}
-      signedIn={Boolean(user)}
-      formats={formats.map((f) => ({
-        slug: f.slug,
-        display_name: f.display_name,
-        league_type: f.league_type,
-        scoring_type: f.scoring_type,
-        is_superflex: f.is_superflex,
-        display_order: f.display_order,
-      }))}
-      sources={rankingSources}
-      defaultSourceSlug={sourcePref.slug}
-      defaultFormatSlug={formatPref.slug}
-      limits={{
-        defaultDepthMulti: settings.builder.defaultDepthMulti,
-        defaultDepthSingle: settings.builder.defaultDepthSingle,
-        maxDepth: settings.builder.maxDepth,
-        capMulti: settings.guests.capMulti,
-        capSingle: settings.guests.capSingle,
-        retentionHours: settings.guests.retentionHours,
-      }}
-      boards={boards}
-      presetBoardId={presetBoardId}
-      hasGuestBoard={!user && Boolean(run)}
-      claim={claim && Boolean(user) && Boolean(guestId)}
-      guestBoardName={guestBoardName}
-      publishedFormatSlugs={publishedFormatSlugs}
-    />
+    <>
+      {panel}
+      {user && !usage && <p className="mb-6 text-base text-ink">{LIMIT_UNREAD_PAGE}</p>}
+      <RankerApp
+        initialPayload={payload}
+        signedIn={Boolean(user)}
+        formats={formats.map((f) => ({
+          slug: f.slug,
+          display_name: f.display_name,
+          league_type: f.league_type,
+          scoring_type: f.scoring_type,
+          is_superflex: f.is_superflex,
+          display_order: f.display_order,
+        }))}
+        sources={rankingSources}
+        defaultSourceSlug={sourcePref.slug}
+        defaultFormatSlug={formatPref.slug}
+        limits={{
+          defaultDepthMulti: settings.builder.defaultDepthMulti,
+          defaultDepthSingle: settings.builder.defaultDepthSingle,
+          maxDepth: settings.builder.maxDepth,
+          capMulti: settings.guests.capMulti,
+          capSingle: settings.guests.capSingle,
+          retentionHours: settings.guests.retentionHours,
+        }}
+        boards={boards}
+        presetBoardId={presetBoardId}
+        hasGuestBoard={!user && Boolean(run)}
+        claim={claim && Boolean(user) && Boolean(guestId)}
+        guestBoardName={guestBoardName}
+        publishedFormatSlugs={publishedFormatSlugs}
+      />
+    </>
   );
 }

@@ -5,9 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import type { JsonColumn } from "@/lib/json-column";
 import {
-  BOARD_LIMIT_MESSAGE,
   BOARD_SCOPES,
-  MAX_BOARDS_PER_ACCOUNT,
   MAX_BOARD_NAME_LENGTH,
   MAX_BOARD_PLAYERS,
   breaksFromTiers,
@@ -16,8 +14,16 @@ import {
   type BoardScope,
 } from "@/lib/ranking-boards";
 import { resolveBoardProvenance } from "@/lib/ranking-boards/provenance";
+import {
+  boardEditRefusal,
+  boardRefusal,
+  checkBoardRoom,
+  createRankingBoard,
+  type BoardRefusal,
+} from "@/lib/membership/board-limit";
+import { createRefusal } from "@/lib/membership/board-usage";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true } | BoardRefusal;
 
 const BOARDS_TABLE = "user_ranking_boards";
 const BOARD_PLAYERS_TABLE = "user_ranking_board_players";
@@ -33,6 +39,9 @@ function isUuid(value: unknown): value is string {
  * client and relies on the owner-only RLS policies on user_ranking_boards
  * (auth.uid() = user_id) as the backstop, never on an id or ownership claim the
  * client sends.
+ *
+ * Creating is held to the account's board limit, and an account over it can
+ * delete boards and change nothing else (lib/membership/board-limit.ts).
  */
 
 /** Confirms a board exists, belongs to the caller, and returns its current
@@ -59,14 +68,14 @@ async function verifyBoardOwner(
 
 /**
  * Create a new ranking board, owned by the caller. Name and scope are
- * validated server-side (never trust the client); the owner-only RLS insert
- * policy is the backstop for user_id.
+ * validated server-side (never trust the client), and the user_id is the
+ * session's. The database counts again as it inserts.
  */
 export async function createBoard(
   rawName: string,
   rawScope: string,
   rawIncludesDefenders = false,
-): Promise<{ ok: true; boardId: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; boardId: string } | BoardRefusal> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -88,30 +97,17 @@ export async function createBoard(
   // any other scope, so it is dropped here rather than failing the insert.
   const includesDefenders = scope === "overall" && rawIncludesDefenders === true;
 
-  const { count, error: countError } = await supabase
-    .from(BOARDS_TABLE)
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
-  if (countError || count === null) {
-    console.error("[rankings] count boards failed", countError?.code, countError?.message);
-    return { ok: false, error: "Could not create the board. Please try again." };
-  }
-  if (count >= MAX_BOARDS_PER_ACCOUNT) return { ok: false, error: BOARD_LIMIT_MESSAGE };
+  const room = await checkBoardRoom(supabase, user.id);
+  if (!room.ok) return room.refusal;
 
-  const { data, error } = await supabase
-    .from(BOARDS_TABLE)
-    .insert({ user_id: user.id, name, scope, includes_defenders: includesDefenders })
-    .select("id")
-    .single();
-  if (error || !data) {
-    console.error("[rankings] create board failed", error?.code, error?.message);
-    // The database holds the same limit, for two creates at once.
-    if (error?.message?.includes("board_limit")) return { ok: false, error: BOARD_LIMIT_MESSAGE };
+  const created = await createRankingBoard(user.id, room.usage, { name, scope, includesDefenders });
+  if (!created.ok) {
+    if (created.full) return boardRefusal(created.full, createRefusal(created.full));
     return { ok: false, error: "Could not create the board. Please try again." };
   }
 
   revalidatePath("/my-beacon/rankings");
-  return { ok: true, boardId: data.id };
+  return { ok: true, boardId: created.boardId };
 }
 
 /**
@@ -187,6 +183,8 @@ export async function saveBoardPlayers(
     return { ok: false, error: "Could not read your tier breaks." };
   }
   const breaks = normalizeTierBreaks(tierBreaks, playerIds.length).breaks;
+  const locked = await boardEditRefusal(supabase, user.id);
+  if (locked) return locked;
 
   if (removals.length > 0) {
     const { error } = await supabase
@@ -296,6 +294,15 @@ export async function saveBoardMeta(
   }
 
   if (Object.keys(update).length === 0) return { ok: true };
+  // Leaving the community rankings, or rejoining them, is a privacy choice and
+  // not an edit, so it works on a locked board. Any other field in the same
+  // patch brings the limit back.
+  const fields = Object.keys(update);
+  const onlyCommunity = fields.length === 1 && fields[0] === "community_opt_out";
+  if (!onlyCommunity) {
+    const locked = await boardEditRefusal(supabase, user.id);
+    if (locked) return locked;
+  }
   update.updated_at = new Date().toISOString();
 
   const { error } = await supabase.from(BOARDS_TABLE).update(update).eq("id", boardId);
@@ -355,7 +362,7 @@ export async function replaceBoardFromImport(
     }
   /** `unconfirmed`: no reply came back, so the board may or may not have
    * been replaced. */
-  | { ok: false; error: string; unconfirmed?: true }
+  | (BoardRefusal & { unconfirmed?: true })
 > {
   const supabase = await createClient();
   const {
@@ -384,6 +391,9 @@ export async function replaceBoardFromImport(
     }
     seen.add(p.playerId);
   }
+
+  const locked = await boardEditRefusal(supabase, user.id);
+  if (locked) return locked;
 
   const resolved = await resolveBoardProvenance(
     supabase,

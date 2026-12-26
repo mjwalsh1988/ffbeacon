@@ -77,7 +77,14 @@ function opening(pitch: string): string {
 export function buildLlmsTxt(
   data: LlmsData,
   /** /plus is listed only while memberships are on sale, the same rule as the sitemap. */
-  { membershipsOnSale = false }: { membershipsOnSale?: boolean } = {},
+  {
+    membershipsOnSale = false,
+    boardCost = null,
+  }: {
+    membershipsOnSale?: boolean;
+    /** The ranking board limits in words. Null while every account has the same limit. */
+    boardCost?: string | null;
+  } = {},
 ): string {
   const u = (path: string) => `${SITE.url}${path}`;
   const out: string[] = [];
@@ -91,6 +98,7 @@ export function buildLlmsTxt(
   out.push(`# ${SITE.name}`, "");
   out.push(`> ${SITE_SUMMARY}`, "");
   for (const paragraph of SITE_CONTEXT) out.push(paragraph, "");
+  if (boardCost) out.push(boardCost, "");
 
   // Free-form notes, which the llms.txt shape allows between the blockquote and
   // the first H2. They sit HERE rather than at the end because `## Optional` has
@@ -134,7 +142,7 @@ export function buildLlmsTxt(
           link(
             "Beacon Plus",
             u("/plus"),
-            "The paid membership that opens the Game Plan for your Sleeper teams, with its plans, prices and common questions",
+            `The paid membership that opens the Game Plan for your Sleeper teams${boardCost ? " and raises the limit on ranking boards" : ""}, with its plans, prices and common questions`,
           ),
         ]
       : []),

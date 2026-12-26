@@ -142,7 +142,7 @@ export function MembershipSettingsForm({
 
         <MembershipSettingsGroup
           title="Premium features"
-          intro="A feature is for members only when its switch is on and the paywall start date has arrived. With the switch off it is free for everyone, whatever the date. The one date covers every feature."
+          intro="A feature is paid only when its switch is on and the paywall start date has arrived. With the switch off it is free for everyone, whatever the date. The one date covers every feature."
         >
           <MembershipSettingsField
             {...field("programStartsOn")}
@@ -155,12 +155,24 @@ export function MembershipSettingsForm({
             <MembershipSettingsToggle
               key={feature.key}
               name={premiumField(feature.key)}
-              label={`${feature.name} is premium`}
-              help={`When on, ${feature.name} is for members only from the paywall start date.`}
+              label={feature.switchLabel}
+              help={feature.switchHelp}
               checked={draft.flags[premiumField(feature.key)]}
               onChange={(value) => setFlag(premiumField(feature.key), value)}
             />
           ))}
+          <MembershipSettingsField
+            {...field("rankingBoards.freeLimit")}
+            inputMode="numeric"
+            label="Ranking boards with a free account"
+            help="Used only while the ranking board switch above is on and the start date has arrived. Lowering it deletes nothing: an account over the limit can read and delete its boards, and edit them again once it is down to the limit."
+          />
+          <MembershipSettingsField
+            {...field("rankingBoards.memberLimit")}
+            inputMode="numeric"
+            label="Ranking boards with Beacon Plus"
+            help="The most any account can have. While the switch above is off, everyone has this limit."
+          />
         </MembershipSettingsGroup>
 
         <MembershipSettingsGroup title="Season pass dates" intro="The stretch of each year a season pass gives access, in Eastern time.">

@@ -25,6 +25,8 @@ import {
 } from "@/lib/email/membership-emails";
 import { retrieveSubscription, stripeRequest } from "@/lib/stripe/client";
 import { graceEndsAt } from "./access";
+import { boardLimitsDiffer } from "./copy";
+import { isFeaturePremium } from "./features";
 import { insertMembershipEvent } from "./events";
 import { notifyMembershipAdmin, sendMembershipEmail } from "./notify";
 import { includedReviewFor } from "./perks";
@@ -938,7 +940,12 @@ async function handleDeleted(
     loadWaitingRenewal(admin, row.user_id, now),
     readCardHold(admin, row.user_id),
   ]);
-  const canPayByHand = cardHold !== null && (await loadMembershipSettings(admin)).sales.enabled;
+  const membership = await loadMembershipSettings(admin);
+  const boardsFreeLimit =
+    isFeaturePremium(membership, "ranking-boards", now) && boardLimitsDiffer(membership.rankingBoards)
+      ? membership.rankingBoards.freeLimit
+      : null;
+  const canPayByHand = cardHold !== null && membership.sales.enabled;
   const manualMethods = canPayByHand
     ? manualMethodWords((await loadCommerceSettings(admin)).payments)
     : "";
@@ -951,7 +958,7 @@ async function handleDeleted(
         subscriptionId: row.id,
         template: "membership_ended",
         key: `ended:${row.id}`,
-        email: buildMembershipEndedEmail(access, now, season, cardHold, manualMethods),
+        email: buildMembershipEndedEmail(access, now, season, cardHold, manualMethods, boardsFreeLimit),
       }),
   };
 }

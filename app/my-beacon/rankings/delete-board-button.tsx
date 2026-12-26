@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { deleteBoard } from "./actions";
@@ -28,11 +28,21 @@ export function DeleteBoardButton({
   // <body> the instant that happens. Send it back to the trash icon so a
   // keyboard or screen reader user doesn't lose their place.
   const triggerRef = useRef<HTMLButtonElement>(null);
+  // A deleted board takes this button with it, so focus goes to the list's
+  // heading once the page has redrawn without the board.
+  const deleted = useRef(false);
+  useEffect(
+    () => () => {
+      if (deleted.current) document.getElementById("board-list-heading")?.focus();
+    },
+    [],
+  );
 
   const remove = () => {
     startTransition(async () => {
       const result = await deleteBoard(boardId);
       if (result.ok) {
+        deleted.current = true;
         router.refresh();
       } else {
         setConfirming(false);
@@ -84,7 +94,11 @@ export function DeleteBoardButton({
       </button>
       <button
         type="button"
-        onClick={() => setConfirming(false)}
+        onClick={() => {
+          setConfirming(false);
+          // This button leaves the page, so focus goes back to the trash icon.
+          requestAnimationFrame(() => triggerRef.current?.focus());
+        }}
         disabled={pending}
         className="ss-btn ss-btn-outline ss-btn-sm"
       >

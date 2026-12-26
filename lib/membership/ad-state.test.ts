@@ -20,13 +20,13 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => h.db.client,
 }));
 
-import { loadAdReader, loadAdWindow, loadGamePlanCost, loadHomeAd } from "./ad-state";
+import { loadAdReader, loadAdWindow, loadBoardBenefit, loadHomeAd, loadMembershipCost } from "./ad-state";
 
-const settings = (sales: boolean, premium = true, programStartsOn = "2027-02-01") => ({
+const settings = (sales: boolean, premium = true, programStartsOn = "2027-02-01", boards = false) => ({
   ...structuredClone(DEFAULT_MEMBERSHIP_SETTINGS),
   sales: { enabled: sales },
   programStartsOn,
-  features: { "game-plan": { premium } },
+  features: { "game-plan": { premium }, "ranking-boards": { premium: boards } },
 });
 const BEFORE = new Date("2027-01-15T12:00:00Z");
 const AFTER = new Date("2027-02-02T12:00:00Z");
@@ -67,15 +67,40 @@ describe("loadAdWindow", () => {
   });
 });
 
-describe("loadGamePlanCost", () => {
+describe("loadMembershipCost", () => {
   it("follows the switch and the date in the settings", async () => {
     load.mockResolvedValue(settings(true, true, "2027-03-01"));
-    expect(await loadGamePlanCost(BEFORE)).toContain("free until March 1, 2027");
-    expect(await loadGamePlanCost(new Date("2027-03-02T12:00:00Z"))).toBe(
+    expect(await loadMembershipCost(BEFORE)).toContain("free until March 1, 2027");
+    expect(await loadMembershipCost(new Date("2027-03-02T12:00:00Z"))).toBe(
       "The Game Plan is part of Beacon Plus, a paid membership.",
     );
     load.mockResolvedValue(settings(true, false));
-    expect(await loadGamePlanCost(AFTER)).toBe("The Game Plan is free with an account.");
+    expect(await loadMembershipCost(AFTER)).toBe("The Game Plan is free with an account.");
+  });
+});
+
+describe("the ranking board limit in the ads", () => {
+  const boards = (sales = true) => settings(sales, true, "2027-02-01", true);
+
+  it("is priced beside the Game Plan while its switch is on", async () => {
+    load.mockResolvedValue(boards());
+    expect(await loadMembershipCost(BEFORE)).toBe(
+      "The Game Plan is free until February 1, 2027. From that date it is part of Beacon Plus, a paid membership. An account can have up to 25 ranking boards until February 1, 2027. From that date a free account can have 2, and Beacon Plus has up to 25.",
+    );
+    expect(await loadMembershipCost(AFTER)).toBe(
+      "The Game Plan is part of Beacon Plus, a paid membership. A free account can have 2 ranking boards. Beacon Plus has up to 25.",
+    );
+  });
+
+  it("has its own window, which needs sales on too", async () => {
+    load.mockResolvedValue(boards());
+    expect((await loadAdWindow(AFTER, "ranking-boards"))?.state).toBe("on");
+    expect(await loadBoardBenefit()).toBe(25);
+    load.mockResolvedValue(boards(false));
+    expect(await loadAdWindow(AFTER, "ranking-boards")).toBeNull();
+    load.mockResolvedValue(settings(true));
+    expect(await loadAdWindow(AFTER, "ranking-boards")).toBeNull();
+    expect(await loadBoardBenefit()).toBeNull();
   });
 });
 
@@ -147,5 +172,15 @@ describe("loadAdReader", () => {
   it("is null when a read fails", async () => {
     h.db.failNext("orders", "select");
     expect(await loadAdReader()).toBeNull();
+  });
+});
+
+describe("equal board limits", () => {
+  it("are not sold as a benefit", async () => {
+    const equal = settings(true, true, "2027-02-01", true);
+    equal.rankingBoards = { freeLimit: 25, memberLimit: 25 };
+    load.mockResolvedValue(equal);
+    expect(await loadBoardBenefit()).toBeNull();
+    expect(await loadMembershipCost(AFTER)).not.toContain("ranking board");
   });
 });

@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * The reads behind the Beacon Plus ads (docs/beacon-plus-design.md section 4).
- * Ads exist only while membership sales are on and the Game Plan switch is on:
+ * Ads exist only while membership sales are on and the feature's switch is on:
  * "before" until the paywall date, "on" from it. Every read that fails answers
  * "show no ad" and never throws.
  */
@@ -14,11 +14,13 @@ import type { Product } from "@/lib/commerce/types";
 import { formatEasternLongDate } from "@/lib/datetime";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getMembershipAccess } from "./access";
-import { gamePlanCostSentence } from "./copy";
-import { isFeaturePremium, programStart } from "./features";
+import { boardCostSentence, boardLimitsDiffer, gamePlanCostSentence } from "./copy";
+import type { MembershipSettings } from "./default-settings";
+import { featureState, programStart } from "./features";
 import { effectiveEnd } from "./periods";
 import { loadMembershipSettings } from "./settings";
 import { loadPeriods } from "./store";
+import type { FeatureKey } from "./types";
 
 export interface AdWindow {
   state: "before" | "on";
@@ -27,23 +29,51 @@ export interface AdWindow {
 }
 
 /** Null while sales or the feature switch is off. */
-export async function loadAdWindow(now: Date = new Date()): Promise<AdWindow | null> {
+export async function loadAdWindow(
+  now: Date = new Date(),
+  feature: FeatureKey = "game-plan",
+): Promise<AdWindow | null> {
   try {
     const settings = await loadMembershipSettings(createAdminClient());
-    if (!settings.sales.enabled || settings.features["game-plan"]?.premium !== true) return null;
-    const state = isFeaturePremium(settings, "game-plan", now) ? "on" : "before";
+    const state = featureState(settings, feature, now);
+    if (!settings.sales.enabled || state === "free") return null;
     return { state, startDate: formatEasternLongDate(programStart(settings).toISOString()) };
   } catch {
     return null;
   }
 }
 
-/** What the Game Plan costs today, as one sentence that follows the settings. */
-export async function loadGamePlanCost(now: Date = new Date()): Promise<string> {
+const startDateOf = (settings: MembershipSettings) =>
+  formatEasternLongDate(programStart(settings).toISOString());
+
+const boardCost = (settings: MembershipSettings, now: Date) =>
+  boardCostSentence(featureState(settings, "ranking-boards", now), startDateOf(settings), settings.rankingBoards);
+
+/** What the premium features cost today, in sentences that follow the settings. */
+export async function loadMembershipCost(now: Date = new Date()): Promise<string> {
   const settings = await loadMembershipSettings(createAdminClient());
-  const premium = settings.features["game-plan"].premium;
-  const state = !premium ? "free" : isFeaturePremium(settings, "game-plan", now) ? "on" : "before";
-  return gamePlanCostSentence(state, formatEasternLongDate(programStart(settings).toISOString()));
+  return [
+    gamePlanCostSentence(featureState(settings, "game-plan", now), startDateOf(settings)),
+    boardCost(settings, now),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** The ranking board limits in one or two sentences, or null while everyone has the same. */
+export async function loadBoardCost(now: Date = new Date()): Promise<string | null> {
+  return boardCost(await loadMembershipSettings(createAdminClient()), now);
+}
+
+/** A member's board limit, for a page that lists what Beacon Plus has. Null while its switch is off. */
+export async function loadBoardBenefit(): Promise<number | null> {
+  try {
+    const settings = await loadMembershipSettings(createAdminClient());
+    const sold = settings.features["ranking-boards"]?.premium && boardLimitsDiffer(settings.rankingBoards);
+    return sold ? settings.rankingBoards.memberLimit : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -111,13 +141,15 @@ export async function loadHomeAd(): Promise<{
   startDate: string;
   monthlyCents: number;
   reviewCents: number | null;
+  boardLimit: number | null;
 } | null> {
   const adWindow = await loadAdWindow();
   if (!adWindow) return null;
   // Only the "after" strip prints a price, so only it reads one.
-  const [monthlyCents, review] = await Promise.all([
+  const [monthlyCents, review, boardLimit] = await Promise.all([
     adWindow.state === "on" ? loadMonthlyCents() : null,
     loadCheapestReview(),
+    loadBoardBenefit(),
   ]);
   if (monthlyCents === null && adWindow.state === "on") return null;
   return {
@@ -125,6 +157,7 @@ export async function loadHomeAd(): Promise<{
     startDate: adWindow.startDate,
     monthlyCents: monthlyCents ?? 0,
     reviewCents: review?.price_cents ?? null,
+    boardLimit,
   };
 }
 

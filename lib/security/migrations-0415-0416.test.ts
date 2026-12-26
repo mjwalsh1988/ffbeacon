@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { MAX_BOARDS_PER_ACCOUNT } from "@/lib/ranking-boards";
+import { DEFAULT_MEMBERSHIP_SETTINGS } from "@/lib/membership/default-settings";
 
 const DIR = path.resolve(__dirname, "..", "..", "supabase", "migrations");
 
@@ -34,10 +34,45 @@ describe("0415 replace_ranking_board", () => {
 describe("0416 board cap", () => {
   const body = sql("0416_ranking_board_account_cap.sql");
 
-  it("holds the app's limit, on inserts, one account at a time", () => {
-    expect(body).toContain(`> ${MAX_BOARDS_PER_ACCOUNT} then`);
+  it("holds a cap, on inserts, one account at a time", () => {
+    expect(body).toContain("> 50 then");
     expect(body).toContain("after insert on public.user_ranking_boards referencing new table as new_rows");
     expect(body).toContain("pg_advisory_xact_lock");
     expect(body).not.toContain("after update");
+  });
+});
+
+describe("0419 membership board limit", () => {
+  const body = sql("0419_ranking_board_membership_limit.sql");
+
+  it("lets only the service role create a board, under the lock, before it counts", () => {
+    const signature = "public.create_ranking_board(uuid, integer, text, text, boolean, uuid, text, uuid[])";
+    expect(body).toContain(`revoke all on function ${signature} from public, anon, authenticated;`);
+    expect(body).toContain(`grant execute on function ${signature} to service_role;`);
+    expect(body).toContain("security invoker set search_path = ''");
+    const lock = body.indexOf("pg_advisory_xact_lock");
+    const count = body.indexOf(">= p_limit then");
+    expect(lock).toBeGreaterThan(-1);
+    expect(lock).toBeLessThan(count);
+    expect(count).toBeLessThan(body.indexOf("insert into public.user_ranking_boards"));
+    expect(body).toContain("r.suspended_at is not null");
+  });
+
+  it("replaces the 0416 cap with the member limit from the settings, and the same default", () => {
+    expect(body).toContain("'{rankingboards,memberlimit}'");
+    expect(body).toContain(`coalesce(v_ceiling, ${DEFAULT_MEMBERSHIP_SETTINGS.rankingBoards.memberLimit})`);
+    expect(body).toContain("> v_ceiling then");
+    expect(body).toContain("drop trigger if exists trg_user_ranking_boards_cap");
+    expect(body).toContain(
+      "revoke all on function public.user_ranking_boards_enforce_cap() from public, anon, authenticated;",
+    );
+  });
+});
+
+describe("0420 boards are created by the server only", () => {
+  it("takes only the insert grant away", () => {
+    expect(sql("0420_ranking_boards_created_by_server_only.sql").trim()).toBe(
+      "revoke insert on public.user_ranking_boards from public, anon, authenticated;",
+    );
   });
 });

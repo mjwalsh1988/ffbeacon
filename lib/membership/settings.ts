@@ -28,6 +28,9 @@ export const MEMBERSHIP_SETTINGS_MEMO_KEY = "settings:membership";
 
 let lastGood: MembershipSettings | null = null;
 
+/** The last row this server read successfully, or null when it has read none. */
+export const lastGoodMembershipSettings = (): MembershipSettings | null => lastGood;
+
 /**
  * One admin-edited row for every caller: memoized for a minute. Throws when the
  * row cannot be read or parsed, and a failure is never memoized (memoTtl drops a

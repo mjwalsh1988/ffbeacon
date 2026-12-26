@@ -152,6 +152,13 @@ These are final and replace anything above that disagrees.
 4. Own teams only. Once the paywall is in force, a member opens the full Game Plan for their own teams and no others: the roster in the league that is owned or co-owned by the Sleeper account saved on their FF Beacon account. Any other team shows the locked page with the overall grade, in words written for a member, with a link to their own team. Admins open every team. The rule is in lib/membership/own-team.ts and game-plan-reader.ts, and nothing in the address (username, roster) counts as proof. A read that fails denies.
 5. Sharing. Once the paywall is in force, a member (or an admin) can share the picture of their own team's Game Plan, or a link to that picture, and nothing else. No other team's page and no locked page has a share control, and no Game Plan page has a page link to copy. The picture link is signed on the server after the ownership check and works for at least 7 days (lib/membership/share-picture-token.ts). Without a good signature the picture routes show the grade only.
 
+## Owner decision, 2026-12-25: ranking board limit
+
+Beacon Plus also raises the number of ranking boards: a free account has 2 and
+a member has 25. Both numbers are editable in the admin membership settings.
+The limit has its own switch there, off by default, and uses the same start
+date as the Game Plan. No board is ever deleted by the limit.
+
 ## Game Plan customizations
 
 Approved 2026-12-23. A member can set six choices for their own team: players (and draft picks) they will not trade, "not interested" on a trade idea, players they do not want, teams they will not trade with, their own direction (dynasty only), and positions they want. Code: lib/league-blueprint/choices.ts, choices-store.ts and personal.ts, app/actions/game-plan-choices.ts, components/game-plan-choices/. Any later feature that reads the choices follows these rules.

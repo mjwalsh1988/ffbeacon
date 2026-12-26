@@ -509,6 +509,10 @@ export default async function TermsPage() {
               under the Sleeper account saved to your FF Beacon account. Everyone else sees the overall
               grade.
             </p>
+            {facts?.rankingBoards && <p className="mt-2">{facts.rankingBoards}</p>}
+            {!facts && (
+              <p className="mt-2">There is a limit on how many ranking boards one account can have.</p>
+            )}
             <p className="mt-2">
               A member can share a picture of their own team&apos;s Game Plan and of no other
               team&apos;s. Anyone who has the link can see the picture. Each time the link is

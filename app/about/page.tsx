@@ -34,7 +34,7 @@ import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { LinkTile } from "@/components/link-tile";
 import { Panel } from "@/components/dashboard-panel";
 import { isDiscordMember } from "@/lib/discord-membership";
-import { loadGamePlanCost } from "@/lib/membership/ad-state";
+import { loadMembershipCost } from "@/lib/membership/ad-state";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead, type MastheadStat } from "@/components/app-shell/page-masthead";
 
@@ -125,10 +125,10 @@ function listSentence(items: string[]): string {
 export default async function AboutPage() {
   // Confirmed Discord members already have the community; point the closing CTA
   // at the product instead of the invite.
-  const [isMember, counts, gamePlanCost] = await Promise.all([
+  const [isMember, counts, membershipCost] = await Promise.all([
     isDiscordMember(),
     loadSiteCounts(),
-    loadGamePlanCost(),
+    loadMembershipCost(),
   ]);
 
   const stats: MastheadStat[] = [
@@ -448,7 +448,7 @@ export default async function AboutPage() {
             </p>
             <p>
               The rankings, the tools, the Brief, the guides, and the help you get in
-              Discord are free. {gamePlanCost} A donation is a gift and does not add any features.
+              Discord are free. {membershipCost} A donation is a gift and does not add any features.
             </p>
             <p>
               If it has saved you from a bad trade, or made a draft easier to follow by

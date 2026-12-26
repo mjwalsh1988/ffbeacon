@@ -23,7 +23,7 @@ import { PageBody } from "@/components/app-shell/page-body";
 import { PageColumns } from "@/components/app-shell/page-columns";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { ORG_ID, serializeJsonLd } from "@/lib/json-ld";
-import { loadGamePlanCost } from "@/lib/membership/ad-state";
+import { loadMembershipCost } from "@/lib/membership/ad-state";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
 
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   }),
 };
 
-/** The one answer that reads a setting (what the Game Plan costs) follows it within the hour. */
+/** The one answer that reads a setting (what the membership covers) follows it within the hour. */
 export const revalidate = 3600;
 
 /**
@@ -162,11 +162,11 @@ const INCLUDE: Array<{ title: string; body: string }> = [
 
 type Answer = { question: string; answer: string; link?: { href: string; label: string } };
 
-const answers = (gamePlanCost: string): Answer[] => [
+const answers = (membershipCost: string): Answer[] => [
   {
     question: "Is FF Beacon free?",
     answer:
-      `Most of it is. The rankings, the tools, the guides, the games and the Beacon Brief are free. ${gamePlanCost} The site also takes donations, which are gifts and do not add any features.`,
+      `Most of it is. The rankings, the tools, the guides, the games and the Beacon Brief are free. ${membershipCost} The site also takes donations, which are gifts and do not add any features.`,
     link: { href: "/donate", label: "How donations work" },
   },
   {
@@ -223,7 +223,7 @@ const LINK_CLASS =
   "text-accent underline hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export default async function ContactPage() {
-  const gamePlanCost = await loadGamePlanCost();
+  const membershipCost = await loadMembershipCost();
   const contactJsonLd = {
     "@context": "https://schema.org",
     "@type": "ContactPage",
@@ -383,7 +383,7 @@ export default async function ContactPage() {
           helper="The quickest reply is the one already on the page."
         >
           <div className="divide-y divide-line-soft">
-            {answers(gamePlanCost).map((item) => (
+            {answers(membershipCost).map((item) => (
               <div key={item.question} className="py-4 first:pt-0 last:pb-0">
                 <h3 className="text-sm font-semibold text-ink">{item.question}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink-muted">

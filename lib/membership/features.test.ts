@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MEMBERSHIP_SETTINGS, mergeMembershipSettings } from "./default-settings";
-import { isFeaturePremium, PREMIUM_FEATURES, programStart } from "./features";
+import { featureState, isFeaturePremium, PREMIUM_FEATURES, programStart } from "./features";
 
 const settings = DEFAULT_MEMBERSHIP_SETTINGS;
 
 describe("PREMIUM_FEATURES", () => {
-  it("is Game Plan only", () => {
-    expect(PREMIUM_FEATURES.map((f) => [f.key, f.name])).toEqual([["game-plan", "Game Plan"]]);
-    expect(PREMIUM_FEATURES[0].summary.length).toBeGreaterThan(0);
+  it("is Game Plan and ranking boards, each with its switch in the settings", () => {
+    expect(PREMIUM_FEATURES.map((f) => [f.key, f.name])).toEqual([
+      ["game-plan", "Game Plan"],
+      ["ranking-boards", "Ranking boards"],
+    ]);
+    expect(Object.keys(settings.features)).toEqual(PREMIUM_FEATURES.map((f) => f.key));
+    for (const f of PREMIUM_FEATURES) expect(f.summary.length).toBeGreaterThan(0);
   });
 });
 
@@ -35,5 +39,16 @@ describe("isFeaturePremium", () => {
   it("stays free when the switch is off", () => {
     const off = mergeMembershipSettings({ features: { "game-plan": { premium: false } } });
     expect(isFeaturePremium(off, "game-plan", new Date("2028-01-01T00:00:00Z"))).toBe(false);
+  });
+
+  it("leaves ranking boards free until their own switch is on, then keeps the shared date", () => {
+    const later = new Date("2028-01-01T00:00:00Z");
+    expect(isFeaturePremium(settings, "ranking-boards", later)).toBe(false);
+    const on = mergeMembershipSettings({ features: { "ranking-boards": { premium: true } } });
+    expect(isFeaturePremium(on, "ranking-boards", new Date("2027-02-01T04:59:59Z"))).toBe(false);
+    expect(isFeaturePremium(on, "ranking-boards", later)).toBe(true);
+    expect(featureState(settings, "ranking-boards", later)).toBe("free");
+    expect(featureState(on, "ranking-boards", new Date("2027-01-01T00:00:00Z"))).toBe("before");
+    expect(featureState(on, "ranking-boards", later)).toBe("on");
   });
 });

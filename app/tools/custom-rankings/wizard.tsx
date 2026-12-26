@@ -29,6 +29,7 @@ import {
 import { IDP_POSITIONS, positionHeading } from "@/lib/site";
 import type { RunPayload } from "@/lib/ranking-boards/run-payload";
 import { startRunAction } from "./actions";
+import { GetPlusLink } from "@/components/membership/get-plus-link";
 import { LOGIN_HREF } from "./guest-cap-dialog";
 import type { WizardBoard, WizardFormat, WizardLimits, WizardSource } from "./types";
 
@@ -156,8 +157,10 @@ export function Wizard({
   const [error, setError] = useState<string | null>(null);
   // The board's open run could not be saved, so it was not replaced.
   const [canDiscard, setCanDiscard] = useState(false);
+  const [plusOffer, setPlusOffer] = useState(false);
   const start = (discardUnsaved = false) => {
     setError(null);
+    setPlusOffer(false);
     startTransition(async () => {
       const result = await startRunAction({
         mode: board ? "board" : "new",
@@ -174,6 +177,7 @@ export function Wizard({
       setCanDiscard(!result.ok && Boolean(result.canDiscard));
       if (!result.ok) {
         setError(result.error);
+        setPlusOffer(Boolean(result.plusOffer));
         return;
       }
       onStarted(result.payload);
@@ -413,6 +417,7 @@ export function Wizard({
                 {error}
               </p>
             )}
+            {plusOffer && <GetPlusLink />}
             {canDiscard && (
               <button
                 type="button"

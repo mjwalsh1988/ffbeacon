@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mergeMembershipSettings } from "./default-settings";
 import { gamePlanNoticeStart } from "./game-plan-notice";
-import type { MembershipPeriod } from "./types";
+import type { FeatureKey, MembershipPeriod } from "./types";
 
 const BEFORE = new Date("2026-12-24T17:00:00Z");
 const START = "2027-02-01T05:00:00.000Z";
@@ -13,6 +13,7 @@ const start = (over: {
   settings?: Record<string, unknown>;
   periods?: MembershipPeriod[] | null;
   now?: Date;
+  feature?: FeatureKey;
 } = {}) =>
   gamePlanNoticeStart({
     settings: mergeMembershipSettings({
@@ -22,6 +23,7 @@ const start = (over: {
     }),
     periods: over.periods === undefined ? [] : over.periods,
     now: over.now ?? BEFORE,
+    feature: over.feature,
   })?.toISOString() ?? null;
 
 describe("the Game Plan notice", () => {
@@ -35,6 +37,12 @@ describe("the Game Plan notice", () => {
   it("needs sales on and the Game Plan switch on", () => {
     expect(start({ settings: { sales: { enabled: false } } })).toBeNull();
     expect(start({ settings: { features: { "game-plan": { premium: false } } } })).toBeNull();
+  });
+
+  it("follows another feature's own switch", () => {
+    const feature = "ranking-boards" as const;
+    expect(start({ feature })).toBeNull();
+    expect(start({ feature, settings: { features: { [feature]: { premium: true } } } })).toBe(START);
   });
 
   it("is not shown to a membership that covers the start date", () => {

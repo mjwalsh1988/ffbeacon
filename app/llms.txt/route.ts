@@ -1,5 +1,6 @@
 import { buildLlmsTxt } from "@/lib/llms/llms-txt";
 import { loadLlmsData } from "@/lib/llms/data";
+import { loadBoardCost } from "@/lib/membership/ad-state";
 import { loadMembershipSettings } from "@/lib/membership/settings";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -27,12 +28,13 @@ export async function GET() {
   // 0 articles: /llms.txt is a map and does not enumerate the news desk. The
   // published count still comes back, which is the one thing the map says
   // about the Brief's size.
-  const [data, membership] = await Promise.all([
+  const [data, membership, boardCost] = await Promise.all([
     loadLlmsData(0),
     // The Beacon Plus page is listed only while memberships are on sale.
     loadMembershipSettings(createAdminClient()),
+    loadBoardCost().catch(() => null),
   ]);
-  const body = buildLlmsTxt(data, { membershipsOnSale: membership.sales.enabled });
+  const body = buildLlmsTxt(data, { membershipsOnSale: membership.sales.enabled, boardCost });
 
   return new Response(body, {
     headers: {

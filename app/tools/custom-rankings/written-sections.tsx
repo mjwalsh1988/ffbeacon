@@ -29,6 +29,8 @@ export type RankerWrittenProps = {
   retentionHours: number;
   defaultDepthMulti: number;
   defaultDepthSingle: number;
+  /** The board limits in words. Null while every account has the same limit. */
+  boardCost?: string | null;
 };
 
 export function buildRankerFaq(p: RankerWrittenProps): FaqAccordionItem[] {
@@ -67,7 +69,7 @@ export function buildRankerFaq(p: RankerWrittenProps): FaqAccordionItem[] {
     },
     {
       question: "Is it free?",
-      answer: "Yes. Building and saving your own rankings is free.",
+      answer: `Yes. Building and saving your own rankings is free.${p.boardCost ? ` ${p.boardCost}` : ""}`,
     },
   ];
 }

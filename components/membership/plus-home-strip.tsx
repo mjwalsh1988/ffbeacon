@@ -2,18 +2,22 @@ import { useId, type ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { formatMoney } from "@/lib/commerce/constants";
+import { boardBenefitSentence } from "@/lib/membership/copy";
 import type { PlusVariant } from "@/lib/membership/offers";
 
 export function PlusHomeStrip({
   variant,
   startDate,
   monthlyCents,
+  boardLimit = null,
   preview,
   headingLevel: Heading = "h2",
 }: {
   variant: PlusVariant;
   startDate: string;
   monthlyCents: number;
+  /** A member's ranking board limit. Null while every account has the same limit. */
+  boardLimit?: number | null;
   /** The decorative preview, already aria-hidden by its owner. */
   preview?: ReactNode;
   headingLevel?: "h2" | "h3" | "h4";
@@ -30,7 +34,7 @@ export function PlusHomeStrip({
           </Heading>
           <p className="mt-2 text-ink-muted">
             Get a Game Plan for each Sleeper team you run: a grade at every position, who to sell and who to keep, and
-            trades you can send today.
+            trades you can send today.{boardLimit === null ? "" : ` ${boardBenefitSentence(boardLimit)}`}
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link href={(after ? "/plus" : "/tools/league-pulse") as Route} className="ss-btn ss-btn-violet min-h-11">

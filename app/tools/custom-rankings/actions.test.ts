@@ -4,6 +4,7 @@
  * without the tier pass keeps the board's tier lines.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mergeMembershipSettings } from "@/lib/membership/default-settings";
 import type { Answer } from "@/lib/ranking-boards/builder";
 
 const USER = "00000000-0000-4000-8000-000000000001";
@@ -18,10 +19,12 @@ let failUpsert = false;
 let afterRowsRead: (() => void) | null = null;
 /** Set to make a single row read of the board fail. */
 let failBoardRead = false;
-/** The database's answer to a board insert, a failed guest read and a failed run delete. */
-let insertError: { message: string } | null = null;
+/** The database's answer to a new board, a failed guest read and a failed run delete. */
+let createError: { message: string } | null = null;
 let failGuestRead = false;
 let failDelete = false;
+/** Runs once after the next count, as another tab would. */
+let afterCount: (() => void) | null = null;
 const clearGuestCookie = vi.fn(async () => {});
 
 function query(table: string) {
@@ -55,9 +58,10 @@ function query(table: string) {
       hook?.();
       return Promise.resolve({ data, error: null });
     },
-    insert: () => ({
-      select: () => ({ single: async () => ({ data: null, error: insertError }) }),
-    }),
+    insert: (rows: Row | Row[]) => {
+      tables[table].push(...(Array.isArray(rows) ? rows : [rows]));
+      return Promise.resolve({ error: null });
+    },
     maybeSingle: () =>
       (failBoardRead && table === "user_ranking_boards") ||
       (failGuestRead && table === "ranking_guest_boards")
@@ -85,6 +89,9 @@ function query(table: string) {
     then: (resolve: (v: { data: Row[]; count: number | null; error: unknown }) => unknown) => {
       if (failDelete && op === "delete") return resolve({ data: [], count: null, error: { message: "no" } });
       const data = run();
+      const hook = counting ? afterCount : null;
+      if (hook) afterCount = null;
+      hook?.();
       return resolve({ data, count: counting ? data.length : null, error: null });
     },
   };
@@ -94,7 +101,34 @@ function query(table: string) {
 const client = {
   from: (table: string) => query(table),
   auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
+  rpc: async (_fn: string, args: Row) => {
+    if (createError) return { data: null, error: createError };
+    tables.user_ranking_boards.push({ id: "made", user_id: args.p_user_id, name: args.p_name });
+    return { data: "made", error: null };
+  },
 };
+
+/** The membership side: whether the limit is sold, and who is asking. */
+let limitOn = false;
+let failSettings = false;
+let access: Row = {};
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/membership/settings", () => {
+  const load = async () => {
+    if (failSettings) throw new Error("no");
+    return mergeMembershipSettings({
+      sales: { enabled: true },
+      programStartsOn: "2020-01-01",
+      features: { "ranking-boards": { premium: limitOn } },
+    });
+  };
+  return { loadMembershipSettings: load, loadMembershipSettingsStrict: load, lastGoodMembershipSettings: () => null };
+});
+vi.mock("@/lib/membership/access", () => ({ getMembershipAccess: async () => access }));
+vi.mock("@/lib/membership/ad-state", () => ({
+  loadAdReader: async () => "sell",
+  loadAdWindow: async () => ({ state: "on", startDate: "" }),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => client,
@@ -214,12 +248,21 @@ beforeEach(() => {
   failBoardRead = false;
   failGuestRead = false;
   failDelete = false;
-  insertError = null;
+  createError = null;
+  limitOn = false;
+  failSettings = false;
+  access = { signedIn: true, userId: USER, isAdmin: false, isMember: false };
   clearGuestCookie.mockClear();
   afterRowsRead = null;
   checkpointEvery = 25;
   seed(keepAll);
 });
+
+/** Give the account `n` boards, the first of them BOARD. */
+const holdBoards = (n: number) => {
+  const one = tables.user_ranking_boards[0];
+  tables.user_ranking_boards = Array.from({ length: n }, (_, i) => ({ ...one, id: i === 0 ? BOARD : `board-${i}` }));
+};
 
 describe("saving without the tier pass", () => {
   it("keeps the board's tier lines and leaves hidden tiers hidden", async () => {
@@ -458,17 +501,100 @@ describe("a board that cannot be written", () => {
 });
 
 describe("an account at its board limit", () => {
-  beforeEach(() => {
-    const one = tables.user_ranking_boards[0];
-    tables.user_ranking_boards = Array.from({ length: 50 }, (_, i) => ({ ...one, id: `board-${i}` }));
+  const startNew = () => startRunAction({ mode: "new", scope: "overall", formatSlug: "f" });
+
+  it("has 25 while the limit is not sold, and is offered nothing", async () => {
+    holdBoards(25);
+    expect(await startNew()).toEqual({
+      ok: false,
+      error: "You have 25 boards, and an account can have 25. Delete 1 board on My Rankings to make room for another.",
+    });
+    expect(tables.user_ranking_boards).toHaveLength(25);
+    // Editing is never locked while the limit is not sold.
+    holdBoards(26);
+    expect(await stopAction(ref)).toMatchObject({ ok: true });
   });
 
-  it("is told so before a new run makes a board", async () => {
-    expect(await startRunAction({ mode: "new", scope: "overall", formatSlug: "f" })).toEqual({
+  it("has 2 with a free account once the limit is on, and Beacon Plus is offered", async () => {
+    limitOn = true;
+    holdBoards(2);
+    expect(await startNew()).toEqual({
       ok: false,
-      error: "You can keep 50 boards. Delete one on My Rankings to make room.",
+      error: "You have 2 boards, and a free account can have 2. Delete 1 board on My Rankings to make room for another.",
+      plusOffer: true,
     });
-    expect(tables.user_ranking_boards).toHaveLength(50);
+    expect(tables.user_ranking_boards).toHaveLength(2);
+    // At the limit, the boards it has still work.
+    expect(await stopAction(ref)).toMatchObject({ ok: true });
+  });
+
+  it("makes a board below the limit, and has 25 as a member", async () => {
+    limitOn = true;
+    await startNew();
+    expect(tables.user_ranking_boards).toHaveLength(2);
+    access.isMember = true;
+    holdBoards(24);
+    await startNew();
+    expect(tables.user_ranking_boards).toHaveLength(25);
+    expect(await startNew()).toMatchObject({ ok: false, error: expect.stringContaining("a Beacon Plus member can have 25") });
+  });
+});
+
+describe("a free account over its board limit", () => {
+  const LOCKED = {
+    ok: false,
+    error:
+      "You have 3 boards, and a free account can have 2. Your boards are locked until you delete 1 board on My Rankings. You can still open and read every board.",
+    plusOffer: true,
+  };
+  beforeEach(() => {
+    limitOn = true;
+    holdBoards(3);
+  });
+
+  it.each([
+    ["answer", () => answerAction({ ref, expected: 3, answer: { a: "tiers" }, pair: null })],
+    ["undo", () => undoAction({ ref, expected: 3 })],
+    ["stop", () => stopAction(ref)],
+    ["finish", () => finishAction(ref)],
+    ["keep the Ranker's list", () => resolveBoardChangeAction(ref, "ranker", difference.boardMark)],
+    ["start a run on a board", () => startRunAction({ mode: "board", boardId: BOARD, scope: "overall", formatSlug: "f" })],
+  ])("cannot %s, and nothing is written", async (_name, act) => {
+    const before = structuredClone(tables);
+    expect(await act()).toEqual(LOCKED);
+    expect(tables).toEqual(before);
+  });
+
+  it("can end a run without saving it, which writes nothing to the board", async () => {
+    expect(await discardRunAction(ref)).toEqual({ ...LOCKED, canDiscard: true });
+    expect(tables.ranking_builder_runs).toHaveLength(1);
+    expect(await discardRunAction(ref, true)).toEqual({ ok: true });
+    expect(tables.ranking_builder_runs).toEqual([]);
+    expect(boardIds()).toEqual(start);
+  });
+
+  it("can keep the board it edited by hand", async () => {
+    expect(await resolveBoardChangeAction(ref, "board")).toEqual({ ok: true });
+  });
+
+  it("works again once it is down to the limit", async () => {
+    holdBoards(2);
+    expect(await stopAction(ref)).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ["the settings", () => (failSettings = true)],
+    ["the membership", () => (access.checkFailed = true)],
+  ])("changes nothing when %s cannot be read", async (_name, fail) => {
+    fail();
+    holdBoards(1);
+    const refused = {
+      ok: false,
+      error: "We could not check your board limit right now, so nothing was changed. Try again in a moment.",
+    };
+    expect(await stopAction(ref)).toEqual(refused);
+    expect(await startRunAction({ mode: "new", scope: "overall", formatSlug: "f" })).toEqual(refused);
+    expect(tables.user_ranking_boards).toHaveLength(1);
   });
 });
 
@@ -497,12 +623,14 @@ describe("undo and ending a run", () => {
 
 describe("the database's board limit", () => {
   it("is told in plain words when a new run's board is refused", async () => {
-    insertError = { message: "board_limit: an account keeps at most 50 ranking boards" };
-    tables.user_ranking_boards = [];
+    // Another tab took the last place between the check and the create.
+    limitOn = true;
+    createError = { message: "board_limit: this account can have 2 ranking boards" };
     const r = await startRunAction({ mode: "new", scope: "overall", formatSlug: "f" });
     expect(r).toEqual({
       ok: false,
-      error: "You can keep 50 boards. Delete one on My Rankings to make room.",
+      error: "You have 2 boards, and a free account can have 2. Delete 1 board on My Rankings to make room for another.",
+      plusOffer: true,
     });
   });
 });
@@ -513,13 +641,38 @@ describe("claiming a guest board", () => {
   });
 
   it("keeps the guest board and cookie at the limit, and says when it goes", async () => {
-    const one = tables.user_ranking_boards[0];
-    tables.user_ranking_boards = Array.from({ length: 50 }, (_, i) => ({ ...one, id: `board-${i}` }));
+    limitOn = true;
+    holdBoards(2);
     expect(await claimGuestBoardAction()).toEqual({
       ok: false,
       error:
-        "You can keep 50 boards. Delete one on My Rankings, then come back here to keep your guest board. It is still deleted 48 hours after your last change.",
+        "You have 2 boards, and a free account can have 2. Delete 1 board on My Rankings, then come back here to keep your guest board. It is still deleted 48 hours after your last change.",
+      plusOffer: true,
     });
+    expect(tables.ranking_guest_boards).toHaveLength(1);
+    expect(clearGuestCookie).not.toHaveBeenCalled();
+  });
+
+  it("asks for no delete when another tab saved the guest board first", async () => {
+    limitOn = true;
+    holdBoards(2);
+    afterCount = () => {
+      tables.ranking_guest_boards = [];
+    };
+    expect(await claimGuestBoardAction()).toEqual({ ok: true, boardId: null });
+    expect(clearGuestCookie).toHaveBeenCalled();
+  });
+
+  it("saves the guest board below the limit", async () => {
+    limitOn = true;
+    expect(await claimGuestBoardAction()).toEqual({ ok: true, boardId: "made" });
+    expect(tables.ranking_guest_boards).toEqual([]);
+    expect(clearGuestCookie).toHaveBeenCalled();
+  });
+
+  it("keeps the guest board when the limit cannot be read", async () => {
+    failSettings = true;
+    expect(await claimGuestBoardAction()).toMatchObject({ ok: false });
     expect(tables.ranking_guest_boards).toHaveLength(1);
     expect(clearGuestCookie).not.toHaveBeenCalled();
   });

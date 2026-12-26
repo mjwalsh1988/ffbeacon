@@ -5,7 +5,7 @@ import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
 import { serializeJsonLd } from "@/lib/json-ld";
-import { GAME_PLAN_INCLUDES } from "@/lib/membership/copy";
+import { boardBenefitSentence, GAME_PLAN_INCLUDES } from "@/lib/membership/copy";
 import type { PlusPageModel } from "@/lib/membership/plus-page";
 import { PlusPagePlans } from "./plus-page-plans";
 
@@ -29,7 +29,9 @@ export function PlusPageView({ model }: { model: PlusPageModel }) {
             </>
           }
           titleLabel="Know what your team needs next"
-          description="Beacon Plus opens the Game Plan for every Sleeper team you run. It grades your roster against your own league, names the players to sell and keep, and builds trades you can send today."
+          description={`Beacon Plus opens the Game Plan for every Sleeper team you run. It grades your roster against your own league, names the players to sell and keep, and builds trades you can send today.${
+            model.boards ? ` ${boardBenefitSentence(model.boards.memberLimit)}` : ""
+          }`}
           actions={
             model.member ? (
               <Link href={"/my-beacon/membership" as Route} className="ss-btn ss-btn-violet">
@@ -75,9 +77,25 @@ export function PlusPageView({ model }: { model: PlusPageModel }) {
               ))}
             </ul>
             <p className="mt-6 text-sm text-ink-muted">
-              Game Plan is the first Beacon Plus feature. Anything we add to Beacon Plus later is included in every plan.
+              {model.boards ? "" : "Game Plan is the first Beacon Plus feature. "}
+              Anything we add to Beacon Plus later is included in every plan.
             </p>
           </section>
+
+          {model.boards && (
+            <section aria-labelledby="boards-title" id="ranking-boards" className="ss-section">
+              <h2 id="boards-title" className={H2}>
+                Up to {model.boards.memberLimit} ranking boards
+              </h2>
+              <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-ink">
+                A ranking board is your own list of players, in your order. With Beacon Plus you can keep one for each
+                league format and each position you rank, up to {model.boards.memberLimit}.{" "}
+                {model.boards.from
+                  ? `From ${model.boards.from} a free account has ${model.boards.freeLimit}.`
+                  : `A free account has ${model.boards.freeLimit}.`}
+              </p>
+            </section>
+          )}
 
           {model.reviewIncluded && (
             <section aria-labelledby="reviews-title" id="reviews" className="ss-section">

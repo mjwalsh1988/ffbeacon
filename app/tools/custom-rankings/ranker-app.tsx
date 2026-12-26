@@ -5,6 +5,7 @@ import type { RunPayload } from "@/lib/ranking-boards/run-payload";
 import { Wizard } from "./wizard";
 import { Runner } from "./runner";
 import { claimGuestBoardAction } from "./actions";
+import { GetPlusLink } from "@/components/membership/get-plus-link";
 import type { WizardBoard, WizardFormat, WizardLimits, WizardSource } from "./types";
 
 const CLAIMED_STORAGE_KEY = "ffbeacon.ranker.claimed";
@@ -55,6 +56,7 @@ export function RankerApp({
   const [claimMessage, setClaimMessage] = useState("");
   const [claimFailed, setClaimFailed] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [plusOffer, setPlusOffer] = useState(false);
   // A claim link claims by itself, so its button appears only after a failure,
   // and then stays through each retry.
   const [retryOffered, setRetryOffered] = useState(false);
@@ -88,6 +90,7 @@ export function RankerApp({
     claimRunning.current = true;
     setClaiming(true);
     setClaimFailed(false);
+    setPlusOffer(false);
     setClaimMessage("Saving your board.");
     let result: Awaited<ReturnType<typeof claimGuestBoardAction>>;
     try {
@@ -101,6 +104,7 @@ export function RankerApp({
       setRetryOffered(true);
       setClaimFailed(true);
       setClaimMessage(result.error);
+      setPlusOffer(Boolean(result.plusOffer));
       return;
     }
     if (result.boardId) {
@@ -175,6 +179,7 @@ export function RankerApp({
       >
         {claimMessage}
       </p>
+      {plusOffer && <GetPlusLink className="mb-6" />}
       {guestBoardName && (!claim || retryOffered) && (
         <div className="mb-6 space-y-3 border-b border-line pb-4">
           <p className="text-sm text-ink">

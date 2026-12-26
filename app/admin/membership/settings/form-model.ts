@@ -8,11 +8,17 @@
  */
 
 import { z } from "zod";
-import { membershipSettingsSchema, type MembershipSettings } from "@/lib/membership/default-settings";
+import {
+  BOARD_LIMITS_EQUAL,
+  membershipSettingsSchema,
+  type MembershipSettings,
+} from "@/lib/membership/default-settings";
 import { PREMIUM_FEATURES } from "@/lib/membership/features";
 
 export const TEXT_FIELDS = [
   "programStartsOn",
+  "rankingBoards.freeLimit",
+  "rankingBoards.memberLimit",
   "season.startMonth",
   "season.startDay",
   "season.endMonth",
@@ -64,6 +70,8 @@ export function draftFromSettings(s: MembershipSettings): SettingsDraft {
   return {
     text: {
       programStartsOn: s.programStartsOn,
+      "rankingBoards.freeLimit": String(s.rankingBoards.freeLimit),
+      "rankingBoards.memberLimit": String(s.rankingBoards.memberLimit),
       "season.startMonth": String(s.season.startMonth),
       "season.startDay": String(s.season.startDay),
       "season.endMonth": String(s.season.endMonth),
@@ -100,6 +108,8 @@ const DAYS_MESSAGE = "Enter up to 10 whole numbers from 1 to 365, separated by c
 
 const MESSAGES: Record<TextField, string> = {
   programStartsOn: "Enter a real date from 2026 to 2100.",
+  "rankingBoards.freeLimit": "Enter a whole number from 1 to 100.",
+  "rankingBoards.memberLimit": "Enter a whole number from 1 to 100. It cannot be lower than the free limit, and must be higher while the ranking board switch is on.",
   "season.startMonth": "Choose a month.",
   "season.startDay": "Enter a day that month has every year.",
   "season.endMonth": "Choose a month.",
@@ -152,6 +162,10 @@ export function settingsFromDraft(
     features: Object.fromEntries(
       PREMIUM_FEATURES.map((f) => [f.key, { premium: flags[premiumField(f.key)] }]),
     ),
+    rankingBoards: {
+      freeLimit: whole(text["rankingBoards.freeLimit"]),
+      memberLimit: whole(text["rankingBoards.memberLimit"]),
+    },
     season: {
       startMonth: whole(text["season.startMonth"]),
       startDay: whole(text["season.startDay"]),
@@ -182,7 +196,11 @@ export function settingsFromDraft(
     for (const issue of parsed.error.issues) {
       const field = fieldFor(issue.path);
       const seasonOrder = field === "season.endMonth" && issue.code === "custom";
-      fieldErrors[field] ??= seasonOrder ? SEASON_ORDER_MESSAGE : (MESSAGES[field as TextField] ?? issue.message);
+      fieldErrors[field] ??= seasonOrder
+        ? SEASON_ORDER_MESSAGE
+        : issue.message === BOARD_LIMITS_EQUAL
+          ? BOARD_LIMITS_EQUAL
+          : (MESSAGES[field as TextField] ?? issue.message);
     }
   }
   // The schema takes any real date; a mistyped year is refused here.

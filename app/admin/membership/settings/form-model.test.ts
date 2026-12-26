@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MEMBERSHIP_SETTINGS } from "@/lib/membership/default-settings";
 import { buyerView } from "./buyer-view";
-import { draftFromSettings, settingsFromDraft } from "./form-model";
+import { draftFromSettings, premiumField, settingsFromDraft } from "./form-model";
 
 const defaults = DEFAULT_MEMBERSHIP_SETTINGS;
 
@@ -26,6 +26,9 @@ describe("settingsFromDraft", () => {
     ["season.startDay", ""],
     ["season.stepDownCents", "7,50"],
     ["perks.validMonths", "0"],
+    ["rankingBoards.freeLimit", "0"],
+    ["rankingBoards.memberLimit", "1"],
+    ["rankingBoards.memberLimit", "101"],
     ["perks.freeAddOnDiscountPercent", "101"],
   ] as const)("refuses %s set to %j on that field", (name, value) => {
     const draft = draftFromSettings(defaults);
@@ -50,5 +53,47 @@ describe("buyerView", () => {
   it("shows the mid-season price and the paid feature", () => {
     expect(line("Season pass price today", "2027-10-15T12:00:00Z")).toBe("$29.99, $15.00 off $44.99");
     expect(line("Game Plan today", "2027-10-15T12:00:00Z")).toBe("For members only");
+  });
+
+  it("states the whole rule when the member limit is below the free one", () => {
+    const draft = draftFromSettings(defaults);
+    draft.text["rankingBoards.freeLimit"] = "5";
+    draft.text["rankingBoards.memberLimit"] = "4";
+    draft.flags[premiumField("ranking-boards")] = true;
+    expect(settingsFromDraft(draft)).toMatchObject({
+      ok: false,
+      fieldErrors: {
+        "rankingBoards.memberLimit":
+          "Enter a whole number from 1 to 100. It cannot be lower than the free limit, and must be higher while the ranking board switch is on.",
+      },
+    });
+  });
+
+  it("asks for a lower free limit while the ranking board switch is on", () => {
+    const save = (on: boolean) => {
+      const draft = draftFromSettings(defaults);
+      draft.text["rankingBoards.freeLimit"] = "25";
+      draft.flags[premiumField("ranking-boards")] = on;
+      return settingsFromDraft(draft);
+    };
+    expect(save(false)).toMatchObject({ ok: true });
+    expect(save(true)).toMatchObject({
+      ok: false,
+      fieldErrors: {
+        "rankingBoards.memberLimit":
+          "While the ranking board switch is on, enter a number higher than the free limit.",
+      },
+    });
+  });
+
+  it("shows the ranking board limits each way", () => {
+    const on = { ...defaults, features: { ...defaults.features, "ranking-boards": { premium: true } } };
+    const boards = (settings: typeof defaults, iso: string) =>
+      buyerView(settings, { priceCents: 4499, onSale: true }, new Date(iso)).find(
+        (l) => l.label === "Ranking boards today",
+      )?.value;
+    expect(boards(defaults, "2027-10-15T12:00:00Z")).toBe("Up to 25 for everyone");
+    expect(boards(on, "2026-12-23T17:00:00Z")).toBe("Up to 25 for everyone");
+    expect(boards(on, "2027-10-15T12:00:00Z")).toBe("2 with a free account, up to 25 for members");
   });
 });

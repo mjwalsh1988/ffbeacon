@@ -53,6 +53,9 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
+const BOARD_TERMS =
+  "A free account can have 2 ranking boards. Beacon Plus has up to 25. If a membership ends, no board is deleted. A free account with more than 2 can read and delete them, and can edit them again once it is down to 2.";
+
 describe("membershipFacts", () => {
   it("words the settings, not the defaults", () => {
     const facts = membershipFacts(
@@ -81,6 +84,13 @@ describe("membershipFacts", () => {
     expect(facts.gamePlanCost).toBe("The Game Plan is part of Beacon Plus, a paid membership.");
     expect(facts.graceDays).toBeNull();
   });
+
+  it("words the ranking board limit only while its switch is on", () => {
+    const now = new Date("2027-02-01T05:00:00Z");
+    expect(membershipFacts(settings(), now).rankingBoards).toBeNull();
+    const features = { ...DEFAULT_MEMBERSHIP_SETTINGS.features, "ranking-boards": { premium: true } };
+    expect(membershipFacts(settings({ features }), now).rankingBoards).toBe(BOARD_TERMS);
+  });
 });
 
 describe("the legal pages", () => {
@@ -90,6 +100,17 @@ describe("the legal pages", () => {
     expect(terms).toContain("9 days");
     expect(terms).toContain("36 hours");
     expect(terms).toContain("August 1");
+  });
+
+  it("says what a member has in ranking boards, and gives no figure it cannot read", async () => {
+    const terms = async () => text(renderToStaticMarkup(await TermsPage()));
+    m.load.mockResolvedValue(settings());
+    expect(await terms()).not.toContain("A free account can have");
+    const features = { ...DEFAULT_MEMBERSHIP_SETTINGS.features, "ranking-boards": { premium: true } };
+    m.load.mockResolvedValue(settings({ features, programStartsOn: "2020-01-01" }));
+    expect(await terms()).toContain(BOARD_TERMS);
+    m.load.mockRejectedValue(new Error("down"));
+    expect(await terms()).toContain("There is a limit on how many ranking boards one account can have.");
   });
 
   it("prints the limits the code keeps", async () => {

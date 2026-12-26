@@ -8,7 +8,8 @@ describe("DEFAULT_MEMBERSHIP_SETTINGS", () => {
     expect(d).toEqual({
       sales: { enabled: false },
       programStartsOn: "2027-02-01",
-      features: { "game-plan": { premium: true } },
+      features: { "game-plan": { premium: true }, "ranking-boards": { premium: false } },
+      rankingBoards: { freeLimit: 2, memberLimit: 25 },
       season: {
         startMonth: 8,
         startDay: 1,
@@ -59,6 +60,12 @@ describe("mergeMembershipSettings", () => {
     expect(merged.perks).toEqual({ ...d.perks, freeAddOnDiscountPercent: percent });
   });
 
+  it("gives settings saved before the ranking board limit existed its defaults", () => {
+    const merged = mergeMembershipSettings({ sales: { enabled: true }, programStartsOn: "2027-02-01" });
+    expect(merged.features["ranking-boards"].premium).toBe(false);
+    expect(merged.rankingBoards).toEqual({ freeLimit: 2, memberLimit: 25 });
+  });
+
   it("drops keys it does not know", () => {
     expect(mergeMembershipSettings({ nonsense: 1 })).toEqual(d);
   });
@@ -80,6 +87,10 @@ describe("mergeMembershipSettings", () => {
     { season: { stepDownCents: -1 } },
     { season: { minPriceCents: 1.5 } },
     { graceDays: -1 },
+    { rankingBoards: { freeLimit: 0 } },
+    { rankingBoards: { memberLimit: 101 } },
+    { rankingBoards: { freeLimit: 5, memberLimit: 4 } },
+    { features: { "ranking-boards": { premium: true } }, rankingBoards: { freeLimit: 25, memberLimit: 25 } },
     { reminders: { expiryDays: "14" } },
     { reminders: { expiryDays: [0] } },
     { perks: { season: "Team Review" } },
@@ -91,6 +102,11 @@ describe("mergeMembershipSettings", () => {
     { sales: { enabled: true }, graceDays: "7" },
   ])("falls back to every default on %j", (stored) => {
     expect(mergeMembershipSettings(stored)).toEqual(d);
+  });
+
+  it("takes equal board limits only while their switch is off", () => {
+    const stored = { rankingBoards: { freeLimit: 25, memberLimit: 25 } };
+    expect(mergeMembershipSettings(stored).rankingBoards).toEqual(stored.rankingBoards);
   });
 
   it("never hands out the defaults object itself", () => {

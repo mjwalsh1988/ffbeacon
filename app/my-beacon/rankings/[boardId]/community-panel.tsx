@@ -21,6 +21,7 @@ export function CommunityPanel({
   minPlayers,
   hasFormat,
   formats,
+  canSetFormat = true,
 }: {
   boardId: string;
   initialOptOut: boolean;
@@ -29,6 +30,8 @@ export function CommunityPanel({
   minPlayers: number;
   hasFormat: boolean;
   formats: { slug: string; displayName: string }[];
+  /** False on a locked board, where choosing a format would be refused. */
+  canSetFormat?: boolean;
 }) {
   const switchId = useId();
   const hintId = useId();
@@ -39,30 +42,42 @@ export function CommunityPanel({
   const [status, setStatus] = useState("");
   const [pending, startTransition] = useTransition();
 
+  // A request that gets no reply must not reach the error page: this may be the
+  // only control on a locked board, and the reader has to hear what happened.
+  const save = async (patch: Parameters<typeof saveBoardMeta>[1]): Promise<string | null> => {
+    try {
+      const r = await saveBoardMeta(boardId, patch);
+      return r.ok ? null : r.error;
+    } catch {
+      return "We could not confirm that change. Reload this page to see the current setting.";
+    }
+  };
+
   const toggle = () => {
+    if (pending) return;
     const next = !optOut;
     setOptOut(next);
+    // Cleared first, so the same message twice is announced twice.
+    setStatus("");
     startTransition(async () => {
-      const r = await saveBoardMeta(boardId, { communityOptOut: next });
-      if (!r.ok) {
-        setOptOut(!next);
-        setStatus(r.error);
-      } else {
-        setStatus(next ? "This board is left out of the community rankings." : "This board is included in the community rankings.");
-      }
+      const error = await save({ communityOptOut: next });
+      if (error) setOptOut(!next);
+      setStatus(
+        error ??
+          (next
+            ? "This board is left out of the community rankings."
+            : "This board is included in the community rankings."),
+      );
     });
   };
 
   const saveFormat = () => {
     if (!formatSlug) return;
+    setStatus("");
     startTransition(async () => {
-      const r = await saveBoardMeta(boardId, { formatSlug });
-      if (r.ok) {
-        setFormatSaved(true);
-        setStatus("Format saved.");
-      } else {
-        setStatus(r.error);
-      }
+      const error = await save({ formatSlug });
+      if (!error) setFormatSaved(true);
+      setStatus(error ?? "Format saved.");
     });
   };
 
@@ -86,9 +101,10 @@ export function CommunityPanel({
               role="switch"
               aria-checked={!optOut}
               aria-describedby={hintId}
-              disabled={pending}
+              // Not `disabled`, which would drop focus while it saves.
+              aria-disabled={pending}
               onClick={toggle}
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] border border-line ${
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] border border-line ${
                 !optOut ? "bg-violet" : "bg-ground"
               }`}
             >
@@ -106,7 +122,7 @@ export function CommunityPanel({
           <p id={hintId} className="text-sm text-ink-muted">
             {eligibility} Boards are merged anonymously; no single board is ever shown.
           </p>
-          {!formatSaved && !optOut && (
+          {canSetFormat && !formatSaved && !optOut && (
             <div className="flex flex-wrap items-end gap-2">
               <div>
                 <label htmlFor={formatId} className="ss-field-label">

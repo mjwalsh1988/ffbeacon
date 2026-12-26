@@ -15,6 +15,16 @@ describe("membership emails", () => {
     expect(buildPaymentFailedEmail(ENDS.endsAt).text).toContain("Your access continues through January 31, 2028.");
   });
 
+  it("says boards are kept only when the board limit is in force", () => {
+    const now = new Date("2028-03-01T00:00:00Z");
+    const kept = "If a membership ends, no board is deleted. A free account with more than 2 can read and delete them";
+    expect(buildMembershipEndedEmail(ENDS, now).text).not.toContain("board");
+    expect(buildMembershipEndedEmail(ENDS, now, null, null, "", 2).text).toContain(kept);
+    expect(buildMembershipEndedEmail(ENDS, now, null, "lost", "", 2).text).toContain(kept);
+    const passFollows = buildMembershipEndedEmail(ENDS, now, { renewsAt: ENDS.endsAt, amountCents: 4499 }, null, "", 2);
+    expect(passFollows.text).not.toContain("board");
+  });
+
   it("promises no days in the declined card email when there is no access", () => {
     const { text } = buildPaymentFailedEmail(null);
     expect(text).toContain("You do not have Beacon Plus access right now.");

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bustMemo } from "@/lib/memo-ttl";
 import { DEFAULT_MEMBERSHIP_SETTINGS as defaults } from "./default-settings";
 import { loadGamePlanPaywall } from "./game-plan-gate";
-import { loadMembershipSettings, MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
+import { lastGoodMembershipSettings, loadMembershipSettings, MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
 import { fakeDb } from "./test-db";
 
 const h = vi.hoisted(() => ({
@@ -35,6 +35,8 @@ describe("a failed settings read", () => {
       ...defaults,
       programStartsOn: "2026-12-23",
     });
+    // The closed defaults are handed out, never kept as a row that was read.
+    expect(lastGoodMembershipSettings()).toBeNull();
     h.db.failNext("membership_settings", "select");
     expect((await loadGamePlanPaywall()).premium).toBe(true);
 
@@ -43,5 +45,6 @@ describe("a failed settings read", () => {
     bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
     h.db.failNext("membership_settings", "select");
     expect((await loadGamePlanPaywall()).premium).toBe(false);
+    expect(lastGoodMembershipSettings()).toEqual(defaults);
   });
 });

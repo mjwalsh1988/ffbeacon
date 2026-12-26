@@ -11,6 +11,10 @@
  * VALIDATE, THEN METER, THEN WORK. A malformed request is refused before it
  * costs the caller a rate-limit slot, and a slot is claimed before anything
  * expensive (the seed read, a write).
+ *
+ * A run that makes a board is held to the account's board limit, and an account
+ * over it can only end a run (lib/membership/board-limit.ts). A guest's one
+ * board is not an account's, so it counts when it is claimed.
  */
 
 import { revalidatePath } from "next/cache";
@@ -21,11 +25,9 @@ import { getActiveFormats } from "@/lib/source";
 import type { BoardChange } from "@/lib/ranking-boards/board-change";
 import { positionHeading } from "@/lib/site";
 import {
-  BOARD_LIMIT_MESSAGE,
   isBoardScope,
   isDefenderScope,
   isSinglePositionScope,
-  MAX_BOARDS_PER_ACCOUNT,
   MAX_BOARD_NAME_LENGTH,
   MAX_BOARD_PLAYERS,
   scopePositions,
@@ -63,6 +65,14 @@ import {
   type RunRef,
 } from "@/lib/ranking-boards/run-payload";
 import { clearGuestCookie, ensureGuestId, readGuestId } from "@/lib/ranking-boards/guest";
+import {
+  boardEditRefusal,
+  boardRefusal,
+  checkBoardRoom,
+  createRankingBoard,
+  type BoardRefusal,
+} from "@/lib/membership/board-limit";
+import { claimRefusal, createRefusal, type BoardUsage } from "@/lib/membership/board-usage";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { headers } from "next/headers";
 
@@ -70,7 +80,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** `canDiscard`: the board could not be written, so the run was kept. The
  * reader may still drop it without saving. */
-type Fail = { ok: false; error: string; canDiscard?: boolean };
+type Fail = BoardRefusal & { canDiscard?: boolean };
 
 const SAVE_FAILED = "Could not save the board. Your run is kept. Try again.";
 
@@ -89,18 +99,6 @@ export type StartRunInput = {
   /** Replace the board's open run even though it cannot be saved first. */
   discardUnsaved?: boolean;
 };
-
-/** Whether the account is at its board limit, or null when the read failed. */
-async function atBoardLimit(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-): Promise<boolean | null> {
-  const { count, error } = await supabase
-    .from("user_ranking_boards")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId);
-  return error || count === null ? null : count >= MAX_BOARDS_PER_ACCOUNT;
-}
 
 function defaultBoardName(scope: BoardScope, formatDisplay: string, includesDefenders: boolean): string {
   const what =
@@ -154,10 +152,14 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
   if (!user && input.mode === "board") {
     return { ok: false, error: "Sign in to build on a saved board." };
   }
+  let usage: BoardUsage | null = null;
   if (user && input.mode === "new") {
-    const full = await atBoardLimit(supabase, user.id);
-    if (full === null) return { ok: false, error: "Could not create the board. Please try again." };
-    if (full) return { ok: false, error: BOARD_LIMIT_MESSAGE };
+    const room = await checkBoardRoom(supabase, user.id);
+    if (!room.ok) return room.refusal;
+    usage = room.usage;
+  } else if (user) {
+    const locked = await boardEditRefusal(supabase, user.id);
+    if (locked) return locked;
   }
 
   const provenance = await resolveBoardProvenance(supabase, input.formatSlug, null);
@@ -337,22 +339,19 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
   if (user) {
     setup.boardMark = boardMarkOf(initialBoard);
     let boardId = input.boardId ?? null;
-    if (input.mode === "new") {
-      const { data: created, error } = await supabase
-        .from("user_ranking_boards")
-        .insert({
-          user_id: user.id,
-          name: meta.boardName,
-          scope,
-          includes_defenders: includesDefenders,
-          format_config_id: format.id,
-          seed_source_slug: sourceSlug,
-        })
-        .select("id")
-        .single();
-      if (error?.message?.includes("board_limit")) return { ok: false, error: BOARD_LIMIT_MESSAGE };
-      if (error || !created) return { ok: false, error: "Could not create the board." };
-      boardId = created.id;
+    if (usage) {
+      const created = await createRankingBoard(user.id, usage, {
+        name: meta.boardName,
+        scope,
+        includesDefenders,
+        formatConfigId: format.id,
+        seedSourceSlug: sourceSlug,
+      });
+      if (!created.ok) {
+        if (created.full) return boardRefusal(created.full, createRefusal(created.full));
+        return { ok: false, error: "Could not create the board." };
+      }
+      boardId = created.boardId;
     } else if (boardId) {
       // Record the format a board built before boards remembered one now means.
       await supabase
@@ -414,10 +413,12 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
   return { ok: true, payload: await buildRunPayload(run, settings) };
 }
 
-/** Load the caller's run for a ref, re-deriving identity. */
-async function loadRunFor(ref: RunRef): Promise<
-  | { ok: true; run: AccountRun; supabase: Awaited<ReturnType<typeof createClient>> }
-  | { ok: true; run: GuestRun; supabase: ReturnType<typeof createAdminClient> }
+/** Load the caller's run for a ref, re-deriving identity. A run on a board is
+ * refused while the account is over its board limit, unless `ending`: the call
+ * can end the run without writing to the board, and checks before it does. */
+async function loadRunFor(ref: RunRef, ending = false): Promise<
+  | { ok: true; run: AccountRun; userId: string; supabase: Awaited<ReturnType<typeof createClient>> }
+  | { ok: true; run: GuestRun; userId: null; supabase: ReturnType<typeof createAdminClient> }
   | Fail
 > {
   if (!ref || typeof ref !== "object") return { ok: false, error: "Could not read that." };
@@ -435,7 +436,9 @@ async function loadRunFor(ref: RunRef): Promise<
     }
     const run = await loadAccountRun(supabase, ref.boardId);
     if (!run) return { ok: false, error: "Could not find that run." };
-    return { ok: true, run, supabase };
+    const locked = ending ? null : await boardEditRefusal(supabase, user.id);
+    if (locked) return locked;
+    return { ok: true, run, userId: user.id, supabase };
   }
   if (ref.kind === "guest") {
     const guestId = await readGuestId();
@@ -443,7 +446,7 @@ async function loadRunFor(ref: RunRef): Promise<
     const admin = createAdminClient();
     const run = await loadGuestRun(admin, guestId);
     if (!run) return { ok: false, error: "Your guest board has expired. Start a new one." };
-    return { ok: true, run, supabase: admin };
+    return { ok: true, run, userId: null, supabase: admin };
   }
   return { ok: false, error: "Could not read that." };
 }
@@ -551,7 +554,7 @@ export type AnswerResult =
       /** With the "tiers" answer: the lines the tier pass starts from. */
       initialBreaks?: number[];
     }
-  | { ok: false; error: string; answers?: Answer[] };
+  | (BoardRefusal & { answers?: Answer[] });
 
 /**
  * Append one answer. Checked against the server's own fold of the log: the
@@ -734,7 +737,7 @@ export async function discardRunAction(
   ref: RunRef,
   anyway?: boolean,
 ): Promise<{ ok: true; boardChange?: BoardChange } | Fail> {
-  const loaded = await loadRunFor(ref);
+  const loaded = await loadRunFor(ref, true);
   if (!loaded.ok) return loaded;
   const { run } = loaded;
   if (run.kind === "board") {
@@ -742,6 +745,8 @@ export async function discardRunAction(
     // Nothing new to save, on a board known to hold the last save, means
     // nothing to write over it.
     if (anyway !== true && (run.answers.length > run.checkpointCount || run.savedBoard === null)) {
+      const locked = await boardEditRefusal(supabase, loaded.userId!);
+      if (locked) return { ...locked, canDiscard: true };
       const { saveFailed, boardChange } = await checkpoint(supabase, run, run.answers, true);
       if (saveFailed) return { ok: false, error: SAVE_FAILED, canDiscard: true };
       if (boardChange) return { ok: true, boardChange };
@@ -774,7 +779,7 @@ export async function resolveBoardChangeAction(
   if (keep === "ranker" && !(typeof shownMark === "string" && /^[0-9a-f]{64}$/.test(shownMark))) {
     return { ok: false, error: "Could not read that." };
   }
-  const loaded = await loadRunFor(ref);
+  const loaded = await loadRunFor(ref, keep === "board");
   if (!loaded.ok) return loaded;
   const { run } = loaded;
   if (run.kind !== "board") return { ok: false, error: "Could not read that." };
@@ -813,9 +818,9 @@ export async function resolveBoardChangeAction(
 }
 
 /** The board limit, as told to someone whose guest board is waiting. */
-async function guestLimitMessage(): Promise<string> {
+async function claimLimitRefusal(usage: BoardUsage): Promise<BoardRefusal> {
   const { guests } = await loadRankingBuilderSettings(createAdminClient());
-  return `You can keep ${MAX_BOARDS_PER_ACCOUNT} boards. Delete one on My Rankings, then come back here to keep your guest board. It is still deleted ${guests.retentionHours} hours after your last change.`;
+  return boardRefusal(usage, claimRefusal(usage, guests.retentionHours));
 }
 
 /**
@@ -863,25 +868,35 @@ export async function claimGuestBoardAction(): Promise<
   // loser removes its own (the board's rows and run cascade with it).
 
   // At the board limit nothing is copied, and the guest board stays as it is.
-  const full = await atBoardLimit(supabase, user.id);
-  if (full === null) return { ok: false, error: "Could not save your board. Try again." };
-  if (full) return { ok: false, error: await guestLimitMessage() };
+  // A second tab may have saved this guest board since it was read above, and
+  // taken the last place. Then there is nothing left to make room for.
+  const refused = async (refusal: Fail) => {
+    const { data: still, error } = await admin
+      .from("ranking_guest_boards")
+      .select("id")
+      .eq("id", guest.id)
+      .maybeSingle();
+    if (still || error) return refusal;
+    await clearGuestCookie();
+    return { ok: true as const, boardId: null };
+  };
+  const room = await checkBoardRoom(supabase, user.id);
+  if (!room.ok) return refused(room.usage ? await claimLimitRefusal(room.usage) : room.refusal);
 
-  const { data: created, error } = await supabase
-    .from("user_ranking_boards")
-    .insert({
-      user_id: user.id,
-      name: guest.name,
-      scope: guest.scope,
-      includes_defenders: guest.includes_defenders,
-      format_config_id: guest.format_config_id,
-      seed_source_slug: guest.seed_source_slug,
-      left_off_player_ids: guest.left_off_player_ids ?? [],
-    })
-    .select("id")
-    .single();
-  if (error?.message?.includes("board_limit")) return { ok: false, error: await guestLimitMessage() };
-  if (error || !created) return { ok: false, error: "Could not save your board. Try again." };
+  const made = await createRankingBoard(user.id, room.usage, {
+    name: guest.name,
+    scope: guest.scope,
+    includesDefenders: guest.includes_defenders,
+    formatConfigId: guest.format_config_id,
+    seedSourceSlug: guest.seed_source_slug,
+    leftOffPlayerIds: guest.left_off_player_ids ?? [],
+  });
+  if (!made.ok) {
+    return made.full
+      ? refused(await claimLimitRefusal(made.full))
+      : { ok: false, error: "Could not save your board. Try again." };
+  }
+  const created = { id: made.boardId };
 
   const order = (guest.player_ids ?? []).slice(0, MAX_BOARD_PLAYERS);
   if (order.length > 0) {

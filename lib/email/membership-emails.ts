@@ -8,6 +8,7 @@ import {
   EMAIL_SITE_URL,
 } from "./layout";
 import { ASK_US, CARD_OFF, cardOffRenewalOn, payOtherWay, RENEWAL_HELD, type CardHold } from "@/lib/membership/open-chargebacks";
+import { boardsKeptSentence } from "@/lib/membership/copy";
 import type { AccessOutline } from "@/lib/membership/periods";
 import type { WaitingRenewal } from "@/lib/membership/waiting-renewal";
 import { accessSentence, chargeWords, lastCoveredDay } from "./membership-change-emails";
@@ -76,7 +77,10 @@ export function buildMembershipEndedEmail(
   cardHold: CardHold = null,
   /** "PayPal or Venmo", when a plan can be bought that way now. Empty when not. */
   manualMethods = "",
+  /** The free ranking board limit, when it is in force. Null says nothing about boards. */
+  boardsFreeLimit: number | null = null,
 ): BuiltEmail {
+  const boardsKept = boardsFreeLimit === null ? [] : [boardsKeptSentence(boardsFreeLimit)];
   // A season pass follows, so the membership goes on and only monthly is over.
   if (season || access.next) {
     return build(
@@ -106,6 +110,7 @@ export function buildMembershipEndedEmail(
         "Your Beacon Plus membership has ended and it will not renew.",
         stops,
         `${cardHold === "lost" ? CARD_OFF : "A payment dispute with your bank is open. You can start a plan by card or bank once it closes."}${payOtherWay(manualMethods)}`,
+        ...boardsKept,
       ],
       manualMethods ? "See the plans" : null,
       PLANS_URL,
@@ -113,7 +118,7 @@ export function buildMembershipEndedEmail(
   }
   return build(
     "Your Beacon Plus membership has ended",
-    ["Your Beacon Plus membership has ended and it will not renew.", stops],
+    ["Your Beacon Plus membership has ended and it will not renew.", stops, ...boardsKept],
     "Join again",
     PLANS_URL,
   );

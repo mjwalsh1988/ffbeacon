@@ -102,6 +102,39 @@ describe("PlusPageView", () => {
     expect(html).not.toContain("which team review comes with them");
   });
 
+  it("sells the ranking boards only while their switch is on", () => {
+    const off = render();
+    expect(off).not.toContain("ranking board");
+    expect(off).toContain("Game Plan is the first Beacon Plus feature.");
+    const boards = mergeMembershipSettings({ sales: { enabled: true }, features: { "ranking-boards": { premium: true } } });
+    const before = render({ settings: boards });
+    expect(before).toContain("Every account can have up to 25 ranking boards until February 1, 2027.");
+    expect(before).toContain("From February 1, 2027 a free account has 2.");
+    expect(before).not.toContain("A free account has 2");
+    expect(before).toContain(
+      "Beacon Plus covers the Game Plan. From February 1, 2027 it also raises the limit on ranking boards from 2 to 25.",
+    );
+    expect(before).not.toContain("covers the Game Plan and raises");
+    // The answer is on the page and in the structured data.
+    expect(before.match(/From February 1, 2027, a free account with more than 2/g)!.length).toBeGreaterThan(1);
+    expect(before).not.toContain("An account with more than 2");
+    const equal = structuredClone(boards);
+    equal.rankingBoards = { freeLimit: 25, memberLimit: 25 };
+    expect(render({ settings: equal })).not.toContain("ranking board");
+    const html = render({ settings: boards, now: new Date("2027-03-10T17:00:00Z") });
+    expect(html).toContain("Beacon Plus also gives you up to 25 ranking boards.");
+    expect(html).toContain('id="ranking-boards"');
+    expect(html).toContain("raises the limit on ranking boards from 2 to 25.");
+    expect(html).toContain("A free account has 2.");
+    expect(html).not.toContain("From February 1, 2027 a free account");
+    expect(html).toContain("A free account with more than 2 can read and delete them");
+    expect(html).not.toContain("From February 1, 2027, a free account");
+    // The question and its answer are in the structured data too.
+    expect(html.match(/How many ranking boards can I have\?/g)!.length).toBeGreaterThan(1);
+    expect(html).not.toContain("Game Plan is the first Beacon Plus feature.");
+    expect(html).not.toMatch(/unlimited/i);
+  });
+
   it("follows the payment methods that are on", () => {
     const noManual = render({ payments: { card: true, paypal: false, venmo: false } });
     expect(noManual).not.toContain("PayPal");

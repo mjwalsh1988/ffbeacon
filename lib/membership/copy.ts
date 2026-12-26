@@ -12,6 +12,40 @@ export function gamePlanCostSentence(state: "free" | "before" | "on", startDate:
   return "The Game Plan is part of Beacon Plus, a paid membership.";
 }
 
+export interface BoardLimits {
+  freeLimit: number;
+  memberLimit: number;
+}
+
+/** Equal limits sell nothing, so no page says there is a difference. */
+export const boardLimitsDiffer = (limits: BoardLimits): boolean => limits.freeLimit < limits.memberLimit;
+
+const boards = (n: number) => `${n} ranking ${n === 1 ? "board" : "boards"}`;
+
+/** How many ranking boards an account can have, or null while the limit is not sold. */
+export function boardCostSentence(
+  state: "free" | "before" | "on",
+  startDate: string,
+  limits: BoardLimits,
+): string | null {
+  if (state === "free" || !boardLimitsDiffer(limits)) return null;
+  if (state === "before") {
+    return `An account can have up to ${boards(limits.memberLimit)} until ${startDate}. From that date a free account can have ${limits.freeLimit}, and Beacon Plus has up to ${limits.memberLimit}.`;
+  }
+  return `A free account can have ${boards(limits.freeLimit)}. Beacon Plus has up to ${limits.memberLimit}.`;
+}
+
+/** Added wherever a page says what Beacon Plus does. */
+export const boardBenefitSentence = (memberLimit: number): string =>
+  `Beacon Plus also gives you up to ${boards(memberLimit)}.`;
+
+/**
+ * What happens to boards over the limit when a membership ends. `from` is the
+ * date the limit starts, set only while it is still ahead.
+ */
+export const boardsKeptSentence = (freeLimit: number, from: string | null = null): string =>
+  `If a membership ends, no board is deleted. ${from ? `From ${from}, a` : "A"} free account with more than ${freeLimit} can read and delete them, and can edit them again once it is down to ${freeLimit}.`;
+
 export const GAME_PLAN_INCLUDES: readonly { title: string; text: string }[] = [
   {
     title: "Three things to do first",

@@ -11,6 +11,7 @@ import {
   type BoardScope,
 } from "@/lib/ranking-boards";
 import { positionNoun } from "@/lib/site";
+import { GetPlusLink } from "@/components/membership/get-plus-link";
 import { createBoard } from "./actions";
 
 /** The option text spells a position out ("Linebackers (LB)") because a
@@ -25,8 +26,8 @@ function scopeOptionLabel(value: BoardScope): string {
 /**
  * Create a new ranking board, then navigate straight into its editor. The
  * write goes through the `createBoard` server action, which re-derives the
- * caller from the request-scoped session client; the owner-only RLS insert
- * policy on user_ranking_boards (auth.uid() = user_id) is the backstop.
+ * caller from the request-scoped session client and holds the account to its
+ * board limit.
  */
 export function CreateBoardForm() {
   const router = useRouter();
@@ -37,6 +38,7 @@ export function CreateBoardForm() {
   const [includesDefenders, setIncludesDefenders] = useState(false);
   const idpId = useId();
   const [error, setError] = useState<string | null>(null);
+  const [plusOffer, setPlusOffer] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -47,10 +49,12 @@ export function CreateBoardForm() {
       return;
     }
     setError(null);
+    setPlusOffer(false);
     startTransition(async () => {
       const result = await createBoard(cleaned, scope, scope === "overall" && includesDefenders);
       if (!result.ok) {
         setError(result.error);
+        setPlusOffer(Boolean(result.plusOffer));
         return;
       }
       router.push(`/my-beacon/rankings/${result.boardId}`);
@@ -137,6 +141,7 @@ export function CreateBoardForm() {
           </p>
         )}
       </div>
+      {plusOffer && <GetPlusLink className="mt-3" />}
     </form>
   );
 }

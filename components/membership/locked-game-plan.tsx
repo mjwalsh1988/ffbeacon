@@ -9,6 +9,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Route } from "next";
+import { boardBenefitSentence } from "@/lib/membership/copy";
 import type { LoadedGrade } from "@/lib/membership/locked-grade";
 import type { LockedNotice } from "@/lib/membership/locked-notice";
 import { ExampleGamePlan } from "./example-game-plan";
@@ -46,6 +47,7 @@ export function LockedGamePlan({
   notice,
   draftLine,
   member = null,
+  boardLimit = null,
 }: {
   teamName: string;
   leagueName: string;
@@ -59,6 +61,8 @@ export function LockedGamePlan({
   draftLine: boolean;
   /** Set for a reader who has, or may have, Beacon Plus. */
   member?: MemberLock | null;
+  /** A member's ranking board limit. Null while every account has the same limit. */
+  boardLimit?: number | null;
 }) {
   const picking = grade.kind === "pick";
   const about = { teamName, leagueName, teamCount, own };
@@ -167,6 +171,7 @@ export function LockedGamePlan({
                 {monthlyPrice
                   ? `Beacon Plus is ${monthlyPrice} a month by card or bank and renews until you cancel. It covers every team you run, in every league.`
                   : "Beacon Plus covers every team you run, in every league."}
+                {boardLimit === null ? "" : ` ${boardBenefitSentence(boardLimit)}`}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                 {notice?.kind === "between" ? (

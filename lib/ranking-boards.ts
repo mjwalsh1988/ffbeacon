@@ -280,12 +280,6 @@ export const MAX_BOARD_NAME_LENGTH = 80;
  * save, the import, the builder flush and the guest claim. */
 export const MAX_BOARD_PLAYERS = 2000;
 
-/** How many boards one account can keep. Mirrors the database trigger in
- * migration 0416; change both together. */
-export const MAX_BOARDS_PER_ACCOUNT = 50;
-
-export const BOARD_LIMIT_MESSAGE = `You can keep ${MAX_BOARDS_PER_ACCOUNT} boards. Delete one on My Rankings to make room.`;
-
 /**
  * Tier labels are keyed by tier NUMBER, and drawing or removing a line
  * renumbers every tier below it. These keep each custom label on the tier it

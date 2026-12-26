@@ -10,7 +10,8 @@ import { easternParts } from "@/lib/relays/eastern-time";
 import { shownReviewCents, usedReviewSentence } from "./credit";
 import { hoursWords, type MembershipSettings } from "./default-settings";
 import { planPurchase, type PurchaseInput, type PurchasePlan } from "./eligibility";
-import { programStart } from "./features";
+import { boardCostSentence, boardLimitsDiffer, boardsKeptSentence, type BoardLimits } from "./copy";
+import { featureState, programStart } from "./features";
 import { firstChargeTooFar } from "./first-charge";
 import { seasonStopFor } from "./monthly-charges";
 import { nextPeriodWindow } from "./periods";
@@ -83,6 +84,11 @@ export interface PlusPageModel {
   manual: { lead: string; linkText: string; href: string } | null;
   /** Null when no plan on sale comes with a review on sale. */
   reviewIncluded: string | null;
+  /**
+   * The ranking board limits, or null while they are not sold. `from` is the
+   * date they start, set only while it is still ahead.
+   */
+  boards: (BoardLimits & { from: string | null }) | null;
   faq: { question: string; answer: string }[];
   close: { text: string } | null;
   firstMonth: number;
@@ -118,7 +124,12 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   const opensAt = programStart(settings);
   const paywallDate = long(opensAt);
   const beforePaywall = now < opensAt;
-  const premium = settings.features["game-plan"].premium;
+  const gamePlanFree = featureState(settings, "game-plan", now) === "before";
+  const boardState = featureState(settings, "ranking-boards", now);
+  const boards =
+    boardState === "free" || !boardLimitsDiffer(settings.rankingBoards)
+      ? null
+      : { ...settings.rankingBoards, from: boardState === "before" ? paywallDate : null };
 
   const manualWords = [payments.paypal ? "PayPal" : null, payments.venmo ? "Venmo" : null]
     .filter((w): w is string => w !== null)
@@ -325,10 +336,13 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   } else if (offered) {
     joining = ` If you join before then, you pay today and your membership starts on ${paywallDate}, so no paid days are used up early.`;
   }
-  const notice =
-    beforePaywall && premium
-      ? `Game Plan is free for everyone until ${paywallDate}.${joining}`
-      : null;
+  const freeUntil = [
+    gamePlanFree ? `Game Plan is free for everyone until ${paywallDate}.` : null,
+    boards?.from
+      ? `Every account can have up to ${settings.rankingBoards.memberLimit} ranking boards until ${paywallDate}.`
+      : null,
+  ].filter(Boolean);
+  const notice = freeUntil.length > 0 ? `${freeUntil.join(" ")}${joining}` : null;
 
   const offSale =
     rows.length === 0 || settings.sales.enabled
@@ -376,7 +390,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   const passStarts = payments.card ? "starts right away" : "starts when we confirm your payment";
 
   const faq = [
-    ...(beforePaywall && premium
+    ...(gamePlanFree
       ? [
           {
             question: "Is Game Plan free right now?",
@@ -437,9 +451,22 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       : []),
     {
       question: "What stays free?",
-      answer:
-        "Rankings, the trade calculator, the draft room, the other league pages, the games and the guides. Beacon Plus covers the Game Plan.",
+      answer: `Rankings, the trade calculator, the draft room, the other league pages, the games and the guides. Beacon Plus covers the Game Plan${
+        !boards
+          ? "."
+          : boards.from
+            ? `. From ${boards.from} it also raises the limit on ranking boards from ${boards.freeLimit} to ${boards.memberLimit}.`
+            : ` and raises the limit on ranking boards from ${boards.freeLimit} to ${boards.memberLimit}.`
+      }`,
     },
+    ...(boards
+      ? [
+          {
+            question: "How many ranking boards can I have?",
+            answer: `${boardCostSentence(boardState, paywallDate, boards)} A ranking board is a list you build in My Rankings or Beacon Ranker. ${boardsKeptSentence(boards.freeLimit, boards.from)}`,
+          },
+        ]
+      : []),
     {
       question: "Which leagues does it work with?",
       answer: "Sleeper leagues. One membership covers every team you run, in every league.",
@@ -480,6 +507,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
           }
         : null,
     reviewIncluded,
+    boards,
     faq,
     close:
       monthly?.control && !member && !holds

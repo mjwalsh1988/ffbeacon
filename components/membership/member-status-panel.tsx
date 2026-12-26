@@ -3,6 +3,7 @@ import Link from "next/link";
 import { StatusChip } from "@/components/commerce/status-chip";
 import { Panel } from "@/components/dashboard-panel";
 import { formatEasternLongDate as day } from "@/lib/datetime";
+import { boardBenefitSentence } from "@/lib/membership/copy";
 import { hoursWords } from "@/lib/membership/default-settings";
 import { MemberCardButton } from "./member-card-button";
 import { MemberResumeButton } from "./member-resume-button";
@@ -18,6 +19,7 @@ export function MemberStatusPanel({
   canCancel,
   hasCardRenewal,
   activationHours,
+  boardLimit = null,
 }: {
   state: MemberState;
   waitingOrder: WaitingOrder | null;
@@ -33,6 +35,8 @@ export function MemberStatusPanel({
   hasCardRenewal: boolean;
   /** How long we allow ourselves to confirm PayPal and Venmo. */
   activationHours: number;
+  /** A member's ranking board limit. Null while every account has the same limit. */
+  boardLimit?: number | null;
 }) {
   // A suspended account can stop its renewal and nothing else.
   const cardButton = hasCardRenewal && !suspended;
@@ -124,7 +128,7 @@ export function MemberStatusPanel({
           {monthlyPrice && (
             <p className="max-w-[65ch] text-base leading-relaxed text-ink">
               Beacon Plus opens the Game Plan for every team you run, from {monthlyPrice} a
-              month.
+              month.{boardLimit === null ? "" : ` ${boardBenefitSentence(boardLimit)}`}
             </p>
           )}
           {paywallDate && (

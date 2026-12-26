@@ -11,6 +11,10 @@
  *   - A season starts on startMonth/startDay of its year and ends with
  *     endMonth/endDay of the NEXT year, so the end has to fall earlier in the
  *     calendar than the start.
+ *   - `rankingBoards` is how many ranking boards one account can have.
+ *     freeLimit applies only while the "ranking-boards" feature is premium.
+ *     memberLimit is a member's limit then, and everyone's while it is not.
+ *     The database reads memberLimit too (migration 0419), with the same default.
  *   - A stored list (the reminder days) replaces the default list.
  */
 
@@ -21,6 +25,7 @@ export interface MembershipSettings {
   sales: { enabled: boolean };
   programStartsOn: string;
   features: Record<FeatureKey, { premium: boolean }>;
+  rankingBoards: { freeLimit: number; memberLimit: number };
   season: {
     startMonth: number;
     startDay: number;
@@ -45,7 +50,9 @@ export interface MembershipSettings {
 export const DEFAULT_MEMBERSHIP_SETTINGS: MembershipSettings = {
   sales: { enabled: false },
   programStartsOn: "2027-02-01",
-  features: { "game-plan": { premium: true } },
+  // Ranking boards stay free until the owner turns the switch on.
+  features: { "game-plan": { premium: true }, "ranking-boards": { premium: false } },
+  rankingBoards: { freeLimit: 2, memberLimit: 25 },
   season: {
     startMonth: 8,
     startDay: 1,
@@ -85,6 +92,7 @@ function existsEveryYear(month: number, day: number): boolean {
 const month = z.number().int().min(1).max(12);
 const dayOfMonth = z.number().int().min(1).max(31);
 const reminderDays = z.array(z.number().int().min(1).max(365)).max(10);
+const boardLimit = z.number().int().min(1).max(100);
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 const seasonSchema = z
@@ -113,6 +121,9 @@ const seasonSchema = z
     }
   });
 
+export const BOARD_LIMITS_EQUAL =
+  "While the ranking board switch is on, enter a number higher than the free limit.";
+
 export const membershipSettingsSchema = z.object({
   sales: z.object({ enabled: z.boolean().default(d.sales.enabled) }).default(d.sales),
   programStartsOn: z
@@ -124,8 +135,21 @@ export const membershipSettingsSchema = z.object({
       "game-plan": z
         .object({ premium: z.boolean().default(d.features["game-plan"].premium) })
         .default(d.features["game-plan"]),
+      "ranking-boards": z
+        .object({ premium: z.boolean().default(d.features["ranking-boards"].premium) })
+        .default(d.features["ranking-boards"]),
     })
     .default(d.features),
+  rankingBoards: z
+    .object({
+      freeLimit: boardLimit.default(d.rankingBoards.freeLimit),
+      memberLimit: boardLimit.default(d.rankingBoards.memberLimit),
+    })
+    .refine((b) => b.freeLimit <= b.memberLimit, {
+      path: ["memberLimit"],
+      message: "A member cannot have fewer boards than a free account.",
+    })
+    .default(d.rankingBoards),
   season: seasonSchema.default(d.season),
   graceDays: z.number().int().min(0).max(60).default(d.graceDays),
   reminders: z
@@ -149,6 +173,11 @@ export const membershipSettingsSchema = z.object({
     })
     .default(d.perks),
   manualActivationHours: z.number().int().min(1).max(168).default(d.manualActivationHours),
+}).superRefine((s, ctx) => {
+  // A limit that is on and the same for everyone would be sold as nothing.
+  if (s.features["ranking-boards"].premium && s.rankingBoards.freeLimit >= s.rankingBoards.memberLimit) {
+    ctx.addIssue({ code: "custom", path: ["rankingBoards", "memberLimit"], message: BOARD_LIMITS_EQUAL });
+  }
 });
 
 /**

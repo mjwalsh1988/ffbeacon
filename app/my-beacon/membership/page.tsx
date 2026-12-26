@@ -42,6 +42,7 @@ import { lastCoveredDay } from "@/lib/email/membership-change-emails";
 import { graceEndsAt } from "@/lib/membership/access";
 import { draftFromFacts, loadMembershipFacts } from "@/lib/membership/checkout";
 import { shownReviewCents } from "@/lib/membership/credit";
+import { boardLimitsDiffer } from "@/lib/membership/copy";
 import { programStart } from "@/lib/membership/features";
 import { hasOpenChargeback, readCardBlock } from "@/lib/membership/open-chargebacks";
 import { effectiveEnd } from "@/lib/membership/periods";
@@ -276,6 +277,11 @@ export default async function MembershipPage({
             suspended={suspended}
             canCancel={rows.some((row) => STOPS_A_CHARGE.includes(row.key))}
             activationHours={settings.manualActivationHours}
+            boardLimit={
+              settings.features["ranking-boards"].premium && boardLimitsDiffer(settings.rankingBoards)
+                ? settings.rankingBoards.memberLimit
+                : null
+            }
             hasCardRenewal={
               isLiveRenewal(subscription) &&
               subscription.status !== "pending" &&

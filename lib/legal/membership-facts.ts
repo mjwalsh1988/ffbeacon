@@ -7,15 +7,17 @@ import "server-only";
  */
 
 import { formatEasternLongDate } from "@/lib/datetime";
-import { gamePlanCostSentence } from "@/lib/membership/copy";
+import { boardCostSentence, boardsKeptSentence, gamePlanCostSentence } from "@/lib/membership/copy";
 import type { MembershipSettings } from "@/lib/membership/default-settings";
-import { programStart } from "@/lib/membership/features";
+import { featureState, programStart } from "@/lib/membership/features";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export interface MembershipFacts {
   /** What the Game Plan costs today, and from when, as one or two sentences. */
   gamePlanCost: string;
+  /** The ranking board limits and what happens over them. Null while everyone has the same limit. */
+  rankingBoards: string | null;
   /** "August 1" */
   seasonFirstDay: string;
   /** "January 31" */
@@ -41,9 +43,12 @@ function monthDay(month: number, day: number): string {
 export function membershipFacts(settings: MembershipSettings, now: Date): MembershipFacts {
   const { season, graceDays } = settings;
   const starts = programStart(settings);
-  const cost = !settings.features["game-plan"].premium ? "free" : now < starts ? "before" : "on";
+  const startDate = formatEasternLongDate(starts.toISOString());
+  const boardState = featureState(settings, "ranking-boards", now);
+  const boards = boardCostSentence(boardState, startDate, settings.rankingBoards);
   return {
-    gamePlanCost: gamePlanCostSentence(cost, formatEasternLongDate(starts.toISOString())),
+    gamePlanCost: gamePlanCostSentence(featureState(settings, "game-plan", now), startDate),
+    rankingBoards: boards && `${boards} ${boardsKeptSentence(settings.rankingBoards.freeLimit, boardState === "before" ? startDate : null)}`,
     seasonFirstDay: monthDay(season.startMonth, season.startDay),
     seasonLastDay: monthDay(season.endMonth, season.endDay),
     priceDropMonth:

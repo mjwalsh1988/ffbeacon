@@ -1,5 +1,6 @@
 import { suspendedPage } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
+import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, GitCompare } from "lucide-react";
@@ -20,10 +21,15 @@ import { isSinglePositionScope } from "@/lib/ranking-boards";
 import { loadRankingBuilderSettings } from "@/lib/ranking-boards/settings";
 import { createAdminClient } from "@/lib/supabase/server";
 import { BoardEditor } from "./board-editor";
+import { CommunityPanel } from "./community-panel";
+import { ReadOnlyBoard } from "@/components/ranking-boards/read-only-board";
+import { GetPlusLink } from "@/components/membership/get-plus-link";
+import { loadBoardOffer, loadBoardUsage } from "@/lib/membership/board-limit";
+import { boardsToDelete, LIMIT_UNREAD_PAGE, lockedSentence } from "@/lib/membership/board-usage";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
 
 export const metadata: Metadata = {
-  title: "Edit board",
+  title: "Ranking board",
 };
 
 type PlayerJoin = {
@@ -51,7 +57,7 @@ export default async function BoardEditorPage({
   const { data: board } = await supabase
     .from("user_ranking_boards")
     .select(
-      "id, name, scope, includes_defenders, tiers_enabled, tier_breaks, tier_labels, format_config_id, seed_source_slug, community_opt_out",
+      "id, user_id, name, scope, includes_defenders, tiers_enabled, tier_breaks, tier_labels, format_config_id, seed_source_slug, community_opt_out",
     )
     .eq("id", boardId)
     .maybeSingle();
@@ -64,7 +70,7 @@ export default async function BoardEditorPage({
 
   // Everything the page needs that does not depend on the player rows goes out
   // in one wave with them.
-  const [playerRows, formats, registry, readerFormat, builderSettings] = await Promise.all([
+  const [playerRows, formats, registry, readerFormat, builderSettings, usage] = await Promise.all([
     // Paged: a board can hold more players than one request returns. A failed
     // page throws, because an editor opened on part of a board would save part
     // of a board.
@@ -83,7 +89,12 @@ export default async function BoardEditorPage({
     getAvailableSources(supabase),
     resolveFormatSlug(supabase, undefined),
     loadRankingBuilderSettings(createAdminClient()),
+    loadBoardUsage(supabase, board.user_id),
   ]);
+  // Over the limit, or a limit that could not be read: the board can be read
+  // and not edited, because every save would be refused.
+  const readOnly = usage === null || boardsToDelete(usage) > 0;
+  const offer = readOnly && usage !== null ? await loadBoardOffer(usage) : null;
 
   const initialPlayers: BoardPlayer[] = playerRows.map((row) => {
     const p = row.players as unknown as PlayerJoin;
@@ -120,6 +131,14 @@ export default async function BoardEditorPage({
   }));
   const importFormats = formats.map((f) => ({ slug: f.slug, displayName: f.display_name }));
   const defaultSourceSlug = board.seed_source_slug ?? pickDefaultSource(rankingSources);
+  const communitySettings = {
+    optOut: board.community_opt_out,
+    minPlayers: isSinglePositionScope(scope)
+      ? builderSettings.community.minPlayersSingle
+      : builderSettings.community.minPlayersMulti,
+    hasFormat: Boolean(board.format_config_id),
+    formats: importFormats,
+  };
 
   return (
     <div className="space-y-8">
@@ -147,40 +166,73 @@ export default async function BoardEditorPage({
         <p className="mt-3 text-base text-ink-muted">{beacon.note}</p>
         {/* Build by comparing: Beacon Ranker opened on this board, which
             re-checks it two players at a time from the top or a chosen rank. */}
-        <Link
-          href={`/tools/custom-rankings?board=${board.id}`}
-          className="ss-btn ss-btn-violet mt-4"
-        >
-          <GitCompare aria-hidden="true" className="h-4 w-4" />
-          Build by comparing
-        </Link>
+        {!readOnly && (
+          <Link
+            href={`/tools/custom-rankings?board=${board.id}`}
+            className="ss-btn ss-btn-violet mt-4"
+          >
+            <GitCompare aria-hidden="true" className="h-4 w-4" />
+            Build by comparing
+          </Link>
+        )}
+        {readOnly && (
+          <div className="mt-4 max-w-[65ch] border-y border-line py-4">
+            <p className="text-base leading-relaxed text-ink">
+              {usage ? lockedSentence(usage) : LIMIT_UNREAD_PAGE}
+            </p>
+            {offer === "buy" && <GetPlusLink className="mt-3" />}
+            {offer === "membership" && (
+              <Link
+                href={"/my-beacon/membership" as Route}
+                className="ss-link mt-2 inline-flex min-h-11 items-center text-ink"
+              >
+                Open your membership
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
-      <BoardEditor
-        boardId={board.id}
-        initialName={board.name}
-        scope={scope}
-        includesDefenders={board.includes_defenders}
-        initialTiersEnabled={board.tiers_enabled}
-        initialTierBreaks={board.tier_breaks ?? []}
-        initialTierLabels={tierLabels}
-        initialPlayers={initialPlayers}
-        importSources={importSources}
-        importFormats={importFormats}
-        defaultSourceSlug={defaultSourceSlug}
-        boardFormatSlug={boardFormat?.slug ?? null}
-        comparisons={[beacon.comparison, community].filter(
-          (c): c is NonNullable<typeof c> => c !== null,
-        )}
-        community={{
-          optOut: board.community_opt_out,
-          minPlayers: isSinglePositionScope(scope)
-            ? builderSettings.community.minPlayersSingle
-            : builderSettings.community.minPlayersMulti,
-          hasFormat: Boolean(board.format_config_id),
-          formats: importFormats,
-        }}
-      />
+      {readOnly ? (
+        <>
+          <ReadOnlyBoard
+            name={board.name}
+            players={initialPlayers}
+            tiersEnabled={board.tiers_enabled}
+            tierBreaks={board.tier_breaks ?? []}
+            tierLabels={tierLabels}
+          />
+          {/* Still usable on a locked board: a privacy choice, not an edit. */}
+          <CommunityPanel
+            boardId={board.id}
+            initialOptOut={communitySettings.optOut}
+            playerCount={initialPlayers.length}
+            minPlayers={communitySettings.minPlayers}
+            hasFormat={communitySettings.hasFormat}
+            formats={communitySettings.formats}
+            canSetFormat={false}
+          />
+        </>
+      ) : (
+        <BoardEditor
+          boardId={board.id}
+          initialName={board.name}
+          scope={scope}
+          includesDefenders={board.includes_defenders}
+          initialTiersEnabled={board.tiers_enabled}
+          initialTierBreaks={board.tier_breaks ?? []}
+          initialTierLabels={tierLabels}
+          initialPlayers={initialPlayers}
+          importSources={importSources}
+          importFormats={importFormats}
+          defaultSourceSlug={defaultSourceSlug}
+          boardFormatSlug={boardFormat?.slug ?? null}
+          comparisons={[beacon.comparison, community].filter(
+            (c): c is NonNullable<typeof c> => c !== null,
+          )}
+          community={communitySettings}
+        />
+      )}
     </div>
   );
 }

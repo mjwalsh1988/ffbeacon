@@ -70,7 +70,7 @@ import { ownRosterId, ownsRoster } from "@/lib/membership/own-team";
 import { createSharePictureToken, SHARE_PICTURE_DAYS, sharePicturePath } from "@/lib/membership/share-picture-token";
 import { buildLockedGrade, loadStoredGrade } from "@/lib/membership/locked-grade";
 import { loadLockedNotice } from "@/lib/membership/locked-notice";
-import { loadAdWindow, loadCheapestReview } from "@/lib/membership/ad-state";
+import { loadAdWindow, loadBoardBenefit, loadCheapestReview } from "@/lib/membership/ad-state";
 import { OverviewReviewRow } from "@/components/membership/overview-review-row";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { LockedGamePlan, type LockedGrade, type MemberLock } from "@/components/membership/locked-game-plan";
@@ -357,7 +357,11 @@ export default async function LeagueBlueprintPage({
         </LeagueShell>
       );
     }
-    const [access, monthlyPrice] = await Promise.all([getMembershipAccess(), loadMonthlyPrice()]);
+    const [access, monthlyPrice, boardLimit] = await Promise.all([
+      getMembershipAccess(),
+      loadMonthlyPrice(),
+      loadBoardBenefit(),
+    ]);
     const notice = access.userId ? await loadLockedNotice(access.userId) : null;
     // The review row closes the locked page once Beacon Plus is on sale. Nothing
     // is for sale while an order of theirs may be waiting unseen.
@@ -370,6 +374,7 @@ export default async function LeagueBlueprintPage({
         <LockedGamePlan
           {...lockedProps}
           monthlyPrice={monthlyPrice}
+          boardLimit={boardLimit}
           notice={notice}
         />
         {review && (
