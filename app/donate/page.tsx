@@ -86,9 +86,9 @@ export default function DonatePage() {
             <div className="space-y-3 text-sm leading-relaxed text-ink-muted">
               <p>
                 A donation is a gift to the person who builds FF Beacon. It is not a
-                purchase, it buys no feature, and it unlocks nothing, because there is
-                nothing locked. Donors get no ranking boost, no private data and no
-                say in a player&apos;s value.
+                purchase. It adds no features and does not include a membership.
+                Donors get no ranking boost, no private data and no say in a
+                player&apos;s value.
               </p>
               <p>
                 Because it is a gift rather than a sale, a donation is final and is not

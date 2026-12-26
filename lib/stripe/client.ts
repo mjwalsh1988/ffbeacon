@@ -204,6 +204,8 @@ export type CheckoutSession = {
   payment_intent?: string | { id?: string } | null;
   /** False for a test-mode session. */
   livemode?: boolean;
+  /** Our own tags. `product` says which kind of checkout this was. */
+  metadata?: Record<string, string> | null;
   /**
    * Read ONLY by the receipt replay script, which has a session id and needs an
    * address to send to. Nothing stores it: the donation ledger deliberately
@@ -257,6 +259,7 @@ export type PaymentIntent = {
   status: string;
   customer: string | { id: string } | null;
   payment_method: string | { id: string } | null;
+  metadata?: Record<string, string> | null;
 };
 
 export async function retrievePaymentIntent(id: string): Promise<StripeResult<PaymentIntent>> {

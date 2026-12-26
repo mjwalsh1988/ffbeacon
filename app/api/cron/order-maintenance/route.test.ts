@@ -2,7 +2,9 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ orders: vi.fn(), membership: vi.fn() }));
+const h = vi.hoisted(() => ({ orders: vi.fn(), membership: vi.fn(), donations: vi.fn() }));
+vi.mock("@/lib/donate/receipt-alerts", () => ({ alertStuckReceipts: h.donations }));
+vi.mock("@/lib/commerce/notify", () => ({ adminEmailFor: () => "owner@example.com" }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/cron-auth", () => ({ verifyCronRequest: () => ({ ok: true }) }));
 vi.mock("@/lib/cron-runs", () => ({
@@ -20,6 +22,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   h.orders.mockReset().mockResolvedValue({ expired: 1 });
   h.membership.mockReset().mockResolvedValue({ fulfilled: 1 });
+  h.donations.mockReset().mockResolvedValue({ alerted: 0 });
 });
 
 describe("GET /api/cron/order-maintenance", () => {
@@ -37,5 +40,17 @@ describe("GET /api/cron/order-maintenance", () => {
     const res = await get();
     expect(h.membership).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(500);
+  });
+
+  it("answers 500 when the donation receipt step fails", async () => {
+    h.donations.mockRejectedValue(new Error("alert not sent"));
+    expect((await get()).status).toBe(500);
+  });
+
+  it("alerts about donation receipts even when the other steps fail", async () => {
+    h.orders.mockRejectedValue(new Error("orders down"));
+    h.membership.mockRejectedValue(new Error("members down"));
+    await get();
+    expect(h.donations).toHaveBeenCalledWith(expect.anything(), "owner@example.com");
   });
 });

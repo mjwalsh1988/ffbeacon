@@ -4,6 +4,8 @@ import { verifyCronRequest } from "@/lib/cron-auth";
 import { recordCronRun } from "@/lib/cron-runs";
 import { runOrderMaintenance } from "@/lib/commerce/maintenance";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
+import { adminEmailFor } from "@/lib/commerce/notify";
+import { alertStuckReceipts } from "@/lib/donate/receipt-alerts";
 import { runMembershipMaintenance } from "@/lib/membership/maintenance";
 
 export const runtime = "nodejs";
@@ -28,6 +30,9 @@ const MEMBERSHIP_DEADLINE_MS = 90_000;
  * The Beacon Plus housekeeping (lib/membership/maintenance.ts) runs after it, in
  * the same ledger row. Either one failing does not stop the other.
  *
+ * Last, the owner is emailed once about each donation receipt still unsent after
+ * an hour (lib/donate/receipt-alerts.ts). It is its own settled step too.
+ *
  * Auth: `Authorization: Bearer <CRON_SECRET>` only.
  */
 export async function GET(req: Request) {
@@ -46,15 +51,28 @@ export async function GET(req: Request) {
       const [membership] = await Promise.allSettled([
         runMembershipMaintenance(admin, new Date(), membershipDeadline),
       ]);
-      if (orders.status === "rejected" || membership.status === "rejected") {
-        const reasons = [orders, membership].flatMap((r) =>
+      const [donations] = await Promise.allSettled([
+        loadCommerceSettings(admin).then((settings) =>
+          alertStuckReceipts(admin, adminEmailFor(settings)),
+        ),
+      ]);
+      if (
+        orders.status === "rejected" ||
+        membership.status === "rejected" ||
+        donations.status === "rejected"
+      ) {
+        const reasons = [orders, membership, donations].flatMap((r) =>
           r.status === "rejected"
             ? [r.reason instanceof Error ? r.reason.message : String(r.reason)]
             : [],
         );
         throw new Error(reasons.join("; "));
       }
-      return { ...orders.value, membership: membership.value };
+      return {
+        ...orders.value,
+        membership: membership.value,
+        donationReceipts: donations.value,
+      };
     });
     return NextResponse.json(result);
   } catch (err) {

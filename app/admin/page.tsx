@@ -13,6 +13,8 @@ import {
 } from "@/lib/cron-runs";
 import { CronStatusBadge } from "@/components/cron-status-badge";
 import { AdminHero } from "@/components/admin/admin-hero";
+import { DonationHealth } from "@/components/admin/donation-health";
+import { loadDonationHealth } from "@/lib/donate/receipt-alerts";
 import { ImageWithFallback } from "@/components/image-with-fallback";
 import { Pager } from "@/components/admin/pager";
 import { formatRelative, formatEastern, formatDuration } from "@/lib/datetime";
@@ -70,6 +72,7 @@ export default async function AdminOverviewPage({
     latestRuns,
     recentLeagues,
     freshness,
+    donations,
   ] = await Promise.all([
     admin.from("players").select("id", { count: "exact", head: true }),
     admin.from("leagues").select("id", { count: "exact", head: true }),
@@ -108,6 +111,7 @@ export default async function AdminOverviewPage({
     // scheduled leaves no failed run to notice, which is exactly how the player
     // dimension went three months without an update.
     checkDataFreshness(admin),
+    loadDonationHealth(admin),
   ]);
 
   // Latest run per job, one lookup per job name (see comment above).
@@ -220,6 +224,7 @@ export default async function AdminOverviewPage({
     <div className="ss-stack">
       <AdminHero />
       <StatsSection stats={stats} />
+      <DonationHealth {...donations} />
       <DataFreshnessSection results={freshness} nowMs={nowMs} />
       <CronHealthSection latestByJob={latestByJob} nowMs={nowMs} />
       <RecentLeaguesSection leagues={recentLeagues.data ?? []} nowMs={nowMs} />

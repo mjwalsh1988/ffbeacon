@@ -17,7 +17,6 @@ import {
   readOrderStrict,
   recordRefund,
 } from "@/lib/commerce/orders";
-import { notifyDuplicatePayment } from "@/lib/commerce/notify";
 import {
   amountMatches,
   expireStripeOrder,
@@ -27,6 +26,8 @@ import {
 import { handleRenewalEvent, RENEWAL_EVENTS } from "@/lib/membership/renewals";
 import { followCustomerDefaultCard } from "@/lib/membership/stripe";
 import { stripeDashboardUrl } from "@/lib/commerce/stripe";
+import { adminEmailFor, notifyDuplicatePayment } from "@/lib/commerce/notify";
+import { recordDonationDispute, recordDonationRefund } from "@/lib/donate/money-events";
 import type { Order } from "@/lib/commerce/types";
 
 /**
@@ -51,6 +52,10 @@ import type { Order } from "@/lib/commerce/types";
  * must be retried, a failed database read included, and 200 says we are finished
  * with this event. Anything answered 200 is never retried, so a 200 must never hide
  * work that could still be recovered: "no-order" means the read worked and found none.
+ *
+ * A refund or dispute that matches no order may belong to a donation. It is then
+ * stamped on the donation ledger (lib/donate/money-events.ts) and a new dispute
+ * is emailed to the owner.
  *
  * THE EVENT TYPES THE STRIPE ENDPOINT MUST SEND (14; any other is ignored):
  *   checkout.session.completed
@@ -107,6 +112,7 @@ type StripeCharge = {
   id?: string;
   payment_intent?: string | { id?: string } | null;
   amount_refunded?: number;
+  metadata?: Record<string, string> | null;
 };
 
 type StripeEvent = {
@@ -417,7 +423,15 @@ async function handleRefund(
   if (!paymentIntentId) return { handled: false, reason: "no-payment-intent" };
 
   const found = await findOrderByIntent(admin, paymentIntentId);
-  if (!found) return { handled: false, reason: "no-order" };
+  if (!found) {
+    const donation = await recordDonationRefund(admin, {
+      paymentIntentId,
+      refundedCents: charge.amount_refunded ?? 0,
+      atIso: eventIso(event),
+      product: charge.metadata?.product ?? null,
+    });
+    return donation ?? { handled: false, reason: "no-order" };
+  }
   const { order, target } = found;
 
   if (target === "duplicate") {
@@ -474,7 +488,21 @@ async function handleDispute(
   if (!paymentIntentId) return { handled: false, reason: "no-payment-intent" };
 
   const found = await findOrderByIntent(admin, paymentIntentId);
-  if (!found) return { handled: false, reason: "no-order" };
+  if (!found) {
+    const donation = await recordDonationDispute(admin, {
+      eventType: event.type,
+      paymentIntentId,
+      disputeId: dispute.id ?? null,
+      status: dispute.status ?? null,
+      amountCents: dispute.amount ?? 0,
+      dueBy: dispute.evidence_details?.due_by ?? null,
+      atIso: eventIso(event),
+      livemode: event.livemode ?? null,
+      to: adminEmailFor(settings),
+      dashboardUrl: stripeDashboardUrl(paymentIntentId, event.livemode ?? null),
+    });
+    return donation ?? { handled: false, reason: "no-order" };
+  }
 
   const notice = await applyDisputeEvent(
     admin,

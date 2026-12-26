@@ -148,3 +148,79 @@ export async function sendDonationReceipt(
   const { subject, html, text } = buildDonationReceiptEmail(receipt);
   return sendEmail({ to: receipt.to, subject, html, text });
 }
+
+/** An owner notice: a heading, one paragraph, the facts and one link. */
+function ownerNotice(parts: {
+  subject: string;
+  heading: string;
+  body: string;
+  rows: Array<{ label: string; value: string }>;
+  linkLabel: string;
+  linkUrl: string;
+}): { subject: string; html: string; text: string } {
+  const innerHtml = [
+    emailHeading(parts.heading),
+    emailParagraph(esc(parts.body)),
+    emailQuoteCard(parts.rows),
+    emailButton(parts.linkLabel, parts.linkUrl),
+  ].join("");
+  const textBody = [
+    parts.heading,
+    "",
+    parts.body,
+    "",
+    ...parts.rows.map((r) => `${r.label}: ${r.value}`),
+    "",
+    `${parts.linkLabel}: ${parts.linkUrl}`,
+  ].join("\n");
+  const { html, text } = buildBrandedEmail({
+    title: parts.subject,
+    preheader: parts.body,
+    innerHtml,
+    textBody,
+  });
+  return { subject: parts.subject, html, text };
+}
+
+/** To the owner: a donor's bank has disputed a donation. */
+export function buildDonationDisputeAlert(dispute: {
+  reference: string;
+  amountCents: number;
+  /** Stripe's deadline for evidence, or null when it gave none. */
+  dueByIso: string | null;
+  dashboardUrl: string;
+}): { subject: string; html: string; text: string } {
+  return ownerNotice({
+    subject: `Donation disputed: ${formatUsd(dispute.amountCents)}`,
+    heading: "A donation was disputed",
+    body: "A donor's bank has opened a dispute on a donation. Answer it in the Stripe Dashboard before the deadline.",
+    rows: [
+      { label: "Amount", value: formatUsd(dispute.amountCents) },
+      {
+        label: "Answer by",
+        value: dispute.dueByIso ? formatEastern(dispute.dueByIso) : "Stripe gave no deadline",
+      },
+      { label: "Reference", value: dispute.reference },
+    ],
+    linkLabel: "Open in Stripe",
+    linkUrl: dispute.dashboardUrl,
+  });
+}
+
+/** To the owner: donation receipts that have not gone out after an hour. */
+export function buildStuckReceiptsAlert(
+  rows: Array<{ reference: string; amountCents: number; status: string }>,
+): { subject: string; html: string; text: string } {
+  const count = `${rows.length} donation receipt${rows.length === 1 ? "" : "s"}`;
+  return ownerNotice({
+    subject: `${count} not sent`,
+    heading: "Donation receipts not sent",
+    body: `${count} did not go out within an hour of the donation. Run npm run donate:receipts to send what can still be sent.`,
+    rows: rows.map((r) => ({
+      label: r.reference,
+      value: `${formatUsd(r.amountCents)}, ${r.status}`,
+    })),
+    linkLabel: "Open the admin overview",
+    linkUrl: `${EMAIL_SITE_URL}/admin`,
+  });
+}

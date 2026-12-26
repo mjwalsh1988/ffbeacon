@@ -13,7 +13,7 @@ import { SITE } from "@/lib/site";
 import { DonationCompleteTracker } from "@/components/donate/donation-complete-tracker";
 
 export const metadata: Metadata = {
-  title: "Thank you",
+  title: "Your donation",
   description: "Your donation to FF Beacon.",
   // Nobody shares a receipt on purpose, but a pasted one should still look
   // like the site: it carries the donate card rather than the homepage one.
@@ -47,10 +47,13 @@ const CONTACT = SITE.legalContactEmail;
  * about the person, nothing about the card. Anything with their details on it
  * stays on Stripe, which is the right place for it.
  *
- * Three honest outcomes, and no fourth:
- *   paid       the money arrived, say thank you and say how much
- *   pending    some methods settle after the redirect; say that plainly
- *   unknown    we could not confirm it; do not claim either way
+ * What the page can say:
+ *   paid        the money arrived, say thank you and say how much
+ *   pending     some methods settle after the redirect; say that plainly
+ *   unchecked   a real-looking session we could not ask Stripe about just now
+ *   unfinished  Stripe has the session and it is open or expired
+ *   unknown     no donation session in the link, or one Stripe does not have
+ * None of the last three claims that a payment did or did not happen.
  */
 export default async function DonateThanksPage({
   searchParams,
@@ -59,7 +62,7 @@ export default async function DonateThanksPage({
 }) {
   const { session_id: sessionId } = await searchParams;
 
-  let outcome: DonationOutcome = "unknown";
+  let outcome: DonationOutcome | "unchecked" | "unfinished" = "unknown";
   let amountLabel: string | null = null;
   let amountCents: number | null = null;
 
@@ -74,24 +77,32 @@ export default async function DonateThanksPage({
     // attack than the POST.
     //
     // The limit is deliberately loose. Reloading a receipt is a reasonable
-    // thing to do, and the cost of refusing a real donor is that they are told
-    // we cannot confirm their donation, which is the worst sentence on the
-    // page. A refusal lands on "unknown", which still tells the reader their
-    // payment went through rather than casting doubt on it.
+    // thing to do. A refusal, like a Stripe read that fails, lands on
+    // "unchecked", which asks the reader to reload and not to pay again.
     const allowed = await claimRateLimitSlot({
       bucket: "donate-thanks",
       max: 20,
       windowSeconds: 60,
     });
 
-    if (allowed) {
+    if (!allowed) {
+      outcome = "unchecked";
+    } else {
       const result = await retrieveCheckoutSession(sessionId);
-      if (result.ok) {
+      if (!result.ok) {
+        // A 404 is Stripe saying it has no such session. Anything else is no answer.
+        const notFound = result.reason === "error" && result.detail === "stripe 404";
+        outcome = notFound ? "unknown" : "unchecked";
+      } else if (result.data.metadata?.product !== "ffbeacon_donation") {
+        // An order's or a membership's session is not a donation to thank for.
+        outcome = "unknown";
+      } else {
         // The mapping lives in lib/donate/outcome.ts and is tested there. It was
         // inline here, and inline is how it came to read Stripe's `open` status
         // as "pending" and tell an abandoned checkout that their money was on
         // its way.
-        outcome = donationOutcome(result.data);
+        const answered = donationOutcome(result.data);
+        outcome = answered === "unknown" ? "unfinished" : answered;
         if (typeof result.data.amount_total === "number") {
           amountCents = result.data.amount_total;
           amountLabel = formatUsd(result.data.amount_total);
@@ -105,7 +116,9 @@ export default async function DonateThanksPage({
       ? "Thank you. Genuinely."
       : outcome === "pending"
         ? "Almost there."
-        : "Thanks for stopping by.";
+        : outcome === "unchecked"
+          ? "We could not check yet."
+          : "Thanks for stopping by.";
 
   // THE RECEIPT IS OURS NOW, so this page can promise one again. It is sent from
   // /api/donate/webhook when Stripe confirms the payment, which means it does not
@@ -119,9 +132,18 @@ export default async function DonateThanksPage({
         : "Your donation came through, and a receipt is on its way to your inbox."
       : outcome === "pending"
         ? "Your payment has not finished settling yet. Some methods take a few minutes to clear, and your receipt follows the moment it does."
-        : "We could not confirm a donation for this link. If you completed one, it still went through.";
+        : outcome === "unchecked"
+          ? "We could not reach Stripe to check this donation just now. Please do not pay again."
+          : outcome === "unfinished"
+            ? "Stripe does not show a completed payment for this checkout."
+            : "We could not confirm a donation for this link. If you completed one, it still went through.";
 
-  const Icon = outcome === "paid" ? CheckCircle2 : outcome === "pending" ? Clock : Info;
+  const Icon =
+    outcome === "paid"
+      ? CheckCircle2
+      : outcome === "pending" || outcome === "unchecked"
+        ? Clock
+        : Info;
 
   return (
     <main id="main">
@@ -141,7 +163,11 @@ export default async function DonateThanksPage({
                   : "Donation received"
                 : outcome === "pending"
                   ? "Payment still settling"
-                  : "Nothing to confirm here"
+                  : outcome === "unchecked"
+                    ? "Not checked yet"
+                    : outcome === "unfinished"
+                      ? "No completed payment"
+                      : "Nothing to confirm here"
             }
             glow={outcome === "paid"}
           >
@@ -173,6 +199,24 @@ export default async function DonateThanksPage({
                     again in the meantime. The receipt is sent once it clears. If that
                     has not happened in a few hours, email {CONTACT} and I will look it
                     up.
+                  </p>
+                )}
+                {outcome === "unchecked" && (
+                  <p>
+                    If your payment went through, a receipt follows by email.
+                    Reload this page in a minute to check again. If you are still
+                    unsure, email {CONTACT} and I will look it up.
+                  </p>
+                )}
+                {outcome === "unfinished" && (
+                  <p>
+                    The checkout for this link was not finished or has expired. If
+                    your bank or card shows a charge, email {CONTACT} before
+                    paying again. Otherwise you can start again on the{" "}
+                    <Link href="/donate" className="text-violet-ink underline">
+                      donation page
+                    </Link>
+                    .
                   </p>
                 )}
                 {outcome === "unknown" && (

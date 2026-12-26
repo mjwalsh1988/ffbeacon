@@ -237,6 +237,8 @@ export default function PrivacyPage() {
               is not shown to you or to anyone else.
             </p>
             <p className="mt-2">
+              If a donation is refunded or disputed, the record also holds the amount
+              refunded, the status of the dispute and the dates.
               For a membership the order holds the plan, the dates it covers, the price, any
               credit, how you paid, and the renewal terms you agreed to with the time you agreed
               to them. An order is tied to your account so you can read it back, and it is kept as
@@ -640,9 +642,9 @@ export default function PrivacyPage() {
               </li>
               <li>
                 Donation records: kept indefinitely as a financial record, but they
-                identify nobody. A row holds an amount, Stripe&apos;s identifiers, and
-                whether we managed to email a receipt. It contains no name, no email
-                address, and no payment details.
+                identify nobody. A row holds an amount, Stripe&apos;s identifiers,
+                whether we managed to email a receipt, and any refund or dispute. It
+                contains no name, no email address, and no payment details.
               </li>
               <li>
                 Orders: kept indefinitely as a financial record. When an account is deleted

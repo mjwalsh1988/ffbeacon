@@ -222,8 +222,8 @@ export function DonateForm({
       <fieldset className="min-w-0 border-0 p-0">
         <legend className="text-sm font-semibold text-ink">Pick an amount</legend>
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-          One-time, in US dollars. Nothing is stored on this site and nothing repeats
-          next month.
+          One-time, in US dollars. Nothing repeats next month, and we never see
+          your card number.
         </p>
 
         {/* No aria-label here. The fieldset's legend already names this group,

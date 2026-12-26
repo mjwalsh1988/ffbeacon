@@ -25,6 +25,10 @@
  *   receipt that already went out. A row past the attempt ceiling is reported
  *   and left alone rather than hammered further.
  *
+ *   It also lists the last 30 days of paid donations from Stripe and reports any
+ *   with no row at all, which is what a webhook that never got through leaves.
+ *   Those are reported only; nothing is written or sent for them.
+ *
  *   Run with `--dry` first. It reports exactly what it would send and writes
  *   nothing.
  *
@@ -38,10 +42,40 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../lib/database.types";
 import { retrieveCheckoutSession } from "../lib/donate/stripe";
 import { sendDonationReceipt } from "../lib/email/donation-emails";
+import { findDonationsWithoutRow } from "../lib/donate/missing-receipts";
+import { formatEastern } from "../lib/datetime";
+import { secretKey } from "../lib/stripe/client";
 
 const DRY = process.argv.includes("--dry");
 const limitArg = process.argv.indexOf("--limit");
 const LIMIT = limitArg > -1 ? Number(process.argv[limitArg + 1]) || 100 : 100;
+
+const LOOKBACK_DAYS = 30;
+
+async function reportMissingRows(supabase: unknown) {
+  // Stripe lists only the sessions of the key's own mode.
+  const key = secretKey();
+  console.log(
+    key && /^(sk|rk)_live_/.test(key)
+      ? "Stripe key mode: live."
+      : "Stripe key mode: test or missing. Live donations are NOT checked by this run.",
+  );
+  const since = Math.floor(Date.now() / 1000) - LOOKBACK_DAYS * 24 * 60 * 60;
+  const missing = await findDonationsWithoutRow(supabase, since);
+  if (missing.length === 0) {
+    console.log(`Every paid donation from the last ${LOOKBACK_DAYS} days has a row.`);
+    return;
+  }
+  console.log(
+    `${missing.length} paid donation(s) from the last ${LOOKBACK_DAYS} days have no row. ` +
+      "Check the donation webhook and resend the events from the Stripe Dashboard " +
+      "(up to 15 days after the event) or with the Stripe CLI (up to 30 days):",
+  );
+  for (const m of missing) {
+    const amount = m.amountCents == null ? "amount unknown" : `${(m.amountCents / 100).toFixed(2)} USD`;
+    console.log(`  ${m.id} (${amount}, ${formatEastern(new Date(m.created * 1000).toISOString())})`);
+  }
+}
 
 /** Same masking rule as lib/email/send.ts: never print a donor's address. */
 function mask(address: string): string {
@@ -69,7 +103,8 @@ async function main() {
 
   if (error) throw new Error(`could not read the ledger: ${error.message}`);
   if (!rows || rows.length === 0) {
-    console.log("Nothing outstanding. Every donation has its receipt.");
+    console.log("No recorded donation is waiting for a receipt.");
+    await reportMissingRows(supabase);
     return;
   }
 
@@ -176,6 +211,7 @@ async function main() {
   if (!DRY) {
     console.log(`\nSent ${sent}, failed ${failed}, skipped ${skipped}.`);
   }
+  await reportMissingRows(supabase);
 }
 
 main().catch((err) => {

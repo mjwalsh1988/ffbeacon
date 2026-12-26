@@ -11,6 +11,7 @@ const db = {
   orders: [] as Row[],
   order_events: [] as Row[],
   payment_webhook_events: [] as Row[],
+  donation_receipts: [] as Row[],
 };
 
 let rpcResult = true;
@@ -24,6 +25,7 @@ const rpc = vi.fn();
 function makeBuilder(table: keyof typeof db) {
   const filters: Array<[string, unknown]> = [];
   const lists: Array<[string, unknown[]]> = [];
+  const below: Array<[string, number]> = [];
   let mode: "select" | "update" = "select";
   let patch: Row = {};
   const readError = () => {
@@ -44,7 +46,8 @@ function makeBuilder(table: keyof typeof db) {
     db[table].filter(
       (row) =>
         filters.every(([col, value]) => (read(row, col) ?? null) === value) &&
-        lists.every(([col, values]) => values.includes(row[col])),
+        lists.every(([col, values]) => values.includes(row[col])) &&
+        below.every(([col, value]) => ((row[col] as number | undefined) ?? 0) < value),
     );
 
   const builder = {
@@ -57,6 +60,10 @@ function makeBuilder(table: keyof typeof db) {
     },
     in: (col: string, values: unknown[]) => {
       lists.push([col, values]);
+      return builder;
+    },
+    lt: (col: string, value: number) => {
+      below.push([col, value]);
       return builder;
     },
     is: (col: string, value: unknown) => {
@@ -134,6 +141,19 @@ vi.mock("@/lib/commerce/notify", () => ({
   notifyDisputeOpened: notify.opened,
   notifyDisputeClosed: notify.closed,
   notifyOrderPaid: vi.fn(async () => {}),
+  adminEmailFor: () => "owner@example.com",
+}));
+
+const send = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/email/send", async (original) => ({
+  ...(await original<typeof import("@/lib/email/send")>()),
+  sendEmail: send,
+}));
+
+const intent = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/stripe/client", async (original) => ({
+  ...(await original<typeof import("@/lib/stripe/client")>()),
+  retrievePaymentIntent: intent,
 }));
 
 vi.mock("@/lib/commerce/orders", async (original) => ({
@@ -198,12 +218,12 @@ function session(patch: Row = {}): Row {
 
 let eventCounter = 0;
 
-async function deliver(type: string, object: Row, id?: string) {
+async function deliver(type: string, object: Row, id?: string, livemode = false) {
   const payload = JSON.stringify({
     id: id ?? `evt_${++eventCounter}`,
     type,
     created: 1_800_000_000,
-    livemode: false,
+    livemode,
     data: { object },
   });
   const header = signPayloadForTest(payload, SECRET, Math.floor(Date.now() / 1000));
@@ -224,6 +244,9 @@ beforeEach(() => {
   db.orders.length = 0;
   db.order_events.length = 0;
   db.payment_webhook_events.length = 0;
+  db.donation_receipts.length = 0;
+  send.mockReset().mockResolvedValue({ ok: true, id: "re_1" });
+  intent.mockReset().mockResolvedValue({ ok: true, data: { metadata: {} } });
   db.orders.push(baseOrder());
   afterTasks.length = 0;
   rpcResult = true;
@@ -801,5 +824,150 @@ describe("chargebacks", () => {
     const { body } = await deliver("charge.dispute.created", dispute({ payment_intent: "pi_x" }));
     expect(body).toMatchObject({ handled: false, reason: "no-order" });
     expect(db.order_events).toHaveLength(0);
+  });
+});
+
+describe("a refund or dispute on a donation", () => {
+  const donation = () => db.donation_receipts[0];
+  const disputed = (patch: Row = {}) => ({
+    id: "dp_2",
+    amount: 500,
+    payment_intent: "pi_gift",
+    status: "needs_response",
+    evidence_details: { due_by: 1_800_100_000 },
+    ...patch,
+  });
+  /** A live-mode delivery: only those email the owner. */
+  const live = (type: string, object: Row, id?: string) => deliver(type, object, id, true);
+  const tagged = { metadata: { product: "ffbeacon_donation" } };
+  const addRow = () =>
+    db.donation_receipts.push({
+      id: "don_1",
+      stripe_session_id: "cs_test_gift",
+      stripe_payment_intent_id: "pi_gift",
+      refunded_cents: 0,
+      dispute_id: null,
+      dispute_closed_at: null,
+    });
+
+  beforeEach(() => {
+    addRow();
+  });
+
+  it("stamps a refund and never lowers it for a late event", async () => {
+    const { body } = await live("charge.refunded", {
+      payment_intent: "pi_gift",
+      amount_refunded: 500,
+    });
+    expect(body).toMatchObject({ handled: true, reason: "donation-refunded" });
+    await live("charge.refunded", { payment_intent: "pi_gift", amount_refunded: 200 });
+    expect(donation().refunded_cents).toBe(500);
+    expect(donation().refunded_at).toEqual(expect.any(String));
+  });
+
+  it("retries a tagged refund with no row, and stamps it once the row exists", async () => {
+    db.donation_receipts.length = 0;
+    const charge = { payment_intent: "pi_gift", amount_refunded: 500, ...tagged };
+    expect((await live("charge.refunded", charge, "evt_early")).status).toBe(500);
+    addRow();
+    expect((await live("charge.refunded", charge, "evt_early")).status).toBe(200);
+    expect(donation().refunded_cents).toBe(500);
+  });
+
+  it("emails once about a tagged dispute with no row", async () => {
+    db.donation_receipts.length = 0;
+    intent.mockResolvedValue({ ok: true, data: tagged });
+    const first = await live("charge.dispute.created", disputed(), "evt_norow");
+    expect(first.body).toMatchObject({ handled: true, reason: "donation-dispute-no-row" });
+    await live("charge.dispute.created", disputed(), "evt_norow");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].text).toContain("pi_gift");
+  });
+
+  it("leaves an untagged dispute alone, and retries when Stripe cannot be read", async () => {
+    db.donation_receipts.length = 0;
+    const { body } = await live("charge.dispute.created", disputed());
+    expect(body).toMatchObject({ handled: false, reason: "no-order" });
+    intent.mockResolvedValue({ ok: false, reason: "error", detail: "stripe 500" });
+    expect((await live("charge.dispute.created", disputed())).status).toBe(500);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("stamps a new dispute and emails the owner the deadline", async () => {
+    const { body } = await live("charge.dispute.created", disputed(), "evt_gift");
+    expect(body).toMatchObject({ handled: true, reason: "donation-dispute" });
+    expect(donation()).toMatchObject({ dispute_id: "dp_2", dispute_status: "needs_response" });
+    expect(donation().disputed_at).toEqual(expect.any(String));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].to).toBe("owner@example.com");
+    expect(send.mock.calls[0][0].text).toContain("Answer by:");
+    await live("charge.dispute.created", disputed(), "evt_gift");
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers 500 when the alert fails, and sends it on the retry", async () => {
+    send.mockResolvedValueOnce({ ok: false, skipped: false, error: "down" });
+    expect((await live("charge.dispute.created", disputed(), "evt_fail")).status).toBe(500);
+    expect((await live("charge.dispute.created", disputed(), "evt_fail")).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers 200 and says so in the log with no email key", async () => {
+    send.mockResolvedValue({ ok: false, skipped: true });
+    expect((await live("charge.dispute.created", disputed())).status).toBe(200);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("no alert could be sent"),
+      "cs_test_gift",
+    );
+  });
+
+  it("records a test-mode dispute without emailing", async () => {
+    await deliver("charge.dispute.created", disputed());
+    expect(donation().dispute_id).toBe("dp_2");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("updates the status and sends nothing when funds move", async () => {
+    await live("charge.dispute.funds_withdrawn", disputed({ status: "under_review" }));
+    expect(donation()).toMatchObject({ dispute_id: "dp_2", dispute_status: "under_review" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing for a created event that arrives after the close", async () => {
+    await live("charge.dispute.closed", disputed({ status: "lost" }));
+    await live("charge.dispute.created", disputed());
+    expect(donation().dispute_status).toBe("lost");
+    expect(donation().dispute_closed_at).toEqual(expect.any(String));
+    expect(donation().disputed_at).toEqual(expect.any(String));
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("records a second dispute after the first closed", async () => {
+    await live("charge.dispute.created", disputed());
+    await live("charge.dispute.closed", disputed({ status: "won" }));
+    await live("charge.dispute.created", disputed({ id: "dp_3" }));
+    expect(donation()).toMatchObject({
+      dispute_id: "dp_3",
+      dispute_status: "needs_response",
+      dispute_closed_at: null,
+    });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays open when the first closes while the second is open", async () => {
+    await live("charge.dispute.created", disputed());
+    await live("charge.dispute.created", disputed({ id: "dp_3" }));
+    const { body } = await live("charge.dispute.closed", disputed({ status: "lost" }));
+    expect(body).toMatchObject({ reason: "donation-dispute-not-current" });
+    expect(donation()).toMatchObject({ dispute_id: "dp_3", dispute_closed_at: null });
+  });
+
+  it("answers 500 when the donation lookup fails", async () => {
+    failing.table = "donation_receipts";
+    const { status } = await live("charge.refunded", {
+      payment_intent: "pi_gift",
+      amount_refunded: 500,
+    });
+    expect(status).toBe(500);
   });
 });
