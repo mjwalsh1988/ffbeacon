@@ -1,0 +1,105 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GET } from "./route";
+
+const auth = { exchangeCodeForSession: vi.fn(), getUser: vi.fn() };
+const recordSignIn = vi.fn();
+const tasks: Array<() => Promise<void>> = [];
+
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (task: () => Promise<void>) => {
+    tasks.push(task);
+  },
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth,
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data:
+              table === "user_preferences"
+                ? { default_source_slug: "ffbeacon", default_format_config_id: "f1" }
+                : { slug: "dynasty-ppr" },
+          }),
+        }),
+      }),
+    }),
+  }),
+}));
+vi.mock("@/lib/account-tracking/record", () => ({
+  loginMethodOf: () => "email",
+  recordSignIn: (...args: unknown[]) => recordSignIn(...args),
+}));
+vi.mock("@/lib/account-tracking/signals", () => ({
+  captureRequestSignals: async () => ({}),
+}));
+vi.mock("@/lib/analytics", () => ({
+  AUTH_EVENT_COOKIE: "ff_auth_event",
+  isGoogleAnalyticsEnabled: () => true,
+}));
+
+const USER = {
+  id: "11111111-1111-1111-1111-111111111111",
+  email: "reader@example.com",
+  created_at: new Date().toISOString(),
+  app_metadata: { provider: "google" },
+};
+
+function visit(query: string, cookie = "") {
+  return GET(
+    new NextRequest(`https://ffbeacon.com/auth/callback${query}`, { headers: { cookie } }),
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  tasks.length = 0;
+  auth.exchangeCodeForSession.mockResolvedValue({ error: null });
+  auth.getUser.mockResolvedValue({ data: { user: USER } });
+});
+
+describe("/auth/callback", () => {
+  it("records the sign-in, sets the cookies and goes to a safe next", async () => {
+    const response = await visit("?code=abc&next=/tools", `ffb_signup_signals=${USER.id}.1.7`);
+    expect(response.headers.get("location")).toBe("https://ffbeacon.com/tools");
+    expect(response.cookies.get("ff_auth_event")?.value).toBe("sign_up.google");
+    expect(response.cookies.get("ffb_signup_signals")).toMatchObject({
+      value: "",
+      maxAge: 0,
+      path: "/auth/callback",
+    });
+    expect(response.cookies.getAll().map((c) => c.value)).toEqual(
+      expect.arrayContaining(["ffbeacon", "dynasty-ppr"]),
+    );
+    await Promise.all(tasks.map((task) => task()));
+    expect(recordSignIn).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: USER.id, trapFilled: true, secondsToSubmit: 7 }),
+    );
+  });
+
+  it("treats the account-linking flow as no sign-in and consumes its cookie", async () => {
+    const response = await visit("?code=abc", "ff_oauth_return=%2Fmy-beacon%2Faccount");
+    expect(response.headers.get("location")).toBe("https://ffbeacon.com/my-beacon/account");
+    expect(response.cookies.get("ff_oauth_return")).toMatchObject({ value: "", maxAge: 0 });
+    expect(response.cookies.get("ff_auth_event")).toBeUndefined();
+    expect(tasks).toHaveLength(0);
+  });
+
+  it("never leaves the site", async () => {
+    const response = await visit("?code=abc&next=//evil.example");
+    expect(response.headers.get("location")).toBe("https://ffbeacon.com/");
+  });
+
+  it("sends a link opened in another browser to the message that says so", async () => {
+    auth.exchangeCodeForSession.mockResolvedValue({
+      error: { code: "pkce_code_verifier_not_found" },
+    });
+    const response = await visit("?code=abc");
+    expect(response.headers.get("location")).toBe(
+      "https://ffbeacon.com/login?error=other_browser",
+    );
+  });
+});

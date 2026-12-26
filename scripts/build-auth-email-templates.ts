@@ -52,6 +52,15 @@ function linkFallback(address = "{{ .ConfirmationURL }}"): string {
  */
 const RESET_PASSWORD_URL = `${EMAIL_SITE_URL}/auth/reset?token_hash={{ .TokenHash }}`;
 
+/**
+ * The sign-in and confirm sign up links go to our own page with the token, for
+ * the same reason. {{ .RedirectTo }} is what the sign-in form asked to come
+ * back to, and it must stay LAST. lib/auth/email-link.ts has the flow.
+ */
+const SIGN_IN_URL = `${EMAIL_SITE_URL}/auth/callback/email?token_hash={{ .TokenHash }}&type=email&redirect_to={{ .RedirectTo }}`;
+/** The same address written as text inside HTML. */
+const SIGN_IN_URL_TEXT = SIGN_IN_URL.replaceAll("&", "&amp;");
+
 /** A one-time code, large and spaced so it is easy to read and to copy. */
 function codeBox(): string {
   return `
@@ -85,8 +94,8 @@ const TEMPLATES: Template[] = [
     inner: `
     ${emailHeading("Confirm your email address")}
     ${emailParagraph("Thanks for signing up for FF Beacon. Confirm this email address to finish creating your account.")}
-    ${emailButton("Confirm email address", "{{ .ConfirmationURL }}")}
-    ${linkFallback()}
+    ${emailButton("Confirm email address", SIGN_IN_URL)}
+    ${linkFallback(SIGN_IN_URL_TEXT)}
     ${emailParagraph("If you did not sign up, you can ignore this email.")}`,
   },
   {
@@ -107,8 +116,8 @@ const TEMPLATES: Template[] = [
     inner: `
     ${emailHeading("Sign in to FF Beacon")}
     ${emailParagraph("Use the button below to sign in. The link works once and expires in one hour.")}
-    ${emailButton("Sign in to FF Beacon", "{{ .ConfirmationURL }}")}
-    ${linkFallback()}
+    ${emailButton("Sign in to FF Beacon", SIGN_IN_URL)}
+    ${linkFallback(SIGN_IN_URL_TEXT)}
     ${emailParagraph("If you did not ask for this link, you can ignore this email. Nobody can sign in without it.")}`,
   },
   {

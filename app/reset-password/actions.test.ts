@@ -186,6 +186,7 @@ describe("resetPassword", () => {
   it("keeps the token when the auth service fails, so the reader can try again without a new email", async () => {
     jar.set(RESET_TOKEN_COOKIE, TOKEN);
     for (const error of [
+      { status: 429 },
       { status: 503 },
       { status: 0 },
       { name: "AuthRetryableFetchError" },

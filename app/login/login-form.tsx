@@ -545,7 +545,8 @@ export function LoginForm({
         )}
         {status.kind === "sent_magic" && (
           <p className="border-l-2 border-line py-1 pl-3">
-            Check<span className="font-semibold">{status.email}</span> for a
+            Check{" "}
+            <span className="font-semibold">{status.email}</span> for a
             sign-in link.
           </p>
         )}

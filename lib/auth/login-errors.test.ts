@@ -23,6 +23,15 @@ describe("loginErrorCodeFor", () => {
     expect(loginErrorCodeFor({ code: "flow_state_not_found" })).toBe("link_expired");
   });
 
+  it("says which browser to use when the code verifier is not there", () => {
+    expect(loginErrorCodeFor({ code: "pkce_code_verifier_not_found" })).toBe("other_browser");
+    expect(loginErrorMessage("other_browser")).toContain("only works in the browser that started it");
+    expect(loginErrorMessage("other_browser")).toContain("request a new one below");
+    // The old link is spent by the time this shows, so it is not offered again.
+    expect(loginErrorMessage("other_browser")).not.toContain("open it");
+    expect(loginErrorMessage("other_browser")).toContain("sign in with your password");
+  });
+
   it("maps everything else to the generic code, ignoring the message", () => {
     expect(loginErrorCodeFor({ code: "something_new" })).toBe("auth_failed");
     expect(loginErrorCodeFor({})).toBe("auth_failed");

@@ -20,6 +20,8 @@ export const LOGIN_ERROR_MESSAGES = {
     "That sign-in link has expired or was already used. Request a new one below.",
   auth_failed:
     "We could not finish signing you in. Please try again.",
+  other_browser:
+    "That sign-in only works in the browser that started it. If you followed an emailed link, request a new one below. If you just confirmed a new account, you can sign in with your password.",
 } as const;
 
 export type LoginErrorCode = keyof typeof LOGIN_ERROR_MESSAGES;
@@ -48,5 +50,8 @@ const EXPIRED_CODES = new Set([
 /** Map an auth error from the code exchange to a code in the fixed set. */
 export function loginErrorCodeFor(error: { code?: unknown } | null | undefined): LoginErrorCode {
   const code = typeof error?.code === "string" ? error.code : "";
+  // A link opened in a browser that did not ask for it. The token email links
+  // (lib/auth/email-link.ts) do not do this; links sent before them do.
+  if (code === "pkce_code_verifier_not_found") return "other_browser";
   return EXPIRED_CODES.has(code) ? "link_expired" : GENERIC;
 }

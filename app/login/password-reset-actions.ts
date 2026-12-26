@@ -23,10 +23,10 @@ const REQUEST_WINDOW_SECONDS = 900;
  *   address being known.
  *
  * WHY A CLIENT OF ITS OWN
- *   The session client asks for links in the PKCE flow, whose token only
- *   works in the browser that asked. A reset is often opened on another
- *   device, so this uses a cookie-less client in the implicit flow: the
- *   emailed token then works anywhere, once.
+ *   The session client asks for links in the PKCE flow. The code such a link
+ *   hands to /auth/callback only works in the browser that asked. A reset is
+ *   often opened on another device, so this uses a cookie-less client in the
+ *   implicit flow: the emailed token then works anywhere, once.
  */
 export async function requestPasswordResetAction(
   rawEmail: unknown,

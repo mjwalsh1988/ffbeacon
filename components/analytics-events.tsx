@@ -21,11 +21,11 @@ import {
  * sync with them. Keyboard activation of a link dispatches a click, so Enter
  * is counted the same as a tap.
  *
- * SIGN-INS ARE REPORTED FROM A COOKIE. OAuth and magic links finish in a route
- * handler (`/auth/callback`) that redirects, so no client code runs at the
- * moment the sign-in succeeds. The route leaves a five-minute, identity-free
- * cookie saying what happened, and the first page after the redirect reads it,
- * reports it once and deletes it.
+ * SIGN-INS ARE REPORTED FROM A COOKIE. OAuth finishes in a route handler
+ * (`/auth/callback`) that redirects, and an emailed link finishes in a server
+ * action (app/login/email-link-actions.ts). Either one leaves a five-minute,
+ * identity-free cookie saying what happened (lib/auth/after-sign-in.ts), and
+ * the next page load or navigation reads it, reports it once and deletes it.
  */
 export function AnalyticsEvents() {
   const pathname = usePathname();

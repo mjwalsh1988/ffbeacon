@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { isTokenRefusal } from "@/lib/auth/email-link";
 import { passwordStrengthError } from "@/lib/password-rules";
 import {
   RESET_COOKIE_PATH,
@@ -102,7 +103,7 @@ export async function resetPassword(input: {
         path: RESET_COOKIE_PATH,
         maxAge: RESET_VERIFIED_COOKIE_MAX_AGE_SECONDS,
       });
-    } else if (isRefusal(error)) {
+    } else if (isTokenRefusal(error)) {
       // Supabase looked at the token and said no. It is of no further use.
       clear(RESET_TOKEN_COOKIE);
     } else {
@@ -157,12 +158,6 @@ export async function resetPassword(input: {
     // Left as false.
   }
   return { ok: true, email: account.email, othersSignedOut };
-}
-
-/** True when Supabase itself answered and turned the token down. */
-function isRefusal(error: { status?: number } | null): boolean {
-  const status = error?.status;
-  return typeof status === "number" && status >= 400 && status < 500;
 }
 
 /**

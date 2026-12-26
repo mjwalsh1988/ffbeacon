@@ -222,8 +222,8 @@ export function currentSection(): string {
 }
 
 /**
- * The one-shot cookie `/auth/callback` sets so the page it redirects to can
- * report the sign-in. Value is `<event>.<method>`, for example
+ * The one-shot cookie set after a sign-in from a provider or an emailed link
+ * (lib/auth/after-sign-in.ts) so the next page can report it. Value is `<event>.<method>`, for example
  * `sign_up.google`. Readable from JavaScript on purpose; it carries no
  * identity and lives for five minutes at most.
  */

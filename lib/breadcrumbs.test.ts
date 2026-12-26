@@ -16,6 +16,16 @@ describe("crumbs with no page of their own", () => {
     expect(crumbs[1].href).toBe("/my-beacon/rankings");
   });
 
+  it("name only the emailed sign-in page, which has no pages above it", () => {
+    expect(buildBreadcrumbs("/auth/callback/confirm")).toEqual([
+      { label: "Finish signing in", href: undefined },
+    ]);
+    expect(items("/auth/callback/confirm").map((i) => i.item)).toEqual([
+      `${SITE}/`,
+      `${SITE}/auth/callback/confirm`,
+    ]);
+  });
+
   it("do not link /brief/relay, which has no page", () => {
     const crumbs = buildBreadcrumbs("/brief/relay/some-report");
     expect(crumbs.map((c) => c.href)).toEqual(["/brief", undefined, undefined]);

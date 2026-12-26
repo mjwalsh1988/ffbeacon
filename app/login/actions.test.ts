@@ -429,11 +429,15 @@ describe("the trap field never blocks a sign-up", () => {
     }
   });
 
-  it("is read by the callback, cleared, and offered only to the account it names", () => {
-    const route = readFileSync(join(process.cwd(), "app/auth/callback/route.ts"), "utf8");
+  it("is read by both sign-in paths, cleared, and offered only to the account it names", () => {
+    const source = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
+    for (const file of ["app/auth/callback/route.ts", "app/login/email-link-actions.ts"]) {
+      expect(source(file), file).toMatch(/await completeSignIn\(\{/);
+    }
+    const route = source("lib/auth/after-sign-in.ts");
     expect(route).toContain("decodeSignupSignals(signupSignalsCookie)");
     expect(route).toMatch(
-      /response\.cookies\.set\(SIGNUP_SIGNALS_COOKIE, "", \{\s*path: SIGNUP_SIGNALS_COOKIE_PATH,\s*maxAge: 0,\s*\}\)/,
+      /setCookie\(SIGNUP_SIGNALS_COOKIE, "", \{\s*path: SIGNUP_SIGNALS_COOKIE_PATH,\s*maxAge: 0,\s*\}\)/,
     );
     expect(route).toMatch(
       /const reported = \(await signupSignalsAreFor\(signupSignals, \{ id: userId, email \}\)\)\s*\? signupSignals\s*: null;/,

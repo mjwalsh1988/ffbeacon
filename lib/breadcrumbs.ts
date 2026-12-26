@@ -30,6 +30,7 @@ export type Crumb = { label: string; href?: string };
  */
 const ROUTE_LABELS: Record<string, string> = {
   "/about": "About",
+  "/auth/callback/confirm": "Finish signing in",
   "/admin": "Admin",
   "/author": "Authors",
   "/author/michael": "Michael",
@@ -103,6 +104,12 @@ const NON_NAVIGABLE = new Set([
   "/players",
   "/tools/trade-calculator/v",
 ]);
+
+/**
+ * Steps left out of the trail altogether: parts of an address that are not
+ * places, so "Auth" and "Callback" are never read out before a page's name.
+ */
+const HIDDEN_PARENTS = new Set(["/auth", "/auth/callback"]);
 
 /**
  * Route trees that draw their own breadcrumb inside their own chrome, so the
@@ -198,6 +205,7 @@ export function buildBreadcrumbs(pathname: string): Crumb[] {
   segments.forEach((segment, index) => {
     prefix += `/${segment}`;
     const isLast = index === segments.length - 1;
+    if (!isLast && HIDDEN_PARENTS.has(prefix)) return;
     // A rankings format segment is named the way its own h1 names it. The
     // generic humanizer turns "dynasty-ppr-tep-sflex" into "Dynasty PPR TEP
     // Sflex", which is neither the page's title nor anything a reader would

@@ -30,6 +30,7 @@ const READING_EXACT = new Set([
   "/login",
   "/join",
   "/reset-password",
+  "/auth/callback/confirm",
   "/donate",
   "/donate/thanks",
   "/plus/example",

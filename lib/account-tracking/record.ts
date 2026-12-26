@@ -6,8 +6,10 @@ import type { RequestSignals } from "@/lib/account-tracking/signals";
  * Writing down a sign-up and a sign-in (migration 0383).
  *
  * WHO CALLS THIS
- *   - app/auth/callback/route.ts, for every flow that comes back through the
- *     server: Google, Discord, a magic link and an email confirmation.
+ *   - lib/auth/after-sign-in.ts, for every flow that comes back through the
+ *     server: Google and Discord (app/auth/callback/route.ts), and the emailed
+ *     sign-in and confirmation links (app/login/email-link-actions.ts, or the
+ *     callback for links sent before it).
  *   - app/login/actions.ts, for the two flows that never touch a server route:
  *     password sign-in and password sign-up.
  *
@@ -160,8 +162,8 @@ function methodOfProvider(provider: string | null | undefined): LoginMethod {
 }
 
 /**
- * Which method the account just signed in with, for a sign-in that came back
- * through /auth/callback.
+ * Which method the account just signed in with, for a sign-in that came from
+ * outside the sign-in form (lib/auth/after-sign-in.ts).
  *
  * An account can hold several identities (Google and Discord, say), and its
  * primary provider says nothing about which one was just used. The identity

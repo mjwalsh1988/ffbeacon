@@ -13,9 +13,9 @@
  * first two real password sign-ups (2026-11-28) that report never arrived,
  * though the same call saved both values every time it was tried afterwards,
  * so its cause is unknown. The form therefore also leaves the values in this
- * cookie, and /auth/callback reads it when the confirmation link is followed.
- * That step needs the same browser anyway: the sign-in code it exchanges is
- * tied to a cookie this browser holds.
+ * cookie, and it is read when the confirmation link is followed, by the pages
+ * under /auth/callback (lib/auth/after-sign-in.ts). A link followed on another
+ * device signs in all the same, and these two values are simply not there.
  *
  * The cookie names the account it was written for, so a cookie left by one
  * sign-up is never applied to a different account that signs in later.
@@ -30,7 +30,7 @@
  * much later.
  */
 export const SIGNUP_SIGNALS_COOKIE = "ffb_signup_signals";
-/** Only /auth/callback is ever sent the cookie. */
+/** Only /auth/callback and the pages under it are sent the cookie. */
 export const SIGNUP_SIGNALS_COOKIE_PATH = "/auth/callback";
 /**
  * A day, the longest an emailed link can be set to live. The cookie has to
