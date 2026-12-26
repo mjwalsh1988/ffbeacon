@@ -373,6 +373,8 @@ async function TransactionsFeed({
           })),
           rosterLabels,
           leagueRowId,
+          // A failed read is said on each row, never graded on default settings.
+          throwOnReadError: true,
         }).catch(failTrades("trade grades", tradeRows))
       : null;
   const gradedTrades: Map<string, LeagueTradeSignalCheck> =

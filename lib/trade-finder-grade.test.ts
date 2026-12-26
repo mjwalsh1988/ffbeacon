@@ -226,12 +226,12 @@ describe("gradeAssetPairsWithReport", () => {
   it("hands back the very view toBuilderView returned, with its rows' picture data", async () => {
     const [graded] = await gradeAssetPairsWithReport(admin, league, [NORMAL]);
     expect(mocks.view).toHaveBeenCalledTimes(1);
-    expect(graded!.report.view).toBe(mocks.view.mock.results[0]!.value);
-    expect(graded!.report.view.sides.map((s) => s.assets.map((a) => a.name))).toEqual([
+    expect(graded!.report!.view).toBe(mocks.view.mock.results[0]!.value);
+    expect(graded!.report!.view.sides.map((s) => s.assets.map((a) => a.name))).toEqual([
       ["Star Receiver"],
       ["Solid Back", "2027 1st (late)"],
     ]);
-    expect(graded!.report.assetMeta).toEqual({
+    expect(graded!.report!.assetMeta).toEqual({
       a: [{ kind: "player", sleeperId: null, round: null }],
       b: [
         { kind: "player", sleeperId: null, round: null },
@@ -245,7 +245,22 @@ describe("gradeAssetPairsWithReport", () => {
     const [graded] = await gradeAssetPairsWithReport(admin, league, [
       { ...NORMAL, outgoing: [pick, player("solid")] },
     ]);
-    expect(graded!.report.view.sides[1]!.assets.map((a) => a.name)).toEqual(["Solid Back"]);
-    expect(graded!.report.assetMeta.b.map((m) => m.kind)).toEqual(["player"]);
+    expect(graded!.report!.view.sides[1]!.assets.map((a) => a.name)).toEqual(["Solid Back"]);
+    expect(graded!.report!.assetMeta.b.map((m) => m.kind)).toEqual(["player"]);
   });
+});
+
+describe("a read that fails", () => {
+  it.each(["settings", "ruleset"] as const)(
+    "is marked unread on the report path and null elsewhere (%s)",
+    async (read) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks[read].mockRejectedValue(new Error("down"));
+      const [full] = await gradeAssetPairsWithReport(admin, league, [NORMAL]);
+      expect(full).toMatchObject({ grade: { unread: true }, report: null });
+      expect(await gradeAssetPairs(admin, league, [NORMAL])).toEqual([null]);
+      expect(mocks[read]).toHaveBeenCalledWith(admin, { throwOnReadError: true });
+      log.mockRestore();
+    },
+  );
 });

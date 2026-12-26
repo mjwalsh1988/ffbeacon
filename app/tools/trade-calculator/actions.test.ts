@@ -8,6 +8,15 @@ const calls = {
 let runAllowed = true;
 let saveAllowed = true;
 let sessionUser: { id: string } | null = null;
+let settingsFail = false;
+
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/signal-check/settings", () => ({
+  loadSignalCheckSettings: async () => {
+    if (settingsFail) throw new Error("down");
+    return { maxAssetsPerSide: 2 };
+  },
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -45,9 +54,25 @@ beforeEach(() => {
   runAllowed = true;
   saveAllowed = true;
   sessionUser = null;
+  settingsFail = false;
 });
 
 describe("runSignalCheck", () => {
+  it("uses no save slot on a trade over the limit or with unread settings", async () => {
+    const long = { formatSlug: "f", sides: { a: [1, 2, 3], b: [] } };
+    expect(await runSignalCheck(long, { save: true, makePublic: true })).toEqual({
+      ok: false,
+      error: "Each side is limited to 2 assets.",
+    });
+    settingsFail = true;
+    expect(await runSignalCheck(TRADE, { save: true, makePublic: true })).toEqual({
+      ok: false,
+      error: "Something went wrong analyzing that trade. Please try again.",
+    });
+    expect(calls.save).toEqual([]);
+    expect(calls.analyze).toEqual([]);
+  });
+
   it("refuses unreadable input before claiming a slot", async () => {
     const res = await runSignalCheck("nope");
     expect(res).toEqual({ ok: false, error: "unreadable" });

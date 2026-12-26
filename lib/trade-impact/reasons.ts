@@ -605,7 +605,8 @@ function directionReason(input: ReasonInput): TradeReason | null {
 
 /** Signal Check, quoted rather than paraphrased. */
 function gradeReason(grade: SuggestionGrade | null): TradeReason | null {
-  if (!grade) return null;
+  // An unread grade is empty; the value panel says it could not be loaded.
+  if (!grade || grade.unread) return null;
   return {
     kind: "grade",
     label: "Signal Check second opinion",

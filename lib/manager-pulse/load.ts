@@ -1471,6 +1471,7 @@ export async function loadManagerPulseInput(
             sleeperLeague,
             leagueRowId,
             rosterLabels,
+            throwOnReadError: true,
             trades: tradeRows.map<LeagueTradeInput>((r) => ({
               sleeperTransactionId: r.sleeper_transaction_id,
               adds: rosterMap(r.adds),

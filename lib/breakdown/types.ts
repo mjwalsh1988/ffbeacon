@@ -81,6 +81,11 @@ export type BreakdownProjection = {
   floorPoints: number;
   ceilingPoints: number;
   nextWeek: ProjectedWeekPoint | null;
+  /**
+   * Set when he has no game this week, and another compared player does or he is
+   * known to be out or on bye. nextWeek is then his next later game.
+   */
+  idleThisWeek?: "bye" | "no-projection";
   /** Mean opponent multiplier across the remaining weeks. Higher is easier. */
   scheduleMultiplier: number | null;
   /** True when the league's own scoring settings drove the numbers. */

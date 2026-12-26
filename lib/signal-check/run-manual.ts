@@ -7,7 +7,7 @@ import { hasOversizedSide } from "@/lib/signal-check/side-ceiling";
 import { loadSignalCheckSettings, loadActiveRuleset } from "@/lib/signal-check/settings";
 import { resolveFormat } from "@/lib/signal-check/format";
 import { buildValueResolver } from "@/lib/signal-check/values";
-import { runPipeline } from "@/lib/signal-check/pipeline";
+import { runPipeline, sideLimitError } from "@/lib/signal-check/pipeline";
 import { freezeAnalysis } from "@/lib/signal-check/freeze";
 import { SignalCheckError } from "@/lib/signal-check/errors";
 import { toBuilderView, type BuilderView } from "@/lib/signal-check/builder-view";
@@ -81,20 +81,26 @@ export async function analyzeManualTrade(
   save: { userId: string | null; isPublic: boolean } | null,
 ): Promise<RunSignalCheckResult> {
   const admin = createAdminClient();
-
-  const settings = await loadSignalCheckSettings(admin);
-  if (!settings.enabled) {
-    return { ok: false, error: "Signal Check is currently unavailable." };
-  }
-
-  const format = await resolveFormat(admin, input.formatSlug);
-  if (!format) {
-    return { ok: false, error: "That format is not supported by FF Beacon Values." };
-  }
+  // A run grades on what was really read, never on defaults or on no rules.
+  const strict = { throwOnReadError: true };
 
   try {
+    const settings = await loadSignalCheckSettings(admin, strict);
+    if (!settings.enabled) {
+      return { ok: false, error: "Signal Check is currently unavailable." };
+    }
+
+    // Before any lookup: the values are read for every item sent.
+    const tooLong = sideLimitError(input.sides, settings.maxAssetsPerSide);
+    if (tooLong) return { ok: false, error: tooLong.message };
+
+    const format = await resolveFormat(admin, input.formatSlug, strict);
+    if (!format) {
+      return { ok: false, error: "That format is not supported by FF Beacon Values." };
+    }
+
     const built = await buildValueResolver(admin, format, input);
-    const ruleset = await loadActiveRuleset(admin);
+    const ruleset = await loadActiveRuleset(admin, strict);
     const analysis = runPipeline({
       input,
       resolver: built.resolver,

@@ -128,6 +128,8 @@ export async function gradeLeagueTrades(
     trades: trades.map(({ rosterPair: _rosterPair, ...t }) => t),
     rosterLabels,
     leagueRowId: league.id,
+    // The grade is stored and served for a day.
+    throwOnReadError: true,
   });
 
   return {

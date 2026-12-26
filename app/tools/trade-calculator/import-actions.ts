@@ -552,7 +552,15 @@ export async function importAndAnalyze(args: {
   const blocked = await suspendedRefusal();
   if (blocked) return { ok: false, error: blocked };
   const admin = createAdminClient();
-  const settings = await loadSignalCheckSettings(admin);
+  // This one grades and saves, so it never runs on default settings.
+  const strict = { throwOnReadError: true };
+  const settings = await loadSignalCheckSettings(admin, strict).catch((err: unknown) => {
+    console.error("[signal-check import] settings read failed", err);
+    return null;
+  });
+  if (!settings) {
+    return { ok: false, error: "Something went wrong analyzing that trade. Please try again." };
+  }
   if (!settings.enabled || !settings.sleeperImportsEnabled) {
     return { ok: false, error: "Sleeper imports are currently unavailable." };
   }
@@ -606,7 +614,6 @@ export async function importAndAnalyze(args: {
   const exactSlug = mapToFormatSlug(derived);
   // A failed read says nothing about which formats have values, so it is never
   // answered with "no values for this format" or with a closest match.
-  const strict = { throwOnReadError: true };
   let format: Awaited<ReturnType<typeof resolveFormat>>;
   try {
     format = exactSlug ? await resolveFormat(admin, exactSlug, strict) : null;
@@ -645,6 +652,7 @@ export async function importAndAnalyze(args: {
       format,
       exactSlug,
       leagueRowId: league.id,
+      throwOnReadError: true,
     });
     const outcome = prepareLeagueTrade(trade, reads);
     if (!outcome.ok) return { ok: false, error: refusalMessage(outcome.refusal) };
@@ -683,7 +691,7 @@ export async function importAndAnalyze(args: {
     };
 
     const built = await buildValueResolver(admin, format, input);
-    const ruleset = await loadActiveRuleset(admin);
+    const ruleset = await loadActiveRuleset(admin, strict);
     const analysis = runPipeline({
       input,
       resolver: built.resolver,

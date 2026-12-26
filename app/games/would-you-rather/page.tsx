@@ -134,7 +134,15 @@ export default async function WouldYouRatherPage() {
           initialError = "pool_empty";
           break;
         }
-        const loaded = await loadRound(admin, tradeId);
+        // A failed read is not a trade that cannot be built: stop and say so.
+        const loaded = await loadRound(admin, tradeId).catch((err: unknown) => {
+          console.error("[would-you-rather] round load failed", err);
+          return "unread" as const;
+        });
+        if (loaded === "unread") {
+          initialError = "server_error";
+          break;
+        }
         if (!loaded) {
           voted.add(tradeId);
           continue;

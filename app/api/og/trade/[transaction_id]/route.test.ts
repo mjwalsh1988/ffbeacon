@@ -175,6 +175,11 @@ describe("GET /api/og/trade", () => {
     expect(analyzeLeagueTrades).not.toHaveBeenCalled();
   });
 
+  it("asks the grader to throw on a failed read", async () => {
+    await GET(new Request("https://x.test/"), { params: Promise.resolve({ transaction_id: TX }) });
+    expect(analyzeLeagueTrades.mock.calls[0]![1]).toMatchObject({ throwOnReadError: true });
+  });
+
   it("draws the page's Signal Check totals and winner for a graded trade", async () => {
     const view = {
       graded: true,

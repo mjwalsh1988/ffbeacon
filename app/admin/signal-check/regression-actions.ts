@@ -123,14 +123,29 @@ export type RunRegressionResult =
 export async function runRegression(rulesetId?: string): Promise<RunRegressionResult> {
   await requireAdmin(REG_PATH);
   const admin = createAdminClient();
-  const settings = await loadSignalCheckSettings(admin);
-  const ruleset = rulesetId ? await loadRulesetById(admin, rulesetId) : await loadActiveRuleset(admin);
+  // Cases checked against defaults or no rules would report changes nobody made.
+  const strict = { throwOnReadError: true };
+  let settings: Awaited<ReturnType<typeof loadSignalCheckSettings>>;
+  let ruleset: Awaited<ReturnType<typeof loadActiveRuleset>>;
+  try {
+    settings = await loadSignalCheckSettings(admin, strict);
+    ruleset = rulesetId
+      ? await loadRulesetById(admin, rulesetId, strict)
+      : await loadActiveRuleset(admin, strict);
+  } catch (err) {
+    console.error("[signal-check] regression setup read failed", err);
+    return { ok: false, error: "The settings or rules could not be read. Please try again." };
+  }
 
-  const { data: cases } = await admin
+  const { data: cases, error: casesError } = await admin
     .from("signal_check_regression_cases")
     .select("id, label, input_assets, expected_verdict, expected_margin_min, expected_margin_max, expected_trade_shape, expected_confidence")
     .order("created_at", { ascending: true })
     .limit(200);
+  if (casesError) {
+    console.error("[signal-check] regression cases read failed", casesError);
+    return { ok: false, error: "The test cases could not be read. Please try again." };
+  }
 
   const results: RegressionCaseResult[] = [];
   for (const c of cases ?? []) {
@@ -139,7 +154,13 @@ export async function runRegression(rulesetId?: string): Promise<RunRegressionRe
       results.push({ id: c.id, label: c.label, ok: false, verdict: "neutral", marginPct: null, tradeShapeKey: null, confidence: null, issues: ["Stored trade JSON is invalid."] });
       continue;
     }
-    const format = await resolveFormat(admin, parsed.data.formatSlug);
+    let format: Awaited<ReturnType<typeof resolveFormat>>;
+    try {
+      format = await resolveFormat(admin, parsed.data.formatSlug, strict);
+    } catch (err) {
+      console.error("[signal-check] regression format read failed", err);
+      return { ok: false, error: "The formats could not be read. Please try again." };
+    }
     if (!format) {
       results.push({ id: c.id, label: c.label, ok: false, verdict: "neutral", marginPct: null, tradeShapeKey: null, confidence: null, issues: ["Format not supported."] });
       continue;

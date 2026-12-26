@@ -135,7 +135,13 @@ export type BreakdownResult = {
 
 /** A player option returned when a slug is unknown. */
 export type BreakdownLookup =
-  | { ok: true; result: BreakdownResult; failedReads?: BreakdownRead[] }
+  | {
+      ok: true;
+      result: BreakdownResult;
+      failedReads?: BreakdownRead[];
+      /** The format's TE premium, for a caller that loads the extras itself. */
+      tePremiumPerReception?: number;
+    }
   | {
       ok: false;
       missing: string[];
@@ -584,7 +590,12 @@ export async function loadBreakdownPair(
     context: core.context,
   });
 
-  return { ok: true, result, failedReads: core.failedReads };
+  return {
+    ok: true,
+    result,
+    failedReads: core.failedReads,
+    tePremiumPerReception: core.tePremiumPerReception,
+  };
 }
 
 export type LoadBreakdownGroupParams = {

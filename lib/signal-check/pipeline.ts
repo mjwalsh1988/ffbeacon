@@ -51,6 +51,15 @@ export interface PipelineParams {
   poolMax?: number | null;
 }
 
+/** The refusal for a side over the admin's limit, else null. */
+export function sideLimitError(
+  sides: { a: readonly unknown[]; b: readonly unknown[] },
+  maxPerSide: number,
+): SignalCheckError | null {
+  if (sides.a.length <= maxPerSide && sides.b.length <= maxPerSide) return null;
+  return new SignalCheckError("too_many_assets", `Each side is limited to ${maxPerSide} assets.`);
+}
+
 export function runPipeline(params: PipelineParams): SignalCheckAnalysis {
   const { input, resolver, format, source, settings, rules, rulesetVersion } = params;
 
@@ -58,15 +67,8 @@ export function runPipeline(params: PipelineParams): SignalCheckAnalysis {
   if (totalAssets === 0) {
     throw new SignalCheckError("empty_trade", "Add at least one asset to analyze a trade.");
   }
-  if (
-    input.sides.a.length > settings.maxAssetsPerSide ||
-    input.sides.b.length > settings.maxAssetsPerSide
-  ) {
-    throw new SignalCheckError(
-      "too_many_assets",
-      `Each side is limited to ${settings.maxAssetsPerSide} assets.`,
-    );
-  }
+  const tooLong = sideLimitError(input.sides, settings.maxAssetsPerSide);
+  if (tooLong) throw tooLong;
 
   // 1. Value engine (throws on picks in a redraft format).
   const priced = priceSides(input.sides, resolver, format);

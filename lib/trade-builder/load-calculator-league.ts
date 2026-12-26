@@ -150,7 +150,7 @@ export async function loadCalculatorLeague(
 
   const admin = createAdminClient();
   const format = await resolveGradingFormat(admin, sleeperLeague, () =>
-    loadSignalCheckSettings(admin),
+    loadSignalCheckSettings(admin, { throwOnReadError: true }),
   );
   if (!format) return noBoard;
   const [cards, pickPricing, pickPositions, pulseSettings] = await Promise.all([

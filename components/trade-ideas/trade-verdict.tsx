@@ -689,7 +689,11 @@ function ValueBody({
               } than what you send, weighted by value.`}
       </p>
 
-      {impact.grade ? (
+      {impact.grade?.unread ? (
+        <p className="ss-section mt-4 text-sm leading-relaxed text-ink-muted">
+          Signal Check could not be loaded just now. Try again in a moment.
+        </p>
+      ) : impact.grade ? (
         <div className="ss-section mt-4">
           <h4 className="ss-kicker">
             Signal Check says

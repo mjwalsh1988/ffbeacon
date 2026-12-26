@@ -994,6 +994,8 @@ export async function buildTradeFor(admin: Admin, p: TxParams, tx: TxRow, seedKe
     trades: [tradeInput],
     rosterLabels: { [rosterA]: teamA.name, [rosterB]: teamB.name },
     leagueRowId: p.league.id,
+    // A posted verdict stays posted, so a failed read throws and is retried.
+    throwOnReadError: true,
   });
   const graded = analysis.results.get(tx.sleeper_transaction_id);
   // A trade Signal Check cannot grade has no verdict, and a trade writeup with

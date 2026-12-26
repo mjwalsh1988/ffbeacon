@@ -229,6 +229,7 @@ export async function loadSignalCheckSettings(
     }
     return buildSettings(map);
   }).catch((err: unknown) => {
+    console.error("[signal-check] settings read failed", err);
     if (options?.throwOnReadError) throw err;
     return { ...DEFAULT_SETTINGS };
   });
@@ -309,12 +310,22 @@ export async function loadActiveRuleset(
 
 /** Load a specific ruleset's rules by id (for regression preview against a
  * draft or a prior version). Returns an empty ruleset when the id is unknown. */
-export async function loadRulesetById(supabase: Client, rulesetId: string): Promise<ActiveRuleset> {
-  const { data: ruleset } = await supabase
+export async function loadRulesetById(
+  supabase: Client,
+  rulesetId: string,
+  options?: SettingsReadOptions,
+): Promise<ActiveRuleset> {
+  const { data: ruleset, error } = await supabase
     .from("signal_check_rulesets")
     .select("id, version")
     .eq("id", rulesetId)
     .maybeSingle();
+  if (error && options?.throwOnReadError) {
+    throw new Error(`signal check ruleset read failed: ${error.message}`);
+  }
   if (!ruleset) return { version: null, rules: [] };
-  return { version: ruleset.version, rules: await loadRulesFor(supabase, ruleset.id, ruleset.version) };
+  return {
+    version: ruleset.version,
+    rules: await loadRulesFor(supabase, ruleset.id, ruleset.version, options),
+  };
 }

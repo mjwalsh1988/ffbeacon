@@ -136,3 +136,20 @@ describe("resolveGradingFormat", () => {
     expect(await grade(setup, name)).toBe(expected);
   });
 });
+
+describe("resolveGradingFormat when the format cannot be read", () => {
+  it("throws in place of answering that there is no board", async () => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      maybeSingle: async () => ({ data: null, error: { message: "down" } }),
+    };
+    await expect(
+      resolveGradingFormat(
+        { from: () => query } as never,
+        LEAGUES["redraft 1qb ppr"] as unknown as SleeperLeague,
+        async () => ({ disabledFormatSlugs: [] }) as unknown as SignalCheckSettings,
+      ),
+    ).rejects.toThrow("format read failed");
+  });
+});

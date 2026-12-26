@@ -64,6 +64,7 @@ import {
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor, scoringKeysArg } from "@/lib/power-pulse/idp-reads";
 import { computeLineupSwap, type CandidateWeek } from "@/lib/faab/marginal";
+import { rosterIsFull } from "@/lib/faab/roster";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { MIN_START_SIT_PLAYERS, MAX_START_SIT_PLAYERS } from "@/lib/start-sit/types";
@@ -358,9 +359,9 @@ export async function calculateLeagueImpact(
     if (b) oddsBefore = { playoff: b.playoffOdds, title: b.titleOdds, wins: b.expectedWins };
   }
 
-  // Sleeper's roster_positions carries every slot including bench, so its length
-  // is the roster limit. At the limit, adding anyone means cutting someone.
-  const rosterFull = mine.playerSleeperIds.length >= league.rosterPositions.length;
+  // Starting and bench slots are the roster limit; reserve and taxi players take
+  // none of them (lib/faab/roster.ts). At the limit, adding anyone means a cut.
+  const rosterFull = rosterIsFull(mine, league.rosterPositions);
   const myWeeks: RosterWeeks = rosterWeeksById.get(mine.sleeperRosterId) ?? new Map();
   const myMeta: Map<string, { name: string; position: string }> =
     rosterMetaById.get(mine.sleeperRosterId) ?? new Map();

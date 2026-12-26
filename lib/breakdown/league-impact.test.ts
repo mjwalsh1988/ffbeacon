@@ -538,3 +538,27 @@ describe("calculateLeagueImpact: the week", () => {
     });
   });
 });
+
+describe("calculateLeagueImpact: reserve and taxi players", () => {
+  it("does not call a roster full while an active spot is open", async () => {
+    vi.mocked(loadRosters).mockResolvedValue([
+      {
+        ...MINE,
+        playerSleeperIds: ["c1", "p2", "p3", "p4", "p5", "p6"],
+        reserveSleeperIds: ["p5"],
+        taxiSleeperIds: ["p6"],
+      },
+      OTHER,
+    ]);
+    const outcome = await calculateLeagueImpact(fakeSupabase, {
+      leagueRowId: "league-row-1",
+      sleeperRosterId: 1,
+      candidateSleeperIds: ["c1", "c2"],
+    });
+    expect(outcome.ok).toBe(true);
+    for (const [input] of vi.mocked(computeLineupSwap).mock.calls) {
+      expect(input.mustDrop).toBe(false);
+    }
+    expect(JSON.stringify(outcome)).not.toContain("This roster is full");
+  });
+});

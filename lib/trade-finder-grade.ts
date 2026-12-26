@@ -16,10 +16,10 @@
  *   disagreeing is information, and hiding it would be the tell that we do not
  *   trust our own numbers.
  *
- *   It never breaks the page. Signal Check can be switched off site-wide, its
- *   config lives behind service-role reads, and a redraft league legitimately
- *   has no pick values. Every one of those returns null and the card renders
- *   without a grade.
+ *   It never breaks the page. Signal Check can be switched off site-wide and a
+ *   redraft league legitimately has no pick values. Each returns null and the
+ *   card renders without a grade. A failed read also leaves no grade, and the
+ *   report path marks it `unread` so an outage is not worded as "no grade".
  *
  * The whole shortlist is graded, because the reader can page through it and a
  * deal without a grade would look like a deal we were quiet about. It costs one
@@ -57,6 +57,21 @@ export type SuggestionGrade = {
   tradeShapeLabel: string | null;
   explanation: string;
   formatDisplay: string;
+  /**
+   * Signal Check could not be read, so every other field is empty. Only
+   * gradeAssetPairsWithReport returns this; gradeAssetPairs answers null.
+   */
+  unread?: true;
+};
+
+const UNREAD_GRADE: SuggestionGrade = {
+  verdictLabel: "",
+  favours: "neither",
+  confidenceLabel: null,
+  tradeShapeLabel: null,
+  explanation: "",
+  formatDisplay: "",
+  unread: true,
 };
 
 /** What an asset row needs beyond the view: a headshot id or a pick's round. */
@@ -74,7 +89,8 @@ export type GradeReport = {
   assetMeta: Record<SideKey, GradeReportAsset[]>;
 };
 
-export type GradeWithReport = { grade: SuggestionGrade; report: GradeReport };
+/** `report` is null only for an unread grade. */
+export type GradeWithReport = { grade: SuggestionGrade; report: GradeReport | null };
 
 function toReportAsset({ asset }: { asset: PricedAsset }): GradeReportAsset {
   return asset.kind === "player"
@@ -204,7 +220,7 @@ export async function gradeAssetPairs(
   trades: GradeableTrade[],
 ): Promise<(SuggestionGrade | null)[]> {
   const graded = await gradeAssetPairsWithReport(admin, sleeperLeague, trades);
-  return graded.map((g) => g?.grade ?? null);
+  return graded.map((g) => (!g || g.grade.unread ? null : g.grade));
 }
 
 /**
@@ -220,8 +236,9 @@ export async function gradeAssetPairsWithReport(
   const empty = trades.map(() => null);
   if (trades.length === 0) return [];
 
+  const strict = { throwOnReadError: true };
   try {
-    const settings = await loadSignalCheckSettings(admin);
+    const settings = await loadSignalCheckSettings(admin, strict);
     if (!settings.enabled) return empty;
 
     const format = await resolveGradingFormat(admin, sleeperLeague, async () => settings);
@@ -245,7 +262,7 @@ export async function gradeAssetPairsWithReport(
       },
     };
     const built = await buildValueResolver(admin, format, union);
-    const ruleset = await loadActiveRuleset(admin);
+    const ruleset = await loadActiveRuleset(admin, strict);
 
     return trades.map((trade, i) => {
       const sides = sidesFor[i];
@@ -298,9 +315,8 @@ export async function gradeAssetPairsWithReport(
     // A guardrail (picks in a redraft format, an asset with no value row) is an
     // expected outcome here, not a fault. Anything else is worth a line in the
     // log, but never worth failing the suggestions over.
-    if (!(err instanceof SignalCheckError)) {
-      console.error("[trade-grade] signal check batch grade failed", err);
-    }
-    return empty;
+    if (err instanceof SignalCheckError) return empty;
+    console.error("[trade-grade] signal check batch grade failed", err);
+    return trades.map(() => ({ grade: UNREAD_GRADE, report: null }));
   }
 }

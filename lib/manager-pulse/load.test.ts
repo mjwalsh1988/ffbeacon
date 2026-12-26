@@ -314,6 +314,8 @@ describe("one league whose trades cannot be read", () => {
     );
 
     expect(result.leagueSeasonsTradesFailed).toBe(1);
+    // Trade grades are kept in the report, so a failed read must throw.
+    expect(analyzeLeagueTrades.mock.calls[0]![1]).toMatchObject({ throwOnReadError: true });
     expect(result.trades.map((t) => t.sleeperLeagueId).sort()).toEqual(["lg-1", "lg-3"]);
     expect(result.moves).toHaveLength(3);
   });

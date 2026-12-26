@@ -95,7 +95,8 @@ export type Metric = {
   isBeaconValue?: boolean;
   display: (side: MetricSide) => string;
   note?: (side: MetricSide) => string | undefined;
-  share: (a: MetricSide, b: MetricSide) => number | null;
+  /** `lens` is read only by the two rows about the next game. */
+  share: (a: MetricSide, b: MetricSide, lens?: LensId) => number | null;
   /**
    * Per-side value where higher is better, on the same footing share() already
    * compares (negated where lower is better). Null exactly where share() would
@@ -129,6 +130,33 @@ function gradedRel(side: MetricSide) {
   const r = rel(side);
   if (!r || r.weeksPlayed < MIN_GRADED_WEEKS) return null;
   return r;
+}
+
+/** What the next game rows say for a player with no game this week, else null. */
+function idleText(side: MetricSide): string | null {
+  const idle = proj(side)?.idleThisWeek;
+  if (!idle) return null;
+  return idle === "bye" ? "On bye" : "No game projected this week";
+}
+
+/**
+ * The share of a next game row. When one player plays this week and the other
+ * does not, their two games are a week apart: in the This week lens the one not
+ * playing takes nothing, and in the other lenses the row is not counted.
+ */
+function nextGameShare(
+  a: MetricSide,
+  b: MetricSide,
+  lens: LensId | undefined,
+  compare: () => number | null,
+): number | null {
+  const aIdle = idleText(a) !== null;
+  const bIdle = idleText(b) !== null;
+  if (!aIdle && !bIdle) return compare();
+  if (lens !== "this-week" || (aIdle && bIdle)) return null;
+  // The other side needs a game of his own for there to be a winner.
+  if (!proj(aIdle ? b : a)?.nextWeek) return null;
+  return aIdle ? 0 : 1;
 }
 
 export const METRICS: Metric[] = [
@@ -304,14 +332,18 @@ export const METRICS: Metric[] = [
     group: "Outlook",
     scored: true,
     guard: 0.02,
-    display: (s) => fmtPoints(proj(s)?.nextWeek?.points ?? null),
+    display: (s) => idleText(s) ?? fmtPoints(proj(s)?.nextWeek?.points ?? null),
     note: (s) => {
       const nw = proj(s)?.nextWeek;
       if (!nw) return undefined;
-      return nw.opponent ? `Week ${nw.week} vs ${nw.opponent}` : `Week ${nw.week}`;
+      const game = nw.opponent ? `Week ${nw.week} vs ${nw.opponent}` : `Week ${nw.week}`;
+      return idleText(s) ? `Next game: ${game}, ${fmtPoints(nw.points)} points` : game;
     },
-    share: (a, b) => shareHigh(proj(a)?.nextWeek?.points ?? null, proj(b)?.nextWeek?.points ?? null),
-    scalar: (s) => proj(s)?.nextWeek?.points ?? null,
+    share: (a, b, lens) =>
+      nextGameShare(a, b, lens, () =>
+        shareHigh(proj(a)?.nextWeek?.points ?? null, proj(b)?.nextWeek?.points ?? null),
+      ),
+    scalar: (s) => (idleText(s) ? 0 : (proj(s)?.nextWeek?.points ?? null)),
     weights: { dynasty: 0, "win-now": 0.02, "this-week": 0.34 },
   },
   {
@@ -323,19 +355,23 @@ export const METRICS: Metric[] = [
     guard: 0.01,
     display: (s) => {
       const nw = proj(s)?.nextWeek;
-      return nw ? matchupPhrase(nw.opponentMultiplier) : "-";
+      return idleText(s) ?? (nw ? matchupPhrase(nw.opponentMultiplier) : "-");
     },
     note: (s) => {
       const nw = proj(s)?.nextWeek;
       if (!nw?.opponent) return undefined;
-      return `vs ${nw.opponent}, ${nw.opponentMultiplier.toFixed(2)}x`;
+      return idleText(s)
+        ? `Next game: Week ${nw.week} vs ${nw.opponent}`
+        : `vs ${nw.opponent}, ${nw.opponentMultiplier.toFixed(2)}x`;
     },
-    share: (a, b) =>
-      shareHigh(
-        proj(a)?.nextWeek?.opponentMultiplier ?? null,
-        proj(b)?.nextWeek?.opponentMultiplier ?? null,
+    share: (a, b, lens) =>
+      nextGameShare(a, b, lens, () =>
+        shareHigh(
+          proj(a)?.nextWeek?.opponentMultiplier ?? null,
+          proj(b)?.nextWeek?.opponentMultiplier ?? null,
+        ),
       ),
-    scalar: (s) => proj(s)?.nextWeek?.opponentMultiplier ?? null,
+    scalar: (s) => (idleText(s) ? 0 : (proj(s)?.nextWeek?.opponentMultiplier ?? null)),
     weights: { dynasty: 0, "win-now": 0.02, "this-week": 0.16 },
   },
   {

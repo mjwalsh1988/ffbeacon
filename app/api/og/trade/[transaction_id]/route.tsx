@@ -144,6 +144,8 @@ export async function GET(
       ],
       rosterLabels,
       leagueRowId: league.id,
+      // The image is cached for an hour.
+      throwOnReadError: true,
     });
     const card = graded.results.get(txId);
     if (card) return tradeImage(leagueLine, gradedModel(card));

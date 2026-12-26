@@ -71,7 +71,7 @@ export function computeEdge(
   // table and the composite need the same number, so it is computed here only.
   const resolved = METRICS.map((metric) => ({
     metric,
-    share: metric.share(a, b),
+    share: metric.share(a, b, lens),
     rawWeight: metric.weights[lens] ?? 0,
   }));
 
@@ -220,7 +220,7 @@ export function computeGroupEdge(sides: MetricSide[], lens: LensId): GroupEdge {
     const upper: (number | null)[][] = Array.from({ length: n }, () => new Array<number | null>(n).fill(null));
     for (let i = 0; i < n; i += 1) {
       for (let j = i + 1; j < n; j += 1) {
-        upper[i][j] = metric.share(sides[i], sides[j]);
+        upper[i][j] = metric.share(sides[i], sides[j], lens);
       }
     }
     const pairShare = (i: number, j: number): number | null => {

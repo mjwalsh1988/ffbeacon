@@ -146,7 +146,7 @@ export async function GET(
         valueSource: context.sourceSlug,
         isDynasty: context.isDynasty,
         isSuperflex: context.isSuperflex,
-        tePremiumPerReception: 0,
+        tePremiumPerReception: lookup.tePremiumPerReception ?? 0,
       },
       pulseSettings,
       (read) => void failed.add(read),

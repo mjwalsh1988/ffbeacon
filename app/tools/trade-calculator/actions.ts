@@ -1,6 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sideLimitError } from "@/lib/signal-check/pipeline";
+import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import {
   analyzeManualTrade,
@@ -53,6 +56,21 @@ export async function runSignalCheck(
     if (!user && !isPublic) {
       return { ok: false, error: "Sign in to save a private copy of this check." };
     }
+    // Asked before the save slot, so a trade that will be refused does not use one.
+    let maxPerSide: number;
+    try {
+      const settings = await loadSignalCheckSettings(createAdminClient(), {
+        throwOnReadError: true,
+      });
+      maxPerSide = settings.maxAssetsPerSide;
+    } catch {
+      return {
+        ok: false,
+        error: "Something went wrong analyzing that trade. Please try again.",
+      };
+    }
+    const tooLong = sideLimitError(input.sides, maxPerSide);
+    if (tooLong) return { ok: false, error: tooLong.message };
     if (!(await claimSignalCheckSaveSlot(Boolean(user)))) {
       return {
         ok: false,

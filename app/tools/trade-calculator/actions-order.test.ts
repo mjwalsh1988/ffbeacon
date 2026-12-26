@@ -22,8 +22,8 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/signal-check/settings", () => ({
   loadSignalCheckSettings: async () => {
-    log.push("analyze");
-    return { enabled: false };
+    log.push("settings");
+    return { enabled: false, maxAssetsPerSide: 12 };
   },
 }));
 vi.mock("@/lib/rate-limit-claim", () => ({
@@ -68,23 +68,23 @@ describe("runSignalCheck order and messages", () => {
     expect(log).toEqual([RUN]);
   });
 
-  it("runs, then analyzes, and passes the pipeline's own message through", async () => {
+  it("runs, then reads the settings, and passes the pipeline's own message through", async () => {
     expect(await runSignalCheck(TRADE)).toEqual({
       ok: false,
       error: "Signal Check is currently unavailable.",
     });
-    expect(log).toEqual([RUN, "analyze"]);
+    expect(log).toEqual([RUN, "settings"]);
   });
 
-  it("orders a guest save: run, session, guest bucket, analyze", async () => {
+  it("orders a guest save: run, session, limit, guest bucket, settings", async () => {
     await runSignalCheck(TRADE, { save: true, makePublic: true });
-    expect(log).toEqual([RUN, "session", "claim signal-check-save-guest 3/3600", "analyze"]);
+    expect(log).toEqual([RUN, "session", "settings", "claim signal-check-save-guest 3/3600", "settings"]);
   });
 
-  it("orders a member save: run, session, member bucket, analyze", async () => {
+  it("orders a member save: run, session, limit, member bucket, settings", async () => {
     sessionUser = { id: "u1" };
     await runSignalCheck(TRADE, { save: true, makePublic: false });
-    expect(log).toEqual([RUN, "session", "claim signal-check-save-member 30/3600", "analyze"]);
+    expect(log).toEqual([RUN, "session", "settings", "claim signal-check-save-member 30/3600", "settings"]);
   });
 
   it("refuses a guest's private save before any save claim", async () => {
@@ -113,6 +113,7 @@ describe("runSignalCheck order and messages", () => {
       ok: false,
       error,
     });
-    expect(log).not.toContain("analyze");
+    // The one settings read is the limit check; no analysis follows.
+    expect(log.filter((l) => l === "settings")).toHaveLength(1);
   });
 });

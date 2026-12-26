@@ -495,3 +495,17 @@ describe("a league whose trades could not be read", () => {
     },
   );
 });
+
+describe("importAndAnalyze when the settings cannot be read", () => {
+  it("refuses the run in place of using the defaults", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fn("loadSignalCheckSettings").mockRejectedValue(new Error("down"));
+    expect(
+      await importAndAnalyze({ sleeperLeagueId: "123", sleeperTransactionId: "456" }),
+    ).toEqual({
+      ok: false,
+      error: "Something went wrong analyzing that trade. Please try again.",
+    });
+    expect(kit.events).toEqual(["loadSignalCheckSettings"]);
+  });
+});
