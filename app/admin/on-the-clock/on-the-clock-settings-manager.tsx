@@ -3,12 +3,12 @@
 import {
   cloneElement,
   isValidElement,
-  useEffect,
   useId,
   useState,
   useTransition,
   type ReactElement,
 } from "react";
+import { useNumberBox } from "@/lib/admin-number-box";
 import { unstable_rethrow } from "next/navigation";
 import { ChevronDown, Lock, RotateCcw } from "lucide-react";
 import type {
@@ -92,11 +92,7 @@ function NumberInput({
   max?: number;
   describedBy?: string;
 }) {
-  const [text, setText] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setText(String(value));
-  }, [value, focused]);
+  const box = useNumberBox(value, onChange);
   return (
     <input
       id={id}
@@ -105,20 +101,8 @@ function NumberInput({
       step={step}
       min={min}
       max={max}
-      value={text}
+      {...box}
       aria-describedby={describedBy}
-      onFocus={() => setFocused(true)}
-      onBlur={() => {
-        setFocused(false);
-        const n = Number(text);
-        if (Number.isFinite(n)) onChange(n);
-        else setText(String(value));
-      }}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = Number(e.target.value);
-        if (e.target.value.trim() !== "" && Number.isFinite(n)) onChange(n);
-      }}
       className={inputCls}
     />
   );
@@ -478,6 +462,7 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-cooldown`}
               value={settings.sync.cooldownSeconds}
+              max={600}
               onChange={(n) => patchSync({ cooldownSeconds: Math.round(n) })}
               step="1"
               min={5}
@@ -491,6 +476,7 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-lock`}
               value={settings.sync.lockSeconds}
+              max={120}
               onChange={(n) => patchSync({ lockSeconds: Math.round(n) })}
               step="1"
               min={1}
@@ -504,9 +490,10 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-autorefresh`}
               value={settings.sync.autoRefreshSeconds}
+              max={1800}
               onChange={(n) => patchSync({ autoRefreshSeconds: Math.round(n) })}
               step="1"
-              min={settings.sync.cooldownSeconds}
+              min={Math.max(15, settings.sync.cooldownSeconds)}
             />
           </Field>
           <div className="flex items-end">
@@ -526,6 +513,7 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-maxleagues`}
               value={settings.limits.maxActiveLeagues}
+              max={100}
               onChange={(n) => patchLimits({ maxActiveLeagues: Math.round(n) })}
               step="1"
               min={1}
@@ -587,6 +575,7 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-adpthreshold`}
               value={settings.valueIndicators.thresholdPicks}
+              max={100}
               onChange={(n) =>
                 patchValueIndicators({ thresholdPicks: Math.round(n) })
               }
@@ -826,6 +815,7 @@ export function OnTheClockSettingsManager({
               <NumberInput
                 id={`${ids}-aw-trades`}
                 value={settings.awards.minSuccessfulTraderTrades}
+                max={20}
                 onChange={(n) =>
                   patchAwards({ minSuccessfulTraderTrades: Math.round(n) })
                 }
@@ -841,6 +831,7 @@ export function OnTheClockSettingsManager({
               <NumberInput
                 id={`${ids}-aw-picks`}
                 value={settings.awards.minAdpPicks}
+                max={30}
                 onChange={(n) => patchAwards({ minAdpPicks: Math.round(n) })}
                 step="1"
                 min={1}
@@ -854,6 +845,7 @@ export function OnTheClockSettingsManager({
               <NumberInput
                 id={`${ids}-aw-weeks`}
                 value={settings.awards.minAccuracyWeeks}
+                max={60}
                 onChange={(n) =>
                   patchAwards({ minAccuracyWeeks: Math.round(n) })
                 }
@@ -869,6 +861,7 @@ export function OnTheClockSettingsManager({
               <NumberInput
                 id={`${ids}-aw-players`}
                 value={settings.awards.minPlayersForLineupAwards}
+                max={40}
                 onChange={(n) =>
                   patchAwards({ minPlayersForLineupAwards: Math.round(n) })
                 }
@@ -968,6 +961,7 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-al-window`}
               value={settings.alerts.runWindow}
+              max={40}
               onChange={(n) => patchAlerts({ runWindow: Math.round(n) })}
               step="1"
               min={2}
@@ -981,6 +975,7 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-al-threshold`}
               value={settings.alerts.runThreshold}
+              max={40}
               onChange={(n) => patchAlerts({ runThreshold: Math.round(n) })}
               step="1"
               min={2}
@@ -994,6 +989,7 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-al-tier`}
               value={settings.alerts.tierCliffRemaining}
+              max={20}
               onChange={(n) =>
                 patchAlerts({ tierCliffRemaining: Math.round(n) })
               }
@@ -1009,6 +1005,7 @@ export function OnTheClockSettingsManager({
             <NumberInput
               id={`${ids}-al-gone`}
               value={settings.alerts.maxGoneBefore}
+              max={60}
               onChange={(n) => patchAlerts({ maxGoneBefore: Math.round(n) })}
               step="1"
               min={1}
@@ -1068,6 +1065,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-wvalue`}
                   value={settings.recommendation.weights.value}
+                  max={10}
                   onChange={(n) => patchWeights({ value: n })}
                   min={0}
                 />
@@ -1080,6 +1078,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-wneed`}
                   value={settings.recommendation.weights.need}
+                  max={10}
                   onChange={(n) => patchWeights({ need: n })}
                   min={0}
                 />
@@ -1092,6 +1091,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-wreach`}
                   value={settings.recommendation.weights.reach}
+                  max={10}
                   onChange={(n) => patchWeights({ reach: n })}
                   min={0}
                 />
@@ -1106,6 +1106,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-reachtier`}
                   value={settings.recommendation.maxReachTierBreak}
+                  max={10}
                   onChange={(n) => patchRec({ maxReachTierBreak: n })}
                   min={0}
                 />
@@ -1130,6 +1131,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-sfqb`}
                   value={settings.positionAdjust.superflexQbMultiplier}
+                  max={5}
                   onChange={(n) => patchPosAdjust({ superflexQbMultiplier: n })}
                   min={0.1}
                 />
@@ -1142,6 +1144,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-tep`}
                   value={settings.positionAdjust.tePremiumMultiplier}
+                  max={5}
                   onChange={(n) => patchPosAdjust({ tePremiumMultiplier: n })}
                   min={0.1}
                 />
@@ -1199,6 +1202,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-mindef`}
                   value={settings.dstk.minRoundForDst}
+                  max={50}
                   onChange={(n) => patchDstk({ minRoundForDst: Math.round(n) })}
                   step="1"
                   min={1}
@@ -1212,6 +1216,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-mink`}
                   value={settings.dstk.minRoundForK}
+                  max={50}
                   onChange={(n) => patchDstk({ minRoundForK: Math.round(n) })}
                   step="1"
                   min={1}
@@ -1257,6 +1262,7 @@ export function OnTheClockSettingsManager({
               <NumberInput
                 id={`${ids}-tgt-${key}`}
                 value={settings.positionFallbackTargets[key]}
+                max={20}
                 onChange={(n) => patchTargets({ [key]: Math.round(n) })}
                 step="1"
                 min={0}
@@ -1292,6 +1298,7 @@ export function OnTheClockSettingsManager({
                 <NumberInput
                   id={`${ids}-projectionretention`}
                   value={settings.cache.projectionRetentionHours}
+                  max={8760}
                   onChange={(n) =>
                     patchCache({ projectionRetentionHours: Math.round(n) })
                   }

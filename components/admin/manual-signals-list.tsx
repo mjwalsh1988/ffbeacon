@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { setManualSignalActive } from "@/app/admin/beacon/actions";
+import { answerOr, LOST } from "@/lib/lost-connection";
 
 export type ManualSignalItem = {
   id: string;
@@ -50,7 +51,7 @@ export function ManualSignalsList({ signals }: { signals: ManualSignalItem[] }) 
     const subject = items[idx].subject;
     setPendingId(id);
     startTransition(async () => {
-      const res = await setManualSignalActive(id, false);
+      const res = await answerOr(() => setManualSignalActive(id, false), LOST);
       setPendingId(null);
       if (!res.ok) {
         setStatus(`Failed to deactivate the signal for ${subject}: ${res.error}`);

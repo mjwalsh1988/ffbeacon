@@ -12,7 +12,8 @@
  * region, and reset is a button so it never navigates.
  */
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
+import { useNumberBox } from "@/lib/admin-number-box";
 import { unstable_rethrow } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import type { DraftValueSettings } from "@/lib/draft-value/default-settings";
@@ -39,11 +40,7 @@ function NumberInput({
   max?: number;
   describedBy?: string;
 }) {
-  const [text, setText] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setText(String(value));
-  }, [value, focused]);
+  const box = useNumberBox(value, onChange);
   return (
     <input
       id={id}
@@ -53,19 +50,7 @@ function NumberInput({
       min={min}
       max={max}
       aria-describedby={describedBy}
-      value={text}
-      onFocus={() => setFocused(true)}
-      onBlur={() => {
-        setFocused(false);
-        const n = Number(text);
-        if (Number.isFinite(n)) onChange(n);
-        else setText(String(value));
-      }}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = Number(e.target.value);
-        if (e.target.value.trim() !== "" && Number.isFinite(n)) onChange(n);
-      }}
+      {...box}
       className={inputCls}
     />
   );
@@ -270,6 +255,8 @@ export function DraftValueSettingsManager({
           onChange={(v) =>
             patchShape({ starters: { ...settings.leagueShape.starters, QB: v } })
           }
+          min={0}
+          max={4}
         />
         <Field
           label="Starting RB"
@@ -277,6 +264,8 @@ export function DraftValueSettingsManager({
           onChange={(v) =>
             patchShape({ starters: { ...settings.leagueShape.starters, RB: v } })
           }
+          min={0}
+          max={6}
         />
         <Field
           label="Starting WR"
@@ -284,6 +273,8 @@ export function DraftValueSettingsManager({
           onChange={(v) =>
             patchShape({ starters: { ...settings.leagueShape.starters, WR: v } })
           }
+          min={0}
+          max={8}
         />
         <Field
           label="Starting TE"
@@ -291,11 +282,15 @@ export function DraftValueSettingsManager({
           onChange={(v) =>
             patchShape({ starters: { ...settings.leagueShape.starters, TE: v } })
           }
+          min={0}
+          max={4}
         />
         <Field
           label="Flex slots"
           value={settings.leagueShape.flex}
           onChange={(v) => patchShape({ flex: v })}
+          min={0}
+          max={6}
         />
         <Toggle
           label="Superflex adds a QB"
@@ -346,22 +341,30 @@ export function DraftValueSettingsManager({
           label="Redraft: value"
           value={settings.blend.redraft.value}
           onChange={(v) => patch("blend", { redraft: { ...settings.blend.redraft, value: v } })}
+          min={0}
+          max={1}
         />
         <Field
           label="Redraft: points"
           value={settings.blend.redraft.points}
           onChange={(v) => patch("blend", { redraft: { ...settings.blend.redraft, points: v } })}
+          min={0}
+          max={1}
         />
         <div />
         <Field
           label="Dynasty: value"
           value={settings.blend.dynasty.value}
           onChange={(v) => patch("blend", { dynasty: { ...settings.blend.dynasty, value: v } })}
+          min={0}
+          max={1}
         />
         <Field
           label="Dynasty: points"
           value={settings.blend.dynasty.points}
           onChange={(v) => patch("blend", { dynasty: { ...settings.blend.dynasty, points: v } })}
+          min={0}
+          max={1}
         />
       </Section>
 
@@ -378,11 +381,15 @@ export function DraftValueSettingsManager({
           label="Reliability floor"
           value={settings.reliability.minMultiplier}
           onChange={(v) => patch("reliability", { minMultiplier: v })}
+          min={0.1}
+          max={3}
         />
         <Field
           label="Reliability ceiling"
           value={settings.reliability.maxMultiplier}
           onChange={(v) => patch("reliability", { maxMultiplier: v })}
+          min={0.1}
+          max={3}
         />
         <Toggle
           label="Use availability"
@@ -394,11 +401,15 @@ export function DraftValueSettingsManager({
           value={settings.availability.damping}
           onChange={(v) => patch("availability", { damping: v })}
           hint="Blends availability toward 1 so a missed season never zeroes a player out."
+          min={0}
+          max={1}
         />
         <Field
           label="Availability floor"
           value={settings.availability.minMultiplier}
           onChange={(v) => patch("availability", { minMultiplier: v })}
+          min={0.1}
+          max={1}
         />
       </Section>
 
@@ -412,38 +423,52 @@ export function DraftValueSettingsManager({
           onChange={(v) => patch("confidence", { marketTrustedDepth: v })}
           step="1"
           hint="ADP is fully trusted to here, then decays toward the floor."
+          min={10}
+          max={1000}
         />
         <Field
           label="Market floor"
           value={settings.confidence.marketFloor}
           onChange={(v) => patch("confidence", { marketFloor: v })}
+          min={0}
+          max={1}
         />
         <Field
           label="Value trusted to rank"
           value={settings.confidence.valueTrustedDepth}
           onChange={(v) => patch("confidence", { valueTrustedDepth: v })}
           step="1"
+          min={10}
+          max={2000}
         />
         <Field
           label="Value floor"
           value={settings.confidence.valueFloor}
           onChange={(v) => patch("confidence", { valueFloor: v })}
+          min={0}
+          max={1}
         />
         <Field
           label="Projection and history"
           value={settings.confidence.bothDataFactor}
           onChange={(v) => patch("confidence", { bothDataFactor: v })}
+          min={0}
+          max={1}
         />
         <Field
           label="Projection only"
           value={settings.confidence.projectionOnlyFactor}
           onChange={(v) => patch("confidence", { projectionOnlyFactor: v })}
           hint="Where rookies land."
+          min={0}
+          max={1}
         />
         <Field
           label="Neither"
           value={settings.confidence.noCompetitiveFactor}
           onChange={(v) => patch("confidence", { noCompetitiveFactor: v })}
+          min={0}
+          max={1}
         />
         <Field
           label="Room ADP minimum drafts"
@@ -451,27 +476,37 @@ export function DraftValueSettingsManager({
           onChange={(v) => patch("confidence", { roomMinDrafts: v })}
           step="1"
           hint="Below this our own synced drafts say nothing."
+          min={1}
+          max={500}
         />
         <Field
           label="Room agreement ceiling"
           value={settings.confidence.roomAgreementMax}
           onChange={(v) => patch("confidence", { roomAgreementMax: v })}
+          min={1}
+          max={2}
         />
         <Field
           label="Room agreement floor"
           value={settings.confidence.roomAgreementMin}
           onChange={(v) => patch("confidence", { roomAgreementMin: v })}
+          min={0.1}
+          max={1}
         />
         <Field
           label="Room agreement rounds"
           value={settings.confidence.roomAgreementRounds}
           onChange={(v) => patch("confidence", { roomAgreementRounds: v })}
           hint="Rounds of disagreement between our rooms and the public market that saturate the adjustment."
+          min={0.1}
+          max={20}
         />
         <Field
           label="Minimum to be called a steal"
           value={settings.confidence.minConfidence}
           onChange={(v) => patch("confidence", { minConfidence: v })}
+          min={0}
+          max={1}
         />
       </Section>
 
@@ -490,6 +525,8 @@ export function DraftValueSettingsManager({
           onChange={(v) => patch("positionCentering", { minPlayers: v })}
           step="1"
           hint="Below this the median is itself noise, so the position is left alone."
+          min={1}
+          max={200}
         />
       </Section>
 
@@ -502,21 +539,29 @@ export function DraftValueSettingsManager({
           value={settings.scoring.stealSaturationRounds}
           onChange={(v) => patch("scoring", { stealSaturationRounds: v })}
           hint="Gap at which the score reaches 0 or 100."
+          min={0.1}
+          max={20}
         />
         <Field
           label="Steal threshold (rounds)"
           value={settings.scoring.stealMinRounds}
           onChange={(v) => patch("scoring", { stealMinRounds: v })}
+          min={0}
+          max={1000}
         />
         <Field
           label="Fade threshold (rounds)"
           value={settings.scoring.fadeMinRounds}
           onChange={(v) => patch("scoring", { fadeMinRounds: v })}
+          min={0}
+          max={1000}
         />
         <Field
           label="Swing threshold (rounds)"
           value={settings.scoring.swingMinRounds}
           onChange={(v) => patch("scoring", { swingMinRounds: v })}
+          min={0}
+          max={1000}
         />
         <Field
           label="Late-round pick"
@@ -524,6 +569,8 @@ export function DraftValueSettingsManager({
           onChange={(v) => patch("scoring", { lateRoundPick: v })}
           step="1"
           hint="A swing has to actually be available at or after this pick."
+          min={1}
+          max={600}
         />
         <div>
           <label htmlFor="dv-model-version" className="block text-xs font-medium text-ink-muted">

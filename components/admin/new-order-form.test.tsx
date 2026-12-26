@@ -4,10 +4,14 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const searchCustomersAction = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const createComplimentaryOrderAction = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  unstable_rethrow: () => {},
+}));
 vi.mock("@/app/admin/orders/actions", () => ({
   searchCustomersAction,
-  createComplimentaryOrderAction: vi.fn(),
+  createComplimentaryOrderAction,
   loadLeagueTeamsAction: vi.fn(),
 }));
 
@@ -63,5 +67,23 @@ describe("finding a customer", () => {
     await search();
     searchCustomersAction.mockResolvedValue({ ok: true, matches: [] });
     expect(await search()).toBe(NONE);
+  });
+});
+
+describe("creating an order", () => {
+  it("says to check the order list when no answer comes, and keeps the form", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    createComplimentaryOrderAction.mockRejectedValue(new Error("network"));
+    // React reads the form during a transition, and the fake DOM has no real one.
+    vi.stubGlobal("FormData", class {});
+    await act(async () => {
+      container.querySelector("form")!.dispatchEvent(new FakeEvent("submit"));
+      await new Promise((done) => setTimeout(done, 5));
+    });
+    expect(container.querySelector("[role=alert]")!.textContent).toContain(
+      "Check the order list in a new tab before you try again.",
+    );
+    expect(createComplimentaryOrderAction).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });

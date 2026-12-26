@@ -1,6 +1,13 @@
 "use client";
 
-import { cloneElement, isValidElement, useEffect, useId, useState, useTransition } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  useId,
+  useState,
+  useTransition,
+} from "react";
+import { useNumberBox } from "@/lib/admin-number-box";
 import { ChevronDown, Plus, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import type {
   BidBand,
@@ -40,11 +47,7 @@ function NumberInput({
   max?: number;
   "aria-describedby"?: string;
 }) {
-  const [text, setText] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setText(String(value));
-  }, [value, focused]);
+  const box = useNumberBox(value, onChange);
   return (
     <input
       id={id}
@@ -54,19 +57,7 @@ function NumberInput({
       min={min}
       max={max}
       aria-describedby={describedBy}
-      value={text}
-      onFocus={() => setFocused(true)}
-      onBlur={() => {
-        setFocused(false);
-        const n = Number(text);
-        if (Number.isFinite(n)) onChange(n);
-        else setText(String(value));
-      }}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = Number(e.target.value);
-        if (e.target.value.trim() !== "" && Number.isFinite(n)) onChange(n);
-      }}
+      {...box}
       className={inputCls}
     />
   );
@@ -338,7 +329,7 @@ function SignalRow({
           htmlFor={`${id}-max`}
           hint="Percent, up or down."
         >
-          <NumberInput id={`${id}-max`} value={maxAdjustPct} onChange={onMax} min={0} />
+          <NumberInput id={`${id}-max`} value={maxAdjustPct} max={100} onChange={onMax} min={0} />
         </Field>
       </div>
     </fieldset>
@@ -1060,10 +1051,10 @@ export function FaabSettingsManager({
                 <div key={level} className="grid grid-cols-2 gap-3 sm:grid-cols-[160px_1fr_1fr] sm:items-end">
                   <span className="text-sm text-ink">Dump range when need is {level}</span>
                   <Field label="Min %" htmlFor={`${ids}-dump-${level}-min`}>
-                    <NumberInput id={`${ids}-dump-${level}-min`} value={settings.dump.ranges[level].minPct} onChange={(n) => updateDumpRange(level, { minPct: n })} min={0} />
+                    <NumberInput id={`${ids}-dump-${level}-min`} value={settings.dump.ranges[level].minPct} max={100} onChange={(n) => updateDumpRange(level, { minPct: n })} min={0} />
                   </Field>
                   <Field label="Max %" htmlFor={`${ids}-dump-${level}-max`}>
-                    <NumberInput id={`${ids}-dump-${level}-max`} value={settings.dump.ranges[level].maxPct} onChange={(n) => updateDumpRange(level, { maxPct: n })} min={0} />
+                    <NumberInput id={`${ids}-dump-${level}-max`} value={settings.dump.ranges[level].maxPct} max={100} onChange={(n) => updateDumpRange(level, { maxPct: n })} min={0} />
                   </Field>
                 </div>
               ))}
@@ -1171,6 +1162,7 @@ export function FaabSettingsManager({
                         <NumberInput
                           id={`${ids}-band-${i}-minpct`}
                           value={band.minPct}
+                          max={100}
                           onChange={(n) => updateBand(i, { minPct: n })}
                           min={0}
                         />
@@ -1179,6 +1171,7 @@ export function FaabSettingsManager({
                         <NumberInput
                           id={`${ids}-band-${i}-maxpct`}
                           value={band.maxPct}
+                          max={100}
                           onChange={(n) => updateBand(i, { maxPct: n })}
                           min={0}
                         />
@@ -1194,6 +1187,7 @@ export function FaabSettingsManager({
                       <NumberInput
                         id={`${ids}-band-${i}-cap`}
                         value={band.capPct}
+                        max={100}
                         onChange={(n) => updateBand(i, { capPct: n })}
                         min={0}
                       />
@@ -1269,6 +1263,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-mg-oddsw`}
                   value={settings.marginal.oddsWeight}
+                  max={1}
                   onChange={(n) => patchMarginal({ oddsWeight: n })}
                   min={0}
                 />
@@ -1281,6 +1276,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-mg-max`}
                   value={settings.marginal.maxPctFromUpgrade}
+                  max={100}
                   onChange={(n) => patchMarginal({ maxPctFromUpgrade: n })}
                   min={0}
                 />
@@ -1293,6 +1289,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-mg-runs`}
                   value={settings.marginal.simulationRuns}
+                  max={20000}
                   onChange={(n) => patchMarginal({ simulationRuns: Math.round(n) })}
                   step="100"
                   min={200}
@@ -1340,6 +1337,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-dg-ratio`}
                   value={settings.dropGuard.maxDropValueRatio}
+                  max={1}
                   onChange={(n) => patchDropGuard({ maxDropValueRatio: n })}
                   step="0.05"
                   min={0}
@@ -1353,6 +1351,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-dg-share`}
                   value={settings.dropGuard.keeperBottomShare}
+                  max={0.9}
                   onChange={(n) => patchDropGuard({ keeperBottomShare: n })}
                   step="0.05"
                   min={0.05}
@@ -1384,6 +1383,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-ld-aggr`}
                   value={settings.ladder.aggressiveAbovePct}
+                  max={300}
                   onChange={(n) => patchLadder({ aggressiveAbovePct: n })}
                   min={0}
                 />
@@ -1396,6 +1396,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-ld-trim`}
                   value={settings.ladder.walkAwayTrimPct}
+                  max={100}
                   onChange={(n) => patchLadder({ walkAwayTrimPct: n })}
                   min={0}
                 />
@@ -1442,6 +1443,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-lds-odds`}
                   value={settings.leagueDump.oddsPointsThreshold}
+                  max={100}
                   onChange={(n) => patchLeagueDump({ oddsPointsThreshold: n })}
                   min={0}
                 />
@@ -1534,6 +1536,7 @@ export function FaabSettingsManager({
                     <NumberInput
                       id={`${ids}-ldr-${level}-min`}
                       value={settings.leagueDump.ranges[level].minPct}
+                      max={100}
                       onChange={(n) => updateLeagueDumpRange(level, { minPct: n })}
                       min={0}
                     />
@@ -1542,6 +1545,7 @@ export function FaabSettingsManager({
                     <NumberInput
                       id={`${ids}-ldr-${level}-max`}
                       value={settings.leagueDump.ranges[level].maxPct}
+                      max={100}
                       onChange={(n) => updateLeagueDumpRange(level, { maxPct: n })}
                       min={0}
                     />
@@ -1687,6 +1691,7 @@ export function FaabSettingsManager({
               <NumberInput
                 id={`${ids}-sig-vol-max`}
                 value={settings.signals.volatility.maxSpreadPct}
+                max={100}
                 onChange={(n) => patchSignal("volatility", { maxSpreadPct: n })}
                 min={0}
               />
@@ -1746,6 +1751,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-mkt-hist-w`}
                   value={settings.market.history.blendWeight}
+                  max={1}
                   onChange={(n) => patchMarket("history", { blendWeight: n })}
                   min={0}
                 />
@@ -1771,6 +1777,7 @@ export function FaabSettingsManager({
                 <NumberInput
                   id={`${ids}-mkt-hist-s`}
                   value={settings.market.history.lookbackSeasons}
+                  max={10}
                   onChange={(n) => patchMarket("history", { lookbackSeasons: Math.round(n) })}
                   step="1"
                   min={1}
@@ -1812,7 +1819,7 @@ export function FaabSettingsManager({
                 <NumberInput id={`${ids}-vsneutral`} value={settings.valueNormalization.valueScoreNeutral} onChange={(n) => patchValue({ valueScoreNeutral: n })} />
               </Field>
               <Field label="Maximum value boost or cut" htmlFor={`${ids}-vsimpact`} hint="The most a player's value score can raise or lower the bid.">
-                <NumberInput id={`${ids}-vsimpact`} value={settings.valueNormalization.valueAdjustmentMaxPct} onChange={(n) => patchValue({ valueAdjustmentMaxPct: n })} min={0} />
+                <NumberInput id={`${ids}-vsimpact`} value={settings.valueNormalization.valueAdjustmentMaxPct} max={100} onChange={(n) => patchValue({ valueAdjustmentMaxPct: n })} min={0} />
               </Field>
             </div>
           </fieldset>

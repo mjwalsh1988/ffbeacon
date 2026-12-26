@@ -18,9 +18,21 @@ import {
 } from "@/app/admin/orders/actions";
 import { RosterSelect } from "@/components/league-lineups/roster-select";
 import { formatMoney } from "@/lib/commerce/constants";
+import { answerOr } from "@/lib/lost-connection";
 import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_LABEL, ADMIN_PRIMARY } from "./order-action";
 
 type ProductChoice = { slug: string; name: string; family: string; price_cents: number };
+
+const SEARCH_LOST = {
+  ok: false as const,
+  error: "The search could not be completed. Try again.",
+};
+const TEAMS_LOST = { ok: false as const, error: "The teams could not be loaded. Try again." };
+const CREATE_LOST = {
+  ok: false as const,
+  error:
+    "The answer did not arrive, so the order may or may not have been created. What you typed is still here. Check the order list in a new tab before you try again.",
+};
 
 export function NewOrderForm({ products }: { products: ProductChoice[] }) {
   const router = useRouter();
@@ -44,20 +56,19 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
     setSearchError("");
     setUserId("");
     startTransition(async () => {
-      try {
-        const result = await searchCustomersAction(query);
-        if (result.ok) setMatches(result.matches);
-        else setSearchError(result.error);
-      } catch {
-        setSearchError("The search could not be completed. Try again.");
-      }
+      const result = await answerOr(() => searchCustomersAction(query), SEARCH_LOST);
+      if (result.ok) setMatches(result.matches);
+      else setSearchError(result.error);
     });
   };
 
   const loadTeams = () => {
     setLeagueError("");
     startTransition(async () => {
-      const result = await loadLeagueTeamsAction(leagueId.trim(), userId);
+      const result = await answerOr(
+        () => loadLeagueTeamsAction(leagueId.trim(), userId),
+        TEAMS_LOST,
+      );
       if (result.ok) {
         setLeague(result);
         setRosterId(result.matchedRosterId ?? result.teams[0]?.sleeperRosterId ?? null);
@@ -73,14 +84,18 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
     event.preventDefault();
     setError("");
     startTransition(async () => {
-      const result = await createComplimentaryOrderAction({
-        userId,
-        productSlug: slug,
-        sleeperLeagueId: leagueId.trim(),
-        rosterId,
-        customerNote,
-        internalNote,
-      });
+      const result = await answerOr(
+        () =>
+          createComplimentaryOrderAction({
+            userId,
+            productSlug: slug,
+            sleeperLeagueId: leagueId.trim(),
+            rosterId,
+            customerNote,
+            internalNote,
+          }),
+        CREATE_LOST,
+      );
       if (result.ok) router.push(`/admin/orders/${result.orderId}` as Route);
       else setError(result.error);
     });

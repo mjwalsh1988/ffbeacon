@@ -3,6 +3,7 @@ import { LeagueOpenLink } from "@/components/league-open-link";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
+import { cleanPublicName } from "@/lib/public-name";
 import { createAdminClient } from "@/lib/supabase/server";
 import { leaguePath } from "@/lib/league-links";
 import {
@@ -173,9 +174,11 @@ export default async function AdminOverviewPage({
       const prefs = prefsByUser.get(u.id);
       const metaDisplayName =
         typeof u.user_metadata?.display_name === "string"
-          ? (u.user_metadata.display_name as string).trim()
+          ? cleanPublicName(u.user_metadata.display_name as string)
           : "";
-      const fullName = [prefs?.first_name, prefs?.last_name].filter(Boolean).join(" ").trim();
+      const fullName = cleanPublicName(
+        [prefs?.first_name, prefs?.last_name].filter(Boolean).join(" "),
+      );
       const displayName =
         metaDisplayName || fullName || u.email?.split("@")[0] || "Unnamed user";
 

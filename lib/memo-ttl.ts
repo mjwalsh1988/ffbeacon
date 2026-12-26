@@ -54,6 +54,27 @@ export function memoTtl<T>(key: string, ttlMs: number, fn: () => Promise<T>): Pr
   return value;
 }
 
+const lastGood = new Map<string, unknown>();
+
+/**
+ * memoTtl for a list that must not turn empty on one bad read. When `fn`
+ * throws, the last value it answered is served (and held for `ttlMs`). With no
+ * earlier value the error reaches the caller and nothing is remembered.
+ */
+export function memoTtlKeepingLast<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+  return memoTtl(key, ttlMs, async () => {
+    try {
+      const value = await fn();
+      lastGood.set(key, value);
+      return value;
+    } catch (err) {
+      if (!lastGood.has(key)) throw err;
+      console.error(`[memo] ${key} could not be read, serving the last good copy`, err);
+      return lastGood.get(key) as T;
+    }
+  });
+}
+
 /**
  * Evicts every stored key starting with `prefix`, so the next read misses
  * and goes back to the database. Call this on THIS process right after an
@@ -63,7 +84,11 @@ export function memoTtl<T>(key: string, ttlMs: number, fn: () => Promise<T>): Pr
  *
  * `except` keeps one key: a caller about to memoise under a new key can
  * evict its predecessors under the same prefix without evicting itself.
+ *
+ * The last good copy goes too: after an admin save it is known to be out of date.
  */
 export function bustMemo(prefix: string, except?: string): void {
-  for (const key of store.keys()) if (key.startsWith(prefix) && key !== except) store.delete(key);
+  for (const map of [store, lastGood]) {
+    for (const key of map.keys()) if (key.startsWith(prefix) && key !== except) map.delete(key);
+  }
 }

@@ -2,7 +2,7 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { pickFallbackFormat, type FormatLike } from "@/lib/format-fallback";
-import { memoTtl } from "@/lib/memo-ttl";
+import { memoTtlKeepingLast } from "@/lib/memo-ttl";
 
 // Reference tables: same rows for every reader, admin-edited only. The TTL
 // memo dedupes across requests and across processes' worth of time; React's
@@ -36,16 +36,37 @@ export type SourceRegistryRow = {
 // the same render pass shares one Promise (one network round-trip). SiteHeader
 // in the layout and the active page route both call this; without the cache
 // they'd each issue their own SELECT against source_registry.
-export const getAvailableSources = cache(
+class SourcesReadError extends Error {}
+
+// A failed read serves the last list this process read. With none it throws,
+// for a caller where an empty list would claim that there is nothing to show
+// or would build from nothing.
+export const getAvailableSourcesStrict = cache(
   async (supabase: SupabaseClient<Database>): Promise<SourceRegistryRow[]> => {
-    return memoTtl("ref:sources", REF_TTL_MS, async () => {
-      const { data } = await supabase
+    return memoTtlKeepingLast("ref:sources", REF_TTL_MS, async () => {
+      const { data, error } = await supabase
         .from("source_registry")
         .select("slug, display_name, description, priority, is_default, data_type, supported_format_slugs, update_cadence")
         .eq("is_active", true)
         .order("priority");
+      if (error) throw new SourcesReadError(`source_registry read failed: ${error.message}`);
       return data ?? [];
     });
+  },
+);
+
+// The list for everything that can carry on without it (the header,
+// preferences): with no last good list, a failed read is an empty list for this
+// request only.
+export const getAvailableSources = cache(
+  async (supabase: SupabaseClient<Database>): Promise<SourceRegistryRow[]> => {
+    try {
+      return await getAvailableSourcesStrict(supabase);
+    } catch (error) {
+      if (!(error instanceof SourcesReadError)) throw error;
+      console.error("[sources] active sources could not be read", error);
+      return [];
+    }
   },
 );
 
@@ -61,12 +82,12 @@ export type ActiveFormatRow = FormatLike & {
 
 class ActiveFormatsReadError extends Error {}
 
-// Throws when the read fails, for a caller where an empty list would claim
-// that a page does not exist. memoTtl drops a rejected entry, so a failure is
-// never remembered.
+// A failed read serves the last list this process read. With none it throws,
+// for a caller where an empty list would claim that a page does not exist. A
+// failure is never remembered.
 export const getActiveFormatsStrict = cache(
   async (supabase: SupabaseClient<Database>): Promise<ActiveFormatRow[]> => {
-    return memoTtl("ref:formats", REF_TTL_MS, async () => {
+    return memoTtlKeepingLast("ref:formats", REF_TTL_MS, async () => {
       const { data, error } = await supabase
         .from("format_configs")
         .select(
@@ -81,7 +102,8 @@ export const getActiveFormatsStrict = cache(
 );
 
 // The list for everything that can carry on without it (the header,
-// preferences, crons): a failed read is an empty list for this request only.
+// preferences, crons): with no last good list, a failed read is an empty list
+// for this request only.
 export const getActiveFormats = cache(
   async (supabase: SupabaseClient<Database>): Promise<ActiveFormatRow[]> => {
     try {

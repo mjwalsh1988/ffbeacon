@@ -3,6 +3,28 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { withVisitorUserAgent } from "@/lib/supabase/visitor-user-agent";
 
+/** The longest a page waits in front of routing for the session check. */
+export const SESSION_CHECK_LIMIT_MS = 5_000;
+
+/**
+ * Waits for the check, up to the limit. Nothing is aborted, so a token refresh
+ * that was sent is never sent again from here.
+ */
+async function withinLimit(check: Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const gaveUp = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      console.error("[middleware] the session check did not answer in time");
+      resolve();
+    }, SESSION_CHECK_LIMIT_MS);
+  });
+  try {
+    await Promise.race([check, gaveUp]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -56,7 +78,7 @@ export async function updateSession(request: NextRequest) {
   //
   // The server-verified identity is still the one that gates admin. That read
   // stays in `lib/nav-viewer.ts`, on getUser, in the render.
-  await supabase.auth.getClaims();
+  await withinLimit(supabase.auth.getClaims());
 
   return supabaseResponse;
 }

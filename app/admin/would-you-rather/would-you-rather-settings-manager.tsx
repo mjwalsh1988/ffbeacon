@@ -26,6 +26,7 @@
  */
 
 import { useEffect, useId, useState, useTransition } from "react";
+import { useNumberBox } from "@/lib/admin-number-box";
 import { AlertTriangle, Check, RotateCcw, Send, Sprout } from "lucide-react";
 import { formatEastern } from "@/lib/datetime";
 import {
@@ -492,11 +493,7 @@ function NumberField({
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
-  const [text, setText] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setText(String(value));
-  }, [value, focused]);
+  const box = useNumberBox(value, onChange, Math.round);
 
   return (
     <div className={compact ? "w-32" : "max-w-xs"}>
@@ -510,20 +507,8 @@ function NumberField({
         step="1"
         min={min}
         max={max}
-        value={text}
+        {...box}
         aria-describedby={hint ? hintId : undefined}
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false);
-          const n = Number(text);
-          if (Number.isFinite(n)) onChange(Math.round(n));
-          else setText(String(value));
-        }}
-        onChange={(e) => {
-          setText(e.target.value);
-          const n = Number(e.target.value);
-          if (e.target.value.trim() !== "" && Number.isFinite(n)) onChange(Math.round(n));
-        }}
         className={inputCls}
       />
       {hint && (

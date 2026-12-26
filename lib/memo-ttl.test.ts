@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { memoTtl, bustMemo } from "./memo-ttl";
+import { memoTtl, bustMemo, memoTtlKeepingLast } from "./memo-ttl";
 
 /**
  * memoTtl backs the reference and settings reads named in the site speed
@@ -136,5 +136,27 @@ describe("bustMemo", () => {
     // sourcesKey is not a prefix of formatsKey, so this must still be a hit.
     await memoTtl(formatsKey, 60_000, fn);
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("memoTtlKeepingLast", () => {
+  it("serves the last good value when a later read fails", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await memoTtlKeepingLast("keep:a", 1000, async () => [1]);
+    vi.advanceTimersByTime(2000);
+    await expect(memoTtlKeepingLast("keep:a", 1000, async () => Promise.reject(new Error("down")))).resolves.toEqual([1]);
+    vi.useRealTimers();
+  });
+
+  it("throws with nothing to fall back to, and remembers no failure", async () => {
+    await expect(memoTtlKeepingLast("keep:b", 1000, async () => Promise.reject(new Error("down")))).rejects.toThrow("down");
+    await expect(memoTtlKeepingLast("keep:b", 1000, async () => 2)).resolves.toBe(2);
+  });
+
+  it("forgets the last good value on a bust", async () => {
+    await memoTtlKeepingLast("keep:c", 1000, async () => 3);
+    bustMemo("keep:c");
+    await expect(memoTtlKeepingLast("keep:c", 1000, async () => Promise.reject(new Error("down")))).rejects.toThrow("down");
   });
 });

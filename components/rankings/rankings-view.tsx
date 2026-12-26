@@ -4,7 +4,7 @@ import { ArrowRight, Database, Layers } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import {
   resolveSourceForFormat,
-  getAvailableSources,
+  getAvailableSourcesStrict,
   getActiveFormatsStrict,
   describeSource,
   reconcileFormatWithSource,
@@ -101,9 +101,9 @@ export async function RankingsView({
   const supabase = await createClient();
 
   const [registry, allFormats] = await Promise.all([
-    getAvailableSources(supabase),
     // Strict: an empty list here would tell the reader a real board does not
-    // exist.
+    // exist, or has no ranking data.
+    getAvailableSourcesStrict(supabase),
     getActiveFormatsStrict(supabase),
   ]);
 

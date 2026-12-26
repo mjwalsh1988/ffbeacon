@@ -28,7 +28,7 @@ vi.mock("@supabase/ssr", () => ({
   createServerClient: vi.fn(() => ({ auth: { getClaims, getUser } })),
 }));
 
-import { updateSession } from "@/lib/supabase/middleware";
+import { SESSION_CHECK_LIMIT_MS, updateSession } from "@/lib/supabase/middleware";
 import { config } from "@/middleware";
 
 function request(pathname: string) {
@@ -52,6 +52,18 @@ describe("updateSession", () => {
     // its own fallback for a token it cannot verify locally, but this file must
     // never call it directly.
     expect(getUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("a session check that never answers", () => {
+  it("lets the page go on after the limit", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getClaims.mockImplementationOnce(() => new Promise(() => {}));
+    const done = updateSession(request("/leagues/123"));
+    await vi.advanceTimersByTimeAsync(SESSION_CHECK_LIMIT_MS);
+    await expect(done).resolves.toBeDefined();
+    vi.useRealTimers();
   });
 });
 

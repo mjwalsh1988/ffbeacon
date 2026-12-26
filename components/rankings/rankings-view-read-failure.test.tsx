@@ -21,7 +21,7 @@ vi.mock("@/lib/rankings-board", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/lib/source", () => ({
-  getAvailableSources: async () => [],
+  getAvailableSourcesStrict: async () => [],
   getActiveFormatsStrict: async () => [format],
   reconcileFormatWithSource: () => ({ formatSlug: format.slug, fallback: null }),
   resolveSourceForFormat: () => ({ source: "ffbeacon", requested: null, fellBack: false }),

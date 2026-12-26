@@ -45,12 +45,16 @@ function NumberField({
   help,
   value,
   step = 1,
+  min,
+  max,
   onChange,
 }: {
   label: string;
   help: string;
   value: number;
-  step?: number;
+  step?: number | "any";
+  min?: number;
+  max?: number;
   onChange: (v: number) => void;
 }) {
   const id = useId();
@@ -63,6 +67,8 @@ function NumberField({
         id={id}
         type="number"
         step={step}
+        min={min}
+        max={max}
         value={Number.isFinite(value) ? value : ""}
         onChange={(e) => onChange(e.target.value === "" ? Number.NaN : Number(e.target.value))}
         aria-describedby={`${id}-help`}
@@ -143,8 +149,8 @@ export function LongShotSettingsManager({
 
       <fieldset className="grid gap-4 sm:grid-cols-2 border-t border-line-soft pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Clock</legend>
-        <NumberField label="Seconds per prompt" help={`${B.timer_seconds.min} to ${B.timer_seconds.max}. Frozen on each attempt when it starts.`} value={s.timer.seconds} onChange={(v) => set((d) => void (d.timer.seconds = v))} />
-        <NumberField label="Grace seconds" help={`${B.grace_seconds.min} to ${B.grace_seconds.max}. Absorbs network latency; never shown to players.`} value={s.timer.grace_seconds} onChange={(v) => set((d) => void (d.timer.grace_seconds = v))} />
+        <NumberField label="Seconds per prompt" help={`${B.timer_seconds.min} to ${B.timer_seconds.max}. Frozen on each attempt when it starts.`} value={s.timer.seconds} min={B.timer_seconds.min} max={B.timer_seconds.max} onChange={(v) => set((d) => void (d.timer.seconds = v))} />
+        <NumberField label="Grace seconds" help={`${B.grace_seconds.min} to ${B.grace_seconds.max}. Absorbs network latency; never shown to players.`} value={s.timer.grace_seconds} min={B.grace_seconds.min} max={B.grace_seconds.max} onChange={(v) => set((d) => void (d.timer.grace_seconds = v))} />
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2 border-t border-line-soft pt-4">
@@ -153,6 +159,7 @@ export function LongShotSettingsManager({
           label="Oldest season asked about"
           help={`${B.history_floor_season.min} to ${B.history_floor_season.max}. The history families never ask about a season before this one. Rosters hold 1920 on; stats hold 1999 on.`}
           value={s.history.floor_season}
+          min={B.history_floor_season.min} max={B.history_floor_season.max}
           onChange={(v) => set((d) => void (d.history.floor_season = v))}
         />
       </fieldset>
@@ -164,8 +171,9 @@ export function LongShotSettingsManager({
             key={`band-${k}`}
             label={`${TIER_WORDS[k]} band`}
             help="Absolute roster rate (or prominence) under which an answer is this tier. Strictly increasing from Long Shot to Field; at or over the Field band is Chalk."
-            step={0.01}
+            step="any"
             value={s.tiers.bands[k]}
+            min={0} max={1}
             onChange={(v) => set((d) => void (d.tiers.bands[k] = v))}
           />
         ))}
@@ -174,8 +182,9 @@ export function LongShotSettingsManager({
             key={k}
             label={`${TIER_WORDS[k]} spread cutoff`}
             help="Within-set percentile, used only to spread a set whose every answer landed in one band. Strictly increasing from Long Shot to Field."
-            step={0.01}
+            step="any"
             value={s.tiers.cutoffs[k]}
+            min={0} max={1}
             onChange={(v) => set((d) => void (d.tiers.cutoffs[k] = v))}
           />
         ))}
@@ -185,6 +194,7 @@ export function LongShotSettingsManager({
             label={`${TIER_WORDS[t]} points`}
             help={`${B.tier_points.min} to ${B.tier_points.max}, strictly increasing from Chalk to Long Shot.`}
             value={s.tiers.points[t]}
+            min={B.tier_points.min} max={B.tier_points.max}
             onChange={(v) => set((d) => void (d.tiers.points[t] = v))}
           />
         ))}
@@ -192,15 +202,16 @@ export function LongShotSettingsManager({
           label="Leagues before a roster-rate season counts"
           help={`${B.min_rate_leagues.min} to ${B.min_rate_leagues.max}. Below this, the previous season's rates are used. Keep this at 75 or lower: the nightly count uses recently refreshed leagues and guarantees only that many.`}
           value={s.tiers.min_rate_leagues}
+          min={B.min_rate_leagues.min} max={B.min_rate_leagues.max}
           onChange={(v) => set((d) => void (d.tiers.min_rate_leagues = v))}
         />
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-3 border-t border-line-soft pt-4">
         <legend className="px-1 text-sm font-semibold text-ink">Lone Signal bonus</legend>
-        <NumberField label="Smallest room" help={`${B.min_room.min} to ${B.min_room.max} finished Hurry-Ups before any bonus is paid.`} value={s.bonus.min_room} onChange={(v) => set((d) => void (d.bonus.min_room = v))} />
-        <NumberField label="Share under" help="Between 0 and 1. An answer given by less than this share qualifies." step={0.01} value={s.bonus.lone_share} onChange={(v) => set((d) => void (d.bonus.lone_share = v))} />
-        <NumberField label="Bonus points" help={`${B.bonus_points.min} to ${B.bonus_points.max} per qualifying answer.`} value={s.bonus.points} onChange={(v) => set((d) => void (d.bonus.points = v))} />
+        <NumberField label="Smallest room" help={`${B.min_room.min} to ${B.min_room.max} finished Hurry-Ups before any bonus is paid.`} value={s.bonus.min_room} min={B.min_room.min} max={B.min_room.max} onChange={(v) => set((d) => void (d.bonus.min_room = v))} />
+        <NumberField label="Share under" help="Between 0 and 1. An answer given by less than this share qualifies." step="any" value={s.bonus.lone_share} min={0} max={1} onChange={(v) => set((d) => void (d.bonus.lone_share = v))} />
+        <NumberField label="Bonus points" help={`${B.bonus_points.min} to ${B.bonus_points.max} per qualifying answer.`} value={s.bonus.points} min={B.bonus_points.min} max={B.bonus_points.max} onChange={(v) => set((d) => void (d.bonus.points = v))} />
       </fieldset>
 
       <fieldset className="border-t border-line-soft pt-4">
@@ -238,8 +249,10 @@ export function LongShotSettingsManager({
                     <input
                       type="number"
                       aria-label={`${TEMPLATE_LABELS[k]} minimum answers`}
-                      value={s.templates[k].min_answers}
-                      onChange={(e) => set((d) => void (d.templates[k].min_answers = Number(e.target.value)))}
+                      min={B.min_answers.min}
+                      max={B.min_answers.max}
+                      value={Number.isFinite(s.templates[k].min_answers) ? s.templates[k].min_answers : ""}
+                      onChange={(e) => set((d) => void (d.templates[k].min_answers = e.target.value === "" ? Number.NaN : Number(e.target.value)))}
                       className={inputCls}
                     />
                   </td>
@@ -247,8 +260,10 @@ export function LongShotSettingsManager({
                     <input
                       type="number"
                       aria-label={`${TEMPLATE_LABELS[k]} maximum answers`}
-                      value={s.templates[k].max_answers}
-                      onChange={(e) => set((d) => void (d.templates[k].max_answers = Number(e.target.value)))}
+                      min={Math.max(B.max_answers.min, s.templates[k].min_answers || 0)}
+                      max={B.max_answers.max}
+                      value={Number.isFinite(s.templates[k].max_answers) ? s.templates[k].max_answers : ""}
+                      onChange={(e) => set((d) => void (d.templates[k].max_answers = e.target.value === "" ? Number.NaN : Number(e.target.value)))}
                       className={inputCls}
                     />
                   </td>

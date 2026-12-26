@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { upsertValueBand } from "@/app/admin/beacon/actions";
+import { answerOr, LOST_SAVE } from "@/lib/lost-connection";
 
 type Band = {
   id: string;
@@ -13,6 +14,40 @@ type Band = {
 type Format = { id: string; slug: string };
 
 const POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"];
+
+/**
+ * Refuses a blank floor or ceiling: says which, marks that box and moves focus
+ * to it, so a second press is read out again.
+ */
+function useBlankCheck(floor: string, ceiling: string, clearStatus: () => void) {
+  const [refused, setRefused] = useState(false);
+  const floorRef = useRef<HTMLInputElement>(null);
+  const ceilingRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  const box = (text: string) => {
+    const invalid = refused && !text.trim();
+    return { "aria-invalid": invalid || undefined, "aria-describedby": invalid ? errorId : undefined };
+  };
+  return {
+    errorId,
+    floorProps: { ref: floorRef, ...box(floor) },
+    ceilingProps: { ref: ceilingRef, ...box(ceiling) },
+    typed: () => {
+      if (refused) clearStatus();
+      setRefused(false);
+    },
+    /** The message for a blank, or null when both boxes are filled. */
+    check: (): string | null => {
+      const noFloor = !floor.trim();
+      const noCeiling = !ceiling.trim();
+      setRefused(noFloor || noCeiling);
+      if (!noFloor && !noCeiling) return null;
+      (noFloor ? floorRef : ceilingRef).current?.focus();
+      if (noFloor && noCeiling) return "Enter a floor and a ceiling.";
+      return noFloor ? "Enter a floor." : "Enter a ceiling.";
+    },
+  };
+}
 
 /** Edit global + per-format position value bands, and add new per-format overrides. */
 export function ValueBandsEditor({ bands, formats }: { bands: Band[]; formats: Format[] }) {
@@ -59,31 +94,42 @@ function BandRow({
   const [c, setC] = useState(String(ceiling));
   const [pending, start] = useTransition();
   const [status, setStatus] = useState<string | null>(null);
+  const blank = useBlankCheck(f, c, () => setStatus(null));
   return (
     <tr>
       <td className="font-medium text-ink">{position}</td>
       <td className="text-ink-muted">{scopeLabel}</td>
       <td>
-        <input aria-label={`${position} ${scopeLabel} floor`} type="number" value={f}
-          onChange={(e) => setF(e.target.value)}
+        <input {...blank.floorProps} aria-label={`${position} ${scopeLabel} floor`} type="number" value={f}
+          onChange={(e) => { setF(e.target.value); blank.typed(); }}
           className="ss-field w-24" />
       </td>
       <td>
-        <input aria-label={`${position} ${scopeLabel} ceiling`} type="number" value={c}
-          onChange={(e) => setC(e.target.value)}
+        <input {...blank.ceilingProps} aria-label={`${position} ${scopeLabel} ceiling`} type="number" value={c}
+          onChange={(e) => { setC(e.target.value); blank.typed(); }}
           className="ss-field w-24" />
       </td>
       <td>
         <button type="button" disabled={pending}
-          onClick={() => start(async () => {
-            setStatus(null);
-            const res = await upsertValueBand({ position, formatConfigId, floor: f, ceiling: c });
-            setStatus(res.ok ? "Saved" : res.error);
-          })}
+          onClick={() => {
+            const problem = blank.check();
+            if (problem) {
+              setStatus(problem);
+              return;
+            }
+            start(async () => {
+              setStatus(null);
+              const res = await answerOr(
+                () => upsertValueBand({ position, formatConfigId, floor: f, ceiling: c }),
+                LOST_SAVE,
+              );
+              setStatus(res.ok ? "Saved" : res.error);
+            });
+          }}
           className="ss-btn ss-btn-outline ss-btn-sm">
           {pending ? "..." : "Save"}
         </button>
-        <span aria-live="polite" className="ml-2 text-xs text-ink-muted">{status}</span>
+        <span id={blank.errorId} aria-live="polite" className="ml-2 text-xs text-ink-muted">{status}</span>
       </td>
     </tr>
   );
@@ -96,17 +142,24 @@ function AddOverride({ formats }: { formats: Format[] }) {
   const [ceiling, setCeiling] = useState("10000");
   const [pending, start] = useTransition();
   const [status, setStatus] = useState<string | null>(null);
+  const blank = useBlankCheck(floor, ceiling, () => setStatus(null));
 
   return (
     <form
       className="flex flex-wrap items-end gap-3 border-b border-line-soft py-4"
       onSubmit={(e) => {
         e.preventDefault();
+        const problem = blank.check();
+        if (problem) {
+          setStatus(problem);
+          return;
+        }
         start(async () => {
           setStatus(null);
-          const res = await upsertValueBand({
-            position, formatConfigId: formatId || null, floor, ceiling,
-          });
+          const res = await answerOr(
+            () => upsertValueBand({ position, formatConfigId: formatId || null, floor, ceiling }),
+            LOST_SAVE,
+          );
           setStatus(res.ok ? "Override saved." : res.error);
         });
       }}
@@ -123,15 +176,15 @@ function AddOverride({ formats }: { formats: Format[] }) {
         </select>
       </label>
       <label className="text-xs text-ink-muted">Floor
-        <input type="number" value={floor} onChange={(e) => setFloor(e.target.value)} className="ss-field mt-1 block w-24" />
+        <input {...blank.floorProps} type="number" value={floor} onChange={(e) => { setFloor(e.target.value); blank.typed(); }} className="ss-field mt-1 block w-24" />
       </label>
       <label className="text-xs text-ink-muted">Ceiling
-        <input type="number" value={ceiling} onChange={(e) => setCeiling(e.target.value)} className="ss-field mt-1 block w-24" />
+        <input {...blank.ceilingProps} type="number" value={ceiling} onChange={(e) => { setCeiling(e.target.value); blank.typed(); }} className="ss-field mt-1 block w-24" />
       </label>
       <button type="submit" disabled={pending} className="ss-btn ss-btn-outline ss-btn-sm">
         {pending ? "Saving..." : "Add override"}
       </button>
-      <span aria-live="polite" className="text-xs text-ink-muted">{status}</span>
+      <span id={blank.errorId} aria-live="polite" className="text-xs text-ink-muted">{status}</span>
     </form>
   );
 }

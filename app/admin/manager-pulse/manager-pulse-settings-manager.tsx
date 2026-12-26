@@ -15,7 +15,8 @@
  * any breakpoint.
  */
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
+import { useNumberBox } from "@/lib/admin-number-box";
 import { RotateCcw } from "lucide-react";
 import type { ManagerPulseSettings } from "@/lib/manager-pulse/default-settings";
 import {
@@ -44,11 +45,7 @@ function NumberInput({
   max?: number;
   describedBy?: string;
 }) {
-  const [text, setText] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setText(String(value));
-  }, [value, focused]);
+  const box = useNumberBox(value, onChange);
   return (
     <input
       id={id}
@@ -57,20 +54,8 @@ function NumberInput({
       step={step}
       min={min}
       max={max}
-      value={text}
+      {...box}
       aria-describedby={describedBy}
-      onFocus={() => setFocused(true)}
-      onBlur={() => {
-        setFocused(false);
-        const n = Number(text);
-        if (Number.isFinite(n)) onChange(n);
-        else setText(String(value));
-      }}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = Number(e.target.value);
-        if (e.target.value.trim() !== "" && Number.isFinite(n)) onChange(n);
-      }}
       className={inputCls}
     />
   );

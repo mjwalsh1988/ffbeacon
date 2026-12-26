@@ -23,7 +23,11 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
-import { getActiveFormats, getAvailableSources, resolveSourceForFormat } from "@/lib/source";
+import {
+  getActiveFormatsStrict,
+  getAvailableSourcesStrict,
+  resolveSourceForFormat,
+} from "@/lib/source";
 import { scopePositions, type BoardScope } from "@/lib/ranking-boards";
 import type { RankingBuilderSettings } from "@/lib/ranking-boards/default-settings";
 import { loadDefenderSeed } from "@/lib/ranking-boards/seed";
@@ -70,7 +74,11 @@ export async function buildCommunityRankings(
 ): Promise<CommunityFormatSummary[]> {
   const community = settings.community;
   const builtAt = now.toISOString();
-  const [formats, registry] = await Promise.all([getActiveFormats(admin), getAvailableSources(admin)]);
+  // Strict: built from an empty list, the night would publish nothing and pass.
+  const [formats, registry] = await Promise.all([
+    getActiveFormatsStrict(admin),
+    getAvailableSourcesStrict(admin),
+  ]);
 
   const boardRows = await fetchAllRows("community boards", (from, to) =>
     admin

@@ -20,8 +20,8 @@ const board = (id: string, updatedAt: string, count: number) => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/source", () => ({
-  getActiveFormats: async () => [],
-  getAvailableSources: async () => [],
+  getActiveFormatsStrict: async () => [],
+  getAvailableSourcesStrict: async () => [],
   resolveSourceForFormat: () => ({ source: null }),
 }));
 vi.mock("@/lib/ranking-boards/seed", () => ({ loadDefenderSeed: vi.fn() }));

@@ -12,7 +12,8 @@
  * rather than a link so it never navigates.
  */
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
+import { useNumberBox } from "@/lib/admin-number-box";
 import { unstable_rethrow } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import type { PowerPulseSettings } from "@/lib/power-pulse/default-settings";
@@ -43,11 +44,7 @@ function NumberInput({
   max?: number;
   describedBy?: string;
 }) {
-  const [text, setText] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setText(String(value));
-  }, [value, focused]);
+  const box = useNumberBox(value, onChange);
   return (
     <input
       id={id}
@@ -56,20 +53,8 @@ function NumberInput({
       step={step}
       min={min}
       max={max}
-      value={text}
+      {...box}
       aria-describedby={describedBy}
-      onFocus={() => setFocused(true)}
-      onBlur={() => {
-        setFocused(false);
-        const n = Number(text);
-        if (Number.isFinite(n)) onChange(n);
-        else setText(String(value));
-      }}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = Number(e.target.value);
-        if (e.target.value.trim() !== "" && Number.isFinite(n)) onChange(n);
-      }}
       className={inputCls}
     />
   );
@@ -378,16 +363,21 @@ export function PowerPulseSettingsManager({
           onChange={(v) => patch("reliability", { priorGames: v })}
           step="1"
           min={0}
+          max={200}
         />
         <Field
           label="Minimum multiplier"
           value={settings.reliability.minMultiplier}
           onChange={(v) => patch("reliability", { minMultiplier: v })}
+          min={0.1}
+          max={3}
         />
         <Field
           label="Maximum multiplier"
           value={settings.reliability.maxMultiplier}
           onChange={(v) => patch("reliability", { maxMultiplier: v })}
+          min={0.1}
+          max={3}
         />
       </Section>
 
@@ -411,6 +401,8 @@ export function PowerPulseSettingsManager({
           label="Floor multiplier"
           value={settings.availability.minMultiplier}
           onChange={(v) => patch("availability", { minMultiplier: v })}
+          min={0.1}
+          max={3}
         />
         <Field
           label="Injured reserve hold, weeks"
@@ -436,11 +428,15 @@ export function PowerPulseSettingsManager({
           label="Minimum multiplier"
           value={settings.opponent.minMultiplier}
           onChange={(v) => patch("opponent", { minMultiplier: v })}
+          min={0.1}
+          max={3}
         />
         <Field
           label="Maximum multiplier"
           value={settings.opponent.maxMultiplier}
           onChange={(v) => patch("opponent", { maxMultiplier: v })}
+          min={0.1}
+          max={3}
         />
         <Field
           label="Recent season weight"
@@ -463,6 +459,7 @@ export function PowerPulseSettingsManager({
           hint="Defenses with a thinner sample fall back to neutral."
           step="1"
           min={0}
+          max={34}
         />
         <Toggle
           label="Read the adjusted, shrunk multiplier"
@@ -625,6 +622,8 @@ export function PowerPulseSettingsManager({
                 defaultCv: { ...settings.variance.defaultCv, [position]: v },
               })
             }
+            min={0.05}
+            max={2}
           />
         ))}
         <Field
@@ -633,16 +632,21 @@ export function PowerPulseSettingsManager({
           onChange={(v) => patch("variance", { minGamesForMeasured: v })}
           step="1"
           min={0}
+          max={100}
         />
         <Field
           label="Minimum variance"
           value={settings.variance.minCv}
           onChange={(v) => patch("variance", { minCv: v })}
+          min={0.01}
+          max={2}
         />
         <Field
           label="Maximum variance"
           value={settings.variance.maxCv}
           onChange={(v) => patch("variance", { maxCv: v })}
+          min={0.01}
+          max={3}
         />
       </Section>
 
@@ -738,18 +742,24 @@ export function PowerPulseSettingsManager({
           value={settings.display.min}
           onChange={(v) => patch("display", { min: v })}
           step="1"
+          min={0}
+          max={50}
         />
         <Field
           label="Score maximum"
           value={settings.display.max}
           onChange={(v) => patch("display", { max: v })}
           step="1"
+          min={51}
+          max={100}
         />
         <Field
           label="Sharpness"
           value={settings.display.sharpness}
           onChange={(v) => patch("display", { sharpness: v })}
           hint="Above 1 pushes the extremes apart; below 1 pulls the league together."
+          min={0.2}
+          max={3}
         />
         <div>
           <label

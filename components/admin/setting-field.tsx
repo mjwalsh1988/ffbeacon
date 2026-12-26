@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { updateBeaconSetting } from "@/app/admin/beacon/actions";
+import { answerOr, LOST_SAVE } from "@/lib/lost-connection";
 
 export type SettingRow = {
   key: string;
@@ -34,6 +35,10 @@ export function SettingField({
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<string | null>(null);
   const dirty = value !== initial;
+  const numberRef = useRef<HTMLInputElement>(null);
+  const [refused, setRefused] = useState(false);
+  const invalid = refused && value.trim() === "";
+  const errorId = `${id}-error`;
   // Long free-text values (prompts especially) get a multi-line textarea so the
   // full template is visible and editable, never truncated in a single-line box.
   const isLongText =
@@ -41,12 +46,24 @@ export function SettingField({
     !options &&
     (setting.key.includes("prompt") || initial.length > 60);
 
-  const save = () =>
+  const save = () => {
+    if (setting.value_type === "number" && value.trim() === "") {
+      setStatus("Enter a number.");
+      setRefused(true);
+      // Reads the box, its label and the message, on every press.
+      numberRef.current?.focus();
+      return;
+    }
+    setRefused(false);
     startTransition(async () => {
       setStatus(null);
-      const res = await (action ?? updateBeaconSetting)(setting.key, value);
+      const res = await answerOr(
+        () => (action ?? updateBeaconSetting)(setting.key, value),
+        LOST_SAVE,
+      );
       setStatus(res.ok ? "Saved." : `Failed: ${res.error}`);
     });
+  };
 
   return (
     <div className={`ss-rule-section pt-4${isLongText ? " sm:col-span-2" : ""}`}>
@@ -95,12 +112,21 @@ export function SettingField({
           </select>
         ) : (
           <input
+            ref={numberRef}
             id={id}
             type={setting.value_type === "number" ? "number" : "text"}
             step="any"
-            aria-describedby={setting.description ? `${id}-desc` : undefined}
+            aria-describedby={
+              [setting.description && `${id}-desc`, invalid && errorId].filter(Boolean).join(" ") ||
+              undefined
+            }
+            aria-invalid={invalid || undefined}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              if (refused) setStatus(null);
+              setRefused(false);
+            }}
             className="ss-field w-40"
           />
         )}
@@ -113,7 +139,7 @@ export function SettingField({
           >
             {pending ? "Saving..." : "Save"}
           </button>
-          <span aria-live="polite" className="text-sm text-ink-muted">
+          <span id={errorId} aria-live="polite" className="text-sm text-ink-muted">
             {status}
           </span>
         </div>

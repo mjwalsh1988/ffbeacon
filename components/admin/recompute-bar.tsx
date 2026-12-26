@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { RefreshCw } from "lucide-react";
 import { recomputeBeacon } from "@/app/admin/beacon/actions";
+import { answerOr, LOST } from "@/lib/lost-connection";
 
 /**
  * Recompute-now control. Shows whether the board is stale relative to the last
@@ -35,9 +36,9 @@ export function RecomputeBar({ stale, lastRunLabel }: { stale: boolean; lastRunL
           onClick={() =>
             startTransition(async () => {
               setMsg(null);
-              const res = await recomputeBeacon();
+              const res = await answerOr(recomputeBeacon, LOST);
               if (!res.ok) setMsg(`Failed: ${res.error}`);
-              else if (res.kept) setMsg(`Recompute finished, but not every board was replaced: ${res.kept.join("; ")}.`);
+              else if ("kept" in res && res.kept) setMsg(`Recompute finished, but not every board was replaced: ${res.kept.join("; ")}.`);
               else setMsg("Recompute complete. Numbers refreshed.");
             })
           }

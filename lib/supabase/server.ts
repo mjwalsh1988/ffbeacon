@@ -3,7 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import type { Database } from "@/lib/database.types";
-import { retryingFetch } from "@/lib/supabase/retrying-fetch";
+import { adminReadFetch, pageReadFetch } from "@/lib/supabase/retrying-fetch";
 import { createLeagueReadCachingFetch } from "@/lib/league-read-cache";
 import { withVisitorUserAgent } from "@/lib/supabase/visitor-user-agent";
 
@@ -13,7 +13,7 @@ import { withVisitorUserAgent } from "@/lib/supabase/visitor-user-agent";
  * answered from memory for a few minutes (lib/league-read-cache.ts).
  */
 const sessionClientFetch = withVisitorUserAgent(
-  createLeagueReadCachingFetch(retryingFetch),
+  createLeagueReadCachingFetch(pageReadFetch),
   async () => (await headers()).get("user-agent"),
 );
 
@@ -70,7 +70,7 @@ export function createCachedReadClient() {
   return createSupabaseClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: retryingFetch } },
+    { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: pageReadFetch } },
   );
 }
 
@@ -93,7 +93,7 @@ export const createAdminClient = cache(function createAdminClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SECRET_KEY!,
     {
-      global: { fetch: retryingFetch },
+      global: { fetch: adminReadFetch },
       cookies: {
         getAll() {
           return [];

@@ -15,6 +15,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { cleanPublicName, firstCharacter } from "@/lib/public-name";
 
 type Client = SupabaseClient<Database>;
 
@@ -55,23 +56,23 @@ interface DisplayNameInput {
 /**
  * Pure, unit-testable display-name hierarchy. Matches the My Beacon greeting
  * logic (app/my-beacon/layout.tsx), without its email step on "public":
- *   1. metaDisplayName, trimmed, when non-empty.
- *   2. firstName, trimmed, when non-empty; if lastName is also present,
- *      "First L." (a space, the first character of the trimmed last name,
+ *   1. metaDisplayName, cleaned (lib/public-name.ts), when non-empty.
+ *   2. firstName, cleaned, when non-empty; if lastName is also present,
+ *      "First L." (a space, the first character of the cleaned last name,
  *      and a period); first name alone otherwise.
  *   3. "private" only: email local part (text before the first "@"), verbatim.
  *      Skipped when empty.
  *   4. scoutFallbackLabel(userId).
- * Whitespace-only values at any step are treated as missing.
+ * A value with nothing readable in it is treated as missing at any step.
  */
 export function deriveDisplayName(input: DisplayNameInput, surface: IdentitySurface): string {
-  const metaDisplayName = input.metaDisplayName?.trim() ?? "";
+  const metaDisplayName = cleanPublicName(input.metaDisplayName);
   if (metaDisplayName) return metaDisplayName;
 
-  const firstName = input.firstName?.trim() ?? "";
+  const firstName = cleanPublicName(input.firstName);
   if (firstName) {
-    const lastName = input.lastName?.trim() ?? "";
-    return lastName ? `${firstName} ${lastName.charAt(0)}.` : firstName;
+    const lastName = cleanPublicName(input.lastName);
+    return lastName ? `${firstName} ${firstCharacter(lastName)}.` : firstName;
   }
 
   if (surface === "private") {

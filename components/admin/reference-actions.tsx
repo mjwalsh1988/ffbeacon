@@ -5,6 +5,7 @@ import {
   rebuildReferenceNow,
   rollbackReference,
 } from "@/app/admin/beacon/calibration/actions";
+import { answerOr, LOST } from "@/lib/lost-connection";
 
 /**
  * Rebuild and rollback controls for one format's calibration reference.
@@ -30,10 +31,13 @@ export function ReferenceActions({
   const run = (kind: "rebuild" | "rollback") =>
     startTransition(async () => {
       setStatus(null);
-      const res =
-        kind === "rebuild"
-          ? await rebuildReferenceNow(formatSlug)
-          : await rollbackReference(rollbackVersionId ?? "");
+      const res = await answerOr(
+        () =>
+          kind === "rebuild"
+            ? rebuildReferenceNow(formatSlug)
+            : rollbackReference(rollbackVersionId ?? ""),
+        LOST,
+      );
       setArmed(null);
       setStatus(res.ok ? res.message : `Failed: ${res.error}`);
     });
