@@ -63,7 +63,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/my-beacon/draft-tracker": "Draft Tracker",
   "/my-beacon/draft-tracker/new": "Set up a draft",
   "/my-beacon/profile": "Profile",
-  "/my-beacon/rankings": "Rankings Boards",
+  "/my-beacon/rankings": "My Rankings",
   "/my-beacon/sleeper-leagues": "Sleeper Leagues",
   "/players": "Players",
   "/privacy": "Privacy Policy",

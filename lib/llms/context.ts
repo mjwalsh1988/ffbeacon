@@ -53,7 +53,7 @@ export const ACCESSIBILITY: string[] = [
 export const DATA_MODEL: string[] = [
   "A value source is the opinion behind a number. FF Beacon publishes its own value alongside several named third-party sources, and the reader chooses which one the site runs on. FF Beacon's own value is a separate model from the third-party ones and is never presented as theirs, nor theirs as ours.",
   "A source only offers the formats it genuinely publishes. Where a source does not cover the reader's chosen format, the format dropdown hides that format and the source dropdown warns before the click, rather than silently substituting a number copied sideways from a format it was not built for.",
-  "Values rebuild nightly and the trend windows recalculate with them, so a seven-day move covers seven real days.",
+  "Values rebuild nightly and the trend windows recalculate with them, so a 30-day move covers 30 real days.",
   "Weekly projections are rescored under each league format's own rules rather than read off a generic column, which is why a tight end premium actually counts.",
   "Draft pick values are published for dynasty formats only. Redraft picks are not fabricated.",
 ];

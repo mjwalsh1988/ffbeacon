@@ -807,9 +807,8 @@ function BuyLowSection() {
       </KeyIdea>
       <TryIt href="/rankings" label="See the rankings board">
         The rankings on this site carry each player&apos;s value and how it
-        moved over the last seven days, and the player&apos;s own page adds the
-        thirty-day move, so a falling price is easy to spot. The role you check
-        on that same page.
+        moved over the last 30 days, so a falling price is easy to spot. The
+        role you check on the player&apos;s own page.
       </TryIt>
     </section>
   );

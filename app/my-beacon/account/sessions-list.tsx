@@ -104,7 +104,7 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
                 : `${otherCount} other sessions`}
             </p>
             <p className="text-xs text-ink-muted">
-              See an unfamiliar device? Sign it out right away.
+              Do not recognize one? Sign out other sessions.
             </p>
           </div>
           <button
@@ -112,7 +112,6 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
             onClick={signOutOthers}
             disabled={pending}
             aria-describedby={statusId}
-            aria-label="Sign out all other sessions besides this device"
             className="ss-btn ss-btn-sm ss-btn-flare"
           >
             <LogOut aria-hidden="true" className="h-4 w-4" />

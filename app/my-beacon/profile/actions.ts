@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { PROFILE_SAVE_ERROR_MESSAGE } from "@/lib/auth/account-error-messages";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -52,7 +53,10 @@ export async function saveProfile(input: {
   const { error: authError } = await supabase.auth.updateUser({
     data: { display_name: displayName },
   });
-  if (authError) return { ok: false, error: authError.message };
+  if (authError) {
+    console.error("[profile] save failed", authError.code, authError.message);
+    return { ok: false, error: PROFILE_SAVE_ERROR_MESSAGE };
+  }
 
   // 2) Name and bio.
   const { error: prefsError } = await supabase.from("user_preferences").upsert(
@@ -65,7 +69,10 @@ export async function saveProfile(input: {
     },
     { onConflict: "user_id" },
   );
-  if (prefsError) return { ok: false, error: prefsError.message };
+  if (prefsError) {
+    console.error("[profile] save failed", prefsError.code, prefsError.message);
+    return { ok: false, error: PROFILE_SAVE_ERROR_MESSAGE };
+  }
 
   revalidatePath("/my-beacon/profile");
   return { ok: true };

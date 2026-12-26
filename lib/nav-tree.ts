@@ -285,7 +285,7 @@ const ALL_SECTIONS: SiteNavNode[] = [
       },
       {
         id: "/my-beacon/rankings",
-        label: "Rankings Boards",
+        label: "My Rankings",
         href: "/my-beacon/rankings",
         hint: "Your own player order",
         icon: "layers",

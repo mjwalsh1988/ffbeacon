@@ -273,7 +273,7 @@ export default async function AboutPage() {
               href="/rankings"
               icon={BarChart3}
               title="Rankings board"
-              body="Values, tiers, positional ranks, and seven-day movement, with a full profile behind every player."
+              body="Values, tiers, positional ranks, and 30-day movement, with a full profile behind every player."
             />
             <LinkTile
               href="/tools/league-pulse"
@@ -414,7 +414,7 @@ export default async function AboutPage() {
             </p>
             <p>
               Values rebuild nightly and the trend windows recalculate with them, so a
-              seven-day move covers seven real days. Projections are Sleeper&apos;s
+              30-day move covers 30 real days. Projections are Sleeper&apos;s
               weekly numbers rescored under each format&apos;s own rules rather than
               read off a generic column, which is why a tight end premium actually
               counts.

@@ -92,7 +92,8 @@ export async function createBoard(
     .select("id")
     .single();
   if (error || !data) {
-    return { ok: false, error: error?.message ?? "Could not create the board." };
+    console.error("[rankings] create board failed", error?.code, error?.message);
+    return { ok: false, error: "Could not create the board. Please try again." };
   }
 
   revalidatePath("/my-beacon/rankings");

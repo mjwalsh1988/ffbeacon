@@ -148,7 +148,7 @@ export default async function AccountSettingsPage() {
       <Section
         eyebrow="Active sessions"
         heading="Where you're signed in"
-        description="Each row is a browser or device with an active FF Beacon session. Sign out anything you don't recognize."
+        description="Each row is a browser or device with an active FF Beacon session."
         icon={Monitor}
         bodyId="sessions-body"
       >

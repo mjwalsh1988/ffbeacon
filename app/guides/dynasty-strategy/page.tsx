@@ -832,7 +832,7 @@ function AgeSection({ market }: { market: DynastyAgeMarket }) {
         label="See dynasty rankings"
       >
         The dynasty boards carry every player&apos;s value and how it moved
-        over the last seven days, so a veteran the market is marking down for
+        over the last 30 days, so a veteran the market is marking down for
         age shows up as a falling price you can check against his role.
       </TryIt>
     </section>

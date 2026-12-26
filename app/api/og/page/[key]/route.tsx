@@ -343,7 +343,7 @@ const PAGE_CARDS: Record<string, PageCard> = {
     headlineTop: "Who is actually",
     headlineBottom: "worth what",
     subhead:
-      "Every player ranked for your scoring, with the seven-day move beside each one so you can see who is climbing.",
+      "Every player ranked for your scoring, with 30-day movement beside each one so you can see who is climbing.",
     facts: ["Updated daily", "Redraft and dynasty", "Superflex"],
     path: "/rankings",
     badge: "Rankings",

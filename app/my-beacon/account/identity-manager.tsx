@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Link2, Link2Off, ShieldCheck, Mail } from "lucide-react";
+import { connectErrorMessage } from "@/lib/auth/account-error-messages";
 import { unlinkProviderIdentity } from "./actions";
 
 /**
@@ -111,7 +112,11 @@ export function IdentityManager({
         options: { redirectTo: callbackUrl },
       });
       if (error) {
-        setStatus({ kind: "error", message: error.message });
+        console.error("[account] connect failed", error.code, error.message);
+        setStatus({
+          kind: "error",
+          message: connectErrorMessage(error, labelFor(provider)),
+        });
       }
       // On success Supabase redirects the browser, no further state to set.
     });

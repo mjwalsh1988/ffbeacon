@@ -1,6 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  disconnectErrorMessage,
+  emailChangeErrorMessage,
+  passwordChangeErrorMessage,
+} from "@/lib/auth/account-error-messages";
 import { passwordStrengthError } from "@/lib/password-rules";
 import { createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
@@ -21,7 +26,10 @@ export async function revokeOtherSessions(): Promise<ActionResult> {
   if (!user) return { ok: false, error: "Not signed in" };
 
   const { error } = await supabase.auth.signOut({ scope: "others" });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    console.error("[account] sign out other sessions failed", error.code, error.message);
+    return { ok: false, error: "We could not sign out your other sessions. Try again." };
+  }
 
   revalidatePath("/my-beacon/account");
   return { ok: true };
@@ -53,7 +61,10 @@ export async function updateEmail(rawEmail: string): Promise<ActionResult> {
   }
 
   const { error } = await supabase.auth.updateUser({ email });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    console.error("[account] email change failed", error.code, error.message);
+    return { ok: false, error: emailChangeErrorMessage(error) };
+  }
 
   revalidatePath("/my-beacon/account");
   return { ok: true };
@@ -138,7 +149,10 @@ export async function changePassword(input: {
       ? { password: newPassword }
       : { password: newPassword, current_password: verifiedCurrentPassword },
   );
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    console.error("[account] password change failed", error.code, error.message);
+    return { ok: false, error: passwordChangeErrorMessage(error) };
+  }
 
   revalidatePath("/my-beacon/account");
   return { ok: true };
@@ -196,7 +210,10 @@ export async function unlinkProviderIdentity(
   }
 
   const { error } = await supabase.auth.unlinkIdentity(target);
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    console.error("[account] disconnect failed", error.code, error.message);
+    return { ok: false, error: disconnectErrorMessage(error) };
+  }
 
   revalidatePath("/my-beacon/account");
   return { ok: true };

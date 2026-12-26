@@ -94,7 +94,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ for
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", minHeight: 0 }}>
           <p style={{ ...OG_DISPLAY_STYLE, fontSize: title.fontSize, lineHeight: 1.1, margin: 0 }}>{title.text}</p>
           <p style={{ fontSize: 23, color: C.muted, margin: "10px 0 0 0" }}>
-            Updated daily, with the seven-day move beside every player
+            Updated daily, with 30-day movement beside every player
           </p>
 
           <div style={{ display: "flex", gap: TILE_GAP, marginTop: 30 }}>
@@ -166,7 +166,7 @@ function genericCard(): ImageResponse {
       headlineTop: "Who is actually",
       headlineBottom: "worth what",
       subhead:
-        "Every player ranked for your scoring, with the seven-day move beside each one so you can see who is climbing.",
+        "Every player ranked for your scoring, with 30-day movement beside each one so you can see who is climbing.",
       facts: ["Updated daily", "Redraft and dynasty", "Superflex"],
       footerLeft: "ffbeacon.com/rankings",
       badge: "Rankings",

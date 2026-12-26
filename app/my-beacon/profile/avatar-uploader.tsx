@@ -116,10 +116,10 @@ export function AvatarUploader({
         setStatus({ kind: "success", message: "Avatar updated." });
         router.refresh();
       } catch (error) {
+        console.error("[profile] avatar upload failed", error);
         setStatus({
           kind: "error",
-          message:
-            error instanceof Error ? error.message : "Upload failed. Try again.",
+          message: "We could not upload your avatar. Try again.",
         });
       }
     });
@@ -154,10 +154,10 @@ export function AvatarUploader({
         setStatus({ kind: "success", message: "Avatar removed." });
         router.refresh();
       } catch (error) {
+        console.error("[profile] avatar removal failed", error);
         setStatus({
           kind: "error",
-          message:
-            error instanceof Error ? error.message : "Could not remove avatar.",
+          message: "We could not remove your avatar. Try again.",
         });
       }
     });

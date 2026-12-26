@@ -840,7 +840,7 @@ function DynastySection() {
         label="See dynasty superflex rankings"
       >
         The dynasty superflex board carries every quarterback&apos;s value and
-        its seven-day move, so a veteran the room is marking down for age shows
+        its 30-day move, so a veteran the room is marking down for age shows
         up as a falling price you can check against his role.
       </TryIt>
     </section>

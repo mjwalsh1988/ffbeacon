@@ -1130,10 +1130,10 @@ export const GLOSSARY_SECTIONS: GlossarySection[] = [
         ],
       },
       {
-        id: "rank-7d-value-7d",
-        term: "Rank 7d and Value 7d",
+        id: "rank-30d-value-30d",
+        term: "Rank 30d and Value 30d",
         body: [
-          "Rank 7d is how many ranking spots a player has moved over the last seven days. Value 7d is how much his value has changed across the same window, as a percentage.",
+          "Rank 30d is how many ranking spots a player has moved over the last 30 days. Value 30d is how much his value has changed across the same window, as a percentage.",
           "A dash instead of an arrow means we do not yet have enough history at both ends of that window to measure a real move, so we say so rather than guess.",
         ],
       },

@@ -637,7 +637,7 @@ function Closing() {
       />
       <p className="mt-4 leading-relaxed text-ink-muted">
         A glossary is only useful when you go use the words. The rankings board
-        shows tiers, positional ranks, and seven-day movement for whichever
+        shows tiers, positional ranks, and 30-day movement for whichever
         format you play. The Signal Check trade calculator grades a trade and
         tells you its confidence. The FAAB calculator tells you what to bid on a
         waiver claim and when to walk away. League Pulse reads your actual

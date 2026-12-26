@@ -59,7 +59,7 @@ const YOURS: Destination[] = [
   },
   {
     href: "/my-beacon/rankings",
-    title: "Rankings boards",
+    title: "My Rankings",
     body: "Rank players in your own order, overall or one position at a time, with tiers when you want them.",
     icon: ListOrdered,
     accent: "purple",
@@ -85,8 +85,8 @@ const ORDERS_TILE: Destination = {
 const TOOLS: Destination[] = [
   {
     href: "/rankings",
-    title: "Rankings board",
-    body: "Values, tiers, and seven-day movement for every format, from the source you picked.",
+    title: "Rankings",
+    body: "Values, tiers, and 30-day movement for every format, from the source you picked.",
     icon: BarChart3,
   },
   {

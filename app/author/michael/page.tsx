@@ -249,7 +249,7 @@ export default async function AuthorMichaelPage() {
               href="/rankings"
               icon={BarChart3}
               title="Rankings board"
-              body="Values, tiers, and seven-day movement for every format, from a source you choose."
+              body="Values, tiers, and 30-day movement for every format, from a source you choose."
             />
             <LinkTile
               href="/tools/league-pulse"

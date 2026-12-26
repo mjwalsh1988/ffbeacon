@@ -295,8 +295,8 @@ export function RankingsTable({
           <caption className="sr-only">
             Player rankings. Sortable by rank, name, team, position, tier, value, the
             gap to the next player at the same position, 30-day rank movement, and
-            30-day value change. Tier is worked out from the value cliffs inside each
-            position, so a tier of two and a tier of eleven are both normal. Gap is how
+            30-day value change. Tier groups players of similar value at the same
+            position. Gap is how
             far the value falls to the next player at the same position. Movement is
             measured over 30 days, because a week barely moves a rank. On mobile, tap a
             player row for full details.
@@ -428,16 +428,18 @@ export function RankingsTable({
                       third column is not already showing. Outside the button
                       so its accessible name does not replace them. */}
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[42px] text-sm md:hidden">
-                    <span className="text-ink-muted">{row.team ?? "-"}</span>
+                    <span className="text-ink-muted">{row.team ?? "Free agent"}</span>
                     <PositionChip position={row.position} />
                     {mobileMetricKey(sortKey, positional) !== "value" &&
-                      row.value !== null && (
+                      (row.value !== null ? (
                         <span className="font-mono tabular-nums">
                           <BeaconValue show={valueIsBeacon}>
                             {row.value.toLocaleString("en-US")}
                           </BeaconValue>
                         </span>
-                      )}
+                      ) : (
+                        <span className="text-ink-muted">No market value</span>
+                      ))}
                     {mobileMetricKey(sortKey, positional) !== "rank_change_30d" && (
                       <span className="font-mono tabular-nums">
                         <RankTrendCell row={row} />
@@ -487,7 +489,12 @@ export function RankingsTable({
 
                 {/* Desktop-only cells. */}
                 <td className="hidden px-2 text-center text-ink-muted md:table-cell">
-                  {row.team ?? "-"}
+                  {row.team ?? (
+                    <>
+                      <span aria-hidden="true">-</span>
+                      <span className="sr-only">Free agent</span>
+                    </>
+                  )}
                 </td>
                 <td className="hidden px-2 text-center md:table-cell">
                   <PositionChip position={row.position} />
@@ -507,7 +514,10 @@ export function RankingsTable({
                       {row.value.toLocaleString("en-US")}
                     </BeaconValue>
                   ) : (
-                    "-"
+                    <>
+                      <span aria-hidden="true">-</span>
+                      <span className="sr-only">No market value</span>
+                    </>
                   )}
                 </td>
                 <td className="hidden px-2 text-center font-mono tabular-nums md:table-cell">
@@ -681,7 +691,7 @@ function MobileMetricCell({
           {row.value.toLocaleString("en-US")}
         </BeaconValue>
       ) : (
-        <span>-</span>
+        <span className="font-sans text-xs text-ink-muted">No market value</span>
       );
   }
 }
@@ -727,7 +737,7 @@ function PlayerDetailSheet({
               </h2>
               <p className="truncate text-xs text-ink-subtle">
                 {row.position}
-                {row.team ? `, ${row.team}` : ""}
+                {`, ${row.team ?? "Free agent"}`}
                 {row.position_rank ? `, ${row.position}#${row.position_rank}` : ""}
               </p>
               {row.status !== "active" && (
@@ -767,7 +777,7 @@ function PlayerDetailSheet({
                     {row.value.toLocaleString("en-US")}
                   </BeaconValue>
                 ) : (
-                  "-"
+                  "No market value"
                 )
               }
             />

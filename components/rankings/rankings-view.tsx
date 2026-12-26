@@ -382,12 +382,12 @@ export async function RankingsView({
                 size="lg"
                 memberMode="scroll"
                 memberScrollTargetId="rankings-board"
-                memberLabel="View Rankings"
+                memberLabel="View rankings"
                 memberIcon="arrow-down"
                 joinLabel="Join Discord"
               />
               <Link href="/tools" className="ss-btn ss-btn-outline">
-                Free Tools
+                Free tools
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>
             </>
@@ -496,13 +496,14 @@ export async function RankingsView({
             re-sort, or open a player&apos;s row for the full breakdown.
           </p>
           <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
-            <span className="font-bold text-ink">Tier</span> is worked out
-            from the value cliffs inside each position, so a tier of two and
-            a tier of eleven are both normal answers, and the top player in
-            each one is ringed.{" "}
+            <span className="font-bold text-ink">Tier</span> groups players
+            of similar value at the same position, and the top player in each
+            tier has a filled tag.{" "}
             <span className="font-bold text-ink">Gap</span> is how far the
-            value falls to the next player at the same position, which is
-            the number that says whether waiting a round costs you anything.
+            value falls to the next player at that position.{" "}
+            <span className="font-bold text-ink">Rank 30d</span> and{" "}
+            <span className="font-bold text-ink">Value 30d</span> show how a
+            player&apos;s rank and value changed over the last 30 days.
           </p>
           <GlossaryTermsNote
             links={glossaryLinks}
@@ -552,7 +553,7 @@ export async function RankingsView({
         body="Drop into our Discord for a free gut check on any player or tier from real fantasy managers, and the board updates automatically as new data comes in. Want to know what powers the FF Beacon number? Read about FF Beacon."
         isMember={isMember}
         memberHeading="Board in view. Put it to work in the tools."
-        memberBody="You're already part of the crew, so we'll skip the invite. Carry these rankings into the rest of the free FF Beacon toolkit for trades, waivers, and drafts."
+        memberBody="Take these rankings into the free FF Beacon tools for your next trade or waiver claim."
       />
     </main>
   );
@@ -720,9 +721,9 @@ function FilterLink({
  * miss, especially on a phone where it hides behind the hamburger.
  *
  * The instructions differ by device because the control does. The breakpoint
- * matches site-header.tsx exactly: below md the toggles live in the navigation
- * drawer (components/app-shell/app-mobile-nav.tsx),
- * at md and up they live in the PreferencesMenu popover labeled "Values".
+ * matches the bottom bar: below lg the Menu tab opens the navigation drawer
+ * (components/app-shell/app-mobile-nav.tsx), which holds the format control;
+ * at lg and up it lives in the PreferencesMenu popover labeled "Values".
  * Only one sentence is in the DOM's accessibility tree at a time (Tailwind's
  * `hidden` sets display:none, which removes it from the tree as well as the
  * screen), so a screen reader hears the directions for the device in hand and
@@ -736,13 +737,11 @@ function SwitchFormatHint() {
         <span className="font-bold text-ink">Play a different format?</span>{" "}
         Redraft, dynasty, superflex, and TE premium are all ranked already,
         updated daily.{" "}
-        <span className="md:hidden">
-          To switch, tap the menu button at the top left of the header, then
-          choose a Format near the bottom of the menu.
+        <span className="lg:hidden">
+          Open Menu in the bottom bar and choose a Format.
         </span>
-        <span className="hidden md:inline">
-          To switch, open the Values button in the header, then choose a League
-          format.
+        <span className="hidden lg:inline">
+          Open Values in the header and choose a League format.
         </span>
       </p>
     </div>
