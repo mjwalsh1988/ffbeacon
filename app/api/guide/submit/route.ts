@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto";
 import { NextResponse, after } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { getTrustedClientIp } from "@/lib/client-ip";
+import { hashClientIp } from "@/lib/rate-limit-actor";
 import { validateSubmissionInput } from "@/lib/guide/validate";
 import { sendEmail } from "@/lib/email/send";
 import { EMAIL_SITE_URL } from "@/lib/email/layout";
@@ -22,7 +21,7 @@ import { suspendedJson } from "@/lib/account-tracking/reader-access";
  *   2. Honeypot: a non-empty hidden `company` field means a bot; we reject with a
  *      deliberately generic message and never persist or email.
  *   3. Server-side validation mirroring the DB CHECK constraints.
- *   4. Coarse per-IP rate limit (hashed IP, 10-minute window).
+ *   4. Coarse per-IP rate limit (salted IP hash, 10-minute window).
  * On success it queues the row and fires two emails (team always; asker only when
  * they provided an address). Email failures never fail the request: the queue is
  * the source of truth.
@@ -37,11 +36,6 @@ const HONEYPOT_MESSAGE =
   "Unable to complete request. Please contact our support team at michael@ffbeacon.com or join our Discord for assistance.";
 
 const ADMIN_EMAIL = process.env.ADMIN_NOTIFICATION_EMAIL ?? "michael@ffbeacon.com";
-
-/** Hashed, trusted client IP for the durable per-IP submission limit (FFB-SEC-008). */
-function clientIpHash(req: Request): string {
-  return createHash("sha256").update(getTrustedClientIp(req)).digest("hex");
-}
 
 function sameOrigin(req: Request): boolean {
   const selfHost = new URL(req.url).host;
@@ -104,27 +98,41 @@ export async function POST(req: Request) {
     if (blocked) return blocked;
   }
 
+  // The salted hash follows the network, signed in or not, and is what both the
+  // count below and the insert use. It throws without a salt: nothing can be
+  // limited then, so nothing is saved or emailed.
+  let ipHash: string;
+  try {
+    ipHash = hashClientIp(req, "guide-submit");
+  } catch (err) {
+    console.error("[guide/submit] rate-limit key failed", err);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "We could not send your message. Please try again, or email michael@ffbeacon.com.",
+      },
+      { status: 503 },
+    );
+  }
+
   const admin = createAdminClient();
-  const ipHash = clientIpHash(req);
 
   // Coarse rate limit: cap submissions per IP in the rolling window.
-  if (ipHash) {
-    const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
-    const { count } = await admin
-      .from("guide_question_submissions")
-      .select("id", { count: "exact", head: true })
-      .eq("ip_hash", ipHash)
-      .gte("created_at", since);
-    if ((count ?? 0) >= RATE_MAX) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "You have sent several messages in a short time. Please wait a few minutes and try again.",
-        },
-        { status: 429 },
-      );
-    }
+  const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
+  const { count } = await admin
+    .from("guide_question_submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("ip_hash", ipHash)
+    .gte("created_at", since);
+  if ((count ?? 0) >= RATE_MAX) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "You have sent several messages in a short time. Please wait a few minutes and try again.",
+      },
+      { status: 429 },
+    );
   }
 
   // Capture the signed-in user for provenance (never trusted for authorization).

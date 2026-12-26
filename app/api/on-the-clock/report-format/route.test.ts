@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createHash } from "node:crypto";
 
 const m = vi.hoisted(() => ({
   signedIn: vi.fn(),
@@ -45,6 +46,11 @@ beforeEach(() => {
   m.rpc.mockResolvedValue({ data: true, error: null });
   m.createAdmin.mockReturnValue({ rpc: m.rpc });
   m.validate.mockReturnValue({ ok: true, value: { leagueName: "L", reporterEmail: "a@b.co" } });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe("POST /api/on-the-clock/report-format", () => {
@@ -95,5 +101,24 @@ describe("POST /api/on-the-clock/report-format", () => {
       (fn) => fn.mock.invocationCallOrder[0]!,
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("counts a salted hash of the address, with its own purpose", async () => {
+    vi.stubEnv("LEAGUE_SYNC_IP_SALT", "test-salt");
+    await POST(req({}, { origin: "http://test", "x-real-ip": "203.0.113.7" }));
+    const key = createHash("sha256").update("report-format:test-salt:203.0.113.7").digest("hex");
+    expect(m.rpc).toHaveBeenCalledWith("try_claim_rate_limit", expect.objectContaining({ p_key: key }));
+  });
+
+  it("answers 503 with no claim or email when production has no salt", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("LEAGUE_SYNC_IP_SALT", undefined);
+    vi.stubEnv("SIGNAL_SCOUT_IP_SALT", undefined);
+    const res = await POST(req({}));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, error: "Try again in a moment." });
+    expect(m.rpc).not.toHaveBeenCalled();
+    expect(m.after).not.toHaveBeenCalled();
   });
 });

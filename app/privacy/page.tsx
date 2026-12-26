@@ -341,12 +341,13 @@ export default function PrivacyPage() {
             </p>
             <p className="mt-2">
               Some public endpoints are rate limited so one visitor cannot exhaust them.
-              Where you are signed in, the limit is counted against your account
+              Where you are signed in, most limits are counted against your account
               identifier. Where you are not, we count it against a{" "}
               <strong className="text-ink">salted one-way hash</strong> of your IP
               address. We store the hash, not the address, and the hash cannot be
-              reversed back to an IP. The live draft tool, On The Clock, needs an
-              account but counts its limits against the hash of your IP address.
+              reversed back to an IP. Some limits use the hash of your IP address
+              even when you are signed in: the live draft tool, On The Clock, our
+              contact and question forms, and the error reports described below.
             </p>
             <p className="mt-2">
               Our sign-in provider, Supabase, keeps the IP address of each active
@@ -675,7 +676,9 @@ export default function PrivacyPage() {
                 directly.
               </li>
               <li>
-                Rate-limit hashes: short-lived, and expire with their window.
+                Rate-limit hashes: many are deleted within about two days. Some,
+                such as those saved with a contact message, a game or a league
+                sync, are kept longer.
               </li>
               <li>
                 Advertising cookies: set and expired by Google under its own policy.

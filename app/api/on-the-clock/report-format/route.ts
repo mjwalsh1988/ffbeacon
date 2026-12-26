@@ -1,8 +1,7 @@
-import { createHash } from "node:crypto";
 import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
-import { getTrustedClientIp } from "@/lib/client-ip";
+import { hashClientIp } from "@/lib/rate-limit-actor";
 import { sendEmail } from "@/lib/email/send";
 import { buildFormatReportEmail } from "@/lib/email/report-emails";
 import { validateFormatReportInput } from "@/lib/on-the-clock/report-validate";
@@ -18,7 +17,7 @@ import { suspendedJson } from "@/lib/account-tracking/reader-access";
  *   3. Shared server-side validation (same rules as the client dialog).
  *   4. A signed-in reader: On The Clock needs an account.
  *   5. DURABLE per-IP rate limit (FFB-SEC-011): a DB-backed fixed window keyed by a
- *      hashed, trusted client IP, so the cap holds across serverless instances instead
+ *      salted hash of the trusted client IP, so the cap holds across serverless instances instead
  *      of the old per-instance in-memory window that multiplied across cold starts.
  * The email is sent inside after() so a slow provider never adds request latency.
  */
@@ -33,11 +32,6 @@ const HONEYPOT_MESSAGE =
   "Unable to complete request. Please contact our support team at michael@ffbeacon.com or join our Discord for assistance.";
 
 const ADMIN_EMAIL = process.env.ADMIN_NOTIFICATION_EMAIL ?? "michael@ffbeacon.com";
-
-/** Hashed, trusted client IP used as the durable rate-limit key (no raw IP stored). */
-function rateLimitKey(req: Request): string {
-  return createHash("sha256").update(getTrustedClientIp(req)).digest("hex");
-}
 
 function sameOrigin(req: Request): boolean {
   const selfHost = new URL(req.url).host;
@@ -116,7 +110,9 @@ export async function POST(req: Request) {
   try {
     const { data, error } = await admin.rpc("try_claim_rate_limit" as never, {
       p_bucket: RATE_BUCKET,
-      p_key: rateLimitKey(req),
+      // A salted hash of the address. It throws without a salt, so it stays
+      // inside this try.
+      p_key: hashClientIp(req, "report-format"),
       p_max_requests: RATE_MAX,
       p_window_seconds: RATE_WINDOW_SECONDS,
     } as never);
