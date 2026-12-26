@@ -33,8 +33,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "December 25, 2026";
-const EFFECTIVE_DATE_ISO = "2026-12-25";
+const EFFECTIVE_DATE = "December 26, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-26";
 
 /** Every section, in order, for the contents list. Ids match the headings below. */
 const SECTIONS: Array<{ id: string; label: string }> = [
