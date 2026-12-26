@@ -12,6 +12,7 @@ import {
 } from "@/lib/signal-check/run-manual";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 import { pickAssetSchema, playerAssetSchema } from "@/lib/signal-check/rules/schema";
+import { hasOversizedSide } from "@/lib/signal-check/side-ceiling";
 import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
 import { analyzeLeagueTrade } from "@/lib/trade-builder/analyze-league-trade";
 import { loadCalculatorLeague, type CalculatorTeam } from "@/lib/trade-builder/load-calculator-league";
@@ -168,6 +169,9 @@ function resolveSide(
 export async function runLeagueSignalCheck(
   raw: LeagueSignalCheckInput,
 ): Promise<LeagueSignalCheckResult> {
+  if (hasOversizedSide(raw, ["outgoing", "incoming"])) {
+    return { ok: false, error: UNREADABLE_TRADE_MESSAGE };
+  }
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: UNREADABLE_TRADE_MESSAGE };
   const input = parsed.data;

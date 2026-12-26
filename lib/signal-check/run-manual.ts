@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SITE } from "@/lib/site";
 import type { Database } from "@/lib/database.types";
 import { analysisInputSchema } from "@/lib/signal-check/rules/schema";
+import { hasOversizedSide } from "@/lib/signal-check/side-ceiling";
 import { loadSignalCheckSettings, loadActiveRuleset } from "@/lib/signal-check/settings";
 import { resolveFormat } from "@/lib/signal-check/format";
 import { buildValueResolver } from "@/lib/signal-check/values";
@@ -48,6 +49,8 @@ export const SIGNAL_CHECK_SAVE_WINDOW_SECONDS = 3600;
 
 /** Parse untrusted input. Null means refuse before any other work. */
 export function parseManualTradeInput(raw: unknown): ParsedInput | null {
+  // The trade limit itself is the admin setting, enforced by the pipeline.
+  if (hasOversizedSide((raw as { sides?: unknown } | null)?.sides, ["a", "b"])) return null;
   const parsed = analysisInputSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 }

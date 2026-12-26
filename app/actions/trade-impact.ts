@@ -5,6 +5,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { leagueReaderId } from "@/lib/league-reader";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
+import { hasOversizedSide } from "@/lib/signal-check/side-ceiling";
 import {
   claimTradeEntrySlot,
   claimTradeEvaluationSlot,
@@ -83,8 +84,11 @@ const inputSchema = z.object({
 
 export async function evaluateProposedTrade(raw: unknown): Promise<EvaluateTradeResponse> {
   // Gate 1: shape. Costs nothing.
-  const parsed = inputSchema.safeParse(raw);
-  if (!parsed.success) {
+  // An oversized list is refused by length, before the schema reads its items.
+  const parsed = hasOversizedSide(raw, ["incoming", "outgoing"])
+    ? null
+    : inputSchema.safeParse(raw);
+  if (!parsed?.success) {
     return { ok: false, error: "That trade could not be read. Rebuild it and try again." };
   }
   const input = parsed.data;
