@@ -45,9 +45,17 @@ import {
   toBuilderView,
   type BuilderView,
 } from "@/lib/signal-check/builder-view";
-import { buildPickPositionResolver } from "@/lib/league-pick-position";
+import {
+  backfillStartupHeadshots,
+  loadLeagueTradeReads,
+  prepareLeagueTrade,
+  tradeRosters,
+  type LeagueTradeInput,
+  type LeagueTradeRefusal,
+  type PreparedLeagueTrade,
+} from "@/lib/league-signal-check";
 import { SignalCheckError } from "@/lib/signal-check/errors";
-import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
+import type { SideKey } from "@/lib/signal-check/types";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 
 type AnalysisInsert =
@@ -348,22 +356,6 @@ function rosterLabelMap(
   return map;
 }
 
-/** Distinct receiving roster ids from a trade's adds + normalized picks. */
-function tradeRosters(
-  adds: Record<string, number> | null,
-  picks: unknown[],
-): number[] {
-  const set = new Set<number>();
-  for (const rid of Object.values(adds ?? {})) set.add(Number(rid));
-  for (const p of picks) {
-    const owner = (p as { owner_id?: unknown }).owner_id;
-    if (owner != null) set.add(Number(owner));
-  }
-  return Array.from(set)
-    .filter((n) => Number.isFinite(n))
-    .sort((a, b) => a - b);
-}
-
 const IMPORT_RATE_WINDOW_SECONDS = 60;
 const IMPORT_LOOKUP_MAX = 10;
 const IMPORT_TRADES_MAX = 12;
@@ -480,29 +472,37 @@ function buildEvidence(league: SleeperLeague): string[] {
   return lines;
 }
 
-async function mapSleeperPlayers(
-  admin: ReturnType<typeof createAdminClient>,
-  sleeperIds: string[],
-): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  const numeric = Array.from(
-    new Set(sleeperIds.filter((id) => /^\d+$/.test(id))),
-  );
-  for (let i = 0; i < numeric.length; i += 200) {
-    const chunk = numeric.slice(i, i + 200);
-    const ors = chunk.map((id) => `external_ids->>sleeper.eq.${id}`).join(",");
-    const { data } = await admin
-      .from("players")
-      .select("id, external_ids")
-      .or(ors);
-    for (const row of data ?? []) {
-      const ext = row.external_ids as Record<string, unknown> | null;
-      const sid = ext?.sleeper;
-      if (typeof sid === "string" || typeof sid === "number")
-        map.set(String(sid), row.id);
+/** Why this trade was refused, said to the reader. */
+function refusalMessage(refusal: LeagueTradeRefusal): string {
+  switch (refusal.reason) {
+    case "team_count":
+      return "Signal Check can analyze two-team trades. This trade involves a different number of teams.";
+    case "unmatched_player": {
+      const n = refusal.unmatchedCount;
+      return `Could not match ${n} traded player${n === 1 ? "" : "s"} to FF Beacon, so this trade cannot be analyzed accurately.`;
     }
+    case "picks_not_valued":
+      return "This trade includes a draft pick. Signal Check values draft picks in dynasty leagues only, so it cannot grade this trade.";
+    case "startup_unresolved":
+      return "This trade includes a startup draft pick that we cannot match to a player yet, so Signal Check cannot grade it.";
+    case "empty":
+      return "Add at least one asset to analyze a trade.";
   }
-  return map;
+}
+
+/** A startup pick is graded as a player, so say which pick became which. */
+function startupNotices(trade: PreparedLeagueTrade, view: BuilderView): string[] {
+  return trade.pendingHeadshots.flatMap(({ side, index }) => {
+    const pick = trade.assetMeta[side][index]?.startupPick;
+    const name = view.sides.find((s) => s.side === side)?.assets[index]?.name;
+    if (!pick || !name) return [];
+    const seat = `The ${pick.season} startup draft pick ${pick.label}`;
+    return [
+      pick.simulated
+        ? `${seat} has not been made yet, so it is graded as ${name}, the player projected to be taken there.`
+        : `${seat} is graded as ${name}, the player taken with it.`,
+    ];
+  });
 }
 
 /**
@@ -559,7 +559,7 @@ export async function importAndAnalyze(args: {
 
   const { data: tx } = await admin
     .from("league_transactions")
-    .select("sleeper_transaction_id, type, adds, draft_picks")
+    .select("sleeper_transaction_id, type, adds, draft_picks, created_at_sleeper")
     .eq("league_id", pulse.leagueRowId)
     .eq("sleeper_transaction_id", sleeperTransactionId)
     .maybeSingle();
@@ -593,109 +593,42 @@ export async function importAndAnalyze(args: {
     };
   }
 
-  const adds = (tx.adds as Record<string, number> | null) ?? {};
-  const picks = normalizeDraftPicks(tx.draft_picks);
-  const rosters = tradeRosters(adds, picks);
-  if (rosters.length !== 2) {
-    return {
-      ok: false,
-      error:
-        "Signal Check can analyze two-team trades. This trade involves a different number of teams.",
-    };
-  }
-  const [rosterA, rosterB] = rosters;
-
-  // Map sleeper player ids -> FF Beacon player ids. Block on any unmatched
-  // player so we never produce a misleading verdict.
-  const sleeperIds = Object.keys(adds);
-  const playerMap = await mapSleeperPlayers(admin, sleeperIds);
-  const unmatched = sleeperIds.filter((sid) => !playerMap.has(sid));
-  if (unmatched.length > 0) {
-    return {
-      ok: false,
-      error: `Could not match ${unmatched.length} traded player${unmatched.length === 1 ? "" : "s"} to FF Beacon, so this trade cannot be analyzed accurately.`,
-    };
-  }
-
-  const sideAssets: Record<SideKey, AnalysisInput["sides"]["a"]> = {
-    a: [],
-    b: [],
-  };
-  // Built in lockstep with sideAssets so the result can render headshots.
-  const assetMeta: Record<SideKey, ImportAssetMeta[]> = { a: [], b: [] };
-  const rosterToSide = (rid: number): SideKey => (rid === rosterA ? "a" : "b");
-
-  for (const [sid, rid] of Object.entries(adds)) {
-    const playerId = playerMap.get(sid)!;
-    const side = rosterToSide(Number(rid));
-    sideAssets[side].push({ kind: "player", playerId });
-    assetMeta[side].push({ kind: "player", sleeperId: sid, round: null });
-  }
-
-  if (format.allowsPicks) {
-    const pickPositions = await buildPickPositionResolver(admin, league.id);
-    for (const p of picks) {
-      const pick = p as {
-        season?: unknown;
-        round?: unknown;
-        owner_id?: unknown;
-        roster_id?: unknown;
-      };
-      const season = Number(pick.season);
-      const round = Number(pick.round);
-      const owner = Number(pick.owner_id);
-      if (
-        !Number.isFinite(season) ||
-        !Number.isFinite(round) ||
-        !Number.isFinite(owner)
-      )
-        continue;
-      if (owner !== rosterA && owner !== rosterB) continue;
-      const side = rosterToSide(owner);
-      // Sleeper never sends the position in the round, so we take it from the
-      // published draft order when one exists, and otherwise from the projected
-      // finish of the pick's ORIGINAL team (roster_id, often a third team).
-      // Failing both, the engine falls back to the season+round blend.
-      const origin = Number(pick.roster_id);
-      const placed = Number.isFinite(origin)
-        ? pickPositions.resolve(origin, season)
-        : null;
-      sideAssets[side].push(
-        placed
-          ? {
-              kind: "pick",
-              season,
-              round,
-              pickPosition: placed.position,
-              slotEstimated: placed.estimated,
-            }
-          : { kind: "pick", season, round },
-      );
-      assetMeta[side].push({ kind: "pick", sleeperId: null, round });
-    }
-  } else if (picks.length > 0) {
-    notices.push("Draft picks were excluded because this is a redraft format.");
-  }
-
-  const input: AnalysisInput = { formatSlug: format.slug, sides: sideAssets };
-
-  const [{ data: rosterRows }, { data: userRows }] = await Promise.all([
-    admin
-      .from("rosters")
-      .select("sleeper_roster_id, owner_user_id")
-      .eq("league_id", league.id),
-    admin
-      .from("league_users")
-      .select("sleeper_user_id, display_name, team_name")
-      .eq("league_id", league.id),
-  ]);
-  const labels = rosterLabelMap(rosterRows ?? [], userRows ?? []);
-  const teamLabels: Partial<Record<SideKey, string | null>> = {
-    a: labels.get(rosterA) ?? null,
-    b: labels.get(rosterB) ?? null,
+  const trade: LeagueTradeInput = {
+    sleeperTransactionId,
+    adds: (tx.adds as Record<string, number> | null) ?? {},
+    draftPicks: normalizeDraftPicks(tx.draft_picks),
+    createdAtSleeper: tx.created_at_sleeper,
   };
 
   try {
+    // The same preparation the league page runs, so both grade one trade alike.
+    const reads = await loadLeagueTradeReads(admin, {
+      trades: [trade],
+      format,
+      exactSlug,
+      leagueRowId: league.id,
+    });
+    const outcome = prepareLeagueTrade(trade, reads);
+    if (!outcome.ok) return { ok: false, error: refusalMessage(outcome.refusal) };
+    const { input, rosters } = outcome.trade;
+    const [rosterA, rosterB] = rosters;
+
+    const [{ data: rosterRows }, { data: userRows }] = await Promise.all([
+      admin
+        .from("rosters")
+        .select("sleeper_roster_id, owner_user_id")
+        .eq("league_id", league.id),
+      admin
+        .from("league_users")
+        .select("sleeper_user_id, display_name, team_name")
+        .eq("league_id", league.id),
+    ]);
+    const labels = rosterLabelMap(rosterRows ?? [], userRows ?? []);
+    const teamLabels: Partial<Record<SideKey, string | null>> = {
+      a: labels.get(rosterA) ?? null,
+      b: labels.get(rosterB) ?? null,
+    };
+
     const built = await buildValueResolver(admin, format, input);
     const ruleset = await loadActiveRuleset(admin);
     const analysis = runPipeline({
@@ -710,6 +643,12 @@ export async function importAndAnalyze(args: {
       poolMax: built.poolMax,
     });
     const view = toBuilderView(analysis, settings, teamLabels);
+    backfillStartupHeadshots(outcome.trade, built.resolver);
+    notices.push(...startupNotices(outcome.trade, view));
+    // Only what the panel draws headshots from.
+    const forPanel = (side: SideKey): ImportAssetMeta[] =>
+      outcome.trade.assetMeta[side].map(({ kind, sleeperId, round }) => ({ kind, sleeperId, round }));
+    const assetMeta: Record<SideKey, ImportAssetMeta[]> = { a: forPanel("a"), b: forPanel("b") };
     const evidence = buildEvidence(sleeperLeague);
     // Said before the result rather than discovered in it (plan R-19).
     if (analysis.unpricedCount > 0) {

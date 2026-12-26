@@ -412,3 +412,25 @@ describe("analyzeTrade, picks the value source lacks", () => {
     expect(analysis.context.pickSourceDisplay).toBeNull();
   });
 });
+
+describe("analyzeTrade, the unvalued picks flag", () => {
+  // Round 12 has no pick value row, so the pick is unpriced in either format.
+  const run = async (formatSlug: string) =>
+    (await analyzeTrade(stub(), {
+      leagueRowId: "L",
+      adds: null,
+      draftPicks: [{ season: 2029, round: 12, owner_id: 7, roster_id: 5 }],
+      rosterIdentities: IDENTITIES,
+      context: { ...CONTEXT, formatSlug },
+    }))!;
+
+  it("is set for a pick traded outside dynasty", async () => {
+    expect((await run("redraft-ppr-std")).unvaluedPicks).toBe(true);
+  });
+
+  it("is not set for an unpriced pick in dynasty", async () => {
+    const analysis = await run("dynasty-ppr-sflex");
+    expect(analysis.sides[0].picks[0].noValue).toBe(true);
+    expect(analysis.unvaluedPicks).toBe(false);
+  });
+});

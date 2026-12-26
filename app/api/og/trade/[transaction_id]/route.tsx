@@ -1,4 +1,9 @@
-import { NO_VERDICT_LABEL, partialGradeNote, ungradedReason } from "@/lib/trade-grading/partial";
+import {
+  hasNoPricedAsset,
+  NO_VERDICT_LABEL,
+  partialGradeNote,
+  ungradedReason,
+} from "@/lib/trade-grading/partial";
 import { ImageResponse } from "next/og";
 import { formatTeamLabel } from "@/lib/team-label";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -265,11 +270,11 @@ function analyzedModel(analysis: TradeAnalysis): ImageModel {
   return {
     kicker: "Trade",
     headline: NO_VERDICT_LABEL,
-    note: ungradedReason(analysis.sides.length, analysis.noPricedSide),
+    note: ungradedReason(analysis.sides.length, analysis.noPricedSide, analysis.unvaluedPicks),
     sides: analysis.sides.map((side) => ({
       key: String(side.rosterId),
       title: side.teamName,
-      total: formatNumber(side.totalValue),
+      total: hasNoPricedAsset(side) ? UNPRICED : formatNumber(side.totalValue),
       isWinner: false,
       counts: `${plural(side.players.length, "player")} and ${plural(side.picks.length, "pick")}`,
       rows: [
@@ -383,7 +388,13 @@ function tradeImage(leagueLine: string, model: ImageModel): Response {
                 key={side.key}
                 style={{ fontSize: model.sides.length > 8 ? 16 : 24, color: INK, margin: "4px 0 0 0" }}
               >
-                {[clip(side.title, 30), side.counts, side.total && `total ${side.total}`]
+                {[
+                  clip(side.title, 30),
+                  side.counts,
+                  side.total === UNPRICED
+                    ? "total: no market value"
+                    : side.total && `total ${side.total}`,
+                ]
                   .filter(Boolean)
                   .join(", ")}
               </p>
@@ -408,7 +419,7 @@ function tradeImage(leagueLine: string, model: ImageModel): Response {
                 borderTop: `${side.isWinner ? 6 : 3}px solid ${LINE}`,
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
                 <p
                   style={{
                     ...OG_DISPLAY_STYLE,
@@ -421,12 +432,12 @@ function tradeImage(leagueLine: string, model: ImageModel): Response {
                 </p>
                 {side.total !== null && (
                   <p
-                    style={{
-                      ...OG_MONO_STYLE,
-                      fontSize: narrow ? 22 : 28,
-                      color: INK,
-                      margin: 0,
-                    }}
+                    style={
+                      // Words are set smaller than a figure, so they fit the column.
+                      side.total === UNPRICED
+                        ? { fontSize: 18, color: INK_MUTED, margin: 0 }
+                        : { ...OG_MONO_STYLE, fontSize: narrow ? 22 : 28, color: INK, margin: 0 }
+                    }
                   >
                     {side.total}
                   </p>

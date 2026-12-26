@@ -126,3 +126,27 @@ describe("TransactionRow, unpriced assets", () => {
     expect(html).toContain("round pick (projected early)");
   });
 });
+
+describe("TransactionRow, a pick traded outside dynasty", () => {
+  const html = renderToStaticMarkup(
+    <TransactionRow
+      data={{
+        ...data,
+        analysis: {
+          ...analysis,
+          unvaluedPicks: true,
+          sides: [analysis.sides[0], { ...analysis.sides[0], rosterId: 2, teamName: "Team Two" }],
+        },
+      }}
+      sleeperLeagueId="123"
+    />,
+  );
+
+  it("says why there is no winner and never totals nothing as 0", () => {
+    expect(html).toContain(
+      "Draft picks have no market value outside dynasty leagues, so no winner is named.",
+    );
+    expect(html).toContain("Total: no market value");
+    expect(html).not.toContain(">0<");
+  });
+});

@@ -28,6 +28,14 @@
  * unresolvable startup pick gets the same treatment rather than quietly falling
  * back to the rookie price, which is the bug, or being dropped from the trade,
  * which would grade four of five assets and say nothing about it.
+ *
+ * A LEAGUE THAT IS NOT DYNASTY HAS NO PICK VALUES.
+ * A trade that moved any draft pick there is not graded, for the same reason.
+ *
+ * ONE PREPARATION, TWO CALLERS.
+ * loadLeagueTradeReads and prepareLeagueTrade turn a stored Sleeper trade into
+ * Signal Check input. This feed and the trade calculator's Sleeper import both
+ * use them, so one trade cannot be read two ways.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -50,8 +58,12 @@ import type {
   AnalysisInput,
   AssetInput,
   PickPosition,
+  ResolvedFormat,
   SideKey,
 } from "@/lib/signal-check/types";
+import type { ValueResolver } from "@/lib/signal-check/value-engine";
+import { resolveSleeperPlayers } from "@/lib/sleeper-player-lookup";
+import { isNflTeamCode } from "@/lib/nfl-teams";
 import {
   loadStartupPickIndex,
   collectStartupPickQueries,
@@ -175,7 +187,7 @@ const EMPTY: LeagueTradesAnalysis = {
 };
 
 /** Distinct receiving roster ids from a trade's adds + normalized picks. */
-function tradeRosters(adds: Record<string, number> | null, picks: unknown[]): number[] {
+export function tradeRosters(adds: Record<string, number> | null, picks: unknown[]): number[] {
   const set = new Set<number>();
   for (const rid of Object.values(adds ?? {})) set.add(Number(rid));
   for (const p of picks) {
@@ -187,26 +199,302 @@ function tradeRosters(adds: Record<string, number> | null, picks: unknown[]): nu
     .sort((a, b) => a - b);
 }
 
-/** Map traded Sleeper player ids to FF Beacon player ids in one batched pass. */
+/**
+ * Map traded Sleeper player ids to FF Beacon player ids. A player's id is a
+ * number and a team defense's is its team code.
+ */
 async function mapSleeperPlayers(
   admin: Client,
   sleeperIds: string[],
 ): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  const numeric = Array.from(new Set(sleeperIds.filter((id) => /^\d+$/.test(id))));
-  for (let i = 0; i < numeric.length; i += 200) {
-    const chunk = numeric.slice(i, i + 200);
-    const ors = chunk.map((id) => `external_ids->>sleeper.eq.${id}`).join(",");
-    const { data, error } = await admin.from("players").select("id, external_ids").or(ors);
-    // Read as "unmatched", a failed map would drop the trade to the ungraded row.
-    if (error) throw new Error(`players read: ${error.message}`);
-    for (const row of data ?? []) {
-      const ext = row.external_ids as Record<string, unknown> | null;
-      const sid = ext?.sleeper;
-      if (typeof sid === "string" || typeof sid === "number") map.set(String(sid), row.id);
+  const wanted = sleeperIds.filter((id) => /^\d+$/.test(id) || isNflTeamCode(id));
+  // Read as "unmatched", a failed map would drop the trade to the ungraded row.
+  const found = await resolveSleeperPlayers(admin, wanted, { throwOnError: true });
+  return new Map(Object.entries(found).map(([sleeperId, player]) => [sleeperId, player.id]));
+}
+
+/** What preparing a trade needs to read, loaded once for a batch of trades. */
+export interface LeagueTradeReads {
+  format: ResolvedFormat;
+  playerMap: Map<string, string>;
+  pickPositions: Awaited<ReturnType<typeof buildPickPositionResolver>>;
+  startupIndex: StartupPickIndex | null;
+}
+
+export async function loadLeagueTradeReads(
+  admin: Client,
+  params: {
+    trades: LeagueTradeInput[];
+    format: ResolvedFormat;
+    /** The league's own derived format slug, or null when none is configured. */
+    exactSlug: string | null;
+    leagueRowId: string;
+  },
+): Promise<LeagueTradeReads> {
+  const { trades, format, exactSlug, leagueRowId } = params;
+
+  // Map every traded player once across the whole batch.
+  const allSleeperIds = new Set<string>();
+  for (const t of trades) {
+    for (const sid of Object.keys(t.adds ?? {})) allSleeperIds.add(sid);
+  }
+  // Three independent reads, one wave. They were sequential, which cost three
+  // round trips on a page that already knows it is latency-sensitive, and the
+  // cost multiplied by league count on the player-profile trades tab, which
+  // calls this once per league. Nothing here depends on anything else here.
+  const [playerMap, pickPositions, startupIndex] = await Promise.all([
+    // Every traded player, mapped once across the whole page.
+    mapSleeperPlayers(admin, Array.from(allSleeperIds)),
+    // Draft order + projected standings once for the whole page, so every pick
+    // on it is placed against the same ranking.
+    buildPickPositionResolver(admin, leagueRowId, { throwOnError: true }),
+    // Startup-pick resolution, once for the whole page. Every pick descriptor on
+    // the page goes in up front so the ranked board is fetched at most once, and
+    // only when a live startup draft genuinely has an open seat being traded.
+    // The derived slug is deliberately used rather than the possibly-fallen-back
+    // `format.slug`: whether a league is dynasty is a fact about the league, not
+    // about which format FF Beacon happens to publish values for.
+    format.allowsPicks
+      ? loadStartupPickIndex(admin, {
+          leagueRowId,
+          formatSlug: exactSlug ?? format.slug,
+          // A failed index would price startup picks off the rookie table.
+          throwOnError: true,
+          picks: trades.flatMap((t) =>
+            collectStartupPickQueries(t.draftPicks, t.createdAtSleeper ?? null),
+          ),
+          loadBoard: async () => {
+            // Memoized per request. The player-profile trades tab calls this
+            // function once per league across up to 30 leagues concurrently,
+            // and they nearly all resolve to the same dynasty format.
+            const board = await loadRankedBoardCached(admin, format.slug, currentNflSeason());
+            return board.players;
+          },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  return { format, playerMap, pickPositions, startupIndex };
+}
+
+export interface PreparedLeagueTrade {
+  id: string;
+  input: AnalysisInput;
+  assetMeta: Record<SideKey, LeagueTradeAssetMeta[]>;
+  /** The roster ids behind sides a and b. */
+  rosters: [number, number];
+  startup: LeagueTradeStartupInfo | null;
+  /**
+   * assetMeta entries whose sleeper id is not known yet, because the asset is
+   * a startup pick that became a player. See backfillStartupHeadshots.
+   */
+  pendingHeadshots: Array<{ side: SideKey; index: number; playerId: string }>;
+}
+
+/** Why a trade cannot be graded. */
+export type LeagueTradeRefusal =
+  | { reason: "team_count" }
+  | { reason: "unmatched_player"; unmatchedCount: number }
+  | { reason: "picks_not_valued" }
+  | { reason: "startup_unresolved" }
+  | { reason: "empty" };
+
+export type PreparedLeagueTradeResult =
+  | { ok: true; trade: PreparedLeagueTrade }
+  | { ok: false; refusal: LeagueTradeRefusal };
+
+function refuse(refusal: LeagueTradeRefusal): PreparedLeagueTradeResult {
+  return { ok: false, refusal };
+}
+
+/** Turn one stored trade into Signal Check input. No reads. */
+export function prepareLeagueTrade(
+  t: LeagueTradeInput,
+  reads: LeagueTradeReads,
+): PreparedLeagueTradeResult {
+  const { format, playerMap, pickPositions, startupIndex } = reads;
+  const adds = t.adds ?? {};
+  const picks = t.draftPicks;
+  const rosters = tradeRosters(adds, picks);
+  // Signal Check grades two-team trades only.
+  if (rosters.length !== 2) return refuse({ reason: "team_count" });
+  const [rosterA, rosterB] = rosters;
+  const rosterToSide = (rid: number): SideKey => (rid === rosterA ? "a" : "b");
+
+  // Block on any unmatched player so we never produce a misleading verdict.
+  const unmatchedCount = Object.keys(adds).filter((sid) => !playerMap.has(sid)).length;
+  if (unmatchedCount > 0) return refuse({ reason: "unmatched_player", unmatchedCount });
+
+  // Outside dynasty no pick has a value, and grading the players alone would
+  // hand a verdict on part of the trade.
+  const movedPick = picks.some((p) => {
+    const owner = Number((p as { owner_id?: unknown }).owner_id);
+    return owner === rosterA || owner === rosterB;
+  });
+  if (!format.allowsPicks && movedPick) return refuse({ reason: "picks_not_valued" });
+
+  const sideAssets: Record<SideKey, AssetInput[]> = { a: [], b: [] };
+  const assetMeta: Record<SideKey, LeagueTradeAssetMeta[]> = { a: [], b: [] };
+  const pendingHeadshots: PreparedLeagueTrade["pendingHeadshots"] = [];
+  const parsedTradedAt = t.createdAtSleeper ? Date.parse(t.createdAtSleeper) : NaN;
+  const tradedAtMs = Number.isFinite(parsedTradedAt) ? parsedTradedAt : null;
+
+  for (const [sid, rid] of Object.entries(adds)) {
+    const playerId = playerMap.get(sid)!;
+    const side = rosterToSide(Number(rid));
+    sideAssets[side].push({ kind: "player", playerId });
+    assetMeta[side].push({ kind: "player", sleeperId: sid, round: null, playerId });
+  }
+
+  // Startup bookkeeping for this trade. A single unresolvable startup pick
+  // abandons the grade entirely, exactly as an unmatched player does.
+  let startupSeason: number | null = null;
+  let startupResolved = 0;
+  let startupSimulated = 0;
+
+  if (format.allowsPicks) {
+    for (const p of picks) {
+      const pick = p as {
+        season?: unknown;
+        round?: unknown;
+        owner_id?: unknown;
+        roster_id?: unknown;
+        previous_owner_id?: unknown;
+      };
+      const season = Number(pick.season);
+      const round = Number(pick.round);
+      const owner = Number(pick.owner_id);
+      if (!Number.isFinite(season) || !Number.isFinite(round) || !Number.isFinite(owner)) continue;
+      if (owner !== rosterA && owner !== rosterB) continue;
+      const side = rosterToSide(owner);
+      // roster_id is the pick's ORIGINAL team, which is what sets its slot,
+      // and is regularly neither side of this trade: a pick can change hands
+      // more than once. owner_id only says who ends up holding it. Sleeper
+      // sometimes gives only previous_owner_id, so that is the fallback.
+      const origin = Number.isFinite(Number(pick.roster_id))
+        ? Number(pick.roster_id)
+        : Number.isFinite(Number(pick.previous_owner_id))
+          ? Number(pick.previous_owner_id)
+          : null;
+
+      // Startup first. A null result means this is not a startup pick, which
+      // leaves the rookie/future path below exactly as it was.
+      const startup = startupIndex?.resolve({
+        season,
+        round,
+        originalRosterId: origin,
+        tradedAtMs,
+      });
+
+      if (startup) {
+        startupSeason = season;
+        // A startup pick we could not turn into a player would otherwise be
+        // priced off the rookie table, which is the bug this path removes.
+        if (startup.substitution.kind !== "player") {
+          return refuse({ reason: "startup_unresolved" });
+        }
+        const { playerId, simulated } = startup.substitution;
+
+        // A trade made AFTER the draft can move the drafted player AND the
+        // spent pick record that produced him. Counting both would price one
+        // player twice, on one side, and hand that side a phantom win. The
+        // player himself is the real asset, so the pick is dropped.
+        //
+        // Scoped to THIS side. A pick that resolves to a player the OTHER side
+        // received is a real asset for this side and must still be counted.
+        const alreadyOnThisSide = sideAssets[side].some(
+          (x) => x.kind === "player" && x.playerId === playerId,
+        );
+        if (alreadyOnThisSide) continue;
+
+        sideAssets[side].push({ kind: "player", playerId });
+        const index = assetMeta[side].length;
+        assetMeta[side].push({
+          kind: "player",
+          sleeperId: null,
+          round,
+          playerId,
+          startupPick: {
+            label: startup.label ?? `${season} R${round}`,
+            season,
+            simulated,
+          },
+        });
+        pendingHeadshots.push({ side, index, playerId });
+        if (simulated) startupSimulated += 1;
+        else startupResolved += 1;
+        continue;
+      }
+
+      const placed = origin !== null ? pickPositions.resolve(origin, season) : null;
+      sideAssets[side].push(
+        placed
+          ? {
+              kind: "pick",
+              season,
+              round,
+              pickPosition: placed.position,
+              slotEstimated: placed.estimated,
+            }
+          : { kind: "pick", season, round },
+      );
+      assetMeta[side].push({
+        kind: "pick",
+        sleeperId: null,
+        round,
+        playerId: null,
+        season,
+        pickPosition: placed?.position ?? null,
+        originalRosterId: origin,
+        ownerRosterId: owner,
+      });
     }
   }
-  return map;
+
+  // Nothing of value on either side (e.g. an all-FAAB deal): let the feed's
+  // plain layout handle it rather than grade an empty trade.
+  if (sideAssets.a.length === 0 && sideAssets.b.length === 0) return refuse({ reason: "empty" });
+
+  const startupTouched = startupResolved + startupSimulated > 0;
+  const timing =
+    startupTouched && startupSeason !== null && startupIndex
+      ? startupIndex.timingFor(startupSeason, t.createdAtSleeper ?? null)
+      : "unknown";
+
+  return {
+    ok: true,
+    trade: {
+      id: t.sleeperTransactionId,
+      input: { formatSlug: format.slug, sides: sideAssets },
+      assetMeta,
+      rosters: [rosterA, rosterB],
+      startup:
+        startupTouched && startupSeason !== null
+          ? {
+              season: startupSeason,
+              timing,
+              timingLabel: describeTiming(timing),
+              resolvedCount: startupResolved,
+              simulatedCount: startupSimulated,
+            }
+          : null,
+      pendingHeadshots,
+    },
+  };
+}
+
+/**
+ * A startup pick became a player, so it deserves that player's headshot. The
+ * value resolver already holds every player's Sleeper id, so this costs nothing.
+ */
+export function backfillStartupHeadshots(
+  trade: PreparedLeagueTrade,
+  resolver: ValueResolver,
+): void {
+  for (const pending of trade.pendingHeadshots) {
+    const meta = trade.assetMeta[pending.side][pending.index];
+    if (meta) meta.sleeperId = resolver.player(pending.playerId)?.sleeperId ?? null;
+  }
 }
 
 export async function analyzeLeagueTrades(
@@ -245,239 +533,24 @@ export async function analyzeLeagueTrades(
   }
   if (!format) return { ...EMPTY, enabled: true };
 
-  // Map every traded player once across the whole page.
-  const allSleeperIds = new Set<string>();
-  for (const t of params.trades) {
-    for (const sid of Object.keys(t.adds ?? {})) allSleeperIds.add(sid);
-  }
-  // Three independent reads, one wave. They were sequential, which cost three
-  // round trips on a page that already knows it is latency-sensitive, and the
-  // cost multiplied by league count on the player-profile trades tab, which
-  // calls this once per league. Nothing here depends on anything else here.
-  const resolvedFormat = format;
-  const [playerMap, pickPositions, startupIndex] = await Promise.all([
-    // Every traded player, mapped once across the whole page.
-    mapSleeperPlayers(admin, Array.from(allSleeperIds)),
-    // Draft order + projected standings once for the whole page, so every pick
-    // on it is placed against the same ranking.
-    buildPickPositionResolver(admin, params.leagueRowId, { throwOnError: true }),
-    // Startup-pick resolution, once for the whole page. Every pick descriptor on
-    // the page goes in up front so the ranked board is fetched at most once, and
-    // only when a live startup draft genuinely has an open seat being traded.
-    // The derived slug is deliberately used rather than the possibly-fallen-back
-    // `format.slug`: whether a league is dynasty is a fact about the league, not
-    // about which format FF Beacon happens to publish values for.
-    resolvedFormat.allowsPicks
-      ? loadStartupPickIndex(admin, {
-          leagueRowId: params.leagueRowId,
-          formatSlug: exactSlug ?? resolvedFormat.slug,
-          // A failed index would price startup picks off the rookie table.
-          throwOnError: true,
-          picks: params.trades.flatMap((t) =>
-            collectStartupPickQueries(t.draftPicks, t.createdAtSleeper ?? null),
-          ),
-          loadBoard: async () => {
-            // Memoized per request. The player-profile trades tab calls this
-            // function once per league across up to 30 leagues concurrently,
-            // and they nearly all resolve to the same dynasty format.
-            const board = await loadRankedBoardCached(
-              admin,
-              resolvedFormat.slug,
-              currentNflSeason(),
-            );
-            return board.players;
-          },
-        })
-      : Promise.resolve(null),
-  ]);
+  const reads = await loadLeagueTradeReads(admin, {
+    trades: params.trades,
+    format,
+    exactSlug,
+    leagueRowId: params.leagueRowId,
+  });
+  const { startupIndex } = reads;
 
   // Build each trade's analysis input, collecting the union of all assets so a
-  // single value resolver covers the whole page.
-  type Prepared = {
-    id: string;
-    input: AnalysisInput;
-    assetMeta: Record<SideKey, LeagueTradeAssetMeta[]>;
-    teamLabels: Partial<Record<SideKey, string | null>>;
-    startup: LeagueTradeStartupInfo | null;
-    /**
-     * assetMeta entries whose sleeper id is not known yet, because the asset is
-     * a startup pick that became a player. Backfilled from the value resolver
-     * after it is built, which costs no extra query.
-     */
-    pendingHeadshots: Array<{ side: SideKey; index: number; playerId: string }>;
-  };
-  const prepared: Prepared[] = [];
+  // single value resolver covers the whole page. A refused trade falls back to
+  // the plain trade layout.
+  const prepared: PreparedLeagueTrade[] = [];
   const unionAssets: AssetInput[] = [];
-
   for (const t of params.trades) {
-    const adds = t.adds ?? {};
-    const picks = t.draftPicks;
-    const rosters = tradeRosters(adds, picks);
-    // Signal Check grades two-team trades; skip anything else (the feed falls
-    // back to the plain trade layout for those).
-    if (rosters.length !== 2) continue;
-    const [rosterA, rosterB] = rosters;
-    const rosterToSide = (rid: number): SideKey => (rid === rosterA ? "a" : "b");
-
-    // Block on any unmatched player so we never produce a misleading verdict.
-    if (Object.keys(adds).some((sid) => !playerMap.has(sid))) continue;
-
-    const sideAssets: Record<SideKey, AssetInput[]> = { a: [], b: [] };
-    const assetMeta: Record<SideKey, LeagueTradeAssetMeta[]> = { a: [], b: [] };
-    const pendingHeadshots: Prepared["pendingHeadshots"] = [];
-    const parsedTradedAt = t.createdAtSleeper ? Date.parse(t.createdAtSleeper) : NaN;
-    const tradedAtMs = Number.isFinite(parsedTradedAt) ? parsedTradedAt : null;
-
-    for (const [sid, rid] of Object.entries(adds)) {
-      const playerId = playerMap.get(sid)!;
-      const side = rosterToSide(Number(rid));
-      const asset: AssetInput = { kind: "player", playerId };
-      sideAssets[side].push(asset);
-      assetMeta[side].push({ kind: "player", sleeperId: sid, round: null, playerId });
-      unionAssets.push(asset);
-    }
-
-    // Startup bookkeeping for this trade. A single unresolvable startup pick
-    // abandons the grade entirely, exactly as an unmatched player does.
-    let startupSeason: number | null = null;
-    let startupResolved = 0;
-    let startupSimulated = 0;
-    let startupBlocked = false;
-
-    if (format.allowsPicks) {
-      for (const p of picks) {
-        const pick = p as {
-          season?: unknown;
-          round?: unknown;
-          owner_id?: unknown;
-          roster_id?: unknown;
-          previous_owner_id?: unknown;
-        };
-        const season = Number(pick.season);
-        const round = Number(pick.round);
-        const owner = Number(pick.owner_id);
-        if (!Number.isFinite(season) || !Number.isFinite(round) || !Number.isFinite(owner)) continue;
-        if (owner !== rosterA && owner !== rosterB) continue;
-        const side = rosterToSide(owner);
-        // roster_id is the pick's ORIGINAL team, which is what sets its slot,
-        // and is regularly neither side of this trade: a pick can change hands
-        // more than once. owner_id only says who ends up holding it. Sleeper
-        // sometimes gives only previous_owner_id, so that is the fallback.
-        const origin = Number.isFinite(Number(pick.roster_id))
-          ? Number(pick.roster_id)
-          : Number.isFinite(Number(pick.previous_owner_id))
-            ? Number(pick.previous_owner_id)
-            : null;
-
-        // Startup first. A null result means this is not a startup pick, which
-        // leaves the rookie/future path below exactly as it was.
-        const startup = startupIndex?.resolve({
-          season,
-          round,
-          originalRosterId: origin,
-          tradedAtMs,
-        });
-
-        if (startup) {
-          startupSeason = season;
-          if (startup.substitution.kind !== "player") {
-            startupBlocked = true;
-            break;
-          }
-          const { playerId, simulated } = startup.substitution;
-
-          // A trade made AFTER the draft can move the drafted player AND the
-          // spent pick record that produced him. Counting both would price one
-          // player twice, on one side, and hand that side a phantom win. The
-          // player himself is the real asset, so the pick is dropped.
-          //
-          // Scoped to THIS side. A pick that resolves to a player the OTHER side
-          // received is a real asset for this side and must still be counted.
-          const alreadyOnThisSide = sideAssets[side].some(
-            (x) => x.kind === "player" && x.playerId === playerId,
-          );
-          if (alreadyOnThisSide) continue;
-
-          const asset: AssetInput = { kind: "player", playerId };
-          sideAssets[side].push(asset);
-          const index = assetMeta[side].length;
-          assetMeta[side].push({
-            kind: "player",
-            sleeperId: null,
-            round,
-            playerId,
-            startupPick: {
-              label: startup.label ?? `${season} R${round}`,
-              season,
-              simulated,
-            },
-          });
-          pendingHeadshots.push({ side, index, playerId });
-          unionAssets.push(asset);
-          if (simulated) startupSimulated += 1;
-          else startupResolved += 1;
-          continue;
-        }
-
-        const placed = origin !== null ? pickPositions.resolve(origin, season) : null;
-        const asset: AssetInput = placed
-          ? {
-              kind: "pick",
-              season,
-              round,
-              pickPosition: placed.position,
-              slotEstimated: placed.estimated,
-            }
-          : { kind: "pick", season, round };
-        sideAssets[side].push(asset);
-        assetMeta[side].push({
-          kind: "pick",
-          sleeperId: null,
-          round,
-          playerId: null,
-          season,
-          pickPosition: placed?.position ?? null,
-          originalRosterId: origin,
-          ownerRosterId: owner,
-        });
-        unionAssets.push(asset);
-      }
-    }
-
-    // A startup pick we could not turn into a player would otherwise be priced
-    // off the rookie table, which is the bug this whole path exists to remove.
-    if (startupBlocked) continue;
-
-    // Nothing of value on either side (e.g. an all-FAAB deal): let the feed's
-    // plain layout handle it rather than grade an empty trade.
-    if (sideAssets.a.length === 0 && sideAssets.b.length === 0) continue;
-
-    const startupTouched = startupResolved + startupSimulated > 0;
-    const timing =
-      startupTouched && startupSeason !== null && startupIndex
-        ? startupIndex.timingFor(startupSeason, t.createdAtSleeper ?? null)
-        : "unknown";
-
-    prepared.push({
-      id: t.sleeperTransactionId,
-      input: { formatSlug: format.slug, sides: sideAssets },
-      assetMeta,
-      teamLabels: {
-        a: params.rosterLabels[rosterA] ?? null,
-        b: params.rosterLabels[rosterB] ?? null,
-      },
-      startup:
-        startupTouched && startupSeason !== null
-          ? {
-              season: startupSeason,
-              timing,
-              timingLabel: describeTiming(timing),
-              resolvedCount: startupResolved,
-              simulatedCount: startupSimulated,
-            }
-          : null,
-      pendingHeadshots,
-    });
+    const outcome = prepareLeagueTrade(t, reads);
+    if (!outcome.ok) continue;
+    prepared.push(outcome.trade);
+    unionAssets.push(...outcome.trade.input.sides.a, ...outcome.trade.input.sides.b);
   }
 
   if (prepared.length === 0) {
@@ -520,15 +593,11 @@ export async function analyzeLeagueTrades(
         formatAutoDetected: true,
         poolMax: built.poolMax,
       });
-      const view = toBuilderView(analysis, settings, p.teamLabels);
-
-      // A startup pick became a player, so it deserves that player's headshot.
-      // The resolver already holds every player's Sleeper id from the meta query
-      // it ran above, so this costs nothing.
-      for (const pending of p.pendingHeadshots) {
-        const meta = p.assetMeta[pending.side][pending.index];
-        if (meta) meta.sleeperId = built.resolver.player(pending.playerId)?.sleeperId ?? null;
-      }
+      const view = toBuilderView(analysis, settings, {
+        a: params.rosterLabels[p.rosters[0]] ?? null,
+        b: params.rosterLabels[p.rosters[1]] ?? null,
+      });
+      backfillStartupHeadshots(p, built.resolver);
 
       results.set(p.id, { view, assetMeta: p.assetMeta, startup: p.startup });
     } catch (err) {

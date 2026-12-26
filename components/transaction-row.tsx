@@ -1,5 +1,10 @@
 import { Plus, Minus, ArrowRight, Coins, Layers } from "lucide-react";
-import { NO_VERDICT_LABEL, partialGradeNote, ungradedReason } from "@/lib/trade-grading/partial";
+import {
+  hasNoPricedAsset,
+  NO_VERDICT_LABEL,
+  partialGradeNote,
+  ungradedReason,
+} from "@/lib/trade-grading/partial";
 import { PickSourceNotice } from "@/components/trade-ideas/pick-source-notice";
 import type { TradeAnalysis, TradeSide } from "@/lib/trade-analyzer";
 import { ownerLine } from "@/lib/team-label";
@@ -179,7 +184,8 @@ function TradeAnalyzerBody({
   analysis: TradeAnalysis;
   pickOutcomes?: TradePickOutcomes;
 }) {
-  const { sides, hasMissingValues, context, partial, unpricedCount, noPricedSide } = analysis;
+  const { sides, hasMissingValues, context, partial, unpricedCount, noPricedSide, unvaluedPicks } =
+    analysis;
   // Player values come from the user-selected value source; mark them when
   // that source is FF Beacon. Pick rows never get the mark; the notice below
   // says when some were priced by another source.
@@ -208,7 +214,7 @@ function TradeAnalyzerBody({
         </p>
       </div>
 
-      <p className="text-xs text-ink-muted">{ungradedReason(sides.length, noPricedSide)}</p>
+      <p className="text-xs text-ink-muted">{ungradedReason(sides.length, noPricedSide, unvaluedPicks)}</p>
 
       <PickSourceNotice
         pickSourceDisplay={context.pickSourceDisplay}
@@ -276,13 +282,17 @@ function TradeSideCard({
         {/* ARIA prohibits an accessible name on a paragraph (role=generic), so
             the label here was honored by some browsers and dropped by others.
             The words live in the DOM instead. */}
-        <p className="ss-fig text-lg font-semibold text-ink">
-          <span className="sr-only">Total value received, </span>
-          <BeaconValue show={valueIsBeacon}>
-            {formatValue(side.totalValue)}
-          </BeaconValue>
-          <span className="sr-only"> points</span>
-        </p>
+        {hasNoPricedAsset(side) ? (
+          <p className="text-xs text-ink-subtle">Total: no market value</p>
+        ) : (
+          <p className="ss-fig text-lg font-semibold text-ink">
+            <span className="sr-only">Total value received, </span>
+            <BeaconValue show={valueIsBeacon}>
+              {formatValue(side.totalValue)}
+            </BeaconValue>
+            <span className="sr-only"> points</span>
+          </p>
+        )}
       </header>
       <p className="mt-1 text-xs uppercase tracking-wider text-ink-subtle">Acquired</p>
       {/*

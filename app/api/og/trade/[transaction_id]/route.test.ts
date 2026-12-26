@@ -7,7 +7,7 @@ import { isValidElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const analyzeLeagueTrades = vi.hoisted(() => vi.fn());
-const state = vi.hoisted(() => ({ failPicks: false }));
+const state = vi.hoisted(() => ({ failPicks: false, formatSlug: "dynasty-ppr-sflex" }));
 
 vi.mock("next/og", () => ({
   ImageResponse: class {
@@ -33,7 +33,7 @@ vi.mock("@/lib/league-format-resolution", () => ({
   resolveLeagueContext: async () => ({
     coverage: "full",
     formatConfigId: "f",
-    formatSlug: "dynasty-ppr-sflex",
+    formatSlug: state.formatSlug,
     formatDisplay: "Dynasty PPR Superflex",
     sourceSlug: "ffbeacon",
     sourceDisplay: "FF Beacon",
@@ -101,7 +101,7 @@ const client = {
       then: (resolve: (v: unknown) => unknown) => Promise.resolve(resolve(result())),
       maybeSingle: async () => result(),
     };
-    for (const op of ["select", "eq", "in", "gte", "order", "limit", "range"]) {
+    for (const op of ["select", "eq", "in", "or", "gte", "order", "limit", "range"]) {
       chain[op] = () => chain;
     }
     return chain;
@@ -139,6 +139,7 @@ async function image() {
 
 beforeEach(() => {
   state.failPicks = false;
+  state.formatSlug = "dynasty-ppr-sflex";
   analyzeLeagueTrades.mockReset();
   analyzeLeagueTrades.mockResolvedValue({ results: new Map() });
 });
@@ -248,6 +249,37 @@ describe("GET /api/og/trade", () => {
     }
     expect(text).toContain("No verdict");
     expect(text).toContain("Trades with three or more teams are not graded.");
+  });
+
+  it("says why a player for pick trade outside dynasty has no winner", async () => {
+    const saved = { ...TABLES };
+    state.formatSlug = "redraft-ppr-std";
+    TABLES.league_transactions = {
+      ...(saved.league_transactions as object),
+      adds: { "11": 1 },
+      draft_picks: [PICKS[0]],
+    };
+    TABLES.draft_pick_values = [];
+    TABLES.players = [
+      {
+        id: "p",
+        slug: "a-player-11",
+        full_name: "A Player",
+        position: "WR",
+        team: "DET",
+        external_ids: { sleeper: "11" },
+      },
+    ];
+    TABLES.player_value_trends = [{ player_id: "p", current_value: 3210 }];
+    const { text } = await image();
+    Object.assign(TABLES, saved);
+    expect(text).toContain(
+      "Draft picks have no market value outside dynasty leagues, so no winner is named.",
+    );
+    expect(text).toContain((3210).toLocaleString());
+    // The pick's side total and the pick row.
+    expect(text.filter((t) => t === "No market value")).toHaveLength(2);
+    expect(text).not.toContain("0");
   });
 
   it("calls a one-sided trade what it is, not an even trade", async () => {

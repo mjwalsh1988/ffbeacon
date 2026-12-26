@@ -119,6 +119,8 @@ export type TradeAnalysis = {
   combinedValue: number;
   /** A side with no priced piece and a defender on it. */
   noPricedSide: boolean;
+  /** A pick moved in a league that is not dynasty, where no pick has a value. */
+  unvaluedPicks?: boolean;
   /** True when at least one player or pick lacked a value row. Tells the
    * UI to render a "Some values missing, analysis may be incomplete" note. */
   hasMissingValues: boolean;
@@ -463,6 +465,9 @@ export async function analyzeTrade(
     sides,
     combinedValue,
     noPricedSide: !grade.graded,
+    unvaluedPicks:
+      !context.formatSlug.includes("dynasty") &&
+      sides.some((side) => side.picks.some((p) => p.noValue)),
     hasMissingValues,
     partial: grade.partial,
     unpricedCount: grade.unpricedCount,

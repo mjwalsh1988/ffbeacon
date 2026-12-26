@@ -76,6 +76,23 @@ export function partialGradeNote(unpricedCount: number): string {
 /** The verdict line when a side has no priced piece. */
 export const NO_VERDICT_LABEL = "No verdict";
 
+/** A pick moved in a league that is not dynasty, where no pick has a value. */
+export const UNVALUED_PICKS_REASON =
+  "Draft picks have no market value outside dynasty leagues, so no winner is named.";
+
+/**
+ * True when a side received something and none of it has a value. Its total is
+ * then said in words, because a 0 would read as a price.
+ */
+export function hasNoPricedAsset(side: {
+  totalValue: number;
+  players: ReadonlyArray<{ noValue: boolean }>;
+  picks: ReadonlyArray<{ noValue: boolean }>;
+}): boolean {
+  const assets = [...side.players, ...side.picks];
+  return side.totalValue === 0 && assets.length > 0 && assets.every((a) => a.noValue);
+}
+
 /** Why there is no verdict, in one sentence. */
 export const NO_VERDICT_REASON =
   "One side of this trade is only defensive players, and no value source prices defensive players, so there is nothing to compare.";
@@ -84,8 +101,13 @@ export const NO_VERDICT_REASON =
  * Why a trade Signal Check did not grade has no winner. The trade row and its
  * share image both say this, so they cannot disagree.
  */
-export function ungradedReason(teamCount: number, noPricedSide: boolean): string {
+export function ungradedReason(
+  teamCount: number,
+  noPricedSide: boolean,
+  unvaluedPicks = false,
+): string {
   if (teamCount < 2) return "Only one team received players or picks, so there is nothing to compare.";
   if (teamCount > 2) return "Trades with three or more teams are not graded.";
+  if (unvaluedPicks) return UNVALUED_PICKS_REASON;
   return noPricedSide ? NO_VERDICT_REASON : "Signal Check could not grade this trade, so no winner is named.";
 }
