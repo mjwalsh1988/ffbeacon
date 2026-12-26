@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { FOOTER_COLUMNS, SOCIAL_LINKS, SITE, type FooterLink } from "@/lib/site";
 import { footerGuideLinks } from "@/lib/guides/published";
+import { AnalyticsControl } from "@/components/analytics-control/analytics-control";
 import { BeaconMark } from "@/components/beacon-mark";
+import { readAnalyticsState } from "@/lib/analytics-consent-server";
 import { applyOrder } from "@/lib/site-layout/order";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 
@@ -12,8 +14,8 @@ import { loadSiteLayout } from "@/lib/site-layout/settings";
  * real footer always follows.
  */
 export async function SiteFooterWithLayout() {
-  const layout = await loadSiteLayout();
-  return <SiteFooter toolOrder={layout.menu.toolOrder} />;
+  const [layout, analytics] = await Promise.all([loadSiteLayout(), readAnalyticsState()]);
+  return <SiteFooter toolOrder={layout.menu.toolOrder} analyticsOn={analytics.on} />;
 }
 
 /**
@@ -49,7 +51,14 @@ function columnLinks(
   ];
 }
 
-export function SiteFooter({ toolOrder }: { toolOrder?: readonly string[] } = {}) {
+export function SiteFooter({
+  toolOrder,
+  analyticsOn = false,
+}: {
+  toolOrder?: readonly string[];
+  /** What the analytics switch shows until the browser answers for itself. */
+  analyticsOn?: boolean;
+} = {}) {
   const year = new Date().getFullYear();
   return (
     <footer className="mt-24 border-t border-line">
@@ -96,6 +105,8 @@ export function SiteFooter({ toolOrder }: { toolOrder?: readonly string[] } = {}
             </nav>
           ))}
         </div>
+
+        <AnalyticsControl initialOn={analyticsOn} />
 
         <div className="ss-label mt-12 text-ink-muted">
           <p>

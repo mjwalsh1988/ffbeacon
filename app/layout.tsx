@@ -7,6 +7,7 @@ import { EditionProvider } from "@/components/edition/edition-provider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE } from "@/lib/site";
 import { GA_MEASUREMENT_ID, isGoogleAnalyticsEnabled } from "@/lib/analytics";
+import { readAnalyticsState } from "@/lib/analytics-consent-server";
 import { GoogleAnalyticsHead } from "@/components/google-analytics";
 import { GoogleAnalyticsLibrary } from "@/components/google-analytics-library";
 import { AnalyticsEvents } from "@/components/analytics-events";
@@ -162,10 +163,12 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 /**
- * One await, and only this one: the edition cookie. It is a request-scoped
- * read with no network round trip, and it has to happen here because the
- * edition is an attribute of the root element and must be in the first byte
- * of HTML, or the page would paint in one edition and flip to the other.
+ * Two awaits, and only these: the edition cookie, and the headers and cookie
+ * that say whether analytics may run. Both are request-scoped reads with no
+ * network round trip. The edition is an attribute of the root element and must
+ * be in the first byte of HTML, or the page would paint in one edition and flip
+ * to the other. The analytics answer is written into a script in <head> that
+ * runs before Google's tag.
  *
  * Nothing else may be awaited in this body. A session or database read here
  * would block React from descending into `children`, putting that read in
@@ -179,7 +182,7 @@ export default async function RootLayout({
 }) {
   // Production only; see lib/analytics.ts.
   const googleAnalytics = isGoogleAnalyticsEnabled();
-  const edition = await readEdition();
+  const [edition, analytics] = await Promise.all([readEdition(), readAnalyticsState()]);
   return (
     <html
       lang="en"
@@ -221,7 +224,10 @@ export default async function RootLayout({
             __html: serializeJsonLd([organizationJsonLd(), websiteJsonLd()]),
           }}
         />
-        {googleAnalytics && <GoogleAnalyticsHead measurementId={GA_MEASUREMENT_ID} />}
+        <GoogleAnalyticsHead
+          measurementId={googleAnalytics ? GA_MEASUREMENT_ID : null}
+          startsOn={analytics.startsOn}
+        />
       </head>
       <body className="font-sans antialiased">
         <a

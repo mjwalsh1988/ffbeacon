@@ -1,37 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
-  maskEmailLocalPart,
   deriveDisplayName,
   scoutFallbackLabel,
   resolveUserIdentities,
 } from "./user-identity";
-
-// ---------------------------------------------------------------------------
-// maskEmailLocalPart
-// ---------------------------------------------------------------------------
-
-describe("maskEmailLocalPart", () => {
-  it("keeps the first two characters and appends exactly three asterisks", () => {
-    expect(maskEmailLocalPart("michael")).toBe("mi***");
-  });
-
-  it("uses whatever exists plus three asterisks when fewer than two characters", () => {
-    expect(maskEmailLocalPart("a")).toBe("a***");
-  });
-
-  it("returns an empty string for empty input", () => {
-    expect(maskEmailLocalPart("")).toBe("");
-    expect(maskEmailLocalPart("   ")).toBe("");
-  });
-
-  it("never leaks local-part length: the asterisk count is always three", () => {
-    expect(maskEmailLocalPart("mi")).toBe("mi***");
-    expect(maskEmailLocalPart("michaelwalsh")).toBe("mi***");
-    const short = maskEmailLocalPart("mi");
-    const long = maskEmailLocalPart("michaelwalsh");
-    expect(short.split("*").length).toBe(long.split("*").length);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // scoutFallbackLabel
@@ -90,10 +62,9 @@ describe("deriveDisplayName", () => {
     expect(name).toBe("michael");
   });
 
-  it("masks the email local part on the public surface", () => {
+  it("uses no part of the email address on the public surface", () => {
     const name = deriveDisplayName({ ...BASE_INPUT, email: "michael@example.com" }, "public");
-    expect(name).toBe("mi***");
-    expect(name).not.toContain("michael");
+    expect(name).toBe(scoutFallbackLabel("user-1"));
   });
 
   it("falls back to the scout label when nothing else is available", () => {
@@ -303,7 +274,7 @@ describe("resolveUserIdentities", () => {
     const result = await resolveUserIdentities(admin, ["user-1", "user-2"], "public");
     expect(result.has("user-1")).toBe(true);
     expect(result.has("user-2")).toBe(true);
-    expect(result.get("user-1")?.displayName).toBe("mi***");
+    expect(result.get("user-1")?.displayName).toBe(scoutFallbackLabel("user-1"));
     expect(result.get("user-2")?.displayName).toBe(scoutFallbackLabel("user-2"));
     spy.mockRestore();
   });

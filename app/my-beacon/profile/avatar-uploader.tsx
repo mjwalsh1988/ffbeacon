@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, Trash2 } from "lucide-react";
 import type { createClient } from "@/lib/supabase/client";
@@ -37,6 +37,7 @@ export function AvatarUploader({
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const publicHintId = useId();
   const [previewUrl, setPreviewUrl] = useState<string | null>(initialAvatarUrl);
   const [status, setStatus] = useState<
     { kind: "idle" | "working" } | { kind: "error" | "success"; message: string }
@@ -182,6 +183,9 @@ export function AvatarUploader({
         <p className="hidden text-xs text-ink-subtle sm:block">
           JPG, PNG, WebP, or GIF. Max 5 MB. Replacing removes your old one.
         </p>
+        <p id={publicHintId} className="text-xs text-ink-subtle">
+          Shown next to your name on game leaderboards.
+        </p>
 
         <div className="mt-3 flex flex-wrap gap-2">
           <input
@@ -190,6 +194,7 @@ export function AvatarUploader({
             accept="image/jpeg,image/png,image/webp,image/gif"
             className="sr-only"
             aria-label="Choose an avatar image to upload"
+            aria-describedby={publicHintId}
             onChange={(event) => {
               const file = event.target.files?.[0];
               // Reset so selecting the same file again still fires onChange.
@@ -201,6 +206,7 @@ export function AvatarUploader({
             type="button"
             disabled={pending}
             onClick={() => inputRef.current?.click()}
+            aria-describedby={publicHintId}
             className="ss-btn ss-btn-sm"
           >
             <Upload aria-hidden="true" className="h-4 w-4" />

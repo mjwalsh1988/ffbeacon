@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   AlertTriangle,
@@ -244,10 +245,10 @@ export function AccountsTable({
                 </When>
               </dl>
 
-              {/* Everything else, and the one action, behind a disclosure. */}
+              {/* Everything else, and the two actions, behind a disclosure. */}
               <details className="group mt-3">
                 <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-sm font-medium text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
-                  {suspended ? "Details and lift suspension" : "Details and suspend"}
+                  {suspended ? "Details, lift suspension or delete" : "Details, suspend or delete"}
                   <span className="sr-only">{` for ${accountName}`}</span>
                 </summary>
                 <div className="mt-2 grid gap-4 sm:grid-cols-2 border-t border-line-soft pt-4">
@@ -271,12 +272,21 @@ export function AccountsTable({
                       </When>
                     ) : null}
                   </dl>
-                  <SuspensionForm
-                    userId={record.user_id}
-                    accountName={accountName}
-                    suspended={suspended}
-                    reasonMaxChars={SUSPENSION_REASON_MAX_CHARS}
-                  />
+                  <div className="space-y-4">
+                    <SuspensionForm
+                      userId={record.user_id}
+                      accountName={accountName}
+                      suspended={suspended}
+                      reasonMaxChars={SUSPENSION_REASON_MAX_CHARS}
+                    />
+                    <Link
+                      href={`/admin/system/accounts/${record.user_id}/delete`}
+                      className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+                    >
+                      Delete account
+                      <span className="sr-only">{` for ${accountName}`}</span>
+                    </Link>
+                  </div>
                 </div>
               </details>
             </article>

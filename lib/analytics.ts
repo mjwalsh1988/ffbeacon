@@ -174,6 +174,8 @@ export function trackEvent<E extends AnalyticsEvent>(name: E["name"], params: E[
   if (typeof window === "undefined") return;
   try {
     if (isAdminPath(window.location?.pathname ?? "")) return;
+    // The reader has analytics off (lib/analytics-consent.ts).
+    if (window.ffAnalyticsOn && !window.ffAnalyticsOn()) return;
     window.gtag?.("event", name, params);
   } catch {
     // Swallowed on purpose. See above.

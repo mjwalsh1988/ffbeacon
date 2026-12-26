@@ -443,7 +443,7 @@ describe("GET /api/games/signal-scout/leaderboards", () => {
     expect(body.rows[0].scout).toBe("Beacon Fan");
   });
 
-  it("falls back to the masked email local part, never the raw local part, when only an email exists", async () => {
+  it("uses the Scout label, never any part of the address, when only an email exists", async () => {
     state.userStats = [
       { user_id: "emailOnly", total_points: 900, rounds_won: 3, rounds_played: 10, best_signal_streak: 2, current_signal_streak: 1, hidden_from_leaderboards: false },
     ];
@@ -452,7 +452,7 @@ describe("GET /api/games/signal-scout/leaderboards", () => {
 
     const res = await GET(req("/api/games/signal-scout/leaderboards?board=all_time"));
     const body = await res.json();
-    expect(body.rows[0].scout).toBe("ab***");
+    expect(body.rows[0].scout).toBe(scoutFallbackLabel("emailOnly"));
     expect(JSON.stringify(body)).not.toContain("abcdef");
   });
 

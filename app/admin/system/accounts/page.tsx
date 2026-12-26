@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { listUnfinishedDeletions, type DeletionRecord } from "@/lib/account-deletion/delete-account";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { Pager } from "@/components/admin/pager";
-import { formatEasternDate } from "@/lib/datetime";
+import { formatEastern, formatEasternDate } from "@/lib/datetime";
 import {
   ACCOUNTS_PAGE_SIZE,
   ACCOUNT_TRACKING_STARTED_AT,
@@ -74,6 +75,12 @@ export default async function AccountsPage({
   const trackingStarted = formatEasternDate(ACCOUNT_TRACKING_STARTED_AT);
 
   const admin = createAdminClient();
+  let unfinished: DeletionRecord[] | null = null;
+  try {
+    unfinished = await listUnfinishedDeletions(admin);
+  } catch (err) {
+    console.error("[admin/accounts] unfinished deletions read failed", err);
+  }
   let accounts: AccountPage | null = null;
   let logins: LoginEventPage | null = null;
   let failed = false;
@@ -113,9 +120,10 @@ export default async function AccountsPage({
           Accounts from before tracking
         </h2>
         <p className="mt-4 max-w-3xl text-sm text-ink-muted">
-          An account gets its record when it next signs in or opens a league page. This creates the
-          record for every account that has none yet, from its sign-up date, sign-in method and
-          email domain. Where it signed up from is not known and stays blank.
+          An account gets its record when it next signs in or opens a league page. An account with
+          no record is not in the lists below, and has no Delete link there. The button creates the
+          missing records, from the sign-up date, sign-in method and email domain. Where an account
+          signed up from is not known and stays blank.
         </p>
         <div className="mt-3">
           <BackfillForm />
@@ -136,6 +144,40 @@ export default async function AccountsPage({
           <SleeperAccountReset />
         </div>
       </section>
+
+      {(unfinished === null || unfinished.length > 0) && (
+        <section aria-labelledby="accounts-unfinished">
+          <h2 id="accounts-unfinished" className="ss-display text-[28px] sm:text-[32px]">
+            Deletions to finish
+          </h2>
+          {unfinished === null ? (
+            <p role="alert" className="mt-4 text-sm text-signal-danger">
+              The deletions that did not finish could not be read. Reload the page to try again.
+            </p>
+          ) : (
+            <>
+              <p className="mt-4 max-w-3xl text-sm text-ink-muted">
+                These started and did not finish. Open one to run it again.
+              </p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {unfinished.map((row) => (
+                  <li key={row.accountId}>
+                    <Link
+                      href={`${PAGE}/${row.accountId}/delete`}
+                      className="inline-flex min-h-11 items-center break-all font-mono underline underline-offset-4"
+                    >
+                      {row.accountId}
+                    </Link>
+                    <p className="text-ink-muted">
+                      {`Started ${formatEastern(row.startedAt)}. Step that failed: ${row.failedStep ?? "not recorded"}.`}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="accounts-list">
         <h2 id="accounts-list" className="ss-display text-[28px] sm:text-[32px]">

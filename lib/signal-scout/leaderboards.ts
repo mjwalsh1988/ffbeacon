@@ -16,8 +16,8 @@
  *
  * Identity resolution: public display names and avatars come from
  * lib/user-identity.ts resolveUserIdentities(), called once per request with
- * the masked-email "public" surface. A user id missing from the resolved map
- * defensively falls back to scoutFallbackLabel(), a deterministic
+ * the "public" surface, which never uses the email address. A user id missing
+ * from the resolved map defensively falls back to scoutFallbackLabel(), a deterministic
  * "Scout-XXXX" derived from the user id. Raw auth user ids never leave this
  * module: every row returned carries only rank, display name, a signed
  * avatar URL, isYou, and stats.

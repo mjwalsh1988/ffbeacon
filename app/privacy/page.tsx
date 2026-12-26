@@ -72,7 +72,13 @@ const CONTACT = SITE.legalContactEmail;
  * stripe_customers, sleeper_account_limits and the game_plan_ tables. The sign-in
  * record (account_signup_records, account_login_events) is described in the
  * technical block. What a deletion removes and keeps follows those tables'
- * foreign keys; change one and change the other.
+ * foreign keys and lib/account-deletion/delete-account.ts; change one and change
+ * the other.
+ *
+ * ANALYTICS CHOICE (2026-12-25). Google Analytics starts off for the EEA, the
+ * United Kingdom, Switzerland, an unknown country and the Global Privacy Control
+ * signal, and the switch in the footer beats all of them. The words here follow
+ * lib/analytics-consent.ts.
  */
 
 const LINK_CLASS = "ss-link text-violet-ink";
@@ -144,6 +150,13 @@ export default function PrivacyPage() {
               <code>identify email</code>). We do not access your Google Drive, Gmail,
               calendar, contacts, or any Discord server or message content.
             </p>
+            <p className="mt-2">
+              The leaderboards for our games, Signal Scout and Long Shot, show your name and
+              photo to other people, next to your scores. The name is your display name. If you
+              have not set one, it is your first name and the first letter of your last name. If
+              you have given no name either, it is a label made of the word Scout and four
+              letters or numbers. We do not use any part of your email address there.
+            </p>
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Preferences and product data
@@ -185,8 +198,12 @@ export default function PrivacyPage() {
               When you enter a Sleeper username, we pull and cache the public data
               Sleeper exposes for those leagues: league metadata, rosters, matchups,
               transactions, drafts, traded picks, and the display names of users within
-              those leagues. This data is already public on Sleeper and remains visible
-              to other members of the same league inside our product. Note that entering
+              those leagues. This data is already public on Sleeper. Anyone who has
+              the link to a league here can open its overview, team rosters and transactions,
+              signed in or not. The other pages of a league need an account, but that account
+              does not have to belong to the league. The pictures made for sharing a league or a
+              trade show the league&apos;s name and its managers&apos; names to anyone who has
+              the link, including managers who have never used {SITE.name}. Note that entering
               someone else&apos;s Sleeper username in a tool causes us to fetch their
               public league data too; only do that where it is appropriate.
             </p>
@@ -220,6 +237,8 @@ export default function PrivacyPage() {
               we send you a receipt by email. To do that we keep one record per
               donation containing the amount, the Stripe identifiers for the payment,
               which page the donation started from, and whether the receipt was sent.
+              If a donation is refunded or disputed, the record also holds the amount
+              refunded, the status of the dispute and the dates.
               That record deliberately does{" "}
               <strong className="text-ink">not</strong> include your email address,
               your name, your billing address, or anything about your card or bank account. Your email
@@ -237,8 +256,6 @@ export default function PrivacyPage() {
               is not shown to you or to anyone else.
             </p>
             <p className="mt-2">
-              If a donation is refunded or disputed, the record also holds the amount
-              refunded, the status of the dispute and the dates.
               For a membership the order holds the plan, the dates it covers, the price, any
               credit, how you paid, and the renewal terms you agreed to with the time you agreed
               to them. An order is tied to your account so you can read it back, and it is kept as
@@ -279,9 +296,9 @@ export default function PrivacyPage() {
             <p className="mt-2">
               We use first-party cookies and similar browser storage to keep you signed
               in (Supabase auth cookies), to remember your format and source preferences
-              across visits, to hold a guest identifier so a game can tell whether you
-              have already voted, to cache transient interface state, and, for five
-              minutes after you sign in, to tell the next page to report that sign-in
+              across visits, to remember whether you allow Google Analytics, to hold a
+              guest identifier so a game can tell whether you have already voted, to cache
+              transient interface state, and, for five minutes after you sign in, to tell the next page to report that sign-in
               to Google Analytics.
             </p>
             <p className="mt-2">
@@ -375,11 +392,24 @@ export default function PrivacyPage() {
               its time, method, hash, country, network number and user agent.
             </p>
 
-            <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
+            <h3 id="analytics" className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Analytics
             </h3>
             <p className="mt-2">
-              We use Google Analytics, which sets cookies. Two of them, one
+              You can turn Google Analytics on or off with the &quot;Allow Google
+              Analytics&quot; checkbox at the bottom of every page. It starts off, and stays off
+              until you turn it on, if you are in the European Economic Area, the United
+              Kingdom or Switzerland, if we cannot tell which country you are in, or if your
+              browser sends the Global Privacy Control signal. For everyone else it starts on.
+              We work out the country from your connection when a page loads. While Google
+              Analytics is off, its code is not loaded, nothing is sent to it, and any of its
+              cookies already in your browser for this site are removed. Your choice is saved in
+              a cookie in that browser, so it has to be made again in another browser or after
+              you clear your cookies. If your browser does not keep the cookie, turning it off
+              lasts until you close or reload the page.
+            </p>
+            <p className="mt-2">
+              When it is on, Google Analytics sets cookies. Two of them, one
               named <code className="font-mono text-ink">_ga</code> and one whose name
               starts with <code className="font-mono text-ink">_ga_</code> followed by
               our property code, hold a random identifier for your browser, so Google
@@ -414,13 +444,11 @@ export default function PrivacyPage() {
               months; after that only aggregate totals remain. We have Google signals
               turned off, so it is not combined with anything Google knows about you
               from a signed-in Google account, and it is not linked to advertising.
-              You can stop Google Analytics from collecting anything about you on
-              this site, and every other site, with{" "}
+              To stop Google Analytics on every site you visit, use{" "}
               <ExternalLink href="https://tools.google.com/dlpage/gaoptout">
                 Google&apos;s opt-out browser add-on
               </ExternalLink>
-              , or by blocking or clearing its cookies. The site works the same
-              either way.
+              . Our site works the same with it on or off.
             </p>
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
@@ -481,9 +509,11 @@ export default function PrivacyPage() {
               <li>
                 To understand which pages and tools are used, where visitors come
                 from, and whether sign-ins and donations complete, in aggregate. Basis:
-                our legitimate interest in improving the product. We do not show a
-                cookie consent banner; you can block Google Analytics at any time
-                with the opt-out described in the Analytics block in section 1.
+                where Google Analytics starts off, your consent, given by turning it on
+                and withdrawn by turning it off. Everywhere else, our legitimate
+                interest in improving the product. We do not show a cookie consent
+                banner. The checkbox is at the bottom of every page, and the Analytics
+                block in section 1 says where it starts off.
               </li>
               <li>
                 To send email digests, if and only if you explicitly opted in. Basis:
@@ -633,8 +663,19 @@ export default function PrivacyPage() {
             </h2>
             <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line [&>li]:py-3">
               <li>
-                Account and preference data: while your account is active, and deleted
-                when you ask us to delete the account.
+                Account and preference data, including your photo, your ranking boards and
+                your game history: while your account is active, and deleted when you ask us
+                to delete the account.
+              </li>
+              <li>
+                Questions and messages you send through the guide and contact forms: until we
+                delete them. When an account is deleted we delete the ones sent while signed in
+                to it, and the ones sent with its confirmed email address.
+              </li>
+              <li>
+                Trades you saved in the Signal Check trade calculator: deleted with your account
+                if you kept them private. A trade you shared by link stays at that link, and no
+                longer carries your account id.
               </li>
               <li>
                 Synced public Sleeper league data: while the league remains in use, or
@@ -649,7 +690,9 @@ export default function PrivacyPage() {
               <li>
                 Orders: kept indefinitely as a financial record. When an account is deleted
                 its orders stay, with what is recorded on them, but no longer carry the account
-                id. On a deletion request we also delete the review we wrote.
+                id. When we delete an account we also delete the review we wrote, with any files
+                in it, and the copy of the Game Plan and its choices that we saved with the
+                order.
               </li>
               <li>
                 Membership records: the renewal, the periods of access and the Stripe customer
@@ -671,6 +714,13 @@ export default function PrivacyPage() {
                 The log of each sign-in is deleted after {LOGIN_EVENT_RETENTION_DAYS} days.
               </li>
               <li>
+                Deletion records: when we delete an account we keep a record that it happened,
+                with no end date. It holds the date and time, the old account id, which admin did
+                it, and whether every step finished. It holds no name and no email address. Until
+                the deletion has finished it also lists the ids of the account&apos;s orders, so
+                that we can remove what goes with them.
+              </li>
+              <li>
                 The payment itself, including your name, email address, and billing
                 details, lives with the payment processor for as long as its own legal
                 obligations require. We can neither delete nor amend that copy on your
@@ -680,7 +730,8 @@ export default function PrivacyPage() {
               <li>
                 Rate-limit hashes: many are deleted within about two days. Some,
                 such as those saved with a contact message, a game or a league
-                sync, are kept longer.
+                sync, are kept longer. Limits counted against your account are deleted with
+                it.
               </li>
               <li>
                 Advertising cookies: set and expired by Google under its own policy.
@@ -721,13 +772,20 @@ export default function PrivacyPage() {
                 Cancel a membership renewal, or update the payment method Stripe has saved for it, from
                 the Membership page in My Beacon.
               </li>
+              <li>
+                Turn Google Analytics on or off with the checkbox at the bottom of any page.
+              </li>
               <li>Unsubscribe from the email digest using the link in any message it sends.</li>
               <li>
                 Request a copy of the personal data we hold about you, ask us to correct
                 it, or ask us to delete your account, by emailing {CONTACT}. We will
                 respond within 30 days and will not charge you or treat you differently
                 for asking. A membership renewal has to be canceled before an account can be
-                deleted. Cancel it first, or ask us to in the same email.
+                deleted. Cancel it first, or ask us to in the same email. We also wait while a
+                card dispute is open about one of your orders or about a donation made with your
+                account&apos;s email address, or while one of your orders can still be paid by
+                card. We cannot match a donation made with a different email address to your
+                account.
               </li>
               <li>
                 Revoke OAuth access to {SITE.name} from your Google account settings or
@@ -749,9 +807,10 @@ export default function PrivacyPage() {
               count as &quot;sharing&quot; as the CCPA defines it, and the opt-out for
               it is the one in the Advertising block in section 1, because Google is
               the party holding the data. We do not knowingly sell or share the personal
-              information of anyone under 16. We do not yet act on the Global Privacy
-              Control browser signal automatically; use the opt-out links above, and
-              this page will say so when that changes.
+              information of anyone under 16. If your browser sends the Global Privacy
+              Control signal, Google Analytics stays off unless you turn it on
+              yourself. We do not yet act on that signal for advertising; use the
+              opt-out links above, and this page will say so when that changes.
             </p>
           </section>
 

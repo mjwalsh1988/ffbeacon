@@ -77,6 +77,7 @@ export function ProfileForm({
           onChange={setFirstName}
           maxLength={MAX_NAME}
           autoComplete="given-name"
+          hint="Shown on game leaderboards if you have no display name."
         />
         <Field
           id={lastId}
@@ -85,6 +86,7 @@ export function ProfileForm({
           onChange={setLastName}
           maxLength={MAX_NAME}
           autoComplete="family-name"
+          hint="Only its first letter is shown, after your first name, on game leaderboards if you have no display name."
         />
       </div>
 
@@ -95,7 +97,7 @@ export function ProfileForm({
         onChange={setDisplayName}
         maxLength={MAX_NAME}
         autoComplete="nickname"
-        hint="Shown publicly. This updates the display name on your account."
+        hint="Shown publicly, including on game leaderboards. This updates the display name on your account."
       />
 
       <div>

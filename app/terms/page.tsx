@@ -32,8 +32,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "December 24, 2026";
-const EFFECTIVE_DATE_ISO = "2026-12-24";
+const EFFECTIVE_DATE = "December 25, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-25";
 
 /** Every section, in order, for the contents list. Ids match the headings below. */
 const SECTIONS: Array<{ id: string; label: string }> = [
@@ -363,8 +363,9 @@ export default async function TermsPage() {
               <a href="#memberships" className={LINK}>
                 section 9
               </a>
-              . League data that other members of the same league can also see may remain
-              visible to them.
+              . That does not remove league data we have already
+              synced. It is public on Sleeper, and anyone who has the link to the league here
+              can see it.
             </p>
           </section>
 
@@ -712,10 +713,11 @@ export default async function TermsPage() {
               We may suspend or terminate your access to the Service if you breach these
               Terms, or where we reasonably need to in order to protect the Service or
               other users. You may stop using the Service and request account deletion
-              at any time by emailing {CONTACT}. Deletion removes your account, your
-              preferences, your voting history, your saved Game Plan choices and your
-              membership, including any access that is left on it. Order and payment records
-              stay, as the{" "}
+              at any time by emailing {CONTACT}. Deletion removes your account, your photo,
+              your preferences, your voting history, your saved Game Plan choices, the
+              messages you sent us through the guide and contact forms, any review we wrote for
+              you and your membership, including any access that is left on it. Order and
+              payment records stay, as the{" "}
               <Link href="/privacy" className={LINK}>
                 Privacy Policy
               </Link>{" "}
@@ -724,11 +726,13 @@ export default async function TermsPage() {
             <p className="mt-3">
               An account cannot be deleted while a membership renewal is on. Cancel the
               renewal from your Membership page first, or ask us to cancel it in the same
-              email, so that you are not charged again.
+              email, so that you are not charged again. We also wait to delete an account
+              while a card dispute is open about one of its orders or about a donation made
+              with its email address, or while one of its orders can still be paid by card.
             </p>
             <p className="mt-3">
               Public Sleeper league data
-              synced for a league persists for the other members of that league. Sections{" "}
+              synced for a league stays on the Service after an account is deleted. Sections{" "}
               <a href="#your-content" className={LINK}>
                 5
               </a>

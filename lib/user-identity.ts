@@ -26,26 +26,12 @@ type Client = SupabaseClient<Database>;
 const AVATAR_SIGNED_URL_TTL = 60 * 60;
 
 /**
- * "public" is for surfaces visible to other users (leaderboards); the email
- * local-part step is masked there. "private" is for surfaces shown only to
+ * "public" is for surfaces visible to other users (leaderboards); no part of the
+ * email address is ever used there. "private" is for surfaces shown only to
  * the user themself (dashboard greeting); the email local-part renders
  * verbatim.
  */
 export type IdentitySurface = "public" | "private";
-
-/**
- * Masks an email local part to its first two characters plus a fixed
- * three-asterisk suffix ("mi***"). Fewer than two characters uses what
- * exists plus the three asterisks ("a***"). The asterisk count is fixed
- * (never scales with input length) so the mask does not leak the local
- * part's length. Input is trimmed first; empty input returns an empty
- * string so the caller falls through the rest of the hierarchy.
- */
-export function maskEmailLocalPart(localPart: string): string {
-  const trimmed = localPart.trim();
-  if (!trimmed) return "";
-  return `${trimmed.slice(0, 2)}***`;
-}
 
 /**
  * Deterministic display placeholder: "Scout-" + first 4 hex chars of
@@ -68,14 +54,13 @@ interface DisplayNameInput {
 
 /**
  * Pure, unit-testable display-name hierarchy. Matches the My Beacon greeting
- * logic (app/my-beacon/layout.tsx) with the leaderboard's masked-email
- * public variant added:
+ * logic (app/my-beacon/layout.tsx), without its email step on "public":
  *   1. metaDisplayName, trimmed, when non-empty.
  *   2. firstName, trimmed, when non-empty; if lastName is also present,
  *      "First L." (a space, the first character of the trimmed last name,
  *      and a period); first name alone otherwise.
- *   3. email local part (text before the first "@"): verbatim on "private",
- *      masked via maskEmailLocalPart on "public". Skipped when empty.
+ *   3. "private" only: email local part (text before the first "@"), verbatim.
+ *      Skipped when empty.
  *   4. scoutFallbackLabel(userId).
  * Whitespace-only values at any step are treated as missing.
  */
@@ -89,9 +74,9 @@ export function deriveDisplayName(input: DisplayNameInput, surface: IdentitySurf
     return lastName ? `${firstName} ${lastName.charAt(0)}.` : firstName;
   }
 
-  const localPart = input.email?.split("@")[0]?.trim() ?? "";
-  if (localPart) {
-    return surface === "private" ? localPart : maskEmailLocalPart(localPart);
+  if (surface === "private") {
+    const localPart = input.email?.split("@")[0]?.trim() ?? "";
+    if (localPart) return localPart;
   }
 
   return scoutFallbackLabel(input.userId);

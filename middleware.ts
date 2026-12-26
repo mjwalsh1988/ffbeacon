@@ -1,4 +1,5 @@
 import { updateSession } from "@/lib/supabase/middleware";
+import { keepAnalyticsChoice } from "@/lib/analytics-choice-renewal";
 import { rankingsFormatRedirect } from "@/lib/rankings-format-redirect";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -24,7 +25,7 @@ export async function middleware(request: NextRequest) {
   // can run, which turned it into a meta refresh inside a 200.
   const rankingsRedirect = rankingsFormatRedirect(request);
   if (rankingsRedirect) return rankingsRedirect;
-  return updateSession(request);
+  return keepAnalyticsChoice(request, await updateSession(request));
 }
 
 export const config = {

@@ -386,7 +386,7 @@ describe("cachedResolveIdentities", () => {
       displayName: "Beacon Fan",
       avatarUrl: "https://signed.example.com/u1.png",
     });
-    expect(result.get("u2")).toEqual({ displayName: "ab***", avatarUrl: null });
+    expect(result.get("u2")).toEqual({ displayName: scoutFallbackLabel("u2"), avatarUrl: null });
   });
 
   it("falls back to the deterministic Scout-XXXX label for an id absent from every source", async () => {
