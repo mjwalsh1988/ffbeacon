@@ -155,6 +155,12 @@ describe("mergeManagerPulseSettings", () => {
 });
 
 describe("validateManagerPulseSettings", () => {
+  it.each([0, 501, 24.5])("rejects %s avoid league-seasons", (value) => {
+    const invalid = structuredClone(DEFAULT_MANAGER_PULSE_SETTINGS);
+    invalid.samples.minAvoidLeagueSeasons = value;
+    expect(validateManagerPulseSettings(invalid).ok).toBe(false);
+  });
+
   it("accepts the shipped defaults", () => {
     const result = validateManagerPulseSettings(DEFAULT_MANAGER_PULSE_SETTINGS);
     expect(result.ok).toBe(true);

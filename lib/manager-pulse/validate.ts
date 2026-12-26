@@ -62,6 +62,7 @@ export const managerPulseSettingsSchema = z
       minOverpaySample: bounded(B.samples.minOverpaySample),
       minDraftsForReach: bounded(B.samples.minDraftsForReach),
       minAvoidSeasons: bounded(B.samples.minAvoidSeasons),
+      minAvoidLeagueSeasons: bounded(B.samples.minAvoidLeagueSeasons).int(),
       minAvoidRosterRate: bounded(B.samples.minAvoidRosterRate),
       minSeasonsForTendency: bounded(B.samples.minSeasonsForTendency),
       minLeagueSeasonsForRate: bounded(B.samples.minLeagueSeasonsForRate),

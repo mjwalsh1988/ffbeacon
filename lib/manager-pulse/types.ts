@@ -243,7 +243,10 @@ export type PlayerExposure = {
   /** Weighted by acquisition method: early draft counts most, waiver least, trade-in counts. */
   exposureScore: number;
   leagueSeasonsRostered: number;
-  /** How commonly this player is rostered across every league in our database, for context. */
+  /**
+   * For context. On a favorite, the share of all stored teams that have him. On
+   * an avoid, the share of leagues counted this season that roster him.
+   */
   leagueWideRosterRate: number;
 };
 
@@ -259,6 +262,9 @@ export type ManagerAffinity = {
   /** Only players who had opportunity: available in leagues this manager played for minAvoidSeasons+. */
   avoids: PlayerExposure[];
   avoidsSampleSize: number;
+  /** The history an avoid needed when this report was built, for the copy. */
+  avoidsMinSeasons?: number;
+  avoidsMinLeagueSeasons?: number;
   repeatDrafts: RepeatDraftEntry[];
   repeatDraftsSampleSize: number;
 };

@@ -5,8 +5,7 @@ import type { Database } from "@/lib/database.types";
 /*
  * finalize.ts orchestrates four pure/impure collaborators: load, engine,
  * tendencies and fingerprint. Mocking them here means these tests exercise
- * ONLY the orchestration MPS-T040 describes (the fingerprint-match
- * short-circuit, the write, the close, the delete, and the never-throws
+ * ONLY the orchestration MPS-T040 describes (the write, the close, the delete, and the never-throws
  * guarantee), not the engine's own arithmetic, which is covered elsewhere.
  */
 vi.mock("./load", () => ({ loadManagerPulseInput: vi.fn() }));
@@ -22,6 +21,7 @@ import { computeFootprint } from "./engine";
 import { buildTendency } from "./tendencies";
 import { managerPulseFingerprint } from "./fingerprint";
 import { finalizeManagerPulseRun, sweepAbandonedPendingRuns, PENDING_RUN_ABANDON_MS } from "./finalize";
+import { getManagerFootprint } from "./service";
 import { DEFAULT_MANAGER_PULSE_SETTINGS } from "./default-settings";
 import type { ManagerPulseInput } from "./input-types";
 import type { ManagerReport, ManagerTendency } from "./types";
@@ -174,42 +174,49 @@ beforeEach(() => {
 /* -------------------------------------------------------------------------- */
 
 describe("finalizeManagerPulseRun", () => {
-  it("closes the run as complete without writing when the fingerprint matches the cache", async () => {
-    mockCompute.mockReturnValue(fakeReport());
+  it("stores the rebuild even when the fingerprint matches, so the report is fresh again", async () => {
+    mockCompute.mockImplementation((_input, generatedAt) => ({ ...fakeReport(), generatedAt }));
     mockFingerprint.mockReturnValue("same-fingerprint");
 
+    // A stored row long past its TTL, updated by whatever finalize writes.
+    let row = {
+      report: fakeReport(),
+      fingerprint: "same-fingerprint",
+      generated_at: "2026-01-01T00:00:00.000Z",
+    };
     const { admin, calls } = makeFakeAdmin({
       manager_pulse_runs: {
         select: () => ({ data: RUN_ROW, error: null }),
         update: () => ({ data: null, error: null }),
       },
       manager_pulse_cache: {
-        select: () => ({
-          data: { report: fakeReport(), fingerprint: "same-fingerprint", generated_at: "2026-01-01T00:00:00.000Z" },
-          error: null,
-        }),
+        select: () => ({ data: row, error: null }),
+        upsert: (payload) => {
+          row = payload as typeof row;
+          return { data: null, error: null };
+        },
       },
-      manager_pulse_run_leagues: {
-        select: () => runLeagueRows(["done"]),
-      },
-      manager_pulse_live_reports: {
-        delete: () => ({ data: null, error: null }),
-      },
+      manager_pulse_tendencies: { upsert: () => ({ data: null, error: null }) },
+      manager_pulse_run_leagues: { select: () => runLeagueRows(["done"]) },
+      manager_pulse_live_reports: { delete: () => ({ data: null, error: null }) },
     });
 
     await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
 
-    const cacheWrite = calls.find((c) => c.table === "manager_pulse_cache" && c.op === "upsert");
-    expect(cacheWrite).toBeUndefined();
-    expect(mockBuildTendency).not.toHaveBeenCalled();
+    const tendencyWrite = calls.find((c) => c.table === "manager_pulse_tendencies" && c.op === "upsert");
+    expect((tendencyWrite!.args[0] as { generated_at: string }).generated_at).toBe(row.generated_at);
+    expect(calls.some((c) => c.table === "manager_pulse_live_reports" && c.op === "delete")).toBe(true);
 
-    const runUpdate = calls.find((c) => c.table === "manager_pulse_runs" && c.op === "update");
-    expect(runUpdate).toBeDefined();
-    expect((runUpdate!.args[0] as { status: string; detail: string | null }).status).toBe("complete");
-    expect((runUpdate!.args[0] as { status: string; detail: string | null }).detail).toBeNull();
-
-    const liveDelete = calls.find((c) => c.table === "manager_pulse_live_reports" && c.op === "delete");
-    expect(liveDelete).toBeDefined();
+    const page = await getManagerFootprint(
+      admin,
+      "reader",
+      { sleeperUserId: "u1", handle: "someone" },
+      {
+        ...DEFAULT_MANAGER_PULSE_SETTINGS,
+        capture: { ...DEFAULT_MANAGER_PULSE_SETTINGS.capture, adminBypassThrottle: false },
+      },
+    );
+    expect(page).toMatchObject({ status: "ready", stale: false, generatedAt: row.generated_at });
   });
 
   it("closes the run as error when the compute step throws, never propagating", async () => {
@@ -483,6 +490,108 @@ describe("a run that could not load every trade", () => {
     await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
 
     expect(calls.some((c) => c.table === "manager_pulse_cache" && c.op === "upsert")).toBe(true);
+  });
+});
+
+describe("a partial history", () => {
+  const pool = [{ playerId: "p1" }];
+
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+  function setup(statuses: string[], stored: ManagerReport | null, skipped = 0, ageDays = 1) {
+    mockCompute.mockReturnValue(fakeReport());
+    mockFingerprint.mockReturnValue("new");
+    mockLoad.mockResolvedValue({ ...FAKE_INPUT, avoidPool: pool } as unknown as ManagerPulseInput);
+    return makeFakeAdmin({
+      manager_pulse_runs: {
+        select: () => ({ data: { ...RUN_ROW, leagues_skipped: skipped }, error: null }),
+        update: () => ({ data: null, error: null }),
+      },
+      manager_pulse_cache: {
+        select: () => ({
+          data: stored ? { report: stored, generated_at: daysAgo(ageDays) } : null,
+          error: null,
+        }),
+      },
+      manager_pulse_tendencies: {},
+      manager_pulse_run_leagues: { select: () => runLeagueRows(statuses) },
+      manager_pulse_live_reports: {},
+    });
+  }
+  const computed = () => mockCompute.mock.calls[0][0] as ManagerPulseInput;
+
+  it.each([
+    ["a failed league", ["done", "failed"], 0],
+    ["a league past the cap", ["done"], 2],
+  ])("gives the engine no avoid pool after %s", async (_label, statuses, skipped) => {
+    const { admin } = setup(statuses, null, skipped);
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(computed().avoidPool).toEqual([]);
+  });
+
+  it("keeps the avoid pool when every league was read", async () => {
+    const { admin } = setup(["done"], null);
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(computed().avoidPool).toEqual(pool);
+  });
+
+  it("does not replace a complete report when a league failed", async () => {
+    const { admin, calls } = setup(["done", "failed"], { ...fakeReport(), limits: {} } as unknown as ManagerReport);
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(calls.some((c) => c.op === "upsert")).toBe(false);
+    expect(calls.some((c) => c.table === "manager_pulse_cache" && c.op === "update")).toBe(true);
+  });
+
+  const complete = () => ({ ...fakeReport(), limits: {} }) as unknown as ManagerReport;
+  const wroteReport = (calls: { table: string; op: string }[]) =>
+    calls.some((c) => c.table === "manager_pulse_cache" && c.op === "upsert");
+
+  it("replaces a complete report 4 days old when a league still fails", async () => {
+    const { admin, calls } = setup(["done", "failed"], complete(), 0, 4);
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(wroteReport(calls)).toBe(true);
+    expect(calls.some((c) => c.table === "manager_pulse_tendencies")).toBe(false);
+  });
+
+  it("keeps a complete report 4 days old when trades failed to load", async () => {
+    const { admin, calls } = setup(["done"], complete(), 0, 4);
+    mockLoad.mockResolvedValue({ ...FAKE_INPUT, leagueSeasonsTradesFailed: 1 });
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(wroteReport(calls)).toBe(false);
+  });
+
+  it("writes nothing when the stored report cannot be read", async () => {
+    const { admin, calls } = makeFakeAdmin({
+      manager_pulse_runs: {
+        select: () => ({ data: RUN_ROW, error: null }),
+        update: () => ({ data: null, error: null }),
+      },
+      manager_pulse_cache: { select: () => ({ data: null, error: { message: "timeout" } }) },
+      manager_pulse_run_leagues: { select: () => runLeagueRows(["done", "failed"]) },
+      manager_pulse_run_errors: {},
+    });
+
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+
+    expect(wroteReport(calls)).toBe(false);
+    const update = calls.find((c) => c.table === "manager_pulse_runs" && c.op === "update");
+    expect((update!.args[0] as { status: string }).status).toBe("error");
+  });
+
+  it("replaces a stored report that had itself missed a league", async () => {
+    const stored = { ...fakeReport(), limits: { leagueSeasonsFailed: 1 } } as unknown as ManagerReport;
+    const { admin, calls } = setup(["done", "failed"], stored);
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(calls.some((c) => c.table === "manager_pulse_cache" && c.op === "upsert")).toBe(true);
+  });
+
+  it("stores nothing when no roster could be placed", async () => {
+    const { admin, calls } = setup(["done"], null);
+    mockLoad.mockResolvedValue({ ...FAKE_INPUT, leagueSeasons: [] });
+    await finalizeManagerPulseRun(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+    expect(calls.some((c) => c.table === "manager_pulse_cache" && c.op === "upsert")).toBe(false);
+    const update = calls.find((c) => c.table === "manager_pulse_runs" && c.op === "update");
+    expect((update!.args[0] as { status: string }).status).toBe("error");
   });
 });
 

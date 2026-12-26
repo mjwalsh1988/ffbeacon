@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { computeAffinity } from "./affinity";
 import { DEFAULT_MANAGER_PULSE_SETTINGS } from "./default-settings";
 import type {
+  ManagerAvoidCandidate,
   ManagerDraftPick,
   ManagerLeagueSeason,
   ManagerMove,
@@ -25,6 +26,18 @@ function player(overrides: Partial<ManagerPlayerFacts> & { playerId: string }): 
     ...overrides,
   };
 }
+
+function candidate(
+  overrides: Partial<ManagerAvoidCandidate> & { playerId: string },
+): ManagerAvoidCandidate {
+  return { ...player({ leagueWideRosterRate: 0.9, ...overrides }), firstNflSeason: 2018, ...overrides };
+}
+
+const THREE_SEASONS = () => [
+  leagueSeason({ sleeperLeagueId: "L1", season: 2023 }),
+  leagueSeason({ sleeperLeagueId: "L2", season: 2024 }),
+  leagueSeason({ sleeperLeagueId: "L3", season: 2025 }),
+];
 
 function leagueSeason(overrides: Partial<ManagerLeagueSeason> & { sleeperLeagueId: string; season: number }): ManagerLeagueSeason {
   return {
@@ -109,7 +122,12 @@ function baseInput(overrides: Partial<ManagerPulseInput> = {}): ManagerPulseInpu
     handle: "TestManager",
     avatarUrl: null,
     window: { seasonFrom: 2023, seasonTo: 2026 },
-    settings: DEFAULT_MANAGER_PULSE_SETTINGS,
+    // Fixtures hold a handful of league-seasons, so the history floor is 1
+    // here and tested on its own below.
+    settings: {
+      ...DEFAULT_MANAGER_PULSE_SETTINGS,
+      samples: { ...DEFAULT_MANAGER_PULSE_SETTINGS.samples, minAvoidLeagueSeasons: 1 },
+    },
     leagueSeasons: [],
     players: {},
     handles: {},
@@ -238,7 +256,7 @@ describe("computeAffinity", () => {
   it("does not list a player below minAvoidSeasons of opportunity as an avoid", () => {
     const result = computeAffinity(
       baseInput({
-        players: { widelyRostered: player({ playerId: "widelyRostered", leagueWideRosterRate: 0.9 }) },
+        avoidPool: [candidate({ playerId: "widelyRostered" })],
         // Manager only played 2 seasons; default minAvoidSeasons is 3.
         leagueSeasons: [
           leagueSeason({ sleeperLeagueId: "L1", season: 2025 }),
@@ -254,11 +272,8 @@ describe("computeAffinity", () => {
     const result = computeAffinity(
       baseInput({
         players: { p1: player({ playerId: "p1", leagueWideRosterRate: 0.9 }) },
-        leagueSeasons: [
-          leagueSeason({ sleeperLeagueId: "L1", season: 2023 }),
-          leagueSeason({ sleeperLeagueId: "L2", season: 2024 }),
-          leagueSeason({ sleeperLeagueId: "L3", season: 2025 }),
-        ],
+        avoidPool: [candidate({ playerId: "p1" })],
+        leagueSeasons: THREE_SEASONS(),
         moves: [
           move({
             sleeperTransactionId: "t1",
@@ -277,7 +292,8 @@ describe("computeAffinity", () => {
   it("lists a widely-rostered, never-owned player as an avoid once opportunity is met", () => {
     const result = computeAffinity(
       baseInput({
-        players: { p1: player({ playerId: "p1", leagueWideRosterRate: 0.9 }) },
+        // Nowhere in the manager's own history, only in the site-wide pool.
+        avoidPool: [candidate({ playerId: "p1" })],
         leagueSeasons: [
           leagueSeason({ sleeperLeagueId: "L1", season: 2023 }),
           leagueSeason({ sleeperLeagueId: "L2", season: 2024 }),
@@ -287,6 +303,113 @@ describe("computeAffinity", () => {
     );
 
     expect(result.avoids.find((a) => a.playerId === "p1")).toBeDefined();
+  });
+
+  it.each([
+    ["a keeper pick", { picks: [draftPick({ sleeperDraftId: "d1", sleeperLeagueId: "L1", season: 2024, playerId: "p1", isKeeper: true })] }],
+    ["a player traded away", { trades: [trade({ sleeperTransactionId: "t1", sleeperLeagueId: "L1", season: 2023, outgoingPlayerIds: ["p1"] })] }],
+    ["a player dropped", { moves: [move({ sleeperTransactionId: "t2", sleeperLeagueId: "L1", season: 2023, kind: "free_agent", droppedPlayerIds: ["p1"] })] }],
+    ["a commissioner add", { moves: [move({ sleeperTransactionId: "t3", sleeperLeagueId: "L1", season: 2023, kind: "commissioner", addedPlayerIds: ["p1"] })] }],
+    ["a stored roster", { everRosteredSleeperIds: ["p1"] }],
+  ])("does not call %s avoided", (_label, history) => {
+    const result = computeAffinity(
+      baseInput({ avoidPool: [candidate({ playerId: "p1" })], leagueSeasons: THREE_SEASONS(), ...history }),
+    );
+
+    expect(result.avoids).toEqual([]);
+    expect(result.avoidsSampleSize).toBe(0);
+  });
+
+  it("counts opportunity only from the player's first NFL season", () => {
+    const result = computeAffinity(
+      baseInput({
+        avoidPool: [
+          candidate({ playerId: "veteran", firstNflSeason: 2023 }),
+          candidate({ playerId: "secondYear", firstNflSeason: 2024 }),
+          candidate({ playerId: "unknown", firstNflSeason: null }),
+        ],
+        leagueSeasons: THREE_SEASONS(),
+      }),
+    );
+
+    expect(result.avoids.map((a) => a.playerId)).toEqual(["veteran"]);
+  });
+
+  it("counts a kicker or defense only in seasons with a slot for one", () => {
+    const pool = [
+      candidate({ playerId: "ATL", position: "DEF", firstNflSeason: null }),
+      candidate({ playerId: "kicker", position: "K" }),
+    ];
+    const withSlots = THREE_SEASONS().map((ls) => ({ ...ls, rosterPositions: ["QB", "DEF"] }));
+
+    const result = computeAffinity(baseInput({ avoidPool: pool, leagueSeasons: withSlots }));
+
+    expect(result.avoids.map((a) => a.playerId)).toEqual(["ATL"]);
+  });
+
+  const history = (count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      leagueSeason({ sleeperLeagueId: `H${i}`, season: 2023 + (i % 4) }),
+    );
+
+  it.each([
+    [5, []],
+    [23, []],
+    [24, ["p1"]],
+  ])("with the default floor, %i league-seasons over 4 seasons lists %j", (count, expected) => {
+    const result = computeAffinity(
+      baseInput({
+        settings: DEFAULT_MANAGER_PULSE_SETTINGS,
+        avoidPool: [candidate({ playerId: "p1" })],
+        leagueSeasons: history(count),
+      }),
+    );
+
+    expect(result.avoids.map((a) => a.playerId)).toEqual(expected);
+    expect(result.avoidsMinLeagueSeasons).toBe(24);
+  });
+
+  it("does not count a league-season with no players in it", () => {
+    const leagueSeasons = THREE_SEASONS().map((ls) =>
+      ls.season === 2025 ? { ...ls, hasPlayers: false } : ls,
+    );
+
+    const result = computeAffinity(
+      baseInput({ avoidPool: [candidate({ playerId: "p1" })], leagueSeasons }),
+    );
+
+    expect(result.avoids).toEqual([]);
+  });
+
+  it("lists a kicker when the league had a kicker slot", () => {
+    const leagueSeasons = THREE_SEASONS().map((ls) => ({ ...ls, rosterPositions: ["QB", "K"] }));
+
+    const result = computeAffinity(
+      baseInput({ avoidPool: [candidate({ playerId: "kicker", position: "K" })], leagueSeasons }),
+    );
+
+    expect(result.avoids.map((a) => a.playerId)).toEqual(["kicker"]);
+  });
+
+  it("keeps a heavily used star above a one-off obscure add at real team shares", () => {
+    const stars = Array.from({ length: 7 }, (_, i) =>
+      draftPick({ sleeperDraftId: `d${i}`, sleeperLeagueId: `L${i}`, season: 2024, playerId: "star" }),
+    );
+
+    const result = computeAffinity(
+      baseInput({
+        players: {
+          star: player({ playerId: "star", leagueWideRosterRate: 0.072 }),
+          obscure: player({ playerId: "obscure", leagueWideRosterRate: 0.001 }),
+        },
+        picks: stars,
+        moves: [
+          move({ sleeperTransactionId: "t1", sleeperLeagueId: "L1", season: 2024, kind: "waiver", addedPlayerIds: ["obscure"] }),
+        ],
+      }),
+    );
+
+    expect(result.favourites.map((f) => f.playerId)).toEqual(["star", "obscure"]);
   });
 
   it("excludes keepers from repeat drafts", () => {
@@ -355,18 +478,16 @@ describe("computeAffinity", () => {
     }
 
     // 20 avoid candidates: never rostered, widely rostered generally.
-    for (let i = 0; i < 20; i++) {
-      const id = `avoid-${i}`;
-      players[id] = player({ playerId: id, leagueWideRosterRate: 0.9 });
-    }
+    const avoidPool = Array.from({ length: 20 }, (_, i) => candidate({ playerId: `avoid-${i}` }));
 
     const result = computeAffinity(
       baseInput({
         players,
+        avoidPool,
         picks,
         leagueSeasons,
         settings: {
-          ...DEFAULT_MANAGER_PULSE_SETTINGS,
+          ...baseInput().settings,
           display: { ...DEFAULT_MANAGER_PULSE_SETTINGS.display, favouritesShown: 5, avoidsShown: 3 },
         },
       }),

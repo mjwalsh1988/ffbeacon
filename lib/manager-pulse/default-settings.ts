@@ -98,6 +98,12 @@ export type ManagerPulseSampleSettings = {
   minDraftsForReach: number;
   /** Seasons a player was available to them, before an absence counts as an avoid. */
   minAvoidSeasons: number;
+  /**
+   * League-seasons the manager must have played, since the player entered the
+   * NFL, before never having him counts as an avoid. One team holds about one
+   * player in twelve, so a short history misses stars by chance alone.
+   */
+  minAvoidLeagueSeasons: number;
   /** How commonly a player must be rostered league-wide before his absence from one manager's history is an avoid candidate rather than a replacement-level nobody. */
   minAvoidRosterRate: number;
   minSeasonsForTendency: number;
@@ -266,6 +272,7 @@ export const DEFAULT_MANAGER_PULSE_SETTINGS: ManagerPulseSettings = {
     minOverpaySample: 3,
     minDraftsForReach: 2,
     minAvoidSeasons: 3,
+    minAvoidLeagueSeasons: 24,
     minAvoidRosterRate: 0.5,
     minSeasonsForTendency: 1,
     minLeagueSeasonsForRate: 3,
@@ -321,7 +328,9 @@ export const DEFAULT_MANAGER_PULSE_SETTINGS: ManagerPulseSettings = {
   // a bargains list beside the overpays, and the overpay rows now carry which
   // grouping and which position produced them. A report stored under mp-2 has
   // none of those fields, so it has to rescore rather than render half a card.
-  modelVersion: "mp-4",
+  // mp-5: the avoid list is drawn from the whole site, checked against stored
+  // rosters, and needs a minimum history. Its rate is a share of leagues.
+  modelVersion: "mp-5",
 };
 
 /**
@@ -368,6 +377,7 @@ export const MANAGER_PULSE_SETTING_BOUNDS = {
     minOverpaySample: { min: 1, max: 50 },
     minDraftsForReach: { min: 1, max: 50 },
     minAvoidSeasons: { min: 1, max: 20 },
+    minAvoidLeagueSeasons: { min: 1, max: 500 },
     minAvoidRosterRate: { min: 0, max: 1 },
     minSeasonsForTendency: { min: 1, max: 20 },
     minLeagueSeasonsForRate: { min: 1, max: 50 },

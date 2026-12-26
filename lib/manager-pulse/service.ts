@@ -25,9 +25,8 @@
  * forty-eight league captures on behalf of eleven strangers.
  *
  * ABSOLUTE RULE: the cache key is (manager, season window, model version), and
- * the fingerprint decides staleness WITHIN that key. Both are needed. The key
- * separates answers to different questions; the fingerprint notices when the
- * answer to the same question has changed because more history arrived.
+ * age decides staleness WITHIN that key (generated_at, against the report TTL).
+ * An expired report is rebuilt and stored again, which restarts its clock.
  *
  * WHY THE CACHE READ HAPPENS BEFORE THE CAPTURE CLAIM
  * A reader whose report is already warm should pay nothing: no Sleeper request,

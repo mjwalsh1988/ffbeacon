@@ -150,7 +150,7 @@ export async function computeLiveReport(
 
       const runLeagues = await readFinishedRunLeagues(admin, runId);
 
-      const input = await loadManagerPulseInput(admin, {
+      const loaded = await loadManagerPulseInput(admin, {
         sleeperUserId,
         handle,
         avatarUrl,
@@ -165,6 +165,10 @@ export async function computeLiveReport(
         })),
         leagueSeasonsSkipped: 0,
       });
+
+      // A live report is partial by definition, and "never had him" cannot be
+      // said from part of a history.
+      const input = { ...loaded, avoidPool: [] };
 
       const computedAt = new Date().toISOString();
       const report = computeFootprint(input, computedAt);

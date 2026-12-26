@@ -506,6 +506,15 @@ export function ManagerPulseSettingsManager({
           max={MANAGER_PULSE_SETTING_BOUNDS.samples.minAvoidSeasons.max}
         />
         <Field
+          label="Avoid league-seasons"
+          value={settings.samples.minAvoidLeagueSeasons}
+          onChange={(v) => patch("samples", { minAvoidLeagueSeasons: Math.trunc(v) })}
+          hint="League-seasons played since a player entered the NFL before an avoid is counted. A short history misses popular players by chance."
+          step="1"
+          min={MANAGER_PULSE_SETTING_BOUNDS.samples.minAvoidLeagueSeasons.min}
+          max={MANAGER_PULSE_SETTING_BOUNDS.samples.minAvoidLeagueSeasons.max}
+        />
+        <Field
           label="Avoid roster rate floor"
           value={settings.samples.minAvoidRosterRate}
           onChange={(v) => patch("samples", { minAvoidRosterRate: v })}

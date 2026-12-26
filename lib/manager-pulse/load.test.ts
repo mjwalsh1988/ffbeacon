@@ -25,6 +25,7 @@ vi.mock("@/lib/league-signal-check", () => ({
 }));
 
 const { loadManagerPulseInput } = await import("./load");
+const { currentNflSeason } = await import("@/lib/nfl-season");
 
 /* -------------------------------------------------------------------------- */
 /* A generic Supabase mock: every method narrows an in-memory array; the      */
@@ -50,12 +51,24 @@ function makeQueryBuilder(sourceRows: Row[]) {
       result = result.filter((r) => vals.includes(r[col]));
       return builder;
     },
-    order: (col: string) => {
+    order: (col: string, opts?: { ascending?: boolean }) => {
+      if (opts?.ascending === false) {
+        result = [...result].sort((a, b) => Number(b[col]) - Number(a[col]));
+      }
       if (col === "id") {
         result = [...result].sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
       }
       return builder;
     },
+    lte: (col: string, val: number) => {
+      result = result.filter((r) => Number(r[col]) <= val);
+      return builder;
+    },
+    gte: (col: string, val: number) => {
+      result = result.filter((r) => Number(r[col]) >= val);
+      return builder;
+    },
+    maybeSingle: () => Promise.resolve({ data: result[0] ?? null, error: null }),
     // Keyset paging: `id > after`, compared the way the ordering above sorts.
     gt: (col: string, val: unknown) => {
       result = result.filter((r) => String(r[col]) > String(val));
@@ -765,5 +778,214 @@ describe("a failed read", () => {
         }),
       ),
     ).rejects.toThrow("statement timeout");
+  });
+});
+
+const ONE_SEASON = [
+  { sleeperLeagueId: "sleeper-league-1", season: 2026, category: "redraft" as const, leagueName: null },
+];
+
+describe("team defenses in roster moves", () => {
+  it("keeps a team-code id and ignores a code that is not a team", async () => {
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ owner_user_id: "user-1" })],
+      league_transactions: [
+        {
+          league_id: "league-row-1",
+          sleeper_transaction_id: "txn-def",
+          season: 2026,
+          week: 3,
+          type: "free_agent",
+          status: "complete",
+          adds: { ATL: 1, XYZ: 1 },
+          drops: { "9001": 1 },
+          draft_picks: [],
+          roster_ids: [1],
+          metadata: {},
+          created_at_sleeper: null,
+        },
+      ],
+      players: [
+        { id: "def-atl", external_ids: { sleeper: "ATL" }, position: "DEF" },
+        { id: "player-a", external_ids: { sleeper: "9001" }, position: "WR" },
+      ],
+    });
+
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+
+    expect(result.moves[0].addedPlayerIds).toEqual(["def-atl"]);
+    expect(result.moves[0].droppedPlayerIds).toEqual(["player-a"]);
+  });
+});
+
+describe("the avoid pool", () => {
+  const rate = (sid: string, playerId: string, rostered: number, season = 2026, total = 1000) => ({
+    season,
+    sleeper_player_id: sid,
+    player_id: playerId,
+    leagues_rostered: rostered,
+    leagues_total: total,
+  });
+
+  it("comes from the whole site, leaving out stored roster players", async () => {
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ owner_user_id: "user-1", player_ids: ["100"], taxi_ids: null })],
+      player_roster_rates: [rate("100", "held", 900), rate("200", "never", 800), rate("300", "rare", 100)],
+      players: [
+        { id: "held", external_ids: { sleeper: "100" }, position: "WR", rookie_year: "2019" },
+        { id: "never", external_ids: { sleeper: "200" }, position: "RB", rookie_year: "2020" },
+        { id: "rare", external_ids: { sleeper: "300" }, position: "TE", rookie_year: "2020" },
+      ],
+    });
+
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+
+    expect(result.everRosteredSleeperIds).toEqual(["100"]);
+    expect(result.avoidPool?.map((p) => p.playerId)).toEqual(["never"]);
+    expect(result.avoidPool?.[0]).toMatchObject({ leagueWideRosterRate: 0.8, firstNflSeason: 2020 });
+    expect(result.leagueSeasons[0].hasPlayers).toBe(true);
+    // Never acquired, so not among the manager's own players.
+    expect(result.players).toEqual({});
+  });
+
+  it("marks a league-season with nothing in it", async () => {
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ owner_user_id: "user-1", player_ids: [] })],
+    });
+
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+
+    expect(result.leagueSeasons[0].hasPlayers).toBe(false);
+  });
+
+  it("falls back to the season before when the newest holds too few leagues", async () => {
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ owner_user_id: "user-1" })],
+      player_roster_rates: [rate("100", "early", 3, 2027, 3), rate("200", "settled", 900, 2026, 1742)],
+      players: [
+        { id: "early", external_ids: { sleeper: "100" }, position: "WR" },
+        { id: "settled", external_ids: { sleeper: "200" }, position: "RB" },
+      ],
+    });
+
+    const result = await loadManagerPulseInput(
+      client,
+      baseParams({ seasonTo: 2027, leagueSeasons: ONE_SEASON }),
+    );
+
+    expect(result.avoidPool?.map((p) => p.playerId)).toEqual(["settled"]);
+  });
+
+  it.each([
+    ["a rookie year", { rookie_year: "2019", draft_year: 2018, years_experience: 1 }, 2019],
+    ["a draft year", { rookie_year: null, draft_year: 2018, years_experience: 1 }, 2018],
+    ["nothing", { rookie_year: null, draft_year: null, years_experience: null }, null],
+    ["years of experience", { rookie_year: "0", draft_year: null, years_experience: 0 }, Number(currentNflSeason())],
+  ])("reads the first NFL season from %s", async (_label, fields, expected) => {
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ owner_user_id: "user-1" })],
+      player_roster_rates: [rate("200", "p", 900)],
+      players: [{ id: "p", external_ids: { sleeper: "200" }, position: "RB", ...fields }],
+    });
+
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+
+    expect(result.avoidPool?.[0].firstNflSeason).toBe(expected);
+  });
+
+  it("takes a manager's own player share from the share of teams, not of leagues", async () => {
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ owner_user_id: "user-1" })],
+      league_transactions: [
+        {
+          league_id: "league-row-1",
+          sleeper_transaction_id: "t",
+          season: 2026,
+          week: 1,
+          type: "free_agent",
+          status: "complete",
+          adds: { "200": 1 },
+          drops: {},
+          draft_picks: [],
+          roster_ids: [1],
+          metadata: {},
+          created_at_sleeper: null,
+        },
+      ],
+      player_roster_exposure: [{ sleeper_player_id: "200", roster_rate: 0.07 }],
+      player_roster_rates: [rate("200", "p", 900)],
+      players: [{ id: "p", external_ids: { sleeper: "200" }, position: "RB" }],
+    });
+
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+
+    expect(result.players.p.leagueWideRosterRate).toBe(0.07);
+    expect(result.avoidPool).toEqual([]);
+  });
+
+  it.each(["player_roster_rates", "player_roster_exposure", "format_configs", "source_registry"])(
+    "throws when the %s read fails",
+    async (failing) => {
+      const base = fakeClient({
+        leagues: [leagueRow()],
+        rosters: [rosterRow({ owner_user_id: "user-1" })],
+        league_transactions: [
+          {
+            league_id: "league-row-1",
+            sleeper_transaction_id: "t",
+            season: 2026,
+            week: 1,
+            type: "free_agent",
+            status: "complete",
+            adds: { "200": 1 },
+            drops: {},
+            draft_picks: [],
+            roster_ids: [1],
+            metadata: {},
+            created_at_sleeper: null,
+          },
+        ],
+        players: [{ id: "p", external_ids: { sleeper: "200" }, position: "RB" }],
+      });
+      const failed = { data: null, error: { message: `${failing} is down` } };
+      const broken: Record<string, unknown> = new Proxy(
+        {},
+        {
+          get: (_t, prop) => {
+            if (prop === "then") return (ok: (v: unknown) => unknown) => Promise.resolve(failed).then(ok);
+            if (prop === "maybeSingle" || prop === "range") return () => Promise.resolve(failed);
+            return () => broken;
+          },
+        },
+      );
+      const from = (base as unknown as { from: (t: string) => unknown }).from;
+      const client = {
+        from: (table: string) => (table === failing ? broken : from(table)),
+      } as unknown as SupabaseClient<Database>;
+
+      await expect(
+        loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON })),
+      ).rejects.toThrow(`${failing} is down`);
+    },
+  );
+
+  it("pages past the 1000-row cap", async () => {
+    const ids = Array.from({ length: 1200 }, (_, i) => String(1000 + i));
+    const client = fakeClient({
+      leagues: [leagueRow()],
+      rosters: [rosterRow({ owner_user_id: "user-1" })],
+      player_roster_rates: ids.map((sid) => rate(sid, `p-${sid}`, 900)),
+      players: ids.map((sid) => ({ id: `p-${sid}`, external_ids: { sleeper: sid }, position: "WR" })),
+    });
+
+    const result = await loadManagerPulseInput(client, baseParams({ leagueSeasons: ONE_SEASON }));
+
+    expect(result.avoidPool).toHaveLength(1200);
   });
 });

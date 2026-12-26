@@ -211,15 +211,17 @@ describe("buildTendency", () => {
 
   it("passes report.affinity's favorite and avoid player ids through unchanged, to both lenses", () => {
     const input = baseInput({
-      settings: settingsWith({ minAvoidSeasons: 1 }),
+      settings: settingsWith({ minAvoidSeasons: 1, minAvoidLeagueSeasons: 1 }),
       leagueSeasons: [
         leagueSeason({ sleeperLeagueId: "L1", season: 2024, category: "dynasty" }),
         leagueSeason({ sleeperLeagueId: "L2", season: 2025, category: "redraft" }),
       ],
       players: {
         fav1: player({ playerId: "fav1", leagueWideRosterRate: 0.1 }),
-        avoidme: player({ playerId: "avoidme", leagueWideRosterRate: 0.9 }),
       },
+      avoidPool: [
+        { ...player({ playerId: "avoidme", leagueWideRosterRate: 0.9 }), firstNflSeason: 2020 },
+      ],
       picks: [
         pick({
           sleeperLeagueId: "L1",

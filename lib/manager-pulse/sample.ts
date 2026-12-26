@@ -60,7 +60,7 @@ const FAVOURITES: PlayerExposure[] = [
     position: "RB",
     exposureScore: 0.82,
     leagueSeasonsRostered: 7,
-    leagueWideRosterRate: 0.34,
+    leagueWideRosterRate: 0.034,
   },
   {
     playerId: "sample-player-b",
@@ -68,7 +68,7 @@ const FAVOURITES: PlayerExposure[] = [
     position: "WR",
     exposureScore: 0.71,
     leagueSeasonsRostered: 6,
-    leagueWideRosterRate: 0.41,
+    leagueWideRosterRate: 0.041,
   },
   {
     playerId: "sample-player-c",
@@ -76,7 +76,7 @@ const FAVOURITES: PlayerExposure[] = [
     position: "QB",
     exposureScore: 0.55,
     leagueSeasonsRostered: 4,
-    leagueWideRosterRate: 0.22,
+    leagueWideRosterRate: 0.022,
   },
 ];
 
@@ -289,9 +289,8 @@ export const SAMPLE_MANAGER_REPORT: ManagerReport = {
   affinity: {
     favourites: FAVOURITES,
     favouritesSampleSize: 9,
-    // Empty on purpose: an avoids list needs a player who had real
-    // opportunity and was still passed over, and this sample manager has no
-    // such pattern.
+    // Empty on purpose: the avoid list needs every league read and a longer
+    // history than this sample manager has, who also has leagues skipped.
     avoids: [],
     avoidsSampleSize: 0,
     repeatDrafts: REPEAT_DRAFTS,

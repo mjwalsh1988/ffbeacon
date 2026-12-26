@@ -273,6 +273,25 @@ describe("computeLiveReport", () => {
     expect(typeof runPayload.live_checkpoint_at).toBe("string");
   });
 
+  it("never gives the engine an avoid pool", async () => {
+    mockLoad.mockResolvedValue({ ...FAKE_INPUT, avoidPool: [{ playerId: "p1" }] } as unknown as ManagerPulseInput);
+    const { admin } = makeFakeAdmin({
+      manager_pulse_runs: {
+        select: () => ({ data: RUN_ROW, error: null }),
+        update: () => ({ data: null, error: null }),
+      },
+      manager_pulse_live_reports: {
+        select: () => ({ data: null, error: null }),
+        upsert: () => ({ data: null, error: null }),
+      },
+      manager_pulse_run_leagues: { select: () => runLeagueRows(["done"]) },
+    });
+
+    await computeLiveReport(admin, "run-1", DEFAULT_MANAGER_PULSE_SETTINGS);
+
+    expect((mockCompute.mock.calls[0][0] as ManagerPulseInput).avoidPool).toEqual([]);
+  });
+
   it("starts version at 1 when there is no existing live row", async () => {
     const { admin, calls } = makeFakeAdmin({
       manager_pulse_runs: {

@@ -10,9 +10,14 @@
  * `coalesce("finalize:" + runId)` so one run is never finalized twice at
  * once.
  *
- * NEVER THROWS. Every path closes the run: a matching fingerprint closes it
- * as complete without writing, a successful compute writes the cache and the
- * tendency row and closes it as complete, and anything that goes wrong closes
+ * A REBUILT REPORT IS ALWAYS STORED, even when nothing changed. That is what
+ * moves generated_at, and so what makes the report fresh again. Skipping the
+ * write on a matching fingerprint left an expired report expired, and every
+ * later visit rebuilt it. The fingerprint is stored for information only.
+ *
+ * NEVER THROWS. Every path closes the run: a successful compute writes the
+ * cache and the tendency row and closes it as complete, and anything that goes
+ * wrong closes
  * it as error with a fixed, generic detail string (the real message goes to
  * the service-role-only manager_pulse_run_errors table). A run left open is a
  * reader stuck on a progress bar forever.
@@ -23,9 +28,15 @@
  * with any failure writes the report but NOT the tendency row: Trade Ideas
  * reads tendencies with no reader there to see a caveat.
  *
- * A PARTIAL REPORT NEVER REPLACES A COMPLETE ONE. When a run could not load
- * some trades and the stored report has them all, the stored report stays and
- * is only marked (refreshFailedAt).
+ * A PARTIAL REPORT DOES NOT REPLACE A RECENT COMPLETE ONE. When a run could not
+ * read some leagues or load some trades and the stored report has them all, the
+ * stored report stays and is only marked (refreshFailedAt). For missing
+ * leagues that lasts KEEP_COMPLETE_MS from when the stored report was built,
+ * then the partial one is stored, so a league that always fails cannot freeze
+ * the report. A failed trade load keeps the stored report at any age.
+ *
+ * NO AVOID LIST FROM A PARTIAL HISTORY. A league not read (failed, or past the
+ * cap) may be where the manager had the player.
  *
  * THE HANDLE IS RESOLVED ONCE, AT CAPTURE TIME. This module never calls
  * Sleeper: `avatarUrl` comes from the newest cached report's identity when
@@ -50,14 +61,12 @@ type Admin = SupabaseClient<Database>;
 
 const GENERIC_ERROR_DETAIL = "The report could not be built.";
 
-type CachedReport = {
-  report: ManagerReport;
-  fingerprint: string;
-  generatedAt: string;
-};
+/** How long a complete report is kept in place of one that is missing leagues. */
+const KEEP_COMPLETE_MS = 3 * 86_400_000;
 
 /**
- * The stored report for this exact question, if there is one.
+ * The stored report for this exact question, if there is one. A failed read
+ * throws: read as "no report", it would let a partial one overwrite the good.
  *
  * Named columns, never `select("*")`: `report` is a multi-kilobyte document.
  * finalize.ts already knows the subject's Sleeper user id from the run row,
@@ -67,22 +76,19 @@ type CachedReport = {
 async function readCachedReport(
   admin: Admin,
   key: { sleeperUserId: string; seasonFrom: number; seasonTo: number; modelVersion: string },
-): Promise<CachedReport | null> {
+): Promise<{ report: ManagerReport; generatedAt: string } | null> {
   const { data, error } = await admin
     .from("manager_pulse_cache")
-    .select("report, fingerprint, generated_at")
+    .select("report, generated_at")
     .eq("sleeper_user_id", key.sleeperUserId)
     .eq("season_from", key.seasonFrom)
     .eq("season_to", key.seasonTo)
     .eq("model_version", key.modelVersion)
     .maybeSingle();
 
-  if (error || !data) return null;
-  return {
-    report: data.report as unknown as ManagerReport,
-    fingerprint: data.fingerprint,
-    generatedAt: data.generated_at,
-  };
+  if (error) throw new Error(`stored report: ${error.message}`);
+  if (!data) return null;
+  return { report: data.report as unknown as ManagerReport, generatedAt: data.generated_at };
 }
 
 /**
@@ -427,8 +433,9 @@ export async function finalizeManagerPulseRun(
 
     // The newest cached report's identity supplies the avatar, since the
     // handle was already resolved once, at capture time.
-    const cached = await readCachedReport(admin, cacheKey);
-    const avatarUrl = cached?.report.identity.avatarUrl ?? null;
+    const stored = await readCachedReport(admin, cacheKey);
+    const cached = stored?.report ?? null;
+    const avatarUrl = cached?.identity.avatarUrl ?? null;
 
     const runLeagueSet = await readRunLeagues(admin, runId);
     const runLeagues = runLeagueSet.read;
@@ -465,10 +472,16 @@ export async function finalizeManagerPulseRun(
       })),
       leagueSeasonsSkipped,
     });
+    // Leagues to read and no roster placed in any of them would store a blank
+    // report as if it were the manager's history.
+    if (loaded.leagueSeasons.length === 0) {
+      throw new Error("no roster could be placed in any league-season of the run");
+    }
     // The loader does not know which league-seasons failed; the run's own
     // league rows do, so the count is added here and the engine carries it
     // into report.limits.
-    const input = { ...loaded, leagueSeasonsFailed };
+    const incomplete = leagueSeasonsFailed > 0 || leagueSeasonsSkipped > 0;
+    const input = { ...loaded, leagueSeasonsFailed, ...(incomplete ? { avoidPool: [] } : {}) };
 
     const generatedAt = new Date().toISOString();
     const report = computeFootprint(input, generatedAt);
@@ -492,22 +505,18 @@ export async function finalizeManagerPulseRun(
       // and the sliced result is what gets baked into manager_pulse_cache.
       settings: { samples: settings.samples, draft: settings.draft, display: settings.display },
     });
-    // Marked, so a later rebuild that reads every trade is never mistaken for
-    // this one and skipped.
     const fingerprint = tradesFailed > 0 ? `${baseFingerprint}:trades-missing` : baseFingerprint;
 
-    // A fingerprint that matches the cached one means nothing that can
-    // change the report has changed, so there is no reason to rewrite it.
-    // A marked report is rewritten even when it matches, to take the mark off.
-    if (tradesFailed === 0 && cached && cached.fingerprint === fingerprint && !cached.report.refreshFailedAt) {
-      await closeRun(admin, runId, "complete", null);
-      await deleteLiveReport(admin, cacheKey);
-      return;
-    }
-
-    // One timeout must not replace good figures with partial ones.
-    if (tradesFailed > 0 && cached && !cached.report.limits?.leagueSeasonsTradesFailed) {
-      await markRefreshFailed(admin, cacheKey, cached.report, generatedAt);
+    // One failed read must not replace good figures with partial ones.
+    const partial = tradesFailed > 0 || leagueSeasonsFailed > 0;
+    const cachedIsComplete =
+      !cached?.limits?.leagueSeasonsTradesFailed && !cached?.limits?.leagueSeasonsFailed;
+    const tooOldToKeep =
+      tradesFailed === 0 &&
+      !!stored &&
+      Date.now() - Date.parse(stored.generatedAt) > KEEP_COMPLETE_MS;
+    if (partial && cached && cachedIsComplete && !tooOldToKeep) {
+      await markRefreshFailed(admin, cacheKey, cached, generatedAt);
       await closeRun(admin, runId, "complete", null);
       await deleteLiveReport(admin, cacheKey);
       return;

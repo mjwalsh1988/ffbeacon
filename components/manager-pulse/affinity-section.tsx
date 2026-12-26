@@ -34,7 +34,41 @@ import { SectionFrame } from "./section-frame";
 import { RankedBars } from "./charts";
 import type { RankedBarRow } from "./charts";
 import { formatPercent, formatSample } from "./format";
+import { DEFAULT_MANAGER_PULSE_SETTINGS } from "@/lib/manager-pulse/default-settings";
 import type { ManagerAffinity, PlayerExposure, RepeatDraftEntry } from "@/lib/manager-pulse/types";
+
+const SMALL_NUMBERS = [
+  "no",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+];
+
+/**
+ * What the avoid list needed, in words, from the values stored on the report.
+ * The sample report stores none, so it reads the code defaults.
+ */
+function avoidRule(affinity: ManagerAffinity): { leagueSeasons: string; seasons: string } {
+  const { samples } = DEFAULT_MANAGER_PULSE_SETTINGS;
+  const leagueSeasons = affinity.avoidsMinLeagueSeasons ?? samples.minAvoidLeagueSeasons;
+  const seasons = affinity.avoidsMinSeasons ?? samples.minAvoidSeasons;
+  return {
+    leagueSeasons: `at least ${leagueSeasons} league-season${leagueSeasons === 1 ? "" : "s"}`,
+    seasons: `${SMALL_NUMBERS[seasons] ?? seasons} season${seasons === 1 ? "" : "s"}`,
+  };
+}
+
+/** A share of teams, never "0%" for a player some team does have. */
+function formatTeamShare(rate: number): string {
+  return rate > 0 && rate < 0.005 ? "Under 1%" : formatPercent(rate);
+}
 
 export function AffinitySection({
   affinity,
@@ -46,6 +80,8 @@ export function AffinitySection({
    *  entering table navigation, the strongest fence a table can carry. */
   isSample?: boolean;
 }) {
+  const rule = avoidRule(affinity);
+
   return (
     <SectionFrame id="affinity" title="Who they like" accent="cyan" isSample={isSample}>
       {/* THE SAMPLE NOUN IS "PLAYER", NOT "LEAGUE-SEASON".
@@ -56,7 +92,7 @@ export function AffinitySection({
           candidate players considered. */}
       <PlayerFigure
         title="Favorites"
-        description="Players they roster far more often than that player is rostered anywhere else."
+        description="The players they add most often, with early picks and trades counting for more."
         players={affinity.favourites}
         sampleSize={affinity.favouritesSampleSize}
         sampleNoun="player"
@@ -67,11 +103,11 @@ export function AffinitySection({
 
       <PlayerFigure
         title="Avoids"
-        description="Widely rostered players this manager had the chance to add and never has."
+        description={`Widely rostered players this manager has not had in the seasons this report covers. A player is listed only after ${rule.leagueSeasons} and ${rule.seasons} in the NFL with this manager playing.`}
         players={affinity.avoids}
         sampleSize={affinity.avoidsSampleSize}
         sampleNoun="candidate player"
-        emptyReason="No avoid pattern in this window."
+        emptyReason={`No avoids to show. This list needs every league read, and ${rule.leagueSeasons} across ${rule.seasons}.`}
         variant="avoid"
         isSample={isSample}
       />
@@ -112,7 +148,7 @@ function PlayerTile({
     variant === "favorite"
       ? String(player.leagueSeasonsRostered)
       : formatPercent(player.leagueWideRosterRate);
-  const leadLabel = variant === "favorite" ? "league-seasons" : "rostered elsewhere";
+  const leadLabel = variant === "favorite" ? "league-seasons" : "of leagues";
 
   const theirShare = maxSeasons > 0 ? player.leagueSeasonsRostered / maxSeasons : 0;
 
@@ -164,8 +200,8 @@ function PlayerTile({
 
       <p className="mt-2 text-xs leading-relaxed text-ink-muted">
         {variant === "favorite"
-          ? `Rostered in ${player.leagueSeasonsRostered} league-season${player.leagueSeasonsRostered === 1 ? "" : "s"}, against ${formatPercent(player.leagueWideRosterRate)} of leagues everywhere.`
-          : `Rostered in ${formatPercent(player.leagueWideRosterRate)} of leagues everywhere, and never once by them.`}
+          ? `Added in ${player.leagueSeasonsRostered} league-season${player.leagueSeasonsRostered === 1 ? "" : "s"}. ${formatTeamShare(player.leagueWideRosterRate)} of all teams on FF Beacon have ${player.position === "DEF" ? "them" : "him"}.`
+          : `Rostered in ${formatPercent(player.leagueWideRosterRate)} of the leagues we counted this season, and not on this manager's teams in the seasons covered.`}
       </p>
     </li>
   );
@@ -207,8 +243,8 @@ function PlayerFigure({
 
   const summary =
     variant === "favorite"
-      ? `${title}: ${lead.name} leads, rostered in ${lead.leagueSeasonsRostered} of this manager's league-seasons against ${formatPercent(lead.leagueWideRosterRate)} of leagues everywhere. ${players.length} players listed.`
-      : `${title}: ${lead.name} leads, rostered in ${formatPercent(lead.leagueWideRosterRate)} of leagues everywhere and never by this manager. ${players.length} players listed.`;
+      ? `${title}: ${lead.name} leads, added in ${lead.leagueSeasonsRostered} of this manager's league-seasons. ${formatTeamShare(lead.leagueWideRosterRate)} of all teams on FF Beacon have the player. ${players.length} ${players.length === 1 ? "player" : "players"} listed.`
+      : `${title}: ${lead.name} leads, rostered in ${formatPercent(lead.leagueWideRosterRate)} of the leagues we counted this season and not on this manager's teams in the seasons covered. ${players.length} ${players.length === 1 ? "player" : "players"} listed.`;
 
   return (
     <ChartFigure
@@ -219,13 +255,15 @@ function PlayerFigure({
       tableLabel="View these as a table"
       table={
         <DataTable
-          caption={`${isSample ? "Sample data, not a real manager. " : ""}${title}: player, position, league-seasons rostered, and how commonly that player is rostered across every league in our database`}
+          caption={`${isSample ? "Sample data, not a real manager. " : ""}${title}: ${variant === "favorite" ? "player, position, league-seasons added, and the share of all teams on FF Beacon that have the player" : "player, position, league-seasons rostered, and the share of leagues counted this season that roster the player"}`}
           head={
             <>
               <Th>Player</Th>
               <Th>Position</Th>
-              <Th numeric>League-seasons rostered</Th>
-              <Th numeric>League-wide roster rate</Th>
+              <Th numeric>
+                {variant === "favorite" ? "League-seasons added" : "League-seasons rostered"}
+              </Th>
+              <Th numeric>{variant === "favorite" ? "Share of all teams" : "Share of leagues"}</Th>
             </>
           }
         >
@@ -241,7 +279,11 @@ function PlayerFigure({
                 )}
               </Td>
               <Td numeric>{player.leagueSeasonsRostered}</Td>
-              <Td numeric>{formatPercent(player.leagueWideRosterRate)}</Td>
+              <Td numeric>
+                {variant === "favorite"
+                  ? formatTeamShare(player.leagueWideRosterRate)
+                  : formatPercent(player.leagueWideRosterRate)}
+              </Td>
             </tr>
           ))}
         </DataTable>

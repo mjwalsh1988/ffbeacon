@@ -10,8 +10,8 @@
  *   statement; a waiver add is a hole filled. Favorites rank exposure
  *   against how commonly the player is rostered generally, so a universally
  *   owned player never reads as a preference. Avoids are the mirror image,
- *   gated by an opportunity requirement so an absence only counts when the
- *   manager actually had the chance. Repeat drafts are the loudest signal of
+ *   drawn from a site-wide pool and gated by an opportunity requirement so an
+ *   absence only counts when the manager actually had the chance. Repeat drafts are the loudest signal of
  *   all and get their own list.
  *
  * POOLED ACROSS DYNASTY AND REDRAFT, DELIBERATELY
@@ -29,6 +29,7 @@ import type {
   RepeatDraftEntry,
 } from "./types";
 import type {
+  ManagerAvoidCandidate,
   ManagerDraftPick,
   ManagerMove,
   ManagerPlayerFacts,
@@ -196,51 +197,81 @@ function buildFavorites(
 }
 
 /**
- * Avoids: players rostered widely across the league population but never
- * rostered by this manager, gated by the opportunity rule (ABSOLUTE RULE in
- * the task brief): a player who entered the pool last year cannot be
- * "avoided" over a four-season window.
+ * Every player id the manager is known to have had by any route: every pick
+ * (keepers included), both sides of every trade, and every add and drop
+ * (commissioner moves included). Wider than the exposure totals on purpose: a
+ * keeper or a player traded away is not a preference signal, but it does mean
+ * the manager had him.
+ */
+function everHadPlayerIds(input: ManagerPulseInput): Set<string> {
+  const had = new Set<string>();
+  for (const pick of input.picks) if (pick.playerId) had.add(pick.playerId);
+  for (const trade of input.trades) {
+    for (const id of trade.incomingPlayerIds) had.add(id);
+    for (const id of trade.outgoingPlayerIds) had.add(id);
+  }
+  for (const move of input.moves) {
+    for (const id of move.addedPlayerIds) had.add(id);
+    for (const id of move.droppedPlayerIds) had.add(id);
+  }
+  return had;
+}
+
+/**
+ * The history in which the manager could have had this player: he was in the
+ * NFL, the manager had a team with players on it, and for a kicker or a team
+ * defense the league had a slot for one. An unknown first NFL season counts
+ * for nothing, so he is never called avoided on a guess.
+ */
+function opportunity(
+  input: ManagerPulseInput,
+  player: ManagerAvoidCandidate,
+): { seasons: number; leagueSeasons: number } {
+  const seasons = new Set<number>();
+  let leagueSeasons = 0;
+  for (const ls of input.leagueSeasons) {
+    if (ls.hasPlayers === false) continue;
+    if (player.position !== "DEF") {
+      if (player.firstNflSeason === null || ls.season < player.firstNflSeason) continue;
+    }
+    if (player.position === "DEF" || player.position === "K") {
+      if (!ls.rosterPositions.includes(player.position)) continue;
+    }
+    seasons.add(ls.season);
+    leagueSeasons += 1;
+  }
+  return { seasons: seasons.size, leagueSeasons };
+}
+
+/**
+ * Avoids: players rostered widely across the site that this manager is never
+ * seen to have had. Candidates come from `input.avoidPool` (loaded by load.ts
+ * from the whole site), never from the manager's own players: a player they
+ * truly avoid appears nowhere in their history.
  *
- * OPPORTUNITY IS APPROXIMATED. The input carries one CURRENT
- * `leagueWideRosterRate` per player, not a per-season history of how commonly
- * he was rostered in each season the manager played. Without that history,
- * the best available signal that a player existed as a candidate at all is
- * that he resolves in `input.players`, so the opportunity count used here is
- * the number of distinct seasons the manager played in the window, counted
- * whenever the player is resolvable in `input.players`. This can OVERSTATE
- * opportunity for a player who actually entered the league (was drafted into
- * the NFL, or became fantasy-relevant) partway through the window: he reads
- * as available for the whole window even though he could not have been
- * rostered in its earlier seasons. The correct fix is a per-season
- * `leagueWideRosterRate` on the input; this is a known limitation until that
- * exists, and it is reported to the orchestrator rather than silently
- * assumed away.
+ * A candidate needs `minAvoidSeasons` seasons of opportunity, so a player who
+ * entered the NFL last year cannot be "avoided" over a four-season window, and
+ * `minAvoidLeagueSeasons` league-seasons, so a miss is unlikely to be luck.
  *
  * `minAvoidRosterRate` (settings.samples) is the floor for "commonly
- * rostered". A player below this line is not rostered widely enough for his
- * absence from one manager's history to be interesting; he may simply be a
- * replacement-level player nobody chases. The default, 0.5 (rostered in at
- * least half of leagues we hold), is a reasonable floor for "everyone has a
- * look at this guy" without requiring near-universal ownership, which would
- * leave the avoid list nearly empty.
+ * rostered", as a share of leagues. A player below it may simply be a
+ * replacement-level player nobody chases.
  */
-function buildAvoids(
-  totals: Map<string, ExposureTotals>,
-  players: Record<string, ManagerPlayerFacts>,
-  seasonsPlayed: number,
-  minAvoidSeasons: number,
-  minAvoidRosterRate: number,
-  avoidsShown: number,
-): { avoids: PlayerExposure[]; avoidsSampleSize: number } {
-  const rosteredPlayerIds = new Set(totals.keys());
-  const opportunitySeasons = seasonsPlayed;
+function buildAvoids(input: ManagerPulseInput): {
+  avoids: PlayerExposure[];
+  avoidsSampleSize: number;
+} {
+  const { minAvoidSeasons, minAvoidLeagueSeasons, minAvoidRosterRate } = input.settings.samples;
+  const hadIds = everHadPlayerIds(input);
+  const hadSleeperIds = new Set(input.everRosteredSleeperIds ?? []);
 
-  const candidates = Object.values(players).filter((player) => {
-    if (rosteredPlayerIds.has(player.playerId)) return false;
+  const candidates = (input.avoidPool ?? []).filter((player) => {
+    if (hadIds.has(player.playerId)) return false;
+    if (player.sleeperId !== null && hadSleeperIds.has(player.sleeperId)) return false;
     if (player.leagueWideRosterRate === null) return false;
     if (player.leagueWideRosterRate < minAvoidRosterRate) return false;
-    if (opportunitySeasons < minAvoidSeasons) return false;
-    return true;
+    const had = opportunity(input, player);
+    return had.seasons >= minAvoidSeasons && had.leagueSeasons >= minAvoidLeagueSeasons;
   });
 
   const avoidsSampleSize = candidates.length;
@@ -251,7 +282,7 @@ function buildAvoids(
       if (rateDiff !== 0) return rateDiff;
       return a.name.localeCompare(b.name);
     })
-    .slice(0, avoidsShown)
+    .slice(0, input.settings.display.avoidsShown)
     .map((player) =>
       toExposureEntry(player.playerId, { exposureScore: 0, leagueSeasonsRostered: 0 }, player),
     );
@@ -313,16 +344,7 @@ export function computeAffinity(input: ManagerPulseInput): ManagerAffinity {
     input.settings.display.favouritesShown,
   );
 
-  const distinctSeasonsPlayed = new Set(input.leagueSeasons.map((ls) => ls.season)).size;
-
-  const { avoids, avoidsSampleSize } = buildAvoids(
-    totals,
-    input.players,
-    distinctSeasonsPlayed,
-    input.settings.samples.minAvoidSeasons,
-    input.settings.samples.minAvoidRosterRate,
-    input.settings.display.avoidsShown,
-  );
+  const { avoids, avoidsSampleSize } = buildAvoids(input);
 
   const { repeatDrafts, repeatDraftsSampleSize } = buildRepeatDrafts(
     input,
@@ -334,6 +356,8 @@ export function computeAffinity(input: ManagerPulseInput): ManagerAffinity {
     favouritesSampleSize,
     avoids,
     avoidsSampleSize,
+    avoidsMinSeasons: input.settings.samples.minAvoidSeasons,
+    avoidsMinLeagueSeasons: input.settings.samples.minAvoidLeagueSeasons,
     repeatDrafts,
     repeatDraftsSampleSize,
   };

@@ -6,7 +6,7 @@
  * so a failed page is an error rather than a partial set, and the caller
  * (finalize.ts, live-report.ts) closes the run as an error instead of
  * computing a report from half the rows. Only the documented best-effort
- * reads (roster exposure, the trade grader) still degrade quietly.
+ * read (the trade grader) still degrades quietly.
  *
  * NEVER SELECT *. Every query below names its columns, because two of the
  * tables this reads (`manager_pulse_cache.report`, `league_matchups.player_points`)
@@ -37,14 +37,21 @@ import {
 import { deriveLeagueFormat, mapToFormatSlug } from "@/lib/sleeper-to-format";
 import { classifyDraftPool } from "@/lib/startup-draft";
 import { pickOwnRoster } from "@/lib/league-viewer";
+import { currentNflSeason } from "@/lib/nfl-season";
+import { isNflTeamCode } from "@/lib/nfl-teams";
 import {
   analyzeLeagueTrades,
   type LeagueTradeInput,
 } from "@/lib/league-signal-check";
 import type { SideKey } from "@/lib/signal-check/types";
 import { resolveSourceForFormat, type SourceRegistryRow } from "@/lib/source";
-import { fetchAllRowsInChunks, fetchAllRowsInChunksByKeyset } from "@/lib/supabase/fetch-all";
+import {
+  fetchAllRows,
+  fetchAllRowsInChunks,
+  fetchAllRowsInChunksByKeyset,
+} from "@/lib/supabase/fetch-all";
 import type {
+  ManagerAvoidCandidate,
   ManagerDraftFacts,
   ManagerDraftPick,
   ManagerLedgerFacts,
@@ -95,6 +102,13 @@ const TRADE_GRADE_CONCURRENCY = 4;
  */
 const DYNASTY_MARKET_FORMAT_SLUG = "dynasty-ppr-sflex";
 const REDRAFT_MARKET_FORMAT_SLUG = "redraft-ppr-std";
+
+/**
+ * A season's roster rates are used only once this many leagues are counted,
+ * matching the floor the rates refresh itself aims for. Early in a new season
+ * the previous one is read instead.
+ */
+const MIN_RATE_LEAGUES = 200;
 
 function chunk<T>(items: T[], size = CHUNK): T[][] {
   const out: T[][] = [];
@@ -228,6 +242,9 @@ type RosterRow = {
   ties: number;
   points_for: number;
   points_against: number;
+  player_ids: Json;
+  reserve_ids: Json;
+  taxi_ids: Json;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -271,7 +288,7 @@ async function fetchRosters(admin: Client, leagueRowIds: string[]): Promise<Map<
       admin
         .from("rosters")
         .select(
-          "id, league_id, sleeper_roster_id, owner_user_id, co_owners, wins, losses, ties, points_for, points_against",
+          "id, league_id, sleeper_roster_id, owner_user_id, co_owners, wins, losses, ties, points_for, points_against, player_ids, reserve_ids, taxi_ids",
         )
         .in("league_id", idChunk)
         .order("league_id", { ascending: true })
@@ -666,6 +683,8 @@ type PlayerRow = {
   birth_date: string | null;
   external_ids: Json;
   draft_year: number | null;
+  years_experience: number | null;
+  rookie_year: string | null;
 };
 
 async function fetchPlayers(admin: Client, playerIds: string[]): Promise<Map<string, PlayerRow>> {
@@ -676,7 +695,9 @@ async function fetchPlayers(admin: Client, playerIds: string[]): Promise<Map<str
     (idChunk, after, limit) => {
       let q = admin
         .from("players")
-        .select("id, full_name, first_name, last_name, position, birth_date, external_ids, draft_year")
+        .select(
+          "id, full_name, first_name, last_name, position, birth_date, external_ids, draft_year, years_experience, rookie_year:metadata->sleeper->metadata->>rookie_year",
+        )
         .in("id", idChunk)
         .order("id", { ascending: true })
         .limit(limit);
@@ -692,9 +713,12 @@ async function fetchPlayers(admin: Client, playerIds: string[]): Promise<Map<str
 /** Map Sleeper player ids to our internal player ids, chunked and batched. */
 async function mapSleeperPlayerIds(admin: Client, sleeperIds: string[]): Promise<Map<string, string>> {
   const map = new Map<string, string>();
-  const numeric = Array.from(new Set(sleeperIds.filter((id) => /^\d+$/.test(id))));
+  // Players are numbered. A team defense's id is its team code, such as ATL.
+  const usable = Array.from(
+    new Set(sleeperIds.filter((id) => /^\d+$/.test(id) || isNflTeamCode(id))),
+  );
   try {
-    for (const idChunk of chunk(numeric)) {
+    for (const idChunk of chunk(usable)) {
       if (idChunk.length === 0) continue;
       const ors = idChunk.map((id) => `external_ids->>sleeper.eq.${id}`).join(",");
       const { data, error } = await admin.from("players").select("id, external_ids").or(ors);
@@ -717,20 +741,11 @@ async function mapSleeperPlayerIds(admin: Client, sleeperIds: string[]): Promise
 /* -------------------------------------------------------------------------- */
 
 /**
- * How commonly each of these players is rostered anywhere, 0 to 1.
+ * How commonly each of these players is on any stored team, 0 to 1.
  *
- * Read from `player_roster_exposure`, a pre-calculated table rebuilt on the
- * nightly derived job (migration 0258). It is deliberately NOT computed here.
- * The aggregate behind it is one pass over every roster row on the site, about
- * 310ms at 3,704 rosters, and it grows with the number of leagues anyone has
- * ever opened. Running it per report would put a linearly worsening query on
- * the critical path of a page whose whole design goal is to paint immediately.
- *
- * A missing row means we have never seen that player on any roster, which is
- * NULL (we cannot say how common he is), not 0. The affinity module treats the
- * two differently and relies on that distinction: it excludes a player with an
- * unknown rate from the favorites ranking rather than ranking him as maximally
- * rare, which is what a 0 would do.
+ * Read from `player_roster_exposure`, rebuilt by the nightly derived job
+ * (migration 0258). A share of TEAMS, which is what favorites compare the
+ * manager's own teams against. A missing row is NULL (we cannot say), not 0.
  */
 async function fetchRosterExposure(
   admin: Client,
@@ -738,26 +753,79 @@ async function fetchRosterExposure(
 ): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   const ids = Array.from(new Set(sleeperIds.filter((id) => id.length > 0)));
-  if (ids.length === 0) return out;
-
-  for (let i = 0; i < ids.length; i += CHUNK) {
-    const chunk = ids.slice(i, i + CHUNK);
+  for (const idChunk of chunk(ids)) {
     const { data, error } = await admin
       .from("player_roster_exposure")
       .select("sleeper_player_id, roster_rate")
-      .in("sleeper_player_id", chunk);
-    if (error) {
-      // Non-fatal, like every other read here. Without the denominator the
-      // favorites list simply has less to say; it does not become wrong.
-      console.error("[manager-pulse/load] roster exposure read failed:", error.message);
-      return out;
-    }
+      .in("sleeper_player_id", idChunk);
+    if (error) throw new Error(`manager-pulse roster exposure: ${error.message}`);
     for (const row of data ?? []) {
       const rate = row.roster_rate == null ? null : Number(row.roster_rate);
       if (rate != null && Number.isFinite(rate)) out.set(row.sleeper_player_id, rate);
     }
   }
   return out;
+}
+
+/**
+ * The avoid candidates: players rostered in at least `minRate` of LEAGUES, for
+ * the latest season up to `seasonTo` with enough leagues counted.
+ *
+ * Read from `player_roster_rates`. Not the exposure table above: a player sits
+ * on one team per league, so a share of teams never passes about one in twelve.
+ */
+async function fetchWidelyRostered(
+  admin: Client,
+  seasonTo: number,
+  minRate: number,
+): Promise<Array<{ sleeperId: string; playerId: string; rate: number }>> {
+  const { data: head, error: headError } = await admin
+    .from("player_roster_rates")
+    .select("season, leagues_total")
+    .lte("season", seasonTo)
+    .gte("leagues_total", MIN_RATE_LEAGUES)
+    .order("season", { ascending: false })
+    .order("sleeper_player_id", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (headError) throw new Error(`manager-pulse roster rates: ${headError.message}`);
+  if (!head) return [];
+
+  const rows = await fetchAllRows("manager-pulse widely rostered", (from, to) =>
+    admin
+      .from("player_roster_rates")
+      .select("sleeper_player_id, player_id, leagues_rostered, leagues_total")
+      .eq("season", head.season)
+      .gte("leagues_rostered", Math.ceil(minRate * head.leagues_total))
+      .order("sleeper_player_id", { ascending: true })
+      .range(from, to),
+  );
+  return rows.flatMap((row) =>
+    row.player_id && row.leagues_total > 0
+      ? [
+          {
+            sleeperId: row.sleeper_player_id,
+            playerId: row.player_id,
+            rate: row.leagues_rostered / row.leagues_total,
+          },
+        ]
+      : [],
+  );
+}
+
+/**
+ * A player's first NFL season, or null when we cannot say. The years of
+ * experience fallback can only read late for a retired player, which counts
+ * fewer seasons of opportunity, never more.
+ */
+function firstNflSeason(row: PlayerRow): number | null {
+  const rookie = Number(row.rookie_year);
+  if (Number.isInteger(rookie) && rookie > 1900) return rookie;
+  if (row.draft_year) return row.draft_year;
+  if (typeof row.years_experience === "number" && row.years_experience >= 0) {
+    return Number(currentNflSeason()) - row.years_experience;
+  }
+  return null;
 }
 
 async function fetchMarketValues(
@@ -783,8 +851,8 @@ async function fetchMarketValues(
           .eq("is_active", true)
           .order("priority"),
       ]);
-    if (formatErr) warn("fetchMarketValues formats", formatErr);
-    if (registryErr) warn("fetchMarketValues registry", registryErr);
+    if (formatErr) throw new Error(`fetchMarketValues formats: ${formatErr.message}`);
+    if (registryErr) throw new Error(`fetchMarketValues registry: ${registryErr.message}`);
 
     const formatIdBySlug = new Map((formatRows ?? []).map((r) => [r.slug, r.id]));
     const registry = (registryRows ?? []) as SourceRegistryRow[];
@@ -956,6 +1024,8 @@ export async function loadManagerPulseInput(
     trades: [],
     ledgers: [],
     weeklyMoves: [],
+    avoidPool: [],
+    everRosteredSleeperIds: [],
     leagueSeasonsSkipped: params.leagueSeasonsSkipped,
   };
 
@@ -1069,6 +1139,25 @@ export async function loadManagerPulseInput(
     const distinctSeasons = new Set<number>();
     const pickPlayerIds = new Set<string>();
 
+    // Everyone this manager is known to have had, by Sleeper id, for the avoid
+    // list. Starts with the stored rosters, so a player held all along (never
+    // drafted or claimed in the window) still counts.
+    const everRostered = new Set<string>();
+    /** League rows where something shows the manager had at least one player. */
+    const leagueRowsWithPlayers = new Set<string>();
+    for (const [leagueRowId, season] of leagueRowIdToSeason) {
+      const roster = (rostersByLeagueRowId.get(leagueRowId) ?? []).find(
+        (r) => r.sleeper_roster_id === season.rosterId,
+      );
+      if (!roster) continue;
+      for (const ids of [roster.player_ids, roster.reserve_ids, roster.taxi_ids]) {
+        for (const sid of asStringArray(ids)) {
+          everRostered.add(sid);
+          if (sid !== "" && sid !== "0") leagueRowsWithPlayers.add(leagueRowId);
+        }
+      }
+    }
+
     for (const row of selectionRows) {
       const leagueRowId = draftToLeagueRowId.get(row.sleeper_draft_id);
       const season = leagueRowId ? leagueRowIdToSeason.get(leagueRowId) : undefined;
@@ -1087,6 +1176,8 @@ export async function loadManagerPulseInput(
       if (formatSlug) distinctFormatSlugs.add(formatSlug);
       distinctSeasons.add(season.season);
       if (row.player_id) pickPlayerIds.add(row.player_id);
+      if (row.sleeper_player_id) everRostered.add(row.sleeper_player_id);
+      if (row.player_id || row.sleeper_player_id) leagueRowsWithPlayers.add(season.leagueId!);
 
       picks.push({
         sleeperDraftId: row.sleeper_draft_id,
@@ -1132,9 +1223,20 @@ export async function loadManagerPulseInput(
       if (relevant.length === 0) continue;
       relevantTransactionsByLeagueRowId.set(leagueRowId, relevant);
       for (const row of relevant) {
-        for (const sid of Object.keys(rosterMap(row.adds))) sleeperIdsToMap.add(sid);
-        for (const sid of Object.keys(rosterMap(row.drops))) sleeperIdsToMap.add(sid);
+        for (const [sid, rid] of [
+          ...Object.entries(rosterMap(row.adds)),
+          ...Object.entries(rosterMap(row.drops)),
+        ]) {
+          sleeperIdsToMap.add(sid);
+          if (rid !== season.rosterId) continue;
+          everRostered.add(sid);
+          leagueRowsWithPlayers.add(leagueRowId);
+        }
       }
+    }
+
+    for (const [leagueRowId, season] of leagueRowIdToSeason) {
+      season.hasPlayers = leagueRowsWithPlayers.has(leagueRowId);
     }
 
     const sleeperToPlayerId = await mapSleeperPlayerIds(admin, Array.from(sleeperIdsToMap));
@@ -1409,6 +1511,34 @@ export async function loadManagerPulseInput(
       Array.from(sleeperIdByPlayer.values()),
     );
 
+    // Avoid candidates, from the whole site rather than from this manager's
+    // own players, minus anyone they are known to have had.
+    const widely = await fetchWidelyRostered(
+      admin,
+      params.seasonTo,
+      params.settings.samples.minAvoidRosterRate,
+    );
+    const unseen = widely.filter((w) => !everRostered.has(w.sleeperId));
+    const candidateRows = await fetchPlayers(
+      admin,
+      unseen.map((w) => w.playerId),
+    );
+    const avoidPool: ManagerAvoidCandidate[] = [];
+    for (const { playerId, sleeperId, rate } of unseen) {
+      const row = candidateRows.get(playerId);
+      if (!row) continue;
+      avoidPool.push({
+        playerId,
+        sleeperId,
+        name: row.full_name ?? `${row.first_name} ${row.last_name}`.trim(),
+        position: readManagerPosition(row.position),
+        age: ageFromBirthDate(row.birth_date),
+        marketValue: { dynasty: null, redraft: null },
+        leagueWideRosterRate: rate,
+        firstNflSeason: firstNflSeason(row),
+      });
+    }
+
     const players: Record<string, ManagerPlayerFacts> = {};
     for (const [id, row] of playerRows) {
       const ext = (row.external_ids ?? {}) as Record<string, unknown>;
@@ -1423,10 +1553,8 @@ export async function loadManagerPulseInput(
           dynasty: dynastyValues.get(id) ?? null,
           redraft: redraftValues.get(id) ?? null,
         },
-        // From the pre-calculated player_roster_exposure table. Null when we
-        // have never seen this player on any roster, which is "we cannot say
-        // how common he is" rather than "nobody has him". See
-        // fetchRosterExposure for why this is not computed here.
+        // From the pre-calculated player_roster_exposure table. Null when he
+        // has no row, which is "we cannot say how common he is".
         leagueWideRosterRate:
           sleeperId != null ? (rosterExposure.get(sleeperId) ?? null) : null,
       };
@@ -1535,6 +1663,8 @@ export async function loadManagerPulseInput(
       settings: params.settings,
       leagueSeasons,
       players,
+      avoidPool,
+      everRosteredSleeperIds: Array.from(everRostered),
       handles,
       drafts,
       picks,

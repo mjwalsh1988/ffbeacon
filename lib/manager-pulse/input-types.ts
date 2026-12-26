@@ -84,6 +84,12 @@ export type ManagerLeagueSeason = {
   runnerUpRosterId: number | null;
   /** Roster ids that reached the playoff bracket, when we could read one. */
   playoffRosterIds: number[] | null;
+  /**
+   * False when nothing shows the manager had any player here (no stored
+   * roster, pick or move), such as a league that has not drafted. Absent means
+   * true.
+   */
+  hasPlayers?: boolean;
   /** True once the regular season plus playoffs are over. */
   isComplete: boolean;
   /** Points-for rank of every roster in this league-season, 1 = most points. */
@@ -119,8 +125,21 @@ export type ManagerPlayerFacts = {
   age: number | null;
   /** Current market value in the league type's format. Null when unpriced. */
   marketValue: { dynasty: number | null; redraft: number | null };
-  /** How commonly this player is rostered across every league we hold, 0 to 1. */
+  /**
+   * Share of all stored teams that have this player, 0 to 1, from
+   * player_roster_exposure. Null when he has no row there. An avoid candidate
+   * carries a share of LEAGUES here instead (see ManagerAvoidCandidate).
+   */
   leagueWideRosterRate: number | null;
+};
+
+/**
+ * A widely rostered player the manager might be said to avoid. Its
+ * leagueWideRosterRate is the share of leagues, from player_roster_rates.
+ */
+export type ManagerAvoidCandidate = ManagerPlayerFacts & {
+  /** His first NFL season. Null when unknown. Team defenses carry null. */
+  firstNflSeason: number | null;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -336,6 +355,16 @@ export type ManagerPulseInput = {
   leagueSeasons: ManagerLeagueSeason[];
   /** Keyed by playerId. Every id referenced anywhere else resolves here or is skipped. */
   players: Record<string, ManagerPlayerFacts>;
+  /**
+   * Widely rostered players across the site, whether or not this manager ever
+   * had them. Only the avoid list reads it. Absent means no avoid list.
+   */
+  avoidPool?: ManagerAvoidCandidate[];
+  /**
+   * Sleeper ids this manager is known to have had: stored rosters, every draft
+   * pick (keepers included), and every add and drop. Absent means none.
+   */
+  everRosteredSleeperIds?: string[];
   /** Sleeper user id to display handle, for naming trade partners. */
   handles: Record<string, string>;
   drafts: ManagerDraftFacts[];
