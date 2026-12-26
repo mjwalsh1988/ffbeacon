@@ -18,6 +18,7 @@ import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { getActiveFormats } from "@/lib/source";
+import type { BoardChange } from "@/lib/ranking-boards/board-change";
 import { positionHeading } from "@/lib/site";
 import {
   isBoardScope,
@@ -40,10 +41,12 @@ import { loadRankingBuilderSettings } from "@/lib/ranking-boards/settings";
 import { loadDefenderSeed, loadOffenseSeed } from "@/lib/ranking-boards/seed";
 import { resolveBoardProvenance } from "@/lib/ranking-boards/provenance";
 import {
+  boardMarkOf,
   flushAccountBoard,
   loadAccountRun,
   loadGuestRun,
   parseStoredSetup,
+  readBoardMark,
   writeAccountAnswers,
   writeGuestAnswers,
   type AccountRun,
@@ -165,8 +168,21 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
     // one's board costs the first tab nothing it had already answered. The
     // board rows are read AFTER this, so the new seed includes the flush.
     const openRun = await loadAccountRun(supabase, board.id);
-    if (openRun && openRun.answers.length > openRun.checkpointCount) {
-      await checkpoint(supabase, openRun, openRun.answers, true, settings);
+    // No saved list means the board is not known to hold the last checkpoint.
+    const unsaved = openRun !== null && openRun.answers.length > openRun.checkpointCount;
+    if (openRun && (unsaved || openRun.savedBoard === null)) {
+      const { boardChange } = await checkpoint(supabase, openRun, openRun.answers, true, settings);
+      // The board was edited by hand: open that run and ask which to keep.
+      if (boardChange) {
+        return {
+          ok: true,
+          payload: {
+            ...(await buildRunPayload(openRun, settings)),
+            boardChange,
+            ...(unsaved ? { boardNotice: "new-run" as const } : {}),
+          },
+        };
+      }
     }
 
     const rows: { player_id: string }[] = [];
@@ -292,6 +308,7 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
 
   // ---- Persist.
   if (user) {
+    setup.boardMark = boardMarkOf(initialBoard);
     let boardId = input.boardId ?? null;
     if (input.mode === "new") {
       const { data: created, error } = await supabase
@@ -398,15 +415,56 @@ async function loadRunFor(ref: RunRef): Promise<
   return { ok: false, error: "Could not read that." };
 }
 
+/** Store the run's setup (its board mark) unless a newer run has taken the
+ * row: a new run starts at no answers, so a late write for `count` misses it. */
+async function storeRun(run: AccountRun, count: number, checkpointCount?: number): Promise<void> {
+  const admin = createAdminClient();
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { error } = await admin
+      .from("ranking_builder_runs")
+      .update({
+        setup: run.setup as unknown as never,
+        ...(checkpointCount === undefined ? {} : { checkpoint_count: checkpointCount }),
+      })
+      .eq("id", run.runId)
+      .gte("answer_count", count);
+    if (!error) return;
+  }
+}
+
+/** Record that the board now holds what the run wrote at `count` answers. */
+async function stampCheckpoint(run: AccountRun, board: string[], count: number): Promise<void> {
+  run.setup.boardMark = boardMarkOf(board);
+  run.savedBoard = board;
+  await storeRun(run, count, count);
+}
+
+/** A write that failed part way left the run's own work on the board. Mark what
+ * is there, so the reader is not told they edited it. The checkpoint stays. */
+async function adoptBoard(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  run: AccountRun,
+  count: number,
+): Promise<void> {
+  try {
+    run.setup.boardMark = await readBoardMark(supabase, run.boardId);
+    run.savedBoard = null;
+    await storeRun(run, count);
+  } catch {
+    // The database is failing. The next save asks which version to keep.
+  }
+}
+
 /** Write the board rows when the checkpoint rule says so (account runs).
- * Returns the tier lines the write removed, for the reader to be told. */
+ * Returns the tier lines the write removed, for the reader to be told, and the
+ * difference when a board edited by hand stopped the write. */
 async function checkpoint(
   supabase: Awaited<ReturnType<typeof createClient>>,
   run: AccountRun,
   answers: Answer[],
   force: boolean,
   known?: Awaited<ReturnType<typeof loadRankingBuilderSettings>>,
-): Promise<number[]> {
+): Promise<{ removedTierBreaks: number[]; boardChange?: BoardChange }> {
   const settings = known ?? (await loadRankingBuilderSettings(createAdminClient()));
   const state = foldRun(run.setup, answers).state;
   const due =
@@ -414,18 +472,24 @@ async function checkpoint(
     answers.length - run.checkpointCount >= settings.builder.checkpointEvery ||
     state.phase === "done" ||
     state.phase === "finished";
-  if (!due) return [];
-  const flushed = await flushAccountBoard(supabase, run.boardId, boardForFlush(state), state, {
+  if (!due) return { removedTierBreaks: [] };
+  const board = boardForFlush(state);
+  const flushed = await flushAccountBoard(supabase, run.boardId, board, state, {
     tierBreaks: null,
+    expectedMark: run.setup.boardMark ?? null,
+    savedBoard: run.savedBoard,
   });
-  if (flushed.ok) {
-    await createAdminClient()
-      .from("ranking_builder_runs")
-      .update({ checkpoint_count: answers.length })
-      .eq("id", run.runId);
-  }
-  return flushed.removedTierBreaks;
+  if (flushed.ok) await stampCheckpoint(run, board, answers.length);
+  else if (flushed.wrote) await adoptBoard(supabase, run, answers.length);
+  return {
+    removedTierBreaks: flushed.removedTierBreaks,
+    ...(flushed.changed ? { boardChange: flushed.changed } : {}),
+  };
 }
+
+export type SaveResult =
+  | { ok: true; boardId: string | null; removedTierBreaks?: number[]; boardChange?: BoardChange }
+  | Fail;
 
 export type AnswerResult =
   | {
@@ -433,6 +497,10 @@ export type AnswerResult =
       count: number;
       /** Tier lines a checkpoint removed because the board ended before them. */
       removedTierBreaks?: number[];
+      /** Set when the board was edited by hand, so nothing was written to it. */
+      boardChange?: BoardChange;
+      /** With the "tiers" answer: the lines the tier pass starts from. */
+      initialBreaks?: number[];
     }
   | { ok: false; error: string; answers?: Answer[] };
 
@@ -479,13 +547,24 @@ export async function answerAction(input: {
 
   if (run.kind === "board") {
     const supabase = loaded.supabase as Awaited<ReturnType<typeof createClient>>;
-    const written = await writeAccountAnswers(createAdminClient(), run, next, run.count);
+    const written = await writeAccountAnswers(
+      createAdminClient(),
+      run,
+      next,
+      run.count,
+      undefined,
+      answer.a === "tiers" ? run.setup : undefined,
+    );
     if (!written) {
       const fresh = await loadAccountRun(supabase, run.boardId);
       return { ok: false, error: "That question has already been answered.", answers: fresh?.answers };
     }
-    const removedTierBreaks = await checkpoint(supabase, run, next, false, settings);
-    return { ok: true, count: next.length, removedTierBreaks };
+    return {
+      ok: true,
+      count: next.length,
+      ...(answer.a === "tiers" ? { initialBreaks: run.setup.initialBreaks } : {}),
+      ...(await checkpoint(supabase, run, next, false, settings)),
+    };
   }
 
   const state = verdict.state;
@@ -531,11 +610,11 @@ export async function undoAction(input: { ref: RunRef; expected: number }): Prom
       Math.min(run.checkpointCount, next.length),
     );
     if (!written) return { ok: false, error: "Could not undo. Try again." };
-    const removedTierBreaks =
+    const saved =
       next.length < run.checkpointCount
         ? await checkpoint(supabase, { ...run, checkpointCount: next.length }, next, true, settings)
-        : [];
-    return { ok: true, count: next.length, removedTierBreaks };
+        : { removedTierBreaks: [] };
+    return { ok: true, count: next.length, ...saved };
   }
   const state = foldRun(run.setup, next).state;
   const written = await writeGuestAnswers(
@@ -552,17 +631,15 @@ export async function undoAction(input: { ref: RunRef; expected: number }): Prom
 
 /** Save and stop: write the board as it stands. The run stays, so the reader
  * can pick up at the next question later. */
-export async function stopAction(
-  ref: RunRef,
-): Promise<{ ok: true; boardId: string | null; removedTierBreaks?: number[] } | Fail> {
+export async function stopAction(ref: RunRef): Promise<SaveResult> {
   const loaded = await loadRunFor(ref);
   if (!loaded.ok) return loaded;
   const { run } = loaded;
   if (run.kind === "guest") return { ok: true, boardId: null };
   const supabase = loaded.supabase as Awaited<ReturnType<typeof createClient>>;
-  const removedTierBreaks = await checkpoint(supabase, run, run.answers, true);
+  const saved = await checkpoint(supabase, run, run.answers, true);
   revalidatePath("/my-beacon/rankings");
-  return { ok: true, boardId: run.boardId, removedTierBreaks };
+  return { ok: true, boardId: run.boardId, ...saved };
 }
 
 /**
@@ -570,9 +647,7 @@ export async function stopAction(
  * run. A guest's board is already written; a guest run is closed by claiming
  * it or by the cleanup job.
  */
-export async function finishAction(
-  ref: RunRef,
-): Promise<{ ok: true; boardId: string | null; removedTierBreaks?: number[] } | Fail> {
+export async function finishAction(ref: RunRef): Promise<SaveResult> {
   const loaded = await loadRunFor(ref);
   if (!loaded.ok) return loaded;
   const { run } = loaded;
@@ -582,10 +657,17 @@ export async function finishAction(
   if (state.phase !== "done" && state.phase !== "finished") {
     return { ok: false, error: "The run is not finished yet." };
   }
-  const drew = state.tierPass.breaks.length > 0 || state.phase === "finished";
+  // Only a tier pass replaces the lines. Without one the stored lines win, and
+  // any past the end of the board is removed and reported.
+  const drew = run.answers.some((a) => a.a === "tiers");
   const flushed = await flushAccountBoard(supabase, run.boardId, boardForFlush(state), state, {
     tierBreaks: drew ? state.tierPass.breaks : null,
+    expectedMark: run.setup.boardMark ?? null,
+    savedBoard: run.savedBoard,
   });
+  if (flushed.wrote) await adoptBoard(supabase, run, run.answers.length);
+  // The run stays open until the reader says which version to keep.
+  if (flushed.changed) return { ok: true, boardId: run.boardId, boardChange: flushed.changed };
   if (!flushed.ok) return { ok: false, error: "Could not save the board. Try again." };
   await supabase.from("ranking_builder_runs").delete().eq("id", run.runId);
   revalidatePath("/my-beacon/rankings");
@@ -593,14 +675,22 @@ export async function finishAction(
 }
 
 /** Start over: drop the run (and, for a guest, the guest board with it). An
- * account board keeps whatever the last checkpoint wrote. */
-export async function discardRunAction(ref: RunRef): Promise<{ ok: true } | Fail> {
+ * account board gets any answers since the last checkpoint first. A board edited
+ * by hand since then is not written: the run stays and the reader is asked. */
+export async function discardRunAction(
+  ref: RunRef,
+): Promise<{ ok: true; boardChange?: BoardChange } | Fail> {
   const loaded = await loadRunFor(ref);
   if (!loaded.ok) return loaded;
   const { run } = loaded;
   if (run.kind === "board") {
     const supabase = loaded.supabase as Awaited<ReturnType<typeof createClient>>;
-    await checkpoint(supabase, run, run.answers, true);
+    // Nothing new to save, on a board known to hold the last save, means
+    // nothing to write over it.
+    if (run.answers.length > run.checkpointCount || run.savedBoard === null) {
+      const { boardChange } = await checkpoint(supabase, run, run.answers, true);
+      if (boardChange) return { ok: true, boardChange };
+    }
     await supabase.from("ranking_builder_runs").delete().eq("id", run.runId);
     return { ok: true };
   }
@@ -609,6 +699,59 @@ export async function discardRunAction(ref: RunRef): Promise<{ ok: true } | Fail
     .delete()
     .eq("id", run.guestBoardId);
   return { ok: true };
+}
+
+/**
+ * Answer "which version of this board do you want to keep?". "board" ends the
+ * run and leaves the edited board alone. "ranker" writes the run's list over it
+ * and the run carries on. `shownMark` is the version of the board the reader was
+ * asked about: a board edited since is not written, and they are asked again.
+ */
+export async function resolveBoardChangeAction(
+  ref: RunRef,
+  keep: "board" | "ranker",
+  shownMark?: string,
+): Promise<{ ok: true; removedTierBreaks?: number[]; boardChange?: BoardChange } | Fail> {
+  if (keep !== "board" && keep !== "ranker") return { ok: false, error: "Could not read that." };
+  if (keep === "ranker" && !(typeof shownMark === "string" && /^[0-9a-f]{64}$/.test(shownMark))) {
+    return { ok: false, error: "Could not read that." };
+  }
+  const loaded = await loadRunFor(ref);
+  if (!loaded.ok) return loaded;
+  const { run } = loaded;
+  if (run.kind !== "board") return { ok: false, error: "Could not read that." };
+  const settings = await loadRankingBuilderSettings(createAdminClient());
+  const allowed = await claimRateLimitSlot({
+    bucket: "ranker-answer",
+    max: settings.limits.answersPerMinute,
+    windowSeconds: 60,
+  });
+  if (!allowed) return { ok: false, error: "That was fast. Wait a moment and try again." };
+  const supabase = loaded.supabase as Awaited<ReturnType<typeof createClient>>;
+
+  if (keep === "board") {
+    const { error } = await supabase.from("ranking_builder_runs").delete().eq("id", run.runId);
+    return error ? { ok: false, error: "Could not end the run. Try again." } : { ok: true };
+  }
+
+  const state = foldRun(run.setup, run.answers).state;
+  const board = boardForFlush(state);
+  // A board still at the run's mark (an earlier try that failed part way) holds
+  // nothing of the reader's. Otherwise it must be the one they were shown.
+  const current = await readBoardMark(supabase, run.boardId);
+  const flushed = await flushAccountBoard(supabase, run.boardId, board, state, {
+    tierBreaks: null,
+    expectedMark: current === run.setup.boardMark ? current : shownMark!,
+    savedBoard: run.savedBoard,
+  });
+  if (flushed.changed) return { ok: true, boardChange: flushed.changed };
+  if (!flushed.ok) {
+    if (flushed.wrote) await adoptBoard(supabase, run, run.answers.length);
+    return { ok: false, error: "Could not save the board. Try again." };
+  }
+  await stampCheckpoint(run, board, run.answers.length);
+  revalidatePath("/my-beacon/rankings");
+  return { ok: true, removedTierBreaks: flushed.removedTierBreaks };
 }
 
 /**
@@ -695,6 +838,7 @@ export async function claimGuestBoardAction(): Promise<
       const accountSetup: StoredSetup = {
         ...setup,
         cap: null,
+        boardMark: boardMarkOf(order),
         meta: { ...setup.meta, tiersAllowed: true },
       };
       const { error: runError } = await admin.from("ranking_builder_runs").insert({

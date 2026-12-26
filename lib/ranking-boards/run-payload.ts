@@ -19,6 +19,7 @@ import { loadCardPlayers } from "./card";
 import type { CardPlayer } from "./card-text";
 import { loadBeaconComparison } from "./beacon-comparison";
 import type { RankComparison } from "./compare";
+import type { BoardChange, BoardNotice } from "./board-change";
 import type { Answer } from "./builder";
 import type { LoadedRun, StoredSetup } from "./run-store";
 import type { RankingBuilderSettings } from "./default-settings";
@@ -44,6 +45,11 @@ export type RunPayload = {
    * when the finished run links to it (plan 4.1). */
   communityPublished: boolean;
   guest: { retentionHours: number; expiresAt: string | null } | null;
+  /** Set when the board was edited by hand since the run last saved it: the
+   * page asks which version to keep before anything else. */
+  boardChange?: BoardChange | null;
+  /** Said with the question when it is about another run than the one asked for. */
+  boardNotice?: BoardNotice;
 };
 
 /** The newest season that has finished: the one before the season in
@@ -57,7 +63,7 @@ export async function lastCompletedSeason(admin: SupabaseClient<Database>): Prom
 export async function buildRunPayload(
   run: LoadedRun,
   settings: RankingBuilderSettings,
-  opts: { communityPublished: boolean } = { communityPublished: false },
+  opts: { communityPublished: boolean; boardChange?: BoardChange | null } = { communityPublished: false },
 ): Promise<RunPayload> {
   const setup = run.setup;
   const ids = [...new Set([...setup.initialBoard, ...setup.seed, ...setup.secondPass])];
@@ -88,6 +94,7 @@ export async function buildRunPayload(
       agreementWindow: settings.community.agreementWindow,
     },
     communityPublished: opts.communityPublished,
+    boardChange: opts.boardChange ?? null,
     guest:
       run.kind === "guest"
         ? {

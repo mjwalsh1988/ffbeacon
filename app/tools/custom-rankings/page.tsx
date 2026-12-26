@@ -11,6 +11,7 @@ import { loadRankingBuilderSettings } from "@/lib/ranking-boards/settings";
 import {
   latestAccountRunBoardId,
   loadAccountRun,
+  loadBoardChange,
   loadGuestRun,
   type LoadedRun,
 } from "@/lib/ranking-boards/run-store";
@@ -201,6 +202,9 @@ async function Builder({
   if (run) {
     payload = await buildRunPayload(run, settings, {
       communityPublished: publishedFormatSlugs.includes(run.setup.meta.formatSlug),
+      // A failed read shows the run; every write to the board checks again.
+      boardChange:
+        run.kind === "board" ? await loadBoardChange(supabase, run).catch(() => null) : null,
     });
   }
 

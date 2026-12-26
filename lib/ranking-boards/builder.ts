@@ -198,6 +198,9 @@ export function foldRun(
     advance();
   };
 
+  /** The board's starting tier lines that still have a player below them. */
+  const keptBreaks = () => setup.initialBreaks.filter((b) => b >= 1 && b < board.length);
+
   advance();
 
   for (let i = 0; i < answers.length; i += 1) {
@@ -284,11 +287,13 @@ export function foldRun(
         if (setup.cap !== null) return fail("Sign in to draw tier lines.");
         if (board.length < 2) return fail("A tier line needs two players.");
         phase = "tiers";
-        tierBreaks = [...setup.initialBreaks].filter((b) => b >= 1 && b < board.length);
+        tierBreaks = keptBreaks();
         tierGap = nextGap(0, tierBreaks, board.length);
         event = { kind: "tiers_started" };
         if (tierGap === null) phase = "finished";
       } else if (ans.a === "tiers_done") {
+        // Saving without the tier pass keeps the lines the board had.
+        tierBreaks = keptBreaks();
         phase = "finished";
         event = { kind: "tiers_done" };
       } else {

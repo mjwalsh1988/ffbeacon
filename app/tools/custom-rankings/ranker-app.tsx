@@ -103,6 +103,24 @@ export function RankerApp({
     })();
   }, [claim]);
 
+  // The reader kept the board they edited: load the setup for that board, and
+  // say what happened once it is there.
+  const keptEditedBoard = (boardId: string) => {
+    try {
+      window.sessionStorage.setItem(
+        CLAIMED_STORAGE_KEY,
+        JSON.stringify({
+          boardId,
+          at: Date.now(),
+          message: "Your edited board is kept. Set up a new run below to keep ranking it.",
+        }),
+      );
+    } catch {
+      // Storage can be blocked. The setup still opens on the board.
+    }
+    window.location.replace(`/tools/custom-rankings?board=${boardId}`);
+  };
+
   // Only on a CHANGE of screen, never on first load: a page should not move
   // focus on its own before the reader has done anything.
   const firstPayload = useRef(true);
@@ -129,6 +147,7 @@ export function RankerApp({
           key={`${payload.ref.kind}:${payload.ref.kind === "board" ? payload.ref.boardId : "guest"}`}
           payload={payload}
           onRestart={() => setPayload(null)}
+          onKeptEditedBoard={keptEditedBoard}
           communityHref={communityHref}
         />
       ) : (

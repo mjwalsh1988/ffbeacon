@@ -24,6 +24,7 @@ import { ProgressBar } from "@/components/manager-pulse/progress-bar";
 import { RankGapChip } from "@/components/ranking-boards/rank-gap-chip";
 import { formatEastern } from "@/lib/datetime";
 import {
+  boardForFlush,
   foldRun,
   provisionalBoard,
   runProgress,
@@ -34,7 +35,16 @@ import { announcement, resultLine, tierLinesRemovedText } from "@/lib/ranking-bo
 import type { RunPayload } from "@/lib/ranking-boards/run-payload";
 import type { CardPlayer } from "@/lib/ranking-boards/card-text";
 import { normalizeTierBreaks } from "@/lib/ranking-boards";
-import { answerAction, discardRunAction, finishAction, stopAction, undoAction } from "./actions";
+import type { BoardChange, BoardNotice } from "@/lib/ranking-boards/board-change";
+import {
+  answerAction,
+  discardRunAction,
+  finishAction,
+  resolveBoardChangeAction,
+  stopAction,
+  undoAction,
+} from "./actions";
+import { BoardChangedChoice } from "./board-changed-choice";
 import { ComparisonCard } from "./comparison-card";
 import { BoardSoFar } from "./board-so-far";
 import { PlaceAtRank } from "./place-at-rank";
@@ -59,14 +69,23 @@ const UNKNOWN: CardPlayer = {
 export function Runner({
   payload,
   onRestart,
+  onKeptEditedBoard,
   communityHref,
 }: {
   payload: RunPayload;
   onRestart: () => void;
+  onKeptEditedBoard: (boardId: string) => void;
   /** The community page for this format, once it is published. */
   communityHref: string | null;
 }) {
-  const { setup, cards, comparison, ref } = payload;
+  const { cards, comparison, ref } = payload;
+  // The server settles which tier lines the tier pass starts from when the pass
+  // begins, so lines edited since the page loaded are folded the same here.
+  const [tierStart, setTierStart] = useState<number[] | null>(null);
+  const setup = useMemo(
+    () => (tierStart ? { ...payload.setup, initialBreaks: tierStart } : payload.setup),
+    [payload.setup, tierStart],
+  );
   const isGuest = ref.kind === "guest";
   const [answers, setAnswers] = useState<Answer[]>(payload.answers);
   const [message, setMessage] = useState("");
@@ -86,6 +105,24 @@ export function Runner({
     setTierNotice(text);
     setMessage(text);
   }, []);
+  // Set while the board was edited by hand and the reader has not yet said
+  // which version to keep. Everything else waits.
+  const [boardChange, setBoardChange] = useState<BoardChange | null>(payload.boardChange ?? null);
+  const [changeNotice, setChangeNotice] = useState<BoardNotice | null>(payload.boardNotice ?? null);
+  const [resolving, setResolving] = useState(false);
+  // The question replaces what was on screen, so nothing said or shown before it
+  // is left behind.
+  const raiseBoardChange = useCallback((change: BoardChange, notice: BoardNotice | null = null) => {
+    setBoardChange(change);
+    setChangeNotice(notice);
+    setMessage("");
+    setError(null);
+  }, []);
+  const columnRef = useRef<HTMLDivElement>(null);
+  const resolved = useRef(false);
+  // A question that opens with the page leaves focus alone; one that appears
+  // during the run takes it.
+  const openedWithChange = useRef(Boolean(payload.boardChange));
   const chain = useRef<Promise<void>>(Promise.resolve());
   const headingId = useId();
   const boardHeadingId = useId();
@@ -99,13 +136,20 @@ export function Runner({
 
   const newcomer = state.current ? card(state.current.playerId) : null;
   const opponent = state.opponent ? card(state.opponent) : null;
-  const questionOpen = state.phase === "compare" && newcomer !== null && opponent !== null;
+  const questionOpen =
+    !boardChange && state.phase === "compare" && newcomer !== null && opponent !== null;
 
   /** Send one server call after the ones before it, resyncing on refusal. */
   const enqueue = useCallback(
     (
       call: () => Promise<
-        | { ok: true; count?: number; removedTierBreaks?: number[] }
+        | {
+            ok: true;
+            count?: number;
+            removedTierBreaks?: number[];
+            boardChange?: BoardChange;
+            initialBreaks?: number[];
+          }
         | { ok: false; error: string; answers?: Answer[] }
       >,
     ) => {
@@ -117,13 +161,15 @@ export function Runner({
             if (r.answers) setAnswers(r.answers);
           } else {
             noteRemovedTiers(r.removedTierBreaks);
+            if (r.boardChange) raiseBoardChange(r.boardChange);
+            if (r.initialBreaks) setTierStart(r.initialBreaks);
           }
         } catch {
           setError("Could not reach the server. Your last answer may not be saved.");
         }
       });
     },
-    [noteRemovedTiers],
+    [noteRemovedTiers, raiseBoardChange],
   );
 
   const submit = useCallback(
@@ -221,7 +267,9 @@ export function Runner({
     runInChain(async () => {
       try {
         const r = await finishAction(ref);
-        if (r.ok) {
+        if (r.ok && r.boardChange) {
+          raiseBoardChange(r.boardChange);
+        } else if (r.ok) {
           setFinished(true);
           const removedText = tierLinesRemovedText(r.removedTierBreaks);
           if (removedText) setTierNotice(removedText);
@@ -237,15 +285,19 @@ export function Runner({
         setFinishing(false);
       }
     });
-  }, [ref, runInChain]);
+  }, [ref, runInChain, raiseBoardChange]);
   useEffect(() => {
-    if (state.phase === "finished" && !isGuest && !finished && !finishing && !finishFailed) finish();
-  }, [state.phase, isGuest, finished, finishing, finishFailed, finish]);
+    if (state.phase === "finished" && !isGuest && !boardChange && !finished && !finishing && !finishFailed) {
+      finish();
+    }
+  }, [state.phase, isGuest, boardChange, finished, finishing, finishFailed, finish]);
 
   const stop = () => {
     runInChain(async () => {
       const r = await stopAction(ref);
-      if (r.ok) {
+      if (r.ok && r.boardChange) {
+        raiseBoardChange(r.boardChange);
+      } else if (r.ok) {
         setStopped(true);
         const removedText = tierLinesRemovedText(r.removedTierBreaks);
         if (removedText) setTierNotice(removedText);
@@ -267,21 +319,104 @@ export function Runner({
         setError(r.error);
         return;
       }
+      if (r.boardChange) {
+        raiseBoardChange(r.boardChange, "restart");
+        return;
+      }
       onRestart();
     });
   };
 
+  const keepVersion = (keep: "board" | "ranker") => {
+    if (ref.kind !== "board" || !boardChange) return;
+    const shownMark = boardChange.boardMark;
+    setResolving(true);
+    setError(null);
+    setMessage(keep === "ranker" ? "Saving." : "Ending the run.");
+    runInChain(async () => {
+      // Stays busy while the page for the kept board loads.
+      let leaving = false;
+      try {
+        const r = await resolveBoardChangeAction(ref, keep, shownMark);
+        if (!r.ok) {
+          setMessage("");
+          setError(r.error);
+          return;
+        }
+        if (keep === "board") {
+          leaving = true;
+          onKeptEditedBoard(ref.boardId);
+          return;
+        }
+        if (r.boardChange) {
+          raiseBoardChange(r.boardChange, changeNotice);
+          setMessage("The board changed again. Check the differences and choose.");
+          return;
+        }
+        noteRemovedTiers(r.removedTierBreaks);
+        const removedText = tierLinesRemovedText(r.removedTierBreaks);
+        setMessage(
+          ["Beacon Ranker's list is saved to your board.", removedText, announcement({ ...state, event: null }, cards, comparison)]
+            .filter(Boolean)
+            .join(" "),
+        );
+        setStopped(false);
+        resolved.current = true;
+        openedWithChange.current = false;
+        setBoardChange(null);
+      } catch (err) {
+        setMessage("");
+        throw err;
+      } finally {
+        if (!leaving) setResolving(false);
+      }
+    });
+  };
+
+  const focusColumnHeading = () => {
+    const column = columnRef.current;
+    const target = column?.querySelector<HTMLElement>("h2") ?? column;
+    target?.setAttribute("tabindex", "-1");
+    target?.focus();
+  };
+
+  // The choice buttons are gone once answered, so focus moves to what replaced
+  // them.
+  useEffect(() => {
+    if (boardChange || !resolved.current) return;
+    resolved.current = false;
+    focusColumnHeading();
+  }, [boardChange]);
+
+  // The three-win dialog returns focus to whatever opened it. One reopened after
+  // the board question had no opener, so the question heading takes focus.
+  const promptOpen = state.phase === "prompt" && !boardChange;
+  const promptWasOpen = useRef(false);
+  useEffect(() => {
+    const was = promptWasOpen.current;
+    promptWasOpen.current = promptOpen;
+    if (!was || promptOpen || boardChange) return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    focusColumnHeading();
+  }, [promptOpen, boardChange]);
+
+  // While the board question is open the list is what choosing it would write,
+  // including players the run has not reached yet.
+  const listed = boardChange ? boardForFlush(state) : provisional;
   const breaks =
     state.phase === "tiers" || state.phase === "finished"
       ? state.tierPass.breaks
-      : normalizeTierBreaks(setup.initialBreaks, provisional.length).breaks;
+      : normalizeTierBreaks(setup.initialBreaks, listed.length).breaks;
   const boardHref = ref.kind === "board" ? `/my-beacon/rankings/${ref.boardId}` : null;
   const guestCap = setup.cap;
   const showCapDialog = isGuest && state.capReached && !capDismissed;
 
+  const listTitle = boardChange ? "Beacon Ranker's list" : "Board so far";
+  const listCount = `${listed.length} player${listed.length === 1 ? "" : "s"}`;
+
   const boardList = (
     <BoardSoFar
-      board={provisional}
+      board={listed}
       cards={cards}
       climbing={state.current?.playerId ?? null}
       opponent={state.opponent}
@@ -292,7 +427,7 @@ export function Runner({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="min-w-0 space-y-6">
+      <div ref={columnRef} className="min-w-0 space-y-6">
         {/* The live region is always mounted, so its first message is heard. */}
         <p aria-live="polite" className="sr-only">
           {message}
@@ -301,6 +436,23 @@ export function Runner({
             sentence is already spoken through the one above. */}
         {tierNotice && <p className="text-sm text-signal-warning">{tierNotice}</p>}
 
+        {boardChange && boardHref && (
+          <BoardChangedChoice
+            change={boardChange}
+            notice={changeNotice}
+            finishing={state.phase === "finished"}
+            drewTiers={answers.some((a) => a.a === "tiers")}
+            boardHref={boardHref}
+            busy={resolving}
+            takeFocus={!openedWithChange.current}
+            error={error}
+            onKeepBoard={() => keepVersion("board")}
+            onKeepRanker={() => keepVersion("ranker")}
+          />
+        )}
+
+        {!boardChange && (
+        <>
         <div className="space-y-2">
           <p id={progressTextId} className="text-sm font-medium text-ink">
             Player {Math.min(progress.placed + (state.current ? 1 : 0), progress.total)} of {progress.total}
@@ -495,12 +647,14 @@ export function Runner({
         >
           {isGuest ? "Start over (deletes this guest board)" : "Start a different run"}
         </button>
+        </>
+        )}
 
         {/* Below xl the board is a disclosure under the cards. */}
         <details className="ss-section xl:hidden">
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-bold text-ink">
             <ListOrdered aria-hidden="true" className="h-4 w-4 text-accent" />
-            View the board so far, {provisional.length} player{provisional.length === 1 ? "" : "s"}
+            View {boardChange ? listTitle : "the board so far"}, {listCount}
           </summary>
           <div className="mt-3">{boardList}</div>
         </details>
@@ -510,14 +664,14 @@ export function Runner({
       <aside aria-labelledby={`${boardHeadingId}-rail`} className="hidden xl:block">
         <div className="ss-scroll ss-section sticky top-0 max-h-[100dvh] overflow-y-auto">
           <h2 id={`${boardHeadingId}-rail`} className="ss-label mb-3 text-ink-muted">
-            Board so far, {provisional.length} player{provisional.length === 1 ? "" : "s"}
+            {listTitle}, {listCount}
           </h2>
           {boardList}
         </div>
       </aside>
 
       <StreakPrompt
-        open={state.phase === "prompt"}
+        open={promptOpen}
         player={newcomer}
         streak={state.current?.streak ?? 0}
         maxRank={state.current?.pos ?? 1}

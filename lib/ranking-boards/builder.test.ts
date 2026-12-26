@@ -249,6 +249,16 @@ describe("the tier pass", () => {
   });
 });
 
+describe("saving without the tier pass", () => {
+  const s = setup({ seed: ["a", "b", "c", "d"], depth: 4, initialBreaks: [1, 3, 9] });
+
+  it("keeps the board's lines that still have a player below them", () => {
+    const { state } = foldRun(s, [keep, keep, keep, { a: "tiers_done" }]);
+    expect(state.phase).toBe("finished");
+    expect(state.tierPass.breaks).toEqual([1, 3]);
+  });
+});
+
 describe("undo, resume and validation", () => {
   it("undo is the log minus its last answer", () => {
     const log: Answer[] = [keep, prefer, keep];

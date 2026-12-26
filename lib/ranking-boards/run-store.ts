@@ -14,8 +14,15 @@ import "server-only";
  *
  * Appends are optimistic: `where answer_count = <count read>`. Two tabs cannot
  * both append to the same log; the loser gets "already answered" and resyncs.
+ *
+ * A BOARD EDITED BY HAND IS NEVER WRITTEN OVER WITHOUT ASKING. Each run keeps
+ * `setup.boardMark`, a hash of the player order it last saw or wrote. Only the
+ * player list moves it: a rename or a community switch does not. A write whose
+ * board no longer matches the mark is refused, and the reader is asked which
+ * version to keep.
  */
 
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
@@ -26,7 +33,15 @@ import {
   normalizeTierBreaks,
   type BoardScope,
 } from "@/lib/ranking-boards";
-import { parseAnswerLog, type Answer, type RunSetup, type RunState } from "./builder";
+import { describeBoardChange, sameList, type BoardChange } from "./board-change";
+import {
+  boardForFlush,
+  foldRun,
+  parseAnswerLog,
+  type Answer,
+  type RunSetup,
+  type RunState,
+} from "./builder";
 
 type Client = SupabaseClient<Database>;
 
@@ -53,7 +68,15 @@ export type RunMeta = {
   tiersAllowed: boolean;
 };
 
-export type StoredSetup = RunSetup & { meta: RunMeta };
+export type StoredSetup = RunSetup & {
+  meta: RunMeta;
+  /** Signed-in runs only: see the header. Missing on runs started before it. */
+  boardMark?: string;
+};
+
+export function boardMarkOf(playerIds: readonly string[]): string {
+  return createHash("sha256").update(playerIds.join(",")).digest("hex");
+}
 
 function uuidList(raw: unknown, max: number): string[] | null {
   if (!Array.isArray(raw) || raw.length > max) return null;
@@ -87,7 +110,12 @@ export function parseStoredSetup(raw: unknown): StoredSetup | null {
   ) {
     return null;
   }
-  return { seed, secondPass, initialBoard, startRank, depth, winsBeforePrompt, cap, initialBreaks: breaks, meta };
+  const boardMark =
+    typeof r.boardMark === "string" && /^[0-9a-f]{64}$/.test(r.boardMark) ? r.boardMark : undefined;
+  return {
+    seed, secondPass, initialBoard, startRank, depth, winsBeforePrompt, cap,
+    initialBreaks: breaks, meta, ...(boardMark ? { boardMark } : {}),
+  };
 }
 
 export type AccountRun = {
@@ -98,6 +126,9 @@ export type AccountRun = {
   answers: Answer[];
   count: number;
   checkpointCount: number;
+  /** The list the run last saved to the board, or null when the mark does not
+   * match it (a half finished write), so no edit counts can be given. */
+  savedBoard: string[] | null;
 };
 
 export type GuestRun = {
@@ -126,14 +157,31 @@ export async function loadAccountRun(
   if (!data) return null;
   const setup = parseStoredSetup(data.setup);
   if (!setup) return null;
+  const answers = parseAnswerLog(data.answers).slice(0, data.answer_count);
+  const saved = boardForFlush(foldRun(setup, answers.slice(0, data.checkpoint_count)).state);
+  // A run from before the mark last wrote the board at its checkpoint.
+  setup.boardMark ??= boardMarkOf(saved);
+  const savedBoard = boardMarkOf(saved) === setup.boardMark ? saved : null;
+  // Until the tier pass starts, it starts from the lines on the board now, so
+  // lines drawn by hand during a run are not replaced by older ones. The
+  // "tiers" answer stores them with the run (writeAccountAnswers).
+  if (!answers.some((a) => a.a === "tiers")) {
+    const { data: board } = await supabase
+      .from("user_ranking_boards")
+      .select("tier_breaks")
+      .eq("id", data.board_id)
+      .maybeSingle();
+    if (board) setup.initialBreaks = board.tier_breaks ?? [];
+  }
   return {
     kind: "board",
     runId: data.id,
     boardId: data.board_id,
     setup,
-    answers: parseAnswerLog(data.answers).slice(0, data.answer_count),
+    answers,
     count: data.answer_count,
     checkpointCount: data.checkpoint_count,
+    savedBoard,
   };
 }
 
@@ -180,6 +228,7 @@ export async function writeAccountAnswers(
   answers: Answer[],
   expected: number,
   checkpointCount?: number,
+  setup?: StoredSetup,
 ): Promise<boolean> {
   const update: Database["public"]["Tables"]["ranking_builder_runs"]["Update"] = {
     answers: answers as unknown as JsonColumn,
@@ -187,6 +236,7 @@ export async function writeAccountAnswers(
     updated_at: new Date().toISOString(),
   };
   if (checkpointCount !== undefined) update.checkpoint_count = checkpointCount;
+  if (setup) update.setup = setup as unknown as JsonColumn;
   const { data, error } = await supabase
     .from("ranking_builder_runs")
     .update(update)
@@ -219,8 +269,60 @@ export async function writeGuestAnswers(
   return !error && (data?.length ?? 0) === 1;
 }
 
-/** What a flush did: whether it wrote, and which tier lines it had to remove. */
-export type FlushResult = { ok: boolean; removedTierBreaks: number[] };
+/** What a flush did: whether it wrote, which tier lines it had to remove, and,
+ * when it refused because the board was edited by hand, how it differs.
+ * `wrote` marks a failure after the player rows were being changed. */
+export type FlushResult = {
+  ok: boolean;
+  removedTierBreaks: number[];
+  changed?: BoardChange;
+  wrote?: boolean;
+};
+
+/** The board's player rows in board order. */
+async function readBoardRows(supabase: Client, boardId: string) {
+  return fetchAllRows("ranker board rows", (from, to) =>
+    supabase
+      .from("user_ranking_board_players")
+      .select("id, player_id")
+      .eq("board_id", boardId)
+      .order("rank_position", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+}
+
+/** The mark of the board as it stands. */
+export async function readBoardMark(supabase: Client, boardId: string): Promise<string> {
+  return boardMarkOf((await readBoardRows(supabase, boardId)).map((r) => r.player_id));
+}
+
+/** How the board was edited, or null when it was not edited by hand since the
+ * mark (or already reads the same as what writing `board` would leave). */
+function handEdit(
+  current: string[],
+  board: string[],
+  mark: string | undefined,
+  savedBoard: string[] | null,
+): BoardChange | null {
+  const currentMark = boardMarkOf(current);
+  if (currentMark === mark || sameList(current, board)) return null;
+  return {
+    boardMark: currentMark,
+    counts: savedBoard ? describeBoardChange(savedBoard, board, current) : null,
+  };
+}
+
+/** The question to ask before the page shows an open run, if any. */
+export async function loadBoardChange(supabase: Client, run: AccountRun): Promise<BoardChange | null> {
+  const current = (await readBoardRows(supabase, run.boardId)).map((r) => r.player_id);
+  return handEdit(
+    current,
+    boardForFlush(foldRun(run.setup, run.answers).state),
+    run.setup.boardMark,
+    run.savedBoard,
+  );
+}
 
 /**
  * Write a run's board into user_ranking_board_players: remove the players no
@@ -231,6 +333,10 @@ export type FlushResult = { ok: boolean; removedTierBreaks: number[] };
  * Runs on the reader's own session client, so the owner-only RLS policies are
  * the backstop for every write.
  *
+ * `expectedMark` is the run's board mark. A board that no longer matches it was
+ * edited by hand: nothing is written and `changed` says how it differs. Null
+ * writes regardless, for a reader who chose the Ranker's list.
+ *
  * Returns the tier lines the write REMOVED because the board now ends at or
  * before them, so the caller can tell the reader (CLAUDE.md: a line at or past
  * the last rank is removed and the reader is told). Empty when none were.
@@ -240,17 +346,51 @@ export async function flushAccountBoard(
   boardId: string,
   board: string[],
   state: RunState,
-  opts: { tierBreaks: number[] | null },
+  opts: {
+    tierBreaks: number[] | null;
+    expectedMark: string | null;
+    savedBoard: string[] | null;
+  },
 ): Promise<FlushResult> {
   const failed: FlushResult = { ok: false, removedTierBreaks: [] };
-  const existing = await fetchAllRows("ranker flush existing", (from, to) =>
-    supabase
-      .from("user_ranking_board_players")
-      .select("id, player_id")
-      .eq("board_id", boardId)
-      .order("id", { ascending: true })
-      .range(from, to),
-  );
+  // Read the board, check it, then claim it by its updated_at before the first
+  // row changes, so a save that lands in between is read again.
+  let claimed: {
+    rows: Awaited<ReturnType<typeof readBoardRows>>;
+    tierBreaks: number[] | null;
+    leftOff: string[] | null;
+    at: string;
+  } | null = null;
+  for (let attempt = 0; attempt < 3 && !claimed; attempt += 1) {
+    const { data: boardRow, error } = await supabase
+      .from("user_ranking_boards")
+      .select("updated_at, tier_breaks, left_off_player_ids")
+      .eq("id", boardId)
+      .maybeSingle();
+    // A failed read is not an empty board: its tier lines and left off list
+    // would be written back as nothing.
+    if (error || !boardRow) return failed;
+    const rows = await readBoardRows(supabase, boardId);
+    if (opts.expectedMark !== null) {
+      const current = rows.map((r) => r.player_id);
+      const changed = handEdit(current, board, opts.expectedMark, opts.savedBoard);
+      if (changed) return { ...failed, changed };
+    }
+    const at = new Date().toISOString();
+    const claim = await supabase
+      .from("user_ranking_boards")
+      .update({ updated_at: at })
+      .eq("id", boardId)
+      .eq("updated_at", boardRow.updated_at)
+      .select("id");
+    if (claim.error) return failed;
+    if ((claim.data?.length ?? 0) === 1) {
+      claimed = { rows, tierBreaks: boardRow.tier_breaks, leftOff: boardRow.left_off_player_ids, at };
+    }
+  }
+  if (!claimed) return failed;
+  const existing = claimed.rows;
+  const partial: FlushResult = { ...failed, wrote: true };
   const keep = new Set(board);
   const removals = existing.filter((r) => !keep.has(r.player_id)).map((r) => r.player_id);
   for (let i = 0; i < removals.length; i += 200) {
@@ -259,9 +399,9 @@ export async function flushAccountBoard(
       .delete()
       .eq("board_id", boardId)
       .in("player_id", removals.slice(i, i + 200));
-    if (error) return failed;
+    if (error) return partial;
   }
-  const nowIso = new Date().toISOString();
+  const nowIso = claimed.at;
   for (let i = 0; i < board.length; i += 500) {
     const rows = board.slice(i, i + 500).map((playerId, j) => ({
       board_id: boardId,
@@ -272,19 +412,14 @@ export async function flushAccountBoard(
     const { error } = await supabase
       .from("user_ranking_board_players")
       .upsert(rows, { onConflict: "board_id,player_id" });
-    if (error) return failed;
+    if (error) return partial;
   }
 
-  const { data: boardRow } = await supabase
-    .from("user_ranking_boards")
-    .select("tier_breaks, left_off_player_ids")
-    .eq("id", boardId)
-    .maybeSingle();
   const leftOff = [
-    ...new Set([...(boardRow?.left_off_player_ids ?? []), ...state.leftOff]),
+    ...new Set([...(claimed.leftOff ?? []), ...state.leftOff]),
   ].filter((id) => !keep.has(id)).slice(0, MAX_BOARD_PLAYERS);
   const { breaks, removed } = normalizeTierBreaks(
-    opts.tierBreaks ?? boardRow?.tier_breaks ?? [],
+    opts.tierBreaks ?? claimed.tierBreaks ?? [],
     board.length,
   );
   const { error } = await supabase
@@ -296,5 +431,5 @@ export async function flushAccountBoard(
       updated_at: nowIso,
     })
     .eq("id", boardId);
-  return error ? failed : { ok: true, removedTierBreaks: removed };
+  return error ? partial : { ok: true, removedTierBreaks: removed };
 }
