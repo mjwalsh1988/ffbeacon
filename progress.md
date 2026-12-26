@@ -19919,3 +19919,79 @@ AUDIT-FIX-02 | completed | Next.js 15.5.31, sharp 0.35.6 (2026-12-25)
      | to the lint ignore list.
      | Gate for AUDIT-FIX-01, AUDIT-FIX-02 and BEAM-RM-01: typecheck,
      | lint, tests (13,534), build. State of the fix phase: audit/HANDOFF.md.
+AUDIT-FIX-03 | completed | Sleeper projection sync kickoff freeze (2026-12-25)
+     | Extra beyond the audit list, own commit so it can be dropped.
+AUDIT-FIX-04 | completed | Paid orders never left unpaid or cancelled (2026-12-25)
+     | Audit #32. One review, six findings applied.
+AUDIT-FIX-05 | completed | Brief holds posts through an AI outage (2026-12-25)
+     | Audit #6. Two reviews, all findings applied. Moderation changes not
+     | checked in a browser.
+AUDIT-FIX-06 | completed | Leaders board counts zero-point games (2026-12-25)
+     | Audit #7. One review, no findings.
+AUDIT-FIX-07 | completed | Team defenses resolve by team code (2026-12-25)
+     | Audit #21 and the trade history part of #647. One review, applied.
+AUDIT-FIX-08 | completed | Relay counts from when a move went through (2026-12-25)
+     | Audit #37. One review, applied. The 50 move limit waits for #357.
+AUDIT-FIX-09 | completed | League sync, chat details, results, draft room (2026-12-25)
+     | Audit #1, #274, #10, #1033, #11, #12, #4, one commit (shared files).
+     | Code only. The #11 cleanup and #12 repair run after the deploy.
+     | Gate for AUDIT-FIX-03 to 09: typecheck, lint, tests, build, on the
+     | whole tree. Nothing pushed.
+AUDIT-FIX-10 | completed | Two-week playoffs, played leg, rival defenders (2026-12-25)
+     | Audit #13, #112, #17, one commit (shared files). Model pp-14.
+AUDIT-FIX-11 | completed | Trade evaluation counts starters only (2026-12-25)
+     | Audit #16, #606. One review, applied. Not checked in a browser.
+     | Gate for AUDIT-FIX-10 and 11: typecheck, lint, tests, build.
+AUDIT-FIX-12 | completed | Power Pulse reopens once a league drafts (2026-12-25)
+     | Audit #2, #1201. One review, applied.
+AUDIT-FIX-13 | completed | Highlighted search suggestion is readable (2026-12-25)
+     | Audit #28, plus the format and source menus. Not checked in a browser.
+AUDIT-FIX-14 | completed | On The Clock stores a salted IP hash (2026-12-25)
+     | Audit #30. One review, no changes needed.
+     | Gate for AUDIT-FIX-12 to 14: typecheck, lint, tests, build.
+AUDIT-FIX-15 | completed | A missed week is not the next game (2026-12-25)
+     | Audit #20. One review, applied. Not checked in a browser.
+AUDIT-FIX-16 | completed | Last two unsalted IP hashes are salted (2026-12-25)
+     | Audit #221, ships with #30. One review, test cleanup applied.
+     | Gate for AUDIT-FIX-15 and 16: typecheck, lint, tests, build.
+AUDIT-FIX-17 | completed | Waiver board roster share counts recent leagues (2026-12-25)
+     | Audit #9. 21 day window with a league minimum and a wider fallback.
+     | Two reviews, applied. Migration 0409 written and rollback-tested on
+     | production, NOT applied: apply after the deploy, regenerate types,
+     | rebuild the rates. Not checked in a browser.
+AUDIT-FIX-18 | completed | Defender games with no snap count are counted (2026-12-25)
+     | Audit #8. Two reviews, applied. The cancelled 2022 week 17 game
+     | stays out. Migration 0410 written and rollback-tested, NOT applied:
+     | apply, rebuild finishes and defender seasons from this code, then
+     | deploy before the next 09:00 UTC run. Same commit as AUDIT-FIX-19.
+AUDIT-FIX-19 | completed | Playoff weeks reach the Brief and the odds (2026-12-25)
+     | Audit #27. Checked first: stored playoff stats use weeks 1 to 4.
+     | Two reviews, applied. Super Bowl edition and playoff word minimum
+     | wait for the owner. Same commit as AUDIT-FIX-18 (shared stats sync).
+AUDIT-FIX-20 | completed | Draft tracker undoes and announces a failed save (2026-12-25)
+     | Audit #33. Two reviews, applied. Tested in a simulated page, not in
+     | a browser with the connection cut.
+     | Gate for AUDIT-FIX-17 to 20: typecheck, lint, tests, build.
+AUDIT-FIX-21 | completed | Manager Pulse avoid list rebuilt (2026-12-25)
+     | Audit #14. Ever-rostered set, site-wide candidates, entry-year
+     | check. Shows after 24 league-seasons across three seasons (owner's
+     | choice, an admin setting). Two reviews, applied.
+AUDIT-FIX-22 | completed | Manager Pulse keeps a rebuilt report, counts defenses (2026-12-25)
+     | Audit #29, #117. An old full report is kept 3 days when a league
+     | keeps failing (owner approved). Same commit as AUDIT-FIX-21.
+AUDIT-FIX-23 | completed | Beacon Ranker keeps saved tier lines (2026-12-25)
+     | Audit #18. Two reviews, applied. Same commit as AUDIT-FIX-24.
+AUDIT-FIX-24 | completed | Beacon Ranker asks before replacing a hand-edited board (2026-12-25)
+     | Audit #35. Server check against the list the run last saw. Two
+     | reviews, applied. Not checked in a browser.
+AUDIT-FIX-25 | completed | Imported trades grade like the league page (2026-12-25)
+     | Audit #3, with the two team defense id filters. One review, test
+     | gaps filled. Same commit as AUDIT-FIX-26.
+AUDIT-FIX-26 | completed | A pick outside dynasty is never graded as nothing (2026-12-25)
+     | Audit #15. Such a trade is not graded and says why. Saved verdicts
+     | untouched. Not checked in a browser.
+AUDIT-FIX-27 | completed | Best ball dynasty leagues are treated as dynasty (2026-12-25)
+     | Extra beyond the audit list, owner approved, own commit so it can
+     | be dropped. Startup picks resolve in 58 such leagues.
+     | Gate for AUDIT-FIX-21 to 27: typecheck, lint, tests, build.
+     | Nothing pushed.
