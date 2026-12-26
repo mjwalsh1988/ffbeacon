@@ -125,6 +125,11 @@ export async function loadAdjustedProjections(params: {
    * or it may project with the code defaults.
    */
   pulseSettings?: PowerPulseSettings;
+  /**
+   * The engine the caller has already resolved. Absent: resolved here, with
+   * Sleeper as the answer when coverage cannot be counted.
+   */
+  projectionSource?: string;
 }): Promise<{
   source: string;
   byPlayer: Map<string, AdjustedProjectionSummary>;
@@ -174,13 +179,15 @@ export async function loadAdjustedProjections(params: {
   const pulseSettings = params.pulseSettings ?? (await loadPowerPulseSettings(dbClient));
   const projectionSettings = pulseSettings.beaconProjections;
 
-  const source = await resolveProjectionSourceForWindow({
-    supabase,
-    season,
-    fromWeek,
-    toWeek,
-    settings: projectionSettings,
-  });
+  const source =
+    params.projectionSource ??
+    (await resolveProjectionSourceForWindow({
+      supabase,
+      season,
+      fromWeek,
+      toWeek,
+      settings: projectionSettings,
+    }));
 
   const scoringBase = closestScoringBase(scoringSettings);
   const defenseSeasons = defenseSeasonsFor(season);

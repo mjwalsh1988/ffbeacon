@@ -377,8 +377,8 @@ export const METRICS: Metric[] = [
   },
   {
     key: "availability",
-    label: "Availability",
-    help: "Share of the finished weeks he was projected for that he actually played. Weeks not yet played do not count.",
+    label: "Share of weeks played",
+    help: "Of the finished weeks he was projected for, or ruled out of from the 2026 season on, the share he played. Recent weeks count for more. Weeks not yet played do not count.",
     group: "Reliability",
     scored: true,
     guard: 0.02,

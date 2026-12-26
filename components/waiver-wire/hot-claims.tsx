@@ -58,19 +58,27 @@ function tagFor(position: string): string {
   return POSITION_TAG[position as BoardPosition] ?? "";
 }
 
-function Detail({ claim, week }: { claim: HotClaim; week: number }) {
+function Detail({ claim, week, saved }: { claim: HotClaim; week: number; saved: boolean }) {
   const m = claim.market;
   // A reserve player is only listed when he has a projection.
   const injury = injuryWords(claim.injuryStatus, week, true);
   return (
     <>
-      {injury && <span className="font-semibold text-ink">{injury}. </span>}
+      {injury && (
+        <span className="font-semibold text-ink">
+          {saved ? `When saved: ${injury}` : injury}.{" "}
+        </span>
+      )}
       Claimed in {m.leagues} {m.leagues === 1 ? "league" : "leagues"}, middle half {whole(m.p25)} to{" "}
       {whole(m.p75)}%, {m.avgBidders.toFixed(1)} teams bidding on average.{" "}
       {claim.onBoard
-        ? "Still on this week's board."
+        ? saved
+          ? "Listed on the saved board."
+          : "Still on this week's board."
         : claim.rosterPct != null
-          ? `Now rostered in ${whole(claim.rosterPct)}% of leagues.`
+          ? saved
+            ? `Rostered in ${whole(claim.rosterPct)}% of leagues when saved.`
+            : `Now rostered in ${whole(claim.rosterPct)}% of leagues.`
           : ""}
     </>
   );
@@ -96,6 +104,7 @@ export function HotClaims({
   window,
   marketName,
   currentWeek,
+  savedAt,
   headingId = "hot-claims-heading",
 }: {
   claims: HotClaim[];
@@ -109,6 +118,8 @@ export function HotClaims({
   marketName: string;
   /** The live NFL week. A board before it leaves nobody out. */
   currentWeek: number;
+  /** Set when these are the figures of a saved past board. */
+  savedAt?: string;
   headingId?: string;
 }) {
   // "redraft" or "dynasty": the lineup half of the name is not what a count
@@ -116,7 +127,8 @@ export function HotClaims({
   const pool = marketName.split(" ")[0];
   if (claims.length === 0 || !window) return null;
   const weeks = claimWeeksText(window);
-  const leftOut = leftOutNote({ week, currentWeek });
+  const leftOut = leftOutNote({ week, currentWeek, savedAt });
+  const saved = savedAt != null;
   const podium = claims.slice(0, 3);
   const rest = claims.slice(3);
 
@@ -174,7 +186,7 @@ export function HotClaims({
             </p>
             <RangeBar p25={claim.market.p25} p50={claim.market.p50} p75={claim.market.p75} />
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              <Detail claim={claim} week={week} />
+              <Detail claim={claim} week={week} saved={saved} />
             </p>
           </li>
         ))}
@@ -212,7 +224,7 @@ export function HotClaims({
                 </div>
                 <RangeBar p25={claim.market.p25} p50={claim.market.p50} p75={claim.market.p75} />
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-subtle">
-                  <Detail claim={claim} week={week} />
+                  <Detail claim={claim} week={week} saved={saved} />
                 </p>
               </div>
             </li>

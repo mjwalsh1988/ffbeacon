@@ -62,3 +62,21 @@ describe("who the most-claimed list leaves out", () => {
     expect(answer(17)).not.toContain("left out");
   });
 });
+
+describe("the most-claimed list on a saved past board", () => {
+  it("speaks of the save, not of today", () => {
+    const html = renderToStaticMarkup(
+      <HotClaims
+        claims={[{ ...claim, onBoard: false }]}
+        week={16}
+        window={{ from: 15, to: 16 }}
+        marketName="redraft one-quarterback"
+        currentWeek={18}
+        savedAt="2026-12-22T10:00:00Z"
+      />,
+    );
+    expect(html).toContain("Rostered in 40% of leagues when saved.");
+    expect(html).not.toContain("Now rostered");
+    expect(html).toContain("were left out");
+  });
+});

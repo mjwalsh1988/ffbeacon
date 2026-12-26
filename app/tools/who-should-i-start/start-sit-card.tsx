@@ -463,7 +463,7 @@ export function StartSitCard({
               <MiniStat icon={Target} label="Beat rate">
                 {pctLabel(projection.beatRate as number)}
               </MiniStat>
-              <MiniStat icon={CalendarCheck} label="Availability">
+              <MiniStat icon={CalendarCheck} label="Share of weeks played">
                 {pctLabel(projection.availabilityRate as number)}
               </MiniStat>
             </div>

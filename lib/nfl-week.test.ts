@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { liveWeekFromKickoffs, weekRolloverMs } from "./nfl-week";
+import { liveWeekFromKickoffs, waiverRunMs, weekRolloverMs } from "./nfl-week";
+
+describe("waiverRunMs", () => {
+  const midnight = (date: string) => Date.parse(`${date}T05:00:00Z`);
+
+  it("is that same Wednesday for a Wednesday night opener", () => {
+    // Week 12 of 2026: Wednesday Nov 25, 8:00 PM Eastern.
+    expect(waiverRunMs("2026-11-26T01:00:00Z")).toBe(midnight("2026-11-25"));
+  });
+
+  it("is the Wednesday before week 18's Sunday placeholder", () => {
+    // Sunday Jan 10 2027, 12:00 AM Eastern.
+    expect(waiverRunMs("2027-01-10T05:00:00Z")).toBe(midnight("2027-01-06"));
+  });
+
+  it("returns null for an unreadable timestamp", () => {
+    expect(waiverRunMs("")).toBeNull();
+  });
+});
 
 describe("weekRolloverMs", () => {
   it("ends a Monday night week at midnight Eastern, daylight time", () => {

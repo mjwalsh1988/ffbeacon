@@ -91,8 +91,13 @@ export type BreakdownProjection = {
 export type BreakdownReliability = {
   /** Share of projected weeks he met or beat the number, 0..1. */
   beatRate: number | null;
-  /** Share of projected weeks he actually played, 0..1. */
+  /**
+   * Share of finished weeks he was projected or ruled out for that he played,
+   * 0..1. For display and comparison; the engines apply their own figure.
+   */
   availabilityRate: number | null;
+  /** Ruled-out weeks counted in availabilityRate. Absent when none are. */
+  weeksRuledOut?: number;
   /** Average points above or below projection, per graded week. */
   meanDiff: number | null;
   /** Standard deviation of the actual/projected ratio. Lower is steadier. */

@@ -10,6 +10,7 @@ import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
 import { getActiveFormats } from "@/lib/source";
 import { submitIndexNow } from "@/lib/indexnow";
 import { refreshRosterRates } from "@/lib/waiver-wire/roster-rates";
+import { START_BUDGET_MS, saveWaiverBoards } from "@/lib/waiver-wire/save-boards";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,6 +39,8 @@ const RUN_BUDGET_MS = 280_000;
  *   3. player_roster_exposure (how commonly each player is rostered anywhere)
  *   3b. player_roster_rates (what share of this season's leagues roster each
  *      player, which is the waiver board's availability column)
+ *   3c. waiver_wire_boards (the live week's board, saved once before its claims
+ *      run so the week's page can show it later; formats and sources, no league)
  *
  * The FAAB clearing-price cells used to rebuild here once a week. They moved
  * to their own incremental cron, /api/cron/faab-priors, on 2026-11-12, when
@@ -139,6 +142,37 @@ export async function GET(req: Request) {
       // Fresh values/trends -> bust the profile value caches.
       revalidateTag(CACHE_TAGS.playerValues);
 
+      // The saved copy of this week's waiver board, chained after the rankings,
+      // trends and roster rates it is built from. Skipped when any of them
+      // failed: the first save of a week is kept for good.
+      let waiverBoards: unknown = null;
+      // An empty list is a failed season read, not rates that were rebuilt.
+      const ratesBuilt =
+        Array.isArray(rosterRates) && rosterRates.length > 0 && rosterRates.every((r) => !r.error);
+      if (rankings.ok && trends.ok && ratesBuilt) {
+        try {
+          // A slow night leaves the boards less time, with room for the
+          // boards already started and the prunes below.
+          const timeLeft = RUN_BUDGET_MS - (Date.now() - started) - 40_000;
+          const saved = await saveWaiverBoards(
+            supabase,
+            Date.now(),
+            Math.max(0, Math.min(START_BUDGET_MS, timeLeft)),
+          );
+          // A board not saved today is not saved at all, so it is reported.
+          const missed = saved.failed + saved.deferred + saved.incomplete;
+          waiverBoards = missed > 0 ? { ...saved, reason: "error" } : saved;
+        } catch (err) {
+          console.error(
+            "[recalculate-derived] waiver board save failed:",
+            err instanceof Error ? err.message : err,
+          );
+          waiverBoards = { saved: 0, reason: "error" };
+        }
+      } else {
+        waiverBoards = { saved: 0, reason: "error", skipped: "inputs-failed" };
+      }
+
       // The FAAB clearing-price priors moved to their own incremental cron,
       // /api/cron/faab-priors, on 2026-11-12: their weekly full rebuild ran
       // this job past its 280-second budget.
@@ -236,6 +270,7 @@ export async function GET(req: Request) {
       for (const [name, outcome] of [
         ["rosterExposure", rosterExposure],
         ["rosterRates", rosterRates],
+        ["waiverBoards", waiverBoards],
       ] as const) {
         if ((outcome as { reason?: unknown } | null)?.reason === "error") {
           failedSteps.push(`${name}: rebuild failed (see the function log)`);
@@ -249,6 +284,7 @@ export async function GET(req: Request) {
         trends,
         rosterExposure,
         rosterRates,
+        waiverBoards,
         rateLimitLedgerRowsDeleted,
         onTheClockCacheRowsDeleted,
         positionalWarCurveRowsDeleted,

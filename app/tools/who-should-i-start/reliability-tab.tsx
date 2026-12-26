@@ -12,7 +12,8 @@
  *                  choice in the nightly calculation and the reason this beat
  *                  rate is lower, and more useful, than the ones you see
  *                  elsewhere.
- *   Availability   Share of projected weeks the player was on the field at all.
+ *   Share of       Share of finished weeks he was projected or ruled out for
+ *   weeks played   that he was on the field at all.
  *   Consistency    Standard deviation of actual over projected. The difference
  *                  between a metronome and a lottery ticket.
  *
@@ -142,10 +143,12 @@ export function ReliabilityTab({
       <BoomBustBars players={players} />
 
       <p className="text-xs leading-relaxed text-ink-subtle">
-        A week a player was projected for but did not play counts as a miss, not as a week that
-        never happened. Recent seasons count for far more than old ones, because roles and
-        offenses change year to year. Both are deliberate: they make the number lower and more
-        honest than a raw hit rate. A week that has not been played yet counts for nothing.
+        Beats projection counts a week a player was projected for and did not play as a miss. A
+        week he was ruled out has no projection, so it is left out of that rate and counts as a
+        missed week under Share of weeks played. Ruled-out weeks are counted from the 2026
+        season on. Recent seasons count for far more than old ones, because roles and offenses
+        change year to year. A week that has not been played
+        yet counts for nothing.
       </p>
     </div>
   );
@@ -190,7 +193,10 @@ function ReliabilityCard({ side, series }: { side: Side; series: SeriesStyle }) 
         <>
           <dl className="mt-3 grid grid-cols-2 gap-2">
             <Stat label="Beats projection" value={pct(r.beatRate)} />
-            <Stat label="Availability" value={pct(r.availabilityRate)} />
+            <Stat
+              label="Share of weeks played"
+              value={r.availabilityRate == null ? "Not available" : pct(r.availabilityRate)}
+            />
             <Stat
               label="Avg vs projection"
               value={
@@ -205,6 +211,9 @@ function ReliabilityCard({ side, series }: { side: Side; series: SeriesStyle }) 
           <p className="mt-3 text-xs text-ink-muted">
             From {r.weeksPlayed} graded game{r.weeksPlayed === 1 ? "" : "s"} across{" "}
             {r.weeksProjected} projected week{r.weeksProjected === 1 ? "" : "s"}.
+            {r.weeksRuledOut
+              ? ` Ruled out for ${r.weeksRuledOut} more week${r.weeksRuledOut === 1 ? "" : "s"}.`
+              : ""}
           </p>
         </>
       )}

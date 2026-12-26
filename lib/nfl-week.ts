@@ -74,6 +74,22 @@ export function weekRolloverMs(lastKickoffIso: string): number | null {
 }
 
 /**
+ * When a week's waiver claims have started to run: the first instant of the
+ * last Eastern Wednesday on or before its first kickoff. A board saved from
+ * here on may already be missing the players claimed. Null for an unreadable
+ * timestamp.
+ */
+export function waiverRunMs(firstKickoffIso: string): number | null {
+  const kickoff = Date.parse(firstKickoffIso);
+  if (!Number.isFinite(kickoff)) return null;
+  const { y, m, d } = partsOf(kickoff);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const sinceWednesday = (date.getUTCDay() + 4) % 7;
+  date.setUTCDate(date.getUTCDate() - sinceWednesday);
+  return easternMidnightMs(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+
+/**
  * The live week at `nowMs`: the earliest week whose rollover has not passed.
  * Once every known week has rolled over, the week after the last one (19 at the
  * end of the regular season, the same "everything is played" value the site

@@ -11,6 +11,14 @@ import {
 } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { formatEasternDate } from "@/lib/datetime";
+import {
+  laterAddsNote,
+  pastWeekIntro,
+  pastWeekNote,
+  suggestedBidSentence,
+  topAddLead,
+} from "@/lib/waiver-wire/past-week-words";
 import { PageBody } from "@/components/app-shell/page-body";
 import { FormatFallbackBanner } from "@/components/format-fallback-banner";
 import { PageColumns } from "@/components/app-shell/page-columns";
@@ -196,6 +204,10 @@ function faqFor(week: number, board: WaiverBoard, hero: WaiverBoard["rows"][numb
   const top = hero ?? board.rows[0];
   const a = board.assumptions;
   const mostClaimed = mostClaimedAnswer(board);
+  // A past week is either the copy saved before its games or a rebuild from
+  // today's rosters and rankings, and each answer has to say which.
+  const past = week < board.currentWeek;
+  const savedOn = board.savedAt ? formatEasternDate(board.savedAt) : null;
   const heroBid = top?.bid
     ? top.bid.lowPct === top.bid.highPct
       ? `${top.bid.highPct} percent`
@@ -205,7 +217,7 @@ function faqFor(week: number, board: WaiverBoard, hero: WaiverBoard["rows"][numb
     {
       question: `Who is the top waiver wire add in week ${week}?`,
       answer: top
-        ? `${top.name}, the ${top.position} for ${top.team ?? "his team"}, leads this board. ${top.reason}${heroBid ? ` The suggested bid is ${heroBid} of your season budget.` : ""} Within each position the list is ordered by what a player adds over the last startable player there rather than by raw projected points, because ten points from a tight end and ten from a running back are not the same purchase.`
+        ? `${top.name}, the ${top.position} for ${top.team ?? "his team"}, ${topAddLead(board, week)}. ${top.reason}${heroBid ? ` ${suggestedBidSentence(board, heroBid)}` : ""}${laterAddsNote(board)} Within each position the list is ordered by what a player adds over the last startable player there rather than by raw projected points, because ten points from a tight end and ten from a running back are not the same purchase.`
         : board.emptyReason === "read-failed"
           ? "The board could not be loaded just now. Reload the page in a minute to try again."
           : `We have not published a ranked board for week ${week} yet. The page fills in once this week's projections land, which is usually a few days before the slate.`,
@@ -225,12 +237,12 @@ function faqFor(week: number, board: WaiverBoard, hero: WaiverBoard["rows"][numb
     {
       question: "What does rostered percentage mean here?",
       answer: board.rosterRatesComputedAt
-        ? `The share of the real Sleeper leagues synced to FF Beacon that already have that player on a roster, rebuilt nightly. It is measured from ${board.rows.find((r) => r.rosterRate)?.rosterRate?.total ?? "the"} leagues rather than published by a platform about itself. ${rosterWindowSentence(board.rosterRatesWindowDays)} Those leagues are ones readers connected themselves, so they are not a random sample of Sleeper.`
+        ? `The share of the real Sleeper leagues synced to FF Beacon that already have that player on a roster, ${savedOn ? `as counted for the board saved on ${savedOn}` : "rebuilt nightly"}. It is measured from ${board.rows.find((r) => r.rosterRate)?.rosterRate?.total ?? "the"} leagues rather than published by a platform about itself. ${rosterWindowSentence(board.rosterRatesWindowDays)} Those leagues are ones readers connected themselves, so they are not a random sample of Sleeper.`
         : "The share of synced Sleeper leagues that already roster a player. It has not been built for this season yet, which is why the column is empty rather than showing a zero.",
     },
     {
       question: "Why is a player I saw recommended elsewhere missing?",
-      answer: `${board.week >= board.currentWeek ? `He may have no projection above zero for week ${week}, which is the case for a player who is out, suspended or on a bye. Otherwise two` : "Two"} reasons account for nearly all of them. He is rostered in ${a.availabilityCeilingPct} percent or more of the leagues we track, so he is not really a waiver claim, or he projects below the last startable player at his position this week, which makes him a bench add rather than an upgrade. The board is ranked on what a player changes about a lineup, not on how much he was talked about on Sunday.`,
+      answer: `${savedOn ? `On the board saved on ${savedOn}: ` : past ? "Going by today's rosters: " : ""}${board.week >= board.currentWeek || savedOn ? `He may have no projection above zero for week ${week}, which is the case for a player who is out, suspended or on a bye. Otherwise two` : "Two"} reasons account for nearly all of them. He is rostered in ${a.availabilityCeilingPct} percent or more of the leagues we track, so he is not really a waiver claim, or he projects below the last startable player at his position this week, which makes him a bench add rather than an upgrade. The board is ranked on what a player changes about a lineup, not on how much he was talked about on Sunday.`,
     },
     {
       question: "When do waivers process?",
@@ -422,7 +434,7 @@ export default async function WaiverWeekPage({
           stats={stats}
           description={
             phase === "past"
-              ? `The week ${week} wire as it stood, kept so the link still works. For the claims you can still make, open this week's board.`
+              ? pastWeekIntro(board, week)
               : `Who is still available, whose role just changed, and what to bid. Ranked by what a player adds over the last startable option at his position, not by how loud his Sunday was.`
           }
           actions={
@@ -463,8 +475,7 @@ export default async function WaiverWeekPage({
             className="mt-6 border-l-2 border-line pl-4 text-base leading-relaxed text-ink-muted"
           >
             <span className="font-medium text-ink">Week {week} has been played.</span>{" "}
-            Availability and usage below are current, but the projection column describes a
-            week that is already settled.{" "}
+            {pastWeekNote(board, week)}{" "}
             <Link
               href={weekPath(context.currentWeek)}
               className="ss-link font-semibold text-ink"
@@ -514,7 +525,14 @@ export default async function WaiverWeekPage({
         }
       >
         <BudgetProvider>
-          {hero && <TopPickup row={hero} week={week} isPast={phase === "past"} />}
+          {hero && (
+            <TopPickup
+              row={hero}
+              week={week}
+              isPast={phase === "past"}
+              saved={board.savedAt != null}
+            />
+          )}
 
           <WaiverBoardPanel
             board={board}
@@ -532,6 +550,7 @@ export default async function WaiverWeekPage({
           window={board.assumptions.claimWeeks}
           marketName={board.assumptions.marketName}
           currentWeek={board.currentWeek}
+          savedAt={board.savedAt}
         />
 
         <WeekPager prev={prev} next={next} />

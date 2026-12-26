@@ -194,11 +194,11 @@ export function PlayerDetailDialog({
             }
           />
           <Row
-            term="Availability"
+            term="Share of weeks played"
             value={
               player.availability === null
                 ? "Not available"
-                : `Played ${Math.round(player.availability * 100)}% of the weeks he was projected for.`
+                : `Played ${Math.round(player.availability * 100)}% of the weeks he was projected${player.availabilityRuledOut ? " or ruled out" : ""} for. Recent weeks count for more.`
             }
           />
           <Row term="Reliability" value={describeReliability(player.reliability)} />

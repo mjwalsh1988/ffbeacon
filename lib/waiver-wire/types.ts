@@ -289,6 +289,13 @@ export type WaiverBoard = {
    * the specific thing we are missing.
    */
   emptyReason: BoardEmptyReason | null;
+  /**
+   * When a past week's board is the saved copy, the time it was saved. Absent
+   * on a board built from today's figures.
+   */
+  savedAt?: string;
+  /** A past week whose saved copy could not be read, so there may be one. */
+  savedCopyUnread?: boolean;
 };
 
 export type BoardEmptyReason =

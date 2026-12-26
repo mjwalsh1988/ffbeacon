@@ -71,11 +71,17 @@ vi.mock("@/lib/faab/priors-read", () => ({ loadPriorCellsCached: vi.fn() }));
 vi.mock("./claim-market", () => ({
   claimWindowFor: () => ({ from: 13, to: 15 }),
   loadClaimMarketCached: vi.fn(),
+  loadClaimMarketFresh: freshMarket,
 }));
 vi.mock("@/lib/start-sit/load", () => ({ MIN_COMPLETE_SLATE_TEAMS: 4 }));
 vi.mock("@/lib/projections/read", () => ({ loadAdjustedProjections: vi.fn() }));
+const engine = vi.hoisted(() => ({ countFails: false }));
 vi.mock("@/lib/projections/source", () => ({
-  resolveProjectionSourceForWindow: async () => "sleeper",
+  // As the real one: a failed count answers Sleeper unless strict.
+  resolveProjectionSourceForWindow: async ({ strict }: { strict?: boolean }) => {
+    if (engine.countFails && strict) throw new Error("coverage count failed");
+    return "sleeper";
+  },
 }));
 vi.mock("@/lib/power-pulse/settings", () => ({
   loadPowerPulseSettings: async (client: unknown) => {
@@ -84,14 +90,26 @@ vi.mock("@/lib/power-pulse/settings", () => ({
   },
 }));
 
+const savedRead = vi.hoisted(() =>
+  vi.fn(async (): Promise<unknown> => ({ board: null, failed: false })),
+);
+vi.mock("./saved-boards", () => ({ readSavedBoard: savedRead }));
+const freshMarket = vi.hoisted(() => vi.fn());
+
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { loadPriorCellsCached } from "@/lib/faab/priors-read";
-import { loadWaiverBoardCached, loadWaiverBoardForPage, type LoadBoardParams } from "./load";
+import {
+  loadBoardToSave,
+  loadWaiverBoardCached,
+  loadWaiverBoardForPage,
+  type LoadBoardParams,
+} from "./load";
 import { loadClaimMarketCached } from "./claim-market";
 import { opponentText } from "./opponent";
 import { loadRankedUniverseCached } from "@/lib/faab/player-list";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { DEFAULT_FAAB_SETTINGS } from "@/lib/faab/default-settings";
+import { DEFAULT_POWER_PULSE_SETTINGS } from "@/lib/power-pulse/default-settings";
 
 /** The first three players are on injured reserve; the third is expected back. */
 const universe: {
@@ -436,5 +454,71 @@ describe("the waiver board's failed reads", () => {
       CACHE_TAGS.playerValues,
       CACHE_TAGS.playerProjections,
     ]);
+  });
+});
+
+describe("a past week's saved board", () => {
+  it("is shown in place of a rebuild, and never asked for on the live week", async () => {
+    const saved = { week: 15, rows: [], savedAt: "2026-12-15T10:00:00Z" };
+    savedRead.mockClear();
+    savedRead.mockResolvedValueOnce({ board: saved, failed: false });
+    expect(await loadWaiverBoardCached(params(15))).toBe(saved);
+    expect(boards()).toHaveLength(0);
+    await loadWaiverBoardCached(params(16));
+    expect(savedRead).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks a rebuild whose saved copy could not be read", async () => {
+    savedRead.mockResolvedValueOnce({ board: null, failed: true });
+    expect((await loadWaiverBoardCached(params(15))).savedCopyUnread).toBe(true);
+    expect((await loadWaiverBoardCached(params(15))).savedCopyUnread).toBeUndefined();
+  });
+});
+
+describe("the board built to be saved", () => {
+  beforeEach(() => {
+    freshMarket.mockResolvedValue(new Map([["3", market]]));
+  });
+
+  it("reads the claim market past the cache", async () => {
+    vi.mocked(loadClaimMarketCached).mockClear();
+    const board = await loadBoardToSave(params(16), DEFAULT_POWER_PULSE_SETTINGS);
+    expect(board?.rows.length).toBeGreaterThan(0);
+    expect(freshMarket).toHaveBeenCalled();
+    expect(loadClaimMarketCached).not.toHaveBeenCalled();
+  });
+
+  it("is null when empty or built without its market reads", async () => {
+    freshMarket.mockResolvedValueOnce(null);
+    expect(await loadBoardToSave(params(16), DEFAULT_POWER_PULSE_SETTINGS)).toBeNull();
+    vi.mocked(loadRankedUniverseCached).mockResolvedValue([] as never);
+    expect(await loadBoardToSave(params(16), DEFAULT_POWER_PULSE_SETTINGS)).toBeNull();
+  });
+
+  it("is null when the week's schedule could not be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    schedule.error = { message: "down" };
+    expect(await loadBoardToSave(params(16), DEFAULT_POWER_PULSE_SETTINGS)).toBeNull();
+  });
+
+  it("throws when the projection source cannot be counted, but the live page does not", async () => {
+    engine.countFails = true;
+    await expect(loadBoardToSave(params(16), DEFAULT_POWER_PULSE_SETTINGS)).rejects.toThrow(
+      "coverage count failed",
+    );
+    expect((await loadWaiverBoardCached(params(16))).rows.length).toBeGreaterThan(0);
+    engine.countFails = false;
+  });
+
+  it("builds the saved board on the source it resolved", async () => {
+    await loadBoardToSave(params(16), DEFAULT_POWER_PULSE_SETTINGS);
+    expect(vi.mocked(loadAdjustedProjections).mock.lastCall?.[0]).toMatchObject({
+      projectionSource: "sleeper",
+    });
+  });
+
+  it("throws on a failed read, so no empty board is kept", async () => {
+    failing.add("player_roster_rates");
+    await expect(loadBoardToSave(params(16), DEFAULT_POWER_PULSE_SETTINGS)).rejects.toThrow();
   });
 });

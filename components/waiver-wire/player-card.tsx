@@ -197,6 +197,7 @@ export function WaiverPlayerCard({
   index,
   week,
   isPast,
+  saved,
   claimWeeks,
 }: {
   row: BoardRow;
@@ -206,6 +207,8 @@ export function WaiverPlayerCard({
   index: number;
   /** True when the board's week has been played, which changes every tense. */
   isPast: boolean;
+  /** A saved past board: its injury status is the one of the day saved. */
+  saved?: boolean;
   /** The waiver weeks the claim figures cover, or null when we hold none. */
   claimWeeks: { from: number; to: number } | null;
 }) {
@@ -253,7 +256,11 @@ export function WaiverPlayerCard({
                     <span>{row.team}</span>
                   </span>
                 )}
-                {injury && <span className="font-semibold text-ink">{injury}</span>}
+                {injury && (
+                  <span className="font-semibold text-ink">
+                    {saved ? `When saved: ${injury}` : injury}
+                  </span>
+                )}
               </p>
             </div>
           </div>

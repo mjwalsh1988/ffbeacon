@@ -72,8 +72,10 @@ export type SchedulePlayer = {
   opponentMultiplier: number | null;
   /** How often this player met or beat their projection, 0 to 1. */
   beatRate: number | null;
-  /** Weeks played over weeks projected, 0 to 1. */
+  /** Share of finished weeks he was projected or ruled out for that he played, 0 to 1. */
   availability: number | null;
+  /** Ruled-out weeks counted in availability. Absent when none are. */
+  availabilityRuledOut?: number;
   /** Recency-weighted reliability multiplier. */
   reliability: number | null;
   /** Projected points in the league's own scoring, fully adjusted. Null = no opinion. */

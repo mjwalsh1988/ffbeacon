@@ -319,3 +319,18 @@ describe("availableProjectionSources: unmatched Sleeper rows", () => {
     expect(available).toEqual([SLEEPER_SOURCE]);
   });
 });
+
+describe("a failed coverage count", () => {
+  const chain: Record<string, unknown> = {};
+  for (const method of ["from", "select", "eq", "not", "gte", "lte"]) chain[method] = () => chain;
+  chain.then = (resolve: (v: unknown) => unknown) => resolve({ count: null, error: { message: "down" } });
+  const broken = chain as unknown as SupabaseClient<Database>;
+
+  it("reads as unknown for a page and throws for a strict caller", async () => {
+    __resetProjectionCoverageMemo();
+    expect(await availableProjectionSources(broken, 2026, 3, 3)).toEqual([]);
+    await expect(availableProjectionSources(broken, 2026, 3, 3, true)).rejects.toThrow(
+      "coverage count failed",
+    );
+  });
+});

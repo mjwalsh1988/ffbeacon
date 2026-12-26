@@ -349,7 +349,9 @@ function ReliabilitySection() {
         <code>player_projection_accuracy</code>: how often the player's actual score has beaten the
         projection (beat rate), and how often the player has actually taken the field in a game the player was
         projected for (availability rate). A boom-or-bust player gets pulled back toward a more
-        conservative number; a steady one keeps closer to the raw projection.
+        conservative number; a steady one keeps closer to the raw projection. The figure shown as
+        Share of weeks played also counts the weeks a player was ruled out as missed. The
+        multiplier does not count them. Ruled-out weeks are counted from the 2026 season on.
       </p>
       <p className="mt-4 leading-relaxed text-ink-muted">
         Recency counts for more than career history. A player&apos;s current season carries far

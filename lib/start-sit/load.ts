@@ -72,6 +72,7 @@ import { readSleeperId, sleeperMeta, type PlayerRow } from "@/lib/player-profile
 import { getActiveFormats } from "@/lib/source";
 import { loadAdjustedProjections, type AdjustedProjectionSummary } from "@/lib/projections/read";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
+import { loadShownAvailability, type ShownAvailability } from "@/lib/projections/shown-availability";
 import { loadDefenseRanks, type DefenseRank } from "@/lib/power-pulse/load";
 import {
   loadGameEnvironment,
@@ -602,6 +603,12 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
     projectionSource = result.source;
     byPlayer = result.byPlayer;
   }
+  // The displayed availability, which counts ruled-out weeks. Read under the
+  // same scoring keys as the projections' own reliability figures.
+  const shownAvailability =
+    byPlayer.size > 0
+      ? await loadShownAvailability(db, playerIds, scoringBase, projectionSource)
+      : new Map<string, ShownAvailability>();
 
   /* ---- Wave 3: game environment, defense ranks, availability and the freshness timestamp, in parallel. ---- */
   const [gameEnv, defenseRanks, availabilityRes, freshestRes] = await Promise.all([
@@ -689,7 +696,8 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
       // AdjustedProjection calls this weeksPlayed; StartSitProjection calls
       // the same figure weeksGraded (section 2.6's StartSitProjection shape).
       beatRate: weekData?.beatRate ?? null,
-      availabilityRate: weekData?.availabilityRate ?? null,
+      availabilityRate:
+        shownAvailability.get(candidate.playerId)?.rate ?? weekData?.availabilityRate ?? null,
       weeksGraded: weekData?.weeksPlayed ?? 0,
       environment,
       environmentTier: environment ? environmentTier(environment.impliedTotal, gameEnv.average) : null,

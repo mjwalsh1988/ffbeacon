@@ -3,17 +3,18 @@
  *
  * From the live week on the list leaves out players not projected to play, so
  * the top name is the most claimed of those who are, and the words say so. A
- * past week leaves nobody out.
+ * past week leaves nobody out, unless it is the board saved while it was live.
  */
 
 import type { WaiverBoard } from "./types";
 
-type BoardWeek = Pick<WaiverBoard, "week" | "currentWeek">;
+type BoardWeek = Pick<WaiverBoard, "week" | "currentWeek" | "savedAt">;
 
 /** The sentence that names who is missing. Null when nobody is. */
-export function leftOutNote({ week, currentWeek }: BoardWeek): string | null {
-  if (week < currentWeek) return null;
-  return `Players not projected to play in week ${week}, such as those who are out or suspended, are left out.`;
+export function leftOutNote({ week, currentWeek, savedAt }: BoardWeek): string | null {
+  // A saved board was built while its week was live, so it left them out too.
+  if (week < currentWeek && !savedAt) return null;
+  return `Players not projected to play in week ${week}, such as those who are out or suspended, ${savedAt ? "were" : "are"} left out.`;
 }
 
 /** The FAQ answer to "Who was the most-claimed player on waivers?" */

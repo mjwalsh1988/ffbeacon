@@ -369,3 +369,39 @@ describe("tagProjectionRows (one scan, the same two sets the two reads produced)
     expect(tagged.map((t) => t.kind)).toEqual(["offense", "defender"]);
   });
 });
+
+describe("tagProjectionRows and a ruled-out week", () => {
+  it("counts an out mark from 2026 on and not a backfilled one", () => {
+    const row = (season: number) => ({
+      player_id: "lb",
+      season,
+      week: 3,
+      source: "sleeper",
+      projected_pts_ppr: null,
+      projected_pts_half_ppr: null,
+      projected_pts_std: null,
+      stat_line: {},
+      availability: "out",
+      players: { position: "LB" },
+    });
+    expect(tagProjectionRows([row(2025), row(2026)]).map((t) => t.row.out)).toEqual([false, true]);
+  });
+
+  it("reads the out mark off the stored row, for defenders too", () => {
+    const tagged = tagProjectionRows([
+      {
+        player_id: "lb",
+        season: 2026,
+        week: 3,
+        source: "sleeper",
+        projected_pts_ppr: null,
+        projected_pts_half_ppr: null,
+        projected_pts_std: null,
+        stat_line: {},
+        availability: "out",
+        players: { position: "LB" },
+      },
+    ]);
+    expect(tagged.map((t) => [t.kind, t.row.out])).toEqual([["defender", true]]);
+  });
+});

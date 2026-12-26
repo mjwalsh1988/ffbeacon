@@ -25,6 +25,10 @@
  * his status says, and each week is judged by its own projections. A past week
  * hides nobody and carries no injury status, because a status is today's.
  *
+ * A PAST WEEK shows the board saved before its games (./saved-boards.ts) when
+ * there is one. Without one it is rebuilt, and the rankings, values and roster
+ * rates on it are today's, which the page says.
+ *
  * THE READ IS FOUR WAVES AND THE SHAPE IS DELIBERATE:
  *
  *   1. The clock, the format row, the source registry and the settings, all
@@ -64,11 +68,12 @@ import { loadRankedUniverseCached, type RankedUniverseEntry } from "@/lib/faab/p
 import { replacementRankFor } from "@/lib/faab/manual";
 import type { FaabSettings } from "@/lib/faab/types";
 import { loadPriorCellsCached } from "@/lib/faab/priors-read";
-import { claimWindowFor, loadClaimMarketCached } from "./claim-market";
+import { claimWindowFor, loadClaimMarketCached, loadClaimMarketFresh } from "./claim-market";
 import { buildOpportunity, opportunitySwing, type StatLine } from "./opportunity";
 import { resolveOpponent, type WeekSlate } from "./opponent";
 import { boardScore, buildReason } from "./reasons";
 import { loadWeekSlateCached } from "./slate";
+import { readSavedBoard } from "./saved-boards";
 import {
   AVAILABILITY_CEILING_PCT,
   STANDARD_LEAGUE,
@@ -327,6 +332,9 @@ async function loadWaiverBoardUncached(
   params: LoadBoardParams,
   slate: WeekSlate | null,
   pulseSettings: PowerPulseSettings,
+  readClaimMarket: typeof loadClaimMarketCached = loadClaimMarketCached,
+  /** Set by the save, which has already resolved the engine strictly. */
+  resolvedSource?: string,
 ): Promise<WaiverBoard> {
   const supabase = createCachedReadClient();
   const { week, format, sourceSlug, sourceName, settings } = params;
@@ -365,7 +373,7 @@ async function loadWaiverBoardUncached(
     loadRankedUniverseCached({ formatConfigId: format.id, source: sourceSlug }),
     loadRosterRates(supabase, season),
     loadPriorCellsCached(params.settings.priors.minCellSamples),
-    loadClaimMarketCached(season, claimWindow, leagueKind),
+    readClaimMarket(season, claimWindow, leagueKind),
   ]);
   // The cells loader answers a failed read with no cells, and there is always at
   // least one otherwise. The claim market answers with null.
@@ -399,6 +407,7 @@ async function loadWaiverBoardUncached(
       positionByPlayer,
       currentWeek,
       pulseSettings,
+      projectionSource: resolvedSource,
     });
   };
 
@@ -666,6 +675,70 @@ async function loadWaiverBoardUncached(
   return board;
 }
 
+/** What is resolved outside the cached function, because it is part of its key. */
+async function loadBoardInputs(
+  supabase: ReturnType<typeof createCachedReadClient>,
+  season: number | null,
+  week: number,
+  settings?: PowerPulseSettings,
+  strict?: boolean,
+) {
+  // The settings row is service role only, so the reader client cannot see it.
+  const pulseSettings = settings ?? (await loadPowerPulseSettings(createAdminClient()));
+  if (season == null) return { pulseSettings, projectionSource: "none", slate: null };
+  const [projectionSource, slate] = await Promise.all([
+    resolveProjectionSourceForWindow({
+      supabase,
+      season,
+      fromWeek: week,
+      toWeek: week,
+      settings: pulseSettings.beaconProjections,
+      strict,
+    }),
+    loadWeekSlateCached(season, week),
+  ]);
+  return { pulseSettings, projectionSource, slate };
+}
+
+/**
+ * The board as it is now, built past the board cache, for the saved weekly
+ * copy. Null when it is empty or was built without its market reads or the
+ * week's schedule: none of those is a record worth keeping. The caller reads
+ * the settings, so a failed settings read is not replaced by the defaults.
+ */
+export async function loadBoardToSave(
+  params: LoadBoardParams,
+  savedSettings: PowerPulseSettings,
+): Promise<WaiverBoard | null> {
+  const supabase = createCachedReadClient();
+  const clock = await resolveSeasonClock(supabase);
+  // Strict: a failed coverage count throws here rather than keeping a board
+  // built on the fallback engine for good.
+  const { pulseSettings, projectionSource, slate } = await loadBoardInputs(
+    supabase,
+    clock.season,
+    params.week,
+    savedSettings,
+    true,
+  );
+  // A failed schedule read answers null. The live page recovers from it on the
+  // next view; a saved copy never would.
+  if (!slate || Object.keys(slate).length === 0) return null;
+  try {
+    const board = await loadWaiverBoardUncached(
+      params,
+      slate,
+      pulseSettings,
+      loadClaimMarketFresh,
+      projectionSource,
+    );
+    return board.emptyReason ? null : board;
+  } catch (error) {
+    if (error instanceof UncacheableBoard) return null;
+    throw error;
+  }
+}
+
 /**
  * The board, memoized per (season, week, format, source, projection engine,
  * settings).
@@ -684,24 +757,30 @@ async function loadWaiverBoardUncached(
  */
 export async function loadWaiverBoardCached(params: LoadBoardParams): Promise<WaiverBoard> {
   const supabase = createCachedReadClient();
-  const [clock, pulseSettings] = await Promise.all([
-    resolveSeasonClock(supabase),
-    // The settings row is service role only, so the reader client cannot see it.
-    loadPowerPulseSettings(createAdminClient()),
-  ]);
-  const [projectionSource, slate] =
-    clock.season != null
-      ? await Promise.all([
-          resolveProjectionSourceForWindow({
-            supabase,
-            season: clock.season,
-            fromWeek: params.week,
-            toWeek: params.week,
-            settings: pulseSettings.beaconProjections,
-          }),
-          loadWeekSlateCached(clock.season, params.week),
-        ])
-      : ["none", null];
+  const clock = await resolveSeasonClock(supabase);
+  let savedCopyUnread = false;
+  if (clock.season != null && params.week < clock.currentWeek) {
+    const saved = await readSavedBoard(
+      supabase,
+      {
+        season: clock.season,
+        week: params.week,
+        formatConfigId: params.format.id,
+        source: params.sourceSlug,
+      },
+      clock.currentWeek,
+    );
+    if (saved.board) return saved.board;
+    savedCopyUnread = saved.failed;
+  }
+  // A rebuilt past week must not say there is no copy when the read failed.
+  const marked = (board: WaiverBoard) =>
+    savedCopyUnread ? { ...board, savedCopyUnread: true } : board;
+  const { pulseSettings, projectionSource, slate } = await loadBoardInputs(
+    supabase,
+    clock.season,
+    params.week,
+  );
 
   const cached = unstable_cache(
     () => loadWaiverBoardUncached(params, slate, pulseSettings),
@@ -731,9 +810,9 @@ export async function loadWaiverBoardCached(params: LoadBoardParams): Promise<Wa
     },
   );
   try {
-    return await cached();
+    return marked(await cached());
   } catch (error) {
-    if (error instanceof UncacheableBoard) return error.board;
+    if (error instanceof UncacheableBoard) return marked(error.board);
     throw error;
   }
 }

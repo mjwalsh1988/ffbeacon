@@ -18,6 +18,11 @@
  *   - A week the player was projected for but did not play counts as a MISS in
  *     beat_rate, so an injured stretch drags the number down instead of
  *     vanishing from the denominator.
+ *   - A week he was ruled out (availability 'out', projection zero, from
+ *     RULED_OUT_FROM_SEASON on) is not in
+ *     beat_rate, availability_rate or the multiplier. It counts only toward
+ *     shown_availability_rate, the figure readers see: a finished week ruled
+ *     out is a week missed unless a stat row says he played.
  *   - Ratios are only taken from games with a meaningful projection, because
  *     dividing an actual score by a 0.4-point projection produces noise, not
  *     signal.
@@ -79,6 +84,7 @@ import { IDP_PRESETS } from "./idp/scoring-presets";
 import { normalizeProjectedIdpLine, scoreIdpLine } from "./idp/stat-line";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { firstUnplayedWeek } from "./projection-run-window";
 import { DEFAULT_POWER_PULSE_SETTINGS, mergePowerPulseSettings } from "./power-pulse/default-settings";
 import { withRetry } from "./supabase/retry";
 
@@ -292,6 +298,8 @@ type ProjectionRow = {
   std: number | null;
   /** Defenders only: idp123 points from the projected stat line. Null otherwise. */
   idp123: number | null;
+  /** The stored row says he was ruled out that week. */
+  out?: boolean;
 };
 
 type ActualRow = {
@@ -433,6 +441,15 @@ export async function runCalculateProjectionAccuracy(
   // prior-season game entered at 0.45, the reverse of the rule that the current
   // season outweighs the last one.
   const latestPlayed = latestPlayedWeek(actuals, currentSeason);
+
+  // A ruled-out week has no stat row to say it is over, so the calendar does.
+  // Without one, only weeks before the latest played week are taken as over.
+  // A failed calendar read throws.
+  const unfinishedFrom = projections.some((p) => p.out && p.season === currentSeason)
+    ? ((await firstUnplayedWeek(supabase, currentSeason, null)) ?? latestPlayed ?? 1)
+    : 1;
+  const isFinished = (season: number, week: number): boolean =>
+    season < currentSeason || week < unfinishedFrom;
   const halfLife = Math.max(1, settings.recency.currentSeasonHalfLifeWeeks);
   const weekWeightFor = (season: number, week: number): number =>
     season === currentSeason ? currentSeasonWeekWeight(week, latestPlayed, halfLife) : 1;
@@ -475,7 +492,7 @@ export async function runCalculateProjectionAccuracy(
         }
 
         for (const [season, seasonRows] of bySeason) {
-          const stats = accumulate(seasonRows, actualByKey, scoring, () => 1);
+          const stats = accumulate(seasonRows, actualByKey, scoring, () => 1, isFinished);
           if (stats.weeksProjected === 0) continue;
           graded.push({ playerId, season, scoring, position, acc: stats });
         }
@@ -483,7 +500,7 @@ export async function runCalculateProjectionAccuracy(
         // Blended row, recency-weighted. This is what the engine reads.
         const blended = accumulate(rows, actualByKey, scoring, (row) =>
           seasonWeightFor(row.season) * weekWeightFor(row.season, row.week),
-        );
+        isFinished);
         if (blended.weeksProjected === 0) continue;
         graded.push({ playerId, season: null, scoring, position, acc: blended });
       }
@@ -546,7 +563,16 @@ export async function runCalculateProjectionAccuracy(
 }
 
 
-type AccuracyInsert = Database["public"]["Tables"]["player_projection_accuracy"]["Insert"];
+type AccuracyInsert = Database["public"]["Tables"]["player_projection_accuracy"]["Insert"] & {
+  /** Migration 0411. Not in the generated types until they are rebuilt. */
+  shown_availability_rate?: number | null;
+  weeks_ruled_out?: number;
+};
+
+/** True when the write failed only because migration 0411 is not applied yet. */
+function isMissingShownColumns(error: { code?: string; message?: string }): boolean {
+  return error.code === "PGRST204" && /shown_availability_rate|weeks_ruled_out/.test(error.message ?? "");
+}
 
 /** Rows per upsert request. */
 export const ACCURACY_WRITE_CHUNK = 500;
@@ -579,6 +605,9 @@ export async function replaceAccuracyRows(
   runStamp: string,
 ): Promise<void> {
   const stamped = rows.map((row) => ({ ...row, computed_at: runStamp }));
+  // Set once the database says it has no shown-availability columns yet, so
+  // the rest of the figures are still written.
+  let withoutShown = false;
   for (let i = 0; i < stamped.length; i += ACCURACY_WRITE_CHUNK) {
     const chunk = stamped.slice(i, i + ACCURACY_WRITE_CHUNK);
     // Chunked with retry: a long run over tens of thousands of rows, and
@@ -586,9 +615,19 @@ export async function replaceAccuracyRows(
     // is idempotent, so a retried chunk is safe.
     await withRetry(
       async () => {
-        const { error } = await supabase
-          .from("player_projection_accuracy")
-          .upsert(chunk, { onConflict: "player_id,season,scoring,source", ignoreDuplicates: false });
+        const write = () =>
+          supabase.from("player_projection_accuracy").upsert(
+            withoutShown
+              ? chunk.map(({ shown_availability_rate: _rate, weeks_ruled_out: _weeks, ...row }) => row)
+              : chunk,
+            { onConflict: "player_id,season,scoring,source", ignoreDuplicates: false },
+          );
+        let { error } = await write();
+        if (error && !withoutShown && isMissingShownColumns(error)) {
+          console.warn("player_projection_accuracy has no shown availability columns yet (migration 0411)");
+          withoutShown = true;
+          ({ error } = await write());
+        }
         if (error) throw error;
       },
       { label: `player_projection_accuracy upsert ${i}` },
@@ -736,13 +775,19 @@ type Accumulated = {
   ratioSqSum: number;
   diffSum: number;
   diffWeight: number;
+  /** Finished weeks he was ruled out, and how much of their weight he played. */
+  weeksRuledOut: number;
+  weightRuledOut: number;
+  weightRuledOutPlayed: number;
 };
 
-function accumulate(
+/** Exported for the test. */
+export function accumulate(
   rows: ProjectionRow[],
   actualByKey: Map<string, ActualRow>,
   scoring: ScoringBase,
   weightOf: (row: ProjectionRow) => number,
+  isFinished: (season: number, week: number) => boolean,
 ): Accumulated {
   const acc: Accumulated = {
     weeksProjected: 0,
@@ -756,11 +801,28 @@ function accumulate(
     ratioSqSum: 0,
     diffSum: 0,
     diffWeight: 0,
+    weeksRuledOut: 0,
+    weightRuledOut: 0,
+    weightRuledOutPlayed: 0,
   };
+  // A defender's week can arrive once from each tagged set; count it once.
+  const ruledOut = new Set<string>();
 
   for (const row of rows) {
     const projected = pick(row, scoring);
-    if (projected === null || projected <= 0) continue;
+    if (projected === null || projected <= 0) {
+      const weekKey = `${row.season}|${row.week}`;
+      if (!row.out || ruledOut.has(weekKey) || !isFinished(row.season, row.week)) continue;
+      const weight = weightOf(row);
+      if (weight <= 0) continue;
+      ruledOut.add(weekKey);
+      acc.weeksRuledOut += 1;
+      acc.weightRuledOut += weight;
+      if ((actualByKey.get(`${row.playerId}|${weekKey}`)?.gp ?? 0) > 0) {
+        acc.weightRuledOutPlayed += weight;
+      }
+      continue;
+    }
 
     const actualRow = actualByKey.get(`${row.playerId}|${row.season}|${row.week}`);
     // No stat row at all means the week has not been played yet, so it is not
@@ -801,7 +863,8 @@ function accumulate(
   return acc;
 }
 
-function toInsert(
+/** Exported for the test. */
+export function toInsert(
   playerId: string,
   season: number | null,
   scoring: ScoringBase,
@@ -811,7 +874,7 @@ function toInsert(
   baseline: number | null,
   source: string,
   settings: ReturnType<typeof mergePowerPulseSettings>,
-): Database["public"]["Tables"]["player_projection_accuracy"]["Insert"] {
+): AccuracyInsert {
   const meanRatio = acc.ratioWeight > 0 ? acc.ratioSum / acc.ratioWeight : null;
 
   // Weighted population variance of the ratio. Measured on the RAW ratio, since
@@ -852,6 +915,15 @@ function toInsert(
     ratio_stdev: ratioStdev === null ? null : round(ratioStdev, 4),
     availability_rate:
       acc.weightProjected > 0 ? round(acc.weightPlayed / acc.weightProjected, 4) : null,
+    shown_availability_rate:
+      acc.weightProjected + acc.weightRuledOut > 0
+        ? round(
+            (acc.weightPlayed + acc.weightRuledOutPlayed) /
+              (acc.weightProjected + acc.weightRuledOut),
+            4,
+          )
+        : null,
+    weeks_ruled_out: acc.weeksRuledOut,
     sample_weight: round(acc.weightProjected, 3),
     computed_at: new Date().toISOString(),
   };
@@ -881,6 +953,15 @@ async function loadSettings(supabase: ServiceClient) {
   return DEFAULT_POWER_PULSE_SETTINGS;
 }
 
+/**
+ * The first season whose 'out' marks were recorded as the weeks happened.
+ * Earlier seasons were backfilled, so their marks carry each player's injury
+ * status on the day of the backfill, not in that week, and are not counted. A
+ * hand refill of past weeks from 2026 on would write the same fault into them,
+ * and this limit would not catch it.
+ */
+const RULED_OUT_FROM_SEASON = 2026;
+
 /** Positions whose projection rows are graded on idp123 from the stat line. */
 const DEFENDER_POSITIONS = new Set(["DL", "LB", "DB"]);
 
@@ -904,6 +985,7 @@ export function tagProjectionRows(
     projected_pts_half_ppr: unknown;
     projected_pts_std: unknown;
     stat_line: unknown;
+    availability?: string | null;
     players: { position?: string | null } | null;
   }>,
 ): TaggedProjection[] {
@@ -915,6 +997,7 @@ export function tagProjectionRows(
       season: Number(row.season),
       week: Number(row.week),
       source: row.source,
+      out: row.availability === "out" && Number(row.season) >= RULED_OUT_FROM_SEASON,
     };
     if (numOrNull(row.projected_pts_ppr) !== null) {
       out.push({
@@ -963,7 +1046,7 @@ async function loadProjections(supabase: ServiceClient): Promise<ProjectionRow[]
           let q = supabase
             .from("player_weekly_projections")
             .select(
-              "id, player_id, season, week, source, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, stat_line, players(position)",
+              "id, player_id, season, week, source, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, stat_line, availability, players(position)",
             )
             .eq("season_type", "regular")
             .not("player_id", "is", null)

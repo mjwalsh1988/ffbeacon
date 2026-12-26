@@ -145,6 +145,8 @@ export async function availableProjectionSources(
   season: number,
   fromWeek: number,
   toWeek?: number,
+  /** Throw on a failed count, for a caller that keeps what it builds. */
+  strict = false,
 ): Promise<string[]> {
   const client = supabase as SupabaseClient<Database>;
 
@@ -169,7 +171,10 @@ export async function availableProjectionSources(
       .gte("week", fromWeek);
     if (toWeek !== undefined) q = q.lte("week", toWeek);
     const { count, error } = await q;
-    if (error) return null;
+    if (error) {
+      if (strict) throw new Error(`projection coverage count failed: ${error.message}`);
+      return null;
+    }
     return count ?? 0;
   };
 
@@ -240,9 +245,11 @@ export async function resolveProjectionSourceForWindow(params: {
    * half-written global row into a crash on a league page.
    */
   settings: ProjectionSettings | null | undefined;
+  /** Throw on a failed coverage count instead of answering Sleeper. */
+  strict?: boolean;
 }): Promise<string> {
-  const { supabase, season, fromWeek, toWeek, settings } = params;
+  const { supabase, season, fromWeek, toWeek, settings, strict } = params;
   if (!settings?.enabled) return SLEEPER_SOURCE;
-  const available = await availableProjectionSources(supabase, season, fromWeek, toWeek);
+  const available = await availableProjectionSources(supabase, season, fromWeek, toWeek, strict);
   return resolveProjectionSource({ available, settings });
 }

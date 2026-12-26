@@ -58,6 +58,7 @@ import { type PulsePosition } from "@/lib/power-pulse/types";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
+import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import { resolveSeasonClock, type SeasonClock } from "@/lib/start-sit/clock";
 import type {
   BreakdownExtras,
@@ -583,11 +584,12 @@ export async function loadBreakdownExtras(
   const defenseSeasons =
     clock.season != null ? defenseSeasonsFor(clock.season) : [];
 
-  const [projections, accuracy, defense, adp, series, reliabilityWeeks] = await Promise.all([
+  const [projections, accuracy, shownAvailability, defense, adp, series, reliabilityWeeks] = await Promise.all([
     clock.season != null
       ? loadProjectionRows(db, playerIds, clock.season, clock.currentWeek, projectionSource)
       : Promise.resolve(new Map<string, Map<number, ProjectionRow>>()),
     loadAccuracyRows(db, playerIds, scoringBase, projectionSource),
+    loadShownAvailability(db, playerIds, scoringBase, projectionSource),
     defenseSeasons.length > 0
       ? loadDefenseSplits(db as never, scoringBase, defenseSeasons)
       : Promise.resolve(new Map<string, DefenseRow>()),
@@ -702,7 +704,8 @@ export async function loadBreakdownExtras(
     const reliability: BreakdownReliability | null = acc
       ? {
           beatRate: acc.beatRate,
-          availabilityRate: acc.availabilityRate,
+          availabilityRate: shownAvailability.get(subject.id)?.rate ?? acc.availabilityRate,
+          weeksRuledOut: shownAvailability.get(subject.id)?.weeksRuledOut,
           meanDiff: acc.meanDiff,
           ratioStdev: acc.ratioStdev,
           shrunkMultiplier: acc.shrunkMultiplier,

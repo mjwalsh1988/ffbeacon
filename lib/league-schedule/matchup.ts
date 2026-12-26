@@ -53,6 +53,7 @@ import type {
   PlayerRow,
   ProjectionRow,
 } from "@/lib/power-pulse/load";
+import type { ShownAvailability } from "@/lib/projections/shown-availability";
 import {
   projectPlayerWeek,
   reliabilityMultiplier,
@@ -136,6 +137,8 @@ export type BuildMatchupInput = {
   projections: Map<string, ProjectionRow>;
   /** FF Beacon player id to accuracy row. */
   accuracy: Map<string, AccuracyRow>;
+  /** The displayed availability by player. The projection never reads it. */
+  shownAvailability?: Map<string, ShownAvailability>;
   defense: Map<string, DefenseRow>;
   defenseSeasons: number[];
   scoringSettings: ScoringSettings | null;
@@ -315,7 +318,9 @@ function buildSide(
           : null,
       opponentMultiplier: projected ? projected.opponentMultiplier : null,
       beatRate: accuracy?.beatRate ?? null,
-      availability: accuracy?.availabilityRate ?? null,
+      availability:
+        input.shownAvailability?.get(row.playerId)?.rate ?? accuracy?.availabilityRate ?? null,
+      availabilityRuledOut: input.shownAvailability?.get(row.playerId)?.weeksRuledOut,
       reliability,
       projected: projected ? projected.points : null,
       sigma: projected ? projected.sigma : null,

@@ -170,6 +170,7 @@ export function WaiverBoardPanel({
         week={board.week}
         index={i + 1}
         isPast={isPast}
+        saved={board.savedAt != null}
         claimWeeks={board.assumptions.claimWeeks}
       />
     ));

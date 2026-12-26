@@ -90,10 +90,13 @@ export function TopPickup({
   row,
   week,
   isPast,
+  saved,
 }: {
   row: BoardRow;
   week: number;
   isPast: boolean;
+  /** A saved past board: its injury status is the one of the day saved. */
+  saved?: boolean;
 }) {
   const { opportunity: o, projection, rosterRate, bid, market } = row;
   // A reserve player is only on the board when he has a projection.
@@ -138,7 +141,11 @@ export function TopPickup({
                     {row.team}
                   </span>
                 )}
-                {injury && <span className="font-semibold text-ink">{injury}</span>}
+                {injury && (
+                  <span className="font-semibold text-ink">
+                    {saved ? `When saved: ${injury}` : injury}
+                  </span>
+                )}
               </p>
               <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
                 {row.reason}

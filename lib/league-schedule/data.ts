@@ -17,6 +17,7 @@ import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor, scoringKeysArg } from "@/lib/power-pulse/idp-reads";
 import { closestScoringBase } from "@/lib/league-scoring";
+import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/project";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
@@ -769,7 +770,8 @@ export async function loadMatchupDetail(
     settings: settings.beaconProjections,
   });
 
-  const [projectionRows, accuracy, defense, homeAwayByTeamWeek, environment] = await Promise.all([
+  const [projectionRows, accuracy, defense, homeAwayByTeamWeek, environment, shownAvailability] =
+    await Promise.all([
     // One week only, and the ceiling belongs in the query rather than in a loop
     // underneath it. Both bounds are `week`, so Postgres returns the sixty rows
     // this page renders instead of the rest of the season for the same sixty
@@ -789,6 +791,8 @@ export async function loadMatchupDetail(
     getNflHomeAwayMap(season),
     // Kickoffs, so the win chance banks the points of games already played.
     loadGameEnvironment(admin, season, week),
+    // Shown in the player dialog only. Counts the weeks ruled out.
+    loadShownAvailability(admin, playerIds, scoringKeysArg(idpReads), projectionSource),
   ]);
 
   const projections = new Map<string, ProjectionRow>();
@@ -862,6 +866,7 @@ export async function loadMatchupDetail(
       players,
       projections,
       accuracy,
+      shownAvailability,
       defense,
       defenseSeasons,
       scoringSettings: league.scoringSettings,

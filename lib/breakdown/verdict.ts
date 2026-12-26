@@ -132,8 +132,8 @@ export function buildTakeaways(a: MetricSide, b: MetricSide, lenses: LensEdges):
           : w === "na"
             ? "We have not graded enough games to judge their floors."
             : availText
-              ? `${nameFor(pa, pb, w)} is the steadier weekly hold, and has been available for ${availText} of his projected games.`
-              : `${nameFor(pa, pb, w)} has the steadier, lower-risk profile.`,
+              ? `${nameFor(pa, pb, w)} is the steadier weekly hold, and has played in ${availText} of the weeks he was projected ${winnerRel?.weeksRuledOut ? "or ruled out " : ""}for. Recent weeks count for more.`
+              : `${nameFor(pa, pb, w)} has the steadier, lower-risk profile. His share of weeks played is not available.`,
     });
   }
 

@@ -85,6 +85,23 @@ async function loadClaimMarketUncached(
 }
 
 /**
+ * The claim market as stored now, past the cache, for a board that will be kept.
+ * Null when the read failed.
+ */
+export async function loadClaimMarketFresh(
+  season: number,
+  window: ClaimWindow,
+  leagueKind: PriorLeagueKind,
+): Promise<Map<string, ClaimMarket> | null> {
+  try {
+    return new Map(await loadClaimMarketUncached(season, window, leagueKind));
+  } catch (error) {
+    console.error("[waiver-wire] claim market unavailable", error);
+    return null;
+  }
+}
+
+/**
  * Keyed by Sleeper player id, or null when the read failed. unstable_cache cannot
  * hold a Map, so entries are cached.
  */
