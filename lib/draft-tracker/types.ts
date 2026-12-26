@@ -93,6 +93,8 @@ export type DraftTrackerBoard = {
   adpKey: string | null;
   /** The ADP snapshot date (YYYY-MM-DD), or null when no market was found. */
   adpDate: string | null;
+  /** True when the ADP read failed, so a blank column is not an empty market. */
+  adpFailed?: boolean;
 };
 
 /** One recorded pick. `teamSlot` null means "gone, owner not tracked". */
@@ -122,6 +124,7 @@ export type DraftTracker = {
 
 /** A tracker plus enough counts for the list page to describe it. */
 export type DraftTrackerSummary = DraftTracker & {
-  pickCount: number;
-  myPickCount: number;
+  /** Null when the counts could not be read. */
+  pickCount: number | null;
+  myPickCount: number | null;
 };

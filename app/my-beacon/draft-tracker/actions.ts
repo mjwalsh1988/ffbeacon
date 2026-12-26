@@ -83,19 +83,30 @@ async function requireSession(): Promise<Session | Refused | null> {
 }
 
 /**
- * The tracker, re-read under the caller's own id. Returns null for a tracker
- * that does not exist, or exists and belongs to somebody else. The caller
- * cannot tell those two apart, which is the point.
+ * The tracker, re-read under the caller's own id, or the refusal to hand back.
+ * A tracker that does not exist and one that belongs to somebody else get the
+ * same sentence, which is the point. A failed read is neither: it says the
+ * write did not save, so nobody is told their own draft is not theirs.
  */
-async function ownedTracker(session: Session, trackerId: string) {
-  if (!isTrackerId(trackerId)) return null;
-  const { data } = await session.supabase
+async function ownedTracker(
+  session: Session,
+  trackerId: string,
+  notYours = "That draft is not yours to change.",
+) {
+  const refused: Refused = { ok: false, error: notYours };
+  if (!isTrackerId(trackerId)) return refused;
+  const { data, error } = await session.supabase
     .from("user_draft_trackers")
     .select("id, team_count, tracking_mode, my_team_slot")
     .eq("id", trackerId)
     .eq("user_id", session.userId)
     .maybeSingle();
-  return data ?? null;
+  if (error) {
+    console.error("[draft-tracker] ownership read failed", error);
+    const failed: Refused = { ok: false, error: GENERIC_FAILURE };
+    return failed;
+  }
+  return data ?? refused;
 }
 
 /**
@@ -194,7 +205,7 @@ export async function recordPick(
   if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
-  if (!tracker) return { ok: false, error: "That draft is not yours to change." };
+  if ("ok" in tracker) return tracker;
   if (!isUuid(playerId)) return { ok: false, error: GENERIC_FAILURE };
 
   const slot = readTeamSlot(teamSlot, tracker.team_count);
@@ -229,7 +240,7 @@ export async function undoPick(trackerId: string, playerId: string): Promise<Act
   if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
-  if (!tracker) return { ok: false, error: "That draft is not yours to change." };
+  if ("ok" in tracker) return tracker;
   if (!isUuid(playerId)) return { ok: false, error: GENERIC_FAILURE };
 
   const { error } = await session.supabase
@@ -257,7 +268,7 @@ export async function reassignPick(
   if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
-  if (!tracker) return { ok: false, error: "That draft is not yours to change." };
+  if ("ok" in tracker) return tracker;
   if (!isUuid(playerId)) return { ok: false, error: GENERIC_FAILURE };
 
   const slot = readTeamSlot(teamSlot, tracker.team_count);
@@ -288,7 +299,7 @@ export async function setTrackerOrder(
   if (!isDraftOrder(orderBy)) return { ok: false, error: GENERIC_FAILURE };
 
   const tracker = await ownedTracker(session, trackerId);
-  if (!tracker) return { ok: false, error: "That draft is not yours to change." };
+  if ("ok" in tracker) return tracker;
 
   const { error } = await session.supabase
     .from("user_draft_trackers")
@@ -314,7 +325,7 @@ export async function renameTracker(input: {
   if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, input.trackerId);
-  if (!tracker) return { ok: false, error: "That draft is not yours to change." };
+  if ("ok" in tracker) return tracker;
 
   const patch: {
     updated_at: string;
@@ -357,7 +368,7 @@ export async function setTrackerStatus(
   }
 
   const tracker = await ownedTracker(session, trackerId);
-  if (!tracker) return { ok: false, error: "That draft is not yours to change." };
+  if ("ok" in tracker) return tracker;
 
   const { error } = await session.supabase
     .from("user_draft_trackers")
@@ -380,7 +391,7 @@ export async function clearPicks(trackerId: string): Promise<ActionResult> {
   if ("ok" in session) return session;
 
   const tracker = await ownedTracker(session, trackerId);
-  if (!tracker) return { ok: false, error: "That draft is not yours to change." };
+  if ("ok" in tracker) return tracker;
 
   const { error } = await session.supabase
     .from("user_draft_tracker_picks")
@@ -401,8 +412,8 @@ export async function deleteTracker(trackerId: string): Promise<ActionResult> {
   if (!session) return { ok: false, error: "Sign in to track a draft." };
   if ("ok" in session) return session;
 
-  const tracker = await ownedTracker(session, trackerId);
-  if (!tracker) return { ok: false, error: "That draft is not yours to delete." };
+  const tracker = await ownedTracker(session, trackerId, "That draft is not yours to delete.");
+  if ("ok" in tracker) return tracker;
 
   const { error } = await session.supabase
     .from("user_draft_trackers")

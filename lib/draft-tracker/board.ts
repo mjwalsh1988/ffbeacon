@@ -22,6 +22,9 @@
  * does not depend on the source at all: without that split, four sources on one
  * format would each pay the same 1,600-row market read.
  *
+ * The two are joined OUTSIDE both caches, so a failed market read costs one
+ * request its ADP column and is stored by neither.
+ *
  * What is NOT cached is the reader's own picks. Those change the moment a button
  * is pressed, and a cached pick list would put a drafted player back on the board.
  */
@@ -86,13 +89,15 @@ type AdpMap = { key: string | null; date: string | null; map: Record<string, num
 async function loadAdpMap(formatSlug: string): Promise<AdpMap> {
   const supabase = createCachedReadClient();
 
-  const { data: latest } = await supabase
+  const { data: latest, error: latestError } = await supabase
     .from("player_market_snapshots")
     .select("snapshot_date")
     .eq("source", MARKET_SOURCE)
     .order("snapshot_date", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // A throw is not stored by unstable_cache. An empty answer would be.
+  if (latestError) throw new Error(`draft tracker adp date: ${latestError.message}`);
 
   const date = latest?.snapshot_date ?? null;
   if (!date) return { key: null, date: null, map: {} };
@@ -149,42 +154,40 @@ async function loadBoard(args: {
   const { formatConfigId, formatSlug, formatLabel, sourceSlug, sourceLabel } = args;
   const supabase = createCachedReadClient();
 
-  const [rankingRows, adp] = await Promise.all([
-    (async () => {
-      // Rankings are partitioned by season, and the site publishes a season
-      // ahead of the calendar. Read the newest partition for this (format,
-      // source) rather than every partition at once, or a player would appear
-      // twice the day a new season lands. The number is a label, not a
-      // freshness signal: values come from the trends table below.
-      const { data: latestSeason } = await supabase
-        .from("rankings")
-        .select("season")
-        .eq("format_config_id", formatConfigId)
-        .eq("source", sourceSlug)
-        .is("week", null)
-        .order("season", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!latestSeason) return [];
+  // Rankings are partitioned by season, and the site publishes a season ahead
+  // of the calendar. Read the newest partition for this (format, source)
+  // rather than every partition at once, or a player would appear twice the
+  // day a new season lands. The number is a label, not a freshness signal:
+  // values come from the trends table below.
+  const { data: latestSeason, error: seasonError } = await supabase
+    .from("rankings")
+    .select("season")
+    .eq("format_config_id", formatConfigId)
+    .eq("source", sourceSlug)
+    .is("week", null)
+    .order("season", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (seasonError) throw new Error(`draft tracker ranking season: ${seasonError.message}`);
 
-      // BOARD_LIMIT is under the 1000-row cap, so one request holds it.
-      const { data, error } = await supabase
-        .from("rankings")
-        .select(
-          "overall_rank, position_rank, tier, players!inner(id, first_name, last_name, full_name, position, team, external_ids)",
-        )
-        .eq("format_config_id", formatConfigId)
-        .eq("source", sourceSlug)
-        .eq("season", latestSeason.season)
-        .is("week", null)
-        .order("overall_rank")
-        .order("id", { ascending: true })
-        .range(0, BOARD_LIMIT - 1);
-      if (error) throw new Error(`draft tracker rankings: ${error.message}`);
-      return (data ?? []) as unknown as RankingRow[];
-    })(),
-    loadAdpMapCached(formatSlug),
-  ]);
+  let rankingRows: RankingRow[] = [];
+  if (latestSeason) {
+    // BOARD_LIMIT is under the 1000-row cap, so one request holds it.
+    const { data, error } = await supabase
+      .from("rankings")
+      .select(
+        "overall_rank, position_rank, tier, players!inner(id, first_name, last_name, full_name, position, team, external_ids)",
+      )
+      .eq("format_config_id", formatConfigId)
+      .eq("source", sourceSlug)
+      .eq("season", latestSeason.season)
+      .is("week", null)
+      .order("overall_rank")
+      .order("id", { ascending: true })
+      .range(0, BOARD_LIMIT - 1);
+    if (error) throw new Error(`draft tracker rankings: ${error.message}`);
+    rankingRows = (data ?? []) as unknown as RankingRow[];
+  }
 
   if (rankingRows.length === 0) {
     return {
@@ -194,8 +197,8 @@ async function loadBoard(args: {
       formatLabel,
       sourceSlug,
       sourceLabel,
-      adpKey: adp.key,
-      adpDate: adp.date,
+      adpKey: null,
+      adpDate: null,
     };
   }
 
@@ -245,7 +248,8 @@ async function loadBoard(args: {
       positionRank: row.position_rank,
       tier: row.tier,
       value: valueByPlayer.get(p.id) ?? null,
-      adp: sleeperId ? (adp.map[sleeperId] ?? null) : null,
+      // Joined in loadDraftTrackerBoard, outside this cache.
+      adp: null,
     });
   }
 
@@ -256,8 +260,8 @@ async function loadBoard(args: {
     formatLabel,
     sourceSlug,
     sourceLabel,
-    adpKey: adp.key,
-    adpDate: adp.date,
+    adpKey: null,
+    adpDate: null,
   };
 }
 
@@ -267,17 +271,38 @@ async function loadBoard(args: {
  * The other three closure arguments are functionally determined by those two
  * through format_configs and source_registry, so no two formats or sources can
  * collide on this key.
+ *
+ * Throws when the rankings or values cannot be read. A failed ADP read does
+ * not: draft position is optional, so the board comes back with adpFailed set.
  */
-export function loadDraftTrackerBoard(args: {
+export async function loadDraftTrackerBoard(args: {
   formatConfigId: string;
   formatSlug: string;
   formatLabel: string;
   sourceSlug: string;
   sourceLabel: string;
 }): Promise<DraftTrackerBoard> {
-  return unstable_cache(
-    () => loadBoard(args),
-    ["draft-tracker-board", args.formatConfigId, args.sourceSlug],
-    { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerValues] },
-  )();
+  const [board, adp] = await Promise.all([
+    unstable_cache(
+      () => loadBoard(args),
+      ["draft-tracker-board-v2", args.formatConfigId, args.sourceSlug],
+      { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerValues] },
+    )(),
+    loadAdpMapCached(args.formatSlug).catch((err: unknown) => {
+      console.error("[draft-tracker] adp read failed", err);
+      return null;
+    }),
+  ]);
+
+  if (!adp) return { ...board, adpFailed: true };
+
+  return {
+    ...board,
+    players: board.players.map((p) => ({
+      ...p,
+      adp: p.sleeperId ? (adp.map[p.sleeperId] ?? null) : null,
+    })),
+    adpKey: adp.key,
+    adpDate: adp.date,
+  };
 }

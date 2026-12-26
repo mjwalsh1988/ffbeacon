@@ -103,6 +103,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
   orderBy,
   sourceLabel,
   hasAdp,
+  adpFailed = false,
   trackingMode,
   onDraftToMe,
   onMarkTaken,
@@ -114,6 +115,8 @@ export const AvailablePlayers = memo(function AvailablePlayers({
   sourceLabel: string;
   /** False when this format has no Sleeper market at all, which changes the copy. */
   hasAdp: boolean;
+  /** True when the ADP read failed, which is not the same as no market. */
+  adpFailed?: boolean;
   trackingMode: "mine" | "all";
   onDraftToMe: (player: TrackerPlayer) => void;
   onMarkTaken: (player: TrackerPlayer) => void;
@@ -382,7 +385,11 @@ export const AvailablePlayers = memo(function AvailablePlayers({
                         <span className="text-ink-subtle">
                           <span aria-hidden="true">-</span>
                           <span className="sr-only">
-                            {hasAdp ? "No ADP for this player" : "No ADP list for this format"}
+                            {hasAdp
+                              ? "No ADP for this player"
+                              : adpFailed
+                                ? "ADP could not be loaded"
+                                : "No ADP list for this format"}
                           </span>
                         </span>
                       )}

@@ -112,4 +112,37 @@ describe("captureLeagueDraftSelections", () => {
     );
     expect(result.fetchFailures).toBe(1);
   });
+
+  it("reports a failed write, so the league is not stamped complete", async () => {
+    vi.mocked(getSleeperDraftPicksOrNull).mockResolvedValue([{ pick_no: 1 }] as never);
+    vi.mocked(recordDraftSelections).mockResolvedValue({
+      ok: false,
+      rowsWritten: 0,
+      error: "down",
+    } as never);
+    const { client, updates } = fakeClient([draftRow("d1")]);
+
+    const result = await captureLeagueDraftSelections(client, "row");
+
+    expect(result.saveFailures).toBe(1);
+    expect(updates).toEqual([{ pick_capture_attempts: 1 }]);
+  });
+
+  it("does not report a draft written with zero rows as a failure", async () => {
+    vi.mocked(getSleeperDraftPicksOrNull).mockResolvedValue([{ pick_no: 1 }] as never);
+    vi.mocked(recordDraftSelections).mockResolvedValue({ ok: true, rowsWritten: 0 } as never);
+
+    const result = await captureLeagueDraftSelections(fakeClient([draftRow("d1")]).client, "row");
+
+    expect(result.saveFailures).toBe(0);
+  });
+
+  it("reports an unexpected error as a failure", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.mocked(getSleeperDraftPicksOrNull).mockRejectedValue(new Error("boom"));
+
+    const result = await captureLeagueDraftSelections(fakeClient([draftRow("d1")]).client, "row");
+
+    expect(result.saveFailures).toBe(1);
+  });
 });

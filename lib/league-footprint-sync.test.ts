@@ -424,6 +424,7 @@ function wireFirstSyncPipeline(overrides: { league?: Partial<Record<string, unkn
     draftsCaptured: 0,
     picksWritten: 0,
     fetchFailures: 0,
+    saveFailures: 0,
   });
 }
 
@@ -686,6 +687,22 @@ describe("pulseLeagueFootprint: capture set completeness", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toBe("capture set incomplete");
+  });
+
+  it("returns ok: false when a draft's picks were not saved", async () => {
+    wireFirstSyncPipeline();
+    vi.mocked(captureLeagueDraftSelections).mockResolvedValue({
+      draftsConsidered: 1,
+      draftsCaptured: 0,
+      picksWritten: 0,
+      fetchFailures: 0,
+      saveFailures: 1,
+    });
+    const { client } = makeFakeClient({ cacheRow: null, transactionCount: 0 });
+
+    const result = await pulseLeagueFootprint(client, SLEEPER_LEAGUE_ID);
+
+    expect(result.ok).toBe(false);
   });
 });
 
@@ -1278,6 +1295,34 @@ describe("frozen past seasons", () => {
       maxDrafts: Number.POSITIVE_INFINITY,
     });
     expect(leagueUpdates.find((u) => "capture_completed_at" in u)?.frozen_at).toEqual(expect.any(String));
+  });
+
+  it("leaves a past season unfrozen when a draft's picks were not saved", async () => {
+    wireFirstSyncPipeline();
+    vi.mocked(captureLeagueDraftSelections).mockResolvedValue({
+      draftsConsidered: 1,
+      draftsCaptured: 0,
+      picksWritten: 0,
+      fetchFailures: 0,
+      saveFailures: 1,
+    });
+    const { client, leagueUpdates } = makeFakeClient({
+      captureRow: { status: "complete", playoff_week_start: 15, last_scored_leg: 17 },
+    });
+
+    const result = await captureLeagueRawData(
+      client,
+      { leagueRowId: LEAGUE_ROW_ID, sleeperLeagueId: SLEEPER_LEAGUE_ID, season: 2024 },
+      { force: false, includeMatchups: false },
+    );
+
+    expect(result.draftSelections).toBe("failed");
+    expect(result.complete).toBe(false);
+    expect(leagueUpdates.find((u) => "capture_error" in u)?.capture_error).toContain(
+      "draftSelections",
+    );
+    expect(leagueUpdates.some((u) => "capture_completed_at" in u)).toBe(false);
+    expect(leagueUpdates.some((u) => "frozen_at" in u)).toBe(false);
   });
 
   it("leaves a past season unfrozen when a stage fails", async () => {

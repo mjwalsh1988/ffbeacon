@@ -1600,7 +1600,8 @@ export async function captureLeagueRawData(
       leagueRowId,
       finalCapture ? { maxDrafts: Number.POSITIVE_INFINITY } : {},
     );
-    result.draftSelections = captured.fetchFailures > 0 ? "failed" : "ok";
+    result.draftSelections =
+      captured.fetchFailures > 0 || captured.saveFailures > 0 ? "failed" : "ok";
   } catch (err) {
     console.warn(`[captureLeagueRawData] draft selections failed for ${leagueRowId}:`, (err as Error).message);
   }

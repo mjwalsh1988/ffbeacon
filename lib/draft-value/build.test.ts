@@ -25,7 +25,11 @@ import { runBuildDraftValue } from "./build";
 type Answer = { data: unknown; error: { message: string } | null };
 const ok = (data: unknown): Answer => ({ data, error: null });
 
-const db = vi.hoisted(() => ({ seasonRead: null as unknown, marketError: false }));
+const db = vi.hoisted(() => ({
+  seasonRead: null as unknown,
+  marketError: false,
+  dateError: false,
+}));
 
 /** Enough market coverage for the one format's ADP key. */
 const marketRows = Array.from({ length: 60 }, (_, i) => ({
@@ -52,7 +56,11 @@ function client() {
           ]);
         }
         if (table === "player_market_snapshots") {
-          if (columns === "snapshot_date") return ok({ snapshot_date: "2026-12-26" });
+          if (columns === "snapshot_date") {
+            return db.dateError
+              ? { data: null, error: { message: "down" } }
+              : ok({ snapshot_date: "2026-12-26" });
+          }
           return db.marketError ? { data: null, error: { message: "down" } } : ok(marketRows);
         }
         if (table === "rankings" && columns === "season") return db.seasonRead as Answer;
@@ -77,6 +85,7 @@ function client() {
 
 beforeEach(() => {
   db.marketError = false;
+  db.dateError = false;
   db.seasonRead = ok(null);
 });
 
@@ -92,6 +101,13 @@ describe("runBuildDraftValue skips", () => {
     expect(result.formatsSkipped).toEqual([
       { slug: "redraft-ppr", reason: "rankings season read failed: timeout", failed: true },
     ]);
+  });
+
+  it("fails the run when the market snapshot date cannot be read", async () => {
+    db.dateError = true;
+    await expect(runBuildDraftValue(client(), { season: 2026 })).rejects.toThrow(
+      "market snapshot date read failed",
+    );
   });
 
   it("fails the run when a market page cannot be read", async () => {

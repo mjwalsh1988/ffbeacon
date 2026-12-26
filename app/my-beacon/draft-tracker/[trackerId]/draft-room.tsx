@@ -588,6 +588,14 @@ export function DraftRoom({
         helper="Saved as you go. Close the page and pick it back up from your saved drafts."
         headingLevel={2}
       >
+        {board.adpFailed && (
+          <p className="mb-4 text-sm leading-relaxed text-ink">
+            Draft position (ADP) numbers could not be loaded. The ADP order shows
+            players by overall rank until they load. Reload the page to try
+            again. Your picks are not affected.
+          </p>
+        )}
+
         {sourceFallback && (
           <p className="mb-4 text-sm leading-relaxed text-ink">
             {sourceFallback.from} does not publish {tracker.formatLabel}, so this
@@ -716,6 +724,7 @@ export function DraftRoom({
             orderBy={orderBy}
             sourceLabel={board.sourceLabel}
             hasAdp={board.adpKey !== null}
+            adpFailed={board.adpFailed}
             trackingMode={tracker.trackingMode}
             onDraftToMe={handleDraftToMe}
             onMarkTaken={handleMarkTaken}

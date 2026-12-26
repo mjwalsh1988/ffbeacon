@@ -49,7 +49,10 @@ export default async function DraftTrackerPage() {
       tracker.trackingMode === "all"
         ? `${tracker.teamCount} teams, you are ${teamLabel(tracker.teamNames, tracker.myTeamSlot)}`
         : `${tracker.teamCount} teams, tracking your own`,
-    countsLine: `${tracker.pickCount} off the board, ${tracker.myPickCount} on your team.`,
+    countsLine:
+      tracker.pickCount === null || tracker.myPickCount === null
+        ? "The pick counts could not be loaded."
+        : `${tracker.pickCount} off the board, ${tracker.myPickCount} on your team.`,
     lastTouched: formatEastern(tracker.updatedAt),
     isComplete: tracker.status === "complete",
   }));

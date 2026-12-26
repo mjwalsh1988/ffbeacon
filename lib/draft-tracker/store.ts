@@ -7,6 +7,9 @@
  * without the reader's session attached. The explicit `user_id` filter on the
  * list read is belt and braces, not the lock.
  *
+ * A failed read throws. It is never answered as "no drafts" or "no picks",
+ * which would tell the reader their draft was lost.
+ *
  * Picks are never cached. They change the moment a button is pressed, and a
  * cached pick list would put a drafted player back on the board.
  */
@@ -87,6 +90,9 @@ export const isTrackerId = isUuid;
  * The order is `updated_at`, which the card calls "Last touched" and which a
  * trigger now stamps whenever a pick lands. A draft somebody is in the middle of
  * belongs above one they have not opened since March.
+ *
+ * Throws when the drafts cannot be read. When only the counts fail, the drafts
+ * come back with null counts.
  */
 export async function listTrackers(
   supabase: Client,
@@ -103,6 +109,13 @@ export async function listTrackers(
       .select("tracker_id, pick_count, my_pick_count"),
   ]);
 
+  if (trackerResult.error) {
+    throw new Error(`draft tracker list: ${trackerResult.error.message}`);
+  }
+  if (countResult.error) {
+    console.error("[draft-tracker] pick counts read failed", countResult.error.message);
+  }
+
   const counts = new Map<string, { pick: number; mine: number }>();
   for (const row of countResult.data ?? []) {
     if (!row.tracker_id) continue;
@@ -117,15 +130,16 @@ export async function listTrackers(
     const count = counts.get(row.id);
     return {
       ...tracker,
-      pickCount: count?.pick ?? 0,
-      myPickCount: count?.mine ?? 0,
+      pickCount: countResult.error ? null : (count?.pick ?? 0),
+      myPickCount: countResult.error ? null : (count?.mine ?? 0),
     };
   });
 }
 
 /**
  * One tracker plus its picks in the order they were made, or null when the id
- * does not resolve to a tracker this reader owns.
+ * does not resolve to a tracker this reader owns. Throws when either read
+ * fails.
  *
  * The two reads run together: the pick read keys on the tracker id alone and is
  * scoped by RLS whatever the tracker read returns, so making it wait buys
@@ -142,6 +156,9 @@ export async function loadTracker(
     loadPicks(supabase, trackerId),
   ]);
 
+  if (trackerResult.error) {
+    throw new Error(`draft tracker read: ${trackerResult.error.message}`);
+  }
   if (!trackerResult.data) return null;
 
   return {
@@ -168,7 +185,9 @@ async function loadPicks(supabase: Client, trackerId: string): Promise<TrackerPi
       .order("created_at", { ascending: true })
       .order("player_id", { ascending: true })
       .range(from, from + PAGE - 1);
-    if (error || !data || data.length === 0) break;
+    // A partial list would put drafted players back on the board.
+    if (error) throw new Error(`draft tracker picks: ${error.message}`);
+    if (!data || data.length === 0) break;
     for (const row of data) {
       out.push({
         playerId: row.player_id,

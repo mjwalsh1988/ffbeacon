@@ -63,6 +63,9 @@ export interface CaptureDraftSelectionsResult {
   picksWritten: number;
   /** How many draft-pick requests failed (the REQUEST failed, not "no picks"). */
   fetchFailures: number;
+  /** Drafts whose picks were fetched and not saved, or 1 for an unexpected
+   *  error that stopped the run. */
+  saveFailures: number;
 }
 
 /**
@@ -112,6 +115,7 @@ export async function captureLeagueDraftSelections(
     draftsCaptured: 0,
     picksWritten: 0,
     fetchFailures: 0,
+    saveFailures: 0,
   };
 
   try {
@@ -155,6 +159,7 @@ export async function captureLeagueDraftSelections(
     let draftsCaptured = 0;
     let picksWritten = 0;
     let fetchFailures = 0;
+    let saveFailures = 0;
 
     for (const draft of pending) {
       const picks = await getSleeperDraftPicksOrNull(draft.sleeper_draft_id);
@@ -212,6 +217,11 @@ export async function captureLeagueDraftSelections(
           .update({ picks_captured_at: new Date().toISOString() })
           .eq("sleeper_draft_id", draft.sleeper_draft_id);
       } else {
+        // A failed write is reported, so the league is not stamped complete or
+        // frozen without these picks until MAX_CAPTURE_ATTEMPTS is reached.
+        // After that the draft is no longer selected and the league can freeze
+        // without it. Zero rows written is a real answer.
+        if (!result.ok) saveFailures += 1;
         // Failed, or written with zero rows (every pick filtered out). Either
         // way it counts as an attempt, so a draft that will always shape to
         // nothing stops being refetched after MAX_CAPTURE_ATTEMPTS syncs
@@ -223,12 +233,18 @@ export async function captureLeagueDraftSelections(
       }
     }
 
-    return { draftsConsidered: completed.length, draftsCaptured, picksWritten, fetchFailures };
+    return {
+      draftsConsidered: completed.length,
+      draftsCaptured,
+      picksWritten,
+      fetchFailures,
+      saveFailures,
+    };
   } catch (err) {
     console.warn(
       `[league-draft-selections] capture failed for league ${leagueRowId}:`,
       (err as Error).message,
     );
-    return empty;
+    return { ...empty, saveFailures: 1 };
   }
 }
