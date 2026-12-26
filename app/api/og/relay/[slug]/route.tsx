@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
 import { formatEastern } from "@/lib/datetime";
 import { loadRelayBySlug } from "@/lib/relays/load";
+import { findCurrentRelaySlug } from "@/lib/relays/previous-slugs";
 import { RELAY_KIND_LABELS } from "@/lib/relays/types";
-import { createCachedReadClient } from "@/lib/supabase/server";
+import { createAdminClient, createCachedReadClient } from "@/lib/supabase/server";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 import {
   fitText,
@@ -43,7 +44,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const { slug } = await params;
   if (!slug || slug.length > 120 || !/^[a-z0-9-]+$/.test(slug)) return briefCard();
 
-  const relay = await loadRelayBySlug(createCachedReadClient(), slug);
+  let relay: Awaited<ReturnType<typeof loadCardRelay>>;
+  try {
+    relay = await loadCardRelay(slug);
+  } catch (error) {
+    // A share preview has no error page. Never stored, so the next ask gets the real card.
+    console.error("[relays] share card could not be read", error);
+    return briefCard("no-store");
+  }
   if (!relay) return briefCard();
 
   const headline = fitText(relay.headline, { width: WIDTH, maxSize: 58, minSize: 34, maxLines: 3 });
@@ -133,8 +141,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   );
 }
 
+/** The published Relay at this address, or the one that used to live there. */
+async function loadCardRelay(slug: string) {
+  const client = createCachedReadClient();
+  const relay = await loadRelayBySlug(client, slug);
+  if (relay) return relay;
+  const current = await findCurrentRelaySlug(createAdminClient(), slug);
+  return current ? loadRelayBySlug(client, current) : null;
+}
+
 /** A slug that names no published Relay: the Brief's own card. */
-function briefCard(): ImageResponse {
+function briefCard(cache = CACHE): ImageResponse {
   return renderHeadlineCard(
     {
       eyebrow: "The Beacon Brief",
@@ -146,6 +163,6 @@ function briefCard(): ImageResponse {
       footerLeft: "ffbeacon.com/brief",
       badge: "The Beacon Brief",
     },
-    CACHE,
+    cache,
   );
 }

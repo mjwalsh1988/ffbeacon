@@ -20,24 +20,33 @@
  * script on purpose: when the owner publishes a hidden Relay from the Relays
  * manager, the redirect comes alive by itself, and a row skipped at write
  * time would have left the old URL a 404 for good.
+ *
+ * The stored slug may be one the Relay has since left (previous-slugs.ts), so
+ * a target no Relay has is followed to the current address.
+ *
+ * Throws when a read fails, so an outage shows the error page and not a 404.
  */
 const SLUG = /^[a-z0-9-]{1,120}$/;
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { findCurrentRelaySlug } from "./previous-slugs";
 
 export async function lookupLegacyArticleRedirect(
   admin: SupabaseClient<Database>,
   articleSlug: string,
 ): Promise<string | null> {
   if (!SLUG.test(articleSlug)) return null;
-  const { data } = await admin
+  const { data, error } = await admin
     .from("legacy_article_redirects")
     .select("relay_slug")
     .eq("article_slug", articleSlug)
     .maybeSingle();
+  if (error) throw new Error(`archived article address could not be read: ${error.message}`);
   const target = data?.relay_slug ?? null;
   if (!target || !SLUG.test(target)) return null;
-  const { data: relay } = await admin.from("relays").select("status").eq("slug", target).maybeSingle();
+  const { data: relay, error: relayError } = await admin.from("relays").select("status").eq("slug", target).maybeSingle();
+  if (relayError) throw new Error(`relay behind an archived article could not be read: ${relayError.message}`);
+  if (!relay) return findCurrentRelaySlug(admin, target);
   return relay?.status === "published" ? target : null;
 }

@@ -48,6 +48,7 @@ import {
   type RelayStatus,
 } from "./types";
 import { assignRelayWeek, type NflStateLike } from "./week";
+import { isPreviousRelaySlug, recordPreviousRelaySlug } from "./previous-slugs";
 import { enqueueCardRefresh, pendingDiscordPost, republishAttachedRelay } from "./threads";
 import { loadBeaconBriefSettings } from "@/lib/beacon-brief/settings";
 import { enqueueQueueJob } from "@/lib/beacon-brief/queue";
@@ -219,15 +220,19 @@ function groundedAddressAndTags(
   };
 }
 
+/** Said when another publish gave the Relay its address first. */
+const CHANGED_WHILE_PUBLISHING = "This Relay changed while you were publishing it. Reload and try again.";
+
 /**
  * A new address for a held Relay going out for the first time. It was written
  * under the placeholder because its headline named somebody the post did not;
  * the owner has now settled the headline. Null when the address stays: nobody
- * has seen a placeholder address, and any other may already be shared.
+ * has seen a placeholder address, and any other may already be shared. The old
+ * address is recorded first, and stays in use when it cannot be.
  */
 async function slugOnFirstPublish(
   admin: Admin,
-  relay: { slug: string; status: string; ingestion_id: string },
+  relay: { id: string; slug: string; status: string; ingestion_id: string },
   headline: string,
 ): Promise<string | null> {
   if (relay.status !== "hidden" || relay.slug !== placeholderSlug(relay.ingestion_id)) return null;
@@ -237,11 +242,23 @@ async function slugOnFirstPublish(
     .eq("id", relay.ingestion_id)
     .maybeSingle();
   if (error || card?.discord_message_id) return null;
-  return uniqueRelaySlug(admin, headline, relay.ingestion_id);
+  const slug = await uniqueRelaySlug(admin, headline, relay.ingestion_id);
+  const recorded = await recordPreviousRelaySlug(admin, relay.id, relay.slug);
+  if (recorded.error) {
+    await logBeaconBrief(admin, {
+      stage: "error",
+      level: "error",
+      ingestionId: relay.ingestion_id,
+      message: `relay ${relay.id} keeps its address because the old one could not be recorded: ${recorded.error}`,
+    });
+    return null;
+  }
+  return slug;
 }
 
 /**
- * A slug that is not already taken by another Relay.
+ * A slug that is not already taken by another Relay, now or in the past: a new
+ * Relay at an old address would take over the links shared for the first one.
  *
  * The length cap and the empty-result guard apply on BOTH branches: a headline
  * that slugifies to nothing would otherwise be stored as an empty slug, and a
@@ -251,7 +268,8 @@ async function uniqueRelaySlug(admin: Admin, base: string, ingestionId: string):
   const suffix = slugSuffix(ingestionId);
   const slug = (base.trim() ? slugify(base).slice(0, 72) : "") || placeholderSlug(ingestionId);
   const { data: taken } = await admin.from("relays").select("id").eq("slug", slug).maybeSingle();
-  if (!taken) return slug;
+  // Unreadable counts as taken: a suffix costs nothing.
+  if (!taken && (await isPreviousRelaySlug(admin, slug)) === false) return slug;
   return `${slug}-${suffix}`;
 }
 
@@ -691,7 +709,7 @@ export async function updateRelayText(
       : (relay.status as RelayStatus)
     : "hidden";
   const slug = nextStatus === "published" ? await slugOnFirstPublish(admin, relay, normalized.headline) : null;
-  const { error } = await admin
+  const write = admin
     .from("relays")
     .update({
       ...(slug ? { slug } : {}),
@@ -703,7 +721,13 @@ export async function updateRelayText(
       updated_at: new Date().toISOString(),
     })
     .eq("id", relayId);
+  // Only from the address that was recorded: a second publish at the same
+  // moment would otherwise replace the first one's and leave no record of it.
+  const { data: written, error } = await (slug ? write.eq("slug", relay.slug) : write).select("id").maybeSingle();
   if (error) return { ok: false, status: relay.status as RelayStatus, failures: grounding.failures, error: error.message };
+  if (slug && !written) {
+    return { ok: false, status: relay.status as RelayStatus, failures: [], error: CHANGED_WHILE_PUBLISHING };
+  }
 
   // An edit that fails the check hides the Relay, and the review queue is
   // driven by moderation rows, so a Relay hidden here without one (a published
@@ -833,13 +857,14 @@ export async function setRelayStatus(
   const slug = status === "published" ? await slugOnFirstPublish(admin, relay, relay.headline) : null;
   // brief_id is read back from the write itself: an approval may have stamped it
   // since the read above.
-  const { data: updated, error } = await admin
+  const write = admin
     .from("relays")
     .update({ ...(slug ? { slug } : {}), status, status_reason: reason?.trim() || null, updated_at: new Date().toISOString() })
-    .eq("id", relayId)
-    .select("brief_id")
-    .maybeSingle();
+    .eq("id", relayId);
+  // Only from the address that was recorded, as in updateRelayText.
+  const { data: updated, error } = await (slug ? write.eq("slug", relay.slug) : write).select("brief_id").maybeSingle();
   if (error) return { ok: false, error: error.message };
+  if (slug && !updated) return { ok: false, error: CHANGED_WHILE_PUBLISHING };
   const briefId = updated?.brief_id ?? relay.brief_id;
 
   // Whatever the owner decided here, the review row is answered.

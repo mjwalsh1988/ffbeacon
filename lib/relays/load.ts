@@ -347,9 +347,13 @@ export async function loadRelayFeed(
   };
 }
 
-/** One published Relay by slug, hydrated. Null when unpublished or unknown. */
+/**
+ * One published Relay by slug, hydrated. Null when unpublished or unknown.
+ * Throws when the read fails, so an outage is not shown as "not found".
+ */
 export async function loadRelayBySlug(supabase: ReaderClient, slug: string): Promise<RelayCardData | null> {
-  const { data } = await supabase.from("relays").select(RELAY_SELECT).eq("slug", slug).eq("status", "published").maybeSingle();
+  const { data, error } = await supabase.from("relays").select(RELAY_SELECT).eq("slug", slug).eq("status", "published").maybeSingle();
+  if (error) throw new Error(`relay could not be read: ${error.message}`);
   if (!data) return null;
   const [card] = await hydrate(supabase, [data as RelayRowLite]);
   return card ?? null;
@@ -358,13 +362,15 @@ export async function loadRelayBySlug(supabase: ReaderClient, slug: string): Pro
 /**
  * The status behind a slug, for the permalink's 410. Takes the admin client
  * because a retracted row is invisible to the public policy, and that is the
- * one case a public page has to tell apart from "never existed".
+ * one case a public page has to tell apart from "never existed". Throws when
+ * the read fails.
  */
 export async function loadRelayStatusBySlug(
   admin: SupabaseClient<Database>,
   slug: string,
 ): Promise<RelayStatus | null> {
-  const { data } = await admin.from("relays").select("status").eq("slug", slug).maybeSingle();
+  const { data, error } = await admin.from("relays").select("status").eq("slug", slug).maybeSingle();
+  if (error) throw new Error(`relay status could not be read: ${error.message}`);
   return (data?.status as RelayStatus | undefined) ?? null;
 }
 

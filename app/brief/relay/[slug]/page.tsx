@@ -1,12 +1,13 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { shareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
 import { loadRelayBySlug, loadRelayChain, loadRelayStatusBySlug } from "@/lib/relays/load";
+import { findCurrentRelaySlug } from "@/lib/relays/previous-slugs";
 import { RelayCard } from "@/components/relays/relay-card";
 import { RelayChain } from "@/components/relays/relay-chain";
 import { PageBody } from "@/components/app-shell/page-body";
@@ -27,6 +28,9 @@ type PageProps = { params: Promise<{ slug: string }> };
  * at 200 and noindex. It is NOT a 410: an App Router page cannot set one (the
  * deviation and the reason are recorded in plan section 22), and the noindex
  * removes the URL from search just as a 410 would.
+ *
+ * An address the Relay used to have redirects permanently to the current one.
+ * A failed read throws to the error page, so an outage never reads as a 404.
  */
 
 /**
@@ -72,7 +76,8 @@ export default async function RelayPermalinkPage({ params }: PageProps) {
   const relay = await getRelay(slug);
 
   if (!relay) {
-    const status = await loadRelayStatusBySlug(createAdminClient(), slug);
+    const admin = createAdminClient();
+    const status = await loadRelayStatusBySlug(admin, slug);
     if (status === "retracted") {
       return (
         <main id="main">
@@ -92,6 +97,8 @@ export default async function RelayPermalinkPage({ params }: PageProps) {
         </main>
       );
     }
+    const current = status === null ? await findCurrentRelaySlug(admin, slug) : null;
+    if (current) permanentRedirect(`/brief/relay/${current}`);
     notFound();
   }
 

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // when the owner corrects and publishes it.
 
 type Row = Record<string, unknown>;
-const state = vi.hoisted(() => ({ tables: {} as Record<string, Array<Record<string, unknown>>>, nextId: 0, down: "" }));
+const state = vi.hoisted(() => ({ tables: {} as Record<string, Array<Record<string, unknown>>>, nextId: 0, down: "", beforeUpdate: null as null | (() => void) }));
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
 vi.mock("@/lib/beacon-brief/ai", () => ({ logBeaconBrief: async () => {} }));
@@ -26,6 +26,10 @@ function fakeAdmin() {
         const added = [values].flat().map((v) => ({ id: String(++state.nextId), ...v }));
         table(name).push(...added);
         return { data: one ? added[0] : added, error: null };
+      }
+      if (op === "update" && name === "relays") {
+        state.beforeUpdate?.();
+        state.beforeUpdate = null;
       }
       const hit = table(name).filter((r) => filters.every((f) => f(r)));
       if (op === "update") hit.forEach((r) => Object.assign(r, values));
@@ -72,6 +76,7 @@ beforeEach(() => {
   state.tables = {};
   state.nextId = 0;
   state.down = "";
+  state.beforeUpdate = null;
   bustMemo("ref:");
   table("players").push({ id: "hyatt", full_name: "Jalin Hyatt", search_name: "jalin hyatt" });
 });
@@ -159,6 +164,35 @@ describe("a held Relay published for the first time", () => {
     expect(relay).toMatchObject({ status: "hidden", slug: expect.stringMatching(/^relay-[0-9a-f]{6}$/) });
     expect((await publish(relay)).status).toBe("published");
     expect(table("relays")[0].slug).toMatch(/^jsn-records-his-11th-game/);
+    expect(table("relay_previous_slugs")).toMatchObject([{ old_slug: expect.stringMatching(/^relay-/), relay_id: relay.id }]);
+  });
+
+  it("keeps its address when the old one cannot be recorded", async () => {
+    const relay = await held();
+    state.down = "relay_previous_slugs";
+    expect((await publish(relay)).status).toBe("published");
+    expect(table("relays")[0].slug).toMatch(/^relay-[0-9a-f]{6}$/);
+  });
+
+  it("does not replace an address a publish at the same moment gave it", async () => {
+    const first = () => (state.beforeUpdate = () => void (table("relays")[0].slug = "first-address"));
+    const error = "This Relay changed while you were publishing it. Reload and try again.";
+    const relay = await held();
+    first();
+    expect(await publish(relay)).toMatchObject({ ok: false, error });
+    expect(table("relays")[0]).toMatchObject({ slug: "first-address", status: "hidden" });
+
+    state.tables = {};
+    const second = await held();
+    first();
+    expect(await setRelayStatus(fakeAdmin(), second.id as string, "published", null, { force: true })).toEqual({ ok: false, error });
+    expect(table("relays")[0]).toMatchObject({ slug: "first-address", status: "hidden" });
+  });
+
+  it("does not take an address another Relay used to have", async () => {
+    table("relay_previous_slugs").push({ old_slug: "jsn-11th-game", relay_id: "other" });
+    const res = await writeRelay(fakeAdmin(), input(GOOD, { suggested_slug: "jsn-11th-game", tags: [] }));
+    expect(res.slug).toMatch(/^jsn-11th-game-[0-9a-f]{6}$/);
   });
 
   it("keeps its address while it stays hidden, and when it has a card", async () => {
