@@ -1,7 +1,84 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { statColumns } from "./stat-shaping";
+import { statColumns, type WeeklyGameRow } from "./stat-shaping";
 import { GameLogTable } from "./game-log-table";
+
+/** A row as the source writes it for an inactive player: all zeros. */
+function gameRow(over: Partial<WeeklyGameRow> = {}): WeeklyGameRow {
+  return {
+    season: 2026,
+    week: 9,
+    opponent: "MIA",
+    snap_pct: null,
+    gp: 0,
+    pass_cmp: 0,
+    pass_att: 0,
+    pass_yd: 0,
+    pass_td: 0,
+    pass_int: 0,
+    rush_att: 0,
+    rush_yd: 0,
+    rush_td: 0,
+    rec: 0,
+    rec_tgt: 0,
+    rec_yd: 0,
+    rec_td: 0,
+    pts_ppr: 0,
+    pts_active: 0,
+    proj_active: 12.3,
+    proj_line: null,
+    ...over,
+  };
+}
+
+/** The text of each cell in the one body row. */
+function cells(row: WeeklyGameRow): string[] {
+  const html = renderToStaticMarkup(
+    <GameLogTable position="WR" season={2026} rows={[row]} pending={[]} scoringLabel="PPR" />,
+  );
+  const body = html.slice(html.indexOf("<tbody"));
+  return [...body.matchAll(/<(th|td)[^>]*>(.*?)<\/\1>/g)].map((m) =>
+    m[2].replace(/<[^>]+>/g, " ").trim(),
+  );
+}
+
+describe("GameLogTable missed games", () => {
+  const columns = 2 + statColumns("WR").length + 4;
+
+  it("says Did not play, keeps the stored projection and prints no other figure", () => {
+    const out = cells(gameRow());
+    expect(out).toHaveLength(columns);
+    expect(out[0]).toBe("9");
+    expect(out[1]).toBe("MIA Did not play");
+    expect(out.slice(2)).toEqual([...Array(columns - 4).fill("-"), "12.3", "-"]);
+  });
+
+  it("invents no projection for a missed game that had none", () => {
+    const out = cells(gameRow({ proj_active: null }));
+    expect(out).toHaveLength(columns);
+    expect(out.slice(2)).toEqual(Array(columns - 2).fill("-"));
+  });
+
+  it("keeps the figures of a scoreless game he played", () => {
+    const out = cells(gameRow({ gp: 1 }));
+    expect(out).toHaveLength(columns);
+    expect(out[1]).toBe("MIA");
+    expect(out[columns - 3]).toBe("0.0");
+    expect(out[columns - 1]).toBe("-12.3");
+  });
+
+  it("keeps the figures of a gp 0 row that has offensive snaps", () => {
+    const out = cells(gameRow({ snap_pct: 0.4 }));
+    expect(out[1]).toBe("MIA");
+    expect(out[columns - 4]).toBe("40%");
+  });
+
+  it("keeps the figures of a gp 0 row that has points", () => {
+    const out = cells(gameRow({ pts_ppr: 6.2, pts_active: 6.2 }));
+    expect(out[1]).toBe("MIA");
+    expect(out[columns - 3]).toBe("6.2");
+  });
+});
 
 describe("GameLogTable headers", () => {
   it("puts each full name on its own column", () => {

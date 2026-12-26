@@ -1,8 +1,15 @@
--- Defender finishes count a team game that arrived with no snap counts.
+-- Positional finishes: defender games with no snap counts are counted, and an
+-- offensive player who never played in a season has no finish for it.
 --
 -- Access matrix: unchanged. player_positional_finishes keeps its policies
--- (public SELECT, service-role writes) and rebuild_positional_finishes stays
--- service_role only.
+-- (public SELECT, service-role writes), rebuild_positional_finishes stays
+-- service_role only, and get_player_positional_finishes keeps security invoker
+-- and execute for anon and authenticated.
+--
+-- The source writes a row for an inactive player too. In the offensive ranking
+-- a player needs at least one regular-season row with gp > 0 in the season. It
+-- is a having, not a where, so a player who did play keeps the points of a row
+-- that has points and gp 0.
 --
 -- Sleeper sent most of 2025 week 18 with tackles and sacks but no def_snp, and
 -- the defender ranking required def_snp. A week now also counts when no
@@ -50,6 +57,7 @@ begin
     where ps.season_type = 'regular'
       and p.position in ('QB', 'RB', 'WR', 'TE', 'K', 'DEF')
     group by ps.player_id, ps.season, p.position, k.scoring
+    having bool_or(ps.gp > 0)
   ),
   ranked as (
     select
@@ -146,3 +154,74 @@ $$;
 revoke execute on function public.rebuild_positional_finishes()
   from public, anon, authenticated;
 grant execute on function public.rebuild_positional_finishes() to service_role;
+
+-- The live parity check of the offensive ranking, with the same rule. The body
+-- is otherwise 0298's.
+create or replace function public.get_player_positional_finishes(
+  p_player_id uuid,
+  p_seasons integer[] default null
+)
+returns table (
+  season integer,
+  scoring text,
+  finish integer,
+  total_points numeric,
+  players_ranked integer
+)
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  with target as (
+    select position from public.players
+    where id = p_player_id
+      and position in ('QB', 'RB', 'WR', 'TE', 'K', 'DEF')
+  ),
+  keys(scoring) as (
+    values ('pts_ppr'), ('pts_half_ppr'), ('pts_std')
+  ),
+  season_totals as (
+    select
+      ps.player_id,
+      ps.season,
+      k.scoring,
+      sum(
+        coalesce(
+          nullif(ps.metadata -> 'stats' ->> k.scoring, '')::numeric,
+          nullif(ps.metadata ->> k.scoring, '')::numeric,
+          0
+        )
+      ) as pts
+    from public.player_stats ps
+    join public.players p on p.id = ps.player_id
+    cross join keys k
+    where p.position = (select position from target)
+      and ps.season_type = 'regular'
+      and (p_seasons is null or ps.season = any (p_seasons))
+    group by ps.player_id, ps.season, k.scoring
+    having bool_or(ps.gp > 0)
+  ),
+  ranked as (
+    select
+      st.season,
+      st.scoring,
+      st.player_id,
+      st.pts,
+      rank() over (partition by st.season, st.scoring order by st.pts desc) as finish,
+      count(*) over (partition by st.season, st.scoring) as players_ranked
+    from season_totals st
+  )
+  select
+    r.season,
+    r.scoring,
+    r.finish::integer,
+    r.pts,
+    r.players_ranked::integer
+  from ranked r
+  where r.player_id = p_player_id
+  order by r.season desc, r.scoring;
+$$;
+
+grant execute on function public.get_player_positional_finishes(uuid, integer[])
+  to anon, authenticated;

@@ -10,7 +10,8 @@
  *
  * WHAT IT DECIDES. Three kinds of week, and the distinction is the point:
  *
- *   PLAYED    a stat line exists. Real numbers.
+ *   PLAYED    a stat line exists. Real numbers, or "Did not play" when the
+ *             line is for a game he missed.
  *   BYE       the team has no game that week. Rendered as a real, dimmed row
  *             saying BYE WEEK, not omitted. An absent row reads as missing
  *             data, and a reader cannot tell it from a week we failed to sync.

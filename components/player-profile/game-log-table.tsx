@@ -9,7 +9,8 @@
  * a second copy would have drifted the first time either was touched.
  *
  * THREE KINDS OF ROW, and the rules are in lib/player-profile/game-log.ts:
- * a played week with real numbers, a BYE rendered dimmed and inset with the
+ * a played week with real numbers (or "Did not play" and dashes, when the
+ * stat row is for a game he missed), a BYE rendered dimmed and inset with the
  * week number intact, and an upcoming week of dashes that gains a marker on
  * the day its game is played.
  *
@@ -41,6 +42,15 @@ const TONE_CLASS = {
   bad: "text-signal-danger",
   neutral: "text-ink-subtle",
 } as const;
+
+/**
+ * A stat row for a game he did not play. The source writes one for an inactive
+ * player, all zeros. A few old rows say gp 0 and still carry offensive snaps or
+ * points, and those keep their figures.
+ */
+function isMissedGame(r: WeeklyGameRow): boolean {
+  return !((r.gp ?? 0) > 0) && !((r.snap_pct ?? 0) > 0) && r.pts_ppr === 0 && r.pts_active === 0;
+}
 
 /** Per-column beat/miss deltas rendered as a small colored sub-line under a
  *  stat's actual value. A column can map to more than one stat (QB Cmp/Att), so
@@ -191,6 +201,34 @@ export function GameLogTable({
           </thead>
           <tbody>
             {rows.map((r) => {
+              if (isMissedGame(r)) {
+                return (
+                  <tr key={`${r.season}-${r.week}`} className="align-top">
+                    <th
+                      scope="row"
+                      className="whitespace-nowrap text-left font-mono font-medium text-ink-subtle"
+                    >
+                      {r.week}
+                    </th>
+                    <td className="text-ink-subtle">
+                      {r.opponent ?? "-"}
+                      <span className="ss-label block font-semibold">Did not play</span>
+                    </td>
+                    {/* One cell per column, as on the pending rows: the stat
+                        columns, snaps and points, then the projection we
+                        stored, then no difference as there is no result. */}
+                    {Array.from({ length: cols.length + 2 }, (_, i) => (
+                      <td key={i} className="text-right font-mono tabular-nums text-ink-subtle">
+                        -
+                      </td>
+                    ))}
+                    <td className="text-right font-mono tabular-nums text-ink-subtle">
+                      {r.proj_active != null ? r.proj_active.toFixed(1) : "-"}
+                    </td>
+                    <td className="text-right font-mono tabular-nums text-ink-subtle">-</td>
+                  </tr>
+                );
+              }
               const line = lineFromGame(r);
               const snap = r.snap_pct != null ? `${Math.round(r.snap_pct * 100)}%` : "-";
               const delta = r.proj_active != null ? r.pts_active - r.proj_active : null;
