@@ -37,6 +37,7 @@ import {
 import { BoardPulsePanel } from "@/components/rankings/board-pulse-panel";
 import { MarketMovers } from "@/components/rankings/market-movers";
 import { buildRankingsFaq } from "@/lib/rankings/faq";
+import { RegularValuesNote } from "@/components/rankings/regular-values-note";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { itemListJsonLd, serializeJsonLd } from "@/lib/json-ld";
 
@@ -289,6 +290,7 @@ export async function RankingsView({
     rows: filtered,
     pulse,
     position,
+    sourceSlug: valueHistoryResolution.source,
     sourceLabel,
     cadence: tableCadence,
   });
@@ -412,6 +414,12 @@ export async function RankingsView({
             >
               Every ranked player, in one sortable view.
             </h2>
+            <RegularValuesNote
+              sourceSlug={valueHistoryResolution.source}
+              sourceLabel={sourceLabel}
+              formatSlug={format.slug}
+              leagueType={format.league_type}
+            />
           </div>
 
           {/* Position filter: one joined row of 44 px buttons. It scrolls

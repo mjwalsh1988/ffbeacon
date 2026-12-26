@@ -354,7 +354,11 @@ export function computeTrendRows(
       bucket.push({ player_id: row.player_id, value: marketValue(row) });
     }
     for (const [fsd, bucket] of buckets) {
-      bucket.sort((a, b) => b.value - a.value);
+      // Value descending, then player_id, the same tie-break as the board
+      // (lib/seed-rankings.ts). Rows arrive in row id order, which differs from
+      // one capture to the next, so without it tied players show rank movement
+      // that did not happen.
+      bucket.sort((a, b) => b.value - a.value || a.player_id.localeCompare(b.player_id));
       const ranking: DayRanking = new Map();
       for (let i = 0; i < bucket.length; i += 1) {
         ranking.set(bucket[i].player_id, i + 1);

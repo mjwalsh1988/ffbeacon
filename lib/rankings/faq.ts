@@ -24,10 +24,10 @@
  */
 
 import type { FaqAccordionItem } from "@/components/faq-accordion";
+import { INHERITED_FORMATS } from "@/lib/beacon/derived-formats";
 import {
   formatPhrase,
   formatPhraseLower,
-  isBestBall,
   type RankingFormat,
 } from "@/lib/rankings-formats";
 import type { BoardPulse, BoardRow } from "@/lib/rankings/insights";
@@ -40,6 +40,8 @@ export type RankingsFaqInput = {
   pulse: BoardPulse;
   /** Active position filter, or null on the overall board. */
   position: string | null;
+  /** The value source's slug, or null when none resolved. Never shown. */
+  sourceSlug: string | null;
   /** source_registry.display_name for the value source. Never a raw slug. */
   sourceLabel: string;
   /** How often that source publishes. */
@@ -61,18 +63,38 @@ function nameList(rows: BoardRow[], count: number): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+/**
+ * The best ball boards FF Beacon builds are straight copies of another board
+ * (lib/beacon/derived-formats.ts), and the page has to say so.
+ */
+export function usesRegularValues(sourceSlug: string | null, formatSlug: string): boolean {
+  return (
+    sourceSlug === "ffbeacon" &&
+    INHERITED_FORMATS.some((f) => f.slug === formatSlug && f.transform === "identity")
+  );
+}
+
+/** Said under the board heading and again in the FAQ, for a board that passes the check above. */
+export function regularValuesSentence(sourceLabel: string, leagueType: string): string {
+  return (
+    `${sourceLabel} does not adjust values for best ball. This board uses the regular ` +
+    `${leagueType === "dynasty" ? "dynasty" : "redraft"} values.`
+  );
+}
+
 export function buildRankingsFaq({
   format,
   rows,
   pulse,
   position,
+  sourceSlug,
   sourceLabel,
   cadence,
 }: RankingsFaqInput): FaqAccordionItem[] {
   const phrase = formatPhrase(format);
   const lower = formatPhraseLower(format);
   const dynasty = format.league_type === "dynasty";
-  const bestBall = isBestBall(format.slug);
+  const copiedValues = usesRegularValues(sourceSlug, format.slug);
   const items: FaqAccordionItem[] = [];
 
   // 1. Who is number one. The single most-searched shape of this query, and
@@ -137,11 +159,11 @@ export function buildRankingsFaq({
         ? `It is also a dynasty board, so a 23-year-old and a 29-year-old on the same production are not worth the ` +
           `same thing: you are buying the seasons ahead, not just this one. `
         : `It is a redraft board, so it prices this season only and age barely matters. `) +
-      (bestBall
-        ? `Best ball removes the weekly lineup decision, which lifts boom-or-bust players whose bad weeks you would ` +
-          `otherwise have had to start. `
-        : "") +
-      `Switch format with the Values button in the site header and the whole board reprices.`,
+      // A copied board does not reprice when the reader switches to its twin.
+      (copiedValues
+        ? `${regularValuesSentence(sourceLabel, format.league_type)} ` +
+          `Switch format with the Values button in the site header.`
+        : `Switch format with the Values button in the site header and the whole board reprices.`),
   });
 
   // 5. How fresh it is. Only asked once, and only worth answering once.
