@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useId, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import type { DraftValueSettings } from "@/lib/draft-value/default-settings";
 import { DEFAULT_DRAFT_VALUE_SETTINGS } from "@/lib/draft-value/default-settings";
@@ -228,7 +229,17 @@ export function DraftValueSettingsManager({
     setStatus("");
     setFailed(false);
     startTransition(async () => {
-      const result = await saveDraftValueSettingsAction(settings);
+      let result: Awaited<ReturnType<typeof saveDraftValueSettingsAction>>;
+      try {
+        result = await saveDraftValueSettingsAction(settings);
+      } catch (err) {
+        // requireAdmin redirects by rejecting; let that one through.
+        unstable_rethrow(err);
+        result = {
+          ok: false,
+          error: "Check your connection and try again. If it keeps happening, reload the page.",
+        };
+      }
       setFailed(!result.ok);
       setStatus(
         result.ok

@@ -131,7 +131,13 @@ export const AvailablePlayers = memo(function AvailablePlayers({
     () => filterBoard(ordered, { search, position }),
     [ordered, search, position],
   );
-  const shown = filtered.slice(0, visible);
+  // The row focus was handed to. Rolled back picks can push it past the page,
+  // and it has to stay drawn or focus falls to the body. Bounded, so a change of
+  // order cannot draw hundreds of rows.
+  const [heldId, setHeldId] = useState<string | null>(null);
+  const heldIndex = heldId ? filtered.findIndex((p) => p.playerId === heldId) : -1;
+  const heldNear = heldIndex >= visible && heldIndex < visible + PAGE_SIZE;
+  const shown = filtered.slice(0, heldNear ? heldIndex + 1 : visible);
 
   const summary = describeBoard(shown.length, filtered.length, players.length, position);
 
@@ -182,6 +188,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
     }
     const next = rows[Math.min(focusIntent.index, rows.length - 1)];
     const button = next ? rowButtons.current.get(next.playerId) : null;
+    setHeldId(next?.playerId ?? null);
     if (button) button.focus();
     else searchRef.current?.focus();
   }, [players, focusIntent]);
@@ -433,7 +440,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
         </table>
       </div>
 
-      {visible < filtered.length && (
+      {shown.length < filtered.length && (
         <div className="mt-3">
           <button
             type="button"
@@ -443,7 +450,7 @@ export const AvailablePlayers = memo(function AvailablePlayers({
             }}
             className="ss-btn ss-btn-outline"
           >
-            Show more ({filtered.length - visible} still to come)
+            Show more ({filtered.length - shown.length} still to come)
           </button>
         </div>
       )}

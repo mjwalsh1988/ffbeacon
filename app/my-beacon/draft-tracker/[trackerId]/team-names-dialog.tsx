@@ -16,7 +16,7 @@
  * that shipped first.
  */
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Save } from "lucide-react";
 import { SlideUpDialog } from "@/components/slide-up-dialog";
 import { MAX_TEAM_NAME_LENGTH } from "@/lib/draft-tracker/types";
@@ -44,9 +44,13 @@ export function TeamNamesDialog({
   const [pending, startTransition] = useTransition();
 
   // Reload the boxes from the saved names every time the dialog opens, so an
-  // abandoned edit does not come back on the next open.
+  // abandoned edit does not come back on the next open. Only on opening: the
+  // room's names change when a save lands, which would blank the confirmation.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!open) return;
+    const opening = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (!opening) return;
     setDraft(Array.from({ length: teamCount }, (_, i) => teamNames[i] ?? ""));
     setError(null);
     setSaved("");

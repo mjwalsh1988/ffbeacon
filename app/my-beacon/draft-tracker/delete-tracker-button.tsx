@@ -17,10 +17,14 @@
  */
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { deleteTracker } from "./actions";
+
+// No answer came back, so the draft may be gone already. A reload shows which.
+const NOT_SENT =
+  "We could not confirm that this draft was deleted. Check your connection, then reload the page. If the draft is still listed, delete it again.";
 
 export function DeleteTrackerButton({
   trackerId,
@@ -39,13 +43,20 @@ export function DeleteTrackerButton({
 
   const confirm = () => {
     setOpen(false);
+    // Cleared first so the same failure twice is announced twice.
+    setError(null);
     startTransition(async () => {
-      const result = await deleteTracker(trackerId);
+      let result: Awaited<ReturnType<typeof deleteTracker>>;
+      try {
+        result = await deleteTracker(trackerId);
+      } catch (err) {
+        unstable_rethrow(err);
+        result = { ok: false, error: NOT_SENT };
+      }
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setError(null);
       onDeleted(trackerName);
       router.refresh();
     });

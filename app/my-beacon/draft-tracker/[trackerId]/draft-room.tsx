@@ -30,6 +30,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { CheckCircle2, Eraser, RotateCcw, Undo2 } from "lucide-react";
 import { Panel, StatReadout } from "@/components/dashboard-panel";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -64,6 +65,13 @@ import { RosterSheet } from "./roster-sheet";
 import { TeamNamesDialog } from "./team-names-dialog";
 import { TeamRosters, type RosterEntry, type RosterGroup } from "./team-rosters";
 
+/**
+ * A write that never got an answer: no connection, or the site was released
+ * mid draft. The server may or may not have it, and a reload shows which.
+ */
+const NOT_SENT_HELP =
+  "Check your connection and try again. If it keeps happening, reload the page.";
+
 /** What the assign dialog is currently placing. */
 type Assigning = {
   playerId: string;
@@ -93,8 +101,22 @@ export function DraftRoom({
   const [busyPlayerIds, setBusyPlayerIds] = useState<Set<string>>(() => new Set());
   const [assigning, setAssigning] = useState<Assigning | null>(null);
   const [namesOpen, setNamesOpen] = useState(false);
+  // Read when a save fails, which can be after the dialog has been closed.
+  const namesOpenRef = useRef(false);
+  namesOpenRef.current = namesOpen;
+  // Picks a failed clear put back, so a re-tap that also fails keeps them.
+  const restored = useRef(new Map<string, TrackerPick>());
   const [confirmClear, setConfirmClear] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // One entry per failed write, each drawn as its own alert: two identical
+  // sentences in one region would only be announced the first time.
+  const [failures, setFailures] = useState<{ id: number; text: string }[]>([]);
+  const failureId = useRef(0);
+  // What the server last accepted, and which press is the latest, so quick
+  // repeat changes cannot roll back to a value that was never saved.
+  const savedOrder = useRef(tracker.orderBy);
+  const orderTurn = useRef(0);
+  const savedStatus = useRef(tracker.status);
+  const statusTurn = useRef(0);
   const [announcement, setAnnouncement] = useState("");
 
   // Re-seed from the server when its copy actually changes. Comparing the
@@ -253,7 +275,10 @@ export function DraftRoom({
    * One shape for every write: change the screen, run the action, and put only
    * what this write changed back if the action said no.
    *
-   * A failure sets the error and NOT the announcement. The error renders in a
+   * An action that cannot be reached rejects instead of answering, and that is
+   * the same failure: undo, unlock and say so.
+   *
+   * A failure adds an alert and NOT an announcement. The alert is its own
    * role="alert", which is already assertive, and writing the same sentence into
    * the polite region as well makes a screen reader say it twice.
    */
@@ -264,17 +289,37 @@ export function DraftRoom({
       revert: () => void;
       run: () => Promise<ActionResult>;
       say: string;
+      /** Names what was lost, ahead of the connection advice. */
+      unsaved: string;
+      /** True when the caller is drawing the failure, so the room must not. */
+      quiet?: () => boolean;
     }) => {
       options.apply();
       setAnnouncement(options.say);
-      setError(null);
+      setFailures([]);
       if (options.playerId) setBusy(options.playerId, true);
-      const result = await options.run();
+      let result: ActionResult;
+      let lost = false;
+      try {
+        result = await options.run();
+      } catch (err) {
+        unstable_rethrow(err);
+        lost = true;
+        result = { ok: false, error: `${options.unsaved} ${NOT_SENT_HELP}` };
+      }
       if (options.playerId) setBusy(options.playerId, false);
       if (!result.ok) {
         options.revert();
         setAnnouncement("");
-        setError(result.error);
+        if (!options.quiet?.()) {
+          const text = result.error;
+          const id = (failureId.current += 1);
+          // The connection advice is given once; later alerts only say what was lost.
+          setFailures((prev) => [
+            ...prev,
+            { id, text: lost && prev.length > 0 ? options.unsaved : text },
+          ]);
+        }
       }
       return result;
     },
@@ -302,7 +347,8 @@ export function DraftRoom({
       const existing = pickByPlayer.get(player.playerId) ?? null;
       return mutate({
         playerId: player.playerId,
-        apply: () =>
+        apply: () => {
+          restored.current.delete(player.playerId);
           setPicks((prev) => {
             const rest = prev.filter((p) => p.playerId !== player.playerId);
             const latest = rest.reduce(
@@ -315,14 +361,18 @@ export function DraftRoom({
                 Math.max(Date.now(), latest ? Date.parse(latest) + 1 : 0),
               ).toISOString();
             return [...rest, { playerId: player.playerId, teamSlot: slot, createdAt }];
-          }),
-        revert: () =>
+          });
+        },
+        revert: () => {
+          const back = existing ?? restored.current.get(player.playerId) ?? null;
           setPicks((prev) => {
             const rest = prev.filter((p) => p.playerId !== player.playerId);
-            return existing ? [...rest, existing] : rest;
-          }),
+            return back ? [...rest, back] : rest;
+          });
+        },
         run: () => recordPick(tracker.id, player.playerId, slot),
         say,
+        unsaved: `The pick of ${player.name} did not save.`,
       });
     },
     [mutate, pickByPlayer, tracker.id],
@@ -385,6 +435,7 @@ export function DraftRoom({
           run: () => reassignPick(tracker.id, target.playerId, slot),
           // Not "he": a team defense is on this path too.
           say: `${target.name} moved. That pick is now ${where}.`,
+          unsaved: `The move of ${target.player ? target.name : "this pick"} did not save.`,
         });
         return;
       }
@@ -408,9 +459,10 @@ export function DraftRoom({
           ),
         run: () => undoPick(tracker.id, playerId),
         say: `${name} is back on the board. ${remainingAfter(-1)}`,
+        unsaved: `The undo of ${playersById.has(playerId) ? name : "this pick"} did not save.`,
       });
     },
-    [mutate, pickByPlayer, remainingAfter, tracker.id],
+    [mutate, pickByPlayer, playersById, remainingAfter, tracker.id],
   );
 
   const handleReassign = useCallback((entry: RosterEntry, currentSlot: number | null) => {
@@ -426,12 +478,19 @@ export function DraftRoom({
   const handleChangeOrder = useCallback(
     (next: DraftOrder) => {
       if (next === orderBy) return;
-      const previous = orderBy;
+      const turn = (orderTurn.current += 1);
       void mutate({
         apply: () => setOrderBy(next),
-        revert: () => setOrderBy(previous),
-        run: () => setTrackerOrder(tracker.id, next),
+        revert: () => {
+          if (turn === orderTurn.current) setOrderBy(savedOrder.current);
+        },
+        run: async () => {
+          const result = await setTrackerOrder(tracker.id, next);
+          if (result.ok) savedOrder.current = next;
+          return result;
+        },
         say: `Board ordered by ${orderLabel(next, board.sourceLabel)}.`,
+        unsaved: "The new board order did not save.",
       });
     },
     [board.sourceLabel, mutate, orderBy, tracker.id],
@@ -447,6 +506,8 @@ export function DraftRoom({
         // The dialog says so itself: a status region on the page behind an
         // aria-modal container is one the reader cannot hear.
         say: "",
+        unsaved: "The team names did not save.",
+        quiet: () => namesOpenRef.current,
       });
       return result.ok ? { ok: true } : { ok: false, error: result.error };
     },
@@ -455,12 +516,19 @@ export function DraftRoom({
 
   const handleToggleStatus = useCallback(() => {
     const next = status === "active" ? "complete" : "active";
-    const previous = status;
+    const turn = (statusTurn.current += 1);
     void mutate({
       apply: () => setStatus(next),
-      revert: () => setStatus(previous),
-      run: () => setTrackerStatus(tracker.id, next),
+      revert: () => {
+        if (turn === statusTurn.current) setStatus(savedStatus.current);
+      },
+      run: async () => {
+        const result = await setTrackerStatus(tracker.id, next);
+        if (result.ok) savedStatus.current = next;
+        return result;
+      },
       say: next === "complete" ? "Draft marked finished." : "Draft reopened.",
+      unsaved: "The draft status did not save.",
     });
   }, [mutate, status, tracker.id]);
 
@@ -469,10 +537,17 @@ export function DraftRoom({
     const snapshot = picks;
     void mutate({
       apply: () => setPicks([]),
-      // The only place a whole-list restore is right: clearing IS the whole list.
-      revert: () => setPicks(snapshot),
+      // Merged, not replaced: a pick tapped while the clear was pending stays.
+      revert: () => {
+        restored.current = new Map(snapshot.map((p) => [p.playerId, p]));
+        setPicks((prev) => {
+          const since = new Set(prev.map((p) => p.playerId));
+          return [...snapshot.filter((p) => !since.has(p.playerId)), ...prev];
+        });
+      },
       run: () => clearPicks(tracker.id),
       say: `Board cleared. All ${board.players.length} players are back.`,
+      unsaved: "The board was not cleared.",
     });
   }, [board.players.length, mutate, picks, tracker.id]);
 
@@ -497,6 +572,9 @@ export function DraftRoom({
       </Panel>
     );
   }
+
+  // Undoing a pick still in flight would restore it as saved if both failed.
+  const lastPickBusy = lastPick !== null && busyPlayerIds.has(lastPick.playerId);
 
   const secondaryButton = "ss-btn ss-btn-outline ss-btn-sm";
 
@@ -552,9 +630,13 @@ export function DraftRoom({
         <div className="mt-4 flex flex-wrap gap-3">
           <button
             type="button"
-            aria-disabled={!lastPick}
+            aria-disabled={!lastPick || lastPickBusy}
             onClick={() => {
               if (!lastPick || !lastPickName) return;
+              if (lastPickBusy) {
+                setAnnouncement(`${lastPickName} is still saving. Try again in a moment.`);
+                return;
+              }
               handleUndo(lastPick.playerId, lastPickName);
             }}
             className={secondaryButton}
@@ -577,9 +659,13 @@ export function DraftRoom({
           </button>
           <button
             type="button"
-            aria-disabled={orderedPicks.length === 0}
+            aria-disabled={orderedPicks.length === 0 || busyPlayerIds.size > 0}
             onClick={() => {
               if (orderedPicks.length === 0) return;
+              if (busyPlayerIds.size > 0) {
+                setAnnouncement("A pick is still saving. Try again in a moment.");
+                return;
+              }
               setConfirmClear(true);
             }}
             className="ss-btn ss-btn-flare ss-btn-sm"
@@ -596,11 +682,11 @@ export function DraftRoom({
         <p role="status" className="sr-only">
           {announcement}
         </p>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-signal-danger">
-            {error}
+        {failures.map((f) => (
+          <p key={f.id} role="alert" className="mt-3 text-sm text-signal-danger">
+            {f.text}
           </p>
-        )}
+        ))}
       </Panel>
 
       <div>

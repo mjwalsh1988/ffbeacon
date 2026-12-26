@@ -30,7 +30,7 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ChevronDown, Pencil, Play, RotateCcw } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import {
@@ -68,6 +68,10 @@ import { createTracker } from "../actions";
 export type FormatChoice = { slug: string; label: string };
 
 const PANEL_ID = "draft-setup-step";
+
+// No answer came back, so the draft may exist. Trying again blind could make two.
+const NOT_SENT =
+  "That did not save. Check your connection, then look under All saved drafts before you try again, in case this draft was created.";
 
 export function DraftWizard({
   formats,
@@ -228,15 +232,21 @@ export function DraftWizard({
     setError(null);
     const settledCount = clampTeamCount(draft.teamCountText);
     void (async () => {
-      const result = await createTracker({
-        name: draft.name,
-        formatSlug: draft.formatSlug,
-        orderBy: draft.orderBy,
-        trackingMode: draft.trackingMode,
-        teamCount: settledCount,
-        myTeamSlot: Math.min(draft.myTeamSlot, settledCount - 1),
-        teamNames: draft.teamNames,
-      });
+      let result: Awaited<ReturnType<typeof createTracker>>;
+      try {
+        result = await createTracker({
+          name: draft.name,
+          formatSlug: draft.formatSlug,
+          orderBy: draft.orderBy,
+          trackingMode: draft.trackingMode,
+          teamCount: settledCount,
+          myTeamSlot: Math.min(draft.myTeamSlot, settledCount - 1),
+          teamNames: draft.teamNames,
+        });
+      } catch (err) {
+        unstable_rethrow(err);
+        result = { ok: false, error: NOT_SENT };
+      }
       if (!result.ok) {
         setSubmitting(false);
         setError(result.error);
@@ -274,7 +284,7 @@ export function DraftWizard({
       {restored && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-base text-ink">
-            Picked up where you left off. Nothing has been created yet.
+            Your answers from last time are filled in.
           </p>
           <button
             type="button"

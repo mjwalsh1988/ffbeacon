@@ -9,6 +9,7 @@ import {
   useTransition,
   type ReactElement,
 } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { ChevronDown, Lock, RotateCcw } from "lucide-react";
 import type {
   OnTheClockSettings,
@@ -19,6 +20,9 @@ import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "@/lib/on-the-clock/default-settin
 import { formatEastern } from "@/lib/datetime";
 import { saveOnTheClockSettings, resetOnTheClockSettings } from "./actions";
 import type { AwardId } from "@/lib/on-the-clock/awards";
+
+const NOT_SENT =
+  "No answer from the server. Check your connection and try again. If it keeps happening, reload the page.";
 
 const inputCls =
   "ss-field mt-1 w-full";
@@ -379,9 +383,17 @@ export function OnTheClockSettingsManager({
     });
 
   function save() {
+    if (isPending) return;
     setStatus("");
     startTransition(async () => {
-      const res = await saveOnTheClockSettings(settings);
+      let res: Awaited<ReturnType<typeof saveOnTheClockSettings>>;
+      try {
+        res = await saveOnTheClockSettings(settings);
+      } catch (err) {
+        // requireAdmin redirects by rejecting; let that one through.
+        unstable_rethrow(err);
+        res = { ok: false, error: NOT_SENT };
+      }
       if (res.ok) {
         setStatus("Saved.");
       } else {
@@ -391,6 +403,7 @@ export function OnTheClockSettingsManager({
   }
 
   function resetForm() {
+    if (isPending) return;
     setSettings((s) => ({
       ...DEFAULT_ON_THE_CLOCK_SETTINGS,
       // Keep the current launch state so a reset never silently flips the tool.
@@ -405,13 +418,20 @@ export function OnTheClockSettingsManager({
   }
 
   function resetSaved() {
+    if (isPending) return;
     const ok = window.confirm(
       "Reset On The Clock settings to recommended defaults and save now? The on/off state is kept. This cannot be undone.",
     );
     if (!ok) return;
     setStatus("");
     startTransition(async () => {
-      const res = await resetOnTheClockSettings();
+      let res: Awaited<ReturnType<typeof resetOnTheClockSettings>>;
+      try {
+        res = await resetOnTheClockSettings();
+      } catch (err) {
+        unstable_rethrow(err);
+        res = { ok: false, error: NOT_SENT };
+      }
       if (res.ok) {
         setSettings(res.settings);
         setStatus("Reset to defaults and saved.");
@@ -1304,7 +1324,7 @@ export function OnTheClockSettingsManager({
         <button
           type="button"
           onClick={save}
-          disabled={isPending}
+          aria-disabled={isPending}
           className="ss-btn ss-btn-sm"
         >
           {isPending ? "Saving..." : "Save settings"}
@@ -1312,7 +1332,7 @@ export function OnTheClockSettingsManager({
         <button
           type="button"
           onClick={resetForm}
-          disabled={isPending}
+          aria-disabled={isPending}
           className="ss-btn ss-btn-outline ss-btn-sm"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
@@ -1321,7 +1341,7 @@ export function OnTheClockSettingsManager({
         <button
           type="button"
           onClick={resetSaved}
-          disabled={isPending}
+          aria-disabled={isPending}
           className="ss-btn ss-btn-flare ss-btn-sm"
         >
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
