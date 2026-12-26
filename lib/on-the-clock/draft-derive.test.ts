@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  inferPlayerPool,
+  describeInferredPool,
   seatForPick,
   pickNoForSeat,
   isReversedRound,
@@ -442,5 +444,20 @@ describe("sameDraftCacheContent", () => {
     const after = cacheWith(24);
     after.draft.sleeperDraftId = "D2";
     expect(sameDraftCacheContent(before, after)).toBe(false);
+  });
+});
+
+describe("best ball dynasty", () => {
+  const formatSlug = "bestball-dynasty-ppr-sflex";
+
+  it("reads a short draft as rookies only, and says it is a dynasty rookie draft", () => {
+    expect(inferPlayerPool({ formatSlug, rounds: 4 })).toBe("rookies");
+    expect(describeInferredPool({ formatSlug, rounds: 4, pool: "rookies" })).toContain(
+      "dynasty rookie draft",
+    );
+  });
+
+  it("leaves a redraft best ball draft open to everyone", () => {
+    expect(inferPlayerPool({ formatSlug: "bestball-ppr-sflex", rounds: 4 })).toBe("everyone");
   });
 });

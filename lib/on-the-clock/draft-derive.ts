@@ -105,6 +105,11 @@ export function excludeDrafted(board: RankedPlayer[], picks: ShapedPick[]): Rank
  */
 export const ROOKIE_DRAFT_MAX_ROUNDS = 6;
 
+/** True for every dynasty board, best ball dynasty included. */
+export function isDynastySlug(slug: string | null | undefined): boolean {
+  return (slug ?? "").toLowerCase().includes("dynasty");
+}
+
 /**
  * Infer the player pool from the league's detected format and the draft's round
  * count. No manual toggle: redraft (including chopped/guillotine, which derive as
@@ -117,7 +122,7 @@ export function inferPlayerPool(params: {
   formatSlug: string | null | undefined;
   rounds: number;
 }): PlayerPool {
-  const isDynasty = (params.formatSlug ?? "").toLowerCase().startsWith("dynasty");
+  const isDynasty = isDynastySlug(params.formatSlug);
   if (!isDynasty) return "everyone";
   const rounds = Number(params.rounds);
   if (Number.isFinite(rounds) && rounds > 0 && rounds <= ROOKIE_DRAFT_MAX_ROUNDS) {
@@ -135,7 +140,7 @@ export function describeInferredPool(params: {
   rounds: number;
   pool: PlayerPool;
 }): string {
-  const isDynasty = (params.formatSlug ?? "").toLowerCase().startsWith("dynasty");
+  const isDynasty = isDynastySlug(params.formatSlug);
   if (!isDynasty) {
     return "Looks like this is a redraft league, so we are showing all players.";
   }

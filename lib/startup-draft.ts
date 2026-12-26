@@ -41,7 +41,7 @@
  * I/O half lives in lib/league-startup-picks.ts.
  */
 
-import { inferPlayerPool, pickNoForSeat, type DraftShape } from "@/lib/on-the-clock/draft-derive";
+import { inferPlayerPool, isDynastySlug, pickNoForSeat, type DraftShape } from "@/lib/on-the-clock/draft-derive";
 
 // ---------------------------------------------------------------------------
 // Pool classification
@@ -76,7 +76,7 @@ export function classifyDraftPool(params: {
   /** draft_selections.player_pool, when this draft's picks have been captured. */
   capturedPool?: string | null;
 }): DraftPoolKind {
-  const isDynasty = (params.formatSlug ?? "").toLowerCase().startsWith("dynasty");
+  const isDynasty = isDynastySlug(params.formatSlug);
   if (!isDynasty) return "rookie";
   if (params.capturedPool === "everyone") return "startup";
   if (params.capturedPool === "rookies") return "rookie";

@@ -115,6 +115,20 @@ describe("loadStartupPickIndex, gating", () => {
     expect(client.selectionQueryCount()).toBe(0);
   });
 
+  it("resolves a startup pick in a best ball dynasty league", async () => {
+    const client = stub([draft()], [selection(1, "gibbs")]);
+    const index = await loadStartupPickIndex(client, {
+      leagueRowId: "L",
+      formatSlug: "bestball-dynasty-ppr-sflex",
+      picks: [{ season: 2026, round: 1, originalRosterId: 1 }],
+    });
+    expect(index.resolve({ season: 2026, round: 1, originalRosterId: 1 })!.substitution).toEqual({
+      kind: "player",
+      playerId: "gibbs",
+      simulated: false,
+    });
+  });
+
   it("ignores a rookie draft entirely", async () => {
     const rookie = draft({ settings: { rounds: 4, teams: 12 } });
     const client = stub([rookie], []);

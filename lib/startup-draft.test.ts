@@ -230,3 +230,11 @@ describe("classifyTradeTiming", () => {
     expect(describeTiming("unknown")).toBeNull();
   });
 });
+
+describe("classifyDraftPool, best ball dynasty", () => {
+  it("splits startups from rookie drafts by round count", () => {
+    const formatSlug = "bestball-dynasty-ppr-sflex";
+    expect(classifyDraftPool({ formatSlug, rounds: 23 })).toBe("startup");
+    expect(classifyDraftPool({ formatSlug, rounds: 4 })).toBe("rookie");
+  });
+});

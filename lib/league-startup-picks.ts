@@ -45,7 +45,7 @@ import type { Database } from "@/lib/database.types";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import type { RankedPlayer } from "@/lib/on-the-clock/board-types";
 import type { ShapedPick } from "@/lib/on-the-clock/types";
-import { excludeDrafted } from "@/lib/on-the-clock/draft-derive";
+import { excludeDrafted, isDynastySlug } from "@/lib/on-the-clock/draft-derive";
 import { simulateRemainingDraft } from "@/lib/on-the-clock/adp-sim";
 import { resolveCurrentDraftPicks } from "@/lib/on-the-clock/pick-ownership";
 import {
@@ -230,7 +230,7 @@ export async function loadStartupPickIndex(
 ): Promise<StartupPickIndex> {
   const { leagueRowId, formatSlug, picks, loadBoard, throwOnError } = params;
 
-  if (!(formatSlug ?? "").toLowerCase().startsWith("dynasty")) {
+  if (!isDynastySlug(formatSlug)) {
     return EMPTY_STARTUP_PICK_INDEX;
   }
 
