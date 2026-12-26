@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
@@ -19,6 +19,8 @@ import {
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { LeagueShell } from "@/components/league-shell";
+import { LeagueLoadError } from "@/components/league-load-error";
+import { getSyncedLeague } from "@/lib/league-synced-page";
 import { Panel } from "@/components/dashboard-panel";
 import { PulseRankingsTable } from "@/components/power-pulse/pulse-rankings-table";
 import { PulseLeaders } from "@/components/power-pulse/pulse-leaders";
@@ -46,36 +48,6 @@ import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
-
-/**
- * The core sync and the league row, once per request.
- *
- * The page body only, behind its refusals, cached per request (React's
- * `cache()`, not the Next data cache). generateMetadata reads the stored row
- * (storedLeagueForMetadata) and never syncs.
- *
- * The page body still does its own follow-up select for power_pulse_status
- * and power_pulse_detail, which LEAGUE_CORE_COLUMNS does not carry (only this
- * route reads them); this helper only has to guarantee the sync ran, not
- * carry every column.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
 
 export async function generateMetadata({
   params,
@@ -135,7 +107,10 @@ export default async function LeaguePowerPulsePage({
   // paint without waiting for it.
   const adminClient = createAdminClient();
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  // Only a league Sleeper says is not there is a 404. A failed sync answers from
+  // the stored row, or shows the retry state when there is none.
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const pulseCached = synced.cached;
 
   const supabase = await createClient();
@@ -151,7 +126,7 @@ export default async function LeaguePowerPulsePage({
   // otherwise the reader's own saved handle (lib/sleeper-handle/resolve.ts).
   // `linkUsername` is what a link built on this page may carry, which is the
   // handle only when the reader arrived on one.
-  const [viewer, { data: league }, resolvedSource] = await Promise.all([
+  const [viewer, { data: league, error: leagueError }, resolvedSource] = await Promise.all([
     resolveSleeperViewer(supabase, sp.username),
     supabase
       .from("leagues")
@@ -162,6 +137,7 @@ export default async function LeaguePowerPulsePage({
       .maybeSingle(),
     resolveSourceSlug(supabase, sp.source),
   ]);
+  if (leagueError) return <LeagueLoadError />;
   if (!league) notFound();
 
   const searchedUsername = viewer?.username ?? null;

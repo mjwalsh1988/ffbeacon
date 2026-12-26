@@ -44,6 +44,15 @@ function firstRankBelowHalfWin(curve: PlottableCurve): number | null {
   return null;
 }
 
+/**
+ * The deepest rank drawn, when the line stops before the last starter. Null when
+ * every starter at the position is on it.
+ */
+function cutShortAt(curve: PlottableCurve): number | null {
+  const last = curve.curve[curve.curve.length - 1]?.positionRank;
+  return last !== undefined && last < curve.structuralDemand ? last : null;
+}
+
 /** Largest gap between one starter and the next, among ranks the league actually starts. */
 function maxAdjacentGapWithinDemand(curve: PlottableCurve): number {
   const starters = curve.curve.filter((p) => p.positionRank <= curve.structuralDemand);
@@ -74,12 +83,15 @@ export function buildChartSummary(curves: readonly PlottableCurve[], teamCount: 
   const scarcestName = positionName(scarcest.position);
   const scarcestWar = scarcest.warRank1 !== null ? fmtWar(scarcest.warRank1) : null;
   const halfWinRank = firstRankBelowHalfWin(scarcest);
+  const scarcestCut = cutShortAt(scarcest);
   const scarcestSentence =
     scarcestWar !== null
       ? `${cap(scarcestName)} is the hardest position to replace here: the best one should win you ${scarcestWar} more matchups than a replacement would, and ${
           halfWinRank !== null
             ? `that edge drops under half a matchup by ${scarcest.position}${halfWinRank}.`
-            : `every one this league starts stays above half a matchup.`
+            : scarcestCut !== null
+              ? `every one through ${scarcest.position}${scarcestCut} stays above half a matchup.`
+              : `every one this league starts stays above half a matchup.`
         }`
       : `${cap(scarcestName)} is the hardest position to replace here.`;
 
@@ -90,9 +102,12 @@ export function buildChartSummary(curves: readonly PlottableCurve[], teamCount: 
   const deepestName = positionName(deepest.position);
   const deepestWar = deepest.warRank1 !== null ? fmtWar(deepest.warRank1) : null;
   const maxGap = maxAdjacentGapWithinDemand(deepest);
+  const deepestCut = cutShortAt(deepest);
+  const gapScope =
+    deepestCut !== null ? `every one through ${deepest.position}${deepestCut}` : "every starter";
   const deepestSentence =
     deepestWar !== null
-      ? `${cap(deepestName)} is the easiest: the best one is worth ${deepestWar} extra matchups, and every starter is within ${maxGap.toFixed(2)} of the next.`
+      ? `${cap(deepestName)} is the easiest: the best one is worth ${deepestWar} extra matchups, and ${gapScope} is within ${maxGap.toFixed(2)} of the next.`
       : `${cap(deepestName)} is the easiest.`;
 
   return `${scarcestSentence} ${deepestSentence} ${closing}`;
@@ -136,10 +151,18 @@ export function buildOverlayPositionLine(
   return top !== null ? `${base}; ${name}1 adds ${top}.` : `${base}.`;
 }
 
-/** The trailing line naming rostered players who rank past the chart's display depth. */
-export function buildPastDepthLine(names: readonly string[]): string | null {
+/**
+ * The trailing line naming rostered players the rows do not reach. `listedHere`
+ * is the full page, whose table runs past the chart to the last starter, so the
+ * names are the players below the table and not everyone below the chart.
+ */
+export function buildPastDepthLine(
+  names: readonly string[],
+  listedHere: boolean,
+): string | null {
   if (names.length === 0) return null;
-  return `Yours, past the chart's depth: ${names.join(", ")}.`;
+  const where = listedHere ? "ranked below the players in the table" : "past the chart's depth";
+  return `Yours, ${where}: ${names.join(", ")}.`;
 }
 
 /** The trailing line counting rostered players with no resolvable projection at all. */
@@ -279,6 +302,19 @@ export function buildEmptyStateMessage(status: PositionalWarStatus | null): stri
 }
 
 /**
+ * Added to the full page chart's spoken summary when a position starts more
+ * players than the chart draws. Null when the chart reaches every starter.
+ */
+export function buildTableReach(
+  maxRank: number,
+  curves: readonly { structuralDemand: number }[],
+): string | null {
+  return curves.some((c) => c.structuralDemand > maxRank)
+    ? `The chart shows the top ${maxRank} at each position and the table lists every starter.`
+    : null;
+}
+
+/**
  * The line under a chart that stops short of a league's full pool.
  *
  * Says the number rather than implying it. "Top 36 at each position" is a
@@ -286,9 +322,23 @@ export function buildEmptyStateMessage(status: PositionalWarStatus | null): stri
  * on its own leaves them wondering how much deeper and whether it matters.
  * Null when nothing was cut, because a note about a cut that did not happen is
  * noise.
+ *
+ * "Would not start" is only true when the chart reaches the last starter at
+ * every position. Where it does not, the note says where the rest are listed:
+ * the table on this page, or the full page from a preview (`listedHere` false).
  */
-export function buildTruncationNote(maxRank: number, truncated: boolean): string | null {
+export function buildTruncationNote(
+  maxRank: number,
+  truncated: boolean,
+  curves: readonly { structuralDemand: number }[],
+  listedHere: boolean,
+): string | null {
   if (!truncated) return null;
+  if (curves.some((c) => c.structuralDemand > maxRank)) {
+    return listedHere
+      ? `The chart shows the top ${maxRank} at each position. This league starts more than that at some positions, and the table lists every starter.`
+      : `The chart shows the top ${maxRank} at each position. This league starts more than that at some positions, and the full Positional WAR page lists every starter.`;
+  }
   return `Showing the top ${maxRank} at each position. Below that every line is flat, because those players would not start anywhere in this league.`;
 }
 

@@ -66,6 +66,23 @@ async function readStoredSettings(
   }
 }
 
+/**
+ * For the admin form, which saves the whole document back. Reads fresh, past the
+ * memo, and throws when the read fails, so the form is never filled with
+ * defaults that would overwrite the saved row. No saved row is the defaults.
+ */
+export async function loadPowerPulseSettingsStrict(
+  supabase: SupabaseClient<Database>,
+): Promise<PowerPulseSettings> {
+  const { data, error } = await supabase
+    .from("league_power_pulse_settings")
+    .select("settings")
+    .eq("id", POWER_PULSE_SETTINGS_ID)
+    .maybeSingle();
+  if (error) throw new Error(`power pulse settings read failed: ${error.message}`);
+  return data?.settings ? mergePowerPulseSettings(data.settings) : DEFAULT_POWER_PULSE_SETTINGS;
+}
+
 /** Persist a full settings document. Admin server actions only. */
 export async function savePowerPulseSettings(
   supabase: SupabaseClient<Database>,

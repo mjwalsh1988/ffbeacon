@@ -194,9 +194,11 @@ export function PositionalWarChart({
     });
   };
 
+  // Only a player the chart draws can be ringed, and the rows handed in may run
+  // past that.
   const hasOwned = useMemo(
-    () => plottable.some((c) => c.curve.some((p) => p.isYours)),
-    [plottable],
+    () => plottable.some((c) => c.curve.some((p) => p.isYours && p.positionRank <= maxRank)),
+    [plottable, maxRank],
   );
   const [overlayOn, setOverlayOn] = useState(true);
 

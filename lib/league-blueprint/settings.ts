@@ -186,6 +186,23 @@ export async function loadLeagueBlueprintSettings(
   });
 }
 
+/**
+ * For the admin form, which saves the whole document back. Reads fresh, past the
+ * memo, and throws when the read fails, so the form is never filled with
+ * defaults that would overwrite the saved row. No saved row is the defaults.
+ */
+export async function loadLeagueBlueprintSettingsStrict(
+  supabase: Client,
+): Promise<LeagueBlueprintSettings> {
+  const { data, error } = await supabase
+    .from("league_blueprint_settings")
+    .select("settings")
+    .eq("id", LEAGUE_BLUEPRINT_SETTINGS_ID)
+    .maybeSingle();
+  if (error) throw new Error(`game plan settings read failed: ${error.message}`);
+  return data?.settings ? mergeLeagueBlueprintSettings(data.settings) : DEFAULT_LEAGUE_BLUEPRINT_SETTINGS;
+}
+
 /** Persist a full settings document. Admin server actions only. */
 export async function saveLeagueBlueprintSettings(
   supabase: Client,

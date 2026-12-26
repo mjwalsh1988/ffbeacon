@@ -10,6 +10,8 @@ import {
   buildOverlayPositionLine,
   buildPastDepthLine,
   buildClosedNote,
+  buildTruncationNote,
+  buildTableReach,
   warHeadingWeeks,
   weeksCoveredLabel,
 } from "./summary";
@@ -95,6 +97,59 @@ describe("buildChartSummary", () => {
   });
 });
 
+describe("buildChartSummary on a line cut short of the last starter", () => {
+  it("claims only the ranks it can see", () => {
+    const rb = curve({
+      position: "RB",
+      warRank1: 1,
+      structuralDemand: 40,
+      curve: [pointAt(1, 1), pointAt(2, 0.9), pointAt(3, 0.8), pointAt(4, 0.7)],
+    });
+    const wr = curve({
+      position: "WR",
+      warRank1: 0.9,
+      structuralDemand: 40,
+      curve: [pointAt(1, 0.9), pointAt(2, 0.8), pointAt(3, 0.7)],
+    });
+    const summary = buildChartSummary([rb, wr], 12);
+    expect(summary).toContain("every one through RB4 stays above half a matchup");
+    expect(summary).toContain("every one through WR3 is within 0.10 of the next");
+    expect(summary).not.toContain("every one this league starts");
+    expect(summary).not.toContain("every starter");
+  });
+});
+
+describe("buildTruncationNote", () => {
+  it("says deeper players would not start when the chart reaches every starter", () => {
+    expect(buildTruncationNote(36, true, [{ structuralDemand: 36 }], true)).toContain(
+      "those players would not start anywhere in this league",
+    );
+  });
+
+  it("does not say it when a position starts more than the chart draws", () => {
+    const deep = [{ structuralDemand: 12 }, { structuralDemand: 40 }];
+    expect(buildTruncationNote(36, true, deep, true)).toBe(
+      "The chart shows the top 36 at each position. This league starts more than that at some positions, and the table lists every starter.",
+    );
+    expect(buildTruncationNote(25, true, deep, false)).toBe(
+      "The chart shows the top 25 at each position. This league starts more than that at some positions, and the full Positional WAR page lists every starter.",
+    );
+  });
+
+  it("is null when nothing was cut", () => {
+    expect(buildTruncationNote(36, false, [{ structuralDemand: 40 }], true)).toBeNull();
+  });
+});
+
+describe("buildTableReach", () => {
+  it("is said only when a position starts more than the chart draws", () => {
+    expect(buildTableReach(36, [{ structuralDemand: 40 }])).toBe(
+      "The chart shows the top 36 at each position and the table lists every starter.",
+    );
+    expect(buildTableReach(36, [{ structuralDemand: 36 }])).toBeNull();
+  });
+});
+
 describe("buildLegendHeadline", () => {
   it("carries the ranking as readable text", () => {
     const headline = buildLegendHeadline(curve({ position: "QB", warRank1: 0.65, structuralDemand: 12 }));
@@ -123,10 +178,17 @@ describe("buildOverlayPositionLine", () => {
 
 describe("trailing lines", () => {
   it("names players who rank past the chart's depth", () => {
-    expect(buildPastDepthLine(["Player A", "Player B"])).toBe(
+    expect(buildPastDepthLine(["Player A", "Player B"], false)).toBe(
       "Yours, past the chart's depth: Player A, Player B.",
     );
-    expect(buildPastDepthLine([])).toBeNull();
+    expect(buildPastDepthLine([], false)).toBeNull();
+  });
+
+  it("names them as below the table where the table runs past the chart", () => {
+    expect(buildPastDepthLine(["Player A"], true)).toBe(
+      "Yours, ranked below the players in the table: Player A.",
+    );
+    expect(buildPastDepthLine([], true)).toBeNull();
   });
 
   it("counts players with no projection without naming them", () => {

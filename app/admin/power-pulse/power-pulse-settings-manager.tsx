@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useId, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import type { PowerPulseSettings } from "@/lib/power-pulse/default-settings";
 import {
@@ -249,7 +250,16 @@ export function PowerPulseSettingsManager({
   const save = () => {
     setStatus("");
     startTransition(async () => {
-      const result = await savePowerPulseSettingsAction(settings);
+      let result: Awaited<ReturnType<typeof savePowerPulseSettingsAction>>;
+      try {
+        result = await savePowerPulseSettingsAction(settings);
+      } catch (err) {
+        // requireAdmin redirects by rejecting; let that one through.
+        unstable_rethrow(err);
+        if (typeof reportError === "function") reportError(err);
+        setStatus("Could not save. Check your connection and try again.");
+        return;
+      }
       setStatus(
         result.ok
           ? "Saved. Leagues rescore on their next load once the cache goes stale."

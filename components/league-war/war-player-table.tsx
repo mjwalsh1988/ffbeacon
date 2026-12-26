@@ -337,8 +337,8 @@ export function WarPlayerTable({
         <table className="ss-table w-max min-w-full sm:w-full">
           <caption className="sr-only">
             {isDefense
-              ? "Every plotted defensive player, with wins over replacement and projected points. No value source prices defenders, and the value column says so for each one. Sortable by any numeric column."
-              : `Every plotted player, with wins over replacement, projected points, and current trade value from ${sourceDisplay}. Sortable by any numeric column.`}
+              ? "Defensive players, including every starter, with wins over replacement and projected points. No value source prices defenders, and the value column says so for each one. Sortable by any numeric column."
+              : `Players, including every starter, with wins over replacement, projected points, and current trade value from ${sourceDisplay}. Sortable by any numeric column.`}
           </caption>
           <thead>
             <tr>

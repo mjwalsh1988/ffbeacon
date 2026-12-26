@@ -31,10 +31,10 @@
  * x = 1.0 in depth mode, where that fixed position is the normalization.
  *
  * EVERY MODE STOPS AT THE SAME RANK. `maxRank` caps both, so the chart, its
- * axis labels, the spoken summary, the data table under it and the shared
- * social card all describe the same set of players. A cap that applied to one
- * mode and not the other would make the toggle silently change the population
- * as well as the axis.
+ * axis labels and the shared social card describe the same set of players, and
+ * the charts stop there. The full page's tables run on to the last starter. A
+ * cap that applied to one mode and not the other would make the toggle
+ * silently change the population as well as the axis.
  */
 
 import { linePath, makeScale } from "@/components/chart-kit";
@@ -71,7 +71,8 @@ export type ChartGeometry = {
 };
 
 /**
- * How deep the dedicated Positional WAR page plots and tabulates.
+ * How deep the dedicated Positional WAR page plots. Its tables run past this to
+ * the last starter at a position that starts more.
  *
  * 36 is three full rounds' worth of any position in a twelve-team league, so
  * every series reaches past its own replacement line with room to show the

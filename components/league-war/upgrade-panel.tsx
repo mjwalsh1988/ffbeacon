@@ -2,6 +2,7 @@
 
 import { OFFENSE_POSITIONS, positionNoun } from "@/lib/site";
 import { useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { Panel } from "@/components/dashboard-panel";
 import { ChartEmpty } from "@/components/chart-kit";
 import { type PulsePosition } from "@/lib/power-pulse/types";
@@ -75,15 +76,22 @@ export function UpgradeWhatIfPanel({
   const run = () => {
     setOutcome(null);
     startTransition(async () => {
-      const result = await requestUpgradeWhatIf({
-        sleeperLeagueId,
-        position,
-        submittedRosterId: viewerRosterId,
-        searchedUsername,
-        focusedRosterId,
-        targetKind,
-      });
-      setOutcome(result);
+      try {
+        const result = await requestUpgradeWhatIf({
+          sleeperLeagueId,
+          position,
+          submittedRosterId: viewerRosterId,
+          searchedUsername,
+          focusedRosterId,
+          targetKind,
+        });
+        setOutcome(result);
+      } catch (err) {
+        // A request that never answers would otherwise replace the whole page.
+        unstable_rethrow(err);
+        if (typeof reportError === "function") reportError(err);
+        setOutcome({ ok: false, reason: "invalid" });
+      }
     });
   };
 

@@ -60,6 +60,8 @@ export type BuildWarRowsInput = {
   curves: readonly PlottableCurve[];
   /** The deepest position rank to include. The dashboard passes 36. */
   maxRank: number;
+  /** Run a position past maxRank to its last starter. The full page's table. */
+  toLastStarter?: boolean;
   scale: WarTierScale | null;
   /** Sleeper player id to owner. Built once from every roster in the league. */
   owners: ReadonlyMap<string, WarOwner>;
@@ -69,22 +71,30 @@ export type BuildWarRowsInput = {
   viewerRosterId: number | null;
 };
 
+/** The deepest rank a position's rows run to. */
+export function tableRankLimit(
+  curve: { structuralDemand: number },
+  maxRank: number,
+  toLastStarter = false,
+): number {
+  return toLastStarter ? Math.max(maxRank, curve.structuralDemand) : maxRank;
+}
+
 /**
- * Build every dashboard row, position by position, capped at `maxRank`.
+ * Build every dashboard row, position by position.
  *
- * The cap is applied here as well as in the chart geometry, and deliberately
- * with the same number, so the table under a chart lists exactly the players
- * the chart plots. A table that ran deeper would make the chart look like it
- * was hiding something; a shallower one would lose players off a curve the
- * reader can see.
+ * Rows stop at `maxRank`, the same number the chart stops at. With
+ * `toLastStarter` a position that starts more players than that runs on to its
+ * last starter, because the table is how a chart is read without seeing it and
+ * no starter may be missing from it. The charts keep their own cap.
  */
 export function buildWarDashboardPositions(input: BuildWarRowsInput): WarDashboardPosition[] {
-  const { curves, maxRank, scale, owners, values, viewerRosterId } = input;
+  const { curves, maxRank, toLastStarter, scale, owners, values, viewerRosterId } = input;
 
   return curves.map((curve) => ({
     ...curve,
     curve: curve.curve
-      .filter((point) => point.positionRank <= maxRank)
+      .filter((point) => point.positionRank <= tableRankLimit(curve, maxRank, toLastStarter))
       .map((point) => {
         const owner = point.sleeperId ? (owners.get(point.sleeperId) ?? null) : null;
         return {

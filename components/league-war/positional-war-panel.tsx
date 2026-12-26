@@ -47,7 +47,7 @@ import {
 import { unprojectableSlots } from "@/lib/positional-war/engine";
 import { buildTierScale } from "@/lib/positional-war/tiers";
 import { WAR_TIER_LABEL } from "@/lib/positional-war/tiers";
-import { buildWarDashboardPositions, ownerLabel } from "@/lib/positional-war/table";
+import { buildWarDashboardPositions, ownerLabel, tableRankLimit } from "@/lib/positional-war/table";
 import { NON_STARTING_SLOTS, slotEligibility } from "@/lib/power-pulse/types";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
@@ -76,6 +76,7 @@ import {
   buildOverlayPositionLine,
   buildPastDepthLine,
   buildTruncationNote,
+  buildTableReach,
   warHeadingWeeks,
 } from "./summary";
 import { PositionalWarChart } from "./positional-war-chart";
@@ -177,10 +178,12 @@ export async function PositionalWarPanel({
   );
 
   // Every player the surfaces will actually render, so the value read below
-  // asks about exactly those and no more. Six positions capped at 36 is at
-  // most 216 ids, comfortably one query.
+  // asks about exactly those and no more. The dashboard's table runs to the
+  // last starter; the read is chunked.
   const renderedPlayerIds = view.curves.flatMap((curve) =>
-    curve.curve.filter((p) => p.positionRank <= maxRank).map((p) => p.playerId),
+    curve.curve
+      .filter((p) => p.positionRank <= tableRankLimit(curve, maxRank, isDashboard))
+      .map((p) => p.playerId),
   );
 
   // Ownership for the whole league (two small queries), the viewer's own
@@ -199,18 +202,17 @@ export async function PositionalWarPanel({
   const dashboardPositions = buildWarDashboardPositions({
     curves: view.curves,
     maxRank,
+    toLastStarter: isDashboard,
     scale: tierScale,
     owners,
     values,
     viewerRosterId,
   });
 
-  // MATCHED AGAINST THE CAPPED CURVES, not the stored ones. Every sentence
-  // built from this ownership match sits next to a chart that stops at
-  // `maxRank`, so matching deeper would name a player the reader cannot see and
-  // cannot find in the table either. An owned player ranked past the cap now
-  // falls out as unmatched, which is exactly the case splitUnmatchedOwners
-  // reports as "yours, past the chart's depth", by name.
+  // MATCHED AGAINST THE ROWS THE TABLE LISTS, not the stored curves. A match
+  // deeper than that would name a player the reader cannot find. An owned
+  // player ranked past it falls out as unmatched, which is the case
+  // splitUnmatchedOwners reports by name in the line buildPastDepthLine writes.
   const ownership = matchCurveOwnership(dashboardPositions, ownedSleeperIds);
   const unmatchedInfo =
     ownership.unmatchedOwnedIds.length > 0
@@ -261,8 +263,18 @@ export async function PositionalWarPanel({
   const defensePositions = dashboardPositions.filter((p) => isDefender(p.position));
   const hasDefense = defensePositions.some((p) => p.curve.length > 0);
 
-  const summary = buildChartSummary(offensePositions, teamCount);
-  const defenseSummary = hasDefense ? buildChartSummary(defensePositions, teamCount) : "";
+  // The summary describes the chart, so it reads the rows the chart plots.
+  const summaryOf = (positions: WarDashboardPosition[]) => {
+    const plotted = positions.map((p) => ({
+      ...p,
+      curve: p.curve.filter((row) => row.positionRank <= maxRank),
+    }));
+    const spoken = buildChartSummary(plotted, teamCount);
+    const listed = isDashboard ? buildTableReach(maxRank, positions) : null;
+    return listed ? `${spoken} ${listed}` : spoken;
+  };
+  const summary = summaryOf(offensePositions);
+  const defenseSummary = hasDefense ? summaryOf(defensePositions) : "";
   // The switch, read once (plan R-25), decides which of this league's slots
   // the footnote calls unprojected. Memoised for a minute in the loader.
   const idpEnabled = idpEnabledFrom(await loadPowerPulseSettings(createAdminClient()));
@@ -294,6 +306,8 @@ export async function PositionalWarPanel({
     maxRank,
     truncatedIn(view.curves.filter((c) => c.curve.length > 0 && !isDefender(c.position))) ||
       truncatedIn(view.curves.filter((c) => c.curve.length > 0 && isDefender(c.position))),
+    view.curves.filter((c) => c.curve.length > 0),
+    isDashboard,
   );
 
   const overlayLines =
@@ -305,7 +319,10 @@ export async function PositionalWarPanel({
             return buildOverlayPositionLine(curve, best?.positionRank ?? null, best?.war ?? null);
           })
       : [];
-  const pastDepthLine = buildPastDepthLine(unmatchedSplit.pastDepth.map((p) => p.name));
+  const pastDepthLine = buildPastDepthLine(
+    unmatchedSplit.pastDepth.map((p) => p.name),
+    isDashboard,
+  );
   const noProjectionLine = buildNoProjectionLine(unmatchedSplit.noProjectionCount);
 
   // The weeks this curve covers, beside the heading. Once the regular season
@@ -446,10 +463,10 @@ export async function PositionalWarPanel({
               <tr key={row.playerId}>
                 <Td>{position}</Td>
                 <Td numeric>{row.positionRank}</Td>
-                <Td>
+                <th scope="row" className="text-left font-medium text-ink">
                   {row.name}
                   {row.isYours ? " (yours)" : ""}
-                </Td>
+                </th>
                 <Td>{row.team ?? "no team"}</Td>
                 <Td>{ownerLabel(row.owner)}</Td>
                 <Td>{WAR_TIER_LABEL[row.tier]}</Td>

@@ -21,7 +21,7 @@
  * Pulse overview already splits its own two-column layout at.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { POSITION_SERIES } from "@/components/chart-kit";
 import { SeriesToggleLegend, type SeriesToggleItem } from "@/components/chart-kit-legend";
 import { flattenWarRows, type WarDashboardPosition } from "@/lib/positional-war/table";
@@ -118,10 +118,17 @@ export function WarDashboard({
   // The trend sentence and the omitted count, computed from the same pure
   // geometry the scatter component draws, so the prose and the picture cannot
   // disagree about how many players are plotted.
+  // The table rows run to the last starter; the pictures stop at maxRank, and a
+  // picture's own numbers are the ones it draws.
+  const plottedRows = useMemo(
+    () => visibleRows.filter((row) => row.positionRank <= maxRank),
+    [visibleRows, maxRank],
+  );
+
   const scatterFacts = useMemo(() => {
-    const geometry = buildScatterGeometry({ rows: visibleRows, ...TREND_PROBE });
+    const geometry = buildScatterGeometry({ rows: plottedRows, ...TREND_PROBE });
     return { trend: describeTrend(geometry.trend), omitted: geometry.omittedCount, plotted: geometry.points.length };
-  }, [visibleRows]);
+  }, [plottedRows]);
 
   const activeList =
     visible.size === 0
@@ -172,7 +179,7 @@ export function WarDashboard({
               </div>
               <ChartDisclosure label="View the numbers behind this chart">
                 <DataTable
-                  caption="Wins over replacement by position rank, for the positions showing"
+                  caption={`Wins over replacement by position rank, the top ${maxRank} and every starter, for the positions showing`}
                   head={
                     <>
                       <Th>Pos</Th>
@@ -186,7 +193,9 @@ export function WarDashboard({
                     <tr key={row.playerId}>
                       <Td>{row.position}</Td>
                       <Td numeric>{row.positionRank}</Td>
-                      <Td>{row.name}</Td>
+                      <th scope="row" className="text-left font-medium text-ink">
+                        {row.name}
+                      </th>
                       <Td numeric>{row.war.toFixed(2)}</Td>
                     </tr>
                   ))}
@@ -211,7 +220,7 @@ export function WarDashboard({
               </figcaption>
               <div className="mt-4">
                 <WarScatterChart
-                  rows={visibleRows}
+                  rows={plottedRows}
                   summary={`One dot per player, ${scatterFacts.plotted} plotted. Left to right is trade value, bottom to top is wins over replacement. A player high and to the left wins games and costs little.`}
                 />
               </div>
@@ -227,11 +236,13 @@ export function WarDashboard({
                     </>
                   }
                 >
-                  {visibleRows
+                  {plottedRows
                     .filter((row) => row.tradeValue !== null)
                     .map((row) => (
                       <tr key={row.playerId}>
-                        <Td>{row.name}</Td>
+                        <th scope="row" className="text-left font-medium text-ink">
+                          {row.name}
+                        </th>
                         <Td>{row.position}</Td>
                         <Td numeric>{Math.round(row.tradeValue as number)}</Td>
                         <Td numeric>{row.war.toFixed(2)}</Td>
@@ -255,7 +266,7 @@ export function WarDashboard({
           </div>
 
           <div>
-            <H className="text-[18px] font-bold text-ink">Every plotted player</H>
+            <H className="text-[18px] font-bold text-ink">Player table</H>
             <p className="mt-1 text-sm leading-relaxed text-ink-muted">{describeTierScale(tierScale)}</p>
             <div className="mt-4">
               <WarPlayerTable
@@ -281,10 +292,22 @@ export function WarDashboard({
   );
 }
 
-/** A chart's numbers under a native disclosure, with a 44 px summary target. */
+/**
+ * A chart's numbers under a native disclosure, with a 44 px summary target.
+ *
+ * The table is rendered only while the disclosure is open. It runs to the last
+ * starter, which in the largest league is over a thousand rows.
+ */
 function ChartDisclosure({ label, children }: { label: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  // A reader can open it before the page has hydrated, and that toggle is not
+  // heard.
+  useEffect(() => {
+    if (ref.current?.open) setOpen(true);
+  }, []);
   return (
-    <details className="mt-4">
+    <details ref={ref} className="mt-4" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
         {label}
       </summary>
@@ -295,7 +318,7 @@ function ChartDisclosure({ label, children }: { label: string; children: React.R
         aria-label={`${label}, scrollable`}
         className="mt-2 max-h-80 overflow-auto focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus"
       >
-        {children}
+        {open ? children : null}
       </div>
     </details>
   );

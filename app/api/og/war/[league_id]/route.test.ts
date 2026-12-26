@@ -92,7 +92,11 @@ const SIX_POSITION_ROWS: CacheRowFixture[] = [
   makeCacheRow("DEF", 12, 0.32, 16),
 ];
 
-function makeSupabaseMock(opts: { league: LeagueFixture | null; cacheRows: CacheRowFixture[] }) {
+function makeSupabaseMock(opts: {
+  league: LeagueFixture | null;
+  cacheRows: CacheRowFixture[];
+  cacheError?: { message: string };
+}) {
   function chainable(result: unknown) {
     const node: {
       eq: (...args: unknown[]) => unknown;
@@ -111,7 +115,14 @@ function makeSupabaseMock(opts: { league: LeagueFixture | null; cacheRows: Cache
         return { select: () => chainable({ data: opts.league, error: null }) };
       }
       if (table === "league_positional_war_cache") {
-        return { select: () => chainable({ data: opts.cacheRows, error: null }) };
+        return {
+          select: () =>
+            chainable(
+              opts.cacheError
+                ? { data: null, error: opts.cacheError }
+                : { data: opts.cacheRows, error: null },
+            ),
+        };
       }
       throw new Error(`Unexpected table in test: ${table}`);
     },
@@ -183,6 +194,24 @@ describe("GET /api/og/war/[league_id]", () => {
     const res = await GET(request, ctx);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=300");
+  });
+
+  it("lets nothing keep the waiting picture when the curve read fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    setClient(
+      makeSupabaseMock({
+        league: { id: "lg-1", name: "Test League", season: 2026, total_rosters: 12 },
+        cacheRows: [],
+        cacheError: { message: "down" },
+      }),
+    );
+    const { request, ctx } = req("111111111111111111");
+    const res = await GET(request, ctx);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(log).toHaveBeenCalledWith("[og/war] curve read failed", "down");
+    log.mockRestore();
   });
 
   it("returns 200 with the documented cache header when a curve is cached (E5-1)", async () => {

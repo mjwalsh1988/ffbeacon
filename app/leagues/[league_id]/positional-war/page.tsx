@@ -17,16 +17,18 @@
  */
 
 import type { Metadata } from "next";
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueDerived } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { loadLeagueHeaderActions } from "@/lib/league-header-data";
 import { leagueMastheadProps } from "@/lib/league-masthead";
 import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
 import { LeagueShell } from "@/components/league-shell";
+import { LeagueLoadError } from "@/components/league-load-error";
+import { getSyncedLeague } from "@/lib/league-synced-page";
 import { PositionalWarSection } from "@/components/league-war/positional-war-section";
 import { UpgradeWhatIfPanel } from "@/components/league-war/upgrade-panel";
 import { matchViewerRoster } from "@/lib/league-viewer";
@@ -42,36 +44,6 @@ import { lockedLeaguePage } from "@/lib/league-locked-pages";
 import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-reader";
 
 export const dynamic = "force-dynamic";
-
-/**
- * The core sync and the league row, once per request.
- *
- * The page body only, behind its refusals, cached per request (React's
- * `cache()`, not the Next data cache). generateMetadata reads the stored row
- * (storedLeagueForMetadata) and never syncs.
- *
- * Reads the row off `pulseLeagueCore`'s own result rather than selecting it
- * again: every column this page asks for is already in LEAGUE_CORE_COLUMNS.
- * The fallback select only runs on the null branch the core's own contract
- * allows.
- */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-
-  const league =
-    pulse.league ??
-    (
-      await (
-        await createClient()
-      )
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
 
 export async function generateMetadata({
   params,
@@ -157,7 +129,10 @@ export default async function LeaguePositionalWarPage({
     resolveSleeperViewer(supabase, sp.username),
     resolveSourceSlug(supabase, sp.source),
   ]);
-  if (!synced) notFound();
+  // Only a league Sleeper says is not there is a 404. A failed sync answers from
+  // the stored row, or shows the retry state when there is none.
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const searchedUsername = viewer?.username ?? null;
@@ -361,15 +336,17 @@ async function UpgradeWhatIfSection({
   );
   if (viewerRosterId === null) return null;
 
-  // The same cache()-wrapped read the chart panel makes, so this costs no
-  // second query. The dropdown offers exactly the positions with a curve.
+  // The dropdown offers exactly the positions with a curve. Read on its own
+  // client on purpose: the read is cache()'d by its arguments, and this one runs
+  // before the chart section has rebuilt a stale curve. Sharing the chart's
+  // client would hand the chart this early answer after the rebuild.
   const [availability, view] = await Promise.all([
     resolveUpgradePanelAvailability(supabase, {
       leagueRowId,
       season,
       viewerRosterId,
     }),
-    loadPositionalWarView(supabase, leagueRowId, season),
+    loadPositionalWarView(createAdminClient(), leagueRowId, season),
   ]);
   const curvePositions = new Set(
     (view?.curves ?? []).filter((c) => c.curve.length > 0).map((c) => c.position),

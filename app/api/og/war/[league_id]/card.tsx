@@ -208,8 +208,13 @@ export function clip(s: string, n: number): string {
 }
 
 /** No cached curve for this league yet (E5-6). Always 200: this is a normal,
- * temporary state, not a fault. */
-export function notReadyImage(leagueName: string, season: number): Response {
+ * temporary state, not a fault. Cached briefly, and the route passes
+ * "no-store" when the curve could not be read. */
+export function notReadyImage(
+  leagueName: string,
+  season: number,
+  cacheControl = "public, max-age=60, s-maxage=300",
+): Response {
   return new ImageResponse(
     (
       <div
@@ -234,7 +239,8 @@ export function notReadyImage(leagueName: string, season: number): Response {
         </p>
       </div>
     ),
-    { ...SIZE, fonts: OG_FONTS, status: 200 },
+    // A header-less next/og response is cached as immutable for a year.
+    { ...SIZE, fonts: OG_FONTS, status: 200, headers: { "Cache-Control": cacheControl } },
   );
 }
 

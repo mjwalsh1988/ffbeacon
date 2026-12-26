@@ -108,11 +108,16 @@ export async function GET(
     return notFoundImage("League not found");
   }
 
-  const { data: cacheRows } = await supabase
+  const { data: cacheRows, error: cacheError } = await supabase
     .from("league_positional_war_cache")
     .select("position, structural_demand, war_rank_1, war_at_demand, cliff_rank, curve")
     .eq("league_id", league.id)
     .eq("season", league.season);
+  // A failed read is not a curve still to come: nothing may keep this picture.
+  if (cacheError) {
+    console.error("[og/war] curve read failed", cacheError.message);
+    return notReadyImage(league.name, league.season, "no-store");
+  }
 
   const curves = toPositionCurves(cacheRows ?? []);
   // `every` rather than `length === 0`, matching the panel and the rail: rows

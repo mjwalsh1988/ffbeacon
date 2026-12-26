@@ -27,11 +27,10 @@ export type WarSettings = {
    * Floor on the STORED curve depth.
    *
    * Must stay at or above WAR_CHART_MAX_RANK (36, in
-   * lib/positional-war/chart-geometry.ts), because the dashboard's chart,
-   * scatterplot and player table all read the top 36 at every position off
-   * the stored curve. It was 24, which left a 12-team league's kickers,
-   * defenses and tight ends 30 rows deep and the table three rows short of
-   * what it says it shows.
+   * lib/positional-war/chart-geometry.ts), because the dashboard's charts stop
+   * at that rank and its tables run on to the last starter, all off the stored
+   * curve. It was 24, which left a 12-team league's kickers, defenses and tight
+   * ends 30 rows deep and the table three rows short of what it says it shows.
    */
   minDisplayDepth: number;
   /** Fraction of rank-1 WAR that defines the cliff. */

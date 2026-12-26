@@ -7,6 +7,7 @@
  */
 
 import { useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import {
   DEFAULT_LEAGUE_BLUEPRINT_SETTINGS,
   type LeagueBlueprintSettings,
@@ -45,7 +46,16 @@ export function BlueprintSettingsManager({ initialSettings }: { initialSettings:
   const save = () => {
     setStatus("");
     startTransition(async () => {
-      const result = await saveLeagueBlueprintSettingsAction(settings);
+      let result: Awaited<ReturnType<typeof saveLeagueBlueprintSettingsAction>>;
+      try {
+        result = await saveLeagueBlueprintSettingsAction(settings);
+      } catch (err) {
+        // requireAdmin redirects by rejecting; let that one through.
+        unstable_rethrow(err);
+        if (typeof reportError === "function") reportError(err);
+        setStatus("Could not save. Check your connection and try again.");
+        return;
+      }
       setStatus(
         result.ok
           ? "Saved. Game Plans rebuild on their next view once their cache lapses, or at once if you changed the version."

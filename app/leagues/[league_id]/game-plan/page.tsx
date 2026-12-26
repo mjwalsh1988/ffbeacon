@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveSleeperViewer } from "@/lib/sleeper-handle/resolve";
 import { viewerLinkUsername } from "@/lib/sleeper-handle/types";
-import { LEAGUE_CORE_COLUMNS, pulseLeagueCore } from "@/lib/league-pulse";
 import { resolveSourceSlug } from "@/lib/preferences";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
@@ -31,6 +30,8 @@ import { ChoicesSection } from "@/components/game-plan-choices/choices-section";
 import type { LineupTeamOption } from "@/lib/league-lineups/types";
 import type { SleeperLeague } from "@/lib/sleeper";
 import { LeagueShell } from "@/components/league-shell";
+import { LeagueLoadError } from "@/components/league-load-error";
+import { getSyncedLeague } from "@/lib/league-synced-page";
 import { Panel } from "@/components/dashboard-panel";
 import { ShareStrip } from "@/components/share-strip";
 import { withUsername } from "@/components/league-schedule/format";
@@ -84,27 +85,11 @@ export const dynamic = "force-dynamic";
  * docs/completed/team-blueprint/team-blueprint-plan.md section 9; the sheet
  * layout is components/league-blueprint/sheet.tsx.
  *
- * The core sync and the league row, once per request, for the page body only:
- * generateMetadata reads the stored row and never syncs. The whole
- * sheet, letterhead included, awaits loadBlueprint inside one Suspense
- * boundary, so the grade in the letterhead and the figures under it are
- * always from the same stored view; the skeleton prints the team name and
+ * The whole sheet, letterhead included, awaits loadBlueprint inside one
+ * Suspense boundary, so the grade in the letterhead and the figures under it
+ * are always from the same stored view; the skeleton prints the team name and
  * league, which are known before the body runs.
  */
-const getSyncedLeague = cache(async (sleeperLeagueId: string) => {
-  const pulse = await pulseLeagueCore(createAdminClient(), sleeperLeagueId);
-  if (!pulse.ok) return null;
-  const league =
-    pulse.league ??
-    (
-      await (await createClient())
-        .from("leagues")
-        .select(LEAGUE_CORE_COLUMNS)
-        .eq("sleeper_league_id", sleeperLeagueId)
-        .maybeSingle()
-    ).data;
-  return league ? { league, cached: pulse.cached } : null;
-});
 
 /** Digits only, 1 to 3 characters (plan 15). Anything else is no roster. */
 function rosterParam(value: string | undefined): number | null {
@@ -212,7 +197,10 @@ export default async function LeagueBlueprintPage({
   if (!/^\d{1,20}$/.test(sleeperLeagueId)) notFound();
 
   const synced = await getSyncedLeague(sleeperLeagueId);
-  if (!synced) notFound();
+  // Only a league Sleeper says is not there is a 404. A failed sync answers from
+  // the stored row, or shows the retry state when there is none.
+  if (synced.status === "failed") return <LeagueLoadError />;
+  if (synced.status !== "ok") notFound();
   const { league, cached: pulseCached } = synced;
 
   const supabase = await createClient();
@@ -642,7 +630,7 @@ async function BlueprintBody({
   /** A member's unused included review code, shown atop section 13. */
   included: { reviewName: string; code: string } | null;
   leagueId: string;
-  league: NonNullable<Awaited<ReturnType<typeof getSyncedLeague>>>["league"];
+  league: Extract<Awaited<ReturnType<typeof getSyncedLeague>>, { status: "ok" }>["league"];
   rosterId: number;
   chosenByDefault: boolean;
   teamName: string;

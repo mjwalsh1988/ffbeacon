@@ -8,6 +8,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_DRAFT_VALUE_SETTINGS } from "@/lib/draft-value/default-settings";
 import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "@/lib/on-the-clock/default-settings";
+import { DEFAULT_LEAGUE_BLUEPRINT_SETTINGS } from "@/lib/league-blueprint/default-settings";
+import { DEFAULT_POWER_PULSE_SETTINGS } from "@/lib/power-pulse/default-settings";
 
 /** An admin save that cannot reach the server says so, and lets a redirect through. */
 
@@ -15,17 +17,28 @@ const actions = vi.hoisted(() => ({
   saveDraftValueSettingsAction: vi.fn(),
   saveOnTheClockSettings: vi.fn(),
   resetOnTheClockSettings: vi.fn(),
+  saveLeagueBlueprintSettingsAction: vi.fn(),
+  savePowerPulseSettingsAction: vi.fn(),
   rethrow: vi.fn(),
 }));
 
 vi.mock("@/app/admin/draft-value/actions", () => actions);
 vi.mock("@/app/admin/on-the-clock/actions", () => actions);
+vi.mock("@/app/admin/league-blueprint/actions", () => actions);
+vi.mock("@/app/admin/power-pulse/actions", () => actions);
 vi.mock("next/navigation", () => ({ unstable_rethrow: actions.rethrow }));
 const navigation = await vi.importActual<typeof import("next/navigation")>("next/navigation");
 
 const { DraftValueSettingsManager } = await import("./draft-value/draft-value-settings-manager");
 const { OnTheClockSettingsManager } = await import(
   "./on-the-clock/on-the-clock-settings-manager"
+);
+
+const { BlueprintSettingsManager } = await import(
+  "./league-blueprint/blueprint-settings-manager"
+);
+const { PowerPulseSettingsManager } = await import(
+  "./power-pulse/power-pulse-settings-manager"
 );
 
 // The fake DOM has no select options; react-dom walks them when it mounts one.
@@ -118,6 +131,33 @@ describe("admin settings with no connection", () => {
       expect.objectContaining({ digest: expect.stringContaining("NEXT_REDIRECT") }),
     );
     expect(root.querySelector("[role=alert]")).toBeNull();
+  });
+
+  it.each([
+    [
+      "Game Plan",
+      "saveLeagueBlueprintSettingsAction",
+      /^Save settings$/,
+      <BlueprintSettingsManager key="g" initialSettings={DEFAULT_LEAGUE_BLUEPRINT_SETTINGS} />,
+    ],
+    [
+      "Power Pulse",
+      "savePowerPulseSettingsAction",
+      /^Save model$/,
+      <PowerPulseSettingsManager key="p" initialSettings={DEFAULT_POWER_PULSE_SETTINGS} />,
+    ],
+  ] as const)("%s keeps the form and says it could not save", async (_name, action, label, form) => {
+    actions[action].mockImplementation(offline);
+    const report = vi.fn();
+    vi.stubGlobal("reportError", report);
+    const root = await mount(form);
+    await click(button(root, label));
+    vi.unstubAllGlobals();
+
+    expect(root.textContent).toContain("Could not save. Check your connection and try again.");
+    expect(button(root, label)).toBeDefined();
+    expect(actions.rethrow).toHaveBeenCalled();
+    expect(report).toHaveBeenCalled();
   });
 
   it.each([

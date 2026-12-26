@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadLeagueBlueprintSettings } from "@/lib/league-blueprint/settings";
+import { loadLeagueBlueprintSettingsStrict, type LeagueBlueprintSettings } from "@/lib/league-blueprint/settings";
 import { BlueprintSettingsManager } from "./blueprint-settings-manager";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,12 @@ export const metadata: Metadata = { title: "Game Plan settings" };
 export default async function LeagueBlueprintAdminPage() {
   await requireAdmin("/admin/league-blueprint");
   const admin = createAdminClient();
-  const settings = await loadLeagueBlueprintSettings(admin);
+  let settings: LeagueBlueprintSettings | null = null;
+  try {
+    settings = await loadLeagueBlueprintSettingsStrict(admin);
+  } catch (err) {
+    console.error("[league-blueprint] settings page read failed", err instanceof Error ? err.message : err);
+  }
 
   return (
     <div>
@@ -23,7 +28,13 @@ export default async function LeagueBlueprintAdminPage() {
         next view when its cache lapses, or at once when you raise the version. A missing or
         broken value falls back to the code default.
       </p>
-      <BlueprintSettingsManager initialSettings={settings} />
+      {settings ? (
+        <BlueprintSettingsManager initialSettings={settings} />
+      ) : (
+        <p role="alert" className="mt-4 max-w-2xl font-bold text-flare-ink">
+          The saved settings could not be read, so the form is not shown. Reload the page to try again.
+        </p>
+      )}
     </div>
   );
 }
