@@ -101,6 +101,37 @@ describe("columns (plan IDP-206)", () => {
   });
 });
 
+describe("games with no snap counts", () => {
+  const blank = { opponent: "DAL", snaps: null, teamSnaps: null, snapPct: null, projected: null };
+  const html = renderToStaticMarkup(
+    <DefenderScoringProvider leagues={[]} seasonTotal={null}>
+      <DefenderGameLog
+        season={2025}
+        weeks={[
+          { ...blank, week: 16, status: "unavailable", line: {} },
+          { ...blank, week: 17, status: "nocount", line: {} },
+          { ...blank, week: 18, status: "played", line: { idp_sack: 1 } },
+        ]}
+        playerName="Roquan Smith"
+      />
+      <DefenderCareerTable
+        seasons={[{ season: 2025, position: "LB", games: 1, games20: 0, avgSnapPct: null, line: { idp_sack: 1 } }]}
+        playerName="Roquan Smith"
+      />
+    </DefenderScoringProvider>,
+  );
+
+  it("says the unknown snap share in words in both tables", () => {
+    expect(html.match(/>No count</g)).toHaveLength(2);
+  });
+
+  it("does not claim there were no defensive snaps", () => {
+    expect(html).toContain("No snap count");
+    expect(html).toContain("Snap count unavailable");
+    expect(html).not.toContain("No defensive snaps");
+  });
+});
+
 describe("initial render (Sleeper default, no storage)", () => {
   const html = renderToStaticMarkup(
     <DefenderScoringProvider leagues={[]} seasonTotal={{ season: 2026, line: ROQUAN_WEEK, games: 1 }}>

@@ -146,3 +146,30 @@ export async function runNflGameLinesSync(
     deferred: Math.max(0, candidates.length - attempted),
   };
 }
+
+/**
+ * The daily run: the regular season and the playoffs of this season, and the
+ * playoffs of the season before. The odds refresh moves from one season type
+ * to the other, and the league season rolls over after the Super Bowl, so a
+ * run that followed it alone would leave the last games of each unsettled. A
+ * pass with nothing to capture asks ESPN nothing.
+ */
+export async function runSettledGameLines(
+  supabase: SupabaseClient<Database>,
+  opts: { season: number; deadlineMs?: number },
+): Promise<GameLinesSyncResult> {
+  const passes = [
+    { season: opts.season, seasonType: "regular" as const },
+    { season: opts.season, seasonType: "post" as const },
+    { season: opts.season - 1, seasonType: "post" as const },
+  ];
+  const total: GameLinesSyncResult = { candidates: 0, stored: 0, failed: 0, deferred: 0 };
+  for (const pass of passes) {
+    const result = await runNflGameLinesSync(supabase, { ...pass, deadlineMs: opts.deadlineMs });
+    total.candidates += result.candidates;
+    total.stored += result.stored;
+    total.failed += result.failed;
+    total.deferred += result.deferred;
+  }
+  return total;
+}

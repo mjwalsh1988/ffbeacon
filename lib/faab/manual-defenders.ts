@@ -185,7 +185,7 @@ async function loadManualDefenders(season: number): Promise<FaabListPlayer[]> {
 
 /** Memoized per season for a day; the season lines are rebuilt nightly. */
 export function loadManualDefendersCached(season: number): Promise<FaabListPlayer[]> {
-  return unstable_cache(() => loadManualDefenders(season), ["faab-manual-defenders-v2", String(season)], {
+  return unstable_cache(() => loadManualDefenders(season), ["faab-manual-defenders-v3", String(season)], {
     revalidate: CACHE_TTL.daily,
     tags: [CACHE_TAGS.playerProjections],
   })();

@@ -274,7 +274,7 @@ export async function loadIdpRankingsCached(): Promise<IdpRankings> {
     () => readIdpRankings(key),
     [
       "idp:rankings",
-      "v1",
+      "v2",
       String(key.season ?? "none"),
       String(key.currentWeek),
       key.projectionSource,

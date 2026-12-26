@@ -25,6 +25,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { normalizeProjectedIdpLine, type StatLine } from "@/lib/idp/stat-line";
 import { IDP_SCORING_KEYS } from "@/lib/idp/scoring-presets";
+import { hasIdpStat } from "@/lib/idp/seasons";
 import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 
 type Db = SupabaseClient<Database>;
@@ -43,12 +44,15 @@ export type DefenderWeek = {
   week: number;
   opponent: string | null;
   /**
-   * played: a stat row with defensive snaps. special: a stat row with no
-   * defensive snap (special teams only). bye: the team did not play.
+   * played: a stat row with defensive snaps, or with an IDP stat in a team game
+   * that came with no snap counts. nocount: he dressed in such a game and has
+   * no IDP stat, so whether he played on defense is not known. unavailable:
+   * the check for snap counts failed. special: a stat row with no defensive
+   * snap (special teams only). bye: the team did not play.
    * upcoming: not played yet. missed: the team played and he has no row, or
    * his row is Sleeper's inactive placeholder (gp 0, no snaps).
    */
-  status: "played" | "special" | "bye" | "upcoming" | "missed";
+  status: "played" | "nocount" | "unavailable" | "special" | "bye" | "upcoming" | "missed";
   snaps: number | null;
   teamSnaps: number | null;
   snapPct: number | null;
@@ -94,6 +98,8 @@ export type DefenderProfileData = {
   accuracy: DefenderAccuracy | null;
   /** Which projection engine the lines came from. */
   projectionSource: string;
+  /** The snap count check failed, so this result must not be cached. */
+  snapCountsUnavailable?: boolean;
 };
 
 function num(v: unknown): number | null {
@@ -125,6 +131,10 @@ type StatWeekRow = {
    * means unknown and is read as played, which keeps older callers unchanged.
    */
   gamesPlayed?: number | null;
+  /** No defender on his team has a snap count for this game. */
+  snapCountsMissing?: boolean;
+  /** Whether his team game had snap counts could not be read. */
+  snapCountsUnknown?: boolean;
 };
 
 type ProjectionWeekRow = { week: number; opponent: string | null; line: StatLine | null };
@@ -160,10 +170,15 @@ export function buildDefenderWeeks(input: {
     if (stat) {
       const onField = stat.snaps !== null && stat.snaps > 0;
       const dressed = stat.gamesPlayed === undefined || stat.gamesPlayed === null || stat.gamesPlayed > 0;
+      let status: DefenderWeek["status"];
+      if (onField) status = "played";
+      else if (!dressed) status = "missed";
+      else if (stat.snapCountsMissing) status = hasIdpStat(stat.line) ? "played" : "nocount";
+      else status = stat.snapCountsUnknown ? "unavailable" : "special";
       out.push({
         week,
         opponent,
-        status: onField ? "played" : dressed ? "special" : "missed",
+        status,
         snaps: stat.snaps,
         teamSnaps: stat.teamSnaps,
         snapPct: stat.snapPct,
@@ -216,7 +231,7 @@ export async function loadDefenderProfile(
   const [statsRes, projRes, seasonsRes, finishesRes, accuracyRes, playedRes, teamPlayedRes, slate] = await Promise.all([
     supabase
       .from("player_stats")
-      .select(`week, opponent, gp, def_snp, tm_def_snp, def_snap_pct, ${LINE_SELECT}`)
+      .select(`week, opponent, gp, team:metadata->>team, def_snp, tm_def_snp, def_snap_pct, ${LINE_SELECT}`)
       .eq("player_id", player.id)
       .eq("season", season)
       .eq("season_type", "regular")
@@ -280,6 +295,12 @@ export async function loadDefenderProfile(
     player.team ? loadTeamSlate(supabase, player.team, season, projectionSource) : Promise.resolve(emptySlate),
   ]);
 
+  const snapCheck = await loadWeeksWithoutSnapCounts(
+    supabase,
+    season,
+    (statsRes.data ?? []) as unknown as Record<string, unknown>[],
+  );
+
   const stats: StatWeekRow[] = (statsRes.data ?? []).map((r) => {
     const row = r as unknown as Record<string, unknown>;
     return {
@@ -290,6 +311,8 @@ export async function loadDefenderProfile(
       snapPct: num(row.def_snap_pct),
       line: lineFromColumns(row),
       gamesPlayed: num(row.gp),
+      snapCountsMissing: snapCheck.missing.has(Number(row.week)),
+      snapCountsUnknown: snapCheck.unknown.has(Number(row.week)),
     };
   });
 
@@ -347,7 +370,52 @@ export async function loadDefenderProfile(
     nextWeek: nextProjectedWeek(weeks),
     accuracy,
     projectionSource,
+    ...(snapCheck.unknown.size > 0 ? { snapCountsUnavailable: true } : {}),
   };
+}
+
+/**
+ * His weeks whose team game came with no defensive snap count for anyone, the
+ * rule lib/idp/seasons.ts counts games by. Only weeks that could turn on it
+ * (he dressed and has no snap count) are checked. When the read fails, those
+ * weeks come back as unknown.
+ */
+async function loadWeeksWithoutSnapCounts(
+  supabase: Db,
+  season: number,
+  rows: Record<string, unknown>[],
+): Promise<{ missing: Set<number>; unknown: Set<number> }> {
+  const candidates = rows.filter(
+    (r) =>
+      num(r.def_snp) === null &&
+      (num(r.gp) ?? 0) > 0 &&
+      typeof r.team === "string",
+  );
+  if (candidates.length === 0) return { missing: new Set(), unknown: new Set() };
+  const weeks = candidates.map((r) => Number(r.week));
+  const teams = [...new Set(candidates.map((r) => String(r.team)))];
+  let fed;
+  try {
+    fed = await fetchAllRows(`snap counts ${season}`, (from, to) =>
+      supabase
+        .from("player_stats")
+        .select("week, team:metadata->>team, players!inner(position)")
+        .eq("season", season)
+        .eq("season_type", "regular")
+        .in("week", weeks)
+        .filter("metadata->>team", "in", `(${teams.join(",")})`)
+        .in("players.position", ["DL", "LB", "DB"])
+        .not("def_snp", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+  } catch (err) {
+    console.error("[defender] snap count read failed", err);
+    return { missing: new Set(), unknown: new Set(weeks) };
+  }
+  const has = new Set(fed.map((r) => `${r.week}|${r.team}`));
+  const missing = candidates.filter((r) => !has.has(`${r.week}|${r.team}`)).map((r) => Number(r.week));
+  return { missing: new Set(missing), unknown: new Set() };
 }
 
 /**

@@ -35,7 +35,7 @@ import { loadDefenderProfile, type DefenderProfileData } from "@/lib/player-prof
 export function loadPositionalFinishesCached(playerId: string) {
   return unstable_cache(
     () => loadPositionalFinishes(createCachedReadClient(), playerId),
-    ["player-positional-finishes", playerId],
+    ["player-positional-finishes", "v2", playerId],
     { revalidate: CACHE_TTL.daily, tags: [CACHE_TAGS.playerFinishes] },
   )();
 }
@@ -176,9 +176,12 @@ export function findPlayerTradesCached(sleeperId: string, limit: number): Promis
 /**
  * The defender profile's data (plan IDP-202). Keyed on the player, the season
  * and the projection source, because the source decides which lines the page
- * shows and a flip must not serve the old engine's rows for a day. "v1" is the
- * shape version: bump it when DefenderProfileData changes shape so a cached
- * entry in the old shape is never handed to new code.
+ * shows and a flip must not serve the old engine's rows for a day. The "v"
+ * part of the key is a version: bump it when DefenderProfileData changes shape
+ * or what it holds, so an old cached entry is never handed to new code.
+ *
+ * A result built on a failed snap count read is returned but not cached: it is
+ * thrown past the cache and caught here, so one timeout is not kept for a day.
  */
 export function loadDefenderProfileCached(
   player: { id: string; team: string | null },
@@ -186,12 +189,18 @@ export function loadDefenderProfileCached(
   projectionSource: string,
 ): Promise<DefenderProfileData> {
   return unstable_cache(
-    () =>
-      loadDefenderProfile(createCachedReadClient(), player, { season, projectionSource }),
+    async () => {
+      const data = await loadDefenderProfile(createCachedReadClient(), player, {
+        season,
+        projectionSource,
+      });
+      if (data.snapCountsUnavailable) throw new UncachedDefenderProfile(data);
+      return data;
+    },
     [
       "player-defender-profile",
       player.id,
-      "v1",
+      "v2",
       player.team ?? "none",
       String(season),
       projectionSource,
@@ -200,5 +209,14 @@ export function loadDefenderProfileCached(
       revalidate: CACHE_TTL.daily,
       tags: [CACHE_TAGS.playerStats, CACHE_TAGS.playerProjections],
     },
-  )();
+  )().catch((err: unknown) => {
+    if (err instanceof UncachedDefenderProfile) return err.data;
+    throw err;
+  });
+}
+
+class UncachedDefenderProfile extends Error {
+  constructor(readonly data: DefenderProfileData) {
+    super("defender profile built on a failed read");
+  }
 }

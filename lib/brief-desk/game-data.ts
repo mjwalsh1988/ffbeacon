@@ -26,6 +26,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { siteWeek, statWeeks, storedWeek } from "@/lib/nfl-playoff-weeks";
+import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { SLEEPER_SOURCE } from "@/lib/projections/source";
@@ -77,6 +79,8 @@ function num(v: unknown): number | null {
 
 /** Exported for Season Pulse (lib/season-pulse/load.ts), which draws the same finals against the same lines. */
 export async function loadGameLines(admin: Admin, season: number, seasonType: string, week: number): Promise<GameLineInput[]> {
+  // Playoff lines are stored by round (lib/nfl-playoff-weeks.ts).
+  const lineWeek = storedWeek(seasonType, week);
   const [{ data: settled }, { data: odds }] = await Promise.all([
     admin
       .from("nfl_game_lines")
@@ -86,14 +90,14 @@ export async function loadGameLines(admin: Admin, season: number, seasonType: st
       .eq("source", NFL_ODDS_SOURCE_SLUG)
       .eq("season", season)
       .eq("season_type", seasonType)
-      .eq("week", week),
+      .eq("week", lineWeek),
     admin
       .from("nfl_game_odds")
       .select("home_team, away_team, kickoff_at, provider, game_total, home_spread, metadata")
       .eq("source", NFL_ODDS_SOURCE_SLUG)
       .eq("season", season)
       .eq("season_type", seasonType)
-      .eq("week", week),
+      .eq("week", lineWeek),
   ]);
   const out: GameLineInput[] = (settled ?? []).map((r) => ({
     espn_event_id: r.espn_event_id,
@@ -144,7 +148,7 @@ async function loadStatExtras(admin: Admin, season: number, seasonType: string, 
       .select("player_id, team:metadata->>team, gp, pass_lng, rush_lng, rec_lng")
       .eq("season", season)
       .eq("season_type", seasonType)
-      .eq("week", week)
+      .in("week", statWeeks(seasonType, week))
       .order("player_id", { ascending: true })
       .range(from, to) as unknown as PromiseLike<{ data: StatExtra[] | null; error: { message: string } | null }>,
   );
@@ -385,6 +389,10 @@ export async function loadGameDatasets(admin: Admin, input: GameDatasetsInput): 
   // Season grading: actual PPR for weeks 1..N for the same players.
   type SeasonStat = { player_id: string; week: number; pts_ppr: number | null; gp: number | null };
   const seasonStats: SeasonStat[] = [];
+  // Every stored week number for the weeks up to this one. In the playoffs that
+  // stops a later round from reaching an earlier edition.
+  const firstWeek = seasonType === "post" ? REGULAR_SEASON_WEEKS + 1 : 1;
+  const gradedWeeks = Array.from({ length: week - firstWeek + 1 }, (_, i) => statWeeks(seasonType, firstWeek + i)).flat();
   for (const batch of chunk(candidateIds, ID_BATCH)) {
     const rows = await fetchAllRows<SeasonStat>("brief desk season grades", (from, to) =>
       admin
@@ -392,7 +400,7 @@ export async function loadGameDatasets(admin: Admin, input: GameDatasetsInput): 
         .select("player_id, week, pts_ppr, gp")
         .eq("season", season)
         .eq("season_type", seasonType)
-        .lte("week", week)
+        .in("week", gradedWeeks)
         .in("player_id", batch)
         .order("player_id", { ascending: true })
         .order("week", { ascending: true })
@@ -402,7 +410,7 @@ export async function loadGameDatasets(admin: Admin, input: GameDatasetsInput): 
   }
   const actualBy = new Map<string, number>();
   for (const s of seasonStats) {
-    if ((s.gp ?? 0) > 0 && s.pts_ppr !== null) actualBy.set(`${s.player_id}:${s.week}`, Number(s.pts_ppr));
+    if ((s.gp ?? 0) > 0 && s.pts_ppr !== null) actualBy.set(`${s.player_id}:${siteWeek(seasonType, s.week)}`, Number(s.pts_ppr));
   }
   const season_: SeasonGradeInput[] = [];
   const weekRows: Array<{ position: string; projected: number; actual: number }> = [];
@@ -455,7 +463,9 @@ export async function loadGameDatasets(admin: Admin, input: GameDatasetsInput): 
       week_games: weekGames,
       game_player_lines: playerLines,
       week_awards: awards,
-      projection_report: projectionReport,
+      // A week nobody was projected for (the playoffs) has no report to give,
+      // and the validator asks for the block only when the dataset is built.
+      ...(weekRows.length > 0 ? { projection_report: projectionReport } : {}),
     },
     index,
     projectionSource: projections.source,

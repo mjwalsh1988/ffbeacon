@@ -290,7 +290,7 @@ export async function loadDefenderRows(uncached = false): Promise<DefenderRows> 
     () => readDefenderRows(key),
     [
       "ranking-boards:defender-seed",
-      "v2",
+      "v3",
       String(key.season ?? "none"),
       String(key.currentWeek),
       key.projectionSource,

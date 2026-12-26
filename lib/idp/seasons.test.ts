@@ -6,6 +6,9 @@ function week(partial: Partial<IdpWeekRow>): IdpWeekRow {
     playerId: "p1",
     season: 2025,
     seasonType: "regular",
+    week: 1,
+    team: "DET",
+    gp: 1,
     position: "LB",
     eligiblePositions: ["LB"],
     defSnapPct: null,
@@ -36,9 +39,45 @@ describe("aggregateIdpSeasons (IDP-117)", () => {
   it("ignores weeks with no snap recorded and anyone who is not a defender", () => {
     const out = aggregateIdpSeasons([
       week({ def_snp: null, idp_tkl: 1 }),
+      // A teammate has a count, so the feed reached this game.
+      week({ playerId: "mate", position: "DB", def_snp: null }),
+      week({ playerId: "mate2", position: "DB", def_snp: 50 }),
       week({ playerId: "wr", position: "WR", def_snp: 3, idp_tkl: 1 }),
     ]);
+    expect(out.map((r) => r.player_id)).toEqual(["mate2"]);
+  });
+
+  it("counts a played week with an IDP stat when his whole team game has no snap counts", () => {
+    const out = aggregateIdpSeasons([
+      week({ week: 17, def_snp: 60, defSnapPct: 0.9, idp_tkl: 4 }),
+      week({ week: 18, def_snp: null, idp_sack: 1 }),
+      // Same week, another team that did get counts: no effect on DET.
+      week({ week: 18, playerId: "p2", team: "SF", def_snp: 40 }),
+    ]);
+    const row = out.find((r) => r.player_id === "p1");
+    expect(row?.games).toBe(2);
+    expect(row?.games_20_snaps).toBe(1);
+    expect(row?.idp_sack).toBe(1);
+    expect(row?.def_snp).toBe(60);
+    expect(row?.avg_def_snap_pct).toBeCloseTo(0.9, 4);
+  });
+
+  it("does not count an inactive row, a row with no IDP stat or a row with no team", () => {
+    const out = aggregateIdpSeasons([
+      week({ week: 18, def_snp: null, gp: 0, idp_tkl: 1 }),
+      week({ week: 18, def_snp: null }),
+      week({ week: 18, def_snp: null, team: null, idp_tkl: 1 }),
+    ]);
     expect(out).toEqual([]);
+  });
+
+  it("does not count the cancelled 2022 week 17 Bills at Bengals game", () => {
+    const out = aggregateIdpSeasons([
+      week({ season: 2022, week: 17, team: "BUF", def_snp: null, idp_tkl: 1 }),
+      week({ season: 2022, week: 17, team: "CIN", playerId: "p2", def_snp: null, idp_tkl: 1 }),
+      week({ season: 2022, week: 17, team: "KC", playerId: "p3", def_snp: null, idp_tkl: 1 }),
+    ]);
+    expect(out.map((r) => r.player_id)).toEqual(["p3"]);
   });
 
   it("keeps season types and players apart, and defaults eligibility to the primary", () => {

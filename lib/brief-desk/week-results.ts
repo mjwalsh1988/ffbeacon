@@ -29,6 +29,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { statWeeks } from "@/lib/nfl-playoff-weeks";
 import type { BundleWeekResult } from "./types";
 
 export interface DefenseLine {
@@ -91,7 +92,7 @@ export async function loadWeekResults(
     .select("player_id, opponent, metadata")
     .eq("season", season)
     .eq("season_type", seasonType)
-    .eq("week", week)
+    .in("week", statWeeks(seasonType, week))
     .in("player_id", [...teamById.keys()]);
   const lines: DefenseLine[] = [];
   for (const r of rows ?? []) {

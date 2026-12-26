@@ -16,6 +16,13 @@
  * which refreshes the whole remaining slate; a betting line for week 15 in
  * week 3 does not exist yet and is not worth asking ESPN for on a daily cron.
  *
+ * Playoffs: when neither a season type nor a week window is named and the NFL
+ * is in its playoffs, the run switches to season_type "post" and refreshes all
+ * four rounds. A playoff row is stored under its round, 1 to 4, the numbering
+ * player_stats uses (lib/nfl-playoff-weeks.ts). A matchup ESPN has not decided
+ * yet (TBD) is not stored. While Sleeper still says regular week 18, the same
+ * run also asks for round 1, so the wild card lines do not wait on the switch.
+ *
  * Failure posture: a single week with no games published (ESPN answered, the
  * array is empty) is logged and skipped, not an error. If every targeted week
  * comes back empty, the run returns skipped: true with a reason rather than
@@ -43,6 +50,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./database.types";
 import { currentNflSeason, getNflState } from "./sleeper";
 import { getEspnScoreboard, impliedTotals, type EspnSeasonType } from "./nfl-odds";
+import { espnScoreboardWeeks, PLAYOFF_ROUNDS } from "./nfl-playoff-weeks";
+import { NFL_TEAM_CODES } from "./nfl-teams";
+import { REGULAR_SEASON_WEEKS } from "./nfl-week";
 import { withRetry } from "./supabase/retry";
 
 type NflGameOddsInsert = Database["public"]["Tables"]["nfl_game_odds"]["Insert"];
@@ -55,11 +65,11 @@ export const DEFAULT_ODDS_WEEK_SPAN = 2;
 export type NflOddsSyncOptions = {
   /** NFL season to pull. Defaults to Sleeper's live league_season. */
   season?: number;
-  /** Defaults to "regular". */
+  /** Defaults to "post" in the playoffs when no week is named, else "regular". */
   seasonType?: EspnSeasonType;
-  /** First week to refresh. Defaults to the live week (in season) or 1 (pre/off). */
+  /** First week to refresh (the round, for "post"). Defaults to the live week (in season) or 1. */
   fromWeek?: number;
-  /** Last week to refresh. Defaults to fromWeek + DEFAULT_ODDS_WEEK_SPAN. */
+  /** Last week to refresh. Defaults to fromWeek + DEFAULT_ODDS_WEEK_SPAN, or the last round for "post". */
   toWeek?: number;
 };
 
@@ -81,6 +91,8 @@ export type NflOddsSyncResult = {
     stored: number;
   }>;
   totalStored: number;
+  /** The wild card round, asked for alongside regular week 18. */
+  wildCard?: NflOddsSyncResult | { error: string };
   startedAt: string;
   finishedAt: string;
   durationMs: number;
@@ -92,26 +104,40 @@ export async function runNflOddsSync(
 ): Promise<NflOddsSyncResult> {
   const started = Date.now();
   const startedAt = new Date(started).toISOString();
-  const seasonType: EspnSeasonType = opts.seasonType ?? "regular";
+  let seasonType: EspnSeasonType = opts.seasonType ?? "regular";
+  // Only a run that named nothing may move itself to the playoffs.
+  const detectPlayoffs = opts.seasonType === undefined && opts.fromWeek === undefined && opts.toWeek === undefined;
 
   // Resolve season and starting week from explicit opts or Sleeper's live state,
   // the same way lib/sync-weekly-projections.ts does.
   let season = opts.season ?? null;
   let fromWeek = opts.fromWeek ?? null;
+  let lastRegularWeek = false;
   if (season === null || fromWeek === null) {
     const state = await getNflState();
+    const stateSeason = Number(state?.season);
+    // Sleeper may still say "regular" with a week past 18 at the turn.
+    const inPlayoffs =
+      state?.season_type === "post" || (state?.season_type === "regular" && state.week > REGULAR_SEASON_WEEKS);
+    if (detectPlayoffs && inPlayoffs && (season === null || season === stateSeason)) {
+      seasonType = "post";
+      season = stateSeason;
+    }
+    lastRegularWeek = detectPlayoffs && state?.season_type === "regular" && state.week === REGULAR_SEASON_WEEKS;
     if (season === null) {
       const fromState = Number(state?.league_season ?? state?.season);
       season = Number.isFinite(fromState) && fromState > 2000 ? fromState : Number(currentNflSeason());
     }
     if (fromWeek === null) {
-      const stateSeason = Number(state?.season);
-      const inThisRegularSeason = state?.season_type === "regular" && stateSeason === season;
+      const inThisRegularSeason = seasonType === "regular" && state?.season_type === "regular" && stateSeason === season;
       fromWeek = inThisRegularSeason ? Math.max(1, state?.week ?? 1) : 1;
     }
   }
 
-  const toWeek = opts.toWeek ?? (fromWeek as number) + DEFAULT_ODDS_WEEK_SPAN;
+  // All four rounds in the playoffs: it needs no reading of which week Sleeper
+  // says it is, and a game that has kicked off is never rewritten.
+  const toWeek =
+    opts.toWeek ?? (seasonType === "post" ? PLAYOFF_ROUNDS : (fromWeek as number) + DEFAULT_ODDS_WEEK_SPAN);
   const weeks: number[] = [];
   for (let w = Math.max(1, fromWeek as number); w <= toWeek; w++) weeks.push(w);
 
@@ -149,11 +175,23 @@ export async function runNflOddsSync(
   const perWeek: NflOddsSyncResult["perWeek"] = [];
   const failedWeeks: number[] = [];
   let totalStored = 0;
+  let usableGames = 0;
 
   for (const week of weeks) {
-    const games = await getEspnScoreboard(season as number, week, seasonType);
+    const answers: Array<Awaited<ReturnType<typeof getEspnScoreboard>>> = [];
+    for (const espnWeek of espnScoreboardWeeks(seasonType, week)) {
+      answers.push(await getEspnScoreboard(season as number, espnWeek, seasonType));
+    }
+    const answer = answers.flatMap((a) => a ?? []);
+    // A playoff slot is listed before its teams are known ("TBD" at "TBD"), and
+    // the Pro Bowl is AFC at NFC. Neither is a game between two teams.
+    const games =
+      seasonType === "post"
+        ? answer.filter((g) => NFL_TEAM_CODES.has(g.homeTeam) && NFL_TEAM_CODES.has(g.awayTeam))
+        : answer;
 
-    if (games === null) {
+    // Nothing usable and a request that failed is not an empty week.
+    if (games.length === 0 && answers.includes(null)) {
       failedWeeks.push(week);
       perWeek.push({ week, status: "failed", fetched: 0, stored: 0 });
       console.warn(
@@ -162,9 +200,10 @@ export async function runNflOddsSync(
       continue;
     }
 
+    usableGames += games.length;
     if (games.length === 0) {
-      perWeek.push({ week, status: "ok", fetched: 0, stored: 0 });
-      console.log(`  ${season} ${seasonType} wk${week}: 0 games published by ESPN`);
+      perWeek.push({ week, status: "ok", fetched: answer.length, stored: 0 });
+      console.log(`  ${season} ${seasonType} wk${week}: ${answer.length} games from ESPN, none to store`);
       continue;
     }
 
@@ -184,7 +223,7 @@ export async function runNflOddsSync(
         source: NFL_ODDS_SOURCE_SLUG,
         season: game.season,
         season_type: game.seasonType,
-        week: game.week,
+        week,
         home_team: game.homeTeam,
         away_team: game.awayTeam,
         kickoff_at: game.kickoffAt,
@@ -199,7 +238,7 @@ export async function runNflOddsSync(
     });
 
     if (inserts.length === 0) {
-      perWeek.push({ week, status: "ok", fetched: games.length, stored: 0 });
+      perWeek.push({ week, status: "ok", fetched: answer.length, stored: 0 });
       console.log(`  ${season} ${seasonType} wk${week}: ${games.length} games from ESPN, all kicked off, none rewritten`);
       continue;
     }
@@ -216,7 +255,7 @@ export async function runNflOddsSync(
     );
 
     totalStored += inserts.length;
-    perWeek.push({ week, status: "ok", fetched: games.length, stored: inserts.length });
+    perWeek.push({ week, status: "ok", fetched: answer.length, stored: inserts.length });
     console.log(
       `  ${season} ${seasonType} wk${week}: ${games.length} games from ESPN, ${inserts.length} stored`,
     );
@@ -243,10 +282,11 @@ export async function runNflOddsSync(
   // FAILED are excluded from this check on purpose: a run made up entirely of
   // failed fetches must never read as "ESPN has nothing this week."
   const totalFetched = perWeek.reduce((sum, w) => sum + w.fetched, 0);
-  if (failedWeeks.length === 0 && totalFetched === 0) {
+  if (failedWeeks.length === 0 && usableGames === 0) {
+    const nothing = totalFetched === 0 ? "no games published by ESPN" : "no playoff matchup is decided yet";
     return finish({
       skipped: true,
-      reason: `no games published by ESPN for ${season} ${seasonType} (weeks ${weeks[0]}-${weeks[weeks.length - 1]})`,
+      reason: `${nothing} for ${season} ${seasonType} (weeks ${weeks[0]}-${weeks[weeks.length - 1]})`,
       weeks,
       failedWeeks,
       perWeek,
@@ -254,11 +294,24 @@ export async function runNflOddsSync(
     });
   }
 
-  return finish({
+  const result = finish({
     skipped: false,
     weeks,
     failedWeeks,
     perWeek,
     totalStored,
   });
+  if (!lastRegularWeek) return result;
+  // Its failure is reported, never allowed to fail the regular refresh.
+  try {
+    const wildCard = await runNflOddsSync(supabase, {
+      season: season as number,
+      seasonType: "post",
+      fromWeek: 1,
+      toWeek: 1,
+    });
+    return { ...result, wildCard };
+  } catch (err) {
+    return { ...result, wildCard: { error: err instanceof Error ? err.message : String(err) } };
+  }
 }

@@ -18,6 +18,15 @@
  * throws naming the weeks that did not answer. Idempotent upserts (unique on
  * player_id, week, season, season_type) mean repeated nightly refreshes simply
  * update the same rows as games complete.
+ *
+ * In the playoffs a run that names no week asks for all four rounds: the stats
+ * endpoint answers to the round, 1 to 4, whatever week the live state reports.
+ * It also asks for regular week 18, which the state leaves about a day after
+ * the games, before its snap counts and corrections are in.
+ *
+ * A finished week in which a team's players have IDP stats and none has a
+ * defensive snap count is warned about by name: that is the gap that left most
+ * of 2025 week 18 out of defender totals.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -25,6 +34,8 @@ import type { Database } from "./database.types";
 import { getNflState, getWeeklyStatsOrNull, type SleeperSeasonType } from "./sleeper";
 import { mapStatPayloadToRow } from "./sleeper-stats-map";
 import { withRetry } from "./supabase/retry";
+import { PLAYOFF_ROUNDS } from "./nfl-playoff-weeks";
+import { REGULAR_SEASON_WEEKS } from "./nfl-week";
 
 type StatInsert = Database["public"]["Tables"]["player_stats"]["Insert"];
 type StatMetadata = Database["public"]["Tables"]["player_stats"]["Row"]["metadata"];
@@ -65,6 +76,22 @@ export async function loadSleeperIdMap(
   return idBySleeper;
 }
 
+/**
+ * Teams whose entries carry IDP stats but not one defensive snap count, sorted.
+ * Pure; exported for the tests.
+ */
+export function teamsMissingDefSnaps(entries: ReadonlyArray<{ payload: unknown }>): string[] {
+  const withStats = new Set<string>();
+  const withSnaps = new Set<string>();
+  for (const { payload } of entries) {
+    const row = payload as { team?: unknown; stats?: Record<string, unknown> | null } | null;
+    if (!row || typeof row.team !== "string" || !row.stats) continue;
+    if (row.stats.def_snp !== undefined && row.stats.def_snp !== null) withSnaps.add(row.team);
+    if (Object.keys(row.stats).some((k) => k.startsWith("idp_"))) withStats.add(row.team);
+  }
+  return [...withStats].filter((team) => !withSnaps.has(team)).sort();
+}
+
 export type SleeperStatsSyncOptions = {
   season?: number;
   seasonType?: SleeperSeasonType;
@@ -80,7 +107,7 @@ export type SleeperStatsSyncResult = {
   season: number | null;
   seasonType: SleeperSeasonType | null;
   weeks: number[];
-  perWeek: Array<{ week: number; entries: number; matched: number }>;
+  perWeek: Array<{ week: number; entries: number; matched: number; teamsMissingSnaps: string[] }>;
   totalRows: number;
   startedAt: string;
   finishedAt: string;
@@ -136,13 +163,21 @@ export async function runSleeperStatsSync(
   }
   const seasonType = seasonTypeRaw as SleeperSeasonType;
 
-  // Current week + `lookback` prior weeks, floored at 1, deduped.
-  const weeks: number[] = [];
-  for (let i = 0; i <= lookback; i++) {
-    const w = week - i;
-    if (w >= 1 && !weeks.includes(w)) weeks.push(w);
+  // Each fetch names its own season type: a playoff run also reads week 18.
+  const targets: Array<{ type: SleeperSeasonType; week: number }> = [];
+  if (seasonType === "post" && opts.week === undefined) {
+    // Latest round first. A round not yet played answers empty and writes nothing.
+    for (let r = PLAYOFF_ROUNDS; r >= 1; r--) targets.push({ type: "post", week: r });
+    targets.push({ type: "regular", week: REGULAR_SEASON_WEEKS });
+  } else {
+    // Current week + `lookback` prior weeks, floored at 1, deduped.
+    for (let i = 0; i <= lookback; i++) {
+      const w = week - i;
+      if (w >= 1 && !targets.some((t) => t.week === w)) targets.push({ type: seasonType, week: w });
+    }
   }
-  if (weeks.length === 0) {
+  const weeks = targets.map((t) => t.week);
+  if (targets.length === 0) {
     return skipResult(`no playable week yet (state week=${week})`, season);
   }
 
@@ -151,16 +186,17 @@ export async function runSleeperStatsSync(
   const perWeek: SleeperStatsSyncResult["perWeek"] = [];
   let totalRows = 0;
 
-  const failedWeeks: number[] = [];
+  const failedWeeks: string[] = [];
+  let laterRoundPlayed = false;
 
-  for (const w of weeks) {
-    const entries = await getWeeklyStatsOrNull(seasonType, season, w);
+  for (const { type, week: w } of targets) {
+    const entries = await getWeeklyStatsOrNull(type, season, w);
     if (entries === null) {
       // The request failed. That is not an empty week, and reporting it as one
       // would mark a run that stored nothing as a success. The other weeks
       // still go in; the run fails once they have.
-      failedWeeks.push(w);
-      console.warn(`  ${season} ${seasonType} wk${w}: Sleeper did not answer`);
+      failedWeeks.push(type === seasonType ? String(w) : `${type} ${w}`);
+      console.warn(`  ${season} ${type} wk${w}: Sleeper did not answer`);
       continue;
     }
     const rows: StatInsert[] = [];
@@ -172,7 +208,7 @@ export async function runSleeperStatsSync(
         player_id: playerId,
         week: w,
         season,
-        season_type: seasonType,
+        season_type: type,
         metadata: payload as StatMetadata,
         updated_at: now,
         ...mapped,
@@ -191,14 +227,28 @@ export async function runSleeperStatsSync(
             });
           if (error) throw error;
         },
-        { label: `player_stats upsert ${season} ${seasonType} wk${w}` },
+        { label: `player_stats upsert ${season} ${type} wk${w}` },
       );
     }
 
     totalRows += rows.length;
-    perWeek.push({ week: w, entries: entries.length, matched: rows.length });
+    // Only a finished week: a game just played may not have its counts yet.
+    // Preseason feeds are routinely without them. Playoff weeks run from the
+    // last round to the first, so a round is finished once a later one has
+    // entries, whatever week the live state reports. Week 18 read from the
+    // playoffs is over.
+    const finishedWeek = type !== seasonType || (type === "post" ? laterRoundPlayed : w < week);
+    if (entries.length > 0) laterRoundPlayed = true;
+    const teamsMissingSnaps =
+      type !== "pre" && finishedWeek ? teamsMissingDefSnaps(entries) : [];
+    if (teamsMissingSnaps.length > 0) {
+      console.warn(
+        `  ${season} ${type} wk${w}: no defensive snap counts for ${teamsMissingSnaps.length} team(s): ${teamsMissingSnaps.join(", ")}`,
+      );
+    }
+    perWeek.push({ week: w, entries: entries.length, matched: rows.length, teamsMissingSnaps });
     console.log(
-      `  ${season} ${seasonType} wk${w}: ${entries.length} entries, ${rows.length} matched rows upserted`,
+      `  ${season} ${type} wk${w}: ${entries.length} entries, ${rows.length} matched rows upserted`,
     );
   }
 

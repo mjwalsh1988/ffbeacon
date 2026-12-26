@@ -428,7 +428,11 @@ export function buildGamePlayerLinesDataset(input: GamePlayerLinesInput): Bundle
       "rec_tgt", "rec_yd", "rec_td", "longest_play", ...valueColumns,
     ],
     rows,
-    source_note: `PPR points from the week's box scores. Projected is the ${input.projectionDisplay} projection published for week ${input.week}, before any FF Beacon adjustment. Value moves are ${formatsNote}, from the last value on or before ${input.periodStart.slice(0, 10)} to the last on or before ${input.periodEnd.slice(0, 10)}.`,
+    source_note: `PPR points from the week's box scores. ${
+      rows.some((r) => r.projected !== null)
+        ? `Projected is the ${input.projectionDisplay} projection published for week ${input.week}, before any FF Beacon adjustment.`
+        : `No projection is published for week ${input.week}.`
+    } Value moves are ${formatsNote}, from the last value on or before ${input.periodStart.slice(0, 10)} to the last on or before ${input.periodEnd.slice(0, 10)}.`,
     computed_at: input.computedAt,
   };
 }

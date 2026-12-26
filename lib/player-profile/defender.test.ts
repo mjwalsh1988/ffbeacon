@@ -69,6 +69,32 @@ describe("buildDefenderWeeks", () => {
     expect(weeks[1].status).toBe("special");
   });
 
+  it("reads a week as played when the whole team game has no snap counts", () => {
+    const row = { opponent: "DAL", snaps: null, teamSnaps: null, snapPct: null, line: { idp_sack: 1 } };
+    const weeks = buildDefenderWeeks({
+      ...base,
+      stats: [
+        { ...row, week: 1, gamesPlayed: 1, snapCountsMissing: true },
+        { ...row, week: 2, gamesPlayed: 0, snapCountsMissing: true },
+      ],
+    });
+    expect(weeks[0].status).toBe("played");
+    expect(weeks[1].status).toBe("missed");
+  });
+
+  it("says no snap count, not special teams, when the game has no counts and he has no IDP stat", () => {
+    const row = { opponent: "DAL", snaps: null, teamSnaps: null, snapPct: null, line: {}, gamesPlayed: 1 };
+    const weeks = buildDefenderWeeks({
+      ...base,
+      stats: [
+        { ...row, week: 1, snapCountsMissing: true },
+        { ...row, week: 2, snapCountsUnknown: true },
+      ],
+    });
+    expect(weeks[0].status).toBe("nocount");
+    expect(weeks[1].status).toBe("unavailable");
+  });
+
   it("carries the opponent from the stat row, then the projection, then the slate", () => {
     const weeks = buildDefenderWeeks(base);
     expect(weeks[0].opponent).toBe("DAL");

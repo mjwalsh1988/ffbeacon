@@ -2,10 +2,14 @@
  * player_idp_seasons aggregation (plan IDP-117). Pure: takes weekly defender
  * rows, returns one season row per (player, season, season type).
  *
- * The rows it reads are the typed player_stats columns (migration 0296), and
- * only weeks with a defensive snap recorded count as a game. No points: a
- * season's points depend on a league's scoring, and every consumer scores the
- * stat totals under the preset it names.
+ * The rows it reads are the typed player_stats columns (migration 0296). A week
+ * counts as a game when a defensive snap is recorded. Sleeper sometimes sends a
+ * whole team game with no defensive snap counts (most of 2025 week 18); when no
+ * defender on his team has one, a week he played with any IDP stat counts too.
+ * The cancelled 2022 week 17 Bills at Bengals game is left out of that rule.
+ * rebuild_positional_finishes applies the same rule, so change both together.
+ * No points: a season's points depend on a league's scoring, and every consumer
+ * scores the stat totals under the preset it names.
  */
 
 export const IDP_SEASON_STAT_COLUMNS = [
@@ -34,6 +38,13 @@ export const IDP_SEASON_STAT_COLUMNS = [
 
 export type IdpSeasonStatColumn = (typeof IDP_SEASON_STAT_COLUMNS)[number];
 
+/** The columns that record something a defender did: every one but the snaps. */
+const IDP_ACTION_COLUMNS = IDP_SEASON_STAT_COLUMNS.filter((c) => c !== "def_snp" && c !== "tm_def_snp");
+
+export function hasIdpStat(row: Partial<Record<IdpSeasonStatColumn, unknown>>): boolean {
+  return IDP_ACTION_COLUMNS.some((c) => finite(row[c]) !== null);
+}
+
 /** A snap count at or above this is "played a real role" for the search gate. */
 export const REAL_ROLE_SNAPS = 20;
 
@@ -41,6 +52,10 @@ export type IdpWeekRow = {
   playerId: string;
   season: number;
   seasonType: "regular" | "post" | "pre";
+  week: number;
+  /** The team he played that week for, from the stat row. */
+  team: string | null;
+  gp: number | null;
   position: string;
   eligiblePositions: string[];
   defSnapPct: number | null;
@@ -64,6 +79,15 @@ function finite(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * The 2022 week 17 Bills at Bengals game was abandoned in the first quarter and
+ * cancelled, so it is not a game played. It arrived with no snap counts; listing
+ * both teams as if they had them keeps the missing-count rule off it.
+ */
+const CANCELLED_TEAM_GAMES = ["2022|regular|17|BUF", "2022|regular|17|CIN"];
+
+const teamGameKey = (row: IdpWeekRow) => `${row.season}|${row.seasonType}|${row.week}|${row.team}`;
+
 export function aggregateIdpSeasons(rows: IdpWeekRow[]): IdpSeasonRow[] {
   type Acc = {
     row: IdpSeasonRow;
@@ -71,10 +95,19 @@ export function aggregateIdpSeasons(rows: IdpWeekRow[]): IdpSeasonRow[] {
     snapPctCount: number;
   };
   const byKey = new Map<string, Acc>();
+  const teamGamesWithSnaps = new Set<string>(CANCELLED_TEAM_GAMES);
+  for (const week of rows) {
+    if (DEFENDER_POSITIONS.has(week.position) && finite(week.def_snp) !== null) {
+      teamGamesWithSnaps.add(teamGameKey(week));
+    }
+  }
   for (const week of rows) {
     if (!DEFENDER_POSITIONS.has(week.position)) continue;
     const snaps = finite(week.def_snp);
-    if (snaps === null) continue;
+    if (snaps === null) {
+      const snapsMissing = week.team !== null && !teamGamesWithSnaps.has(teamGameKey(week));
+      if (!snapsMissing || !((finite(week.gp) ?? 0) > 0) || !hasIdpStat(week)) continue;
+    }
 
     const key = `${week.playerId}|${week.season}|${week.seasonType}`;
     let acc = byKey.get(key);
@@ -102,7 +135,7 @@ export function aggregateIdpSeasons(rows: IdpWeekRow[]): IdpSeasonRow[] {
     }
 
     acc.row.games += 1;
-    if (snaps >= REAL_ROLE_SNAPS) acc.row.games_20_snaps += 1;
+    if (snaps !== null && snaps >= REAL_ROLE_SNAPS) acc.row.games_20_snaps += 1;
     const pct = finite(week.defSnapPct);
     if (pct !== null) {
       acc.snapPctSum += pct;

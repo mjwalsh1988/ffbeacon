@@ -262,6 +262,8 @@ function Th({ children, numeric = true, title }: { children: ReactNode; numeric?
 
 const STATUS_WORDS: Record<Exclude<DefenderWeek["status"], "played">, string> = {
   special: "No defensive snaps",
+  nocount: "No snap count",
+  unavailable: "Snap count unavailable",
   bye: "Bye week",
   missed: "Did not play",
   upcoming: "Not played yet",
@@ -313,7 +315,7 @@ export function DefenderGameLog({
                   </th>
                   <td className="text-ink-muted">{w.opponent ?? "-"}</td>
                   <td className="text-right font-mono tabular-nums text-ink-muted">
-                    {w.snapPct !== null ? `${Math.round(w.snapPct * 100)}%` : "-"}
+                    {w.snapPct !== null ? `${Math.round(w.snapPct * 100)}%` : "No count"}
                   </td>
                   <TackleCell line={w.line} />
                   {cols.map((c) => (
@@ -422,7 +424,7 @@ export function DefenderCareerTable({
                 <td className="text-right font-mono tabular-nums text-ink-muted">{s.games}</td>
                 <td className="text-right font-mono tabular-nums text-ink-muted">{s.games20}</td>
                 <td className="text-right font-mono tabular-nums text-ink-muted">
-                  {s.avgSnapPct !== null ? `${Math.round(s.avgSnapPct * 100)}%` : "-"}
+                  {s.avgSnapPct !== null ? `${Math.round(s.avgSnapPct * 100)}%` : "No count"}
                 </td>
                 <TackleCell line={s.line} />
                 {DEFENDER_COLUMNS.map((c) => (

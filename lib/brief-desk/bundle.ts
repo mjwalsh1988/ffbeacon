@@ -63,6 +63,7 @@ import { loadBriefDeskSettings, type BriefDeskSettings } from "./settings";
 import { isInSeasonPhase, requiredSlugPrefix } from "./slug";
 import type { Bundle, BundleFormatValue, BundleNotDue, BundlePlayer, BundleRelay, BundleTeam, BundleWeekResult } from "./types";
 import { loadWeekResults } from "./week-results";
+import { statWeeks } from "@/lib/nfl-playoff-weeks";
 import { loadGameDatasets, PPR_STORED_SCORING } from "./game-data";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { computeTrendRows, INTERVAL_DAYS_BY_CADENCE, type HistoryRow } from "@/lib/calculate-trends";
@@ -385,14 +386,14 @@ async function loadFormatTrend(admin: Admin, formatSlug: string, asOf: string | 
 
 type StatRow = Omit<WeekLine, "player_id"> & { player_id: string };
 
-async function loadWeekLines(admin: Admin, season: number, seasonType: string, week: number): Promise<WeekLine[]> {
+export async function loadWeekLines(admin: Admin, season: number, seasonType: string, week: number): Promise<WeekLine[]> {
   return pageAll<StatRow>((from, to) =>
     admin
       .from("player_stats")
       .select(STAT_COLUMNS)
       .eq("season", season)
       .eq("season_type", seasonType)
-      .eq("week", week)
+      .in("week", statWeeks(seasonType, week))
       .order("pts_ppr", { ascending: false, nullsFirst: false })
       .order("player_id", { ascending: true })
       .range(from, to),

@@ -173,7 +173,7 @@ async function loadGuideData(lastCompleteSeason: number): Promise<IdpGuideData> 
 export function loadIdpGuideDataCached(lastCompleteSeason: number): Promise<IdpGuideData> {
   return unstable_cache(
     () => loadGuideData(lastCompleteSeason),
-    ["idp-guide-data", "v4", String(lastCompleteSeason)],
+    ["idp-guide-data", "v5", String(lastCompleteSeason)],
     { revalidate: CACHE_TTL.hourly },
   )();
 }

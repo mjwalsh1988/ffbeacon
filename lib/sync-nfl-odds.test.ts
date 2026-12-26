@@ -5,10 +5,16 @@
  * on it, while a partial failure and a genuine empty slate both stay
  * ok:true and must never throw. season/fromWeek/toWeek are always passed
  * explicitly so runNflOddsSync never calls getNflState(), keeping these tests
- * independent of lib/sleeper.ts.
+ * independent of lib/sleeper.ts. The playoff cases at the end name neither and
+ * mock the live state.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("./sleeper", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./sleeper")>();
+  return { ...actual, getNflState: vi.fn() };
+});
 
 vi.mock("./nfl-odds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./nfl-odds")>();
@@ -17,6 +23,7 @@ vi.mock("./nfl-odds", async (importOriginal) => {
 
 import { runNflOddsSync } from "./sync-nfl-odds";
 import { getEspnScoreboard, type EspnOddsGame } from "./nfl-odds";
+import { getNflState } from "./sleeper";
 import type { Database } from "./database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -146,5 +153,118 @@ describe("runNflOddsSync failure posture", () => {
     expect(result.failedWeeks).toEqual([]);
     expect(result.totalStored).toBe(0);
     expect(upsertCalls).toHaveLength(0);
+  });
+});
+
+describe("runNflOddsSync in the playoffs", () => {
+  const state = (season_type: string, week: number) =>
+    vi.mocked(getNflState).mockResolvedValue({ season: "2026", league_season: "2026", season_type, week } as never);
+
+  const post = (espnWeek: number, homeTeam = "SEA", awayTeam = "NE") =>
+    game({ week: espnWeek, seasonType: "post", homeTeam, awayTeam });
+  type Stored = { week: number; season_type: string; home_team: string };
+
+  it.each([
+    ["post", 1],
+    ["post", 20],
+    ["regular", 19],
+  ])("stores all four rounds by round number (%s week %i)", async (type, week) => {
+    state(type, week);
+    getEspnScoreboardMock.mockImplementation(async (_season, espnWeek) =>
+      espnWeek === 5 ? [] : [post(espnWeek), post(espnWeek, "TBD", "TBD")],
+    );
+    const { client, upsertCalls } = fakeSupabase();
+
+    const result = await runNflOddsSync(client);
+
+    expect(result.seasonType).toBe("post");
+    expect(result.weeks).toEqual([1, 2, 3, 4]);
+    expect(getEspnScoreboardMock.mock.calls.map((c) => c[1])).toEqual([1, 2, 3, 4, 5]);
+    const rows = upsertCalls.flatMap((c) => c.rows) as Stored[];
+    expect(rows.map((r) => r.week)).toEqual([1, 2, 3, 4]);
+    expect(rows.every((r) => r.season_type === "post" && r.home_team === "SEA")).toBe(true);
+  });
+
+  it.each([
+    ["week 4, with week 5 empty", { 4: [post(4, "KC", "BUF")], 5: [] }],
+    ["week 5, after the Pro Bowl", { 4: [post(4, "AFC", "NFC")], 5: [post(5, "KC", "BUF")] }],
+  ])("stores the Super Bowl as round 4 when ESPN has it in %s", async (_label, byWeek) => {
+    state("post", 4);
+    getEspnScoreboardMock.mockImplementation(
+      async (_season, espnWeek) => (byWeek as Record<number, EspnOddsGame[]>)[espnWeek] ?? [],
+    );
+    const { client, upsertCalls } = fakeSupabase();
+
+    await runNflOddsSync(client);
+
+    const rows = upsertCalls.flatMap((c) => c.rows) as Stored[];
+    expect(rows).toMatchObject([{ week: 4, home_team: "KC" }]);
+  });
+
+  it("reports round 4 as failed when one request fails and the other has no game", async () => {
+    state("post", 4);
+    getEspnScoreboardMock.mockImplementation(async (_season, espnWeek) => {
+      if (espnWeek === 4) return [post(4, "AFC", "NFC")];
+      if (espnWeek === 5) return null;
+      return [post(espnWeek)];
+    });
+    const { client, upsertCalls } = fakeSupabase();
+
+    const result = await runNflOddsSync(client);
+
+    expect(result.failedWeeks).toEqual([4]);
+    expect(result.totalStored).toBe(3);
+    expect(upsertCalls).toHaveLength(3);
+  });
+
+  it("says no matchup is decided when every slot is TBD", async () => {
+    state("post", 1);
+    getEspnScoreboardMock.mockImplementation(async (_season, espnWeek) => [post(espnWeek, "TBD", "TBD")]);
+    const { client } = fakeSupabase();
+
+    const result = await runNflOddsSync(client);
+
+    expect(result.skipped).toBe(true);
+    expect(result.reason).toContain("no playoff matchup is decided yet");
+    expect(result.perWeek.map((w) => w.fetched)).toEqual([1, 1, 1, 2]);
+  });
+
+  it("also asks for the wild card round in regular week 18", async () => {
+    state("regular", 18);
+    getEspnScoreboardMock.mockImplementation(async (_season, espnWeek, seasonType) =>
+      seasonType === "post" ? [post(espnWeek)] : espnWeek === 18 ? [game({ week: 18 })] : [],
+    );
+    const { client, upsertCalls } = fakeSupabase();
+
+    const result = await runNflOddsSync(client);
+
+    expect(result.seasonType).toBe("regular");
+    expect(result.wildCard).toMatchObject({ seasonType: "post", weeks: [1], totalStored: 1 });
+    const rows = upsertCalls.flatMap((c) => c.rows) as Stored[];
+    expect(rows.map((r) => [r.season_type, r.week])).toContainEqual(["post", 1]);
+  });
+
+  it("keeps the regular refresh when the wild card request fails", async () => {
+    state("regular", 18);
+    getEspnScoreboardMock.mockImplementation(async (_season, _week, seasonType) =>
+      seasonType === "post" ? null : [game({ week: 18 })],
+    );
+    const { client } = fakeSupabase();
+
+    const result = await runNflOddsSync(client);
+
+    expect(result.ok).toBe(true);
+    expect(result.wildCard).toHaveProperty("error");
+  });
+
+  it("stays on the regular season when a week is named", async () => {
+    state("post", 1);
+    getEspnScoreboardMock.mockResolvedValue([]);
+    const { client } = fakeSupabase();
+
+    const result = await runNflOddsSync(client, { fromWeek: 18, toWeek: 18 });
+
+    expect(result.seasonType).toBe("regular");
+    expect(result.weeks).toEqual([18]);
   });
 });
