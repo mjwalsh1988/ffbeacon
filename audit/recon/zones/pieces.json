@@ -1,0 +1,330 @@
+[
+  {
+    "piece": "Z01-1",
+    "zone": "Z01",
+    "title": "Platform core: auth, accounts, Supabase clients, preferences, cron plumbing, system admin",
+    "parts": 2,
+    "files": 77,
+    "lines": 15513
+  },
+  {
+    "piece": "Z01-2",
+    "zone": "Z01",
+    "title": "Platform core: auth, accounts, Supabase clients, preferences, cron plumbing, system admin",
+    "parts": 2,
+    "files": 123,
+    "lines": 15255
+  },
+  {
+    "piece": "Z02-1",
+    "zone": "Z02",
+    "title": "Design system, site shell, home, static pages, SEO",
+    "parts": 2,
+    "files": 68,
+    "lines": 14807
+  },
+  {
+    "piece": "Z02-2",
+    "zone": "Z02",
+    "title": "Design system, site shell, home, static pages, SEO",
+    "parts": 2,
+    "files": 90,
+    "lines": 14420
+  },
+  {
+    "piece": "Z03-1",
+    "zone": "Z03",
+    "title": "Money: Stripe, orders, membership, donations, email, legal",
+    "parts": 3,
+    "files": 79,
+    "lines": 14948
+  },
+  {
+    "piece": "Z03-2",
+    "zone": "Z03",
+    "title": "Money: Stripe, orders, membership, donations, email, legal",
+    "parts": 3,
+    "files": 105,
+    "lines": 15101
+  },
+  {
+    "piece": "Z03-3",
+    "zone": "Z03",
+    "title": "Money: Stripe, orders, membership, donations, email, legal",
+    "parts": 3,
+    "files": 57,
+    "lines": 14737
+  },
+  {
+    "piece": "Z04-1",
+    "zone": "Z04",
+    "title": "Sleeper client, league sync, league access gate, relay and Discord",
+    "parts": 2,
+    "files": 73,
+    "lines": 18234
+  },
+  {
+    "piece": "Z04-2",
+    "zone": "Z04",
+    "title": "Sleeper client, league sync, league access gate, relay and Discord",
+    "parts": 2,
+    "files": 63,
+    "lines": 18220
+  },
+  {
+    "piece": "Z05-1",
+    "zone": "Z05",
+    "title": "League view pages: overview, shell, cockpit, matchups, leaderboards, teams",
+    "parts": 2,
+    "files": 58,
+    "lines": 17291
+  },
+  {
+    "piece": "Z05-2",
+    "zone": "Z05",
+    "title": "League view pages: overview, shell, cockpit, matchups, leaderboards, teams",
+    "parts": 2,
+    "files": 94,
+    "lines": 15773
+  },
+  {
+    "piece": "Z06-1",
+    "zone": "Z06",
+    "title": "League models: Power Pulse, Positional WAR, Manager Ledger, Game Plan",
+    "parts": 4,
+    "files": 58,
+    "lines": 10969
+  },
+  {
+    "piece": "Z06-2",
+    "zone": "Z06",
+    "title": "League models: Power Pulse, Positional WAR, Manager Ledger, Game Plan",
+    "parts": 4,
+    "files": 50,
+    "lines": 10962
+  },
+  {
+    "piece": "Z06-3",
+    "zone": "Z06",
+    "title": "League models: Power Pulse, Positional WAR, Manager Ledger, Game Plan",
+    "parts": 4,
+    "files": 32,
+    "lines": 10876
+  },
+  {
+    "piece": "Z06-4",
+    "zone": "Z06",
+    "title": "League models: Power Pulse, Positional WAR, Manager Ledger, Game Plan",
+    "parts": 4,
+    "files": 36,
+    "lines": 10696
+  },
+  {
+    "piece": "Z07-1",
+    "zone": "Z07",
+    "title": "Manager Pulse",
+    "parts": 2,
+    "files": 49,
+    "lines": 10896
+  },
+  {
+    "piece": "Z07-2",
+    "zone": "Z07",
+    "title": "Manager Pulse",
+    "parts": 2,
+    "files": 26,
+    "lines": 9421
+  },
+  {
+    "piece": "Z08-1",
+    "zone": "Z08",
+    "title": "Trades: finder, ideas, impact, calculator, Signal Check, breakdown",
+    "parts": 3,
+    "files": 70,
+    "lines": 15590
+  },
+  {
+    "piece": "Z08-2",
+    "zone": "Z08",
+    "title": "Trades: finder, ideas, impact, calculator, Signal Check, breakdown",
+    "parts": 3,
+    "files": 53,
+    "lines": 15572
+  },
+  {
+    "piece": "Z08-3",
+    "zone": "Z08",
+    "title": "Trades: finder, ideas, impact, calculator, Signal Check, breakdown",
+    "parts": 3,
+    "files": 44,
+    "lines": 15185
+  },
+  {
+    "piece": "Z09-1",
+    "zone": "Z09",
+    "title": "Drafts: On The Clock, Draft Tracker, Draft Value",
+    "parts": 3,
+    "files": 61,
+    "lines": 17405
+  },
+  {
+    "piece": "Z09-2",
+    "zone": "Z09",
+    "title": "Drafts: On The Clock, Draft Tracker, Draft Value",
+    "parts": 3,
+    "files": 49,
+    "lines": 13316
+  },
+  {
+    "piece": "Z09-3",
+    "zone": "Z09",
+    "title": "Drafts: On The Clock, Draft Tracker, Draft Value",
+    "parts": 3,
+    "files": 50,
+    "lines": 14976
+  },
+  {
+    "piece": "Z10-1",
+    "zone": "Z10",
+    "title": "Weekly decisions: FAAB, waivers, start or sit, lineups, free agents",
+    "parts": 4,
+    "files": 41,
+    "lines": 15474
+  },
+  {
+    "piece": "Z10-2",
+    "zone": "Z10",
+    "title": "Weekly decisions: FAAB, waivers, start or sit, lineups, free agents",
+    "parts": 4,
+    "files": 55,
+    "lines": 15675
+  },
+  {
+    "piece": "Z10-3",
+    "zone": "Z10",
+    "title": "Weekly decisions: FAAB, waivers, start or sit, lineups, free agents",
+    "parts": 4,
+    "files": 45,
+    "lines": 15115
+  },
+  {
+    "piece": "Z10-4",
+    "zone": "Z10",
+    "title": "Weekly decisions: FAAB, waivers, start or sit, lineups, free agents",
+    "parts": 4,
+    "files": 62,
+    "lines": 14858
+  },
+  {
+    "piece": "Z11-1",
+    "zone": "Z11",
+    "title": "Player data: values, projections, rankings, ingestion, profiles, season pages",
+    "parts": 4,
+    "files": 83,
+    "lines": 16662
+  },
+  {
+    "piece": "Z11-2",
+    "zone": "Z11",
+    "title": "Player data: values, projections, rankings, ingestion, profiles, season pages",
+    "parts": 4,
+    "files": 72,
+    "lines": 17234
+  },
+  {
+    "piece": "Z11-3",
+    "zone": "Z11",
+    "title": "Player data: values, projections, rankings, ingestion, profiles, season pages",
+    "parts": 4,
+    "files": 76,
+    "lines": 15970
+  },
+  {
+    "piece": "Z11-4",
+    "zone": "Z11",
+    "title": "Player data: values, projections, rankings, ingestion, profiles, season pages",
+    "parts": 4,
+    "files": 83,
+    "lines": 16611
+  },
+  {
+    "piece": "Z12-1",
+    "zone": "Z12",
+    "title": "Content and AI: Beacon Brief, Brief Desk, relays, Beam, guides",
+    "parts": 6,
+    "files": 61,
+    "lines": 14357
+  },
+  {
+    "piece": "Z12-2",
+    "zone": "Z12",
+    "title": "Content and AI: Beacon Brief, Brief Desk, relays, Beam, guides",
+    "parts": 6,
+    "files": 19,
+    "lines": 14501
+  },
+  {
+    "piece": "Z12-3",
+    "zone": "Z12",
+    "title": "Content and AI: Beacon Brief, Brief Desk, relays, Beam, guides",
+    "parts": 6,
+    "files": 65,
+    "lines": 14315
+  },
+  {
+    "piece": "Z12-4",
+    "zone": "Z12",
+    "title": "Content and AI: Beacon Brief, Brief Desk, relays, Beam, guides",
+    "parts": 6,
+    "files": 46,
+    "lines": 13912
+  },
+  {
+    "piece": "Z12-5",
+    "zone": "Z12",
+    "title": "Content and AI: Beacon Brief, Brief Desk, relays, Beam, guides",
+    "parts": 6,
+    "files": 55,
+    "lines": 14117
+  },
+  {
+    "piece": "Z12-6",
+    "zone": "Z12",
+    "title": "Content and AI: Beacon Brief, Brief Desk, relays, Beam, guides",
+    "parts": 6,
+    "files": 56,
+    "lines": 14192
+  },
+  {
+    "piece": "Z13-1",
+    "zone": "Z13",
+    "title": "Games: Signal Scout, Long Shot, Would You Rather",
+    "parts": 2,
+    "files": 100,
+    "lines": 17000
+  },
+  {
+    "piece": "Z13-2",
+    "zone": "Z13",
+    "title": "Games: Signal Scout, Long Shot, Would You Rather",
+    "parts": 2,
+    "files": 98,
+    "lines": 16508
+  },
+  {
+    "piece": "Z14-1",
+    "zone": "Z14",
+    "title": "Database: migrations, SQL tests, generated types",
+    "parts": 2,
+    "files": 228,
+    "lines": 16940
+  },
+  {
+    "piece": "Z14-2",
+    "zone": "Z14",
+    "title": "Database: migrations, SQL tests, generated types",
+    "parts": 2,
+    "files": 187,
+    "lines": 16891
+  }
+]

@@ -1,0 +1,325 @@
+   ▲ Next.js 15.5.25
+   - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 31.1s
+   Skipping linting
+   Checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/76) ...
+[membership] /plus reader read failed Dynamic server usage: Route /plus couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+   Generating static pages (19/76) 
+   Generating static pages (38/76) 
+   Generating static pages (57/76) 
+ ✓ Generating static pages (76/76)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                                  Size  First Load JS  Revalidate  Expire
+┌ ƒ /                                                     4.36 kB         143 kB
+├ ƒ /_not-found                                             357 B         106 kB
+├ ƒ /about                                                2.89 kB         112 kB
+├ ƒ /admin                                                1.37 kB         111 kB
+├ ƒ /admin/beacon                                           305 B         109 kB
+├ ƒ /admin/beacon-brief                                   1.34 kB         110 kB
+├ ƒ /admin/beacon-brief/articles                          6.63 kB         116 kB
+├ ƒ /admin/beacon-brief/categories                        3.03 kB         112 kB
+├ ƒ /admin/beacon-brief/filtered                          2.06 kB         116 kB
+├ ƒ /admin/beacon-brief/logs                              2.07 kB         111 kB
+├ ƒ /admin/beacon-brief/moderation                          187 B         114 kB
+├ ƒ /admin/beacon-brief/settings                          2.58 kB         112 kB
+├ ƒ /admin/beacon-brief/sources                           3.34 kB         112 kB
+├ ƒ /admin/beacon-ranker                                  4.13 kB         110 kB
+├ ƒ /admin/beacon/bands                                   3.48 kB         113 kB
+├ ƒ /admin/beacon/calibration                             2.91 kB         112 kB
+├ ƒ /admin/beacon/manual                                  5.46 kB         115 kB
+├ ƒ /admin/beacon/rankings                                2.52 kB         112 kB
+├ ƒ /admin/beacon/runs                                    2.52 kB         112 kB
+├ ƒ /admin/beacon/settings                                3.73 kB         113 kB
+├ ƒ /admin/beacon/sources                                  4.3 kB         113 kB
+├ ƒ /admin/beacon/weights                                 3.19 kB         112 kB
+├ ƒ /admin/beam                                           3.94 kB         113 kB
+├ ƒ /admin/beam/aliases                                   3.13 kB         112 kB
+├ ƒ /admin/beam/gaps                                        305 B         109 kB
+├ ƒ /admin/beam/requests                                  2.43 kB         112 kB
+├ ƒ /admin/brief-desk                                     1.36 kB         110 kB
+├ ƒ /admin/brief-desk/editions                            1.36 kB         110 kB
+├ ƒ /admin/brief-desk/editions/[id]                       9.81 kB         119 kB
+├ ƒ /admin/brief-desk/relays                              5.89 kB         115 kB
+├ ƒ /admin/brief-desk/settings                            2.27 kB         111 kB
+├ ƒ /admin/crons                                            305 B         109 kB
+├ ƒ /admin/draft-value                                    4.97 kB         111 kB
+├ ƒ /admin/faab                                             23 kB         129 kB
+├ ƒ /admin/league-blueprint                               4.71 kB         110 kB
+├ ƒ /admin/league-relay                                   9.57 kB         115 kB
+├ ƒ /admin/long-shot                                       4.4 kB         110 kB
+├ ƒ /admin/manager-pulse                                  8.21 kB         117 kB
+├ ƒ /admin/manager-pulse/cache                            4.21 kB         113 kB
+├ ƒ /admin/manager-pulse/observations                       818 B         110 kB
+├ ƒ /admin/manager-pulse/queue                              818 B         110 kB
+├ ƒ /admin/manager-pulse/runs                               972 B         110 kB
+├ ƒ /admin/market-signals                                 3.49 kB         109 kB
+├ ƒ /admin/membership                                     3.15 kB         112 kB
+├ ƒ /admin/membership/[user_id]                           5.76 kB         115 kB
+├ ƒ /admin/membership/analytics                             305 B         109 kB
+├ ƒ /admin/membership/settings                            6.67 kB         133 kB
+├ ƒ /admin/on-the-clock                                   10.9 kB         120 kB
+├ ƒ /admin/orders                                         2.38 kB         112 kB
+├ ƒ /admin/orders/[order_id]                              73.8 kB         188 kB
+├ ƒ /admin/orders/coupons                                 3.32 kB         115 kB
+├ ƒ /admin/orders/new                                     4.23 kB         115 kB
+├ ƒ /admin/orders/products                                 4.1 kB         113 kB
+├ ƒ /admin/orders/settings                                4.09 kB         113 kB
+├ ƒ /admin/power-pulse                                    8.23 kB         114 kB
+├ ƒ /admin/projections                                      305 B         109 kB
+├ ƒ /admin/signal-check                                   1.55 kB         111 kB
+├ ƒ /admin/signal-check/regression                        5.05 kB         114 kB
+├ ƒ /admin/signal-check/rules                             6.55 kB         116 kB
+├ ƒ /admin/signal-guide                                     305 B         109 kB
+├ ƒ /admin/signal-guide/[pageKey]                         5.87 kB         115 kB
+├ ƒ /admin/signal-guide/submissions                       2.89 kB         112 kB
+├ ƒ /admin/signal-scout                                     790 B         110 kB
+├ ƒ /admin/signal-scout/integrity                           643 B         110 kB
+├ ƒ /admin/signal-scout/players                           1.75 kB         111 kB
+├ ƒ /admin/signal-scout/settings                          6.69 kB         119 kB
+├ ƒ /admin/signal-scout/users                             2.66 kB         112 kB
+├ ƒ /admin/site-layout                                    10.9 kB         117 kB
+├ ƒ /admin/system                                           305 B         109 kB
+├ ƒ /admin/system/accounts                                4.47 kB         114 kB
+├ ƒ /admin/system/league-health                             357 B         106 kB
+├ ƒ /admin/system/league-view-alerts                      2.41 kB         108 kB
+├ ƒ /admin/system/webhooks                                1.73 kB         107 kB
+├ ƒ /admin/would-you-rather                               8.55 kB         114 kB
+├ ƒ /api/beam/ask                                           305 B         109 kB
+├ ƒ /api/beam/learn                                         305 B         109 kB
+├ ƒ /api/breakdown/search                                   357 B         106 kB
+├ ƒ /api/brief-desk/bundle                                  357 B         106 kB
+├ ƒ /api/brief-desk/drafts                                  357 B         106 kB
+├ ƒ /api/client-errors                                      305 B         109 kB
+├ ƒ /api/cron/beacon-brief                                  357 B         106 kB
+├ ƒ /api/cron/beacon-brief-worker                           357 B         106 kB
+├ ƒ /api/cron/beacon-reference-drift                        357 B         106 kB
+├ ƒ /api/cron/beacon-reference-rebuild                      357 B         106 kB
+├ ƒ /api/cron/build-beacon-projections                      357 B         106 kB
+├ ƒ /api/cron/community-rankings                            357 B         106 kB
+├ ƒ /api/cron/cron-health                                   357 B         106 kB
+├ ƒ /api/cron/faab-priors                                   357 B         106 kB
+├ ƒ /api/cron/league-maintenance                            357 B         106 kB
+├ ƒ /api/cron/league-relay                                  357 B         106 kB
+├ ƒ /api/cron/league-sync-worker                            357 B         106 kB
+├ ƒ /api/cron/league-view-alerts                            357 B         106 kB
+├ ƒ /api/cron/long-shot-generate                            357 B         106 kB
+├ ƒ /api/cron/long-shot-history                             357 B         106 kB
+├ ƒ /api/cron/long-shot-settle                              357 B         106 kB
+├ ƒ /api/cron/market-signals                                357 B         106 kB
+├ ƒ /api/cron/order-maintenance                             357 B         106 kB
+├ ƒ /api/cron/ranking-guest-cleanup                         357 B         106 kB
+├ ƒ /api/cron/rebuild-draft-value                           357 B         106 kB
+├ ƒ /api/cron/recalculate-beacon                            357 B         106 kB
+├ ƒ /api/cron/recalculate-derived                           357 B         106 kB
+├ ƒ /api/cron/sync-dynastyprocess                           357 B         106 kB
+├ ƒ /api/cron/sync-fantasycalc                              357 B         106 kB
+├ ƒ /api/cron/sync-ktc                                      357 B         106 kB
+├ ƒ /api/cron/sync-nfl-odds                                 357 B         106 kB
+├ ƒ /api/cron/sync-nfl-weather                              357 B         106 kB
+├ ƒ /api/cron/sync-sleeper-market                           357 B         106 kB
+├ ƒ /api/cron/sync-sleeper-players                          357 B         106 kB
+├ ƒ /api/cron/sync-sleeper-stats                            357 B         106 kB
+├ ƒ /api/cron/sync-weekly-projections                       357 B         106 kB
+├ ƒ /api/cron/would-you-rather-discord                      357 B         106 kB
+├ ƒ /api/discord/membership                                 357 B         106 kB
+├ ƒ /api/donate/checkout                                    357 B         106 kB
+├ ƒ /api/donate/webhook                                     357 B         106 kB
+├ ƒ /api/games/long-shot/attempt                            305 B         109 kB
+├ ƒ /api/games/long-shot/attempt/[id]/answer                305 B         109 kB
+├ ƒ /api/games/long-shot/attempt/[id]/end                   305 B         109 kB
+├ ƒ /api/games/long-shot/attempt/[id]/next                  305 B         109 kB
+├ ƒ /api/games/long-shot/leaderboards                       305 B         109 kB
+├ ƒ /api/games/long-shot/search                             305 B         109 kB
+├ ƒ /api/games/long-shot/state                              305 B         109 kB
+├ ƒ /api/games/signal-scout/leaderboards                    357 B         106 kB
+├ ƒ /api/games/signal-scout/me/stats                        305 B         109 kB
+├ ƒ /api/games/signal-scout/round                           305 B         109 kB
+├ ƒ /api/games/signal-scout/round/[id]                      305 B         109 kB
+├ ƒ /api/games/signal-scout/round/[id]/guess                305 B         109 kB
+├ ƒ /api/games/signal-scout/round/[id]/hint                 305 B         109 kB
+├ ƒ /api/games/signal-scout/round/[id]/skip                 305 B         109 kB
+├ ƒ /api/games/signal-scout/search                          305 B         109 kB
+├ ƒ /api/games/would-you-rather/next                        305 B         109 kB
+├ ƒ /api/games/would-you-rather/vote                        305 B         109 kB
+├ ƒ /api/guide/[pageKey]                                    357 B         106 kB
+├ ƒ /api/guide/submit                                       305 B         109 kB
+├ ƒ /api/guide/viewer                                       357 B         106 kB
+├ ƒ /api/leagues/[league_id]/refresh                        305 B         109 kB
+├ ƒ /api/leagues/[league_id]/sync                           305 B         109 kB
+├ ƒ /api/leagues/bulk-sync                                  305 B         109 kB
+├ ƒ /api/manager-pulse/runs/[run_id]                        305 B         109 kB
+├ ƒ /api/manager-pulse/runs/[run_id]/report                 305 B         109 kB
+├ ƒ /api/og/blueprint/[league_id]/[roster_id]               357 B         106 kB
+├ ƒ /api/og/blueprint/[league_id]/[roster_id]/share         357 B         106 kB
+├ ƒ /api/og/breakdown/[a]/[b]                               357 B         106 kB
+├ ƒ /api/og/brief/[slug]                                    357 B         106 kB
+├ ƒ /api/og/decisions/[league_id]                           357 B         106 kB
+├ ƒ /api/og/faab                                            357 B         106 kB
+├ ƒ /api/og/guide/[slug]                                    357 B         106 kB
+├ ƒ /api/og/join                                            357 B         106 kB
+├ ƒ /api/og/leaderboards/[league_id]                        357 B         106 kB
+├ ƒ /api/og/leaderboards/[league_id]/[board]                357 B         106 kB
+├ ƒ /api/og/league/[league_id]                              357 B         106 kB
+├ ƒ /api/og/manager-pulse/[handle]                          357 B         106 kB
+├ ƒ /api/og/matchup/[league_id]/[week]/[roster_id]          357 B         106 kB
+├ ƒ /api/og/matchup/[league_id]/[week]/[roster_id]/share    357 B         106 kB
+├ ƒ /api/og/page/[key]                                      357 B         106 kB
+├ ƒ /api/og/player/[slug]                                   357 B         106 kB
+├ ƒ /api/og/power-pulse/[league_id]                         357 B         106 kB
+├ ƒ /api/og/rankings/[format]                               357 B         106 kB
+├ ƒ /api/og/relay/[slug]                                    357 B         106 kB
+├ ƒ /api/og/signal-check/[shareId]                          357 B         106 kB
+├ ƒ /api/og/start-sit                                       357 B         106 kB
+├ ƒ /api/og/team/[league_id]/[roster_id]                    357 B         106 kB
+├ ƒ /api/og/trade/[transaction_id]                          357 B         106 kB
+├ ƒ /api/og/waiver-wire/[week]                              357 B         106 kB
+├ ƒ /api/og/war/[league_id]                                 357 B         106 kB
+├ ƒ /api/on-the-clock/board                                 305 B         109 kB
+├ ƒ /api/on-the-clock/draft                                 305 B         109 kB
+├ ƒ /api/on-the-clock/draft/snapshot                        305 B         109 kB
+├ ƒ /api/on-the-clock/draft/sync                            305 B         109 kB
+├ ƒ /api/on-the-clock/leagues                               305 B         109 kB
+├ ƒ /api/on-the-clock/player-brief                          305 B         109 kB
+├ ƒ /api/on-the-clock/pulse                                 305 B         109 kB
+├ ƒ /api/on-the-clock/report-format                         305 B         109 kB
+├ ƒ /api/on-the-clock/transactions                          305 B         109 kB
+├ ƒ /api/orders/[order_id]/files/[deliverable_id]           357 B         106 kB
+├ ƒ /api/orders/webhook                                     357 B         106 kB
+├ ƒ /api/players/search                                     305 B         109 kB
+├ ƒ /api/rankings/import                                    305 B         109 kB
+├ ƒ /api/search                                             357 B         106 kB
+├ ƒ /api/signal-check/search                                357 B         106 kB
+├ ƒ /auth/callback                                          357 B         106 kB
+├ ƒ /auth/reset                                             357 B         106 kB
+├ ƒ /auth/signout                                           357 B         106 kB
+├ ƒ /author/michael                                       4.66 kB         114 kB
+├ ƒ /brief                                                  421 B         120 kB
+├ ● /brief/[slug]                                           227 B         126 kB
+├   ├ /brief/week-15-fantasy-football-news-injuries-2026
+├   ├ /brief/week-14-fantasy-football-news-injuries-2026
+├   ├ /brief/week-13-fantasy-football-news-injuries-2026
+├   └ [+12 more paths]
+├ ƒ /brief/category/[slug]                                  421 B         120 kB
+├ ƒ /brief/editions                                         305 B         109 kB
+├ ƒ /brief/player/[slug]                                    421 B         120 kB
+├ ƒ /brief/preview/[id]                                   1.04 kB         116 kB
+├ ƒ /brief/relay/[slug]                                     521 B         110 kB
+├ ○ /brief/relays.xml                                       357 B         106 kB         15m      1y
+├ ○ /brief/rss.xml                                          357 B         106 kB          1h      1y
+├ ƒ /brief/tag/[tag]                                        421 B         120 kB
+├ ƒ /brief/team/[abbr]                                      421 B         120 kB
+├ ƒ /contact                                              2.89 kB         112 kB
+├ ƒ /donate                                               1.49 kB         114 kB
+├ ƒ /donate/thanks                                          800 B         110 kB
+├ ƒ /editorial-policy                                       305 B         109 kB
+├ ƒ /games                                                  179 B         109 kB
+├ ƒ /games/long-shot                                      19.9 kB         134 kB
+├ ƒ /games/signal-scout                                   16.1 kB         130 kB
+├ ƒ /games/would-you-rather                               14.5 kB         127 kB
+├ ƒ /guides                                                 179 B         109 kB
+├ ƒ /guides/chopped-league-strategy                       7.18 kB         116 kB
+├ ƒ /guides/dynasty-rookie-draft                          7.59 kB         120 kB
+├ ƒ /guides/dynasty-strategy                              6.41 kB         116 kB
+├ ƒ /guides/faab-settings-by-platform                       179 B         109 kB
+├ ƒ /guides/faab-strategy                                 3.21 kB         112 kB
+├ ƒ /guides/fantasy-football-draft-guide                  1.23 kB         110 kB
+├ ƒ /guides/fantasy-football-playoffs                     5.76 kB         115 kB
+├ ƒ /guides/fantasy-football-terms                        24.2 kB         139 kB
+├ ƒ /guides/fantasy-football-trade-guide                  2.91 kB         112 kB
+├ ƒ /guides/how-ff-beacon-works                             179 B         109 kB
+├ ƒ /guides/idp-fantasy-football                           5.3 kB         118 kB
+├ ƒ /guides/positional-war-explained                      3.25 kB         112 kB
+├ ƒ /guides/superflex-strategy                            4.73 kB         114 kB
+├ ƒ /join                                                   305 B         109 kB
+├ ƒ /leagues/[league_id]                                  6.46 kB         164 kB
+├ ƒ /leagues/[league_id]/decisions                        9.26 kB         135 kB
+├ ƒ /leagues/[league_id]/draft                              971 B         201 kB
+├ ƒ /leagues/[league_id]/game-plan                        5.67 kB         145 kB
+├ ƒ /leagues/[league_id]/leaderboards                     7.61 kB         136 kB
+├ ƒ /leagues/[league_id]/lineups                            12 kB         146 kB
+├ ƒ /leagues/[league_id]/matchups                         6.11 kB         131 kB
+├ ƒ /leagues/[league_id]/matchups/[week]/[roster_id]      4.73 kB         138 kB
+├ ƒ /leagues/[league_id]/positional-war                   4.02 kB         150 kB
+├ ƒ /leagues/[league_id]/power-pulse                      9.87 kB         156 kB
+├ ƒ /leagues/[league_id]/review                           5.21 kB         153 kB
+├ ƒ /leagues/[league_id]/teams/[roster_id]                3.02 kB         143 kB
+├ ƒ /leagues/[league_id]/trade-ideas                      10.5 kB         191 kB
+├ ƒ /leagues/[league_id]/transactions                     4.45 kB         130 kB
+├ ƒ /leagues/[league_id]/waivers                          6.38 kB         148 kB
+├ ○ /llms-full.txt                                          357 B         106 kB          1h      1y
+├ ○ /llms.txt                                               357 B         106 kB          1h      1y
+├ ƒ /login                                                6.53 kB         112 kB
+├ ○ /manifest.webmanifest                                   357 B         106 kB
+├ ƒ /my-beacon                                              721 B         110 kB
+├ ƒ /my-beacon/account                                    7.99 kB         117 kB
+├ ƒ /my-beacon/bookmarks                                  10.2 kB         124 kB
+├ ƒ /my-beacon/draft-tracker                              4.07 kB         113 kB
+├ ƒ /my-beacon/draft-tracker/[trackerId]                  13.8 kB         138 kB
+├ ƒ /my-beacon/draft-tracker/new                          3.97 kB         117 kB
+├ ƒ /my-beacon/membership                                 4.81 kB         114 kB
+├ ƒ /my-beacon/orders                                       377 B         110 kB
+├ ƒ /my-beacon/orders/[order_id]                          7.94 kB         140 kB
+├ ƒ /my-beacon/profile                                    5.66 kB         119 kB
+├ ƒ /my-beacon/rankings                                   3.58 kB         116 kB
+├ ƒ /my-beacon/rankings/[boardId]                         12.2 kB         129 kB
+├ ƒ /my-beacon/sleeper-leagues                            11.8 kB         194 kB
+├ ƒ /players/[slug]                                       17.4 kB         127 kB
+├ ƒ /plus                                                   179 B         109 kB
+├ ƒ /plus/checkout                                        12.7 kB         139 kB
+├ ƒ /plus/example                                           305 B         109 kB
+├ ƒ /privacy                                                305 B         109 kB
+├ ƒ /rankings                                               305 B         109 kB
+├ ● /rankings/[format]                                       9 kB         122 kB
+├   ├ /rankings/redraft-ppr-std
+├   ├ /rankings/redraft-half-std
+├   ├ /rankings/redraft-std-std
+├   └ [+10 more paths]
+├ ƒ /rankings/community                                   1.23 kB         110 kB
+├ ƒ /rankings/idp                                         1.24 kB         110 kB
+├ ƒ /reset-password                                       3.97 kB         113 kB
+├ ○ /robots.txt                                             357 B         106 kB
+├ ƒ /season                                                 214 B         123 kB
+├ ƒ /season/[week]                                        2.15 kB         111 kB
+├ ƒ /season/leaders                                         188 B         119 kB
+├ ƒ /season/stats                                           204 B         119 kB
+├ ƒ /season/weather                                       2.15 kB         111 kB
+├ ○ /sitemap.xml                                            357 B         106 kB          1h      1y
+├ ○ /sitemaps/articles.xml                                  357 B         106 kB          1h      1y
+├ ○ /sitemaps/core.xml                                      357 B         106 kB          1h      1y
+├ ○ /sitemaps/players.xml                                   357 B         106 kB          1h      1y
+├ ƒ /terms                                                  305 B         109 kB
+├ ƒ /tools                                                2.26 kB         111 kB
+├ ƒ /tools/custom-rankings                                18.7 kB         139 kB
+├ ƒ /tools/faab                                           2.62 kB         168 kB
+├ ƒ /tools/faab/guillotine                                  210 B         164 kB
+├ ƒ /tools/free-agent-finder                              7.84 kB         134 kB
+├ ƒ /tools/league-pulse                                   3.21 kB         145 kB
+├ ƒ /tools/manager-pulse                                  5.19 kB         116 kB
+├ ƒ /tools/manager-pulse/[handle]                         8.86 kB         121 kB
+├ ƒ /tools/on-the-clock                                   2.92 kB         189 kB
+├ ƒ /tools/trade-calculator                               22.2 kB         173 kB
+├ ƒ /tools/trade-calculator/review                        4.78 kB         137 kB
+├ ƒ /tools/trade-calculator/v/[shareId]                   1.85 kB         111 kB
+├ ƒ /tools/who-should-i-start                             16.1 kB         142 kB
+├ ƒ /waiver-wire                                           1.5 kB         114 kB
+└ ƒ /waiver-wire/[week]                                     193 B         113 kB
++ First Load JS shared by all                              106 kB
+  ├ chunks/1255-dbbe01eb607b7474.js                       46.1 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js                   54.2 kB
+  └ other shared chunks (total)                           5.42 kB
+
+
+ƒ Middleware                                              89.3 kB
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+
+
+[exited with code 0]

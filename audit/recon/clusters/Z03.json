@@ -1,0 +1,547 @@
+{
+  "duplicates": [
+    {
+      "primary": "Z03-1-RES-01",
+      "others": [
+        "WF01-WF-01",
+        "WF03-WF-01",
+        "WF04-WF-01"
+      ],
+      "why": "A failed bank payment leaves the finished Stripe session on the order, so every pay, switch and cancel action is refused."
+    },
+    {
+      "primary": "WF04-WF-02",
+      "others": [
+        "WF01-WF-02"
+      ],
+      "why": "A refund that arrives before the payment id is stored finds no order and is never retried."
+    },
+    {
+      "primary": "WF03-WF-10",
+      "others": [
+        "WF01-WF-03",
+        "Z03-1-BUG-09"
+      ],
+      "why": "The cancel write does not recheck the session attempt or the customer payment report it read earlier."
+    },
+    {
+      "primary": "Z03-2-SEC-02",
+      "others": [
+        "WF01-WF-04",
+        "WF03-WF-08",
+        "Z03-2-BUG-01",
+        "Z03-2-RES-04"
+      ],
+      "why": "loadCommerceSettings answers a failed read with permissive defaults and keeps them for a minute."
+    },
+    {
+      "primary": "WF05-WF-06",
+      "others": [
+        "Z03-1-HEALTH-03",
+        "Z03-1-RES-05"
+      ],
+      "why": "The admin settings form is filled with defaults after a failed read, and saving overwrites the real settings."
+    },
+    {
+      "primary": "Z03-2-RES-06",
+      "others": [
+        "WF01-WF-05"
+      ],
+      "why": "A failed product read is returned as an empty list, so buyers are told the item is not sold."
+    },
+    {
+      "primary": "Z03-3-RES-04",
+      "others": [
+        "WF02-WF-03"
+      ],
+      "why": "The payment declined and membership ended emails are retried only after a first record is written, so an earlier failure loses them."
+    },
+    {
+      "primary": "Z03-1-RES-02",
+      "others": [
+        "WF03-WF-03",
+        "Z03-1-BUG-03"
+      ],
+      "why": "The review checkout, code, pay, cancel and answers forms do not catch a rejected server action."
+    },
+    {
+      "primary": "Z03-2-BUG-05",
+      "others": [
+        "WF03-WF-04"
+      ],
+      "why": "A code can leave a review order total under the 50 cent Stripe minimum."
+    },
+    {
+      "primary": "WF03-WF-05",
+      "others": [
+        "Z03-1-SEC-02"
+      ],
+      "why": "Reopening an expired review order does not recheck the price."
+    },
+    {
+      "primary": "WF03-WF-06",
+      "others": [
+        "Z03-1-RES-06"
+      ],
+      "why": "After a price change the total still comes from the old code quote, so the order keeps being refused."
+    },
+    {
+      "primary": "Z03-1-HEALTH-01",
+      "others": [
+        "WF03-WF-07",
+        "Z03-1-BUG-02",
+        "Z03-1-RES-03"
+      ],
+      "why": "A free review order ignores a failed mark-paid step and is left unpaid with a payment button that cannot work."
+    },
+    {
+      "primary": "Z03-1-SEC-04",
+      "others": [
+        "WF03-WF-11"
+      ],
+      "why": "The place order action does its database reads before claiming the rate limit."
+    },
+    {
+      "primary": "Z03-2-HEALTH-01",
+      "others": [
+        "WF04-WF-03"
+      ],
+      "why": "sendNotice only logs a failed owner alert, with no record and no retry."
+    },
+    {
+      "primary": "Z03-1-BUG-06",
+      "others": [
+        "WF04-WF-07",
+        "WF05-WF-01"
+      ],
+      "why": "Cancel on a wrong-amount order is always refused because Stripe reports the session as paid."
+    },
+    {
+      "primary": "Z03-1-RES-04",
+      "others": [
+        "WF05-WF-02",
+        "Z03-1-BUG-01",
+        "Z03-1-HEALTH-02"
+      ],
+      "why": "Publishing marks the order delivered before the sections are visible, so a failure leaves it empty and a retry sends no ready email."
+    },
+    {
+      "primary": "Z03-2-RES-01",
+      "others": [
+        "WF05-WF-08",
+        "Z03-2-BUG-02"
+      ],
+      "why": "loadDetail turns a failed order or child read into not found or an empty delivered review."
+    },
+    {
+      "primary": "Z03-2-RES-03",
+      "others": [
+        "Z03-2-BUG-03",
+        "DATA-08-01"
+      ],
+      "why": "The customer orders list and figures turn a failed read into no orders and zero."
+    },
+    {
+      "primary": "Z03-2-RES-02",
+      "others": [
+        "DATA-08-02"
+      ],
+      "why": "The admin order counts and list turn a failed read into zero and nothing needs attention."
+    },
+    {
+      "primary": "Z03-1-HEALTH-05",
+      "others": [
+        "WF05-WF-10",
+        "Z03-1-RES-09"
+      ],
+      "why": "The internal note action ignores a failed write and still says the note was saved."
+    },
+    {
+      "primary": "WF05-WF-14",
+      "others": [
+        "Z03-1-RES-13"
+      ],
+      "why": "The order file route answers a browser link with raw JSON for every failure."
+    },
+    {
+      "primary": "WF05-WF-12",
+      "others": [
+        "Z14-2-SEC-01"
+      ],
+      "why": "Failed order messages are saved and shown to the customer because nothing filters on status."
+    },
+    {
+      "primary": "Z03-2-SEC-03",
+      "others": [
+        "Z14-2-SEC-02"
+      ],
+      "why": "Order history rows expose internal columns to the customer because there are no column grants or named selects."
+    },
+    {
+      "primary": "Z14-2-SEC-04",
+      "others": [
+        "WF05-WF-16"
+      ],
+      "why": "Order messages and deliverables still carry default write and truncate grants, and the same revoke closes both."
+    },
+    {
+      "primary": "WF06-WF-01",
+      "others": [
+        "Z03-1-BUG-12",
+        "Z03-1-RES-07",
+        "COPY-09-04"
+      ],
+      "why": "The donation thank-you page treats a failed Stripe read or a refused limit as a link with no session."
+    },
+    {
+      "primary": "WF06-WF-02",
+      "others": [
+        "Z03-1-WIR-03"
+      ],
+      "why": "Refunds and disputes on donations are not recorded and raise no alert."
+    },
+    {
+      "primary": "WF06-WF-03",
+      "others": [
+        "Z03-1-HEALTH-04",
+        "Z03-1-RES-10",
+        "Z03-1-WIR-02",
+        "Z03-3-WIR-01",
+        "DATA-08-04"
+      ],
+      "why": "Unsent donation receipts are recovered only by a hand-run script and nothing tells the owner."
+    },
+    {
+      "primary": "Z03-3-WIR-02",
+      "others": [
+        "WF06-WF-04",
+        "Z03-3-BUG-05",
+        "Z03-3-RES-06"
+      ],
+      "why": "The receipt recovery script uses the same eight-try claim, so it skips the receipts it exists to send."
+    },
+    {
+      "primary": "Z03-3-BUG-04",
+      "others": [
+        "Z03-3-HEALTH-05"
+      ],
+      "why": "The receipt recovery script never checks that its status writes were saved."
+    },
+    {
+      "primary": "WF06-WF-07",
+      "others": [
+        "Z03-1-SEC-05"
+      ],
+      "why": "The donation webhook accepts a paid checkout with no product tag as a donation."
+    },
+    {
+      "primary": "WF06-WF-08",
+      "others": [
+        "COPY-09-03"
+      ],
+      "why": "The donate page says nothing is locked although Beacon Plus locks the Game Plan."
+    },
+    {
+      "primary": "Z03-1-WIR-01",
+      "others": [
+        "PRIV-01-09"
+      ],
+      "why": "The Privacy page describes an email digest and favorite players that do not exist."
+    },
+    {
+      "primary": "Z03-1-BUG-08",
+      "others": [
+        "Z03-2-BUG-04"
+      ],
+      "why": "An orders page number past the end is shown as an empty list."
+    },
+    {
+      "primary": "Z03-1-PERF-02",
+      "others": [
+        "Z01-1-PERF-08"
+      ],
+      "why": "The coupons page builds a full hidden edit form for every coupon with no paging."
+    },
+    {
+      "primary": "Z03-2-BUG-10",
+      "others": [
+        "Z03-2-RES-12"
+      ],
+      "why": "Membership buttons claim nothing changed when the answer was lost."
+    },
+    {
+      "primary": "Z03-2-BUG-12",
+      "others": [
+        "Z03-2-RES-13"
+      ],
+      "why": "Removing a code can silently drop the added review when the new price fails; the fuller finding includes it."
+    },
+    {
+      "primary": "Z03-2-RES-14",
+      "others": [
+        "Z03-2-BUG-15"
+      ],
+      "why": "Deleting an attachment ignores a failed file removal and still deletes the record."
+    },
+    {
+      "primary": "Z03-2-HEALTH-02",
+      "others": [
+        "Z03-2-RES-15",
+        "Z01-1-BUG-22"
+      ],
+      "why": "The cron health and reference drift senders discard the email result, so the run records it as emailed."
+    },
+    {
+      "primary": "Z03-3-HEALTH-03",
+      "others": [
+        "Z03-3-RES-05"
+      ],
+      "why": "The review code email is given up after five hourly tries with no alert."
+    },
+    {
+      "primary": "Z03-2-SEC-01",
+      "others": [
+        "WF10-SEC-02"
+      ],
+      "why": "Contact, guide and BEAM forms email the sender text to an unverified address."
+    }
+  ],
+  "related": [
+    {
+      "ids": [
+        "Z03-2-SEC-02",
+        "WF05-WF-06"
+      ],
+      "why": "Same failed read in loadCommerceSettings; fix the shared loader and the admin form together."
+    },
+    {
+      "ids": [
+        "WF04-WF-02",
+        "Z03-1-HEALTH-06",
+        "WF06-WF-02",
+        "Z03-1-PERF-06",
+        "WF04-WF-08"
+      ],
+      "why": "Same refund and dispute lookup in the orders webhook; the no-order branch must handle unpaid orders, donations and unknown payments together."
+    },
+    {
+      "ids": [
+        "WF04-WF-05",
+        "WF04-WF-06",
+        "WF05-WF-03"
+      ],
+      "why": "Same refund totals and flags; fix the refund accounting together."
+    },
+    {
+      "ids": [
+        "Z03-2-RES-01",
+        "Z03-2-RES-03",
+        "Z03-2-RES-02",
+        "Z03-2-RES-06",
+        "Z03-1-RES-08",
+        "Z03-2-RES-11",
+        "Z03-2-RES-09",
+        "Z03-2-RES-07",
+        "WF03-WF-09"
+      ],
+      "why": "Same lib/commerce readers that hide a failed read as empty; add strict readers once and update the callers together."
+    },
+    {
+      "ids": [
+        "Z03-1-RES-02",
+        "Z03-1-RES-08"
+      ],
+      "why": "Strict reads would throw into the review forms, so the forms must catch errors first."
+    },
+    {
+      "ids": [
+        "Z03-1-SEC-01",
+        "Z03-1-SEC-04",
+        "WF03-WF-09",
+        "Z03-2-RES-09",
+        "WF03-WF-02"
+      ],
+      "why": "Same stretch of the place order action: duplicate check, rate limit and slot count."
+    },
+    {
+      "ids": [
+        "WF03-WF-10",
+        "Z03-1-RES-01",
+        "Z03-1-BUG-06"
+      ],
+      "why": "Same customer and admin cancel actions and Stripe session check; fix together."
+    },
+    {
+      "ids": [
+        "Z03-1-BUG-06",
+        "Z03-1-BUG-10",
+        "Z03-2-HEALTH-04",
+        "Z03-2-HEALTH-03"
+      ],
+      "why": "All depend on how reconcile.ts and its copies record a wrong amount."
+    },
+    {
+      "ids": [
+        "Z03-1-RES-04",
+        "Z03-1-HEALTH-07",
+        "Z03-2-HEALTH-06",
+        "Z03-2-RES-05"
+      ],
+      "why": "Same publish step: write order, missing tests and the unretried ready email."
+    },
+    {
+      "ids": [
+        "WF05-WF-12",
+        "Z03-2-SEC-03",
+        "Z14-2-SEC-04",
+        "WF05-WF-11"
+      ],
+      "why": "Same order message and event tables and policies; ship one migration and one loader change."
+    },
+    {
+      "ids": [
+        "Z03-2-BUG-06",
+        "Z03-2-RES-05",
+        "Z03-2-BUG-07"
+      ],
+      "why": "Same order email lookup and reminder pass; both email findings propose the strict address lookup."
+    },
+    {
+      "ids": [
+        "Z03-2-BUG-08",
+        "Z03-2-RES-10"
+      ],
+      "why": "Same hourly missed payment loop; skipping and error handling should be changed together."
+    },
+    {
+      "ids": [
+        "Z03-2-BUG-09",
+        "WF06-WF-05",
+        "Z03-2-HEALTH-07"
+      ],
+      "why": "Duplicate emails after a timeout or a failed save; an idempotency key in sendEmail helps all."
+    },
+    {
+      "ids": [
+        "WF06-WF-03",
+        "Z03-3-WIR-02",
+        "Z03-3-BUG-04",
+        "WF06-WF-05"
+      ],
+      "why": "Same donation receipt recovery script and claim; automatic recovery depends on fixing the script steps."
+    },
+    {
+      "ids": [
+        "WF06-WF-06",
+        "Z03-3-RES-08"
+      ],
+      "why": "Same failed bank donation; one is the missing email and the other the wrong page state."
+    },
+    {
+      "ids": [
+        "WF06-WF-01",
+        "WF06-WF-11",
+        "Z03-3-RES-08",
+        "WF06-WF-10"
+      ],
+      "why": "Same outcome logic on the donation thank-you page."
+    },
+    {
+      "ids": [
+        "WF06-WF-07",
+        "WF06-WF-11"
+      ],
+      "why": "Both need the same product tag check on a donation checkout."
+    },
+    {
+      "ids": [
+        "WF06-WF-08",
+        "COPY-01-40"
+      ],
+      "why": "Same helper line in the donate form."
+    },
+    {
+      "ids": [
+        "Z03-1-PERF-01",
+        "Z03-2-PERF-03"
+      ],
+      "why": "Same zod import chain into client code; move hoursWords and the question text out together."
+    },
+    {
+      "ids": [
+        "Z03-2-HEALTH-01",
+        "Z03-3-RES-02",
+        "Z03-3-HEALTH-01"
+      ],
+      "why": "Owner alerts that are sent once or not at all; one shared record and retry approach fits all."
+    },
+    {
+      "ids": [
+        "Z03-3-RES-04",
+        "Z03-3-HEALTH-03",
+        "WF02-WF-07"
+      ],
+      "why": "Same membership email claim and retry rules."
+    },
+    {
+      "ids": [
+        "WF02-WF-04",
+        "WF02-WF-05",
+        "Z03-3-HEALTH-04",
+        "Z03-3-RES-01"
+      ],
+      "why": "Same Stripe cancel failure handling and its follow-up list."
+    },
+    {
+      "ids": [
+        "Z03-3-RES-01",
+        "Z03-2-BUG-10"
+      ],
+      "why": "Both tell a member nothing changed when the outcome is unknown."
+    },
+    {
+      "ids": [
+        "WF02-WF-01",
+        "WF02-WF-06",
+        "Z03-3-PERF-03"
+      ],
+      "why": "Same hourly step that ends declined memberships after the grace days."
+    },
+    {
+      "ids": [
+        "WF02-WF-02",
+        "Z01-2-RES-04"
+      ],
+      "why": "Both come from the rate limiter answering no when it cannot be read."
+    },
+    {
+      "ids": [
+        "Z03-2-HEALTH-02",
+        "Z01-1-HEALTH-02",
+        "Z01-1-RES-08"
+      ],
+      "why": "Same daily health check route and its emailed flag."
+    },
+    {
+      "ids": [
+        "Z03-3-PERF-01",
+        "Z03-3-PERF-02"
+      ],
+      "why": "Same unbounded hourly membership scans."
+    },
+    {
+      "ids": [
+        "WF01-WF-06",
+        "Z03-2-RES-07"
+      ],
+      "why": "Same coupon check messages in lib/commerce/coupons.ts."
+    },
+    {
+      "ids": [
+        "Z03-1-HEALTH-01",
+        "WF05-WF-15"
+      ],
+      "why": "Both start from a failed mark-paid step on a free order."
+    }
+  ]
+}

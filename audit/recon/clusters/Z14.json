@@ -1,0 +1,24 @@
+{
+  "duplicates": [
+    { "primary": "Z14-1-SEC-05", "others": ["Z14-1-BUG-05"], "why": "Same unused get_player_positional_finishes function still executable by anon; one revoke or drop closes both." },
+    { "primary": "Z14-2-SEC-03", "others": ["Z14-1-SEC-06"], "why": "Same admin-only failure detail columns on the publicly readable leagues table; one move or reason-code change closes both, and it must cover the Positional WAR column too." },
+    { "primary": "Z14-2-BUG-04", "others": ["Z14-1-BUG-07"], "why": "Same unlocked count in the draft tracker cap triggers; the bookmark and tracker advisory lock fix covers both." },
+    { "primary": "Z14-2-BUG-01", "others": ["WF09-WF-11"], "why": "Long Shot completion writes absolute totals over the nightly bonus; adding in SQL under a row lock closes both." },
+    { "primary": "Z14-1-SEC-03", "others": ["WF09-WF-05"], "why": "The Signal Scout hide reason and admin id sit on a stats row its player can read; one column grant change closes both." },
+    { "primary": "Z14-1-BUG-02", "others": ["Z08-1-A-15", "Z08-1-B-09"], "why": "Same two-step ruleset activation that can leave none active; one transactional database function closes all three." },
+    { "primary": "WF08-WF-11", "others": ["Z14-1-BUG-04"], "why": "The sync slot release matches only the actor, so an old sync frees a newer sync's slot." },
+    { "primary": "WF05-WF-12", "others": ["Z14-2-SEC-01"], "why": "Failed order messages are saved and shown to the customer because nothing filters on status." },
+    { "primary": "Z03-2-SEC-03", "others": ["Z14-2-SEC-02"], "why": "Order history rows expose internal columns to the customer because there are no column grants or named selects." },
+    { "primary": "Z14-2-SEC-04", "others": ["WF05-WF-16"], "why": "Order messages and deliverables still carry default write and truncate grants, and the same revoke closes both." }
+  ],
+  "related": [
+    { "ids": ["Z14-1-BUG-03", "Z14-2-BUG-03", "DATA-07-07"], "why": "Overlapping missing cleanups: the first two share the league sync queue tables and the first and third share the Brief queue, but each also covers something else; build one retention step." },
+    { "ids": ["Z14-1-SEC-01", "Z14-2-SEC-03"], "why": "Both come from the open read policy on the leagues table; decide column access for metadata and detail columns together." },
+    { "ids": ["Z14-2-SEC-03", "Z05-1-B-04", "Z05-1-A-07"], "why": "All expose raw stored league error text, one by direct database read and the others on the league page." },
+    { "ids": ["Z14-2-SEC-01", "Z14-2-SEC-02", "WF05-WF-12", "Z03-2-SEC-03", "Z14-2-SEC-04"], "why": "Same order message and event tables, grants and owner loader; ship one migration and one loader change." },
+    { "ids": ["Z14-2-BUG-04", "WF11-WF-02", "Z02-1-B-01"], "why": "All may change the bookmark cap trigger from migration 0280." },
+    { "ids": ["Z14-2-BUG-02", "Z10-4-B-11", "DATA-03-02"], "why": "All touch the nightly roster rate rebuild; a timeout would go unnoticed until its failures are logged." },
+    { "ids": ["Z14-2-BUG-05", "WF08-WF-10"], "why": "Both concern large requests filling the shared league sync queue; a cap on one request reduces the starvation." },
+    { "ids": ["Z14-1-BUG-06", "Z12-5-B-07"], "why": "Both cover unchecked follow-up writes in lib/brief-desk/publish.ts, including the revision copy." }
+  ]
+}

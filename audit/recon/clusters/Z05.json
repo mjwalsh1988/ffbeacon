@@ -1,0 +1,36 @@
+{
+  "duplicates": [
+    { "primary": "Z05-1-B-02", "others": ["Z05-1-A-01"], "why": "Same four pages turn any failed league sync into notFound(); one shared helper that keeps the not_found reason closes both." },
+    { "primary": "Z05-1-A-06", "others": ["Z05-1-B-08", "COPY-06-01"], "why": "All three report the same developer command printed in the empty power rankings panel." },
+    { "primary": "WF08-WF-09", "others": ["Z05-1-A-07", "Z05-1-B-04", "COPY-06-04"], "why": "All report the stored pulse_error text printed on the league overview; a fixed sentence closes them, and COPY-06-04 has the suggested wording." },
+    { "primary": "COPY-06-02", "others": ["Z05-1-A-11"], "why": "Same power rankings caption naming cyan and purple; the caption rewrite closes both." },
+    { "primary": "Z05-1-A-02", "others": ["Z04-1-A-05"], "why": "The uncaught activity log failure is one of the panels Z05-1-A-02 already lists, with the same fix." },
+    { "primary": "Z05-1-B-07", "others": ["Z05-1-A-09"], "why": "The ignored Power Pulse read in loadProjectedWins is one of the swallowed reads Z05-1-B-07 lists, with the same could-not-be-loaded fix." },
+    { "primary": "Z05-1-A-13", "others": ["Z05-1-B-09"], "why": "Same leftover matchup constants and options; also carry over the empty-string function, the secondary option and the team-season item from Z05-1-B-09." },
+    { "primary": "Z05-2-B-01", "others": ["Z05-2-A-03"], "why": "Same unchecked reads and zero fallbacks in lib/league-share-card.ts, cached on the team picture." },
+    { "primary": "Z05-2-B-03", "others": ["Z05-2-A-04"], "why": "Same ignored read errors in lib/league-season/load.ts; throwing there and handling each caller closes both." },
+    { "primary": "Z05-2-A-11", "others": ["Z05-2-B-04"], "why": "Same dropped roster and member read errors in the transaction feed and volume loaders." },
+    { "primary": "Z04-1-B-05", "others": ["Z05-2-B-05", "Z04-1-A-19"], "why": "Same unchecked transactions offset that makes the range read fail; also carry over the repeated filter parameter case from Z04-1-A-19." }
+  ],
+  "related": [
+    { "ids": ["Z05-1-B-02", "Z04-1-A-04", "Z06-1-A-10", "Z08-1-A-06", "Z10-1-A-05", "COPY-01-22"], "why": "Same failed-sync-as-not-found pattern on other league pages; fix with one shared league loading helper." },
+    { "ids": ["Z05-2-A-01", "Z05-2-A-02", "Z05-1-A-04", "Z06-4-A-05"], "why": "All concern two-week playoff rounds; settle the meaning of the setting (Z05-2-A-01) first." },
+    { "ids": ["Z05-1-A-03", "COPY-06-35"], "why": "Same matchup table sentence; the COPY-06-35 wording is still false in a playoff bye week, so write them together." },
+    { "ids": ["Z05-2-A-08", "COPY-06-13"], "why": "Both change the notes under the lineups in matchup-table.tsx." },
+    { "ids": ["Z05-1-A-05", "COPY-06-30"], "why": "Both edit the sources panel on the single matchup page." },
+    { "ids": ["Z05-1-A-10", "Z05-1-B-07", "COPY-06-07", "COPY-06-40"], "why": "All edit messages in components/league-schedule/team-season.tsx or its Power Pulse states." },
+    { "ids": ["Z05-1-A-13", "COPY-06-09", "COPY-06-10", "COPY-06-11", "COPY-06-12"], "why": "Same schedule-empty.tsx component; remove the unused message while rewriting the others." },
+    { "ids": ["Z05-1-A-13", "COPY-06-36", "COPY-06-37", "COPY-06-38", "COPY-06-39"], "why": "Same bench-upgrades.tsx component; turning on isViewer brings in wording that should be reviewed with these." },
+    { "ids": ["Z05-1-B-01", "Z05-1-B-05", "Z05-1-B-06", "Z05-1-B-07", "Z05-2-B-01"], "why": "All change the team picture route or its input checks, caching and failure answer; fix together." },
+    { "ids": ["Z05-1-B-06", "PRIV-02-07"], "why": "Both turn on the owner decision about what share images and league pages show to signed-out visitors." },
+    { "ids": ["Z05-1-A-08", "Z05-1-B-07"], "why": "Same policy for share picture routes: a failed read should give a short-lived failure answer, not a false statement." },
+    { "ids": ["Z05-1-A-02", "Z05-2-B-03", "Z05-2-A-11"], "why": "Making loaders throw depends on league pages catching a failed panel, so do the catches first or together." },
+    { "ids": ["Z05-2-B-03", "Z05-2-B-07", "Z05-2-A-05", "Z05-2-B-08"], "why": "All change or test lib/league-season/load.ts." },
+    { "ids": ["Z05-2-B-01", "Z05-2-A-11", "Z04-1-B-05", "Z05-2-B-08"], "why": "Z05-2-B-08 asks for the tests that should cover these loader fixes." },
+    { "ids": ["Z05-2-A-05", "Z06-2-A-01", "Z06-2-B-02", "Z06-2-A-11", "Z06-3-A-05"], "why": "Different places that assume one chop a week; share one cuts-per-week reading." },
+    { "ids": ["Z05-2-A-10", "Z05-2-B-09"], "why": "Same failed-transaction count rule; choose one shared rule for the counts, the list and the chart." },
+    { "ids": ["Z05-2-A-11", "Z04-1-A-20"], "why": "Same transactions page drops team and member read errors in separate reads." },
+    { "ids": ["Z05-1-B-07", "Z05-2-B-06"], "why": "Same silent-catch pattern in the cockpit and the league shell; use one logging approach." },
+    { "ids": ["Z05-1-B-03", "Z05-1-B-02"], "why": "Both restructure the league loading steps at the top of the same pages." }
+  ]
+}

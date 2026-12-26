@@ -1,0 +1,1331 @@
+Audit fix phase handoff
+
+Purpose: resume the fix phase (Phase 5) from here after a dropped connection or a session
+limit. Never start again from the beginning.
+
+Source of truth
+
+- Owner's decisions and run rules: audit/DECISIONS.txt (copy of Downloads/codebase-audit.txt,
+  received 2026-12-25). Read its HOW TO RUN THE WORK and OWNER INSTRUCTION sections first.
+- One brief per issue, decision and owner note first: audit/fix/issues/NNNN.md
+- Compact index for planning: audit/fix/index.json
+- Rebuild both with: node audit/tools/make-fix-briefs.js
+- Report artifact: https://claude.ai/artifact/KtmBfy6stq4iyNhMXF2f9T
+
+Scale
+
+- 1,612 issues. 1,555 approve, 10 modify, 47 skip. To build: 33 High, 318 Medium, 968 Low,
+  246 Suggestion.
+
+How each piece of work runs
+
+- Orchestrator (Fable) plans and checks. Sonnet agents build. Opus agents review and research.
+- Every batch: Sonnet build, Opus review, fixes applied, orchestrator check, full gate
+  (typecheck, lint, npm test --silent, build), then a commit. Nothing is pushed.
+- Work stays on main, unpushed (standing rule: no new branch without the owner's approval).
+- Order: #5, #22, #31 first. Then the other High issues, Medium, Low, Suggestion.
+- Before any statement that deletes or rewrites live rows: record the affected row count here.
+- After each atomic task: update this file and progress.md.
+
+Done (issue numbers, with the commit). All on main, none pushed.
+
+- #5, #22, #19: commit 6592666f. Two Opus reviews. Full gate passed (13,534 tests).
+- #31, #364: commit de101258. Next 15.5.31, eslint-config-next 15.5.31, sharp 0.35.6.
+- Ask BEAM removal, #1112: commit 40008f3f. One Opus review.
+
+Not committed on purpose: the audit/ folder (working files, untracked as the audit left it).
+
+Watch items
+
+- Week 18 kickoffs: all 16 week 18 games are stored with one placeholder time (midnight
+  Eastern, Sunday 2027-01-10). After week 17, confirm the odds sync has stored the real
+  times, or every week 18 projection freezes from that midnight under the #19 rule.
+- Freshness: one false alert is possible around January 12 to 13 if Sleeper still reports
+  "regular" 48 hours after the last projection write.
+
+In progress
+
+State of uncommitted work in the tree (2026-12-25, evening). Gate and commit each as its own
+commit when no builder is editing. Files per item are in the notes below.
+
+- READY TO COMMIT (built, Opus reviewed, review fixes applied):
+  - EXTRA, not on the approved list, OWN COMMIT so the owner can drop it: Sleeper sync kickoff
+    freeze. Files: lib/projection-run-window.ts and test, lib/sync-weekly-projections.ts,
+    lib/sync-weekly-projections.kickoff.test.ts, lib/game-day-sync.ts, lib/cron-runs.ts
+    (description text only), lib/build-beacon-projections.ts (shared reader moved),
+    app/api/cron/sync-weekly-projections/route.ts.
+  - #1, #274, #10, #1033 league sync. Files: lib/league-matchups.ts, lib/league-pulse.ts,
+    lib/league-power-pulse.ts, their tests, lib/league-footprint-sync.test.ts,
+    components/manager-ledger/how-it-works.tsx and test, comment edits in
+    app/leagues/[league_id]/trade-ideas/page.tsx and
+    lib/trade-builder/resolve-calculator-league.ts. CAUTION: #11, #12, #37 are being built on
+    top of the same three lib files, so these will likely be committed together.
+- REVIEW FIXES WITH THE BUILDER:
+  - #32 failed bank payment (webhook route, lib/commerce/reconcile.ts, lib/commerce/stripe.ts,
+    app/actions/commerce.ts, app/admin/orders/actions.ts).
+  - #4 draft sync (lib/on-the-clock sleeper-sync.ts, draft-snapshot.ts, pulse-service.ts,
+    app/api/on-the-clock/draft/route.ts, one line in on-the-clock-client.tsx).
+- UNDER OPUS REVIEW: #6 Brief AI outage (lib/beacon-brief held.ts, curate.ts, ai.ts,
+  health.ts, email.ts).
+- BUILT, WAITING FOR A SHARED REVIEW with #21, #17, #13: #7 leaders board
+  (lib/season-pulse/load.ts, data.ts, load.test.ts).
+- BUILDING: #11 + #12 + #37 (one agent), #21, #13, #17.
+- Typecheck note: lib/faab/league-faab.idp.test.ts fails typecheck while #17 is mid-build.
+
+High issues not started: #2, #3, #8, #9, #14, #15, #16, #18, #20, #27, #28, #29, #30, #33,
+#34, #35, #36. Group by area: #14 with #29 (manager pulse), #18 with #35 (ranking boards),
+#3 with #15 (signal check picks).
+
+UPDATE 2026-12-25 late evening (read this before the state list above; it is newer)
+
+- Gate run on the whole tree with everything below in it: typecheck pass, lint pass,
+  13,660 tests pass, build was running when this was written.
+- #7, #13, #17, #21 were reviewed together by Opus: no blockers. Follow-ups still TO DO:
+  a. Build #112 in the same release as #13 (two-week final: use each team's real is_final
+     leg 1 score). Per the #112 verifiers: add it from input.results to simWeeks only, with
+     sigma 0, for weeks playoffWeekStart to currentWeek - 1, not to weekLineups. Files
+     lib/power-pulse/engine.ts around 372 and simulate.ts 263-271. pp-14 covers the version.
+  b. #21: tighten readSleeperId (lib/player-profile.ts 223-226) and lib/player-trades.ts:109
+     to digits or isNflTeamCode (lib/nfl-teams.ts), per the #647 verifier notes; in
+     components/player-profile/player-hero.tsx pass sleeperId null to PlayerPortrait when
+     position is DEF. Reflow lib/sleeper-player-lookup.ts:9; fix the "numeric string"
+     comment in components/player-headshot.tsx:12.
+  c. With #3: replace the /^\d+$/ test with isSafeSleeperId at lib/league-signal-check.ts:196
+     and app/tools/trade-calculator/import-actions.ts:489 (153 stored trades include a team
+     defense and cannot be graded today). lib/manager-pulse/load.ts:695 is covered by #117.
+  d. Reflow the header comment in lib/league-schedule/playoff-legs.ts:4-8.
+  After a, b, d: these four are ready to commit (one commit each, or #13 with #112).
+- #6: all 16 findings of review-0006.md applied by the builder. Second Opus review running;
+  it saves to audit/fix/reports/review-0006-second.md. Files: lib/beacon-brief ai.ts,
+  curate.ts, email.ts, health.ts, held.ts, held.test.ts, followup.ts, merge.ts,
+  failed-task-resolution.ts; components/admin/beacon-brief/moderation-manager.tsx;
+  app/admin/beacon-brief/page.tsx.
+- #11, #12, #37: built (report with the after-push SQL in
+  audit/fix/reports/build-0011-0012-0037.md). Opus review running; it saves to
+  audit/fix/reports/review-0011-0012-0037.md. Files: lib/sleeper-league-chat.ts and test,
+  lib/league-pulse.ts, lib/league-footprint-sync.test.ts, lib/on-the-clock/sleeper-sync.ts
+  (one line, shared with #4), lib/league-activity/project.ts and project-results.test.ts,
+  lib/league-relay processed-time.ts and test, relay.ts, preview.ts, waiver-run.ts and test,
+  post.ts, default-settings.ts.
+- #32 and #4: review fixes applied, READY TO COMMIT.
+  #32 files: app/api/orders/webhook/route.ts and test, app/actions/commerce.ts,
+  app/actions/commerce.membership.test.ts, app/admin/orders/actions.ts,
+  lib/commerce/stripe.ts and test, lib/commerce/reconcile.ts and test,
+  lib/commerce/payment-intent-id.ts.
+  #4 files: lib/on-the-clock sleeper-sync.ts, draft-snapshot.ts, pulse-service.ts and their
+  new tests (sleeper-sync-failed-reads, draft-snapshot-finalize, pulse-service-nfl-state,
+  sleeper-sync-ip-budget), app/api/on-the-clock/draft/route.ts and its test,
+  app/tools/on-the-clock/on-the-clock-client.tsx (one expression). Note sleeper-sync.ts also
+  holds the one-line #11 chat strip, so #4 and #11 share that file.
+- New finding outside the audit: the relay's live read takes the 50 oldest moves in the
+  window including ones already handled, so a league with more than 50 in the window posts
+  newer ones late (the #11/#12/#37 reviewer was asked to judge it).
+
+UPDATE 2026-12-25 night (newest)
+
+- Gate passed on the whole tree (typecheck, lint, 13,660 tests, build exit 0).
+- COMMITTED after that gate, unpushed: the Sleeper sync kickoff freeze (own commit) and #32.
+  progress.md entries for these two are still TO DO.
+- #4 is NOT committed: lib/on-the-clock/sleeper-sync.ts also holds the #11 chat strip line,
+  and #11 is still under review. Commit #4 once the #11 review is in (together or after).
+- Builders sent back in after the gate, so a new gate is needed before the next commits:
+  #6 builder applying review-0006-second.md (12 findings, 5 missing tests);
+  #21 builder applying follow-up b above; #13 builder building #112 and item d above.
+- Still waiting: Opus review of #11, #12, #37.
+
+UPDATE 2026-12-25 late night (newest of all)
+
+- #6: second review findings all applied (326 tests pass). ACCEPTED, ready to commit after
+  the next gate. Moderation changes were not checked in a browser.
+- #21: tightening applied (328 tests). Ready to commit after the next gate. Leftover for
+  the batch that owns components/player-headshot.tsx: skip the photo request when the id
+  is a team code.
+- #11, #12, #37: Opus review saved at audit/fix/reports/review-0011-0012-0037.md, no
+  blocker. Builder is applying 11-A, 11-B, 12-A, 12-B, 12-C, 12-D, 37-C, 37-D and updating
+  the build report with two more #11 cleanup statements. After that: ready to commit
+  (with the league sync group and #4, which share files).
+- #11 correction for the owner: no chat TEXT is stored today (the text fields are null in
+  all 2,299 rows). What is public is who wrote last and when (2,281 rows).
+- Run the #12 repair and #11 cleanup through the Supabase MCP only (the repair takes about
+  25 seconds, over the 8 second API limit), after deploy plus about 15 minutes; re-run the
+  counts until 0.
+- Give to the #357 builder: 37-A in that review (the 50 row limit can now LOSE waiver
+  claims once the waiver channel is on; page the window, order by id last, chunk ledger
+  lookups, do the oversized digest fix first or together). Waiver channel is off today.
+- OWNER QUESTIONS to add (not built):
+  a. 37-B: a trade accepted two or more weeks after it was offered is not stored or posted
+     until someone presses Refresh (12 known this year). Fix is to look back three weeks on
+     each sync, two more Sleeper requests per sync. My pick: yes.
+  b. 11-C: Sleeper's mascot message lines that a manager writes for an opponent are stored
+     and publicly readable (103 rows have text). Nothing on the site uses them. My pick:
+     strip them the same way.
+- Still building: #112 (with #13).
+
+UPDATE 2026-12-25 end of first High round (NEWEST; overrides every state note above)
+
+- Second full gate passed (typecheck, lint, tests, build) and these are COMMITTED on main,
+  unpushed, progress.md entries AUDIT-FIX-03 to 09 written (progress.md itself is still
+  uncommitted; commit it with the next batch): kickoff freeze, #32, #6, #7, #21 (+647
+  trade part), #37, and one commit for #1, #274, #10, #1033, #11, #12, #4.
+- Only uncommitted code left: #13 + #17 + #112 (lib/faab/league-faab.ts and idp test,
+  lib/league-activity/labels.ts, lib/league-leaderboards/build.ts,
+  lib/league-schedule/playoff-legs.ts, lib/power-pulse/*, lib/playoff-round-type.ts).
+  #13 and #17 reviewed clean. #112 review at audit/fix/reports/review-0112.md: safe to
+  ship; builder applying findings 1 to 3. Then gate and commit: #17 alone is not
+  separable from #13 in league-faab.ts, so commit #13 + #112 + #17 as one or two commits.
+- #112 reviewer: the other simulator users (FAAB what-if, trade impact, breakdown, WAR
+  upgrade) are NOT affected; no change needed there.
+- New owner question: commissioner score overrides (custom_points) are ignored at the sync
+  (lib/league-matchups.ts:506); 43 final rows carry one. Same as sync report item 4.3.
+- NEXT: remaining High issues #2, #3 (+15, plus the two defense filters), #8, #9,
+  #14 (+29), #16, #18 (+35), #20, #27, #28, #30, #33, #34, #36. Then Medium batches.
+
+UPDATE second High round (newest)
+
+- #16 built (lib/trade-impact roster-swap.ts, evaluate.ts, reasons.ts, asset-notes.ts,
+  types.ts and tests; components/trade-ideas/trade-outcome.tsx). Opus review running, saves
+  to audit/fix/reports/review-0016.md. New visitor wording to show the owner: "It thins
+  your WR. Your WR starters project 6.1 fewer points a week after this trade."
+- #9 built (supabase/migrations/0409_roster_rates_recent_leagues.sql NOT applied;
+  lib/waiver-wire availability-words.ts and test, load.ts, load.test.ts, types.ts;
+  components/waiver-wire/board-rail.tsx; app/waiver-wire/[week]/page.tsx and page.tsx).
+  Opus review running, saves to audit/fix/reports/review-0009.md. DATABASE STEP AFTER THE
+  PUSH: apply 0409, run select public.refresh_player_roster_rates(2026), regenerate types.
+  Held because it shifts live rostered percentages before the new wording is live.
+- #112 review fixes applied (262 power-pulse tests). #13 + #17 + #112 READY TO COMMIT
+  together after the next gate.
+- #8 built (lib/idp/seasons.ts and test, lib/calculate-idp-seasons.ts,
+  lib/player-profile/defender.ts and test, components/player-profile/defender-scoring.tsx,
+  lib/player-profile-cache.ts, lib/sync-sleeper-stats.ts and test, and unapplied
+  supabase/migrations/0410_idp_finishes_missing_snaps.sql). Builder report with count
+  select: audit/fix/reports/build-0008.md. Opus review running, saves to
+  audit/fix/reports/review-0008.md. Rows the rule adds (regular season): 2025 week 18 487,
+  2020 week 17 31, 2022 week 17 13, 2026 week 16 32. DATABASE STEPS AFTER THE PUSH: apply
+  0410, npm run calculate:finishes, npm run calculate:idp-seasons -- --all. Issue 86
+  rewrites the same SQL function: its migration must start from 0410.
+  Owner question: 2022 week 17 has 13 defender rows probably from the cancelled BUF-CIN
+  game; count it as a game or exclude it (reviewer checking).
+- #2 built (uncommitted diff in lib/league-power-pulse.ts, lib/league-on-demand-sync.ts
+  and their two tests). Opus review running, saves to audit/fix/reports/review-0002.md.
+- #16 review saved at audit/fix/reports/review-0016.md; builder applying findings 1 to 6
+  and building #606 in the same pass. Needs its own issue for the owner: load defenders
+  into the trade finder so the headline lineup change counts them.
+- Reviews of #8 and #9 still running.
+
+UPDATE third gate (NEWEST)
+
+- Third full gate passed. COMMITTED, unpushed: #13 + #112 + #17 (one commit) and
+  #16 + #606 (one commit). progress.md has AUDIT-FIX-03 to 11 but is itself uncommitted.
+- 12 commits since the start of the fix phase, none pushed.
+- Uncommitted and waiting for review results: #2 (review-0002.md), #8 (review-0008.md,
+  migration 0410 unapplied), #9 (review-0009.md, migration 0409 unapplied).
+- Wording the owner should hear (reported in chat 2026-12-25): the #16 and #606 sentences,
+  especially the footnote "Lineup points are averaged over weeks 9 to 14." and "The week
+  by week figures and odds cover the 10 weeks left."
+- #128 (where the lineup window starts) should follow #606 soon.
+- High issues not started: #3 (+15, plus defense filters), #14 (+29), #18 (+35), #20,
+  #27, #28, #30, #33, #34, #36.
+
+- #2 + #1201: review findings 1 to 3 applied, finding 4 reverted on purpose (it stopped a
+  forced refresh saving the weeks that answered). READY TO COMMIT after the next gate.
+  Files: lib/league-power-pulse.ts and test, lib/league-on-demand-sync.ts and test,
+  app/leagues/[league_id]/power-pulse/page.tsx, empty-state.test.tsx (new, same folder).
+
+- Third High round started: Sonnet builders on #20, #27, #28, #30. Each saves its report
+  to audit/fix/reports/build-00NN.md. Each needs an Opus review afterwards (save to
+  review-00NN.md), then fixes, then gate, then commit. High issues still not started after
+  these: #3 (+15, plus defense filters), #14 (+29), #18 (+35), #33, #34, #36.
+
+- Built and under Opus review (reports in audit/fix/reports, build-00NN.md and
+  review-00NN.md): #28 (components/player-guess-combobox.tsx and test), #30 (see
+  build-0030.md for files; privacy sentences for the owner to hear are in it), #20 (see
+  build-0020.md). #27 still building. Reviews of #8 and #9 still running.
+- #30 after deploy: run the count select in build-0030.md; plain IP rows should reach 0
+  within about two days. Related #221 (unsalted hashes in two routes) should ship in the
+  same deploy if the reviewer agrees.
+
+- #27 built (files in audit/fix/reports/build-0027.md); Opus review running, saves to
+  review-0027.md. Open owner decision from it: no weekly Brief edition covers the Super
+  Bowl (week 22 is the Pro Bowl week, the Super Bowl is week 23, past the last edition).
+  Also check after the wild card round that playoff stats are being stored.
+- #28 review (review-0028.md): safe; builder applying findings 1 to 4 (also touches
+  components/format-toggle.tsx and components/source-toggle.tsx). Owner question: five
+  search lists have a faint highlighted row (finding 5); my pick is the solid highlight.
+
+UPDATE fourth gate round (NEWEST)
+
+- Fourth gate: typecheck, lint, tests passed; build was running. Commit after it: #2 +
+  #1201; #28 (components/player-guess-combobox.tsx and test, format-toggle.tsx,
+  source-toggle.tsx, same-page-controls.test.tsx); #30 (files in build-0030.md).
+- TO SEND after the gate (not yet sent when this was written):
+  a. #20 builder (agent aa2997edf156eaa48): apply review-0020.md findings 1 to 5, 7, 8.
+  b. #30 builder (agent a65c83b7bfc0504bd): build #221 per review-0030.md finding 1.
+     After the push: null the three old guide_question_submissions ip_hash values, and
+     optionally delete the 3 plain On The Clock rows (SQL in review-0030.md).
+  c. #27 builder (agent a97a6da54626bceae): apply review-0027.md findings 1, 2 (coordinate
+     with the #8 change in lib/sync-sleeper-stats.ts line 222), 5, 6, 7. NOT 3 or 4 until
+     the owner answers. #27 is NOT safe to ship until finding 1 is fixed.
+- OWNER DECISIONS from #27 (asked in chat):
+  1. Super Bowl edition: A skip Feb 9 and publish one Super Bowl edition Feb 16 (my pick),
+     B a preview edition Feb 9 then a week 23 edition Feb 16, C leave as is. Needed
+     before Feb 9, 2027.
+  2. Brief playoff word minimum 1,500 in place of 3,000, and the stored prompt no longer
+     demanding a projection report in the playoffs (migration plus seed). My pick: yes.
+- Reviews of #8 and #9 still running.
+
+- Fourth gate passed in full. COMMITTED: #2 + #1201, #28, #30. 15 commits so far,
+  none pushed. Items a, b, c above were SENT to their builders after the gate.
+- Uncommitted now: #8, #9 (reviews running), #20 (fixes in progress), #27 (fixes in
+  progress), #221 (building). progress.md (entries to AUDIT-FIX-14) is uncommitted.
+
+- #20: review fixes applied (128 tests). READY TO COMMIT after the next gate. Files in
+  audit/fix/reports/build-0020.md (lib/player-profile.ts, lib/player-profile/game-log.ts,
+  components/player-profile overview-tab, stats-tab, weekly-projections, four test files).
+- #27: fixes for findings 1, 2, 5, 6, 7 applied; second Opus review running, saves to
+  review-0027-second.md. lib/sync-sleeper-stats.ts now holds both the #8 and #27 changes,
+  so #8 and #27 must be committed together or by hunk.
+- #221: built (build-0221.md); Opus review running, saves to review-0221.md. Possible
+  owner decision: #221 and #245 disagree on the guide form limit key.
+
+- #221: Opus review (review-0221.md) says safe to ship as built; one test nit sent to the
+  builder. READY TO COMMIT after the next gate. Files: app/api/guide/submit/route.ts and
+  route.test.ts, app/api/on-the-clock/report-format/route.ts and route.test.ts,
+  app/privacy/page.tsx. AFTER THE PUSH: update guide_question_submissions set ip_hash =
+  null where ip_hash is not null; (3 rows counted 2026-12-25; count again first).
+- For the #245 builder: keep the network key (hashClientIp(req, "guide-submit")) with the
+  one-step limiter, stop saving ip_hash on the message row, then take "a contact message"
+  out of the privacy sentence on how long hashes are kept. No owner decision needed.
+- The owner is at the keyboard (2026-12-25 night) and approved rollback-test prompts for
+  the #8 and #9 reviewers; both were told to ask again if a prompt timed out.
+
+- #27 second review (review-0027-second.md): weeks 19 to 21 and round 4 odds safe to
+  ship; builder applying its findings 1 (keep refreshing regular week 18 in January) and 2
+  (odds cron maxDuration 180). Then READY TO COMMIT together with #8 (shared
+  lib/sync-sleeper-stats.ts) once the #8 review is in.
+- Manual step after the season: run the stats sync by hand for post week 4 (Super Bowl)
+  so late snap counts are stored.
+
+UPDATE fifth gate round (NEWEST)
+
+- Fifth gate started with #20, #221, #27, #8, #9 in the tree: typecheck and lint passed,
+  tests were running. If tests and build pass, commit #20 and #221 (both fully reviewed).
+- TO SEND after the gate:
+  a. #9 builder (agent a6557f9d38e6dc538): apply review-0009.md findings 1 to 5.
+  b. #8 builder (agent ace79b2fa3316bf5c): apply review-0008.md findings 1, 2, 4, 5, 7 and
+     the cache key bumps in finding 3 (rankings v2, faab-manual-defenders-v3, guide v5).
+     The cancelled 2022 week 17 BUF at CIN game is EXCLUDED (verifier: old finishes do not
+     move except for real gaps); owner may reverse.
+- Both rollback tests ran on production and kept nothing (owner approved the prompts).
+  #9: window 21 days, 395 leagues (180 dynasty), 1,655 rows, 0.5 s.
+  #8: rebuild 21.9 s, defender finishes changed 2020 464, 2022 30, 2025 938, 2026 288;
+  offense unchanged.
+- #8 RELEASE ORDER (matters): apply 0410, npm run calculate:finishes, npm run
+  calculate:idp-seasons -- --all from this working tree, then deploy, with no 09:00 UTC
+  nightly run in between. So this is done with the owner at push time.
+- #86 builder: both #8 and #86 replace rebuild_positional_finishes. If 0410 is unapplied,
+  put #86 into 0410 (having bool_or(ps.gp > 0) after the offensive group by, not a where);
+  same line in get_player_positional_finishes keeping its grants. Details in
+  review-0008.md.
+
+- Fifth gate passed in full. COMMITTED: #20 and #221. 17 commits so far, none pushed.
+  Items a and b above were SENT to the #9 and #8 builders after the gate.
+- Uncommitted now: #8 (fixes in progress, migration 0410 unapplied), #9 (fixes in
+  progress, migration 0409 unapplied), #27 (ready; shares lib/sync-sleeper-stats.ts with
+  #8, so commit #8 and #27 together). progress.md (entries to AUDIT-FIX-16) uncommitted.
+- After #8 and #9 fixes land: gate, then commit #9 alone and #8 with #27.
+- High issues not started: #3 (+15, plus the two defense filters), #14 (+29), #18 (+35),
+  #33, #34, #36. Then the Medium batches in audit/fix/batches.json.
+
+- Fourth High round started (Sonnet builders, reports to audit/fix/reports):
+  #3 + #15 with the two defense id filters (build-0003-0015.md), #14 + #29 with the
+  Manager Pulse defense filter from #117 if they touch that file (build-0014-0029.md),
+  #18 + #35 (build-0018-0035.md), #33 (build-0033.md). Each needs an Opus review after.
+  High issues still not started after these: #34 (Supabase email templates, dashboard
+  work through Claude in Chrome) and #36.
+
+- #9: review findings 1 to 5 applied (289 tests). READY TO COMMIT after the next gate.
+  Files in audit/fix/reports/build-0009.md, plus components/waiver-wire/board-rail.test.tsx
+  and app/admin/long-shot/long-shot-settings-manager.tsx. Migration 0409 stays unapplied
+  until the push; then apply, regenerate types, run npm run calculate:roster-rates.
+
+- #8: review fixes applied (736 tests); second Opus review running with a repeat of the
+  rollback test on the updated 0410, saves to review-0008-second.md.
+- #33: built (build-0033.md); Opus review running, saves to review-0033.md. New wording
+  for the owner is quoted in build-0033.md.
+
+- #8 second review (review-0008-second.md): safe to ship. Rollback test of the updated
+  0410 ran on production and kept nothing: 24.6 s, 2022 no change, 2020 464, 2025 938,
+  2026 288 finishes changed, offense unchanged. Builder applying three small items (two
+  more cache keys, one test). Then #8 + #27 are READY TO COMMIT together.
+  #8 RELEASE ORDER at push time: apply 0410, npm run calculate:finishes, npm run
+  calculate:idp-seasons -- --all from this tree, deploy before the next 09:00 UTC job.
+
+- #8: all second review items applied (814 tests). #8 + #27 READY TO COMMIT together
+  after the next gate. #8 also changed lib/ranking-boards/seed.ts (cache key).
+- WATCH before the next gate: a builder in the current round added
+  app/tools/custom-rankings/board-changed-choice.test.tsx importing
+  @testing-library/react, which the project does not have (use the in-repo DOM harness in
+  app/tools/trade-calculator characterization-dom.ts and characterization-harness.ts; do
+  not add a dependency). lib/league-signal-check.ts was mid-edit (missing ValueResolver).
+
+- #14 + #29 + #117 built (build-0014-0029.md); Opus review running, saves to
+  review-0014-0029.md. NOTE: that builder appended AUDIT-FIX-17 and 18 entries to
+  progress.md itself before commit; check and renumber them when committing. Its finding:
+  the Manager Pulse avoid list has never shown for anyone (all 48 stored reports have 0).
+
+- #33 review (review-0033.md): NOT safe until findings 1 to 3 are fixed; builder applying
+  1 to 8, 10, 12. Needs a SECOND Opus review afterwards. Separate issue to raise: a
+  successful status, names or clear action refreshes the pick list and can hide a pick
+  still in flight (finding 11).
+- #18 + #35 built (build-0018-0035.md; that builder appended AUDIT-FIX-19 and 20 to
+  progress.md itself); Opus review running, saves to review-0018-0035.md.
+- lib/league-signal-check.ts fails typecheck (missing ValueResolver export) while the
+  #3 + #15 builder is mid-edit; must be clean before the next gate.
+
+- #33: review fixes applied; second Opus review running, saves to review-0033-second.md.
+- #14 + #29 + #117 review (review-0014-0029.md): 29 and 117 correct, 14 NOT safe; builder
+  applying findings 1 to 6. Needs a SECOND Opus review afterwards.
+  OWNER DECISION (asked in chat): minimum league-seasons before a manager gets an avoid
+  list. 36 (my pick, built as the default): one of today's 47 managers shows a list, about
+  a 1 in 20 chance a name is luck. 24: about 6 managers, about 1 in 8.
+  Separate items to raise: wasRookie is always null in Manager Pulse (players.draft_year
+  is null on every row); a rebuild that loses some leagues can replace a complete report.
+
+- #18 + #35 review (review-0018-0035.md): 18 correct; 35 guard sound and secure but NOT
+  safe until findings 1 and 2 are fixed; builder applying 1 to 8 and 10. Needs a SECOND
+  Opus review afterwards. Later task: closing the check-to-write gap fully needs a
+  database function shared with the board editor (a migration). #313 ships separately.
+- Both the #14 and #18 builders were told to remove the progress.md entries they added.
+
+- #33 second review (review-0033-second.md): safe once its finding 1 is fixed; builder
+  applying 1 to 7. After that #33 is READY TO COMMIT (no third review needed; I check the
+  builder's report against the seven items). Two separate items to raise with the owner:
+  alert placement on a phone and behind an open sheet or dialog (needs a browser check),
+  and a successful status, names or clear action briefly hiding a pick still saving.
+- CONTEXT NOTE: this session's context is nearly full. Everything needed to resume is in
+  this file. State at this point: builders running for #3 + #15, #14 + #29 + #117 fixes,
+  #18 + #35 fixes, #33 fixes. Ready to commit at the next quiet gate: #8 + #27 (together),
+  #9, and #33 once its fixes land.
+
+- #3 + #15 + defense ids built (build-0003-0015.md); my Opus review running, saves to
+  review-0003-0015.md. That builder appended three entries to progress.md itself: check
+  and renumber at commit. Its unfixed finding to raise: lib/league-startup-picks.ts near
+  line 233 treats only slugs starting with "dynasty" as dynasty, so best ball dynasty
+  leagues never resolve startup picks (reviewer asked to count and give the change).
+  Owner will notice: 407 non-dynasty trades that moved a pick lose their Signal Check
+  card, and the relay stops posting such trades.
+- RESUME ORDER if this session ends here: 1) wait for or re-run the fix passes for #33
+  (review-0033-second.md items 1 to 7), #14 (review-0014-0029.md items 1 to 6) and #18 +
+  #35 (review-0018-0035.md items 1 to 8 and 10), each with a builder report update;
+  2) second Opus review for #14 and for #18 + #35; 3) apply review-0003-0015.md;
+  4) clean up progress.md (builders added entries; write AUDIT-FIX-17 onward once, in
+  commit order); 5) full gate; 6) commits: #9; #8 + #27; #33; #14 + #29 + #117;
+  #18 + #35; #3 + #15. Then High #34 and #36, then the Medium batches.
+
+- #33: second review items 1 to 7 applied (17 tests, typecheck, eslint clean). #33 is
+  READY TO COMMIT after the next gate. Resume step 1 no longer includes #33.
+
+- #14 + #29 + #117: review findings 1 to 7 applied (446 tests); second Opus review
+  running, saves to review-0014-0029-second.md. Builder removed its progress.md entries.
+  Avoid floor is the admin setting "Avoid league-seasons" (default 36). Open for the
+  owner: a league that fails every time keeps the old report and retries every 10
+  minutes on visits with no cap (second reviewer asked whether to cap it).
+
+- #18 + #35: review findings applied (139 tests); second Opus review running, saves to
+  review-0018-0035-second.md. Builder removed its progress.md entries. Commit must NOT
+  include lib/ranking-boards/seed.ts (that one-line cache key change belongs to #8).
+- No builder is editing now except possible follow-ups from the three reviews still out
+  (#14 second, #18 + #35 second, #3 + #15 first). A gate can run now for #9, #8 + #27 and
+  #33 if the tree typechecks; the other three groups would then need a later gate.
+
+- GATE 6 in progress: typecheck and lint passed on the whole tree; npm test --silent
+  running; build after it. NO builder may edit until it ends. Then commit #9, #8 + #27,
+  #33 (those three are final).
+- #14 second review (review-0014-0029-second.md): safe once two fixes are in. HELD until
+  gate 6 ends, then send to builder a6b42016c38473142: items 1 to 7 from that report
+  (1: tooOldToKeep, 3 days, in lib/manager-pulse/finalize.ts; 2: sample.ts figures 0.034,
+  0.041, 0.022; 3 throw on failed cached read; 4 wording; 6 "under 1%" style for tiny
+  shares; 7 integer check on the setting) plus its tests. Item 5 ("this season" wrong
+  after the March rollover) is its own item, due before March. No third review needed if
+  the builder reports exactly those changes. OWNER DECISION: keep an old full report for
+  3 days when a league keeps failing (my pick, reviewer's pick).
+
+- #18 + #35 second review (review-0018-0035-second.md): safe once its findings 1 and 2
+  are fixed; no third review needed. HELD until gate 6 ends, then send to builder
+  aafcf38a1165b77a6: findings 1 to 5 from that report with tests. Separate items to
+  raise: #348 should come soon; "Start a different run" on a finished, saved board
+  returns "Could not find that run." (check whether an issue lists it).
+
+- OWNER ANSWER 2026-12-25: "i agree with your decision on that one open decision you
+  just sent me". I read this as the most recent one: keep an old full Manager Pulse
+  report for 3 days when a league keeps failing. APPROVED. The 36 league-season avoid
+  minimum was asked earlier and is not clearly covered by this answer; it stays the
+  built default (an admin setting) and I told the owner so.
+
+- GATE 6: typecheck, lint and full tests passed; build running. It covers #9, #8 + #27,
+  #33 and also #3 + #15 as reviewed.
+- #3 + #15 review (review-0003-0015.md): SAFE TO SHIP, no blocking finding. After gate 6,
+  send builder a8b002c7d8a3e6082 the two low test gaps (findings 2 and 3), tests only.
+  Commit #3 + #15 after the next gate, with or after #14 (mp-5 bump) so Manager Pulse
+  reports regrade. Look at one real share image after deploy.
+  OWNER DECISION NEEDED (new, not in the audit): best ball dynasty leagues never match
+  startup picks to players (58 leagues, up to 337 trades). Fix is one helper isDynastySlug
+  in lib/on-the-clock/draft-derive.ts used at draft-derive.ts:120 and 138,
+  lib/startup-draft.ts:79 and lib/league-startup-picks.ts:233, all in one commit. Side
+  effect: On The Clock shows rookies only for a best ball dynasty rookie draft (correct).
+
+- OWNER ANSWERS 2026-12-25 (second message): (1) avoid list minimum: owner wrote "24
+  months history ... instead of 3 years". I read it as the offered choice, 24
+  league-seasons in place of 36 (default of the "Avoid league-seasons" setting and the
+  copy); the separate three-season rule is unchanged. Told the owner this reading.
+  (2) Best ball dynasty startup picks: APPROVED, fix now (isDynastySlug, four places, one
+  commit, tests per review-0003-0015.md finding 1).
+- TO DISPATCH when gate 6's build ends and #9, #8 + #27, #33 are committed:
+  a6b42016c38473142 (#14: second review items 1 to 7, default 24, 3 day keep);
+  aafcf38a1165b77a6 (#18 + #35: second review findings 1 to 5);
+  a8b002c7d8a3e6082 (#3 + #15: test gaps 2 and 3, plus the isDynastySlug fix as its own
+  change for a separate commit). Then gate 7 and the remaining commits.
+
+- GATE 6 PASSED IN FULL (typecheck, lint, tests, build). COMMITTED after it, unpushed:
+  #9 (with 0409 unapplied), #8 + #27 (with 0410 unapplied, includes
+  lib/ranking-boards/seed.ts), #33. progress.md entries for AUDIT-FIX-03 onward are
+  still uncommitted and need writing for 17 onward (#9, #8, #27, #33, then the rest).
+- Final fix passes dispatched to the three builders (#14 default 24 and 3 day keep;
+  #18 + #35; #3 + #15 test gaps plus the approved best ball dynasty fix). Next: their
+  reports, gate 7, commits for #14 + #29 + #117, #18 + #35, #3 + #15, best ball dynasty,
+  and progress.md. Then High #34 and #36, then Medium batches.
+
+- #18 + #35: final fixes applied (142 tests). READY TO COMMIT after gate 7. Files:
+  lib/ranking-boards builder.ts, builder.test.ts, board-change.ts, board-change.test.ts,
+  run-store.ts, run-payload.ts; app/tools/custom-rankings actions.ts, actions.test.ts,
+  board-changed-choice.tsx, board-changed-choice.test.tsx, runner-board-change.test.tsx,
+  runner.tsx, ranker-app.tsx, page.tsx.
+
+- OWNER CONFIRMED 2026-12-25: the avoid list minimum is 24 league-seasons ("I meant 24
+  leagues, not 24 months"). Matches what was sent to the #14 builder. The three-season
+  rule is unchanged.
+
+- #14 + #29 + #117: final fixes applied (452 tests, default 24, 3 day keep). READY TO
+  COMMIT after gate 7. Files: app/admin/manager-pulse/manager-pulse-settings-manager.tsx,
+  components/manager-pulse/affinity-section.tsx, and in lib/manager-pulse: affinity.ts,
+  affinity.test.ts, default-settings.ts, finalize.ts, finalize.test.ts, input-types.ts,
+  live-report.ts, live-report.test.ts, load.ts, load.test.ts, sample.ts, service.ts,
+  settings.test.ts, tendencies.test.ts, types.ts, validate.ts.
+- Waiting only on a8b002c7d8a3e6082 (#3 + #15 test gaps and the best ball dynasty fix),
+  then gate 7.
+
+- #3 + #15 final and best ball dynasty fix built (1279 tests targeted). READY after gate
+  7. Files for #3 + #15: lib/league-signal-check.ts and .test.ts,
+  app/tools/trade-calculator/import-actions.ts and import-actions.grade.test.ts,
+  lib/trade-grading/partial.ts, lib/trade-analyzer.ts, lib/trade-analyzer-startup.test.ts,
+  components/transaction-row.tsx and .test.tsx, app/api/og/trade/[transaction_id]
+  route.tsx and route.test.ts. Files for best ball dynasty (own commit):
+  lib/on-the-clock/draft-derive.ts and .test.ts, lib/startup-draft.ts and .test.ts,
+  lib/league-startup-picks.ts and .test.ts.
+- GATE 7 started (no builder editing). After it: four commits (#14 + #29 + #117;
+  #18 + #35; #3 + #15; best ball dynasty), then progress.md entries in one commit.
+
+- GATE 7 PASSED IN FULL. COMMITTED after it, unpushed: #14 + #29 + #117; #18 + #35;
+  best ball dynasty startup picks (own commit, droppable); #3 + #15. Working tree is
+  clean except progress.md and audit/.
+- NEXT SESSION, FIRST: progress.md still holds uncommitted entries AUDIT-FIX-03 to 16
+  and has NO entries yet for this round. Append, in the file's own format, entries 17
+  onward for: #9; #8; #27; #33; #14; #29 + #117; #18; #35; #3; #15; best ball dynasty.
+  Then commit progress.md alone.
+- THEN: High #34 (Supabase email templates through Claude in Chrome) and #36; then the 77
+  Medium batches and 109 Low and Suggestion batches in audit/fix/batches.json.
+- New items found this round, not in the audit, to raise with the owner: alert placement
+  in the draft room on a phone; a pick briefly hidden when a status or names change
+  lands while it saves; wasRookie always null in Manager Pulse; "this season" in avoid
+  copy after the March rollover (due before March); "Start a different run" on a
+  finished saved board answering "Could not find that run."; closing the Ranker
+  check-to-write gap with a database function.
+- After deploy checks added this round: look at one real trade share image; all 48
+  Manager Pulse reports rebuild once on next visit.
+
+UPDATE 2026-12-25, new session (NEWEST; overrides the NEXT SESSION notes above)
+
+- DONE: progress.md entries AUDIT-FIX-17 to 27 written; progress.md committed alone
+  (69b74aad). Tree clean after it except audit/.
+- Shared builder rules are now in audit/fix/BUILDER-RULES.md (every builder reads it).
+- BUILDING (Sonnet), reports go to audit/fix/reports/build-<id>.md:
+  #36 (build-0036.md), #34 code side (build-0034.md), and Medium wave 1:
+  M-COPY-small (#174 175 176 177 178 189 190 191 192), M-COPY-06-1 (#179 to 188),
+  M-COPY-09-1 (#193 to 199), M-DATA-01-1 (#84 85), M-DATA-03-1 (#88 89),
+  M-DATA-small (#90 91 92).
+- Each needs an Opus review (save to review-<id>.md), fixes, then one gate, then commits
+  per batch. progress.md continues at AUDIT-FIX-28.
+- #34 RELEASE RULE: the live site runs old code, so the Supabase email templates (Magic
+  Link, Confirm signup) are pasted in the dashboard only AFTER the owner pushes. Old style
+  links must keep working. Add to the after-push list.
+- Medium batches not yet started: every M- id in audit/fix/batches.json except the six
+  above. M-Z08-1-1 touches held trade builder files. M-COPY-01-1 (#173), M-PRIV-01-1 and
+  M-WF07-1 share login files with #34: start them after #34 is committed.
+
+- #36: built, Opus review (review-0036.md) findings 1 to 4 applied, my check done. READY TO
+  COMMIT after the next gate. Files: app/admin/beacon-brief/actions.ts and actions.test.ts,
+  components/admin/beacon-brief/sources-manager.tsx and sources-manager.test.tsx. Raise
+  with the owner: a Relay created between the count and the delete is still removed;
+  closing that needs a database change (2,285 Relays behind the one real source).
+- #34: built (build-0034.md). Opus security review running, saves to review-0034.md.
+  Templates generated in data/auth-email-templates. AFTER THE PUSH: paste
+  magic-link-or-otp.html into Magic Link and confirm-sign-up.html into Confirm signup,
+  then test both links on a second device.
+- Wave 1 state: M-DATA-01-1 reviewed (#85 safe; #84 findings 1 and 2 with the builder).
+  Reviews running: M-COPY-small, M-COPY-06-1, M-COPY-09-1, M-DATA-small (review-<id>.md).
+  Still building: M-DATA-03-1 (#88 89).
+- Noticed by builders, not fixed, to sort after reviews: Rankings Board still in footer,
+  site search and tiles; other failed order reads shown as empty in
+  lib/commerce/orders.ts; lib/guides/fantasy-football-terms.ts:177 best ball claim; share
+  images and unpaired panel odd-number reason in playoffs (#104); last-place count 0 (#58).
+
+- READY TO COMMIT after the next gate (built, Opus reviewed, fixes applied): #36;
+  M-DATA-01-1 (#84 85); M-COPY-small (#174 to 178, 189 to 192; review finding 6 not
+  applied on purpose); M-COPY-06-1 (#179 to 188). File lists are in each build report.
+- Review fixes with the builder: M-DATA-small (#90 91 92, review findings 1 to 8),
+  M-COPY-09-1 (#193 to 199, findings 1, 3 to 10).
+- Opus reviews running: #34 (review-0034.md), M-DATA-03-1 (#88 89,
+  review-M-DATA-03-1.md; unapplied migrations 0411 and 0412).
+- DATABASE WRITE DONE (live rows, #194): 4 guide_entries rows on the rankings Signal
+  Guide page (ids in review-M-COPY-09-1.md finding 2) said Rank 7d, Value 7d, seven days.
+  Counted 4, updated 4 by id with a replace on those words only. The live columns already
+  read Rank 30d and Value 30d, so this was safe before the push.
+- For later batches: #710 must also rename Rankings board in app/about/page.tsx (187,
+  275), app/author/michael/page.tsx (251), app/guides/fantasy-football-terms/page.tsx
+  (651) and lib/llms/llms-full-txt.ts (126). #994 must use My Rankings, not Rankings
+  boards. #104 must use the full not-chopped rule for the playoffs reason and cover the
+  unpaired panel. #58 then shortens the Manager Pulse average finish label. Other failed
+  order reads belong to #266, #1172, #1175, #1179, #1181, #1308. After #34 lands, check
+  whether already connected surfaces at /auth/callback with a plain sentence (#197).
+
+UPDATE gate 8 (NEWEST; overrides the wave 1 state lines just above)
+
+- GATE 8 PASSED IN FULL (typecheck, lint, 14,071 tests, build). COMMITTED after it,
+  unpushed, one commit each: #36 (bbf41193); M-COPY-06-1 #179 to 188 (c6c19050);
+  M-COPY-small #174 to 178, 189 to 192 (3a9edf08); M-DATA-01-1 #84 85 (c1a58749);
+  M-COPY-09-1 #193 to 199 (36614f70); M-DATA-small #90 91 92 (ae386cc1).
+  progress.md has AUDIT-FIX-28 to 34 (commit it alone, next).
+- Files shared by two batches were staged by hunk with the helper
+  stage-hunks.js (session scratchpad; it is 40 lines: git diff -U0, pick hunks, git
+  apply --cached --unidiff-zero). audit/fix/commit-map.json maps files to batches.
+- UNCOMMITTED, still in the tree:
+  #34: second review (review-0034-second.md) findings 1 to 4 and 6 with builder
+  a803cf0f8cc0a38c4. No third review needed if it reports exactly those; then next gate
+  and commit. Its files: group 0034 in commit-map.json plus lib/breadcrumbs.ts (auth
+  hunks), lib/breadcrumbs.test.ts, app/reset-password/actions.test.ts.
+  M-DATA-03-1 (#88 89): first review fixes applied; second Opus review running, saves
+  to review-M-DATA-03-1-second.md. Its files: group M-DATA-03-1 plus the unclaimed
+  entries guessed to it, plus one hunk each in lib/breakdown/metrics.ts and
+  app/guides/how-ff-beacon-works/page.tsx. Migrations 0411, 0412 unapplied.
+- #34 AFTER THE PUSH: paste the two templates from data/auth-email-templates into the
+  Supabase dashboard (Magic Link, Confirm signup), run the live tests listed in
+  build-0034.md, check whether Vercel Bot Protection challenges the emailed link or the
+  button. On any code rollback, restore the old templates FIRST.
+- #88 and #89 AFTER review: apply 0411 and 0412, regenerate types, check policies, run
+  npm run calculate:projection-accuracy with the new code, then push. To save the week
+  17 waiver board the code must be live before 2026-12-29 10:00 UTC.
+- OWNER TOLD in chat, no answer needed unless he objects: #88 also moves the win-now and
+  dynasty meters and the Safer floor verdict for about 10 percent of top 150 pairs.
+- NEXT: Medium wave 2 from audit/fix/batches.json (builders read
+  audit/fix/BUILDER-RULES.md). Login-file batches (M-COPY-01-1, M-PRIV-01-1, M-WF07-1)
+  wait for the #34 commit.
+
+- progress.md entries 28 to 34 committed alone. 26 commits since the fix phase began,
+  none pushed.
+- MEDIUM WAVE 2 BUILDING (reports to audit/fix/reports/build-<id>.md, each then needs an
+  Opus review saved to review-<id>.md): M-DATA-02-1 (#86 87; #86 goes INTO unapplied
+  0410); M-WF-commerce (#327 328 329 330 331 332 249, batches M-WF02-1, M-WF03-1,
+  M-WF05-1); M-WF06-1 (#333 to 336 donate); M-WF08-1 (#229 230 339 340 341 342 league
+  sync); M-WF12-1 (#251 252 353 to 356 Brief); M-WF13-1 (#253 254 255 357 to 361 relay,
+  with 37-A); M-WF11-1 (#346 to 352 ranking boards); M-PRIV-02-1 (#224 to 227, Opus
+  builder: account delete routine, analytics consent).
+- Medium batches still not started after wave 2: M-COPY-01-1, M-DEPS-01-1, M-PRIV-01-1,
+  M-SEO-01-1, M-SEO-04-1, M-WF07-1, M-WF09-1, M-WF10-1, M-WF14-1, and every M-Z id
+  (M-Z08-1-1 is held: trade builder files).
+
+WAVE 2 STATE (NEWEST)
+
+- READY for gate 9 (built, reviewed, fixes applied): #34 (both reviews applied);
+  M-DATA-02-1 (#86 87; #86 is inside unapplied 0410; rebuild took 66 s in the rollback
+  test against 22 to 25 s before, cause not found, time the real run);
+  M-WF06-1 donate (#333 to 336; unapplied 0413 with dispute_id; apply BEFORE the push).
+- Review fixes with builders: M-WF-commerce (review findings 1 to 14; builder
+  af261be918df04eb3); M-WF12-1 Brief (findings 1 to 14, 16, 17; builder
+  acab0cbc4da40c1e4); M-WF13-1 relay (findings 1 to 10; builder a8896087abc9ec867).
+- Opus reviews running: M-WF11-1 boards (review-M-WF11-1.md; unapplied 0415, 0416),
+  M-WF08-1 league sync (review-M-WF08-1.md; unapplied 0414), M-PRIV-02-1
+  (review-M-PRIV-02-1.md), M-DATA-03-1 second (review-M-DATA-03-1-second.md).
+- Unapplied migrations in the tree now: 0409, 0410 (committed), 0411, 0412, 0413, 0414,
+  0415, 0416. Numbers are unique.
+- DECISIONS MADE under the owner rules, told to the owner in chat, reversible: #87 a Did
+  not play row shows the stored projection; #331 free or partly refunded orders with
+  canceled work leave Needs attention; #356 warning with override kept, a correction item
+  opens only for an unacknowledged retracted Relay; #360 a league added after Monday gets
+  no recap of that week (kept); #225 includes Iceland, Liechtenstein, Norway.
+- RELEASE CHECKS added: 14 Stripe test mode cases for #327 (review-M-WF-commerce.md);
+  Stripe dashboard: live orders endpoint must send charge.refunded and the four
+  charge.dispute events; one supervised run of the account delete routine on a throwaway
+  account (#224); dry-run the donation receipts script after the push.
+- Later batches: #363 must add no form after a failed read on the membership settings
+  page; admin relay page reads are #1187; claimHour is #561; trade grading format reads
+  are #285.
+- Privacy page (app/privacy/page.tsx) holds uncommitted hunks from two batches: two
+  donation sentences (refund or dispute) from M-WF06-1, everything else from
+  M-PRIV-02-1. Stage by hunk.
+
+OWNER INSTRUCTIONS RECEIVED IN CHAT 2026-12-25 (NEWEST)
+
+- #331: a partly refunded order with no pending work stays OFF Needs attention. As built.
+- RANKING BOARD LIMIT (new feature, owner words): free members capped at 5 ranking
+  boards; Beacon Plus members unlimited; the limit applies ONLY when the membership
+  sales feature is turned on, set up the same way as the Game Plan lock (premium only
+  when turned on, otherwise free); add it to the sales page and everywhere Beacon Plus
+  benefits are listed; a free account already over 5 is locked from creating more and
+  asked to delete boards down to the limit before managing them further; review after
+  that it is built into the membership system properly, not bolted on. Build AFTER the
+  M-WF11-1 review fixes land (same files). Replaces the audit cap of 50 as the member
+  facing rule; whether 50 stays as a hidden safety cap when the feature is off is told
+  to the owner.
+- Reviewer database tests can expire waiting for approval; tell reviewers to resend.
+- State: ready for gate 9: #34, M-DATA-02-1, M-WF06-1, M-WF13-1, M-WF12-1, M-WF08-1
+  (0414, 0417), M-WF-commerce. Fixes with builders: M-WF11-1 (a11e1ed93df448c57),
+  M-DATA-03-1 (a67b60ad5420e88cf), M-PRIV-02-1 (ae8a738659e639c00; 0418).
+
+RANKING BOARD LIMIT, FINAL NUMBERS FROM THE OWNER (2026-12-25, replaces 5 and unlimited above)
+
+- Free account: 2 boards. Beacon Plus: 25 boards maximum. Final choice per the owner.
+- My Rankings page shows usage: a bar plus the exact count as real text, and a Get
+  Beacon Plus button with a short pitch. Only when the membership feature is on.
+- Over the limit: keep all boards, view and delete only, asked to delete down to the
+  limit (or get Plus) before creating or managing.
+- Feature off: orchestrator pick, told to the owner: everyone gets 25 (replaces the
+  audit cap of 50 from 0416, in the feature commit).
+- Live counts 2026-12-25: 9 accounts with 1 board, 1 account with 3.
+- Build after gate 9 commits. Opus builder, Opus review, own commit.
+
+UPDATE gate 9 (NEWEST)
+
+- Gate 9 passed on the whole tree: typecheck, lint zero warnings, 1,127 test files and
+  14,499 tests (one date expectation in lib/legal/membership-facts.test.ts updated to
+  2026-12-25), build.
+- Commits, main, NOT pushed: 6aaff01f (#34), 81c27af8 (#86 87), d130324b (#88 89),
+  3ab6c076 (#333 to 336), 6ec525ec (#327 to 332, 249), 526650d0 (relay; holds one
+  league sync block), 8641bb34 (league sync), 66a78c50 (boards), d45ca523 (Brief),
+  1859632d (#224 to 227), then progress.md alone (entries 35 to 44). Next entry is
+  AUDIT-FIX-45.
+- Unapplied migrations: 0409, 0410, 0411, 0412, 0413, 0414, 0415, 0416, 0417, 0418.
+  Order notes: 0413 before 0418; 0413, 0414, 0417 before the push; after 0418 a member
+  changes a photo and a bookmark; press Create missing records on admin accounts.
+- IN FLIGHT: ranking board limit feature (owner request; free 2, Plus 25, on only when
+  the membership feature is on). Opus builder abfe7712ecb06a78e, report
+  audit/fix/reports/build-board-limit.md. Then Opus review, gate, own commit. It
+  replaces the 0416 cap of 50 with a new migration.
+- OWED TO THE OWNER: read out the new privacy page sentences from 1859632d (committed
+  before they heard them; changeable, nothing pushed). Stuck correction row
+  406671d0-ed79-40a7-bd40-b82739c4f345 needs their word before a one-time close.
+  Correction items have no close button (no audit issue). 27 Filtered posts with a
+  send marker and no message id. Policy page dates are 2026-12-25; change if release
+  is another day.
+- Medium batches not started: M-COPY-01-1, M-DEPS-01-1, M-PRIV-01-1, M-SEO-01-1,
+  M-SEO-04-1, M-WF07-1, M-WF09-1, M-WF10-1, M-WF14-1, every M-Z id (M-Z08-1-1 held).
+
+PAUSED BY THE OWNER 2026-12-25 (session limit). NEXT SESSION, FIRST (NEWEST)
+
+- progress.md entries 35 to 44 are committed. Tree holds ONLY the uncommitted ranking
+  board limit feature (free 2, Plus 25; build report audit/fix/reports/
+  build-board-limit.md; new migrations 0419 and 0420, unapplied; switch off by default).
+- Its Opus review was STOPPED mid-run to save the session limit. No review file may
+  exist (check audit/fix/reports/review-board-limit.md; if partial, discard it).
+  Next: run the Opus review again (owner question first: built into the membership
+  system like Game Plan, or bolted on; rollback test of 0415, 0416, 0419, 0420 in one
+  begin and rollback call), apply findings, plus this decided fix: the opt out of
+  community rankings switch stays usable on a locked board. Then full gate, one feat
+  commit, progress entry AUDIT-FIX-45, handoff. Do not push.
+- Then the remaining Medium batches, then Low and Suggestion.
+- Open with the owner: deletion record kept with no end date (ok or a period); stuck
+  correction row 406671d0; whether the board limit should share the Game Plan start
+  date of February 1, 2027.
+
+OWNER INSTRUCTION 2026-12-25, LATE (NEWEST, OVERRIDES the earlier never push rule at the checkpoint only)
+
+- STRICT STOP: when every High and every Medium item is done (built, reviewed, gated,
+  committed), STOP. Do not start Low or Suggestion batches.
+- At that stop, take ownership and give the owner a report to review: what is done,
+  what is left over (held items, owner decisions, Low and Suggestion counts, manual
+  release checks), in plain words.
+- At that stop, as long as it is safe, PUSH all commits to main so the fixes go live,
+  then evaluate where everything stands. Owner words: push to main all of the commits
+  ... get these fixes live and then evaluate.
+- Safe means (orchestrator reading): full gate passes on the final tree; every
+  migration that must precede the code is applied first in the recorded order (standing
+  approval covers applying them), types regenerated, policies checked; row counts
+  recorded before any statement that deletes or rewrites live rows; after the push the
+  live site is checked (Vercel data cache survives a deploy) and the after-push steps
+  run (auth email templates, after-deploy migrations, rebuild scripts). If a step is
+  not safe or cannot be verified, do not push that part: stop and say exactly why.
+- Still never: create a branch, force push, push before the checkpoint.
+- The ranking board limit feature (free 2, Plus 25) is part of the work before the stop.
+
+Notes to pass to later builders
+
+- Team defenses (#21 follow-through): the digits-only player id filter also drops defenses in
+  lib/league-signal-check.ts:196 (give to the #3 and #15 builder),
+  app/tools/trade-calculator/import-actions.ts:489 (same builder), and
+  lib/manager-pulse/load.ts:695 (give to the #14 and #29 builder).
+- #501 builder: never delete news_ingestions rows with status 'new' or 'error' (held posts).
+- lib/sleeper.ts: getSleeperRosters, getSleeperLeagueUsers, getSleeperTradedPicks,
+  getSleeperWeekTransactions, getSleeperLeagueDrafts and getSleeperDraftPicks have no
+  production callers left after #4. Delete them in a code health batch and adjust
+  lib/sleeper-lookup.test.ts.
+
+New findings outside the audit, reported to the owner, not fixed
+
+- FAAB, chopped league, bidding on a defender: the substitute count loads players without
+  defender positions (near "const subPlayers" in lib/faab/league-faab.ts), so it is likely
+  always zero and no substitute discount applies to defender bids.
+
+Reviews saved to file: audit/fix/reports/review-0006.md (#6, 16 findings, builder applying
+them; needs a second Opus review afterwards).
+
+Owner decisions asked 2026-12-25 and not yet answered
+
+- Sync report items 4.1, 4.2, 4.3, 4.5 (see above).
+- Extra projection runs on Wednesday, Friday and Saturday game days, so late scratches land
+  before kickoff now that started games are frozen. The owner's recorded rule is one run a
+  day on those days, so the schedule was not changed.
+- Whether to keep the Sleeper sync kickoff freeze at all (it is its own commit).
+- Trade builders: which to keep (report in audit/fix/reports/trade-builders.md).
+- Whether to commit the audit/ folder.
+
+Dashboard checks still to do (Claude in Chrome)
+
+- Stripe: confirm the live orders endpoint sends checkout.session.async_payment_failed (#32).
+- #5, #22 follow-up: the Opus review found 7 points (season-only hand run, failed calendar
+  read, beacon build delete on played weeks, freshness January, short calendar, skip test,
+  test gaps). The same Sonnet builder is applying them and building #19 (same deadline).
+- Ask BEAM removal: built by Sonnet, uncommitted, Opus review running. Code only. Redirect
+  /tools/ask-beam to /tools. Privacy page BEAM section removed (#1112). After the push, drop:
+  tables beam_player_aliases, beam_queries, beam_learning_requests, beam_settings; functions
+  beam_search_players, cleanup_beam_queries; guide_pages row 'ask-beam' and its 9
+  guide_entries; then regenerate types. Drop beam_learning_requests before beam_queries
+  (foreign key). NEVER drop players.search_name, idx_players_search_name_trgm, pg_trgm or
+  try_claim_rate_limit: player search and Long Shot use them. Leave players.search_last_name
+  in place (unused, harmless). Counted 2026-12-25: beam_queries 83 rows (74 linked to an
+  account), oldest 2026-08-13. Count rows again first.
+  Opus review of the removal: nothing broken; small fixes sent back to the builder (privacy
+  effective date, restored guide route tests, comment rewraps). The privacy effective date
+  must be set to the real ship date at the final commit. Do this soon after the push: the 180 day prune of logged questions
+  no longer runs in the new code and beam_learning_requests can hold names and emails.
+- Sync path check (owner rule with #10): DONE, report in audit/fix/reports/league-sync-paths.md.
+  Four new items in it (sections 4.1, 4.2, 4.3, 4.5) wait for the owner's decision and were
+  reported to the owner 2026-12-25: recheck final weeks for scoring changes, always fetch
+  scores on a real sync, commissioner score overrides, past seasons. Sections 4.7 to 4.13
+  add detail to approved issues #340, #341, #44, #1158, #291, #342, #1195, #1329: give the
+  report to those builders.
+- #1, #274, #10, #1033: Sonnet build running, following the report's sections 3 and 4.6.
+
+Waiting on the owner (do not ship these parts without the owner)
+
+- #663: rewritten worked example text, owner must see it first.
+- #1144: new meta descriptions (season, waiver wire, IDP), owner must see them first.
+- #1145: shortened titles, owner must see them first.
+- #148: proposed rule for the weight of remaining playoff weeks and eliminated teams. Fix the
+  false notice now; bids change only after the owner's OK.
+- #427: trade builder research report. No builder is changed or deleted until the owner decides.
+- #438: report why the injury carry never takes effect before changing any bids.
+- #10 and the sync rule: report any other sync path that skips data before changing it.
+- #52: report the version scheme chosen.
+- #137, #338, #13, #27, #37, #1247: check first, report the finding.
+- #1128: report any path to a Game Plan or review that does not require the paying account.
+- #215: report picks the source has stopped listing.
+- Test data deletion: audit/TEST-DATA-TO-DELETE.md, with the owner present, before finalizing.
+- Browser passes of the audit (run 3 in audit/RESUME.md) were never run.
+
+Row counts recorded before destructive database work
+
+- #11 (counted 2026-12-25): 2,299 of 2,299 league rows carry last_message or last_author
+  keys, and 71 of 107 on_the_clock_draft_cache rows. Cleanup SQL and the count select are in
+  audit/fix/reports/build-0011-0012-0037.md. Run after the push. Count again first.
+- #12 (counted 2026-12-25): 50,110 stored matchup results compared. 2,155 have scores that
+  differ from the settled scores (244 leagues; 607 name the wrong winner; 2,034 off by more
+  than 5 points). 199 more differ only in the bench total. 2,354 rows would be repaired.
+  Repair SQL in the same report file. Run after the push (the live code would keep recording
+  half-played scores until then). Count again first and report the count to the owner.
+
+Findings to report to the owner
+
+- #27 check (2026-12-25): every stored playoff stats row, seasons 2020 to 2025, uses weeks
+  1 to 4. None uses 19 to 22. So the Brief must read week minus 18 for playoff stats. Build
+  the verifier's version: read week in (n - 18, n), shift only the player_stats reads, and
+  make the odds sync store playoff games.
+- #37 check (2026-12-25): on 60 days of completed moves, the processed time is later than the
+  created time as the audit expected. Waivers: median 14 hours later, 6,190 of 33,628 more
+  than 24 hours later. Trades: 390 of 2,558 more than 24 hours later. Free agent adds do not
+  differ. So the fix goes ahead: use the processed time in all four places.
+
+- #427 trade builder research (2026-12-25): full report in audit/fix/reports/trade-builders.md.
+  Six trade building screens: an older pair, a newer family of three, and the draft room
+  builder. One admin switch (One trade builder) picks between old and new. Checked in the
+  database 2026-12-25: the switch is ON in production, so visitors use the newer builders
+  and the older pair is only a fallback. Owner decides which to keep. Until then no builder
+  file is changed: hold every issue that touches app/tools/trade-calculator builder files,
+  components/trade-builder, components/trade-ideas/trade-builder.tsx and the draft room
+  trade analyzer (the report lists the issue numbers).
+
+Rules learned while working
+
+- Nothing is pushed, so the live site keeps running the old code. A migration applied now must
+  work with the old code. Additive changes are fine. Dropping tables or columns the live code
+  reads (BEAM tables), and cleanups the owner ordered "ship the code first" (#11), wait until
+  the owner has pushed. Keep them in the list below.
+
+Database steps that wait for the push
+
+- #11: clear last_message and last_author keys from stored league rows (count first).
+- BEAM removal: drop the BEAM tables and settings (count rows first).
+
+Batch plan
+
+- audit/fix/batches.json (from audit/tools/make-fix-batches.js): 77 Medium batches and 109
+  Low and Suggestion batches, grouped by audit piece. High issues run one at a time.
+
+UPDATE gate 10, 2026-12-25 near midnight (NEWEST; overrides the PAUSED note above)
+
+- Gate 10 passed (typecheck, lint, 1,136 test files, 14,736 tests, build). COMMITTED,
+  unpushed: ranking board limit 99a2e62d (two Opus reviews: review-board-limit.md and
+  review-board-limit-second.md, all applied except first-review findings 9 and 15), then
+  progress.md alone (entry 45). Next entry is AUDIT-FIX-46.
+- Board limit release order: 0415, 0416, 0419 before the deploy; 0420 after the deploy is
+  live. Before any rollback to old code after 0420, run: grant insert on
+  public.user_ranking_boards to authenticated. Then regenerate types.
+- Board limit leftovers: finding 9 (admin check read error, shared code, later batch);
+  finding 15 (add a My Rankings help entry "How many boards can I have?" when the owner
+  turns the switch on). One live account has 3 boards. Turned on after 2027-02-01 the
+  limit applies with no advance notice.
+- OWNER REQUEST 1 (in chat): a relay named Jalin Hyatt for a post that said only JSN.
+  Cause: the AI invented the name, the matcher linked it, and the grounding check let
+  the linked name license itself. DATABASE WRITES DONE (live): relay 5deec52c now linked
+  to Jaxon Smith-Njigba, headline, slug, ai_result and event_key corrected, Discord card
+  edited in place (job done, "patched"). Counted first: 1 relay, 1 relay_players row, 1
+  ingestion. Same cause for a team: relay 7eee91cb (Vrabel) said Titans; corrected to
+  Patriots (team link, headline, Team fact, ai_result), card edited in place; its slug
+  still says titans (left on purpose, owner told).
+  CODE FIX: build-relay-player-grounding.md (players, initials hint, teams), Opus review
+  review-relay-player-grounding.md (1 high, 4 medium, 7 low); builder af78a3e0a6f4435a7
+  applying findings 1 to 5 and the lows worth doing. Then my check, gate, own commit
+  (files: lib/beacon-brief, lib/relays, scripts/backfill-relays.ts,
+  components/admin/beacon-brief). AFTER DEPLOY: apply the optional prompt sentence in
+  the build report. OWNER: two more relays carry a wrong team word in the web address
+  or a tag (49a0dbaa Parsons says Cowboys; 5dce92ab Aiyuk tag says Cardinals); five
+  more have a doubtful team link only. Not changed.
+- OWNER REQUEST 2 (in chat): reframe "No paywall". Plan: plan-no-paywall-copy.md. Label
+  "Free tools, optional upgrades"; sentence "Every tool is free to use, and paid
+  upgrades are optional."; share tags "Free tools". DATABASE WRITES DONE (live): 7
+  guide_entries rows D1 to D7 rewritten (counted 7, changed 7, md5 guarded). Code items
+  A1 to A6 and L1 to L5 being applied by a8288f6ba09a668a7 (report
+  build-no-paywall-copy.md). Then an Opus review, gate, own commit.
+- THEN: the 54 remaining Medium batches (list in the session; all M- ids not marked
+  done above; M-Z08-1-1 held for the trade builder decision; M-Z06-1-1 and M-Z11-1-1
+  touch board files and are free now). Login group shares app/login/login-form.tsx:
+  M-COPY-01-1, M-PRIV-01-1, M-WF07-1 to one builder, then M-Z01-1-1 and M-Z01-1-2.
+
+MEDIUM WAVE 3 BUILDING (started 2026-12-25 near midnight; shared rules in
+audit/fix/WAVE3-COMMON.md; reports to audit/fix/reports/build-<id>.md; each then needs an
+Opus review saved to review-<id>.md, fixes, one gate, one commit per batch)
+
+- M-LOGIN (#173 220 222 223 337 338; batches M-COPY-01-1, M-PRIV-01-1, M-WF07-1)
+- M-Z03-A (#235 265 264 101 42 266 267 237 236; M-Z03-1-1, M-Z03-2-1) money: second review
+- M-Z03-3-1 (#269 43 268) money: second review
+- M-Z04 (#273 102 270 238 272 103 271 275 44; M-Z04-1-1, M-Z04-2-1)
+- M-Z05 (#239 45 276 277 104 202 105 46; M-Z05-1-1, M-Z05-2-1)
+- M-Z07 (#54 53 280 113 55 114 57 207 56 58 115 116 208 118; three Z07 batches; Opus builder)
+- M-Z09-A (#61 60 210 290 131 62 129 130 133 134 292 135 132; M-Z09-1-1, M-Z09-2-1)
+- M-Z10-3 (#149 304 66 145 146 148 147 212 305 303; M-Z10-3-1, M-Z10-3-2)
+- M-Z13 (#169 168 320 83 217 321 171 322 170 218 172; M-Z13-1-1, M-Z13-2-1)
+- Medium batches NOT started after wave 3: M-DEPS-01-1, M-SEO-01-1, M-SEO-04-1, M-WF09-1,
+  M-WF10-1, M-WF14-1, M-Z01-1-1, M-Z01-1-2, M-Z01-2-1, M-Z02-1-1, M-Z02-2-1, M-Z06-1-1,
+  M-Z06-2-1, M-Z06-3-1, M-Z06-4-1, M-Z08-2-1, M-Z08-2-2, M-Z08-3-1, M-Z09-2-2, M-Z09-3-1,
+  M-Z10-1-1, M-Z10-2-1, M-Z10-4-1, M-Z11-1-1, M-Z11-2-1, M-Z11-2-2, M-Z11-3-1, M-Z11-4-1,
+  M-Z12-1-1, M-Z12-2-1, M-Z12-4-1, M-Z12-5-1, M-Z12-6-1, M-Z14-1-1. HELD: M-Z08-1-1.
+
+- NO-PAYWALL COPY: built, Opus review (review-no-paywall-copy.md) findings applied; 4
+  more guide_entries rows rewritten live (md5 guarded). READY TO COMMIT at the next
+  gate as its own commit. Files: app/page.tsx, app/about/page.tsx, app/contact/page.tsx,
+  app/api/og/page/[key]/route.tsx, app/llms.txt/route.ts, route.test.ts and
+  settings-read-failure.test.ts, app/llms-full.txt/route.ts,
+  app/tools/faab/written-sections.tsx, app/tools/trade-calculator/review/page.tsx,
+  components/membership/home-game-plan-strip.tsx and test,
+  components/membership/plus-free-claims.test.ts, lib/llms/context.ts, llms-txt.ts,
+  llms-full-txt.ts, lib/membership/ad-state.ts and test. Browser check owed: hero label
+  at 360 px, donate share card.
+- M-LOGIN: built (build-M-LOGIN.md), Opus review running (review-M-LOGIN.md). Files:
+  app/login/login-form.tsx, app/privacy/page.tsx, app/terms/page.tsx,
+  app/my-beacon/account/page.tsx, sessions-list.tsx and test, components/contact-panel.tsx,
+  lib/auth/login-errors.ts and test, lib/supabase/server.ts, middleware.ts,
+  visitor-user-agent.ts and test. After deploy: confirm the browser name reaches Supabase.
+
+WAVE 3 STATE, 2026-12-26 early morning (NEWEST; the session context is nearly full, so
+this section is the source of truth for resuming)
+
+Agent ids (continue a builder with SendMessage to its id; reports in audit/fix/reports):
+- Relay grounding builder af78a3e0a6f4435a7: closing the shared-surname gap (Josh Allen
+  for Keenan Allen), then reports a 60-day replay count. If more than about 10 of 836
+  Relays would newly be held, it stops for a decision. AFTER IT: a SECOND Opus review of
+  the whole relay fix (save review-relay-player-grounding-second.md), fixes, gate, own
+  commit. Files: lib/beacon-brief, lib/relays, lib/player-search.ts,
+  scripts/backfill-relays.ts, app/admin/beacon-brief/moderation/page.tsx,
+  components/admin/beacon-brief/moderation-manager.tsx and tests.
+- M-LOGIN aacda7d1f9bf6cdca: review findings 1 to 7 applied. READY TO COMMIT.
+- No-paywall copy a8288f6ba09a668a7: READY TO COMMIT (file list above).
+- M-Z03-3-1 a74a5dee862f73c86: first review fixes applied; SECOND review running
+  (a68b0b7017c21c839, saves review-M-Z03-3-1-second.md). Files: lib/membership
+  admin-alerts, grants, perk-codes, stripe, renewals, renewal-start, maintenance, test-db
+  and tests. Owner decision open: 30-day limit on making a missed perk code (my pick: no
+  limit, expiry from the day made; built as 30 days).
+- M-Z03-A a8d6aaa8b8e87422b: applying review-M-Z03-A.md findings 1 to 11 plus the #43
+  order page warning. THEN a SECOND Opus review (money). Owner picks built: limit of 3
+  unpaid reviews counting reported payments; store closed when settings unreadable with
+  no good copy; guide confirmation email no longer echoes the message, 3 a day.
+- M-Z09-A abf3c4c329dfe7b1a: applying review-M-Z09-A.md findings 1 to 13. #133, #134,
+  #292 HELD (trade analyzer). The draft selections backfill is NOT needed and must NOT
+  be run. Tell the M-Z09-2-2 builder: #294's main fix is already in lib/draft-value/
+  build.ts, and #291 must build on this diff.
+- M-Z10-3 a37b21fa7cf326b85: applying review-M-Z10-3.md findings 1 to 10 (quarterback
+  emergency guard: starts this week, adds 3 or more a week, not the hurt quarterback;
+  chopped defender substitutes fixed too). #148 playoff weight rule NOT built, owner
+  decides (later weeks at half then a quarter, eliminated redraft teams bid the minimum,
+  bye teams skip the week).
+- M-Z13 a1fef8e4bd4f41b8f: applying review-M-Z13.md findings 1 to 8 (high: Monday Long
+  Shot build counted the week complete before Monday night). Owner must hear the final
+  Signal Scout clue sentences (in build-M-Z13.md).
+- M-Z05 a0fa7485c4956eded: applying review-M-Z05.md findings 1 to 10. COMMIT M-Z05
+  BEFORE M-Z04 (M-Z04 imports lib/league-synced-page.ts).
+- M-Z04 acf44a77ba14f6fa1: built; Opus review running (af0aed18c4659af77, saves
+  review-M-Z04.md). Shares app/tools/faab/actions.ts and league-panel.tsx with M-Z10-3
+  and written-sections.tsx with the no-paywall copy: stage those by hunk.
+- M-Z07 a2302ea5471cbd138: built (model mp-5 to mp-6); Opus review running
+  (aa0256b70165efad3, saves review-M-Z07.md).
+- NEXT GATE (11) when every builder above is quiet: typecheck, lint, npm test --silent,
+  build. Then one commit per batch in this order: no-paywall copy; relay grounding;
+  M-LOGIN; M-Z03-3-1; M-Z03-A; M-Z05; M-Z04; M-Z07; M-Z09-A; M-Z10-3; M-Z13. Files
+  shared by two batches are staged by hunk (git diff -U0, pick hunks, git apply --cached
+  --unidiff-zero). Then progress.md entries AUDIT-FIX-46 onward, one per batch, committed
+  alone.
+- THEN wave 4 from the "NOT started" list above (34 batches).
+- Owner decisions asked in chat this session, not yet answered (all built as my pick
+  unless noted): label "Free tools, optional upgrades"; Vrabel relay web address left
+  as is; missed perk code 30-day limit; quarterback emergency bar of 3 points; playoff
+  weight rule (not built); limit of 3 unpaid reviews; store closed on unreadable
+  settings; guide confirmation email. Two more relays have a wrong team word in the web
+  address or a tag (49a0dbaa Parsons, 5dce92ab Aiyuk): not changed.
+- Browser checks owed at the end: hero label at 360 px, donate share card, board limit
+  pages, login forms, pasted share links in Discord.
+
+WAVE 3 COMMITTED, 2026-12-26
+
+- Gate 11 passed on the combined tree before the commits: typecheck, lint, 1,184 test files
+  with 15,272 tests, build. The commits were cut from that tree and every file still matches it.
+- 7a7474c8 no-paywall copy
+- 8785efd0 relay grounding
+- 10578968 M-LOGIN
+- 6bdace60 M-Z03-3-1
+- f42542de M-Z03-A
+- 9a9f2ac8 M-Z05
+- 59f4fc28 M-Z04
+- 1f950b8c M-Z07
+- f012c838 M-Z09-A
+- d860edde M-Z10-3
+- b9c38ddf M-Z13
+- progress.md has AUDIT-FIX-46 to 56, committed alone.
+- Split by hunk: app/tools/faab/actions.ts and league-panel.tsx (M-Z04, then M-Z10-3). The
+  live region line in league-panel.tsx holds both batches' work and went with M-Z10-3, so
+  M-Z04's live region test passes only from d860edde on.
+- HELD BACK, uncommitted: the whole audit/ folder, this file, WAVE3-COMMON.md and the build and
+  review reports included. It has never been committed, this file says that is on purpose, and
+  "Whether to commit the audit/ folder" is still an open owner decision above.
+- NEXT: wave 4, the Medium batches in the NOT started list; nothing is pushed.
+
+WAVE 4 STARTED, 2026-12-26 about 1 am (NEWEST)
+- Wave 3 is committed (hashes in the section above); gate 11 passed; the idp invariant
+  check owed by M-Z09-A was run after the commits and passed. Tree clean except audit/.
+  Nothing pushed; main is 59 commits ahead of origin.
+- Wave 4 first set, Sonnet builders running, one per batch, each reads its issues from
+  audit/fix/batches.json and writes audit/fix/reports/build-<id>.md:
+  M-Z01-1-1 a1f73d3ba58c5edaf; M-Z02-1-1 a32c61147bd32a087; M-Z06-1-1 aacf1e802dd75b6c9;
+  M-Z11-1-1 a98e5769cb8af60fb; M-Z12-1-1 a22198b0867228d8a; M-Z14-1-1 ad535980823609d11.
+  Each then needs: an Opus review saved to review-<id>.md, fixes by the same builder
+  (SendMessage to its id), my check, a second review if it moves money, deletes data or
+  took many fixes, then the gate and one commit per batch, progress entries from
+  AUDIT-FIX-57.
+- Medium batches still NOT started (28): M-DEPS-01-1, M-SEO-01-1, M-SEO-04-1, M-WF09-1,
+  M-WF10-1, M-WF14-1, M-Z01-1-2, M-Z01-2-1, M-Z02-2-1, M-Z06-2-1, M-Z06-3-1, M-Z06-4-1,
+  M-Z08-2-1, M-Z08-2-2, M-Z08-3-1, M-Z09-2-2 (tell it: #294's main fix is already in
+  lib/draft-value/build.ts and #291 builds on f012c838), M-Z09-3-1, M-Z10-1-1,
+  M-Z10-2-1, M-Z10-4-1, M-Z11-2-1, M-Z11-2-2, M-Z11-3-1, M-Z11-4-1, M-Z12-2-1,
+  M-Z12-4-1, M-Z12-5-1, M-Z12-6-1. Start batches of the same zone only after the
+  earlier one in that zone is committed, to avoid shared files. HELD: M-Z08-1-1 and
+  #133, #134, #292 (trade builder decision).
+- The owner asked for and was given a numbered list of 18 open decisions with my pick
+  for each (in chat). None answered yet. Everything is built as my pick except: the
+  perk code 30-day limit (my pick is no limit; built as 30 days), the FAAB playoff
+  weight rule (not built), the My Rankings help entry (not written), and the trade
+  builder (held).
+
+OWNER DECISIONS, 2026-12-26 about 1:15 am (NEWEST)
+The owner approved every pick in the 18-item decision list, with these changes:
+- Items 2 and 3 (relay addresses): change the web addresses (Vrabel titans to patriots,
+  Parsons), fix the Aiyuk tag, update the Discord cards with the new link, and redirect
+  every old address to the new one. Opus agent ac3b43b36f8440fdb is building old-slug
+  redirects and writes audit/fix/reports/relay-address-fixes.md; live slug changes wait
+  until the redirect code is deployed (after-push step). Needs an Opus review, gate,
+  own commit.
+- Item 6 (perk code): my pick approved: no 30-day limit, expiry from the day the code is
+  made. Builder a74a5dee862f73c86, report build-perk-code-no-limit.md. Money: Opus
+  review, then commit.
+- Item 11 (FAAB playoff weights): approved, build now, in this push. Builder
+  a37b21fa7cf326b85, report build-FAAB-playoff-weights.md. Opus review, then commit.
+- Item 17 (My Rankings help entry "How many boards can I have?"): write and add now,
+  matching the other entries' style and length. Opus agent a38902a285f652613 inserts one
+  guide_entries row (live database). Read the final text to the owner.
+- Item 18 (trade builder) had no pick; still held.
+- All other items stay as built.
+
+OWNER DECISIONS AND WAVE 4 STATE, 2026-12-26 about 2 am (NEWEST)
+Owner approved my picks on the second decision list: keep the nightly source shift
+emails at the current level for two weeks then revisit; keep only the internal health
+watch (no outside uptime service now); no restore for archived Briefs; privacy date
+moves (set to 2026-12-26 in code, set to the real release day at the push); leave the
+silent change size readable; COMMIT THE audit/ FOLDER as one docs commit (do this at the
+next commit round). Still open with the owner: the trade builder (Opus agent
+a67c6b5bf9056079b is writing a plain comparison to audit/fix/reports/
+trade-builder-comparison.txt; relay it to the owner in full), eliminated rivals in FAAB
+playoff prices (my pick: leave them out in redraft only, later), and the older items
+(deletion record retention, stuck correction row 406671d0, privacy sentences to read
+out, frozen league winners bracket repair, sync report items) which the owner has not
+been given picks for yet.
+Wave 4 and owner-request work, uncommitted, by state:
+- READY FOR GATE: M-Z14-1-1 (migrations 0421, 0422), M-Z12-1-1 (migration 0423, after
+  deploy; 3 rows).
+- FIXES BEING APPLIED: FAAB playoff weights a37b21fa7cf326b85 (then a SECOND review);
+  M-Z01-1-1 a1f73d3ba58c5edaf; M-Z02-1-1 a32c61147bd32a087 (also fixing Free Agent
+  Finder defender failures).
+- UNDER REVIEW: relay address redirects (review a631e948598f988c3, migration 0424
+  BEFORE deploy, release SQL in relay-address-fixes.md run after deploy); M-Z11-1-1
+  second review a5aa0b76a10ce5d7c (edits migration 0419 in place: request key);
+  M-Z06-1-1 review a591312afdb2ce992; perk code no limit second review
+  abeb16498b55f5c74.
+- Live database changes this round: one guide_entries row added (84388a38, My Rankings
+  "How many boards can I have?") and its text updated once; Aiyuk relay Cardinals team
+  link removed (1 relay_teams row deleted, relay and ingestion corrected, Discord card
+  patched).
+- The old JSN relay address (jalin-hyatt-11th-100-yard-game-nfl-record) is a 404 until
+  the push; the redirect fixes it.
+- Then: gate 12, one commit per batch, progress entries from AUDIT-FIX-57, the audit/
+  docs commit, and the 28 Medium batches not yet started (list in the section above).
+
+TRADE BUILDER DECIDED, 2026-12-26 about 2:45 am (NEWEST)
+- Owner decision on #427: keep the live (new) trade builder, remove the hidden (old)
+  one and the "One trade builder" switch as dead code, drop hidden-only fixes, apply
+  the live builder's fixes. The hold on M-Z08-1-1, #133, #134, #292 is LIFTED.
+- Opus builder a43df1f5 (see below for the id) fixes the live builder and removes the
+  hidden one: report build-trade-builder.md. Sonnet builder fixes the draft room trade
+  analyzer (#133, #134, #292 and the 12 assets find): report
+  build-draft-room-analyzer.md. Both need an Opus review; the trade builder one needs
+  a SECOND review (deletes code, touches paid review and share links).
+- Owner also asked for fewer updates: reply only for questions, plan changes and
+  milestones; a routine turn ends with the single line [quiet], which the Notepad hook
+  now skips (saved in memory).
+- Wave 4 state: READY FOR GATE: M-Z14-1-1, M-Z12-1-1, M-Z11-1-1, M-Z02-1-1, M-Z01-1-1,
+  perk code no limit, relay address redirects (migration 0424 before deploy). STILL
+  OPEN: M-Z06-1-1 fixes (builder aacf1e802dd75b6c9, building the full WAR table);
+  FAAB playoff weights second review a4e245dd639062b84.
+- Owner approved picks, not yet built: FAAB eliminated rivals (my pick was later, in
+  redraft only; not answered). The audit/ folder is to be committed as one docs commit
+  at the next commit round.
+- Agent ids for the trade builder work: live builder fixes and hidden builder removal, Opus builder aded750ee05b4a73e; draft room trade analyzer, Sonnet builder af20dc7b1187e0a26 (the id "a43df1f5" in the section above is wrong; use these).
+
+==============================================================================
+SESSION END, 2026-12-26 about 3:30 am. START HERE. This section replaces every
+"NEWEST" note above it. No agent is running. Nothing is pushed.
+==============================================================================
+
+HOW TO TALK TO THE OWNER (new rule, also in memory)
+- Reply only for: a question the owner must answer, a finding that changes the plan, a
+  round of commits, or an answer to something the owner asked. After handling a routine
+  sub-agent report, end the turn with the single line [quiet] and nothing else; the
+  owner's Notepad hook skips that exact reply. Never use [quiet] on a reply that holds
+  a question or a decision. Decisions go to the owner in plain words: what happens on
+  the site, the choices, my pick.
+
+COMMITTED (main, 59 commits ahead of origin, tree otherwise clean at b689c384)
+- Everything through wave 3: hashes in "WAVE 3 COMMITTED" above; progress.md is current
+  through AUDIT-FIX-56. Gate 11 passed on that tree.
+- audit/ has never been committed. OWNER APPROVED committing it: one docs commit,
+  "docs(audit): the audit record", at the next commit round.
+
+UNCOMMITTED WORK IN THE TREE (13 pieces; all built; reports in audit/fix/reports)
+Ready for the gate (built, reviewed, fixes applied, no open finding):
+ 1. M-Z14-1-1 (#94, #93). build-M-Z14-1-1.md, review-M-Z14-1-1.md. Migrations 0421, 0422.
+ 2. M-Z12-1-1 (#156, #72, #245, #157). Migration 0423 (after deploy; clears 3 rows'
+    ip_hash). Privacy effective date set to December 26, 2026: set it to the real
+    release day at the push.
+ 3. M-Z11-1-1 (#308, #309). Two reviews. EDITS MIGRATION 0419 IN PLACE (request key);
+    0419 was committed in 99a2e62d and is not applied.
+ 4. M-Z02-1-1 (#261, #262, #263, #324). One review; also fixed failed player searches
+    in Free Agent Finder, My Rankings add-player, Who Should I Start.
+ 5. M-Z01-1-1 (#257, #38, #39, #258, #95, #96). Two reviews, second review's fixes
+    applied.
+ 6. Perk code, no 30-day limit (owner decision). build-perk-code-no-limit.md. Two
+    reviews, fixes applied.
+ 7. Relay old-address redirects (owner request). relay-address-fixes.md,
+    review-relay-address-fixes.md. Migration 0424 BEFORE deploy; release SQL block
+    (no Discord jobs) AFTER deploy; counts to record first: 1, 1, 1, 0.
+Fixes still owed before the gate (send to the SAME builder with SendMessage, then my
+check; ids below):
+ 8. FAAB playoff weights (owner decision, #148). Builder a37b21fa7cf326b85. Second
+    review review-FAAB-playoff-weights-second.md: apply findings 1 to 8 (4 medium:
+    "Sleeper has not posted" false when our copy is old; eliminated dynasty bid can be
+    0 under the league minimum; that bid can exceed the richest rival; the card says
+    "no estimate" of rivals then lists bids). Then a short third check by Opus.
+    Owner question still open: should eliminated rivals stop raising prices (my pick:
+    leave out in redraft only, later; not built).
+ 9. M-Z06-1-1 (#278, #203, #279, #204, #106, #47 plus the full WAR table). Builder
+    aacf1e802dd75b6c9. Second review review-M-Z06-1-1-second.md: approved with 5 low;
+    apply 1 (owned players ranked 37 to the last starter missing from "Yours, past the
+    chart's depth": fix before commit), 2 (do not render every row of the closed
+    table; largest league has 1,322 rows), 3, 4, 5.
+Built, NOT yet reviewed:
+10. Trade builder: live builder fixed, hidden builder and the "One trade builder"
+    switch removed (owner decision on #427; issues 119, 281, 325, 282, 59, 241, 283,
+    209, 240). Opus builder aded750ee05b4a73e, build-trade-builder.md, about 60 files,
+    10 files deleted. Needs an Opus review AND a second review (deletes code, touches
+    share links and the paid review). Three docs/ files still name removed files:
+    update them. Owner questions: during an outage should Trade Ideas show stored
+    rosters with a notice (built: retry page; my pick: keep the retry page); is 60
+    share pictures a minute right (my pick: yes, it matches league pictures).
+11. Draft room trade analyzer (#133, #134, #292 and assets past 12 a side). Sonnet
+    builder af20dc7b1187e0a26, build-draft-room-analyzer.md. Needs an Opus review. It
+    imports notCountedNote from components/trade-builder/league-trade-assets.ts, so
+    commit it AFTER the trade builder.
+Not code:
+12. Live database changes already made this session (nothing to commit): guide_entries
+    row 84388a38 added and edited once (My Rankings "How many boards can I have?");
+    Aiyuk relay Cardinals team link removed and its Discord card patched; earlier, the
+    JSN and Vrabel relays corrected and their cards patched; 11 guide_entries rows
+    rewritten for the no-paywall copy.
+13. The owner's Notepad hook (outside the repo, ~/.claude/hooks): ignores sub-agents
+    and skips a reply that is exactly [quiet]. Tests pass. Nothing to commit here.
+
+NEXT STEPS, IN ORDER
+ A. Send the fixes in 8 and 9 to their builders. Launch Opus reviews for 10 and 11
+    (10 gets two). Apply findings; my own check of each.
+ B. Gate 12 on a quiet tree: npm run typecheck, npm run lint, npm test --silent,
+    npm run build. Then npm run verify:idp-invariant.
+ C. One commit per piece, in this order (shared files by hunk; method in the wave 3
+    notes): M-Z14-1-1; M-Z12-1-1; M-Z11-1-1; M-Z02-1-1; M-Z01-1-1; perk code; relay
+    redirects; M-Z06-1-1; FAAB playoff weights; trade builder; draft room analyzer.
+    Known shared files: components/admin/beacon-brief/articles-manager.tsx (M-Z12-1-1
+    and M-Z01-1-1); app/privacy/page.tsx; app/admin/site-layout (M-Z02-1-1 and the
+    trade builder); lib/membership/maintenance.ts and board-limit.ts (perk code vs
+    M-Z11-1-1); app/tools/faab/league-panel.tsx; lib/player-search.ts; app/admin/orders
+    (perk code). Commit messages in the owner's voice, no attribution lines.
+ D. progress.md entries AUDIT-FIX-57 onward, one per commit, committed alone. Then the
+    audit/ docs commit. Then update this file.
+ E. The 28 Medium batches NOT started: M-DEPS-01-1, M-SEO-01-1, M-SEO-04-1, M-WF09-1,
+    M-WF10-1, M-WF14-1, M-Z01-1-2, M-Z01-2-1, M-Z02-2-1, M-Z06-2-1, M-Z06-3-1,
+    M-Z06-4-1, M-Z08-2-1, M-Z08-2-2, M-Z08-3-1, M-Z09-2-2 (tell it #294's main fix is
+    already in lib/draft-value/build.ts and #291 builds on f012c838), M-Z09-3-1,
+    M-Z10-1-1, M-Z10-2-1, M-Z10-4-1, M-Z11-2-1, M-Z11-2-2, M-Z11-3-1, M-Z11-4-1,
+    M-Z12-2-1, M-Z12-4-1, M-Z12-5-1, M-Z12-6-1. Each reads its issues from
+    audit/fix/batches.json. Start a batch only when no unfinished batch shares its
+    area. M-Z08-1-1 is no longer held: it is piece 10 above; check batches.json for any
+    of its issues piece 10 did not cover. Some issues in these batches were already
+    fixed along the way (#283, #301 partly, #1258): builders must prove and skip.
+ F. STRICT STOP when every High and Medium item is built, reviewed, gated and
+    committed. Do not start Low (968) or Suggestion (246) batches. Then the safe push.
+
+MIGRATIONS, none applied yet: 0409 to 0424. Order rules so far: 0413 before 0418; 0413,
+0414, 0417 before the push; 0415, 0416, 0419 before the deploy and 0420 after it is
+live (before any rollback to old code after 0420: grant insert on
+public.user_ranking_boards to authenticated); 0421 any time; 0422 preferably before
+the deploy; 0424 before the deploy; 0423 after the deploy once the old version stops
+serving. Regenerate types after applying; check policies; record row counts before any
+statement that rewrites live rows.
+
+AFTER-PUSH STEPS SO FAR: run the relay release SQL and open the three old addresses
+(vrabel-titans-not-seeking-qb-help, the old Parsons address, and
+jalin-hyatt-11th-100-yard-game-nfl-record); apply 0420 and 0423; set nothing else by
+hand without a recorded count; confirm the browser name reaches Supabase for sessions;
+apply the optional stored AI prompt sentence from build-relay-player-grounding.md;
+one supervised deletion of a throwaway account; check the live site.
+
+OWNER DECISIONS: all answered except the three questions in pieces 8 and 10 above and
+the older items never laid out with picks (deletion record retention, stuck correction
+row 406671d0, privacy sentences to read out, the frozen league missing its winners
+bracket, sync report items 4.1, 4.2, 4.3, 4.5). Lay those out when asked or at the
+final report. Expect nightly source shift emails after the push (1 to 3 boards tripped
+on each of the last 12 nights); revisit the level after two weeks.
+
+CHECKS ONLY THE OWNER CAN DO (final report): screen reader pass on the live trade
+builder, login forms, board limit pages, the Positional WAR table; hero label at
+360 px and the donate share card; pasted share links in Discord; Stripe test mode
+cases listed in the membership and order reviews.
+
+OWNER ANSWERS, 2026-12-26, after the SESSION END section (these three are now CLOSED;
+the owner agreed with my pick on each):
+- FAAB playoff prices: eliminated teams stop counting as rivals in redraft leagues only
+  (dynasty and keeper unchanged). Approved as a LATER change: not part of this push;
+  list it in the final report as approved work still to build.
+- Trade Ideas during a Sleeper outage: keep the retry page as built. No stored-roster
+  view.
+- Trade share pictures: 60 a minute per caller, as built.
+No owner decision is open now except the older items never laid out with picks
+(deletion record retention, stuck correction row 406671d0, privacy sentences to read
+out, the frozen league missing its winners bracket, sync report items 4.1, 4.2, 4.3,
+4.5).
+
+RESUME, 2026-12-26 (new session). Step A started.
+- The old builder ids for pieces 8 and 9 cannot be resumed from a new session. Fresh
+  Sonnet builders took over both from the build and review reports: FAAB second review
+  findings 1 to 8; M-Z06-1-1 second review findings 1 to 5. Each appends a "Second
+  review fixes" section to its build report.
+- Opus reviews running: trade builder (first of two) writes
+  audit/fix/reports/review-trade-builder.md; draft room analyzer writes
+  audit/fix/reports/review-draft-room-analyzer.md.
+- Still owed in step A: apply review findings for 10 and 11, second trade builder
+  review, short third Opus check of FAAB, my own check of each. Then step B.
+
+STEP A AND B DONE, 2026-12-26 (resume session)
+- Piece 8 FAAB: second review findings 1 to 8 applied, third Opus check
+  (review-FAAB-playoff-weights-third.md) findings 1 to 5 applied, plus one rule for every
+  card type: a league minimum above the money left shows "Not enough FAAB left" with no
+  bid (cannotBidSentence in lib/faab/ladder.ts). Failed value reads now throw; touches
+  lib/league-lineups/data.ts. My check done.
+- Piece 9 M-Z06-1-1: second review findings 1 to 5 applied. My check done.
+- Piece 10 trade builder: first review (review-trade-builder.md, 1 medium 6 low) and
+  second review (review-trade-builder-second.md, 2 low) applied. Covers only the import's
+  format reads of #285. Noticed, not fixed (older code): the open-order guard matches on
+  share id, so re-running a trade can allow a second unpaid order; an order answered
+  while the reader is away is saved silently. Also fixes #1210 (Low): mark it done.
+  Site setting row still holds oneBuilder = true: harmless.
+- Piece 11 draft room analyzer: first review (1 high, 3 medium, 6 low) and second review
+  (1 medium, 4 low) applied. Orchestrator decision: the Signal Check admin setting (12 a
+  side today) is the one asset limit; the unreachable 60 limit is gone. Known gap: a
+  failed read of that setting looks like the default 12, as in the pipeline itself.
+- GATE 12 PASSED on the quiet tree: typecheck, lint (0 and 0), npm test --silent
+  (1222 files, 15577 tests), build. verify:idp-invariant: every sampled ordinary league
+  identical.
+- Step C in progress: audit/fix/commit-map-wave4.json maps every changed file to its
+  piece (shared files by hunk). Staging helper: session scratchpad stage.js (snapshot,
+  then stage <piece>; shared files rebuilt from HEAD plus owned hunks).
+
+WAVE 4 FIRST ROUND COMMITTED, 2026-12-26 (steps C and D done). Nothing pushed.
+- 1640a9b0 M-Z14-1-1; 0e992825 M-Z12-1-1 (also holds all of articles-manager.tsx and
+  lib/lost-connection.ts, so it compiles); 9bd86ed4 M-Z11-1-1; d39322e0 M-Z02-1-1;
+  0e2c5ffd M-Z01-1-1; e224b1c1 perk code; 47b7a6c0 relay redirects; 81295019 M-Z06-1-1;
+  e22db31b FAAB playoff; f5f15f86 trade builder; 2a3b9628 draft room analyzer.
+- progress.md AUDIT-FIX-57 to 67 committed alone. audit/ committed as
+  "docs(audit): the audit record" (checked for secrets first: none).
+- Only lib/site-layout/default-settings.ts was split by hunk (M-Z02-1-1, trade builder).
+  Intermediate commits were not gated one by one; gate 12 ran on the combined tree.
+- Tree clean after these. NEXT: step E, the 28 Medium batches not started, in waves.

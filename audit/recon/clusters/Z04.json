@@ -1,0 +1,460 @@
+{
+  "duplicates": [
+    {
+      "primary": "Z04-2-B-01",
+      "others": [
+        "WF08-WF-01"
+      ],
+      "why": "The core sync overwrites leagues.metadata without the stored brackets; both carry the brackets key forward."
+    },
+    {
+      "primary": "Z04-2-A-01",
+      "others": [
+        "WF08-WF-04"
+      ],
+      "why": "The bracket capture returns success when only one of two bracket requests arrived, so the season is frozen without its champion."
+    },
+    {
+      "primary": "WF08-WF-03",
+      "others": [
+        "Z04-2-B-02"
+      ],
+      "why": "Core-only syncs mark a league fresh so the derived pass never fetches moves; both fix it by checking capture_completed_at."
+    },
+    {
+      "primary": "Z04-2-B-04",
+      "others": [
+        "Z04-2-A-03"
+      ],
+      "why": "The relay ignores core.syncFailed and records the failed sync as ok."
+    },
+    {
+      "primary": "WF08-WF-09",
+      "others": [
+        "Z05-1-B-04",
+        "COPY-06-04"
+      ],
+      "why": "The league page prints the raw stored pulse_error text to visitors."
+    },
+    {
+      "primary": "WF08-WF-11",
+      "others": [
+        "Z14-1-BUG-04"
+      ],
+      "why": "The sync slot release matches only the actor, so an old sync frees a newer sync's slot."
+    },
+    {
+      "primary": "WF13-WF-01",
+      "others": [
+        "Z04-2-A-02",
+        "Z04-2-B-03"
+      ],
+      "why": "The relay judges how recent a move is by its created time and not by when it was processed."
+    },
+    {
+      "primary": "WF13-WF-02",
+      "others": [
+        "Z04-2-A-07"
+      ],
+      "why": "The relay limits the move query to the 50 oldest before it filters out handled moves."
+    },
+    {
+      "primary": "WF13-WF-03",
+      "others": [
+        "Z04-2-A-05"
+      ],
+      "why": "Relay loaders ignore read errors, so a failed read is recorded as a permanent skip."
+    },
+    {
+      "primary": "WF13-WF-04",
+      "others": [
+        "Z04-2-A-06"
+      ],
+      "why": "markCoveredByDigest runs whatever the digest outcome was, even when no digest row exists."
+    },
+    {
+      "primary": "WF13-WF-06",
+      "others": [
+        "Z04-1-A-10"
+      ],
+      "why": "The relay log renders the payload title in place of the stored error."
+    },
+    {
+      "primary": "WF13-WF-09",
+      "others": [
+        "Z04-2-A-10"
+      ],
+      "why": "relayRecaps never compares the finished week with the league watermark or its age."
+    },
+    {
+      "primary": "WF13-WF-11",
+      "others": [
+        "Z13-2-A-08"
+      ],
+      "why": "A poll is marked as counted before the tally recompute, and a failed recompute is never retried."
+    },
+    {
+      "primary": "Z04-1-A-06",
+      "others": [
+        "Z04-1-B-02"
+      ],
+      "why": "A failed progress read in the bulk sync status is returned as an empty, finished state."
+    },
+    {
+      "primary": "Z04-1-A-08",
+      "others": [
+        "Z04-1-B-03"
+      ],
+      "why": "A failed lock or claim request in the sync worker is treated as another worker being busy and reported as success."
+    },
+    {
+      "primary": "Z04-1-A-09",
+      "others": [
+        "Z04-1-B-06"
+      ],
+      "why": "The activity backfill writes newest first and stops on error, so later runs never fill the older gap."
+    },
+    {
+      "primary": "Z04-1-A-11",
+      "others": [
+        "Z04-1-B-08"
+      ],
+      "why": "The admin league health and relay pages ignore read errors and show empty or zero states."
+    },
+    {
+      "primary": "Z04-1-A-19",
+      "others": [
+        "Z04-1-B-05",
+        "Z05-2-B-05"
+      ],
+      "why": "Unvalidated offset and filter parameters on the transactions page cause a query error that crashes it."
+    },
+    {
+      "primary": "Z04-1-B-09",
+      "others": [
+        "Z04-1-A-21"
+      ],
+      "why": "League Pulse awaits the Discord membership check with an 8 second limit and does not remember failures."
+    },
+    {
+      "primary": "Z04-1-B-11",
+      "others": [
+        "Z04-1-A-23"
+      ],
+      "why": "Both report the unused default settings re-export in relay-settings-manager.tsx line 682."
+    },
+    {
+      "primary": "Z04-2-A-08",
+      "others": [
+        "Z04-2-B-05"
+      ],
+      "why": "The relay takes a playoff_week_start of 0 as a real week, so previews and recaps never post."
+    },
+    {
+      "primary": "Z04-2-A-09",
+      "others": [
+        "Z04-2-B-06"
+      ],
+      "why": "A failed relay settings read returns the switched-off defaults with no error."
+    },
+    {
+      "primary": "Z04-2-A-12",
+      "others": [
+        "Z04-2-B-08"
+      ],
+      "why": "The Sleeper request timeout starts before the budget wait, so queued requests expire unsent."
+    },
+    {
+      "primary": "Z04-2-A-14",
+      "others": [
+        "Z04-2-B-10"
+      ],
+      "why": "sync-member-league drops read errors and returns ok with zero rosters."
+    },
+    {
+      "primary": "Z04-2-A-15",
+      "others": [
+        "Z04-2-B-09"
+      ],
+      "why": "The sync wake call never checks the response status, so a refusal counts as success."
+    }
+  ],
+  "related": [
+    {
+      "ids": [
+        "Z04-2-B-01",
+        "WF08-WF-01",
+        "Z04-2-A-01",
+        "WF08-WF-04",
+        "WF08-WF-03",
+        "Z04-2-B-02"
+      ],
+      "why": "Keeping the stored brackets on save, the half-bracket success test and the core-only sync gap depend on each other in lib/league-pulse.ts; fix together."
+    },
+    {
+      "ids": [
+        "Z04-2-A-01",
+        "WF08-WF-04",
+        "Z09-2-B-01"
+      ],
+      "why": "Both concern a past season being frozen after a capture step that really failed; same freeze decision."
+    },
+    {
+      "ids": [
+        "WF08-WF-05",
+        "Z04-2-B-04",
+        "Z04-2-A-03",
+        "Z04-2-A-04"
+      ],
+      "why": "Same ignored syncFailed flag in three callers (bulk worker, relay, refreshStaleLeagues); apply one rule to all, with Z04-2-A-04 also needing reader notices."
+    },
+    {
+      "ids": [
+        "Z04-2-A-03",
+        "Z04-2-B-04",
+        "WF13-WF-13"
+      ],
+      "why": "Same relay code that writes sync_status ok; handle the core failure and the transactions failure together."
+    },
+    {
+      "ids": [
+        "WF08-WF-08",
+        "WF08-WF-09",
+        "WF08-WF-12",
+        "Z04-2-A-13"
+      ],
+      "why": "All change the save and stamp steps of the league sync in lib/league-pulse.ts."
+    },
+    {
+      "ids": [
+        "WF08-WF-09",
+        "Z04-1-B-07"
+      ],
+      "why": "Same raw database error text, stored on the league in one case and on the queue record in the other."
+    },
+    {
+      "ids": [
+        "WF08-WF-10",
+        "Z04-1-B-10",
+        "Z04-1-A-18"
+      ],
+      "why": "All change the bulk-sync route around the Sleeper lookup and the slot claim."
+    },
+    {
+      "ids": [
+        "WF08-WF-06",
+        "WF08-WF-11",
+        "Z04-1-B-01"
+      ],
+      "why": "All concern limits on on-demand league syncs and lib/league-on-demand-sync.ts."
+    },
+    {
+      "ids": [
+        "Z04-2-B-07",
+        "WF13-WF-02",
+        "Z04-2-A-07",
+        "WF13-WF-04",
+        "Z04-2-A-06"
+      ],
+      "why": "Z04-2-B-07 combines the 50-move limit and the digest marking defects, so it is closed only when both fixes are done."
+    },
+    {
+      "ids": [
+        "WF13-WF-01",
+        "WF13-WF-02"
+      ],
+      "why": "Same relay move query; the time column and the paging should change together."
+    },
+    {
+      "ids": [
+        "WF13-WF-04",
+        "WF13-WF-08"
+      ],
+      "why": "Same digest path; a digest refused for length still marks its moves as covered."
+    },
+    {
+      "ids": [
+        "WF13-WF-03",
+        "WF13-WF-05"
+      ],
+      "why": "Both change the retry rules for failed relay posts in lib/league-relay/post.ts."
+    },
+    {
+      "ids": [
+        "WF13-WF-05",
+        "WF13-WF-06"
+      ],
+      "why": "The allow retry button depends on how failed posts are kept and retried."
+    },
+    {
+      "ids": [
+        "WF13-WF-03",
+        "WF13-WF-12",
+        "Z04-2-A-16"
+      ],
+      "why": "All change the relay loaders in load.ts and the waiver writeup."
+    },
+    {
+      "ids": [
+        "WF13-WF-07",
+        "Z04-2-A-09",
+        "Z04-2-B-06"
+      ],
+      "why": "A thrown settings error raises an alarm only if the relay cron reports its failures."
+    },
+    {
+      "ids": [
+        "WF13-WF-09",
+        "Z04-2-A-10",
+        "Z04-2-A-11"
+      ],
+      "why": "Same week choice in relayRecaps; limiting recaps to the latest week conflicts with finishing leftover games later."
+    },
+    {
+      "ids": [
+        "WF13-WF-10",
+        "Z13-2-A-07",
+        "Z13-2-B-02"
+      ],
+      "why": "All cover the unchecked saves after a poll is posted in lib/would-you-rather/discord.ts; WF13-WF-10 also covers timeouts and reposting."
+    },
+    {
+      "ids": [
+        "WF13-WF-11",
+        "Z13-2-A-08",
+        "Z13-2-B-02"
+      ],
+      "why": "Z13-2-B-02 also reports the unchecked final totals update."
+    },
+    {
+      "ids": [
+        "WF13-WF-10",
+        "WF12-WF-06",
+        "Z12-4-A-06",
+        "Z12-4-B-04"
+      ],
+      "why": "Same ambiguous timeout result from lib/discord.ts, handled wrongly by different callers."
+    },
+    {
+      "ids": [
+        "WF13-WF-14",
+        "Z04-1-A-13"
+      ],
+      "why": "Both change the per-league controls in community-league-manager.tsx."
+    },
+    {
+      "ids": [
+        "Z04-1-A-13",
+        "Z04-1-A-14"
+      ],
+      "why": "Same save handler in relay-settings-manager.tsx."
+    },
+    {
+      "ids": [
+        "Z04-1-A-11",
+        "Z04-1-B-08",
+        "Z04-1-A-12"
+      ],
+      "why": "Same league health queries; Z04-1-B-08 also mentions the cut-off list that Z04-1-A-12 reports."
+    },
+    {
+      "ids": [
+        "WF13-WF-06",
+        "Z04-1-A-10",
+        "Z04-1-A-11",
+        "Z04-2-A-09"
+      ],
+      "why": "All change what app/admin/league-relay/page.tsx shows on failure."
+    },
+    {
+      "ids": [
+        "Z04-1-A-06",
+        "Z04-1-B-02",
+        "Z04-1-A-07",
+        "Z04-1-A-15"
+      ],
+      "why": "All change the Sync all progress box in components/league-sync-all.tsx."
+    },
+    {
+      "ids": [
+        "Z04-1-A-07",
+        "Z04-1-A-15",
+        "Z04-1-A-16"
+      ],
+      "why": "All change the league rows and Sync all placement in league-results.tsx."
+    },
+    {
+      "ids": [
+        "Z04-1-A-05",
+        "Z04-1-A-20"
+      ],
+      "why": "Both concern how errors from lib/league-activity/load.ts are handled."
+    },
+    {
+      "ids": [
+        "Z04-1-A-04",
+        "Z04-1-A-19",
+        "Z04-1-A-20",
+        "Z04-1-B-05"
+      ],
+      "why": "Same transactions page; error states and parameter handling should be done together."
+    },
+    {
+      "ids": [
+        "Z04-1-A-03",
+        "Z04-1-A-17"
+      ],
+      "why": "Both change card wording in lib/league-activity/writeup.ts."
+    },
+    {
+      "ids": [
+        "Z04-1-A-01",
+        "Z04-1-A-09",
+        "Z04-1-B-06",
+        "Z04-1-B-12"
+      ],
+      "why": "Same activity log projection and record code; the missing tests should cover these fixes."
+    },
+    {
+      "ids": [
+        "Z04-1-B-09",
+        "Z04-1-A-21",
+        "SEO-04-02",
+        "Z02-1-B-03"
+      ],
+      "why": "Same isDiscordMember wait on different pages; the shorter timeout and remembered failure in the helper help all of them."
+    },
+    {
+      "ids": [
+        "Z04-1-B-11",
+        "Z02-1-B-11"
+      ],
+      "why": "Both report the extra copy of the Discord icon on the Tools page."
+    },
+    {
+      "ids": [
+        "Z04-2-A-08",
+        "Z04-2-B-05",
+        "Z04-2-A-18"
+      ],
+      "why": "Same gatherLeagueFacts function in the relay."
+    },
+    {
+      "ids": [
+        "Z04-2-A-19",
+        "Z04-2-B-13"
+      ],
+      "why": "Overlapping lists of unused relay code (fallbackRecapWeek, LOPSIDED_LINES); do one cleanup."
+    },
+    {
+      "ids": [
+        "Z04-2-B-12",
+        "WF13-WF-01",
+        "WF13-WF-02",
+        "WF13-WF-04",
+        "WF13-WF-09"
+      ],
+      "why": "The missing relay tests should be written with these relay.ts fixes."
+    }
+  ]
+}

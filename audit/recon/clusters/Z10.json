@@ -1,0 +1,473 @@
+{
+  "duplicates": [
+    {
+      "primary": "Z10-1-A-01",
+      "others": [
+        "Z10-1-B-01"
+      ],
+      "why": "Both report the FAAB default season coming from the calendar year in season-options.ts."
+    },
+    {
+      "primary": "Z10-1-A-04",
+      "others": [
+        "Z10-1-B-03"
+      ],
+      "why": "Both report the manual FAAB calculator keeping stale market prices when the new price request drops."
+    },
+    {
+      "primary": "Z10-1-A-10",
+      "others": [
+        "Z10-1-B-06"
+      ],
+      "why": "Same unchecked database errors reported as not found in the FAAB actions, waivers action and share images."
+    },
+    {
+      "primary": "Z10-1-A-11",
+      "others": [
+        "Z10-1-B-07"
+      ],
+      "why": "Same uncaught dropped request in save, rebuild and replay on the FAAB admin form."
+    },
+    {
+      "primary": "Z10-1-B-10",
+      "others": [
+        "Z10-1-A-17"
+      ],
+      "why": "Both report the unused VerdictCard in breakdown-summary.tsx; the primary also covers copied checks."
+    },
+    {
+      "primary": "Z10-2-A-03",
+      "others": [
+        "Z10-2-B-02",
+        "Z10-2-B-03"
+      ],
+      "why": "Same unchecked failed search shown as no matches; the others each cover one of the two pickers."
+    },
+    {
+      "primary": "Z10-2-A-10",
+      "others": [
+        "Z10-2-B-07"
+      ],
+      "why": "Same failed read in load-stats.ts shown as no statistical history."
+    },
+    {
+      "primary": "Z10-2-A-19",
+      "others": [
+        "Z10-2-B-08"
+      ],
+      "why": "Both report the unused hasEnoughRawEntries helper; the primary also covers unused props."
+    },
+    {
+      "primary": "Z10-3-A-01",
+      "others": [
+        "Z10-3-B-01"
+      ],
+      "why": "Same omission of defensive players from rival lineups in league-faab.ts."
+    },
+    {
+      "primary": "Z10-3-A-02",
+      "others": [
+        "Z10-3-B-08"
+      ],
+      "why": "Same ignored read errors in player-list.ts caching an empty list for an hour."
+    },
+    {
+      "primary": "Z10-3-A-03",
+      "others": [
+        "Z10-3-B-02"
+      ],
+      "why": "Same missing playoff weighting in the breakout recalculation at league-faab.ts:1259."
+    },
+    {
+      "primary": "Z10-3-A-06",
+      "others": [
+        "Z10-3-B-03",
+        "Z10-3-B-04"
+      ],
+      "why": "Same unchecked reads in league-chopped.ts and league-load.ts; the others each cover one half."
+    },
+    {
+      "primary": "Z10-3-A-08",
+      "others": [
+        "Z10-3-B-05"
+      ],
+      "why": "Same missing per-league error handling in multi-league.ts."
+    },
+    {
+      "primary": "Z10-3-B-09",
+      "others": [
+        "Z10-3-A-12"
+      ],
+      "why": "Same failed substitute count shown as zero; the primary also covers the accuracy mismatch."
+    },
+    {
+      "primary": "Z10-3-A-17",
+      "others": [
+        "Z10-3-B-12"
+      ],
+      "why": "Same unused loadWinningBids and summarizeComparableBids code."
+    },
+    {
+      "primary": "Z10-4-A-02",
+      "others": [
+        "Z10-4-B-02"
+      ],
+      "why": "Same slot index mismatch in the live week pickup advice."
+    },
+    {
+      "primary": "Z10-4-A-03",
+      "others": [
+        "Z10-4-B-11"
+      ],
+      "why": "Same roster rate rebuild failure recorded as a success."
+    },
+    {
+      "primary": "Z10-4-A-04",
+      "others": [
+        "Z10-4-B-04"
+      ],
+      "why": "Same ignored rankings error caching an empty toughest calls list for six hours."
+    },
+    {
+      "primary": "Z10-4-A-05",
+      "others": [
+        "Z10-4-B-08"
+      ],
+      "why": "Same unchecked reads in the Lineups data and season-data loaders."
+    },
+    {
+      "primary": "Z10-4-B-03",
+      "others": [
+        "Z10-4-A-06"
+      ],
+      "why": "Same ignored season read errors in lib/start-sit/clock.ts, with different downstream symptoms."
+    },
+    {
+      "primary": "Z10-4-A-10",
+      "others": [
+        "Z10-4-B-06"
+      ],
+      "why": "Same unpaged league_users read in free-agent-finder.ts."
+    },
+    {
+      "primary": "Z10-4-B-01",
+      "others": [
+        "Z10-4-A-12"
+      ],
+      "why": "Same settings loader memoizing defaults after a failed read; the primary adds the admin overwrite risk."
+    },
+    {
+      "primary": "Z10-4-A-13",
+      "others": [
+        "Z10-4-B-05"
+      ],
+      "why": "Same projection settings read through the public client in toughest-calls.ts."
+    }
+  ],
+  "related": [
+    {
+      "ids": [
+        "Z10-1-A-02",
+        "Z10-1-A-03",
+        "Z10-1-A-09",
+        "Z10-1-A-15"
+      ],
+      "why": "Different defects in the FAAB league-panel.tsx load and pricing flow, fix together."
+    },
+    {
+      "ids": [
+        "Z10-1-A-09",
+        "Z04-2-A-04"
+      ],
+      "why": "Both concern FAAB answers using old rosters after a failed Sleeper refresh without saying so."
+    },
+    {
+      "ids": [
+        "Z10-1-A-15",
+        "Z10-2-A-15",
+        "COPY-04-37"
+      ],
+      "why": "Same hardcoded plus sign pattern in different files, best fixed with one shared signed helper; the copy finding edits the same impact-grid tile."
+    },
+    {
+      "ids": [
+        "Z10-1-A-05",
+        "Z10-1-A-07",
+        "Z10-1-A-10",
+        "WF08-WF-03"
+      ],
+      "why": "League page sync helpers and first reads on decisions, lineups and waivers, fix together."
+    },
+    {
+      "ids": [
+        "Z10-1-A-12",
+        "Z10-1-A-13"
+      ],
+      "why": "Both change dynasty-section.tsx."
+    },
+    {
+      "ids": [
+        "Z10-1-A-13",
+        "Z10-1-A-16"
+      ],
+      "why": "Both change the FAAB written-sections.tsx text."
+    },
+    {
+      "ids": [
+        "Z10-1-A-04",
+        "Z10-1-A-14"
+      ],
+      "why": "Both change the bid calculation in manual-result.tsx."
+    },
+    {
+      "ids": [
+        "Z10-1-A-06",
+        "Z10-1-A-11",
+        "Z10-1-B-02",
+        "Z10-1-B-09",
+        "Z10-3-A-16",
+        "Z10-4-A-15"
+      ],
+      "why": "All edit the FAAB admin form or its unused settings, and removing dead settings touches the same schema and validator."
+    },
+    {
+      "ids": [
+        "Z10-3-A-17",
+        "Z10-4-A-15",
+        "Z10-1-B-09"
+      ],
+      "why": "The leftover urgencyMultiplier code and the urgency settings and fields should be removed together."
+    },
+    {
+      "ids": [
+        "Z10-1-B-04",
+        "Z10-1-B-05",
+        "Z10-1-B-10"
+      ],
+      "why": "All change the start/sit share image route."
+    },
+    {
+      "ids": [
+        "Z10-1-B-08",
+        "Z10-4-B-10",
+        "Z12-2-A-09"
+      ],
+      "why": "All stem from failed FAAB market price reads passing as empty data."
+    },
+    {
+      "ids": [
+        "Z10-1-B-08",
+        "Z10-4-B-01"
+      ],
+      "why": "Both change failed read handling on the FAAB admin page."
+    },
+    {
+      "ids": [
+        "Z10-4-B-01",
+        "WF14-WF-03"
+      ],
+      "why": "The write flow finding covers the same settings overwrite across eight admin pages, including FAAB."
+    },
+    {
+      "ids": [
+        "Z10-2-A-01",
+        "Z10-2-A-03"
+      ],
+      "why": "Both change the search and answer flow in free-agent-finder-panel.tsx."
+    },
+    {
+      "ids": [
+        "Z10-2-A-03",
+        "Z10-2-A-12",
+        "Z10-2-A-14"
+      ],
+      "why": "All change start-sit-picker.tsx."
+    },
+    {
+      "ids": [
+        "Z10-2-A-04",
+        "COPY-02-28"
+      ],
+      "why": "Both change the notice block on the weekly waiver page."
+    },
+    {
+      "ids": [
+        "Z10-2-A-04",
+        "Z10-2-A-05"
+      ],
+      "why": "Same cause area, the week counter reaching 19 after the season, but separate pages need separate fixes."
+    },
+    {
+      "ids": [
+        "Z10-2-A-04",
+        "Z10-2-A-11",
+        "Z10-4-B-03"
+      ],
+      "why": "All affect the weekly waiver page when the week or board is unavailable."
+    },
+    {
+      "ids": [
+        "Z10-4-B-03",
+        "SEO-01-02"
+      ],
+      "why": "The sitemap also relies on the season clock that hides failed reads."
+    },
+    {
+      "ids": [
+        "Z10-2-A-08",
+        "Z10-2-A-17"
+      ],
+      "why": "Both change the start/sit league-tab.tsx."
+    },
+    {
+      "ids": [
+        "Z10-2-A-08",
+        "Z10-2-A-15"
+      ],
+      "why": "Both change components/faab/week-strip.tsx."
+    },
+    {
+      "ids": [
+        "Z10-2-A-10",
+        "Z10-2-A-13",
+        "Z10-2-B-05"
+      ],
+      "why": "All change the start/sit stats loader or stats comparison data."
+    },
+    {
+      "ids": [
+        "Z10-2-B-06",
+        "Z10-4-A-14"
+      ],
+      "why": "Two separate unchecked player lookups on the start/sit path that need one shared could not load state."
+    },
+    {
+      "ids": [
+        "Z10-2-A-06",
+        "Z10-2-B-04",
+        "Z10-2-B-05",
+        "Z10-2-B-06"
+      ],
+      "why": "All change player resolution or tab data loading in the start/sit page.tsx."
+    },
+    {
+      "ids": [
+        "Z10-3-A-01",
+        "Z10-3-A-04"
+      ],
+      "why": "Both touch the league-faab.ts lineup code near line 1306 that omits defenders."
+    },
+    {
+      "ids": [
+        "Z10-3-A-01",
+        "Z06-4-B-03"
+      ],
+      "why": "Both change the FAAB season simulation inputs in league-faab.ts."
+    },
+    {
+      "ids": [
+        "Z10-3-A-03",
+        "Z10-3-A-07"
+      ],
+      "why": "Both change the playoff week weighting in league-faab.ts."
+    },
+    {
+      "ids": [
+        "Z10-3-A-05",
+        "Z10-3-A-06"
+      ],
+      "why": "Both change how the league budget is read in league-load.ts."
+    },
+    {
+      "ids": [
+        "Z10-3-A-05",
+        "Z06-3-A-03"
+      ],
+      "why": "Both should use the shared rule in lib/league-waivers/faab-budget.ts for leagues without FAAB."
+    },
+    {
+      "ids": [
+        "Z10-3-A-10",
+        "Z10-3-A-11",
+        "Z10-3-B-09"
+      ],
+      "why": "All change chopped league pricing in league-faab.ts."
+    },
+    {
+      "ids": [
+        "Z10-3-B-09",
+        "COPY-04-38"
+      ],
+      "why": "Both change the substitute row in chopped-card.tsx."
+    },
+    {
+      "ids": [
+        "Z10-3-A-08",
+        "Z10-3-B-06",
+        "Z10-3-B-07"
+      ],
+      "why": "All change the per-league loop in multi-league.ts, fix together."
+    },
+    {
+      "ids": [
+        "Z10-3-B-07",
+        "Z10-3-B-10",
+        "Z10-3-A-06"
+      ],
+      "why": "All change the database reads in league-load.ts."
+    },
+    {
+      "ids": [
+        "Z10-3-B-11",
+        "Z10-3-A-01",
+        "Z10-3-A-03",
+        "Z10-3-A-07"
+      ],
+      "why": "The missing direct test of the league bid should land with these pricing fixes."
+    },
+    {
+      "ids": [
+        "Z10-3-A-14",
+        "Z10-4-A-05",
+        "Z10-4-A-01"
+      ],
+      "why": "All change the season panel data in season-data.ts; the no week settled message depends on the read error state."
+    },
+    {
+      "ids": [
+        "Z10-4-A-02",
+        "Z10-4-A-05",
+        "Z10-4-A-09"
+      ],
+      "why": "All change lib/league-lineups/data.ts."
+    },
+    {
+      "ids": [
+        "Z10-4-A-04",
+        "Z10-4-A-13"
+      ],
+      "why": "Both change the toughest calls loader and its cache wrapper."
+    },
+    {
+      "ids": [
+        "Z10-4-A-07",
+        "Z10-4-A-08"
+      ],
+      "why": "Both change the verdict sentence in lib/start-sit/reasons.ts."
+    },
+    {
+      "ids": [
+        "Z10-4-A-10",
+        "Z10-4-A-11"
+      ],
+      "why": "Both change the unchecked reads in lib/free-agent-finder.ts."
+    },
+    {
+      "ids": [
+        "Z10-4-A-03",
+        "DATA-03-02"
+      ],
+      "why": "Both concern the nightly roster rate rebuild."
+    }
+  ]
+}

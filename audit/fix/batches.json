@@ -1,0 +1,4310 @@
+[
+ {
+  "id": "M-COPY-01-1",
+  "tier": "M",
+  "piece": "COPY-01",
+  "issues": [
+   173
+  ],
+  "files": [
+   "app/login/login-form.tsx"
+  ]
+ },
+ {
+  "id": "M-COPY-02-1",
+  "tier": "M",
+  "piece": "COPY-02",
+  "issues": [
+   174,
+   175
+  ],
+  "files": [
+   "app/rankings/page.tsx",
+   "components/player-profile/game-log-table.tsx"
+  ]
+ },
+ {
+  "id": "M-COPY-03-1",
+  "tier": "M",
+  "piece": "COPY-03",
+  "issues": [
+   176
+  ],
+  "files": [
+   "components/trade-ideas/trade-verdict.tsx"
+  ]
+ },
+ {
+  "id": "M-COPY-04-1",
+  "tier": "M",
+  "piece": "COPY-04",
+  "issues": [
+   177
+  ],
+  "files": [
+   "lib/breakdown/metrics.ts"
+  ]
+ },
+ {
+  "id": "M-COPY-05-1",
+  "tier": "M",
+  "piece": "COPY-05",
+  "issues": [
+   178
+  ],
+  "files": [
+   "app/tools/on-the-clock/player-spotlight.tsx"
+  ]
+ },
+ {
+  "id": "M-COPY-06-1",
+  "tier": "M",
+  "piece": "COPY-06",
+  "issues": [
+   181,
+   180,
+   179,
+   187,
+   188,
+   185,
+   186,
+   182,
+   183,
+   184
+  ],
+  "files": [
+   "app/leagues/[league_id]/matchups/[week]/[roster_id]/page.tsx",
+   "app/leagues/[league_id]/matchups/page.tsx",
+   "app/leagues/[league_id]/page.tsx",
+   "app/tools/league-pulse/league-detail-sheet.tsx",
+   "app/tools/league-pulse/league-pulse-form.tsx",
+   "app/tools/league-pulse/league-results.tsx",
+   "components/league-schedule/matchup-table.tsx",
+   "components/league-schedule/schedule-empty.tsx",
+   "components/picks-toggle.tsx"
+  ]
+ },
+ {
+  "id": "M-COPY-07-1",
+  "tier": "M",
+  "piece": "COPY-07",
+  "issues": [
+   189,
+   191,
+   190
+  ],
+  "files": [
+   "components/manager-pulse/results-section.tsx",
+   "components/power-pulse/pulse-rankings-table.tsx",
+   "lib/league-emphasis.ts"
+  ]
+ },
+ {
+  "id": "M-COPY-08-1",
+  "tier": "M",
+  "piece": "COPY-08",
+  "issues": [
+   192
+  ],
+  "files": [
+   "app/games/would-you-rather/sign-in-gate.tsx"
+  ]
+ },
+ {
+  "id": "M-COPY-09-1",
+  "tier": "M",
+  "piece": "COPY-09",
+  "issues": [
+   197,
+   193,
+   194,
+   195,
+   198,
+   196,
+   199
+  ],
+  "files": [
+   "app/my-beacon/account/actions.ts",
+   "app/my-beacon/account/page.tsx",
+   "app/my-beacon/page.tsx",
+   "components/rankings-table.tsx",
+   "components/rankings/rankings-view.tsx"
+  ]
+ },
+ {
+  "id": "M-DATA-01-1",
+  "tier": "M",
+  "piece": "DATA-01",
+  "issues": [
+   84,
+   85
+  ],
+  "files": [
+   "lib/beacon/derived-formats.ts",
+   "lib/calculate-trends.ts"
+  ]
+ },
+ {
+  "id": "M-DATA-02-1",
+  "tier": "M",
+  "piece": "DATA-02",
+  "issues": [
+   87,
+   86
+  ],
+  "files": [
+   "components/player-profile/game-log-table.tsx",
+   "lib/calculate-positional-finishes.ts"
+  ]
+ },
+ {
+  "id": "M-DATA-03-1",
+  "tier": "M",
+  "piece": "DATA-03",
+  "issues": [
+   89,
+   88
+  ],
+  "files": [
+   "app/waiver-wire/[week]/page.tsx",
+   "lib/calculate-projection-accuracy.ts"
+  ]
+ },
+ {
+  "id": "M-DATA-04-1",
+  "tier": "M",
+  "piece": "DATA-04",
+  "issues": [
+   90
+  ],
+  "files": [
+   "components/league-war/summary.ts"
+  ]
+ },
+ {
+  "id": "M-DATA-07-1",
+  "tier": "M",
+  "piece": "DATA-07",
+  "issues": [
+   91
+  ],
+  "files": [
+   "lib/start-sit/copy.ts"
+  ]
+ },
+ {
+  "id": "M-DATA-08-1",
+  "tier": "M",
+  "piece": "DATA-08",
+  "issues": [
+   92
+  ],
+  "files": [
+   "lib/commerce/orders.ts"
+  ]
+ },
+ {
+  "id": "M-DEPS-01-1",
+  "tier": "M",
+  "piece": "DEPS-01",
+  "issues": [
+   228
+  ],
+  "files": [
+   "lib/signal-check/rules/schema.ts"
+  ]
+ },
+ {
+  "id": "M-PRIV-01-1",
+  "tier": "M",
+  "piece": "PRIV-01",
+  "issues": [
+   223,
+   220,
+   221,
+   222
+  ],
+  "files": [
+   "app/login/login-form.tsx",
+   "app/privacy/page.tsx"
+  ]
+ },
+ {
+  "id": "M-PRIV-02-1",
+  "tier": "M",
+  "piece": "PRIV-02",
+  "issues": [
+   225,
+   224,
+   227,
+   226
+  ],
+  "files": [
+   "app/layout.tsx",
+   "app/my-beacon/profile/avatar-uploader.tsx",
+   "app/privacy/page.tsx",
+   "lib/user-identity.ts"
+  ]
+ },
+ {
+  "id": "M-SEO-01-1",
+  "tier": "M",
+  "piece": "SEO-01",
+  "issues": [
+   248,
+   246,
+   247
+  ],
+  "files": [
+   "app/brief/(feed)/(index)/page.tsx",
+   "lib/player-profile.ts",
+   "lib/sitemap/sections.ts"
+  ]
+ },
+ {
+  "id": "M-SEO-04-1",
+  "tier": "M",
+  "piece": "SEO-04",
+  "issues": [
+   200,
+   201
+  ],
+  "files": [
+   "app/layout.tsx",
+   "zzz"
+  ]
+ },
+ {
+  "id": "M-WF02-1",
+  "tier": "M",
+  "piece": "WF02",
+  "issues": [
+   327
+  ],
+  "files": [
+   "lib/membership/stripe.ts"
+  ]
+ },
+ {
+  "id": "M-WF03-1",
+  "tier": "M",
+  "piece": "WF03",
+  "issues": [
+   328
+  ],
+  "files": [
+   "app/actions/commerce.ts"
+  ]
+ },
+ {
+  "id": "M-WF05-1",
+  "tier": "M",
+  "piece": "WF05",
+  "issues": [
+   329,
+   332,
+   330,
+   249,
+   331
+  ],
+  "files": [
+   "app/admin/orders/actions.ts",
+   "components/admin/deliverable-editor.tsx",
+   "components/admin/order-workflow-panel.tsx",
+   "lib/commerce/settings.ts",
+   "lib/commerce/transitions.ts"
+  ]
+ },
+ {
+  "id": "M-WF06-1",
+  "tier": "M",
+  "piece": "WF06",
+  "issues": [
+   334,
+   335,
+   333,
+   336
+  ],
+  "files": [
+   "app/api/donate/webhook/route.ts",
+   "app/donate/thanks/page.tsx",
+   "components/donate/donate-form.tsx"
+  ]
+ },
+ {
+  "id": "M-WF07-1",
+  "tier": "M",
+  "piece": "WF07",
+  "issues": [
+   338,
+   337
+  ],
+  "files": [
+   "app/auth/callback/route.ts",
+   "app/login/login-form.tsx"
+  ]
+ },
+ {
+  "id": "M-WF08-1",
+  "tier": "M",
+  "piece": "WF08",
+  "issues": [
+   229,
+   340,
+   341,
+   230,
+   339,
+   342
+  ],
+  "files": [
+   "app/api/leagues/[league_id]/sync/route.ts",
+   "app/leagues/[league_id]/draft/page.tsx",
+   "lib/league-bulk-sync.ts",
+   "lib/league-pulse.ts",
+   "lib/league-removal.ts",
+   "lib/manager-pulse/freshness.ts"
+  ]
+ },
+ {
+  "id": "M-WF09-1",
+  "tier": "M",
+  "piece": "WF09",
+  "issues": [
+   231
+  ],
+  "files": [
+   "lib/signal-scout/route-helpers.ts"
+  ]
+ },
+ {
+  "id": "M-WF10-1",
+  "tier": "M",
+  "piece": "WF10",
+  "issues": [
+   343,
+   250,
+   344,
+   345
+  ],
+  "files": [
+   "app/admin/signal-guide/[pageKey]/page.tsx",
+   "app/admin/signal-guide/submissions/page.tsx",
+   "components/signal-guide/submit-question-form.tsx",
+   "supabase/migrations/0079_signal_guide_global_and_submissions.sql"
+  ]
+ },
+ {
+  "id": "M-WF11-1",
+  "tier": "M",
+  "piece": "WF11",
+  "issues": [
+   346,
+   350,
+   347,
+   352,
+   348,
+   351,
+   349
+  ],
+  "files": [
+   "app/actions/bookmarks.ts",
+   "app/my-beacon/rankings/[boardId]/board-editor.tsx",
+   "app/my-beacon/rankings/actions.ts",
+   "app/tools/custom-rankings/actions.ts",
+   "app/tools/custom-rankings/runner.tsx",
+   "lib/ranking-boards/run-store.ts"
+  ]
+ },
+ {
+  "id": "M-WF12-1",
+  "tier": "M",
+  "piece": "WF12",
+  "issues": [
+   353,
+   354,
+   251,
+   355,
+   252,
+   356
+  ],
+  "files": [
+   "lib/beacon-brief/curate.ts",
+   "lib/beacon-brief/settings.ts",
+   "lib/discord.ts",
+   "lib/relays/write.ts"
+  ]
+ },
+ {
+  "id": "M-WF13-1",
+  "tier": "M",
+  "piece": "WF13",
+  "issues": [
+   254,
+   255,
+   253,
+   359,
+   357,
+   358,
+   360,
+   361
+  ],
+  "files": [
+   "app/admin/league-relay/page.tsx",
+   "app/api/cron/league-relay/route.ts",
+   "lib/league-relay/load.ts",
+   "lib/league-relay/post.ts",
+   "lib/league-relay/relay.ts",
+   "lib/would-you-rather/discord.ts"
+  ]
+ },
+ {
+  "id": "M-WF14-1",
+  "tier": "M",
+  "piece": "WF14",
+  "issues": [
+   362,
+   363
+  ],
+  "files": [
+   "app/admin/beacon/actions.ts",
+   "lib/signal-scout/settings.ts"
+  ]
+ },
+ {
+  "id": "M-Z01-1-1",
+  "tier": "M",
+  "piece": "Z01-1",
+  "issues": [
+   257,
+   38,
+   39,
+   258,
+   95,
+   96
+  ],
+  "files": [
+   "app/admin/page.tsx",
+   "app/api/cron/cron-health/route.ts",
+   "app/auth/callback/route.ts",
+   "app/error.tsx",
+   "app/login/login-form.tsx"
+  ]
+ },
+ {
+  "id": "M-Z01-1-2",
+  "tier": "M",
+  "piece": "Z01-1",
+  "issues": [
+   98,
+   233,
+   323,
+   232,
+   256,
+   97
+  ],
+  "files": [
+   "app/login/login-form.tsx",
+   "app/my-beacon/account/page.tsx",
+   "app/my-beacon/profile/avatar-uploader.tsx",
+   "components/admin/deliverable-editor.tsx"
+  ]
+ },
+ {
+  "id": "M-Z01-2-1",
+  "tier": "M",
+  "piece": "Z01-2",
+  "issues": [
+   260,
+   99,
+   40,
+   259,
+   234
+  ],
+  "files": [
+   "components/admin/setting-field.tsx",
+   "components/admin/settings-form-kit.tsx",
+   "lib/source.ts",
+   "lib/supabase/retrying-fetch.ts",
+   "lib/user-identity.ts"
+  ]
+ },
+ {
+  "id": "M-Z02-1-1",
+  "tier": "M",
+  "piece": "Z02-1",
+  "issues": [
+   261,
+   324,
+   263,
+   262
+  ],
+  "files": [
+   "app/actions/bookmarks.ts",
+   "app/admin/site-layout/site-layout-manager.tsx",
+   "app/api/search/route.ts",
+   "components/bookmarks/store.ts"
+  ]
+ },
+ {
+  "id": "M-Z02-2-1",
+  "tier": "M",
+  "piece": "Z02-2",
+  "issues": [
+   100,
+   41
+  ],
+  "files": [
+   "components/bottom-sheet.tsx",
+   "lib/home-content.ts"
+  ]
+ },
+ {
+  "id": "M-Z03-1-1",
+  "tier": "M",
+  "piece": "Z03-1",
+  "issues": [
+   235,
+   265,
+   264,
+   101
+  ],
+  "files": [
+   "app/actions/commerce.ts",
+   "app/admin/orders/actions.ts",
+   "components/commerce/checkout-parts.tsx",
+   "components/commerce/order-list.tsx"
+  ]
+ },
+ {
+  "id": "M-Z03-2-1",
+  "tier": "M",
+  "piece": "Z03-2",
+  "issues": [
+   42,
+   266,
+   267,
+   237,
+   236
+  ],
+  "files": [
+   "lib/commerce/notify.ts",
+   "lib/commerce/orders.ts",
+   "lib/commerce/settings.ts",
+   "lib/email/guide-emails.ts"
+  ]
+ },
+ {
+  "id": "M-Z03-3-1",
+  "tier": "M",
+  "piece": "Z03-3",
+  "issues": [
+   269,
+   43,
+   268
+  ],
+  "files": [
+   "lib/membership/grants.ts",
+   "lib/membership/perk-codes.ts",
+   "lib/membership/stripe.ts"
+  ]
+ },
+ {
+  "id": "M-Z04-1-1",
+  "tier": "M",
+  "piece": "Z04-1",
+  "issues": [
+   273,
+   102,
+   270,
+   238,
+   272,
+   103,
+   271
+  ],
+  "files": [
+   "app/api/cron/league-sync-worker/route.ts",
+   "app/leagues/[league_id]/transactions/page.tsx",
+   "app/my-beacon/sleeper-leagues/free-agent-actions.ts",
+   "components/league-sync-all.tsx",
+   "lib/league-activity/writeup.ts",
+   "lib/league-bulk-sync.ts"
+  ]
+ },
+ {
+  "id": "M-Z04-2-1",
+  "tier": "M",
+  "piece": "Z04-2",
+  "issues": [
+   275,
+   274,
+   44
+  ],
+  "files": [
+   "lib/league-on-demand-sync.ts",
+   "lib/league-pulse.ts",
+   "lib/league-relay/relay.ts"
+  ]
+ },
+ {
+  "id": "M-Z05-1-1",
+  "tier": "M",
+  "piece": "Z05-1",
+  "issues": [
+   239,
+   45,
+   276,
+   277,
+   104
+  ],
+  "files": [
+   "app/api/og/matchup/[league_id]/[week]/[roster_id]/route.tsx",
+   "app/leagues/[league_id]/leaderboards/page.tsx",
+   "app/leagues/[league_id]/page.tsx",
+   "components/league-schedule/matchup-table.tsx"
+  ]
+ },
+ {
+  "id": "M-Z05-2-1",
+  "tier": "M",
+  "piece": "Z05-2",
+  "issues": [
+   202,
+   105,
+   46
+  ],
+  "files": [
+   "lib/league-schedule/data.ts",
+   "lib/league-schedule/matchup.ts",
+   "lib/league-share-card.ts"
+  ]
+ },
+ {
+  "id": "M-Z06-1-1",
+  "tier": "M",
+  "piece": "Z06-1",
+  "issues": [
+   278,
+   203,
+   279,
+   204,
+   106,
+   47
+  ],
+  "files": [
+   "app/admin/league-blueprint/page.tsx",
+   "app/api/og/war/[league_id]/card.tsx",
+   "app/leagues/[league_id]/game-plan/page.tsx",
+   "app/leagues/[league_id]/positional-war/page.tsx",
+   "components/league-war/summary.ts",
+   "components/league-war/upgrade-panel.tsx"
+  ]
+ },
+ {
+  "id": "M-Z06-2-1",
+  "tier": "M",
+  "piece": "Z06-2",
+  "issues": [
+   108,
+   48,
+   107
+  ],
+  "files": [
+   "components/power-rankings-row.tsx",
+   "lib/chopped/cut-line.ts",
+   "lib/league-blueprint/build.ts"
+  ]
+ },
+ {
+  "id": "M-Z06-3-1",
+  "tier": "M",
+  "piece": "Z06-3",
+  "issues": [
+   205,
+   49,
+   206,
+   109
+  ],
+  "files": [
+   "lib/league-manager-ledger.ts",
+   "lib/league-positional-war-data.ts",
+   "lib/league-power-rankings.ts",
+   "lib/manager-ledger/moves.ts"
+  ]
+ },
+ {
+  "id": "M-Z06-4-1",
+  "tier": "M",
+  "piece": "Z06-4",
+  "issues": [
+   111,
+   52,
+   50,
+   110,
+   112,
+   51
+  ],
+  "files": [
+   "lib/positional-war/upgrade.ts",
+   "lib/power-pulse/default-settings.ts",
+   "lib/power-pulse/engine.ts",
+   "lib/power-pulse/simulate.ts",
+   "lib/power-pulse/what-if.ts"
+  ]
+ },
+ {
+  "id": "M-Z07-1-1",
+  "tier": "M",
+  "piece": "Z07-1",
+  "issues": [
+   54,
+   53,
+   280,
+   113
+  ],
+  "files": [
+   "app/admin/manager-pulse/page.tsx",
+   "components/manager-pulse/live-manager-report.tsx",
+   "components/manager-pulse/use-capture-progress.ts",
+   "lib/manager-pulse/affinity.ts"
+  ]
+ },
+ {
+  "id": "M-Z07-2-1",
+  "tier": "M",
+  "piece": "Z07-2",
+  "issues": [
+   55,
+   114,
+   57,
+   207,
+   56,
+   58
+  ],
+  "files": [
+   "lib/manager-pulse/discover.ts",
+   "lib/manager-pulse/drafting.ts",
+   "lib/manager-pulse/finalize.ts",
+   "lib/manager-pulse/load.ts"
+  ]
+ },
+ {
+  "id": "M-Z07-2-2",
+  "tier": "M",
+  "piece": "Z07-2",
+  "issues": [
+   115,
+   116,
+   117,
+   208,
+   118
+  ],
+  "files": [
+   "lib/manager-pulse/load.ts",
+   "lib/manager-pulse/roster-ops.ts"
+  ]
+ },
+ {
+  "id": "M-Z08-1-1",
+  "tier": "M",
+  "piece": "Z08-1",
+  "issues": [
+   209,
+   240,
+   283,
+   282,
+   59,
+   241,
+   119,
+   281,
+   325
+  ],
+  "files": [
+   "app/actions/trade-finder.ts",
+   "app/api/og/trade/[transaction_id]/route.tsx",
+   "app/leagues/[league_id]/trade-ideas/page.tsx",
+   "app/tools/trade-calculator/asset-autocomplete.tsx",
+   "app/tools/trade-calculator/import-actions.ts",
+   "app/tools/trade-calculator/signal-check-builder.tsx"
+  ]
+ },
+ {
+  "id": "M-Z08-2-1",
+  "tier": "M",
+  "piece": "Z08-2",
+  "issues": [
+   120,
+   286,
+   121,
+   124,
+   284
+  ],
+  "files": [
+   "components/trade-finder.tsx",
+   "components/trade-ideas/evaluation-states.tsx",
+   "components/trade-ideas/trade-verdict.tsx",
+   "lib/beacon-breakdown.ts"
+  ]
+ },
+ {
+  "id": "M-Z08-2-2",
+  "tier": "M",
+  "piece": "Z08-2",
+  "issues": [
+   122,
+   123,
+   125,
+   242,
+   285
+  ],
+  "files": [
+   "lib/breakdown/league-impact.ts",
+   "lib/breakdown/load-extras.ts",
+   "lib/signal-check/rules/schema.ts",
+   "lib/signal-check/settings.ts"
+  ]
+ },
+ {
+  "id": "M-Z08-3-1",
+  "tier": "M",
+  "piece": "Z08-3",
+  "issues": [
+   287,
+   128,
+   289,
+   126,
+   288,
+   127
+  ],
+  "files": [
+   "lib/trade-finder-cross-league.ts",
+   "lib/trade-finder-data.ts",
+   "lib/trade-finder-saves.ts",
+   "lib/trade-impact/evaluate.ts",
+   "lib/trade-impact/outcome.ts",
+   "lib/trade-impact/reasons.ts"
+  ]
+ },
+ {
+  "id": "M-Z09-1-1",
+  "tier": "M",
+  "piece": "Z09-1",
+  "issues": [
+   61,
+   60,
+   210,
+   290,
+   131,
+   62,
+   129,
+   130
+  ],
+  "files": [
+   "app/api/cron/rebuild-draft-value/route.ts",
+   "app/api/on-the-clock/board/route.ts",
+   "app/api/on-the-clock/leagues/route.ts",
+   "app/tools/on-the-clock/draft-extras.tsx",
+   "app/tools/on-the-clock/on-the-clock-client.tsx"
+  ]
+ },
+ {
+  "id": "M-Z09-2-1",
+  "tier": "M",
+  "piece": "Z09-2",
+  "issues": [
+   133,
+   134,
+   292,
+   135,
+   132
+  ],
+  "files": [
+   "app/tools/on-the-clock/trade-analyzer.tsx",
+   "app/tools/on-the-clock/trade-history.tsx",
+   "lib/draft-selections.ts"
+  ]
+ },
+ {
+  "id": "M-Z09-2-2",
+  "tier": "M",
+  "piece": "Z09-2",
+  "issues": [
+   63,
+   293,
+   294,
+   295,
+   291
+  ],
+  "files": [
+   "lib/draft-tracker/board.ts",
+   "lib/draft-tracker/store.ts",
+   "lib/draft-value/build.ts",
+   "lib/draft-value/guide-data.ts",
+   "lib/league-draft-selections.ts"
+  ]
+ },
+ {
+  "id": "M-Z09-3-1",
+  "tier": "M",
+  "piece": "Z09-3",
+  "issues": [
+   137,
+   136,
+   243,
+   297,
+   296,
+   298,
+   64,
+   65
+  ],
+  "files": [
+   "lib/on-the-clock/draft-derive.ts",
+   "lib/on-the-clock/draft-grade.ts",
+   "lib/on-the-clock/draft-snapshot.ts",
+   "lib/on-the-clock/pulse-service.ts",
+   "lib/on-the-clock/settings.ts",
+   "lib/on-the-clock/sleeper-sync.ts"
+  ]
+ },
+ {
+  "id": "M-Z10-1-1",
+  "tier": "M",
+  "piece": "Z10-1",
+  "issues": [
+   301,
+   139,
+   299,
+   300,
+   138
+  ],
+  "files": [
+   "app/leagues/[league_id]/decisions/page.tsx",
+   "app/tools/faab/league-panel.tsx",
+   "app/tools/faab/manual-result.tsx",
+   "app/tools/faab/season-options.ts"
+  ]
+ },
+ {
+  "id": "M-Z10-2-1",
+  "tier": "M",
+  "piece": "Z10-2",
+  "issues": [
+   143,
+   211,
+   302,
+   144,
+   142,
+   141,
+   140
+  ],
+  "files": [
+   "app/tools/who-should-i-start/page.tsx",
+   "app/tools/who-should-i-start/projections-tab.tsx",
+   "app/waiver-wire/[week]/page.tsx",
+   "components/faab/player-combobox.tsx",
+   "components/free-agent-finder-panel.tsx"
+  ]
+ },
+ {
+  "id": "M-Z10-3-1",
+  "tier": "M",
+  "piece": "Z10-3",
+  "issues": [
+   149,
+   304,
+   66,
+   145,
+   146
+  ],
+  "files": [
+   "components/league-lineups/slot-swap-dialog.tsx",
+   "lib/faab/league-chopped.ts",
+   "lib/faab/league-faab.ts"
+  ]
+ },
+ {
+  "id": "M-Z10-3-2",
+  "tier": "M",
+  "piece": "Z10-3",
+  "issues": [
+   148,
+   147,
+   212,
+   305,
+   303
+  ],
+  "files": [
+   "lib/faab/league-faab.ts",
+   "lib/faab/league-load.ts",
+   "lib/faab/multi-league.ts",
+   "lib/faab/player-list.ts"
+  ]
+ },
+ {
+  "id": "M-Z10-4-1",
+  "tier": "M",
+  "piece": "Z10-4",
+  "issues": [
+   151,
+   150,
+   307,
+   306
+  ],
+  "files": [
+   "lib/league-lineups/data.ts",
+   "lib/league-lineups/season-data.ts",
+   "lib/start-sit/toughest-calls.ts",
+   "lib/waiver-wire/roster-rates.ts"
+  ]
+ },
+ {
+  "id": "M-Z11-1-1",
+  "tier": "M",
+  "piece": "Z11-1",
+  "issues": [
+   308,
+   309
+  ],
+  "files": [
+   "app/api/cron/beacon-reference-drift/route.ts",
+   "app/tools/custom-rankings/ranker-app.tsx"
+  ]
+ },
+ {
+  "id": "M-Z11-2-1",
+  "tier": "M",
+  "piece": "Z11-2",
+  "issues": [
+   152,
+   214,
+   244,
+   153,
+   154
+  ],
+  "files": [
+   "components/player-profile/stat-shaping.tsx",
+   "components/player-profile/trades-tab.tsx",
+   "components/season-pulse/leaders-board.tsx",
+   "components/season-pulse/projection-report.tsx"
+  ]
+ },
+ {
+  "id": "M-Z11-2-2",
+  "tier": "M",
+  "piece": "Z11-2",
+  "issues": [
+   326,
+   310,
+   67,
+   215,
+   213
+  ],
+  "files": [
+   "lib/beacon/settings.ts",
+   "lib/build-beacon-projections.ts",
+   "lib/calculate-beacon-values.ts",
+   "lib/calculate-projection-accuracy.ts"
+  ]
+ },
+ {
+  "id": "M-Z11-3-1",
+  "tier": "M",
+  "piece": "Z11-3",
+  "issues": [
+   68,
+   312,
+   311
+  ],
+  "files": [
+   "lib/player-profile.ts",
+   "lib/ranking-boards/community-page-data.ts"
+  ]
+ },
+ {
+  "id": "M-Z11-4-1",
+  "tier": "M",
+  "piece": "Z11-4",
+  "issues": [
+   313,
+   70,
+   314,
+   71,
+   155,
+   69
+  ],
+  "files": [
+   "lib/ranking-boards/run-store.ts",
+   "lib/rankings-board.ts",
+   "lib/seed-rankings.ts",
+   "lib/sync-ktc.ts",
+   "lib/sync-sleeper-players.ts",
+   "lib/sync-weekly-projections.ts"
+  ]
+ },
+ {
+  "id": "M-Z12-1-1",
+  "tier": "M",
+  "piece": "Z12-1",
+  "issues": [
+   156,
+   72,
+   245,
+   157
+  ],
+  "files": [
+   "app/admin/beacon-brief/actions.ts",
+   "app/admin/beacon-brief/articles/page.tsx",
+   "app/api/guide/submit/route.ts",
+   "app/guides/chopped-league-strategy/chopped-figures.tsx"
+  ]
+ },
+ {
+  "id": "M-Z12-2-1",
+  "tier": "M",
+  "piece": "Z12-2",
+  "issues": [
+   73,
+   74,
+   158,
+   159
+  ],
+  "files": [
+   "app/guides/faab-strategy/page.tsx",
+   "app/guides/fantasy-football-draft-guide/page.tsx",
+   "app/guides/how-ff-beacon-works/page.tsx"
+  ]
+ },
+ {
+  "id": "M-Z12-4-1",
+  "tier": "M",
+  "piece": "Z12-4",
+  "issues": [
+   318,
+   77,
+   75,
+   161,
+   317,
+   76,
+   316
+  ],
+  "files": [
+   "components/signal-guide/signal-guide-mount.tsx",
+   "lib/beacon-brief-feed.ts",
+   "lib/beacon-brief/curate.ts",
+   "lib/beacon-brief/deletion.ts",
+   "lib/beacon-brief/worker.ts"
+  ]
+ },
+ {
+  "id": "M-Z12-5-1",
+  "tier": "M",
+  "piece": "Z12-5",
+  "issues": [
+   79,
+   80,
+   163,
+   216,
+   78,
+   162
+  ],
+  "files": [
+   "lib/brief-desk/bundle.ts",
+   "lib/brief-desk/datasets.ts",
+   "lib/brief-desk/game-data.ts",
+   "lib/brief-desk/publish.ts"
+  ]
+ },
+ {
+  "id": "M-Z12-6-1",
+  "tier": "M",
+  "piece": "Z12-6",
+  "issues": [
+   81,
+   82
+  ],
+  "files": [
+   "lib/relays/write.ts",
+   "scripts/backfill-article-seo.ts"
+  ]
+ },
+ {
+  "id": "M-Z13-1-1",
+  "tier": "M",
+  "piece": "Z13-1",
+  "issues": [
+   169,
+   168,
+   320,
+   83,
+   217,
+   321
+  ],
+  "files": [
+   "app/admin/long-shot/actions.ts",
+   "app/admin/long-shot/page.tsx",
+   "app/games/long-shot/long-shot-client.tsx",
+   "app/games/long-shot/written-sections.tsx",
+   "app/games/would-you-rather/page.tsx",
+   "app/games/would-you-rather/would-you-rather-client.tsx"
+  ]
+ },
+ {
+  "id": "M-Z13-2-1",
+  "tier": "M",
+  "piece": "Z13-2",
+  "issues": [
+   171,
+   322,
+   170,
+   218,
+   172
+  ],
+  "files": [
+   "components/player-guess-combobox.tsx",
+   "lib/long-shot/templates/shared.ts",
+   "lib/signal-scout/eligibility.ts",
+   "lib/signal-scout/stats-bundle.ts"
+  ]
+ },
+ {
+  "id": "M-Z14-1-1",
+  "tier": "M",
+  "piece": "Z14-1",
+  "issues": [
+   94,
+   93
+  ],
+  "files": [
+   "supabase/migrations/0046_player_value_history_formula_offset.sql",
+   "supabase/migrations/0110_on_the_clock_sync_lock_rpcs.sql"
+  ]
+ },
+ {
+  "id": "L-COPY-01-1",
+  "tier": "L",
+  "piece": "COPY-01",
+  "issues": [
+   696,
+   697,
+   698,
+   703,
+   719,
+   702,
+   1401,
+   701,
+   1393,
+   1394,
+   1395,
+   1396,
+   1397,
+   1400,
+   714,
+   715,
+   716,
+   1410
+  ],
+  "files": [
+   "app/actions/sleeper-handle.ts",
+   "app/games/long-shot/error.tsx",
+   "app/games/page.tsx",
+   "app/global-error.tsx",
+   "app/leagues/[league_id]/not-found.tsx",
+   "app/login/login-form.tsx",
+   "app/not-found.tsx",
+   "app/page.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-01-2",
+  "tier": "L",
+  "piece": "COPY-01",
+  "issues": [
+   1411,
+   1413,
+   1414,
+   1415,
+   1398,
+   1399,
+   718,
+   1416,
+   717,
+   1407,
+   711,
+   1408,
+   1421,
+   713,
+   708,
+   699,
+   705,
+   706
+  ],
+  "files": [
+   "app/page.tsx",
+   "app/reset-password/reset-password-form.tsx",
+   "app/tools/page.tsx",
+   "components/blueprint-feature-strip.tsx",
+   "components/bookmarks/bookmark-toggle.tsx",
+   "components/bookmarks/bookmarks-launcher.tsx",
+   "components/bookmarks/store.ts",
+   "components/cockpit/attention-list.tsx",
+   "components/donate/donate-form.tsx",
+   "components/info-tooltip.tsx",
+   "components/password-rules.tsx",
+   "components/preferences-menu.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-01-3",
+  "tier": "L",
+  "piece": "COPY-01",
+  "issues": [
+   1409,
+   712,
+   1403,
+   704,
+   1402,
+   1420,
+   1419,
+   707,
+   1404,
+   720,
+   1422,
+   709,
+   710,
+   700,
+   1405,
+   695,
+   1417,
+   1418
+  ],
+  "files": [
+   "components/signal-guide/guide-panel.tsx",
+   "components/signal-guide/submit-question-form.tsx",
+   "components/site-header-controls.tsx",
+   "components/site-search.tsx",
+   "components/sleeper-handle/handle-gate.tsx",
+   "components/sleeper-handle/save-rules-copy.ts",
+   "components/source-toggle.tsx",
+   "lib/cockpit/attention.ts",
+   "lib/cockpit/member-leagues.ts",
+   "lib/nav-tree.ts",
+   "lib/password-reset.ts",
+   "lib/site.ts",
+   "lib/sleeper-handle/validate.ts",
+   "lib/tools-catalog.ts"
+  ]
+ },
+ {
+  "id": "L-COPY-02-1",
+  "tier": "L",
+  "piece": "COPY-02",
+  "issues": [
+   734,
+   735,
+   736,
+   1426,
+   1427,
+   743,
+   738,
+   739,
+   1429,
+   737,
+   740,
+   1428,
+   741,
+   1430,
+   753,
+   1435,
+   755,
+   756,
+   754
+  ],
+  "files": [
+   "app/rankings/community/page.tsx",
+   "app/rankings/idp/page.tsx",
+   "app/season/leaders/page.tsx",
+   "app/waiver-wire/[week]/page.tsx",
+   "app/waiver-wire/page.tsx",
+   "app/waiver-wire/waiver-figures.tsx",
+   "components/player-profile/accuracy-stat-cards.tsx",
+   "components/player-profile/defender-scoring.tsx",
+   "components/player-profile/defender-tabs.tsx",
+   "components/player-profile/game-log-table.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-02-2",
+  "tier": "L",
+  "piece": "COPY-02",
+  "issues": [
+   759,
+   757,
+   723,
+   1436,
+   758,
+   1437,
+   722,
+   724,
+   725,
+   726,
+   727,
+   1423,
+   1425,
+   731,
+   732,
+   733,
+   721,
+   728,
+   729
+  ],
+  "files": [
+   "components/player-profile/market-signal-badge.tsx",
+   "components/player-profile/overview-sidebar.tsx",
+   "components/player-profile/stat-accuracy-breakdown.tsx",
+   "components/player-profile/stats-tab.tsx",
+   "components/player-profile/trades-tab.tsx",
+   "components/player-profile/weekly-projections.tsx",
+   "components/rankings-table.tsx",
+   "components/rankings/board-pulse-panel.tsx",
+   "components/rankings/market-movers.tsx",
+   "components/rankings/rankings-view.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-02-3",
+  "tier": "L",
+  "piece": "COPY-02",
+  "issues": [
+   730,
+   1424,
+   761,
+   760,
+   742,
+   744,
+   745,
+   746,
+   1431,
+   747,
+   1434,
+   751,
+   752,
+   1433,
+   748,
+   749,
+   750
+  ],
+  "files": [
+   "components/rankings/rankings-view.tsx",
+   "components/season-pulse/game-cards.tsx",
+   "components/season-pulse/team-records.tsx",
+   "components/waiver-wire/board-rail.tsx",
+   "components/waiver-wire/budget-context.tsx",
+   "components/waiver-wire/hot-claims.tsx",
+   "components/waiver-wire/offseason-board.tsx",
+   "components/waiver-wire/player-card.tsx",
+   "components/waiver-wire/waiver-board.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-03-1",
+  "tier": "L",
+  "piece": "COPY-03",
+  "issues": [
+   794,
+   795,
+   808,
+   807,
+   768,
+   769,
+   770,
+   778,
+   779,
+   771,
+   772,
+   773,
+   774,
+   775,
+   776,
+   777,
+   765
+  ],
+  "files": [
+   "app/actions/trade-finder.ts",
+   "app/leagues/[league_id]/trade-ideas/page.tsx",
+   "app/leagues/[league_id]/trade-ideas/season-view.ts",
+   "app/tools/trade-calculator/asset-autocomplete.tsx",
+   "app/tools/trade-calculator/import-actions.ts",
+   "app/tools/trade-calculator/league-format-selector.tsx",
+   "app/tools/trade-calculator/signal-check-builder.tsx",
+   "app/tools/trade-calculator/sleeper-import-panel.tsx",
+   "app/tools/trade-calculator/trade-result.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-03-2",
+  "tier": "L",
+  "piece": "COPY-03",
+  "issues": [
+   766,
+   767,
+   1439,
+   782,
+   780,
+   781,
+   788,
+   789,
+   791,
+   792,
+   1440,
+   796,
+   797,
+   800,
+   801,
+   790,
+   802
+  ],
+  "files": [
+   "app/tools/trade-calculator/trade-result.tsx",
+   "components/signal-check-trade-card.tsx",
+   "components/trade-builder/league-analysis-notice.tsx",
+   "components/trade-builder/league-check-builder.tsx",
+   "components/trade-finder.tsx",
+   "components/trade-ideas/evaluation-states.tsx",
+   "components/trade-ideas/impact-weeks.tsx",
+   "components/trade-ideas/player-package-picker.tsx",
+   "components/trade-ideas/reason-list.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-03-3",
+  "tier": "L",
+  "piece": "COPY-03",
+  "issues": [
+   783,
+   784,
+   785,
+   786,
+   787,
+   798,
+   806,
+   799,
+   803,
+   762,
+   763,
+   764,
+   793,
+   804,
+   805
+  ],
+  "files": [
+   "components/trade-ideas/trade-builder.tsx",
+   "components/trade-ideas/trade-outcome.tsx",
+   "components/trade-ideas/trade-verdict.tsx",
+   "lib/signal-check/copy.ts",
+   "lib/trade-finder/notice.ts",
+   "lib/trade-impact/asset-notes.ts",
+   "lib/trade-impact/reasons.ts"
+  ]
+ },
+ {
+  "id": "L-COPY-04-1",
+  "tier": "L",
+  "piece": "COPY-04",
+  "issues": [
+   845,
+   850,
+   851,
+   856,
+   1449,
+   1445,
+   829,
+   830,
+   831,
+   832,
+   833,
+   834,
+   1444,
+   836,
+   837,
+   838,
+   844,
+   848,
+   849,
+   1448
+  ],
+  "files": [
+   "app/actions/waivers.ts",
+   "app/leagues/[league_id]/lineups/page.tsx",
+   "app/tools/faab/actions.ts",
+   "app/tools/faab/faab-form.tsx",
+   "app/tools/faab/league-panel.tsx",
+   "app/tools/faab/manual-result.tsx",
+   "app/tools/free-agent-finder/page.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-04-2",
+  "tier": "L",
+  "piece": "COPY-04",
+  "issues": [
+   814,
+   1441,
+   815,
+   1442,
+   823,
+   824,
+   827,
+   1443,
+   826,
+   819,
+   820,
+   821,
+   822,
+   816,
+   817,
+   818,
+   825,
+   828,
+   841,
+   842
+  ],
+  "files": [
+   "app/tools/who-should-i-start/beacon-edge-meter.tsx",
+   "app/tools/who-should-i-start/edge-contribution-chart.tsx",
+   "app/tools/who-should-i-start/league-panel.tsx",
+   "app/tools/who-should-i-start/league-tab.tsx",
+   "app/tools/who-should-i-start/market-tab.tsx",
+   "app/tools/who-should-i-start/page.tsx",
+   "app/tools/who-should-i-start/projections-tab.tsx",
+   "app/tools/who-should-i-start/reliability-tab.tsx",
+   "app/tools/who-should-i-start/start-sit-board.tsx",
+   "app/tools/who-should-i-start/start-sit-card.tsx",
+   "components/faab/chopped-card.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-04-3",
+  "tier": "L",
+  "piece": "COPY-04",
+  "issues": [
+   839,
+   835,
+   840,
+   846,
+   847,
+   1446,
+   1447,
+   852,
+   855,
+   857,
+   853,
+   854,
+   858,
+   809,
+   810,
+   811,
+   812,
+   813,
+   843
+  ],
+  "files": [
+   "components/faab/drop-options.tsx",
+   "components/faab/goal-toggle.tsx",
+   "components/faab/impact-grid.tsx",
+   "components/free-agent-finder-panel.tsx",
+   "components/league-lineups/lineup-board.tsx",
+   "components/league-lineups/optimizer-panel.tsx",
+   "components/league-lineups/roster-moves.tsx",
+   "components/league-lineups/season-charts.tsx",
+   "components/manager-ledger/ledger-table.tsx",
+   "lib/breakdown/metrics.ts",
+   "lib/faab/signals.ts"
+  ]
+ },
+ {
+  "id": "L-COPY-05-1",
+  "tier": "L",
+  "piece": "COPY-05",
+  "issues": [
+   867,
+   1494,
+   868,
+   1495,
+   1496,
+   1493,
+   1497,
+   1491,
+   1492,
+   862,
+   1458,
+   865,
+   1480,
+   1481,
+   1482,
+   1483,
+   1484,
+   1485,
+   1486,
+   1487
+  ],
+  "files": [
+   "app/my-beacon/draft-tracker/[trackerId]/available-players.tsx",
+   "app/my-beacon/draft-tracker/[trackerId]/draft-room.tsx",
+   "app/my-beacon/draft-tracker/new/draft-wizard.tsx",
+   "app/my-beacon/draft-tracker/page.tsx",
+   "app/my-beacon/draft-tracker/saved-drafts-list.tsx",
+   "app/tools/on-the-clock/add-asset-dialog.tsx",
+   "app/tools/on-the-clock/available-list.tsx",
+   "app/tools/on-the-clock/draft-complete.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-05-2",
+  "tier": "L",
+  "piece": "COPY-05",
+  "issues": [
+   1478,
+   1472,
+   1473,
+   1474,
+   1475,
+   864,
+   1463,
+   1464,
+   1465,
+   1466,
+   1467,
+   1468,
+   1469,
+   1470,
+   1471,
+   1462,
+   1457,
+   1454,
+   1455,
+   859
+  ],
+  "files": [
+   "app/tools/on-the-clock/draft-extras.tsx",
+   "app/tools/on-the-clock/draft-grades.tsx",
+   "app/tools/on-the-clock/draft-pulse-board.tsx",
+   "app/tools/on-the-clock/draft-radar.tsx",
+   "app/tools/on-the-clock/feature-off-notice.tsx",
+   "app/tools/on-the-clock/league-picker.tsx",
+   "app/tools/on-the-clock/on-the-clock-client.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-05-3",
+  "tier": "L",
+  "piece": "COPY-05",
+  "issues": [
+   861,
+   1450,
+   1451,
+   1452,
+   1476,
+   1477,
+   863,
+   1459,
+   1460,
+   1461,
+   1456,
+   1479,
+   866,
+   860,
+   1488,
+   1489,
+   1490,
+   1453
+  ],
+  "files": [
+   "app/tools/on-the-clock/on-the-clock-client.tsx",
+   "app/tools/on-the-clock/player-spotlight.tsx",
+   "app/tools/on-the-clock/pool-notice.tsx",
+   "app/tools/on-the-clock/rankings-awards.tsx",
+   "app/tools/on-the-clock/report-format-dialog.tsx",
+   "app/tools/on-the-clock/rosters-rankings.tsx",
+   "app/tools/on-the-clock/trade-analyzer.tsx",
+   "app/tools/on-the-clock/username-gate.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-06-1",
+  "tier": "L",
+  "piece": "COPY-06",
+  "issues": [
+   876,
+   877,
+   898,
+   899,
+   887,
+   888,
+   889,
+   890,
+   870,
+   871,
+   881,
+   882,
+   883,
+   884,
+   885,
+   886,
+   869,
+   879,
+   1498,
+   901,
+   911,
+   907,
+   878
+  ],
+  "files": [
+   "app/leagues/[league_id]/leaderboards/page.tsx",
+   "app/leagues/[league_id]/matchups/[week]/[roster_id]/page.tsx",
+   "app/leagues/[league_id]/matchups/page.tsx",
+   "app/leagues/[league_id]/page.tsx",
+   "app/leagues/[league_id]/teams/[roster_id]/page.tsx",
+   "app/my-beacon/sleeper-leagues/page.tsx",
+   "app/tools/league-pulse/league-detail-sheet.tsx",
+   "app/tools/league-pulse/league-results.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-06-2",
+  "tier": "L",
+  "piece": "COPY-06",
+  "issues": [
+   908,
+   1499,
+   904,
+   905,
+   906,
+   909,
+   891,
+   892,
+   893,
+   894,
+   874,
+   875,
+   896,
+   872,
+   873,
+   895,
+   897,
+   902,
+   910,
+   903,
+   880,
+   900
+  ],
+  "files": [
+   "app/tools/league-pulse/page.tsx",
+   "components/decision-values-notice.tsx",
+   "components/league-activity/activity-panel.tsx",
+   "components/league-key.tsx",
+   "components/league-schedule/bench-upgrades.tsx",
+   "components/league-schedule/matchup-table.tsx",
+   "components/league-schedule/player-detail-dialog.tsx",
+   "components/league-schedule/schedule-empty.tsx",
+   "components/league-schedule/team-season.tsx",
+   "components/league-schedule/week-board.tsx",
+   "components/league-season/frozen-values-note.tsx",
+   "components/league-sync-all.tsx",
+   "components/power-pulse/pre-draft-notice.tsx",
+   "components/team-filter.tsx",
+   "components/transaction-filters.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-07-1",
+  "tier": "L",
+  "piece": "COPY-07",
+  "issues": [
+   938,
+   943,
+   935,
+   921,
+   922,
+   923,
+   925,
+   926,
+   956,
+   957,
+   944,
+   941,
+   939,
+   940,
+   942,
+   932,
+   933,
+   931
+  ],
+  "files": [
+   "app/leagues/[league_id]/game-plan/page.tsx",
+   "app/leagues/[league_id]/positional-war/page.tsx",
+   "app/leagues/[league_id]/power-pulse/page.tsx",
+   "app/tools/manager-pulse/[handle]/page.tsx",
+   "components/game-plan-choices/choices-panel.tsx",
+   "components/league-blueprint/calls-panel.tsx",
+   "components/league-blueprint/lineup-table.tsx",
+   "components/league-blueprint/strategy-panel.tsx",
+   "components/league-war/positional-war-chart.tsx",
+   "components/league-war/positional-war-panel.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-07-2",
+  "tier": "L",
+  "piece": "COPY-07",
+  "issues": [
+   1504,
+   936,
+   937,
+   1506,
+   930,
+   1505,
+   928,
+   929,
+   947,
+   1507,
+   945,
+   946,
+   953,
+   949,
+   951,
+   952,
+   950,
+   912
+  ],
+  "files": [
+   "components/league-war/summary.ts",
+   "components/league-war/upgrade-panel.tsx",
+   "components/league-war/war-dashboard.tsx",
+   "components/league-war/war-player-table.tsx",
+   "components/manager-ledger/ledger-detail.tsx",
+   "components/manager-ledger/ledger-empty.tsx",
+   "components/manager-ledger/ledger-table.tsx",
+   "components/manager-pulse/affinity-section.tsx",
+   "components/manager-pulse/drafting-section.tsx",
+   "components/manager-pulse/leagues-section.tsx",
+   "components/manager-pulse/manager-masthead.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-07-3",
+  "tier": "L",
+  "piece": "COPY-07",
+  "issues": [
+   954,
+   955,
+   1503,
+   919,
+   920,
+   924,
+   1501,
+   1502,
+   914,
+   915,
+   916,
+   917,
+   918,
+   1500,
+   927,
+   913,
+   948,
+   934
+  ],
+  "files": [
+   "components/manager-pulse/narrative-section.tsx",
+   "components/manager-pulse/trading-section.tsx",
+   "components/power-pulse/pre-draft-notice.tsx",
+   "components/power-pulse/projected-standings.tsx",
+   "components/power-pulse/pulse-detail.tsx",
+   "components/power-pulse/pulse-rankings-table.tsx",
+   "components/power-pulse/rank-mode-toggle.tsx",
+   "lib/league-emphasis.ts",
+   "lib/league-manager-ledger-data.ts",
+   "lib/positional-war/tiers.ts"
+  ]
+ },
+ {
+  "id": "L-COPY-08-1",
+  "tier": "L",
+  "piece": "COPY-08",
+  "issues": [
+   981,
+   1533,
+   976,
+   1523,
+   1524,
+   977,
+   1526,
+   1527,
+   970,
+   1519,
+   971,
+   972,
+   1518,
+   1520,
+   1521,
+   1522,
+   974
+  ],
+  "files": [
+   "app/api/guide/submit/route.ts",
+   "app/brief/(feed)/(index)/page.tsx",
+   "app/games/long-shot/completion-panel.tsx",
+   "app/games/long-shot/demo.tsx",
+   "app/games/long-shot/mode-picker.tsx",
+   "app/games/long-shot/my-record-panel.tsx",
+   "app/games/long-shot/page.tsx",
+   "app/games/page.tsx",
+   "app/games/signal-scout/burn-confirm-dialog.tsx",
+   "app/games/signal-scout/error.tsx",
+   "app/games/signal-scout/hint-controls.tsx",
+   "app/games/signal-scout/leaderboard-panel.tsx",
+   "app/games/signal-scout/leaderboard-rail.tsx",
+   "app/games/signal-scout/my-stats-panel.tsx",
+   "app/games/signal-scout/mystery-profile-card.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-08-2",
+  "tier": "L",
+  "piece": "COPY-08",
+  "issues": [
+   973,
+   969,
+   1516,
+   1517,
+   963,
+   964,
+   965,
+   966,
+   967,
+   1510,
+   1511,
+   1515,
+   958,
+   968,
+   1514,
+   961,
+   1512
+  ],
+  "files": [
+   "app/games/signal-scout/score-meter.tsx",
+   "app/games/signal-scout/signal-scout-client.tsx",
+   "app/games/would-you-rather/deep-read.tsx",
+   "app/games/would-you-rather/error.tsx",
+   "app/games/would-you-rather/page.tsx",
+   "app/games/would-you-rather/sign-in-gate.tsx",
+   "app/games/would-you-rather/trade-board.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-08-3",
+  "tier": "L",
+  "piece": "COPY-08",
+  "issues": [
+   1513,
+   960,
+   962,
+   1508,
+   1509,
+   1534,
+   982,
+   983,
+   984,
+   1536,
+   1535,
+   980,
+   1532,
+   1531,
+   1525,
+   975
+  ],
+  "files": [
+   "app/games/would-you-rather/verdict-panel.tsx",
+   "app/games/would-you-rather/would-you-rather-client.tsx",
+   "components/beacon-brief/brief-feed.tsx",
+   "components/beacon-brief/brief-sidebar.tsx",
+   "components/brief-desk/blocks/projection-report.tsx",
+   "components/brief-desk/blocks/top-scorers.tsx",
+   "components/brief-desk/blocks/value-movers.tsx",
+   "components/relays/relay-card.tsx",
+   "components/signal-guide/guide-panel.tsx",
+   "components/signal-guide/submit-question-form.tsx",
+   "lib/long-shot/client.ts",
+   "lib/signal-scout/client.ts"
+  ]
+ },
+ {
+  "id": "L-COPY-09-1",
+  "tier": "L",
+  "piece": "COPY-09",
+  "issues": [
+   999,
+   1030,
+   1019,
+   1018,
+   1017,
+   1020,
+   994,
+   996,
+   997,
+   998,
+   995,
+   1537,
+   1022,
+   988,
+   989,
+   990,
+   991,
+   992,
+   993,
+   1016,
+   1538,
+   1004,
+   1006,
+   1005
+  ],
+  "files": [
+   "app/actions/bookmarks.ts",
+   "app/donate/thanks/page.tsx",
+   "app/my-beacon/account/email-form.tsx",
+   "app/my-beacon/account/identity-manager.tsx",
+   "app/my-beacon/account/page.tsx",
+   "app/my-beacon/beacon-rail.tsx",
+   "app/my-beacon/bookmarks/bookmarks-manager.tsx",
+   "app/my-beacon/bookmarks/page.tsx",
+   "app/my-beacon/layout.tsx",
+   "app/my-beacon/orders/page.tsx",
+   "app/my-beacon/page.tsx",
+   "app/my-beacon/profile/avatar-uploader.tsx",
+   "app/my-beacon/profile/profile-form.tsx",
+   "app/my-beacon/rankings/[boardId]/board-editor.tsx",
+   "app/my-beacon/rankings/[boardId]/community-panel.tsx",
+   "app/my-beacon/rankings/[boardId]/import-from-rankings.tsx"
+  ]
+ },
+ {
+  "id": "L-COPY-09-2",
+  "tier": "L",
+  "piece": "COPY-09",
+  "issues": [
+   1002,
+   1003,
+   1007,
+   1001,
+   1000,
+   1021,
+   1013,
+   1014,
+   1015,
+   1024,
+   1023,
+   1025,
+   1029,
+   1028,
+   1027,
+   986,
+   987,
+   1009,
+   1012,
+   1011,
+   1010,
+   1026,
+   1008
+  ],
+  "files": [
+   "app/my-beacon/rankings/[boardId]/position-filter-bar.tsx",
+   "app/my-beacon/rankings/[boardId]/tier-break-controls.tsx",
+   "app/my-beacon/rankings/actions.ts",
+   "app/my-beacon/rankings/create-board-form.tsx",
+   "app/my-beacon/rankings/page.tsx",
+   "app/my-beacon/sleeper-leagues/page.tsx",
+   "app/rankings/community/page.tsx",
+   "app/rankings/idp/page.tsx",
+   "components/commerce/checkout-parts.tsx",
+   "components/commerce/order-sheet.tsx",
+   "components/commerce/pay-panel.tsx",
+   "components/donate/donate-form.tsx",
+   "components/membership/member-reviews-panel.tsx",
+   "components/membership/member-welcome.tsx",
+   "components/rankings-table.tsx",
+   "components/rankings/board-pulse-panel.tsx",
+   "components/rankings/market-movers.tsx",
+   "components/rankings/rankings-view.tsx",
+   "lib/commerce/intake.ts",
+   "lib/ranking-boards/beacon-comparison.ts"
+  ]
+ },
+ {
+  "id": "L-DATA-01-1",
+  "tier": "L",
+  "piece": "DATA-01",
+  "issues": [
+   1031,
+   487,
+   486,
+   1032
+  ],
+  "files": [
+   "app/rankings/page.tsx",
+   "components/rankings/rankings-view.tsx",
+   "lib/calculate-trends.ts",
+   "lib/rankings/faq.ts"
+  ]
+ },
+ {
+  "id": "L-DATA-02-1",
+  "tier": "L",
+  "piece": "DATA-02",
+  "issues": [
+   489,
+   490,
+   488,
+   491
+  ],
+  "files": [
+   "components/player-profile/game-log-table.tsx",
+   "components/player-profile/stats-tab.tsx",
+   "lib/calculate-defense-splits.ts",
+   "lib/calculate-idp-seasons.ts"
+  ]
+ },
+ {
+  "id": "L-DATA-03-1",
+  "tier": "L",
+  "piece": "DATA-03",
+  "issues": [
+   492
+  ],
+  "files": [
+   "lib/projections/source.ts"
+  ]
+ },
+ {
+  "id": "L-DATA-04-1",
+  "tier": "L",
+  "piece": "DATA-04",
+  "issues": [
+   493,
+   1033,
+   494
+  ],
+  "files": [
+   "app/leagues/[league_id]/decisions/page.tsx",
+   "components/manager-ledger/how-it-works.tsx",
+   "lib/league-power-pulse.ts"
+  ]
+ },
+ {
+  "id": "L-DATA-05-1",
+  "tier": "L",
+  "piece": "DATA-05",
+  "issues": [
+   496,
+   495
+  ],
+  "files": [
+   "app/tools/on-the-clock/on-the-clock-client.tsx",
+   "lib/on-the-clock/history-lookup.ts"
+  ]
+ },
+ {
+  "id": "L-DATA-06-1",
+  "tier": "L",
+  "piece": "DATA-06",
+  "issues": [
+   497,
+   1034,
+   498
+  ],
+  "files": [
+   "app/games/signal-scout/page.tsx",
+   "lib/would-you-rather/pool.ts"
+  ]
+ },
+ {
+  "id": "L-DATA-07-1",
+  "tier": "L",
+  "piece": "DATA-07",
+  "issues": [
+   1539,
+   499,
+   1035,
+   1036,
+   1037,
+   1540
+  ],
+  "files": [
+   "lib/beacon-brief/worker.ts",
+   "lib/data-freshness.ts",
+   "lib/player-profile/defender.ts",
+   "lib/season-pulse/load.ts",
+   "zzz"
+  ]
+ },
+ {
+  "id": "L-DATA-08-1",
+  "tier": "L",
+  "piece": "DATA-08",
+  "issues": [
+   1383
+  ],
+  "files": [
+   "lib/commerce/figures.ts"
+  ]
+ },
+ {
+  "id": "L-DEPS-01-1",
+  "tier": "L",
+  "piece": "DEPS-01",
+  "issues": [
+   364,
+   365,
+   1353
+  ],
+  "files": [
+   "package.json"
+  ]
+ },
+ {
+  "id": "L-PRIV-01-1",
+  "tier": "L",
+  "piece": "PRIV-01",
+  "issues": [
+   1107,
+   1108,
+   1109,
+   1110,
+   1112,
+   1564,
+   1111
+  ],
+  "files": [
+   "app/privacy/page.tsx",
+   "app/terms/page.tsx"
+  ]
+ },
+ {
+  "id": "L-PRIV-02-1",
+  "tier": "L",
+  "piece": "PRIV-02",
+  "issues": [
+   1114,
+   1113
+  ],
+  "files": [
+   "app/privacy/page.tsx",
+   "components/sleeper-handle/save-handle-notice.tsx"
+  ]
+ },
+ {
+  "id": "L-SEO-01-1",
+  "tier": "L",
+  "piece": "SEO-01",
+  "issues": [
+   1138,
+   1141,
+   1571,
+   1139,
+   1140
+  ],
+  "files": [
+   "app/brief/rss.xml/route.ts",
+   "app/players/[slug]/page.tsx",
+   "app/plus/example/page.tsx",
+   "lib/llms/llms-txt.ts",
+   "next.config.ts"
+  ]
+ },
+ {
+  "id": "L-SEO-02-1",
+  "tier": "L",
+  "piece": "SEO-02",
+  "issues": [
+   1146,
+   1573,
+   1147,
+   1142,
+   1144,
+   1145,
+   1572,
+   1143
+  ],
+  "files": [
+   "app/about/page.tsx",
+   "app/guides/how-ff-beacon-works/page.tsx",
+   "app/rankings/community/page.tsx",
+   "app/season/page.tsx",
+   "app/tools/trade-calculator/v/[shareId]/page.tsx",
+   "app/waiver-wire/page.tsx"
+  ]
+ },
+ {
+  "id": "L-SEO-03-1",
+  "tier": "L",
+  "piece": "SEO-03",
+  "issues": [
+   1148,
+   1576,
+   1149,
+   1154,
+   1153,
+   1152,
+   1150,
+   1151,
+   1574,
+   509,
+   1575
+  ],
+  "files": [
+   "app/guides/page.tsx",
+   "app/players/[slug]/page.tsx",
+   "app/plus/page.tsx",
+   "app/rankings/community/page.tsx",
+   "app/tools/league-pulse/page.tsx",
+   "lib/breadcrumbs.ts",
+   "lib/relays/load.ts",
+   "lib/waiver-wire/weeks.ts"
+  ]
+ },
+ {
+  "id": "L-SEO-04-1",
+  "tier": "L",
+  "piece": "SEO-04",
+  "issues": [
+   1040,
+   1039,
+   1041,
+   1038,
+   1542
+  ],
+  "files": [
+   "app/api/og/breakdown/[a]/[b]/route.tsx",
+   "app/layout.tsx",
+   "lib/discord-membership.ts",
+   "next.config.ts"
+  ]
+ },
+ {
+  "id": "L-WF01-1",
+  "tier": "L",
+  "piece": "WF01",
+  "issues": [
+   510
+  ],
+  "files": [
+   "lib/commerce/coupons.ts"
+  ]
+ },
+ {
+  "id": "L-WF02-1",
+  "tier": "L",
+  "piece": "WF02",
+  "issues": [
+   1301,
+   1305,
+   1303,
+   1304,
+   1302
+  ],
+  "files": [
+   "app/actions/membership-manage.ts",
+   "lib/membership/maintenance.ts",
+   "lib/membership/stripe.ts"
+  ]
+ },
+ {
+  "id": "L-WF03-1",
+  "tier": "L",
+  "piece": "WF03",
+  "issues": [
+   1306,
+   1308,
+   1309,
+   1307
+  ],
+  "files": [
+   "app/actions/commerce.ts",
+   "components/commerce/checkout-form.tsx"
+  ]
+ },
+ {
+  "id": "L-WF04-1",
+  "tier": "L",
+  "piece": "WF04",
+  "issues": [
+   1310,
+   1312,
+   1313,
+   1609,
+   1311
+  ],
+  "files": [
+   "app/api/orders/webhook/route.ts",
+   "lib/commerce/orders.ts"
+  ]
+ },
+ {
+  "id": "L-WF05-1",
+  "tier": "L",
+  "piece": "WF05",
+  "issues": [
+   1315,
+   1316,
+   1318,
+   1155,
+   1317,
+   1314
+  ],
+  "files": [
+   "app/admin/orders/actions.ts",
+   "app/api/orders/[order_id]/files/[deliverable_id]/route.ts",
+   "components/admin/attachment-uploader.tsx",
+   "components/admin/new-order-form.tsx"
+  ]
+ },
+ {
+  "id": "L-WF06-1",
+  "tier": "L",
+  "piece": "WF06",
+  "issues": [
+   1566,
+   1320,
+   1321,
+   1610,
+   1611,
+   1319
+  ],
+  "files": [
+   "app/api/donate/checkout/route.ts",
+   "app/api/donate/webhook/route.ts",
+   "app/donate/thanks/page.tsx",
+   "lib/email/send.ts"
+  ]
+ },
+ {
+  "id": "L-WF07-1",
+  "tier": "L",
+  "piece": "WF07",
+  "issues": [
+   1325,
+   1323,
+   1324,
+   511,
+   1322,
+   1115,
+   1116,
+   1612
+  ],
+  "files": [
+   "app/actions/sleeper-handle.ts",
+   "app/auth/signout/route.ts",
+   "app/login/login-form.tsx",
+   "app/my-beacon/account/actions.ts",
+   "app/my-beacon/account/identity-manager.tsx",
+   "app/my-beacon/account/sessions-list.tsx",
+   "lib/account-tracking/store.ts"
+  ]
+ },
+ {
+  "id": "L-WF08-1",
+  "tier": "L",
+  "piece": "WF08",
+  "issues": [
+   1327,
+   1326,
+   1329,
+   1328
+  ],
+  "files": [
+   "app/api/leagues/bulk-sync/route.ts",
+   "lib/league-pulse.ts",
+   "supabase/migrations/0168_league_sync_attempts.sql"
+  ]
+ },
+ {
+  "id": "L-WF09-1",
+  "tier": "L",
+  "piece": "WF09",
+  "issues": [
+   1354,
+   1330,
+   1042,
+   512,
+   1331,
+   1332,
+   1156,
+   1333,
+   1117
+  ],
+  "files": [
+   "app/games/signal-scout/page.tsx",
+   "app/games/signal-scout/signal-scout-client.tsx",
+   "app/games/would-you-rather/page.tsx",
+   "lib/signal-scout/leaderboards.ts",
+   "lib/signal-scout/round-engine.ts",
+   "lib/signal-scout/route-helpers.ts",
+   "lib/would-you-rather/round.ts",
+   "supabase/migrations/0128_signal_scout_user_stats.sql"
+  ]
+ },
+ {
+  "id": "L-WF10-1",
+  "tier": "L",
+  "piece": "WF10",
+  "issues": [
+   1335,
+   1334,
+   1118
+  ],
+  "files": [
+   "app/admin/signal-guide/actions.ts",
+   "app/api/guide/submit/route.ts",
+   "components/admin/guide-submissions-manager.tsx"
+  ]
+ },
+ {
+  "id": "L-WF11-1",
+  "tier": "L",
+  "piece": "WF11",
+  "issues": [
+   1338,
+   1339
+  ],
+  "files": [
+   "lib/draft-tracker/store.ts",
+   "supabase/migrations/0101_signal_check_analyses.sql"
+  ]
+ },
+ {
+  "id": "L-WF12-1",
+  "tier": "L",
+  "piece": "WF12",
+  "issues": [
+   1343,
+   1341,
+   1157,
+   1340,
+   1119,
+   1342
+  ],
+  "files": [
+   "app/admin/beacon-brief/actions.ts",
+   "app/api/brief-desk/drafts/route.ts",
+   "components/admin/beacon-brief/moderation-manager.tsx",
+   "components/admin/brief-desk/edition-review.tsx",
+   "lib/brief-desk/backfill.ts",
+   "lib/brief-desk/publish.ts"
+  ]
+ },
+ {
+  "id": "L-WF13-1",
+  "tier": "L",
+  "piece": "WF13",
+  "issues": [
+   1159,
+   1160,
+   1158,
+   1346,
+   1344,
+   1345
+  ],
+  "files": [
+   "app/admin/league-relay/community-league-manager.tsx",
+   "app/admin/system/actions.ts",
+   "lib/league-relay/relay.ts",
+   "lib/league-relay/waiver-writeup.ts",
+   "lib/would-you-rather/discord.ts"
+  ]
+ },
+ {
+  "id": "L-WF14-1",
+  "tier": "L",
+  "piece": "WF14",
+  "issues": [
+   1347,
+   1348,
+   1351,
+   1350,
+   1349,
+   1352
+  ],
+  "files": [
+   "app/admin/beacon/actions.ts",
+   "app/admin/manager-pulse/cache/actions.ts",
+   "app/admin/on-the-clock/actions.ts",
+   "lib/beacon/signals/manual.ts"
+  ]
+ },
+ {
+  "id": "L-Z01-1-1",
+  "tier": "L",
+  "piece": "Z01-1",
+  "issues": [
+   366,
+   1043,
+   1163,
+   369,
+   367,
+   1044,
+   1580,
+   368,
+   1121,
+   1161,
+   1567,
+   1162,
+   514,
+   1047,
+   1120,
+   516
+  ],
+  "files": [
+   "app/actions/preferences.ts",
+   "app/admin/page.tsx",
+   "app/admin/system/accounts/page.tsx",
+   "app/auth/callback/route.ts",
+   "app/login/login-form.tsx",
+   "app/my-beacon/account/actions.ts",
+   "app/my-beacon/account/page.tsx",
+   "app/my-beacon/account/sessions-list.tsx",
+   "app/my-beacon/profile/avatar-uploader.tsx",
+   "app/my-beacon/profile/page.tsx"
+  ]
+ },
+ {
+  "id": "L-Z01-1-2",
+  "tier": "L",
+  "piece": "Z01-1",
+  "issues": [
+   1544,
+   515,
+   1164,
+   1355,
+   517,
+   1045,
+   1046,
+   1165,
+   370,
+   518,
+   1275,
+   1543,
+   1274,
+   513,
+   519
+  ],
+  "files": [
+   "app/my-beacon/profile/page.tsx",
+   "app/reset-password/actions.ts",
+   "components/admin/ai-model-field.tsx",
+   "components/admin/attachment-uploader.tsx",
+   "components/admin/beacon-brief/articles-manager.tsx",
+   "components/admin/beacon-brief/filtered-manager.tsx",
+   "components/admin/beacon-brief/moderation-manager.tsx",
+   "components/admin/brief-desk/edition-review.tsx",
+   "components/admin/brief-desk/relays-manager.tsx",
+   "components/admin/guide-entries-manager.tsx",
+   "components/admin/manual-composer.tsx"
+  ]
+ },
+ {
+  "id": "L-Z01-2-1",
+  "tier": "L",
+  "piece": "Z01-2",
+  "issues": [
+   523,
+   524,
+   375,
+   526,
+   1277,
+   1279,
+   521,
+   522,
+   1052,
+   1169,
+   374,
+   1545
+  ],
+  "files": [
+   "components/admin/manual-signals-list.tsx",
+   "components/admin/order-payment-panel.tsx",
+   "components/admin/products-manager.tsx",
+   "components/admin/value-bands-editor.tsx",
+   "components/format-toggle.tsx",
+   "components/preferences-menu.tsx",
+   "components/source-toggle.tsx",
+   "lib/account-tracking/store.ts"
+  ]
+ },
+ {
+  "id": "L-Z01-2-2",
+  "tier": "L",
+  "piece": "Z01-2",
+  "issues": [
+   371,
+   1049,
+   1167,
+   1278,
+   1356,
+   1569,
+   372,
+   373,
+   520,
+   527,
+   525,
+   1048
+  ],
+  "files": [
+   "lib/admin-auth.ts",
+   "lib/auth/sign-out-landing.ts",
+   "lib/client-errors/alert.ts",
+   "lib/client-ip.ts",
+   "lib/cron-health.ts",
+   "lib/cron-runs.ts",
+   "lib/datetime.ts",
+   "lib/format-value.ts",
+   "lib/preferences.ts"
+  ]
+ },
+ {
+  "id": "L-Z01-2-3",
+  "tier": "L",
+  "piece": "Z01-2",
+  "issues": [
+   1168,
+   1051,
+   1166,
+   1122,
+   1280,
+   376,
+   1581,
+   1568,
+   1050,
+   1123
+  ],
+  "files": [
+   "lib/preferences.ts",
+   "lib/rate-limit-actor.ts",
+   "lib/rate-limit-claim.ts",
+   "lib/security-headers.ts",
+   "lib/sleeper-handle/resolve.ts",
+   "lib/source.ts",
+   "lib/supabase/server.ts",
+   "lib/user-identity.ts"
+  ]
+ },
+ {
+  "id": "L-Z02-1-1",
+  "tier": "L",
+  "piece": "Z02-1",
+  "issues": [
+   377,
+   378,
+   1056,
+   530,
+   1054,
+   1055,
+   528,
+   1170,
+   1053,
+   529,
+   531,
+   1357
+  ],
+  "files": [
+   "app/actions/bookmarks.ts",
+   "app/admin/site-layout/site-layout-manager.tsx",
+   "app/api/search/route.ts",
+   "app/contact/page.tsx",
+   "app/my-beacon/layout.tsx",
+   "app/tools/page.tsx",
+   "components/app-shell/app-mobile-nav.tsx",
+   "components/app-shell/masthead.tsx",
+   "components/app-shell/nav-levels.tsx"
+  ]
+ },
+ {
+  "id": "L-Z02-2-1",
+  "tier": "L",
+  "piece": "Z02-2",
+  "issues": [
+   380,
+   533,
+   1171,
+   1124,
+   532,
+   1358,
+   1583,
+   1058,
+   1582,
+   379,
+   1057,
+   381,
+   1546,
+   534
+  ],
+  "files": [
+   "components/confirm-dialog.tsx",
+   "components/copy-image-button.tsx",
+   "components/google-analytics.tsx",
+   "components/info-tooltip.tsx",
+   "components/tool-badge.tsx",
+   "lib/bookmarks/icon.ts",
+   "lib/bookmarks/load.ts",
+   "lib/breadcrumbs.ts",
+   "lib/nav-viewer.ts",
+   "lib/og/assets.ts",
+   "lib/site.ts",
+   "lib/sitemap/sections.ts",
+   "lib/use-radio-group.ts"
+  ]
+ },
+ {
+  "id": "L-Z03-1-1",
+  "tier": "L",
+  "piece": "Z03-1",
+  "issues": [
+   382,
+   1125,
+   1126,
+   1172,
+   1387,
+   1584,
+   386,
+   383,
+   385,
+   536,
+   539,
+   1060,
+   538
+  ],
+  "files": [
+   "app/actions/commerce.ts",
+   "app/actions/membership.ts",
+   "app/admin/membership/analytics/page.tsx",
+   "app/admin/orders/actions.ts",
+   "app/admin/orders/coupons/page.tsx",
+   "app/admin/orders/page.tsx"
+  ]
+ },
+ {
+  "id": "L-Z03-1-2",
+  "tier": "L",
+  "piece": "Z03-1",
+  "issues": [
+   384,
+   1548,
+   1062,
+   1173,
+   1061,
+   1174,
+   1281,
+   1059,
+   537,
+   535,
+   540,
+   1547
+  ],
+  "files": [
+   "app/api/orders/webhook/route.ts",
+   "app/my-beacon/membership/page.tsx",
+   "app/my-beacon/orders/[order_id]/page.tsx",
+   "app/privacy/page.tsx",
+   "components/commerce/checkout-form.tsx",
+   "components/commerce/order-list.tsx",
+   "components/commerce/order-sheet.tsx",
+   "components/donate/donate-form.tsx",
+   "components/donate/donate-launcher.tsx"
+  ]
+ },
+ {
+  "id": "L-Z03-2-1",
+  "tier": "L",
+  "piece": "Z03-2",
+  "issues": [
+   1064,
+   546,
+   1550,
+   545,
+   1178,
+   1063,
+   541,
+   1177,
+   391,
+   1182,
+   1549,
+   1586,
+   543,
+   1180,
+   1388,
+   390
+  ],
+  "files": [
+   "components/membership/checkout-copy.ts",
+   "components/membership/checkout-form.tsx",
+   "components/membership/league-plus-slot.tsx",
+   "components/membership/member-confirm-button.tsx",
+   "components/membership/member-data.ts",
+   "lib/commerce/context.ts",
+   "lib/commerce/coupons.ts",
+   "lib/commerce/deliverables.ts",
+   "lib/commerce/intake.ts",
+   "lib/commerce/maintenance.ts",
+   "lib/commerce/orders.ts"
+  ]
+ },
+ {
+  "id": "L-Z03-2-2",
+  "tier": "L",
+  "piece": "Z03-2",
+  "issues": [
+   392,
+   542,
+   1127,
+   1175,
+   1179,
+   1181,
+   1176,
+   388,
+   389,
+   548,
+   387,
+   1389,
+   547,
+   1585,
+   544,
+   1282
+  ],
+  "files": [
+   "lib/commerce/orders.ts",
+   "lib/commerce/products.ts",
+   "lib/commerce/reconcile.ts",
+   "lib/commerce/rich-text.ts",
+   "lib/email/cron-health-emails.ts",
+   "lib/email/order-emails.ts",
+   "lib/email/send.ts",
+   "lib/membership/access.ts"
+  ]
+ },
+ {
+  "id": "L-Z03-3-1",
+  "tier": "L",
+  "piece": "Z03-3",
+  "issues": [
+   1069,
+   1185,
+   1552,
+   549,
+   1068,
+   551,
+   393,
+   397,
+   553,
+   1065,
+   1066,
+   1551,
+   1067,
+   1184
+  ],
+  "files": [
+   "lib/membership/ad-state.ts",
+   "lib/membership/admin.ts",
+   "lib/membership/fulfill.ts",
+   "lib/membership/game-plan-gate.ts",
+   "lib/membership/locked-notice.ts",
+   "lib/membership/maintenance.ts",
+   "lib/membership/notify.ts"
+  ]
+ },
+ {
+  "id": "L-Z03-3-2",
+  "tier": "L",
+  "piece": "Z03-3",
+  "issues": [
+   1128,
+   1570,
+   394,
+   1553,
+   395,
+   550,
+   1183,
+   1554,
+   1587,
+   396,
+   1578,
+   1186,
+   552,
+   1283
+  ],
+  "files": [
+   "lib/membership/own-team.ts",
+   "lib/membership/perk-codes.ts",
+   "lib/membership/perk-email.ts",
+   "lib/membership/store.ts",
+   "lib/membership/stripe.ts",
+   "lib/membership/test-db.ts",
+   "lib/stripe/client.ts",
+   "lib/stripe/outcome.ts",
+   "scripts/send-pending-donation-receipts.ts"
+  ]
+ },
+ {
+  "id": "L-Z04-1-1",
+  "tier": "L",
+  "piece": "Z04-1",
+  "issues": [
+   1187,
+   556,
+   1188,
+   555,
+   1130,
+   1191,
+   558,
+   1192,
+   1190
+  ],
+  "files": [
+   "app/admin/league-relay/page.tsx",
+   "app/admin/league-relay/relay-settings-manager.tsx",
+   "app/admin/system/league-health/page.tsx",
+   "app/api/leagues/bulk-sync/route.ts",
+   "app/leagues/[league_id]/transactions/page.tsx",
+   "app/tools/league-pulse/league-detail-sheet.tsx"
+  ]
+ },
+ {
+  "id": "L-Z04-1-2",
+  "tier": "L",
+  "piece": "Z04-1",
+  "issues": [
+   1189,
+   1070,
+   1071,
+   1360,
+   559,
+   557,
+   554,
+   1361,
+   1129
+  ],
+  "files": [
+   "app/tools/league-pulse/league-results.tsx",
+   "app/tools/league-pulse/page.tsx",
+   "components/discord-cta.tsx",
+   "components/transaction-filters.tsx",
+   "lib/league-activity/labels.ts",
+   "lib/league-activity/project.ts",
+   "lib/league-activity/record.ts",
+   "lib/league-bulk-sync.ts"
+  ]
+ },
+ {
+  "id": "L-Z04-2-1",
+  "tier": "L",
+  "piece": "Z04-2",
+  "issues": [
+   1072,
+   1195,
+   1196,
+   562,
+   1284,
+   398,
+   560,
+   561,
+   1362,
+   1363,
+   1588,
+   1193,
+   563,
+   1197,
+   1194
+  ],
+  "files": [
+   "lib/league-pulse.ts",
+   "lib/league-readiness.ts",
+   "lib/league-relay/load.ts",
+   "lib/league-relay/preview.ts",
+   "lib/league-relay/relay.ts",
+   "lib/league-relay/schedule.ts",
+   "lib/league-relay/settings.ts",
+   "lib/league-sync-queue.tsx",
+   "lib/league-sync-wake.ts",
+   "lib/sleeper.ts"
+  ]
+ },
+ {
+  "id": "L-Z05-1-1",
+  "tier": "L",
+  "piece": "Z05-1",
+  "issues": [
+   1198,
+   1131,
+   564,
+   565,
+   399,
+   1073,
+   567,
+   1589,
+   566
+  ],
+  "files": [
+   "app/api/og/leaderboards/[league_id]/route.tsx",
+   "app/api/og/team/[league_id]/[roster_id]/route.tsx",
+   "app/leagues/[league_id]/matchups/[week]/[roster_id]/page.tsx",
+   "app/leagues/[league_id]/matchups/page.tsx",
+   "app/leagues/[league_id]/teams/[roster_id]/page.tsx",
+   "components/cockpit/remember-league.tsx",
+   "components/league-schedule/bench-upgrades.tsx",
+   "components/league-schedule/team-season.tsx"
+  ]
+ },
+ {
+  "id": "L-Z05-2-1",
+  "tier": "L",
+  "piece": "Z05-2",
+  "issues": [
+   401,
+   1199,
+   1590,
+   570,
+   400,
+   1074,
+   568,
+   402,
+   569,
+   571,
+   1200,
+   1364
+  ],
+  "files": [
+   "components/league-shell/masthead-team-slot.tsx",
+   "components/manager-shell/lens-switch.tsx",
+   "components/team-card.tsx",
+   "lib/league-schedule/share-card.ts",
+   "lib/league-season/load.ts",
+   "lib/league-season/phase.ts",
+   "lib/league-share-card.ts",
+   "lib/league-team-status-data.ts",
+   "lib/league-transactions-data.ts"
+  ]
+ },
+ {
+  "id": "L-Z06-1-1",
+  "tier": "L",
+  "piece": "Z06-1",
+  "issues": [
+   405,
+   1133,
+   403,
+   404,
+   1075,
+   1285,
+   1201,
+   406,
+   572,
+   573
+  ],
+  "files": [
+   "app/actions/game-plan-choices.ts",
+   "app/admin/power-pulse/power-pulse-settings-manager.tsx",
+   "app/api/og/power-pulse/[league_id]/route.tsx",
+   "app/api/og/war/[league_id]/route.tsx",
+   "app/leagues/[league_id]/game-plan/page.tsx",
+   "app/leagues/[league_id]/power-pulse/page.tsx",
+   "components/league-blueprint/bits.tsx",
+   "components/league-war/overlay.ts",
+   "components/league-war/upgrade-panel.tsx"
+  ]
+ },
+ {
+  "id": "L-Z06-2-1",
+  "tier": "L",
+  "piece": "Z06-2",
+  "issues": [
+   580,
+   581,
+   574,
+   407,
+   1365,
+   575,
+   579,
+   1203,
+   1591
+  ],
+  "files": [
+   "components/league-war/war-scatter-chart.tsx",
+   "components/manager-ledger/ledger-detail.tsx",
+   "components/power-pulse/how-power-pulse-works.tsx",
+   "components/power-pulse/odds-format.ts",
+   "components/power-pulse/pulse-detail.tsx",
+   "components/power-rankings-row.tsx",
+   "lib/chopped/cut-line.ts",
+   "lib/league-blueprint/activity.ts"
+  ]
+ },
+ {
+  "id": "L-Z06-2-2",
+  "tier": "L",
+  "piece": "Z06-2",
+  "issues": [
+   408,
+   1077,
+   409,
+   576,
+   1076,
+   1202,
+   577,
+   578
+  ],
+  "files": [
+   "lib/league-blueprint/cache.ts",
+   "lib/league-blueprint/data.ts",
+   "lib/league-blueprint/league-kind.ts",
+   "lib/league-blueprint/partners.ts"
+  ]
+ },
+ {
+  "id": "L-Z06-3-1",
+  "tier": "L",
+  "piece": "Z06-3",
+  "issues": [
+   1204,
+   410,
+   1078,
+   1366,
+   583,
+   1592,
+   582
+  ],
+  "files": [
+   "lib/league-blueprint/settings.ts",
+   "lib/league-manager-ledger.ts",
+   "lib/manager-ledger/engine.ts",
+   "lib/manager-ledger/fingerprint.ts",
+   "lib/manager-ledger/load.ts"
+  ]
+ },
+ {
+  "id": "L-Z06-4-1",
+  "tier": "L",
+  "piece": "Z06-4",
+  "issues": [
+   1079,
+   414,
+   584,
+   1080,
+   1205,
+   412,
+   585,
+   411,
+   1367,
+   1286,
+   1206,
+   413,
+   415
+  ],
+  "files": [
+   "lib/positional-war/load.ts",
+   "lib/positional-war/share.ts",
+   "lib/positional-war/upgrade.ts",
+   "lib/power-pulse/default-settings.ts",
+   "lib/power-pulse/engine.ts",
+   "lib/power-pulse/settings.ts",
+   "lib/power-pulse/types.ts",
+   "scripts/calculate-league-power-pulse.ts",
+   "scripts/calculate-league-power-rankings.ts",
+   "scripts/calculate-positional-war.ts",
+   "scripts/sync-power-pulse-settings.ts"
+  ]
+ },
+ {
+  "id": "L-Z07-1-1",
+  "tier": "L",
+  "piece": "Z07-1",
+  "issues": [
+   416,
+   419,
+   1555,
+   591,
+   592,
+   417,
+   420,
+   588,
+   589
+  ],
+  "files": [
+   "app/admin/manager-pulse/cache/actions.ts",
+   "app/admin/manager-pulse/cache/page.tsx",
+   "app/admin/manager-pulse/manager-pulse-settings-manager.tsx",
+   "app/admin/manager-pulse/queue/page.tsx",
+   "app/api/og/manager-pulse/[handle]/route.tsx",
+   "app/tools/manager-pulse/[handle]/page.tsx"
+  ]
+ },
+ {
+  "id": "L-Z07-1-2",
+  "tier": "L",
+  "piece": "Z07-1",
+  "issues": [
+   1287,
+   587,
+   1368,
+   1593,
+   1207,
+   590,
+   418,
+   586,
+   1081
+  ],
+  "files": [
+   "app/tools/manager-pulse/page.tsx",
+   "components/manager-pulse/capture-progress.tsx",
+   "components/manager-pulse/format.ts",
+   "components/manager-pulse/live-report-body.tsx",
+   "components/manager-pulse/trading-section.tsx",
+   "lib/manager-pulse/capture.ts"
+  ]
+ },
+ {
+  "id": "L-Z07-2-1",
+  "tier": "L",
+  "piece": "Z07-2",
+  "issues": [
+   422,
+   593,
+   595,
+   1369,
+   1594,
+   423,
+   1209,
+   594,
+   424,
+   1208,
+   421
+  ],
+  "files": [
+   "lib/manager-pulse/default-settings.ts",
+   "lib/manager-pulse/drafting.ts",
+   "lib/manager-pulse/engine.ts",
+   "lib/manager-pulse/finalize.ts",
+   "lib/manager-pulse/load.ts",
+   "lib/manager-pulse/narrative.ts",
+   "lib/manager-pulse/rate-limit.ts",
+   "lib/manager-pulse/service.ts",
+   "lib/manager-pulse/settings.ts"
+  ]
+ },
+ {
+  "id": "L-Z08-1-1",
+  "tier": "L",
+  "piece": "Z08-1",
+  "issues": [
+   425,
+   1288,
+   1212,
+   598,
+   1082,
+   426,
+   596,
+   597,
+   1210,
+   1211
+  ],
+  "files": [
+   "app/admin/signal-check/actions.ts",
+   "app/admin/signal-check/page.tsx",
+   "app/admin/signal-check/regression-actions.ts",
+   "app/admin/signal-check/rules/rules-manager.tsx",
+   "app/api/og/trade/[transaction_id]/route.tsx",
+   "app/api/signal-check/search/route.ts",
+   "app/tools/trade-calculator/import-actions.ts",
+   "app/tools/trade-calculator/signal-check-builder.tsx",
+   "app/tools/trade-calculator/v/[shareId]/page.tsx"
+  ]
+ },
+ {
+  "id": "L-Z08-2-1",
+  "tier": "L",
+  "piece": "Z08-2",
+  "issues": [
+   1213,
+   1214,
+   604,
+   1579,
+   603,
+   602,
+   1556,
+   1215,
+   600,
+   601,
+   1083,
+   1370,
+   599,
+   1289,
+   429
+  ],
+  "files": [
+   "components/trade-finder.tsx",
+   "components/trade-ideas/evaluation-states.tsx",
+   "components/trade-ideas/trade-builder.tsx",
+   "components/trade-ideas/trade-outcome.tsx",
+   "components/trade-ideas/trade-verdict.tsx",
+   "lib/beacon-breakdown.ts",
+   "lib/breakdown/league-impact.ts",
+   "lib/breakdown/metrics.ts",
+   "lib/breakdown/verdict.ts",
+   "lib/league-signal-check.ts",
+   "lib/signal-check/builder-view.ts",
+   "lib/signal-check/rules/schema.ts",
+   "lib/signal-check/run-manual.ts"
+  ]
+ },
+ {
+  "id": "L-Z08-3-1",
+  "tier": "L",
+  "piece": "Z08-3",
+  "issues": [
+   1085,
+   1084,
+   1086,
+   1134,
+   1371,
+   1595,
+   1290,
+   607,
+   431,
+   432,
+   430,
+   605,
+   606
+  ],
+  "files": [
+   "lib/signal-check/values.ts",
+   "lib/trade-analyzer.ts",
+   "lib/trade-finder-cross-league.ts",
+   "lib/trade-finder-declines.ts",
+   "lib/trade-finder-grade.ts",
+   "lib/trade-finder/engine.ts",
+   "lib/trade-finder/explain.ts",
+   "lib/trade-impact/evaluate.ts",
+   "lib/trade-impact/load.ts",
+   "lib/trade-impact/outcome.ts",
+   "lib/trade-impact/reasons.ts"
+  ]
+ },
+ {
+  "id": "L-Z09-1-1",
+  "tier": "L",
+  "piece": "Z09-1",
+  "issues": [
+   611,
+   1291,
+   435,
+   433,
+   1219,
+   434,
+   1087,
+   436,
+   613
+  ],
+  "files": [
+   "app/admin/on-the-clock/on-the-clock-settings-manager.tsx",
+   "app/api/on-the-clock/draft/sync/route.ts",
+   "app/api/on-the-clock/pulse/route.ts",
+   "app/api/on-the-clock/report-format/route.ts",
+   "app/api/on-the-clock/transactions/route.ts",
+   "app/my-beacon/draft-tracker/actions.ts",
+   "app/my-beacon/draft-tracker/page.tsx"
+  ]
+ },
+ {
+  "id": "L-Z09-1-2",
+  "tier": "L",
+  "piece": "Z09-1",
+  "issues": [
+   610,
+   1217,
+   612,
+   609,
+   1216,
+   1373,
+   608,
+   1218
+  ],
+  "files": [
+   "app/tools/on-the-clock/available-list.tsx",
+   "app/tools/on-the-clock/command-header.tsx",
+   "app/tools/on-the-clock/draft-prefs.tsx",
+   "app/tools/on-the-clock/draft-radar.tsx",
+   "app/tools/on-the-clock/fixtures.ts",
+   "app/tools/on-the-clock/on-the-clock-client.tsx"
+  ]
+ },
+ {
+  "id": "L-Z09-2-1",
+  "tier": "L",
+  "piece": "Z09-2",
+  "issues": [
+   614,
+   1088,
+   1220,
+   1390,
+   437
+  ],
+  "files": [
+   "lib/draft-value/build.ts",
+   "lib/draft-value/room-adp.ts",
+   "lib/draft-value/settings.ts",
+   "lib/on-the-clock/awards.ts",
+   "lib/on-the-clock/cache.ts"
+  ]
+ },
+ {
+  "id": "L-Z09-3-1",
+  "tier": "L",
+  "piece": "Z09-3",
+  "issues": [
+   1222,
+   615,
+   616,
+   1221,
+   1089,
+   1374,
+   1596,
+   617
+  ],
+  "files": [
+   "lib/on-the-clock/client.ts",
+   "lib/on-the-clock/draft-recap.ts",
+   "lib/on-the-clock/marginal.ts",
+   "lib/on-the-clock/projection-board.ts",
+   "lib/on-the-clock/pulse-service.ts",
+   "lib/on-the-clock/settings.ts",
+   "scripts/backfill-rookie-adp-history.ts"
+  ]
+ },
+ {
+  "id": "L-Z10-1-1",
+  "tier": "L",
+  "piece": "Z10-1",
+  "issues": [
+   1225,
+   438,
+   618,
+   1226,
+   1375,
+   439,
+   1090,
+   1135,
+   1223
+  ],
+  "files": [
+   "app/actions/waivers.ts",
+   "app/admin/faab/faab-settings-manager.tsx",
+   "app/admin/faab/page.tsx",
+   "app/api/og/start-sit/route.tsx",
+   "app/leagues/[league_id]/waivers/page.tsx"
+  ]
+ },
+ {
+  "id": "L-Z10-1-2",
+  "tier": "L",
+  "piece": "Z10-1",
+  "issues": [
+   620,
+   1227,
+   621,
+   1224,
+   1292,
+   619,
+   622,
+   1376
+  ],
+  "files": [
+   "app/tools/faab/dynasty-section.tsx",
+   "app/tools/faab/faab-form.tsx",
+   "app/tools/faab/league-panel.tsx",
+   "app/tools/faab/manual-setup.ts",
+   "app/tools/faab/market-stats.tsx",
+   "app/tools/faab/written-sections.tsx",
+   "app/tools/who-should-i-start/breakdown-summary.tsx"
+  ]
+ },
+ {
+  "id": "L-Z10-2-1",
+  "tier": "L",
+  "piece": "Z10-2",
+  "issues": [
+   623,
+   630,
+   1229,
+   1136,
+   440,
+   1091,
+   624,
+   625,
+   627,
+   1228,
+   626,
+   1597,
+   1230,
+   628,
+   629,
+   631
+  ],
+  "files": [
+   "app/tools/who-should-i-start/league-tab.tsx",
+   "app/tools/who-should-i-start/load-stats.ts",
+   "app/tools/who-should-i-start/market-tab.tsx",
+   "app/tools/who-should-i-start/page.tsx",
+   "app/tools/who-should-i-start/start-sit-board.tsx",
+   "app/tools/who-should-i-start/start-sit-picker.tsx",
+   "app/tools/who-should-i-start/stats-data.ts",
+   "app/tools/who-should-i-start/written-sections.tsx",
+   "app/waiver-wire/[week]/page.tsx",
+   "components/faab/impact-grid.tsx",
+   "components/faab/waivers-panel.tsx",
+   "components/faab/win-chance-chart.tsx"
+  ]
+ },
+ {
+  "id": "L-Z10-3-1",
+  "tier": "L",
+  "piece": "Z10-3",
+  "issues": [
+   1232,
+   1231,
+   1598,
+   1293,
+   634,
+   441,
+   632,
+   633,
+   1093,
+   1092
+  ],
+  "files": [
+   "components/league-lineups/lineup-board.tsx",
+   "components/league-lineups/season-context.tsx",
+   "components/waiver-wire/board-rail.tsx",
+   "lib/faab/default-settings.ts",
+   "lib/faab/ladder.ts",
+   "lib/faab/league-faab.ts",
+   "lib/faab/league-load.ts",
+   "lib/faab/multi-league.ts"
+  ]
+ },
+ {
+  "id": "L-Z10-4-1",
+  "tier": "L",
+  "piece": "Z10-4",
+  "issues": [
+   443,
+   1094,
+   1599,
+   638,
+   1234,
+   1233,
+   637,
+   442,
+   1235,
+   635,
+   636,
+   639,
+   1377
+  ],
+  "files": [
+   "lib/faab/priors-read.ts",
+   "lib/faab/replay-load.ts",
+   "lib/faab/types.ts",
+   "lib/free-agent-finder.ts",
+   "lib/league-lineups/season-data.ts",
+   "lib/league-lineups/status.ts",
+   "lib/start-sit/clock.ts",
+   "lib/start-sit/load.ts",
+   "lib/start-sit/reasons.ts",
+   "lib/start-sit/toughest-calls.ts",
+   "scripts/faab-calibrate.ts"
+  ]
+ },
+ {
+  "id": "L-Z11-1-1",
+  "tier": "L",
+  "piece": "Z11-1",
+  "issues": [
+   1095,
+   643,
+   1558,
+   640,
+   1137,
+   445,
+   1237,
+   444,
+   1240,
+   1238,
+   641,
+   642,
+   446,
+   1239,
+   1236
+  ],
+  "files": [
+   "app/admin/beacon/actions.ts",
+   "app/admin/beacon/calibration/page.tsx",
+   "app/admin/beacon/rankings/page.tsx",
+   "app/admin/beacon/runs/page.tsx",
+   "app/api/cron/recalculate-derived/route.ts",
+   "app/api/cron/sync-ktc/route.ts",
+   "app/api/cron/sync-nfl-odds/route.ts",
+   "app/api/og/player/[slug]/route.tsx",
+   "app/api/og/rankings/[format]/route.tsx",
+   "app/my-beacon/rankings/[boardId]/add-player-combobox.tsx",
+   "app/my-beacon/rankings/[boardId]/board-editor.tsx",
+   "app/my-beacon/rankings/[boardId]/community-panel.tsx",
+   "app/my-beacon/rankings/actions.ts",
+   "app/my-beacon/rankings/create-board-form.tsx",
+   "app/my-beacon/rankings/page.tsx"
+  ]
+ },
+ {
+  "id": "L-Z11-2-1",
+  "tier": "L",
+  "piece": "Z11-2",
+  "issues": [
+   1294,
+   1559,
+   1243,
+   645,
+   1241,
+   447,
+   644,
+   646,
+   449,
+   1600,
+   1242,
+   448,
+   1378
+  ],
+  "files": [
+   "components/player-profile/overview-game-log.tsx",
+   "components/player-profile/overview-tab.tsx",
+   "components/player-profile/weekly-projections.tsx",
+   "components/rankings-table.tsx",
+   "components/rankings/rankings-view.tsx",
+   "lib/beacon-admin.ts",
+   "lib/beacon/engine.ts",
+   "lib/beacon/reference.ts",
+   "lib/beacon/signals/ai-adjust.ts",
+   "lib/beacon/types.ts",
+   "lib/calculate-beacon-values.ts",
+   "lib/calculate-projection-accuracy.ts"
+  ]
+ },
+ {
+  "id": "L-Z11-3-1",
+  "tier": "L",
+  "piece": "Z11-3",
+  "issues": [
+   650,
+   1244,
+   451,
+   1246,
+   1601,
+   649,
+   1247,
+   652,
+   452
+  ],
+  "files": [
+   "lib/calculate-trends.ts",
+   "lib/data-freshness.ts",
+   "lib/idp/rankings.ts",
+   "lib/market-signals/run-partition.ts",
+   "lib/nfl-odds.ts",
+   "lib/nfl-weather-impact.ts",
+   "lib/nfl-week.ts"
+  ]
+ },
+ {
+  "id": "L-Z11-3-2",
+  "tier": "L",
+  "piece": "Z11-3",
+  "issues": [
+   1245,
+   647,
+   651,
+   1097,
+   1096,
+   648,
+   450,
+   1098,
+   653
+  ],
+  "files": [
+   "lib/player-exposure.ts",
+   "lib/player-profile.ts",
+   "lib/player-search.ts",
+   "lib/player-trades.ts",
+   "lib/players/sleeper-map.ts",
+   "lib/projection-scoreboard.ts",
+   "lib/projections/usage.ts"
+  ]
+ },
+ {
+  "id": "L-Z11-4-1",
+  "tier": "L",
+  "piece": "Z11-4",
+  "issues": [
+   655,
+   659,
+   658,
+   453,
+   1099,
+   654,
+   454,
+   1602,
+   1248,
+   656,
+   657
+  ],
+  "files": [
+   "lib/ranking-boards/settings.ts",
+   "lib/rankings/faq.ts",
+   "lib/season-pulse/load.ts",
+   "lib/sync-fantasycalc.ts",
+   "lib/sync-nfl-odds.ts",
+   "lib/sync-sleeper-market.ts",
+   "scripts/_scratch-trends-parity.ts",
+   "scripts/backfill-sleeper-stats.ts",
+   "scripts/beacon-board-audit.ts",
+   "scripts/verify-idp-invariant.ts"
+  ]
+ },
+ {
+  "id": "L-Z12-1-1",
+  "tier": "L",
+  "piece": "Z12-1",
+  "issues": [
+   456,
+   457,
+   1249,
+   1560,
+   455,
+   1295,
+   458,
+   1603,
+   660,
+   1561,
+   661
+  ],
+  "files": [
+   "app/admin/beacon-brief/actions.ts",
+   "app/admin/beacon-brief/articles/page.tsx",
+   "app/admin/beacon-brief/page.tsx",
+   "app/admin/beacon-brief/settings/page.tsx",
+   "app/admin/brief-desk/actions.ts",
+   "app/api/og/brief/[slug]/route.tsx",
+   "app/brief/(feed)/(index)/page.tsx",
+   "app/brief/(feed)/player/[slug]/layout.tsx",
+   "app/guides/dynasty-rookie-draft/rookie-figures.tsx"
+  ]
+ },
+ {
+  "id": "L-Z12-2-1",
+  "tier": "L",
+  "piece": "Z12-2",
+  "issues": [
+   664,
+   1100,
+   459,
+   460,
+   1101,
+   665,
+   662,
+   667,
+   663,
+   666
+  ],
+  "files": [
+   "app/guides/dynasty-strategy/dynasty-classroom.tsx",
+   "app/guides/faab-settings-by-platform/page.tsx",
+   "app/guides/faab-strategy/page.tsx",
+   "app/guides/fantasy-football-draft-guide/page.tsx",
+   "app/guides/fantasy-football-playoffs/playoff-classroom.tsx",
+   "app/guides/fantasy-football-playoffs/playoff-figures.tsx",
+   "app/guides/fantasy-football-terms/glossary-classroom.tsx",
+   "app/guides/fantasy-football-trade-guide/page.tsx",
+   "app/guides/fantasy-football-trade-guide/trade-figures.tsx"
+  ]
+ },
+ {
+  "id": "L-Z12-3-1",
+  "tier": "L",
+  "piece": "Z12-3",
+  "issues": [
+   1251,
+   1391,
+   672,
+   671,
+   674,
+   673,
+   461,
+   669,
+   670,
+   1604
+  ],
+  "files": [
+   "app/guides/idp-fantasy-football/page.tsx",
+   "app/guides/page.tsx",
+   "app/guides/positional-war-explained/war-classroom.tsx",
+   "app/guides/positional-war-explained/war-figures.tsx",
+   "app/guides/superflex-strategy/page.tsx",
+   "app/guides/superflex-strategy/superflex-classroom.tsx",
+   "components/beacon-brief/article-markdown.tsx",
+   "components/beacon-brief/brief-rail-sections.tsx",
+   "components/beam/beam-mark.tsx"
+  ]
+ },
+ {
+  "id": "L-Z12-4-1",
+  "tier": "L",
+  "piece": "Z12-4",
+  "issues": [
+   681,
+   1605,
+   463,
+   1254,
+   1255,
+   465,
+   675,
+   462,
+   677,
+   1253,
+   464,
+   1102,
+   466,
+   676
+  ],
+  "files": [
+   "components/signal-guide/submit-question-form.tsx",
+   "lib/beacon-brief-feed.ts",
+   "lib/beacon-brief/ai.ts",
+   "lib/beacon-brief/curate.ts",
+   "lib/beacon-brief/deletion.ts",
+   "lib/beacon-brief/email.ts",
+   "lib/beacon-brief/health.ts",
+   "lib/beacon-brief/ingest-x.ts",
+   "lib/beacon-brief/worker.ts"
+  ]
+ },
+ {
+  "id": "L-Z12-5-1",
+  "tier": "L",
+  "piece": "Z12-5",
+  "issues": [
+   471,
+   469,
+   468,
+   472,
+   467,
+   470
+  ],
+  "files": [
+   "lib/brief-desk/bundle.ts",
+   "lib/brief-desk/edition-data.ts",
+   "lib/brief-desk/publish.ts",
+   "lib/brief-desk/settings.ts",
+   "lib/guide/queries.ts"
+  ]
+ },
+ {
+  "id": "L-Z12-6-1",
+  "tier": "L",
+  "piece": "Z12-6",
+  "issues": [
+   1103,
+   1562,
+   1260,
+   475,
+   474,
+   477,
+   1257,
+   1258,
+   1392,
+   476,
+   1606,
+   1259,
+   478,
+   1380,
+   473,
+   479
+  ],
+  "files": [
+   "app/guides/fantasy-football-terms/glossary-classroom.tsx",
+   "lib/guides/idp-seasons.ts",
+   "lib/guides/superflex-price-pairs.ts",
+   "lib/relays/duplicates.ts",
+   "lib/relays/load.ts",
+   "lib/relays/review-queue.ts",
+   "lib/relays/types.ts",
+   "lib/relays/write.ts",
+   "scripts/archive-legacy-articles.ts",
+   "scripts/beacon-brief-ingest-tests.ts",
+   "scripts/brief-desk/draft.ps1",
+   "scripts/gen-brief-desk-settings-sql.ts"
+  ]
+ },
+ {
+  "id": "L-Z13-1-1",
+  "tier": "L",
+  "piece": "Z13-1",
+  "issues": [
+   480,
+   1104,
+   689,
+   1263,
+   1264,
+   1265,
+   1266,
+   690,
+   685,
+   1261,
+   1262
+  ],
+  "files": [
+   "app/admin/long-shot/actions.ts",
+   "app/admin/signal-scout/players/page.tsx",
+   "app/admin/would-you-rather/page.tsx",
+   "app/admin/would-you-rather/served-trade-row.tsx",
+   "app/api/cron/long-shot-settle/route.ts",
+   "app/api/games/signal-scout/round/[id]/hint/route.ts",
+   "app/api/games/signal-scout/round/route.ts",
+   "app/games/long-shot/how-it-works.tsx",
+   "app/games/long-shot/long-shot-client.tsx",
+   "app/games/long-shot/page.tsx"
+  ]
+ },
+ {
+  "id": "L-Z13-1-2",
+  "tier": "L",
+  "piece": "Z13-1",
+  "issues": [
+   1298,
+   482,
+   1607,
+   684,
+   686,
+   1267,
+   688,
+   1300,
+   687,
+   1299,
+   481
+  ],
+  "files": [
+   "app/games/long-shot/player-combobox.tsx",
+   "app/games/page.tsx",
+   "app/games/signal-scout/leaderboard-panel.tsx",
+   "app/games/signal-scout/leaderboard-rail.tsx",
+   "app/games/signal-scout/page.tsx",
+   "app/games/signal-scout/signal-scout-client.tsx",
+   "app/games/would-you-rather/deep-read.tsx",
+   "app/games/would-you-rather/sign-in-gate.tsx",
+   "app/games/would-you-rather/verdict-panel.tsx"
+  ]
+ },
+ {
+  "id": "L-Z13-2-1",
+  "tier": "L",
+  "piece": "Z13-2",
+  "issues": [
+   691,
+   484,
+   1273,
+   1271,
+   1272,
+   1270,
+   1269,
+   693,
+   694
+  ],
+  "files": [
+   "components/long-shot/room-bars.tsx",
+   "lib/long-shot/attempt.ts",
+   "lib/long-shot/client.ts",
+   "lib/long-shot/history/sync.ts",
+   "lib/long-shot/page-state.ts",
+   "lib/long-shot/settings.ts",
+   "lib/long-shot/templates/market-rank.ts",
+   "lib/signal-scout/clues.ts"
+  ]
+ },
+ {
+  "id": "L-Z13-2-2",
+  "tier": "L",
+  "piece": "Z13-2",
+  "issues": [
+   485,
+   1382,
+   1608,
+   1268,
+   483,
+   692,
+   1563,
+   1381
+  ],
+  "files": [
+   "lib/signal-scout/leaderboards.ts",
+   "lib/would-you-rather/discord.ts",
+   "lib/would-you-rather/round.ts",
+   "lib/would-you-rather/vote.ts"
+  ]
+ },
+ {
+  "id": "L-Z14-1-1",
+  "tier": "L",
+  "piece": "Z14-1",
+  "issues": [
+   500,
+   502,
+   501,
+   503,
+   504
+  ],
+  "files": [
+   "app/admin/signal-check/actions.ts",
+   "lib/beacon-brief/worker.ts",
+   "supabase/migrations/0090_beacon_brief_logs.sql",
+   "supabase/migrations/0101_signal_check_analyses.sql",
+   "supabase/migrations/0124_fix_get_player_positional_finishes.sql"
+  ]
+ },
+ {
+  "id": "L-Z14-2-1",
+  "tier": "L",
+  "piece": "Z14-2",
+  "issues": [
+   1385,
+   508,
+   506,
+   1106,
+   1386,
+   1384,
+   507,
+   1105,
+   505
+  ],
+  "files": [
+   "supabase/migrations/0225_would_you_rather.sql",
+   "supabase/migrations/0245_leagues_manager_ledger_status.sql",
+   "supabase/migrations/0267_manager_pulse_review_fixes.sql",
+   "supabase/migrations/0272_player_market_latest_table.sql",
+   "supabase/migrations/0276_drop_unused_indexes.sql",
+   "supabase/migrations/0280_user_bookmarks_cap_and_index.sql",
+   "supabase/migrations/0335_player_roster_exposure_safeupdate.sql",
+   "supabase/migrations/0369_long_shot_atomic_writes.sql"
+  ]
+ }
+]

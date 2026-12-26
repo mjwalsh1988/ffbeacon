@@ -1,0 +1,352 @@
+{
+  "duplicates": [
+    {
+      "primary": "WF09-WF-01",
+      "others": [
+        "Z13-1-A-08"
+      ],
+      "why": "Same missing refetch after a lost hint or guess reply; setRound with the server's round closes both."
+    },
+    {
+      "primary": "WF09-WF-02",
+      "others": [
+        "Z13-2-A-14",
+        "DATA-06-03"
+      ],
+      "why": "A Signal Scout round is closed before totals, streak and daily score are saved, and a failed later save is never repaired."
+    },
+    {
+      "primary": "WF09-WF-03",
+      "others": [
+        "Z13-2-B-05"
+      ],
+      "why": "The guest rate limits key on a cookie id that the visitor can invent; WF09-WF-03 also covers guess, hint and table growth."
+    },
+    {
+      "primary": "WF09-WF-04",
+      "others": [
+        "Z13-2-A-13",
+        "Z13-2-B-06"
+      ],
+      "why": "The round is saved before its clues, so a failed clue save leaves an open round with no clues."
+    },
+    {
+      "primary": "WF09-WF-05",
+      "others": [
+        "Z14-1-SEC-03"
+      ],
+      "why": "The hidden reason and admin id sit on a stats row the player can read; the same column grants close both."
+    },
+    {
+      "primary": "Z13-1-A-07",
+      "others": [
+        "WF09-WF-06"
+      ],
+      "why": "Same fixed failure note that says nothing was recorded after a lost vote reply; Z13-1-A-07 also covers the vanishing result."
+    },
+    {
+      "primary": "Z13-2-B-07",
+      "others": [
+        "WF09-WF-07",
+        "Z13-2-A-15"
+      ],
+      "why": "The room count is raised after the answer is saved and is never repaired if that step fails."
+    },
+    {
+      "primary": "Z13-1-A-18",
+      "others": [
+        "WF09-WF-10"
+      ],
+      "why": "The hint limit is 6 seconds but the shared message says a second; Z13-1-A-18 also covers new rounds and burn confirmation."
+    },
+    {
+      "primary": "Z14-2-BUG-01",
+      "others": [
+        "WF09-WF-11"
+      ],
+      "why": "Long Shot completion writes an absolute total read earlier, which can erase a bonus paid in between."
+    },
+    {
+      "primary": "WF09-WF-13",
+      "others": [
+        "Z13-2-A-21",
+        "DATA-06-04"
+      ],
+      "why": "Board rows are numbered in order while the own-rank line shares ranks on ties; WF09-WF-13 covers both games."
+    },
+    {
+      "primary": "Z13-1-A-02",
+      "others": [
+        "Z13-1-CODE-01",
+        "WF14-WF-04"
+      ],
+      "why": "The Long Shot regenerate action deletes the old puzzle before a new one is built."
+    },
+    {
+      "primary": "WF13-WF-07",
+      "others": [
+        "Z13-1-A-03"
+      ],
+      "why": "The Would You Rather Discord job never returns failedSteps, so failures are recorded as success; WF13-WF-07 also covers the relay job."
+    },
+    {
+      "primary": "Z13-1-A-15",
+      "others": [
+        "Z13-1-CODE-06"
+      ],
+      "why": "Same retire error shown in the success style with the button removed."
+    },
+    {
+      "primary": "Z13-1-A-20",
+      "others": [
+        "Z13-1-CODE-05",
+        "Z13-1-CODE-09"
+      ],
+      "why": "Same ignored read errors on the same game and admin pages; keep the uncaught fetchAllRows call from Z13-1-CODE-05 in the fix."
+    },
+    {
+      "primary": "WF14-WF-08",
+      "others": [
+        "Z13-1-A-21",
+        "Z13-1-CODE-04"
+      ],
+      "why": "The Signal Scout settings reset ignores a failed read and defaults the game to on; WF14-WF-08 also covers On The Clock."
+    },
+    {
+      "primary": "Z13-1-A-24",
+      "others": [
+        "Z13-1-CODE-07"
+      ],
+      "why": "Same missing space between two class names in how-it-works.tsx."
+    },
+    {
+      "primary": "Z13-1-CODE-10",
+      "others": [
+        "COPY-01-04",
+        "COPY-08-02"
+      ],
+      "why": "Same Both are free line above three games; Z13-1-CODE-10 also covers the page description."
+    },
+    {
+      "primary": "Z13-2-A-07",
+      "others": [
+        "Z13-2-B-02"
+      ],
+      "why": "Same unchecked saves after a Discord poll is posted; Z13-2-B-02 also mentions the totals update covered by WF13-WF-11."
+    },
+    {
+      "primary": "WF13-WF-11",
+      "others": [
+        "Z13-2-A-08"
+      ],
+      "why": "A closed poll is marked counted before the trade total is rebuilt, and a failed rebuild is never retried."
+    },
+    {
+      "primary": "Z13-2-B-03",
+      "others": [
+        "Z13-2-A-09",
+        "Z13-2-A-10"
+      ],
+      "why": "Same ignored read errors in round.ts and discord.ts; keep the webhook read from Z13-2-A-09 in the fix."
+    },
+    {
+      "primary": "Z13-2-A-12",
+      "others": [
+        "Z13-2-B-04"
+      ],
+      "why": "All three game settings loaders fall back to defaults that are switched on when the read fails."
+    },
+    {
+      "primary": "Z13-2-A-19",
+      "others": [
+        "Z13-2-B-08"
+      ],
+      "why": "The history sync treats a missing players or draft file as empty and overwrites good data."
+    }
+  ],
+  "related": [
+    {
+      "ids": [
+        "WF09-WF-02",
+        "WF09-WF-04",
+        "Z13-1-A-19"
+      ],
+      "why": "All concern steps in a Signal Scout round start or finish that are not saved together; design the round-engine fix once."
+    },
+    {
+      "ids": [
+        "WF09-WF-03",
+        "WF09-WF-09",
+        "WF09-WF-14"
+      ],
+      "why": "All change how Signal Scout identifies a guest, by cookie, login check or network address."
+    },
+    {
+      "ids": [
+        "WF09-WF-01",
+        "Z13-1-A-22"
+      ],
+      "why": "Both change how signal-scout-client.tsx applies a new or refetched round."
+    },
+    {
+      "ids": [
+        "WF09-WF-12",
+        "Z13-1-PERF-01",
+        "Z13-1-A-23",
+        "DATA-06-02"
+      ],
+      "why": "Same Would You Rather page load work: no limit, uncached vote totals and pool top-up; fix together."
+    },
+    {
+      "ids": [
+        "Z13-1-A-07",
+        "COPY-08-07"
+      ],
+      "why": "The copy change rewrites the same failure note, which must first stop claiming nothing was recorded."
+    },
+    {
+      "ids": [
+        "Z13-2-A-07",
+        "WF13-WF-10",
+        "WF13-WF-11"
+      ],
+      "why": "Same poll post and close path in discord.ts; WF13-WF-10 also covers timed out sends."
+    },
+    {
+      "ids": [
+        "Z13-2-B-03",
+        "Z13-2-A-11",
+        "Z13-2-B-10",
+        "WF09-WF-08"
+      ],
+      "why": "All change trade picking or loading in lib/would-you-rather/round.ts."
+    },
+    {
+      "ids": [
+        "Z13-2-B-07",
+        "Z13-2-A-16"
+      ],
+      "why": "Both change the save and repair steps in lib/long-shot/attempt.ts."
+    },
+    {
+      "ids": [
+        "Z14-2-BUG-01",
+        "Z13-2-A-16"
+      ],
+      "why": "Both concern the Long Shot stats completion write and its repair."
+    },
+    {
+      "ids": [
+        "WF09-WF-13",
+        "Z13-2-B-09"
+      ],
+      "why": "Both change tie handling in lib/signal-scout/leaderboards.ts."
+    },
+    {
+      "ids": [
+        "Z13-1-A-04",
+        "Z13-1-A-11"
+      ],
+      "why": "Both change board loading and caching in the Signal Scout leaderboard-rail.tsx."
+    },
+    {
+      "ids": [
+        "Z13-1-A-11",
+        "Z13-1-A-25"
+      ],
+      "why": "The unused my stats endpoint in Z13-1-A-25 could supply the record refresh; decide before removing it."
+    },
+    {
+      "ids": [
+        "Z13-1-A-20",
+        "DATA-06-01"
+      ],
+      "why": "Both change how the Signal Scout page reads and shows the player's streak."
+    },
+    {
+      "ids": [
+        "Z13-1-A-05",
+        "Z13-1-A-06",
+        "Z13-1-A-10",
+        "Z13-2-A-22"
+      ],
+      "why": "All concern error, resume or stalled request handling in the Long Shot client."
+    },
+    {
+      "ids": [
+        "Z13-1-A-09",
+        "Z13-1-A-10"
+      ],
+      "why": "Both concern the Long Shot board state shown after a day is finished."
+    },
+    {
+      "ids": [
+        "Z13-2-A-01",
+        "Z13-2-A-04",
+        "Z13-2-A-06",
+        "Z13-1-A-12"
+      ],
+      "why": "All change components/player-guess-combobox.tsx or its pick state."
+    },
+    {
+      "ids": [
+        "Z13-1-A-01",
+        "Z13-1-A-20"
+      ],
+      "why": "Both change the reads in app/admin/long-shot/page.tsx."
+    },
+    {
+      "ids": [
+        "Z13-1-A-02",
+        "Z13-1-CODE-03",
+        "WF14-WF-08"
+      ],
+      "why": "Z13-1-CODE-03 asks for tests of the same admin actions."
+    },
+    {
+      "ids": [
+        "Z13-1-A-14",
+        "COPY-08-01",
+        "COPY-08-03",
+        "COPY-08-06"
+      ],
+      "why": "Same sign-in wall copy and other game wording; Z13-1-A-14 also covers the record promise and the zero votes case."
+    },
+    {
+      "ids": [
+        "Z13-1-CODE-10",
+        "Z13-1-A-25"
+      ],
+      "why": "Z13-1-A-25 repeats the Both are free line among other small items."
+    },
+    {
+      "ids": [
+        "Z13-2-A-12",
+        "WF14-WF-03",
+        "WF14-WF-08"
+      ],
+      "why": "All come from settings reads that hide a failure behind defaults; design the strict loader once."
+    },
+    {
+      "ids": [
+        "Z13-2-A-19",
+        "Z13-2-A-20"
+      ],
+      "why": "Both change file downloads in lib/long-shot/history/sync.ts."
+    },
+    {
+      "ids": [
+        "Z13-2-A-23",
+        "Z13-2-B-12"
+      ],
+      "why": "Two of the unused functions are listed in both, but each also has an item the other lacks."
+    },
+    {
+      "ids": [
+        "Z13-2-B-01",
+        "Z13-2-B-12"
+      ],
+      "why": "Both change the rankings relevance check in lib/signal-scout/eligibility.ts."
+    }
+  ]
+}

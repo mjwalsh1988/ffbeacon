@@ -1,0 +1,201 @@
+THE TWO TRADE BUILDERS COMPARED
+
+This comes from reading the code as it is on December 26, 2026, plus one look at the live setting that chooses between the two. Nothing was changed. Nothing was tested in a browser or with a screen reader for this report.
+
+THE SHORT ANSWER
+
+There are two versions of the same tool, and visitors only ever meet one at a time. They sit on the same pages. A switch in admin, under Site layout, called One trade builder, decides which one appears. It is on now, so visitors get the newer one.
+
+In this report the names are:
+
+- The live builder: the newer version, which visitors use today.
+- The hidden builder: the older version, which appears only when the switch is off.
+
+My recommendation is to keep the live builder, fix its bugs, and then remove the hidden builder.
+
+WHERE EACH ONE APPEARS
+
+Each version covers the same two places.
+
+- The Trade Calculator, reached from the Tools menu and from links in the guides, games and home page.
+- The Trade Builder inside a league, reached from the league's own menu or from the Build a trade tab on Trade Ideas.
+
+The live builder also covers a third place, which the hidden builder does not have. This is a league version of the Trade Calculator, with two real teams loaded.
+
+The hidden builder can come back in two ways. Someone can turn the switch off. Or the site can fail to read its layout settings for a moment, because the code then treats the switch as off. The second should be rare, but a visitor could be given the hidden builder without warning.
+
+WHAT A PERSON DOES IN THE TRADE CALCULATOR
+
+These steps are the same in both versions.
+
+- Pick a scoring format. It starts on the one chosen in the site header.
+- Search for players to put on Side A and Side B. Draft picks can be added in dynasty formats.
+- Press Run Signal Check and read the verdict, the margin, each side's total and the reasons.
+- If wanted, make a share link, bring in a past trade from Sleeper, or order the paid Trade Review when it is on sale.
+
+The calculator works without an account. The Sleeper import needs a signed-in account.
+
+In the live builder only, a person can also enter a Sleeper username and choose a league. A signed-in member with a current league may land in that league straight away, and a No league link goes back to the plain calculator. Both rosters load, and the format comes from the league. The verdict needs no account. The full league analysis, one link away, needs a free account.
+
+WHAT A PERSON DOES IN THE LEAGUE TRADE BUILDER
+
+These steps are the same in both versions.
+
+- Choose the team to trade with.
+- Open a list of that team's players or picks, or your own, and add from it. The most a side can hold is six.
+- Hear the running totals and the gap between the sides after each change.
+- Press Evaluate trade. The answer appears lower on the same page: whether to take the deal, what it does to your lineup and season, and what it does for the other team.
+
+A free account is needed. The trade is held in the page address, so it survives a reload and can be sent to someone.
+
+With the live builder, the answer also has a section that opens to show the full Signal Check report. With the hidden builder that section is missing.
+
+WHAT IS THE SAME IN BOTH
+
+- Prices always come from FF Beacon values, whatever source the visitor chose. The page says so.
+- The server works out every price. The browser never sends one.
+- The same limits, share links, import and paid review.
+- Neither builder needs Beacon Plus.
+
+WHAT THE LIVE BUILDER HAS THAT THE HIDDEN BUILDER LACKS
+
+- The league version of the calculator.
+- The full Signal Check report inside the league answer.
+- The words No market value where the hidden builder can show 0. In the hidden calculator this affects the asset and the side total. In the hidden league builder it affects the side total and the gap.
+- A note saying how many assets were not counted.
+- Long player names in the calculator that wrap onto a second line. The hidden calculator cuts them short.
+- A warning, before you change the other team, that doing so clears what you receive.
+
+WHAT THE HIDDEN BUILDER HAS THAT THE LIVE BUILDER LACKS
+
+I found no feature that exists only in the hidden builder. There are two small differences.
+
+- On a tablet, its league sides sit next to each other sooner. The live builder waits for a wider screen.
+- While it exists, you can switch back to it.
+
+KEYBOARD AND SCREEN READER
+
+Both have labeled controls, a heading for each side, full names on the Remove buttons, and spoken messages when things change. In the calculator, both move you to the verdict when it is ready. The live builder is better in these ways.
+
+- After Remove, it moves you to the next item, or to the side heading. The hidden builder loses your place.
+- After Clear all in the calculator, it moves you to the Side A heading. The hidden builder loses your place.
+- When a calculator check fails, it puts you back on the Run button. The hidden builder does not.
+- When draft picks are taken out because you chose a redraft format, it says how many. In the hidden builder that message can be lost.
+- When the same calculator message is needed twice, it is spoken twice. In the hidden builder the second one can be silent.
+- When a league side is full, the Add buttons can still be reached and they say why they do nothing. In the hidden builder they drop out of the tab order.
+- When you add from the open list of players, only the list speaks. In the hidden builder the page behind it speaks as well.
+
+One weakness is shared. In the plain calculator, the Run button in both versions is switched off while a check is running, which can drop your place for a moment. The league version of the calculator does not do this.
+
+AGE, AND WHAT THE SITE LEANS ON
+
+The hidden builder dates from the summer. The live builder was written on December 21, 2026 and turned on around December 22. Every page now uses the live builder.
+
+They are not fully separate. The live builder borrows several parts that sit with the hidden builder, including the player search, the format chooser, the verdict display and the Sleeper import. Removing the hidden builder has to leave those parts in place.
+
+DO THEY GIVE DIFFERENT ANSWERS
+
+For the same trade in the same place, no. Both send the same information to the same grading. The difference is on screen: the hidden builder can show 0 for something that has no price, and in a league it can work out a gap from that 0.
+
+The Trade Calculator and the league trade builder can differ from each other, in either version, for these reasons.
+
+- The plain calculator uses the format you pick. A league uses its own.
+- In the plain calculator you choose early, middle or late for a draft pick. A league works it out from the original owner's projected finish or the published draft order.
+- A league trade gets a slightly higher confidence score, because the format came from the league.
+- The league builder also judges lineup and season, so its advice can differ from a verdict on value alone.
+
+WHAT IS BROKEN, ON HOLD UNTIL YOU DECIDE
+
+Only in the hidden builder:
+
+- An asset with no market value can show as 0.
+
+In both versions of the calculator:
+
+- If you change the trade while a check is running, the answer for the old trade can appear beside the new one. A share link or paid review could then be for the wrong trade.
+- If the connection drops during a check, the calculator is replaced by an error page and the trade is lost. The league version of the calculator does not have this problem or the one above.
+- Create share link can do nothing and say nothing.
+- When the player search fails, it says there are no matches.
+- When the Sleeper import cannot read its data, it can say there are no trades.
+- The Sleeper import does not count toward the hourly limit on saved trades.
+
+On the league page, whichever builder is showing:
+
+- When Sleeper or our database does not answer, the page says League not found.
+
+Held in the same group, but not faults in either builder:
+
+- The search for trades across all your leagues loads the same leagues twice, so it is slower than it should be.
+- The share picture for a completed trade has no limit on how often it can be requested.
+
+THE DRAFT ROOM TRADE BUILDER
+
+This is a third, separate tool inside On The Clock and a league's Draft tab. The switch does not affect it. It needs an account.
+
+It is not a copy of the other two. You build from the draft board or from a list, and a pick that has not been made is priced as the player expected to go there. It uses the same Signal Check grading, with the format taken from the draft's league. It has no share link.
+
+Its held bugs need fixing whichever builder you keep.
+
+- After a pick is made, the trade can keep the player we expected and not the one taken.
+- A grade for an old trade can appear beside a changed one.
+- If the request fails, it can say it is running until the page is reloaded.
+
+I also noticed that anything past 12 assets on a side is left out of the grade with no message.
+
+YOUR CHOICES
+
+Choice 1. Keep the live builder, fix it, and remove the hidden builder.
+- Visitors notice the bug fixes and nothing else.
+- Work: medium. The fixes are mostly small, and the removal is small to medium.
+- Lost: the ability to switch back.
+
+Choice 2. Keep both and fix both.
+- Visitors notice the same bug fixes.
+- Work: medium now, and extra work on every later change, because each one has to be made and checked twice.
+- Lost: nothing, but the two can drift apart again.
+
+Choice 3. Go back to the hidden builder and remove the live builder.
+- Visitors lose the league version of the calculator, and the league answer loses its full report section.
+- Work: large, because the zero problem and the screen reader gaps would need fixing again.
+- Lost: the newer features and the keyboard and screen reader improvements.
+
+Choice 4. Merge the two.
+- There is almost nothing to bring across. The only candidate is the tablet layout, which is a small change to the live builder. In practice this is Choice 1 with one extra step.
+
+Choice 5. Leave things as they are.
+- Work: none.
+- Lost: the held bugs stay on the live site.
+
+The draft room builder is a separate decision. I suggest keeping it and fixing it, which is medium work. Folding it into the live builder would be large work and would gain visitors little.
+
+MY RECOMMENDATION
+
+Choice 1, in this order.
+
+- Fix the bugs in the live builder and the shared parts, and fix the draft room builder.
+- You try the live builder with your screen reader.
+- If you are happy with it, remove the hidden builder and the switch.
+
+The reason is that visitors already use the live builder, it does everything the hidden builder does, and it is better with a screen reader. Removing the hidden builder also ends the chance of a visitor being given the old version after a brief fault.
+
+QUESTIONS THAT COULD CHANGE THIS
+
+- Has anything in the live builder worked worse for you than before December 22? If so, we fix that before removing anything.
+- Do you want to keep a way to switch back for a while, for example until the season ends? If so, we fix the live builder now and remove the hidden one later.
+- Do you want the league version of the calculator? It is the largest thing the live builder adds. If you do not want it, the case for the live builder is smaller, though I would still keep it.
+
+FOR THE RECORDS
+
+Issue numbers, in the order the held bugs are listed above.
+- Hidden builder only: 427.
+- Both calculators and their shared parts: 119, 281, 325, 282, 59, 241. Issue 325 also touches the Sleeper import.
+- League page: 283.
+- Same group, not builder faults: 209, 240.
+- Draft room: 133, 134, 292.
+
+File locations.
+- Live builder: components/trade-builder (open-trade-builder.tsx, open-trade-workspace.tsx, league-trade-builder.tsx, league-check-builder.tsx), mounted by app/tools/trade-calculator/page.tsx, app/tools/trade-calculator/calculator-slot.tsx and app/leagues/[league_id]/trade-ideas/page.tsx.
+- Hidden builder: app/tools/trade-calculator/signal-check-builder.tsx, app/tools/trade-calculator/signal-check-workspace.tsx and components/trade-ideas/trade-builder.tsx.
+- Draft room: app/tools/on-the-clock/trade-analyzer.tsx and app/tools/on-the-clock/actions.ts.
+- Switch: cockpit.oneBuilder in site_layout_settings, read on December 26, 2026 as true, last saved December 22, 2026 Eastern. Fallback to off: lib/site-layout/settings.ts.
+- Correction to audit/fix/reports/trade-builders.md: it says the new calculator keeps focus on the run button during a check. The code disables that button while a check runs. Focus is put back only when the check fails, and moves to the result when it succeeds.

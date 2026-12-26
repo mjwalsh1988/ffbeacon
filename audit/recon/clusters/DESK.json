@@ -1,0 +1,582 @@
+{
+  "duplicates": [
+    {
+      "primary": "DATA-02-01",
+      "others": [
+        "DATA-02-03",
+        "DATA-02-04"
+      ],
+      "why": "Blank points for a played game are read as did not play; the one loader fix in lib/season-pulse/load.ts closes all three."
+    },
+    {
+      "primary": "Z11-2-B-06",
+      "others": [
+        "Z11-2-A-04",
+        "DATA-05-02"
+      ],
+      "why": "The pick read in the FF Beacon values build has no age limit, so old pick prices are republished with today's date."
+    },
+    {
+      "primary": "DATA-07-03",
+      "others": [
+        "Z12-2-A-02"
+      ],
+      "why": "Both report the outdated once a day wording for injury updates; the primary also covers the Who Should I Start page."
+    },
+    {
+      "primary": "Z09-2-B-10",
+      "others": [
+        "DATA-07-05"
+      ],
+      "why": "Same paged reread of every stored draft pick in lib/draft-value/room-adp.ts, closed by keyset paging."
+    },
+    {
+      "primary": "DATA-08-01",
+      "others": [
+        "Z03-2-RES-03",
+        "Z03-2-BUG-03"
+      ],
+      "why": "A failed read of the customer orders list and figures is shown as no orders and zero."
+    },
+    {
+      "primary": "Z03-2-RES-02",
+      "others": [
+        "DATA-08-02"
+      ],
+      "why": "Failed counts on the admin orders page are shown as zero."
+    },
+    {
+      "primary": "WF06-WF-03",
+      "others": [
+        "DATA-08-04",
+        "Z03-1-HEALTH-04",
+        "Z03-1-RES-10",
+        "Z03-1-WIR-02",
+        "Z03-3-WIR-01"
+      ],
+      "why": "Unsent donation receipts are recovered only by a hand-run script and nothing tells the owner."
+    },
+    {
+      "primary": "WF09-WF-13",
+      "others": [
+        "DATA-06-04",
+        "Z13-2-A-21"
+      ],
+      "why": "Board rows are numbered in order while the own-rank line shares ranks on ties; the primary covers both games."
+    },
+    {
+      "primary": "WF09-WF-02",
+      "others": [
+        "DATA-06-03",
+        "Z13-2-A-14"
+      ],
+      "why": "A Signal Scout round is closed before totals, streak and daily score are saved, and a failed later save is never repaired."
+    },
+    {
+      "primary": "Z01-2-SEC-03",
+      "others": [
+        "DEPS-01-05",
+        "Z01-2-HEALTH-11",
+        "Z01-2-WIR-05"
+      ],
+      "why": "Same report-only content security policy with no reporting address."
+    },
+    {
+      "primary": "Z01-2-WIR-09",
+      "others": [
+        "DEPS-01-06",
+        "PRIV-02-12"
+      ],
+      "why": "Same leftover Plausible allowance in lib/security-headers.ts."
+    },
+    {
+      "primary": "PRIV-01-02",
+      "others": [
+        "PRIV-02-08"
+      ],
+      "why": "Same false sentence in the privacy policy about never receiving a password; the primary also covers the Terms."
+    },
+    {
+      "primary": "PRIV-01-03",
+      "others": [
+        "PRIV-02-01",
+        "WF10-SEC-03",
+        "Z12-1-B-02"
+      ],
+      "why": "Same unsalted IP hash on contact and guide messages; the primary also covers the report-format route."
+    },
+    {
+      "primary": "WF10-WF-03",
+      "others": [
+        "PRIV-02-02",
+        "PRIV-01-04"
+      ],
+      "why": "Contact, guide and BEAM messages have no end date and the policy does not say so; the hash wording in PRIV-01-04 is also covered by PRIV-02-09."
+    },
+    {
+      "primary": "PRIV-02-06",
+      "others": [
+        "PRIV-01-05",
+        "Z01-2-SEC-02"
+      ],
+      "why": "Same unannounced name fallback on game leaderboards, with the same form hint and policy sentence as the fix."
+    },
+    {
+      "primary": "PRIV-02-03",
+      "others": [
+        "PRIV-01-07",
+        "WF07-WF-08"
+      ],
+      "why": "Same missing account deletion routine that leaves the photo and other rows behind; keep the saved trade checks point from PRIV-01-07."
+    },
+    {
+      "primary": "Z03-1-WIR-01",
+      "others": [
+        "PRIV-01-09"
+      ],
+      "why": "The privacy policy describes an email digest and favorite players that do not exist."
+    },
+    {
+      "primary": "PRIV-01-13",
+      "others": [
+        "PRIV-02-11"
+      ],
+      "why": "Same incomplete cookie list in the privacy policy; the primary also asks for lifetimes."
+    },
+    {
+      "primary": "Z11-1-B-06",
+      "others": [
+        "PRIV-02-10",
+        "Z11-1-A-18",
+        "WF10-WF-10"
+      ],
+      "why": "The same three cleanup calls in the recalculate-derived cron ignore the returned error."
+    },
+    {
+      "primary": "SEO-01-02",
+      "others": [
+        "Z02-2-A-03",
+        "Z02-2-B-01"
+      ],
+      "why": "Sitemap reads ignore errors, so a failed read publishes and caches a shorter sitemap."
+    },
+    {
+      "primary": "SEO-01-04",
+      "others": [
+        "Z12-1-A-07",
+        "Z12-1-B-09"
+      ],
+      "why": "A failed read publishes and caches an empty RSS feed; Z12-1-B-09 covers only the editions feed."
+    },
+    {
+      "primary": "SEO-01-06",
+      "others": [
+        "SEO-03-05"
+      ],
+      "why": "Same 31 redirects in next.config.ts that point at archived articles."
+    },
+    {
+      "primary": "SEO-04-01",
+      "others": [
+        "SEO-01-08"
+      ],
+      "why": "The edition cookie read in app/layout.tsx turns off page caching on the same pages."
+    },
+    {
+      "primary": "SEO-03-03",
+      "others": [
+        "SEO-02-01"
+      ],
+      "why": "Same nine pages publish their own breadcrumb block beside the shared one."
+    },
+    {
+      "primary": "SEO-03-08",
+      "others": [
+        "SEO-02-07"
+      ],
+      "why": "Same shared description on every community rankings format; the primary also covers the heading."
+    },
+    {
+      "primary": "SEO-04-07",
+      "others": [
+        "SEO-02-08"
+      ],
+      "why": "The bot check in the Vercel firewall challenges requests for share images and sitemaps, closed by one bypass rule."
+    },
+    {
+      "primary": "SEO-03-01",
+      "others": [
+        "Z12-3-B-02"
+      ],
+      "why": "The FAAB settings guide is missing from the hand-written list on the Guides page."
+    },
+    {
+      "primary": "SEO-03-07",
+      "others": [
+        "Z12-6-A-07"
+      ],
+      "why": "A news feed page number past the end is reported as no reports at all."
+    },
+    {
+      "primary": "Z01-1-PERF-03",
+      "others": [
+        "SEO-04-09"
+      ],
+      "why": "Same top-level database client import in components/admin/attachment-uploader.tsx."
+    }
+  ],
+  "related": [
+    {
+      "ids": [
+        "DATA-01-01",
+        "DATA-01-02",
+        "DATA-01-07",
+        "DATA-01-06",
+        "Z11-4-A-17"
+      ],
+      "why": "All change the rankings questions copy in lib/rankings/faq.ts or the claims the board makes beside it."
+    },
+    {
+      "ids": [
+        "DATA-01-03",
+        "DATA-01-04",
+        "Z11-3-A-11"
+      ],
+      "why": "All change lib/calculate-trends.ts, in the ordering, the 30-day range or the choice of daily price."
+    },
+    {
+      "ids": [
+        "DATA-02-01",
+        "DATA-02-07"
+      ],
+      "why": "Same blank points mistake in two separate readers, each needing its own fix."
+    },
+    {
+      "ids": [
+        "DATA-02-01",
+        "DATA-07-06"
+      ],
+      "why": "Both change the weekly row loader and its cache in lib/season-pulse/load.ts."
+    },
+    {
+      "ids": [
+        "DATA-02-02",
+        "DATA-02-05"
+      ],
+      "why": "Both change the database function rebuild_positional_finishes and should share one migration."
+    },
+    {
+      "ids": [
+        "DATA-02-02",
+        "DATA-02-10"
+      ],
+      "why": "The rebuild of past defender seasons should run after the week 18 fix."
+    },
+    {
+      "ids": [
+        "DATA-02-06",
+        "DATA-02-08",
+        "Z11-2-A-07"
+      ],
+      "why": "All change the cells or columns of components/player-profile/game-log-table.tsx."
+    },
+    {
+      "ids": [
+        "DATA-03-02",
+        "Z10-4-A-03",
+        "Z10-4-B-11",
+        "Z14-2-BUG-02"
+      ],
+      "why": "All concern the nightly roster rate rebuild, its function or its failure handling."
+    },
+    {
+      "ids": [
+        "DATA-03-03",
+        "SEO-02-03",
+        "SEO-03-11",
+        "Z10-2-A-04",
+        "Z10-2-A-11"
+      ],
+      "why": "All change the weekly waiver page or its week address handling."
+    },
+    {
+      "ids": [
+        "DATA-04-01",
+        "DATA-04-04"
+      ],
+      "why": "The week range sentence hides the missing weeks that DATA-04-01 causes."
+    },
+    {
+      "ids": [
+        "DATA-05-03",
+        "Z09-3-B-05",
+        "Z09-3-A-05"
+      ],
+      "why": "All change the pick value read in lib/on-the-clock/history-lookup.ts or what a locked draft review stores."
+    },
+    {
+      "ids": [
+        "DATA-06-01",
+        "Z13-1-A-20"
+      ],
+      "why": "Both change how the Signal Scout page reads and shows the player streak."
+    },
+    {
+      "ids": [
+        "DATA-06-02",
+        "WF09-WF-12",
+        "Z13-1-PERF-01"
+      ],
+      "why": "All concern the Would You Rather pool load and top-up."
+    },
+    {
+      "ids": [
+        "DATA-07-01",
+        "DATA-07-02",
+        "Z11-4-B-01",
+        "Z11-3-A-10",
+        "Z11-3-B-05"
+      ],
+      "why": "All change the table list or queries in lib/data-freshness.ts; the split by source needs the index from DATA-07-02."
+    },
+    {
+      "ids": [
+        "DATA-07-07",
+        "Z14-1-BUG-03"
+      ],
+      "why": "Both concern finished Brief queue jobs that are never cleaned out."
+    },
+    {
+      "ids": [
+        "DATA-08-01",
+        "Z03-2-RES-02",
+        "WF05-WF-08"
+      ],
+      "why": "All change how reads in lib/commerce/orders.ts report a failure; WF05-WF-08 also covers single orders."
+    },
+    {
+      "ids": [
+        "DATA-08-03",
+        "Z03-1-BUG-04"
+      ],
+      "why": "Both concern how the owner learns that a review is past its due date."
+    },
+    {
+      "ids": [
+        "DEPS-01-01",
+        "DEPS-01-03",
+        "DEPS-01-04",
+        "DEPS-01-07"
+      ],
+      "why": "All are package updates in package.json and the lockfile and should be planned together."
+    },
+    {
+      "ids": [
+        "DEPS-01-02",
+        "Z08-2-B-01"
+      ],
+      "why": "Both limit the trade size in the same schema; DEPS-01-02 also needs the zod update."
+    },
+    {
+      "ids": [
+        "Z01-2-SEC-03",
+        "Z01-2-WIR-09"
+      ],
+      "why": "Remove the unused allowances before the security policy is enforced."
+    },
+    {
+      "ids": [
+        "PRIV-01-01",
+        "PRIV-01-03",
+        "PRIV-02-09",
+        "WF10-WF-03"
+      ],
+      "why": "All bear on the same policy sentences about how IP addresses are hashed and how long they are kept."
+    },
+    {
+      "ids": [
+        "PRIV-02-09",
+        "WF09-WF-03"
+      ],
+      "why": "Both need cleanup of guest limit rows in the Signal Scout tables."
+    },
+    {
+      "ids": [
+        "PRIV-01-03",
+        "Z09-1-A-18"
+      ],
+      "why": "Both change the report-format route."
+    },
+    {
+      "ids": [
+        "PRIV-01-15",
+        "Z11-1-B-06"
+      ],
+      "why": "The stated retention period for assistant questions and the cleanup that must honor it."
+    },
+    {
+      "ids": [
+        "PRIV-01-02",
+        "PRIV-01-06",
+        "PRIV-01-10",
+        "PRIV-01-11",
+        "PRIV-01-12",
+        "PRIV-01-13",
+        "PRIV-01-14",
+        "PRIV-01-15",
+        "PRIV-01-16",
+        "PRIV-02-07",
+        "Z03-1-WIR-01"
+      ],
+      "why": "Separate corrections to app/privacy/page.tsx that are best made in one revision."
+    },
+    {
+      "ids": [
+        "PRIV-02-05",
+        "Z02-2-B-08"
+      ],
+      "why": "Both concern Sleeper identifiers reaching Google Analytics; cleaning the address in the tag could address both."
+    },
+    {
+      "ids": [
+        "PRIV-02-03",
+        "WF11-WF-12",
+        "Z01-1-RES-02"
+      ],
+      "why": "Account deletion must cover saved public trade links and the photo path the uploader uses."
+    },
+    {
+      "ids": [
+        "PRIV-02-06",
+        "Z01-2-SEC-01",
+        "Z01-2-SEC-05",
+        "Z01-2-PERF-03"
+      ],
+      "why": "All change how lib/user-identity.ts builds public names and photos."
+    },
+    {
+      "ids": [
+        "PRIV-02-07",
+        "Z05-1-B-06"
+      ],
+      "why": "Both turn on the owner decision about what signed-out visitors may see of a league."
+    },
+    {
+      "ids": [
+        "SEO-01-01",
+        "Z01-2-RES-01",
+        "Z11-3-A-04",
+        "Z11-3-B-04",
+        "Z12-4-A-11",
+        "Z12-4-B-15",
+        "Z11-2-A-08"
+      ],
+      "why": "SEO-01-01 spans the player, rankings and article reads that the others report one at a time; fix each read once."
+    },
+    {
+      "ids": [
+        "SEO-01-02",
+        "Z10-4-A-06",
+        "Z10-4-B-03"
+      ],
+      "why": "The sitemap relies on the season clock that hides failed reads."
+    },
+    {
+      "ids": [
+        "SEO-01-03",
+        "SEO-04-07"
+      ],
+      "why": "Same Vercel firewall bypass rule, with different lists of paths."
+    },
+    {
+      "ids": [
+        "SEO-04-01",
+        "Z02-1-B-06"
+      ],
+      "why": "Same dead page caching from the layout cookie read; Z02-1-B-06 also covers the About page counts."
+    },
+    {
+      "ids": [
+        "SEO-04-02",
+        "Z02-1-B-03",
+        "Z04-1-A-21",
+        "Z04-1-B-09",
+        "Z12-2-A-14",
+        "Z12-3-B-01"
+      ],
+      "why": "Different pages wait on the same Discord membership helper; the helper timeout is shared but each page needs its own change."
+    },
+    {
+      "ids": [
+        "SEO-01-09",
+        "SEO-03-09"
+      ],
+      "why": "Both settle the index and sitemap rules for the Beacon Plus pages."
+    },
+    {
+      "ids": [
+        "SEO-02-02",
+        "SEO-02-03",
+        "SEO-02-04",
+        "SEO-02-05",
+        "SEO-02-09",
+        "SEO-03-03"
+      ],
+      "why": "All edit the metadata or structured data of the season, waiver wire and IDP pages."
+    },
+    {
+      "ids": [
+        "SEO-02-09",
+        "SEO-03-08"
+      ],
+      "why": "Both edit the metadata of the community rankings page."
+    },
+    {
+      "ids": [
+        "SEO-03-04",
+        "SEO-03-10",
+        "Z02-2-A-13"
+      ],
+      "why": "All concern breadcrumb steps in lib/breadcrumbs.ts that name pages that do not exist."
+    },
+    {
+      "ids": [
+        "SEO-03-01",
+        "SEO-03-12",
+        "Z12-3-A-15"
+      ],
+      "why": "All edit the hand-written list and introduction in app/guides/page.tsx."
+    },
+    {
+      "ids": [
+        "DATA-07-03",
+        "SEO-02-06",
+        "SEO-02-11",
+        "Z12-2-A-03",
+        "Z12-2-A-06"
+      ],
+      "why": "All edit the How FF Beacon Works guide page."
+    },
+    {
+      "ids": [
+        "SEO-04-05",
+        "Z08-1-B-02"
+      ],
+      "why": "Both change the player comparison share image route, or remove it."
+    },
+    {
+      "ids": [
+        "SEO-04-05",
+        "Z10-1-B-05"
+      ],
+      "why": "Same mistake of storing a visitor's preferences in a public image, in two separate routes."
+    },
+    {
+      "ids": [
+        "SEO-04-04",
+        "Z09-1-B-14"
+      ],
+      "why": "Both split the large draft room client file."
+    }
+  ]
+}

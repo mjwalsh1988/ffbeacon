@@ -1,0 +1,675 @@
+{
+  "duplicates": [
+    {
+      "primary": "Z01-1-BUG-07",
+      "others": [
+        "WF07-WF-17",
+        "COPY-01-01"
+      ],
+      "why": "Same missing space after Check at login-form.tsx:548."
+    },
+    {
+      "primary": "Z01-1-SEC-05",
+      "others": [
+        "WF07-WF-18",
+        "COPY-09-01"
+      ],
+      "why": "Same inaccurate end-to-end encryption claim at account/page.tsx:235."
+    },
+    {
+      "primary": "Z01-1-WIR-02",
+      "others": [
+        "WF07-WF-05",
+        "Z01-1-BUG-03"
+      ],
+      "why": "Same helper skips split sign-in cookies, so the current session is not recognized."
+    },
+    {
+      "primary": "Z01-1-RES-02",
+      "others": [
+        "WF07-WF-12",
+        "Z01-1-BUG-02"
+      ],
+      "why": "Same delete-before-upload order when replacing a profile photo."
+    },
+    {
+      "primary": "Z01-1-RES-09",
+      "others": [
+        "WF07-WF-06",
+        "Z01-1-BUG-09",
+        "Z01-1-WIR-01"
+      ],
+      "why": "Same callback branch ignores the provider error and the linking cookie when no code comes back."
+    },
+    {
+      "primary": "Z01-1-BUG-10",
+      "others": [
+        "WF07-WF-09"
+      ],
+      "why": "Same too-many-requests answer treated as an expired reset link."
+    },
+    {
+      "primary": "Z01-1-RES-03",
+      "others": [
+        "Z01-1-BUG-11"
+      ],
+      "why": "Same current-password check that reports every failure as a wrong password."
+    },
+    {
+      "primary": "Z01-1-SEC-03",
+      "others": [
+        "WF07-WF-13"
+      ],
+      "why": "Same missing rate limit on the change password form; the wrong-message half of WF07-WF-13 is covered by Z01-1-RES-03."
+    },
+    {
+      "primary": "Z01-2-SEC-01",
+      "others": [
+        "WF07-WF-15"
+      ],
+      "why": "Same display name length rule enforced only in our own form while leaderboards print it unshortened."
+    },
+    {
+      "primary": "Z01-1-HEALTH-07",
+      "others": [
+        "Z01-1-BUG-15"
+      ],
+      "why": "Same Accounts page sentence that understates what suspension blocks."
+    },
+    {
+      "primary": "Z01-1-HEALTH-08",
+      "others": [
+        "Z01-1-BUG-18"
+      ],
+      "why": "Same contradictory Discord text for volume-held posts in filtered-manager.tsx."
+    },
+    {
+      "primary": "Z01-1-RES-13",
+      "others": [
+        "Z01-1-BUG-16",
+        "Z01-1-HEALTH-09"
+      ],
+      "why": "Same unhandled detail request in articles-manager.tsx leaves the editor on Loading."
+    },
+    {
+      "primary": "Z01-1-RES-01",
+      "others": [
+        "Z01-1-BUG-12",
+        "Z01-1-HEALTH-04",
+        "WF11-WF-09"
+      ],
+      "why": "Same ignored account write result in app/actions/preferences.ts."
+    },
+    {
+      "primary": "Z01-1-RES-07",
+      "others": [
+        "Z01-1-HEALTH-03",
+        "Z01-1-BUG-14",
+        "Z01-1-BUG-13"
+      ],
+      "why": "Same admin overview and cron panel reads that treat could-not-check as healthy; its fix also rewords the 48 hour sentence in Z01-1-BUG-13."
+    },
+    {
+      "primary": "Z01-1-HEALTH-01",
+      "others": [
+        "Z01-1-RES-08"
+      ],
+      "why": "Same gap: a thrown cron-health run sends no email; the emailed flag half of Z01-1-RES-08 is covered by Z01-1-BUG-22."
+    },
+    {
+      "primary": "Z03-2-HEALTH-02",
+      "others": [
+        "Z01-1-BUG-22",
+        "Z03-2-RES-15"
+      ],
+      "why": "Same dropped sendEmail result, so the health alert is recorded as emailed when it was not."
+    },
+    {
+      "primary": "Z01-1-BUG-04",
+      "others": [
+        "WF07-WF-07",
+        "Z01-1-RES-04",
+        "Z01-1-RES-05",
+        "Z01-1-RES-06"
+      ],
+      "why": "Same missing try/catch around awaited calls in the member and admin forms; also cover avatar-uploader.tsx, and the raw error text half of Z01-1-RES-04 is covered by COPY-01-03."
+    },
+    {
+      "primary": "Z01-2-RES-03",
+      "others": [
+        "Z01-2-BUG-05",
+        "Z01-2-HEALTH-04"
+      ],
+      "why": "Same missing try/catch in the same eight admin controls, including the free order form."
+    },
+    {
+      "primary": "Z01-1-PERF-03",
+      "others": [
+        "SEO-04-09"
+      ],
+      "why": "Same static database client import in attachment-uploader.tsx."
+    },
+    {
+      "primary": "Z01-1-PERF-04",
+      "others": [
+        "Z12-1-B-12"
+      ],
+      "why": "Same full article text sent with the admin articles list."
+    },
+    {
+      "primary": "Z03-1-PERF-02",
+      "others": [
+        "Z01-1-PERF-08"
+      ],
+      "why": "Same full edit form built for every coupon in coupons-manager.tsx."
+    },
+    {
+      "primary": "Z01-2-HEALTH-01",
+      "others": [
+        "Z01-2-BUG-01",
+        "Z01-2-RES-01"
+      ],
+      "why": "Same ignored read error in lib/source.ts that caches an empty source or format list for a minute."
+    },
+    {
+      "primary": "Z01-2-HEALTH-03",
+      "others": [
+        "Z01-2-BUG-02",
+        "Z01-2-RES-05",
+        "Z01-2-WIR-01"
+      ],
+      "why": "Same day-of-month skip in lib/cron-health.ts for the monthly Long Shot job; the Daily label half of Z01-2-WIR-01 is covered by Z01-2-BUG-03."
+    },
+    {
+      "primary": "Z01-2-BUG-06",
+      "others": [
+        "Z01-2-WIR-04"
+      ],
+      "why": "Same unprotected and unused localStorage writes in the source and format menus."
+    },
+    {
+      "primary": "Z01-2-WIR-08",
+      "others": [
+        "Z01-2-HEALTH-12"
+      ],
+      "why": "Same unused helpers (getDefaultSourceSlug, isStaleRunning); the storage write half of Z01-2-HEALTH-12 is covered by Z01-2-BUG-06."
+    },
+    {
+      "primary": "Z01-2-HEALTH-09",
+      "others": [
+        "Z01-2-BUG-13",
+        "Z01-2-RES-09"
+      ],
+      "why": "Same daily limit notice slot used up before the send, with the send result ignored."
+    },
+    {
+      "primary": "Z01-2-SEC-03",
+      "others": [
+        "Z01-2-HEALTH-11",
+        "Z01-2-WIR-05",
+        "DEPS-01-05"
+      ],
+      "why": "Same report-only content security policy with no reporting address."
+    },
+    {
+      "primary": "Z01-2-WIR-09",
+      "others": [
+        "DEPS-01-06",
+        "PRIV-02-12"
+      ],
+      "why": "Same leftover Plausible allowance in the security headers."
+    },
+    {
+      "primary": "Z01-2-HEALTH-05",
+      "others": [
+        "Z01-2-RES-08"
+      ],
+      "why": "Same unchecked quiet inserts in lib/cron-runs.ts."
+    },
+    {
+      "primary": "Z01-2-RES-07",
+      "others": [
+        "Z01-2-HEALTH-08"
+      ],
+      "why": "Same dropped read error in lib/preferences.ts; the admin check half of Z01-2-HEALTH-08 is covered by Z01-2-RES-06."
+    },
+    {
+      "primary": "Z01-2-HEALTH-07",
+      "others": [
+        "Z01-2-WIR-03"
+      ],
+      "why": "Same two outdated 24 hour statements about PayPal and Venmo."
+    },
+    {
+      "primary": "PRIV-02-06",
+      "others": [
+        "Z01-2-SEC-02",
+        "PRIV-01-05"
+      ],
+      "why": "Same unannounced name fallback on game leaderboards, with the same form hint and policy sentence as the fix."
+    },
+    {
+      "primary": "PRIV-02-03",
+      "others": [
+        "WF07-WF-08",
+        "PRIV-01-07"
+      ],
+      "why": "Same missing account deletion routine that leaves the photo and other rows behind; keep the saved trade checks point from PRIV-01-07."
+    },
+    {
+      "primary": "WF14-WF-01",
+      "others": [
+        "Z11-1-A-10",
+        "Z11-1-B-04"
+      ],
+      "why": "Same blank-to-zero and missing limits in updateBeaconSetting."
+    },
+    {
+      "primary": "WF14-WF-03",
+      "others": [
+        "Z10-4-B-01"
+      ],
+      "why": "Same settings form filled with defaults after a failed read; Z10-4-B-01 is the FAAB page in the same list."
+    },
+    {
+      "primary": "Z13-1-A-02",
+      "others": [
+        "WF14-WF-04",
+        "Z13-1-CODE-01"
+      ],
+      "why": "Same delete-before-build order in the Long Shot regenerate action."
+    },
+    {
+      "primary": "Z11-1-B-09",
+      "others": [
+        "WF14-WF-05",
+        "Z11-1-A-12"
+      ],
+      "why": "Same missing cache clear after Recompute now."
+    },
+    {
+      "primary": "Z11-2-B-08",
+      "others": [
+        "WF14-WF-06",
+        "Z11-2-A-12"
+      ],
+      "why": "Same incomplete change check in lib/beacon-admin.ts."
+    },
+    {
+      "primary": "WF14-WF-08",
+      "others": [
+        "Z09-1-A-08",
+        "Z09-1-B-07",
+        "Z13-1-CODE-04"
+      ],
+      "why": "Same ignored read error in the two reset-to-defaults actions."
+    },
+    {
+      "primary": "WF14-WF-09",
+      "others": [
+        "Z07-1-A-07",
+        "Z07-1-B-03"
+      ],
+      "why": "Same select-ids-then-delete clear of an old Manager Pulse version; its live version guard point is covered by Z07-1-B-07."
+    },
+    {
+      "primary": "WF14-WF-10",
+      "others": [
+        "Z11-1-B-11"
+      ],
+      "why": "Same two-step source reorder; Z11-1-B-11 is one of the defects listed in WF14-WF-10."
+    },
+    {
+      "primary": "WF14-WF-11",
+      "others": [
+        "Z11-2-A-09"
+      ],
+      "why": "Same unordered read of manual signals in manual.ts."
+    }
+  ],
+  "related": [
+    {
+      "ids": [
+        "Z01-1-BUG-04",
+        "Z01-2-RES-03",
+        "WF05-WF-09"
+      ],
+      "why": "Same missing catch in different files; build one shared helper and use it in all of them."
+    },
+    {
+      "ids": [
+        "Z01-1-BUG-04",
+        "COPY-01-03"
+      ],
+      "why": "Both change the error handling in the same login-form.tsx handlers."
+    },
+    {
+      "ids": [
+        "Z01-1-BUG-04",
+        "Z01-1-RES-13",
+        "Z01-1-BUG-05",
+        "Z01-1-PERF-04"
+      ],
+      "why": "All change articles-manager.tsx loading, saving or section switching."
+    },
+    {
+      "ids": [
+        "Z01-1-BUG-04",
+        "Z01-1-BUG-06"
+      ],
+      "why": "Both change the save handlers in guide-entries-manager.tsx."
+    },
+    {
+      "ids": [
+        "Z01-1-BUG-04",
+        "Z01-1-BUG-20",
+        "Z01-1-WIR-04",
+        "Z01-1-HEALTH-08"
+      ],
+      "why": "All change the moderation, filtered or BEAM request managers."
+    },
+    {
+      "ids": [
+        "Z01-1-BUG-04",
+        "Z01-1-WIR-05"
+      ],
+      "why": "Both change beam-aliases-manager.tsx add and list handling."
+    },
+    {
+      "ids": [
+        "Z01-1-RES-02",
+        "Z01-1-SEC-01",
+        "Z01-1-SEC-02",
+        "Z01-1-PERF-07",
+        "Z01-2-SEC-05",
+        "Z01-1-BUG-04",
+        "COPY-09-42"
+      ],
+      "why": "All change the avatar upload path, file format, file name or the check on it; design the new upload once."
+    },
+    {
+      "ids": [
+        "Z01-1-RES-02",
+        "PRIV-02-03"
+      ],
+      "why": "Account deletion must remove whatever photo path the uploader ends up using."
+    },
+    {
+      "ids": [
+        "Z01-1-WIR-02",
+        "WF07-WF-04",
+        "Z01-1-BUG-08",
+        "Z01-1-RES-10",
+        "WF07-WF-16",
+        "COPY-09-02",
+        "COPY-09-46"
+      ],
+      "why": "All change the account sessions section."
+    },
+    {
+      "ids": [
+        "Z01-1-RES-09",
+        "Z01-1-HEALTH-05",
+        "Z01-1-PERF-02",
+        "WF07-WF-01",
+        "WF07-WF-11",
+        "WF07-WF-04"
+      ],
+      "why": "All change app/auth/callback/route.ts or its failure exits."
+    },
+    {
+      "ids": [
+        "Z01-1-BUG-10",
+        "Z01-1-RES-12"
+      ],
+      "why": "Both change how the reset password action sorts temporary failures from a used link."
+    },
+    {
+      "ids": [
+        "Z01-1-RES-03",
+        "Z01-1-SEC-03",
+        "Z01-1-SEC-04",
+        "Z01-1-HEALTH-06",
+        "COPY-09-10"
+      ],
+      "why": "All touch changePassword or its neighbors in account/actions.ts; fix together and test once."
+    },
+    {
+      "ids": [
+        "WF07-WF-10",
+        "Z01-1-HEALTH-06",
+        "WF07-WF-03",
+        "COPY-09-44"
+      ],
+      "why": "All touch connecting or disconnecting a sign-in provider."
+    },
+    {
+      "ids": [
+        "WF07-WF-01",
+        "WF07-WF-02",
+        "Z01-1-BUG-07",
+        "Z01-1-WIR-06",
+        "COPY-01-12"
+      ],
+      "why": "All change the emailed link flow and the check-your-email state on the login page."
+    },
+    {
+      "ids": [
+        "Z01-1-RES-01",
+        "Z01-2-RES-07",
+        "Z01-2-BUG-06",
+        "Z01-2-RES-10",
+        "Z01-2-BUG-07"
+      ],
+      "why": "All change how the source and format choice is saved, read or shown in the two menus."
+    },
+    {
+      "ids": [
+        "Z01-2-RES-07",
+        "Z01-2-RES-06",
+        "Z02-2-B-04"
+      ],
+      "why": "Same pattern of dropped errors in the per-reader account reads."
+    },
+    {
+      "ids": [
+        "Z01-2-PERF-01",
+        "Z01-2-PERF-02",
+        "Z01-2-PERF-04",
+        "Z02-2-B-09",
+        "Z01-1-PERF-02"
+      ],
+      "why": "One request-cached who-is-this-reader helper would serve all of them."
+    },
+    {
+      "ids": [
+        "Z01-1-RES-07",
+        "Z01-1-RES-11",
+        "Z01-1-PERF-01",
+        "DATA-07-02"
+      ],
+      "why": "All change the reads on the admin home page or the freshness check behind them."
+    },
+    {
+      "ids": [
+        "Z01-1-HEALTH-01",
+        "Z01-1-HEALTH-02",
+        "Z03-2-HEALTH-02",
+        "Z03-2-BUG-16"
+      ],
+      "why": "All change the cron-health route and its email; Z01-1-HEALTH-02 also records failed sub-checks."
+    },
+    {
+      "ids": [
+        "Z01-1-HEALTH-02",
+        "Z01-1-RES-07"
+      ],
+      "why": "Both need the freshness check to tell a failed read from an empty table."
+    },
+    {
+      "ids": [
+        "Z01-2-HEALTH-03",
+        "Z01-2-BUG-03"
+      ],
+      "why": "Both come from the first day-of-month job and need day-of-month support in the schedule code."
+    },
+    {
+      "ids": [
+        "Z01-2-HEALTH-03",
+        "Z01-2-WIR-08"
+      ],
+      "why": "Both change lib/cron-health.ts."
+    },
+    {
+      "ids": [
+        "WF14-WF-01",
+        "WF14-WF-02",
+        "Z01-2-BUG-04",
+        "Z01-1-BUG-21",
+        "Z06-1-B-04",
+        "Z07-1-A-14"
+      ],
+      "why": "Same blank-becomes-zero mistake in different forms and actions; use one number parser."
+    },
+    {
+      "ids": [
+        "WF14-WF-02",
+        "Z01-2-WIR-07"
+      ],
+      "why": "Both change the value band editor and its actions."
+    },
+    {
+      "ids": [
+        "WF14-WF-01",
+        "Z01-2-RES-03"
+      ],
+      "why": "Both change setting-field.tsx and the other FF Beacon value forms."
+    },
+    {
+      "ids": [
+        "Z01-2-RES-03",
+        "Z01-2-BUG-08",
+        "Z01-2-BUG-09"
+      ],
+      "why": "All change manual-signals-list.tsx state handling."
+    },
+    {
+      "ids": [
+        "WF14-WF-11",
+        "Z11-2-B-08",
+        "Z01-1-BUG-21"
+      ],
+      "why": "All change how manual signals are stored, ordered or timestamped."
+    },
+    {
+      "ids": [
+        "Z11-1-B-09",
+        "WF14-WF-07",
+        "WF14-WF-06"
+      ],
+      "why": "All change recomputeBeacon."
+    },
+    {
+      "ids": [
+        "WF14-WF-03",
+        "WF14-WF-08",
+        "Z09-2-A-15",
+        "Z13-2-A-12",
+        "Z13-2-B-04",
+        "Z04-2-A-09",
+        "WF05-WF-06",
+        "Z03-1-HEALTH-03"
+      ],
+      "why": "Same silent fallback to default settings; a strict loader for admin pages would serve all of them."
+    },
+    {
+      "ids": [
+        "WF14-WF-09",
+        "Z07-1-B-07"
+      ],
+      "why": "Both change the same clear action; the version guard needs a strict settings read."
+    },
+    {
+      "ids": [
+        "WF05-WF-13",
+        "Z01-1-BUG-19",
+        "Z01-1-BUG-04",
+        "Z01-1-PERF-03"
+      ],
+      "why": "All change attachment-uploader.tsx; the canceled retry is described in both of the first two."
+    },
+    {
+      "ids": [
+        "Z01-1-BUG-05",
+        "WF05-WF-07"
+      ],
+      "why": "Both change section editing in deliverable-editor.tsx."
+    },
+    {
+      "ids": [
+        "Z01-2-BUG-11",
+        "WF05-WF-03"
+      ],
+      "why": "Both can count one partial refund twice and touch the refund form."
+    },
+    {
+      "ids": [
+        "Z01-2-SEC-01",
+        "PRIV-02-06",
+        "Z01-2-SEC-05",
+        "Z01-2-PERF-03"
+      ],
+      "why": "All change how lib/user-identity.ts builds public names and photos."
+    },
+    {
+      "ids": [
+        "WF07-WF-20",
+        "Z03-3-SEC-01"
+      ],
+      "why": "Both come from the saved Sleeper username never being proven."
+    },
+    {
+      "ids": [
+        "WF07-WF-21",
+        "Z01-2-HEALTH-06"
+      ],
+      "why": "Both concern the suspension function in lib/account-tracking/store.ts; test the new history with it."
+    },
+    {
+      "ids": [
+        "Z01-2-HEALTH-06",
+        "Z01-2-PERF-06"
+      ],
+      "why": "Both touch listAccountsBySuspicion."
+    },
+    {
+      "ids": [
+        "Z01-2-RES-04",
+        "Z01-2-HEALTH-02",
+        "Z01-2-PERF-04"
+      ],
+      "why": "All touch the shared rate limiter; tests should cover the new outcome."
+    },
+    {
+      "ids": [
+        "Z01-2-SEC-03",
+        "Z01-2-WIR-09"
+      ],
+      "why": "Both edit the content security policy; clean the list before enforcing it."
+    },
+    {
+      "ids": [
+        "Z01-1-PERF-05",
+        "Z01-1-BUG-04"
+      ],
+      "why": "Both change edition-review.tsx."
+    },
+    {
+      "ids": [
+        "Z01-1-PERF-06",
+        "Z01-1-BUG-17"
+      ],
+      "why": "Both change the order and handling of the reads on the profile page."
+    }
+  ]
+}

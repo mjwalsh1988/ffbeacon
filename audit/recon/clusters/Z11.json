@@ -1,0 +1,548 @@
+{
+  "duplicates": [
+    {
+      "primary": "WF11-WF-01",
+      "others": [
+        "Z11-1-A-01",
+        "Z11-1-B-01"
+      ],
+      "why": "A paused Beacon Ranker run overwrites later hand edits to the same board."
+    },
+    {
+      "primary": "WF11-WF-03",
+      "others": [
+        "Z11-1-A-03",
+        "Z11-1-B-02"
+      ],
+      "why": "The rankings import deletes the old board before the new one is saved."
+    },
+    {
+      "primary": "WF11-WF-04",
+      "others": [
+        "Z11-1-A-04",
+        "Z11-1-B-03"
+      ],
+      "why": "checkpoint drops the failed save result, so stop reports success and restart or discard loses answers."
+    },
+    {
+      "primary": "WF11-WF-05",
+      "others": [
+        "Z11-4-A-05",
+        "Z11-4-B-04"
+      ],
+      "why": "flushAccountBoard ignores a failed read of the board row and writes back empty tier lines."
+    },
+    {
+      "primary": "WF11-WF-07",
+      "others": [
+        "Z11-1-A-06"
+      ],
+      "why": "The board editor clears pending removals before sending and does not catch a thrown save."
+    },
+    {
+      "primary": "WF11-WF-11",
+      "others": [
+        "Z11-1-B-14"
+      ],
+      "why": "createBoard has no limit per account; both also replace the raw database error text at the same place."
+    },
+    {
+      "primary": "Z11-1-A-08",
+      "others": [
+        "Z11-1-B-12"
+      ],
+      "why": "The reads of a reader's ranking boards ignore errors, so a failure looks like no boards; the primary also covers the single board page."
+    },
+    {
+      "primary": "Z11-1-A-09",
+      "others": [
+        "Z11-1-B-05"
+      ],
+      "why": "The Runs page looks for each job's last run in only the newest 120 rows."
+    },
+    {
+      "primary": "WF14-WF-01",
+      "others": [
+        "Z11-1-A-10",
+        "Z11-1-B-04"
+      ],
+      "why": "Same blank-to-zero and missing limits in updateBeaconSetting."
+    },
+    {
+      "primary": "Z11-1-B-09",
+      "others": [
+        "WF14-WF-05",
+        "Z11-1-A-12"
+      ],
+      "why": "Same missing cache clear after Recompute now."
+    },
+    {
+      "primary": "Z11-1-B-06",
+      "others": [
+        "Z11-1-A-18",
+        "PRIV-02-10",
+        "WF10-WF-10"
+      ],
+      "why": "The same three cleanup calls in the recalculate-derived cron ignore the returned error."
+    },
+    {
+      "primary": "Z11-1-A-15",
+      "others": [
+        "Z11-1-B-08"
+      ],
+      "why": "The player share image treats a read error as a missing player and caches it; the primary also covers the rankings image."
+    },
+    {
+      "primary": "WF14-WF-10",
+      "others": [
+        "Z11-1-B-11"
+      ],
+      "why": "Same two-step source reorder; Z11-1-B-11 is one of the defects listed in WF14-WF-10."
+    },
+    {
+      "primary": "WF14-WF-11",
+      "others": [
+        "Z11-2-A-09"
+      ],
+      "why": "Same unordered read of manual signals in manual.ts."
+    },
+    {
+      "primary": "Z11-2-B-01",
+      "others": [
+        "Z11-2-A-01"
+      ],
+      "why": "The projection build falls back to week 1 when Sleeper is not in the regular season or does not answer."
+    },
+    {
+      "primary": "Z11-2-B-03",
+      "others": [
+        "Z11-2-A-03"
+      ],
+      "why": "A values run that writes zero player rows is still marked a success."
+    },
+    {
+      "primary": "Z11-2-B-06",
+      "others": [
+        "Z11-2-A-04",
+        "DATA-05-02"
+      ],
+      "why": "The pick read in the values build has no age limit, so old pick prices are republished with today's date."
+    },
+    {
+      "primary": "Z11-2-A-06",
+      "others": [
+        "Z11-2-B-07"
+      ],
+      "why": "The same three builds ignore a failed settings read and use built-in defaults."
+    },
+    {
+      "primary": "Z11-2-B-08",
+      "others": [
+        "WF14-WF-06",
+        "Z11-2-A-12"
+      ],
+      "why": "Same incomplete change check in lib/beacon-admin.ts."
+    },
+    {
+      "primary": "Z11-2-B-11",
+      "others": [
+        "Z11-2-A-13"
+      ],
+      "why": "The AI adjustment cache key leaves out the prompt text."
+    },
+    {
+      "primary": "Z11-2-A-14",
+      "others": [
+        "Z11-2-B-12"
+      ],
+      "why": "The drift alert names the configured limit but counts players past a fixed 500 points."
+    },
+    {
+      "primary": "Z11-2-A-15",
+      "others": [
+        "Z11-2-B-09"
+      ],
+      "why": "A database error is saved as [object Object] in the same failure handler; the primary also covers the unchecked update."
+    },
+    {
+      "primary": "Z11-2-A-17",
+      "others": [
+        "COPY-02-05"
+      ],
+      "why": "The leaders board shading note says darker is better but the best cells are bright yellow."
+    },
+    {
+      "primary": "Z11-2-A-18",
+      "others": [
+        "COPY-02-06"
+      ],
+      "why": "The same sentence calls the week most players beat their projection the kindest to it."
+    },
+    {
+      "primary": "Z11-3-B-01",
+      "others": [
+        "Z11-3-A-02"
+      ],
+      "why": "The player profile loaders ignore read errors and the empty answer is cached for up to a day."
+    },
+    {
+      "primary": "Z11-3-A-03",
+      "others": [
+        "Z11-3-B-03"
+      ],
+      "why": "The community rankings loaders ignore read errors and cache an unpublished or short board."
+    },
+    {
+      "primary": "Z11-3-A-04",
+      "others": [
+        "Z11-3-B-04"
+      ],
+      "why": "The player lookup ignores a read error and the page answers 404."
+    },
+    {
+      "primary": "Z11-3-A-05",
+      "others": [
+        "Z11-3-B-06"
+      ],
+      "why": "The digits-only id filter in the player trade code drops team defenses."
+    },
+    {
+      "primary": "Z11-4-A-06",
+      "others": [
+        "Z11-4-B-05"
+      ],
+      "why": "The run-store loaders ignore read errors and report that no run exists."
+    },
+    {
+      "primary": "Z11-4-B-02",
+      "others": [
+        "Z11-4-A-03"
+      ],
+      "why": "A failed rankings board read becomes an empty board that is cached for 15 minutes."
+    },
+    {
+      "primary": "Z11-4-B-03",
+      "others": [
+        "Z11-4-A-08"
+      ],
+      "why": "A failed list in the KTC or FantasyCalc sync is only logged, never returned in failedSteps."
+    },
+    {
+      "primary": "Z11-4-B-01",
+      "others": [
+        "Z11-4-A-09"
+      ],
+      "why": "A failed Sleeper projections request looks like an empty week, so the job records a skip or success."
+    },
+    {
+      "primary": "Z11-4-B-06",
+      "others": [
+        "Z11-4-A-10"
+      ],
+      "why": "FantasyCalc and KTC lack the seen-player guard; keep the pick guard that Z11-4-A-10 also asks for."
+    },
+    {
+      "primary": "Z11-4-A-13",
+      "others": [
+        "Z11-4-B-09"
+      ],
+      "why": "The board audit script keeps the last row by random id, not the newest day."
+    },
+    {
+      "primary": "Z11-4-A-14",
+      "others": [
+        "Z11-4-B-10"
+      ],
+      "why": "The IDP invariant script counts two matching skips as identical."
+    },
+    {
+      "primary": "Z11-4-A-16",
+      "others": [
+        "Z11-4-B-11"
+      ],
+      "why": "The stats backfill treats a failed week as a week with no games."
+    },
+    {
+      "primary": "Z11-4-A-18",
+      "others": [
+        "Z11-4-B-12"
+      ],
+      "why": "The same five leftover one-off scripts."
+    }
+  ],
+  "related": [
+    {
+      "ids": [
+        "WF11-WF-01",
+        "WF11-WF-04",
+        "WF11-WF-05",
+        "Z11-1-A-02",
+        "Z11-4-A-06",
+        "Z11-1-B-13"
+      ],
+      "why": "Same Beacon Ranker save path (run-store.ts and custom-rankings/actions.ts); fix in one pass with the tests Z11-1-B-13 asks for."
+    },
+    {
+      "ids": [
+        "WF11-WF-03",
+        "WF11-WF-11",
+        "Z11-1-B-13"
+      ],
+      "why": "Same server actions file for ranking boards, with the tests to add alongside."
+    },
+    {
+      "ids": [
+        "WF11-WF-07",
+        "Z11-1-A-16"
+      ],
+      "why": "Both change the save and name handling in board-editor.tsx."
+    },
+    {
+      "ids": [
+        "Z11-1-A-07",
+        "Z11-1-A-14",
+        "WF11-WF-07"
+      ],
+      "why": "The same missing handling of a server action that cannot be reached, in the ranking board screens."
+    },
+    {
+      "ids": [
+        "Z11-1-A-07",
+        "WF11-WF-10"
+      ],
+      "why": "Both concern carrying a guest board into an account after sign-in."
+    },
+    {
+      "ids": [
+        "Z11-1-A-14",
+        "Z11-1-A-17"
+      ],
+      "why": "Both change community-panel.tsx."
+    },
+    {
+      "ids": [
+        "Z11-1-A-15",
+        "Z11-1-B-07"
+      ],
+      "why": "Both change the player share image route."
+    },
+    {
+      "ids": [
+        "Z11-1-A-05",
+        "Z13-1-A-01"
+      ],
+      "why": "Both come from the cut applied to saved cron results in lib/cron-runs.ts."
+    },
+    {
+      "ids": [
+        "Z11-1-A-05",
+        "Z11-1-A-19",
+        "Z11-2-A-14"
+      ],
+      "why": "All concern the value drift check and the calibration page that shows it."
+    },
+    {
+      "ids": [
+        "Z11-1-B-09",
+        "WF14-WF-07",
+        "Z11-2-B-08"
+      ],
+      "why": "All change recomputeBeacon or the notice that says a recompute is needed."
+    },
+    {
+      "ids": [
+        "WF14-WF-11",
+        "Z11-2-B-08",
+        "Z11-2-A-10"
+      ],
+      "why": "All change how manual signals are read, applied or timestamped."
+    },
+    {
+      "ids": [
+        "Z11-2-B-01",
+        "Z11-4-A-02",
+        "Z11-4-A-11"
+      ],
+      "why": "Same wrong week 1 fallback when Sleeper is not in the regular season or does not answer, in three separate jobs; use one shared rule."
+    },
+    {
+      "ids": [
+        "Z11-2-B-01",
+        "Z11-2-A-02",
+        "Z11-2-A-06",
+        "Z11-2-B-10",
+        "Z11-2-B-14"
+      ],
+      "why": "All change lib/build-beacon-projections.ts."
+    },
+    {
+      "ids": [
+        "Z11-2-B-04",
+        "Z11-2-A-06",
+        "Z11-2-B-10",
+        "Z11-2-B-14"
+      ],
+      "why": "All change the reads in lib/calculate-projection-accuracy.ts."
+    },
+    {
+      "ids": [
+        "Z11-2-B-10",
+        "Z11-3-A-07"
+      ],
+      "why": "Same misuse of withRetry in different files; fix the pattern together."
+    },
+    {
+      "ids": [
+        "Z11-3-A-07",
+        "Z11-3-B-09"
+      ],
+      "why": "Both change the reads in lib/projection-scoreboard.ts."
+    },
+    {
+      "ids": [
+        "Z11-2-B-03",
+        "Z11-2-B-06",
+        "Z11-2-A-15"
+      ],
+      "why": "All change the values run in lib/calculate-beacon-values.ts."
+    },
+    {
+      "ids": [
+        "Z11-4-A-02",
+        "Z11-4-B-01"
+      ],
+      "why": "Both change the week loop and outcome reporting in lib/sync-weekly-projections.ts."
+    },
+    {
+      "ids": [
+        "Z11-4-B-01",
+        "Z11-3-A-10",
+        "Z11-3-B-05",
+        "DATA-07-01",
+        "DATA-07-02",
+        "Z11-4-B-03"
+      ],
+      "why": "All change or depend on the table list in lib/data-freshness.ts."
+    },
+    {
+      "ids": [
+        "Z11-4-A-07",
+        "Z11-4-B-03",
+        "Z11-4-B-06",
+        "Z11-4-B-07"
+      ],
+      "why": "All change the write path of the KTC and FantasyCalc syncs or the rankings rebuild that reads it."
+    },
+    {
+      "ids": [
+        "Z11-1-A-11",
+        "Z11-3-A-14",
+        "Z11-3-B-10",
+        "Z11-4-A-11"
+      ],
+      "why": "All concern failures in the odds sync that are not reported."
+    },
+    {
+      "ids": [
+        "Z11-3-A-05",
+        "Z11-4-A-01",
+        "Z07-2-A-11",
+        "Z11-3-A-16"
+      ],
+      "why": "Team defenses fail digits-only id checks in several places; agree one id rule, possibly the unused isNflTeamCode."
+    },
+    {
+      "ids": [
+        "Z11-3-A-05",
+        "Z11-3-A-06"
+      ],
+      "why": "Both change how lib/player-trades.ts builds trade sides."
+    },
+    {
+      "ids": [
+        "Z11-2-B-02",
+        "Z10-2-B-01"
+      ],
+      "why": "The same anonymous trades link back to their league on two pages; one privacy decision covers both."
+    },
+    {
+      "ids": [
+        "Z11-2-B-02",
+        "Z11-2-B-05",
+        "Z11-3-A-05",
+        "Z11-3-A-06"
+      ],
+      "why": "All change the player Trades tab."
+    },
+    {
+      "ids": [
+        "Z11-3-A-04",
+        "SEO-01-01"
+      ],
+      "why": "SEO-01-01 covers the same player page 404 plus rankings and article pages; its fix closes this one."
+    },
+    {
+      "ids": [
+        "Z11-2-A-08",
+        "SEO-01-01",
+        "Z11-4-B-02"
+      ],
+      "why": "All concern a failed read on the rankings page being shown as missing data."
+    },
+    {
+      "ids": [
+        "Z11-3-B-01",
+        "Z11-3-A-04",
+        "Z11-3-A-01",
+        "Z11-3-B-08"
+      ],
+      "why": "All change the loaders in lib/player-profile.ts."
+    },
+    {
+      "ids": [
+        "Z11-2-A-19",
+        "COPY-02-51"
+      ],
+      "why": "Both replace the dash in projection-outlook.tsx with words; each also covers other files."
+    },
+    {
+      "ids": [
+        "Z11-2-A-07",
+        "DATA-02-06",
+        "COPY-02-51"
+      ],
+      "why": "All change the cells or columns of game-log-table.tsx."
+    },
+    {
+      "ids": [
+        "Z11-3-A-11",
+        "DATA-01-03"
+      ],
+      "why": "Both change how lib/calculate-trends.ts picks and orders rows for past ranks."
+    },
+    {
+      "ids": [
+        "Z11-1-B-06",
+        "PRIV-01-15"
+      ],
+      "why": "The BEAM question cleanup and the retention period the Privacy page states."
+    },
+    {
+      "ids": [
+        "Z11-3-B-02",
+        "Z09-3-B-01",
+        "Z09-3-B-03",
+        "Z09-3-B-04",
+        "Z09-3-A-13"
+      ],
+      "why": "All change the same draft sync function in sleeper-sync.ts."
+    },
+    {
+      "ids": [
+        "Z11-3-B-07",
+        "Z02-2-B-11"
+      ],
+      "why": "Both concern reading about 12,000 ranking rows to list about 800 players."
+    }
+  ]
+}
