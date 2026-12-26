@@ -88,6 +88,42 @@ describe("calculateAcrossLeagues, which roster is the reader's", () => {
     });
   });
 
+  it("keeps the finished leagues when one league throws", async () => {
+    seed([{ sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null }]);
+    kit.tables.leagues = [
+      { id: "row1", sleeper_league_id: "L1", name: "Home league" },
+      { id: "row2", sleeper_league_id: "L2", name: "Second league" },
+    ];
+    kit.tables.rosters = ["row1", "row2"].map((league_id) => ({
+      league_id,
+      sleeper_roster_id: 3,
+      owner_user_id: "sid-1",
+      co_owners: null,
+    }));
+    fn("calculateLeagueFaab").mockRejectedValueOnce(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const outcome = await calculateAcrossLeagues(kit.admin as unknown as Client, {
+      sleeperLeagueIds: ["L1", "L2"],
+      sleeperUserId: "sid-1",
+      candidateSleeperId: "4046",
+      needLevel: "medium",
+      settings: {} as FaabSettings,
+    });
+    expect(outcome.rows.map((r) => r.unread ?? false)).toEqual([false, true]);
+    expect(outcome.rows.map((r) => [r.leagueName, r.status, r.message])).toEqual([
+      ["Second league", "ok", null],
+      ["Home league", "error", "We could not read this league just now. Try again in a moment."],
+    ]);
+  });
+
+  it("asks the calculator to stop early on a rostered player and lists who has him", async () => {
+    seed([{ sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null }]);
+    fn("calculateLeagueFaab").mockResolvedValue({ ok: false, error: "x", rosteredBy: "Rivals" });
+    const outcome = await run();
+    expect(fn("calculateLeagueFaab").mock.calls[0][1]).toMatchObject({ skipRostered: true });
+    expect(outcome.rows).toMatchObject([{ status: "rostered", rosteredBy: "Rivals", message: null }]);
+  });
+
   it("reads the rosters with these columns", async () => {
     seed([{ sleeper_roster_id: 3, owner_user_id: "sid-1", co_owners: null }]);
     await run();

@@ -64,6 +64,7 @@ const NEED_META: Record<
 export function FaabForm({
   masthead,
   players,
+  playersFailed = false,
   formatName,
   rankingsSourceName,
   valueSourceName,
@@ -101,6 +102,8 @@ export function FaabForm({
    */
   masthead: ReactNode;
   players: FaabPlayer[];
+  /** True when the player list could not be read, so the search has nothing to offer. */
+  playersFailed?: boolean;
   formatName: string;
   /** Resolved format slug, so the manual read picks the right scoring base. */
   formatSlug: string;
@@ -299,17 +302,23 @@ export function FaabForm({
         valueSourceName={valueSourceName}
       />
 
-      <PlayerCombobox
-        players={players}
-        query={query}
-        onQueryChange={setQuery}
-        selected={selectedPlayer}
-        onSelect={(p) => {
-          setSelectedPlayer(p);
-          setQuery(p ? p.name : "");
-        }}
-        formatName={formatName}
-      />
+      {playersFailed ? (
+        <p role="alert" className="text-sm font-semibold text-signal-danger">
+          We could not load the player list just now. Reload the page to try again.
+        </p>
+      ) : (
+        <PlayerCombobox
+          players={players}
+          query={query}
+          onQueryChange={setQuery}
+          selected={selectedPlayer}
+          onSelect={(p) => {
+            setSelectedPlayer(p);
+            setQuery(p ? p.name : "");
+          }}
+          formatName={formatName}
+        />
+      )}
 
       {selectedPlayer && (
         <SelectedPlayerCard

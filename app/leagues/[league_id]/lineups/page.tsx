@@ -404,7 +404,13 @@ async function LineupBody({
       searchedUsername,
       viewerSleeperUserId,
     ),
-    loadLeagueValueContext(adminClient, leagueRowId, undefined, { keeperOnly: true }),
+    // Null is a failed read. "Not dynasty" would offer a dynasty asset as droppable.
+    loadLeagueValueContext(adminClient, leagueRowId, undefined, { keeperOnly: true }).catch(
+      (error: unknown) => {
+        console.error("[lineups] league value context failed", error);
+        return null;
+      },
+    ),
   ]);
 
   // A failed NFL state request is not week 1: show what is stored.
@@ -426,6 +432,22 @@ async function LineupBody({
         >
           <p className="text-sm leading-relaxed text-ink-muted">
             Rosters arrive on the next sync. Open the league overview once and this fills in.
+          </p>
+        </Panel>
+      </div>
+    );
+  }
+
+  if (valueContext === null) {
+    return (
+      <div className="mt-6">
+        <Panel
+          eyebrow="Nothing to show"
+          title="We could not load this lineup"
+          helper="Reading the league settings failed."
+        >
+          <p className="text-sm leading-relaxed text-ink-muted">
+            Reload the page to try again.
           </p>
         </Panel>
       </div>

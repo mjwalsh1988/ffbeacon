@@ -116,8 +116,8 @@ export type ChoppedContext = {
   /** Remaining budget per alive roster, in dollars. */
   budgetByRoster: Map<number, number>;
   totalBudget: number;
-  /** Free agents at his position projecting nearly as well as he does. */
-  substitutes: number;
+  /** Free agents at his position projecting nearly as well. Null when not counted. */
+  substitutes: number | null;
   releaseCutoffWeek: number | null;
   seed: number;
   /** Rosters chopped per week (chopsPerWeek); 1 when omitted. */
@@ -249,7 +249,7 @@ export function computeChopped(
       releaseCutoffWeek: context.releaseCutoffWeek,
     },
     worthPct,
-    participationScale: 1 / (1 + chopped.substituteDiscount * Math.max(0, context.substitutes)),
+    participationScale: 1 / (1 + chopped.substituteDiscount * Math.max(0, context.substitutes ?? 0)),
     dangerBoostByRoster,
     goalDefault: beforeRead.pChoppedThisWeek >= chopped.dangerThreshold ? "sure" : "value",
   };
@@ -278,10 +278,12 @@ export async function loadAliveRosterIds(
   supabase: ServiceClient,
   leagueRowId: string,
 ): Promise<number[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("rosters")
     .select("sleeper_roster_id, metadata")
     .eq("league_id", leagueRowId);
+  // Empty would tell the reader their team has been chopped.
+  if (error) throw new Error(`faab alive rosters read failed: ${error.message}`);
   return aliveRosterIds(
     (data ?? []).map((row) => ({
       sleeperRosterId: Number(row.sleeper_roster_id),
@@ -296,10 +298,11 @@ export async function loadSeasonPoints(
   leagueRowId: string,
 ): Promise<Map<number, number>> {
   const out = new Map<number, number>();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("rosters")
     .select("sleeper_roster_id, points_for")
     .eq("league_id", leagueRowId);
+  if (error) throw new Error(`faab season points read failed: ${error.message}`);
   for (const row of data ?? []) {
     out.set(Number(row.sleeper_roster_id), Number(row.points_for ?? 0));
   }

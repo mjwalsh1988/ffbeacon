@@ -73,6 +73,7 @@ import {
 } from "@/lib/faab/free-agents";
 import { resolveSourceForFormatId } from "@/lib/faab/value-source";
 import { loadLeagueValueContext } from "@/lib/faab/league-load";
+import { leagueUsesWaiverOrder } from "@/lib/league-waivers/faab-budget";
 import type {
   LeagueFaabReport,
   MultiLeagueRow,
@@ -326,11 +327,17 @@ export async function fetchLeagueFreeAgents(input: {
 
   const admin = createAdminClient();
 
-  const { data: league } = await admin
+  const { data: league, error: leagueError } = await admin
     .from("leagues")
     .select("id")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+
+  // A failed read is not a league that has yet to sync.
+  if (leagueError) {
+    console.error("[faab] league read failed", leagueError.message);
+    return { ok: false, error: "Something went wrong reading that league. Try again." };
+  }
 
   if (!league) {
     return {
@@ -343,7 +350,13 @@ export async function fetchLeagueFreeAgents(input: {
   // Beacon values whatever source the request names, so the list is ranked on
   // the same board the bid is priced on. The header's format stands in only for
   // a league with no board.
-  const valueContext = await loadLeagueValueContext(admin, league.id, FFBEACON_SOURCE_SLUG);
+  let valueContext: Awaited<ReturnType<typeof loadLeagueValueContext>>;
+  try {
+    valueContext = await loadLeagueValueContext(admin, league.id, FFBEACON_SOURCE_SLUG);
+  } catch (err) {
+    console.error("[faab] league value context failed", err);
+    return { ok: false, error: "Something went wrong reading that league. Try again." };
+  }
   let formatConfigId = valueContext.formatConfigId;
   if (!formatConfigId) {
     const { data: format } = await admin
@@ -626,7 +639,7 @@ export async function connectSleeperLeagues(
     };
     const total = Number(meta.settings?.waiver_budget);
     const remaining =
-      mine && Number.isFinite(total)
+      mine && Number.isFinite(total) && !leagueUsesWaiverOrder(meta)
         ? Math.max(0, total - mine.waiverBudgetUsed)
         : null;
     return {
@@ -707,7 +720,7 @@ export async function syncConnectedLeague(input: {
       rosterId: mine?.rosterId ?? null,
       synced: standing.rosterCount > 0,
       remainingBudget:
-        mine && Number.isFinite(total)
+        mine && Number.isFinite(total) && !leagueUsesWaiverOrder(meta)
           ? Math.max(0, total - mine.waiverBudgetUsed)
           : null,
     },
@@ -761,11 +774,15 @@ export async function runLeagueBid(input: {
   }
 
   const admin = createAdminClient();
-  const { data: league } = await admin
+  const { data: league, error: leagueError } = await admin
     .from("leagues")
     .select("id")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  if (leagueError) {
+    console.error("[faab] league read failed", leagueError.message);
+    return { ok: false, error: "Something went wrong reading that league. Try again." };
+  }
   if (!league) {
     return {
       ok: false,

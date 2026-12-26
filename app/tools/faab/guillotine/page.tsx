@@ -131,6 +131,7 @@ export default async function GuillotineFaabPage({
           />
           }
           players={players}
+          playersFailed={data.playersFailed}
           formatName={format?.display_name ?? "default format"}
           rankingsSourceName={rankingsSourceName}
           valueSourceName={valueSourceName}

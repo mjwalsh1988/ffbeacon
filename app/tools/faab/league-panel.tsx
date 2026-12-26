@@ -57,6 +57,7 @@ import {
 } from "./league-pick";
 import { PlayerCombobox, type FaabPlayer } from "@/components/faab/player-combobox";
 import type { ReservedFreeAgent } from "@/lib/faab/free-agents";
+import { checkedLeaguesMessage, injuryStatusWords } from "@/lib/faab/panel-words";
 import type {
   GoalKey,
   LeagueFaabReport,
@@ -997,7 +998,7 @@ export function LeaguePanel({
                 : view
                   ? liveMessage(view, goal)
                   : allRows
-                    ? `Checked ${allRows.length} leagues.`
+                    ? [checkedLeaguesMessage(allRows), allStaleNotice].filter(Boolean).join(" ")
                     : "")}
         </p>
 
@@ -1025,7 +1026,7 @@ export function LeaguePanel({
                 : `${report.injuredStarters.length} starter${report.injuredStarters.length === 1 ? "" : "s"} out this week: ${report.injuredStarters
                     .map(
                       (starter) =>
-                        `${starter.name} (${starter.status.toLowerCase()}${starter.weeksOut !== null ? `, ${starter.weeksOut} week${starter.weeksOut === 1 ? "" : "s"}` : ""})`,
+                        `${starter.name} (${injuryStatusWords(starter.status)}${starter.weeksOut !== null ? `, ${starter.weeksOut} week${starter.weeksOut === 1 ? "" : "s"}` : ""})`,
                     )
                     .join(", ")}.`}
             </p>

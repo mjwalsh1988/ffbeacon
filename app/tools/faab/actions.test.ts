@@ -508,6 +508,28 @@ describe("the rate-limit claim at every other FAAB call site", () => {
   }
 });
 
+describe("a failed league read", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.tables.leagues = new Error("down");
+  });
+  const unread = { ok: false, error: "Something went wrong reading that league. Try again." };
+
+  it("is never called a league that did not finish syncing", async () => {
+    expect(
+      await fetchLeagueFreeAgents({ sleeperLeagueId: "L1", formatSlug: "ppr", sourceSlug: null }),
+    ).toEqual(unread);
+    expect(
+      await runLeagueBid({
+        sleeperLeagueId: "L1",
+        sleeperRosterId: 3,
+        candidateSleeperId: "4046",
+        needLevel: "high",
+      }),
+    ).toEqual(unread);
+  });
+});
+
 describe("decision tool: the request's source never reaches pricing", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});

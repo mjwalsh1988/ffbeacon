@@ -18,11 +18,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { formatTeamLabel } from "@/lib/team-label";
-import { scoreStatMap } from "@/lib/league-scoring";
+import { scoreActualLine, scoreStatMap } from "@/lib/league-scoring";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
 import type { SleeperLeague } from "@/lib/sleeper";
+import { leagueUsesWaiverOrder } from "@/lib/league-waivers/faab-budget";
 import type { GameLogEntry, PositionalFinish } from "./signals";
 
 type ServiceClient = SupabaseClient<Database>;
@@ -50,6 +51,8 @@ export type LeagueMoney = {
   minBid: number;
   /** Sleeper's settings.type. 0 redraft, 1 keeper, 2 dynasty, 3 chopped. */
   sleeperType: number | null;
+  /** True when the league claims by waiver order, so no dollar bid applies. */
+  waiverOrder: boolean;
 };
 
 function numberFrom(value: unknown): number | null {
@@ -73,19 +76,23 @@ export async function loadLeagueMoney(
   supabase: ServiceClient,
   leagueRowId: string,
 ): Promise<LeagueMoney> {
-  const { data: leagueRow } = await supabase
+  const { data: leagueRow, error: leagueError } = await supabase
     .from("leagues")
     .select("metadata")
     .eq("id", leagueRowId)
     .maybeSingle();
+  // A failed read is not a league with no budget.
+  if (leagueError) throw new Error(`faab league money read failed: ${leagueError.message}`);
 
   const meta = (leagueRow?.metadata ?? {}) as { settings?: Record<string, unknown> };
   const totalBudget = numberFrom(meta.settings?.waiver_budget);
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("rosters")
     .select("sleeper_roster_id, waiver_budget")
     .eq("league_id", leagueRowId);
+  // Empty would price every rival as having no money.
+  if (error) throw new Error(`faab roster budgets read failed: ${error.message}`);
 
   const budgets: BudgetRow[] = (data ?? []).map((r) => {
     const spent = Math.max(0, numberFrom(r.waiver_budget) ?? 0);
@@ -101,6 +108,7 @@ export async function loadLeagueMoney(
     budgets,
     minBid: Math.max(0, Math.floor(numberFrom(meta.settings?.waiver_bid_min) ?? 0)),
     sleeperType: numberFrom(meta.settings?.type),
+    waiverOrder: leagueUsesWaiverOrder(meta),
   };
 }
 
@@ -442,11 +450,13 @@ export async function loadLeagueValueContext(
   sourceSlug?: string | null,
   options?: { keeperOnly?: boolean },
 ): Promise<LeagueValueContext> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("leagues")
     .select("format_config_id, metadata, format_configs(league_type)")
     .eq("id", leagueRowId)
     .maybeSingle();
+  // A failed read would treat a dynasty league as not being one.
+  if (error) throw new Error(`faab league value context read failed: ${error.message}`);
 
   if (!data) {
     return {
@@ -661,6 +671,51 @@ export async function loadRecentPointsPerGame(
 
   if (scored.length === 0) return null;
   return scored.reduce((sum, p) => sum + p, 0) / scored.length;
+}
+
+/**
+ * Points per game played this season under THIS league's rules, for a batch of
+ * players. Scored from the stored stat line, a defender's through lib/idp. A
+ * player with no scored game is absent. Throws on a failed read.
+ */
+export async function loadSeasonAverages(
+  supabase: ServiceClient,
+  players: ReadonlyArray<{ playerId: string; position: string }>,
+  season: number,
+  scoring: Parameters<typeof scoreActualLine>[1],
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (players.length === 0) return out;
+  const positions = new Map(players.map((p) => [p.playerId, p.position]));
+  const rows = await fetchAllRowsInChunks(
+    "faab season averages",
+    [...positions.keys()],
+    (chunk, from, to) =>
+      supabase
+        .from("player_stats")
+        .select("player_id, gp, stats:metadata->sleeper")
+        .eq("season", season)
+        .in("player_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to),
+  );
+
+  const totals = new Map<string, { points: number; games: number }>();
+  for (const row of rows as unknown as Array<{
+    player_id: string;
+    gp: number | null;
+    stats: Record<string, number> | null;
+  }>) {
+    if (Number(row.gp ?? 0) <= 0) continue;
+    const points = scoreActualLine(row.stats, scoring, positions.get(row.player_id));
+    if (points === null) continue;
+    const total = totals.get(row.player_id) ?? { points: 0, games: 0 };
+    total.points += points;
+    total.games += 1;
+    totals.set(row.player_id, total);
+  }
+  for (const [id, total] of totals) out.set(id, total.points / total.games);
+  return out;
 }
 
 /**

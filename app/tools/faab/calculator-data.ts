@@ -40,6 +40,8 @@ import { loadMarketFacts, type MarketFacts } from "./market-stats";
 export type FaabCalculatorData = {
   settings: FaabSettings;
   players: FaabPlayer[];
+  /** True when the list could not be read. Not the same as an empty list. */
+  playersFailed: boolean;
   format: ActiveFormatRow | null;
   formatSlug: string;
   /** The decision source: always FF Beacon, whatever the reader chose. */
@@ -122,6 +124,7 @@ export async function loadFaabCalculatorData(params: {
   const format = allFormats.find((f) => f.slug === formatSlug) ?? null;
 
   let players: FaabPlayer[] = [];
+  let playersFailed = false;
   let fallbackBanner: { requested: string | null; actual: string } | null = null;
   let rankingsSourceName: string | null = null;
   let valueSourceName: string | null = null;
@@ -157,11 +160,16 @@ export async function loadFaabCalculatorData(params: {
       // One cached read for the whole list. The result is identical for every
       // visitor on this (format, rankings source, value source) and the data
       // behind it changes at most nightly.
-      players = await loadFaabPlayerListCached({
-        formatConfigId: format.id,
-        rankingsSource: rankingsResolution.source,
-        valueSource: valueHistoryResolution.source ?? null,
-      });
+      try {
+        players = await loadFaabPlayerListCached({
+          formatConfigId: format.id,
+          rankingsSource: rankingsResolution.source,
+          valueSource: valueHistoryResolution.source ?? null,
+        });
+      } catch (error) {
+        console.error("[faab] player list failed", error);
+        playersFailed = true;
+      }
     }
   }
 
@@ -192,6 +200,7 @@ export async function loadFaabCalculatorData(params: {
   return {
     settings,
     players,
+    playersFailed,
     format,
     formatSlug,
     requestedSourceSlug,

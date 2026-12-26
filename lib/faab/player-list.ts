@@ -77,6 +77,16 @@ type RankedRow = {
   };
 };
 
+/** Carries the list past the cache, so a list with no values is never stored. */
+class PlayerValuesReadFailed extends Error {
+  constructor(
+    readonly players: FaabListPlayer[],
+    readonly reason: unknown,
+  ) {
+    super("faab player list values read failed");
+  }
+}
+
 async function loadFaabPlayerList({
   formatConfigId,
   rankingsSource,
@@ -88,7 +98,7 @@ async function loadFaabPlayerList({
 }): Promise<FaabListPlayer[]> {
   const supabase = createCachedReadClient();
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("rankings")
     .select(
       "overall_rank, position_rank, players!inner(id, slug, first_name, last_name, position, team, external_ids, injury_status:metadata->sleeper->>injury_status)",
@@ -99,6 +109,8 @@ async function loadFaabPlayerList({
     // Tiebreak, so the player at the cutoff does not change between reads.
     .order("id", { ascending: true })
     .limit(SEARCHABLE_PLAYERS);
+  // Thrown, so a failed read is never cached as a list with nobody on it.
+  if (error) throw new Error(`faab player list read failed: ${error.message}`);
 
   const rows = (data ?? []) as unknown as RankedRow[];
   if (rows.length === 0) return [];
@@ -134,7 +146,7 @@ async function loadFaabPlayerList({
           .range(from, to),
       );
     } catch (error) {
-      console.error("[faab] player list value read failed", error);
+      throw new PlayerValuesReadFailed(players, error);
     }
 
     for (const trend of trends) {
@@ -148,13 +160,17 @@ async function loadFaabPlayerList({
   return players.sort((a, b) => a.overall_rank - b.overall_rank);
 }
 
-/** Memoized per (format, rankings source, value source). */
-export function loadFaabPlayerListCached(args: {
+/**
+ * Memoized per (format, rankings source, value source). Throws when the
+ * rankings cannot be read. When only the values fail, this request gets the
+ * list without them and nothing is stored.
+ */
+export async function loadFaabPlayerListCached(args: {
   formatConfigId: string;
   rankingsSource: string;
   valueSource: string | null;
-}) {
-  return unstable_cache(
+}): Promise<FaabListPlayer[]> {
+  const read = unstable_cache(
     () => loadFaabPlayerList(args),
     [
       // v2 adds injury_status to every player.
@@ -164,7 +180,14 @@ export function loadFaabPlayerListCached(args: {
       args.valueSource ?? "none",
     ],
     { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerValues] },
-  )();
+  );
+  try {
+    return await read();
+  } catch (error) {
+    if (!(error instanceof PlayerValuesReadFailed)) throw error;
+    console.error("[faab] player list value read failed", error.reason);
+    return error.players;
+  }
 }
 
 /**

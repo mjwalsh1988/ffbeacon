@@ -26,6 +26,14 @@ vi.mock("next/cache", () => ({
   },
 }));
 let universeError: { message: string } | null = null;
+let rankingsError: { message: string } | null = null;
+let valuesDown = false;
+vi.mock("@/lib/supabase/fetch-all", () => ({
+  fetchAllRowsInChunks: async () => {
+    if (valuesDown) throw new Error("values down");
+    return [{ player_id: "a", current_value: 7 }];
+  },
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createCachedReadClient: () => {
     const chain = {
@@ -34,7 +42,10 @@ vi.mock("@/lib/supabase/server", () => ({
       order: () => chain,
       range: async () =>
         universeError ? { data: null, error: universeError } : { data: [row("a", "IR")], error: null },
-      limit: async () => ({ data: [row("a", "IR"), row("b", null)] }),
+      limit: async () =>
+        rankingsError
+          ? { data: null, error: rankingsError }
+          : { data: [row("a", "IR"), row("b", null)], error: null },
     };
     return { from: () => chain };
   },
@@ -51,6 +62,29 @@ describe("manual calculator player list", () => {
     });
     expect(selected).toContain("injury_status:metadata->sleeper->>injury_status");
     expect(players.map((p) => p.injury_status)).toEqual(["IR", null]);
+  });
+});
+
+describe("a failed read behind the player list", () => {
+  const args = { formatConfigId: "f", rankingsSource: "ffbeacon", valueSource: "ffbeacon" };
+
+  it("throws on failed rankings and caches nothing", async () => {
+    cache.clear();
+    rankingsError = { message: "down" };
+    await expect(loadFaabPlayerListCached(args)).rejects.toThrow("down");
+    expect(cache.size).toBe(0);
+    rankingsError = null;
+  });
+
+  it("serves the list without values, and does not store it", async () => {
+    cache.clear();
+    valuesDown = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await loadFaabPlayerListCached(args)).map((p) => p.value)).toEqual([null, null]);
+    expect(cache.size).toBe(0);
+    valuesDown = false;
+    expect((await loadFaabPlayerListCached(args)).map((p) => p.value)).toEqual([7, null]);
+    expect(cache.size).toBe(1);
   });
 });
 

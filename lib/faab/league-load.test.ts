@@ -4,9 +4,12 @@ import {
   depthRoomFor,
   groupAuctions,
   loadGameLogs,
+  loadLeagueMoney,
   loadLeagueValueContext,
+  loadSeasonAverages,
   type AuctionTransactionRow,
 } from "./league-load";
+import { loadAliveRosterIds, loadSeasonPoints } from "./league-chopped";
 
 const { resolveMock } = vi.hoisted(() => ({ resolveMock: vi.fn() }));
 
@@ -318,5 +321,66 @@ describe("loadGameLogs for a defender", () => {
   it("reads the offensive share, as before, when he is not a defender", async () => {
     const [log] = await loadGameLogs(fakeClient([row]), "p", 2026);
     expect(log.snapPct).toBeNull();
+  });
+});
+
+describe("a failed read behind a league bid", () => {
+  /** Every query on this client answers with an error. */
+  const broken = () => {
+    const chain: Record<string, unknown> = {};
+    for (const name of ["select", "eq"]) chain[name] = () => chain;
+    const failed = { data: null, error: { message: "down" } };
+    chain.maybeSingle = async () => failed;
+    chain.then = (done: (value: unknown) => unknown) => Promise.resolve(failed).then(done);
+    return { from: () => chain } as never;
+  };
+
+  it.each([
+    ["money", () => loadLeagueMoney(broken(), "l1")],
+    ["value context", () => loadLeagueValueContext(broken(), "l1", undefined, { keeperOnly: true })],
+    ["alive rosters", () => loadAliveRosterIds(broken(), "l1")],
+    ["season points", () => loadSeasonPoints(broken(), "l1")],
+  ])("throws for %s instead of answering empty", async (_name, read) => {
+    await expect(read()).rejects.toThrow("down");
+  });
+});
+
+describe("loadSeasonAverages", () => {
+  const client = (data: unknown, error: { message: string } | null = null) => {
+    const chain: Record<string, unknown> = {};
+    for (const name of ["select", "eq", "in", "order"]) chain[name] = () => chain;
+    chain.range = async () => ({ data, error });
+    return { from: () => chain } as never;
+  };
+  const stat = (player_id: string, gp: number, stats: Record<string, number>) => ({
+    player_id,
+    gp,
+    stats,
+  });
+  const scoring = { rec_yd: 0.1, rec_td: 6, idp_tkl_solo: 2 };
+
+  it("averages games played, scoring a defender from his stat line", async () => {
+    const out = await loadSeasonAverages(
+      client([
+        stat("wr", 1, { rec_yd: 100 }),
+        stat("wr", 1, { rec_yd: 50 }),
+        stat("wr", 0, {}),
+        stat("lb", 1, { idp_tkl_solo: 6, pts_ppr: 99 }),
+      ]),
+      [
+        { playerId: "wr", position: "WR" },
+        { playerId: "lb", position: "LB" },
+        { playerId: "none", position: "RB" },
+      ],
+      2026,
+      scoring,
+    );
+    expect([...out]).toEqual([["wr", 7.5], ["lb", 12]]);
+  });
+
+  it("throws on a failed read", async () => {
+    await expect(
+      loadSeasonAverages(client(null, { message: "down" }), [{ playerId: "wr", position: "WR" }], 2026, scoring),
+    ).rejects.toThrow("down");
   });
 });

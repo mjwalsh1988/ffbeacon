@@ -136,6 +136,7 @@ export default async function FaabPage({
           }
           preferredLeagueId={leagueParam}
           players={players}
+          playersFailed={data.playersFailed}
           formatName={format?.display_name ?? "default format"}
           rankingsSourceName={rankingsSourceName}
           valueSourceName={valueSourceName}

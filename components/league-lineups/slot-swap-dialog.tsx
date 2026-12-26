@@ -257,7 +257,7 @@ export function SlotSwapDialog({
                   delta={fmtSigned(shownDelta(impact.pointsBefore, impact.pointsAfter, 1))}
                   deltaWords={deltaWords(
                     shownDelta(impact.pointsBefore, impact.pointsAfter, 1),
-                    "points",
+                    "point",
                   )}
                   direction={pointsDirection(
                     shownDelta(impact.pointsBefore, impact.pointsAfter, 1),
@@ -291,7 +291,7 @@ export function SlotSwapDialog({
                   before={impact.gapBefore === null ? null : fmtPoints(impact.gapBefore)}
                   after={impact.gapAfter === null ? null : fmtPoints(impact.gapAfter)}
                   delta={gapShift === null ? null : fmtSigned(gapShift)}
-                  deltaWords={gapShift === null ? null : deltaWords(gapShift, "points")}
+                  deltaWords={gapShift === null ? null : deltaWords(gapShift, "point")}
                   // A SMALLER GAP IS THE GOOD DIRECTION HERE, so the tone is
                   // inverted against the other two rows. Reusing the same
                   // mapping would paint "you left two fewer points on the
@@ -383,7 +383,7 @@ export function SlotSwapDialog({
                           {fmtSigned(gain)}
                           <span className="sr-only">
                             {" "}
-                            {deltaWords(gain, "points")} against the slot as it stands
+                            {deltaWords(gain, "point")} against the slot as it stands
                           </span>
                         </span>
                       </span>
@@ -433,7 +433,7 @@ function invert(direction: "up" | "down" | "flat"): "up" | "down" | "flat" {
  * `unit` is the SINGULAR, pluralised here, because "up 1 percentage points" is
  * the kind of sentence that makes a reader stop and reread a number.
  */
-function deltaWords(delta: number, unit: "points" | "percentage point"): string {
+export function deltaWords(delta: number, unit: "point" | "percentage point"): string {
   const magnitude = Math.abs(delta);
   if (magnitude < 0.05) return "no change";
   const digits = unit === "percentage point" ? 0 : 1;

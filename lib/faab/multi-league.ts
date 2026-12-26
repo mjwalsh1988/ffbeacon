@@ -64,10 +64,12 @@ export async function calculateAcrossLeagues(
   const notChecked = Math.max(0, input.sleeperLeagueIds.length - wanted.length);
   if (wanted.length === 0) return { rows: [], notChecked };
 
-  const { data: leagueRows } = await supabase
+  const { data: leagueRows, error: leaguesError } = await supabase
     .from("leagues")
     .select("id, sleeper_league_id, name")
     .in("sleeper_league_id", wanted);
+  // A failed read is not a list of leagues we hold nothing for.
+  if (leaguesError) throw new Error(`faab leagues read failed: ${leaguesError.message}`);
 
   const bySleeperId = new Map(
     (leagueRows ?? []).map((l) => [
@@ -93,70 +95,21 @@ export async function calculateAcrossLeagues(
       continue;
     }
 
-    // Which roster is theirs here. A league they are not actually in cannot be
-    // priced, and guessing a roster would produce a confident wrong answer.
-    const { data: rosterRows } = await supabase
-      .from("rosters")
-      .select("sleeper_roster_id, owner_user_id, co_owners")
-      .eq("league_id", league.rowId);
-
-    const ownRoster = pickOwnRoster(rosterRows ?? [], input.sleeperUserId);
-
-    if (!ownRoster) {
+    // One league that cannot be read must not throw away the finished ones.
+    try {
+      rows.push(await priceLeague(supabase, input, sleeperLeagueId, league));
+    } catch (error) {
+      console.error("[faab] league could not be priced", sleeperLeagueId, error);
       rows.push({
         sleeperLeagueId,
         leagueName: league.name,
         status: "error",
+        unread: true,
         report: null,
         rosteredBy: null,
-        message: `We could not find ${input.ownTeam === false ? "that" : "your"} team in this league.`,
+        message: "We could not read this league just now. Try again in a moment.",
       });
-      continue;
     }
-
-    const outcome = await calculateLeagueFaab(supabase, {
-      ownTeam: input.ownTeam,
-      leagueRowId: league.rowId,
-      sleeperRosterId: Number(ownRoster.sleeper_roster_id),
-      candidateSleeperId: input.candidateSleeperId,
-      needLevel: input.needLevel,
-      fallbackBudget: input.fallbackBudget ?? null,
-      sourceSlug: input.sourceSlug ?? null,
-      settings: input.settings,
-    });
-
-    if (!outcome.ok) {
-      rows.push({
-        sleeperLeagueId,
-        leagueName: league.name,
-        status: "error",
-        report: null,
-        rosteredBy: null,
-        message: outcome.error,
-      });
-      continue;
-    }
-
-    if (outcome.report.availability === "rostered") {
-      rows.push({
-        sleeperLeagueId,
-        leagueName: league.name,
-        status: "rostered",
-        report: null,
-        rosteredBy: outcome.report.rosteredBy,
-        message: null,
-      });
-      continue;
-    }
-
-    rows.push({
-      sleeperLeagueId,
-      leagueName: league.name,
-      status: "ok",
-      report: outcome.report,
-      rosteredBy: null,
-      message: null,
-    });
   }
 
   // Answerable leagues first, biggest upgrade at the top, so the reader's eye
@@ -173,4 +126,51 @@ export async function calculateAcrossLeagues(
   });
 
   return { rows, notChecked };
+}
+
+/** One league we hold, priced for the reader's own roster in it. Throws on a failed read. */
+async function priceLeague(
+  supabase: ServiceClient,
+  input: MultiLeagueInput,
+  sleeperLeagueId: string,
+  league: { rowId: string; name: string },
+): Promise<MultiLeagueRow> {
+  const unpriced = { sleeperLeagueId, leagueName: league.name, report: null, rosteredBy: null };
+
+  // Which roster is theirs here. A league they are not actually in cannot be
+  // priced, and guessing a roster would produce a confident wrong answer.
+  const { data: rosterRows, error: rostersError } = await supabase
+    .from("rosters")
+    .select("sleeper_roster_id, owner_user_id, co_owners")
+    .eq("league_id", league.rowId);
+  if (rostersError) throw new Error(`faab league rosters read failed: ${rostersError.message}`);
+
+  const ownRoster = pickOwnRoster(rosterRows ?? [], input.sleeperUserId);
+  if (!ownRoster) {
+    return {
+      ...unpriced,
+      status: "error",
+      message: `We could not find ${input.ownTeam === false ? "that" : "your"} team in this league.`,
+    };
+  }
+
+  const outcome = await calculateLeagueFaab(supabase, {
+    ownTeam: input.ownTeam,
+    leagueRowId: league.rowId,
+    sleeperRosterId: Number(ownRoster.sleeper_roster_id),
+    candidateSleeperId: input.candidateSleeperId,
+    needLevel: input.needLevel,
+    fallbackBudget: input.fallbackBudget ?? null,
+    sourceSlug: input.sourceSlug ?? null,
+    settings: input.settings,
+    skipRostered: true,
+  });
+
+  if (!outcome.ok) {
+    return outcome.rosteredBy === undefined
+      ? { ...unpriced, status: "error", message: outcome.error }
+      : { ...unpriced, status: "rostered", rosteredBy: outcome.rosteredBy, message: null };
+  }
+
+  return { ...unpriced, status: "ok", report: outcome.report, message: null };
 }

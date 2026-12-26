@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { leagueUsesFaab } from "./faab-budget";
+import { leagueUsesFaab, leagueUsesWaiverOrder } from "./faab-budget";
+
+describe("leagueUsesWaiverOrder", () => {
+  it("is true only for a stated type other than FAAB", () => {
+    expect(leagueUsesWaiverOrder({ settings: { waiver_type: 0, waiver_budget: 100 } })).toBe(true);
+    expect(leagueUsesWaiverOrder({ settings: { waiver_type: 2, waiver_budget: 100 } })).toBe(false);
+    expect(leagueUsesWaiverOrder({ settings: {} })).toBe(false);
+    expect(leagueUsesWaiverOrder(null)).toBe(false);
+  });
+});
 
 describe("leagueUsesFaab", () => {
   it("is true for a FAAB league with a budget", () => {

@@ -49,7 +49,9 @@ export function ChoppedCard({ chopped, ownTeam }: { chopped: ChoppedRead; ownTea
     {
       term: "Others who would do the same job",
       detail:
-        chopped.substitutes === 0
+        chopped.substitutes === null
+          ? "We could not count them, so the bid takes no discount for them."
+          : chopped.substitutes === 0
           ? "Nobody else on waivers projects close to him at his position."
           : `${chopped.substitutes} free agent${chopped.substitutes === 1 ? "" : "s"} at his position project nearly as well, so a rival who loses this one has somewhere else to spend.`,
     },

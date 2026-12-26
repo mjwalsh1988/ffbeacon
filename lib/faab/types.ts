@@ -907,7 +907,8 @@ export interface ChoppedRead {
   yourMoneyRank: number;
   pace: { holdPct: number; targetHoldPct: number; status: "ahead" | "on-pace" | "behind" };
   /** Free agents at his position projecting nearly as well as he does. */
-  substitutes: number;
+  /** Null when they could not be counted, which is not the same as none. */
+  substitutes: number | null;
   /** The week this format stops releasing chopped rosters. Null when it does not. */
   releaseCutoffWeek: number | null;
 }
@@ -917,6 +918,8 @@ export interface MultiLeagueRow {
   sleeperLeagueId: string;
   leagueName: string;
   status: "ok" | "rostered" | "unsynced" | "error";
+  /** True on an error row for a league that could not be read at all. */
+  unread?: boolean;
   /** Present only when status is "ok". */
   report: LeagueFaabReport | null;
   rosteredBy: string | null;

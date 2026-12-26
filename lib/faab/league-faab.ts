@@ -65,6 +65,7 @@ import {
 } from "./marginal";
 import { loadPositionalWarView } from "@/lib/league-positional-war-data";
 import { loadLeagueFreeAgents } from "./free-agents";
+import { loadIdpFreeAgents, startableIdpPositions } from "@/lib/idp/free-agents";
 import { resolveSourceForFormatId } from "./value-source";
 import { resolveFinalWeek } from "@/lib/chopped/league";
 import {
@@ -107,6 +108,7 @@ import {
   loadPositionalFinishes,
   loadPulseRank,
   loadRecentPointsPerGame,
+  loadSeasonAverages,
   loadTeamDepth,
   loadTeamNames,
   starterAheadOf,
@@ -130,6 +132,15 @@ type ServiceClient = SupabaseClient<Database>;
  * caps the projection read this adds to the chopped path.
  */
 const SUBSTITUTE_POOL = 40;
+
+/**
+ * The fewest points a week a claimed quarterback has to add before a hurt
+ * starter in superflex is a reason to empty the budget on him.
+ */
+const QB_EMERGENCY_MIN_POINTS = 3;
+
+/** Statuses that are not an injury worth reporting. */
+const HEALTHY_STATUSES = new Set(["", "ACTIVE", "QUESTIONABLE"]);
 
 /** Plain mean, for the substitute comparison. */
 function meanOf(values: number[]): number {
@@ -163,11 +174,18 @@ export type LeagueFaabInput = {
    */
   sourceSlug?: string | null;
   settings: FaabSettings;
+  /**
+   * The all-leagues run only: stop as soon as a roster already holds the
+   * player, before any projection is read. The single-league view prices a
+   * rostered player on purpose.
+   */
+  skipRostered?: boolean;
 };
 
 export type LeagueFaabOutcome =
   | { ok: true; report: LeagueFaabReport }
-  | { ok: false; error: string };
+  /** rosteredBy is set only for a skipRostered run that stopped early. */
+  | { ok: false; error: string; rosteredBy?: string };
 
 /** Per-week projected points for one roster, ready for lineup building. */
 type RosterWeeks = Map<number, LineupCandidate[]>;
@@ -362,6 +380,14 @@ export async function calculateLeagueFaab(
   // even project: a chopped season has no playoff week to stop at, it runs
   // until one team is left.
   const money = await loadLeagueMoney(supabase, input.leagueRowId);
+  // Sleeper keeps a default budget on these leagues, so a budget alone would
+  // price a claim in dollars nobody can spend.
+  if (money.waiverOrder) {
+    return {
+      ok: false,
+      error: "This league claims players by waiver order and has no FAAB bidding, so there is no bid to price.",
+    };
+  }
   // The same answer Power Pulse uses (loadLeague reads the rosters'
   // eliminations for a chopped-type league), so the two tools can never
   // disagree about whether a league chops, or how many it chops a week.
@@ -443,6 +469,11 @@ export async function calculateLeagueFaab(
 
   const holder = rosters.find((r) => r.playerSleeperIds.includes(input.candidateSleeperId));
   const teamNames = await loadTeamNames(supabase, input.leagueRowId);
+  if (holder && input.skipRostered) {
+    const rosteredBy =
+      teamNames.get(holder.sleeperRosterId) ?? `Team ${holder.sleeperRosterId}`;
+    return { ok: false, error: `${candidate.name} is already rostered in this league.`, rosteredBy };
+  }
 
   const scoringBase = closestScoringBase(league.scoringSettings);
   const defenseSeasons = defenseSeasonsFor(league.season);
@@ -733,18 +764,16 @@ export async function calculateLeagueFaab(
   // chance of reaching it. The swap is recomputed rather than adjusted after
   // the fact, because the weighting belongs inside the per-week average; the
   // weekly distributions are unchanged, so the simulation above still stands.
-  if (playoffWeeks.length > 0 && oddsBefore !== null) {
-    const reachOdds = Math.min(1, Math.max(0, oddsBefore.playoff / 100));
-    const weekWeights = new Map<number, number>();
+  // Held for every later rebuild of the swap, so none of them counts a playoff
+  // week in full. No odds means no honest weight for a playoff week, so they
+  // are left out of the average rather than counted as certainties.
+  const weekWeights = new Map<number, number>();
+  if (playoffWeeks.length > 0) {
+    const reachOdds =
+      oddsBefore === null ? 0 : Math.min(1, Math.max(0, oddsBefore.playoff / 100));
     for (const week of playoffWeeks) {
       weekWeights.set(week, settings.playoffValue.playoffWeekWeight * reachOdds);
     }
-    swap = computeLineupSwap({ ...swapArgs, weekWeights });
-  } else if (playoffWeeks.length > 0) {
-    // No odds means no honest weight for a playoff week, so they are left out
-    // of the average entirely rather than counted as certainties.
-    const weekWeights = new Map<number, number>();
-    for (const week of playoffWeeks) weekWeights.set(week, 0);
     swap = computeLineupSwap({ ...swapArgs, weekWeights });
   }
 
@@ -901,37 +930,55 @@ export async function calculateLeagueFaab(
   // Counted rather than assumed. Until this existed the Survival card printed
   // "0 substitutes" as though we had looked, which is worse than not showing
   // the figure at all: a fabricated measurement reads exactly like a real one.
-  let substituteCount = 0;
-  if (chopped && valueContext.formatConfigId) {
+  // So null is "not counted", and it takes no discount.
+  let substituteCount: number | null = null;
+  if (chopped) {
     try {
-      // The reader's source when it covers this league's format, otherwise the
-      // same fall-through every other surface uses. Never a hardcoded board.
-      const substituteSource = await resolveSourceForFormatId(
-        supabase,
-        "rankings",
-        valueContext.formatConfigId,
-        input.sourceSlug ?? null,
-      );
-      const freeAgents = substituteSource
-        ? await loadLeagueFreeAgents(supabase, {
-            leagueRowId: input.leagueRowId,
-            formatConfigId: valueContext.formatConfigId,
-            source: substituteSource,
-          })
-        : null;
-      const samePosition = (freeAgents?.players ?? [])
+      // No value board ranks a defender, so his pool is this week's unowned
+      // defenders by projection.
+      let pool: Array<{ position: string; sleeperId: string | null }> | null = null;
+      if (isDefender(candidate.position)) {
+        const defenders = await loadIdpFreeAgents(supabase, {
+          leagueRowId: input.leagueRowId,
+          season: league.season,
+          week: currentWeek,
+          source: projectionSource,
+          scoringSettings: league.scoringSettings,
+          startable: startableIdpPositions(slots, idpReads.slotMap),
+        });
+        pool = defenders;
+      } else if (valueContext.formatConfigId) {
+        // The reader's source when it covers this league's format, otherwise the
+        // same fall-through every other surface uses. Never a hardcoded board.
+        const substituteSource = await resolveSourceForFormatId(
+          supabase,
+          "rankings",
+          valueContext.formatConfigId,
+          input.sourceSlug ?? null,
+        );
+        const freeAgents = substituteSource
+          ? await loadLeagueFreeAgents(supabase, {
+              leagueRowId: input.leagueRowId,
+              formatConfigId: valueContext.formatConfigId,
+              source: substituteSource,
+            })
+          : null;
+        pool = freeAgents?.players.map((p) => ({ position: p.position, sleeperId: p.sleeper_id })) ?? null;
+      }
+      const ids = (pool ?? [])
         .filter((p) => p.position === candidate.position)
-        .filter((p) => p.sleeper_id && p.sleeper_id !== input.candidateSleeperId)
+        .map((p) => p.sleeperId)
+        .filter((id): id is string => Boolean(id) && id !== input.candidateSleeperId)
         .slice(0, SUBSTITUTE_POOL);
+      const candidateMean = meanOf([...candidateByWeek.values()].map((w) => w.points));
 
-      if (samePosition.length > 0) {
-        const candidateMean = meanOf([...candidateByWeek.values()].map((w) => w.points));
-        const bar = candidateMean * settings.chopped.substituteShare;
-        if (candidateMean > 0) {
-          const ids = samePosition
-            .map((p) => p.sleeper_id)
-            .filter((id): id is string => Boolean(id));
-          const subPlayers = await loadPlayers(supabase, ids);
+      if (pool !== null && candidateMean > 0) {
+        let counted = 0;
+        if (ids.length > 0) {
+          const bar = candidateMean * settings.chopped.substituteShare;
+          const subPlayers = await loadPlayers(supabase, ids, {
+            positions: idpReads.candidatePositions,
+          });
           const subIds = [...subPlayers.values()].map((p) => p.playerId);
           const subRows = await loadProjections(
             supabase,
@@ -968,14 +1015,15 @@ export async function calculateLeagueFaab(
               });
               if (projected) points.push(projected.points);
             }
-            if (points.length > 0 && meanOf(points) >= bar) substituteCount += 1;
+            if (points.length > 0 && meanOf(points) >= bar) counted += 1;
           }
         }
+        substituteCount = counted;
       }
-    } catch {
-      // A failed read is not evidence that the wire is empty, so the count
-      // stays at zero and the price simply does not get the discount.
-      substituteCount = 0;
+    } catch (error) {
+      // A failed read is not evidence that the wire is empty, so nothing is
+      // counted and the price simply does not get the discount.
+      console.error("[faab] substitute count failed", error);
     }
   }
 
@@ -1261,7 +1309,7 @@ export async function calculateLeagueFaab(
         }
         // The swap has to be rebuilt on the new numbers, or the blend would
         // be a figure nothing in the answer actually used.
-        swap = computeLineupSwap(swapArgs);
+        swap = computeLineupSwap({ ...swapArgs, weekWeights });
         // The reported figures come off the swap, so they are rebuilt with
         // it. The playoff odds are NOT re-simulated: a blend of a few points
         // a week does not move a season's odds enough to be worth a second
@@ -1294,31 +1342,108 @@ export async function calculateLeagueFaab(
   });
 
   // ---- who on this roster is already hurt ---------------------------------
-  // Only the players who would START this week: a fourth receiver on injured
-  // reserve is not the reason to spend, and listing him would bury the one
-  // name that is. Read from what the projection source published, so the
-  // status shown here is the same one the projection was built from.
+  // Only the players who would START when healthy: a fourth receiver on
+  // injured reserve is not the reason to spend, and listing him would bury the
+  // one name that is. "Would start" cannot be read off this week's lineup,
+  // where a ruled-out player projects zero and never makes it. It is the best
+  // lineup on each player's average projection over the weeks the source does
+  // expect him to play, with our injury discounts off. Reserve-list players
+  // count; taxi players do not. A hurt player with no such week left is judged
+  // on what he has averaged this season under this league's scoring, and with
+  // no game played, by the lineup the manager has set.
   //
   // ONE definition, used for the reader's own roster and for the rivals'
   // below, for the same reason there is one definition of "would start him":
   // two of them is how a card ends up disagreeing with itself.
-  const injuredStartersOn = (roster: {
-    sleeperRosterId: number;
-    playerSleeperIds: readonly string[];
-  }): Array<{ name: string; status: string; position: string }> => {
-    const thisWeek = rosterWeeksById.get(roster.sleeperRosterId)?.get(currentWeek) ?? [];
+  const isHurt = (status: string | null) => !HEALTHY_STATUSES.has((status ?? "").toUpperCase());
+  const hasWeekToPlay = (playerId: string) =>
+    allWeeks.some((week) => {
+      const row = projections.get(playerId)?.get(week);
+      return (
+        row !== undefined &&
+        row.availability !== "out" &&
+        row.availability !== "bye" &&
+        row.availability !== "unprojected"
+      );
+    });
+  // One read for every roster looked at below: the reader's and the
+  // interested rivals'.
+  const seasonAverages = await loadSeasonAverages(
+    supabase,
+    rosters
+      .filter((r) => r === mine || interestedSet.has(r.sleeperRosterId))
+      .flatMap((r) => r.playerSleeperIds)
+      .map((sid) => players.get(sid))
+      .filter((p): p is PlayerRow => Boolean(p))
+      .filter((p) => isHurt(p.injuryStatus) && !hasWeekToPlay(p.playerId)),
+    league.season,
+    league.scoringSettings,
+  );
+
+  const usualStartersOn = (roster: RosterRow): Set<string> => {
+    const healthy = buildRosterWeeks({
+      roster: { ...roster, reserveSleeperIds: [] },
+      ...projectArgs,
+      ignoreInjuries: true,
+    }).byWeek;
+    const totals = new Map<string, { player: LineupCandidate; points: number; weeks: number }>();
+    for (const [week, list] of healthy) {
+      for (const player of list) {
+        const availability = projections.get(player.playerId)?.get(week)?.availability;
+        if (availability === "out" || availability === "bye" || availability === "unprojected") {
+          continue;
+        }
+        const total = totals.get(player.playerId) ?? { player, points: 0, weeks: 0 };
+        total.points += player.points;
+        total.weeks += 1;
+        totals.set(player.playerId, total);
+      }
+    }
+    const typical = [...totals.values()].map((t) => ({ ...t.player, points: t.points / t.weeks }));
+    for (const sid of roster.playerSleeperIds) {
+      const player = players.get(sid);
+      if (!player || roster.taxiSleeperIds.includes(sid) || totals.has(player.playerId)) continue;
+      const average = seasonAverages.get(player.playerId);
+      if (average === undefined) continue;
+      typical.push({
+        playerId: player.playerId,
+        position: player.position,
+        ...(idpReads.idpEnabled
+          ? { eligible: pulseEligibility(player.position, player.eligible) }
+          : {}),
+        points: average,
+        sigma: 0,
+      });
+    }
     const starters = new Set(
-      buildOptimalLineup(slots, thisWeek, idpReads.slotMap)
+      buildOptimalLineup(slots, typical, idpReads.slotMap)
         .slots.map((s) => s.playerId)
         .filter((id): id is string => Boolean(id)),
     );
-    const out: Array<{ name: string; status: string; position: string }> = [];
+    for (const sid of roster.starterSleeperIds) {
+      const player = players.get(sid);
+      if (player && !totals.has(player.playerId) && !seasonAverages.has(player.playerId)) {
+        starters.add(player.playerId);
+      }
+    }
+    return starters;
+  };
+
+  const injuredStartersOn = (
+    roster: RosterRow,
+  ): Array<{ playerId: string; name: string; status: string; position: string }> => {
+    const starters = usualStartersOn(roster);
+    const out: Array<{ playerId: string; name: string; status: string; position: string }> = [];
     for (const sid of roster.playerSleeperIds) {
       const player = players.get(sid);
       if (!player || !starters.has(player.playerId)) continue;
       const status = (player.injuryStatus ?? "").toUpperCase();
-      if (!status || status === "ACTIVE" || status === "QUESTIONABLE") continue;
-      out.push({ name: player.name, status, position: player.position });
+      if (!isHurt(status)) continue;
+      // The source projects him this week, so he is not out, whatever tag he
+      // still carries. Doubtful is the exception: it is projected and unlikely.
+      const availability = projections.get(player.playerId)?.get(currentWeek)?.availability;
+      if (availability === "projected" && status !== "DOUBTFUL") continue;
+      out.push({ playerId: player.playerId, name: player.name, status, position: player.position });
     }
     return out;
   };
@@ -1342,11 +1467,15 @@ export async function calculateLeagueFaab(
 
   // In superflex, a starting quarterback going out is the one injury that
   // cannot be streamed around, and the replacement is usually gone by
-  // Wednesday. That is a reason to spend, and the ladder is told about it.
+  // Wednesday. That is a reason to spend, and the ladder is told about it, but
+  // only on a quarterback who helps: one who starts this week and adds real
+  // points over what the team would start without him.
   const superflexQbEmergency =
     superflex &&
     candidate.position === "QB" &&
-    injuredStarters.some((s) => s.position === "QB");
+    marginal.weeks.some((w) => w.week === currentWeek && w.startsForYou) &&
+    marginal.netPointsPerWeek >= QB_EMERGENCY_MIN_POINTS &&
+    injuredStarters.some((s) => s.position === "QB" && s.playerId !== candidate.playerId);
 
   // ---- the dynasty half of the answer --------------------------------------
   // In a dynasty or keeper league part of what a claim buys is the player
@@ -1524,7 +1653,11 @@ export async function calculateLeagueFaab(
   // playoff simulation on it.
   if (oddsBefore === null && !chopped) {
     notices.push(
-      "We have no stored schedule for the rest of this season, so this bid is priced on lineup points only, without playoff odds.",
+      currentWeek >= league.playoffWeekStart
+        ? `The fantasy regular season is over, so there are no playoff odds. This bid is priced on ${words.your} lineup points for week ${currentWeek}${
+            dynastyValuePct === null ? " only" : " and his dynasty value"
+          }.`
+        : "We have no stored schedule for the rest of this season, so this bid is priced on lineup points only, without playoff odds.",
     );
   }
 

@@ -10,6 +10,7 @@ import {
 } from "@/app/actions/waivers";
 import { trackEvent } from "@/lib/analytics";
 import type { GoalKey, LeagueFaabReport } from "@/lib/faab/types";
+import { injuryStatusWords } from "@/lib/faab/panel-words";
 import { AlsoFreeAnswer, alsoFreeSentence, type AlsoFreeState } from "./also-free-answer";
 import { BidResult, viewFromLeagueReport } from "./bid-result";
 import { analyticsBid, liveMessage } from "./bid-view";
@@ -336,7 +337,7 @@ export function WaiversPanel({
               : `${report.injuredStarters.length} starter${report.injuredStarters.length === 1 ? "" : "s"} out this week: ${report.injuredStarters
                   .map(
                     (starter) =>
-                      `${starter.name} (${starter.status.toLowerCase()}${starter.weeksOut !== null ? `, ${starter.weeksOut} week${starter.weeksOut === 1 ? "" : "s"}` : ""})`,
+                      `${starter.name} (${injuryStatusWords(starter.status)}${starter.weeksOut !== null ? `, ${starter.weeksOut} week${starter.weeksOut === 1 ? "" : "s"}` : ""})`,
                   )
                   .join(", ")}.`}
           </p>
