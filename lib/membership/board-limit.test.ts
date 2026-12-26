@@ -161,7 +161,13 @@ describe("createRankingBoard", () => {
       p_format_config_id: null,
       p_seed_source_slug: null,
       p_left_off_player_ids: [],
+      p_request_key: null,
     });
+  });
+
+  it("sends the request key when there is one", async () => {
+    await createRankingBoard("u", usage, { ...board, requestKey: "k" });
+    expect(h.rpc).toHaveBeenLastCalledWith("create_ranking_board", expect.objectContaining({ p_request_key: "k" }));
   });
 
   it("tells a full account from any other failure", async () => {

@@ -15,6 +15,13 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**
+ * The stored result keeps every preview: /admin/beacon/calibration draws its
+ * per-format cards from them. The ledger's default cap of 2 kB cut them off.
+ * One row a day, so the size is not a concern.
+ */
+const MAX_RESULT_BYTES = 64 * 1024;
+
+/**
  * GET /api/cron/beacon-reference-drift
  *
  * Builds a candidate calibration reference in memory, compares the board it
@@ -112,9 +119,12 @@ export async function GET(req: Request) {
         alerting: alerting.length,
         streakRequired: required,
         emailed: alerting.length > 0,
+        // What later nights count streaks from. Kept small and ahead of the
+        // previews, so it is stored even if they ever outgrow the cap.
+        trippedFormatSlugs: tripped.map((p) => p.formatSlug),
         previews,
       };
-    });
+    }, { maxResultBytes: MAX_RESULT_BYTES });
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

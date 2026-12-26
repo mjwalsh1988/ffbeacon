@@ -63,6 +63,7 @@ export function RankerApp({
   const claimRunning = useRef(false);
   const startRef = useRef<HTMLDivElement>(null);
   const claimed = useRef(false);
+  const claimFailedBefore = useRef(false);
 
   // The message held over the page load below, said once on the page it loads.
   useEffect(() => {
@@ -96,9 +97,15 @@ export function RankerApp({
     try {
       result = await claimGuestBoardAction();
     } catch {
-      result = { ok: false, error: "Could not save your board. Try again." };
+      // The call may not have reached us. The server copies the guest board
+      // before it removes it, so nothing is lost either way.
+      result = {
+        ok: false,
+        error: "Could not save your board to your account. Your guest board has not been lost. Try again.",
+      };
     }
     if (!result.ok) {
+      claimFailedBefore.current = true;
       claimRunning.current = false;
       setClaiming(false);
       setRetryOffered(true);
@@ -121,6 +128,11 @@ export function RankerApp({
         // Storage can be blocked. The board still opens.
       }
       window.location.replace(`/tools/custom-rankings?board=${result.boardId}`);
+    } else if (claimFailedBefore.current) {
+      // The earlier try may have saved it, and a finished run opens nothing
+      // here, so the reader is taken to where their boards are listed.
+      setClaimMessage("There is no guest board left to copy. Opening My Rankings.");
+      window.location.replace("/my-beacon/rankings");
     } else {
       window.location.replace("/tools/custom-rankings");
     }
@@ -180,6 +192,18 @@ export function RankerApp({
         {claimMessage}
       </p>
       {plusOffer && <GetPlusLink className="mb-6" />}
+      {/* The page could not name the guest board, so the button below is not
+          there to try again with. */}
+      {retryOffered && !guestBoardName && (
+        <button
+          type="button"
+          onClick={() => void claimGuestBoard()}
+          aria-disabled={claiming}
+          className="ss-btn ss-btn-violet mb-6"
+        >
+          Try again
+        </button>
+      )}
       {guestBoardName && (!claim || retryOffered) && (
         <div className="mb-6 space-y-3 border-b border-line pb-4">
           <p className="text-sm text-ink">

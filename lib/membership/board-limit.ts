@@ -130,6 +130,32 @@ export interface NewBoard {
   formatConfigId?: string | null;
   seedSourceSlug?: string | null;
   leftOffPlayerIds?: string[];
+  /** One press of "Start ranking". A repeat gets the board it already made. */
+  requestKey?: string | null;
+}
+
+/**
+ * The account's board from an earlier call with this request key, or null when
+ * there is none. Undefined when it could not be read, which is not "none".
+ */
+export async function findRequestedBoard(
+  supabase: Client,
+  userId: string,
+  requestKey: string | null,
+): Promise<string | null | undefined> {
+  if (!requestKey) return null;
+  const { data, error } = await supabase
+    .from("user_ranking_boards")
+    .select("id")
+    .eq("user_id", userId)
+    // Typed as another column until database.types.ts is regenerated after 0419.
+    .eq("request_key" as "id", requestKey)
+    .maybeSingle();
+  if (error) {
+    console.error("[rankings] board lookup failed", error.code, error.message);
+    return undefined;
+  }
+  return data?.id ?? null;
 }
 
 /** Typed here until database.types.ts is regenerated after migration 0419. */
@@ -145,6 +171,7 @@ type CreateBoardClient = {
       p_format_config_id: string | null;
       p_seed_source_slug: string | null;
       p_left_off_player_ids: string[];
+      p_request_key: string | null;
     },
   ): PromiseLike<{ data: string | null; error: { code?: string; message: string } | null }>;
 };
@@ -169,6 +196,7 @@ export async function createRankingBoard(
     p_format_config_id: board.formatConfigId ?? null,
     p_seed_source_slug: board.seedSourceSlug ?? null,
     p_left_off_player_ids: board.leftOffPlayerIds ?? [],
+    p_request_key: board.requestKey ?? null,
   });
   if (!error && data) return { ok: true, boardId: data };
   console.error("[rankings] create board failed", error?.code, error?.message);

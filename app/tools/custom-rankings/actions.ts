@@ -48,6 +48,7 @@ import {
   boardMarkOf,
   flushAccountBoard,
   loadAccountRun,
+  loadBoardChange,
   loadGuestRun,
   parseStoredSetup,
   readBoardMark,
@@ -70,6 +71,7 @@ import {
   boardRefusal,
   checkBoardRoom,
   createRankingBoard,
+  findRequestedBoard,
   type BoardRefusal,
 } from "@/lib/membership/board-limit";
 import { claimRefusal, createRefusal, type BoardUsage } from "@/lib/membership/board-usage";
@@ -83,6 +85,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 type Fail = BoardRefusal & { canDiscard?: boolean };
 
 const SAVE_FAILED = "Could not save the board. Your run is kept. Try again.";
+const LOOKUP_FAILED = "We could not check for your board just now, so nothing was changed. Try again in a moment.";
 
 export type StartRunInput = {
   /** "new" makes a board; "board" runs over an existing one. */
@@ -98,6 +101,8 @@ export type StartRunInput = {
   name?: string;
   /** Replace the board's open run even though it cannot be saved first. */
   discardUnsaved?: boolean;
+  /** For "new": the same key on a retry reuses the board already made. */
+  requestKey?: string;
 };
 
 function defaultBoardName(scope: BoardScope, formatDisplay: string, includesDefenders: boolean): string {
@@ -138,6 +143,9 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
   if (input.mode === "board" && (typeof input.boardId !== "string" || !UUID_RE.test(input.boardId))) {
     return { ok: false, error: "Could not find that board." };
   }
+  if (input.requestKey !== undefined && (typeof input.requestKey !== "string" || !UUID_RE.test(input.requestKey))) {
+    return { ok: false, error: "Could not read that." };
+  }
 
   const blocked = await suspendedRefusal();
   if (blocked) return { ok: false, error: blocked };
@@ -153,13 +161,30 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
     return { ok: false, error: "Sign in to build on a saved board." };
   }
   let usage: BoardUsage | null = null;
+  // The board an earlier call with this request key made. It takes no new room.
+  let madeBoardId: string | null = null;
+  const requestKey = user && input.mode === "new" ? (input.requestKey ?? null) : null;
   if (user && input.mode === "new") {
-    const room = await checkBoardRoom(supabase, user.id);
-    if (!room.ok) return room.refusal;
-    usage = room.usage;
-  } else if (user) {
+    let made = await findRequestedBoard(supabase, user.id, requestKey);
+    if (made === undefined) return { ok: false, error: LOOKUP_FAILED };
+    if (!made) {
+      const room = await checkBoardRoom(supabase, user.id);
+      if (room.ok) usage = room.usage;
+      else {
+        // The earlier call may have finished between the two reads.
+        made = await findRequestedBoard(supabase, user.id, requestKey);
+        if (!made) return room.refusal;
+      }
+    }
+    madeBoardId = made ?? null;
+  }
+  if (user && !usage) {
     const locked = await boardEditRefusal(supabase, user.id);
     if (locked) return locked;
+  }
+  if (madeBoardId) {
+    const run = await loadAccountRun(supabase, madeBoardId);
+    if (run) return openStartedRun(supabase, run, settings);
   }
 
   const provenance = await resolveBoardProvenance(supabase, input.formatSlug, null);
@@ -338,7 +363,8 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
   // ---- Persist.
   if (user) {
     setup.boardMark = boardMarkOf(initialBoard);
-    let boardId = input.boardId ?? null;
+    // Never the request's boardId for "new": that one was not checked.
+    let boardId = input.mode === "board" ? input.boardId! : madeBoardId;
     if (usage) {
       const created = await createRankingBoard(user.id, usage, {
         name: meta.boardName,
@@ -346,13 +372,14 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
         includesDefenders,
         formatConfigId: format.id,
         seedSourceSlug: sourceSlug,
+        requestKey,
       });
       if (!created.ok) {
         if (created.full) return boardRefusal(created.full, createRefusal(created.full));
         return { ok: false, error: "Could not create the board." };
       }
       boardId = created.boardId;
-    } else if (boardId) {
+    } else if (input.mode === "board" && boardId) {
       // Record the format a board built before boards remembered one now means.
       await supabase
         .from("user_ranking_boards")
@@ -370,20 +397,14 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
         checkpoint_count: 0,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "board_id" },
+      // A new board's run is never overwritten: a slow first call must not
+      // blank the run its retry opened and the reader is answering.
+      { onConflict: "board_id", ...(input.mode === "new" ? { ignoreDuplicates: true } : {}) },
     );
     if (runError) return { ok: false, error: "Could not start the run." };
     const run = await loadAccountRun(supabase, boardId!);
     if (!run) return { ok: false, error: "Could not start the run." };
-    // An empty board becomes its first seed player straight away; write that.
-    // The board and run exist by now, so a failure is told on the run's own
-    // screen: an error here would have the reader make a second board.
-    const { saveFailed } = await checkpointStored(supabase, run, run.answers, true);
-    revalidatePath("/my-beacon/rankings");
-    return {
-      ok: true,
-      payload: { ...(await buildRunPayload(run, settings)), ...(saveFailed ? { saveFailed } : {}) },
-    };
+    return openStartedRun(supabase, run, settings);
   }
 
   const guestId = await ensureGuestId();
@@ -411,6 +432,32 @@ export async function startRunAction(input: StartRunInput): Promise<{ ok: true; 
   const run = await loadGuestRun(admin, guestId);
   if (!run) return { ok: false, error: "Could not start the run." };
   return { ok: true, payload: await buildRunPayload(run, settings) };
+}
+
+/** The answer to a start on a saved board, once its run exists. */
+async function openStartedRun(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  run: AccountRun,
+  settings: Awaited<ReturnType<typeof loadRankingBuilderSettings>>,
+): Promise<{ ok: true; payload: RunPayload }> {
+  // An empty board becomes its first seed player straight away; write that.
+  // The board and run exist by now, so a failure is told on the run's own
+  // screen: an error here would read as a run that did not start. A run that
+  // has answers keeps its own checkpoints. A retry can reach a board edited
+  // since, so the "which version" question is asked now either way.
+  const { saveFailed, boardChange } =
+    run.answers.length === 0
+      ? await checkpointStored(supabase, run, run.answers, true)
+      : { saveFailed: undefined, boardChange: (await loadBoardChange(supabase, run).catch(() => null)) ?? undefined };
+  revalidatePath("/my-beacon/rankings");
+  return {
+    ok: true,
+    payload: {
+      ...(await buildRunPayload(run, settings)),
+      ...(saveFailed ? { saveFailed } : {}),
+      ...(boardChange ? { boardChange } : {}),
+    },
+  };
 }
 
 /** Load the caller's run for a ref, re-deriving identity. A run on a board is

@@ -46,7 +46,7 @@ describe("0419 membership board limit", () => {
   const body = sql("0419_ranking_board_membership_limit.sql");
 
   it("lets only the service role create a board, under the lock, before it counts", () => {
-    const signature = "public.create_ranking_board(uuid, integer, text, text, boolean, uuid, text, uuid[])";
+    const signature = "public.create_ranking_board(uuid, integer, text, text, boolean, uuid, text, uuid[], uuid)";
     expect(body).toContain(`revoke all on function ${signature} from public, anon, authenticated;`);
     expect(body).toContain(`grant execute on function ${signature} to service_role;`);
     expect(body).toContain("security invoker set search_path = ''");
@@ -56,6 +56,13 @@ describe("0419 membership board limit", () => {
     expect(lock).toBeLessThan(count);
     expect(count).toBeLessThan(body.indexOf("insert into public.user_ranking_boards"));
     expect(body).toContain("r.suspended_at is not null");
+  });
+
+  it("returns the caller's board for a repeated request key, under the lock and before the count", () => {
+    expect(body).toContain("on public.user_ranking_boards (user_id, request_key) where request_key is not null");
+    const repeat = body.indexOf("where b.user_id = p_user_id and b.request_key = p_request_key");
+    expect(body.indexOf("pg_advisory_xact_lock")).toBeLessThan(repeat);
+    expect(repeat).toBeLessThan(body.indexOf(">= p_limit then"));
   });
 
   it("replaces the 0416 cap with the member limit from the settings, and the same default", () => {

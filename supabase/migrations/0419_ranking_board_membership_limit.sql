@@ -12,6 +12,11 @@
 --   only: the limit and the account id are taken on trust. It refuses a suspended
 --   account, as the insert policy does for a member's own session.
 --
+--   p_request_key names one press of "Start ranking". A repeat of it by the same
+--   account returns the board the first call made, before the count, so a retry
+--   after a lost reply makes no second board and is not refused for the first.
+--   It is null for every other caller. The column and its unique index are new.
+--
 -- user_ranking_boards_enforce_cap (trigger function, replaced)
 --   The ceiling no account passes, for any role and any insert. It is the member
 --   limit from the membership settings, 25 until one is saved. Uses the same lock.
@@ -26,6 +31,11 @@
 --   user_ranking_boards_enforce_cap: no direct EXECUTE for any client role.
 --   user_ranking_boards: policies and grants unchanged.
 
+alter table public.user_ranking_boards add column if not exists request_key uuid;
+
+create unique index if not exists user_ranking_boards_request_key
+  on public.user_ranking_boards (user_id, request_key) where request_key is not null;
+
 create or replace function public.create_ranking_board(
   p_user_id uuid,
   p_limit integer,
@@ -34,7 +44,8 @@ create or replace function public.create_ranking_board(
   p_includes_defenders boolean,
   p_format_config_id uuid,
   p_seed_source_slug text,
-  p_left_off_player_ids uuid[]
+  p_left_off_player_ids uuid[],
+  p_request_key uuid
 )
 returns uuid
 language plpgsql
@@ -60,25 +71,33 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('user_ranking_boards:' || p_user_id::text, 0)
   );
+  if p_request_key is not null then
+    select b.id into v_id from public.user_ranking_boards b
+    where b.user_id = p_user_id and b.request_key = p_request_key;
+    if v_id is not null then
+      return v_id;
+    end if;
+  end if;
   if (select count(*) from public.user_ranking_boards b where b.user_id = p_user_id) >= p_limit then
     raise exception 'board_limit: this account can have % ranking boards', p_limit
       using errcode = 'check_violation';
   end if;
 
   insert into public.user_ranking_boards (
-    user_id, name, scope, includes_defenders, format_config_id, seed_source_slug, left_off_player_ids
+    user_id, name, scope, includes_defenders, format_config_id, seed_source_slug, left_off_player_ids,
+    request_key
   )
   values (
     p_user_id, p_name, p_scope, coalesce(p_includes_defenders, false), p_format_config_id,
-    p_seed_source_slug, coalesce(p_left_off_player_ids, '{}'::uuid[])
+    p_seed_source_slug, coalesce(p_left_off_player_ids, '{}'::uuid[]), p_request_key
   )
   returning id into v_id;
   return v_id;
 end;
 $$;
 
-revoke all on function public.create_ranking_board(uuid, integer, text, text, boolean, uuid, text, uuid[]) from public, anon, authenticated;
-grant execute on function public.create_ranking_board(uuid, integer, text, text, boolean, uuid, text, uuid[]) to service_role;
+revoke all on function public.create_ranking_board(uuid, integer, text, text, boolean, uuid, text, uuid[], uuid) from public, anon, authenticated;
+grant execute on function public.create_ranking_board(uuid, integer, text, text, boolean, uuid, text, uuid[], uuid) to service_role;
 
 create or replace function public.user_ranking_boards_enforce_cap()
 returns trigger

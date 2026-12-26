@@ -158,21 +158,43 @@ export function Wizard({
   // The board's open run could not be saved, so it was not replaced.
   const [canDiscard, setCanDiscard] = useState(false);
   const [plusOffer, setPlusOffer] = useState(false);
+  // One key per set of choices, kept through every retry of them, so a start
+  // whose reply was lost does not make a second board.
+  const startRequest = useRef<{ signature: string; key: string } | null>(null);
   const start = (discardUnsaved = false) => {
     setError(null);
     setPlusOffer(false);
     startTransition(async () => {
-      const result = await startRunAction({
-        mode: board ? "board" : "new",
-        boardId: board?.id,
-        scope: effectiveScope,
-        includesDefenders: effectiveDefenders,
-        formatSlug: effectiveFormat,
-        sourceSlug: sourceSlug || null,
-        depth,
-        startRank: startFrom === "rank" ? Math.trunc(Number(startRank)) || 1 : 1,
-        ...(discardUnsaved ? { discardUnsaved: true } : {}),
-      });
+      let result: Awaited<ReturnType<typeof startRunAction>>;
+      try {
+        const input = {
+          mode: board ? ("board" as const) : ("new" as const),
+          boardId: board?.id,
+          scope: effectiveScope,
+          includesDefenders: effectiveDefenders,
+          formatSlug: effectiveFormat,
+          sourceSlug: sourceSlug || null,
+          depth,
+          startRank: startFrom === "rank" ? Math.trunc(Number(startRank)) || 1 : 1,
+        };
+        const signature = JSON.stringify(input);
+        if (input.mode === "new" && startRequest.current?.signature !== signature) {
+          startRequest.current = { signature, key: crypto.randomUUID() };
+        }
+        result = await startRunAction({
+          ...input,
+          ...(input.mode === "new" ? { requestKey: startRequest.current!.key } : {}),
+          ...(discardUnsaved ? { discardUnsaved: true } : {}),
+        });
+      } catch {
+        // Not thrown to the error screen, which would lose the setup choices.
+        // New choices get a new key, so say where an unseen board would be.
+        setError(
+          "The page did not hear back, so ranking has not opened. Your choices are still here. Try again." +
+            (signedIn && !board ? " If you change them first, look in My Rankings for a board that was already made." : ""),
+        );
+        return;
+      }
       // Cleared only now: removing the pressed button early would drop focus.
       setCanDiscard(!result.ok && Boolean(result.canDiscard));
       if (!result.ok) {
@@ -451,7 +473,15 @@ export function Wizard({
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </button>
           ) : (
-            <button type="button" onClick={() => start()} disabled={pending} className={buttonPrimary}>
+            // aria-disabled, so focus stays here to try again after a failure.
+            <button
+              type="button"
+              onClick={() => {
+                if (!pending) start();
+              }}
+              aria-disabled={pending}
+              className={buttonPrimary}
+            >
               <Play aria-hidden="true" className="h-4 w-4" />
               {pending ? "Loading players..." : "Start ranking"}
             </button>

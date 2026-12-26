@@ -23,6 +23,8 @@ let failBoardRead = false;
 let createError: { message: string } | null = null;
 let failGuestRead = false;
 let failDelete = false;
+let failRunInsert = false;
+let failKeyLookup = false;
 /** Runs once after the next count, as another tab would. */
 let afterCount: (() => void) | null = null;
 const clearGuestCookie = vi.fn(async () => {});
@@ -33,6 +35,7 @@ function query(table: string) {
   let op: "select" | "update" | "delete" = "select";
   let patch: Row = {};
   let counting = false;
+  let keyed = false;
   const run = () => {
     const rows = tables[table].filter((r) => filters.every((f) => f(r)));
     if (op === "update") rows.forEach((r) => Object.assign(r, structuredClone(patch)));
@@ -47,7 +50,7 @@ function query(table: string) {
   };
   const q = {
     select: (_columns?: string, opts?: { head?: boolean }) => ((counting = opts?.head === true), q),
-    eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), q),
+    eq: (k: string, v: unknown) => ((keyed ||= k === "request_key"), filters.push((r) => r[k] === v), q),
     gte: (k: string, v: number) => (filters.push((r) => (r[k] as number) >= v), q),
     in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), q),
     order: (k: string) => (orders.push(k), q),
@@ -63,18 +66,21 @@ function query(table: string) {
       return Promise.resolve({ error: null });
     },
     maybeSingle: () =>
+      (failKeyLookup && keyed) ||
       (failBoardRead && table === "user_ranking_boards") ||
       (failGuestRead && table === "ranking_guest_boards")
         ? Promise.resolve({ data: null, error: { message: "no" } })
         : Promise.resolve({ data: run()[0] ?? null, error: null }),
     update: (next: Row) => ((op = "update"), (patch = next), q),
     delete: () => ((op = "delete"), q),
-    upsert: (rows: Row | Row[]) => {
+    upsert: (rows: Row | Row[], options?: { ignoreDuplicates?: boolean }) => {
       if (failUpsert) return Promise.resolve({ error: { message: "no" } });
       // The start action upserts the one run row for a board.
       if (!Array.isArray(rows)) {
+        if (failRunInsert) return Promise.resolve({ error: { message: "no" } });
         const found = tables[table].find((r) => r.board_id === rows.board_id);
-        if (found) Object.assign(found, structuredClone(rows));
+        if (!found) tables[table].push({ id: RUN, ...structuredClone(rows) });
+        else if (!options?.ignoreDuplicates) Object.assign(found, structuredClone(rows));
         return Promise.resolve({ error: null });
       }
       for (const row of rows) {
@@ -98,13 +104,22 @@ function query(table: string) {
   return q;
 }
 
+let sessionUser = USER;
+
 const client = {
   from: (table: string) => query(table),
-  auth: { getUser: async () => ({ data: { user: { id: USER } } }) },
+  auth: { getUser: async () => ({ data: { user: { id: sessionUser } } }) },
   rpc: async (_fn: string, args: Row) => {
     if (createError) return { data: null, error: createError };
-    tables.user_ranking_boards.push({ id: "made", user_id: args.p_user_id, name: args.p_name });
-    return { data: "made", error: null };
+    // create_ranking_board: a repeated key first, then the count, then the insert.
+    const mine = tables.user_ranking_boards.filter((r) => r.user_id === args.p_user_id);
+    const key = args.p_request_key;
+    const repeat = key ? mine.find((r) => r.request_key === key) : undefined;
+    if (repeat) return { data: repeat.id, error: null };
+    if (mine.length >= (args.p_limit as number)) return { data: null, error: { message: "board_limit" } };
+    const id = key ? p(900 + tables.user_ranking_boards.length) : "made";
+    tables.user_ranking_boards.push({ id, user_id: args.p_user_id, name: args.p_name, request_key: key });
+    return { data: id, error: null };
   },
 };
 
@@ -142,7 +157,7 @@ vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: async () => true 
 let checkpointEvery = 25;
 vi.mock("@/lib/ranking-boards/settings", () => ({
   loadRankingBuilderSettings: async () => ({
-    builder: { checkpointEvery },
+    builder: { checkpointEvery, winsBeforePrompt: 3, maxDepth: 300, defaultDepthMulti: 100 },
     guests: { retentionHours: 48 },
     limits: { answersPerMinute: 100 },
   }),
@@ -161,7 +176,10 @@ vi.mock("@/lib/ranking-boards/seed", () => ({
 }));
 vi.mock("@/lib/source", () => ({ getActiveFormats: async () => [] }));
 vi.mock("@/lib/ranking-boards/run-payload", () => ({
-  buildRunPayload: async (run: { answers: unknown }) => ({ answers: run.answers }),
+  buildRunPayload: async (run: { answers: unknown; boardId: string }) => ({
+    answers: run.answers,
+    boardId: run.boardId,
+  }),
   lastCompletedSeason: async () => 2025,
 }));
 
@@ -248,6 +266,9 @@ beforeEach(() => {
   failBoardRead = false;
   failGuestRead = false;
   failDelete = false;
+  failRunInsert = false;
+  failKeyLookup = false;
+  sessionUser = USER;
   createError = null;
   limitOn = false;
   failSettings = false;
@@ -682,5 +703,85 @@ describe("claiming a guest board", () => {
     expect(await claimGuestBoardAction()).toMatchObject({ ok: false });
     expect(tables.ranking_guest_boards).toHaveLength(1);
     expect(clearGuestCookie).not.toHaveBeenCalled();
+  });
+});
+
+describe("a start that is pressed again with the same request key", () => {
+  const KEY = "00000000-0000-4000-8000-0000000000aa";
+  const startNew = (requestKey = KEY) =>
+    startRunAction({ mode: "new", scope: "overall", formatSlug: "f", requestKey });
+  const made = () => tables.user_ranking_boards.filter((r) => r.request_key === KEY && r.user_id === USER);
+
+  it("makes one board and returns the same run, without blanking its answers", async () => {
+    expect(await startNew()).toMatchObject({ ok: true });
+    const boardId = made()[0].id;
+    const run = tables.ranking_builder_runs.find((r) => r.board_id === boardId)!;
+    Object.assign(run, { answers: [{ a: "keep" }], answer_count: 1 });
+    expect(await startNew()).toMatchObject({ ok: true, payload: { boardId, answers: [{ a: "keep" }] } });
+    expect(made()).toHaveLength(1);
+    expect(tables.user_ranking_boards).toHaveLength(2);
+    expect(tables.ranking_builder_runs).toHaveLength(2);
+  });
+
+  it.each([
+    ["finished in another tab, so its run is gone", true],
+    ["still running", false],
+  ])("asks which version to keep when the board was edited and is %s", async (_name, finished) => {
+    await startNew();
+    const boardId = made()[0].id as string;
+    if (finished) tables.ranking_builder_runs = tables.ranking_builder_runs.filter((r) => r.board_id !== boardId);
+    else {
+      const run = tables.ranking_builder_runs.find((r) => r.board_id === boardId)!;
+      Object.assign(run, { answers: [{ a: "keep" }], answer_count: 1 });
+    }
+    tables.user_ranking_board_players = [p(8), p(9)].map((id, i) => ({
+      id: `row-${id}`,
+      board_id: boardId,
+      player_id: id,
+      rank_position: i + 1,
+    }));
+    const before = structuredClone(tables.user_ranking_board_players);
+    expect(await startNew()).toMatchObject({
+      ok: true,
+      payload: { boardId, boardChange: { boardMark: boardMarkOf([p(8), p(9)]) } },
+    });
+    expect(tables.user_ranking_board_players).toEqual(before);
+  });
+
+  it("is not refused at the limit: a free account at 1 of 2 ends at 2", async () => {
+    limitOn = true;
+    await startNew();
+    expect(await startNew()).toMatchObject({ ok: true });
+    expect(tables.user_ranking_boards).toHaveLength(2);
+  });
+
+  it("gives another account nothing of the first one's", async () => {
+    await startNew();
+    const boardId = made()[0].id;
+    sessionUser = p(77);
+    const other = (await startNew()) as unknown as { ok: boolean; payload: { boardId: string } };
+    expect(other.ok).toBe(true);
+    expect(other.payload.boardId).not.toBe(boardId);
+    expect(made()).toHaveLength(1);
+  });
+
+  it("reuses the board when the run could not be inserted", async () => {
+    limitOn = true;
+    failRunInsert = true;
+    expect(await startNew()).toEqual({ ok: false, error: "Could not start the run." });
+    failRunInsert = false;
+    expect(await startNew()).toMatchObject({ ok: true, payload: { boardId: made()[0].id } });
+    expect(tables.user_ranking_boards).toHaveLength(2);
+  });
+
+  it("makes nothing when the earlier board cannot be looked up", async () => {
+    failKeyLookup = true;
+    expect(await startNew()).toMatchObject({ ok: false, error: expect.stringContaining("could not check") });
+    expect(tables.user_ranking_boards).toHaveLength(1);
+  });
+
+  it("refuses a key that is not an id", async () => {
+    expect(await startNew("1 or 1=1")).toEqual({ ok: false, error: "Could not read that." });
+    expect(tables.user_ranking_boards).toHaveLength(1);
   });
 });

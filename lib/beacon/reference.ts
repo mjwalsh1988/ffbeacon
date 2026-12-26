@@ -828,8 +828,10 @@ export function evaluateDriftAlerts(
  * Which formats tripped on each of the previous drift checks, newest first.
  *
  * Reads the cron ledger rather than a table of its own. The drift job already
- * records its whole preview payload there on every run, so the history is
- * already written and a second store would be a second thing to keep in step.
+ * records its result there on every run, so the history is already written and
+ * a second store would be a second thing to keep in step. It reads the job's
+ * trippedFormatSlugs, and the previews of a row saved before that field. A row
+ * whose previews the ledger cut off ends the streak, as a clean night does.
  *
  * Successful runs only, and it skips PAST a failed one rather than stopping at
  * it. A run that died produced no measurements, so it is not evidence that the
@@ -856,8 +858,14 @@ export async function loadDriftAlertHistory(
       .limit(runs);
     if (error) throw error;
     return (data ?? []).map((row) => {
-      const previews = (row.result as { previews?: unknown } | null)?.previews;
+      const result = row.result as { trippedFormatSlugs?: unknown; previews?: unknown } | null;
       const out = new Set<string>();
+      const slugs = result?.trippedFormatSlugs;
+      if (Array.isArray(slugs)) {
+        for (const slug of slugs) if (typeof slug === "string") out.add(slug);
+        return out;
+      }
+      const previews = result?.previews;
       if (!Array.isArray(previews)) return out;
       for (const p of previews) {
         const entry = p as { formatSlug?: unknown; alerts?: unknown };
