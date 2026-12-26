@@ -20252,3 +20252,98 @@ AUDIT-FIX-56 | completed | Games keep the puzzle, the result and true clues (202
      | screen reader.
      | Gate 11 passed before the commits, on the combined tree: typecheck,
      | lint, 1,184 test files and 15,272 tests, build. Nothing pushed.
+AUDIT-FIX-57 | completed | Value recipe hidden from visitors, draft sync lock token (2026-12-26)
+     | Audit #94, #93, 1640a9b0. Migration 0421 leaves visitors every column
+     | of player value history and draft pick values except metadata.
+     | Migration 0422 gives each draft sync a token, so an older run cannot
+     | undo a newer one. Still owed: apply 0421 and 0422. One review,
+     | applied. Not checked in a browser or with a screen reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-58 | completed | Article dates, Briefs off the Articles page, contact form limit (2026-12-26)
+     | Audit #156, #72, #245, #157, 0e992825. An edited article keeps its
+     | published date. A Brief is edited and approved on the Brief desk
+     | only. The contact form claims its limit in one step. The commit also
+     | holds the Articles page share of the lost connection work and
+     | lib/lost-connection.ts. Still owed: apply 0423 after the deploy, set
+     | the privacy effective date to the release day. One review, applied.
+     | Not checked in a browser or with a screen reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-59 | completed | Drift alarm history and a safe board start (2026-12-26)
+     | Audit #308, #309, 9bd86ed4. The drift job stores its whole result, so
+     | nights running are counted. A lost connection while starting or
+     | keeping a board says the board is safe and offers Try again.
+     | Migration 0419 was edited in place (request key); it is not applied.
+     | Two reviews, applied. Not checked in a browser or with a screen
+     | reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-60 | completed | Bookmarks and search say when a read failed (2026-12-26)
+     | Audit #261, #262, #263, #324, d39322e0. A failed bookmark read is not
+     | shown as none saved, the phone sheet has Try again, site search and
+     | three player search boxes say when the lookup failed. The homepage
+     | width and highlight controls are removed from site layout admin.
+     | One review, applied. Not checked in a browser or with a screen
+     | reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-61 | completed | Admin health tells the truth, sign-in cancel message (2026-12-26)
+     | Audit #257, #38, #39, #258, #95, #96, 0e2c5ffd. A read that failed
+     | says Could not be read. A broken or missing health check emails the
+     | owner. Canceling Google or Discord shows the right message. Admin
+     | forms keep typed text on a dropped connection. Two reviews, applied.
+     | Not checked in a browser or with a screen reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-62 | completed | Missed review codes have no 30 day limit (2026-12-26)
+     | Owner decision on audit #43, e224b1c1. The hourly check makes and
+     | emails a missed review code for a paid membership order of any age.
+     | No code during an open or lost dispute, or for an order that gave no
+     | access. Two reviews, applied. No live Stripe calls.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-63 | completed | Old Relay addresses redirect (2026-12-26)
+     | Owner request, also audit #1258, 47b7a6c0. An old Relay address
+     | answers with a permanent redirect to the current one. A failed read
+     | shows the error page, not a 404. Still owed: apply 0424 before the
+     | deploy, run the release SQL after it (counts to record: 1, 1, 1, 0),
+     | open the three old addresses. One review, applied. Not checked in a
+     | browser or with a screen reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-64 | completed | League pages during an outage, full Positional WAR table (2026-12-26)
+     | Audit #278, #203, #279, #204, #106, #47, 81295019. Game Plan,
+     | Positional WAR and Power Pulse show the stored league or a retry page
+     | during a Sleeper outage. Admin cannot save defaults over settings
+     | that failed to load. The table lists every starter. Two reviews,
+     | applied. Not checked in a browser or with a screen reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-65 | completed | FAAB bids in the fantasy playoffs (2026-12-26)
+     | Audit #148, e22db31b. The owner's playoff rule: teams alive are
+     | priced on the playoff weeks left, eliminated redraft teams bid the
+     | minimum, eliminated dynasty teams are priced on dynasty value inside
+     | the league minimum and the richest rival's money. A minimum above
+     | the money left shows no bid. Still owed: leaving eliminated teams
+     | out as rivals in redraft (approved, later). Three reviews, applied.
+     | Not checked in a browser or with a screen reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-66 | completed | One trade builder (2026-12-26)
+     | Owner decision on audit #427, with #119, #281, #325, #282, #59,
+     | #241, #283, #209, #240, #1210 and part of #285, f5f15f86. The live
+     | builder stays; the hidden builder and its switch are removed, ten
+     | files. A late Trade Review order opens no checkout. Signal Check
+     | admin cannot save a rule or case twice. Two reviews, applied. Not
+     | checked in a browser or with a screen reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. Nothing pushed.
+AUDIT-FIX-67 | completed | Draft room trade analyzer counts once and states its limit (2026-12-26)
+     | Audit #133, #134, #292, 2a3b9628. The Signal Check admin setting is
+     | the one asset limit and is stated beside Run. A player is not counted
+     | as both player and pick. No value is said in words. Two reviews,
+     | applied. Not checked in a browser or with a screen reader.
+     | Gate 12 passed before the commits, on the combined tree: typecheck,
+     | lint, 1,222 test files and 15,577 tests, build. The league invariant
+     | check passed. Nothing pushed.
