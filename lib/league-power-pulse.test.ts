@@ -917,6 +917,106 @@ describe("refreshPowerPulse backoff bypass (E8-3)", () => {
   });
 });
 
+describe("refreshPowerPulse after a verdict reached before the draft", () => {
+  const attemptedAt = new Date(Date.now() - 3_600_000).toISOString();
+  const before = new Date(Date.now() - 7_200_000).toISOString();
+  const after = new Date().toISOString();
+
+  const settled = (reason: string, lastPulsedAt: string) => ({
+    status: "pre_draft",
+    last_pulsed_at: lastPulsedAt,
+    power_pulse_status: "settled",
+    power_pulse_detail: `${reason} [settled season=2026 week=1 playoffStart=15]`,
+    power_pulse_attempted_at: attemptedAt,
+  });
+
+  // The preseason counts as week 1, so the stored triple does not move.
+  const wirePreseason = () => {
+    wireOkPipeline();
+    vi.mocked(getNflState).mockResolvedValue({
+      week: 1,
+      season_type: "pre",
+      season: "2026",
+    } as never);
+    vi.mocked(loadSchedule).mockResolvedValue({
+      weeks: [{ week: 1, isFinal: false } as never],
+      setLineups: new Map(),
+    } as never);
+  };
+
+  it.each(["draft pending with empty rosters", "no published schedule"])(
+    "scores a league that drafts while the week stays at 1, after '%s'",
+    async (reason) => {
+      wirePreseason();
+      const { client, calls } = makeFakeClient({ leaguesRow: settled(reason, after) });
+
+      await refreshPowerPulse(client, LEAGUE_ROW_ID);
+
+      expect(calls).toContain("cache.upsert");
+    },
+  );
+
+  it("runs again on a roster change alone", async () => {
+    wirePreseason();
+    const { client } = makeFakeClient({
+      leaguesRow: settled("draft pending with empty rosters", before),
+    });
+
+    await refreshPowerPulse(client, LEAGUE_ROW_ID, { rostersChangedAt: after });
+
+    expect(syncLeagueMatchups).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays settled when nothing has synced since the attempt", async () => {
+    wirePreseason();
+    const { client } = makeFakeClient({
+      leaguesRow: settled("draft pending with empty rosters", before),
+    });
+
+    await refreshPowerPulse(client, LEAGUE_ROW_ID, { rostersChangedAt: before });
+
+    expect(syncLeagueMatchups).not.toHaveBeenCalled();
+  });
+
+  it("leaves a finished league with an open week alone when only a sync has happened", async () => {
+    const { client } = makeFakeClient({
+      leaguesRow: {
+        ...settled("no published schedule", after),
+        status: "complete",
+        power_pulse_detail: "no published schedule [settled season=2026 week=17 playoffStart=15]",
+        last_scored_leg: 17,
+      },
+      matchupRows: [{ week: 17, sleeper_roster_id: 1, points: 50, is_final: false }],
+    });
+
+    expect(
+      await powerPulseIsStale(
+        client,
+        LEAGUE_ROW_ID,
+        2026,
+        15,
+        vi.fn().mockResolvedValue(17),
+        async () => "v1",
+        after,
+      ),
+    ).toBe(false);
+  });
+
+  it("leaves a finished, frozen league alone however recently it synced", async () => {
+    const { client } = makeFakeClient({
+      leaguesRow: {
+        ...settled("no published schedule", after),
+        status: "complete",
+        frozen_at: "2027-03-01T00:00:00Z",
+      },
+    });
+
+    expect(
+      await powerPulseIsStale(client, LEAGUE_ROW_ID, 2026, 15, vi.fn(), async () => "v1", after),
+    ).toBe(false);
+  });
+});
+
 /* ---------------------------------------------------------------------- */
 /* force: true bypasses every backoff                                     */
 /* ---------------------------------------------------------------------- */

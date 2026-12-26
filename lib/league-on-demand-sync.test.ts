@@ -143,6 +143,31 @@ describe("syncLeagueOnDemand on a fresh stored copy", () => {
     expect(claims).toEqual([]);
   });
 
+  it.each([
+    ["draft pending with empty rosters", "pre_draft", 60_000, true],
+    ["no published schedule", "drafting", 60_000, true],
+    ["draft pending with empty rosters", "pre_draft", -60_000, false],
+    ["no published schedule", "complete", 60_000, false],
+    ["no regular season games remaining from week 17", "in_season", 60_000, false],
+  ])(
+    "for a settled '%s' on a %s league synced %i ms after the run, calculates: %s",
+    async (reason, leagueStatus, syncedAfterMs, runs) => {
+      vi.mocked(isLeaguePulseFresh).mockReturnValueOnce(true);
+      const attempted = Date.now() - 120_000;
+      const admin = fakeAdmin({
+        id: "row",
+        status: leagueStatus,
+        frozen_at: null,
+        last_pulsed_at: new Date(attempted + syncedAfterMs).toISOString(),
+        power_pulse_status: "settled",
+        power_pulse_detail: `${reason} [settled season=2026 week=1 playoffStart=15]`,
+        power_pulse_attempted_at: new Date(attempted).toISOString(),
+      });
+      await syncLeagueOnDemand(admin, "L1", "actor", { calculateIfMissing: true });
+      expect(vi.mocked(pulseLeagueDerived).mock.calls.length).toBe(runs ? 1 : 0);
+    },
+  );
+
   it("does not calculate for a caller that did not ask", async () => {
     const { claims } = await press(null, false);
     expect(pulseLeagueDerived).not.toHaveBeenCalled();

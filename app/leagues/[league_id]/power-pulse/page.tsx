@@ -424,7 +424,7 @@ async function PowerPulseBody({
   scoringSettings: ScoringSettings;
   /** The raw `?war=` searchParam value, for the axis toggle. */
 }) {
-  const { readiness, view } = await getPulseData(
+  const { readiness, view, verdict } = await getPulseData(
     leagueRowId,
     season,
     status,
@@ -474,8 +474,8 @@ async function PowerPulseBody({
       ) : !view ? (
         <div className="mt-6">
           <PowerPulseEmptyState
-            status={powerPulseStatus}
-            detail={powerPulseDetail}
+            status={verdict ? verdict.power_pulse_status : powerPulseStatus}
+            detail={verdict ? verdict.power_pulse_detail : powerPulseDetail}
           />
         </div>
       ) : (
@@ -667,7 +667,17 @@ const getPulseData = cache(
           formatConfigId,
           sourceSlug,
         );
-    return { readiness, view };
+    // Read the verdict again when there is nothing to rank: the run above may
+    // have just written it, after the page read the league row.
+    const { data: verdict } =
+      readiness.preDraft || view
+        ? { data: null }
+        : await createAdminClient()
+            .from("leagues")
+            .select("power_pulse_status, power_pulse_detail")
+            .eq("id", leagueRowId)
+            .maybeSingle();
+    return { readiness, view, verdict };
   },
 );
 

@@ -89,9 +89,13 @@ const SKIPPED_REASON_TESTS: Array<(reason: string) => boolean> = [
   (r) => r === "no teams scored",
   (r) => r.startsWith("no weekly projections stored for"),
 ];
+// The two settled reasons a draft or a newly published schedule can overturn
+// without the NFL week moving. See preDraftVerdictIsReopened.
+const NO_SCHEDULE_REASON = "no published schedule";
+const DRAFT_PENDING_REASON = "draft pending with empty rosters";
 const SETTLED_REASON_TESTS: Array<(reason: string) => boolean> = [
-  (r) => r === "no published schedule",
-  (r) => r === "draft pending with empty rosters",
+  (r) => r === NO_SCHEDULE_REASON,
+  (r) => r === DRAFT_PENDING_REASON,
   (r) => r.startsWith("no regular season games remaining from week"),
   (r) => r.startsWith("chopped league has no weeks left"),
   (r) => r.startsWith("season complete"),
@@ -173,9 +177,8 @@ type BackoffRow = {
  * rosters and advances last_pulsed_at on every real resync (a roster sync, a
  * draft finishing), so a league that changed since the last attempt is worth
  * retrying on the very next view rather than waiting out fifteen minutes.
- * Without this clause, "draft pending with empty rosters" would have to be
- * classified 'skipped' instead of 'settled' to stay responsive, and the
- * classification table in the plan would be wrong.
+ * The pre-draft 'settled' verdicts get the same responsiveness from
+ * preDraftVerdictIsReopened.
  */
 export function withinRetryBackoff(row: BackoffRow): boolean {
   if (!row.power_pulse_attempted_at) return false;
@@ -187,6 +190,33 @@ export function withinRetryBackoff(row: BackoffRow): boolean {
     if (!Number.isNaN(lastPulsedAt) && lastPulsedAt > attemptedAt) return false;
   }
   return true;
+}
+
+/**
+ * Whether a 'settled' verdict reached before the draft, or before the schedule
+ * was published, is worth running again: the league has synced or its rosters
+ * have changed since the attempt. The offseason and preseason all count as
+ * week 1, so the stored (season, week, playoff start) triple does not move when
+ * a draft finishes. Every other settled reason stays put.
+ *
+ * last_pulsed_at rather than the roster change alone, because a schedule can be
+ * published some time after the rosters fill. Each resync allows one recheck:
+ * one Sleeper request while no slate is stored, and the volatile weeks (three
+ * in the preseason) once one is. It applies to any unfinished league with one
+ * of these two verdicts, drafted or not.
+ */
+export function preDraftVerdictIsReopened(
+  row: Pick<BackoffRow, "last_pulsed_at" | "power_pulse_detail" | "power_pulse_attempted_at">,
+  rostersChangedAt: string | null = null,
+): boolean {
+  const detail = row.power_pulse_detail;
+  if (!detail?.startsWith(NO_SCHEDULE_REASON) && !detail?.startsWith(DRAFT_PENDING_REASON)) {
+    return false;
+  }
+  return (
+    changedSince(row.last_pulsed_at, row.power_pulse_attempted_at) ||
+    changedSince(rostersChangedAt, row.power_pulse_attempted_at)
+  );
 }
 
 /** Whether the last attempt is younger than `ms`. False when unreadable. */
@@ -395,6 +425,11 @@ export async function powerPulseIsStale(
         ) {
           return false;
         }
+        // Not for a finished league: the league relay advances last_pulsed_at
+        // on every tick. Before the week is asked for, so it costs no call.
+        if (!finishedThisSeason && preDraftVerdictIsReopened(backoffRow, rostersChangedAt)) {
+          return true;
+        }
         const currentWeek = await getCurrentWeek();
         if (
           stored.season === season &&
@@ -517,6 +552,8 @@ async function writeVerdict(
  * | ---------------- | ------------------------------------------------------ |
  * | error, skipped    | force:true, OR last_pulsed_at advanced since the attempt |
  * | settled           | force:true, OR (season, currentWeek, playoffWeekStart) changed |
+ * |                   | (before the draft or the schedule, also a sync or a roster    |
+ * |                   | change since the attempt: preDraftVerdictIsReopened)          |
  * |                   | (a complete league with every played week final: only force,   |
  * |                   | or the season changing. One with a week still unsettled:       |
  * |                   | also once per TTL while a run could still finalize it)         |
@@ -714,7 +751,7 @@ export async function calculateLeaguePowerPulse(
       teams: 0,
       season: league.season,
       currentWeek,
-      skipped: "no published schedule",
+      skipped: NO_SCHEDULE_REASON,
     };
   }
 
@@ -734,7 +771,7 @@ export async function calculateLeaguePowerPulse(
       teams: 0,
       season: league.season,
       currentWeek,
-      skipped: "draft pending with empty rosters",
+      skipped: DRAFT_PENDING_REASON,
     };
   }
 
@@ -877,7 +914,7 @@ export async function calculateLeaguePowerPulse(
       skipped: league.chopped
         ? `chopped league has no weeks left to decide from week ${currentWeek}`
         : schedule.weeks.length === 0
-          ? "no published schedule"
+          ? NO_SCHEDULE_REASON
           : `no regular season games remaining from week ${currentWeek}`,
     };
   }

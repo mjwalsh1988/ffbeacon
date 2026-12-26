@@ -5,7 +5,7 @@ import {
   pulseLeagueCore,
   pulseLeagueDerived,
 } from "@/lib/league-pulse";
-import { withinRetryBackoff } from "@/lib/league-power-pulse";
+import { preDraftVerdictIsReopened, withinRetryBackoff } from "@/lib/league-power-pulse";
 
 /**
  * Sync one league on demand, from wherever the reader happens to be.
@@ -169,18 +169,32 @@ function temporaryFailure(): LeagueSyncOutcome {
 
 /**
  * Whether a stored league may still be owed a Power Pulse run. 'ok' has one and
- * 'settled' has its answer. No status means it was never attempted (a footprint
- * sync stores rosters without it). 'error' and 'skipped' are owed once the
- * model's own retry window has passed: inside it the run would calculate
- * nothing, after paying for the whole derived pass.
+ * 'settled' has its answer, unless that answer was reached before a draft or a
+ * schedule and the league has synced since (the model's own rule). No status
+ * means it was never attempted (a footprint sync stores rosters without it).
+ * 'error' and 'skipped' are owed once the model's own retry window has passed:
+ * inside it the run would calculate nothing, after paying for the whole derived
+ * pass.
  */
 function powerPulseIsOwed(row: {
+  status?: string | null;
   power_pulse_status?: string | null;
+  power_pulse_detail?: string | null;
   power_pulse_attempted_at?: string | null;
   last_pulsed_at: string | null;
 }): boolean {
   const status = row.power_pulse_status;
-  if (status === "ok" || status === "settled") return false;
+  if (status === "ok") return false;
+  if (status === "settled") {
+    return (
+      row.status !== "complete" &&
+      preDraftVerdictIsReopened({
+        last_pulsed_at: row.last_pulsed_at,
+        power_pulse_detail: row.power_pulse_detail ?? null,
+        power_pulse_attempted_at: row.power_pulse_attempted_at ?? null,
+      })
+    );
+  }
   if (status === "error" || status === "skipped") {
     return !withinRetryBackoff({
       power_pulse_status: status,
@@ -210,7 +224,7 @@ export async function syncLeagueOnDemand(
   const { data: stored } = await admin
     .from("leagues")
     .select(
-      "id, last_pulsed_at, pulse_status, frozen_at, power_pulse_status, power_pulse_attempted_at",
+      "id, status, last_pulsed_at, pulse_status, frozen_at, power_pulse_status, power_pulse_detail, power_pulse_attempted_at",
     )
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
