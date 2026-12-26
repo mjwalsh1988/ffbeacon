@@ -38,7 +38,15 @@ import { mapSleeperToPlayerIds } from "@/lib/players/sleeper-map";
 import { recordDraftSelections } from "@/lib/draft-selections";
 import { recordPickObservations } from "./pick-observations";
 import { sanitizeSleeperPlayerId } from "./validation";
-import { claimSync, completeSync, releaseSync, readDraftCache, claimIpBudget, IP_BUDGET_WINDOW_SECONDS } from "./cache";
+import {
+  claimSync,
+  completeSync,
+  releaseSync,
+  writeSyncPicks,
+  readDraftCache,
+  claimIpBudget,
+  IP_BUDGET_WINDOW_SECONDS,
+} from "./cache";
 import { ffbeaconFormatCandidates, detectLeagueFormat } from "./format-detect";
 import { inferPlayerPool } from "./draft-derive";
 import type { SyncOutcome } from "./types";
@@ -214,6 +222,13 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
 
   // 3. We won the claim: fetch Sleeper and upsert. Release the lock on any failure
   //    so the user can retry before the cooldown.
+  //
+  //    The lock can run out under a slow Sleeper read and be claimed again. Every
+  //    write to the live board is conditional on this run's token; the two ledgers
+  //    below run only after that check has passed. No token means the database has
+  //    none yet.
+  const token = claim.lockToken ?? null;
+  const superseded = () => cacheOutcome(admin, draftId, "synced-by-other", cooldownSeconds);
   try {
     // FFB-SEC-002: identifier-independent per-IP budget for the Sleeper fan-out.
     // Checked after the per-draft claim was won, so cache hits and cooldown denials
@@ -235,7 +250,7 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
         withinBudget = false;
       }
       if (!withinBudget) {
-        await releaseSync(admin, draftId);
+        await releaseSync(admin, draftId, token);
         return cacheOutcome(
           admin,
           draftId,
@@ -248,7 +263,7 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
 
     if (!draftObj) draftObj = await getSleeperDraft(draftId);
     if (!draftObj) {
-      await releaseSync(admin, draftId);
+      await releaseSync(admin, draftId, token);
       return cacheOutcome(admin, draftId, "error", 0, "Could not reach Sleeper. Try again shortly.");
     }
 
@@ -366,13 +381,6 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
       };
     });
 
-    if (pickRows.length > 0) {
-      const { error: pickErr } = await admin
-        .from("on_the_clock_pick_cache")
-        .upsert(pickRows, { onConflict: "sleeper_draft_id,pick_no" });
-      if (pickErr) throw new Error(`pick cache upsert failed: ${pickErr.message}`);
-    }
-
     // A commissioner can REVERT picks, and Sleeper simply stops returning them.
     // Upserting alone never removes a row, so a reverted pick stayed on the board
     // forever, kept its player off the available list, and kept counting toward
@@ -383,43 +391,73 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
     // above), so an empty payload here really does mean an empty draft, which is
     // what a reset draft looks like.
     const highestPickNo = picks.reduce((max, p) => Math.max(max, Number(p.pick_no) || 0), 0);
-    const { error: staleErr } = await admin
-      .from("on_the_clock_pick_cache")
-      .delete()
-      .eq("sleeper_draft_id", draftId)
-      .gt("pick_no", highestPickNo);
-    // Never fail a good sync over the cleanup: the picks that DO exist are
-    // already correct, and the next sync retries this.
-    if (staleErr) {
-      console.error("[on-the-clock/sync] reverted-pick cleanup failed", staleErr.message);
+    if (token) {
+      // Token check, upsert and cleanup in one database transaction.
+      const written = await writeSyncPicks(admin, {
+        draftId,
+        token,
+        picks: pickRows as unknown as Json,
+        highestPickNo,
+      });
+      if (!written) return superseded();
+    } else {
+      if (pickRows.length > 0) {
+        const { error: pickErr } = await admin
+          .from("on_the_clock_pick_cache")
+          .upsert(pickRows, { onConflict: "sleeper_draft_id,pick_no" });
+        if (pickErr) throw new Error(`pick cache upsert failed: ${pickErr.message}`);
+      }
+      const { error: staleErr } = await admin
+        .from("on_the_clock_pick_cache")
+        .delete()
+        .eq("sleeper_draft_id", draftId)
+        .gt("pick_no", highestPickNo);
+      // Never fail a good sync over the cleanup: the picks that DO exist are
+      // already correct, and the next sync retries this.
+      if (staleErr) {
+        console.error("[on-the-clock/sync] reverted-pick cleanup failed", staleErr.message);
+      }
     }
 
     // The draft row goes last: it stamps the status and the pick count, and a
     // finished draft must not say "complete" before its picks are stored. (The
     // claim already created the row the pick rows reference.)
-    const { error: draftErr } = await admin.from("on_the_clock_draft_cache").upsert(
-      {
-        sleeper_draft_id: draftId,
-        sleeper_league_id: authoritativeLeagueId,
-        season: authoritativeSeason,
-        draft_status: draftObj.status ?? null,
-        draft_type: draftObj.type ?? null,
-        pick_count: picks.length,
-        metadata: withoutLeagueChat(draftObj) as unknown as JsonColumn,
-        // A column is written only when Sleeper actually answered for it. A
-        // failed fetch must not blank the team names, the ownership or the
-        // scoring map captured by an earlier sync.
-        ...(leagueUsersJson ? { league_users: leagueUsersJson as unknown as Json } : {}),
-        ...(rostersJson ? { rosters: rostersJson as unknown as Json } : {}),
-        ...(tradedPicks ? { traded_picks: tradedPicks as unknown as JsonColumn } : {}),
-        ...(league
-          ? { league_metadata: withoutLeagueChat(league) as unknown as JsonColumn }
-          : {}),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "sleeper_draft_id" },
-    );
-    if (draftErr) throw new Error(`draft cache upsert failed: ${draftErr.message}`);
+    const draftRow = {
+      sleeper_draft_id: draftId,
+      sleeper_league_id: authoritativeLeagueId,
+      season: authoritativeSeason,
+      draft_status: draftObj.status ?? null,
+      draft_type: draftObj.type ?? null,
+      pick_count: picks.length,
+      metadata: withoutLeagueChat(draftObj) as unknown as JsonColumn,
+      // A column is written only when Sleeper actually answered for it. A
+      // failed fetch must not blank the team names, the ownership or the
+      // scoring map captured by an earlier sync.
+      ...(leagueUsersJson ? { league_users: leagueUsersJson as unknown as Json } : {}),
+      ...(rostersJson ? { rosters: rostersJson as unknown as Json } : {}),
+      ...(tradedPicks ? { traded_picks: tradedPicks as unknown as JsonColumn } : {}),
+      ...(league
+        ? { league_metadata: withoutLeagueChat(league) as unknown as JsonColumn }
+        : {}),
+      updated_at: new Date().toISOString(),
+    };
+    if (token) {
+      // The claim created the row, so this is an update that matches nothing once
+      // a newer claim has replaced the token.
+      const { data: stamped, error: draftErr } = await admin
+        .from("on_the_clock_draft_cache")
+        .update(draftRow)
+        .eq("sleeper_draft_id", draftId)
+        .filter("sync_token", "eq", token)
+        .select("sleeper_draft_id");
+      if (draftErr) throw new Error(`draft cache update failed: ${draftErr.message}`);
+      if (!stamped || stamped.length === 0) return superseded();
+    } else {
+      const { error: draftErr } = await admin
+        .from("on_the_clock_draft_cache")
+        .upsert(draftRow, { onConflict: "sleeper_draft_id" });
+      if (draftErr) throw new Error(`draft cache upsert failed: ${draftErr.message}`);
+    }
 
     // Only the picks that are NEW since the last sync. A live room polls every
     // few seconds, and re-upserting the whole array each time meant a two-hour
@@ -523,12 +561,13 @@ export async function performDraftSync(admin: Client, params: PerformSyncParams)
       draftId,
       pickCount: picks.length,
       status: draftObj.status ?? null,
+      token,
     });
 
     return cacheOutcome(admin, draftId, "synced", cooldownSeconds);
   } catch {
     // Best-effort release; never let a release failure mask the original error.
-    await releaseSync(admin, draftId).catch(() => {});
+    await releaseSync(admin, draftId, token).catch(() => {});
     return cacheOutcome(admin, draftId, "error", 0, "Sync failed. Try again shortly.");
   }
 }

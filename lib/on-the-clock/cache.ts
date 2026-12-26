@@ -18,7 +18,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
+import type { Database, Json } from "@/lib/database.types";
 import type {
   ShapedDraftCache,
   ShapedDraftMeta,
@@ -39,6 +39,9 @@ export interface ClaimSyncResult {
   lastSyncedAt: string | null;
   cooldownRemainingSeconds: number;
   lockedByOther: boolean;
+  /** Proof that this run holds the lock. Null when the claim was lost, or while
+   * the database has no token yet (migration 0422 not applied). */
+  lockToken: string | null;
 }
 
 /** Attempt to win the per-draft sync slot. Throws on RPC failure. */
@@ -66,15 +69,38 @@ export async function claimSync(
     lastSyncedAt: row?.last_synced_at ?? null,
     cooldownRemainingSeconds: Number(row?.cooldown_remaining_seconds ?? 0),
     lockedByOther: Boolean(row?.locked_by_other),
+    lockToken: (row as { lock_token?: string | null } | null | undefined)?.lock_token ?? null,
   };
 }
 
-/** Mark a successful sync: advances last_synced_at, clears the lock. */
+/**
+ * Store one run's picks and remove reverted ones, in one transaction that only
+ * runs while `token` is still the current one. Returns false, having written
+ * nothing, when a newer claim replaced it. Throws on RPC failure.
+ */
+export async function writeSyncPicks(
+  admin: Client,
+  params: { draftId: string; token: string; picks: Json; highestPickNo: number },
+): Promise<boolean> {
+  // The function comes with migration 0422 and is not in the generated types yet.
+  const { data, error } = await (admin as unknown as SupabaseClient).rpc("write_on_the_clock_picks", {
+    p_draft_id: params.draftId,
+    p_token: params.token,
+    p_picks: params.picks,
+    p_highest_pick_no: params.highestPickNo,
+  });
+  if (error) throw new Error(`write_on_the_clock_picks failed: ${error.message}`);
+  return data === true;
+}
+
+/** Mark a successful sync: advances last_synced_at, clears the lock. With a
+ * token, does nothing when a newer claim replaced it. */
 export async function completeSync(
   admin: Client,
-  params: { draftId: string; pickCount: number; status: string | null },
+  params: { draftId: string; pickCount: number; status: string | null; token?: string | null },
 ): Promise<void> {
   const { error } = await admin.rpc("complete_on_the_clock_sync", {
+    ...(params.token ? { p_token: params.token } : {}),
     p_draft_id: params.draftId,
     p_pick_count: params.pickCount,
     // The RPC arg has a SQL default (text default null), so the generated type is
@@ -85,8 +111,11 @@ export async function completeSync(
 }
 
 /** Clear the in-progress lock after a Sleeper failure (no cooldown advance). */
-export async function releaseSync(admin: Client, draftId: string): Promise<void> {
-  const { error } = await admin.rpc("release_on_the_clock_sync", { p_draft_id: draftId });
+export async function releaseSync(admin: Client, draftId: string, token?: string | null): Promise<void> {
+  const { error } = await admin.rpc("release_on_the_clock_sync", {
+    ...(token ? { p_token: token } : {}),
+    p_draft_id: draftId,
+  });
   if (error) throw new Error(`release_on_the_clock_sync failed: ${error.message}`);
 }
 
