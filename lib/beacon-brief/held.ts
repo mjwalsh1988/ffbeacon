@@ -24,7 +24,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
-import { enqueueCardRefresh } from "@/lib/relays/threads";
+import { enqueueCardRefresh, isTooOldForCard } from "@/lib/relays/threads";
 import { logBeaconBrief } from "./ai";
 import { sendBeaconBriefFailureEmail } from "./email";
 import { shouldEmailQueueFailure } from "./health";
@@ -44,6 +44,8 @@ const HELD_PAGE = 500;
 export interface HeldClaim {
   id: string;
   lost: boolean;
+  /** The held row's filter_detail, kept when the claim is marked held back. */
+  detail?: Json | null;
 }
 
 /** A row the database would not take, with its error code. */
@@ -72,7 +74,15 @@ export async function saveIngestion(
   const result = claim
     ? await admin
         .from("news_ingestions")
-        .update({ ...values, created_at: new Date().toISOString() })
+        .update({
+          ...values,
+          created_at: new Date().toISOString(),
+          // A held post has never been public: if this run dies, its card is
+          // still owed however old it is (reclaimStaleClaims).
+          ...(values.status === "processing"
+            ? { filter_detail: { ...(claim.detail as object | null), held_back: true } }
+            : {}),
+        })
         .eq("id", claim.id)
         .eq("status", HELD_STATUS)
         .select("id")
@@ -134,10 +144,10 @@ export async function holdPost(
  * broken constraint (23) and a size limit (54). Trying again cannot help. Any
  * other failure is the database's, and the post is simply tried again.
  */
-const DATA_ERROR = /^(22|23|54)/;
+export const DATA_ERROR = /^(22|23|54)/;
 
 /** Drop the NUL characters and unpaired surrogates Postgres cannot store. */
-function storable<T>(value: T): T {
+export function storable<T>(value: T): T {
   if (typeof value === "string") {
     return value.replace(
       /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
@@ -376,6 +386,12 @@ const STALE_CLAIM_MINUTES = 10;
  * back to held, and is set aside the third time so it cannot break runs
  * forever. One whose Relay was written gets its links, its card if none was
  * queued, and its final status.
+ *
+ * A card has no age limit only for a post that was held back and never public
+ * (the claim's held_back mark, set by the release and by a force push). The
+ * mark lapses once its Relay has been public for 24 hours. Anything else over
+ * 24 hours old gets no card. A post whose failed write is in
+ * Moderation is not held again: it goes back to 'error' for its Retry.
  */
 export async function reclaimStaleClaims(
   admin: Admin,
@@ -385,7 +401,7 @@ export async function reclaimStaleClaims(
   const cutoff = new Date(Date.now() - STALE_CLAIM_MINUTES * 60_000).toISOString();
   const { data: rows } = await admin
     .from("news_ingestions")
-    .select("id, is_revision, metadata, discord_message_id, filter_detail, ai_result")
+    .select("id, is_revision, metadata, discord_message_id, filter_detail, ai_result, created_at")
     .eq("status", "processing")
     .in("source_id", sourceIds)
     .lt("processed_at", cutoff)
@@ -405,12 +421,32 @@ export async function reclaimStaleClaims(
 
     const { data: relay, error: relayError } = await admin
       .from("relays")
-      .select("id, status, discord_card_ingestion_id")
+      .select("id, status, discord_card_ingestion_id, created_at")
       .eq("ingestion_id", row.id)
       .maybeSingle();
     if (relayError) continue;
 
     if (!relay) {
+      const { data: items, error: itemsError } = await admin
+        .from("beacon_brief_moderation")
+        .select("status, detail")
+        .eq("ingestion_id", row.id)
+        .eq("type", "failed_task");
+      if (itemsError) continue;
+      const unwritten = (items ?? []).some(
+        (m) =>
+          m.status !== "approved" &&
+          (m.detail as { job_type?: unknown } | null)?.job_type === "relay_write",
+      );
+      if (unwritten) {
+        await admin
+          .from("news_ingestions")
+          .update({ status: "error" })
+          .eq("id", row.id)
+          .eq("status", "processing")
+          .lt("processed_at", cutoff);
+        continue;
+      }
       const posted = (row.metadata as { created_at?: unknown } | null)?.created_at;
       const failures = releaseFailures(row.filter_detail) + 1;
       const { data: held } = await admin
@@ -437,19 +473,32 @@ export async function reclaimStaleClaims(
       }
     } else {
       await linkRelay(admin, relay.id, row.ai_result);
-      // Left claimed when the card could not be queued, for the next run.
-      if (
-        relay.status === "published" &&
-        !row.discord_message_id &&
-        !(await queueMissingCard(admin, row.id, relay))
-      ) {
-        continue;
+      if (relay.status === "published" && !row.discord_message_id) {
+        const posted = (row.metadata as { created_at?: unknown } | null)?.created_at;
+        // Written is public: the mark holds only while the Relay is new.
+        const owed =
+          ((row.filter_detail as { held_back?: unknown } | null)?.held_back === true &&
+            !isTooOldForCard(relay.created_at)) ||
+          !isTooOldForCard(typeof posted === "string" ? posted : row.created_at);
+        if (!owed) {
+          await logBeaconBrief(admin, {
+            stage: "discord_post",
+            level: "warn",
+            ingestionId: row.id,
+            message: `relay ${relay.id} is too old for a card; none queued`,
+          });
+        } else if (!(await queueMissingCard(admin, row.id, relay))) {
+          // Left claimed for the next run.
+          continue;
+        }
       }
       await admin
         .from("news_ingestions")
         .update({
           status: row.is_revision ? "revised" : "published",
           processed_at: new Date().toISOString(),
+          // The held_back mark is spent once the post is finished.
+          filter_detail: null,
         })
         .eq("id", row.id)
         .eq("status", "processing")
@@ -467,7 +516,7 @@ export async function reclaimStaleClaims(
 }
 
 /** The player and team links writeRelay saves after the Relay itself. */
-async function linkRelay(admin: Admin, relayId: string, aiResult: Json | null): Promise<void> {
+export async function linkRelay(admin: Admin, relayId: string, aiResult: Json | null): Promise<void> {
   const resolved = (
     aiResult as { resolved?: { playerIds?: string[]; teamIds?: string[] } } | null
   )?.resolved;
@@ -488,10 +537,10 @@ async function linkRelay(admin: Admin, relayId: string, aiResult: Json | null): 
 }
 
 /** True when the card is queued, now or already. */
-async function queueMissingCard(
+export async function queueMissingCard(
   admin: Admin,
   ingestionId: string,
-  relay: { id: string; discord_card_ingestion_id: string | null },
+  relay: { id: string; discord_card_ingestion_id: string | null; created_at: string },
 ): Promise<boolean> {
   if (relay.discord_card_ingestion_id) {
     return enqueueCardRefresh(admin, {
@@ -509,7 +558,8 @@ async function queueMissingCard(
   if (jobs && jobs.length > 0) return true;
   const { error: insertError } = await admin.from("beacon_brief_queue").insert({
     job_type: "discord_post",
-    payload: { ingestion_id: ingestionId, relay_id: relay.id, role_ids: [] },
+    // The Relay has been public since it was written, not since this job.
+    payload: { ingestion_id: ingestionId, relay_id: relay.id, role_ids: [], public_since: relay.created_at },
     status: "pending",
     run_after: new Date().toISOString(),
   });

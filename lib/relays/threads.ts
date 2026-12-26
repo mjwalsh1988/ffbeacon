@@ -183,12 +183,16 @@ export async function findThreadTarget(
   return { found: { target, proven }, rejected: null };
 }
 
-/** The open discord_post job for one ingestion, if any. */
+/**
+ * The open discord_post job for one ingestion, if any. With strict, a failed
+ * read throws instead of reading as "none".
+ */
 export async function pendingDiscordPost(
   admin: Admin,
   ingestionId: string,
+  opts: { strict?: boolean } = {},
 ): Promise<{ runAfter: string } | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("beacon_brief_queue")
     .select("run_after")
     .eq("job_type", "discord_post")
@@ -196,6 +200,7 @@ export async function pendingDiscordPost(
     .filter("payload->>ingestion_id", "eq", ingestionId)
     .order("run_after", { ascending: false })
     .limit(1);
+  if (error && opts.strict) throw new Error(`queued Discord post could not be read: ${error.message}`);
   const row = data?.[0];
   return row ? { runAfter: row.run_after } : null;
 }
@@ -321,20 +326,30 @@ export async function republishAttachedRelay(
   // An attached Relay was public when it was written, so it is old news by now.
   if (isTooOldForCard(relay.source_posted_at)) return "too_old";
   await admin.from("relays").update({ discord_card_ingestion_id: null }).eq("id", relay.id);
-  const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relay.id, role_ids: [] };
+  // public_since: the worker's 24 hours run from the post, not from this job.
+  const payload: QueueJobPayload = {
+    ingestion_id: relay.ingestion_id,
+    relay_id: relay.id,
+    role_ids: [],
+    public_since: relay.source_posted_at,
+  };
   await enqueueQueueJob(admin, "discord_post", payload);
   return "own_card";
 }
 
-/** The published-or-not Relays folded into a host's card, oldest first. */
+/**
+ * The published-or-not Relays folded into a host's card, oldest first. A failed
+ * read throws: a card rendered without its updates would remove them.
+ */
 export async function loadCardUpdates(admin: Admin, hostIngestionId: string): Promise<RelayRow[]> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("relays")
     .select("*")
     .eq("discord_card_ingestion_id", hostIngestionId)
     .order("source_posted_at", { ascending: true })
     .order("created_at", { ascending: true })
     .limit(MAX_CARD_UPDATES * 4);
+  if (error) throw new Error(`card updates could not be read: ${error.message}`);
   return data ?? [];
 }
 

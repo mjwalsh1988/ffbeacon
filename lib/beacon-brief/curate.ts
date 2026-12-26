@@ -22,15 +22,20 @@ import { fetchSourceItems } from "./ingest-x";
 import { logBeaconBrief, runStructuredCall, type AiFailure } from "./ai";
 import {
   countHeldPosts,
+  DATA_ERROR,
   HELD_STATUS,
   holdPost,
   holdUnsavablePost,
   itemFromHeldRow,
+  linkRelay,
   loadHeldPosts,
   noteReleaseFailure,
+  queueMissingCard,
   reclaimStaleClaims,
+  SaveError,
   saveIngestion,
   setAsideHeldPost,
+  storable,
   type HeldClaim,
 } from "./held";
 import { loadBeaconBriefSettings } from "./settings";
@@ -74,7 +79,9 @@ import type { NflStateLike } from "@/lib/relays/week";
 import {
   cardHostId,
   findThreadTarget,
+  isTooOldForCard,
   loadCardUpdates,
+  pendingDiscordPost,
   resolveCardHost,
   type MatchRoute,
 } from "@/lib/relays/threads";
@@ -359,10 +366,12 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
     };
   }
 
-  const { data: sources } = await admin
+  const { data: sources, error: sourcesError } = await admin
     .from("news_sources")
     .select("*")
     .eq("is_active", true);
+  // A list that could not be read is not a run with no sources.
+  if (sourcesError) throw new Error(`could not read the news sources: ${sourcesError.message}`);
 
   const summary: CurationSummary = {
     sources: sources?.length ?? 0,
@@ -673,7 +682,7 @@ async function releaseHeldPosts(args: {
     const source = sources.find((s) => s.id === item.source_id);
     if (!row || !source) continue;
     used += 1;
-    const claim: HeldClaim = { id: row.id, lost: false };
+    const claim: HeldClaim = { id: row.id, lost: false, detail: row.filter_detail };
     try {
       await processItem(admin, source, item, settings, classifyPrompt, summary, false, reviews, claim);
       if (!claim.lost) summary.released += 1;
@@ -757,11 +766,12 @@ async function probeAiService(
 }
 
 async function activeCategorySlugs(admin: Admin): Promise<string> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("news_categories")
     .select("slug")
     .eq("is_active", true)
     .order("display_order");
+  if (error) throw new Error(`could not read the news categories: ${error.message}`);
   return (data ?? []).map((c) => c.slug).join(", ");
 }
 
@@ -1052,10 +1062,11 @@ async function processRevision(
     // no Relay is written; new information means a new Relay with
     // follows_relay_id pointing at the earlier one, and its own Discord card.
     // Nothing is rewritten (plan section 4.4).
-    const target =
-      (opts.targetRelayId
-        ? (await admin.from("relays").select("*").eq("id", opts.targetRelayId).maybeSingle()).data
-        : null) ?? (await loadRelayForIngestion(admin, opts.revisionOfIngestionId));
+    const named = opts.targetRelayId
+      ? await admin.from("relays").select("*").eq("id", opts.targetRelayId).maybeSingle()
+      : null;
+    if (named?.error) throw new Error(`relay could not be read: ${named.error.message}`);
+    const target = named?.data ?? (await loadRelayForIngestion(admin, opts.revisionOfIngestionId));
 
     let addsNewInformation = true;
     if (target) {
@@ -1178,8 +1189,9 @@ async function processRevision(
  * The reporter rewrote their own post, so the Relay extracted from the old text
  * may now carry a figure the post no longer states. Re-classify the edited text
  * and hand the new extraction to updateRelayText, which re-runs the grounding
- * check against the EDITED post and patches the card. A failed classify call is
- * logged and the old Relay stands; the edit is still recorded as a revision.
+ * check against the EDITED post and patches the card. A failed classify request
+ * throws, so the edit is held and tried again. An answer with no usable Relay,
+ * or an update that was refused, opens a Moderation item naming the Relay.
  */
 async function refreshRelayForNativeEdit(
   admin: Admin,
@@ -1191,7 +1203,9 @@ async function refreshRelayForNativeEdit(
   classifyPrompt: string,
 ): Promise<void> {
   const relay = await loadRelayForIngestion(admin, priorIngestionId);
-  if (!relay) return;
+  if (!relay || relay.status === "retracted") return;
+  // Asked before the paid call: with Moderation unreadable the edit is retried.
+  await hasOpenCorrection(admin, priorIngestionId);
   const ai = await classify(
     {
       admin,
@@ -1206,45 +1220,105 @@ async function refreshRelayForNativeEdit(
     },
     summary,
   );
+  // Saved even with no usable answer, so the owner's correction is checked
+  // against the edited post.
+  await saveEditedPost(admin, priorIngestionId, item);
+
   const extraction = ai ? normalizeRelayExtraction(ai.relay) : null;
   if (!extraction) {
+    await openCorrectionReview(admin, priorIngestionId, relay, "the edited post gave no usable Relay");
     await logBeaconBrief(admin, {
       stage: "revision_link",
       level: "warn",
       sourceId: source.id,
       ingestionId: priorIngestionId,
-      message: "native edit: re-classification returned no relay; the earlier relay stands",
+      message: "native edit: re-classification returned no relay; the earlier relay stands and is in Moderation",
     });
     return;
   }
-  // The edited text is now the post of record for this Relay's grounding check,
-  // and the edited post's images and quoted context are what the card shows: a
-  // reporter often edits a post to ADD the photo, and the card renders its
-  // images from this row. metadata keeps the original raw object, by rule.
-  await admin
-    .from("news_ingestions")
-    .update({
-      text: item.text,
-      media: item.media as unknown as Json,
-      quoted: (item.quoted as unknown as Json) ?? null,
-      retweeted: (item.retweeted as unknown as Json) ?? null,
-    })
-    .eq("id", priorIngestionId);
   const result = await updateRelayText(
     admin,
     relay.id,
     { headline: extraction.headline, facts: extraction.facts, timeline: extraction.timeline },
     { publishIfGrounded: relay.status === "published", ai: ai ?? undefined },
   );
+  if (!result.ok) {
+    await openCorrectionReview(admin, priorIngestionId, relay, result.error ?? "the update failed");
+  }
   await logBeaconBrief(admin, {
     stage: "revision_link",
-    level: result.ok ? "info" : "warn",
+    level: result.ok && !result.warning ? "info" : "warn",
     sourceId: source.id,
     ingestionId: priorIngestionId,
     message: result.ok
-      ? `native edit folded into relay (${result.status})`
+      ? `native edit folded into relay (${result.status})${result.warning ? `. ${result.warning}` : ""}`
       : `native edit could not update the relay: ${result.error}`,
   });
+}
+
+/**
+ * The edited text is now the post of record for the Relay's grounding check,
+ * and the edited post's images and quoted context are what the card shows: a
+ * reporter often edits a post to ADD the photo, and the card renders its images
+ * from this row. metadata keeps the original raw object, by rule.
+ */
+async function saveEditedPost(admin: Admin, ingestionId: string, item: BeaconBriefSourceItem): Promise<void> {
+  const write = (post: BeaconBriefSourceItem) =>
+    admin
+      .from("news_ingestions")
+      .update({
+        text: post.text,
+        media: post.media as unknown as Json,
+        quoted: (post.quoted as unknown as Json) ?? null,
+        retweeted: (post.retweeted as unknown as Json) ?? null,
+      })
+      .eq("id", ingestionId);
+  let { error } = await write(item);
+  // Text the database refuses (a NUL, say) is saved cleaned, or this post
+  // would stop its source for good.
+  if (error && DATA_ERROR.test(error.code ?? "")) ({ error } = await write(storable(item)));
+  if (error) throw new SaveError(`the edited post could not be saved: ${error.message}`, error.code);
+}
+
+/** Whether this post already has an open correction item. A failed read throws. */
+async function hasOpenCorrection(admin: Admin, ingestionId: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from("beacon_brief_moderation")
+    .select("detail")
+    .eq("ingestion_id", ingestionId)
+    .eq("status", "pending")
+    .eq("type", "failed_task");
+  if (error) throw new Error(`moderation could not be read: ${error.message}`);
+  return (data ?? []).some(
+    (r) => (r.detail as { job_type?: unknown } | null)?.job_type === "relay_correction",
+  );
+}
+
+/**
+ * Ask the owner to check a Relay whose source post was edited and that was not
+ * updated to match. One open item per post. Throws when it cannot be saved, so
+ * the edit is not recorded as handled with nobody told.
+ */
+async function openCorrectionReview(
+  admin: Admin,
+  ingestionId: string,
+  relay: { id: string; headline: string },
+  why: string,
+): Promise<void> {
+  if (await hasOpenCorrection(admin, ingestionId)) return;
+  const { error } = await admin.from("beacon_brief_moderation").insert({
+    ingestion_id: ingestionId,
+    article_id: null,
+    type: "failed_task",
+    status: "pending",
+    detail: {
+      job_type: "relay_correction",
+      relay_id: relay.id,
+      error: `Relay "${relay.headline}" was not updated: ${why}`.slice(0, 400),
+      attempts: 1,
+    } as unknown as JsonColumn,
+  });
+  if (error) throw new Error(`the correction could not be put in Moderation: ${error.message}`);
 }
 
 /**
@@ -1269,18 +1343,20 @@ async function findNativeEditPrior(
   }
   const exact = async () => {
     if (!item.edit_of_external_id) return null;
-    const { data } = await admin
+    const { data, error } = await admin
       .from("news_ingestions")
       .select("id, article_id, source_external_id")
       .eq("source_id", sourceId)
       .eq("source_external_id", item.edit_of_external_id)
       .neq("status", HELD_STATUS)
       .maybeSingle();
+    if (error) throw new Error(`the edited post's earlier version could not be read: ${error.message}`);
     if (!data) return null;
-    const { count } = await admin
+    const { count, error: countError } = await admin
       .from("relays")
       .select("id", { count: "exact", head: true })
       .eq("ingestion_id", data.id);
+    if (countError) throw new Error(`relay could not be read: ${countError.message}`);
     return { ...data, hasRelay: (count ?? 0) > 0 };
   };
   if (earlier.length === 0) return exact();
@@ -1295,13 +1371,14 @@ async function findNativeEditPrior(
     .limit(20);
   if (error || !rows || rows.length === 0) return exact();
 
-  const { data: relays } = await admin
+  const { data: relays, error: relaysError } = await admin
     .from("relays")
     .select("ingestion_id")
     .in(
       "ingestion_id",
       rows.map((r) => r.id),
     );
+  if (relaysError) throw new Error(`relays could not be read: ${relaysError.message}`);
   const withRelay = new Set((relays ?? []).map((r) => r.ingestion_id));
   const pick =
     rows.find((r) => withRelay.has(r.id)) ??
@@ -1350,6 +1427,16 @@ async function processItem(
 
   // Age cutoff: record the post for audit/dedup but do not route it anywhere.
   if (skipStale) {
+    // A correction to a story is not dropped unseen: its Relay goes to the
+    // owner first. No AI call for a post past the limit.
+    if (item.is_native_edit && item.edit_of_external_id) {
+      const prior = await findNativeEditPrior(admin, source.id, item);
+      const relay = prior?.hasRelay ? await loadRelayForIngestion(admin, prior.id) : null;
+      if (prior && relay && relay.status !== "retracted") {
+        await saveEditedPost(admin, prior.id, item);
+        await openCorrectionReview(admin, prior.id, relay, "the edit was first seen after the age limit");
+      }
+    }
     const { data: dropped } = await saveIngestion(
       admin,
       {
@@ -1943,6 +2030,9 @@ export async function forcePushFilteredPost(
     refs.playerIds,
   );
 
+  // A post with a Relay was public already. Any other was only ever held back,
+  // so its card is owed however old it is, also when a later run queues it.
+  const wasPublic = await loadRelayForIngestion(admin, ingestionId);
   // Claimed as 'processing' until the Relay is written, as a live post is, so a
   // run killed here is picked up (./held.ts reclaimStaleClaims) and the post is
   // never left 'published' with no Relay.
@@ -1954,7 +2044,7 @@ export async function forcePushFilteredPost(
       event_key: forcedEventKey,
       status: "processing",
       filter_reason: null,
-      filter_detail: null,
+      filter_detail: wasPublic ? null : { held_back: true },
       processed_at: new Date().toISOString(),
     })
     .eq("id", ingestionId)
@@ -2066,4 +2156,152 @@ export async function forcePushFilteredPost(
   }
 
   return { ok: true, ...(warning ? { warning } : {}) };
+}
+
+/**
+ * Write the Relay a failed write left a post without (the relay_write item in
+ * Moderation), from the saved post and its stored sort result. Safe to repeat:
+ * writeRelay keeps one Relay per post, and a post whose Relay already exists
+ * only gets what was left undone. A card follows the 24 hour rule. Throws with
+ * a message for the owner when nothing could be done.
+ */
+export async function retryRelayWrite(admin: Admin, ingestionId: string): Promise<{ warning?: string }> {
+  const { data: row, error: readError } = await admin
+    .from("news_ingestions")
+    .select("*")
+    .eq("id", ingestionId)
+    .maybeSingle();
+  if (readError) throw new Error(`The post could not be read: ${readError.message}`);
+  if (!row) throw new Error("The post for this item no longer exists. Skip the item.");
+  const existing = await loadRelayForIngestion(admin, ingestionId);
+  // An earlier try finished; only the item was left open.
+  if (existing && (row.status === "published" || row.status === "revised")) return {};
+  if (row.status === "processing" && !existing) {
+    throw new Error("This post is being processed. Try again in 10 minutes.");
+  }
+  if (row.status !== "error" && row.status !== "processing") {
+    throw new Error("This post is no longer waiting for its Relay. Skip the item.");
+  }
+
+  // Only a sorted post has 'resolved' beside the classify fields.
+  const stored = row.ai_result as unknown as
+    | (CategorizeResultWithRelay & {
+        resolved?: { categoryId: string | null; playerIds: string[]; teamIds: string[] };
+      })
+    | null;
+  if (!existing && !stored?.resolved) {
+    throw new Error("The stored sort result for this post is missing, so its Relay cannot be written.");
+  }
+
+  // The claim drops any held_back mark, so a run that finishes this later
+  // follows the 24 hour rule too.
+  const { data: claimed, error: claimError } = await admin
+    .from("news_ingestions")
+    .update({ status: "processing", processed_at: new Date().toISOString(), filter_detail: null })
+    .eq("id", ingestionId)
+    .eq("status", row.status)
+    .select("id");
+  if (claimError || !claimed || claimed.length === 0) {
+    throw new Error("The post could not be taken for a retry. Try again.");
+  }
+
+  const posted = (row.metadata as { created_at?: unknown } | null)?.created_at;
+  const tooOld = isTooOldForCard(typeof posted === "string" ? posted : row.created_at);
+  let status: string;
+  let cardWanted: boolean;
+  let cardQueued = true;
+  try {
+    if (existing) {
+      status = existing.status;
+      await linkRelay(admin, existing.id, row.ai_result);
+      cardWanted = status === "published" && !row.discord_message_id && !row.discord_webhook_id;
+      if (cardWanted && !tooOld) cardQueued = await queueMissingCard(admin, ingestionId, existing);
+    } else {
+      const settings = await loadBeaconBriefSettings(admin, { strict: true });
+      const target =
+        row.is_revision && row.revision_of_ingestion_id
+          ? await loadRelayForIngestion(admin, row.revision_of_ingestion_id)
+          : null;
+      const host = target
+        ? await resolveCardHost(admin, {
+            targetRelay: target,
+            route: "model",
+            editWindowMinutes: settings.discordEditWindowMinutes,
+            coalesceMinutes: settings.discordCoalesceMinutes,
+          })
+        : null;
+      const written = await writeRelay(admin, {
+        ingestion: row,
+        ai: stored!,
+        refs: stored!.resolved!,
+        nflState: await nflStateOrNull(),
+        followsRelayId: target?.id ?? null,
+        discord: !tooOld,
+        discordCardHostIngestionId: host?.hostIngestionId ?? null,
+      });
+      status = written.status;
+      cardWanted = status === "published";
+      if (cardWanted && !tooOld) cardQueued = written.discordQueued;
+    }
+  } catch (err) {
+    // Back to 'error' only when no Relay was written; otherwise the claim stays
+    // and a later run finishes it. A failed read is not "no Relay".
+    const { data: relay, error: relayError } = await admin
+      .from("relays")
+      .select("id")
+      .eq("ingestion_id", ingestionId)
+      .maybeSingle();
+    if (!relayError && !relay) {
+      await admin
+        .from("news_ingestions")
+        .update({ status: "error" })
+        .eq("id", ingestionId)
+        .eq("status", "processing");
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`The Relay could not be written: ${message}`);
+  }
+
+  let warning: string | undefined;
+  let leaveClaimed = false;
+  if (status !== "published") {
+    warning = `The Relay was written ${status}, so it is not on the site. It is in the Relays manager.`;
+  } else if (cardWanted && tooOld) {
+    // A job already waiting may still send, so nothing is promised then. The
+    // worker holds back one whose post has been public for more than 24 hours.
+    warning = (await pendingDiscordPost(admin, ingestionId, { strict: true }))
+      ? "Its Discord card is already queued."
+      : "The Relay is on the site. No Discord card will be sent, because the post is more than 24 hours old.";
+  } else if (cardWanted && !cardQueued) {
+    const { data: source, error: sourceError } = await admin
+      .from("news_sources")
+      .select("is_active")
+      .eq("id", row.source_id)
+      .maybeSingle();
+    leaveClaimed = !!sourceError || source?.is_active !== false;
+    warning = leaveClaimed
+      ? "The Relay is on the site, but its Discord card could not be queued. The next runs will try again."
+      : "The Relay is on the site, but its Discord card could not be queued, so it will not be sent.";
+  }
+  if (!leaveClaimed) {
+    const { error: finishError } = await admin
+      .from("news_ingestions")
+      .update({
+        status: row.is_revision ? "revised" : "published",
+        filter_detail: null,
+        processed_at: new Date().toISOString(),
+      })
+      .eq("id", ingestionId)
+      .eq("status", "processing");
+    if (finishError) {
+      throw new Error("The Relay was written, but the post could not be marked finished. Press Retry again.");
+    }
+  }
+  await logBeaconBrief(admin, {
+    stage: "ingest",
+    sourceId: row.source_id,
+    ingestionId,
+    message: "relay written again from the moderation queue",
+  });
+  return warning ? { warning } : {};
 }

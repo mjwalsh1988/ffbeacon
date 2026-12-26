@@ -247,7 +247,8 @@ export async function articleIdsForTeam(
 /**
  * One category by slug. news_categories is admin-edited only, so this is safe
  * to memoise across requests for a minute; the slug is part of the key
- * because a different slug is a different answer. See lib/memo-ttl.ts.
+ * because a different slug is a different answer. See lib/memo-ttl.ts. A failed
+ * read throws, so it is neither "no such category" nor remembered.
  */
 export async function resolveCategory(
   supabase: ReaderClient,
@@ -263,11 +264,12 @@ export async function resolveCategory(
   // a category slug is no category, with no read and no entry.
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   return memoTtl(`ref:brief:category:${slug}`, 60_000, async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("news_categories")
       .select("id, slug, name, description")
       .eq("slug", slug)
       .maybeSingle();
+    if (error) throw new Error(`category could not be read: ${error.message}`);
     return data ?? null;
   });
 }
@@ -282,11 +284,14 @@ export async function resolvePlayer(
   position: string | null;
   team: string | null;
 } | null> {
-  const { data } = await supabase
+  // Postgres refuses a NUL in a value: no player, not a failed read.
+  if (slug.includes("\u0000")) return null;
+  const { data, error } = await supabase
     .from("players")
     .select("id, slug, full_name, first_name, last_name, position, team")
     .eq("slug", slug)
     .maybeSingle();
+  if (error) throw new Error(`player could not be read: ${error.message}`);
   if (!data) return null;
   return {
     id: data.id,
@@ -315,11 +320,12 @@ export async function resolveTeam(
   // no team, with no read and no entry.
   if (!/^[A-Z]{2,4}$/.test(key)) return null;
   return memoTtl(`ref:brief:team:${key}`, 60_000, async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("nfl_teams")
       .select("id, abbreviation, name")
       .eq("abbreviation", key)
       .maybeSingle();
+    if (error) throw new Error(`team could not be read: ${error.message}`);
     return data ?? null;
   });
 }
@@ -685,7 +691,11 @@ export async function loadRelatedArticles(
   limit = 4,
 ): Promise<FeedArticle[]> {
   if (!article.category) return [];
-  const category = await resolveCategory(supabase, article.category.slug);
+  // The related list is an extra: without it the article still shows.
+  const category = await resolveCategory(supabase, article.category.slug).catch((err) => {
+    console.error("[brief] related articles skipped", err);
+    return null;
+  });
   if (!category) return [];
 
   const { data } = await supabase

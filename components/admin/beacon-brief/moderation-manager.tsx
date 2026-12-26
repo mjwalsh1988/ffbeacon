@@ -494,6 +494,9 @@ const JOB_TYPE_LABELS: Record<string, string> = {
   deletion_check: "Check whether the source post was deleted",
   categorize: "Sort the post",
   discord_unknown: "Check the Discord channel",
+  discord_old: "Discord card not sent",
+  relay_write: "Write the Relay",
+  relay_correction: "Check a Relay against an edited post",
 };
 
 function jobTypeLabel(jobType: string): string {
@@ -540,10 +543,15 @@ function FailedTaskRow({
   // the Relays page, and the Moderation page filters those rows out.
   const isSetAsidePost = item.jobType === "categorize";
   const isUnknownSend = item.jobType === "discord_unknown";
+  const isUnwritten = item.jobType === "relay_write";
+  const isOldCard = item.jobType === "discord_old";
+  // Nothing to retry: the owner corrects the Relay, then closes the item.
+  const isCorrection = item.jobType === "relay_correction";
   return (
     <>
       <p id={`mod-${item.id}-title`} className="font-medium text-ink">
-        Failed task: {jobTypeLabel(item.jobType)}
+        {isCorrection || isOldCard ? "" : "Failed task: "}
+        {jobTypeLabel(item.jobType)}
       </p>
       {item.articleTitle && (
         <p className="mt-1 text-xs text-ink-subtle">
@@ -571,11 +579,34 @@ function FailedTaskRow({
           again, including any mention. Skip leaves it as it is and removes it
           from this list.
         </p>
+      ) : isOldCard ? (
+        <p className="mt-1 text-sm text-ink-muted">
+          Send again posts the card to Discord now. Skip leaves it unsent and
+          removes it from this list.
+        </p>
       ) : isSetAsidePost ? (
         <p className="mt-1 text-sm text-ink-muted">
           This post could not be sorted, so it was set aside and has not been
           published. Retry puts it back in line for the next run. Skip leaves
           it unpublished and removes it from this list.
+        </p>
+      ) : isUnwritten ? (
+        <p className="mt-1 text-sm text-ink-muted">
+          This post was saved but its Relay was not written, so it is not on the
+          site. Retry writes it from the saved post. Skip leaves it unpublished
+          and removes it from this list.
+        </p>
+      ) : isCorrection ? (
+        <p className="mt-1 text-sm text-ink-muted">
+          The reporter edited this post and its Relay was not updated to match.
+          Compare the edited post with the Relay, correct the Relay if needed,
+          then mark this item as checked.{" "}
+          <Link
+            href="/admin/brief-desk/relays"
+            className="inline-flex min-h-[44px] items-center font-semibold text-accent underline"
+          >
+            Open the Relays manager
+          </Link>
         </p>
       ) : (
         <p className="mt-1 text-sm text-ink-muted">
@@ -593,37 +624,41 @@ function FailedTaskRow({
         </p>
       )}
       <p className="mt-1 text-xs text-ink-subtle">
-        Failed {formatEastern(item.created_at)}
+        {isCorrection || isOldCard ? "Flagged" : "Failed"} {formatEastern(item.created_at)}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
+        {isCorrection ? null : (
+          <button
+            type="button"
+            aria-describedby={rowDescribedBy(item.id)}
+            disabled={pending}
+            className={btnClass}
+            onClick={() =>
+              run(
+                () => retryModerationTask(item.id),
+                isUnknownSend || isOldCard
+                  ? "Message queued to send again."
+                  : isSetAsidePost
+                    ? "Post put back in line."
+                    : isUnwritten
+                      ? "Relay written."
+                      : "Task re-queued.",
+              )
+            }
+          >
+            {isUnknownSend || isOldCard ? "Send again" : "Retry"}
+          </button>
+        )}
         <button
           type="button"
           aria-describedby={rowDescribedBy(item.id)}
           disabled={pending}
-          className={btnClass}
+          className={isCorrection ? btnClass : `${btnClass} hover:border-signal-danger`}
           onClick={() =>
-            run(
-              () => retryModerationTask(item.id),
-              isUnknownSend
-                ? "Message queued to send again."
-                : isSetAsidePost
-                  ? "Post put back in line."
-                  : "Task re-queued.",
-            )
+            run(() => skipModerationTask(item.id), isCorrection ? "Marked as checked." : "Task skipped.")
           }
         >
-          {isUnknownSend ? "Send again" : "Retry"}
-        </button>
-        <button
-          type="button"
-          aria-describedby={rowDescribedBy(item.id)}
-          disabled={pending}
-          className={`${btnClass} hover:border-signal-danger`}
-          onClick={() =>
-            run(() => skipModerationTask(item.id), "Task skipped.")
-          }
-        >
-          Skip / Ignore
+          {isCorrection ? "Mark as checked" : "Skip / Ignore"}
         </button>
       </div>
     </>

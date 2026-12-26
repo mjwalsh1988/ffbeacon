@@ -101,6 +101,8 @@ function fakeAdmin() {
   };
   const rpc = async (_fn: string, args: { p_job_types: string[] }) => {
     state.claims += 1;
+    const code = state.fail?.("rpc", args.p_job_types[0]);
+    if (code) return { data: null, error: { code, message: "database error" } };
     const jobs = table("beacon_brief_queue").filter(
       (j) => j.status === "pending" && args.p_job_types.includes(j.job_type as string),
     );
@@ -225,6 +227,7 @@ describe("an edition post", () => {
   });
 
   it("says so when Send again finds nothing to clear", async () => {
+    workerTables();
     table("beacon_brief_moderation").push({
       id: "m",
       type: "failed_task",
@@ -535,6 +538,7 @@ describe("updates whose story card will never show them", () => {
         facts: [],
         source_handle: "h",
         source_posted_at: new Date(Date.now() - hours * 3_600_000).toISOString(),
+        created_at: new Date(Date.now() - hours * 3_600_000).toISOString(),
         discord_card_ingestion_id: "h",
       });
     }
@@ -578,5 +582,105 @@ describe("two jobs for one card at the same moment", () => {
     expect(send).not.toHaveBeenCalled();
     expect(table("news_ingestions")[0].discord_webhook_id).toBe("other");
     expect(table("beacon_brief_queue")[0].status).toBe("done");
+  });
+});
+
+describe("a read that fails", () => {
+  const job = (payload: Row, type = "discord_post") => {
+    workerTables();
+    table("news_ingestions").push({ id: "i", text: "post", media: [], metadata: {} });
+    table("relays").push({ id: "r", ingestion_id: "i", status: "published", headline: "h", facts: [] });
+    table("articles").push({ id: "a", slug: "week-1", title: "Week 1", status: "published", metadata: {} });
+    table("beacon_brief_queue").push({ id: "j", job_type: type, payload, status: "pending", attempts: 0 });
+    sweep();
+  };
+  const post = { ingestion_id: "i" };
+
+  it.each([
+    ["the post", "news_ingestions", post],
+    ["the Relay", "relays", post],
+    ["the named Relay", "relays", { ...post, relay_id: "r" }],
+    ["the edition article", "articles", { kind: "brief", article_id: "a", ingestion_id: "" }],
+    ["the edition", "brief_editions", { kind: "brief", article_id: "a", ingestion_id: "" }],
+    ["the webhook", "discord_webhooks", post],
+  ])("of %s leaves the job to be tried again", async (_what, name, payload) => {
+    job(payload);
+    const send = vi.fn();
+    vi.stubGlobal("fetch", send);
+    state.fail = (t, op) => (t === name && op === "select" ? "57014" : null);
+    await runWorker(fakeAdmin());
+    expect(table("beacon_brief_queue")[0]).toMatchObject({ status: "pending", attempts: 1 });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each(["discord_post", "article_write"])("of the %s job list fails the run", async (type) => {
+    workerTables();
+    sweep();
+    state.fail = (t, op) => (t === "rpc" && op === type ? "57014" : null);
+    await expect(runWorker(fakeAdmin())).rejects.toThrow("could not claim");
+  });
+
+  it("of the source list fails the curation run", async () => {
+    workerTables();
+    state.fail = (t) => (t === "news_sources" ? "57014" : null);
+    await expect(runCuration(fakeAdmin())).rejects.toThrow("could not read the news sources");
+  });
+});
+
+describe("approving a deletion", () => {
+  const item = (relayStatus = "published") => {
+    table("relays").push({ id: "r", ingestion_id: "i", status: relayStatus, brief_id: null });
+    table("news_ingestions").push({ id: "i", status: "published" });
+    table("articles").push({ id: "a", status: "published" });
+    table("beacon_brief_moderation").push({ id: "m", ingestion_id: "i", article_id: "a", status: "pending" });
+  };
+  const approve = () => approveDeletion(fakeAdmin(), "m", "owner");
+  const state_ = () => table("beacon_brief_moderation")[0].status;
+
+  it.each([
+    ["the article", "articles", "update"],
+    ["the Relay read", "relays", "select"],
+    ["the retraction", "relays", "update"],
+    ["the post", "news_ingestions", "update"],
+  ])("keeps the item open when %s fails, and can be approved again", async (_what, name, op) => {
+    item();
+    state.fail = (t, o) => (t === name && o === op ? "57014" : null);
+    await expect(approve()).rejects.toThrow();
+    expect(state_()).toBe("pending");
+    state.fail = null;
+    await approve();
+    expect(state_()).toBe("approved");
+    expect(table("relays")[0].status).toBe("retracted");
+    expect(table("news_ingestions")[0].status).toBe("deleted");
+  });
+
+  it("counts a Relay already retracted as done, and queues its card change", async () => {
+    item("retracted");
+    expect(await approve()).toEqual({});
+    expect(state_()).toBe("approved");
+    expect(table("beacon_brief_queue")).toMatchObject([{ job_type: "discord_patch", payload: { retract: true } }]);
+  });
+
+  it("stays open while the card change cannot be queued", async () => {
+    item();
+    state.fail = (t, o) =>
+      (t === "beacon_brief_queue" && o === "insert") || (t === "news_ingestions" && o === "update") ? "57014" : null;
+    await expect(approve()).rejects.toThrow("could not be marked as deleted");
+    state.fail = (t, o) => (t === "beacon_brief_queue" && o === "insert" ? "57014" : null);
+    await expect(approve()).rejects.toThrow("card change could not be queued");
+    expect(state_()).toBe("pending");
+    state.fail = null;
+    await approve();
+    expect(state_()).toBe("approved");
+    expect(table("beacon_brief_queue")).toHaveLength(1);
+  });
+
+  it("opens the Brief correction the first try missed, once", async () => {
+    item("retracted");
+    table("relays")[0].brief_id = "b";
+    await approve();
+    table("beacon_brief_moderation")[0].status = "pending";
+    await approve();
+    expect(table("beacon_brief_moderation").filter((m) => m.type === "brief_correction")).toHaveLength(1);
   });
 });

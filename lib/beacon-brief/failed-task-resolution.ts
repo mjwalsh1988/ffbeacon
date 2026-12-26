@@ -12,25 +12,28 @@
  * A post the curator set aside (job_type "categorize") has no queue job:
  * retry puts the post back in the held line instead. A Discord send with no
  * answer ("discord_unknown") clears its "already sent" marker and queues a
- * new send.
+ * new send. A card held back as too old ("discord_old") is sent the same way,
+ * at any age. A post whose Relay was never written ("relay_write") has it written
+ * from the saved post (./curate.ts retryRelayWrite).
  *
-
  * resolveReferenceMatch / dismissReferenceMatch shape (throws on error; the
  * action wraps it into an ActionResult).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { retryRelayWrite } from "./curate";
 import { enqueueQueueJob } from "./queue";
+import { loadBeaconBriefSettings } from "./settings";
 
 type Admin = SupabaseClient<Database>;
 
-/** Reset the failed job to pending, then close the moderation row. */
+/** Redo the failed step, then close the moderation row. */
 export async function retryFailedTask(
   admin: Admin,
   moderationId: string,
   resolvedBy: string,
-): Promise<void> {
+): Promise<{ warning?: string }> {
   const { data: mod } = await admin
     .from("beacon_brief_moderation")
     .select("id, type, status, queue_job_id, ingestion_id, article_id, detail")
@@ -42,11 +45,15 @@ export async function retryFailedTask(
     throw new Error("This item is not a failed task.");
   const now = new Date().toISOString();
   const jobType = (mod.detail as { job_type?: unknown } | null)?.job_type;
-  if (jobType === "discord_unknown") {
+  if (jobType === "discord_unknown" || jobType === "discord_old") {
     await sendAgain(admin, mod, resolvedBy, now);
-    return;
+    return {};
   }
-  if (jobType === "categorize") {
+  let warning: string | undefined;
+  if (jobType === "relay_write") {
+    if (!mod.ingestion_id) throw new Error("No post is linked to this item.");
+    ({ warning } = await retryRelayWrite(admin, mod.ingestion_id));
+  } else if (jobType === "categorize") {
     if (!mod.ingestion_id) throw new Error("No post is linked to this item.");
     const { data: held } = await admin
       .from("news_ingestions")
@@ -83,6 +90,7 @@ export async function retryFailedTask(
     })
     .eq("id", moderationId)
     .eq("status", "pending");
+  return warning ? { warning } : {};
 }
 
 /**
@@ -95,6 +103,10 @@ async function sendAgain(
   resolvedBy: string,
   now: string,
 ): Promise<void> {
+  // The worker would skip the send, and the item would be gone for nothing.
+  if (!(await loadBeaconBriefSettings(admin, { strict: true })).discordEnabled) {
+    throw new Error("Discord posting is off, so nothing was sent. Turn it on, then press Send again.");
+  }
   const { data: taken } = await admin
     .from("beacon_brief_moderation")
     .update({ status: "approved", resolved_at: now, resolved_by: resolvedBy })
@@ -125,7 +137,8 @@ async function sendAgain(
       admin,
       "discord_post",
       mod.ingestion_id
-        ? { ingestion_id: mod.ingestion_id }
+        ? // The admin asked for it, so the 24 hour rule does not apply.
+          { ingestion_id: mod.ingestion_id, any_age: true }
         : { kind: "brief", article_id: mod.article_id ?? "", ingestion_id: "" },
     ));
   if (!queued) {

@@ -29,7 +29,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { getXTweetsByIds } from "@/lib/x";
-import { loadRelayForIngestion, RETRACT_CARD_WARNING, setRelayStatus } from "@/lib/relays/write";
+import {
+  loadRelayForIngestion,
+  repeatRetractionFollowUps,
+  RETRACT_CARD_WARNING,
+  setRelayStatus,
+} from "@/lib/relays/write";
 import { logBeaconBrief } from "./ai";
 import { clearBriefArticleCache } from "./article-cache";
 import { beginXCall, recordXFailure, recordXSuccess } from "./health";
@@ -297,39 +302,54 @@ export async function runDeletionSweep(
   return result;
 }
 
-/** Approve a deletion: unpublish the article + queue a Discord retract. */
+/**
+ * Approve a deletion: unpublish the article + queue a Discord retract.
+ *
+ * Every step is checked and a failure throws, so the item stays open and the
+ * owner can approve again. Each step is safe to repeat.
+ */
 export async function approveDeletion(
   admin: Admin,
   moderationId: string,
   resolvedBy: string,
 ): Promise<{ warning?: string }> {
-  const { data: mod } = await admin
+  const failed = (what: string, message: string) =>
+    new Error(`${what}: ${message}. The item is still open, so approve it again.`);
+  const { data: mod, error: modError } = await admin
     .from("beacon_brief_moderation")
     .select("id, article_id, ingestion_id, status")
     .eq("id", moderationId)
     .maybeSingle();
+  if (modError) throw failed("The item could not be read", modError.message);
   if (!mod || mod.status !== "pending") return {};
 
   let warning: string | undefined;
   if (mod.article_id) {
-    await admin
+    const { error } = await admin
       .from("articles")
       .update({ status: "archived", last_updated: new Date().toISOString() })
       .eq("id", mod.article_id);
+    if (error) throw failed("The article could not be unpublished", error.message);
     clearBriefArticleCache();
   }
   if (mod.ingestion_id) {
-    await admin
-      .from("news_ingestions")
-      .update({ status: "deleted" })
-      .eq("id", mod.ingestion_id);
     // The Relay for this post is retracted the same way an admin retraction
     // works (lib/relays/write.ts): out of the feed, permalink 410, excluded
     // from the Brief bundle, and a brief_correction row when a published
     // Brief already cites it. setRelayStatus also queues the card patch.
     const relay = await loadRelayForIngestion(admin, mod.ingestion_id);
     if (relay) {
-      ({ warning } = await setRelayStatus(admin, relay.id, "retracted", "source post deleted", { resolvedBy }));
+      // setRelayStatus refuses to retract twice. What it does beyond the site
+      // is done again, since an earlier try may not have finished it.
+      if (relay.status === "retracted") {
+        const repeat = await repeatRetractionFollowUps(admin, relay);
+        if (!repeat.ok) throw failed("The Relay is retracted, but not everything was saved", repeat.error);
+        warning = repeat.warning;
+      } else {
+        const result = await setRelayStatus(admin, relay.id, "retracted", "source post deleted", { resolvedBy });
+        if (!result.ok) throw failed("The Relay could not be retracted", result.error ?? "unknown error");
+        warning = result.warning;
+      }
     } else {
       // A post from before Relays: patch the legacy card to a retracted state.
       const queued = await enqueueQueueJob(admin, "discord_patch", {
@@ -339,9 +359,14 @@ export async function approveDeletion(
       });
       if (!queued) warning = RETRACT_CARD_WARNING;
     }
+    const { error } = await admin
+      .from("news_ingestions")
+      .update({ status: "deleted" })
+      .eq("id", mod.ingestion_id);
+    if (error) throw failed("The post could not be marked as deleted", error.message);
   }
 
-  await admin
+  const { error: closeError } = await admin
     .from("beacon_brief_moderation")
     .update({
       status: "approved",
@@ -349,6 +374,7 @@ export async function approveDeletion(
       resolved_by: resolvedBy,
     })
     .eq("id", moderationId);
+  if (closeError) throw failed("The item could not be closed", closeError.message);
   return warning ? { warning } : {};
 }
 

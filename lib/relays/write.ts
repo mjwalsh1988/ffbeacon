@@ -626,9 +626,10 @@ export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<
   };
 }
 
-/** The Relay written for one ingestion, or null. */
+/** The Relay written for one ingestion, or null. A failed read throws. */
 export async function loadRelayForIngestion(admin: Admin, ingestionId: string): Promise<RelayRow | null> {
-  const { data } = await admin.from("relays").select("*").eq("ingestion_id", ingestionId).maybeSingle();
+  const { data, error } = await admin.from("relays").select("*").eq("ingestion_id", ingestionId).maybeSingle();
+  if (error) throw new Error(`relay could not be read: ${error.message}`);
   return data ?? null;
 }
 
@@ -947,18 +948,9 @@ export async function setRelayStatus(
     if (!(await enqueueQueueJob(admin, "discord_patch", payload))) {
       warning = RETRACT_CARD_WARNING;
     }
-    // A marker with no message id is a send that was never confirmed: the patch
-    // job has no message to change.
-    const { data: card, error: cardError } = await admin
-      .from("news_ingestions")
-      .select("discord_message_id, discord_webhook_id")
-      .eq("id", relay.discord_card_ingestion_id ?? relay.ingestion_id)
-      .maybeSingle();
-    if (card?.discord_webhook_id && !card.discord_message_id) {
-      warning = RETRACT_UNKNOWN_CARD_WARNING;
-    }
-    // A failed read is not "no card".
-    if (cardError) warning ??= RETRACT_UNCHECKED_CARD_WARNING;
+    const card = await retractCardRecord(admin, relay);
+    if (card === "unconfirmed") warning = RETRACT_UNKNOWN_CARD_WARNING;
+    if (card === "unread") warning ??= RETRACT_UNCHECKED_CARD_WARNING;
     if (briefId) {
       const { error: modErr } = await admin.from("beacon_brief_moderation").insert({
         article_id: briefId,
@@ -1040,7 +1032,14 @@ async function queueFirstCard(
         }
       : { note: OLD_POST_NOTE };
   }
-  const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relay.id, role_ids: [] };
+  const payload: QueueJobPayload = {
+    ingestion_id: relay.ingestion_id,
+    relay_id: relay.id,
+    role_ids: [],
+    // The worker counts a late republish from the post, not from this job. A
+    // report never public counts from the job: it is public from now.
+    ...(neverPublic === true ? {} : { public_since: relay.source_posted_at }),
+  };
   return (await enqueueQueueJob(admin, "discord_post", payload))
     ? { note: "Its Discord card is queued." }
     : { warning: "Its Discord card could not be queued." };
@@ -1057,6 +1056,71 @@ export const RETRACT_UNKNOWN_CARD_WARNING =
 
 export const RETRACT_UNCHECKED_CARD_WARNING =
   "The Discord card could not be checked. Look at the channel, and edit or delete the card if it still shows this report.";
+
+/**
+ * Whether the card a retraction edits can be found. A marker with no message id
+ * is a send that was never confirmed, so there is no message to change. A
+ * failed read is not "no card".
+ */
+async function retractCardRecord(
+  admin: Admin,
+  relay: Pick<RelayRow, "ingestion_id" | "discord_card_ingestion_id">,
+): Promise<"ok" | "unconfirmed" | "unread"> {
+  const { data: card, error } = await admin
+    .from("news_ingestions")
+    .select("discord_message_id, discord_webhook_id")
+    .eq("id", relay.discord_card_ingestion_id ?? relay.ingestion_id)
+    .maybeSingle();
+  if (error) return "unread";
+  return card?.discord_webhook_id && !card.discord_message_id ? "unconfirmed" : "ok";
+}
+
+/**
+ * What a retraction does beyond the site, done again for a Relay that is
+ * already retracted: an earlier try may have failed at any of it. The card
+ * change only edits the card, so queuing it twice is safe. ok false when the
+ * card change or the Brief correction item still could not be saved.
+ */
+export async function repeatRetractionFollowUps(
+  admin: Admin,
+  relay: Pick<
+    RelayRow,
+    "id" | "ingestion_id" | "discord_card_ingestion_id" | "brief_id" | "headline" | "status_reason"
+  >,
+): Promise<{ ok: true; warning?: string } | { ok: false; error: string }> {
+  const payload: QueueJobPayload = {
+    ingestion_id: relay.ingestion_id,
+    target_ingestion_id: relay.ingestion_id,
+    relay_id: relay.id,
+    retract: true,
+  };
+  if (!(await enqueueQueueJob(admin, "discord_patch", payload))) {
+    return { ok: false, error: "the Discord card change could not be queued" };
+  }
+  const card = await retractCardRecord(admin, relay);
+  const done = {
+    ok: true as const,
+    ...(card === "unconfirmed" ? { warning: RETRACT_UNKNOWN_CARD_WARNING } : {}),
+    ...(card === "unread" ? { warning: RETRACT_UNCHECKED_CARD_WARNING } : {}),
+  };
+  if (!relay.brief_id) return done;
+  const { data: rows, error: readError } = await admin
+    .from("beacon_brief_moderation")
+    .select("id")
+    .eq("ingestion_id", relay.ingestion_id)
+    .eq("type", "brief_correction")
+    .limit(1);
+  if (readError) return { ok: false, error: readError.message };
+  if (rows && rows.length > 0) return done;
+  const { error } = await admin.from("beacon_brief_moderation").insert({
+    article_id: relay.brief_id,
+    ingestion_id: relay.ingestion_id,
+    type: "brief_correction",
+    status: "pending",
+    detail: { relay_id: relay.id, headline: relay.headline, reason: relay.status_reason ?? "" } as unknown as JsonColumn,
+  });
+  return error ? { ok: false, error: error.message } : done;
+}
 
 /**
  * Re-run the grounding check on a Relay's STORED text against its stored post.

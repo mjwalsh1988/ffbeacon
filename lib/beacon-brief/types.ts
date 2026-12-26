@@ -180,6 +180,13 @@ export interface QueueJobPayload {
    */
   relay_id?: string;
   /**
+   * For discord_post only. A card is not sent for a post that has been public
+   * for more than 24 hours, counted from public_since, or from when the job was
+   * queued. any_age is the admin's "Send again" and skips that rule.
+   */
+  any_age?: true;
+  public_since?: string;
+  /**
    * For discord_post only: "brief" marks the Brief's edition post, which
    * carries article_id and no ingestion. Absent on every other job.
    */

@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
+import { GuideErrorBoundary } from "./guide-error-boundary";
 import { resolveGuidePageKey } from "@/lib/guide/registry";
 import {
   setSignalGuideAvailable,
@@ -14,12 +14,13 @@ import type { GuidePageContent } from "@/lib/guide/types";
 // form) is its own chunk rather than riding along in the root layout, because
 // most readers on most pages never open it. It is included in the tree only
 // once `primed` or `panelOpen` is true below, so a reader who never touches
-// the trigger never fetches it. `ssr: false` is safe: the panel is a
-// client-only overlay portalled onto `document.body`.
-const GuidePanel = dynamic(
-  () => import("./guide-panel").then((mod) => mod.GuidePanel),
-  { ssr: false },
-);
+// the trigger never fetches it. It only renders after the client has fetched
+// the page's content, so it is never server rendered.
+//
+// A function, because a lazy component keeps a failed download for good:
+// trying again needs a new one.
+const createGuidePanel = () =>
+  lazy(() => import("./guide-panel").then((mod) => ({ default: mod.GuidePanel })));
 
 /**
  * Stand-in for the panel while its chunk is still loading. Only ever shown
@@ -79,6 +80,28 @@ export function SignalGuideMount() {
   const [primed, setPrimed] = useState(false);
   const warm = useCallback(() => setPrimed(true), []);
 
+  const [panel, setPanel] = useState(() => ({ Component: createGuidePanel(), attempt: 0 }));
+  /** True when a panel the reader asked to open could not be loaded. */
+  const [loadFailed, setLoadFailed] = useState(false);
+  const GuidePanel = panel.Component;
+
+  const onPanelError = () => {
+    setPanel((p) => ({ Component: createGuidePanel(), attempt: p.attempt + 1 }));
+    setPrimed(false);
+    // A panel only warmed by hover or focus fails without a word.
+    if (panelOpen) {
+      setPanelOpen(false);
+      setLoadFailed(true);
+    }
+  };
+
+  const openPanel = () => {
+    setLoadFailed(false);
+    warm();
+    setFocusRequest(null);
+    setPanelOpen(true);
+  };
+
   useEffect(() => {
     const pageKey = pathname ? resolveGuidePageKey(pathname) : null;
     // Reset on navigation so the previous page's button never lingers.
@@ -86,6 +109,7 @@ export function SignalGuideMount() {
     setPanelOpen(false);
     setFocusRequest(null);
     setPrimed(false);
+    setLoadFailed(false);
     setSignalGuideAvailable(false);
     if (!pageKey) return;
 
@@ -128,6 +152,7 @@ export function SignalGuideMount() {
   // caller never believes an opener exists when none does.
   useEffect(() => {
     const unsubscribe = subscribeToSignalGuideOpen((request) => {
+      setLoadFailed(false);
       warm();
       setFocusRequest(request);
       setPanelOpen(true);
@@ -147,15 +172,11 @@ export function SignalGuideMount() {
           bar (components/mobile-tab-bar.tsx) is fixed to the bottom, 56 px plus
           its 3 px rule plus the safe-area inset, so the button sits above it.
           The Discord bubble sits bottom-right, away from this one. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+3px+env(safe-area-inset-bottom))] z-30 flex justify-start px-4 pb-4 sm:px-6 lg:bottom-0 lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+3px+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-end justify-start gap-2 px-4 pb-4 sm:px-6 lg:bottom-0 lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button
           ref={triggerRef}
           type="button"
-          onClick={() => {
-            warm();
-            setFocusRequest(null);
-            setPanelOpen(true);
-          }}
+          onClick={openPanel}
           onPointerEnter={warm}
           onFocus={warm}
           onTouchStart={warm}
@@ -166,23 +187,43 @@ export function SignalGuideMount() {
         >
           Guide
         </button>
+        {loadFailed && (
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2 border border-line bg-ground px-3 py-1 text-sm text-ink">
+            <p role="alert">The guide could not load.</p>
+            <button
+              type="button"
+              onClick={() => {
+                // This button is about to go, and the panel returns focus to
+                // whatever had it when it opened.
+                triggerRef.current?.focus();
+                // The entry a link asked for is kept.
+                setLoadFailed(false);
+                warm();
+                setPanelOpen(true);
+              }}
+              className="ss-btn ss-btn-outline ss-btn-sm"
+            >
+              Try again
+            </button>
+          </div>
+        )}
       </div>
 
       {(primed || panelOpen) && (
         // The fallback is null while merely primed (nothing should appear
         // before a real open), and only becomes the reserved-height, aria-busy
-        // placeholder once panelOpen is actually true. Passing `loading` to
-        // `dynamic()` instead would show it the moment the trigger is merely
-        // hovered, since that option cannot see `panelOpen`.
-        <Suspense fallback={panelOpen ? <GuideLoadingFallback /> : null}>
-          <GuidePanel
-            open={panelOpen}
-            onClose={() => setPanelOpen(false)}
-            content={content}
-            focusHeading={focusRequest?.heading ?? null}
-            focusNonce={focusRequest?.nonce ?? 0}
-          />
-        </Suspense>
+        // placeholder once panelOpen is actually true.
+        <GuideErrorBoundary key={panel.attempt} onError={onPanelError}>
+          <Suspense fallback={panelOpen ? <GuideLoadingFallback /> : null}>
+            <GuidePanel
+              open={panelOpen}
+              onClose={() => setPanelOpen(false)}
+              content={content}
+              focusHeading={focusRequest?.heading ?? null}
+              focusNonce={focusRequest?.nonce ?? 0}
+            />
+          </Suspense>
+        </GuideErrorBoundary>
       )}
     </>
   );

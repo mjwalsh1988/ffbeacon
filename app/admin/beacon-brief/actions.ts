@@ -630,19 +630,20 @@ export async function dismissMatch(
   return { ok: true };
 }
 
-/** Retry a failed_task: resets its one queue job back to pending. */
+/** Retry a failed_task: redoes the one step that failed. */
 export async function retryModerationTask(
   moderationId: string,
 ): Promise<ActionResult> {
   const { userId } = await requireAdmin(`${BB}/moderation`);
   const admin = createAdminClient();
+  let warning: string | undefined;
   try {
-    await retryFailedTask(admin, moderationId, userId);
+    ({ warning } = await retryFailedTask(admin, moderationId, userId));
   } catch (err) {
     return fail(err instanceof Error ? err.message : "retry failed");
   }
   revalidatePath(`${BB}/moderation`);
-  return { ok: true };
+  return { ok: true, ...(warning ? { warning } : {}) };
 }
 
 /** Skip a failed_task: the job stays failed; the row closes with no retry. */

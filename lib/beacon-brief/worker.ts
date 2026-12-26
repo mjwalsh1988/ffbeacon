@@ -461,15 +461,17 @@ function buildDiscordMessage(
   return { content, embeds, allowedRoleIds: roleIds, attachments };
 }
 
+/** Null only when there is no such row. A failed read throws, so the job retries. */
 async function loadIngestion(
   admin: Admin,
   id: string,
 ): Promise<Ingestion | null> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("news_ingestions")
     .select("*")
     .eq("id", id)
     .maybeSingle();
+  if (error) throw new Error(`post could not be read: ${error.message}`);
   return data ?? null;
 }
 
@@ -483,11 +485,12 @@ async function loadRelayForJob(
   ingestionId: string,
 ): Promise<RelayRow | null> {
   if (typeof payload.relay_id === "string" && payload.relay_id) {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("relays")
       .select("*")
       .eq("id", payload.relay_id)
       .maybeSingle();
+    if (error) throw new Error(`relay could not be read: ${error.message}`);
     if (data) return data;
   }
   return loadRelayForIngestion(admin, ingestionId);
@@ -637,11 +640,12 @@ async function activeWebhookUrl(
   settings: BeaconBriefSettings,
 ): Promise<string | null> {
   if (!settings.webhookId) return null;
-  const { data } = await admin
+  const { data, error } = await admin
     .from("discord_webhooks")
     .select("url, is_active")
     .eq("id", settings.webhookId)
     .maybeSingle();
+  if (error) throw new Error(`Discord webhook could not be read: ${error.message}`);
   return data && data.is_active ? data.url : null;
 }
 
@@ -889,11 +893,12 @@ async function postBriefDiscord(
   const articleId = typeof payload.article_id === "string" ? payload.article_id : null;
   if (!articleId) return { ok: false, error: "brief discord_post job carries no article_id" };
 
-  const { data: article } = await admin
+  const { data: article, error: articleError } = await admin
     .from("articles")
     .select("id, slug, title, tl_dr, status, season, week, metadata")
     .eq("id", articleId)
     .maybeSingle();
+  if (articleError) return { ok: false, error: `edition article could not be read: ${articleError.message}` };
   if (!article) return { ok: true }; // nothing to post; treat as done
   if (article.status !== "published") {
     await logBeaconBrief(admin, {
@@ -902,11 +907,12 @@ async function postBriefDiscord(
     });
     return { ok: true };
   }
-  const { data: edition } = await admin
+  const { data: edition, error: editionError } = await admin
     .from("brief_editions")
     .select("id, discord_posted_at, draft_payload")
     .eq("article_id", article.id)
     .maybeSingle();
+  if (editionError) return { ok: false, error: `brief_editions could not be read: ${editionError.message}` };
   if (!edition) return { ok: false, error: `no brief_editions row for article ${article.id}` };
   if (edition.discord_posted_at) {
     await logBeaconBrief(admin, {
@@ -923,12 +929,13 @@ async function postBriefDiscord(
   if (!url) return { ok: false, error: "no active Discord webhook configured" };
 
   const now = new Date().toISOString();
-  const { data: won } = await admin
+  const { data: won, error: stampError } = await admin
     .from("brief_editions")
     .update({ discord_posted_at: now })
     .eq("id", edition.id)
     .is("discord_posted_at", null)
     .select("id");
+  if (stampError) return { ok: false, error: `failed to set pre-post sentinel: ${stampError.message}` };
   if (!won || won.length === 0) return { ok: true }; // another run got there first
 
   const origin = SITE.url.replace(/\/$/, "");
@@ -1019,7 +1026,50 @@ async function handleDiscordPost(
     : Array.isArray(payload.role_ids)
       ? (payload.role_ids as string[])
       : resolvedFrom(ingestion).roleIds;
-  return postDiscordCard(admin, ingestion, roleIds, settings, relay);
+  return postDiscordCard(admin, ingestion, roleIds, settings, relay, cardJobTooOld(job));
+}
+
+export const OLD_CARD_REASON =
+  "This post has been public for more than a day, so no card was sent. Use Send again to send it anyway.";
+
+/**
+ * Whether this job's post has been public too long for a card: it waited in the
+ * queue, or is a failed card being retried. "Send again" sends at any age.
+ */
+function cardJobTooOld(job: QueueRow): boolean {
+  const payload = job.payload as unknown as QueueJobPayload;
+  if (payload.any_age === true) return false;
+  return isTooOldForCard(payload.public_since ?? job.created_at);
+}
+
+/** Put the unsent card in Moderation, where "Send again" sends it. */
+async function closeOldCard(admin: Admin, ingestionId: string): Promise<JobOutcome> {
+  // A run killed after saving the item tries this job again.
+  const { data: open, error: readError } = await admin
+    .from("beacon_brief_moderation")
+    .select("id")
+    .eq("ingestion_id", ingestionId)
+    .eq("type", "failed_task")
+    .eq("status", "pending")
+    .filter("detail->>job_type", "eq", "discord_old")
+    .limit(1);
+  if (readError) return { ok: false, error: `moderation could not be read: ${readError.message}` };
+  if (open && open.length > 0) return { ok: true };
+  const { error } = await admin.from("beacon_brief_moderation").insert({
+    ingestion_id: ingestionId,
+    article_id: null,
+    type: "failed_task",
+    status: "pending",
+    detail: { job_type: "discord_old", error: OLD_CARD_REASON, attempts: 1 } as unknown as JsonColumn,
+  });
+  if (error) return { ok: false, error: `the unsent card could not be put in Moderation: ${error.message}` };
+  await logBeaconBrief(admin, {
+    stage: "discord_post",
+    level: "warn",
+    ingestionId,
+    message: OLD_CARD_REASON,
+  });
+  return { ok: true };
 }
 
 /**
@@ -1036,6 +1086,7 @@ async function postDiscordCard(
   roleIds: string[],
   settings: BeaconBriefSettings,
   relay: RelayRow | null = null,
+  tooOld = false,
 ): Promise<{ ok: boolean; retryAfterMs?: number | null; error?: string }> {
   if (!settings.discordEnabled) {
     await logBeaconBrief(admin, {
@@ -1087,6 +1138,9 @@ async function postDiscordCard(
     });
     return { ok: true };
   }
+
+  // Asked last, so only a card that would really go out is held back.
+  if (tooOld) return closeOldCard(admin, ingestion.id);
 
   // Pre-post sentinel: record the target webhook BEFORE sending so a crash between
   // the send and the id-write cannot cause a duplicate repost (guard 2 above). On a
@@ -1195,7 +1249,7 @@ async function refreshStoryCard(
 ): Promise<JobOutcome> {
   const hostRelay = await loadRelayForIngestion(admin, host.id);
   if (!host.discord_message_id) {
-    const pending = await pendingDiscordPost(admin, host.id);
+    const pending = await pendingDiscordPost(admin, host.id, { strict: true });
     if (pending) {
       return awaitStoryPost(job, pending.runAfter, "awaiting the story card's own post");
     }
@@ -1272,7 +1326,9 @@ async function postUpdatesOnTheirOwn(
   const updates = (await loadCardUpdates(admin, host.id)).filter((r) => r.status === "published");
   let sent = 0;
   for (const update of updates) {
-    if (isTooOldForCard(update.source_posted_at)) {
+    // An update on another card was public from when it was written, which for
+    // a held post is long after it was posted.
+    if (isTooOldForCard(update.created_at)) {
       await logBeaconBrief(admin, {
         stage: "discord_post",
         level: "warn",
@@ -1345,7 +1401,7 @@ async function handleDiscordPatch(
     // the revision is not silently lost, F8) from "never going to post" (give up).
     // The wait does not spend an attempt: a held card can take minutes to post,
     // and a correction must not fail for having arrived early.
-    const pending = await pendingDiscordPost(admin, target.id);
+    const pending = await pendingDiscordPost(admin, target.id, { strict: true });
     if (pending) {
       await logBeaconBrief(admin, {
         stage: "discord_patch",
@@ -1402,6 +1458,7 @@ async function handleDiscordPatch(
       newRelay ? [] : resolvedFrom(newIngestion).roleIds,
       settings,
       newRelay,
+      cardJobTooOld(job),
     );
   }
 
@@ -1498,12 +1555,16 @@ async function applyRewriteToArticle(
   ingestion: Ingestion,
   articleId: string,
   compact: unknown,
-): Promise<{ ok: boolean; error?: string; applied: boolean }> {
-  const { data: article } = await admin
+): Promise<{ ok: boolean; error?: string; applied: boolean; readFailed?: boolean }> {
+  const { data: article, error: articleError } = await admin
     .from("articles")
     .select("id, slug, status, title, content_md, tl_dr, tags, category_id")
     .eq("id", articleId)
     .maybeSingle();
+  // Reading as "gone" would write a second article.
+  if (articleError) {
+    return { ok: false, error: `article could not be read: ${articleError.message}`, applied: false, readFailed: true };
+  }
   if (!article) return { ok: true, applied: false };
 
   // Does this post actually change the story? Most follow-ups do not: they restate
@@ -2218,6 +2279,8 @@ async function handleArticleWrite(
         .in("type", ["player_match", "team_match"]);
       return { ok: true };
     }
+    // Not knowing whether the target is there is not a reason for a second URL.
+    if (r.readFailed) return { ok: false, error: r.error };
     // The merge could not be applied (the target vanished, or the call failed). Publish
     // under the suffixed slug rather than dropping a post we have already paid to
     // research and write.
@@ -2496,11 +2559,14 @@ export async function runWorker(admin: Admin): Promise<WorkerSummary> {
 
   // Cap Discord jobs per run (stay under the webhook rate limit); other jobs
   // claimed separately so a flood of Discord work never starves article writing.
-  const { data: discordJobs } = await admin.rpc("bb_claim_jobs", {
+  // A job list that could not be read fails the run: it is not an empty queue.
+  const { data: discordJobs, error: discordClaimError } = await admin.rpc("bb_claim_jobs", {
     p_limit: settings.discordJobsPerRun,
     p_job_types: ["discord_post", "discord_patch"],
   });
-  const { data: otherJobs } = await admin.rpc("bb_claim_jobs", {
+  if (discordClaimError) throw new Error(`could not claim Discord jobs: ${discordClaimError.message}`);
+  // Reported after the Discord jobs already claimed have run.
+  const { data: otherJobs, error: otherClaimError } = await admin.rpc("bb_claim_jobs", {
     p_limit: settings.articleJobsPerRun,
     // deletion_check is claimed only to retire the legacy rows that predate the
     // batched sweep; nothing creates new ones.
@@ -2546,5 +2612,6 @@ export async function runWorker(admin: Admin): Promise<WorkerSummary> {
       );
     summary.released = leftover.length;
   }
+  if (otherClaimError) throw new Error(`could not claim article and sweep jobs: ${otherClaimError.message}`);
   return summary;
 }

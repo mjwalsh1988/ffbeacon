@@ -62,9 +62,16 @@ vi.mock("@anthropic-ai/sdk", () => ({
         if (text.includes("POISON")) {
           throw Object.assign(new Error("bad input"), { status: 400 });
         }
+        const relay = {
+          headline: "The team signed a punter today.",
+          kind: "other",
+          facts: [],
+          timeline: null,
+          availability: "none",
+        };
         const answer = text.includes("GARBLED")
           ? "not json"
-          : JSON.stringify({ relevance_tier: 3, context_score: 0 });
+          : JSON.stringify({ relevance_tier: 3, context_score: 0, ...(text.includes("WITHRELAY") ? { relay } : {}) });
         return { content: [{ type: "text", text: answer }], usage: {} };
       },
     };
@@ -139,9 +146,11 @@ vi.mock("@/lib/relays/threads", () => ({
     rejected: null,
   }),
   cardHostId: () => "",
+  isTooOldForCard: (at: string) => Date.now() - new Date(at).getTime() > 86_400_000,
   loadCardUpdates: async () => [],
   resolveCardHost: async () => ({}),
   enqueueCardRefresh: async () => true,
+  pendingDiscordPost: async () => null,
 }));
 vi.mock("@/lib/sleeper", () => ({ getNflState: async () => null }));
 
@@ -915,5 +924,120 @@ describe("classifyAiError", () => {
     expect(of(529, "Overloaded")).toBe("transient");
     expect(of(undefined, "Request timed out.")).toBe("transient");
     expect(of(400, "prompt is too long")).toBe("rejected");
+  });
+});
+
+describe("a native edit of a story with a Relay", () => {
+  async function edit(text: string) {
+    table("news_ingestions").push({
+      id: "p",
+      source_id: "s",
+      source_external_id: "101",
+      source_external_ids: ["101"],
+      article_id: null,
+      status: "published",
+      text: "the first version",
+    });
+    table("relays").push({ id: "r", ingestion_id: "p", status: "published" });
+    state.cursor = "101";
+    state.fetched = [{ ...fresh(102, text), is_native_edit: true, edit_of_external_id: "101" }];
+    const admin = fakeAdmin() as unknown as { from: (n: string) => Record<string, unknown> };
+    const from = admin.from;
+    admin.from = (n) => {
+      const q = from(n);
+      q.overlaps = () => q;
+      return q;
+    };
+    const writes = await import("@/lib/relays/write");
+    vi.spyOn(writes, "loadRelayForIngestion").mockResolvedValue({ id: "r", headline: "Old news", status: "published" } as never);
+    return { admin: admin as never, writes };
+  }
+  const items = () => table("beacon_brief_moderation");
+
+  it.each([
+    ["is unusable", "GARBLED edit"],
+    ["holds no Relay", "edit with nothing"],
+  ])("opens a Moderation item when the answer %s", async (_why, text) => {
+    const { admin } = await edit(text);
+    await runCuration(admin);
+    expect(items()).toMatchObject([
+      { ingestion_id: "p", status: "pending", detail: { job_type: "relay_correction", relay_id: "r" } },
+    ]);
+    expect(table("news_ingestions")[0].text).toBe(text);
+  });
+
+  it("opens one when the update is refused", async () => {
+    const { admin, writes } = await edit("WITHRELAY edit");
+    vi.spyOn(writes, "updateRelayText").mockResolvedValue({ ok: false, error: "database error" } as never);
+    await runCuration(admin);
+    expect((items()[0].detail as Row).error).toContain("database error");
+  });
+
+  it("opens none when the Relay was updated, and logs its warning", async () => {
+    const { admin, writes } = await edit("WITHRELAY edit");
+    vi.spyOn(writes, "updateRelayText").mockResolvedValue({ ok: true, status: "hidden", warning: "Not recorded." } as never);
+    await runCuration(admin);
+    expect(items()).toEqual([]);
+    expect(table("beacon_brief_logs").map((l) => l.message)).toContain("native edit folded into relay (hidden). Not recorded.");
+  });
+
+  it("does not record the edit when the item cannot be saved", async () => {
+    const { admin } = await edit("GARBLED edit");
+    state.dbError = (t, op) => t === "beacon_brief_moderation" && op === "insert";
+    await runCuration(admin);
+    expect(table("news_ingestions")).toHaveLength(1);
+    expect(state.cursor).toBe("101");
+  });
+});
+
+describe("retrying a Relay that was not written", () => {
+  async function failThenRetry(age: number) {
+    state.relayFails = true;
+    state.fetched = [post(101, "post 101", age)];
+    failingAlready();
+    await run();
+    const item = table("beacon_brief_moderation")[0];
+    expect(item).toMatchObject({ detail: { job_type: "relay_write" } });
+    expect(statuses()).toEqual(["error"]);
+    // The stored sort result carries what the matcher resolved.
+    expect((table("news_ingestions")[0].ai_result as Row).resolved).toBeDefined();
+    state.relayFails = false;
+    return () => retryFailedTask(fakeAdmin(), item.id as string, "owner");
+  }
+
+  it("writes it, publishes the post and closes the item", async () => {
+    const retry = await failThenRetry(60_000);
+    expect(await retry()).toEqual({});
+    expect(state.relays).toEqual(["post 101"]);
+    expect(statuses()).toEqual(["published"]);
+    expect(table("beacon_brief_moderation")[0].status).toBe("approved");
+    await expect(retry()).rejects.toThrow("no longer pending");
+  });
+
+  it("sends no card for a post over 24 hours old", async () => {
+    const retry = await failThenRetry(60_000);
+    table("news_ingestions")[0].metadata = { created_at: new Date(Date.now() - 25 * 3_600_000).toISOString() };
+    const writes = await import("@/lib/relays/write");
+    const write = vi.spyOn(writes, "writeRelay");
+    expect((await retry()).warning).toContain("more than 24 hours old");
+    expect(write.mock.calls[0][1]).toMatchObject({ discord: false });
+  });
+
+  it("leaves the item open when the write fails again", async () => {
+    const retry = await failThenRetry(60_000);
+    state.relayFails = true;
+    await expect(retry()).rejects.toThrow("could not be written");
+    expect(statuses()).toEqual(["error"]);
+    expect(table("beacon_brief_moderation")[0].status).toBe("pending");
+  });
+
+  it("queues the missing card of a Relay already written", async () => {
+    const retry = await failThenRetry(60_000);
+    const writes = await import("@/lib/relays/write");
+    vi.spyOn(writes, "loadRelayForIngestion").mockResolvedValue({ id: "r", status: "published" } as never);
+    await retry();
+    expect(state.relays).toEqual([]);
+    expect(table("beacon_brief_queue")).toMatchObject([{ job_type: "discord_post", payload: { relay_id: "r" } }]);
+    expect(statuses()).toEqual(["published"]);
   });
 });
