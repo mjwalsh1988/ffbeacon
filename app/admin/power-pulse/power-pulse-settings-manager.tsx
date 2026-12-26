@@ -213,10 +213,13 @@ function Section({
 
 export function PowerPulseSettingsManager({
   initialSettings,
+  initialUpdatedAt,
 }: {
   initialSettings: PowerPulseSettings;
+  initialUpdatedAt: string | null;
 }) {
   const [settings, setSettings] = useState<PowerPulseSettings>(initialSettings);
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [status, setStatus] = useState<string>("");
   const [pending, startTransition] = useTransition();
 
@@ -252,7 +255,7 @@ export function PowerPulseSettingsManager({
     startTransition(async () => {
       let result: Awaited<ReturnType<typeof savePowerPulseSettingsAction>>;
       try {
-        result = await savePowerPulseSettingsAction(settings);
+        result = await savePowerPulseSettingsAction(settings, updatedAt);
       } catch (err) {
         // requireAdmin redirects by rejecting; let that one through.
         unstable_rethrow(err);
@@ -260,6 +263,7 @@ export function PowerPulseSettingsManager({
         setStatus("Could not save. Check your connection and try again.");
         return;
       }
+      if (result.ok) setUpdatedAt(result.updatedAt);
       setStatus(
         result.ok
           ? "Saved. Leagues rescore on their next load once the cache goes stale."

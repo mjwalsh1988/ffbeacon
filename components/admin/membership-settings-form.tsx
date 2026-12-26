@@ -38,6 +38,14 @@ const MONTHS = [
   "December",
 ].map((label, index) => ({ value: String(index + 1), label }));
 
+/** A saved value that is no month stays selected, so the box does not show January. */
+const monthOptions = (selected: string) =>
+  MONTHS.some((month) => month.value === selected)
+    ? MONTHS
+    : [{ value: selected, label: `${selected} (not a month)` }, ...MONTHS];
+
+const NO_ERRORS: FieldErrors = {};
+
 export interface ReviewChoice {
   slug: string;
   name: string;
@@ -46,24 +54,34 @@ export interface ReviewChoice {
 
 export function MembershipSettingsForm({
   initial,
+  initialUpdatedAt,
+  initialErrors = NO_ERRORS,
   reviews,
   dateWarning,
 }: {
   initial: SettingsDraft;
+  /** When the settings shown were saved, or null when none have been. Sent back on save. */
+  initialUpdatedAt: string | null;
+  /** For a saved row that is not valid: what each field needs before a save. */
+  initialErrors?: FieldErrors;
   reviews: ReviewChoice[];
   /** What moving the paywall date does to memberships already sold. */
   dateWarning?: string;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
+  const [errors, setErrors] = useState<FieldErrors>(initialErrors);
   const [status, setStatus] = useState("");
   const [question, setQuestion] = useState<DateChangeQuestion | null>(null);
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
 
   // After the errors render, so the focused field already carries its message.
+  const loadedErrors = useRef(errors);
   useEffect(() => {
+    // Focus moves after a refused save, not when the page opens.
+    if (errors === loadedErrors.current) return;
     const first = Array.from(form.current?.elements ?? []).find((el) => errors[el.getAttribute("name") ?? ""]);
     if (first instanceof HTMLElement) first.focus();
   }, [errors]);
@@ -95,10 +113,11 @@ export function MembershipSettingsForm({
     setStatus("Saving.");
     startTransition(async () => {
       try {
-        const result = await saveMembershipSettingsAction(draft, agreed);
+        const result = await saveMembershipSettingsAction(draft, agreed, updatedAt);
         if (result.ok) {
           setErrors({});
           setDraft(result.draft);
+          setUpdatedAt(result.updatedAt);
           setStatus(result.message);
           router.refresh();
           return;
@@ -178,7 +197,7 @@ export function MembershipSettingsForm({
         <MembershipSettingsGroup title="Season pass dates" intro="The stretch of each year a season pass gives access, in Eastern time.">
           <MembershipSettingsField
             {...field("season.startMonth")}
-            options={MONTHS}
+            options={monthOptions(draft.text["season.startMonth"])}
             label="Season start month"
             help="The month a season pass begins each year."
           />
@@ -190,7 +209,7 @@ export function MembershipSettingsForm({
           />
           <MembershipSettingsField
             {...field("season.endMonth")}
-            options={MONTHS}
+            options={monthOptions(draft.text["season.endMonth"])}
             label="Season end month"
             help="The month a season pass ends, in the year after it starts."
           />
@@ -211,7 +230,7 @@ export function MembershipSettingsForm({
           />
           <MembershipSettingsField
             {...field("season.stepFromMonth")}
-            options={MONTHS}
+            options={monthOptions(draft.text["season.stepFromMonth"])}
             label="First reduced month"
             help="The lower price starts on the 1st of this month and also counts the months gone by before it."
           />

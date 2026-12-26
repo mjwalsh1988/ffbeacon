@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MembershipInvalidNotice } from "@/components/admin/membership-invalid-notice";
 import { MembershipSettingsForm } from "@/components/admin/membership-settings-form";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SettingsReadNotice } from "@/components/admin/settings-read-notice";
 import { formatMoney } from "@/lib/commerce/constants";
 import { loadAllProducts, MEMBERSHIP_FAMILY } from "@/lib/commerce/products";
-import { bustMemo } from "@/lib/memo-ttl";
-import { mergeMembershipSettings, type MembershipSettings } from "@/lib/membership/default-settings";
-import { loadMembershipSettingsStrict, MEMBERSHIP_SETTINGS_MEMO_KEY } from "@/lib/membership/settings";
+import { readSettingsRow } from "@/lib/admin-settings-row";
+import {
+  DEFAULT_MEMBERSHIP_SETTINGS,
+  membershipSettingsSchema,
+} from "@/lib/membership/default-settings";
 import { createAdminClient } from "@/lib/supabase/server";
 import { buyerView } from "./buyer-view";
 import { countSoldPeriods, soldPeriodsWarning } from "./date-change";
-import { draftFromSettings } from "./form-model";
+import { draftFromSettings, draftFromStored } from "./form-model";
 
 export const dynamic = "force-dynamic";
 
@@ -20,16 +24,13 @@ export default async function MembershipSettingsPage() {
   await requireAdmin("/admin/membership/settings");
   const admin = createAdminClient();
   // The form is what gets saved back, so it is read fresh, never from the memo.
-  bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
-  let settings: MembershipSettings;
-  let readFailed = false;
-  try {
-    settings = await loadMembershipSettingsStrict(admin);
-  } catch (err) {
-    console.error("[membership] settings page read failed", err instanceof Error ? err.message : err);
-    settings = mergeMembershipSettings(undefined);
-    readFailed = true;
-  }
+  const version = await readSettingsRow(admin, "membership_settings");
+  // A failed read and an invalid row are different: nothing may be saved over
+  // settings we could not read, and an invalid row is repaired in the form.
+  const stored = version.ok ? version.stored : null;
+  const parsed = membershipSettingsSchema.safeParse(stored ?? {});
+  const settings = parsed.success ? parsed.data : DEFAULT_MEMBERSHIP_SETTINGS;
+  const repair = parsed.success ? null : draftFromStored(stored);
   const [products, sold] = await Promise.all([
     loadAllProducts(admin),
     countSoldPeriods(admin, new Date()).catch((err) => {
@@ -54,17 +55,20 @@ export default async function MembershipSettingsPage() {
       <p className="mt-4 max-w-2xl text-sm text-ink-muted">
         How Beacon Plus is sold and when its features become paid. A save shows everywhere within a minute.
       </p>
-      {readFailed && (
-        <p role="alert" className="mt-4 max-w-2xl font-bold text-flare-ink">
-          The saved settings could not be read, so this page shows the defaults. Saving now replaces what is stored.
-        </p>
+      {!version.ok ? (
+        <SettingsReadNotice kind="unread" />
+      ) : (
+        <>
+          {repair && <MembershipInvalidNotice errors={repair.errors} />}
+          <MembershipSettingsForm
+            initial={repair ? repair.draft : draftFromSettings(settings)}
+            initialErrors={repair?.errors}
+            initialUpdatedAt={version.updatedAt}
+            reviews={reviews}
+            dateWarning={soldPeriodsWarning(sold)}
+          />
+        </>
       )}
-
-      <MembershipSettingsForm
-        initial={draftFromSettings(settings)}
-        reviews={reviews}
-        dateWarning={soldPeriodsWarning(sold)}
-      />
 
       <section aria-labelledby="membership-prices" className="ss-rule-section mt-8 pt-4">
         <h2 id="membership-prices" className="ss-display text-[clamp(22px,2.5vw,28px)]">
@@ -91,22 +95,24 @@ export default async function MembershipSettingsPage() {
         </Link>
       </section>
 
-      <section aria-labelledby="membership-today" className="ss-rule-section mt-8 pt-4">
-        <h2 id="membership-today" className="ss-display text-[clamp(22px,2.5vw,28px)]">
-          What a buyer sees today
-        </h2>
-        <p className="mt-2 text-sm text-ink-muted">
-          From the saved settings, for someone who has no membership yet.
-        </p>
-        <dl className="mt-3">
-          {today.map((line) => (
-            <div key={line.label} className="ss-rule-row grid gap-x-4 py-2 sm:grid-cols-[16rem_1fr]">
-              <dt className="font-bold text-ink">{line.label}</dt>
-              <dd className="text-ink">{line.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {version.ok && !repair && (
+        <section aria-labelledby="membership-today" className="ss-rule-section mt-8 pt-4">
+          <h2 id="membership-today" className="ss-display text-[clamp(22px,2.5vw,28px)]">
+            What a buyer sees today
+          </h2>
+          <p className="mt-2 text-sm text-ink-muted">
+            From the saved settings, for someone who has no membership yet.
+          </p>
+          <dl className="mt-3">
+            {today.map((line) => (
+              <div key={line.label} className="ss-rule-row grid gap-x-4 py-2 sm:grid-cols-[16rem_1fr]">
+                <dt className="font-bold text-ink">{line.label}</dt>
+                <dd className="text-ink">{line.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
     </div>
   );
 }

@@ -144,7 +144,11 @@ describe("admin settings with no connection", () => {
       "Power Pulse",
       "savePowerPulseSettingsAction",
       /^Save model$/,
-      <PowerPulseSettingsManager key="p" initialSettings={DEFAULT_POWER_PULSE_SETTINGS} />,
+      <PowerPulseSettingsManager
+        key="p"
+        initialSettings={DEFAULT_POWER_PULSE_SETTINGS}
+        initialUpdatedAt={null}
+      />,
     ],
   ] as const)("%s keeps the form and says it could not save", async (_name, action, label, form) => {
     actions[action].mockImplementation(offline);

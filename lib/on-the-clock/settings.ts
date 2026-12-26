@@ -17,6 +17,7 @@ import type { Database } from "@/lib/database.types";
 import type { OnTheClockSettings } from "./types";
 import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "./default-settings";
 import { memoTtl } from "@/lib/memo-ttl";
+import { readSettingsRow, type SettingsForEdit } from "@/lib/admin-settings-row";
 
 type Client = SupabaseClient<Database>;
 
@@ -765,4 +766,16 @@ export async function readOnTheClockSettings(
     console.error("[on-the-clock] settings read failed", error);
     return { ok: false };
   }
+}
+
+/** For the admin form: never cached, and a failed read is said to be one. */
+export async function readOnTheClockSettingsForEdit(
+  admin: Parameters<typeof readSettingsRow>[0],
+): Promise<SettingsForEdit<OnTheClockSettings>> {
+  const row = await readSettingsRow(admin, "on_the_clock_settings");
+  if (!row.ok) return row;
+  const { stored, updatedAt } = row;
+  if (stored === null) return { ok: true, settings: DEFAULT_ON_THE_CLOCK_SETTINGS, updatedAt, invalid: false };
+  const parsed = ((r) => (r.success ? (r.data as OnTheClockSettings) : null))(onTheClockSettingsSchema.safeParse(stored));
+  return { ok: true, settings: parsed ?? DEFAULT_ON_THE_CLOCK_SETTINGS, updatedAt, invalid: parsed === null };
 }

@@ -99,7 +99,14 @@ function Toggle({ label, help, checked, onChange }: { label: string; help: strin
   );
 }
 
-export function LongShotSettingsManager({ initialSettings }: { initialSettings: LongShotSettings }) {
+export function LongShotSettingsManager({
+  initialSettings,
+  initialUpdatedAt,
+}: {
+  initialSettings: LongShotSettings;
+  initialUpdatedAt: string | null;
+}) {
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [s, setS] = useState<LongShotSettings>(initialSettings);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
@@ -114,7 +121,15 @@ export function LongShotSettingsManager({ initialSettings }: { initialSettings: 
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        start(async () => setResult(await saveLongShotSettingsAction(s)));
+        start(async () => {
+          const saved = await saveLongShotSettingsAction(s, updatedAt);
+          if (saved.ok) setUpdatedAt(saved.updatedAt);
+          setResult(
+            saved.ok
+              ? { ok: true, message: "Saved. Tomorrow's puzzle uses these settings; today's prompts keep their frozen tiers." }
+              : saved,
+          );
+        });
       }}
       className="space-y-6"
     >

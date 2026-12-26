@@ -2,12 +2,12 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
+import { writeSettingsRow } from "@/lib/admin-settings-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { bustMemo } from "@/lib/memo-ttl";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import {
   validateFaabSettings,
-  FAAB_SETTINGS_ID,
   loadFaabSettings,
 } from "@/lib/faab/settings";
 import { runFaabPriors } from "@/lib/faab/priors-incremental";
@@ -17,7 +17,6 @@ import {
   replayOptionsFrom,
   type ReplaySummary,
 } from "@/lib/faab/replay";
-import type { JsonColumn } from "@/lib/json-column";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -26,28 +25,29 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
  * validated server-side: the client payload is never trusted: it must pass the
  * full zod schema before it is written via the service-role client.
  */
-export async function saveFaabSettings(raw: unknown): Promise<ActionResult> {
+export async function saveFaabSettings(
+  raw: unknown,
+  expectedUpdatedAt: string | null,
+): Promise<{ ok: true; updatedAt: string } | { ok: false; error: string }> {
   const { userId } = await requireAdmin("/admin/faab");
 
   const validated = validateFaabSettings(raw);
   if (!validated.ok) return { ok: false, error: validated.error };
 
   const admin = createAdminClient();
-  const { error } = await admin.from("faab_calculator_settings").upsert(
-    {
-      id: FAAB_SETTINGS_ID,
-      settings: validated.settings as unknown as JsonColumn,
-      updated_by: userId,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "id" },
+  const saved = await writeSettingsRow(
+    admin,
+    "faab_calculator_settings",
+    validated.settings,
+    userId,
+    expectedUpdatedAt,
   );
-  if (error) return { ok: false, error: error.message };
+  if (!saved.ok) return { ok: false, error: saved.error };
 
   bustMemo("settings:faab");
   revalidatePath("/admin/faab");
   revalidatePath("/tools/faab");
-  return { ok: true };
+  return saved;
 }
 
 export type PriorsRebuildActionResult =

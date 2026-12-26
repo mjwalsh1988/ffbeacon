@@ -77,7 +77,7 @@ function BandRow({
         <button type="button" disabled={pending}
           onClick={() => start(async () => {
             setStatus(null);
-            const res = await upsertValueBand({ position, formatConfigId, floor: Number(f), ceiling: Number(c) });
+            const res = await upsertValueBand({ position, formatConfigId, floor: f, ceiling: c });
             setStatus(res.ok ? "Saved" : res.error);
           })}
           className="ss-btn ss-btn-outline ss-btn-sm">
@@ -105,7 +105,7 @@ function AddOverride({ formats }: { formats: Format[] }) {
         start(async () => {
           setStatus(null);
           const res = await upsertValueBand({
-            position, formatConfigId: formatId || null, floor: Number(floor), ceiling: Number(ceiling),
+            position, formatConfigId: formatId || null, floor, ceiling,
           });
           setStatus(res.ok ? "Override saved." : res.error);
         });

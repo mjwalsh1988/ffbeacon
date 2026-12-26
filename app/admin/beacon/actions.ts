@@ -9,6 +9,8 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
+import { checkNumberSetting } from "@/lib/admin-number-setting-check";
+import { bandShapeError, floorRaiseError } from "@/lib/beacon/band-check";
 import { createAdminClient } from "@/lib/supabase/server";
 import { bustMemo } from "@/lib/memo-ttl";
 import { runCalculateBeaconValues } from "@/lib/calculate-beacon-values";
@@ -34,9 +36,9 @@ export async function updateBeaconSetting(key: string, raw: string): Promise<Act
 
   let value: unknown;
   if (row.value_type === "number") {
-    const n = Number(raw);
-    if (!Number.isFinite(n)) return fail("Value must be a number.");
-    value = n;
+    const n = await checkNumberSetting(admin, key, raw);
+    if (!n.ok) return fail(n.error);
+    value = n.value;
   } else if (row.value_type === "boolean") {
     value = raw === "true";
   } else {
@@ -193,12 +195,24 @@ export async function updateFormatDisplayName(
 export async function upsertValueBand(fields: {
   position: string;
   formatConfigId: string | null;
-  floor: number;
-  ceiling: number;
+  /** The text in the boxes: Number("") is 0, so a blank has to be seen here. */
+  floor: string;
+  ceiling: string;
 }): Promise<ActionResult> {
   const { userId } = await requireAdmin("/admin/beacon");
-  if (fields.ceiling < fields.floor) return fail("Ceiling must be >= floor.");
+  if (!fields.floor.trim() || !fields.ceiling.trim()) {
+    return fail("Enter a floor and a ceiling. An empty box is not saved.");
+  }
+  const floor = Number(fields.floor);
+  const ceiling = Number(fields.ceiling);
+  if (!Number.isFinite(floor) || !Number.isFinite(ceiling)) {
+    return fail("The floor and the ceiling must be numbers.");
+  }
+  const shape = bandShapeError(floor, ceiling);
+  if (shape) return fail(shape);
   const admin = createAdminClient();
+  const tooHigh = await floorRaiseError(admin, fields.position, fields.formatConfigId, floor);
+  if (tooHigh) return fail(tooHigh);
   // Manual upsert: the unique constraint is split across two partial indexes
   // (global vs per-format), so resolve the existing row first.
   let query = admin
@@ -213,8 +227,8 @@ export async function upsertValueBand(fields: {
   const payload = {
     position: fields.position,
     format_config_id: fields.formatConfigId,
-    floor: fields.floor,
-    ceiling: fields.ceiling,
+    floor,
+    ceiling,
     updated_by: userId,
     updated_at: new Date().toISOString(),
   };

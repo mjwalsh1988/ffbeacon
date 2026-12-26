@@ -465,12 +465,15 @@ export type PriorsStatus = {
 
 export function FaabSettingsManager({
   initialSettings,
+  initialUpdatedAt,
   initialPriorsStatus,
 }: {
   initialSettings: FaabSettings;
+  initialUpdatedAt: string | null;
   initialPriorsStatus: PriorsStatus;
 }) {
   const [settings, setSettings] = useState<FaabSettings>(initialSettings);
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [priorsStatus, setPriorsStatus] = useState<PriorsStatus>(initialPriorsStatus);
   const [priorsMessage, setPriorsMessage] = useState("");
   const [isRebuilding, startRebuild] = useTransition();
@@ -780,8 +783,9 @@ export function FaabSettingsManager({
       userDefaults: { ...settings.userDefaults, teamOptions, starterOptions },
     };
     startTransition(async () => {
-      const res = await saveFaabSettings(payload);
+      const res = await saveFaabSettings(payload, updatedAt);
       if (res.ok) {
+        setUpdatedAt(res.updatedAt);
         setSettings(payload);
         setStatus("Saved.");
       } else {

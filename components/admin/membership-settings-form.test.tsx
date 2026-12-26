@@ -20,7 +20,7 @@ Object.assign(FakeElement.prototype, { showModal: vi.fn(), close: vi.fn(), optio
 
 const { MembershipSettingsForm } = await import("./membership-settings-form");
 const draft = draftFromSettings(DEFAULT_MEMBERSHIP_SETTINGS);
-const form = <MembershipSettingsForm initial={draft} reviews={[]} dateWarning={soldPeriodsWarning(3)} />;
+const form = <MembershipSettingsForm initial={draft} initialUpdatedAt={null} reviews={[]} dateWarning={soldPeriodsWarning(3)} />;
 
 /** Submit the form, press the named dialog button if any, and read the status. */
 async function submitThen(answer?: string) {
@@ -66,7 +66,7 @@ describe("MembershipSettingsForm", () => {
   it("sends the date question's key only after a yes", async () => {
     const question = { key: "k", title: "Move the paywall date?", body: "2 sold." };
     const asked = { ok: false, error: "Nothing is saved yet.", question };
-    save.mockResolvedValueOnce(asked).mockResolvedValueOnce({ ok: true, message: "Saved.", draft });
+    save.mockResolvedValueOnce(asked).mockResolvedValueOnce({ ok: true, message: "Saved.", draft, updatedAt: "2027-01-10T17:00:00Z" });
     expect(await submitThen("Move the date and save")).toBe("Saved.");
     expect(save.mock.calls.map((call) => call[1])).toEqual([undefined, "k"]);
 

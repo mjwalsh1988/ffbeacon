@@ -26,10 +26,12 @@ const REVIEW_FIELDS = ["perks.season", "perks.yearly"] as const;
 /**
  * Save the whole form. `agreed` is the key of the date question the admin said yes
  * to; without it, a new paywall date that touches sold memberships is not saved.
+ * `expectedUpdatedAt` is the version the form was filled from.
  */
 export async function saveMembershipSettingsAction(
   raw: unknown,
-  agreed?: unknown,
+  agreed: unknown,
+  expectedUpdatedAt: string | null,
 ): Promise<SaveMembershipSettingsResult> {
   const { userId } = await requireAdmin(PATH);
 
@@ -84,10 +86,13 @@ export async function saveMembershipSettingsAction(
     return { ok: false, error: "Nothing is saved yet. Answer the question about the paywall date.", question };
   }
 
-  const saved = await saveMembershipSettings(admin, settings, userId);
+  const saved = await saveMembershipSettings(admin, settings, userId, expectedUpdatedAt);
   if (!saved.ok) {
     console.error("[membership] settings save failed", saved.error);
-    return { ok: false, error: "The settings could not be saved. Try again." };
+    return {
+      ok: false,
+      error: saved.changed ? saved.error : "The settings could not be saved. Try again.",
+    };
   }
 
   // Drops this instance's copy; other instances age out inside a minute.
@@ -97,6 +102,7 @@ export async function saveMembershipSettingsAction(
     ok: true,
     message: "Saved. The change shows everywhere within a minute.",
     draft: draftFromSettings(settings),
+    updatedAt: saved.updatedAt,
   };
 }
 

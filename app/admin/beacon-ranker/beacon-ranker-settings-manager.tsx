@@ -102,10 +102,13 @@ function Group({
 
 export function BeaconRankerSettingsManager({
   initialSettings,
+  initialUpdatedAt,
 }: {
   initialSettings: RankingBuilderSettings;
+  initialUpdatedAt: string | null;
 }) {
   const [settings, setSettings] = useState<RankingBuilderSettings>(initialSettings);
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [status, setStatus] = useState("");
   const [pending, startTransition] = useTransition();
   const sourceHintId = useId();
@@ -120,7 +123,8 @@ export function BeaconRankerSettingsManager({
   const save = () => {
     setStatus("");
     startTransition(async () => {
-      const result = await saveBeaconRankerSettingsAction(settings);
+      const result = await saveBeaconRankerSettingsAction(settings, updatedAt);
+      if (result.ok) setUpdatedAt(result.updatedAt);
       setStatus(
         result.ok
           ? "Saved. New runs and the next nightly community build use these values. Runs already in progress keep the depth and cap they started with."

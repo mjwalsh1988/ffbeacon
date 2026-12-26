@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SettingsReadNotice } from "@/components/admin/settings-read-notice";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadFaabSettings } from "@/lib/faab/settings";
+import { readFaabSettingsForEdit } from "@/lib/faab/settings";
 import { priorsBuiltAt } from "@/lib/faab/priors-incremental";
 import { FaabSettingsManager, type PriorsStatus } from "./faab-settings-manager";
 
@@ -54,8 +55,8 @@ async function loadPriorsStatus(
 export default async function FaabAdminPage() {
   await requireAdmin("/admin/faab");
   const admin = createAdminClient();
-  const [settings, priorsStatus] = await Promise.all([
-    loadFaabSettings(admin),
+  const [read, priorsStatus] = await Promise.all([
+    readFaabSettingsForEdit(admin),
     loadPriorsStatus(admin),
   ]);
 
@@ -71,10 +72,18 @@ export default async function FaabAdminPage() {
         immediately. The calculator falls back to safe code defaults if a value
         is ever missing.
       </p>
-      <FaabSettingsManager
-        initialSettings={settings}
-        initialPriorsStatus={priorsStatus}
-      />
+      {read.ok ? (
+        <>
+          {read.invalid && <SettingsReadNotice kind="invalid" />}
+          <FaabSettingsManager
+            initialSettings={read.settings}
+            initialUpdatedAt={read.updatedAt}
+            initialPriorsStatus={priorsStatus}
+          />
+        </>
+      ) : (
+        <SettingsReadNotice kind="unread" />
+      )}
     </div>
   );
 }

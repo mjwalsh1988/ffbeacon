@@ -11,8 +11,13 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import type { JsonColumn } from "@/lib/json-column";
 import { bustMemo, memoTtl } from "@/lib/memo-ttl";
+import {
+  readSettingsRow,
+  writeSettingsRow,
+  type SettingsForEdit,
+  type SettingsRowWrite,
+} from "@/lib/admin-settings-row";
 import { DEFAULT_LONG_SHOT_SETTINGS, LONG_SHOT_SETTING_BOUNDS } from "./default-settings";
 import { TEMPLATE_KEYS, TIERS, type LongShotSettings, type TemplateKey } from "./types";
 
@@ -217,24 +222,32 @@ export async function loadLongShotSettings(supabase: Client): Promise<LongShotSe
   });
 }
 
-/** Persist a full, already validated settings document. Admin actions only. */
+/**
+ * Persist a full, already validated settings document. Admin server actions
+ * only. Refused when the row changed after `expectedUpdatedAt`, the version the
+ * form was filled from.
+ */
 export async function saveLongShotSettings(
   supabase: Client,
   settings: LongShotSettings,
   updatedBy: string | null,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { error } = await supabase.from("long_shot_settings").upsert(
-    {
-      id: LONG_SHOT_SETTINGS_ID,
-      settings: settings as unknown as JsonColumn,
-      updated_at: new Date().toISOString(),
-      updated_by: updatedBy,
-    },
-    { onConflict: "id" },
-  );
-  if (error) return { ok: false, error: error.message };
-  bustMemo(MEMO_KEY);
-  return { ok: true };
+  expectedUpdatedAt: string | null,
+): Promise<SettingsRowWrite> {
+  const result = await writeSettingsRow(supabase, "long_shot_settings", settings, updatedBy, expectedUpdatedAt);
+  if (result.ok) bustMemo(MEMO_KEY);
+  return result;
 }
 
 export { DEFAULT_LONG_SHOT_SETTINGS };
+
+/** For the admin form: never cached, and a failed read is said to be one. */
+export async function readLongShotSettingsForEdit(
+  admin: Parameters<typeof readSettingsRow>[0],
+): Promise<SettingsForEdit<LongShotSettings>> {
+  const row = await readSettingsRow(admin, "long_shot_settings");
+  if (!row.ok) return row;
+  const { stored, updatedAt } = row;
+  if (stored === null) return { ok: true, settings: DEFAULT_LONG_SHOT_SETTINGS, updatedAt, invalid: false };
+  const parsed = longShotSettingsSchema.safeParse(stored).success ? mergeLongShotSettings(stored) : null;
+  return { ok: true, settings: parsed ?? DEFAULT_LONG_SHOT_SETTINGS, updatedAt, invalid: parsed === null };
+}

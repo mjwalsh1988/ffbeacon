@@ -54,6 +54,7 @@ import {
 } from "./beacon/signals/manual";
 import { normalizeSlice, type SourcePlayerValue } from "./beacon/normalize";
 import { combine } from "./beacon/engine";
+import { assertNotFloored } from "./beacon/floor-guard";
 import type { ValueBand } from "./beacon/types";
 
 const SOURCE_SLUG = "ffbeacon";
@@ -713,6 +714,24 @@ export async function runCalculateBeaconValues(
       const existing = perFormat.find((pf) => pf.slug === spec.slug);
       if (existing) existing.rows = drows;
       else perFormat.push({ slug: spec.slug, rows: drows, skipped: 0 });
+    }
+
+    // Refuses to write when one format and position is mostly at the floor.
+    // A copied board never applies its own band, and its rows were judged on the
+    // board they came from.
+    assertNotFloored(
+      historyRows.flatMap((r) => {
+        const format = formatById.get(r.format_config_id)?.slug ?? r.format_config_id;
+        if (DERIVED_SLUGS.has(format)) return [];
+        const position = gather.positionByPlayer.get(r.player_id) ?? "WR";
+        const floor = bandResolve(position, r.format_config_id).floor;
+        return [{ format, position, value: r.value, floor }];
+      }),
+    );
+
+    // A write of nothing is a failed run, not a quiet success.
+    if (historyRows.length === 0) {
+      throw new Error("No FF Beacon values were worked out for any board, so nothing was written.");
     }
 
     // 6. Write player_value_history.

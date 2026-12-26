@@ -112,7 +112,9 @@ describe("settings", () => {
   it("reads a missing row as the defaults and saves one row", async () => {
     const d = db();
     expect(await loadMembershipSettings(d.client)).toEqual(settings);
-    expect(await saveMembershipSettings(d.client, settings, "admin")).toEqual({ ok: true });
+    expect(await saveMembershipSettings(d.client, settings, "admin", null)).toMatchObject({
+      ok: true,
+    });
     expect(d.tables.membership_settings).toHaveLength(1);
   });
 

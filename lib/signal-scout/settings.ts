@@ -20,6 +20,7 @@ import type { EligiblePosition, SignalScoutSettings } from "./types";
 import { DEFAULT_SIGNAL_SCOUT_SETTINGS } from "./default-settings";
 import { CLUE_DEFINITIONS } from "./clues";
 import { memoTtl } from "@/lib/memo-ttl";
+import { readSettingsRow, type SettingsForEdit } from "@/lib/admin-settings-row";
 
 type Client = SupabaseClient<Database>;
 
@@ -210,4 +211,16 @@ export async function loadSignalScoutSettings(supabase: Client): Promise<SignalS
     }
     return parsed.data as SignalScoutSettings;
   });
+}
+
+/** For the admin form: never cached, and a failed read is said to be one. */
+export async function readSignalScoutSettingsForEdit(
+  admin: Parameters<typeof readSettingsRow>[0],
+): Promise<SettingsForEdit<SignalScoutSettings>> {
+  const row = await readSettingsRow(admin, "signal_scout_settings");
+  if (!row.ok) return row;
+  const { stored, updatedAt } = row;
+  if (stored === null) return { ok: true, settings: DEFAULT_SIGNAL_SCOUT_SETTINGS, updatedAt, invalid: false };
+  const parsed = ((r) => (r.success ? (r.data as SignalScoutSettings) : null))(signalScoutSettingsSchema.safeParse(stored));
+  return { ok: true, settings: parsed ?? DEFAULT_SIGNAL_SCOUT_SETTINGS, updatedAt, invalid: parsed === null };
 }

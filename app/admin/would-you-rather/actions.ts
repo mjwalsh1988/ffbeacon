@@ -32,14 +32,22 @@ export type ActionResult = { ok: true; message?: string } | { ok: false; error: 
  * behavior: a tally is a record of what people did under the rules at the
  * time.
  */
-export async function saveWouldYouRatherSettingsAction(raw: unknown): Promise<ActionResult> {
+export async function saveWouldYouRatherSettingsAction(
+  raw: unknown,
+  expectedUpdatedAt: string | null,
+): Promise<{ ok: true; updatedAt: string } | { ok: false; error: string }> {
   const { userId } = await requireAdmin(ADMIN_PATH);
 
   const validated = validateWouldYouRatherSettings(raw);
   if (!validated.ok) return { ok: false, error: validated.error };
 
   const admin = createAdminClient();
-  const result = await saveWouldYouRatherSettings(admin, validated.settings, userId);
+  const result = await saveWouldYouRatherSettings(
+    admin,
+    validated.settings,
+    userId,
+    expectedUpdatedAt,
+  );
   if (!result.ok) return result;
 
   // Drops this instance's memo of the row. Other instances age out on their
@@ -47,7 +55,7 @@ export async function saveWouldYouRatherSettingsAction(raw: unknown): Promise<Ac
   bustMemo("settings:would_you_rather");
   revalidatePath(ADMIN_PATH);
   revalidatePath(GAME_PATH);
-  return { ok: true };
+  return result;
 }
 
 /**

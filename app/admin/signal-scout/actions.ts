@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
+import { writeSettingsRow } from "@/lib/admin-settings-row";
 import { createAdminClient } from "@/lib/supabase/server";
 import { bustMemo } from "@/lib/memo-ttl";
 import { ADMIN_NOTE_MAX } from "./admin-constants";
@@ -12,7 +13,6 @@ import {
   SIGNAL_SCOUT_SETTINGS_ID,
 } from "@/lib/signal-scout/settings";
 import type { SignalScoutSettings } from "@/lib/signal-scout/types";
-import type { JsonColumn } from "@/lib/json-column";
 
 /**
  * Admin moderation actions for the Signal Scout Players page (SS-T038). The
@@ -188,7 +188,10 @@ export async function unhideSignalScoutUser(userId: string): Promise<ActionResul
  * service-role-only RLS (migration 0123); updated_by is the verified admin
  * session, never client input.
  */
-export async function saveSignalScoutSettings(raw: unknown): Promise<ActionResult> {
+export async function saveSignalScoutSettings(
+  raw: unknown,
+  expectedUpdatedAt: string | null,
+): Promise<{ ok: true; updatedAt: string } | { ok: false; error: string }> {
   const { userId } = await requireAdmin("/admin/signal-scout/settings");
 
   const base = (raw && typeof raw === "object" ? raw : {}) as SignalScoutSettings;
@@ -197,24 +200,23 @@ export async function saveSignalScoutSettings(raw: unknown): Promise<ActionResul
   if (!validated.ok) return { ok: false, error: validated.error };
 
   const admin = createAdminClient();
-  const { error } = await admin.from("signal_scout_settings").upsert(
-    {
-      id: SIGNAL_SCOUT_SETTINGS_ID,
-      settings: validated.settings as unknown as JsonColumn,
-      updated_by: userId,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "id" },
+  const saved = await writeSettingsRow(
+    admin,
+    "signal_scout_settings",
+    validated.settings,
+    userId,
+    expectedUpdatedAt,
   );
-  if (error) {
-    console.error("[signal-scout-admin] settings save failed", error);
+  if (!saved.ok) {
+    if (saved.changed) return { ok: false, error: saved.error };
+    console.error("[signal-scout-admin] settings save failed", saved.error);
     return { ok: false, error: "Could not save settings. Please try again." };
   }
 
   bustMemo("settings:signal_scout");
   revalidatePath("/admin/signal-scout/settings");
   revalidatePath("/games/signal-scout");
-  return { ok: true };
+  return saved;
 }
 
 /**
@@ -223,17 +225,24 @@ export async function saveSignalScoutSettings(raw: unknown): Promise<ActionResul
  * game offline (the OTC reset convention, see resetOnTheClockSettings).
  * Returns the written settings so the client can sync its form state.
  */
-export async function resetSignalScoutSettings(): Promise<
-  { ok: true; settings: SignalScoutSettings } | { ok: false; error: string }
+export async function resetSignalScoutSettings(
+  expectedUpdatedAt: string | null,
+): Promise<
+  { ok: true; settings: SignalScoutSettings; updatedAt: string } | { ok: false; error: string }
 > {
   const { userId } = await requireAdmin("/admin/signal-scout/settings");
 
   const admin = createAdminClient();
-  const { data: current } = await admin
+  const { data: current, error: readError } = await admin
     .from("signal_scout_settings")
     .select("settings")
     .eq("id", SIGNAL_SCOUT_SETTINGS_ID)
     .maybeSingle();
+
+  // A failed read must not turn the game off.
+  if (readError) {
+    return { ok: false, error: "The saved settings could not be read, so nothing was reset. Try again." };
+  }
 
   const currentParsed = validateSignalScoutSettings(current?.settings ?? {});
   const keepEnabled = currentParsed.ok ? currentParsed.settings.game_enabled : false;
@@ -245,22 +254,21 @@ export async function resetSignalScoutSettings(): Promise<
     game_enabled: keepEnabled,
   };
 
-  const { error } = await admin.from("signal_scout_settings").upsert(
-    {
-      id: SIGNAL_SCOUT_SETTINGS_ID,
-      settings: next as unknown as JsonColumn,
-      updated_by: userId,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "id" },
+  const saved = await writeSettingsRow(
+    admin,
+    "signal_scout_settings",
+    next,
+    userId,
+    expectedUpdatedAt,
   );
-  if (error) {
-    console.error("[signal-scout-admin] settings reset failed", error);
+  if (!saved.ok) {
+    if (saved.changed) return { ok: false, error: saved.error };
+    console.error("[signal-scout-admin] settings reset failed", saved.error);
     return { ok: false, error: "Could not reset settings. Please try again." };
   }
 
   bustMemo("settings:signal_scout");
   revalidatePath("/admin/signal-scout/settings");
   revalidatePath("/games/signal-scout");
-  return { ok: true, settings: next };
+  return { ok: true, settings: next, updatedAt: saved.updatedAt };
 }

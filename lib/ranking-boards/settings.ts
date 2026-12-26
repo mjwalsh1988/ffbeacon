@@ -11,13 +11,18 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import type { JsonColumn } from "@/lib/json-column";
 import { memoTtl } from "@/lib/memo-ttl";
+import {
+  readSettingsRow,
+  writeSettingsRow,
+  type SettingsForEdit,
+  type SettingsRowWrite,
+} from "@/lib/admin-settings-row";
 import {
   DEFAULT_RANKING_BUILDER_SETTINGS,
   type RankingBuilderSettings,
 } from "./default-settings";
-import { mergeRankingBuilderSettings } from "./validate";
+import { mergeRankingBuilderSettings, rankingBuilderSettingsSchema } from "./validate";
 
 export const RANKING_BUILDER_SETTINGS_ID = "global";
 export const RANKING_BUILDER_SETTINGS_MEMO = "settings:ranking_builder";
@@ -41,21 +46,28 @@ export async function loadRankingBuilderSettings(
   });
 }
 
-/** Persist a full settings document. Admin server actions only. */
+/**
+ * Persist a full, already validated settings document. Admin server actions
+ * only. Refused when the row changed after `expectedUpdatedAt`, the version the
+ * form was filled from.
+ */
 export async function saveRankingBuilderSettings(
-  admin: SupabaseClient<Database>,
+  supabase: SupabaseClient<Database>,
   settings: RankingBuilderSettings,
-  userId: string | null,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { error } = await admin.from("ranking_builder_settings").upsert(
-    {
-      id: RANKING_BUILDER_SETTINGS_ID,
-      settings: settings as unknown as JsonColumn,
-      updated_at: new Date().toISOString(),
-      updated_by: userId,
-    },
-    { onConflict: "id" },
-  );
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  updatedBy: string | null,
+  expectedUpdatedAt: string | null,
+): Promise<SettingsRowWrite> {
+  return writeSettingsRow(supabase, "ranking_builder_settings", settings, updatedBy, expectedUpdatedAt);
+}
+
+/** For the admin form: never cached, and a failed read is said to be one. */
+export async function readRankingBuilderSettingsForEdit(
+  admin: Parameters<typeof readSettingsRow>[0],
+): Promise<SettingsForEdit<RankingBuilderSettings>> {
+  const row = await readSettingsRow(admin, "ranking_builder_settings");
+  if (!row.ok) return row;
+  const { stored, updatedAt } = row;
+  if (stored === null) return { ok: true, settings: DEFAULT_RANKING_BUILDER_SETTINGS, updatedAt, invalid: false };
+  const parsed = rankingBuilderSettingsSchema.safeParse(stored).success ? mergeRankingBuilderSettings(stored) : null;
+  return { ok: true, settings: parsed ?? DEFAULT_RANKING_BUILDER_SETTINGS, updatedAt, invalid: parsed === null };
 }

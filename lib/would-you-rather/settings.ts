@@ -14,7 +14,6 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import type { JsonColumn } from "@/lib/json-column";
 import {
   DEFAULT_WOULD_YOU_RATHER_SETTINGS,
   WYR_SETTING_BOUNDS,
@@ -22,6 +21,12 @@ import {
 } from "./default-settings";
 import { hasAnyWebhook } from "./routing";
 import { memoTtl } from "@/lib/memo-ttl";
+import {
+  readSettingsRow,
+  writeSettingsRow,
+  type SettingsForEdit,
+  type SettingsRowWrite,
+} from "@/lib/admin-settings-row";
 
 type Client = SupabaseClient<Database>;
 
@@ -194,24 +199,31 @@ export async function loadWouldYouRatherSettings(
   });
 }
 
-/** Persist a full settings document. Admin server actions only. */
+/**
+ * Persist a full, already validated settings document. Admin server actions
+ * only. Refused when the row changed after `expectedUpdatedAt`, the version the
+ * form was filled from.
+ */
 export async function saveWouldYouRatherSettings(
   supabase: Client,
   settings: WouldYouRatherSettings,
   updatedBy: string | null,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { error } = await supabase.from("would_you_rather_settings").upsert(
-    {
-      id: WOULD_YOU_RATHER_SETTINGS_ID,
-      settings: settings as unknown as JsonColumn,
-      updated_at: new Date().toISOString(),
-      updated_by: updatedBy,
-    },
-    { onConflict: "id" },
-  );
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  expectedUpdatedAt: string | null,
+): Promise<SettingsRowWrite> {
+  return writeSettingsRow(supabase, "would_you_rather_settings", settings, updatedBy, expectedUpdatedAt);
 }
 
 export { DEFAULT_WOULD_YOU_RATHER_SETTINGS };
 export type { WouldYouRatherSettings };
+
+/** For the admin form: never cached, and a failed read is said to be one. */
+export async function readWouldYouRatherSettingsForEdit(
+  admin: Parameters<typeof readSettingsRow>[0],
+): Promise<SettingsForEdit<WouldYouRatherSettings>> {
+  const row = await readSettingsRow(admin, "would_you_rather_settings");
+  if (!row.ok) return row;
+  const { stored, updatedAt } = row;
+  if (stored === null) return { ok: true, settings: DEFAULT_WOULD_YOU_RATHER_SETTINGS, updatedAt, invalid: false };
+  const parsed = ((r) => (r.success ? (r.data as WouldYouRatherSettings) : null))(wouldYouRatherSettingsSchema.safeParse(stored));
+  return { ok: true, settings: parsed ?? DEFAULT_WOULD_YOU_RATHER_SETTINGS, updatedAt, invalid: parsed === null };
+}

@@ -10,9 +10,9 @@
  *     throws instead, because the defaults could be the wrong dates or products.
  */
 
+import { writeSettingsRow, type SettingsRowWrite } from "@/lib/admin-settings-row";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import type { JsonColumn } from "@/lib/json-column";
 import { memoTtl } from "@/lib/memo-ttl";
 import { easternParts } from "@/lib/relays/eastern-time";
 import {
@@ -78,21 +78,15 @@ export async function loadMembershipSettings(admin: Client): Promise<MembershipS
   }
 }
 
-/** Persist a full settings document. Admin server actions only. */
+/**
+ * Persist a full settings document. Admin server actions only. Refused when the
+ * row changed after `expectedUpdatedAt`, the version the form was filled from.
+ */
 export async function saveMembershipSettings(
   admin: Client,
   settings: MembershipSettings,
   updatedBy: string | null,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { error } = await admin.from("membership_settings").upsert(
-    {
-      id: MEMBERSHIP_SETTINGS_ID,
-      settings: settings as unknown as JsonColumn,
-      updated_at: new Date().toISOString(),
-      updated_by: updatedBy,
-    },
-    { onConflict: "id" },
-  );
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  expectedUpdatedAt: string | null,
+): Promise<SettingsRowWrite> {
+  return writeSettingsRow(admin, "membership_settings", settings, updatedBy, expectedUpdatedAt);
 }

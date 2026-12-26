@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SettingsReadNotice } from "@/components/admin/settings-read-notice";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadSignalScoutSettings, SIGNAL_SCOUT_SETTINGS_ID } from "@/lib/signal-scout/settings";
+import { readSignalScoutSettingsForEdit } from "@/lib/signal-scout/settings";
 import { SignalScoutSubnav } from "@/components/admin/signal-scout-subnav";
 import { SignalScoutSettingsManager } from "./signal-scout-settings-manager";
 
@@ -14,16 +15,7 @@ export default async function SignalScoutSettingsPage() {
   await requireAdmin("/admin/signal-scout/settings");
 
   const admin = createAdminClient();
-  const settings = await loadSignalScoutSettings(admin);
-
-  // Surface when the row was last saved (display only; America/New_York
-  // handled in the manager via lib/datetime). A missing row means defaults
-  // are in effect.
-  const { data: row } = await admin
-    .from("signal_scout_settings")
-    .select("updated_at")
-    .eq("id", SIGNAL_SCOUT_SETTINGS_ID)
-    .maybeSingle();
+  const read = await readSignalScoutSettingsForEdit(admin);
 
   return (
     <>
@@ -40,7 +32,14 @@ export default async function SignalScoutSettingsPage() {
       <SignalScoutSubnav />
 
       <div>
-        <SignalScoutSettingsManager initialSettings={settings} lastUpdated={row?.updated_at ?? null} />
+        {read.ok ? (
+        <>
+          {read.invalid && <SettingsReadNotice kind="invalid" />}
+          <SignalScoutSettingsManager initialSettings={read.settings} lastUpdated={read.updatedAt} />
+        </>
+      ) : (
+        <SettingsReadNotice kind="unread" />
+      )}
       </div>
     </>
   );

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SettingsReadNotice } from "@/components/admin/settings-read-notice";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatEastern, formatRelative } from "@/lib/datetime";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { describeSchedule } from "@/lib/would-you-rather/schedule";
 import { describeRouting } from "@/lib/would-you-rather/routing";
 import {
-  loadWouldYouRatherSettings,
-  WOULD_YOU_RATHER_SETTINGS_ID,
+  readWouldYouRatherSettingsForEdit,
 } from "@/lib/would-you-rather/settings";
 import {
   WouldYouRatherSettingsManager,
@@ -36,10 +36,9 @@ export default async function WouldYouRatherAdminPage() {
   await requireAdmin("/admin/would-you-rather");
 
   const admin = createAdminClient();
-  const settings = await loadWouldYouRatherSettings(admin);
+  const read = await readWouldYouRatherSettingsForEdit(admin);
 
   const [
-    { data: row },
     { data: webhookRows },
     { count: activePool },
     { count: retiredPool },
@@ -48,11 +47,6 @@ export default async function WouldYouRatherAdminPage() {
     { data: polls },
     { data: recentlyServed },
   ] = await Promise.all([
-    admin
-      .from("would_you_rather_settings")
-      .select("updated_at")
-      .eq("id", WOULD_YOU_RATHER_SETTINGS_ID)
-      .maybeSingle(),
     admin.from("discord_webhooks").select("id, label, is_active").order("label"),
     admin
       .from("would_you_rather_trades")
@@ -128,23 +122,30 @@ export default async function WouldYouRatherAdminPage() {
         <Stat label="Votes from Discord" value={discordVotes.toLocaleString()} />
       </dl>
 
-      <p className="mt-6 text-xs leading-relaxed text-ink-muted">
-        <span className="font-medium text-ink">Discord poll: </span>
-        {settings.discord.enabled
-          ? describeSchedule(settings.discord.post_hours)
-          : "Switched off. Nothing is being posted."}{" "}
-        The cron behind it ticks every hour and does nothing on an hour you have not
-        selected, so the frequency above is the whole schedule.{" "}
-        {settings.discord.enabled && describeRouting(settings)}
-      </p>
+      {read.ok ? (
+        <>
+          {read.invalid && <SettingsReadNotice kind="invalid" />}
+          <p className="mt-6 text-xs leading-relaxed text-ink-muted">
+            <span className="font-medium text-ink">Discord poll: </span>
+            {read.settings.discord.enabled
+              ? describeSchedule(read.settings.discord.post_hours)
+              : "Switched off. Nothing is being posted."}{" "}
+            The cron behind it ticks every hour and does nothing on an hour you have not
+            selected, so the frequency above is the whole schedule.{" "}
+            {read.settings.discord.enabled && describeRouting(read.settings)}
+          </p>
 
-      <div className="mt-8">
-        <WouldYouRatherSettingsManager
-          initialSettings={settings}
-          webhooks={webhooks}
-          lastUpdated={row?.updated_at ?? null}
-        />
-      </div>
+          <div className="mt-8">
+            <WouldYouRatherSettingsManager
+              initialSettings={read.settings}
+              webhooks={webhooks}
+              lastUpdated={read.updatedAt}
+            />
+          </div>
+        </>
+      ) : (
+        <SettingsReadNotice kind="unread" />
+      )}
 
       {/* ---------- Recently served ---------- */}
       <section aria-labelledby="wyr-served-heading" className="mt-12 md:mt-16">

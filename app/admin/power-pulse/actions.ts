@@ -8,7 +8,7 @@ import { bustMemo } from "@/lib/memo-ttl";
 import { validatePowerPulseSettings } from "@/lib/power-pulse/validate";
 import { savePowerPulseSettings } from "@/lib/power-pulse/settings";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; updatedAt: string } | { ok: false; error: string };
 
 /**
  * Persist the Power Pulse model config (single global row). Admin-only and
@@ -20,14 +20,17 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
  * deliberate: a weight change must not fan out into thousands of recomputes.
  * Bump the model version to force every league to rescore on next view.
  */
-export async function savePowerPulseSettingsAction(raw: unknown): Promise<ActionResult> {
+export async function savePowerPulseSettingsAction(
+  raw: unknown,
+  expectedUpdatedAt: string | null,
+): Promise<ActionResult> {
   const { userId } = await requireAdmin("/admin/power-pulse");
 
   const validated = validatePowerPulseSettings(raw);
   if (!validated.ok) return { ok: false, error: validated.error };
 
   const admin = createAdminClient();
-  const result = await savePowerPulseSettings(admin, validated.settings, userId);
+  const result = await savePowerPulseSettings(admin, validated.settings, userId, expectedUpdatedAt);
   if (!result.ok) return result;
 
   // Drops this instance's memo of the row so the next league view reads the
@@ -42,5 +45,5 @@ export async function savePowerPulseSettingsAction(raw: unknown): Promise<Action
   // rebuild from one settings read and a coverage probe.
   revalidateTag(CACHE_TAGS.playerProjections);
   revalidatePath("/admin/power-pulse");
-  return { ok: true };
+  return result;
 }

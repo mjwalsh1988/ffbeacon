@@ -15,6 +15,9 @@ const { saveMembershipSettingsAction } = await import("./actions");
 
 const good = (): SettingsDraft => draftFromSettings(DEFAULT_MEMBERSHIP_SETTINGS);
 const rows = () => db.tables.membership_settings ?? [];
+/** Save as a form filled from whatever is stored now would. */
+const save = (draft: unknown, agreed?: string) =>
+  saveMembershipSettingsAction(draft, agreed, (rows()[0]?.updated_at as string | undefined) ?? null);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -32,12 +35,12 @@ beforeEach(() => {
 describe("saveMembershipSettingsAction", () => {
   it("refuses a caller who is not an admin and writes nothing", async () => {
     requireAdmin.mockRejectedValue(new Error("NEXT_REDIRECT"));
-    await expect(saveMembershipSettingsAction(good())).rejects.toThrow("NEXT_REDIRECT");
+    await expect(save(good())).rejects.toThrow("NEXT_REDIRECT");
     expect(rows()).toEqual([]);
   });
 
   it("refuses an incomplete form rather than saving defaults for it", async () => {
-    const result = await saveMembershipSettingsAction({ text: {}, flags: {} });
+    const result = await save({ text: {}, flags: {} });
     expect(result.ok).toBe(false);
     expect(rows()).toEqual([]);
   });
@@ -46,7 +49,7 @@ describe("saveMembershipSettingsAction", () => {
     const draft = good();
     draft.text.graceDays = "90";
     draft.text["reminders.expiryDays"] = "14, soon";
-    const result = await saveMembershipSettingsAction(draft);
+    const result = await save(draft);
     expect(result).toMatchObject({
       ok: false,
       fieldErrors: { graceDays: expect.any(String), "reminders.expiryDays": expect.any(String) },
@@ -57,7 +60,7 @@ describe("saveMembershipSettingsAction", () => {
   it("refuses a review product that is not a team review", async () => {
     const draft = good();
     draft.text["perks.yearly"] = "beacon-plus-season";
-    const result = await saveMembershipSettingsAction(draft);
+    const result = await save(draft);
     expect(result).toMatchObject({ ok: false, fieldErrors: { "perks.yearly": expect.any(String) } });
     expect(rows()).toEqual([]);
   });
@@ -66,7 +69,7 @@ describe("saveMembershipSettingsAction", () => {
     const draft = good();
     draft.flags["sales.enabled"] = true;
     draft.text["season.stepDownCents"] = "5";
-    const result = await saveMembershipSettingsAction(draft);
+    const result = await save(draft);
     expect(result.ok).toBe(true);
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toMatchObject({
@@ -83,9 +86,9 @@ describe("saveMembershipSettingsAction", () => {
   it("refuses an off-sale review only while memberships are sold", async () => {
     db.tables.products[1].is_active = false;
     const draft = good();
-    expect((await saveMembershipSettingsAction(draft)).ok).toBe(true);
+    expect((await save(draft)).ok).toBe(true);
     draft.flags["sales.enabled"] = true;
-    expect(await saveMembershipSettingsAction(draft)).toMatchObject({
+    expect(await save(draft)).toMatchObject({
       ok: false,
       fieldErrors: { "perks.yearly": expect.stringContaining("off sale") },
     });
@@ -94,7 +97,7 @@ describe("saveMembershipSettingsAction", () => {
   it("refuses the same review for a season pass and a year", async () => {
     const draft = good();
     draft.text["perks.yearly"] = "team-review-basic";
-    expect(await saveMembershipSettingsAction(draft)).toMatchObject({
+    expect(await save(draft)).toMatchObject({
       ok: false,
       fieldErrors: { "perks.yearly": expect.stringContaining("different review") },
     });
@@ -105,7 +108,7 @@ describe("saveMembershipSettingsAction", () => {
     const draft = good();
     draft.text["perks.season"] = "team-review-premium";
     draft.text["perks.yearly"] = "team-review-basic";
-    expect(await saveMembershipSettingsAction(draft)).toMatchObject({
+    expect(await save(draft)).toMatchObject({
       ok: false,
       fieldErrors: { "perks.yearly": expect.stringContaining("the two look swapped") },
     });
@@ -127,7 +130,7 @@ describe("saveMembershipSettingsAction", () => {
       return draft;
     };
     const question = async (date: string) => {
-      const result = await saveMembershipSettingsAction(moved(date));
+      const result = await save(moved(date));
       if (result.ok || !result.question) throw new Error("no question was asked");
       expect(rows()).toEqual([]);
       return result.question;
@@ -148,7 +151,7 @@ describe("saveMembershipSettingsAction", () => {
       expect(asked.body).toContain(
         "1 of them starts on February 1, 2027, the old date. From January 15, 2027 until then the premium features are locked",
       );
-      expect(await saveMembershipSettingsAction(moved("2027-01-15"), asked.key)).toMatchObject({ ok: true });
+      expect(await save(moved("2027-01-15"), asked.key)).toMatchObject({ ok: true });
       expect(rows()[0].settings).toMatchObject({ programStartsOn: "2027-01-15" });
     });
 
@@ -161,7 +164,7 @@ describe("saveMembershipSettingsAction", () => {
     it("asks again when a membership was sold in the meantime", async () => {
       const { key } = await question("2027-01-15");
       db.tables.membership_periods.push(sold("b"));
-      expect(await saveMembershipSettingsAction(moved("2027-01-15"), key)).toMatchObject({
+      expect(await save(moved("2027-01-15"), key)).toMatchObject({
         ok: false,
         question: { body: expect.stringContaining("3 sold membership periods") },
       });
@@ -169,15 +172,15 @@ describe("saveMembershipSettingsAction", () => {
     });
 
     it("asks nothing when the date stays or nothing was sold", async () => {
-      expect((await saveMembershipSettingsAction(good())).ok).toBe(true);
+      expect((await save(good())).ok).toBe(true);
       db.tables.membership_settings = [];
       db.tables.membership_periods = [];
-      expect((await saveMembershipSettingsAction(moved("2027-01-15"))).ok).toBe(true);
+      expect((await save(moved("2027-01-15"))).ok).toBe(true);
     });
 
     it("saves nothing when the count cannot be read", async () => {
       db.failNext("membership_periods", "select");
-      expect(await saveMembershipSettingsAction(moved("2027-01-15"))).toMatchObject({
+      expect(await save(moved("2027-01-15"))).toMatchObject({
         ok: false,
         error: expect.stringContaining("nothing was saved"),
       });

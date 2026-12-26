@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SettingsReadNotice } from "@/components/admin/settings-read-notice";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadOnTheClockSettings } from "@/lib/on-the-clock/settings";
+import { readOnTheClockSettingsForEdit } from "@/lib/on-the-clock/settings";
 import { OnTheClockSettingsManager } from "./on-the-clock-settings-manager";
 import { DraftSnapshotsPanel } from "./draft-snapshots-panel";
 
@@ -12,15 +13,7 @@ export const metadata: Metadata = { title: "On The Clock Settings" };
 export default async function OnTheClockAdminPage() {
   await requireAdmin("/admin/on-the-clock");
   const admin = createAdminClient();
-  const settings = await loadOnTheClockSettings(admin);
-
-  // Surface when the row was last saved (display only; America/New_York handled in
-  // the manager via lib/datetime). A missing row means defaults are in effect.
-  const { data: row } = await admin
-    .from("on_the_clock_settings")
-    .select("updated_at")
-    .eq("id", "global")
-    .maybeSingle();
+  const read = await readOnTheClockSettingsForEdit(admin);
 
   return (
     <div>
@@ -31,10 +24,14 @@ export default async function OnTheClockAdminPage() {
         Team Need recommendations. Changes apply immediately. If a value is ever missing or invalid,
         the tool falls back to safe defaults so it never breaks.
       </p>
-      <OnTheClockSettingsManager
-        initialSettings={settings}
-        lastUpdated={row?.updated_at ?? null}
-      />
+      {read.ok ? (
+        <>
+          {read.invalid && <SettingsReadNotice kind="invalid" />}
+          <OnTheClockSettingsManager initialSettings={read.settings} lastUpdated={read.updatedAt} />
+        </>
+      ) : (
+        <SettingsReadNotice kind="unread" />
+      )}
       <DraftSnapshotsPanel />
     </div>
   );

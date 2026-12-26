@@ -12,6 +12,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
+import { checkNumberSetting } from "@/lib/admin-number-setting-check";
 import { createAdminClient } from "@/lib/supabase/server";
 import { bustMemo } from "@/lib/memo-ttl";
 import {
@@ -342,9 +343,9 @@ export async function updateBriefDeskSetting(key: string, raw: string): Promise<
 
   let value: unknown;
   if (row.value_type === "number") {
-    const n = Number(raw);
-    if (!Number.isFinite(n)) return fail("Value must be a number.");
-    value = n;
+    const n = await checkNumberSetting(admin, key, raw);
+    if (!n.ok) return fail(n.error);
+    value = n.value;
   } else if (row.value_type === "boolean") {
     value = raw === "true";
   } else {

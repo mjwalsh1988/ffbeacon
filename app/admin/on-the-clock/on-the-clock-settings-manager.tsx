@@ -289,6 +289,7 @@ export function OnTheClockSettingsManager({
   lastUpdated: string | null;
 }) {
   const [settings, setSettings] = useState<OnTheClockSettings>(initialSettings);
+  const [updatedAt, setUpdatedAt] = useState(lastUpdated);
   const [status, setStatus] = useState("");
   const [isPending, startTransition] = useTransition();
   const ids = useId();
@@ -388,13 +389,14 @@ export function OnTheClockSettingsManager({
     startTransition(async () => {
       let res: Awaited<ReturnType<typeof saveOnTheClockSettings>>;
       try {
-        res = await saveOnTheClockSettings(settings);
+        res = await saveOnTheClockSettings(settings, updatedAt);
       } catch (err) {
         // requireAdmin redirects by rejecting; let that one through.
         unstable_rethrow(err);
         res = { ok: false, error: NOT_SENT };
       }
       if (res.ok) {
+        setUpdatedAt(res.updatedAt);
         setStatus("Saved.");
       } else {
         setStatus(`Failed: ${res.error}`);
@@ -427,13 +429,14 @@ export function OnTheClockSettingsManager({
     startTransition(async () => {
       let res: Awaited<ReturnType<typeof resetOnTheClockSettings>>;
       try {
-        res = await resetOnTheClockSettings();
+        res = await resetOnTheClockSettings(updatedAt);
       } catch (err) {
         unstable_rethrow(err);
         res = { ok: false, error: NOT_SENT };
       }
       if (res.ok) {
         setSettings(res.settings);
+        setUpdatedAt(res.updatedAt);
         setStatus("Reset to defaults and saved.");
       } else {
         setStatus(`Failed: ${res.error}`);
@@ -1302,8 +1305,8 @@ export function OnTheClockSettingsManager({
           <div>
             <p className="text-sm font-semibold text-ink">Last saved</p>
             <p className="mt-1 text-sm text-ink-muted">
-              {lastUpdated
-                ? formatEastern(lastUpdated)
+              {updatedAt
+                ? formatEastern(updatedAt)
                 : "Never saved yet (the tool is running on code defaults)."}
             </p>
           </div>

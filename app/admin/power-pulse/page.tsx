@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SettingsReadNotice } from "@/components/admin/settings-read-notice";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadPowerPulseSettingsStrict, type PowerPulseSettings } from "@/lib/power-pulse/settings";
+import { readPowerPulseSettingsForEdit } from "@/lib/power-pulse/settings";
 import { PowerPulseSettingsManager } from "./power-pulse-settings-manager";
 
 export const dynamic = "force-dynamic";
@@ -11,12 +12,7 @@ export const metadata: Metadata = { title: "Power Pulse model" };
 export default async function PowerPulseAdminPage() {
   await requireAdmin("/admin/power-pulse");
   const admin = createAdminClient();
-  let settings: PowerPulseSettings | null = null;
-  try {
-    settings = await loadPowerPulseSettingsStrict(admin);
-  } catch (err) {
-    console.error("[power-pulse] settings page read failed", err instanceof Error ? err.message : err);
-  }
+  const read = await readPowerPulseSettingsForEdit(admin);
 
   return (
     <div>
@@ -30,12 +26,16 @@ export default async function PowerPulseAdminPage() {
         you change the model version. The engine falls back to safe code defaults
         if a value is ever missing.
       </p>
-      {settings ? (
-        <PowerPulseSettingsManager initialSettings={settings} />
+      {read.ok ? (
+        <>
+          {read.invalid && <SettingsReadNotice kind="invalid" />}
+          <PowerPulseSettingsManager
+            initialSettings={read.settings}
+            initialUpdatedAt={read.updatedAt}
+          />
+        </>
       ) : (
-        <p role="alert" className="mt-4 max-w-2xl font-bold text-flare-ink">
-          The saved settings could not be read, so the form is not shown. Reload the page to try again.
-        </p>
+        <SettingsReadNotice kind="unread" />
       )}
     </div>
   );

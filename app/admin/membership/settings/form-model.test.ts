@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MEMBERSHIP_SETTINGS } from "@/lib/membership/default-settings";
 import { buyerView } from "./buyer-view";
-import { draftFromSettings, premiumField, settingsFromDraft } from "./form-model";
+import {
+  draftFromSettings,
+  draftFromStored,
+  FIELD_LABELS,
+  FLAG_FIELDS,
+  premiumField,
+  settingsFromDraft,
+  TEXT_FIELDS,
+} from "./form-model";
 
 const defaults = DEFAULT_MEMBERSHIP_SETTINGS;
 
@@ -95,5 +103,46 @@ describe("buyerView", () => {
     expect(boards(defaults, "2027-10-15T12:00:00Z")).toBe("Up to 25 for everyone");
     expect(boards(on, "2026-12-23T17:00:00Z")).toBe("Up to 25 for everyone");
     expect(boards(on, "2027-10-15T12:00:00Z")).toBe("2 with a free account, up to 25 for members");
+  });
+});
+
+describe("draftFromStored", () => {
+  const stored = (over: Record<string, unknown>) => ({
+    ...structuredClone(DEFAULT_MEMBERSHIP_SETTINGS),
+    ...over,
+  });
+
+  it("keeps the stored prices and sales switch while another field is fixed", () => {
+    const season = { ...DEFAULT_MEMBERSHIP_SETTINGS.season, stepDownCents: 500, minPriceCents: 250 };
+    const { draft, errors } = draftFromStored(
+      stored({ sales: { enabled: true }, season, graceDays: 90 }),
+    );
+    expect(Object.keys(errors)).toEqual(["graceDays"]);
+    draft.text.graceDays = "7";
+    const saved = settingsFromDraft(draft);
+    expect(saved.ok && saved.settings.sales.enabled).toBe(true);
+    expect(saved.ok && saved.settings.season).toEqual(season);
+  });
+
+  it.each([["750"], [-5], [7.5], [null], [2_000_000]])(
+    "never turns a bad stored price %j into another price",
+    (bad) => {
+      const season = { ...DEFAULT_MEMBERSHIP_SETTINGS.season, stepDownCents: bad };
+      const { draft, errors } = draftFromStored(stored({ season }));
+      expect(errors["season.stepDownCents"]).toBeDefined();
+      expect(settingsFromDraft(draft).ok).toBe(false);
+    },
+  );
+
+  it("refuses to save over a wrong parent or list, and names a bad switch", () => {
+    const wrong = draftFromStored(stored({ season: 5, reminders: null, sales: { enabled: "yes" } }));
+    expect(wrong.draft.flags["sales.enabled"]).toBe(false);
+    expect(Object.keys(wrong.errors)).toEqual(
+      expect.arrayContaining(["sales.enabled", "season.minPriceCents", "reminders.expiryDays"]),
+    );
+  });
+
+  it("has a label for every field", () => {
+    for (const field of [...TEXT_FIELDS, ...FLAG_FIELDS]) expect(FIELD_LABELS[field]).toBeTruthy();
   });
 });

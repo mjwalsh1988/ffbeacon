@@ -10,7 +10,7 @@ import {
   saveRankingBuilderSettings,
 } from "@/lib/ranking-boards/settings";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; updatedAt: string } | { ok: false; error: string };
 
 /**
  * Persist the Beacon Ranker settings (single global row). Admin-only and
@@ -19,17 +19,20 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
  * the depth and cap it started with; new runs and the next nightly community
  * build read the new values.
  */
-export async function saveBeaconRankerSettingsAction(raw: unknown): Promise<ActionResult> {
+export async function saveBeaconRankerSettingsAction(
+  raw: unknown,
+  expectedUpdatedAt: string | null,
+): Promise<ActionResult> {
   const { userId } = await requireAdmin("/admin/beacon-ranker");
 
   const validated = validateRankingBuilderSettings(raw);
   if (!validated.ok) return { ok: false, error: validated.error };
 
   const admin = createAdminClient();
-  const result = await saveRankingBuilderSettings(admin, validated.settings, userId);
+  const result = await saveRankingBuilderSettings(admin, validated.settings, userId, expectedUpdatedAt);
   if (!result.ok) return result;
 
   bustMemo(RANKING_BUILDER_SETTINGS_MEMO);
   revalidatePath("/admin/beacon-ranker");
-  return { ok: true };
+  return result;
 }

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SettingsReadNotice } from "@/components/admin/settings-read-notice";
 import { formatEastern } from "@/lib/datetime";
 import { addDays, currentEasternGameDate } from "@/lib/game-date";
 import { readTryLog } from "@/lib/long-shot/try-log";
-import { loadLongShotSettings } from "@/lib/long-shot/settings";
+import { readLongShotSettingsForEdit } from "@/lib/long-shot/settings";
 import { loadPlayerInfo } from "@/lib/long-shot/tallies";
 import { TEMPLATE_LABELS } from "@/lib/long-shot/template-labels";
 import type { AnswerEntry, TemplateKey } from "@/lib/long-shot/types";
@@ -44,7 +45,7 @@ type Puzzle = { id: string; game_date: string; status: string; prompt_count: num
 export default async function LongShotAdminPage() {
   await requireAdmin("/admin/long-shot");
   const admin = createAdminClient();
-  const settings = await loadLongShotSettings(admin);
+  const read = await readLongShotSettingsForEdit(admin);
   const today = currentEasternGameDate();
   const tomorrow = addDays(today, 1);
 
@@ -192,7 +193,14 @@ export default async function LongShotAdminPage() {
       </Section>
 
       <Section title="Settings">
-        <LongShotSettingsManager initialSettings={settings} />
+        {read.ok ? (
+        <>
+          {read.invalid && <SettingsReadNotice kind="invalid" />}
+          <LongShotSettingsManager initialSettings={read.settings} initialUpdatedAt={read.updatedAt} />
+        </>
+      ) : (
+        <SettingsReadNotice kind="unread" />
+      )}
       </Section>
 
       <Section title="Family tries, last 14 generate runs">

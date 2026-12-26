@@ -18,16 +18,26 @@ export type ActionResult = { ok: true; message?: string } | { ok: false; error: 
 const dateSchema = z.string().refine(isValidGameDate, "not a calendar date");
 const uuid = z.string().uuid();
 
+export type SaveResult = { ok: true; updatedAt: string } | { ok: false; error: string };
+
 /** Validated server-side; the client payload is never trusted. */
-export async function saveLongShotSettingsAction(raw: unknown): Promise<ActionResult> {
+export async function saveLongShotSettingsAction(
+  raw: unknown,
+  expectedUpdatedAt: string | null,
+): Promise<SaveResult> {
   const { userId } = await requireAdmin(ADMIN_PATH);
   const validated = validateLongShotSettings(raw);
   if (!validated.ok) return { ok: false, error: validated.error };
-  const result = await saveLongShotSettings(createAdminClient(), validated.settings, userId);
+  const result = await saveLongShotSettings(
+    createAdminClient(),
+    validated.settings,
+    userId,
+    expectedUpdatedAt,
+  );
   if (!result.ok) return result;
   revalidatePath(ADMIN_PATH);
   revalidatePath(GAME_PATH);
-  return { ok: true, message: "Saved. Tomorrow's puzzle uses these settings; today's prompts keep their frozen tiers." };
+  return result;
 }
 
 /**

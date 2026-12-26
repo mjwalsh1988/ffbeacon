@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin-auth";
+import { SettingsReadNotice } from "@/components/admin/settings-read-notice";
 import { createAdminClient } from "@/lib/supabase/server";
-import { loadRankingBuilderSettings } from "@/lib/ranking-boards/settings";
+import { readRankingBuilderSettingsForEdit } from "@/lib/ranking-boards/settings";
 import { BeaconRankerSettingsManager } from "./beacon-ranker-settings-manager";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Beacon Ranker settings" };
 export default async function BeaconRankerAdminPage() {
   await requireAdmin("/admin/beacon-ranker");
   const admin = createAdminClient();
-  const settings = await loadRankingBuilderSettings(admin);
+  const read = await readRankingBuilderSettingsForEdit(admin);
 
   return (
     <div className="ss-page ss-page-y">
@@ -20,7 +21,14 @@ export default async function BeaconRankerAdminPage() {
         The rankings builder at /tools/custom-rankings and the community rankings both read these
         numbers. Saving affects new runs and the next nightly community build.
       </p>
-      <BeaconRankerSettingsManager initialSettings={settings} />
+      {read.ok ? (
+        <>
+          {read.invalid && <SettingsReadNotice kind="invalid" />}
+          <BeaconRankerSettingsManager initialSettings={read.settings} initialUpdatedAt={read.updatedAt} />
+        </>
+      ) : (
+        <SettingsReadNotice kind="unread" />
+      )}
     </div>
   );
 }

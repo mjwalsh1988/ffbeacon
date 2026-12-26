@@ -199,6 +199,7 @@ export function SignalScoutSettingsManager({
   lastUpdated: string | null;
 }) {
   const [settings, setSettings] = useState<SignalScoutSettings>(initialSettings);
+  const [updatedAt, setUpdatedAt] = useState(lastUpdated);
   const [status, setStatus] = useState("");
   const [isPending, startTransition] = useTransition();
   const ids = useId();
@@ -241,8 +242,9 @@ export function SignalScoutSettingsManager({
   function save() {
     setStatus("");
     startTransition(async () => {
-      const res = await saveSignalScoutSettings(settings);
+      const res = await saveSignalScoutSettings(settings, updatedAt);
       if (res.ok) {
+        setUpdatedAt(res.updatedAt);
         setStatus("Saved.");
       } else {
         setStatus(`Failed: ${res.error}`);
@@ -269,9 +271,10 @@ export function SignalScoutSettingsManager({
     if (!ok) return;
     setStatus("");
     startTransition(async () => {
-      const res = await resetSignalScoutSettings();
+      const res = await resetSignalScoutSettings(updatedAt);
       if (res.ok) {
         setSettings(res.settings);
+        setUpdatedAt(res.updatedAt);
         setStatus("Reset to defaults and saved.");
       } else {
         setStatus(`Failed: ${res.error}`);
@@ -613,8 +616,8 @@ export function SignalScoutSettingsManager({
           <div>
             <p className="text-sm font-semibold text-ink">Last saved</p>
             <p className="mt-1 text-sm text-ink-muted">
-              {lastUpdated
-                ? formatEastern(lastUpdated)
+              {updatedAt
+                ? formatEastern(updatedAt)
                 : "Never saved yet (the game is running on code defaults)."}
             </p>
           </div>

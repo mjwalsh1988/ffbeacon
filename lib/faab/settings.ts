@@ -15,6 +15,7 @@ import type { Database } from "@/lib/database.types";
 import type { FaabSettings } from "./types";
 import { DEFAULT_FAAB_SETTINGS } from "./default-settings";
 import { memoTtl } from "@/lib/memo-ttl";
+import { readSettingsRow, type SettingsForEdit } from "@/lib/admin-settings-row";
 
 type Client = SupabaseClient<Database>;
 
@@ -559,4 +560,16 @@ export async function loadFaabSettings(supabase: Client): Promise<FaabSettings> 
     }
     return parsed.data as FaabSettings;
   });
+}
+
+/** For the admin form: never cached, and a failed read is said to be one. */
+export async function readFaabSettingsForEdit(
+  admin: Parameters<typeof readSettingsRow>[0],
+): Promise<SettingsForEdit<FaabSettings>> {
+  const row = await readSettingsRow(admin, "faab_calculator_settings");
+  if (!row.ok) return row;
+  const { stored, updatedAt } = row;
+  if (stored === null) return { ok: true, settings: DEFAULT_FAAB_SETTINGS, updatedAt, invalid: false };
+  const parsed = ((r) => (r.success ? (r.data as FaabSettings) : null))(faabSettingsSchema.safeParse(stored));
+  return { ok: true, settings: parsed ?? DEFAULT_FAAB_SETTINGS, updatedAt, invalid: parsed === null };
 }

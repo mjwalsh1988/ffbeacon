@@ -65,6 +65,7 @@ export function WouldYouRatherSettingsManager({
   lastUpdated: string | null;
 }) {
   const [settings, setSettings] = useState<WouldYouRatherSettings>(initialSettings);
+  const [updatedAt, setUpdatedAt] = useState(lastUpdated);
   const [status, setStatus] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [saving, startSaving] = useTransition();
   const [running, startRunning] = useTransition();
@@ -79,7 +80,8 @@ export function WouldYouRatherSettingsManager({
 
   function save() {
     startSaving(async () => {
-      const result = await saveWouldYouRatherSettingsAction(settings);
+      const result = await saveWouldYouRatherSettingsAction(settings, updatedAt);
+      if (result.ok) setUpdatedAt(result.updatedAt);
       setStatus(
         result.ok
           ? { tone: "ok", text: "Saved. New rounds and the next cron tick use these." }
@@ -325,9 +327,9 @@ export function WouldYouRatherSettingsManager({
           <RotateCcw aria-hidden="true" className="h-4 w-4" />
           Reset the form to defaults
         </button>
-        {lastUpdated && (
+        {updatedAt && (
           <span className="text-xs text-ink-subtle">
-            Last saved {formatEastern(lastUpdated)}
+            Last saved {formatEastern(updatedAt)}
           </span>
         )}
       </div>
