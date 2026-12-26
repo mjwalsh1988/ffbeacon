@@ -25,6 +25,15 @@ const state = vi.hoisted(() => ({
   garbledProbe: false,
   /** Return true to fail a database write. */
   dbError: null as null | ((table: string, op: string, values: Record<string, unknown>) => boolean),
+  /** The code a failed write carries. */
+  dbErrorCode: "57014",
+  relayFails: false,
+  cardQueued: true,
+  prompt: "sort",
+  articles: false,
+  sourceActive: true,
+  /** The post every new post threads into, or null. */
+  thread: null as null | string,
   emails: [] as string[],
   sendOk: true,
   nextId: 0,
@@ -72,7 +81,12 @@ vi.mock("./settings", async (original) => {
   const real = await original<typeof import("./settings")>();
   return {
     ...real,
-    loadBeaconBriefSettings: async () => ({ ...real.BEACON_BRIEF_DEFAULTS, maxItemsPerRun: 8 }),
+    loadBeaconBriefSettings: async () => ({
+      ...real.BEACON_BRIEF_DEFAULTS,
+      maxItemsPerRun: 8,
+      articleWriteEnabled: state.articles,
+      prompts: { ...real.BEACON_BRIEF_DEFAULTS.prompts, categorize: state.prompt },
+    }),
   };
 });
 vi.mock("./email", () => ({
@@ -105,17 +119,23 @@ vi.mock("@/lib/relays/duplicates", () => ({
 }));
 vi.mock("@/lib/relays/write", () => ({
   writeRelay: async (_a: unknown, input: { ingestion: { id: string; text: string } }) => {
+    if (state.relayFails) throw new Error("relay insert failed");
     state.statusAtWrite.push(
       state.tables.news_ingestions?.find((r) => r.id === input.ingestion.id)?.status,
     );
     state.relays.push(input.ingestion.text);
-    return { discordQueued: true };
+    return { status: "published", discordQueued: state.cardQueued, existed: false };
   },
   loadRelayForIngestion: async () => null,
   updateRelayText: async () => ({ ok: true }),
 }));
 vi.mock("@/lib/relays/threads", () => ({
-  findThreadTarget: async () => ({ found: null, rejected: null }),
+  findThreadTarget: async () => ({
+    found: state.thread
+      ? { proven: true, target: { ingestion_id: state.thread, article_id: null, title: "story" } }
+      : null,
+    rejected: null,
+  }),
   cardHostId: () => "",
   loadCardUpdates: async () => [],
   resolveCardHost: async () => ({}),
@@ -123,7 +143,7 @@ vi.mock("@/lib/relays/threads", () => ({
 }));
 vi.mock("@/lib/sleeper", () => ({ getNflState: async () => null }));
 
-import { runCuration } from "./curate";
+import { forcePushFilteredPost, runCuration } from "./curate";
 import { classifyAiError } from "./ai";
 import { retryFailedTask } from "./failed-task-resolution";
 import { itemFromHeldRow, saveIngestion } from "./held";
@@ -145,14 +165,21 @@ function fakeAdmin() {
         count: null as number | null,
       });
       if (op !== "select" && state.dbError?.(name, op, values)) {
-        return done(null, { code: "57014", message: "database error" });
+        return done(null, { code: state.dbErrorCode, message: "database error" });
       }
       if (name === "news_sources") {
         if (op === "update") {
           if (values.last_cursor) state.cursor = values.last_cursor as string;
           return done(null);
         }
-        return done([{ id: "s", handle: "h", last_cursor: state.cursor, external_account_id: "1" }]);
+        const source = {
+          id: "s",
+          handle: "h",
+          last_cursor: state.cursor,
+          external_account_id: "1",
+          is_active: state.sourceActive,
+        };
+        return done(one ? source : [source]);
       }
       const rows = table(name);
       const key = name === "beacon_brief_health" ? "component" : null;
@@ -246,6 +273,13 @@ beforeEach(() => {
     blip: { text: "", times: 0, calls: 0 },
     garbledProbe: false,
     dbError: null,
+    dbErrorCode: "57014",
+    relayFails: false,
+    cardQueued: true,
+    prompt: "sort",
+    articles: false,
+    sourceActive: true,
+    thread: null,
     emails: [],
     sendOk: true,
     nextId: 0,
@@ -454,6 +488,167 @@ describe("saving", () => {
     const result = await saveIngestion(fakeAdmin(), values, second);
     expect([first.lost, second.lost]).toEqual([false, true]);
     expect(result.data).toBeNull();
+  });
+});
+
+describe("a post the database refuses", () => {
+  const nul = String.fromCharCode(0);
+  const refuses = (bad: (values: Record<string, unknown>) => boolean) => {
+    state.dbErrorCode = "22P05";
+    state.dbError = (t, _op, values) => t === "news_ingestions" && bad(values);
+  };
+
+  it("holds a cleaned copy and moves the cursor on", async () => {
+    refuses((v) => String(v.text).includes(nul));
+    state.fetched = [fresh(101, `bad${nul} post`), fresh(102)];
+    await run();
+    expect(state.cursor).toBe("102");
+    expect(table("news_ingestions")[0]).toMatchObject({ status: "new", text: "bad post" });
+    expect(state.relays).toEqual(["post 102"]);
+  });
+
+  it("sets the words aside when even a cleaned copy is refused", async () => {
+    refuses((v) => (v.media as unknown[] | undefined)?.length === 1);
+    state.fetched = [{ ...fresh(101), media: [{ type: "photo" }] }];
+    await run();
+    expect(state.cursor).toBe("101");
+    expect(statuses()).toEqual(["error"]);
+    expect(table("beacon_brief_moderation")).toHaveLength(1);
+  });
+
+  it("records a refused post past the age limit as dropped", async () => {
+    refuses((v) => String(v.text).includes(nul));
+    state.fetched = [post(101, `old${nul} post`)];
+    await run();
+    expect(state.cursor).toBe("101");
+    expect(statuses()).toEqual(["dropped_no_context"]);
+    expect(state.relays).toEqual([]);
+  });
+
+  it("emails when even the words alone are refused", async () => {
+    refuses(() => true);
+    state.fetched = [fresh(101)];
+    await run();
+    expect(state.cursor).toBe("100");
+    expect(state.emails).toEqual(["set aside"]);
+  });
+
+  it("keeps the cursor when the failure is not about the post", async () => {
+    state.dbError = (t) => t === "news_ingestions";
+    state.fetched = [fresh(101)];
+    await run();
+    expect(state.cursor).toBe("100");
+    expect(table("news_ingestions")).toEqual([]);
+  });
+});
+
+describe("a Relay whose card could not be queued", () => {
+  it("leaves the post claimed for a later run", async () => {
+    state.cardQueued = false;
+    state.fetched = [fresh(101)];
+    await run();
+    expect(statuses()).toEqual(["processing"]);
+  });
+
+  it("stays claimed when the review row for a failed write cannot be saved", async () => {
+    state.relayFails = true;
+    state.dbError = (t) => t === "beacon_brief_moderation";
+    state.fetched = [fresh(101)];
+    await run();
+    expect(statuses()).toEqual(["processing"]);
+  });
+});
+
+describe("a blank categorize prompt", () => {
+  it("holds new posts at no age limit and sorts them once the prompt is back", async () => {
+    state.prompt = " ";
+    state.fetched = [post(101), fresh(102)];
+    await expect(run()).rejects.toThrow("new posts are held");
+    expect(statuses()).toEqual(["new", "new"]);
+    expect(state.cursor).toBe("102");
+    expect(state.relays).toEqual([]);
+
+    state.prompt = "sort";
+    later(600);
+    await run();
+    expect(state.relays).toEqual([`post 101`, `post 102`]);
+    expect(statuses()).toEqual(["published", "published"]);
+    expect(state.fetches).toBe(2);
+  });
+});
+
+describe("other posts whose job was not queued", () => {
+  it("leaves a follow-up claimed when its card could not be queued", async () => {
+    state.thread = "earlier";
+    state.cardQueued = false;
+    state.fetched = [fresh(101)];
+    await run();
+    expect(statuses()).toEqual(["processing"]);
+  });
+
+  it("stamps a post published when its article job could not be queued", async () => {
+    state.articles = true;
+    state.dbError = (t) => t === "beacon_brief_queue";
+    state.fetched = [fresh(101)];
+    await run();
+    expect(statuses()).toEqual(["published"]);
+  });
+});
+
+describe("a forced post", () => {
+  const filtered = () =>
+    table("news_ingestions").push({
+      id: "f",
+      source_id: "s",
+      source_external_id: "9",
+      status: "filtered",
+      filter_reason: "keyword",
+      filter_detail: null,
+      processed_at: null,
+      text: "forced post",
+      ai_result: null,
+      metadata: {},
+    });
+
+  it("is claimed while its Relay is written, then published", async () => {
+    filtered();
+    state.answersLeft = 1;
+    // The fake classify call returns no relay object; the write is faked.
+    await forcePushFilteredPost(fakeAdmin(), "f");
+    expect(state.statusAtWrite).toEqual(["processing"]);
+    expect(statuses()).toEqual(["published"]);
+  });
+
+  it("warns and stays claimed when the card could not be queued", async () => {
+    filtered();
+    state.cardQueued = false;
+    const res = await forcePushFilteredPost(fakeAdmin(), "f");
+    expect(res.warning).toContain("next runs will try again");
+    expect(statuses()).toEqual(["processing"]);
+  });
+
+  it("says the card will not be sent for a switched-off source", async () => {
+    filtered();
+    state.cardQueued = false;
+    state.sourceActive = false;
+    const res = await forcePushFilteredPost(fakeAdmin(), "f");
+    expect(res.warning).toContain("will not be sent");
+    expect(statuses()).toEqual(["published"]);
+  });
+
+  it("does not classify with a blank prompt", async () => {
+    filtered();
+    state.prompt = "";
+    await expect(forcePushFilteredPost(fakeAdmin(), "f")).rejects.toThrow("categorize prompt is empty");
+    expect(statuses()).toEqual(["filtered"]);
+  });
+
+  it("goes back to the Filtered queue when the Relay cannot be written", async () => {
+    filtered();
+    state.relayFails = true;
+    const res = await forcePushFilteredPost(fakeAdmin(), "f");
+    expect(res.ok).toBe(false);
+    expect(table("news_ingestions")[0]).toMatchObject({ status: "filtered", filter_reason: "keyword" });
   });
 });
 

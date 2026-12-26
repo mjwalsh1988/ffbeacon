@@ -10,7 +10,9 @@
  * guards apply exactly as they would on any other retry.
  *
  * A post the curator set aside (job_type "categorize") has no queue job:
- * retry puts the post back in the held line instead.
+ * retry puts the post back in the held line instead. A Discord send with no
+ * answer ("discord_unknown") clears its "already sent" marker and queues a
+ * new send.
  *
 
  * resolveReferenceMatch / dismissReferenceMatch shape (throws on error; the
@@ -19,6 +21,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { enqueueQueueJob } from "./queue";
 
 type Admin = SupabaseClient<Database>;
 
@@ -30,7 +33,7 @@ export async function retryFailedTask(
 ): Promise<void> {
   const { data: mod } = await admin
     .from("beacon_brief_moderation")
-    .select("id, type, status, queue_job_id, ingestion_id, detail")
+    .select("id, type, status, queue_job_id, ingestion_id, article_id, detail")
     .eq("id", moderationId)
     .maybeSingle();
   if (!mod || mod.status !== "pending")
@@ -39,6 +42,10 @@ export async function retryFailedTask(
     throw new Error("This item is not a failed task.");
   const now = new Date().toISOString();
   const jobType = (mod.detail as { job_type?: unknown } | null)?.job_type;
+  if (jobType === "discord_unknown") {
+    await sendAgain(admin, mod, resolvedBy, now);
+    return;
+  }
   if (jobType === "categorize") {
     if (!mod.ingestion_id) throw new Error("No post is linked to this item.");
     const { data: held } = await admin
@@ -76,6 +83,58 @@ export async function retryFailedTask(
     })
     .eq("id", moderationId)
     .eq("status", "pending");
+}
+
+/**
+ * The row is closed first, so two presses cannot send two messages, and opened
+ * again when the send could not be queued.
+ */
+async function sendAgain(
+  admin: Admin,
+  mod: { id: string; ingestion_id: string | null; article_id: string | null },
+  resolvedBy: string,
+  now: string,
+): Promise<void> {
+  const { data: taken } = await admin
+    .from("beacon_brief_moderation")
+    .update({ status: "approved", resolved_at: now, resolved_by: resolvedBy })
+    .eq("id", mod.id)
+    .eq("status", "pending")
+    .select("id");
+  if (!taken || taken.length === 0) throw new Error("This item is no longer pending.");
+
+  const { data: cleared, error } = mod.ingestion_id
+    ? await admin
+        .from("news_ingestions")
+        .update({ discord_webhook_id: null })
+        .eq("id", mod.ingestion_id)
+        .is("discord_message_id", null)
+        .select("id")
+    : await admin
+        .from("brief_editions")
+        .update({ discord_posted_at: null })
+        .eq("article_id", mod.article_id ?? "")
+        .select("id");
+  // Nothing matched: the row stays closed, since there is nothing to send.
+  if (!error && (!cleared || cleared.length === 0)) {
+    throw new Error("This message is already recorded as sent, or its post is gone, so nothing was queued.");
+  }
+  const queued =
+    !error &&
+    (await enqueueQueueJob(
+      admin,
+      "discord_post",
+      mod.ingestion_id
+        ? { ingestion_id: mod.ingestion_id }
+        : { kind: "brief", article_id: mod.article_id ?? "", ingestion_id: "" },
+    ));
+  if (!queued) {
+    await admin
+      .from("beacon_brief_moderation")
+      .update({ status: "pending", resolved_at: null, resolved_by: null })
+      .eq("id", mod.id);
+    throw new Error("The message could not be queued. Try again.");
+  }
 }
 
 /** Skip a failed task: the job stays failed forever; the row just closes. */

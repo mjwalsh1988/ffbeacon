@@ -42,6 +42,7 @@ import {
 import { assignRelayWeek, type NflStateLike } from "./week";
 import { enqueueCardRefresh, republishAttachedRelay } from "./threads";
 import { loadBeaconBriefSettings } from "@/lib/beacon-brief/settings";
+import { enqueueQueueJob } from "@/lib/beacon-brief/queue";
 
 type Admin = SupabaseClient<Database>;
 type Ingestion = Database["public"]["Tables"]["news_ingestions"]["Row"];
@@ -476,13 +477,12 @@ export async function writeRelay(admin: Admin, input: WriteRelayInput): Promise<
       role_ids: [],
     };
     const delayMs = Math.max(0, Math.min(input.discordDelaySeconds ?? 0, 900)) * 1000;
-    const { error: qErr } = await admin.from("beacon_brief_queue").insert({
-      job_type: "discord_post",
-      payload: payload as unknown as JsonColumn,
-      status: "pending",
-      run_after: new Date(Date.now() + delayMs).toISOString(),
-    });
-    discordQueued = !qErr;
+    discordQueued = await enqueueQueueJob(
+      admin,
+      "discord_post",
+      payload,
+      new Date(Date.now() + delayMs).toISOString(),
+    );
   }
 
   return {
@@ -636,21 +636,11 @@ export async function updateRelayText(
         target_ingestion_id: relay.ingestion_id,
         relay_id: relayId,
       };
-      await admin.from("beacon_brief_queue").insert({
-        job_type: "discord_patch",
-        payload: payload as unknown as JsonColumn,
-        status: "pending",
-        run_after: new Date().toISOString(),
-      });
+      await enqueueQueueJob(admin, "discord_patch", payload);
     } else if (relay.status !== "published") {
       // Published for the first time from the queue: it never had a card.
       const payload: QueueJobPayload = { ingestion_id: relay.ingestion_id, relay_id: relayId, role_ids: [] };
-      await admin.from("beacon_brief_queue").insert({
-        job_type: "discord_post",
-        payload: payload as unknown as JsonColumn,
-        status: "pending",
-        run_after: new Date().toISOString(),
-      });
+      await enqueueQueueJob(admin, "discord_post", payload);
     }
   }
 
@@ -687,7 +677,7 @@ export async function setRelayStatus(
     /** The admin who made the decision, recorded on the closed review row. */
     resolvedBy?: string | null;
   } = {},
-): Promise<{ ok: boolean; error?: string; failures?: GroundingFailure[] }> {
+): Promise<{ ok: boolean; error?: string; warning?: string; failures?: GroundingFailure[] }> {
   const { data: relay } = await admin
     .from("relays")
     .select("id, ingestion_id, status, brief_id, headline, kind, facts, timeline, availability, discord_card_ingestion_id")
@@ -712,11 +702,16 @@ export async function setRelayStatus(
     }
   }
 
-  const { error } = await admin
+  // brief_id is read back from the write itself: an approval may have stamped it
+  // since the read above.
+  const { data: updated, error } = await admin
     .from("relays")
     .update({ status, status_reason: reason?.trim() || null, updated_at: new Date().toISOString() })
-    .eq("id", relayId);
+    .eq("id", relayId)
+    .select("brief_id")
+    .maybeSingle();
   if (error) return { ok: false, error: error.message };
+  const briefId = updated?.brief_id ?? relay.brief_id;
 
   // Whatever the owner decided here, the review row is answered.
   await settleRelayReview(admin, relay.ingestion_id, status === "published" ? "approved" : "rejected", options.resolvedBy);
@@ -736,6 +731,7 @@ export async function setRelayStatus(
     }
   }
 
+  let warning: string | undefined;
   if (status === "retracted") {
     const payload: QueueJobPayload = {
       ingestion_id: relay.ingestion_id,
@@ -743,15 +739,24 @@ export async function setRelayStatus(
       relay_id: relayId,
       retract: true,
     };
-    await admin.from("beacon_brief_queue").insert({
-      job_type: "discord_patch",
-      payload: payload as unknown as JsonColumn,
-      status: "pending",
-      run_after: new Date().toISOString(),
-    });
-    if (relay.brief_id) {
+    if (!(await enqueueQueueJob(admin, "discord_patch", payload))) {
+      warning = RETRACT_CARD_WARNING;
+    }
+    // A marker with no message id is a send that was never confirmed: the patch
+    // job has no message to change.
+    const { data: card, error: cardError } = await admin
+      .from("news_ingestions")
+      .select("discord_message_id, discord_webhook_id")
+      .eq("id", relay.discord_card_ingestion_id ?? relay.ingestion_id)
+      .maybeSingle();
+    if (card?.discord_webhook_id && !card.discord_message_id) {
+      warning = RETRACT_UNKNOWN_CARD_WARNING;
+    }
+    // A failed read is not "no card".
+    if (cardError) warning ??= RETRACT_UNCHECKED_CARD_WARNING;
+    if (briefId) {
       const { error: modErr } = await admin.from("beacon_brief_moderation").insert({
-        article_id: relay.brief_id,
+        article_id: briefId,
         ingestion_id: relay.ingestion_id,
         type: "brief_correction",
         status: "pending",
@@ -762,13 +767,22 @@ export async function setRelayStatus(
           stage: "error",
           level: "error",
           ingestionId: relay.ingestion_id,
-          message: `retracted relay ${relayId} is cited by brief ${relay.brief_id} but the correction row could not be opened: ${modErr.message}`,
+          message: `retracted relay ${relayId} is cited by brief ${briefId} but the correction row could not be opened: ${modErr.message}`,
         });
       }
     }
   }
-  return { ok: true };
+  return { ok: true, ...(warning ? { warning } : {}) };
 }
+
+export const RETRACT_CARD_WARNING =
+  "The Discord card change could not be queued, so the card may still show this report. Edit or delete it in Discord.";
+
+export const RETRACT_UNKNOWN_CARD_WARNING =
+  "The site has no record of this card's Discord message, so it cannot change the card. If the card is in the channel, edit or delete it there.";
+
+export const RETRACT_UNCHECKED_CARD_WARNING =
+  "The Discord card could not be checked. Look at the channel, and edit or delete the card if it still shows this report.";
 
 /**
  * Re-run the grounding check on a Relay's STORED text against its stored post.

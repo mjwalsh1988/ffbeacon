@@ -11,6 +11,7 @@ import {
   saveEditionText,
 } from "@/app/admin/brief-desk/actions";
 import { ArticleMarkdown } from "@/components/beacon-brief/article-markdown";
+import { citedRelayIds } from "@/lib/brief-desk/cited-relays";
 import { researchTick, warningTick } from "@/lib/brief-desk/review-ticks";
 import type { Draft, DraftBlock, DraftSection, ValidationReport } from "@/lib/brief-desk/types";
 import type { RelayFact } from "@/lib/relays/types";
@@ -37,7 +38,13 @@ export interface ResearchRow {
 }
 
 type Status = { msg: string; error: boolean } | null;
-type RunFn = (fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string) => void;
+type RunResult = { ok: boolean; error?: string; warning?: string; discord?: "queued" | "off" };
+type RunFn = (fn: () => Promise<RunResult>, okMsg: string) => void;
+
+const DISCORD_RESULT = {
+  queued: " The Discord post is queued.",
+  off: " The Discord post was not queued because Discord posting is off in Settings.",
+};
 
 const btnClass =
   "ss-btn ss-btn-outline ss-btn-sm";
@@ -504,6 +511,10 @@ export function EditionReview({
   const applyButtonRef = useRef<HTMLButtonElement>(null);
   const [rejectError, setRejectError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
+  /** The retracted Relays listed when the box was ticked. */
+  const [retractedSeenIds, setRetractedSeenIds] = useState<string[]>([]);
+  const [retractedError, setRetractedError] = useState<string | null>(null);
+  const retractedRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLParagraphElement>(null);
   const rejectRef = useRef<HTMLTextAreaElement>(null);
   /** The first title radio, so the "pick a title" error can take focus. */
@@ -519,7 +530,14 @@ export function EditionReview({
     startTransition(async () => {
       setResult(null);
       const res = await fn();
-      setResult(res.ok ? { msg: okMsg, error: false } : { msg: `Failed: ${res.error ?? "unknown error"}`, error: true });
+      setResult(
+        res.ok
+          ? {
+              msg: `${okMsg}${res.discord ? DISCORD_RESULT[res.discord] : ""}${res.warning ? ` ${res.warning}` : ""}`,
+              error: Boolean(res.warning),
+            }
+          : { msg: `Failed: ${res.error ?? "unknown error"}`, error: true },
+      );
       resultRef.current?.focus();
       if (res.ok) router.refresh();
     });
@@ -537,6 +555,12 @@ export function EditionReview({
       }
     });
   };
+
+  const retracted = (draft ? citedRelayIds(draft) : [])
+    .map((id) => relays[id])
+    .filter((r): r is CitedRelay => r?.status === "retracted");
+  // A Relay retracted since the tick clears the box: it has not been agreed to.
+  const retractedSeen = retracted.length > 0 && retracted.every((r) => retractedSeenIds.includes(r.id));
 
   const blocksById = new Map((draft?.blocks ?? []).map((b) => [b.id, b]));
   const referenced = new Set((draft?.sections ?? []).flatMap((s) => s.block_refs));
@@ -772,6 +796,7 @@ export function EditionReview({
 
         {inReview && draft ? (
           <form
+            noValidate
             className="space-y-3 border-t border-line-soft pt-4"
             onSubmit={(e) => {
               e.preventDefault();
@@ -781,9 +806,20 @@ export function EditionReview({
                 return;
               }
               setTitleError(null);
+              if (retracted.length > 0 && !retractedSeen) {
+                setRetractedError("Tick the box about the retracted Relays before approving.");
+                retractedRef.current?.focus();
+                return;
+              }
+              setRetractedError(null);
               run(
-                () => approveBriefEdition(editionId, { postToDiscord, titleChoice: needsTitle ? titleChoice : null }),
-                `Approved and published${postToDiscord ? ", and the Discord post is queued" : ""}.`,
+                () =>
+                  approveBriefEdition(editionId, {
+                    postToDiscord,
+                    titleChoice: needsTitle ? titleChoice : null,
+                    acknowledgedRetracted: retracted.length > 0 ? retractedSeenIds : [],
+                  }),
+                "Approved and published.",
               );
             }}
           >
@@ -825,10 +861,45 @@ export function EditionReview({
                 ) : null}
               </fieldset>
             ) : null}
+            {retracted.length > 0 ? (
+              <div className="border-t border-flare-ink pt-3">
+                <h4 id={`${ids}-retracted`} className="text-sm font-semibold text-signal-danger">
+                  This edition cites retracted Relays ({retracted.length})
+                </h4>
+                <ul role="list" aria-labelledby={`${ids}-retracted`} className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">
+                  {retracted.map((r) => (
+                    <li key={r.id}>{r.headline}</li>
+                  ))}
+                </ul>
+                <label className="flex min-h-[44px] items-start gap-3 py-2 text-sm text-ink">
+                  <input
+                    ref={retractedRef}
+                    type="checkbox"
+                    required
+                    className={`${checkClass} mt-0.5`}
+                    checked={retractedSeen}
+                    aria-invalid={retractedError ? true : undefined}
+                    aria-describedby={
+                      retractedError ? `${ids}-retracted ${ids}-retracted-err` : `${ids}-retracted`
+                    }
+                    onChange={(e) => {
+                      setRetractedSeenIds(e.target.checked ? retracted.map((r) => r.id) : []);
+                      if (e.target.checked) setRetractedError(null);
+                    }}
+                  />
+                  <span>Approve this edition with the retracted Relays still quoted.</span>
+                </label>
+                {retractedError ? (
+                  <p id={`${ids}-retracted-err`} role="alert" className="text-sm text-signal-danger">
+                    {retractedError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             <label className="flex min-h-[44px] items-center gap-3 text-sm text-ink">
               <input type="checkbox" className={checkClass} checked={postToDiscord} onChange={(e) => setPostToDiscord(e.target.checked)} />
               Post to Discord with an everyone mention and the link
-              {discordDefault ? "" : " (Discord posting is off in Settings; ticking this still queues the post)"}
+              {discordDefault ? "" : " (Discord posting is off in Settings, so no post will be queued)"}
             </label>
             <p className="text-sm text-ink-muted">
               Approving publishes this edition under the byline &quot;By Michael Walsh, founder of FF Beacon&quot;. It means you have read the draft and stand behind it as the author. There is no bulk approve.

@@ -67,7 +67,7 @@ export function FilteredManager({ items }: { items: FilteredItem[] }) {
   const [status, setStatus] = useState<Status>(null);
 
   const run = (
-    fn: () => Promise<{ ok: boolean; error?: string }>,
+    fn: () => Promise<{ ok: boolean; error?: string; warning?: string }>,
     okMsg: string,
   ) =>
     startTransition(async () => {
@@ -75,21 +75,13 @@ export function FilteredManager({ items }: { items: FilteredItem[] }) {
       const res = await fn();
       setStatus(
         res.ok
-          ? { msg: okMsg, error: false }
+          ? { msg: res.warning ?? okMsg, error: Boolean(res.warning) }
           : { msg: `Failed: ${res.error}`, error: true },
       );
     });
 
-  if (items.length === 0) {
-    return (
-      <p className="text-sm text-ink-muted">
-        Nothing has been filtered out. Posts caught by the keyword blocklist,
-        flagged as non-football, scored below the fantasy relevance threshold,
-        or read as a look back at earlier news will appear here for review.
-      </p>
-    );
-  }
-
+  // The status regions stay when the last post leaves the list, so its result
+  // is still announced.
   return (
     <div className="space-y-4">
       <p
@@ -106,6 +98,13 @@ export function FilteredManager({ items }: { items: FilteredItem[] }) {
       >
         {status && status.error ? status.msg : ""}
       </p>
+      {items.length === 0 ? (
+        <p className="text-sm text-ink-muted">
+          Nothing has been filtered out. Posts caught by the keyword blocklist,
+          flagged as non-football, scored below the fantasy relevance threshold,
+          or read as a look back at earlier news will appear here for review.
+        </p>
+      ) : null}
       <ul className="space-y-3">
         {items.map((item) => {
           const headline =

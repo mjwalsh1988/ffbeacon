@@ -24,6 +24,7 @@ import {
   countHeldPosts,
   HELD_STATUS,
   holdPost,
+  holdUnsavablePost,
   itemFromHeldRow,
   loadHeldPosts,
   noteReleaseFailure,
@@ -56,6 +57,7 @@ import {
   recordXSuccess,
 } from "./health";
 import { postAddsNewInformation } from "./merge";
+import { enqueueQueueJob } from "./queue";
 import { loadBriefDeskSettings } from "@/lib/brief-desk/settings";
 import { RELAY_SCHEMA_FRAGMENT, withRelaySection } from "@/lib/relays/extract";
 import {
@@ -81,8 +83,6 @@ import type {
   CategorizeResult,
   CategorizeResultWithRelay,
   PendingReferenceMatch,
-  QueueJobPayload,
-  QueueJobType,
 } from "./types";
 
 type NewsSource = Database["public"]["Tables"]["news_sources"]["Row"];
@@ -137,11 +137,16 @@ async function classifySystemPrompt(
   settings: Awaited<ReturnType<typeof loadBeaconBriefSettings>>,
   categorySlugs: string,
 ): Promise<string> {
-  const desk = await loadBriefDeskSettings(admin);
+  const desk = await loadBriefDeskSettings(admin, { strict: true });
   return withRelaySection(settings.prompts.categorize || "", desk.relayExtractPrompt).replace(
     "{categories}",
     categorySlugs,
   );
+}
+
+/** A blank prompt would sort posts with no instructions, so nothing is sorted. */
+function requireCategorizePrompt(prompt: string): void {
+  if (!prompt.trim()) throw new Error("the categorize prompt is empty, so no posts were sorted");
 }
 
 /** Sleeper's live NFL state, or null when unreachable. Memoised inside getNflState. */
@@ -207,6 +212,34 @@ async function classify(
   return result;
 }
 
+/**
+ * Record a failed Relay write. The review row goes in first: the post is marked
+ * 'error' only once somebody can see it. Otherwise it stays 'processing', for
+ * the next run to reclaim (./held.ts).
+ */
+async function recordRelayWriteFailure(
+  admin: Admin,
+  ingestionId: string,
+  message: string,
+): Promise<void> {
+  const error = message.slice(0, 400);
+  const { error: insertError } = await admin.from("beacon_brief_moderation").insert({
+    ingestion_id: ingestionId,
+    article_id: null,
+    type: "failed_task",
+    status: "pending",
+    detail: { job_type: "relay_write", error, attempts: 0 } as unknown as JsonColumn,
+  });
+  if (insertError) return;
+  await admin
+    .from("news_ingestions")
+    .update({
+      status: "error",
+      filter_detail: { stage: "relay_write", error } as unknown as Json,
+    })
+    .eq("id", ingestionId);
+}
+
 /** Compact, model-facing view of a post (keeps prompts small + stable). */
 function compactItem(item: BeaconBriefSourceItem) {
   return {
@@ -223,6 +256,11 @@ function compactItem(item: BeaconBriefSourceItem) {
         }
       : null,
   };
+}
+
+/** A published Relay whose own card job was not saved. */
+function cardNotQueued(written: Awaited<ReturnType<typeof writeRelay>>): boolean {
+  return written.status === "published" && !written.discordQueued && !written.existed;
 }
 
 /** One non-confident reference match opened for review this run (for the digest). */
@@ -277,20 +315,6 @@ async function openMatchModeration(
   });
 }
 
-async function enqueue(
-  admin: Admin,
-  jobType: QueueJobType,
-  payload: QueueJobPayload,
-  runAfterIso?: string,
-): Promise<void> {
-  await admin.from("beacon_brief_queue").insert({
-    job_type: jobType,
-    payload: payload as unknown as JsonColumn,
-    status: "pending",
-    run_after: runAfterIso ?? new Date().toISOString(),
-  });
-}
-
 interface CurationSummary {
   sources: number;
   ingested: number;
@@ -314,7 +338,7 @@ interface CurationSummary {
 /** Entry point invoked by the curation cron and the CLI. */
 export async function runCuration(admin: Admin): Promise<CurationSummary> {
   const deadline = Date.now() + RUN_DEADLINE_MS;
-  const settings = await loadBeaconBriefSettings(admin);
+  const settings = await loadBeaconBriefSettings(admin, { strict: true });
   if (!settings.enabled) {
     return {
       sources: 0,
@@ -351,7 +375,14 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
   };
   if (!sources || sources.length === 0) return summary;
 
-  const categorySlugs = await activeCategorySlugs(admin);
+  // With no categorize prompt nothing is sorted, so new posts are held as in an
+  // AI outage, at no age limit, and the run fails at the end to say so.
+  const promptBlank = !settings.prompts.categorize.trim();
+  // Built once, before anything is downloaded: a failed settings read stops the
+  // run here rather than partway through it.
+  const classifyPrompt = promptBlank
+    ? ""
+    : await classifySystemPrompt(admin, settings, await activeCategorySlugs(admin));
   // Non-confident reference matches opened this run, batched into one digest email.
   const reviews: MatchReview[] = [];
 
@@ -382,17 +413,19 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
   await reclaimStaleClaims(admin, settings, sourceIds);
 
   // Held posts go first, oldest first, and need no call to X.
-  const release = await releaseHeldPosts({
-    admin,
-    sources: sources as NewsSource[],
-    settings,
-    categorySlugs,
-    summary,
-    reviews,
-    limit: remaining,
-    deadline,
-    reportAiFailure,
-  });
+  const release = promptBlank
+    ? { used: 0, waiting: true }
+    : await releaseHeldPosts({
+        admin,
+        sources: sources as NewsSource[],
+        settings,
+        classifyPrompt,
+        summary,
+        reviews,
+        limit: remaining,
+        deadline,
+        reportAiFailure,
+      });
   remaining -= release.used;
   // While the service is failing, or older posts are still waiting, new posts
   // join the queue: that keeps their order and costs no AI call.
@@ -498,7 +531,7 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
               source,
               item,
               settings,
-              categorySlugs,
+              classifyPrompt,
               summary,
               skipStale,
               reviews,
@@ -535,6 +568,9 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
           message:
             err instanceof Error ? err.message : "item processing failed",
         });
+        // A post the database refuses for what is in it would stop its source
+        // for good, and X bills every download of it.
+        processed = await holdUnsavablePost(admin, settings, source.id, item, err, skipStale);
       }
       if (!processed) {
         // Do NOT advance the cursor past a failed item. Stop this source for the
@@ -581,6 +617,10 @@ export async function runCuration(admin: Admin): Promise<CurationSummary> {
     await admin.from("news_sources").update(pollUpdate).eq("id", source.id);
   }
 
+  if (promptBlank) {
+    throw new Error("the categorize prompt is empty, so new posts are held and none were sorted");
+  }
+
   // Only the classify call is tracked. A failing follow-up or merge gate call
   // fails open (a possible duplicate story) and is not reported as an outage.
   if (!outage.seen && summary.aiAnswers > 0) {
@@ -608,14 +648,14 @@ async function releaseHeldPosts(args: {
   admin: Admin;
   sources: NewsSource[];
   settings: Awaited<ReturnType<typeof loadBeaconBriefSettings>>;
-  categorySlugs: string;
+  classifyPrompt: string;
   summary: CurationSummary;
   reviews: MatchReview[];
   limit: number;
   deadline: number;
   reportAiFailure: (failure: AiFailure) => Promise<void>;
 }): Promise<{ used: number; waiting: boolean }> {
-  const { admin, sources, settings, categorySlugs, summary, reviews } = args;
+  const { admin, sources, settings, classifyPrompt, summary, reviews } = args;
   const sourceIds = sources.map((s) => s.id);
   const rows = await loadHeldPosts(admin, sourceIds, args.limit);
   if (rows.length === 0) return { used: 0, waiting: false };
@@ -632,7 +672,7 @@ async function releaseHeldPosts(args: {
     used += 1;
     const claim: HeldClaim = { id: row.id, lost: false };
     try {
-      await processItem(admin, source, item, settings, categorySlugs, summary, false, reviews, claim);
+      await processItem(admin, source, item, settings, classifyPrompt, summary, false, reviews, claim);
       if (!claim.lost) summary.released += 1;
     } catch (err) {
       summary.errors += 1;
@@ -667,7 +707,7 @@ async function releaseHeldPosts(args: {
   }
 
   if (!outage && unproven.length > 0) {
-    outage = await probeAiService(admin, settings, categorySlugs, summary);
+    outage = await probeAiService(admin, settings, classifyPrompt, summary);
     if (!outage) {
       for (const { id, message } of unproven) {
         await setAsideHeldPost(admin, settings, id, message);
@@ -688,7 +728,7 @@ async function releaseHeldPosts(args: {
 async function probeAiService(
   admin: Admin,
   settings: Awaited<ReturnType<typeof loadBeaconBriefSettings>>,
-  categorySlugs: string,
+  classifyPrompt: string,
   summary: CurationSummary,
 ): Promise<AiFailure | null> {
   try {
@@ -697,7 +737,7 @@ async function probeAiService(
         admin,
         stage: "categorize",
         model: settings.modelTriage,
-        system: await classifySystemPrompt(admin, settings, categorySlugs),
+        system: classifyPrompt,
         userContent: JSON.stringify(PROBE_POST),
         schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
         maxTokens: 1536,
@@ -976,6 +1016,7 @@ async function processRevision(
   }
   const ingestionId = inserted.id;
   let relayFailed = false;
+  let cardMissing = false;
   summary.ingested += 1;
   summary.revisions += 1;
   await logBeaconBrief(admin, {
@@ -992,12 +1033,12 @@ async function processRevision(
   // job runs, so the card is re-rendered from the corrected Relay.
   if (opts.nativeEdit) {
     const priorRelay = await loadRelayForIngestion(admin, opts.revisionOfIngestionId);
-    await enqueue(admin, "discord_patch", {
+    const queued = await enqueueQueueJob(admin, "discord_patch", {
       ingestion_id: ingestionId,
       target_ingestion_id: opts.revisionOfIngestionId,
       ...(priorRelay ? { relay_id: priorRelay.id } : {}),
     });
-    summary.discordQueued += 1;
+    if (queued) summary.discordQueued += 1;
   } else if (opts.ai && opts.refs && opts.item) {
     // A separate post about a story we already have. The merge gate decides,
     // against the earlier Relay's headline and facts, whether this post adds
@@ -1086,6 +1127,7 @@ async function processRevision(
           discordCardHostIngestionId: host.hostIngestionId,
         });
         if (written.discordQueued) summary.discordQueued += 1;
+        cardMissing = cardNotQueued(written);
       } catch (err) {
         // The revision row already exists, so a throw here would leave it
         // looking processed: the dedupe skips it on every later run and the
@@ -1093,20 +1135,7 @@ async function processRevision(
         // where a person will see it instead, the same way the root path does.
         relayFailed = true;
         const message = err instanceof Error ? err.message : String(err);
-        await admin
-          .from("news_ingestions")
-          .update({
-            status: "error",
-            filter_detail: { stage: "relay_write", error: message.slice(0, 400) } as unknown as Json,
-          })
-          .eq("id", ingestionId);
-        await admin.from("beacon_brief_moderation").insert({
-          ingestion_id: ingestionId,
-          article_id: null,
-          type: "failed_task",
-          status: "pending",
-          detail: { job_type: "relay_write", error: message.slice(0, 400), attempts: 0 } as unknown as JsonColumn,
-        });
+        await recordRelayWriteFailure(admin, ingestionId, message);
         await logBeaconBrief(admin, {
           stage: "error",
           level: "error",
@@ -1121,14 +1150,15 @@ async function processRevision(
   // admin can turn it back on without a deploy. The worker runs the merge gate
   // against the full article body immediately before the rewrite.
   if (opts.revisionTargetArticleId && settings.articleWriteEnabled) {
-    await enqueue(admin, "article_write", {
+    const queued = await enqueueQueueJob(admin, "article_write", {
       ingestion_id: ingestionId,
       mode: "rewrite",
       article_id: opts.revisionTargetArticleId,
     });
-    summary.articlesQueued += 1;
+    if (queued) summary.articlesQueued += 1;
   }
-  if (relayFailed) return;
+  // Left 'processing' when the card could not be queued, for a later run.
+  if (relayFailed || cardMissing) return;
   await admin
     .from("news_ingestions")
     .update({ status: "revised", processed_at: new Date().toISOString() })
@@ -1151,16 +1181,16 @@ async function refreshRelayForNativeEdit(
   settings: Awaited<ReturnType<typeof loadBeaconBriefSettings>>,
   priorIngestionId: string,
   summary: CurationSummary,
+  classifyPrompt: string,
 ): Promise<void> {
   const relay = await loadRelayForIngestion(admin, priorIngestionId);
   if (!relay) return;
-  const categorySlugs = await activeCategorySlugs(admin);
   const ai = await classify(
     {
       admin,
       stage: "categorize",
       model: settings.modelTriage,
-      system: await classifySystemPrompt(admin, settings, categorySlugs),
+      system: classifyPrompt,
       userContent: JSON.stringify(compactItem(item)),
       schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
       ingestionId: priorIngestionId,
@@ -1286,7 +1316,7 @@ async function processItem(
   source: NewsSource,
   item: BeaconBriefSourceItem,
   settings: Awaited<ReturnType<typeof loadBeaconBriefSettings>>,
-  categorySlugs: string,
+  classifyPrompt: string,
   summary: CurationSummary,
   skipStale: boolean,
   reviews: MatchReview[],
@@ -1366,7 +1396,7 @@ async function processItem(
       });
       // The Relay is corrected first so the discord_patch job queued by
       // processRevision renders the edited text rather than the old one.
-      await refreshRelayForNativeEdit(admin, source, item, settings, prior.id, summary);
+      await refreshRelayForNativeEdit(admin, source, item, settings, prior.id, summary, classifyPrompt);
       await processRevision(admin, source, item, settings, summary, {
         revisionOfIngestionId: prior.id,
         revisionTargetArticleId: prior.article_id,
@@ -1441,7 +1471,7 @@ async function processItem(
       admin,
       stage: "categorize",
       model: settings.modelTriage,
-      system: await classifySystemPrompt(admin, settings, categorySlugs),
+      system: classifyPrompt,
       userContent: JSON.stringify(compactItem(item)),
       schema: CATEGORIZE_SCHEMA as unknown as Record<string, unknown>,
       ingestionId: claim?.id ?? null,
@@ -1703,6 +1733,7 @@ async function processItem(
   // caught and recorded where a person will see it, rather than stopping the
   // source's run and then vanishing.
   let relayFailed = false;
+  let cardMissing = false;
   try {
     const written = await writeRelay(admin, {
       ingestion: {
@@ -1723,23 +1754,11 @@ async function processItem(
       discordDelaySeconds: settings.discordHoldSeconds,
     });
     if (written.discordQueued) summary.discordQueued += 1;
+    cardMissing = cardNotQueued(written);
   } catch (err) {
     relayFailed = true;
     const message = err instanceof Error ? err.message : String(err);
-    await admin
-      .from("news_ingestions")
-      .update({
-        status: "error",
-        filter_detail: { stage: "relay_write", error: message.slice(0, 400) } as unknown as Json,
-      })
-      .eq("id", ingestionId);
-    await admin.from("beacon_brief_moderation").insert({
-      ingestion_id: ingestionId,
-      article_id: null,
-      type: "failed_task",
-      status: "pending",
-      detail: { job_type: "relay_write", error: message.slice(0, 400), attempts: 0 } as unknown as JsonColumn,
-    });
+    await recordRelayWriteFailure(admin, ingestionId, message);
     await logBeaconBrief(admin, {
       stage: "error",
       level: "error",
@@ -1748,21 +1767,23 @@ async function processItem(
     });
   }
 
+  let articleQueued = false;
   if (makeArticle) {
-    await enqueue(admin, "article_write", {
+    articleQueued = await enqueueQueueJob(admin, "article_write", {
       ingestion_id: ingestionId,
       mode: "create",
     });
-    summary.articlesQueued += 1;
+    if (articleQueued) summary.articlesQueued += 1;
   }
 
   // Release the claim. 'published' means the post is live as a Relay; a legacy
-  // article row stays 'processing' for its job, which stamps 'published'.
-  if (!relayFailed) {
+  // article row stays 'processing' for its job, which stamps 'published'. A
+  // Relay whose card could not be queued stays claimed, so a later run queues it.
+  if (!relayFailed && !cardMissing) {
     await admin
       .from("news_ingestions")
       .update(
-        makeArticle
+        articleQueued
           ? { processed_at: null }
           : { status: "published", processed_at: new Date().toISOString() },
       )
@@ -1832,7 +1853,7 @@ function hasCategorizeFields(ai: unknown): ai is CategorizeResult {
 export async function forcePushFilteredPost(
   admin: Admin,
   ingestionId: string,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; warning?: string }> {
   const { data: row } = await admin
     .from("news_ingestions")
     .select("*")
@@ -1842,7 +1863,7 @@ export async function forcePushFilteredPost(
   if (row.status !== "filtered")
     return { ok: false, error: "post is not in the filtered state" };
 
-  const settings = await loadBeaconBriefSettings(admin);
+  const settings = await loadBeaconBriefSettings(admin, { strict: true });
 
   // Reuse the stored classification when present (AI-filtered) AND it carries a
   // relay object; otherwise classify now (keyword-filtered posts were never
@@ -1854,6 +1875,7 @@ export async function forcePushFilteredPost(
   let ai: CategorizeResultWithRelay | null =
     stored && normalizeRelayExtraction(stored.relay) ? stored : null;
   if (!ai) {
+    requireCategorizePrompt(settings.prompts.categorize);
     const categorySlugs = await activeCategorySlugs(admin);
     ai = await runStructuredCall<CategorizeResultWithRelay>({
       admin,
@@ -1911,37 +1933,104 @@ export async function forcePushFilteredPost(
     refs.playerIds,
   );
 
-  await admin
+  // Claimed as 'processing' until the Relay is written, as a live post is, so a
+  // run killed here is picked up (./held.ts reclaimStaleClaims) and the post is
+  // never left 'published' with no Relay.
+  const { data: claimed, error: claimError } = await admin
     .from("news_ingestions")
     .update({
       ai_result: aiStored,
       context_score: ai.context_score ?? 0,
       event_key: forcedEventKey,
-      status: makeArticle ? "processing" : "published",
+      status: "processing",
       filter_reason: null,
       filter_detail: null,
-      processed_at: makeArticle ? null : new Date().toISOString(),
+      processed_at: new Date().toISOString(),
     })
-    .eq("id", ingestionId);
+    .eq("id", ingestionId)
+    .eq("status", "filtered")
+    .select("id");
+  if (claimError || !claimed || claimed.length === 0) {
+    return { ok: false, error: "The post could not be taken from the Filtered queue. Try again." };
+  }
 
   // The same write path as a live post: grounding first, then the card.
-  const forced = await writeRelay(admin, {
-    ingestion: row,
-    ai,
-    refs: {
-      categoryId: refs.categoryId,
-      playerIds: refs.playerIds,
-      teamIds: refs.teamIds,
-    },
-    nflState: await nflStateOrNull(),
-    followsRelayId: null,
-    discord: true,
-  });
-  if (makeArticle) {
-    await enqueue(admin, "article_write", {
+  let forced: Awaited<ReturnType<typeof writeRelay>>;
+  try {
+    forced = await writeRelay(admin, {
+      ingestion: row,
+      ai,
+      refs: {
+        categoryId: refs.categoryId,
+        playerIds: refs.playerIds,
+        teamIds: refs.teamIds,
+      },
+      nflState: await nflStateOrNull(),
+      followsRelayId: null,
+      discord: true,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    await logBeaconBrief(admin, {
+      stage: "error",
+      level: "error",
+      ingestionId,
+      message: `relay write failed for forced post ${ingestionId}: ${message}`,
+    });
+    // With a Relay already written the claim stays, for the next run to finish.
+    // A read that fails is not "no Relay".
+    const { data: relay, error: relayError } = await admin
+      .from("relays")
+      .select("id")
+      .eq("ingestion_id", ingestionId)
+      .maybeSingle();
+    if (relayError || relay) throw err;
+    await admin
+      .from("news_ingestions")
+      .update({
+        status: "filtered",
+        filter_reason: row.filter_reason,
+        filter_detail: row.filter_detail,
+        processed_at: row.processed_at,
+      })
+      .eq("id", ingestionId)
+      .eq("status", "processing");
+    return {
+      ok: false,
+      error: "The Relay could not be written, so the post is still in the Filtered queue. Try again.",
+    };
+  }
+  const articleQueued =
+    makeArticle &&
+    (await enqueueQueueJob(admin, "article_write", {
       ingestion_id: ingestionId,
       mode: "create",
-    });
+    }));
+  // A card that could not be queued is queued by a later run, which only looks
+  // at sources that are switched on.
+  let warning: string | undefined;
+  let leaveClaimed = false;
+  if (cardNotQueued(forced)) {
+    const { data: source, error: sourceError } = await admin
+      .from("news_sources")
+      .select("is_active")
+      .eq("id", row.source_id)
+      .maybeSingle();
+    leaveClaimed = !!sourceError || source?.is_active !== false;
+    warning = leaveClaimed
+      ? "The Relay is on the site, but its Discord card could not be queued. The next runs will try again."
+      : "The Relay is on the site, but its Discord card could not be queued, so it will not be sent.";
+  }
+  if (!leaveClaimed) {
+    await admin
+      .from("news_ingestions")
+      .update(
+        articleQueued
+          ? { processed_at: null }
+          : { status: "published", processed_at: new Date().toISOString() },
+      )
+      .eq("id", ingestionId)
+      .eq("status", "processing");
   }
   // Non-confident names open moderation rows (no digest email for a manual
   // force-push, so pass an empty review list).
@@ -1966,5 +2055,5 @@ export async function forcePushFilteredPost(
     };
   }
 
-  return { ok: true };
+  return { ok: true, ...(warning ? { warning } : {}) };
 }

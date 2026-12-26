@@ -29,9 +29,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { getXTweetsByIds } from "@/lib/x";
-import { loadRelayForIngestion, setRelayStatus } from "@/lib/relays/write";
+import { loadRelayForIngestion, RETRACT_CARD_WARNING, setRelayStatus } from "@/lib/relays/write";
 import { logBeaconBrief } from "./ai";
 import { beginXCall, recordXFailure, recordXSuccess } from "./health";
+import { enqueueQueueJob } from "./queue";
 import type { BeaconBriefSettings } from "./settings";
 
 type Admin = SupabaseClient<Database>;
@@ -300,14 +301,15 @@ export async function approveDeletion(
   admin: Admin,
   moderationId: string,
   resolvedBy: string,
-): Promise<void> {
+): Promise<{ warning?: string }> {
   const { data: mod } = await admin
     .from("beacon_brief_moderation")
     .select("id, article_id, ingestion_id, status")
     .eq("id", moderationId)
     .maybeSingle();
-  if (!mod || mod.status !== "pending") return;
+  if (!mod || mod.status !== "pending") return {};
 
+  let warning: string | undefined;
   if (mod.article_id) {
     await admin
       .from("articles")
@@ -325,19 +327,15 @@ export async function approveDeletion(
     // Brief already cites it. setRelayStatus also queues the card patch.
     const relay = await loadRelayForIngestion(admin, mod.ingestion_id);
     if (relay) {
-      await setRelayStatus(admin, relay.id, "retracted", "source post deleted", { resolvedBy });
+      ({ warning } = await setRelayStatus(admin, relay.id, "retracted", "source post deleted", { resolvedBy }));
     } else {
       // A post from before Relays: patch the legacy card to a retracted state.
-      await admin.from("beacon_brief_queue").insert({
-        job_type: "discord_patch",
-        payload: {
-          ingestion_id: mod.ingestion_id,
-          target_ingestion_id: mod.ingestion_id,
-          retract: true,
-        } as unknown as JsonColumn,
-        status: "pending",
-        run_after: new Date().toISOString(),
+      const queued = await enqueueQueueJob(admin, "discord_patch", {
+        ingestion_id: mod.ingestion_id,
+        target_ingestion_id: mod.ingestion_id,
+        retract: true,
       });
+      if (!queued) warning = RETRACT_CARD_WARNING;
     }
   }
 
@@ -349,6 +347,7 @@ export async function approveDeletion(
       resolved_by: resolvedBy,
     })
     .eq("id", moderationId);
+  return warning ? { warning } : {};
 }
 
 /** Reject a deletion: keep the article, close the moderation row. */

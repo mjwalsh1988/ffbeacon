@@ -10,6 +10,7 @@ import {
   type CitedRelay,
   type ResearchRow,
 } from "@/components/admin/brief-desk/edition-review";
+import { citedRelayIds } from "@/lib/brief-desk/cited-relays";
 import { draftSchema, researchLogEntrySchema } from "@/lib/brief-desk/draft-schema";
 import { loadBriefDeskSettings } from "@/lib/brief-desk/settings";
 import { backfillTargetOf } from "@/lib/brief-desk/backfill";
@@ -83,7 +84,7 @@ export default async function BriefDeskEditionReviewPage({
   }));
 
   const citedIds = [
-    ...new Set([...(draft?.sections.flatMap((s) => s.relay_ids) ?? []), ...(edition.relay_ids ?? [])]),
+    ...new Set([...(draft ? citedRelayIds(draft) : []), ...(edition.relay_ids ?? [])]),
   ];
   const relays: Record<string, CitedRelay> = {};
   if (citedIds.length > 0) {

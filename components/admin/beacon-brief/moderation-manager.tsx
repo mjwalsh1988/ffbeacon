@@ -84,9 +84,9 @@ export interface TeamOption {
   name: string;
 }
 
-type Status = { msg: string; error: boolean } | null;
+type Status = { msg: string; error: boolean; warning?: boolean } | null;
 type RunFn = (
-  fn: () => Promise<{ ok: boolean; error?: string }>,
+  fn: () => Promise<{ ok: boolean; error?: string; warning?: string }>,
   okMsg: string,
 ) => void;
 
@@ -440,6 +440,7 @@ const JOB_TYPE_LABELS: Record<string, string> = {
   deletion_sweep: "Re-check whether source posts were deleted",
   deletion_check: "Check whether the source post was deleted",
   categorize: "Sort the post",
+  discord_unknown: "Check the Discord channel",
 };
 
 function jobTypeLabel(jobType: string): string {
@@ -485,6 +486,7 @@ function FailedTaskRow({
   // A Relay that failed grounding never reaches this list: it is reviewed on
   // the Relays page, and the Moderation page filters those rows out.
   const isSetAsidePost = item.jobType === "categorize";
+  const isUnknownSend = item.jobType === "discord_unknown";
   return (
     <>
       <p id={`mod-${item.id}-title`} className="font-medium text-ink">
@@ -492,22 +494,31 @@ function FailedTaskRow({
       </p>
       {item.articleTitle && (
         <p className="mt-1 text-xs text-ink-subtle">
-          Article: {item.articleTitle}
+          {isUnknownSend ? "Edition" : "Article"}: {item.articleTitle}
           {item.articleSlug ? (
             <>
               {" "}
               <span className="font-mono">{item.articleSlug}</span>
             </>
           ) : null}{" "}
-          <Link
-            href="/admin/beacon-brief/articles"
-            className="ml-1 font-semibold text-accent underline"
-          >
-            Open in Articles
-          </Link>
+          {isUnknownSend ? null : (
+            <Link
+              href="/admin/beacon-brief/articles"
+              className="ml-1 font-semibold text-accent underline"
+            >
+              Open in Articles
+            </Link>
+          )}
         </p>
       )}
-      {isSetAsidePost ? (
+      {isUnknownSend ? (
+        <p className="mt-1 text-sm text-ink-muted">
+          Discord did not confirm the send, so it is not known whether this
+          message reached the channel. Look at the channel first. Send again posts it
+          again, including any mention. Skip leaves it as it is and removes it
+          from this list.
+        </p>
+      ) : isSetAsidePost ? (
         <p className="mt-1 text-sm text-ink-muted">
           This post could not be sorted, so it was set aside and has not been
           published. Retry puts it back in line for the next run. Skip leaves
@@ -540,11 +551,15 @@ function FailedTaskRow({
           onClick={() =>
             run(
               () => retryModerationTask(item.id),
-              isSetAsidePost ? "Post put back in line." : "Task re-queued.",
+              isUnknownSend
+                ? "Message queued to send again."
+                : isSetAsidePost
+                  ? "Post put back in line."
+                  : "Task re-queued.",
             )
           }
         >
-          Retry
+          {isUnknownSend ? "Send again" : "Retry"}
         </button>
         <button
           type="button"
@@ -572,10 +587,12 @@ export function ModerationManager({
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<Status>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const warningRef = useRef<HTMLParagraphElement>(null);
 
   // A success removes the row that held focus, so focus moves to the result.
   useEffect(() => {
-    if (status && !status.error) statusRef.current?.focus();
+    if (status?.warning) warningRef.current?.focus();
+    else if (status && !status.error) statusRef.current?.focus();
   }, [status]);
 
   const run: RunFn = (fn, okMsg) =>
@@ -584,7 +601,9 @@ export function ModerationManager({
       const res = await fn();
       setStatus(
         res.ok
-          ? { msg: okMsg, error: false }
+          ? res.warning
+            ? { msg: `${okMsg} ${res.warning}`, error: true, warning: true }
+            : { msg: okMsg, error: false }
           : { msg: `Failed: ${res.error}`, error: true },
       );
     });
@@ -601,9 +620,11 @@ export function ModerationManager({
         {status && !status.error ? status.msg : ""}
       </p>
       <p
+        ref={warningRef}
+        tabIndex={-1}
         role="alert"
         aria-live="assertive"
-        className="text-sm text-signal-danger"
+        className={`text-sm ${status?.warning ? "text-signal-warning" : "text-signal-danger"}`}
       >
         {status && status.error ? status.msg : ""}
       </p>

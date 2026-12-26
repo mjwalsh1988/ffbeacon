@@ -16,7 +16,7 @@ import {
   skipFailedTask,
 } from "@/lib/beacon-brief/failed-task-resolution";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; warning?: string } | { ok: false; error: string };
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
 function slugify(input: string): string {
@@ -493,13 +493,14 @@ export async function getBeaconBriefLogPayload(
 export async function approveModeration(id: string): Promise<ActionResult> {
   const { userId } = await requireAdmin(`${BB}/moderation`);
   const admin = createAdminClient();
+  let warning: string | undefined;
   try {
-    await approveDeletion(admin, id, userId);
+    ({ warning } = await approveDeletion(admin, id, userId));
   } catch (err) {
     return fail(err instanceof Error ? err.message : "approve failed");
   }
   revalidatePath(`${BB}/moderation`);
-  return { ok: true };
+  return { ok: true, ...(warning ? { warning } : {}) };
 }
 
 export async function rejectModeration(id: string): Promise<ActionResult> {
@@ -589,14 +590,16 @@ export async function forcePushFiltered(
 ): Promise<ActionResult> {
   await requireAdmin(FILTERED);
   const admin = createAdminClient();
+  let warning: string | undefined;
   try {
     const res = await forcePushFilteredPost(admin, ingestionId);
     if (!res.ok) return fail(res.error ?? "force push failed");
+    warning = res.warning;
   } catch (err) {
     return fail(err instanceof Error ? err.message : "force push failed");
   }
   revalidatePath(FILTERED);
-  return { ok: true };
+  return { ok: true, ...(warning ? { warning } : {}) };
 }
 
 /**

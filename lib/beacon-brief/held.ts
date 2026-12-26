@@ -46,6 +46,16 @@ export interface HeldClaim {
   lost: boolean;
 }
 
+/** A row the database would not take, with its error code. */
+export class SaveError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | undefined,
+  ) {
+    super(message);
+  }
+}
+
 /**
  * Write a post's row: a plain insert, or for a released post an update that
  * only succeeds while the row is still held, so two runs cannot both take it.
@@ -70,7 +80,10 @@ export async function saveIngestion(
     : await admin.from("news_ingestions").insert(values).select("id").single();
   const code = result.error?.code;
   if (result.error && code !== (claim ? "PGRST116" : "23505")) {
-    throw new Error(`could not save ${values.source_external_id}: ${result.error.message}`);
+    throw new SaveError(
+      `could not save ${values.source_external_id}: ${result.error.message}`,
+      code,
+    );
   }
   if (claim && result.error) claim.lost = true;
   return result;
@@ -102,7 +115,10 @@ export async function holdPost(
   // 23505: the row is already there, which is as safe as writing it.
   if (error?.code === "23505") return false;
   if (error) {
-    throw new Error(`could not hold ${item.source_external_id}: ${error.message}`);
+    throw new SaveError(
+      `could not hold ${item.source_external_id}: ${error.message}`,
+      error.code,
+    );
   }
   await logBeaconBrief(admin, {
     stage: "ingest",
@@ -110,6 +126,92 @@ export async function holdPost(
     sourceId,
     message: `held ${item.source_external_id} to be sorted later`,
   });
+  return true;
+}
+
+/**
+ * Postgres classes that mean the data itself is refused: bad data (22), a
+ * broken constraint (23) and a size limit (54). Trying again cannot help. Any
+ * other failure is the database's, and the post is simply tried again.
+ */
+const DATA_ERROR = /^(22|23|54)/;
+
+/** Drop the NUL characters and unpaired surrogates Postgres cannot store. */
+function storable<T>(value: T): T {
+  if (typeof value === "string") {
+    return value.replace(
+      /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+      "",
+    ) as T;
+  }
+  if (Array.isArray(value)) return value.map((v) => storable(v)) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [storable(k), storable(v)]),
+    ) as T;
+  }
+  return value;
+}
+
+/**
+ * Keep a post the database refused, so its source can move on. A cleaned copy
+ * is held like any other post (or recorded as dropped when it was already past
+ * the age limit). If that is refused too, the words alone are saved and set
+ * aside into Moderation, where Retry puts them back in line.
+ *
+ * False when nothing could be stored, and always for a failure that is not
+ * about the data: the cursor then stays where it is.
+ */
+export async function holdUnsavablePost(
+  admin: Admin,
+  settings: BeaconBriefSettings,
+  sourceId: string,
+  item: BeaconBriefSourceItem,
+  cause: unknown,
+  stale: boolean,
+): Promise<boolean> {
+  if (!(cause instanceof SaveError) || !DATA_ERROR.test(cause.code ?? "")) return false;
+  const clean = storable(item);
+  const base: IngestionInsert = {
+    source_id: sourceId,
+    source_type: clean.source_type,
+    source_external_id: clean.source_external_id,
+    external_url: clean.external_url,
+    author_handle: clean.author_handle,
+    text: clean.text,
+    created_at: clean.created_at,
+    status: stale ? "dropped_no_context" : HELD_STATUS,
+  };
+  const full = await admin.from("news_ingestions").insert({
+    ...base,
+    media: clean.media as unknown as Json,
+    quoted: (clean.quoted as unknown as Json) ?? null,
+    retweeted: (clean.retweeted as unknown as Json) ?? null,
+    metadata: (clean.raw as Json) ?? {},
+  });
+  if (!full.error || full.error.code === "23505") return true;
+
+  const bare = await admin
+    .from("news_ingestions")
+    .insert({ ...base, media: [], metadata: {} })
+    .select("id")
+    .single();
+  if (bare.error || !bare.data) {
+    if (bare.error?.code === "23505") return true;
+    // The source now stays at this post until someone looks.
+    const alert = await shouldEmailQueueFailure(admin, settings);
+    if (alert.send) {
+      await sendBeaconBriefFailureEmail({
+        jobType: "unsaved_post",
+        jobId: item.source_external_id,
+        attempts: 1,
+        error: cause.message.slice(0, 400),
+        suppressedSince: alert.suppressedSince,
+      });
+    }
+    return false;
+  }
+  if (!stale) await setAsideHeldPost(admin, settings, bare.data.id, cause.message);
   return true;
 }
 

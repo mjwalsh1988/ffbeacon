@@ -81,15 +81,26 @@ function asStr(v: unknown, fallback: string): string {
 
 export const BRIEF_DESK_MEMO_KEY = "settings:brief_desk";
 
+/**
+ * A failed read, or no rows at all, is never memoised. It gives the defaults,
+ * or throws for a `strict` caller: one that would act on a switch or a prompt.
+ */
 export async function loadBriefDeskSettings(
   admin: SupabaseClient<Database>,
+  options: { strict?: boolean } = {},
 ): Promise<BriefDeskSettings> {
-  return memoTtl(BRIEF_DESK_MEMO_KEY, 60_000, async () => {
+  const read = memoTtl(BRIEF_DESK_MEMO_KEY, 60_000, async () => {
     const { data, error } = await admin
       .from("beacon_settings")
       .select("key, value")
       .eq("category", "brief_desk");
-    if (error || !data) return { ...BRIEF_DESK_DEFAULTS };
+    if (error || !data || data.length === 0) {
+      throw new Error(
+        error
+          ? `could not read the Brief desk settings: ${error.message}`
+          : "the Brief desk settings are missing",
+      );
+    }
 
     const map = new Map<string, unknown>();
     for (const row of data) map.set(row.key, row.value);
@@ -107,4 +118,5 @@ export async function loadBriefDeskSettings(
       discordBriefsEnabled: asBool(map.get("bd_discord_briefs_enabled"), d.discordBriefsEnabled),
     };
   });
+  return options.strict ? read : read.catch(() => ({ ...BRIEF_DESK_DEFAULTS }));
 }

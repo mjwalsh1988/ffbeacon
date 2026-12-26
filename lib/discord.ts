@@ -166,7 +166,33 @@ export type DiscordPostResult =
       channelId: string | null;
       pollAnswerIds: number[] | null;
     }
-  | { ok: false; status: number; retryAfterMs: number | null; error: string };
+  | {
+      ok: false;
+      status: number;
+      retryAfterMs: number | null;
+      error: string;
+      /**
+       * Set by postWebhookMessage when the request timed out or the connection
+       * dropped after sending, so Discord may have created the message.
+       */
+      unknownOutcome?: boolean;
+    };
+
+/** Failures that can happen after Discord already has the request. */
+const DROPPED_AFTER_SEND = new Set([
+  "ECONNRESET",
+  "EPIPE",
+  "UND_ERR_SOCKET",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+]);
+
+function mayHaveSent(err: unknown): boolean {
+  const e = err as { name?: unknown; cause?: { code?: unknown } } | null;
+  if (e?.name === "TimeoutError" || e?.name === "AbortError") return true;
+  const code = e?.cause?.code;
+  return typeof code === "string" && DROPPED_AFTER_SEND.has(code);
+}
 
 function buildBody(
   input: DiscordMessageInput,
@@ -308,6 +334,7 @@ export async function postWebhookMessage(
       status: 0,
       retryAfterMs: null,
       error: err instanceof Error ? err.message : "discord post failed",
+      ...(mayHaveSent(err) ? { unknownOutcome: true } : {}),
     };
   }
 }

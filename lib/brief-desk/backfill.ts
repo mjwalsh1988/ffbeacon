@@ -30,6 +30,8 @@ import type { Database } from "@/lib/database.types";
 import type { JsonColumn } from "@/lib/json-column";
 import { logBeaconBrief } from "@/lib/beacon-brief/ai";
 import { buildBundle } from "./bundle";
+import { citedRelayIds } from "./cited-relays";
+import { openRetractedCorrections } from "./corrections";
 import { draftSchema } from "./draft-schema";
 import { buildValidationContext, editionArticleMetadata } from "./edition-write";
 import { assembleContentMd } from "./publish";
@@ -338,8 +340,23 @@ export async function applyBackfill(
     change_summary: "Backfilled into the game-by-game format (no Discord post)",
   });
 
-  const cited = [...new Set(draft.sections.flatMap((s) => s.relay_ids))];
-  if (cited.length > 0) await admin.from("relays").update({ brief_id: target.id, updated_at: now }).in("id", cited);
+  const cited = citedRelayIds(draft);
+  if (cited.length > 0) {
+    await admin.from("relays").update({ brief_id: target.id, updated_at: now }).in("id", cited);
+    const { data: retracted } = await admin
+      .from("relays")
+      .select("id, ingestion_id, headline, status_reason")
+      .in("id", cited)
+      .eq("status", "retracted");
+    const correctionError = await openRetractedCorrections(admin, target.id, retracted ?? []);
+    if (correctionError) {
+      await logBeaconBrief(admin, {
+        stage: "brief_desk",
+        level: "error",
+        message: `backfill of ${target.slug}: a correction row could not be opened: ${correctionError}`,
+      });
+    }
+  }
   const playerIds = [...new Set(draft.players)];
   if (playerIds.length > 0) {
     await admin

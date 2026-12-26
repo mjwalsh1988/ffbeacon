@@ -32,7 +32,9 @@ import {
 import type { GroundingFailure } from "@/lib/relays/grounding";
 import type { RelayStatus } from "@/lib/relays/types";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult =
+  | { ok: true; warning?: string; discord?: "queued" | "off" }
+  | { ok: false; error: string };
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
 const BD = "/admin/brief-desk";
@@ -47,7 +49,11 @@ const BD = "/admin/brief-desk";
 const ID = z.string().uuid();
 const REASON = z.string().max(2000);
 const APPROVE_INPUT = z
-  .object({ postToDiscord: z.boolean(), titleChoice: z.number().int().min(0).max(2).nullable() })
+  .object({
+    postToDiscord: z.boolean(),
+    titleChoice: z.number().int().min(0).max(2).nullable(),
+    acknowledgedRetracted: z.array(z.string().uuid()).max(300).optional(),
+  })
   .strict();
 const TICKS = z.array(z.string().max(1000)).max(1000);
 const EDITION_TEXT_EDIT = z
@@ -92,7 +98,7 @@ function revalidateEdition(editionId: string) {
 
 export async function approveBriefEdition(
   editionId: string,
-  input: { postToDiscord: boolean; titleChoice: number | null },
+  input: { postToDiscord: boolean; titleChoice: number | null; acknowledgedRetracted?: string[] },
 ): Promise<ActionResult> {
   const { userId } = await requireAdmin(`${BD}/editions/${editionId}`);
   const id = parse(ID, editionId);
@@ -112,6 +118,7 @@ export async function approveBriefEdition(
     reviewedBy: userId,
     postToDiscord: args.data.postToDiscord,
     titleChoice: args.data.titleChoice,
+    acknowledgedRetracted: args.data.acknowledgedRetracted,
     notes: current?.review_notes ?? null,
   });
   if (!res.ok) return fail(res.error);
@@ -119,7 +126,11 @@ export async function approveBriefEdition(
   revalidatePath("/brief");
   revalidatePath("/brief/editions");
   revalidatePath(`/brief/${res.slug}`);
-  return { ok: true };
+  return {
+    ok: true,
+    ...(res.warning ? { warning: res.warning } : {}),
+    ...(res.discord ? { discord: res.discord } : {}),
+  };
 }
 
 export async function rejectBriefEdition(
@@ -276,7 +287,7 @@ export async function retractRelay(relayId: string, reason: string): Promise<Act
   if (!res.ok) return fail(res.error ?? "retract failed");
   revalidatePath(RELAYS);
   revalidatePath("/brief");
-  return { ok: true };
+  return { ok: true, ...(res.warning ? { warning: res.warning } : {}) };
 }
 
 export type EditRelayResult =

@@ -813,6 +813,57 @@ async function recordDiscordMessageId(
 }
 
 /**
+ * No answer, or a server error: either way Discord may have the message, so it
+ * is not sent again on its own.
+ */
+function maySentAnyway(res: { status: number; unknownOutcome?: boolean }): boolean {
+  return res.unknownOutcome === true || res.status >= 500;
+}
+
+/**
+ * Discord may or may not have the message. The "already sent" marker stays, the
+ * job counts as finished, and the owner is asked to look: "Send again" in
+ * Moderation clears the marker (./failed-task-resolution.ts).
+ */
+async function reviewUnknownSend(
+  admin: Admin,
+  settings: BeaconBriefSettings,
+  at: { ingestionId: string | null; articleId: string | null; name: string },
+  error: string,
+): Promise<void> {
+  const row = {
+    ingestion_id: at.ingestionId,
+    article_id: at.articleId,
+    type: "failed_task",
+    status: "pending",
+    detail: { job_type: "discord_unknown", error, attempts: 1 } as unknown as JsonColumn,
+  };
+  let { error: insertError } = await admin.from("beacon_brief_moderation").insert(row);
+  if (insertError) ({ error: insertError } = await admin.from("beacon_brief_moderation").insert(row));
+  await logBeaconBrief(admin, {
+    stage: "discord_post",
+    level: "error",
+    ingestionId: at.ingestionId,
+    message: `Discord did not confirm the send, so this message is not being sent again; check the channel (${error})${
+      insertError ? `. The review row could not be written: ${insertError.message}` : ""
+    }`,
+  });
+  const alert = await shouldEmailQueueFailure(admin, settings);
+  // With no Moderation row the email is the only notice, so it is not throttled.
+  if (alert.send || insertError) {
+    await sendBeaconBriefFailureEmail({
+      jobType: "discord_unknown",
+      unsaved: Boolean(insertError),
+      jobId: at.ingestionId ?? at.articleId ?? "",
+      attempts: 1,
+      error,
+      messageName: at.name,
+      suppressedSince: alert.suppressedSince,
+    });
+  }
+}
+
+/**
  * The Brief's Discord post (plan section 10.1): the one place in the feature
  * that mentions anyone and the one place that carries a link. Content is the
  * "@everyone" ping plus one line saying what has landed; everything else is an
@@ -921,6 +972,10 @@ async function postBriefDiscord(
     responsePayload: res as unknown as Json,
   });
   if (!res.ok) {
+    if (maySentAnyway(res)) {
+      await reviewUnknownSend(admin, settings, { ingestionId: null, articleId: article.id, name: article.title }, res.error);
+      return { ok: true };
+    }
     await admin.from("brief_editions").update({ discord_posted_at: null }).eq("id", edition.id);
     return { ok: false, retryAfterMs: res.retryAfterMs, error: res.error };
   }
@@ -1054,6 +1109,11 @@ async function postDiscordCard(
     responsePayload: res as unknown as Json,
   });
   if (!res.ok) {
+    if (maySentAnyway(res)) {
+      const name = relay?.headline ?? (ingestion.text ?? "").slice(0, 80);
+      await reviewUnknownSend(admin, settings, { ingestionId: ingestion.id, articleId: null, name }, res.error);
+      return { ok: true };
+    }
     // The send did not create a message; clear the sentinel so a retry can repost.
     await admin
       .from("news_ingestions")
@@ -2383,7 +2443,7 @@ async function processJob(
 
 /** Entry point invoked by the worker cron and the CLI. */
 export async function runWorker(admin: Admin): Promise<WorkerSummary> {
-  const settings = await loadBeaconBriefSettings(admin);
+  const settings = await loadBeaconBriefSettings(admin, { strict: true });
   const summary: WorkerSummary = {
     claimed: 0,
     done: 0,

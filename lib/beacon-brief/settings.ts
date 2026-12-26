@@ -324,15 +324,31 @@ export function parseDomainList(v: unknown): string[] {
   ];
 }
 
+/**
+ * A missing row takes its default. A failed read, or no rows at all, takes
+ * every default only for a caller that is not `strict`. The pipeline is strict:
+ * the defaults switch it on and hold no prompts, so it throws and the next run
+ * tries again.
+ */
 export async function loadBeaconBriefSettings(
   admin: SupabaseClient<Database>,
+  options: { strict?: boolean } = {},
 ): Promise<BeaconBriefSettings> {
   const { data, error } = await admin
     .from("beacon_settings")
     .select("key, value")
     .eq("category", "beacon_brief");
 
-  if (error || !data) return { ...BEACON_BRIEF_DEFAULTS };
+  if (error || !data || data.length === 0) {
+    if (options.strict) {
+      throw new Error(
+        error
+          ? `could not read the Beacon Brief settings: ${error.message}`
+          : "the Beacon Brief settings are missing, so nothing was run",
+      );
+    }
+    return { ...BEACON_BRIEF_DEFAULTS };
+  }
 
   const map = new Map<string, unknown>();
   for (const row of data) map.set(row.key, row.value);

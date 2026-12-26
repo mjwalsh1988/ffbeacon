@@ -32,6 +32,10 @@ export interface BeaconBriefFailure {
   jobId: string;
   attempts: number;
   error: string;
+  /** The headline or edition title of an unconfirmed Discord send. */
+  messageName?: string;
+  /** Its Moderation item could not be written. */
+  unsaved?: boolean;
   /** Other jobs that failed during the cooldown and did not get their own email. */
   suppressedSince?: number;
 }
@@ -41,6 +45,9 @@ export async function sendBeaconBriefFailureEmail(
 ): Promise<void> {
   // "categorize" is not a queue job: it is one post set aside by the curator.
   const isPost = failure.jobType === "categorize";
+  // "discord_unknown" is a send Discord never confirmed.
+  if (failure.jobType === "discord_unknown") return sendUnknownSendEmail(failure);
+  if (failure.jobType === "unsaved_post") return sendUnsavedPostEmail(failure);
   const title = isPost
     ? "A Beacon Brief post was set aside"
     : "A Beacon Brief job failed";
@@ -106,6 +113,67 @@ export async function sendBeaconBriefFailureEmail(
     html,
     text,
   });
+}
+
+async function sendUnknownSendEmail(failure: BeaconBriefFailure): Promise<void> {
+  const title = "Check Discord for a message that was never confirmed";
+  const lead = failure.unsaved
+    ? "Discord did not confirm the send, and the item for it could not be saved in Moderation. Look at the channel. If the message is not there, post it by hand."
+    : "Discord did not confirm the send, so it is not known whether a message reached the channel. It has not been sent again. Look at the channel, then open Moderation to send it again or skip it.";
+  const moderationUrl = `${EMAIL_SITE_URL}/admin/beacon-brief/moderation`;
+  const rows = [{ label: "Error", value: failure.error.slice(0, 400) }];
+  if (failure.messageName) rows.unshift({ label: "Message", value: failure.messageName });
+  if (failure.suppressedSince) {
+    rows.push({ label: "Other failures since last alert", value: String(failure.suppressedSince) });
+  }
+  const { html, text } = buildBrandedEmail({
+    title,
+    preheader: "A Discord message may or may not have been posted.",
+    innerHtml: [
+      emailHeading(title),
+      emailParagraph(lead),
+      emailQuoteCard(rows),
+      failure.unsaved ? "" : emailButton("Open Moderation", moderationUrl),
+    ].join(""),
+    textBody: [
+      lead,
+      "",
+      ...(failure.messageName ? [`Message: ${failure.messageName}`] : []),
+      `Error: ${failure.error}`,
+      ...(failure.unsaved ? [] : ["", `Open Moderation: ${moderationUrl}`]),
+    ].join("\n"),
+  });
+  await sendEmail({ to: BEACON_BRIEF_ALERT_TO, subject: `Beacon Brief: ${title}`, html, text });
+}
+
+async function sendUnsavedPostEmail(failure: BeaconBriefFailure): Promise<void> {
+  const title = "A Beacon Brief post could not be saved";
+  const lead =
+    "The database refuses one post, even with its words alone. Its source is stopped at that post, and each run downloads it again. Check the Logs page.";
+  const logsUrl = `${EMAIL_SITE_URL}/admin/beacon-brief/logs`;
+  const rows = [
+    { label: "Post id", value: failure.jobId },
+    { label: "Error", value: failure.error.slice(0, 400) },
+  ];
+  const { html, text } = buildBrandedEmail({
+    title,
+    preheader: "One source is stopped at a post the database refuses.",
+    innerHtml: [
+      emailHeading(title),
+      emailParagraph(lead),
+      emailQuoteCard(rows),
+      emailButton("Open Logs", logsUrl),
+    ].join(""),
+    textBody: [
+      lead,
+      "",
+      `Post id: ${failure.jobId}`,
+      `Error: ${failure.error}`,
+      "",
+      `Open Logs: ${logsUrl}`,
+    ].join("\n"),
+  });
+  await sendEmail({ to: BEACON_BRIEF_ALERT_TO, subject: `Beacon Brief: ${title}`, html, text });
 }
 
 export interface BeaconBriefVolumeCap {

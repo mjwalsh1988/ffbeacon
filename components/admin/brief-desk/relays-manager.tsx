@@ -600,8 +600,12 @@ export function RelaysManager({
   const [status, setStatus] = useState<Status>(null);
   const resultRef = useRef<HTMLParagraphElement>(null);
 
-  const announce = (res: { ok: boolean; error?: string }, okMsg: string) => {
-    setStatus(res.ok ? { msg: okMsg, error: false } : { msg: `Failed: ${res.error ?? "unknown error"}`, error: true });
+  const announce = (res: { ok: boolean; error?: string; warning?: string }, okMsg: string) => {
+    setStatus(
+      res.ok
+        ? { msg: res.warning ? `${okMsg} ${res.warning}` : okMsg, error: Boolean(res.warning) }
+        : { msg: `Failed: ${res.error ?? "unknown error"}`, error: true },
+    );
     resultRef.current?.focus();
     if (res.ok) router.refresh();
   };

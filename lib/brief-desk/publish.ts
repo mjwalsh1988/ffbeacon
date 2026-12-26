@@ -26,6 +26,9 @@ import { bustMemo } from "@/lib/memo-ttl";
 import { HAS_EDITIONS_MEMO_KEY } from "@/lib/sitemap/sections";
 import { logBeaconBrief } from "@/lib/beacon-brief/ai";
 import { draftSchema } from "./draft-schema";
+import { enqueueQueueJob } from "@/lib/beacon-brief/queue";
+import { citedRelayIds } from "./cited-relays";
+import { openRetractedCorrections, type RetractedRelay } from "./corrections";
 import { loadBriefDeskSettings } from "./settings";
 import { textProblemsIn } from "./validate-draft";
 import type { Draft } from "./types";
@@ -93,11 +96,32 @@ async function snapshotRevision(admin: Admin, articleId: string, title: string, 
   });
 }
 
-export type PublishResult = { ok: true; slug: string } | { ok: false; error: string };
+export type PublishResult =
+  | { ok: true; slug: string; warning?: string; discord?: "queued" | "off" }
+  | { ok: false; error: string };
+
+/** The retracted Relays among these ids, or null when they could not be read. */
+async function loadRetracted(admin: Admin, ids: string[]): Promise<RetractedRelay[] | null> {
+  if (ids.length === 0) return [];
+  const { data, error } = await admin
+    .from("relays")
+    .select("id, ingestion_id, headline, status_reason")
+    .in("id", ids)
+    .eq("status", "retracted");
+  return error || !data ? null : data;
+}
 
 export async function approveEdition(
   admin: Admin,
-  input: { editionId: string; reviewedBy: string; postToDiscord: boolean; titleChoice: number | null; notes?: string | null },
+  input: {
+    editionId: string;
+    reviewedBy: string;
+    postToDiscord: boolean;
+    titleChoice: number | null;
+    notes?: string | null;
+    /** Retracted Relays the owner saw on the review page and approved anyway. */
+    acknowledgedRetracted?: string[];
+  },
 ): Promise<PublishResult> {
   const loaded = await loadEdition(admin, input.editionId);
   if (!loaded) return { ok: false, error: "Edition not found." };
@@ -139,6 +163,30 @@ export async function approveEdition(
     if (takenRelay) return { ok: false, error: `The slug ${slug} is already taken by a Relay.` };
   }
 
+  // Both reads come before the first write, so a failure publishes nothing.
+  const relayIds = citedRelayIds(draft);
+  const retracted = await loadRetracted(admin, relayIds);
+  if (!retracted) return { ok: false, error: "The cited Relays could not be checked. Nothing was published. Try again." };
+  const unseen = retracted.filter((r) => !input.acknowledgedRetracted?.includes(r.id));
+  if (unseen.length > 0) {
+    return {
+      ok: false,
+      error: `This edition cites retracted Relays: ${unseen.map((r) => `"${r.headline}"`).join(", ")}. Nothing was published. Reload the page, then tick the box to approve it anyway, or reject the draft.`,
+    };
+  }
+
+  // The checkbox on the review page is a default, never the gate. The server
+  // re-reads bd_discord_briefs_enabled here, so a stale page cannot queue a
+  // post the owner has switched off.
+  let discordOn = false;
+  if (input.postToDiscord) {
+    try {
+      discordOn = (await loadBriefDeskSettings(admin, { strict: true })).discordBriefsEnabled;
+    } catch {
+      return { ok: false, error: "The Discord setting could not be read. Nothing was published. Try again." };
+    }
+  }
+
   const now = new Date().toISOString();
   // The guard is the `.eq("status", "in_review")`, and PostgREST returns no
   // error when it matches nothing, so the updated row is selected and zero rows
@@ -175,13 +223,29 @@ export async function approveEdition(
     .eq("id", edition.id);
   if (editionErr) await fail("the brief_editions review stamp", editionErr.message);
 
-  const citedRelayIds = [...new Set(draft.sections.flatMap((s) => s.relay_ids))];
-  if (citedRelayIds.length > 0) {
+  const warnings: string[] = [];
+  if (relayIds.length > 0) {
     const { error: relayErr } = await admin
       .from("relays")
       .update({ brief_id: article.id, updated_at: now })
-      .in("id", citedRelayIds);
+      .in("id", relayIds);
     if (relayErr) await fail("stamping brief_id on the cited Relays", relayErr.message);
+  }
+  // Read again after the stamp, for a retraction that landed during the
+  // approval. One the owner already ticked gets no correction row.
+  const nowRetracted = await loadRetracted(admin, relayIds);
+  if (!nowRetracted) {
+    await fail("reading the cited Relays again", "read error");
+    warnings.push("The cited Relays could not be checked again after publishing, so check them for retractions.");
+  }
+  const correctionError = await openRetractedCorrections(
+    admin,
+    article.id,
+    (nowRetracted ?? []).filter((r) => !input.acknowledgedRetracted?.includes(r.id)),
+  );
+  if (correctionError) {
+    await fail("opening a correction row", correctionError);
+    warnings.push("A correction item for a retracted Relay could not be opened in Moderation.");
   }
 
   const { error: modErr } = await admin
@@ -202,18 +266,15 @@ export async function approveEdition(
   // all use after() for exactly that reason.
   after(() => submitIndexNow([`/brief/${slug}`, "/brief", "/brief/editions"]));
 
-  // The checkbox on the review page is a default, never the gate. The server
-  // re-reads bd_discord_briefs_enabled here, so a stale page cannot queue a
-  // post the owner has switched off.
-  const deskSettings = await loadBriefDeskSettings(admin);
-  const queueDiscord = input.postToDiscord && deskSettings.discordBriefsEnabled;
+  let queueDiscord = input.postToDiscord && discordOn;
   if (queueDiscord) {
-    await admin.from("beacon_brief_queue").insert({
-      job_type: "discord_post",
-      payload: { kind: "brief", article_id: article.id, ingestion_id: "" } as unknown as JsonColumn,
-      status: "pending",
-      run_after: now,
-    });
+    queueDiscord = await enqueueQueueJob(
+      admin,
+      "discord_post",
+      { kind: "brief", article_id: article.id, ingestion_id: "" },
+      now,
+    );
+    if (!queueDiscord) warnings.push("The Discord post could not be queued, so it will not be sent.");
   }
 
   await logBeaconBrief(admin, {
@@ -223,11 +284,19 @@ export async function approveEdition(
       queueDiscord
         ? " (Discord queued)"
         : input.postToDiscord
-          ? " (Discord asked for but bd_discord_briefs_enabled is off)"
+          ? discordOn
+            ? " (Discord could not be queued)"
+            : " (Discord asked for but bd_discord_briefs_enabled is off)"
           : ""
     }`,
   });
-  return { ok: true, slug };
+  return {
+    ok: true,
+    slug,
+    ...(queueDiscord ? { discord: "queued" as const } : {}),
+    ...(input.postToDiscord && !discordOn ? { discord: "off" as const } : {}),
+    ...(warnings.length > 0 ? { warning: warnings.join(" ") } : {}),
+  };
 }
 
 export async function rejectEdition(
