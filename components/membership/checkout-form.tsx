@@ -324,7 +324,7 @@ export function CheckoutForm({
   const choices = (Object.keys(quotes) as MembershipPlan[]).map((p) => {
     const choice = planChoice(p, quotes[p] as MembershipPreview, reviewPrices);
     return p === plan && quote.freeByCoupon
-      ? { ...choice, review: "With your code this membership is free, so it includes no team review." }
+      ? { ...choice, review: "With your code this membership is free, so it includes no team review.", givesCode: false }
       : choice;
   });
 
@@ -351,6 +351,7 @@ export function CheckoutForm({
         <CheckoutPlanField
           number={planNumber}
           choices={choices}
+          codeLife={quote.reviewCodeLife}
           plan={plan}
           onPick={pickPlan}
         />

@@ -37,6 +37,8 @@ const ORDER = {
   stripe_session_id: SESSION_ID,
   stripe_session_attempts: 1,
   payment_status: "unpaid",
+  // Just placed: a card order holds its price for 24 hours.
+  created_at: new Date().toISOString(),
   product_snapshot: { slug: "team-review-premium", name: "Premium Review" },
   context: { teamName: "Night Owls", leagueName: "The League", season: "2026" },
 } as unknown as Order;

@@ -65,7 +65,7 @@ export function Fieldset({
 }: {
   number: string;
   title: string;
-  /** The id of an error about the whole group. */
+  /** The id of an error or a note about the whole group. */
   describedBy?: string;
   children: ReactNode;
 }) {

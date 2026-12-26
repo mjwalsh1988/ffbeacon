@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { countCouponRedemptions, REDEEMING_STATUSES } from "@/lib/commerce/coupons";
+import { couponHasExpired } from "@/lib/commerce/coupon-expiry";
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
 import {
   alertOncePerOrder,
@@ -17,9 +18,8 @@ import {
 } from "./admin-alerts";
 import type { MembershipSettings } from "./default-settings";
 import { insertMembershipEvent } from "./events";
-import { programStart } from "./features";
-import { addMonthsEastern } from "./periods";
 import { generatePerkCode, perkProductSlug } from "./perks";
+import { reviewCodeExpiry } from "./review-code-life";
 import type { MembershipContext } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -49,18 +49,6 @@ async function existingCode(admin: Client, orderId: string) {
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data;
-}
-
-/**
- * When an included review code stops working. Counted from the day the code is
- * made, so one made late does not lose time (owner decision, 2026-12-26), or from
- * the day the program opens when that is later, so a membership bought ahead of
- * the opening does not lose code time to the wait (owner decision, 2026-12-24).
- */
-export function perkCodeExpiry(madeAt: Date, settings: MembershipSettings): Date {
-  const opens = programStart(settings);
-  const from = opens.getTime() > madeAt.getTime() ? opens : madeAt;
-  return addMonthsEastern(from, settings.perks.validMonths);
 }
 
 /** Say once on the order why its code was not made. Never fails the code step. */
@@ -164,7 +152,7 @@ export async function issuePerkCodeForOrder(
     return null;
   }
 
-  const expiresAt = perkCodeExpiry(now, settings).toISOString();
+  const expiresAt = reviewCodeExpiry(now, settings).toISOString();
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const code = generatePerkCode(randomBytes(16));
@@ -451,7 +439,7 @@ export async function listPerkCodes(
 
   return coupons.map((coupon) => {
     const used = (orders.data ?? []).find((o) => o.coupon_id === coupon.id);
-    const expired = coupon.expires_at !== null && new Date(coupon.expires_at) < now;
+    const expired = couponHasExpired(coupon.expires_at, now);
     return {
       couponId: coupon.id,
       code: coupon.code,

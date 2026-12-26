@@ -151,13 +151,17 @@ describe("saveMembershipSettingsAction", () => {
       expect(asked.body).toContain(
         "1 of them starts on February 1, 2027, the old date. From January 15, 2027 until then the premium features are locked",
       );
+      expect(asked.body).toContain("Review codes already sent keep their end date.");
+      expect(asked.body).not.toContain("Orders, Coupons");
       expect(await save(moved("2027-01-15"), asked.key)).toMatchObject({ ok: true });
       expect(rows()[0].settings).toMatchObject({ programStartsOn: "2027-01-15" });
     });
 
     it("says whose paid days are used up by a later date", async () => {
-      expect((await question("2027-03-01")).body).toContain(
-        "free for everyone until March 1, 2027. 1 of them starts before that",
+      const { body } = await question("2027-03-01");
+      expect(body).toContain("free for everyone until March 1, 2027. 1 of them starts before that");
+      expect(body).toContain(
+        "Review codes already sent keep their end date. The terms count a code from the new date when that is later, so give each unused code a later end under Orders, Coupons.",
       );
     });
 

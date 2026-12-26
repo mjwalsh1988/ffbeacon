@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bustMemo } from "@/lib/memo-ttl";
 import { DEFAULT_MEMBERSHIP_SETTINGS } from "./default-settings";
 import { MAINTENANCE_CAPS, runMembershipMaintenance } from "./maintenance";
-import { issuePerkCodeForOrder, perkCodeExpiry } from "./perk-codes";
+import { issuePerkCodeForOrder } from "./perk-codes";
+import { reviewCodeExpiry } from "./review-code-life";
 import type { Order } from "@/lib/commerce/types";
 import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "./settings";
 import { fakeDb } from "./test-db";
@@ -371,7 +372,7 @@ describe("a review code still owed", () => {
       ],
       ...more,
     });
-  const expiry = perkCodeExpiry(NOW, DEFAULT_MEMBERSHIP_SETTINGS).toISOString();
+  const expiry = reviewCodeExpiry(NOW, DEFAULT_MEMBERSHIP_SETTINGS).toISOString();
 
   it.each([31, 200])("is made %s days after the payment, once, counted from today", async (days) => {
     const d = owed(days);

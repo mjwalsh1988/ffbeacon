@@ -16,6 +16,7 @@ import { firstChargeTooFar } from "./first-charge";
 import { seasonStopFor } from "./monthly-charges";
 import { nextPeriodWindow } from "./periods";
 import { quoteMembership } from "./pricing";
+import { reviewCodeLifeSentence } from "./review-code-life";
 import type { ReviewPrices } from "./review-prices";
 import { gapWords } from "./season-switch";
 import { seasonPassPrice, seasonWindow, targetSeasonYear } from "./seasons";
@@ -115,8 +116,6 @@ const monthDay = (date: Date): string => long(date).replace(/, \d{4}$/, "");
 function monthName(month: number): string {
   return monthDay(new Date(Date.UTC(2027, (month - 1) % 12, 15, 12))).replace(/ \d+$/, "");
 }
-
-const monthsWords = (months: number): string => (months === 1 ? "1 month" : `${months} months`);
 
 export function buildPlusPage(input: PlusPageInput): PlusPageModel {
   const { now, settings, reviewPrices, payments, member } = input;
@@ -371,15 +370,13 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
 
   const seasonReview = hasMethod && input.plans.season !== undefined && reviewPrices.basic !== null;
   const yearlyReview = hasMethod && input.plans.yearly !== undefined && reviewPrices.premium !== null;
-  // The same rule as perkCodeExpiry: before the program opens, a code's months count from that day.
-  const codeFrom = beforePaywall ? `, counted from ${paywallDate}, the day Beacon Plus starts` : "";
   const reviewIncluded =
     seasonReview || yearlyReview
       ? [
           seasonReview ? "A season pass at full price comes with one Basic Review." : null,
           yearlyReview ? "A yearly plan comes with one Premium Review." : null,
-          `We email you a code after you pay, and you order the review with it when you want it. The code works on any team of yours for ${monthsWords(settings.perks.validMonths)}${codeFrom}.`,
-          payments.card ? "You get a new one each time the plan renews." : null,
+          `We email you a code after you pay, and you order the review with it when you want it. The code works once, on any one of your teams. ${reviewCodeLifeSentence(settings, now, "It")}`,
+          payments.card ? "You get a new code each time the plan renews." : null,
         ]
           .filter(Boolean)
           .join(" ")

@@ -1,11 +1,13 @@
 /**
- * How long an unpaid membership order holds its price. Pure.
+ * How long an unpaid order holds its price. Pure.
  *
- * An upgrade's credit is worth less every day, so an order may not be kept open
- * by reopening its payment page: by card it lasts 24 hours from when it was
- * priced, by PayPal or Venmo the manual payment window. Past that it is a new
- * purchase and is priced again. It is priced when it is placed, and again when
- * it is reopened (context.quotedAt).
+ * A price goes stale (an upgrade's credit is worth less every day, a code
+ * expires), so an order may not be kept open by reopening its payment page: by
+ * card it lasts 24 hours from when it was priced, a review order as much as a
+ * membership. A membership paid by PayPal or Venmo lasts the manual payment
+ * window. Past that it is a new purchase and is priced again. An order is priced
+ * when it is placed, and a membership again when it is reopened
+ * (context.quotedAt).
  */
 
 import { isMembershipContext, type Order } from "@/lib/commerce/types";
@@ -16,19 +18,17 @@ const DAY_MS = 24 * HOUR_MS;
 type AgeFields = Pick<Order, "context" | "created_at">;
 
 export function orderQuotedAt(order: AgeFields): Date {
-  const quotedAt = isMembershipContext(order.context) ? order.context.quotedAt : null;
+  const quotedAt = order.context && isMembershipContext(order.context) ? order.context.quotedAt : null;
   return new Date(quotedAt ?? order.created_at);
 }
 
-/** When a card order stops holding its price; null for anything but a membership. */
-export function cardDeadline(order: AgeFields): Date | null {
-  if (!order.context || !isMembershipContext(order.context)) return null;
+/** When a card order stops holding its price. */
+export function cardDeadline(order: AgeFields): Date {
   return new Date(orderQuotedAt(order).getTime() + DAY_MS);
 }
 
 export function isPastCardDeadline(order: AgeFields, now: Date): boolean {
-  const deadline = cardDeadline(order);
-  return deadline !== null && now >= deadline;
+  return now >= cardDeadline(order);
 }
 
 /** When a PayPal or Venmo order closes: the window runs from the price, not from now. */

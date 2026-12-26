@@ -14,6 +14,14 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import {
+  couponHasExpired,
+  END_BEFORE_START,
+  endOfEasternDayIso,
+  isStorableEnd,
+  UNREADABLE_END,
+  UNREADABLE_START,
+} from "./coupon-expiry";
 import type { Coupon, Product } from "./types";
 
 type Client = SupabaseClient<Database>;
@@ -63,7 +71,7 @@ export function evaluateCoupon(
   if (coupon.starts_at && new Date(coupon.starts_at) > now) {
     return { ok: false, message: "That code is not active yet." };
   }
-  if (coupon.expires_at && new Date(coupon.expires_at) < now) {
+  if (couponHasExpired(coupon.expires_at, now)) {
     return { ok: false, message: "That code has expired." };
   }
   if (
@@ -147,8 +155,18 @@ export const couponInputSchema = z
     productId: z.string().uuid().nullable(),
     maxRedemptions: z.number().int().min(1).nullable(),
     maxRedemptionsPerUser: z.number().int().min(1).max(100),
-    startsAt: z.string().datetime({ offset: true }).nullable(),
-    expiresAt: z.string().datetime({ offset: true }).nullable(),
+    startsAt: z
+      .string()
+      .datetime({ offset: true, message: UNREADABLE_START })
+      .refine((v) => isStorableEnd(new Date(v)), UNREADABLE_START)
+      .nullable(),
+    /** Any moment of the last day: the code works to the end of that Eastern day. */
+    expiresAt: z
+      .string()
+      .datetime({ offset: true, message: UNREADABLE_END })
+      .refine((v) => isStorableEnd(new Date(v)), UNREADABLE_END)
+      .nullable()
+      .transform((v) => (v ? endOfEasternDayIso(v) : null)),
     isActive: z.boolean(),
     note: z.string().trim().max(500).nullable(),
     /** The admin types an account's email; the action resolves it to lockedUserId. */
@@ -166,7 +184,7 @@ export const couponInputSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["expiresAt"],
-        message: "The end must come after the start.",
+        message: END_BEFORE_START,
       });
     }
   });

@@ -216,7 +216,7 @@ export async function startStripeCheckout(
     console.error("[orders] session not claimed", order.order_number, claim.error?.message);
     return { kind: "failed" };
   }
-  // A membership order holds its price for a day at most, however often it is reopened.
+  // A card order holds its price for a day at most, however often it is reopened.
   const expiresAt = sessionExpiresAt(
     settings.payments.stripeSessionMinutes,
     Date.now(),

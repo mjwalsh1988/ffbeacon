@@ -470,6 +470,11 @@ export type ActionResult = { ok: true; redirect?: string } | { ok: false; messag
 async function reopenRefusal(order: Order, userId: string): Promise<string | null> {
   // A membership has its own check, in checkPayable.
   if (isMembershipContext(order.context)) return null;
+  // A review order cannot be priced again, so past the card limit it is over and
+  // the new order checks its code.
+  if (isPastCardDeadline(order, new Date())) {
+    return `This order is more than 24 hours old, so it can no longer be paid. Start a new order from ${reorderPlace(order.context)}.`;
+  }
   // An unpaid order past its time no longer holds a place, so paying it late is
   // counted against the account's limit like a reopened one.
   const lapsed =
@@ -611,9 +616,9 @@ async function answerFromSession(order: Order): Promise<ActionResult | null> {
 }
 
 /**
- * An unpaid membership order past its day is closed first, so the rest treats it
- * as any expired order: priced again, its code checked again, and out of the way
- * of a new purchase when the price has moved.
+ * An unpaid order past its day is closed first, so the rest treats it as any
+ * expired order. A membership is priced again with its code checked, and is out
+ * of the way of a new purchase when the price has moved. A review is refused.
  */
 async function closeIfTooOld(order: Order): Promise<Order | ActionResult> {
   if (order.payment_status !== "unpaid" || !isPastCardDeadline(order, new Date())) return order;

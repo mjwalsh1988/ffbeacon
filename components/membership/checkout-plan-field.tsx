@@ -1,7 +1,11 @@
 "use client";
 
-/** The plan radios. The whole label is the radio's name: plan, price, dates, review. */
+/**
+ * The plan radios. The whole label is the radio's name: plan, price, dates, review.
+ * When a code expires is said once under them, and describes the group.
+ */
 
+import { useId } from "react";
 import { CHOICE, Fieldset } from "@/components/commerce/checkout-parts";
 import type { MembershipPlan } from "@/lib/membership/types";
 import type { PlanChoice } from "./checkout-copy";
@@ -9,16 +13,20 @@ import type { PlanChoice } from "./checkout-copy";
 export function CheckoutPlanField({
   number,
   choices,
+  codeLife,
   plan,
   onPick,
 }: {
   number: string;
   choices: PlanChoice[];
+  codeLife: string;
   plan: MembershipPlan;
   onPick: (plan: MembershipPlan) => void;
 }) {
+  const lifeId = useId();
+  const givesCode = choices.some((choice) => choice.givesCode);
   return (
-    <Fieldset number={number} title="Plan">
+    <Fieldset number={number} title="Plan" describedBy={givesCode ? lifeId : undefined}>
       <div className="grid gap-3">
         {choices.map((choice) => (
           <label key={choice.plan} className={CHOICE}>
@@ -38,6 +46,11 @@ export function CheckoutPlanField({
           </label>
         ))}
       </div>
+      {givesCode && (
+        <p id={lifeId} className="mt-3 text-sm text-ink-muted">
+          {codeLife}
+        </p>
+      )}
     </Fieldset>
   );
 }

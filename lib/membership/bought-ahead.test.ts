@@ -68,6 +68,9 @@ describe("a membership bought on December 24, 2026", () => {
     ["season", "August 1, 2027", "August 1, 2028"],
   ] as const)("%s is dated at checkout, and never from today", (plan, starts, renews) => {
     const { quote } = buy(plan);
+    expect(quote.reviewCodeLife).toBe(
+      "The review code expires 12 months after we issue it, or after Beacon Plus starts if that is later. Beacon Plus starts on February 1, 2027.",
+    );
     for (const method of ["stripe", "paypal"] as CheckoutMethod[]) {
       const said = [
         planChoice(plan, quote, reviewPrices).access,

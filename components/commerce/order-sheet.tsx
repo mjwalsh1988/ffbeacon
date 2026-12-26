@@ -11,7 +11,16 @@ import Link from "next/link";
 import type { Route } from "next";
 import { formatEastern, formatEasternDate, formatEasternShortDate } from "@/lib/datetime";
 import { REFUND_POLICY_SENTENCE, SELLER_EMAIL, formatMoney } from "@/lib/commerce/constants";
-import { laterStartSentence, membershipPlanName, membershipPriceLines } from "@/lib/commerce/describe";
+import {
+  laterStartSentence,
+  membershipPlanName,
+  membershipPriceLines,
+  reorderPlace,
+} from "@/lib/commerce/describe";
+import { NOT_OPENED } from "@/lib/commerce/order-notice";
+import { leaguePath } from "@/lib/league-links";
+import { isPastCardDeadline } from "@/lib/membership/order-age";
+import { tradeReviewHref } from "./review-href";
 import { TEAM_REVIEW_QUESTIONS, TRADE_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import type { OrderDetail } from "@/lib/commerce/orders";
 import { sectionNumbers } from "@/lib/commerce/section-numbers";
@@ -274,6 +283,16 @@ export function OrderSheet({
   // here: the same rule as isRenewalOrder in app/actions/commerce.ts.
   const recording = payable && membership?.renewal === true;
   const showPay = payable && !readOnly && !recording;
+  // The same limit the pay actions refuse on. A membership is priced again instead.
+  const startOver =
+    !isMembershipContext(context) && order.payment_method === "stripe" && isPastCardDeadline(order, new Date())
+      ? {
+          href: isTradeReviewContext(context)
+            ? tradeReviewHref(context.shareId)
+            : leaguePath(context.sleeperLeagueId, `/review?roster=${context.rosterId}`),
+          place: reorderPlace(context),
+        }
+      : null;
   const work = workChipBeside(paymentChip(order, "customer"), FULFILLMENT_LABEL[order.fulfillment_status]);
   const access = membership ? membershipAccessRow(order, membership) : null;
   const hasPerk = membership != null && (membership.includedReview != null || perk != null);
@@ -427,7 +446,9 @@ export function OrderSheet({
             paymentStatus={order.payment_status}
             reportedAt={order.customer_reported_paid_at}
             methods={methods}
-            notice={payNotice}
+            // A closed order cannot be retried, so that notice would be wrong.
+            notice={startOver && payNotice === NOT_OPENED ? null : payNotice}
+            startOver={startOver}
             membershipPlan={membership?.plan ?? null}
             laterStart={laterStartSentence(order)}
             activationHours={activationHours}

@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   order: null as unknown,
   create: vi.fn(),
   stripe: vi.fn(),
+  expire: vi.fn(async () => true),
   claims: [] as string[],
   allowed: true,
 }));
@@ -53,6 +54,7 @@ vi.mock("@/lib/commerce/orders", async (original) => ({
   createOrderResult: h.create,
   markPaidIfWon: async () => ({ won: true, followUp: async () => {} }),
 }));
+vi.mock("@/lib/commerce/reconcile", () => ({ expireStripeOrder: h.expire, reconcileStripeOrder: vi.fn() }));
 vi.mock("@/lib/commerce/products", () => ({
   loadActiveProducts: async () => [
     { id: "basic", slug: "review", intake_form: "trade-review", family: "review", price_cents: 700 },
@@ -72,7 +74,12 @@ vi.mock("@/lib/commerce/intake", () => ({
   intakeSchema: { safeParse: vi.fn() },
 }));
 
-import { createOrderAction, previewCouponAction, startStripeCheckoutAction } from "./commerce";
+import {
+  createOrderAction,
+  previewCouponAction,
+  startStripeCheckoutAction,
+  switchPaymentMethodAction,
+} from "./commerce";
 
 const REVIEW_ID = "11111111-1111-1111-1111-111111111111";
 const CODE = "PLUSAAAAAAAAAA";
@@ -200,5 +207,49 @@ describe("reopening an expired review that used the code", () => {
   it("is not refused for it once yearly is canceled", async () => {
     seed({ yearly: { payment_status: "cancelled" } });
     expect(await startStripeCheckoutAction(REVIEW_ID)).not.toMatchObject({ message: FINISH });
+  });
+});
+
+describe("the 24 hour limit on an unpaid review order", () => {
+  const HOUR = 60 * 60 * 1000;
+  const OVER_SENTENCE = expect.stringMatching(
+    /^This order is more than 24 hours old, so it can no longer be paid\. Start a new order from .+\.$/,
+  );
+  const placed = (hoursAgo: number, over: Row = {}) => {
+    h.expire.mockReset().mockResolvedValue(true);
+    h.order = {
+      ...(h.order as Row),
+      payment_status: "unpaid",
+      coupon_code: null,
+      expires_at: new Date(Date.now() + HOUR).toISOString(),
+      created_at: new Date(Date.now() - hoursAgo * HOUR).toISOString(),
+      ...over,
+    };
+  };
+
+  it("reopens the payment page inside it", async () => {
+    placed(23.9);
+    expect(await startStripeCheckoutAction(REVIEW_ID)).toMatchObject({ ok: true });
+    expect(h.expire).not.toHaveBeenCalled();
+    expect(h.stripe).toHaveBeenCalled();
+  });
+
+  it.each(["unpaid", "expired"])("refuses an %s order past it, by card or by a switch", async (status) => {
+    for (const act of [
+      () => startStripeCheckoutAction(REVIEW_ID),
+      () => switchPaymentMethodAction(REVIEW_ID, "paypal"),
+    ]) {
+      placed(24.1, { payment_status: status });
+      expect(await act()).toEqual({ ok: false, message: OVER_SENTENCE });
+      // An unpaid one is closed first, which frees its use of the code.
+      expect(h.expire).toHaveBeenCalledTimes(status === "unpaid" ? 1 : 0);
+    }
+    expect(h.stripe).not.toHaveBeenCalled();
+  });
+
+  it("checks the code again on the new order, and refuses an expired one", async () => {
+    seed({ yearly: null, coupon: { expires_at: "2020-01-02T04:59:59.999Z" } });
+    expect(await order()).toEqual({ ok: false, code: "refused", message: "That code has expired." });
+    expect(h.create).not.toHaveBeenCalled();
   });
 });

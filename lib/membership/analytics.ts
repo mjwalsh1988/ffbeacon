@@ -11,6 +11,7 @@
  *     in words and never draws it as zero.
  */
 
+import { couponHasExpired } from "@/lib/commerce/coupon-expiry";
 import { easternParts } from "@/lib/relays/eastern-time";
 import { graceEndsAt } from "./access";
 import { monthlyChargesBefore } from "./monthly-charges";
@@ -813,7 +814,7 @@ export function reviewFigures(data: AnalyticsData, now: Date): ReviewRow[] {
     row.issued += 1;
     if (code.used) row.used += 1;
     else if (!code.is_active) row.switchedOff += 1;
-    else if (code.expires_at && Date.parse(code.expires_at) <= now.getTime()) row.expired += 1;
+    else if (couponHasExpired(code.expires_at, now)) row.expired += 1;
     else row.unused += 1;
   }
   return rows.filter((row) => row.tier !== "unknown" || row.issued > 0);

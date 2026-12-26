@@ -606,7 +606,8 @@ describe("issuePerkCodeForOrder", () => {
       locked_user_id: "u",
       applies_to: "first",
       source_order_id: "order-1",
-      expires_at: "2028-04-10T16:00:00.000Z",
+      // The end of April 10, 2028 in Eastern time.
+      expires_at: "2028-04-11T03:59:59.999Z",
     });
   });
 

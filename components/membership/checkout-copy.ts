@@ -60,6 +60,8 @@ export interface PlanChoice {
   title: string;
   access: string;
   review: string | null;
+  /** True when the review line promises a code, so its expiry is said under the choices. */
+  givesCode: boolean;
 }
 
 export function planChoice(
@@ -81,6 +83,7 @@ export function planChoice(
   }
 
   let review: string | null = null;
+  let givesCode = false;
   if (plan === "season" && quote.seasonReductionCents > 0) {
     review = "A reduced pass does not include a team review.";
     if (quote.basicReviewCents !== null) {
@@ -91,10 +94,11 @@ export function planChoice(
     const kind: IncludedReview = plan === "yearly" ? "premium" : "basic";
     const cents = reviewPrices[kind];
     if (cents !== null) {
+      givesCode = true;
       review = `Comes with a code for one ${REVIEW_NAME[kind]}, sold on its own for ${formatMoney(cents)}. ${REVIEW_CODE_NOTE}`;
     }
   }
-  return { plan, title: `${PLAN_LABEL[plan]}, ${price}`, access, review };
+  return { plan, title: `${PLAN_LABEL[plan]}, ${price}`, access, review, givesCode };
 }
 
 export function accessSentence(

@@ -11,6 +11,8 @@ import type { DateChangeQuestion } from "./form-model";
 
 type Client = SupabaseClient<Database>;
 
+const CODES_KEEP_THEIR_END = "Review codes already sent keep their end date.";
+
 /** Sold periods that are running or still to come. */
 function soldPeriods(admin: Client, now: Date) {
   return admin
@@ -41,7 +43,7 @@ export function soldPeriodsWarning(sold: number | null): string | undefined {
       : sold === 1
         ? "1 sold membership period is running or still to come."
         : `${sold} sold membership periods are running or still to come.`;
-  return `${count} Moving this date does not move the dates of a membership already sold. Move it earlier, and members waiting for the old date are locked out until it comes, although they have paid. Move it later, and members use up paid days while everyone has the same features free. You are asked to confirm before a new date is saved.`;
+  return `${count} Moving this date does not move the dates of a membership already sold. Move it earlier, and members waiting for the old date are locked out until it comes, although they have paid. Move it later, and members use up paid days while everyone has the same features free. ${CODES_KEEP_THEIR_END} You are asked to confirm before a new date is saved.`;
 }
 
 /**
@@ -92,6 +94,13 @@ export async function dateChangeQuestion(
     );
   }
   if (touched > 0) lines.push("You can add time for a member on their member page.");
+  lines.push(CODES_KEEP_THEIR_END);
+  // A later start leaves those codes short of what the terms promise.
+  if (!from || to > from) {
+    lines.push(
+      "The terms count a code from the new date when that is later, so give each unused code a later end under Orders, Coupons.",
+    );
+  }
   return {
     // A sale or a different date in the meantime makes this a new question.
     key: `${from?.toISOString() ?? "unknown"}>${to.toISOString()}:${sold}:${touched}`,

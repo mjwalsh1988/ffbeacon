@@ -93,7 +93,7 @@ describe("the written answers", () => {
       }),
     });
     expect(answer(model, "Can I pay with PayPal or Venmo?")).toContain("up to 1 hour, and");
-    expect(model.reviewIncluded).toContain("for 1 month, counted from");
+    expect(model.reviewIncluded).toContain("It expires 1 month after we issue it, or after Beacon Plus starts");
   });
 });
 
@@ -120,17 +120,19 @@ describe("the included review", () => {
     expect(page({ plans: { monthly: ALL.monthly, yearly: ALL.yearly } }).reviewIncluded).not.toContain("season pass");
   });
 
-  it("counts a code's months from the program start until it arrives, by the settings", () => {
+  it("dates a code from the later of its issue and the program start, by the settings", () => {
     const settings = mergeMembershipSettings({
       sales: { enabled: true },
       programStartsOn: "2027-03-15",
       perks: { validMonths: 9 },
     });
-    const code = "The code works on any team of yours for 9 months";
-    expect(page({ settings }).reviewIncluded).toContain(`${code}, counted from March 15, 2027, the day Beacon Plus starts.`);
+    const code = "The code works once, on any one of your teams. It expires 9 months after we issue it";
+    expect(page({ settings }).reviewIncluded).toContain(
+      `${code}, or after Beacon Plus starts if that is later. Beacon Plus starts on March 15, 2027. You get a new code each time the plan renews.`,
+    );
     const after = page({ settings, now: new Date("2027-03-15T04:00:00Z") });
-    expect(after.reviewIncluded).toContain(`${code}.`);
-    expect(after.reviewIncluded).not.toContain("counted from");
+    expect(after.reviewIncluded).toContain(`${code}. You get a new code`);
+    expect(after.reviewIncluded).not.toContain("Beacon Plus starts");
   });
 
   it("is left out when there is none", () => {

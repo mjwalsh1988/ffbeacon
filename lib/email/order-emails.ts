@@ -50,6 +50,7 @@ import {
 import { PAY_HANDLE_DISPLAY, manualPayUrl } from "@/lib/commerce/pay-links";
 import { blocksToText, parseRichText, type Block } from "@/lib/commerce/rich-text";
 import { DEFAULT_MEMBERSHIP_SETTINGS } from "@/lib/membership/default-settings";
+import { includesFreeReview } from "@/lib/membership/perks";
 import type { MembershipContext, MembershipPlan } from "@/lib/membership/types";
 import {
   isMembershipContext,
@@ -687,15 +688,21 @@ function buildComplimentaryMembership(order: MembershipOrder, extra: OrderEmailE
   );
 }
 
-/** E14: the review code that comes with a season pass or a year, sent after the receipt. */
+/**
+ * E14: the code for the review a membership includes, or one added to it at
+ * checkout, sent after the receipt. An added one was paid for, so it is not free.
+ */
 function buildReviewCode(order: Order, extra: OrderEmailExtra): BuiltEmail {
   const code = extra.code;
   // An email with no code in it is worse than no email, so a caller's mistake is loud.
   if (!code) throw new Error("E14 needs a code");
   const review = extra.reviewName ?? "team review";
-  const subject = `Order ${order.order_number}: your free ${review} code`;
-  const heading = "Your free team review.";
-  const intro = `Your membership includes one free ${review}, a team review written by hand. This code takes the full price off.`;
+  const included = includesFreeReview(order.context as Partial<MembershipContext>);
+  const subject = `Order ${order.order_number}: your ${included ? "free " : ""}${review} code`;
+  const heading = included ? "Your free team review." : "Your team review code.";
+  const intro = included
+    ? `Your membership includes one free ${review}, a team review written by hand. This code takes the full price off.`
+    : `You added one ${review} to your membership. It is a team review written by hand. This code takes the full price off.`;
   const rows = [
     { label: "Code", value: code },
     { label: "Good for", value: `One ${review}` },
@@ -725,7 +732,10 @@ function buildReviewCode(order: Order, extra: OrderEmailExtra): BuiltEmail {
     ...lines.flatMap((line) => [line, ""]),
     `${label}: ${url}`,
   ].join("\n");
-  return wrap(subject, `Code ${code}, included with your membership.`, innerHtml, text);
+  const preheader = included
+    ? `Code ${code}, included with your membership.`
+    : `Code ${code}, for the review you added to your membership.`;
+  return wrap(subject, preheader, innerHtml, text);
 }
 
 function buildComplimentary(order: Order, extra: OrderEmailExtra): BuiltEmail {

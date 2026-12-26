@@ -21,7 +21,8 @@ Trust the code over this file once the code exists.
   renewal).
 - Each paid season pass includes one free Basic Review; each paid year
   includes one free Premium Review. That is a new coupon code, locked to the
-  account, single use, valid 12 months, issued again on every renewal and
+  account, single use, valid through the end of the Eastern day 12 months after it
+  is issued, or after Beacon Plus starts if that is later, issued again on every renewal and
   sent in its own email after the receipt.
 - Season pass bought mid-season: full price in August and September. From
   October 1 the price is down 7.50 for every season month already gone

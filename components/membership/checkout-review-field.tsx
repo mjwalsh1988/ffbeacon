@@ -4,8 +4,10 @@
  * The one optional team review. A reduced season pass gets a checkbox to add the
  * Basic Review. A membership a code makes free includes none, says so, and
  * offers a Basic or Premium Review at a reduced price. Nothing is preselected.
+ * When the code expires is said once under the choices, and describes the group.
  */
 
+import { useId } from "react";
 import { CHOICE, Fieldset } from "@/components/commerce/checkout-parts";
 import { formatMoney } from "@/lib/commerce/constants";
 import type { MembershipPreview } from "@/lib/membership/checkout";
@@ -26,9 +28,18 @@ export function CheckoutReviewField({
   addOn: IncludedReview | null;
   onChange: (addOn: IncludedReview | null) => void;
 }) {
+  const lifeId = useId();
+  // A free membership with nothing to add offers no code to expire.
+  const offersCode = !quote.freeByCoupon || quote.addOnOffers.length > 0;
+  const describedBy = offersCode ? lifeId : undefined;
+  const life = offersCode && (
+    <p id={lifeId} className="mt-3 text-sm text-ink-muted">
+      {quote.reviewCodeLife}
+    </p>
+  );
   if (quote.freeByCoupon) {
     return (
-      <Fieldset number={number} title="Team review">
+      <Fieldset number={number} title="Team review" describedBy={describedBy}>
         <p className="mb-3 text-base font-semibold text-ink">
           Your code makes this membership free, so it includes no team review.
           {quote.addOnOffers.length > 0 && " You can add one below at a reduced price."}
@@ -69,6 +80,7 @@ export function CheckoutReviewField({
             ))}
           </div>
         )}
+        {life}
       </Fieldset>
     );
   }
@@ -76,7 +88,7 @@ export function CheckoutReviewField({
   const basic = quote.basicReviewCents as number;
   const price = Math.min(quote.seasonReductionCents, basic);
   return (
-    <Fieldset number={number} title="Team review">
+    <Fieldset number={number} title="Team review" describedBy={describedBy}>
       <label className={CHOICE}>
         <input
           type="checkbox"
@@ -92,6 +104,7 @@ export function CheckoutReviewField({
           </span>
         </span>
       </label>
+      {life}
     </Fieldset>
   );
 }

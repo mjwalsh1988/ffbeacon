@@ -327,8 +327,11 @@ Two paragraphs, `max-w-[65ch]`, 16 px:
 > reads your roster and answers your questions.
 
 > A season pass at full price comes with one Basic Review. A yearly plan comes
-> with one Premium Review. We email you a code after you pay, it works on any
-> team of yours for 12 months, and you get a new one each time the plan renews.
+> with one Premium Review. We email you a code after you pay, and you order the
+> review with it when you want it. The code works once, on any one of your
+> teams. It expires 12 months after we issue it, or after Beacon Plus starts if
+> that is later. Beacon Plus starts on February 1, 2027. You get a new code each
+> time the plan renews.
 
 ### 1.7 Questions, answered
 

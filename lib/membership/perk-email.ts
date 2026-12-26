@@ -8,6 +8,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { couponHasExpired } from "@/lib/commerce/coupon-expiry";
 import { countCouponRedemptions } from "@/lib/commerce/coupons";
 import { sendPerkCodeEmail } from "@/lib/commerce/orders";
 import type { Database } from "@/lib/database.types";
@@ -82,7 +83,7 @@ export async function resendMissedPerkCodeEmails(
     for (const coupon of codes) {
       const orderId = coupon.source_order_id as string;
       if (settled.has(orderId)) continue;
-      if (coupon.expires_at && Date.parse(coupon.expires_at) <= now.getTime()) continue;
+      if (couponHasExpired(coupon.expires_at, now)) continue;
       if (tried >= cap || outOfTime()) return tried;
       // Found and used on the membership page already.
       if ((await countCouponRedemptions(admin, coupon.id)) > 0) continue;

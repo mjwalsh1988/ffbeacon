@@ -637,9 +637,7 @@ export default async function TermsPage() {
             <p className="mt-2">
               Some memberships include a Personal Team Review, and checkout shows which. We email you a
               code for it. The code works once, only on your account, and{" "}
-              {facts
-                ? `expires ${facts.reviewCodeLife} after we issue it, or after Beacon Plus starts if that is later`
-                : "has an expiry date"}
+              {facts ? facts.reviewCodeLife : "has an expiry date"}
               . If you
               move from a season pass to yearly before using it, the code that comes with yearly
               replaces it. A membership that a code makes free does not include a review.

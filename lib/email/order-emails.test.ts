@@ -553,8 +553,24 @@ describe("membership orders", () => {
     expect(buildAdminOrderPaid(member({}, { renewal: true }), CUSTOMER, 0).subject).toContain("renewal paid");
   });
 
+  it("calls an added review code paid for, even when the add-on cost nothing", () => {
+    for (const cents of [499, 0]) {
+      const email = renderOrderEmail("E14", member({}, { reviewAddOnCents: cents, reviewAddOnKind: "basic" }), {
+        code: "PLUS-ABC123",
+        reviewName: "Basic Review",
+      });
+      expect(email.subject).toBe("Order FFB-100001: your Basic Review code");
+      expect(email.text).toContain("Your team review code.");
+      expect(email.text).toContain(
+        "You added one Basic Review to your membership. It is a team review written by hand. This code takes the full price off.",
+      );
+      expect(email.html).toContain("Code PLUS-ABC123, for the review you added to your membership.");
+      expect(`${email.subject} ${email.text} ${email.html}`).not.toMatch(/free|includes one|included with/i);
+    }
+  });
+
   it("sends the included review code with its rules and where to use it", () => {
-    const email = renderOrderEmail("E14", member(), {
+    const email = renderOrderEmail("E14", member({}, { reviewAddOnCents: 0 }), {
       code: "PLUS-ABC123",
       codeExpiresAt: "2028-10-05T16:00:00Z",
       reviewName: "Basic Review",

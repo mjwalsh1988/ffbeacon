@@ -7,7 +7,7 @@ import { SELLER_EMAIL } from "./constants";
 
 const CONFIRMING = "We are still confirming your payment. This page updates when it lands.";
 const BACKED_OUT = "You backed out of the payment page. Nothing was charged.";
-const NOT_OPENED = "We could not open the payment page. Try again, or pay with PayPal or Venmo.";
+export const NOT_OPENED = "We could not open the payment page. Try again, or pay with PayPal or Venmo.";
 const ALREADY_OPEN = "You already had this order open, so what you just sent was not added to it.";
 
 export function orderPayNotice(args: {

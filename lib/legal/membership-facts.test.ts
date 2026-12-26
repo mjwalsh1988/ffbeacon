@@ -75,7 +75,7 @@ describe("membershipFacts", () => {
       priceDropMonth: "October",
       graceDays: "1 day",
       confirmHours: "48 hours",
-      reviewCodeLife: "12 months",
+      reviewCodeLife: "expires 12 months after we issue it, or after Beacon Plus starts if that is later",
     });
   });
 

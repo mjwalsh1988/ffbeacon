@@ -36,6 +36,7 @@ const quote = {
   seasonReductionCents: 0,
   freeByCoupon: false,
   addOnOffers: [],
+  reviewCodeLife: "The review code expires 12 months after we issue it.",
   listCents: 799,
   reviewAddOnCents: 0,
   reviewAddOnKind: null,
@@ -282,5 +283,48 @@ describe("CheckoutForm", () => {
       );
     });
     expect(render(false, {}, ["stripe", "venmo"])).toContain("Pay with Venmo instead");
+  });
+});
+
+describe("when a review code expires, at checkout", () => {
+  const life = "The review code expires 12 months after we issue it.";
+  const count = (html: string) => html.split(life).length - 1;
+  const labels = (html: string) => (html.match(/<label[\s\S]*?<\/label>/g) ?? []).join(" ");
+  const two = (over: Partial<MembershipPreview> = {}) =>
+    renderToStaticMarkup(
+      <CheckoutForm
+        quotes={{ season: { ...quote, ...over }, yearly: { ...quote, ...over } }}
+        initialPlan="season"
+        reviewPrices={{ basic: 1500, premium: 3000 }}
+        methods={["stripe"]}
+        cardHeld={null}
+        couponsEnabled
+        startManual={false}
+        manualActivationHours={24}
+      />,
+    );
+
+  it("says it once under the plans, outside every label, and describes the group", () => {
+    const html = two();
+    expect(count(html)).toBe(1);
+    expect(count(labels(html))).toBe(0);
+    const id = html.match(/<p id="([^"]+)"[^>]*>The review code expires/)![1];
+    expect(html).toContain(`<fieldset aria-describedby="${id}"`);
+  });
+
+  it("says nothing when no plan gives a code", () => {
+    expect(count(render(false))).toBe(0);
+  });
+
+  it("says it once under the add-on of a reduced pass and of a free membership", () => {
+    const reduced = two({ seasonReductionCents: 750 });
+    // Yearly still promises a code under the plans, and the pass add-on has its own.
+    expect(count(reduced)).toBe(2);
+    expect(count(labels(reduced))).toBe(0);
+    const offer = { kind: "basic" as const, priceCents: 500, listCents: 1500 };
+    const free = two({ freeByCoupon: true, addOnOffers: [offer] });
+    // The picked plan now includes none; the other plan and the add-on each say it.
+    expect(count(labels(free))).toBe(0);
+    expect(count(free)).toBe(2);
   });
 });

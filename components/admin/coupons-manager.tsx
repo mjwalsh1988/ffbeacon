@@ -3,13 +3,20 @@
 /**
  * Every coupon as a ruled row, with an inline editor. A coupon is deactivated
  * rather than deleted, because orders reference it. The window inputs read and
- * write Eastern time.
+ * write Eastern time. The end is a day: a code works to the end of it.
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { createCouponAction, saveCouponAction } from "@/app/admin/orders/actions";
 import { formatEasternDate } from "@/lib/datetime";
 import { formatMoney } from "@/lib/commerce/constants";
+import {
+  END_BEFORE_START,
+  endOfEasternDateIso,
+  isStorableEnd,
+  UNREADABLE_END,
+  UNREADABLE_START,
+} from "@/lib/commerce/coupon-expiry";
 import { easternLocalToIso, isoToEasternLocal } from "@/lib/commerce/eastern-input";
 import type { Coupon, Product } from "@/lib/commerce/types";
 import { RULED } from "@/components/league-blueprint/sheet";
@@ -95,7 +102,11 @@ function CouponForm({
   const [maxTotal, setMaxTotal] = useState(coupon?.max_redemptions != null ? String(coupon.max_redemptions) : "");
   const [maxUser, setMaxUser] = useState(String(coupon?.max_redemptions_per_user ?? 1));
   const [startsAt, setStartsAt] = useState(isoToEasternLocal(coupon?.starts_at));
-  const [expiresAt, setExpiresAt] = useState(isoToEasternLocal(coupon?.expires_at));
+  const [expiresAt, setExpiresAt] = useState(isoToEasternLocal(coupon?.expires_at).slice(0, 10));
+  const [startError, setStartError] = useState("");
+  const startsRef = useRef<HTMLInputElement>(null);
+  const [dateError, setDateError] = useState("");
+  const expiresRef = useRef<HTMLInputElement>(null);
   const [active, setActive] = useState(coupon?.is_active ?? true);
   const [note, setNote] = useState(coupon?.note ?? "");
   const [lockedEmail, setLockedEmail] = useState(coupon?.lockedEmail ?? "");
@@ -106,6 +117,25 @@ function CouponForm({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    const start = startsAt ? easternLocalToIso(startsAt) : null;
+    const unread = start ? !isStorableEnd(new Date(start)) : startsAt !== "" || startsRef.current?.validity?.badInput;
+    if (unread) {
+      setStartError(UNREADABLE_START);
+      startsRef.current?.focus();
+      return;
+    }
+    const end = endOfEasternDateIso(expiresAt);
+    // A half typed date reads as empty, and empty would mean the code never expires.
+    if (!end && (expiresAt !== "" || expiresRef.current?.validity?.badInput)) {
+      setDateError(UNREADABLE_END);
+      expiresRef.current?.focus();
+      return;
+    }
+    if (start && end && Date.parse(end) <= Date.parse(start)) {
+      setDateError(END_BEFORE_START);
+      expiresRef.current?.focus();
+      return;
+    }
     const payload = {
       id: coupon?.id ?? null,
       code,
@@ -116,8 +146,8 @@ function CouponForm({
       productId: productId || null,
       maxRedemptions: maxTotal.trim() ? Number(maxTotal) : null,
       maxRedemptionsPerUser: Number(maxUser),
-      startsAt: startsAt ? easternLocalToIso(startsAt) : null,
-      expiresAt: expiresAt ? easternLocalToIso(expiresAt) : null,
+      startsAt: start,
+      expiresAt: end,
       isActive: active,
       note: note.trim() || null,
       appliesTo,
@@ -250,22 +280,53 @@ function CouponForm({
           <input
             id={`${id}-starts`}
             type="datetime-local"
+            ref={startsRef}
+            min="2000-01-01T00:00"
+            max="9999-12-30T23:59"
             value={startsAt}
-            onChange={(event) => setStartsAt(event.target.value)}
+            aria-invalid={startError ? true : undefined}
+            aria-describedby={startError ? `${id}-starts-error` : undefined}
+            onChange={(event) => {
+              setStartsAt(event.target.value);
+              setStartError("");
+              // The end may only have been wrong against the old start.
+              setDateError("");
+            }}
             className={`${ADMIN_FIELD} min-h-11`}
           />
+          {startError && (
+            <p id={`${id}-starts-error`} role="alert" className="mt-1 text-sm font-medium text-signal-danger">
+              {startError}
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor={`${id}-expires`} className={ADMIN_LABEL}>
-            Expires at, Eastern, optional
+            Last day, Eastern, optional
           </label>
           <input
             id={`${id}-expires`}
-            type="datetime-local"
+            type="date"
+            ref={expiresRef}
+            min="2000-01-01"
+            max="9999-12-30"
             value={expiresAt}
-            onChange={(event) => setExpiresAt(event.target.value)}
+            aria-invalid={dateError ? true : undefined}
+            aria-describedby={dateError ? `${id}-expires-error ${id}-expires-hint` : `${id}-expires-hint`}
+            onChange={(event) => {
+              setExpiresAt(event.target.value);
+              setDateError("");
+            }}
             className={`${ADMIN_FIELD} min-h-11`}
           />
+          <p id={`${id}-expires-hint`} className="mt-1 text-xs text-ink-muted">
+            The code works until 11:59 PM Eastern on this day.
+          </p>
+          {dateError && (
+            <p id={`${id}-expires-error`} role="alert" className="mt-1 text-sm font-medium text-signal-danger">
+              {dateError}
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor={`${id}-locked`} className={ADMIN_LABEL}>

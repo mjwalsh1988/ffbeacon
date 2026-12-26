@@ -23,6 +23,7 @@ import { firstChargeTooFar } from "./first-charge";
 import { seasonStopFor } from "./monthly-charges";
 import { readCardHold, type CardHold } from "./open-chargebacks";
 import { quoteMembership, renewalAmount, type MembershipQuote } from "./pricing";
+import { reviewCodeLifeSentence } from "./review-code-life";
 import type { RenewalConsent } from "./consent";
 import {
   addOnOffers,
@@ -294,6 +295,8 @@ export interface MembershipPreview {
   /** What a card payment would do at the end. */
   cardRenewalSentence: string;
   includedReview: MembershipContext["includedReview"];
+  /** When a review code bought here expires, said once beside the choices. */
+  reviewCodeLife: string;
   seasonReductionCents: number;
   freeByCoupon: boolean;
   addOnOffers: AddOnOffer[];
@@ -351,6 +354,7 @@ export function membershipPreview(
     windowWords: accessWindowWords(startsAt, endsAt),
     cardRenewalSentence: renewalSentence(context),
     includedReview: context.includedReview,
+    reviewCodeLife: reviewCodeLifeSentence(args.settings, new Date(), "The review code"),
     seasonReductionCents: context.seasonReductionCents,
     freeByCoupon: draft.quote.freeByCoupon,
     addOnOffers: draft.addOnOffers,

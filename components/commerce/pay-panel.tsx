@@ -8,10 +8,14 @@
  * the order number with a copy button, the link and the "I sent it" form, because
  * neither service can tell us the money arrived. A reported payment is never
  * auto-confirmed: the panel says so and waits for the admin.
+ *
+ * A card review order past its 24 hours takes no payment of any kind, so it gets
+ * a sentence, the way to a new order and the cancel button.
  */
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Route } from "next";
+import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import {
@@ -78,6 +82,7 @@ export function PayPanel({
   membershipPlan = null,
   laterStart = null,
   activationHours,
+  startOver = null,
 }: {
   orderId: string;
   orderNumber: string;
@@ -95,6 +100,8 @@ export function PayPanel({
   laterStart?: string | null;
   /** How long a membership payment can take to confirm. */
   activationHours: number;
+  /** Set by the server when the order can no longer be paid: where a new one begins. */
+  startOver?: { href: string; place: string } | null;
 }) {
   const router = useRouter();
   const [reference, setReference] = useState("");
@@ -157,7 +164,19 @@ export function PayPanel({
         </p>
       )}
 
-      {!manual && (
+      {!manual && startOver && (
+        <>
+          <p className="max-w-2xl text-sm leading-relaxed text-ink">
+            This order is more than 24 hours old, so it can no longer be paid. Start a new order from{" "}
+            {startOver.place}.
+          </p>
+          <Link href={startOver.href as Route} className={`${PRIMARY} mt-4`}>
+            Start a new order
+          </Link>
+        </>
+      )}
+
+      {!manual && !startOver && (
         <>
           <p className="ss-display text-5xl tabular-nums text-ink">{formatMoney(amountCents)}</p>
           {paymentStatus === "expired" && (

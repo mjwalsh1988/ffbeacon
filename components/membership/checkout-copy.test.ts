@@ -24,6 +24,7 @@ const quote = (over: Partial<MembershipPreview> = {}): MembershipPreview => ({
   windowWords: "",
   cardRenewalSentence: "",
   includedReview: null,
+  reviewCodeLife: "The review code expires 12 months after we issue it.",
   seasonReductionCents: 0,
   freeByCoupon: false,
   addOnOffers: [],
@@ -150,6 +151,10 @@ describe("the plan labels", () => {
   it("names the included review of a full year and none for a month", () => {
     expect(planChoice("yearly", quote(), prices).review).toContain("Premium Review");
     expect(planChoice("monthly", quote(), prices).review).toBeNull();
+    expect(planChoice("yearly", quote(), prices).givesCode).toBe(true);
+    expect(planChoice("monthly", quote(), prices).givesCode).toBe(false);
+    // A reduced pass offers an add-on and promises no code in its label.
+    expect(planChoice("season", { ...season, seasonReductionCents: 750 }, prices).givesCode).toBe(false);
   });
 });
 

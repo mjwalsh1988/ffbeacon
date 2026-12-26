@@ -10,6 +10,7 @@ import { formatEasternLongDate } from "@/lib/datetime";
 import { boardCostSentence, boardsKeptSentence, gamePlanCostSentence } from "@/lib/membership/copy";
 import type { MembershipSettings } from "@/lib/membership/default-settings";
 import { featureState, programStart } from "@/lib/membership/features";
+import { reviewCodeLifeWords } from "@/lib/membership/review-code-life";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -28,7 +29,7 @@ export interface MembershipFacts {
   graceDays: string | null;
   /** "24 hours" */
   confirmHours: string;
-  /** "12 months" */
+  /** When a review code expires, as the whole rule from review-code-life.ts. */
   reviewCodeLife: string;
 }
 
@@ -55,7 +56,7 @@ export function membershipFacts(settings: MembershipSettings, now: Date): Member
       season.stepDownCents > 0 ? monthDay(season.stepFromMonth, 1).replace(/ \d+$/, "") : null,
     graceDays: graceDays > 0 ? count(graceDays, "day") : null,
     confirmHours: count(settings.manualActivationHours, "hour"),
-    reviewCodeLife: count(settings.perks.validMonths, "month"),
+    reviewCodeLife: reviewCodeLifeWords(settings, "full"),
   };
 }
 
