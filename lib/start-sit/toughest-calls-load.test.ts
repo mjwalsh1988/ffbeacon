@@ -44,7 +44,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/lib/projections/read", () => ({
-  loadAdjustedProjections: async () => ({ source: "sleeper", byPlayer: new Map() }),
+  loadAdjustedProjections: async () => ({ source: "sleeper", byPlayer: new Map(), storedTeams: new Map() }),
 }));
 vi.mock("@/lib/projections/source", () => ({
   resolveProjectionSourceForWindow: async () => "sleeper",
@@ -73,7 +73,7 @@ describe("loadStartSitToughestCallsCached", () => {
     expect(state.stored).toBe(1);
   });
 
-  it.each(["rankings", "player_weekly_projections"])(
+  it.each(["rankings", "player_weekly_projections", "nfl_game_odds"])(
     "stores nothing and returns null when the %s read fails",
     async (table) => {
       state.failing = table;

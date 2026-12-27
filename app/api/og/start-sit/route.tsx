@@ -27,6 +27,7 @@ import {
   buildStartSitOgCards,
   cardBadgeLabel,
   cardWidthPx,
+  cardCacheControl,
   formatConfidencePercent,
   headlineFontSize,
   CARD_GAP,
@@ -136,6 +137,7 @@ type CardOutcome =
       projectionSource: string;
       /** The schedule read failed. */
       scheduleUnread?: true;
+      nextKickoffMs?: number;
     }
   | { ok: false; reason: string };
 
@@ -207,6 +209,7 @@ async function buildCardOutcome(supabase: AnySupabase, url: URL): Promise<CardOu
     formatDisplay: board.scoringLabel.charAt(0).toUpperCase() + board.scoringLabel.slice(1),
     projectionSource: verdict.projectionSource,
     scheduleUnread: board.scheduleUnread,
+    nextKickoffMs: board.nextKickoffMs,
   };
 }
 
@@ -240,7 +243,7 @@ export async function GET(request: Request) {
   }
 
   if (!outcome.ok) return notFoundImage(outcome.reason);
-  const { cards, verdictLine, confidence, callLabel, week, formatDisplay, projectionSource, scheduleUnread } =
+  const { cards, verdictLine, confidence, callLabel, week, formatDisplay, projectionSource, scheduleUnread, nextKickoffMs } =
     outcome;
 
   const cardWidth = cardWidthPx(cards.length);
@@ -378,7 +381,9 @@ export async function GET(request: Request) {
               {formatConfidencePercent(confidence)}
             </p>
             <p style={{ fontSize: 12, color: INK_MUTED, margin: "2px 0 0 0" }}>
-              {START_SIT_CALL_LABEL_TEXT[callLabel]}
+              {callLabel === "unmeasured" && cards.some((c) => c.gameStarted)
+                ? "No open pair to compare"
+                : START_SIT_CALL_LABEL_TEXT[callLabel]}
             </p>
           </div>
         </div>
@@ -388,10 +393,7 @@ export async function GET(request: Request) {
       ...SIZE,
       fonts: OG_FONTS,
       headers: {
-        // Nothing drawn while the schedule read was failing is kept.
-        "cache-control": scheduleUnread
-          ? "public, max-age=0, s-maxage=60"
-          : "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        "cache-control": cardCacheControl(scheduleUnread, nextKickoffMs, Date.now()),
       },
     },
   );
@@ -498,6 +500,9 @@ function PlayerOgCard({
       >
         {card.points != null ? card.points.toFixed(1) : "--"}
       </p>
+      {card.gameStarted && card.points != null && (
+        <p style={{ fontSize: 9, color: INK_SUBTLE, margin: "2px 0 0 0" }}>Projected before kickoff</p>
+      )}
     </div>
   );
 }

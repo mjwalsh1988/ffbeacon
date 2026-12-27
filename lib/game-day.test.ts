@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { easternDateKey, isGameDay, weekRowState } from "./game-day";
+import { easternDateKey, gameState, isGameDay, startedTeams, teamGameState, weekRowState } from "./game-day";
 
 /** 2026-09-21 is a Sunday. 17:00Z is 1pm Eastern, a normal early kickoff. */
 const SUNDAY_1PM_ET = "2026-09-21T17:00:00.000Z";
@@ -74,5 +74,35 @@ describe("weekRowState", () => {
     expect(
       weekRowState({ hasStats: false, kickoffAt: "2026-09-14T17:00:00.000Z", now }),
     ).toBe("upcoming");
+  });
+});
+
+describe("where a team's game stands", () => {
+  const at = (iso: string) => Date.parse(iso);
+
+  it("starts at kickoff and is over four hours later", () => {
+    expect(gameState(SUNDAY_1PM_ET, at("2026-09-21T16:59:59.000Z"))).toBeNull();
+    expect(gameState(SUNDAY_1PM_ET, at(SUNDAY_1PM_ET))).toBe("started");
+    expect(gameState(SUNDAY_1PM_ET, at("2026-09-21T21:00:00.000Z"))).toBe("over");
+  });
+
+  it("says nothing for a game stored with no time yet, or no kickoff", () => {
+    // Week 18 is stored at midnight Eastern until its times are set.
+    expect(gameState("2027-01-10T05:00:00Z", at("2027-01-10T15:00:00Z"))).toBeNull();
+    expect(gameState(null, at(SUNDAY_1PM_ET))).toBeNull();
+  });
+
+  it("is asked per team, so one week holds both answers", () => {
+    const byTeam = new Map([
+      ["BUF", { kickoffAt: "2026-12-25T21:30:00Z" }],
+      ["PIT", { kickoffAt: "2026-12-27T18:00:00Z" }],
+      ["WAS", { kickoffAt: "2026-12-27T01:00:00Z" }],
+    ]);
+    const now = at("2026-12-27T13:15:00Z");
+    expect(teamGameState("BUF", byTeam, now)).toBe("over");
+    expect(teamGameState("PIT", byTeam, now)).toBeNull();
+    expect(teamGameState("WSH", byTeam, now)).toBe("over");
+    expect(teamGameState(null, byTeam, now)).toBeNull();
+    expect(startedTeams(byTeam, now)).toEqual(["BUF", "WAS"]);
   });
 });

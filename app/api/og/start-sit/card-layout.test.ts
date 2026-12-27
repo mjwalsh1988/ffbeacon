@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildStartSitOgCards,
   cardBadgeLabel,
+  cardCacheControl,
   cardWidthPx,
   formatConfidencePercent,
   headlineFontSize,
@@ -172,5 +173,27 @@ describe("formatConfidencePercent", () => {
   it("handles the extremes", () => {
     expect(formatConfidencePercent(0)).toBe("0%");
     expect(formatConfidencePercent(1)).toBe("100%");
+  });
+});
+
+describe("a game that has started", () => {
+  it("is badged as locked, before a call or an injury", () => {
+    const [card] = buildStartSitOgCards(
+      { starters: [], bench: ["k"] },
+      [candidate({ playerId: "k" })],
+      new Map([["k", projection({ playerId: "k", points: 8, availability: "out", gameState: "over" })]]),
+    );
+    expect(cardBadgeLabel(card)).toBe("LOCKED");
+  });
+
+  it("never lets a card outlive the next kickoff", () => {
+    const now = 1_000_000;
+    const life = (header: string) =>
+      [...header.matchAll(/(?:max-age|s-maxage|stale-while-revalidate)=(\d+)/g)].reduce((n, m) => n + Number(m[1]), 0);
+    for (const seconds of [0, 1, 90, 1800, 7200, 89_000]) {
+      expect(life(cardCacheControl(undefined, now + seconds * 1000, now))).toBeLessThanOrEqual(seconds);
+    }
+    expect(cardCacheControl(undefined, undefined, now)).toContain("stale-while-revalidate");
+    expect(cardCacheControl(true, undefined, now)).toBe("public, max-age=0, s-maxage=60");
   });
 });

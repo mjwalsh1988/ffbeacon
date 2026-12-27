@@ -520,3 +520,21 @@ describe("selectToughestCalls: verdict text", () => {
     expect(pair.verdict).toContain("rb1");
   });
 });
+
+describe("a player whose game has started", () => {
+  it("is in no toughest call", () => {
+    const universe = ["a", "b", "c"].map((slug, i) =>
+      entry({ slug, position: "RB", points: 12 - i, positionRank: i + 1 }),
+    );
+    universe[0].projection.gameState = "started";
+    const { grid, byPosition } = selectToughestCalls({
+      universe,
+      week: 5,
+      season: 2026,
+      formatDisplay: "PPR",
+      projectionSource: "sleeper",
+    });
+    expect(grid.map((p) => [p.a.slug, p.b.slug])).toEqual([["b", "c"]]);
+    expect(byPosition.RB).toHaveLength(1);
+  });
+});

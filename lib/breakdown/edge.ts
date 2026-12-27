@@ -202,6 +202,20 @@ function rankEntries(
  * hold a contribution for the metric, so it can never crown a badge for a side
  * whose composite the metric never touched.
  */
+/**
+ * The sides a "this week" comparison may name, once any compared player's game
+ * this week has started: only those with a game still to come. Every side when
+ * none has started. Health, usage and the week after say nothing about a lineup
+ * that can no longer take the player, so he is left out, not scored lower.
+ */
+export function sidesStillToPlay(sides: MetricSide[]): MetricSide[] {
+  if (!sides.some((s) => s.extras.projection?.startedWeek !== undefined)) return sides;
+  return sides.filter((s) => {
+    const p = s.extras.projection;
+    return p != null && p.startedWeek === undefined && !p.idleThisWeek;
+  });
+}
+
 export function computeGroupEdge(sides: MetricSide[], lens: LensId): GroupEdge {
   const n = sides.length;
   const scoredMetrics = METRICS.filter((m) => m.scored);

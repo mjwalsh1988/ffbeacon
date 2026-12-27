@@ -83,6 +83,7 @@ import {
 } from "@/lib/nfl-game-environment";
 import { MIN_COMPLETE_SLATE_TEAMS, playerNflGame } from "@/lib/nfl-opponent";
 import { normalizeEspnTeam } from "@/lib/nfl-odds";
+import { kickoffMs, teamGameState } from "@/lib/game-day";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
 import { clampStartCount } from "@/lib/start-sit/rank";
 import {
@@ -190,6 +191,8 @@ export type StartSitBoard = {
   projections: StartSitProjection[];
   /** The schedule read failed. A picture of this board is not to be cached long. */
   scheduleUnread?: true;
+  /** The next kickoff among these players, epoch ms. The verdict can change then. */
+  nextKickoffMs?: number;
   /** Requested slugs that matched no active player. */
   notFoundSlugs: string[];
   /** Requested slugs that matched a player this board cannot compare (see StartSitRefusedPlayer). */
@@ -585,6 +588,7 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
   // "busy" state the way the Lineups free-agent panel does.
   let projectionSource = SLEEPER_SOURCE;
   let byPlayer = new Map<string, AdjustedProjectionSummary>();
+  let storedTeams = new Map<string, Map<number, string>>();
   if (clock.season != null && playerIds.length > 0) {
     const result = await loadAdjustedProjections({
       supabase: db,
@@ -605,6 +609,7 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
     });
     projectionSource = result.source;
     byPlayer = result.byPlayer;
+    storedTeams = result.storedTeams;
   }
   // The displayed availability, which counts ruled-out weeks. Read under the
   // same scoring keys as the projections' own reliability figures.
@@ -668,6 +673,15 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
       ? { defenseRankSeason: rankSeason }
       : {};
 
+  const nowMs = Date.now();
+  // The team the week's projection was made for, so a player who changed teams
+  // after playing is read against the game he played.
+  const weekTeam = (c: StartSitCandidate) => storedTeams.get(c.playerId)?.get(week) ?? c.team;
+  const kickoffs = candidates
+    .map((c) => gameEnv.byTeam.get(normalizeEspnTeam(weekTeam(c) ?? ""))?.kickoffAt)
+    .map((at) => kickoffMs(at))
+    .filter((at): at is number => at !== null && at > nowMs);
+
   const projections: StartSitProjection[] = candidates.map((candidate) => {
     const summary = byPlayer.get(candidate.playerId);
     const weekData = summary?.byWeek.get(week);
@@ -691,6 +705,7 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
       ? gameEnv.byTeam.get(candidate.team.trim().toUpperCase()) ?? null
       : null;
     const onBye = detectOnBye(candidate.team, gameEnv.byTeam, points);
+    const state = teamGameState(weekTeam(candidate), gameEnv.byTeam, nowMs);
 
     return {
       playerId: candidate.playerId,
@@ -718,6 +733,7 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
       environmentTier: environment ? environmentTier(environment.impliedTotal, gameEnv.average) : null,
       onBye,
       availability: availabilityByPlayer.get(candidate.playerId) ?? null,
+      ...(state ? { gameState: state } : {}),
     };
   });
 
@@ -734,6 +750,7 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
     projectionSource,
     updatedAt,
     ...(gameEnv.failed ? { scheduleUnread: true as const } : {}),
+    ...(kickoffs.length > 0 ? { nextKickoffMs: Math.min(...kickoffs) } : {}),
     startCount,
     candidates,
     projections,

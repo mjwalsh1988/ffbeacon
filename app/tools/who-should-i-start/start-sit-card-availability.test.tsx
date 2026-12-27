@@ -71,3 +71,24 @@ describe("start/sit card game environment", () => {
     expect(render({})).toContain("No line yet");
   });
 });
+
+describe("start/sit card for a game that has started", () => {
+  it("gives no start or sit advice and says when the projection is from", () => {
+    const html = render({ points: 8.1, gameState: "over" });
+    expect(html).toContain("Projected before kickoff");
+    const sit = renderToStaticMarkup(
+      createElement(StartSitCard, {
+        candidate: { playerId: "p", sleeperId: "1", name: "Sam Test", position: "WR", team: "DET", injuryStatus: null },
+        projection: { week: 16, points: 8.1, weeksGraded: 0, beatRate: null, gameState: "over" },
+        call: "sit",
+        reason: "Ruled out",
+        formatLabel: "PPR",
+        scaleMax: 30,
+      } as unknown as ComponentProps<typeof StartSitCard>),
+    );
+    expect(sit).toContain("Lineup locked");
+    expect(sit).toContain("Game over");
+    expect(sit).not.toContain("Sit this player");
+    expect(sit).not.toContain("Ruled out");
+  });
+});

@@ -150,12 +150,25 @@ function findProjection(input: StartSitReasonInput, playerId: string): StartSitP
   return input.projections[playerId] ?? null;
 }
 
+/** True once the player's game has kicked off, so no sentence may compare him as an option. */
+function hasStarted(input: StartSitReasonInput, playerId: string): boolean {
+  return Boolean(findProjection(input, playerId)?.gameState);
+}
+
+/** The first benched player who could still be started instead: not locked, on bye or out. */
+function firstOpenBench(input: StartSitReasonInput): string | undefined {
+  return input.bench.find((id) => {
+    const p = findProjection(input, id);
+    return !p?.gameState && !p?.onBye && p?.availability !== "out";
+  });
+}
+
 /** The last starter and the first benched player: the pair the confidence meter already measures. */
 function borderlinePair(
   input: StartSitReasonInput,
 ): { a: StartSitCandidate; aProj: StartSitProjection; b: StartSitCandidate; bProj: StartSitProjection } | null {
   const aId = input.starters[input.starters.length - 1];
-  const bId = input.bench[0];
+  const bId = firstOpenBench(input);
   if (!aId || !bId) return null;
   const a = findCandidate(input, aId);
   const b = findCandidate(input, bId);
@@ -222,7 +235,7 @@ function reliabilityReason(input: StartSitReasonInput): string | null {
 
 /** "{lowest}'s game has the lowest implied total of the {N}, at {t}." */
 function environmentReason(input: StartSitReasonInput): string | null {
-  const ids = [...input.starters, ...input.bench];
+  const ids = [...input.starters, ...input.bench].filter((id) => !hasStarted(input, id));
   const rows: { candidate: StartSitCandidate; total: number }[] = [];
   for (const id of ids) {
     const c = findCandidate(input, id);
@@ -270,6 +283,8 @@ function byeAndInjuryReasons(input: StartSitReasonInput): string[] {
     const c = findCandidate(input, id);
     if (!c) continue;
     const p = findProjection(input, id);
+    // gameStartedReason has already said why.
+    if (p?.gameState) continue;
     if (p?.onBye) {
       out.push(`${c.name} is on bye.`);
       continue;
@@ -281,10 +296,22 @@ function byeAndInjuryReasons(input: StartSitReasonInput): string[] {
   return out;
 }
 
+/** "{C} is locked for Week {n}: that game has already started.", one sentence for everyone it is true of. */
+function gameStartedReason(input: StartSitReasonInput): string | null {
+  const locked = [...input.starters, ...input.bench].filter((id) => hasStarted(input, id));
+  const names = locked.map((id) => findCandidate(input, id)?.name).filter((n): n is string => Boolean(n));
+  if (names.length === 0) return null;
+  const week = findProjection(input, locked[0])!.week;
+  return names.length === 1
+    ? `${names[0]} is locked for Week ${week}: that game has already started.`
+    : `${nameList(names)} are locked for Week ${week}: their games have already started.`;
+}
+
 /** Fires once when the board mixes positions, since points are being compared directly across them. */
 function mixedPositionReason(input: StartSitReasonInput): string | null {
   const positions = new Set<PulsePosition>();
   for (const id of [...input.starters, ...input.bench]) {
+    if (hasStarted(input, id)) continue;
     const c = findCandidate(input, id);
     if (c) positions.add(c.position);
   }
@@ -301,6 +328,10 @@ function mixedPositionReason(input: StartSitReasonInput): string | null {
  */
 export function buildStartSitReasons(input: StartSitReasonInput): string[] {
   const ordered: string[] = [];
+
+  // First, so the cap below never drops why a player is missing from the call.
+  const started = gameStartedReason(input);
+  if (started) ordered.push(started);
 
   const margin = projectionMarginReason(input);
   if (margin) ordered.push(margin);
@@ -348,7 +379,7 @@ export function buildStartSitVerdictLine(input: StartSitReasonInput): string {
     const a = starters[0];
     let sentence = `Start ${a.name}.`;
 
-    const bId = input.bench[0];
+    const bId = firstOpenBench(input);
     const b = bId ? findCandidate(input, bId) : null;
     if (!b) return sentence;
 
@@ -383,7 +414,7 @@ export function buildStartSitVerdictLine(input: StartSitReasonInput): string {
 
   const sentence = `Start ${nameList(starters.map((c) => c.name))}.`;
   const lastStarter = starters[starters.length - 1];
-  const bId = input.bench[0];
+  const bId = firstOpenBench(input);
   const b = bId ? findCandidate(input, bId) : null;
   if (!b || input.confidence == null) return sentence;
 

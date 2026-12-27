@@ -41,6 +41,15 @@ vi.mock("@/lib/live-week", async (importOriginal) => ({
   resolveLiveWeek: async () => liveWeek.value,
 }));
 
+const slate = vi.hoisted(() => ({ kickoffAt: "2099-01-01T18:00:00Z", failed: false }));
+vi.mock("@/lib/nfl-game-environment", () => ({
+  loadGameEnvironment: async () => ({
+    byTeam: new Map([["BUF", { kickoffAt: slate.kickoffAt }]]),
+    average: null,
+    failed: slate.failed,
+  }),
+}));
+
 const projections = vi.hoisted(() => ({ source: "sleeper" }));
 vi.mock("@/lib/power-pulse/settings", () => ({
   loadPowerPulseSettings: async () => ({ beaconProjections: { enabled: true } }),
@@ -95,6 +104,8 @@ const OK_REPORT = {
 
 beforeEach(() => {
   cacheState.keys = [];
+  slate.kickoffAt = "2099-01-01T18:00:00Z";
+  slate.failed = false;
   liveWeek.value = 16;
   projections.source = "sleeper";
   activeAdmin = makeFakeAdmin({ rpcResult: true, league: { id: "league-row-1" } });
@@ -180,6 +191,7 @@ describe("loadLeagueMode: validation, before anything is claimed", () => {
       leagueRowId: "league-row-1",
       sleeperRosterId: 1,
       candidateSleeperIds: ["c1", null, "c3", null],
+      startedTeams: [],
     });
   });
 });
@@ -242,6 +254,7 @@ describe("loadLeagueMode: the happy path scales the cache key to N", () => {
       leagueRowId: "league-row-1",
       sleeperRosterId: 7,
       candidateSleeperIds: ["c1", "c2", "c3"],
+      startedTeams: [],
     });
     expect(cacheState.keys[0]![1]).toBe("league-row-1:7:w16:sleeper:c1:c2:c3");
   });
@@ -266,6 +279,30 @@ describe("loadLeagueMode: the happy path scales the cache key to N", () => {
       "league-row-1:7:w16:sleeper:c1:c2",
       "league-row-1:7:w16:ffbeacon:c1:c2",
     ]);
+  });
+
+  it("starts a new entry at a kickoff and passes on the team that started", async () => {
+    const request = { sleeperLeagueId: "sleeper-1", rosterId: 7, sleeperIds: ["c1", "c2"] };
+    await loadLeagueMode(request);
+    slate.kickoffAt = "2026-09-20T17:00:00Z";
+    await loadLeagueMode(request);
+    expect(cacheState.keys.map((k) => k[1])).toEqual([
+      "league-row-1:7:w16:sleeper:c1:c2",
+      "league-row-1:7:w16:sleeper:c1:c2:started-BUF",
+    ]);
+    expect(vi.mocked(calculateLeagueImpact).mock.calls[1]![1].startedTeams).toEqual(["BUF"]);
+  });
+
+  it("computes nothing when the week's games could not be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    slate.failed = true;
+    const result = await loadLeagueMode({
+      sleeperLeagueId: "sleeper-1",
+      rosterId: 1,
+      sleeperIds: ["c1", "c2"],
+    });
+    expect(result.notice).toContain("Something went wrong");
+    expect(calculateLeagueImpact).not.toHaveBeenCalled();
   });
 
   it("computes nothing when the week is unknown", async () => {

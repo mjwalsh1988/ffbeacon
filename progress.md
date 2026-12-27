@@ -20908,3 +20908,20 @@ RELEASE-STEPS-3-1-AND-3-7 | completed | Migration 0420 and sign-in email templat
      | owner, to be tested when a real deletion is first needed.
      | The gate on the final tree: typecheck pass, lint pass, 17145 tests
      | passed and 1 todo in 1354 files, build pass.
+START-SIT-STARTED-GAMES | completed | Start/sit decides what is still to come per game, not per week (2026-12-27)
+     | From a QA report. The live week runs until Monday night, so a player
+     | whose game was over could still be named the start, and that game was
+     | counted in games left, rest-of-season points and next game. The stored
+     | kickoff of the player's own team now decides it (lib/game-day.ts). A
+     | midnight Eastern kickoff has no time set and never counts as started.
+     | Covers the verdict, cards, closest calls, This week and Win now views,
+     | Projections tab, lineup tab and share image. The caches of the closest
+     | calls and the lineup tab change key at a kickoff, and the share image
+     | expires by the next one. In the lineup tab, a partly locked live week is
+     | left out of the swap, since the locked slots are not known.
+     | No migration. One Opus review, 8 findings (1 High, 4 Medium, 3 Low), all
+     | applied. The page was checked on a local server with live data, and the
+     | share image was viewed before its last wording change. The lineup tab was
+     | checked by tests only.
+     | The gate on the final tree: typecheck pass, lint pass, 17175 tests
+     | passed and 1 todo in 1355 files, build pass.

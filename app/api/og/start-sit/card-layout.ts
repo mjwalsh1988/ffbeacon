@@ -24,6 +24,8 @@ export type StartSitOgCard = {
   points: number | null;
   onBye: boolean;
   availability: "projected" | "out" | null;
+  /** The player's game has kicked off. */
+  gameStarted?: boolean;
   isStarter: boolean;
 };
 
@@ -58,6 +60,7 @@ export function buildStartSitOgCards(
       points: projection?.points ?? null,
       onBye: projection?.onBye ?? false,
       availability: projection?.availability ?? null,
+      gameStarted: Boolean(projection?.gameState),
       isStarter: starterSet.has(playerId),
     });
   }
@@ -66,17 +69,18 @@ export function buildStartSitOgCards(
 }
 
 /** The word printed on a card's badge pill. */
-export type StartSitOgBadge = "START" | "SIT" | "BYE" | "OUT";
+export type StartSitOgBadge = "START" | "SIT" | "BYE" | "OUT" | "LOCKED";
 
 /**
- * BYE and OUT outrank the plain START/SIT call, because both explain WHY a
+ * BYE, LOCKED (the game has kicked off) and OUT outrank the plain START/SIT call, because they explain WHY a
  * player sits rather than just asserting that he does; a reader seeing "SIT"
  * next to an obviously-hurt name would reasonably wonder if the tool noticed.
  */
 export function cardBadgeLabel(
-  card: Pick<StartSitOgCard, "onBye" | "availability" | "isStarter">,
+  card: Pick<StartSitOgCard, "onBye" | "availability" | "gameStarted" | "isStarter">,
 ): StartSitOgBadge {
   if (card.onBye) return "BYE";
+  if (card.gameStarted) return "LOCKED";
   if (card.availability === "out") return "OUT";
   return card.isStarter ? "START" : "SIT";
 }
@@ -114,6 +118,30 @@ export function headlineFontSize(text: string): number {
   if (text.length > 110) return 32;
   if (text.length > 70) return 38;
   return 44;
+}
+
+/** How long the default header may serve a card: s-maxage plus stale-while-revalidate. */
+const DEFAULT_CARD_LIFE_SECONDS = 3600 + 86400;
+
+/**
+ * How long a card may be served. A kickoff takes a player out of the verdict,
+ * so a card drawn before one is never served after it.
+ */
+export function cardCacheControl(
+  scheduleUnread: boolean | undefined,
+  nextKickoffMs: number | undefined,
+  nowMs: number,
+): string {
+  // Nothing drawn while the schedule read was failing is kept.
+  if (scheduleUnread) return "public, max-age=0, s-maxage=60";
+  const left =
+    nextKickoffMs === undefined ? Infinity : Math.max(0, Math.floor((nextKickoffMs - nowMs) / 1000));
+  if (left < DEFAULT_CARD_LIFE_SECONDS) {
+    // A shared copy's age counts against max-age, so the two add up to at most `left`.
+    const browser = Math.min(300, Math.floor(left / 2));
+    return `public, max-age=${browser}, s-maxage=${Math.min(3600, left - browser)}`;
+  }
+  return "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";
 }
 
 /** "71%", or "--" when the two players on the borderline cannot be compared. */

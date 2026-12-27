@@ -53,6 +53,9 @@
  *     render, since those describe the team's game, not the player's own
  *     participation. An injury_status of "Out" repeats the fact as the injury
  *     pill; the two fields come from different tables and can disagree.
+ *   - Game started: projection.gameState replaces the call with "Lineup
+ *     locked", since neither start nor sit can be acted on, and the points are
+ *     labeled as projected before kickoff.
  *   - A missing figure anywhere else (no matchup multiplier, no published
  *     line, too few graded weeks, no market row supplied) renders as a real
  *     sentence stating the absence, never a blank cell and never a zero.
@@ -68,6 +71,7 @@ import {
   Flame,
   Gem,
   HeartPulse,
+  Lock,
   Shield,
   Target,
   Trophy,
@@ -203,12 +207,15 @@ function TonePill({ tone, children }: { tone: PillTone; children: ReactNode }) {
  * nothing the banner has not.
  */
 function CallBanner({
+  gameState,
   isStart,
   rank,
   total,
   reason,
   className,
 }: {
+  /** Set once the player's game has kicked off. */
+  gameState?: StartSitProjection["gameState"];
   isStart: boolean;
   rank?: number;
   total?: number;
@@ -239,13 +246,17 @@ function CallBanner({
       className={`flex items-center justify-between gap-2 border-b border-line-soft px-0 py-3 text-ink-muted ${className}`}
     >
       <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em]">
-        <CircleMinus aria-hidden="true" className="h-4 w-4 shrink-0" />
-        Sit this player
+        {gameState ? (
+          <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
+        ) : (
+          <CircleMinus aria-hidden="true" className="h-4 w-4 shrink-0" />
+        )}
+        {gameState ? "Lineup locked" : "Sit this player"}
       </span>
-      {reason && (
+      {(gameState || reason) && (
         <span className="ss-tag shrink-0">
           <span className="sr-only">, </span>
-          {reason}
+          {gameState ? (gameState === "over" ? "Game over" : "Game started") : reason}
         </span>
       )}
     </p>
@@ -337,6 +348,7 @@ export function StartSitCard({
             {candidate.name}
           </h3>
           <CallBanner
+            gameState={projection.gameState}
             isStart={isStart}
             rank={rank}
             total={total}
@@ -387,7 +399,7 @@ export function StartSitCard({
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="ss-label font-semibold text-ink-subtle">
-                    Projected points
+                    {projection.gameState ? "Projected before kickoff" : "Projected points"}
                   </p>
                   <span className="ss-tag uppercase">
                     {formatLabel}

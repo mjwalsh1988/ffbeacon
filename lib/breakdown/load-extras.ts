@@ -59,7 +59,12 @@ import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import { loadShownAvailability } from "@/lib/projections/shown-availability";
-import { loadGameEnvironment } from "@/lib/nfl-game-environment";
+import {
+  EMPTY_GAME_ENVIRONMENT,
+  loadGameEnvironment,
+  type GameEnvironment,
+} from "@/lib/nfl-game-environment";
+import { teamGameState } from "@/lib/game-day";
 import { detectOnBye } from "@/lib/start-sit/load";
 import { resolveSeasonClock, type SeasonClock } from "@/lib/start-sit/clock";
 import type {
@@ -179,7 +184,7 @@ async function loadProjectionRows(
       db
         .from("player_weekly_projections")
         .select(
-          "player_id, week, opponent, stat_line, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, availability",
+          "player_id, week, team, opponent, stat_line, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, availability",
         )
         .eq("season", season)
         .eq("season_type", "regular")
@@ -204,6 +209,7 @@ async function loadProjectionRows(
       playerId: row.player_id,
       week: Number(row.week),
       opponent: row.opponent,
+      team: row.team,
       statLine: (row.stat_line as Record<string, unknown> | null) ?? null,
       ppr: numOrNull(row.projected_pts_ppr),
       halfPpr: numOrNull(row.projected_pts_half_ppr),
@@ -591,25 +597,27 @@ function adpRoundsLate(adp: number | null, overallRank: number | null): number |
  * which trusts a missing game only when the week's slate is complete. A player
  * known to be out or on bye is marked even when nobody else plays, so his later
  * game is never set against theirs as this week's.
+ *
+ * A player whose game this week has started has no game left in it. When that is
+ * everyone, nobody is marked and the rows compare the games after it.
  */
-async function markIdleThisWeek(
-  db: SupabaseClient<Database>,
+function markIdleThisWeek(
   subjects: ExtrasSubject[],
   extras: Map<string, BreakdownExtras>,
-  season: number,
   currentWeek: number,
   outWeeks: ReadonlySet<string>,
-): Promise<void> {
-  if (![...extras.values()].some((e) => e.projection)) return;
-  const { byTeam } = await loadGameEnvironment(db, season, currentWeek);
+  byTeam: Map<string, GameEnvironment>,
+): void {
 
   const isGame = (playerId: string, w: ProjectedWeekPoint) =>
     !outWeeks.has(`${playerId}:${w.week}`) && (w.opponent !== null || w.points > 0);
   const states = subjects.map((subject) => {
     const projection = extras.get(subject.id)?.projection ?? null;
     const current = projection?.weeks.find((w) => w.week === currentWeek);
+    const started = projection?.startedWeek === currentWeek;
     const onBye =
       projection != null &&
+      !started &&
       detectOnBye(
         subject.team,
         byTeam,
@@ -617,14 +625,14 @@ async function markIdleThisWeek(
       );
     const plays = current !== undefined && isGame(subject.id, current) && !onBye;
     const ruledOut = current !== undefined && !isGame(subject.id, current);
-    return { id: subject.id, projection, onBye, plays, ruledOut };
+    return { id: subject.id, projection, started, onBye, plays, ruledOut };
   });
 
   if (!states.some((s) => s.plays || s.onBye || s.ruledOut)) return;
 
-  for (const { id, projection, onBye, plays } of states) {
+  for (const { id, projection, started, onBye, plays } of states) {
     if (!projection || plays) continue;
-    projection.idleThisWeek = onBye ? "bye" : "no-projection";
+    projection.idleThisWeek = started ? "started" : onBye ? "bye" : "no-projection";
     projection.nextWeek =
       projection.weeks.find((w) => w.week > currentWeek && isGame(id, w)) ?? null;
   }
@@ -683,7 +691,7 @@ export async function loadBreakdownExtras(
 
   const outWeeks = new Set<string>();
 
-  const [projections, accuracy, shownAvailability, defense, adp, series, reliabilityWeeks] = await Promise.all([
+  const [projections, accuracy, shownAvailability, defense, adp, series, reliabilityWeeks, slate] = await Promise.all([
     clock.season != null
       ? loadProjectionRows(db, playerIds, clock.season, clock.currentWeek, projectionSource, onReadFailed, outWeeks)
       : Promise.resolve(new Map<string, Map<number, ProjectionRow>>()),
@@ -726,7 +734,15 @@ export async function loadBreakdownExtras(
           onReadFailed,
         )
       : Promise.resolve(new Map<string, ReliabilityWeek[]>()),
+    clock.season != null
+      ? loadGameEnvironment(db, clock.season, clock.currentWeek)
+      : Promise.resolve(EMPTY_GAME_ENVIRONMENT),
   ]);
+
+  // Without the week's games there is no telling which projections are of a game
+  // still to come, so the totals may count one already played.
+  if (slate.failed) onReadFailed("projections");
+  const nowMs = Date.now();
 
   // A failed read of the displayed share is a failed reliability read: the page
   // says so and no leader is named from what is left.
@@ -762,10 +778,22 @@ export async function loadBreakdownExtras(
       const reliability = reliabilityMultiplier(accForEngine, pulseSettings);
       const weeks: ProjectedWeekPoint[] = [];
       let usedLeagueScoring = false;
+      let startedWeek: number | undefined;
 
       for (let week = clock.currentWeek; week <= MAX_WEEK; week += 1) {
+        const row = byWeek.get(week);
+        // The live week lasts until its last game, so a game in it may already
+        // be under way or over. It is not a game to come.
+        if (
+          week === clock.currentWeek &&
+          row &&
+          teamGameState(row.team ?? subject.team, slate.byTeam, nowMs)
+        ) {
+          startedWeek = week;
+          continue;
+        }
         const projected = projectPlayerWeek({
-          projection: byWeek.get(week),
+          projection: row,
           subject: {
             position: position as PulsePosition,
             injuryStatus: subject.injuryStatus,
@@ -794,7 +822,7 @@ export async function loadBreakdownExtras(
         });
       }
 
-      if (weeks.length > 0) {
+      if (weeks.length > 0 || startedWeek !== undefined) {
         const totalPoints = weeks.reduce((s, w) => s + w.points, 0);
         // Weeks are treated as independent, so the season spread is the root of
         // the summed variances rather than the sum of the weekly sigmas. Adding
@@ -808,6 +836,7 @@ export async function loadBreakdownExtras(
           season: clock.season,
           fromWeek: clock.currentWeek,
           weeks,
+          ...(startedWeek !== undefined ? { startedWeek } : {}),
           totalPoints,
           perGame: weeks.length > 0 ? totalPoints / weeks.length : null,
           seasonSigma,
@@ -870,7 +899,7 @@ export async function loadBreakdownExtras(
   }
 
   if (clock.season != null) {
-    await markIdleThisWeek(db, subjects, out, clock.season, clock.currentWeek, outWeeks);
+    markIdleThisWeek(subjects, out, clock.currentWeek, outWeeks, slate.byTeam);
   }
 
   return out;

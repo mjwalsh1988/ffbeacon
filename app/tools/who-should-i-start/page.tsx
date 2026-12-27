@@ -92,6 +92,7 @@ import {
 import { WrittenSections } from "./written-sections";
 import { ToughestCalls, buildStartSitClosestCalls } from "./toughest-calls";
 import { BreakdownTabs, type BreakdownTab } from "./breakdown-tabs";
+import { computeGroupEdge, sidesStillToPlay } from "@/lib/breakdown/edge";
 import { LensSwitch } from "./lens-switch";
 import { BeaconEdgeMeter } from "./beacon-edge-meter";
 import { EdgeContributionChart } from "./edge-contribution-chart";
@@ -1090,18 +1091,43 @@ async function BoardSection({
       league: leagueReport?.impacts[i] ?? null,
     }));
 
+    // This week is only a question about players who can still go in a lineup.
+    const openSides = sidesStillToPlay(metricSides);
+    const weekClosed = openSides.length < 2;
+    const someClosed = openSides.length < metricSides.length;
+
     const panels = Object.fromEntries(
-      LENSES.map((lens) => [
-        lens.id,
-        <HeadToHeadPanel
-          key={lens.id}
-          sides={group.sides}
-          metricSides={metricSides}
-          edge={group.edges[lens.id]}
-          lens={lens.id}
-          valueIsBeacon={context.valueIsBeacon}
-        />,
-      ]),
+      LENSES.map((lens) => {
+        const narrowed = lens.id === "this-week" && someClosed;
+        if (narrowed && weekClosed) {
+          return [
+            lens.id,
+            <p key={lens.id} className="text-sm leading-relaxed text-ink-muted">
+              {openSides.length === 1
+                ? `Only ${openSides[0].player.name} still has a game to play in Week ${board.currentWeek}, so there is nothing to compare for this week.`
+                : `None of these players has a game left to play in Week ${board.currentWeek}, so there is nothing to compare for this week.`}
+            </p>,
+          ];
+        }
+        const compared = narrowed ? openSides : metricSides;
+        return [
+          lens.id,
+          <div key={lens.id}>
+            {narrowed && (
+              <p className="mb-4 text-sm leading-relaxed text-ink-muted">
+                Only players with a game still to play in Week {board.currentWeek} are compared here.
+              </p>
+            )}
+            <HeadToHeadPanel
+              sides={compared.map((s) => s.player)}
+              metricSides={compared}
+              edge={narrowed ? computeGroupEdge(compared, lens.id) : group.edges[lens.id]}
+              lens={lens.id}
+              valueIsBeacon={context.valueIsBeacon}
+            />
+          </div>,
+        ];
+      }),
     ) as Record<LensId, ReactNode>;
 
     const tabs: BreakdownTab[] = [
@@ -1115,7 +1141,11 @@ async function BoardSection({
             to try again.
           </LoadFailure>
         ) : (
-          <LensSwitch panels={panels} only={offseason ? "dynasty" : undefined} />
+          <LensSwitch
+            panels={panels}
+            defaultLens={weekClosed ? "win-now" : undefined}
+            only={offseason ? "dynasty" : undefined}
+          />
         ),
       },
     ];
@@ -1294,7 +1324,9 @@ async function BoardSection({
         </p>
       )}
       {board.scheduleUnread && (
-        <p className="text-sm text-ink-muted">{SCHEDULE_UNREAD_NOTICE}</p>
+        <p className="text-sm text-ink-muted">
+          {SCHEDULE_UNREAD_NOTICE} Until then, this verdict may include a player whose game has already started.
+        </p>
       )}
       <StartSitBoard
         board={board}

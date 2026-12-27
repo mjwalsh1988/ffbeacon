@@ -198,6 +198,55 @@ describe("a ruled out player", () => {
   });
 });
 
+describe("a game this week that has started", () => {
+  const KICKED_OFF = "2026-01-04T18:00:00Z";
+  const TO_COME = "2099-01-04T18:00:00Z";
+  /** H0 v A0 has started. Everyone else plays later in the same week. */
+  const slate = SLATE.map((game, i) => ({ ...game, kickoff_at: i === 0 ? KICKED_OFF : TO_COME }));
+  const weeksOf = (id: string) => [projection(id, 3), projection(id, 4), projection(id, 5)];
+
+  it("is not a game left, for both players of a game already over", async () => {
+    const extras = await extrasFor([...weeksOf("a"), ...weeksOf("b")], ["H0", "A0"], slate);
+    for (const id of ["a", "b"]) {
+      const p = extras.get(id)!.projection!;
+      expect(p.weeks.map((w) => w.week)).toEqual([4, 5]);
+      expect(p.totalPoints).toBeCloseTo(p.weeks[0].points + p.weeks[1].points, 6);
+      expect(p).toMatchObject({ startedWeek: 3, nextWeek: { week: 4 } });
+      // Both next games are comparable, so neither is marked as sitting out.
+      expect(p.idleThisWeek).toBeUndefined();
+    }
+  });
+
+  it("is decided per team, not per week", async () => {
+    const extras = await extrasFor([...weeksOf("a"), ...weeksOf("b")], ["H0", "H1"], slate);
+    expect(extras.get("a")!.projection).toMatchObject({
+      idleThisWeek: "started",
+      nextWeek: { week: 4 },
+    });
+    const b = extras.get("b")!.projection!;
+    expect(b.weeks.map((w) => w.week)).toEqual([3, 4, 5]);
+    expect(b.startedWeek).toBeUndefined();
+    expect(b.idleThisWeek).toBeUndefined();
+  });
+
+  it("follows the team the projection was made for", async () => {
+    const rows = [{ ...projection("a", 3), team: "H0" }, projection("a", 4), ...weeksOf("b")];
+    const extras = await extrasFor(rows, ["H1", "H2"], slate);
+    expect(extras.get("a")!.projection!.startedWeek).toBe(3);
+  });
+
+  it("leaves nothing to come when it was the last game", async () => {
+    const extras = await extrasFor([projection("a", 3), ...weeksOf("b")], ["H0", "H1"], slate);
+    expect(extras.get("a")!.projection).toMatchObject({
+      weeks: [],
+      totalPoints: 0,
+      perGame: null,
+      nextWeek: null,
+      startedWeek: 3,
+    });
+  });
+});
+
 describe("the next game rows", () => {
   const playing = makeSide({ projectionPoints: 50 });
   const bigger = makeSide({ projectionPoints: 200 });

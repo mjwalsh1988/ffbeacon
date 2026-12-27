@@ -48,8 +48,10 @@ import {
 import { detectOnBye } from "@/lib/start-sit/load";
 import type { Slates } from "./load-slates";
 
-/** What a week with no projection is called for one player. */
-function missingWeekWords(slates: Slates, team: string | null, week: number): string {
+/** What a week with no projection to come is called for one player. */
+function missingWeekWords(slates: Slates, row: Row, week: number): string {
+  if (row.projection?.startedWeek === week) return "Game started";
+  const team = row.player.team;
   return detectOnBye(team, slates.get(week) ?? new Map(), null) ? "Bye" : "No projection";
 }
 
@@ -164,6 +166,19 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
     );
   }
 
+  if (projection.weeks.length === 0) {
+    return (
+      <section aria-label={`${player.name} projected outlook`} className="pt-3">
+        <p className="text-sm font-bold" style={text}>
+          {player.name}
+        </p>
+        <p className="mt-2 text-sm text-ink-muted">
+          Week {projection.startedWeek} was the last projected game this season, and it has already started.
+        </p>
+      </section>
+    );
+  }
+
   const nw = projection.nextWeek;
 
   return (
@@ -191,6 +206,8 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
       <p className="mt-3 text-xs text-ink-muted">
         Range {pts(projection.floorPoints, 0)} to {pts(projection.ceilingPoints, 0)} points.
         Schedule: {schedulePhrase(projection.scheduleMultiplier).toLowerCase()}.
+        {projection.startedWeek !== undefined &&
+          ` The Week ${projection.startedWeek} game has started, so it is not counted here.`}
       </p>
     </section>
   );
@@ -278,7 +295,9 @@ function WeeklyProjectionChart({ rows, slates }: { rows: Row[]; slates: Slates }
   const summary =
     totals.every((t) => t != null)
       ? `Weekly projected points from week ${minWeek} to week ${maxWeek}. ${rows
-          .map((r, i) => `${r.player.name} totals ${totals[i]!.toFixed(0)} points`)
+          .map((r, i) => r.projection!.weeks.length === 0
+              ? `${r.player.name} has no games left`
+              : `${r.player.name} totals ${totals[i]!.toFixed(0)} points`)
           .join(", ")}.`
       : `Weekly projected points from week ${minWeek} to week ${maxWeek} for ${names.join(", ")}.`;
 
@@ -315,7 +334,7 @@ function WeeklyProjectionChart({ rows, slates }: { rows: Row[]; slates: Slates }
                 return (
                   <Fragment key={r.player.slug}>
                     <Td numeric>
-                      {w ? w.points.toFixed(1) : missingWeekWords(slates, r.player.team, week)}
+                      {w ? w.points.toFixed(1) : missingWeekWords(slates, r, week)}
                     </Td>
                     <Td>{w?.opponent ?? "-"}</Td>
                   </Fragment>
@@ -486,7 +505,7 @@ function ScheduleStrip({ rows, slates }: { rows: Row[]; slates: Slates }) {
                       >
                         <span className="text-[11px] font-semibold">W{week}</span>
                         <span className="text-[11px] font-bold">
-                          {w ? (w.opponent ?? "-") : missingWeekWords(slates, r.player.team, week)}
+                          {w ? (w.opponent ?? "-") : missingWeekWords(slates, r, week)}
                         </span>
                         <span className="text-[11px]">{tone?.label ?? ""}</span>
                       </li>
@@ -509,7 +528,7 @@ function ScheduleStrip({ rows, slates }: { rows: Row[]; slates: Slates }) {
 function RangeBars({ rows }: { rows: Row[] }) {
   const withProjection = rows
     .map((r, i) => ({ row: r, index: i }))
-    .filter((x) => x.row.projection);
+    .filter((x) => x.row.projection && x.row.projection.weeks.length > 0);
   if (withProjection.length === 0) return null;
 
   const max = Math.max(...withProjection.map((x) => x.row.projection!.ceilingPoints), 1);

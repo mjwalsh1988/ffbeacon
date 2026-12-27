@@ -260,3 +260,79 @@ describe("computeStartSit", () => {
     expect(verdict.projectionSource).toBe("ffbeacon");
   });
 });
+
+describe("a player whose game has started", () => {
+  const kincaid = candidate({ playerId: "k", name: "Dalton Kincaid", position: "TE" });
+  const out = candidate({ playerId: "f", name: "Pat Freiermuth", position: "TE", injuryStatus: "Out" });
+  const open = candidate({ playerId: "o", name: "Hunter Henry", position: "TE" });
+  const played = projection("k", { points: 8.1, sigma: 4, gameState: "over" });
+
+  it("is not started over a player who is out", () => {
+    const verdict = computeStartSit(
+      baseInput([out, kincaid], { f: projection("f", { points: 0, availability: "out" }), k: played }),
+    );
+    expect(verdict.starters).toEqual([]);
+    expect(verdict.verdictLine).toBe("No one here to start in Week 3.");
+    expect(verdict.reasons).toEqual([
+      "Dalton Kincaid is locked for Week 3: that game has already started.",
+      "Pat Freiermuth is listed Out.",
+    ]);
+  });
+
+  it("is not compared with the one who can still play, even on a higher projection", () => {
+    const verdict = computeStartSit(
+      baseInput([kincaid, open], { k: played, o: projection("o", { points: 6, sigma: 3 }) }),
+    );
+    expect(verdict.starters).toEqual(["o"]);
+    expect(verdict.verdictLine).toBe("Start Hunter Henry.");
+    expect(verdict.marginPoints).toBeNull();
+    expect(verdict.confidence).toBeNull();
+    expect(verdict.reasons).toEqual([
+      "Dalton Kincaid is locked for Week 3: that game has already started.",
+    ]);
+  });
+
+  it("leaves no call when every game has started", () => {
+    const verdict = computeStartSit(
+      baseInput([kincaid, open], { k: played, o: projection("o", { points: 6, gameState: "started" }) }),
+    );
+    expect(verdict.verdictLine).toBe("No Week 3 call left to make. These games have already started.");
+    expect(verdict.reasons).toEqual([
+      "Dalton Kincaid and Hunter Henry are locked for Week 3: their games have already started.",
+    ]);
+  });
+
+  it("does not hide the pair that is still open", () => {
+    const other = candidate({ playerId: "a", name: "Cole Kmet", position: "TE" });
+    const verdict = computeStartSit(
+      baseInput([kincaid, open, other], {
+        k: played,
+        o: projection("o", { points: 6, sigma: 3 }),
+        a: projection("a", { points: 5, sigma: 3 }),
+      }),
+    );
+    expect(verdict.starters).toEqual(["o"]);
+    expect(verdict.verdictLine).toContain("clear of Cole Kmet");
+    expect(verdict.verdictLine).not.toContain("Kincaid");
+  });
+});
+
+describe("the comparison partner in the verdict", () => {
+  it("is never a player who is out, on a board with a started game", () => {
+    const verdict = computeStartSit(
+      baseInput(
+        [
+          candidate({ playerId: "k", name: "Dalton Kincaid" }),
+          candidate({ playerId: "f", name: "Pat Freiermuth", injuryStatus: "Out" }),
+          candidate({ playerId: "o", name: "Hunter Henry" }),
+        ],
+        {
+          k: projection("k", { points: 8, sigma: 4, gameState: "over" }),
+          f: projection("f", { points: 0, availability: "out" }),
+          o: projection("o", { points: 6, sigma: 3 }),
+        },
+      ),
+    );
+    expect(verdict.verdictLine).toBe("Start Hunter Henry.");
+  });
+});

@@ -70,3 +70,30 @@ describe("a week with no projection", () => {
     expect(count(html, "No projection")).toBe(7);
   });
 });
+
+describe("a week that has started", () => {
+  const withStarted = (weeks: number[]) =>
+    renderToStaticMarkup(
+      <ProjectionsTab
+        sides={[player("done", "BUF"), player("open", "ATL")]}
+        extras={
+          new Map([
+            ["done", { projection: { ...projection(weeks.length ? weeks : [4]), weeks: weeks.map(week), startedWeek: 3 } } as BreakdownExtras],
+            ["open", { projection: projection([3, 4]) } as BreakdownExtras],
+          ])
+        }
+        projectionSourceDisplay="Sleeper"
+        slates={new Map()}
+      />,
+    );
+
+  it("is named as started and left out of the games left", () => {
+    const html = withStarted([4]);
+    expect(count(html, "Game started")).toBe(2);
+    expect(html).toContain("The Week 3 game has started, so it is not counted here.");
+  });
+
+  it("says so when it was the last game", () => {
+    expect(withStarted([])).toContain("Week 3 was the last projected game this season");
+  });
+});

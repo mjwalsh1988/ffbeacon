@@ -156,8 +156,9 @@ export function ToughestCalls({
         </p>
       ) : result.grid.length === 0 ? (
         <p className="border-t border-line-soft pt-4 leading-relaxed text-ink-muted">
-          Week {week}&apos;s projections are not published yet, so there is nothing close enough to call a toughest
-          matchup. Check back once this week&apos;s numbers are in, or put any two players into the board above.
+          {result.gamesStarted
+            ? `Too few of Week ${week}'s games are still to kick off to list any close calls. You can still compare any two players on the board above.`
+            : `Week ${week}'s projections are not published yet, so there is nothing close enough to call a toughest matchup. Check back once this week's numbers are in, or put any two players into the board above.`}
         </p>
       ) : (
         <ul role="list" className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">

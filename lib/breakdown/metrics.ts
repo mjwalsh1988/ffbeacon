@@ -71,7 +71,11 @@ export type LeagueImpact = {
   onYourRoster: boolean;
   /** The team that rosters him in this league, when someone does. */
   rosteredBy: string | null;
-  weeks: { week: number; startsForYou: boolean; pointsAdded: number }[];
+  weeks: {
+    week: number;
+    startsForYou: boolean;
+    pointsAdded: number;
+  }[];
 };
 
 /** Everything one side of the comparison can be scored against. */
@@ -133,10 +137,11 @@ function gradedRel(side: MetricSide) {
   return r;
 }
 
-/** What the next game rows say for a player with no game this week, else null. */
+/** What the next game rows say for a player with no game left this week, else null. */
 function idleText(side: MetricSide): string | null {
   const idle = proj(side)?.idleThisWeek;
   if (!idle) return null;
+  if (idle === "started") return "Game already started";
   return idle === "bye" ? "On bye" : "No game projected this week";
 }
 
@@ -303,10 +308,11 @@ export const METRICS: Metric[] = [
     group: "Outlook",
     scored: true,
     guard: 0.02,
-    display: (s) => fmtPoints(proj(s)?.totalPoints ?? null),
+    display: (s) =>
+      proj(s)?.weeks.length === 0 ? "No games left" : fmtPoints(proj(s)?.totalPoints ?? null),
     note: (s) => {
       const p = proj(s);
-      return p ? `${p.weeks.length} game${p.weeks.length === 1 ? "" : "s"} left` : undefined;
+      return p?.weeks.length ? `${p.weeks.length} game${p.weeks.length === 1 ? "" : "s"} left` : undefined;
     },
     share: (a, b) => shareHigh(proj(a)?.totalPoints ?? null, proj(b)?.totalPoints ?? null),
     scalar: (s) => proj(s)?.totalPoints ?? null,

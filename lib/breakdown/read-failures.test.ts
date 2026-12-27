@@ -110,6 +110,7 @@ describe("comparison reads", () => {
     ["player_projection_accuracy", ["reliability"]],
     ["player_stats", ["reliability"]],
     ["player_market_latest", ["adp"]],
+    ["nfl_game_odds", ["projections"]],
   ])("names a failed %s read", async (table, reads) => {
     failing.add(table);
     expect([...(await group())!].sort()).toEqual(reads);

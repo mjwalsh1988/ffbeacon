@@ -42,6 +42,7 @@
  * that states the limit reads the same number the loader enforces.
  */
 
+import type { GameState } from "@/lib/game-day";
 import type { NflGame } from "@/lib/nfl-opponent";
 import type { PulsePosition } from "@/lib/power-pulse/types";
 import type { GameEnvironment, EnvironmentTier } from "@/lib/nfl-game-environment";
@@ -117,6 +118,11 @@ export type StartSitProjection = {
   environmentTier: EnvironmentTier | null;
   onBye: boolean;
   availability: "projected" | "out" | null; // player_weekly_projections.availability, verbatim
+  /**
+   * Set once the player's game this week has kicked off. The points stay, as
+   * what was projected before kickoff, but the player is out of the verdict.
+   */
+  gameState?: GameState;
 };
 
 /**

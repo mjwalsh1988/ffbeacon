@@ -72,6 +72,12 @@ export type BreakdownProjection = {
   season: number;
   fromWeek: number;
   weeks: ProjectedWeekPoint[];
+  /**
+   * The live week, once the player's game in it has kicked off. That week is
+   * then left out of `weeks` and of every figure built from them, so `weeks`
+   * is empty when it was the last one.
+   */
+  startedWeek?: number;
   /** Summed projected points across every remaining week we can project. */
   totalPoints: number;
   perGame: number | null;
@@ -82,10 +88,10 @@ export type BreakdownProjection = {
   ceilingPoints: number;
   nextWeek: ProjectedWeekPoint | null;
   /**
-   * Set when he has no game this week, and another compared player does or he is
-   * known to be out or on bye. nextWeek is then his next later game.
+   * Set when he has no game left this week, and another compared player does or
+   * is known to be out or on bye. nextWeek is then his next later game.
    */
-  idleThisWeek?: "bye" | "no-projection";
+  idleThisWeek?: "bye" | "no-projection" | "started";
   /** Mean opponent multiplier across the remaining weeks. Higher is easier. */
   scheduleMultiplier: number | null;
   /** True when the league's own scoring settings drove the numbers. */

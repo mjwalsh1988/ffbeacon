@@ -55,6 +55,10 @@
  * see raw-column-guard.test.ts), and selectToughestCalls does the actual
  * exclusion so it stays testable without a database.
  *
+ * A GAME THAT HAS STARTED takes its players out of the universe too: there is no
+ * call left to make on them. The list is cached for hours, so the teams that
+ * have kicked off are read outside the cache and are part of its key.
+ *
  * PROJECTION SOURCE CONTRACT (lib/start-sit/types.ts). The source is
  * resolved once per (season, week) window, the same way
  * loadAdjustedProjections resolves it for the board. It is part of the cache
@@ -103,6 +107,9 @@ import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { computeStartSit } from "@/lib/start-sit/engine";
+import { startedTeams as startedTeamsIn } from "@/lib/game-day";
+import { loadGameEnvironment } from "@/lib/nfl-game-environment";
+import { normalizeEspnTeam } from "@/lib/nfl-odds";
 import type { StartSitCandidate, StartSitProjection, PulsePosition } from "@/lib/start-sit/types";
 
 /* ------------------------------------------------------------------ */
@@ -217,6 +224,8 @@ export type ToughestCallsResult = {
   grid: ToughestCallsPair[];
   /** Every PULSE_POSITIONS key, each holding up to TOUGHEST_CALLS_BY_POSITION_SIZE pairs (possibly none). */
   byPosition: Record<PulsePosition, ToughestCallsPair[]>;
+  /** Some of the week's games have kicked off, which can be why a list is short or empty. */
+  gamesStarted?: true;
 };
 
 /* ------------------------------------------------------------------ */
@@ -360,6 +369,7 @@ export function selectToughestCalls(input: SelectToughestCallsInput): ToughestCa
   const eligible = universe.filter(
     (entry) =>
       entry.projection.points !== null &&
+      !entry.projection.gameState &&
       isOffensePosition(entry.candidate.position) &&
       entry.positionRank <= TOUGHEST_CALLS_STARTABLE_CUT[entry.candidate.position] &&
       !isUnavailable(entry),
@@ -473,6 +483,8 @@ export type LoadStartSitToughestCallsParams = {
   season: number;
   /** The live week. Toughest calls are always about the live week, never a future one the board's own picker offers. */
   week: number;
+  /** Teams whose game that week has kicked off. */
+  startedTeams: readonly string[];
 };
 
 export type LoadStartSitToughestCallsResult = {
@@ -545,6 +557,7 @@ export async function loadStartSitToughestCalls(
 
   let projectionSource = SLEEPER_SOURCE;
   let byPlayer = new Map<string, AdjustedProjectionSummary>();
+  let storedTeams = new Map<string, Map<number, string>>();
   if (playerIds.length > 0) {
     const adjusted = await loadAdjustedProjections({
       supabase: db,
@@ -559,6 +572,7 @@ export async function loadStartSitToughestCalls(
     });
     projectionSource = adjusted.source;
     byPlayer = adjusted.byPlayer;
+    storedTeams = adjusted.storedTeams;
   }
 
   // The one extra query SEO-T911 adds: which of these players the SOURCE
@@ -586,7 +600,9 @@ export async function loadStartSitToughestCalls(
     }
   }
 
+  const started = new Set(params.startedTeams);
   const universe: ToughestCallsUniversePlayer[] = candidates.map((candidate) => {
+    const team = storedTeams.get(candidate.playerId)?.get(week) ?? candidate.team;
     const summary = byPlayer.get(candidate.playerId);
     const weekData = summary?.byWeek.get(week);
     const points = weekData?.points ?? null;
@@ -615,6 +631,7 @@ export async function loadStartSitToughestCalls(
       environmentTier: null,
       onBye: false,
       availability: availabilityByPlayer.get(candidate.playerId) ?? null,
+      ...(team && started.has(normalizeEspnTeam(team)) ? { gameState: "started" as const } : {}),
     };
 
     return {
@@ -632,7 +649,10 @@ export async function loadStartSitToughestCalls(
     projectionSource,
   });
 
-  return { result, projectionSource };
+  return {
+    result: started.size > 0 ? { ...result, gamesStarted: true } : result,
+    projectionSource,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -677,7 +697,7 @@ export type LoadStartSitToughestCallsCachedParams = {
 
 /**
  * Cached wrapper. Key: ["start-sit-toughest", season, week, formatSlug,
- * rankingsSource, projectionSource] (see the DEVIATION note above for why
+ * rankingsSource, projectionSource, startedTeams] (see the DEVIATION note above for why
  * rankingsSource is in the key), revalidate 6 hours, tagged
  * CACHE_TAGS.playerProjections so the nightly projection sync and any
  * injury-driven re-sync revalidate it.
@@ -690,7 +710,13 @@ export async function loadStartSitToughestCallsCached(
 ): Promise<ToughestCallsResult | null> {
   const { supabase, formatConfigId, format, rankingsSource, season, week } = params;
 
-  const projectionSource = await resolveToughestCallsProjectionSource(supabase, season, week);
+  const [projectionSource, slate] = await Promise.all([
+    resolveToughestCallsProjectionSource(supabase, season, week),
+    loadGameEnvironment(createCachedReadClient(), season, week),
+  ]);
+  // Without the games there is no telling which calls are still open.
+  if (slate.failed) return null;
+  const startedTeams = startedTeamsIn(slate.byTeam, Date.now());
 
   const compute = unstable_cache(
     async () => {
@@ -702,10 +728,19 @@ export async function loadStartSitToughestCallsCached(
         rankingsSource,
         season,
         week,
+        startedTeams,
       });
       return result;
     },
-    ["start-sit-toughest", String(season), String(week), format.slug, rankingsSource, projectionSource],
+    [
+      "start-sit-toughest",
+      String(season),
+      String(week),
+      format.slug,
+      rankingsSource,
+      projectionSource,
+      startedTeams.join(","),
+    ],
     {
       revalidate: TOUGHEST_CALLS_REVALIDATE_SECONDS,
       tags: [CACHE_TAGS.playerProjections],

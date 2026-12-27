@@ -25,6 +25,8 @@ import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { resolveLiveWeek, WeekUnknownError } from "@/lib/live-week";
+import { startedTeams } from "@/lib/game-day";
+import { loadGameEnvironment } from "@/lib/nfl-game-environment";
 import { DEFAULT_PLAYOFF_WEEK_START } from "@/lib/power-pulse/playoff-defaults";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
@@ -102,12 +104,14 @@ const cachedImpact = (key: string) =>
       leagueRowId: string,
       sleeperRosterId: number,
       sleeperIds: (string | null)[],
+      started: string[],
     ) => {
       const admin = createAdminClient();
       return calculateLeagueImpact(admin, {
         leagueRowId,
         sleeperRosterId,
         candidateSleeperIds: sleeperIds,
+        startedTeams: started,
       });
     },
     ["breakdown-league-impact", key],
@@ -205,8 +209,12 @@ export async function loadLeagueMode(
       fromWeek: week,
       settings: (await loadPowerPulseSettings(admin)).beaconProjections,
     });
-    const key = `${league.id}:${request.rosterId}:w${week}:${source}:${sleeperIds.map((id) => id ?? "-").join(":")}`;
-    const outcome = await cachedImpact(key)(league.id, request.rosterId, sleeperIds);
+    // In the key too, so a kickoff is never answered with a report from before it.
+    const slate = await loadGameEnvironment(admin, Number(league.season), week);
+    if (slate.failed) throw new Error("the week's games could not be read");
+    const started = startedTeams(slate.byTeam, Date.now());
+    const key = `${league.id}:${request.rosterId}:w${week}:${source}:${sleeperIds.map((id) => id ?? "-").join(":")}${started.length > 0 ? `:started-${started.join(",")}` : ""}`;
+    const outcome = await cachedImpact(key)(league.id, request.rosterId, sleeperIds, started);
     if (!outcome.ok) return { report: null, notice: outcome.error };
     return { report: outcome.report, notice: null };
   } catch (err) {

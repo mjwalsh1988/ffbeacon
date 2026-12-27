@@ -18,6 +18,11 @@
  * card can still show the number that made the player out in the first
  * place and say why he is sitting.
  *
+ * A GAME THAT HAS STARTED. A player whose own game has kicked off is locked
+ * wherever he is, so the same substitution keeps him out of the ranking. The
+ * live week runs until Monday night, so this is decided per game and never from
+ * the week. His card keeps the projection from before kickoff.
+ *
  * THE BORDERLINE PAIR. marginPoints and confidence are both measured on the
  * same two candidates the confidence meter shows on the board: the last
  * starter (starters[starters.length - 1]) and the first benched candidate
@@ -57,20 +62,26 @@ export type StartSitEngineInput = {
   projectionSource: string;
 };
 
-/** "There are no projections to compare for Week {week}." when nobody has points at all. */
-function noProjectionsVerdictLine(week: number): string {
+/** What the verdict says when nobody can be started. */
+function noStarterVerdictLine(week: number, projections: StartSitProjection[]): string {
+  const started = projections.filter((p) => p.gameState).length;
+  if (started > 0) {
+    return started === projections.length
+      ? `No Week ${week} call left to make. These games have already started.`
+      : `No one here to start in Week ${week}.`;
+  }
   return `There are no projections to compare for Week ${week}.`;
 }
 
 /**
- * The rank-only view of a projection: an "out" player's points replaced with
- * null so rankForWeek benches him and never counts him toward K, exactly as
+ * The rank-only view of a projection: the points of an "out" player, or one
+ * whose game has started, replaced with null so rankForWeek benches him and never counts him toward K, exactly as
  * it already does for a bye or an unpublished week. Every other field is
  * untouched; rankForWeek reads only points, floor and beatRate off a pointed
  * entry, and none of those matter once points is null.
  */
 function forRanking(projection: StartSitProjection): StartSitProjection {
-  if (projection.availability === "out") {
+  if (projection.availability === "out" || projection.gameState) {
     return { ...projection, points: null };
   }
   return projection;
@@ -113,7 +124,9 @@ export function computeStartSit(input: StartSitEngineInput): StartSitVerdict {
 
   const reasons = buildStartSitReasons(reasonInput);
   const verdictLine =
-    rankResult.starters.length === 0 ? noProjectionsVerdictLine(week) : buildStartSitVerdictLine(reasonInput);
+    rankResult.starters.length === 0
+      ? noStarterVerdictLine(week, Object.values(projections))
+      : buildStartSitVerdictLine(reasonInput);
 
   return {
     week,

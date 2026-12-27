@@ -21,8 +21,8 @@
  *      sentence, never a second live region repeating the call.
  *   3. The "no projections yet" note, when nothing has synced for this
  *      source and week at all (board.updatedAt is null).
- *   4. The live-week note, when the selected week is the current week and at
- *      least one candidate's game has already kicked off.
+ *   4. The live-week note, when at least one candidate's own game has kicked
+ *      off. Those players are out of the verdict (lib/start-sit/engine.ts).
  *   5. The "Show as a list" toggle, then the card row: starters first, then
  *      the bench, each group in descending projected points, matching
  *      verdict.starters and verdict.bench (already ordered by
@@ -109,7 +109,7 @@ export function StartSitBoard({
 
   const missingAlert = buildMissingPlayersAlert(board);
   const noProjectionsYet = board.updatedAt === null;
-  const liveWeek = board.week === board.currentWeek && anyGameKickedOff(board.projections);
+  const anyStarted = board.projections.some((p) => p.gameState);
 
   const shareParams = buildShareParams(board, verdict, league);
   const copyLinkHref = `${basePath}?${shareParams.toString()}`;
@@ -152,9 +152,10 @@ export function StartSitBoard({
         </p>
       )}
 
-      {liveWeek && (
+      {anyStarted && (
         <p className="text-sm leading-relaxed text-ink-muted">
-          Games are underway. This verdict is what the projections said before kickoff.
+          A player whose game has started is left out of this verdict. That card shows what was projected before
+          kickoff.
         </p>
       )}
 
@@ -206,7 +207,7 @@ export function StartSitBoard({
       )}
 
       <div className={`grid gap-4 ${hasReasons ? "lg:grid-cols-2" : ""}`}>
-        <ConfidenceMeter verdict={verdict} candidateById={candidateById} />
+        <ConfidenceMeter verdict={verdict} candidateById={candidateById} projections={board.projections} />
 
         {hasReasons && (
           <div>
@@ -362,15 +363,21 @@ function sitReasonFor(projection: StartSitProjection): string | undefined {
 function ConfidenceMeter({
   verdict,
   candidateById,
+  projections,
 }: {
   verdict: StartSitVerdict;
   candidateById: Map<string, StartSitCandidate>;
+  projections: StartSitProjection[];
 }) {
   const lastStarterId = verdict.starters[verdict.starters.length - 1];
   const firstBenchId = verdict.bench[0];
   const lastStarter = lastStarterId ? candidateById.get(lastStarterId) : null;
   const firstBench = firstBenchId ? candidateById.get(firstBenchId) : null;
   const measured = verdict.confidence != null && lastStarter && firstBench;
+  // Kickoffs, not thin history, are why there is no pair left to measure.
+  const tooFewLeft =
+    projections.some((p) => p.gameState) &&
+    projections.filter((p) => !p.gameState && p.points != null && p.availability !== "out").length < 2;
 
   return (
     <div>
@@ -391,6 +398,10 @@ function ConfidenceMeter({
           awayName={(firstBench as StartSitCandidate).name}
           homeProb={verdict.confidence as number}
         />
+      ) : tooFewLeft ? (
+        <p className="text-sm leading-relaxed text-ink-muted">
+          Nothing to measure: fewer than two of these players can still be started this week.
+        </p>
       ) : (
         <p className="text-sm leading-relaxed text-ink-muted">
           {START_SIT_CALL_LABEL_TEXT.unmeasured}: not enough graded history to put a probability on this call.
@@ -445,17 +456,6 @@ function joinWithAnd(items: string[]): string {
   if (items.length === 1) return items[0];
   if (items.length === 2) return `${items[0]} and ${items[1]}`;
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
-}
-
-/** True once at least one candidate's game has kicked off, by the environment's own kickoff time. */
-function anyGameKickedOff(projections: StartSitProjection[]): boolean {
-  const now = Date.now();
-  return projections.some((p) => {
-    const kickoff = p.environment?.kickoffAt;
-    if (!kickoff) return false;
-    const t = new Date(kickoff).getTime();
-    return Number.isFinite(t) && t <= now;
-  });
 }
 
 /**

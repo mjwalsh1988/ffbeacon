@@ -84,7 +84,7 @@ export function LeagueTab({
       {measured.length === 0 ? (
         <ChartEmpty>
           We could not measure any of these players against this roster. That happens when we
-          hold no weekly projections for them from here on.
+          have no projected game for them in the weeks we can still count.
         </ChartEmpty>
       ) : (
         <>
@@ -220,7 +220,7 @@ function ImpactCard({
       >
         <p className="text-sm font-bold text-ink">{player.name}</p>
         <p className="mt-2 text-sm text-ink-muted">
-          No weekly projections on file from here on, so we cannot place that player in {w.your} lineup.
+          No projected game in the weeks we can still count, so we cannot place that player in {w.your} lineup.
         </p>
       </section>
     );

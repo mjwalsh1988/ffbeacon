@@ -19,6 +19,7 @@
 
 import { SITE_TIME_ZONE } from "@/lib/datetime";
 import { GAME_LENGTH_MS } from "@/lib/league-schedule/win-chance";
+import { normalizeEspnTeam } from "@/lib/nfl-odds";
 
 /** The calendar date in Eastern, as "YYYY-MM-DD", for comparison only. */
 export function easternDateKey(value: Date | string | number): string | null {
@@ -45,23 +46,67 @@ export function isGameDay(
 }
 
 /**
- * True when the game has had time to finish. A kickoff at exactly 12:00 AM
- * Eastern is how a game with no time yet is stored, so it says nothing.
+ * A stored kickoff in epoch ms, or null when it states no time. A kickoff at
+ * exactly 12:00 AM Eastern is how a game with no time yet is stored, so it says
+ * nothing.
  */
-export function isGameOver(
-  kickoffAt: string | null | undefined,
-  now: Date | number,
-): boolean {
+export function kickoffMs(kickoffAt: string | null | undefined): number | null {
   const kickoff = Date.parse(kickoffAt ?? "");
-  if (!Number.isFinite(kickoff)) return false;
+  if (!Number.isFinite(kickoff)) return null;
   const clock = new Intl.DateTimeFormat("en-US", {
     timeZone: SITE_TIME_ZONE,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
   }).format(kickoff);
-  if (clock === "00:00") return false;
-  return Number(now) >= kickoff + GAME_LENGTH_MS;
+  return clock === "00:00" ? null : kickoff;
+}
+
+/** True when the game has had time to finish. */
+export function isGameOver(
+  kickoffAt: string | null | undefined,
+  now: Date | number,
+): boolean {
+  const kickoff = kickoffMs(kickoffAt);
+  return kickoff !== null && Number(now) >= kickoff + GAME_LENGTH_MS;
+}
+
+/**
+ * Where one team's game stands, for anything that gives advice about a game
+ * still to come. "started" from kickoff, "over" once it has had time to finish,
+ * null before it or when no time is stored.
+ *
+ * WHY NOT THE NFL WEEK. The live week runs until its last game's day ends, so
+ * for most of it some teams have played and others have not. Whether a player
+ * can still go into a lineup is a question about his team's game.
+ */
+export type GameState = "started" | "over";
+
+export function gameState(
+  kickoffAt: string | null | undefined,
+  now: Date | number,
+): GameState | null {
+  const kickoff = kickoffMs(kickoffAt);
+  if (kickoff === null || Number(now) < kickoff) return null;
+  return isGameOver(kickoffAt, now) ? "over" : "started";
+}
+
+/** The same, for a team code looked up in one week's games. */
+export function teamGameState(
+  team: string | null | undefined,
+  byTeam: ReadonlyMap<string, { kickoffAt: string | null }>,
+  now: Date | number,
+): GameState | null {
+  if (!team?.trim()) return null;
+  return gameState(byTeam.get(normalizeEspnTeam(team))?.kickoffAt, now);
+}
+
+/** Every team in one week's games whose game has kicked off, sorted. */
+export function startedTeams(
+  byTeam: ReadonlyMap<string, { kickoffAt: string | null }>,
+  now: Date | number,
+): string[] {
+  return [...byTeam].filter(([, game]) => gameState(game.kickoffAt, now)).map(([team]) => team).sort();
 }
 
 /** What a week's row in a game log is showing. */
