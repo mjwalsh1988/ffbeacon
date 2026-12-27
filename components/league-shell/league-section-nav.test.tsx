@@ -74,7 +74,15 @@ describe("LeagueSectionNav", () => {
     const league = render("overview");
     expect(league).toContain('href="/leagues/55?tab=overview#league-section-nav"');
     expect(league).toContain('href="/leagues/55?tab=teams#league-section-nav"');
-    expect(league).toContain('href="/leagues/55/power-pulse" class="ss-seg" data-router-link=""');
+    expect(league).toContain('href="/leagues/55/power-pulse" class="ss-subnav-link" data-router-link=""');
+  });
+
+  it("puts the sections in one row that scrolls, in the sub menu style", () => {
+    const html = render("power-pulse");
+    expect(html).toContain("overflow-x-auto");
+    expect(html).not.toMatch(/(?<!lg:)flex-wrap/);
+    expect(html).not.toContain("ss-seg");
+    expect(html.match(/class="ss-subnav-link"/g)).toHaveLength(7);
   });
 
   it("gives the nav an id and a focus target", () => {

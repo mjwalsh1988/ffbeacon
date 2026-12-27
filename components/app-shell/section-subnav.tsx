@@ -16,6 +16,8 @@
  *     there while the page scrolls, scrolls sideways when the links do not
  *     fit, and brings the current item into view when the page opens;
  *   - from lg it is a sticky sidebar at the left of the page column.
+ * The one exception: a league's jobs are not shown as the row below lg,
+ * because the bottom bar already has them.
  * A row with pages of its own (a league job and its sections) also has a
  * panel that pops out beside it in the sidebar: ./subnav-flyout-item.tsx.
  * Being one element, every link is in the HTML once and a keyboard or screen
@@ -30,16 +32,27 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
+import { LEAGUE_RAIL_SECTION_ID } from "@/components/league-shell/jobs";
 import { findActiveTrail, type NavNode } from "@/lib/nav-types";
 import { likelyHasSubmenu, routeBringsOwnSubmenu } from "@/lib/page-width";
 import { useRailSections } from "./rail-sections";
 import { SubnavFlyoutItem } from "./subnav-flyout-item";
 import { NavLabel } from "./nav-mark";
 
-/** An empty sub menu of the right size, so the page beside it does not move. */
+/** The row form of a league's jobs, which is not shown below lg: the bottom bar
+ *  (components/mobile-league-job-tabs.tsx) has every job there, and the menu
+ *  has Refresh from Sleeper. */
+const JOB_ROW_CLASS = "ss-subnav ss-subnav-jobs";
+
+/** An empty sub menu of the right size, so the page beside it does not move.
+ *  In a league it holds no room on a phone, where the job row is not shown. */
 function Placeholder() {
+  const pathname = usePathname() ?? "/";
   return (
-    <div aria-hidden="true" className="ss-subnav">
+    <div
+      aria-hidden="true"
+      className={pathname.startsWith("/leagues/") ? JOB_ROW_CLASS : "ss-subnav"}
+    >
       <div className="min-h-[48px]" />
     </div>
   );
@@ -118,6 +131,13 @@ export function SectionSubnav({
 
   const trail = findActiveTrail(groups, pathname);
 
+  // With the league jobs switch off the row ids differ, and the row stays.
+  const jobRow = groups.some(
+    (g) =>
+      g.id === LEAGUE_RAIL_SECTION_ID &&
+      (g.children ?? []).some((c) => c.id.startsWith("league-job-")),
+  );
+
   // A link to this same path that changes only the query has to be a plain
   // anchor: a next/link for that fetched the new page and did not show it.
   const samePath = (href: string) => href.split(/[?#]/)[0] === pathname;
@@ -153,7 +173,7 @@ export function SectionSubnav({
   };
 
   return (
-    <nav aria-label="Section pages" className="ss-subnav">
+    <nav aria-label="Section pages" className={jobRow ? JOB_ROW_CLASS : "ss-subnav"}>
       <ul ref={listRef} className="ss-subnav-list">
         {groups.map((section) => (
           <Fragment key={section.id}>

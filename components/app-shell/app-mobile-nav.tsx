@@ -173,7 +173,7 @@ export function AppMobileNav({
               setMobileOpen(false);
               menuTriggerRef.current?.focus();
             }}
-            className="ss-btn ss-btn-outline ss-btn-sm !min-w-[44px] shrink-0 !px-0"
+            className="ss-btn ss-btn-outline ss-btn-sm !min-w-[44px] shrink-0 border-line !px-0"
           >
             <X aria-hidden="true" className="h-5 w-5" />
             <span className="sr-only">Close the navigation menu</span>
@@ -237,10 +237,10 @@ export function AppMobileNav({
             />
           </div>
           {extras ? <div className="flex flex-wrap items-center gap-x-6">{extras}</div> : null}
-          <EditionSwitch className="ss-btn ss-btn-outline w-full" />
+          <EditionSwitch className="ss-btn ss-btn-outline w-full border-line" />
           {viewer.isAuthenticated ? (
             <form action="/auth/signout" method="post">
-              <button type="submit" className="ss-btn ss-btn-outline w-full">
+              <button type="submit" className="ss-btn ss-btn-outline w-full border-line">
                 Sign out
               </button>
             </form>

@@ -240,8 +240,10 @@ export function LeagueSwitcher({
       {/* Phone: a labeled native picker and a button. Choosing does nothing
           until the button (or Enter) is pressed, so arrowing through the
           options never leaves the page (WCAG 3.2.2). */}
+      {/* `contents` lets the field and the button sit in the masthead's own
+          action row, so Open league lines up with Copy link and Save. */}
       <form
-        className="min-w-0 sm:hidden"
+        className="contents sm:hidden"
         onSubmit={(e) => {
           e.preventDefault();
           const target = leagues.find((l) => l.sleeperLeagueId === picked) ?? leagues[0];
@@ -249,10 +251,12 @@ export function LeagueSwitcher({
           window.location.assign(hrefFor(target));
         }}
       >
-        <label htmlFor={selectId} className="ss-field-label">
+        <label htmlFor={selectId} className="ss-field-label mb-0 w-full sm:hidden">
           Switch league
         </label>
-        <div className="flex flex-col gap-2">
+        {/* The browser's own arrow and corners are replaced, so the field is
+            as square as every other control. The list itself is the phone's. */}
+        <span className="relative block w-full sm:hidden">
           <select
             id={selectId}
             value={picked}
@@ -262,7 +266,7 @@ export function LeagueSwitcher({
               e.preventDefault();
               e.currentTarget.form?.requestSubmit();
             }}
-            className="ss-field min-w-0"
+            className="ss-field min-w-0 appearance-none truncate !pr-10"
           >
             {leagues.map((l) => (
               <option key={l.sleeperLeagueId} value={l.sleeperLeagueId}>
@@ -270,10 +274,14 @@ export function LeagueSwitcher({
               </option>
             ))}
           </select>
-          <button type="submit" className={`${triggerClasses} w-full`}>
-            Open league
-          </button>
-        </div>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+          />
+        </span>
+        <button type="submit" className={`${triggerClasses} min-h-12 flex-1 sm:hidden`}>
+          Open league
+        </button>
       </form>
 
       {/* Desktop: custom disclosure dropdown. */}

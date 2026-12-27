@@ -10,6 +10,9 @@
  * and it ends in a fragment naming this nav, which takes focus on load
  * (tabIndex -1). Links to another path stay next/link.
  *
+ * The links sit in one ruled row in the section sub menu's style
+ * (./section-strip.tsx), which scrolls sideways on a phone.
+ *
  * Server component.
  */
 
@@ -20,6 +23,7 @@ import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 import type { DraftJobState } from "./draft-job";
 import { jobForTab, leagueJob } from "./jobs";
 import { leagueNavItem, type LeagueTabId } from "./nav-items";
+import { SectionStrip } from "./section-strip";
 
 /** The element the same-path links end in. */
 export const LEAGUE_SECTION_NAV_ID = "league-section-nav";
@@ -57,15 +61,15 @@ export function LeagueSectionNav({
       aria-label={`Sections in ${job.label}`}
       className="mt-6 scroll-mt-4 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
     >
-      <ul className="flex flex-wrap gap-2">
+      <SectionStrip currentKey={currentSection}>
         {job.sections.map((id) => {
           const href = leagueTabHref(sleeperLeagueId, id, viewer);
           const current = id === currentSection;
           const samePath = pathOf(href) === currentPath;
-          const className = "ss-seg";
+          const className = "ss-subnav-link";
           const label = leagueNavItem(id).label;
           return (
-            <li key={id}>
+            <li key={id} className="flex shrink-0">
               {samePath ? (
                 <a
                   href={`${href}#${LEAGUE_SECTION_NAV_ID}`}
@@ -86,7 +90,7 @@ export function LeagueSectionNav({
             </li>
           );
         })}
-      </ul>
+      </SectionStrip>
     </nav>
   );
 }

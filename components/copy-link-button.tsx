@@ -33,6 +33,8 @@ type CopyLinkButtonProps = {
   compactBelowSm?: boolean;
   /** Told after a copy actually landed, for a surface that counts its own share event. */
   onCopied?: () => void;
+  /** Extra layout classes for the button, for a row that sizes it. */
+  className?: string;
 };
 
 /**
@@ -79,6 +81,7 @@ export function CopyLinkButton({
   prewarmHref,
   compactBelowSm = false,
   onCopied,
+  className,
 }: CopyLinkButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
   // Counts failed copies: a second one leaves status at "manual", and focus
@@ -196,7 +199,7 @@ export function CopyLinkButton({
           confirmInPlace
             ? "border-line bg-ink text-ground"
             : "border-line text-ink"
-        } ${sizeClasses} ${compactClasses}`}
+        } ${sizeClasses} ${compactClasses}${className ? ` ${className}` : ""}`}
       >
         {confirmInPlace ? (
           <CheckIcon size={glyphSize} />

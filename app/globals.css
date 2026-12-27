@@ -162,7 +162,7 @@
       calc(56px + 3px + env(safe-area-inset-bottom))
     );
   }
-  html:has(nav.ss-subnav) {
+  html:has(nav.ss-subnav:not(.ss-subnav-jobs)) {
     --subnav-h: 52px;
     scroll-padding-top: 60px;
   }
@@ -544,6 +544,8 @@
     font-size: 16px;
     line-height: 1.4;
     box-sizing: border-box;
+    /* Phone browsers round a select and a text input unless told not to. */
+    border-radius: 0;
   }
   textarea.ss-field {
     padding: 12px 14px;
@@ -815,6 +817,13 @@
     font-weight: 700;
     color: rgb(var(--c-ink));
     border-color: rgb(var(--c-accent));
+  }
+  /* A league's jobs are in the phone's bottom bar, so the row is not shown a
+     second time there. Not displayed: out of the tab order and unannounced. */
+  @media (max-width: 1023.98px) {
+    .ss-subnav-jobs {
+      display: none;
+    }
   }
   @media (min-width: 1024px) {
     .ss-shell-body:has(> .ss-subnav) {

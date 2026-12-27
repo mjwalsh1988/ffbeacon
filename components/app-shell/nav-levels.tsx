@@ -215,11 +215,12 @@ export function NavLevels({
     [openId, subSection, closeLevelTwo, closeLevelThree],
   );
 
-  // Each row is a ruled line: a 1 px rule under it and a 4 px left edge that is
-  // transparent on every row and ink on the current one, so the rows never
-  // shift sideways as the current row moves.
+  // Each row is a ruled line: a 1 px quiet rule under it and a 4 px left edge
+  // that is transparent on every row and ink on the current one, so the rows
+  // never shift sideways as the current row moves. The mid rule is kept for
+  // section titles and the drawer's own sections.
   const rowBase =
-    "group relative flex min-h-[3.25rem] w-full items-center gap-3 border-b border-l-4 border-b-line px-3 py-2 text-left";
+    "group relative flex min-h-[3.25rem] w-full items-center gap-3 border-b border-l-4 border-b-line-soft px-3 py-2 text-left";
 
   // The current row sits on the wash and is bold; hovered rows take the wash.
   const activeRow = "border-l-ink bg-wash font-bold text-ink";
@@ -348,7 +349,7 @@ export function NavLevels({
                 in the accessibility tree, because it is what names the group. */}
             <h2
               id={levelTwoTitleId}
-              className="ss-kicker mt-3 px-2"
+              className="ss-kicker mt-3 border-b border-line px-2 pb-2"
             >
               {openSection.label}
             </h2>
@@ -454,7 +455,10 @@ export function NavLevels({
               <span className="sr-only">, leaving {subSection.label}</span>
             </button>
 
-            <h2 id={levelThreeTitleId} className="ss-kicker mt-3 px-2">
+            <h2
+              id={levelThreeTitleId}
+              className="ss-kicker mt-3 border-b border-line px-2 pb-2"
+            >
               {subSection.label}
             </h2>
 
@@ -584,7 +588,7 @@ function RowIcon({
     <span
       aria-hidden="true"
       className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 ${
-        active ? "border-ink bg-ink text-ground" : "border-line text-ink"
+        active ? "border-ink bg-ink text-ground" : "border-transparent text-ink"
       }`}
     >
       <Icon className="h-[18px] w-[18px]" />

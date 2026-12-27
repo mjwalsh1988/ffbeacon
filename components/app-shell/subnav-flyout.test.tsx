@@ -2,6 +2,8 @@
  * A menu row with pages of its own: the pop-out in the sub menu and the third
  * level of the phone menu.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -112,6 +114,36 @@ describe("the sub menu row with pages of its own", () => {
       '<li><a data-router-link="" href="/leagues/55/waivers" class="ss-subnav-link">Waiver Wire</a></li>',
     );
     expect(html.match(/<button/g)).toHaveLength(1);
+  });
+});
+
+describe("the sub menu of league jobs on a phone", () => {
+  const navClass = () =>
+    renderToStaticMarkup(<SectionSubnav sections={[]} />).match(
+      /<nav aria-label="Section pages" class="([^"]*)"/,
+    )?.[1];
+  const league = (id: string, rowId: string) => [
+    { id, label: "A league", children: [{ id: rowId, label: "Row", href: "/leagues/55/waivers" }] },
+  ];
+
+  it("hides the row below lg when the rows are the jobs", () => {
+    state.tree = league("league-sections", "league-job-waivers");
+    expect(navClass()).toBe("ss-subnav ss-subnav-jobs");
+  });
+
+  it("keeps the flat league list and a site section", () => {
+    state.tree = league("league-sections", "league-waivers");
+    expect(navClass()).toBe("ss-subnav");
+    state.tree = league("tools", "league-job-waivers");
+    expect(navClass()).toBe("ss-subnav");
+  });
+
+  it("is not displayed below lg, and keeps no scroll room there", () => {
+    const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    expect(css).toMatch(
+      /@media \(max-width: 1023\.98px\) \{\s*\.ss-subnav-jobs \{\s*display: none;/,
+    );
+    expect(css).toContain("html:has(nav.ss-subnav:not(.ss-subnav-jobs))");
   });
 });
 

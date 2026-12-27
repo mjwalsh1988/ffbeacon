@@ -137,7 +137,11 @@ export function LeagueMasthead({
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">{pageDescription}</p>
           )}
         </div>
-        {actions && <div className="flex w-full items-center gap-2 sm:w-auto">{actions}</div>}
+        {actions && (
+          <div className="flex w-full flex-wrap items-stretch gap-2 sm:w-auto sm:flex-nowrap sm:items-center">
+            {actions}
+          </div>
+        )}
       </div>
 
       {team}

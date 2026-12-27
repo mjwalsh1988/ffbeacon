@@ -9,12 +9,11 @@ import type { SleeperViewer } from "@/lib/sleeper-handle/types";
  * Switcher, shown only when the searched user has other leagues, and a Copy
  * link button.
  *
- * ONE ROW ON A PHONE. The switcher takes the width and Copy link is a square
- * glyph on the right, because switching leagues is the control people reach for
- * and copying a link is the one they occasionally do. Both were 50/50 before,
- * which gave a button that says one word the same room as a picker naming a
- * league. From sm up the wrapper dissolves via `display:contents`, the copy
- * button grows its label back, and both sit inline and right aligned.
+ * ON A PHONE the wrapper dissolves (`display:contents`) into the masthead's
+ * wrapping action row: the league field on its own line, then Open league
+ * taking the width with Copy link and the save button as squares beside it,
+ * all one height. From sm up this is its own inline, right aligned row and the
+ * copy button has its label back.
  *
  * Refresh used to live here and is now a row in the league's section of the
  * navigation rail (components/league-shell/league-rail-sections.tsx). It is an
@@ -34,11 +33,6 @@ import type { SleeperViewer } from "@/lib/sleeper-handle/types";
  * the reader arrived on one (`viewerLinkUsername` in
  * components/league-shell/nav-items.ts), because there the reader is still
  * looking at the identity they asked for.
- *
- * `w-full` on mobile is load-bearing. Most deep-view headers put this cluster
- * in a `flex flex-wrap` row beside the breadcrumb, where a flex item sizes to
- * its content: without it the whole cluster shrank to a narrow column against
- * the right edge instead of spanning the container.
  */
 export function LeagueHeaderActions({
   copyHref,
@@ -64,31 +58,28 @@ export function LeagueHeaderActions({
 }) {
   return (
     <div
-      className={`flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end ${className ?? ""}`}
+      className={`contents sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-2 ${className ?? ""}`}
     >
-      <div
-        className={`grid items-end gap-2 sm:contents ${
-          otherLeagues.length > 0 && copyHref !== null
-            ? "grid-cols-[minmax(0,1fr)_auto]"
-            : "grid-cols-1"
-        }`}
-      >
-        {otherLeagues.length > 0 && (
-          <LeagueSwitcher
-            leagues={otherLeagues}
-            viewer={viewer}
-            phaseLinks={phaseLinks}
-            draft={draft}
-          />
-        )}
-        {copyHref !== null && (
-          <CopyLinkButton
-            href={copyHref}
-            ariaLabel={copyAriaLabel}
-            compactBelowSm={otherLeagues.length > 0}
-          />
-        )}
-      </div>
+      {otherLeagues.length > 0 && (
+        <LeagueSwitcher
+          leagues={otherLeagues}
+          viewer={viewer}
+          phaseLinks={phaseLinks}
+          draft={draft}
+        />
+      )}
+      {copyHref !== null && (
+        <CopyLinkButton
+          href={copyHref}
+          ariaLabel={copyAriaLabel}
+          compactBelowSm={otherLeagues.length > 0}
+          className={
+            otherLeagues.length > 0
+              ? "max-sm:min-h-12 max-sm:min-w-12"
+              : "max-sm:min-h-12 max-sm:flex-1"
+          }
+        />
+      )}
     </div>
   );
 }

@@ -160,18 +160,21 @@ export async function LeagueShell({
                   {/* The save button: League Pulse draws its own breadcrumb, so
                       the shared bar that carries it is not painted here. The
                       label is written out because the URL holds a Sleeper id. */}
-                  <Suspense fallback={null}>
-                    <BookmarkToggleSlot
-                      pageLabel={`${masthead.leagueName}: ${sectionLabel(activeTab)}`}
-                    />
-                  </Suspense>
+                  {/* On a phone it is a square the height of the row it ends;
+                      `contents` adds no box when the slot draws nothing. */}
+                  <div className="contents max-sm:[&_button]:my-0 max-sm:[&_button]:h-12 max-sm:[&_button]:w-12">
+                    <Suspense fallback={null}>
+                      <BookmarkToggleSlot
+                        pageLabel={`${masthead.leagueName}: ${sectionLabel(activeTab)}`}
+                      />
+                    </Suspense>
+                  </div>
                 </>
               }
             />
-            {/* The league's sections are the section sub menu at every width
-                (components/app-shell/section-subnav.tsx): a sticky row across
-                the top below lg, a sticky sidebar from lg. There is no second
-                switcher here. */}
+            {/* The sections of the current job. The jobs themselves are in the
+                sidebar from lg and in the phone's bottom bar below it; this row
+                is where a phone links a job's sections outside the menu. */}
             {jobs && (
               <LeagueSectionNav
                 sleeperLeagueId={sleeperLeagueId}
