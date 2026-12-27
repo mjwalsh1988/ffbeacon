@@ -1911,3 +1911,261 @@ AFTER THE SECOND PUSH: confirm the deploy is Ready, npm run calculate:draft-valu
 STILL OPEN: owner answer on FAAB "Misses time" (1, 2 or 3); 3.1 Supabase email templates;
   3.7 test board then 0420; 3.19a optional; on 2026-12-27 after 20:00 UTC 3.20 (0432) and
   3.21; next-day counts 3.10 e, 3.13, 3.18; 3.23 to 3.27; the final plain report.
+
+SECOND PUSH LIVE, 2026-12-26 about 8:10 PM Eastern. NEWEST.
+git push origin main: 9998e47c..9838caac (3 commits: Q6 repair script; fix(lineups and
+availability); records). Vercel deployment of 9838caa Ready in 2m 51s. Rollback target is now
+9998e47.
+npm run calculate:draft-value run after the deploy: 3,788 rows across 8 formats for 2026 (two
+redraft formats skipped: no FF Beacon rankings, as before).
+Live check of the second deploy: Sonnet agent a4473598c5031115f, results appended to
+audit/fix/reports/live-check-2026-12-26.md under "Second deploy 9838caa".
+This section is uncommitted: it goes in the next records commit (with step 3.21).
+OPEN, in order:
+  - Owner answer: FAAB "Misses time" line, choice 1, 2 or 3 (my pick 2). Build if 2 or 3.
+  - 3.1 Supabase sign-in email templates (browser; the owner approves the save and tests the
+    link). 3.7 a test ranking board on the live site, then migration 0420. 3.19a optional.
+  - 2026-12-27: 3.10 e (09:00 UTC job ran clean, finished seasons unchanged), 3.13 counts
+    still 0, 3.18 to_delete 0 after 10:00 UTC; after 20:00 UTC 3.20 (copies, then 0432 saved
+    as a migration file and applied), 3.21 types and a small push, 3.23 behavior checks,
+    3.24 supervised account deletion WITH the owner, 3.25 owner-only checks, 3.26 records,
+    3.27 remove the audit_backup copies when the owner says.
+  - Next round list: comparison tool scoring for an unavailable player; the 2020 defender
+    seasons row count; week 18 kickoffs stored before January 9; phone width checks; the
+    playoff Brief (before Jan 12), the Super Bowl edition (before Feb 9), Stripe test mode
+    cases before Feb 1, and the other approved code items in open-owner-decisions.md.
+  - Then the final plain report: Low 959 and Suggestion 246 remain, none started.
+LIVE CHECK OF THE SECOND DEPLOY (9838caa): two failures, everything else passed.
+  1. Lineups and Who Should I Start say "(BYE)" or "on a bye" for a player with no
+     projection, though every team plays in week 16: "Jalen Hurts, QB, PHI, on a bye",
+     "NFL OPPONENT (BYE)". Not known yet whether it predates today's deploys. Same family as
+     the game log bug (opponent taken from the projection row, empty for a ruled-out player).
+  2. client_error_reports: "Minified React error #418" (a hydration mismatch) on
+     /leagues/1312224160876863488/lineups at 23:08:35 UTC. Suspect: the new "Not played yet"
+     rule compares kickoff with the current time (nowMs in lib/league-lineups/data.ts), which
+     can differ between the server render and the browser. Not confirmed.
+  A read-only Opus investigator is on both; report
+  audit/fix/reports/investigate-LINEUPS-BYE-AND-HYDRATION.md. Then a Sonnet builder, an Opus
+  review, the gate, a commit and a third small push.
+OWNER ANSWERS at about 8:30 PM Eastern: (1) go ahead with the ranking board migration test
+  and the Supabase sign-in email step now; (2) FAAB "Misses time": choice 2, show the line
+  for players who missed time only through ruled-out weeks, with NO change to the bid.
+RUNNING:
+  aedb733d3466ef62b Sonnet: creates test board "AUDIT TEST release" on the live site, lists
+    it in audit/TEST-DATA-TO-DELETE.md, keeps its tab open. THEN I apply 0420 (one statement:
+    revoke insert on public.user_ranking_boards from public, anon, authenticated), check
+    false, true, true (runbook line 533), and message that agent to create a second board
+    "AUDIT TEST release 2", which must work; if not: grant insert ... to authenticated.
+  afbf1c1b337ef3de2 Sonnet: runbook 3.1, saves the old Magic Link and Confirm signup
+    templates to Documents\ffbeacon-release-backups, pastes the new ones, saves, compares.
+    THEN the owner asks for a sign-in link and confirms the button signs them in.
+  a6a8bf846d20133f1 Sonnet: FAAB-MISSES-TIME-SHOWN build (report
+    build-FAAB-MISSES-TIME-SHOWN.md), then Opus review.
+  ad35b36e4910c8377 Opus: investigates the false bye and the hydration error (read only).
+THIRD SMALL PUSH will carry: the false bye and hydration fixes, FAAB misses time, records.
+3.7: first test board made on the live site through /my-beacon/rankings "Start a new board":
+  id 322184ef-55e6-4dc8-823f-1e55ff81a047 (listed in audit/TEST-DATA-TO-DELETE.md). Migration
+  0420 APPLIED LIVE; privileges false, true, true as expected. The same agent is now creating
+  "AUDIT TEST release 2" to prove boards still work. If it fails:
+  grant insert on public.user_ranking_boards to authenticated;
+ALL 23 release migrations are now live (0409 to 0431). Only the new 0432 (Ask BEAM drops,
+  step 3.20, not before 2026-12-27 20:00 UTC) remains.
+3.7 DONE: after 0420 a second board was created on the live site
+  (81b52b73-7475-4629-be61-9faf174ec2d0, "AUDIT TEST release 2"), and the first board still
+  loads and saves a reorder. Both are in audit/TEST-DATA-TO-DELETE.md; delete them with the
+  owner present with the other test data.
+FAAB-MISSES-TIME-SHOWN built; Opus review a7cf84bbc552bf519 running (it also rules on the
+  "What moved it" heading, since a shown-only line does not move the bid).
+INVESTIGATION BACK (audit/fix/reports/investigate-LINEUPS-BYE-AND-HYDRATION.md):
+  False bye: OLD bug (August and September code), same cause as the game log bug: opponent
+    from the projection row, empty for an out or unprojected player, and
+    components/league-schedule/format.ts prints empty as a bye. 773 rostered players this
+    week, all 1,742 leagues; also matchup pages and their share image. Fix: resolve the
+    opponent from the loaded week slate with the waiver wire's resolveOpponent.
+  React 418: cause not proven; an old site-wide family (31 earlier rows since December 24),
+    NOT today's "Not played yet" rule. The report named no element because the page watcher
+    stops at 30 seconds and this came at 44; the checking browser's extension alters the page.
+    Fix: extend the watcher so the next one names its element. Reproducing it on
+    /season/weather in dev is a next round item.
+  Builder a8db9eb149129be45 (Sonnet) is building BUG-FALSE-BYE and HYDRATION-WATCHER, report
+  audit/fix/reports/build-BUG-FALSE-BYE.md. Then an Opus review, fixes, the gate.
+THIRD PUSH will carry: BUG-FALSE-BYE, HYDRATION-WATCHER, FAAB-MISSES-TIME-SHOWN, records.
+TEST DATA DELETED at the owner's request, owner present (about 9 PM Eastern): the two test
+  ranking boards (322184ef..., 81b52b73...) and their 2 player rows. Boards back to 12, runs
+  still 5. audit/TEST-DATA-TO-DELETE.md now lists nothing open.
+3.1 a to c DONE: old Magic Link and Confirm signup templates saved in
+  C:\Users\mjwal\Documents\ffbeacon-release-backups (supabase-magic-link-before-2026-12-26.html
+  6,711 bytes, supabase-confirm-signup-before-2026-12-26.html 6,698 bytes, subjects file); new
+  templates pasted, saved, and matching their files after a reload (6,901 and 6,888
+  characters). Subjects unchanged. 3.1 d WAITS FOR THE OWNER: ask for a sign-in link on their
+  own account; the link opens a page with a button, and the button signs them in. If it
+  fails, paste the saved templates back.
+STILL HELD ON PURPOSE (not test data): the audit_backup copies (rollback safety; removed in
+  step 3.27 when the owner is satisfied, no later than 14 days after 3.20); the three backup
+  files in Documents\ffbeacon-release-backups; the two old About and author form messages the
+  owner reads then deletes in admin (C18); the throwaway account for step 3.24, which the
+  owner creates and deletes as the test itself.
+OWNER DECISION, about 9:05 PM Eastern: step 3.24 (the supervised throwaway account deletion)
+  is MARKED OFF. The owner will test account deletion and deal with any bug when a real
+  deletion is first needed. Do not ask for it again. In the final report list account
+  deletion as built and reviewed but never run end to end on the live site.
+OWNER REQUEST, about 9:20 PM Eastern: center the sign-in page design on a computer (it sits
+  at the left). Piece UI-SIGN-IN-CENTERED, Sonnet builder a4959b2f427a0ef45, covers /login,
+  the page a sign-in link opens, and sibling auth pages that share the layout; CSS only, no
+  copy or behavior change. Report audit/fix/reports/build-UI-SIGN-IN-CENTERED.md. Then an
+  Opus review, fixes, my look in Chrome on a local build at desktop and phone width.
+THIRD PUSH now carries: BUG-FALSE-BYE, HYDRATION-WATCHER, FAAB-MISSES-TIME-SHOWN,
+  UI-SIGN-IN-CENTERED, records. One gate on the combined tree, one commit per piece.
+3.1 d still waits for the owner's sign-in link test (asked twice; do not nag, just list it).
+3.1 DONE: the owner tested it about 9:25 PM Eastern. The magic link email arrived, the link
+  opened the page, and the sign-in worked. Step 3.1 is closed; the old template backups stay
+  in Documents\ffbeacon-release-backups.
+OWNER AWAY from about 9:35 PM Eastern. RULE UNTIL THEY SAY THEY ARE BACK: run NO statement
+  that deletes, rewrites or drops anything in the database, and no migration. Read-only
+  selects and rebuild-free checks only. Tell every agent the same. Anything that needs such a
+  call is left as an OPEN ITEM for the owner's return, listed here:
+  OPEN ITEMS NEEDING THE OWNER BACK: (none yet)
+  Code work continues: finish the reviews and fixes, the gate, the commits and the third
+  push (no migration in it), then the live check.
+UI-SIGN-IN-CENTERED: built (/login, /auth/callback/confirm, /reset-password through the new
+  components/app-shell/centered-column.tsx, max-w-md, text left aligned, CSS only) and
+  REVIEWED by Opus: pass, no required fixes (audit/fix/reports/review-UI-SIGN-IN-CENTERED.md).
+  Column sits at 416 to 864 px at 1280 wide, worked out from the CSS, not seen in a browser.
+  Two low notes: lib/page-width.ts comment should mention this exception (sent back to the
+  builder a4959b2f427a0ef45); long titles may wrap to two lines on a computer (accepted).
+  STILL OWED: my own look in Chrome on a local build at computer and phone width.
+OWNER INSTRUCTION, about 9:45 PM Eastern (owner away): when every piece has passed its
+  review, its review fixes, and the full gate and build, PUSH TO MAIN without waiting for
+  them, provided no migration or other database-changing call is pending. The third push
+  carries no migration, so it qualifies. Still no destructive database call until they are
+  back. After the push: watch the deploy, run the live check, record it.
+STATE at about 10 PM Eastern (owner away; no database-changing call; push allowed when
+  everything passes, per the owner):
+  UI-SIGN-IN-CENTERED: built, reviewed pass, low note applied (lib/page-width.ts comment).
+  FAAB-MISSES-TIME-SHOWN: built; Opus review a7cf84bbc552bf519 still running.
+  BUG-FALSE-BYE and HYDRATION-WATCHER: built by a8db9eb149129be45 (live false byes 773 to 0,
+    Hurts "vs HOU"; watcher runs 2 minutes; new words "opponent not available", "no team",
+    "No projection"; report build-BUG-FALSE-BYE.md with follow-ups). Opus review
+    af4ae4792108a4fe4 running, report review-BUG-FALSE-BYE.md.
+  NEXT: apply review fixes through the same builders (a6a8bf846d20133f1 FAAB,
+    a8db9eb149129be45 false bye), then the full gate on a quiet tree (typecheck, lint,
+    npm test --silent, build, verify:idp-invariant), my look at /login in Chrome on the
+    built site, progress.md entries, commits: one per piece (false bye; hydration watcher;
+    FAAB misses time; sign-in centered; docs), push, deploy watch, live check, records.
+FAAB-MISSES-TIME-SHOWN review: pass after fixes, one medium
+  (audit/fix/reports/review-FAAB-MISSES-TIME-SHOWN.md). Bids compared HEAD against the tree:
+  2,746 players with no league and 222 in one FAAB league, 0 differ; chopped league mode not
+  compared live. The medium: a shown-only line under "What moved it" with a red down arrow
+  implies a cut; fix is tone neutral and the last sentence "This does not change the
+  suggested bid." Sent back to the same builder a6a8bf846d20133f1 (fixes running).
+FAAB-MISSES-TIME-SHOWN: review fixes applied by the same builder and checked by me in
+  lib/faab/signals.ts (a shown-only line is neutral and ends "This does not change the
+  suggested bid."; a line the old rate creates keeps its wording). Chopped league test
+  added. 725 FAAB tests pass. READY for the gate.
+WAITING ONLY ON: the Opus review of BUG-FALSE-BYE and HYDRATION-WATCHER (af4ae4792108a4fe4).
+BUG-FALSE-BYE review (audit/fix/reports/review-BUG-FALSE-BYE.md): pass after fixes, 4 medium
+  and 4 low; HYDRATION-WATCHER: pass, 1 low test gap. Numbers match HEAD (projections,
+  totals, optimizer, verdicts); 773 confirmed. Medium: (1) a failed schedule read looks like
+  an empty week and the share image built on it is cached; (2) a traded player's real bye
+  shows his old team's game (Jimmy Horn Jr. week 11, 112 rostered player-weeks); (3) a traded
+  player's past week shows two games; (4) real byes in 523 leagues from 2023 to 2025 read
+  "opponent not available". All 9 sent back to the same builder a8db9eb149129be45.
+  THIS PIECE TOOK MANY FIXES: it gets a SECOND Opus review after the fixes, per the run rules.
+OWNER REQUEST, about 10:40 PM Eastern (unhappy with how long this is taking; keep replies
+  short): piece UI-MOBILE-LEAGUE-AND-MENU. Part A: the top of a league page on a phone is
+  messy (league switcher has rounded edges and is off-style, buttons do not align, tab
+  buttons float): square the switcher, put the controls on one grid, one orderly tab strip.
+  Part B: the slide-in mobile menu has too many bright borders: no border around icons,
+  muted rules between items, bright rules only between sections and under titles.
+  Sonnet builder launched (report audit/fix/reports/build-UI-MOBILE-LEAGUE-AND-MENU.md),
+  then an Opus review, then a look in Chrome at phone width.
+  PLAN: do NOT hold the third push for this piece. Push the three ready pieces as soon as the
+  false bye fixes pass their second review and the gate; this piece goes in a fourth push.
+  False bye builder a8db9eb149129be45 is still applying its 9 review fixes.
+BUG-FALSE-BYE review fixes applied by a8db9eb149129be45 (all 9; 1,862 tests, typecheck,
+  eslint, idp invariant pass; live read-only: 0 false byes, Horn week 11 a bye, past seasons
+  say bye, 30 views equal HEAD). SECOND Opus review launched, report
+  audit/fix/reports/review2-BUG-FALSE-BYE.md. When it passes: full gate, my Chrome look at
+  /login, progress.md, commits (false bye; hydration watcher; FAAB misses time; sign-in
+  centered; docs), push (owner approved pushing while away), deploy watch, live check.
+  The mobile cleanup builder is a77e145cf270d7644; its files must NOT go into these commits
+  unless it has been reviewed by then (stage by path).
+OWNER DECISION, about 11 PM Eastern: HOLD the third push for the mobile cleanup. ONE push
+  carries all of it: BUG-FALSE-BYE, HYDRATION-WATCHER, FAAB-MISSES-TIME-SHOWN,
+  UI-SIGN-IN-CENTERED, UI-MOBILE-LEAGUE-AND-MENU, records. Order: second review of the false
+  bye passes; the mobile cleanup is built, reviewed by Opus and fixed; my Chrome look at
+  /login, a league page and the menu at phone width on the built site; full gate on a quiet
+  tree; progress.md; one commit per piece; push; deploy watch; live check; records.
+UI-MOBILE-LEAGUE-AND-MENU built by a77e145cf270d7644 (phone header aligned, switcher
+  squared, section links in one scrolling row on desktop too, menu borders muted; typecheck,
+  eslint, 6,322 tests pass; not seen in a browser). Builder flagged two things: the phone
+  shows the league sections twice, and the desktop tabs were restyled. Opus review
+  a78bae5d6ede82f34 is ruling on both (aim: one presentation, desktop unchanged unless
+  clearly cleaner), report audit/fix/reports/review-UI-MOBILE-LEAGUE-AND-MENU.md. Fixes go
+  back to a77e145cf270d7644.
+STILL RUNNING: second review of the false bye, ad6eb24636da6935a.
+UI-MOBILE-LEAGUE-AND-MENU review: pass after fixes, 2 medium and 2 low, nothing for the owner
+  (audit/fix/reports/review-UI-MOBILE-LEAGUE-AND-MENU.md). Keep the section row; the real
+  duplicate on a phone is the league jobs in the sticky top row and the bottom bar (hide the
+  sticky row below lg, only if every job is in the bottom bar); tabs start 16 px off the
+  column (overlay the arrows); from lg let the row wrap; tests for square corners and arrows.
+  Sent back to the same builder a77e145cf270d7644. Header measured in headless Chrome by the
+  reviewer: square, aligned, 48 px, no sideways scroll. Menu checked from classes only.
+SECOND REVIEW of BUG-FALSE-BYE (audit/fix/reports/review2-BUG-FALSE-BYE.md): all 9 first
+  findings fixed; 220 view runs on ten leagues equal HEAD; 0 false byes; watcher passes.
+  Four new, none worse than production: N1 medium a player with no NFL team gets his old
+  team's opponent (28 players, 611 roster spots, Najee Harris); N2 medium after a failed
+  schedule read three lines still say nothing exists; N3 low an unpublished season reads as a
+  failed load; N4 low no test past 1,000 rows. Waiver panel not covered by the comparison.
+  Sent back to a8db9eb149129be45. After its fixes I check N1 and N2 myself (no third review
+  unless the fixes are large), then the gate.
+UI-MOBILE-LEAGUE-AND-MENU: all four review fixes applied by the same builder (the phone job
+  row is hidden below lg after confirming the bottom bar has every job; Refresh stays in
+  Menu). Typecheck, eslint, 6,330 tests pass. READY for the gate; still owed my Chrome look
+  at phone width on the built site.
+READY: UI-SIGN-IN-CENTERED, FAAB-MISSES-TIME-SHOWN, UI-MOBILE-LEAGUE-AND-MENU.
+WAITING ONLY ON: a8db9eb149129be45 applying N1 to N4 on the false bye. Then: gate, browser
+  look, progress.md, commits by path (one per piece), push, deploy watch, live check.
+FALSE BYE second review fixes N1 to N4 applied (1,992 tests, typecheck, eslint, idp invariant
+  pass; live: 0 false byes, Najee Harris says no team, Horn week 11 a bye, 38 views equal
+  HEAD). One extension by the builder: when a complete week's slate does not include the
+  player's team it is always a bye (source rows name no team). ALL FIVE PIECES BUILT AND
+  REVIEWED. GATE STARTED about 12:10 AM Eastern on a quiet tree.
+GATE PASSED on the final tree (times in this section before here were my estimates, not
+  clock readings): typecheck pass, lint pass, 17,145 tests pass and 1 todo (1,354 files),
+  build pass; idp invariant passed in the false bye builder's last run.
+RUNNING: a6d85204677f020be browser look at the built site (login centering, menu borders,
+  league header at narrow width); a641b1d9f961cf7df writing the six progress.md entries.
+COMMIT PLAN, stage by path, one commit each, owner's voice, no attribution:
+  1 sign-in centered: app/login, app/reset-password, app/auth/callback/confirm (pages and
+    tests), components/app-shell/centered-column.tsx, lib/page-width.ts
+  2 FAAB misses time: lib/faab (5 files), components/faab/signal-list.tsx
+  3 hydration watcher: instrumentation-client.ts, lib/client-errors/instrumentation.test.ts
+  4 mobile league and menu: app/globals.css, components/app-shell (app-mobile-nav, nav-levels,
+    section-subnav, subnav-flyout.test, nav-levels-borders.test), components/copy-link-button,
+    components/league-header-actions (+test), components/league-shell/*, league-switcher
+    (confirm globals.css and copy-link-button against build-UI-MOBILE-LEAGUE-AND-MENU.md)
+  5 false bye: every other code file (app/api/og, app/leagues, app/tools/who-should-i-start,
+    components/league-lineups, components/league-schedule, lib/league-lineups,
+    lib/league-schedule, lib/start-sit, lib/nfl-opponent, lib/nfl-game-environment,
+    lib/og/picture-text.test, lib/sleeper, lib/test-week-slate)
+  6 docs: audit/ and progress.md
+  Then push (owner approved), watch the deploy, live check, record it.
+BROWSER LOOK at the built site (localhost, signed in, narrowest popup 329 px): all pass.
+  Login margins 417 and 417 at 1281 px, reset 409 and 409; menu icon border transparent,
+  item rules muted, section rules bright, focus ring 3 px, Escape closes; league switcher
+  radius 0 and 48 px tall, buttons 48 px on one grid, section row scrolls from the column
+  edge, job row hidden with the bottom bar present, no sideways scroll, Lineups shows no
+  bye. Not checked: signed-out league view, matchup page, a real iPhone.
+THIRD PUSH, 2026-12-26: five code commits (FAAB misses time; client error watcher; sign-in
+  centered; mobile league header and menu; false bye) plus this docs commit, pushed to main
+  with the owner's approval given while away. No migration in it, no database change made
+  while the owner was away. Rollback target is 9838caa.
+AFTER THE PUSH: watch the Vercel deploy, live check (Lineups for Jalen Hurts: real opponent,
+  no bye; /login centered; menu; league header on a phone; FAAB line for Malik Willis; no new
+  client error rows), append to audit/fix/reports/live-check-2026-12-26.md, small records
+  commit and push.
+STILL OPEN for 2026-12-27: 3.10 e, 3.13, 3.18 counts; after 20:00 UTC 3.20 Ask BEAM drops
+  (DELETES tables: owner must be at the computer), 3.21 types and a small push, 3.23 live
+  checks, 3.25 owner-only checks, 3.26 final records, 3.27 remove audit_backup when the owner
+  says. 3.24 is marked off by the owner. Low 959 and Suggestion 246 remain, none started.

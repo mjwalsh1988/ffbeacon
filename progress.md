@@ -20837,3 +20837,74 @@ RELEASE-AFTER-DEPLOY-STEPS | completed | After-deploy release steps run (2026-12
      | deletion; next-day counts (nightly accuracy run, league chat keys, 0 to
      | delete for Signal Scout counters); a new profile picture upload by the
      | owner; a phone width check.
+BUG-FALSE-BYE | completed | A player whose team plays is not shown on a bye (2026-12-26)
+     | Lineups, the matchup views, the matchup share images and Who Should I
+     | Start now show the scheduled opponent for an out or unprojected player
+     | instead of "(BYE)". A bye shows only when a complete week of games
+     | leaves the team out. Otherwise the page reads "(no team)" or "(opponent
+     | not available)", and a failed schedule read says so in words. Older
+     | bug, not from today's deploys. No migration. Two reviews: the first 8
+     | findings (4 Medium, 4 Low), the second 4 new (2 Medium, 2 Low), fixes
+     | applied for both. Follow-ups, not done: the Who Should I Start
+     | projections tab prints "-" for a blank opponent; a ruled out player's
+     | card still shows a 1.00x matchup; the card's "On bye" block would still
+     | call an OAK player on bye. Not checked in a browser or with a screen
+     | reader.
+     | The gate on the final tree: typecheck pass, lint pass, 17145 tests
+     | passed and 1 todo in 1354 files, build pass.
+HYDRATION-WATCHER | completed | The page watcher runs for 2 minutes (2026-12-26)
+     | Nothing a reader sees changes. The watcher that records which element
+     | differed in a hydration error now stops after 2 minutes, up from 30
+     | seconds, so a late error like the one on Lineups is recorded. That
+     | error's cause is not proven and the Lineups code was not changed. Two
+     | reviews: the first 1 Low (test gap, fixed), the second no new findings.
+     | Not done: the cost on a busy page was not measured; finding the cause
+     | of the older hydration errors.
+     | The gate on the final tree: typecheck pass, lint pass, 17145 tests
+     | passed and 1 todo in 1354 files, build pass.
+FAAB-MISSES-TIME-SHOWN | completed | "Misses time" for ruled out weeks (2026-12-26)
+     | Owner decision: show the line for ruled-out-only players with no change
+     | to the bid. FAAB now shows "Misses time" when either the model rate or
+     | the shown rate is under the threshold. A shown-only line has a neutral
+     | dash and ends "This does not change the suggested bid." No bid figure
+     | changes. 414 players gain the line (178 offense and kickers, 236
+     | defenders). No migration. One review, 2 findings (1 Medium, 1 optional
+     | Low), both fixed. Not checked in a browser or with a screen reader.
+     | The gate on the final tree: typecheck pass, lint pass, 17145 tests
+     | passed and 1 todo in 1354 files, build pass.
+UI-SIGN-IN-CENTERED | completed | Sign-in pages centered on a computer (2026-12-26)
+     | Owner request. On /login, /auth/callback/confirm and /reset-password
+     | the heading and form now sit in one 448 px column in the middle of the
+     | page, with the text still left aligned. A phone looks the same as
+     | before. Long titles can wrap to two lines. No change for a screen
+     | reader by the code. No migration. One review, 2 Low notes: the comment
+     | one applied, the title wrap needed no fix. Not checked in a browser or
+     | with a screen reader.
+     | The gate on the final tree: typecheck pass, lint pass, 17145 tests
+     | passed and 1 todo in 1354 files, build pass.
+UI-MOBILE-LEAGUE-AND-MENU | completed | Phone league header and menu cleanup (2026-12-26)
+     | Owner request. On a phone the league picker is a square full-width
+     | field, with Open league, Copy link and Save in one aligned row below.
+     | The league section links are one ruled row that scrolls sideways; on a
+     | computer they wrap in the same style in place of outlined buttons. With
+     | league jobs on, the second copy of the jobs at the top of a phone is
+     | hidden and the bottom bar keeps them. The slide-out menu has faint row
+     | rules, no icon boxes and softer button borders. Form fields are square
+     | across the site. No migration. One review, 4 findings (2 Medium, 2 Low)
+     | all applied, and 1 note needing no change. Not done: the sticky section
+     | sub menu has no "more" arrow. Not checked on the running site, on an
+     | iPhone or with a screen reader; the review measured a static copy of
+     | the header in headless Chrome before the fixes.
+     | The gate on the final tree: typecheck pass, lint pass, 17145 tests
+     | passed and 1 todo in 1354 files, build pass.
+RELEASE-STEPS-3-1-AND-3-7 | completed | Migration 0420 and sign-in email templates (2026-12-26)
+     | Migration 0420 applied to the live database after a test ranking board
+     | was made. Privileges checked false, true, true. A second board was
+     | created after it, then both test boards and their 2 player rows were
+     | deleted with the owner present (boards back to 12). The Supabase Magic
+     | Link and Confirm signup email templates were replaced, with the old
+     | ones saved outside the repo, and the owner confirmed a sign-in link
+     | works. Step 3.24 (supervised account deletion) was marked off by the
+     | owner, to be tested when a real deletion is first needed.
+     | The gate on the final tree: typecheck pass, lint pass, 17145 tests
+     | passed and 1 todo in 1354 files, build pass.

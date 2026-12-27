@@ -28,3 +28,15 @@ Signed in as the owner, Chrome viewport about 929 px wide. A narrower phone widt
 - Step 6, depth chart (Davante Adams, injured reserve): PASS. His row shows "IR" only, no role label; no sideways scroll (scroll width equals client width).
 - Step 7, Stripe live webhook "FF Beacon orders" (/api/orders/webhook): PASS. Active, 14 events, all 14 requested are present, none missing. Nothing changed; signing secret not revealed.
 - Step 8, client_error_reports since 2026-12-26 19:57 UTC: PASS. No rows.
+
+## Second deploy 9838caa
+
+Checked about 23:00 to 23:15 UTC, league Price Check Army - Alpha Squad, week 16.
+
+- 1, Lineups unplayed players: PASS. LaPorta, Egbuka, Dulcich, Tucker, Prescott read "Not played yet", no 0.0 and no difference. Finished players show points. Scored total 62.2 matches the played starters. Chase Brown reads "0.0 points scored", "-15.1 under his projection"; his game (CIN at IND, 21:30 UTC) had kicked off and was in progress.
+- 2, share of weeks played: PASS. Hurts and Lamar Jackson: "Played 67% of the weeks he was projected or ruled out for."
+- 3, matchup page /matchups/16/1: PASS. Unplayed players read "Not played yet".
+- 4, Who Should I Start, Hurts v Prescott: PASS. Hurts "Share of weeks played" 67% (Prescott 100%).
+- 5, /, /brief, /waiver-wire, /tools, /players/josh-allen-4984, /plus: PASS. All 200, no error text found (fetched HTML, not viewed).
+- 6, client_error_reports, last 30 minutes: FAIL. One row, 23:08:35 UTC, path /leagues/1312224160876863488/lineups: "Uncaught Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings." (hydration mismatch; written during this check).
+- FOUND, outside the checklist: FAIL. Players with no projection show "(BYE)" or "on a bye" although all 32 teams play week 16. Seen: Hurts ("Jalen Hurts, QB, PHI, on a bye, scored 0.0", "NFL OPPONENT (BYE)"; PHI played HOU), Lamar Jackson (BAL plays CLE), and on the owner's roster Kraft, Pierce, McLaurin, Whittington, Deshaun Watson, Deebo Samuel, Bateman, Haynes King, J'Mari Taylor. Also shown as (BYE) on Who Should I Start. components/league-schedule/format.ts prints "(BYE)" for any missing opponent. Whether this predates the deploy was not checked.

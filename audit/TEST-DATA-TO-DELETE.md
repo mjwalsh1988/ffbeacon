@@ -17,7 +17,11 @@ Rules for every agent that creates something on the owner's account or in the li
 
 Items to delete at the end
 
-(none yet)
+(none open)
+
+Deleted
+
+- 2026-12-26, with the owner at the computer and at their request: ranking boards "AUDIT TEST release" (322184ef-55e6-4dc8-823f-1e55ff81a047) and "AUDIT TEST release 2" (81b52b73-7475-4629-be61-9faf174ec2d0), made for release step 3.7 around migration 0420. Their 2 player rows went with them. No ranking run pointed at either board. Boards after: 12, the count at the start of the release.
 
 Settings changed and restored
 
