@@ -5,7 +5,8 @@ import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
 import type { FaabSignal } from "@/lib/faab/types";
 
 /**
- * Every reason the number moved, so a reader can disagree with it.
+ * What the model read about him, so a reader can disagree with the number. A
+ * line with no percentage did not move it.
  *
  * The direction is a word before it is a color or an arrow: the percentage
  * reads "12% to the bid" or "8% off the bid", so a reader who cannot see the

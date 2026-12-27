@@ -137,6 +137,60 @@ describe("reliability signals", () => {
     expect(shown?.multiplier).toBe(missing?.multiplier);
   });
 
+  describe("when the misses time line appears", () => {
+    // The default neutral is 0.85, so the line starts just under 81%.
+    const build = (
+      availabilityRate: number | null,
+      extra: Partial<NonNullable<SignalInput["accuracy"]>> = {},
+    ) =>
+      buildSignals(
+        baseInput({
+          accuracy: {
+            beatRate: 0.8,
+            availabilityRate,
+            ratioStdev: null,
+            weeksPlayed: 10,
+            ...extra,
+          },
+        }),
+      );
+    const line = (...args: Parameters<typeof build>) =>
+      build(...args).find((s) => s.id === "availability");
+
+    it("shows it on the shown share alone and leaves the bid as it was", () => {
+      for (const rate of [1, 0.82, null]) {
+        const extra = { shownAvailabilityRate: 0.58, weeksRuledOut: 5 };
+        const shown = line(rate, extra);
+        expect(shown).toMatchObject({ label: "Misses time", tone: "neutral", multiplier: 1, spread: 0 });
+        expect(shown?.detail).toBe(
+          "Played only 58% of the weeks he was projected or ruled out for. This does not change the suggested bid.",
+        );
+        expect(combinedMultiplier(build(rate, extra))).toBe(combinedMultiplier(build(rate)));
+        expect(combinedSpread(build(rate, extra))).toBe(combinedSpread(build(rate)));
+      }
+    });
+
+    it("discounts on the model's share alone or with both under", () => {
+      const alone = line(0.5, { shownAvailabilityRate: 0.95 });
+      const both = line(0.5, { shownAvailabilityRate: 0.4 });
+      expect(alone?.multiplier).toBeLessThan(1);
+      for (const moved of [alone, both]) {
+        expect(moved?.tone).toBe("bad");
+        expect(moved?.detail).toContain("Points you cannot start are points you did not buy.");
+      }
+      expect(both?.multiplier).toBe(alone?.multiplier);
+      expect(line(0.5)?.multiplier).toBe(alone?.multiplier);
+      expect(line(0.5, { shownAvailabilityUnread: true })?.multiplier).toBe(alone?.multiplier);
+    });
+
+    it("stays off when neither is under, or the shown share is missing or unread", () => {
+      expect(line(1, { shownAvailabilityRate: 0.82 })).toBeUndefined();
+      expect(line(1)).toBeUndefined();
+      expect(line(1, { shownAvailabilityRate: null })).toBeUndefined();
+      expect(line(1, { shownAvailabilityUnread: true })).toBeUndefined();
+    });
+  });
+
   it("widens the range for a boom-or-bust player instead of moving it", () => {
     const signals = buildSignals(
       baseInput({

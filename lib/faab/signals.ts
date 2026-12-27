@@ -26,9 +26,12 @@ import type { MarginalWeek, FaabSignal, SignalSettings } from "./types";
 /** Reliability history for one player, already blended across seasons. */
 export type AccuracySignalInput = {
   beatRate: number | null;
-  /** Moves the bid and decides whether the line appears. Never printed. */
+  /** Moves the bid. Never printed. */
   availabilityRate: number | null;
-  /** The stored share of weeks played a reader sees. */
+  /**
+   * The stored share of weeks played a reader sees. It can put the line on the
+   * card but never moves the bid.
+   */
   shownAvailabilityRate?: number | null;
   weeksRuledOut?: number;
   /** Set when that share could not be read. */
@@ -129,16 +132,27 @@ function beatRateSignal(input: SignalInput): FaabSignal | null {
   };
 }
 
-/** Whether he is actually on the field. */
+/**
+ * Whether he is actually on the field.
+ *
+ * Either share under the threshold puts the line on the card: the model's, which
+ * leaves ruled-out weeks out, or the stored one, which counts them as missed.
+ * Only the model's moves the bid.
+ */
 function availabilitySignal(input: SignalInput): FaabSignal | null {
   const cfg = input.settings.availability;
   const acc = input.accuracy;
-  if (!cfg.enabled || !acc || acc.availabilityRate === null) return null;
+  if (!cfg.enabled || !acc) return null;
 
-  const span = acc.availabilityRate >= cfg.neutral ? 1 - cfg.neutral : cfg.neutral;
-  const strength = span > 0 ? (acc.availabilityRate - cfg.neutral) / span : 0;
+  const strengthOf = (rate: number) => {
+    const span = rate >= cfg.neutral ? 1 - cfg.neutral : cfg.neutral;
+    return span > 0 ? (rate - cfg.neutral) / span : 0;
+  };
   // Only the downside is worth saying. "He shows up" is not news.
-  if (strength >= -0.05) return null;
+  const under = (rate: number | null | undefined) =>
+    typeof rate === "number" && strengthOf(rate) < -0.05;
+  const movesBid = under(acc.availabilityRate);
+  if (!movesBid && !under(acc.shownAvailabilityRate)) return null;
 
   const share = acc.shownAvailabilityUnread
     ? "His share of weeks played could not be loaded."
@@ -149,9 +163,13 @@ function availabilitySignal(input: SignalInput): FaabSignal | null {
   return {
     id: "availability",
     label: "Misses time",
-    detail: `${share} Points you cannot start are points you did not buy.`,
-    tone: "bad",
-    multiplier: toMultiplier(strength, cfg.maxAdjustPct),
+    detail: movesBid
+      ? `${share} Points you cannot start are points you did not buy.`
+      : `${share} This does not change the suggested bid.`,
+    tone: movesBid ? "bad" : "neutral",
+    multiplier: movesBid
+      ? toMultiplier(strengthOf(acc.availabilityRate as number), cfg.maxAdjustPct)
+      : 1,
     spread: 0,
   };
 }

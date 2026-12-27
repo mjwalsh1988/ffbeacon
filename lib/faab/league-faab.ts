@@ -512,7 +512,7 @@ export async function calculateLeagueFaab(
         : loadSchedule(supabase, input.leagueRowId, league.season),
       loadLeagueValueContext(supabase, input.leagueRowId, input.sourceSlug ?? null),
       chopped ? loadSeasonPoints(supabase, input.leagueRowId) : Promise.resolve(new Map()),
-      // Printed in the candidate's "Misses time" line only.
+      // For the candidate's "Misses time" line only. Never moves the bid.
       loadShownAvailability(
         supabase,
         [candidate.playerId],

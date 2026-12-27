@@ -431,7 +431,7 @@ export async function loadPlayerOutlook(
           projectionSource,
         )
       : Promise.resolve([]),
-    // Printed in the "Misses time" line. Same key and source as the accuracy read.
+    // For the "Misses time" line. Same key and source as the accuracy read.
     loadShownAvailability(supabase, [playerId], accuracyKey, projectionSource),
   ]);
 
