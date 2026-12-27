@@ -2169,3 +2169,18 @@ STILL OPEN for 2026-12-27: 3.10 e, 3.13, 3.18 counts; after 20:00 UTC 3.20 Ask B
   (DELETES tables: owner must be at the computer), 3.21 types and a small push, 3.23 live
   checks, 3.25 owner-only checks, 3.26 final records, 3.27 remove audit_backup when the owner
   says. 3.24 is marked off by the owner. Low 959 and Suggestion 246 remain, none started.
+THIRD DEPLOY LIVE: 9b43ead Ready, built in 2m 53s. Rollback target 9838caa. Live check
+  (section "Third deploy 9b43ead" in audit/fix/reports/live-check-2026-12-26.md): pass for
+  Lineups, matchup, Who Should I Start (real opponent, no false bye, "Not played yet"), the
+  league header at 304 px, the menu borders, /login centered column, and four other pages.
+  NOT CHECKED: the FAAB "This does not change the suggested bid." line live (the leagues
+  tried show Malik Willis as eliminated or chopped, no signals).
+  TWO OPEN FINDINGS, NEITHER FIXED, START HERE NEXT SESSION:
+  1. The manual FAAB view says "No weekly projections for this player right now" for Malik
+     Willis although weeks 16 to 18 exist. Unverified whether old or new today. Needs a
+     read-only Opus investigation, then a Sonnet fix, review, gate, commit, push.
+  2. One new client error row since the deploy: React error 418 on /season/weather, the old
+     site-wide family. The watcher now runs two minutes, so read that row in
+     client_error_reports: it should name the element. Then reproduce on /season/weather in
+     dev and fix.
+  The owner is still away: no database-changing call. Nothing else pending today.

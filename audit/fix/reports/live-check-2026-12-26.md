@@ -40,3 +40,17 @@ Checked about 23:00 to 23:15 UTC, league Price Check Army - Alpha Squad, week 16
 - 5, /, /brief, /waiver-wire, /tools, /players/josh-allen-4984, /plus: PASS. All 200, no error text found (fetched HTML, not viewed).
 - 6, client_error_reports, last 30 minutes: FAIL. One row, 23:08:35 UTC, path /leagues/1312224160876863488/lineups: "Uncaught Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings." (hydration mismatch; written during this check).
 - FOUND, outside the checklist: FAIL. Players with no projection show "(BYE)" or "on a bye" although all 32 teams play week 16. Seen: Hurts ("Jalen Hurts, QB, PHI, on a bye, scored 0.0", "NFL OPPONENT (BYE)"; PHI played HOU), Lamar Jackson (BAL plays CLE), and on the owner's roster Kraft, Pierce, McLaurin, Whittington, Deshaun Watson, Deebo Samuel, Bateman, Haynes King, J'Mari Taylor. Also shown as (BYE) on Who Should I Start. components/league-schedule/format.ts prints "(BYE)" for any missing opponent. Whether this predates the deploy was not checked.
+
+## Third deploy 9b43ead
+
+Vercel: Ready, built in 2m 53s. Ready about 00:37 UTC on 12-27. League Price Check Army - Alpha Squad, week 16.
+
+- a, Lineups: PASS. No "bye" or "(BYE)" text. 19 "Not played yet". Deebo Samuel Sr. reads "SF (@ KC)", "Out". Haynes King "CAR (@ PIT)", J'Mari Taylor "JAX (@ DAL)". Hurts is not on this page.
+- b, matchup /matchups/16/1: PASS. No bye text, 14 "Not played yet".
+- c, Who Should I Start league tab, Hurts v Prescott (no answer recorded): PASS. Hurts "Ruled out", "PHI opponent (vs HOU)", no bye. The matchup tab says "Jalen Hurts: No game projected this week".
+- d, FAAB "Misses time" line for Malik Willis: NOT CHECKED. Every league tried where he is free and can be priced has the owner out of the playoffs or chopped, and those cards show no signals (12 Angry Men, Brooklyn 99 Redraft, Vampire 2). Manual setup shows only the rough estimate. Data: shown availability 0.64, model rate 1. Seen in passing: manual setup says "No weekly projections for this player right now" although week 16 to 18 projections exist for him.
+- e, league page at 304 px inner width: PASS. No sideways scroll (289 of 289). League select radius 0px, 48 px tall. Open league, copy and save buttons on one line, 48 px. Sections: one row of 7, scrolls (780 in 257).
+- f, slide-out menu: PASS. Inactive icons have transparent borders; the two active icons are solid filled chips. Items are separated by muted rules (58,57,69), sections by brighter rules (108,109,120). Escape closes it and focus returns to Menu. Measured, not seen as a picture.
+- g, /login (fetched without cookies): PASS. Column "mx-auto w-full max-w-md" present.
+- h, /, /rankings, /players/josh-allen-4984, /tools: PASS. All 200, no error text (fetched HTML).
+- client_error_reports since Ready: FAIL. One row, 00:45:47 UTC, path /season/weather (not visited by this check): "Uncaught Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings." An earlier row at 00:30:56, /login, is from before this commit and its stack is http://localhost:3000.
