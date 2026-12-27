@@ -25,6 +25,8 @@ import type { PulsePosition } from "@/lib/power-pulse/types";
 import { loadLineupView } from "@/lib/league-lineups/data";
 import type { ScoringSettings } from "@/lib/league-scoring";
 import { loadStartSitBoard } from "./load";
+import { loadGameEnvironment } from "@/lib/nfl-game-environment";
+import { weekSlate } from "@/lib/test-week-slate";
 import { computeStartSit } from "./engine";
 
 const WEEK = 16;
@@ -417,5 +419,20 @@ describe("the share of weeks played on a Who Should I Start card", () => {
     const failed = await card({ data: null, error: { message: "down" } });
     expect(failed.availabilityRate).toBeNull();
     expect(failed.availabilityUnread).toBe(true);
+  });
+});
+
+describe("the opponent on a Who Should I Start card", () => {
+  it("takes it from the week's games when the projection has none, and keeps the rank off", async () => {
+    vi.mocked(loadProjections).mockImplementationOnce(async () =>
+      projections.filter((r) => r.playerId === "p-george-pickens").map((r) => ({ ...r, opponent: null })),
+    );
+    vi.mocked(loadGameEnvironment).mockResolvedValueOnce({
+      average: null,
+      byTeam: weekSlate() as never,
+    });
+    const { board } = await boardGap("george-pickens", "makai-lemon", { scoring: LEAGUE_SCORING });
+    const card = board.projections.find((p) => p.playerId === "p-george-pickens");
+    expect(card).toMatchObject({ opponent: "CAR", nflGame: "game", defenseRankVsPosition: null });
   });
 });

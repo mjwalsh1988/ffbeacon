@@ -260,7 +260,8 @@ export async function GET(
       width: WIDTH,
       height,
       fonts: OG_FONTS,
-      headers: { "cache-control": CACHE_OK },
+      // Nothing drawn while a schedule read was failing is kept.
+      headers: { "cache-control": result.view.scheduleUnread ? CACHE_MISS : CACHE_OK },
     },
   );
 }
@@ -837,14 +838,14 @@ function PlayerSide({
           display: "flex",
           flexDirection: "column",
           alignItems: right ? "flex-start" : "flex-end",
-          width: cell.notPlayedYet ? 104 : 92,
+          width: cell.notPlayedYet || cell.scoreUnread ? 104 : 92,
         }}
       >
         <p
           style={{
             // The words do not fit the box in the mono font, so they take the
             // reading font on one line, aligned with the projection under them.
-            ...(cell.notPlayedYet
+            ...(cell.notPlayedYet || cell.scoreUnread
               ? {
                   fontSize: 13,
                   fontWeight: 500,
@@ -859,7 +860,7 @@ function PlayerSide({
             color: cell.points === null ? INK_SUBTLE : cell.leading ? accent : INK_MUTED,
           }}
         >
-          {cell.notPlayedYet ? "Not played yet" : fmt(cell.points)}
+          {cell.scoreUnread ? "No score" : cell.notPlayedYet ? "Not played yet" : fmt(cell.points)}
         </p>
         {cell.projected !== null && (
           <p

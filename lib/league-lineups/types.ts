@@ -318,12 +318,16 @@ export type LineupView = {
   hasUnprojectableSlots: boolean;
   /** How many such slots, for the footnote. */
   unprojectableSlotCount: number;
+  /** A schedule read failed, so some opponents or scores may be missing. */
+  scheduleUnread?: true;
   /** Filled slots with no projection, for the honest-total footnote. */
   unprojectedSlotCount: number;
   /** The week's mean implied team total, so a badge can say "above average". */
   environmentAverage: number | null;
   /** True when no betting line is published for this week at all. */
   environmentUnavailable: boolean;
+  /** The read of the week's lines failed. */
+  environmentUnread?: true;
   /**
    * True when the Positional WAR curve has not been built for this league, so
    * every `positionalWar` is null for a reason the UI can name.

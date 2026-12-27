@@ -267,6 +267,7 @@ function PlayerLine({
             : `${player.position}${player.team ? `, ${player.team}` : ""} ${opponentLabel(
                 player.nflOpponent,
                 player.nflIsHome,
+                player.nflGame,
               )}`}
         </span>
       </span>
@@ -308,7 +309,7 @@ function spokenUpgrade(
     if (isEmptySlot(player)) return "an empty slot, with no projection";
     const parts: string[] = [player.name, player.position];
     if (player.team) parts.push(player.team);
-    parts.push(opponentWords(player.nflOpponent, player.nflIsHome));
+    parts.push(opponentWords(player.nflOpponent, player.nflIsHome, player.nflGame));
     const value = isFinal ? player.actual : player.projected;
     parts.push(
       value === null

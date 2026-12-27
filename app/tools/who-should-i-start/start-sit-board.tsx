@@ -172,6 +172,7 @@ export function StartSitBoard({
                 recentForm={recentForm}
                 scaleMax={scaleMax}
                 layout="row"
+                lineUnread={board.scheduleUnread}
               />
             }
             listView={
@@ -185,6 +186,7 @@ export function StartSitBoard({
                 recentForm={recentForm}
                 scaleMax={scaleMax}
                 layout="stack"
+                lineUnread={board.scheduleUnread}
               />
             }
           />
@@ -255,6 +257,7 @@ function CardRow({
   recentForm,
   scaleMax,
   layout,
+  lineUnread,
 }: {
   orderedIds: string[];
   verdict: StartSitVerdict;
@@ -265,6 +268,7 @@ function CardRow({
   recentForm: StartSitBoardFormMap | undefined;
   scaleMax: number;
   layout: "row" | "stack";
+  lineUnread?: boolean;
 }) {
   const totalStarters = verdict.starters.length;
 
@@ -297,6 +301,7 @@ function CardRow({
           recentForm={recentForm?.[playerId] ?? null}
           scaleMax={scaleMax}
           layout={layout}
+          lineUnread={lineUnread}
         />
       </li>
     );

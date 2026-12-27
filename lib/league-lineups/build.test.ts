@@ -19,6 +19,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { weekSlate } from "@/lib/test-week-slate";
 import { DEFAULT_POWER_PULSE_SETTINGS } from "@/lib/power-pulse/default-settings";
 import type { AccuracyRow, DefenseRow, PlayerRow, ProjectionRow } from "@/lib/power-pulse/load";
 import type { PulsePosition } from "@/lib/power-pulse/types";
@@ -833,5 +834,184 @@ describe("a live week: locked players keep their points and only open slots are 
     const input = buildInput({ roster, starters: OPTIMAL_STARTERS, isFinal: true });
     input.lockedSleeperIds = new Set(["rb2"]);
     expect(buildLineup(input).optimization.lockedSlotCount).toBeUndefined();
+  });
+});
+
+describe("buildLineup: the NFL opponent comes from the week's games", () => {
+  const KICKOFF = "2026-12-25T01:15:00Z";
+  const byTeam = (without: string[] = []) =>
+    new Map([...weekSlate(without)].map(([team, g]) => [team, { ...g, kickoffAt: KICKOFF } as never]));
+  /** Jalen Hurts in week 16: ruled out, and the row carries no opponent. */
+  const input = (team: string | null = "PHI", without: string[] = []): BuildLineupInput => {
+    const base = buildInput({
+      rosterPositions: ["QB", "BN"],
+      roster: [{ sleeperId: "hurts", position: "QB", points: 0 }],
+      starters: ["hurts"],
+    });
+    base.players.get("hurts")!.team = team;
+    base.projections.set("p-hurts", {
+      ...base.projections.get("p-hurts")!,
+      team: "PHI",
+      opponent: null,
+      availability: "out",
+    });
+    return { ...base, environment: { average: null, byTeam: byTeam(without) } };
+  };
+  const hurts = (i: BuildLineupInput) => buildLineup(i).bySleeperId.get("hurts");
+
+  it("shows an out player his team's opponent", () => {
+    expect(hurts(input())).toMatchObject({
+      nflOpponent: "HOU",
+      nflIsHome: true,
+      opponentMultiplier: null,
+    });
+  });
+
+  it("does the same for a player with no projection row", () => {
+    const i = input();
+    i.projections.clear();
+    expect(hurts(i)).toMatchObject({ nflOpponent: "HOU", projected: null });
+  });
+
+  it("waits for the team's kickoff for an out player", () => {
+    const i = { ...input(), actualsVisible: true, nowMs: Date.parse(KICKOFF) - 60_000 };
+    i.actualByPlayer.set("hurts", 0);
+    expect(hurts(i)).toMatchObject({ actual: null, notPlayedYet: true, nflOpponent: "HOU" });
+  });
+
+  it("keeps a true bye, a free agent and a failed read apart", () => {
+    expect(hurts(input("PHI", ["PHI"]))?.nflGame).toBe("bye");
+    expect(hurts(input(null))?.nflGame).toBe("no-team");
+    const failed = { ...input(), environment: EMPTY_GAME_ENVIRONMENT };
+    expect(hurts(failed)?.nflOpponent).toBeNull();
+    expect(hurts(failed)?.nflGame).toBeUndefined();
+  });
+
+  it("keeps a traded player's past week on the team he was on", () => {
+    const i = { ...input("DAL"), currentWeek: WEEK + 1 };
+    expect(hurts(i)).toMatchObject({ nflOpponent: "HOU", nflIsHome: true });
+    i.projections.clear();
+    i.pastWeeks = new Map([["p-hurts", { team: "ATL", opponent: null }]]);
+    expect(hurts(i)?.nflOpponent).toBe("TB");
+  });
+
+  it("leaves a healthy projected player's opponent as it was", () => {
+    const i = buildInput({ roster: optimalRoster(), starters: OPTIMAL_STARTERS });
+    expect(buildLineup(i).bySleeperId.get("qb1")).toMatchObject({
+      nflOpponent: "SF",
+      nflIsHome: null,
+      projected: 22,
+      opponentMultiplier: 1,
+    });
+  });
+});
+
+describe("buildLineup: a past week and an unread schedule", () => {
+  const base = (team: string): BuildLineupInput => {
+    const i = buildInput({
+      rosterPositions: ["RB", "BN"],
+      roster: [{ sleeperId: "haskins", position: "RB", points: 6, actual: 0 }],
+      starters: ["haskins"],
+    });
+    i.players.get("haskins")!.team = team;
+    return i;
+  };
+  const get = (i: BuildLineupInput) => buildLineup(i).bySleeperId.get("haskins");
+
+  // Hassan Haskins, week 5: on NE then, CLE now.
+  it("shows one game on a traded player's past week: team, opponent and game total", () => {
+    const i = { ...base("CLE"), currentWeek: WEEK + 1 };
+    i.pastWeeks = new Map([["p-haskins", { team: "NE", opponent: "LV" }]]);
+    const game = (team: string, opponent: string) =>
+      ({ team, opponent, isHome: true, impliedTotal: team === "NE" ? 24 : 18.5 }) as never;
+    i.environment = {
+      average: 21,
+      byTeam: new Map([
+        ["NE", game("NE", "LV")],
+        ["CLE", game("CLE", "NYJ")],
+      ]),
+    };
+    expect(get(i)).toMatchObject({
+      team: "NE",
+      nflOpponent: "LV",
+      environment: { team: "NE", impliedTotal: 24 },
+      // The projection was adjusted against SF, so nothing is claimed about LV.
+      opponentMultiplier: null,
+    });
+  });
+
+  // A 2025 week: no stored games, only the season schedule.
+  it("still says bye in a past season", () => {
+    const i = { ...base("PHI"), season: 2025, currentWeek: WEEK + 1 };
+    i.pastWeeks = new Map([["p-haskins", { team: "PHI", opponent: null }]]);
+    i.homeAwayByTeamWeek = new Map(
+      [...weekSlate(["PHI"])].map(([team, g]) => [`${WEEK}|${team}`, g.isHome]),
+    );
+    expect(get(i)?.nflGame).toBe("bye");
+  });
+
+  it("says the score is not available, not unplayed, when the schedule read failed", () => {
+    const i = { ...base("BUF"), actualsVisible: true, nowMs: Date.parse("2026-12-26T00:00:00Z") };
+    i.environment = { average: null, byTeam: new Map(), failed: true };
+    i.lockedSleeperIds = new Set(["haskins"]);
+    expect(get(i)).toMatchObject({ actual: null, scoreUnread: true });
+    expect(get(i)?.notPlayedYet).toBeUndefined();
+    expect(buildLineup(i).optimization.setTotal).toBeCloseTo(6, 5);
+  });
+});
+
+describe("buildLineup: a row left over from an old team", () => {
+  const run = (team: string | null, rowTeam: string, opponent: string, without: string[] = []) => {
+    const i = buildInput({
+      rosterPositions: ["RB", "BN"],
+      roster: [{ sleeperId: "rb", position: "RB", points: 6 }],
+      starters: ["rb"],
+    });
+    i.players.get("rb")!.team = team;
+    i.projections.set("p-rb", { ...i.projections.get("p-rb")!, team: rowTeam, opponent });
+    i.environment = {
+      average: null,
+      byTeam: new Map(
+        [...weekSlate(without)].map(([code, g]) => [code, { team: code, ...g } as never]),
+      ),
+    };
+    return buildLineup(i).bySleeperId.get("rb")!;
+  };
+
+  // Najee Harris: released, his row still says NYG against DET.
+  it("gives a player with no team no game, and keeps his points", () => {
+    expect(run(null, "NYG", "DET")).toMatchObject({
+      nflOpponent: null,
+      nflGame: "no-team",
+      projected: 6,
+    });
+  });
+
+  // Jimmy Horn Jr.: on CLE now, his row says CAR against BAL.
+  it("shows the new team's bye over the old team's game", () => {
+    expect(run("CLE", "CAR", "BAL", ["CLE"])).toMatchObject({ nflOpponent: null, nflGame: "bye" });
+  });
+});
+
+describe("buildLineup: an old team's row that names no team", () => {
+  // Jimmy Horn Jr., week 11, on the FF Beacon source.
+  it("shows the bye, not the opponent on the row", () => {
+    const i = buildInput({
+      rosterPositions: ["RB", "BN"],
+      roster: [{ sleeperId: "rb", position: "RB", points: 6 }],
+      starters: ["rb"],
+    });
+    i.players.get("rb")!.team = "CLE";
+    i.projections.set("p-rb", { ...i.projections.get("p-rb")!, team: null, opponent: "BAL" });
+    i.environment = {
+      average: null,
+      byTeam: new Map(
+        [...weekSlate(["CLE"])].map(([code, g]) => [code, { team: code, ...g } as never]),
+      ),
+    };
+    expect(buildLineup(i).bySleeperId.get("rb")).toMatchObject({
+      nflOpponent: null,
+      nflGame: "bye",
+    });
   });
 });

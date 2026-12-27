@@ -509,7 +509,7 @@ function PlayerCell({
   }
 
   const points = showsResults ? player.actual : player.projected;
-  const opponent = opponentLabel(player.nflOpponent, player.nflIsHome);
+  const opponent = opponentLabel(player.nflOpponent, player.nflIsHome, player.nflGame);
 
   return (
     <button
@@ -552,7 +552,9 @@ function PlayerCell({
           {/* One string, not three spans in a wrapping row. Position, team and
               opponent belong together and the parentheses around the opponent
               are what keep "WR, BUF (@ HOU)" readable as one fact. */}
-          <span className="mt-0.5 block truncate text-xs text-ink-muted">
+          <span
+            className={`mt-0.5 block text-xs text-ink-muted ${player.nflOpponent ? "truncate" : ""}`}
+          >
             {player.position}
             {player.team ? `, ${player.team}` : ""} {opponent}
           </span>
@@ -586,7 +588,9 @@ function PlayerCell({
             : "text-lg text-ink sm:text-xl"
         }`}
       >
-        {showsResults && player.notPlayedYet
+        {showsResults && player.scoreUnread
+          ? "Score not available"
+          : showsResults && player.notPlayedYet
           ? "Not played yet"
           : points === null
             ? // A played week with no number is missing a RESULT, not a forecast,
@@ -612,11 +616,13 @@ function PlayerCell({
 function spokenPlayer(player: SchedulePlayer, showsResults: boolean): string {
   const parts: string[] = [player.name, player.position];
   if (player.team) parts.push(player.team);
-  parts.push(opponentWords(player.nflOpponent, player.nflIsHome));
+  parts.push(opponentWords(player.nflOpponent, player.nflIsHome, player.nflGame));
 
   if (showsResults) {
     parts.push(
-      player.notPlayedYet
+      player.scoreUnread
+        ? "score not available"
+        : player.notPlayedYet
         ? "not played yet"
         : player.actual === null
           ? "no score recorded"

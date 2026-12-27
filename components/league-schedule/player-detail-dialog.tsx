@@ -128,10 +128,10 @@ export function PlayerDetailDialog({
 
   const title = `${player.name}, week ${week}`;
   const headingId = `player-detail-${player.sleeperId}`;
-  const opponent = opponentLabel(player.nflOpponent, player.nflIsHome);
+  const opponent = opponentLabel(player.nflOpponent, player.nflIsHome, player.nflGame);
   // Read as a phrase in the identity line, where it sits in running text, and
   // as a bare code in the term list below, where the label supplies the noun.
-  const opponentPhrase = opponentWords(player.nflOpponent, player.nflIsHome);
+  const opponentPhrase = opponentWords(player.nflOpponent, player.nflIsHome, player.nflGame);
 
   return (
     <SlideUpDialog
@@ -177,7 +177,9 @@ export function PlayerDetailDialog({
             <Row
               term="Actual points"
               value={
-                player.notPlayedYet
+                player.scoreUnread
+                  ? "Score not available"
+                  : player.notPlayedYet
                   ? "Not played yet"
                   : player.actual === null
                     ? "Not available"

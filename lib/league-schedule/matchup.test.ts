@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { weekSlate } from "@/lib/test-week-slate";
 import { DEFAULT_POWER_PULSE_SETTINGS } from "@/lib/power-pulse/default-settings";
 import type {
   AccuracyRow,
@@ -985,5 +986,94 @@ describe("the share of weeks played in the player window", () => {
     const failed = shownFor(new Map([["p-qb1", { rate: null, unread: true as const }]]));
     expect(failed.availability).toBeNull();
     expect(failed.availabilityUnread).toBe(true);
+  });
+});
+
+describe("the NFL opponent comes from the week's games", () => {
+  const build = (over: Partial<BuildMatchupInput> = {}, team: string | null = "PHI") => {
+    const w = world(["QB", "BN"], [{ id: "hurts", position: "QB", points: 0 }]);
+    w.players.get("hurts")!.team = team;
+    const key = `p-hurts|${WEEK}`;
+    w.projections.set(key, {
+      ...w.projections.get(key)!,
+      team: "PHI",
+      opponent: null,
+      availability: "out",
+    });
+    const view = buildMatchupView(
+      input(w, side(w.slots, { starters: ["hurts"], all: ["hurts"] }), null, {
+        gamesByTeam: weekSlate(),
+        ...over,
+      }),
+    );
+    return view.home.slots[0].player;
+  };
+
+  it("shows an out player his team's opponent", () => {
+    expect(build()).toMatchObject({
+      nflOpponent: "HOU",
+      nflIsHome: true,
+      opponentMultiplier: null,
+    });
+  });
+
+  it("keeps a true bye, a free agent and a failed read apart", () => {
+    expect(build({ gamesByTeam: weekSlate(["PHI"]) })?.nflGame).toBe("bye");
+    expect(build({}, null)?.nflGame).toBe("no-team");
+    const failed = build({ gamesByTeam: new Map() });
+    expect(failed?.nflOpponent).toBeNull();
+    expect(failed?.nflGame).toBeUndefined();
+  });
+
+  it("keeps a traded player's past week on the team he was on", () => {
+    expect(build({ currentWeek: WEEK + 1 }, "DAL")?.nflOpponent).toBe("HOU");
+  });
+});
+
+describe("an unread or partial schedule", () => {
+  const view = (over: Partial<BuildMatchupInput>) => {
+    const w = world(["QB", "BN"], [{ id: "qb", position: "QB", points: 20 }]);
+    w.players.get("qb")!.team = "PHI";
+    w.projections.set(`p-qb|${WEEK}`, { ...w.projections.get(`p-qb|${WEEK}`)!, opponent: "HOU" });
+    const home = side(w.slots, { starters: ["qb"], all: ["qb"], actualByPlayer: { qb: 0 } });
+    const away = side(w.slots, { rosterId: 2, starters: [null], all: [], actualByPlayer: { z: 5 } });
+    return buildMatchupView(input(w, home, away, over));
+  };
+
+  it("says the score is not available and marks the view", () => {
+    const built = view({ nowMs: Date.now(), kickoffsUnread: true, scheduleUnread: true });
+    expect(built.scheduleUnread).toBe(true);
+    expect(built.home.slots[0].player).toMatchObject({ actual: null, scoreUnread: true });
+    expect(built.home.slots[0].player?.notPlayedYet).toBeUndefined();
+  });
+
+  it("shows a past week's team and keeps today's team for the win chance clock", () => {
+    const built = view({ pastWeeks: new Map([["p-qb", { team: "DAL", opponent: "NYG" }]]) });
+    expect(built.home.slots[0].player).toMatchObject({ team: "DAL", clockTeam: "PHI", nflOpponent: "NYG" });
+  });
+
+  it("takes the venue from the week's games when the season schedule is unread", () => {
+    const built = view({ gamesByTeam: weekSlate(), homeAwayByTeamWeek: null });
+    expect(built.home.slots[0].player?.nflIsHome).toBe(true);
+  });
+});
+
+describe("a released player's leftover row", () => {
+  it("names no game for a player with no team", () => {
+    const w = world(["QB", "BN"], [{ id: "qb", position: "QB", points: 20 }]);
+    w.players.get("qb")!.team = null;
+    w.projections.set(`p-qb|${WEEK}`, {
+      ...w.projections.get(`p-qb|${WEEK}`)!,
+      team: "NYG",
+      opponent: "DET",
+    });
+    const home = side(w.slots, { starters: ["qb"], all: ["qb"] });
+    const away = side(w.slots, { rosterId: 2, starters: [null], all: [] });
+    const built = buildMatchupView(input(w, home, away, { gamesByTeam: weekSlate() }));
+    expect(built.home.slots[0].player).toMatchObject({
+      nflOpponent: null,
+      nflGame: "no-team",
+      projected: 20,
+    });
   });
 });

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { StartSitProjection } from "@/lib/start-sit/types";
 import { StartSitCard } from "./start-sit-card";
 
-const render = (over: Partial<StartSitProjection>) =>
+const render = (over: Partial<StartSitProjection>, lineUnread?: boolean) =>
   renderToStaticMarkup(
     createElement(StartSitCard, {
       candidate: {
@@ -27,6 +27,7 @@ const render = (over: Partial<StartSitProjection>) =>
       call: "start",
       formatLabel: "PPR",
       scaleMax: 30,
+      lineUnread,
     } as unknown as ComponentProps<typeof StartSitCard>),
   );
 
@@ -38,5 +39,35 @@ describe("start/sit card share of weeks played", () => {
   it("says a missing figure is not available, and prints a shown one", () => {
     expect(render({})).toContain("Not available");
     expect(render({ availabilityRate: 0.67 })).toContain("67%");
+  });
+});
+
+describe("start/sit card opponent line", () => {
+  it("shows a ruled out player's opponent and no bye", () => {
+    const html = render({ availability: "out", opponent: "HOU", nflGame: "game" });
+    expect(html).toContain("(HOU)");
+    expect(html).not.toContain("BYE");
+  });
+
+  it("says the other states in words", () => {
+    expect(render({ opponent: null, nflGame: "bye" })).toContain("(BYE)");
+    expect(render({ opponent: null, nflGame: "no-team" })).toContain("(no team)");
+    expect(render({ opponent: null, nflGame: "unknown" })).toContain("(opponent not available)");
+  });
+});
+
+describe("start/sit card venue", () => {
+  it("says home or away from the stored game for that opponent", () => {
+    const environment = { opponent: "HOU", isHome: true } as never;
+    expect(render({ opponent: "HOU", nflGame: "game", environment })).toContain("(vs HOU)");
+    expect(render({ opponent: "DAL", nflGame: "game", environment })).toContain("(DAL)");
+  });
+});
+
+describe("start/sit card game environment", () => {
+  it("says a failed line read could not be loaded, and otherwise that none is out yet", () => {
+    expect(render({}, true)).not.toContain("No line yet");
+    expect(render({}, true)).toContain("Could not be loaded");
+    expect(render({})).toContain("No line yet");
   });
 });

@@ -111,10 +111,16 @@ export function WaiverPanel({
                       {WAIVER_FIT_LABEL[suggestion.fit]}
                     </span>
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-ink-muted">
+                  <p
+                    className={`mt-0.5 text-xs text-ink-muted ${suggestion.player.nflOpponent ? "truncate" : ""}`}
+                  >
                     {suggestion.player.position}
                     {suggestion.player.team ? `, ${suggestion.player.team}` : ""}{" "}
-                    {opponentLabel(suggestion.player.nflOpponent, suggestion.player.nflIsHome)}
+                    {opponentLabel(
+                      suggestion.player.nflOpponent,
+                      suggestion.player.nflIsHome,
+                      suggestion.player.nflGame,
+                    )}
                     {suggestion.overallRank !== null && `, ranked ${suggestion.overallRank}`}
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-ink-muted">

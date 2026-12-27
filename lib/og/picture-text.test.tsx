@@ -8,13 +8,14 @@ import { describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const state = vi.hoisted(() => ({ view: null as unknown, element: null as unknown }));
+const state = vi.hoisted(() => ({ view: null as unknown, element: null as unknown, init: null as unknown }));
 
 vi.mock("next/og", () => ({
   ImageResponse: class {
     status = 200;
-    constructor(element: unknown) {
+    constructor(element: unknown, init: unknown) {
       state.element = element;
+      state.init = init;
     }
   },
 }));
@@ -111,6 +112,13 @@ describe.each([
     const chopped = await text(route, suffix);
     expect(chopped).toContain(NOBODY);
     expect(chopped).not.toContain(BYE);
+  });
+
+  it("keeps a picture built on a failed schedule read for one minute", async () => {
+    state.view = view({ scheduleUnread: true });
+    await text(route, suffix);
+    const init = state.init as { headers: Record<string, string> };
+    expect(init.headers["cache-control"]).toBe("public, max-age=0, s-maxage=60");
   });
 
   it("calls the sum of both weeks projected before the second one starts", async () => {

@@ -134,6 +134,8 @@ type CardOutcome =
       week: number;
       formatDisplay: string;
       projectionSource: string;
+      /** The schedule read failed. */
+      scheduleUnread?: true;
     }
   | { ok: false; reason: string };
 
@@ -204,6 +206,7 @@ async function buildCardOutcome(supabase: AnySupabase, url: URL): Promise<CardOu
     // The label opens the footer line, so it takes a capital there.
     formatDisplay: board.scoringLabel.charAt(0).toUpperCase() + board.scoringLabel.slice(1),
     projectionSource: verdict.projectionSource,
+    scheduleUnread: board.scheduleUnread,
   };
 }
 
@@ -237,7 +240,8 @@ export async function GET(request: Request) {
   }
 
   if (!outcome.ok) return notFoundImage(outcome.reason);
-  const { cards, verdictLine, confidence, callLabel, week, formatDisplay, projectionSource } = outcome;
+  const { cards, verdictLine, confidence, callLabel, week, formatDisplay, projectionSource, scheduleUnread } =
+    outcome;
 
   const cardWidth = cardWidthPx(cards.length);
   const photoUrls = cards.map((c) => sleeperPlayerImageUrl(c.sleeperId, c.position));
@@ -384,7 +388,10 @@ export async function GET(request: Request) {
       ...SIZE,
       fonts: OG_FONTS,
       headers: {
-        "cache-control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        // Nothing drawn while the schedule read was failing is kept.
+        "cache-control": scheduleUnread
+          ? "public, max-age=0, s-maxage=60"
+          : "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
       },
     },
   );

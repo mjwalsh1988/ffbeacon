@@ -29,7 +29,7 @@ const player = (over: Partial<LineupPlayer>) =>
     ...over,
   }) as LineupPlayer;
 
-const render = (bench: LineupPlayer[]) =>
+const render = (bench: LineupPlayer[], extra: Record<string, unknown> = {}) =>
   renderToStaticMarkup(
     createElement(LineupBoard, {
       groups: [],
@@ -52,6 +52,7 @@ const render = (bench: LineupPlayer[]) =>
       positionalWarUnavailable: false,
       unprojectableSlotCount: 0,
       unprojectedSlotCount: 0,
+      ...extra,
     } as unknown as ComponentProps<typeof LineupBoard>),
   );
 
@@ -70,5 +71,16 @@ describe("LineupBoard before a player's game", () => {
     expect(html).not.toContain("Not played yet");
     expect(html).toContain("0.0");
     expect(html).toContain("-13.7");
+  });
+});
+
+describe("LineupBoard with no betting lines", () => {
+  it("says they could not be loaded when the read failed, not that none are published", () => {
+    const failed = render([player({})], { environmentUnavailable: true, environmentUnread: true });
+    expect(failed).toContain("Betting lines could not be loaded");
+    expect(failed).not.toContain("No betting lines are published");
+    expect(render([player({})], { environmentUnavailable: true })).toContain(
+      "No betting lines are published",
+    );
   });
 });

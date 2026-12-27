@@ -33,6 +33,8 @@ import { getNflHomeAwayMap } from "@/lib/sleeper";
 import { alignedStartingSlots } from "@/lib/league-schedule/slots";
 import { rawStarterIds, readRosteredPlayerPoints, type RawMatchupRow } from "@/lib/league-schedule/lineups";
 import { loadGameEnvironment } from "@/lib/nfl-game-environment";
+import { loadPastWeeks } from "@/lib/league-schedule/past-teams";
+import { currentNflSeason } from "@/lib/nfl-season";
 import { loadPositionalWarView } from "@/lib/league-positional-war-data";
 import { loadLeagueFreeAgents } from "@/lib/faab/free-agents";
 import { loadPlayerValues } from "@/lib/faab/league-load";
@@ -526,6 +528,20 @@ export async function loadLineupView(
 
   const positionalWar = warBySleeperId(warView?.curves ?? []);
 
+  const seasonOver = season < Number(currentNflSeason());
+  const past =
+    seasonOver || week < currentWeek
+      ? await loadPastWeeks(admin, {
+          players: players.values(),
+          season,
+          week,
+          seasonOver,
+          source: projectionSource,
+          byTeam: environment.byTeam,
+          seasonGames: homeAwayByTeamWeek,
+        })
+      : undefined;
+
   const buildInput: BuildLineupInput = {
     week,
     season,
@@ -552,6 +568,7 @@ export async function loadLineupView(
     nowMs: phase.phase === "live" && week >= currentWeek ? nowMs : null,
     homeAwayByTeamWeek,
     environment,
+    pastWeeks: past?.weeks,
     positionalWar,
     idpEnabled: idpReads.idpEnabled,
   };
@@ -797,9 +814,13 @@ export async function loadLineupView(
     liveTotal: phase.phase === "live" ? finiteOrNull(matchupRow?.points) : null,
     hasUnprojectableSlots: built.unprojectableSlotCount > 0,
     unprojectableSlotCount: built.unprojectableSlotCount,
+    ...(environment.failed || homeAwayByTeamWeek === null || past?.failed
+      ? { scheduleUnread: true as const }
+      : {}),
     unprojectedSlotCount: built.unprojectedSlotCount,
     environmentAverage: environment.average,
     environmentUnavailable: environment.byTeam.size === 0,
+    ...(environment.failed ? { environmentUnread: true as const } : {}),
     positionalWarUnavailable: positionalWar.size === 0,
     waiversState,
     projectionSource,

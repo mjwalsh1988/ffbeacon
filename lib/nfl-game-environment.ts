@@ -147,7 +147,7 @@ export function describeEnvironment(
   weekAverage: number | null,
   now: number = Date.now(),
 ): string {
-  if (!env) return "No game found for this week.";
+  if (!env) return "Expected score not available.";
   if (env.impliedTotal === null) {
     return `${env.isHome ? "Home against" : "Away at"} ${env.opponent}. No scoring line published yet.`;
   }
@@ -273,6 +273,8 @@ export type GameEnvironmentWeek = {
   byTeam: Map<string, GameEnvironment>;
   /** Mean implied total across every team with a line. Null when none have one. */
   average: number | null;
+  /** The read failed. Not the same as a week with no games stored. */
+  failed?: boolean;
 };
 
 /** Nothing published, and nothing pretending otherwise. */
@@ -285,9 +287,9 @@ export const EMPTY_GAME_ENVIRONMENT: GameEnvironmentWeek = {
  * Every team's game environment for one week.
  *
  * ONE query against an indexed `(season, season_type, week)`, sixteen rows.
- * A read error returns the empty map rather than throwing: this decorates a
- * lineup, and a missing betting line must never be the reason a manager cannot
- * see who they are starting.
+ * A read error returns an empty map marked `failed` rather than throwing: this
+ * decorates a lineup, and a missing betting line must never be the reason a
+ * manager cannot see who they are starting. Nothing built on it is cached.
  */
 export async function loadGameEnvironment(
   supabase: AnySupabase,
@@ -305,7 +307,11 @@ export async function loadGameEnvironment(
     .eq("season_type", seasonType)
     .eq("week", week);
 
-  if (error || !data || data.length === 0) return EMPTY_GAME_ENVIRONMENT;
+  if (error || !data) {
+    console.error("[game-environment] odds read failed", error?.message ?? "no data");
+    return { byTeam: new Map(), average: null, failed: true };
+  }
+  if (data.length === 0) return EMPTY_GAME_ENVIRONMENT;
 
   const byTeam = buildEnvironmentMap(data as unknown as OddsRow[]);
   return { byTeam, average: weekAverageImpliedTotal(byTeam) };

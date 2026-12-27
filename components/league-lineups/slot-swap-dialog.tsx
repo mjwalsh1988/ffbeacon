@@ -178,10 +178,12 @@ export function SlotSwapDialog({
                 <span className="block truncate text-sm font-semibold text-ink">
                   {current.name}
                 </span>
-                <span className="block truncate text-xs text-ink-muted">
+                <span
+                  className={`block text-xs text-ink-muted ${current.nflOpponent ? "truncate" : ""}`}
+                >
                   {current.position}
                   {current.team ? `, ${current.team}` : ""}{" "}
-                  {opponentLabel(current.nflOpponent, current.nflIsHome)}
+                  {opponentLabel(current.nflOpponent, current.nflIsHome, current.nflGame)}
                 </span>
               </span>
               <span className="shrink-0 text-right ss-fig text-sm font-bold text-ink">
@@ -353,10 +355,12 @@ export function SlotSwapDialog({
                         <span className="block truncate text-sm font-semibold text-ink">
                           {candidate.name}
                         </span>
-                        <span className="block truncate text-xs text-ink-muted">
+                        <span
+                          className={`block text-xs text-ink-muted ${candidate.nflOpponent ? "truncate" : ""}`}
+                        >
                           {candidate.position}
                           {candidate.team ? `, ${candidate.team}` : ""}{" "}
-                          {opponentLabel(candidate.nflOpponent, candidate.nflIsHome)}
+                          {opponentLabel(candidate.nflOpponent, candidate.nflIsHome, candidate.nflGame)}
                         </span>
                         {candidate.injuryStatus && (
                           <span

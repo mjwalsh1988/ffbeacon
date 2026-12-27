@@ -72,6 +72,7 @@ import {
   type ToughestCallsResult,
 } from "@/lib/start-sit/toughest-calls";
 import { START_SIT_FAQ, weekLabel } from "@/lib/start-sit/copy";
+import { SCHEDULE_UNREAD_NOTICE } from "@/lib/nfl-opponent";
 import {
   MIN_START_SIT_PLAYERS,
   type PulsePosition,
@@ -1291,6 +1292,9 @@ async function BoardSection({
             Projections updated {formatEastern(board.updatedAt)}.
           </span>
         </p>
+      )}
+      {board.scheduleUnread && (
+        <p className="text-sm text-ink-muted">{SCHEDULE_UNREAD_NOTICE}</p>
       )}
       <StartSitBoard
         board={board}

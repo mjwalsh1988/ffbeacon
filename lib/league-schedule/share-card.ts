@@ -32,6 +32,7 @@ import type {
   MatchupSide,
   MatchupSlotEntry,
   MatchupView,
+  SchedulePlayer,
   SlotGroup,
 } from "./types";
 import { orderSlotsForDisplay, shortSlotLabel } from "./slots";
@@ -61,6 +62,7 @@ export type ShareCardCell = {
   points: number | null;
   /** His game has not kicked off, so the card says so where the score goes. */
   notPlayedYet?: true;
+  scoreUnread?: true;
   /**
    * The projection, kept beside a score rather than replaced by it. Null before
    * the week starts, when the projection IS `points` and printing it twice would
@@ -147,9 +149,10 @@ function recordLabel(record: { wins: number; losses: number; ties: number }): st
  * own `opponent` field carries no venue marker, and claiming a home game for
  * every road game is worse than saying nothing about where it is played.
  */
-function cellMeta(position: string, team: string | null, opponent: string | null, isHome: boolean | null): string {
+function cellMeta(player: SchedulePlayer): string {
+  const { position, team } = player;
   const head = team ? `${position}, ${team}` : position || "Unknown position";
-  return `${head} ${opponentLabel(opponent, isHome)}`;
+  return `${head} ${opponentLabel(player.nflOpponent, player.nflIsHome, player.nflGame)}`;
 }
 
 function buildCell(
@@ -164,9 +167,10 @@ function buildCell(
     name: displayName(player.name),
     sleeperId: player.sleeperId,
     position: player.position,
-    meta: cellMeta(player.position, player.team, player.nflOpponent, player.nflIsHome),
+    meta: cellMeta(player),
     points,
     ...(showsResults && player.notPlayedYet ? { notPlayedYet: true as const } : {}),
+    ...(showsResults && player.scoreUnread ? { scoreUnread: true as const } : {}),
     // Only worth a second line once it is standing NEXT TO something. Before
     // the week starts the projection is already the headline.
     projected: showsResults ? player.projected : null,
@@ -266,7 +270,9 @@ export function buildShareCard(
     roundLabel: view.round ? `Leg ${view.round.leg} of 2` : null,
     combined,
     roundNote: roundNote(view),
-    footnote: buildFootnote(view),
+    footnote: view.scheduleUnread
+      ? `${buildFootnote(view)}. The NFL schedule could not be loaded when this picture was made`
+      : buildFootnote(view),
   };
 }
 

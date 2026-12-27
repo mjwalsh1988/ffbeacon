@@ -42,6 +42,7 @@
  * that states the limit reads the same number the loader enforces.
  */
 
+import type { NflGame } from "@/lib/nfl-opponent";
 import type { PulsePosition } from "@/lib/power-pulse/types";
 import type { GameEnvironment, EnvironmentTier } from "@/lib/nfl-game-environment";
 
@@ -88,6 +89,8 @@ export type StartSitProjection = {
   floor: number | null; // max(0, points - sigma)
   ceiling: number | null; // points + sigma
   opponent: string | null;
+  /** Why there is or is not an opponent. Absent where nothing prints it. */
+  nflGame?: NflGame;
   opponentMultiplier: number | null;
   /**
    * True when this position's opponent weight is 0 in the Power Pulse

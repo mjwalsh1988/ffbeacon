@@ -7,8 +7,9 @@
  * UNRANKED rather than ranked last.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
+  loadGameEnvironment,
   buildEnvironmentMap,
   describeEnvironment,
   describeSpread,
@@ -181,8 +182,8 @@ describe("describeEnvironment", () => {
     expect(describeEnvironment(map.get("BUF") ?? null, null)).toContain("No scoring line published");
   });
 
-  it("says there is no game rather than nothing at all", () => {
-    expect(describeEnvironment(null, 23)).toBe("No game found for this week.");
+  it("does not say there is no game when it has no record of one", () => {
+    expect(describeEnvironment(null, 23)).toBe("Expected score not available.");
   });
 });
 
@@ -214,5 +215,21 @@ describe("linesAreStale", () => {
     expect(describeEnvironment(old, 23, now)).toContain("13 days old");
     const fresh = buildEnvironmentMap([row({ fetched_at: "2026-09-14T13:15:00.000Z" })]).get("KC")!;
     expect(describeEnvironment(fresh, 23, now)).not.toContain("days old");
+  });
+});
+
+describe("loadGameEnvironment", () => {
+  const client = (data: unknown, error: unknown) => {
+    const chain: Record<string, unknown> = {
+      then: (resolve: (value: unknown) => unknown) => resolve({ data, error }),
+    };
+    for (const method of ["from", "select", "eq"]) chain[method] = () => chain;
+    return chain as never;
+  };
+
+  it("keeps a failed read apart from a week with no games", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await loadGameEnvironment(client(null, { message: "down" }), 2026, 16)).failed).toBe(true);
+    expect((await loadGameEnvironment(client([], null), 2026, 16)).failed).toBeUndefined();
   });
 });

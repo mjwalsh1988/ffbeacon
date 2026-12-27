@@ -279,6 +279,7 @@ export function StartSitCard({
   recentForm,
   scaleMax,
   layout = "row",
+  lineUnread = false,
 }: {
   candidate: StartSitCandidate;
   projection: StartSitProjection;
@@ -297,6 +298,8 @@ export function StartSitCard({
   /** The shared top of the range strip's scale, the same number for every card on the board. */
   scaleMax: number;
   layout?: StartSitCardLayout;
+  /** The betting line read failed, so none is said to be missing. */
+  lineUnread?: boolean;
 }) {
   // layout is part of the id on purpose: start-sit-board.tsx mounts the row
   // layout and the stack layout for every player at once (card-row-toggle.tsx
@@ -361,7 +364,14 @@ export function StartSitCard({
             <span className="inline-flex items-center gap-1 text-ink-subtle">
               <NflTeamLogo team={projection.opponent} size={16} />
               {projection.opponent && <span className="sr-only">opponent </span>}
-              {opponentLabel(projection.opponent)}
+              {opponentLabel(
+                projection.opponent,
+                // The venue only when the stored game is this opponent.
+                projection.environment && projection.environment.opponent === projection.opponent
+                  ? projection.environment.isHome
+                  : null,
+                projection.nflGame,
+              )}
             </span>
           </p>
         </div>
@@ -449,6 +459,8 @@ export function StartSitCard({
                     </TonePill>
                     <span className="ss-fig">{environmentTotal.toFixed(1)}</span> implied team total
                   </>
+                ) : lineUnread ? (
+                  "Could not be loaded"
                 ) : (
                   "No line yet"
                 )}

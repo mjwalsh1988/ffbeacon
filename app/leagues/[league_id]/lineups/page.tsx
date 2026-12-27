@@ -22,6 +22,7 @@ import { resolveScheduleWeek } from "@/lib/league-schedule/data";
 import { currentWeekFromStored } from "@/lib/league-schedule/stored-week";
 import { CutLinePanel } from "@/components/league-lineups/cut-line-panel";
 import { loadLineupView } from "@/lib/league-lineups/data";
+import { SCHEDULE_UNREAD_NOTICE } from "@/lib/nfl-opponent";
 import { loadLeagueValueContext } from "@/lib/faab/league-load";
 import { buildWeekOptions, clampWeek } from "@/lib/league-lineups/weeks";
 import { leagueHref as buildLeagueHref, leaguePath } from "@/lib/league-links";
@@ -526,6 +527,10 @@ async function LineupBody({
           before it starts quoting figures. */}
       <WeekStatusBanner status={view.weekStatus} week={view.week} season={view.season} />
 
+      {view.scheduleUnread && (
+        <p className="border-t border-line-soft pt-4 text-sm text-ink-muted">{SCHEDULE_UNREAD_NOTICE}</p>
+      )}
+
       <LineupSummary view={view} />
 
       {/* THE REPORT, and only when there is one. Above the board, because on a
@@ -573,6 +578,7 @@ async function LineupBody({
                 opponent={view.opponent}
                 environmentAverage={view.environmentAverage}
                 environmentUnavailable={view.environmentUnavailable}
+                environmentUnread={view.environmentUnread}
                 positionalWarUnavailable={view.positionalWarUnavailable}
                 unprojectableSlotCount={view.unprojectableSlotCount}
                 unprojectedSlotCount={view.unprojectedSlotCount}

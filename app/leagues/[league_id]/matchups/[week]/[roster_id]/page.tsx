@@ -56,6 +56,7 @@ import { eliminatedWeek, isChoppedLeague } from "@/lib/chopped/league";
 import { choppedOutWeek, isOutForWeek } from "@/lib/chopped/team-state";
 import { matchupDescription } from "@/lib/league-schedule/matchup-description";
 import { unpairedReason } from "@/lib/league-schedule/notices";
+import { SCHEDULE_UNREAD_NOTICE } from "@/lib/nfl-opponent";
 
 export const dynamic = "force-dynamic";
 
@@ -562,6 +563,10 @@ async function loadMatchupBody({
               own={side.sleeperRosterId === ownRosterId}
             />
           ),
+        )}
+
+        {view.scheduleUnread && (
+          <p className="border-t border-line-soft pt-4 text-sm text-ink-muted">{SCHEDULE_UNREAD_NOTICE}</p>
         )}
 
         {tableView !== null && (

@@ -22,6 +22,7 @@
  */
 
 import type { ScheduleMatchup, ScheduleMatchupSide } from "@/lib/league-schedule/types";
+import type { NflGame } from "@/lib/nfl-opponent";
 
 /**
  * Kept so existing callers still compile. The old top-edge gradient hairline
@@ -85,8 +86,8 @@ export function pctWords(probability: number): string {
 /**
  * The NFL opponent, compact, in parentheses.
  *
- * "(vs HOU)" at home, "(@ HOU)" on the road, "(HOU)" when we do not know, and
- * "(BYE)" when there is no game. The brackets are doing real work: this sits on
+ * "(vs HOU)" at home, "(@ HOU)" on the road and "(HOU)" when we do not know the
+ * venue. With no code, "(BYE)" only when nflGame says the team has no game. The brackets are doing real work: this sits on
  * the same line as the position and the team, and without them "WR, BUF vs HOU"
  * runs together into one string a reader has to parse.
  *
@@ -98,10 +99,16 @@ export function pctWords(probability: number): string {
  * for every road game. That default is why the first version of this printed no
  * venue at all.
  */
-export function opponentLabel(code: string | null, isHome?: boolean | null): string {
-  if (!code) return "(BYE)";
-  const trimmed = code.trim();
-  if (!trimmed) return "(BYE)";
+export function opponentLabel(
+  code: string | null,
+  isHome?: boolean | null,
+  nflGame?: NflGame,
+): string {
+  const trimmed = code?.trim();
+  if (!trimmed) {
+    if (nflGame === "bye") return "(BYE)";
+    return nflGame === "no-team" ? "(no team)" : "(opponent not available)";
+  }
   // A leading "@" is honored if a source ever sends one pre-marked.
   if (trimmed.startsWith("@")) return `(@ ${trimmed.slice(1)})`;
   if (isHome === true) return `(vs ${trimmed})`;
@@ -110,10 +117,16 @@ export function opponentLabel(code: string | null, isHome?: boolean | null): str
 }
 
 /** The same fact as a phrase, for an accessible name. */
-export function opponentWords(code: string | null, isHome?: boolean | null): string {
-  if (!code) return "on a bye";
-  const trimmed = code.trim();
-  if (!trimmed) return "on a bye";
+export function opponentWords(
+  code: string | null,
+  isHome?: boolean | null,
+  nflGame?: NflGame,
+): string {
+  const trimmed = code?.trim();
+  if (!trimmed) {
+    if (nflGame === "bye") return "on a bye";
+    return nflGame === "no-team" ? "no NFL team" : "opponent not available";
+  }
   if (trimmed.startsWith("@")) return `away at ${trimmed.slice(1)}`;
   if (isHome === true) return `at home against ${trimmed}`;
   if (isHome === false) return `away at ${trimmed}`;

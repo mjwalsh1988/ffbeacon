@@ -13,6 +13,8 @@
  * carries `actual` and no projection; a week that has not carries the reverse.
  */
 
+import type { NflGame } from "@/lib/nfl-opponent";
+
 /** Position groups, in the order the matchup view renders them. */
 export type SlotGroup =
   | "QB"
@@ -51,8 +53,13 @@ export type SchedulePlayer = {
   team: string | null;
   /** Sleeper injury_status, verbatim. Null when healthy. */
   injuryStatus: string | null;
-  /** NFL opponent that week, "SF". Null on a bye or when unpublished. */
+  /** NFL opponent that week, "SF". Null when there is none or it is not known. */
   nflOpponent: string | null;
+  /**
+   * Why there is no opponent, when that is known. Only "bye" may be said as a
+   * bye; absent with no opponent reads as not available.
+   */
+  nflGame?: NflGame;
   /**
    * True when this player's team is at HOME that week, false on the road, null
    * when we could not find out.
@@ -74,6 +81,10 @@ export type SchedulePlayer = {
   beatRate: number | null;
   /** His game this week has not kicked off, so `actual` is null. Absent otherwise. */
   notPlayedYet?: true;
+  /** No score to show, and the schedule that would say why could not be read. */
+  scoreUnread?: true;
+  /** Today's team, when `team` is an earlier one. The win chance clock reads it. */
+  clockTeam?: string | null;
   /** Share of finished weeks he was projected or ruled out for that he played, 0 to 1. */
   availability: number | null;
   /** Ruled-out weeks counted in availability. Absent when none are. */
@@ -190,6 +201,8 @@ export type MatchupRound = {
 
 /** A whole matchup, both sides. */
 export type MatchupView = {
+  /** A schedule read failed. Nothing built from this view may be cached long. */
+  scheduleUnread?: true;
   /** Absent for a one-week game. */
   round?: MatchupRound;
   /** Set in a chopped league, where an unpaired team has no bye and no bracket. */

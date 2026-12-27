@@ -132,6 +132,7 @@ export function LineupBoard({
   opponent,
   environmentAverage,
   environmentUnavailable,
+  environmentUnread = false,
   positionalWarUnavailable,
   unprojectableSlotCount,
   unprojectedSlotCount,
@@ -159,6 +160,8 @@ export function LineupBoard({
   opponent: LineupOpponent | null;
   environmentAverage: number | null;
   environmentUnavailable: boolean;
+  /** The betting line read failed, which is not the same as none published. */
+  environmentUnread?: boolean;
   positionalWarUnavailable: boolean;
   unprojectableSlotCount: number;
   unprojectedSlotCount: number;
@@ -500,8 +503,9 @@ export function LineupBoard({
         )}
         {environmentUnavailable && (
           <li>
-            No betting lines are published for this week yet, so there is no expected score
-            for anyone&apos;s NFL game.
+            {environmentUnread
+              ? "Betting lines could not be loaded, so there is no expected score for anyone's NFL game."
+              : "No betting lines are published for this week yet, so there is no expected score for anyone's NFL game."}
           </li>
         )}
         {positionalWarUnavailable && (
@@ -581,7 +585,13 @@ function LineupExtras({
       />
       <DetailRow
         term="His NFL game"
-        value={`${describeEnvironment(player.environment, average)}${rank}${spread ? ` ${spread}.` : ""}`}
+        value={
+          player.nflGame === "bye"
+            ? "His team is on a bye."
+            : player.nflGame === "no-team"
+              ? "He has no NFL team."
+              : `${describeEnvironment(player.environment, average)}${rank}${spread ? ` ${spread}.` : ""}`
+        }
       />
       <DetailRow
         term="Where he is on your roster"
@@ -697,7 +707,8 @@ function PlayerRow({
   // the projection.
   const showResult = status.showsResults;
   const points = showResult ? player.actual : player.projected;
-  const waiting = showResult && player.notPlayedYet === true;
+  const unread = showResult && player.scoreUnread === true;
+  const waiting = showResult && (player.notPlayedYet === true || unread);
   // The projection stays under a player still to play, with no difference.
   const shadow =
     showResult && (player.actual !== null || waiting) ? player.projected : null;
@@ -729,10 +740,12 @@ function PlayerRow({
             <span className="block truncate text-xs font-semibold text-ink sm:text-sm">
               {player.name}
             </span>
-            <span className="mt-0.5 block truncate text-xs text-ink-muted">
+            <span
+              className={`mt-0.5 block text-xs text-ink-muted ${player.nflOpponent ? "truncate" : ""}`}
+            >
               {player.position}
               {player.team ? `, ${player.team}` : ""}{" "}
-              {opponentLabel(player.nflOpponent, player.nflIsHome)}
+              {opponentLabel(player.nflOpponent, player.nflIsHome, player.nflGame)}
             </span>
           </span>
         </button>
@@ -814,7 +827,11 @@ function PlayerRow({
         >
           {points === null ? (
             waiting ? (
-              "Not played yet"
+              unread ? (
+                "Score not available"
+              ) : (
+                "Not played yet"
+              )
             ) : showResult ? (
               <>
                 No score<span className="sr-only"> recorded</span>
@@ -948,7 +965,7 @@ function PlayerRow({
 function spokenPlayer(player: LineupPlayer, showResult: boolean): string {
   const parts: string[] = [player.name, player.position];
   if (player.team) parts.push(player.team);
-  parts.push(opponentWords(player.nflOpponent, player.nflIsHome));
+  parts.push(opponentWords(player.nflOpponent, player.nflIsHome, player.nflGame));
 
   if (showResult) {
     // THE SCORE ONLY. The projection and the signed difference live one cell
@@ -956,7 +973,9 @@ function spokenPlayer(player: LineupPlayer, showResult: boolean): string {
     // in the row twice. The score stays because a reader tabbing between
     // buttons never reaches the cell.
     parts.push(
-      player.notPlayedYet
+      player.scoreUnread
+        ? "score not available"
+        : player.notPlayedYet
         ? "not played yet"
         : player.actual === null
           ? "no score recorded"

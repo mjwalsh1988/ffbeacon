@@ -81,6 +81,7 @@ import {
   type GameEnvironment,
   type GameEnvironmentWeek,
 } from "@/lib/nfl-game-environment";
+import { MIN_COMPLETE_SLATE_TEAMS, playerNflGame } from "@/lib/nfl-opponent";
 import { normalizeEspnTeam } from "@/lib/nfl-odds";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
 import { clampStartCount } from "@/lib/start-sit/rank";
@@ -110,9 +111,9 @@ const MAX_REGULAR_SEASON_WEEK = 18;
  * out on the heaviest bye weeks, so a fully fetched regular season week never
  * drops below 32 - 6 = 26 teams. Below this count the odds sync simply has
  * not reached this week yet (see the BYE DETECTION note above), so an absent
- * team is "not fetched", not "on bye".
+ * team is "not fetched", not "on bye". The number lives in lib/nfl-opponent.ts.
  */
-export const MIN_COMPLETE_SLATE_TEAMS = 26;
+export { MIN_COMPLETE_SLATE_TEAMS };
 
 /**
  * The format row shape, structured so `scoringSettingsForFormat(board.format)`
@@ -187,6 +188,8 @@ export type StartSitBoard = {
   candidates: StartSitCandidate[];
   /** One entry per candidate, same order. */
   projections: StartSitProjection[];
+  /** The schedule read failed. A picture of this board is not to be cached long. */
+  scheduleUnread?: true;
   /** Requested slugs that matched no active player. */
   notFoundSlugs: string[];
   /** Requested slugs that matched a player this board cannot compare (see StartSitRefusedPlayer). */
@@ -671,10 +674,19 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
     const points = weekData?.points ?? null;
     const sigma = weekData?.sigma ?? null;
     const { floor, ceiling } = floorCeiling(points, sigma);
-    const opponent = weekData?.opponent ?? null;
-    const defenseRank: DefenseRank | null = opponent
-      ? ranks.get(`${opponent.trim().toUpperCase()}|${candidate.position}`) ?? null
+    // The rank is read against the opponent the points were projected on. The
+    // opponent shown also comes from the schedule, so an out player has one.
+    const projectedOpponent = weekData?.opponent ?? null;
+    const defenseRank: DefenseRank | null = projectedOpponent
+      ? ranks.get(`${projectedOpponent.trim().toUpperCase()}|${candidate.position}`) ?? null
       : null;
+    const game = playerNflGame({
+      team: candidate.team,
+      isPast: false,
+      // A released player's row still names his old team's game.
+      projectedOpponent: candidate.team ? projectedOpponent : null,
+      byTeam: gameEnv.byTeam,
+    });
     const environment = candidate.team
       ? gameEnv.byTeam.get(candidate.team.trim().toUpperCase()) ?? null
       : null;
@@ -688,7 +700,8 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
       sigma,
       floor,
       ceiling,
-      opponent,
+      opponent: game.nflOpponent,
+      nflGame: game.nflGame,
       opponentMultiplier: weekData?.opponentMultiplier ?? null,
       ...(unadjusted.has(candidate.position) ? { opponentUnadjusted: true as const } : {}),
       defenseRankVsPosition: defenseRank?.rank ?? null,
@@ -720,6 +733,7 @@ export async function loadStartSitBoard(params: LoadStartSitBoardParams): Promis
     sourceSlug,
     projectionSource,
     updatedAt,
+    ...(gameEnv.failed ? { scheduleUnread: true as const } : {}),
     startCount,
     candidates,
     projections,

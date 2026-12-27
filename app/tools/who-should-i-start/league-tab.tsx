@@ -408,7 +408,7 @@ function WeeklyStartGrid({ sides, ownTeam }: { sides: Side[]; ownTeam: boolean }
                           W{week}
                         </span>
                         <span className={`text-[11px] font-bold ${starts ? "" : "text-ink"}`}>
-                          {starts ? "Start" : w ? "Bench" : "Bye"}
+                          {starts ? "Start" : w ? "Bench" : "No projection"}
                         </span>
                         <span className={`ss-fig text-[11px] ${starts ? "" : "text-ink-muted"}`}>
                           {w ? signed(w.pointsAdded) : ""}

@@ -53,6 +53,8 @@ import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/proj
 import { SLOT_GROUP_LABEL, SLOT_GROUP_ORDER } from "@/lib/league-schedule/slots";
 import { slotEligibility } from "@/lib/power-pulse/types";
 import { awaitingKickoff } from "@/lib/league-schedule/win-chance";
+import { namedGame, playerNflGame } from "@/lib/nfl-opponent";
+import type { PastWeek } from "@/lib/league-schedule/past-teams";
 import type { ShownAvailability } from "@/lib/projections/shown-availability";
 import type { ScheduleSlot, SlotGroup } from "@/lib/league-schedule/types";
 import {
@@ -155,6 +157,8 @@ export type BuildLineupInput = {
   nowMs?: number | null;
   /** Home and away for this season, keyed `${week}|${TEAM}`. Null means unknown. */
   homeAwayByTeamWeek: Map<string, boolean> | null;
+  /** Set for a week already played: the team and opponent of each player then. */
+  pastWeeks?: ReadonlyMap<string, PastWeek>;
   /** This week's betting lines, by team code. */
   environment: GameEnvironmentWeek;
   /** Positional WAR by Sleeper id. Empty when the curve is not built. */
@@ -270,8 +274,28 @@ export function buildLineupPlayer(
   });
 
   const teamCode = row.team ? row.team.toUpperCase() : null;
-  const env: GameEnvironment | null = teamCode
-    ? (input.environment.byTeam.get(teamCode) ?? null)
+  // A week already played is the team he was on then, not the one he is on now.
+  const isPast = input.pastWeeks !== undefined || input.week < input.currentWeek;
+  const past = input.pastWeeks?.get(row.playerId);
+  const weekTeam = past ? past.team : isPast ? (projection?.team ?? null) : row.team;
+  const weekCode = weekTeam ? weekTeam.toUpperCase() : null;
+  // This week or later, a row left over from an old team names no opponent.
+  const rowTeamIsCurrent =
+    row.team !== null && (!projection?.team || projection.team.toUpperCase() === row.team.toUpperCase());
+  const game = playerNflGame({
+    team: weekTeam,
+    isPast,
+    projectedOpponent: past
+      ? past.opponent
+      : isPast || rowTeamIsCurrent
+        ? (projection?.opponent ?? null)
+        : null,
+    byTeam: input.environment.byTeam,
+    seasonGames: input.homeAwayByTeamWeek,
+    week: input.week,
+  });
+  const env: GameEnvironment | null = weekCode
+    ? (input.environment.byTeam.get(weekCode) ?? null)
     : null;
   // Before kickoff the stored 0 is no score. A team with no game this week
   // never has one, so it is not "not played yet" either.
@@ -279,7 +303,7 @@ export function buildLineupPlayer(
     !input.isFinal && input.nowMs != null && awaitingKickoff(env?.kickoffAt, input.nowMs, actual);
   const hasGame =
     teamCode !== null &&
-    (!input.homeAwayByTeamWeek || input.homeAwayByTeamWeek.has(`${input.week}|${teamCode}`));
+    (!input.homeAwayByTeamWeek?.size || input.homeAwayByTeamWeek.has(`${input.week}|${teamCode}`));
   const war = input.positionalWar.get(sleeperId) ?? null;
 
   return {
@@ -287,18 +311,23 @@ export function buildLineupPlayer(
     playerId: row.playerId,
     name: row.name,
     position: row.position,
-    team: row.team,
+    team: weekTeam ?? row.team,
     injuryStatus: row.injuryStatus,
-    nflOpponent: projection?.opponent ?? null,
+    nflOpponent: game.nflOpponent,
+    ...namedGame(game.nflGame),
     // Sleeper's published schedule first, because that is the answer the
     // matchup pages already use and two surfaces disagreeing about a venue is
     // worse than one of them being silent. The odds row is the fallback: it
     // names a home and an away team outright, so when it exists it knows.
     nflIsHome:
-      (teamCode && input.homeAwayByTeamWeek
-        ? (input.homeAwayByTeamWeek.get(`${input.week}|${teamCode}`) ?? null)
+      (weekCode && input.homeAwayByTeamWeek
+        ? (input.homeAwayByTeamWeek.get(`${input.week}|${weekCode}`) ?? null)
         : null) ?? (env ? env.isHome : null),
-    opponentMultiplier: projected ? projected.opponentMultiplier : null,
+    // Claimed only for the opponent the projection was adjusted against.
+    opponentMultiplier:
+      projected && projection?.opponent && projection.opponent.toUpperCase() === game.nflOpponent
+        ? projected.opponentMultiplier
+        : null,
     beatRate: accuracy?.beatRate ?? null,
     availability: input.shownAvailability?.get(row.playerId)?.rate ?? null,
     availabilityRuledOut: input.shownAvailability?.get(row.playerId)?.weeksRuledOut,
@@ -307,7 +336,12 @@ export function buildLineupPlayer(
     projected: projected ? projected.points : null,
     sigma: projected ? projected.sigma : null,
     actual: pending ? null : actual,
-    ...(pending && hasGame ? { notPlayedYet: true as const } : {}),
+    // With the kickoffs unread, a stored 0 cannot be told from a game to come.
+    ...(pending && hasGame
+      ? input.environment.failed
+        ? { scoreUnread: true as const }
+        : { notPlayedYet: true as const }
+      : {}),
     positionalWar: war ? war.war : null,
     positionalWarRank: war ? war.rank : null,
     positionalWarPoolSize: war ? war.poolSize : null,
@@ -491,7 +525,7 @@ export function buildLineup(input: BuildLineupInput): BuiltLineup {
     // Locked with no kickoff stored: not played yet, so he counts at his
     // projection like any other player still to play, never at 0.
     if (locked.has(player.sleeperId))
-      return player.notPlayedYet ? player.projected : (player.actual ?? 0);
+      return player.notPlayedYet || player.scoreUnread ? player.projected : (player.actual ?? 0);
     return player.projected;
   };
 

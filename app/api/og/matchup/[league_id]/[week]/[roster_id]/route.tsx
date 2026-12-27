@@ -290,8 +290,10 @@ export async function GET(
     {
       ...SIZE, fonts: OG_FONTS,
       headers: {
-        "cache-control":
-          "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        // Nothing drawn while a schedule read was failing is kept.
+        "cache-control": view.scheduleUnread
+          ? "public, max-age=0, s-maxage=60"
+          : "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
       },
     },
   );

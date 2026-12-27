@@ -824,7 +824,8 @@ export type SleeperScheduleGame = {
  * Memoised for an hour. A season's schedule is fixed once published, and the
  * only thing that moves is a flexed kickoff time, which this does not read.
  * Failures are not cached, so a blip retries on the next call, and a null tells
- * the caller to say nothing about venue rather than guess.
+ * the caller to say nothing about venue rather than guess. A season with no
+ * schedule published is an empty map, not cached either.
  */
 const NFL_SCHEDULE_TTL_MS = 60 * 60 * 1000;
 const nflScheduleCache = new Map<number, { at: number; value: Map<string, boolean> }>();
@@ -845,7 +846,7 @@ export async function getNflHomeAwayMap(
     20_000,
   )
     .then((games) => {
-      if (!Array.isArray(games) || games.length === 0) return null;
+      if (!Array.isArray(games)) return null;
       const map = new Map<string, boolean>();
       for (const game of games) {
         const week = Number(game?.week);
@@ -857,7 +858,8 @@ export async function getNflHomeAwayMap(
           map.set(`${week}|${game.away.toUpperCase()}`, false);
         }
       }
-      if (map.size === 0) return null;
+      // Not published yet. An answer, not a failure, and asked again next time.
+      if (map.size === 0) return map;
       nflScheduleCache.set(season, { at: Date.now(), value: map });
       return map;
     })

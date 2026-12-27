@@ -9,6 +9,7 @@ import {
   getWeeklyStatsOrNull,
   getWeeklyStats,
   getSleeperDraftAutopickers,
+  getNflHomeAwayMap,
 } from "./sleeper";
 import { countSleeperCalls, _resetSleeperBudgetForTests } from "./sleeper-budget";
 
@@ -126,5 +127,18 @@ describe("getSleeperDraftAutopickers goes through the Sleeper budget", () => {
     const [, init] = fetchMock.mock.calls[0];
     expect(init.method).toBe("POST");
     expect(init.headers["content-type"]).toBe("application/json");
+  });
+});
+
+describe("getNflHomeAwayMap", () => {
+  it("keeps an unpublished schedule apart from a failed read, and caches neither", async () => {
+    fetchMock.mockResolvedValueOnce(rawResponse(500, ""));
+    expect(await getNflHomeAwayMap(2031)).toBeNull();
+    fetchMock.mockResolvedValueOnce(rawResponse(200, "[]"));
+    expect(await getNflHomeAwayMap(2031)).toEqual(new Map());
+    fetchMock.mockResolvedValueOnce(
+      rawResponse(200, JSON.stringify([{ week: 1, home: "PHI", away: "DAL" }])),
+    );
+    expect((await getNflHomeAwayMap(2031))?.size).toBe(2);
   });
 });

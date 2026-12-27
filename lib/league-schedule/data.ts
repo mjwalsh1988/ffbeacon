@@ -29,6 +29,8 @@ import { choppedOutWeek, isOutForWeek } from "@/lib/chopped/team-state";
 import { resolveLiveWeek } from "@/lib/live-week";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadGameEnvironment } from "@/lib/nfl-game-environment";
+import { loadPastWeeks } from "./past-teams";
+import { currentNflSeason } from "@/lib/nfl-season";
 import { alignedStartingSlots } from "./slots";
 import {
   expectedTotal,
@@ -881,6 +883,20 @@ export async function loadMatchupDetail(
 
   const round = away ? await loadRound(supabase, league, params, awayRow!) : undefined;
 
+  const seasonOver = season < Number(currentNflSeason());
+  const past =
+    seasonOver || week < currentWeek
+      ? await loadPastWeeks(admin, {
+          players: players.values(),
+          season,
+          week,
+          seasonOver,
+          source: projectionSource,
+          byTeam: environment.byTeam,
+          seasonGames: homeAwayByTeamWeek,
+        })
+      : undefined;
+
   const view = buildMatchupView({
       week,
       season,
@@ -905,6 +921,10 @@ export async function loadMatchupDetail(
         [...environment.byTeam].map(([team, env]) => [team, env.kickoffAt] as const),
       ),
       nowMs: Date.now(),
+      gamesByTeam: environment.byTeam,
+      pastWeeks: past?.weeks,
+      kickoffsUnread: environment.failed,
+      scheduleUnread: environment.failed || homeAwayByTeamWeek === null || past?.failed,
   });
 
   return {
