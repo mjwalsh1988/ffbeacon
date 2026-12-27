@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { PageBody } from "@/components/app-shell/page-body";
+import { CenteredColumn } from "@/components/app-shell/centered-column";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import {
   RESET_TOKEN_COOKIE,
@@ -28,15 +28,15 @@ export default async function ResetPasswordPage() {
 
   return (
     <main id="main">
-      <PageBody>
+      <CenteredColumn>
         <PageMasthead eyebrow="Account" title="Reset your password" />
-        <div className="mt-8 max-w-md">
+        <div className="mt-8">
           {/* Always the form, also for a link that cannot be used: saving
               clears the cookies read above and re-renders this page, and a
               form swapped out at that moment would lose its own result. */}
           <ResetPasswordForm canReset={canReset} />
         </div>
-      </PageBody>
+      </CenteredColumn>
     </main>
   );
 }

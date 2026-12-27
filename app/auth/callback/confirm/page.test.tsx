@@ -25,9 +25,6 @@ vi.mock("@/app/login/email-link-actions", () => {
 vi.mock("@/components/app-shell/page-masthead", () => ({
   PageMasthead: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
-vi.mock("@/components/app-shell/page-body", () => ({
-  PageBody: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 
 const render = async () => renderToStaticMarkup(await ConfirmSignInPage());
 
@@ -49,6 +46,18 @@ describe("/auth/callback/confirm", () => {
     expect(html).not.toContain(TOKEN);
     expect(html).not.toContain("Stay signed in");
     expect(auth.verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("centers one narrow column holding the heading and then the button", async () => {
+    const html = await render();
+    expect(html).toContain("pr-[var(--page-pad)]");
+    const column = html.indexOf('<div class="mx-auto w-full max-w-md">');
+    const heading = html.indexOf("<h1>");
+    const submit = html.indexOf('type="submit"');
+    expect(column).toBeGreaterThan(-1);
+    expect(heading).toBeGreaterThan(column);
+    expect(submit).toBeGreaterThan(heading);
+    expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
   it("renders a form the browser can post by itself, before or without script", async () => {

@@ -12,6 +12,10 @@
  * app/globals.css turns that into the width of `.ss-page` and `.ss-chrome`. A
  * page uses `.ss-page` (PageBody does it) and nothing else.
  *
+ * One exception: the three sign-in pages (/login, /auth/callback/confirm and
+ * /reset-password) center a narrow column in the page, through
+ * components/app-shell/centered-column.tsx. They stay on the reading tier.
+ *
  * Safe to import anywhere: no data, only the pathname.
  */
 

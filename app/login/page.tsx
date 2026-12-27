@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PageBody } from "@/components/app-shell/page-body";
+import { CenteredColumn } from "@/components/app-shell/centered-column";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { pageShareMetadata } from "@/lib/page-og";
 import { LoginForm } from "./login-form";
@@ -24,14 +24,12 @@ export default function LoginPage({
 }) {
   return (
     <main id="main">
-      <PageBody>
+      <CenteredColumn>
         <PageMasthead eyebrow="Account" title="Sign in or register" />
-        {/* The form stays at its intended narrower width inside the
-            reading column, left aligned. */}
-        <div className="mt-8 max-w-md">
+        <div className="mt-8">
           <LoginForm searchParamsPromise={searchParams} />
         </div>
-      </PageBody>
+      </CenteredColumn>
     </main>
   );
 }
