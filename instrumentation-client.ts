@@ -20,7 +20,8 @@ const EXTENSION_SELECTOR = ["chrome-extension:", "moz-extension:", "safari-web-e
   .join(",");
 
 /**
- * Watches the page for the first half minute, which covers hydration. Its
+ * Watches the page for the first two minutes. Hydration is usually done in
+ * seconds, but an error from a part made active late can come much later. Its
  * callback keeps nothing: the only records ever read are the ones still
  * waiting when an error is raised, which are the page changes of the commit
  * that reported it. That is how a hydration report can say which part of the
@@ -35,7 +36,7 @@ function watchPageChanges(): void {
   setTimeout(() => {
     pageChanges?.disconnect();
     pageChanges = null;
-  }, 30_000);
+  }, 120_000);
 }
 
 function snapshot(): PageSnapshot {

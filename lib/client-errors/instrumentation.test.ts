@@ -7,11 +7,12 @@ const fetchSpy = vi.fn(async (_url: string, _init: RequestInit) => new Response(
 /** What the page-change observer hands back when asked for its waiting records. */
 const waiting: { records: unknown[] } = { records: [] };
 const observed: unknown[] = [];
+const disconnect = vi.fn();
 class FakeObserver {
   observe(target: unknown, options: unknown) {
     observed.push(target, options);
   }
-  disconnect() {}
+  disconnect = disconnect;
   takeRecords() {
     return waiting.records.splice(0);
   }
@@ -91,6 +92,37 @@ describe("instrumentation-client", () => {
       },
     });
     expect(waiting.records).toHaveLength(0);
+  });
+
+  it("still names the rebuilt part for a late error, and stops after two minutes", async () => {
+    // A fresh page load: the reporter sends only a few reports per load.
+    // Drop the first load's timer, so only this one can disconnect.
+    vi.clearAllTimers();
+    vi.resetModules();
+    await import("@/instrumentation-client");
+    const records = () => [
+      {
+        target: { nodeType: 1, tagName: "MAIN", className: "", children: [], parentElement: null },
+        removedNodes: [{ nodeType: 1, tagName: "P", className: "", children: [] }],
+        addedNodes: [],
+      },
+    ];
+    const sent = async (note: string) => {
+      // Its own message each time, so the reporter does not drop it as a repeat.
+      listeners.error({ message: `Minified React error #418 ${note}`, error: new Error(note) });
+      return JSON.parse(await sendBeacon.mock.calls.at(-1)![1].text());
+    };
+    vi.advanceTimersByTime(44_000);
+    waiting.records = records();
+    expect((await sent("at 44 seconds")).rebuilt).toMatchObject({ where: ["main"], server: ["p"] });
+    disconnect.mockClear();
+    vi.advanceTimersByTime(75_999);
+    expect(disconnect).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    waiting.records = records();
+    expect((await sent("at 120 seconds")).rebuilt).toBeNull();
+    waiting.records = [];
   });
 
   it("never throws out of a listener", () => {
