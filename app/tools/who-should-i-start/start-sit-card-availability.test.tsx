@@ -86,7 +86,7 @@ describe("start/sit card for a game that has started", () => {
         scaleMax: 30,
       } as unknown as ComponentProps<typeof StartSitCard>),
     );
-    expect(sit).toContain("Lineup locked");
+    expect(sit).toContain("Game started");
     expect(sit).toContain("Game over");
     expect(sit).not.toContain("Sit this player");
     expect(sit).not.toContain("Ruled out");

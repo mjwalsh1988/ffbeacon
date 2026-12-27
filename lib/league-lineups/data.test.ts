@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   environment: vi.fn(),
   shown: vi.fn(),
   accuracy: vi.fn(),
+  liveLineups: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -52,6 +53,7 @@ vi.mock("@/lib/league-positional-war-data", () => ({
 vi.mock("@/lib/faab/free-agents", () => ({ loadLeagueFreeAgents: mocks.loadLeagueFreeAgents }));
 vi.mock("@/lib/faab/league-load", () => ({ loadPlayerValues: mocks.loadPlayerValues }));
 vi.mock("./rate-limit", () => ({ claimLineupWaiverSlot: mocks.claim }));
+vi.mock("@/lib/league-schedule/live-lineups", () => ({ loadLiveLineups: mocks.liveLineups }));
 vi.mock("@/lib/league-schedule/data", () => ({
   loadSetLineupStates: mocks.loadSetLineupStates,
 }));
@@ -64,6 +66,7 @@ beforeEach(() => {
   mocks.environment.mockResolvedValue({ average: null, byTeam: new Map() });
   mocks.shown.mockResolvedValue(new Map());
   mocks.accuracy.mockResolvedValue(new Map());
+  mocks.liveLineups.mockImplementation(async () => rows);
 });
 
 const rows = [1, 2, 3].map((id) => ({
@@ -318,5 +321,124 @@ describe("loadLineupView waiver advice in a live week", () => {
     // The roster and the free agents both carry the shown share of weeks played.
     expect(result.ok && result.view.waivers[0]?.player.availability).toBe(0.5);
     expect(result.ok && result.view.groups[0]?.entries[0]?.player?.availability).toBe(0.67);
+  });
+});
+
+describe("loadLineupView between a kickoff and the first points", () => {
+  const byId = new Map(
+    [
+      ["wrBench", "BUF", 30],
+      ["wrStart", "KC", 5],
+      ["wrOpen", "KC", 9],
+      ["fa", "BUF", 40],
+    ].map(([id, team, points]) => [id as string, { id: id as string, team: team as string, points: points as number }]),
+  );
+  const setUp = (rosterIds: string[], bufKickoff: string) => {
+    vi.clearAllMocks();
+    mocks.liveLineups.mockImplementation(async () => rows);
+    mocks.loadPlayers.mockImplementation(async (_: unknown, ids: string[]) =>
+      new Map(
+        [...byId.values()]
+          .filter((p) => ids.includes(p.id))
+          .map((p) => [
+            p.id,
+            { playerId: `p-${p.id}`, sleeperId: p.id, name: p.id, position: "WR", team: p.team, injuryStatus: null, depthOrder: null },
+          ]),
+      ),
+    );
+    mocks.loadProjections.mockResolvedValue(
+      [...byId.values()].map((p) => ({
+        playerId: `p-${p.id}`, week: 5, opponent: "SF", statLine: null, ppr: p.points, halfPpr: p.points, std: p.points,
+      })),
+    );
+    mocks.environment.mockResolvedValue({
+      average: null,
+      byTeam: new Map([
+        ["BUF", { kickoffAt: bufKickoff }],
+        ["KC", { kickoffAt: new Date(Date.now() + 3_600_000).toISOString() }],
+      ]),
+    });
+    mocks.loadLeague.mockResolvedValue({
+      sleeperLeagueId: "1",
+      chopped: false,
+      scoringSettings: { rec: 1 },
+      rosterPositions: ["WR", "BN", "BN"],
+    });
+    mocks.loadRosters.mockResolvedValue([
+      { ...roster(1, null), playerSleeperIds: rosterIds, starterSleeperIds: ["wrStart"] },
+    ]);
+    mocks.loadSetLineupStates.mockResolvedValue(new Map());
+    mocks.loadLeagueFreeAgents.mockResolvedValue({
+      players: [{ player_id: "p-fa", sleeper_id: "fa", overall_rank: 5 }],
+    });
+    mocks.claim.mockResolvedValue(true);
+    rows.splice(0, rows.length, {
+      sleeper_roster_id: 1,
+      matchup_id: null,
+      points: 0,
+      is_final: false,
+      starter_ids: ["wrStart"],
+      starter_points: [0],
+      player_points: {},
+      metadata: {},
+    } as never);
+  };
+  const justNow = () => new Date(Date.now() - 60_000).toISOString();
+  const movesIn = (r: Awaited<ReturnType<typeof load>>) =>
+    r.ok ? r.view.optimization.moves.map((move) => move.inPlayer.sleeperId) : null;
+
+  it("does not start a benched player whose game has begun", async () => {
+    setUp(["wrBench", "wrStart", "wrOpen"], justNow());
+    const result = await load(1, 5);
+    expect(result.ok && result.view.weekStatus.phase).toBe("live");
+    expect(movesIn(result)).toEqual(["wrOpen"]);
+  });
+
+  it("does not suggest adding one either, when nobody on the roster has played", async () => {
+    setUp(["wrStart", "wrOpen"], justNow());
+    const result = await load(1, 5);
+    expect(result.ok && result.view.weekStatus.phase).toBe("upcoming");
+    expect(result.ok && result.view.waivers).toEqual([]);
+  });
+
+  it("holds the starters Sleeper has now, not the ones stored before kickoff", async () => {
+    setUp(["wrBench", "wrStart", "wrOpen"], justNow());
+    mocks.liveLineups.mockResolvedValue([
+      {
+        sleeper_roster_id: 1,
+        matchup_id: null,
+        points: 0,
+        is_final: false,
+        starter_ids: ["wrBench"],
+        starter_points: [0],
+        player_ids: [],
+        player_points: {},
+        metadata: {},
+      },
+    ]);
+    const result = await load(1, 5);
+    expect(movesIn(result)).toEqual([]);
+    expect(result.ok && result.view.optimization.lockedSlotCount).toBe(1);
+  });
+
+  it("treats a game with a day and no time yet as still to come", async () => {
+    // Midnight Eastern on a past day.
+    setUp(["wrBench", "wrStart", "wrOpen"], "2026-01-10T05:00:00Z");
+    expect(movesIn(await load(1, 5))).toEqual(["wrBench"]);
+    expect(mocks.liveLineups).not.toHaveBeenCalled();
+  });
+
+  it("suggests nothing when it cannot tell who has started", async () => {
+    setUp(["wrBench", "wrStart", "wrOpen"], justNow());
+    mocks.liveLineups.mockResolvedValue(null);
+    const unread = await load(1, 5);
+    expect(movesIn(unread)).toEqual([]);
+    expect(unread.ok && unread.view).toMatchObject({ lineupUnread: true, waivers: [], waiversState: "unavailable" });
+
+    setUp(["wrBench", "wrStart", "wrOpen"], justNow());
+    mocks.environment.mockResolvedValue({ average: null, byTeam: new Map(), failed: true });
+    const noKickoffs = await load(1, 5);
+    expect(movesIn(noKickoffs)).toEqual([]);
+    expect(noKickoffs.ok && noKickoffs.view.lineupUnread).toBe(true);
   });
 });

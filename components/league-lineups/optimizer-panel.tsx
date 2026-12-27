@@ -53,6 +53,7 @@ export function OptimizerPanel({
   defenderSlots = 0,
   idpEnabled = false,
   lockedSlotCount = 0,
+  lineupUnread = false,
   compare,
 }: {
   optimization: LineupOptimization;
@@ -67,6 +68,8 @@ export function OptimizerPanel({
   idpEnabled?: boolean;
   /** Live week: starting slots whose player has kicked off, held in place. */
   lockedSlotCount?: number;
+  /** Which starters have kicked off could not be read, so no change is suggested. */
+  lineupUnread?: boolean;
   /**
    * The league and roster for the Who Should I Start link on each swap
    * (CK-T411). Passed only while the page is giving advice and the league jobs
@@ -97,7 +100,12 @@ export function OptimizerPanel({
       helper={helper}
       headingLevel={2}
     >
-      {unavailable ? (
+      {lineupUnread ? (
+        <p className="text-sm leading-relaxed text-ink-muted">
+          We could not check which week {week} games have started, so no changes are suggested right now. Reload the
+          page to try again.
+        </p>
+      ) : unavailable ? (
         <p className="text-sm leading-relaxed text-ink-muted">
           Nobody on this roster has a published projection for week {week}, so there is no
           best lineup to compare yours against. This fills in once Sleeper publishes the
@@ -125,8 +133,11 @@ export function OptimizerPanel({
                     : "Your lineup is already the best one."}
                 </span>{" "}
                 <span className="text-ink-muted">
-                  Nothing on your bench {isFinal ? "would have scored" : "projects"} more than
-                  what you are starting.
+                  {isFinal
+                    ? "Nothing on your bench would have scored more than what you are starting."
+                    : lockedSlotCount > 0
+                      ? "Nobody on your bench who is still to play projects more than a starter you can still change."
+                      : "Nothing on your bench projects more than what you are starting."}
                 </span>
               </>
             )}

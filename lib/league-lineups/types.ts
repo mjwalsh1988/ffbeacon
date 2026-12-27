@@ -320,6 +320,16 @@ export type LineupView = {
   unprojectableSlotCount: number;
   /** A schedule read failed, so some opponents or scores may be missing. */
   scheduleUnread?: true;
+  /**
+   * This week's games have begun, or may have, and which starters are locked could
+   * not be read. No change is suggested until it can be.
+   */
+  lineupUnread?: true;
+  /**
+   * This team's own set lineup on the same terms as `opponent`: points scored
+   * plus what is still to come. The win chance is measured from it.
+   */
+  ownExpected?: { mean: number; sigma: number };
   /** Filled slots with no projection, for the honest-total footnote. */
   unprojectedSlotCount: number;
   /** The week's mean implied team total, so a badge can say "above average". */

@@ -24,7 +24,9 @@
  * publishes a matchup row for the current week from Tuesday, with every score
  * at zero until Thursday night, so a phase decided by week number alone would
  * label four quiet days "in progress" and show a roster of 0.0s as though that
- * were the state of play. The test is whether anybody has actually scored.
+ * were the state of play. The test is whether anybody has scored, or the game of
+ * somebody on this roster has kicked off: he is locked from that moment, before
+ * he has a point to show for it.
  */
 
 /** Where a week sits, and what the page shows because of it. */
@@ -47,7 +49,7 @@ export function weekStatus(input: {
   currentWeek: number;
   /** Sleeper has settled the week. */
   isFinal: boolean;
-  /** Anybody on this roster has scored anything yet. */
+  /** Anybody on this roster has scored, or has a game that has kicked off. */
   hasLivePoints: boolean;
 }): WeekStatus {
   const { week, currentWeek, isFinal, hasLivePoints } = input;

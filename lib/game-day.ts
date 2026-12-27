@@ -19,6 +19,7 @@
 
 import { SITE_TIME_ZONE } from "@/lib/datetime";
 import { GAME_LENGTH_MS } from "@/lib/league-schedule/win-chance";
+import { kickoffMs } from "@/lib/kickoff";
 import { normalizeEspnTeam } from "@/lib/nfl-odds";
 
 /** The calendar date in Eastern, as "YYYY-MM-DD", for comparison only. */
@@ -43,23 +44,6 @@ export function isGameDay(
   const game = easternDateKey(kickoffAt);
   if (!game) return false;
   return game === easternDateKey(now);
-}
-
-/**
- * A stored kickoff in epoch ms, or null when it states no time. A kickoff at
- * exactly 12:00 AM Eastern is how a game with no time yet is stored, so it says
- * nothing.
- */
-export function kickoffMs(kickoffAt: string | null | undefined): number | null {
-  const kickoff = Date.parse(kickoffAt ?? "");
-  if (!Number.isFinite(kickoff)) return null;
-  const clock = new Intl.DateTimeFormat("en-US", {
-    timeZone: SITE_TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(kickoff);
-  return clock === "00:00" ? null : kickoff;
 }
 
 /** True when the game has had time to finish. */
@@ -101,12 +85,25 @@ export function teamGameState(
   return gameState(byTeam.get(normalizeEspnTeam(team))?.kickoffAt, now);
 }
 
+/** The kickoff, epoch ms, of every team in one week's games whose game has started, by team in order. */
+export function startedKickoffs(
+  byTeam: ReadonlyMap<string, { kickoffAt: string | null }>,
+  now: Date | number,
+): Record<string, number> {
+  return Object.fromEntries(
+    [...byTeam]
+      .filter(([, game]) => gameState(game.kickoffAt, now))
+      .map(([team, game]) => [team, kickoffMs(game.kickoffAt)!] as const)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+}
+
 /** Every team in one week's games whose game has kicked off, sorted. */
 export function startedTeams(
   byTeam: ReadonlyMap<string, { kickoffAt: string | null }>,
   now: Date | number,
 ): string[] {
-  return [...byTeam].filter(([, game]) => gameState(game.kickoffAt, now)).map(([team]) => team).sort();
+  return Object.keys(startedKickoffs(byTeam, now));
 }
 
 /** What a week's row in a game log is showing. */

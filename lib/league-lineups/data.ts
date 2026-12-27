@@ -60,6 +60,8 @@ import type {
 import { hasLivePoints, weekStatus } from "./status";
 import { buildWeekRecap } from "./recap";
 import { isLockedAt } from "./simulate";
+import { gameState, startedKickoffs, teamGameState } from "@/lib/game-day";
+import { loadLiveLineups } from "@/lib/league-schedule/live-lineups";
 import { loadSetLineupStates, type LiveWeekRow } from "@/lib/league-schedule/data";
 import { expectedTotal, type SideState } from "@/lib/league-schedule/win-chance";
 import { otherLegWeek, playoffLeg, type PlayoffShape } from "@/lib/league-schedule/playoff-legs";
@@ -262,7 +264,7 @@ export async function loadLineupView(
   // The week's matchup row, when Sleeper has published one. It carries the
   // week-specific starters, whether the week has settled, the official score,
   // and the per-player results the bench retrospective is graded on.
-  const [matchupRes, rosterMetaRes, projectionSource] = await Promise.all([
+  const [matchupRes, rosterMetaRes, projectionSource, environment] = await Promise.all([
     supabase
       .from("league_matchups")
       .select(
@@ -285,13 +287,37 @@ export async function loadLineupView(
       toWeek: week,
       settings: settings.beaconProjections,
     }),
+    loadGameEnvironment(supabase, season, week),
   ]);
 
   // A failed read is a failure. Reading it as "no row" would show the roster's
   // current starters as this week's lineup and say nothing about why.
   if (matchupRes.error) throw new Error(`lineups: matchup read failed: ${matchupRes.error.message}`);
-  const matchupRow = matchupRes.data ?? null;
-  const isFinal = Boolean(matchupRow?.is_final);
+  const isFinal = Boolean(matchupRes.data?.is_final);
+
+  // ONCE THE WEEK'S GAMES BEGIN, the lineup has to be one read after kickoff:
+  // it decides which slots are taken. The stored copy can be an hour old.
+  const nowMs = Date.now();
+  const kickoffs =
+    week === currentWeek && !isFinal ? Object.values(startedKickoffs(environment.byTeam, nowMs)) : [];
+  const liveRows =
+    kickoffs.length > 0
+      ? await loadLiveLineups(admin, {
+          leagueRowId,
+          sleeperLeagueId: league.sleeperLeagueId,
+          season,
+          week,
+          latestKickoffMs: Math.max(...kickoffs),
+          nowMs,
+        })
+      : null;
+  // Without the kickoffs or a lineup from after them, who is locked is a guess,
+  // so the page shows the lineup and suggests no change to it.
+  const lineupUnread =
+    week === currentWeek && !isFinal && (environment.failed || (kickoffs.length > 0 && liveRows === null));
+  const liveRowFor = (rosterId: number) =>
+    liveRows?.find((row) => Number(row.sleeper_roster_id) === rosterId);
+  const matchupRow = liveRowFor(sleeperRosterId) ?? matchupRes.data ?? null;
 
   const raw: RawMatchupRow | null = matchupRow
     ? {
@@ -316,13 +342,6 @@ export async function loadLineupView(
   const usedRosterFallback = raw === null;
 
   const actualByPlayer = raw ? readRosteredPlayerPoints(raw) : new Map<string, number>();
-
-  // WHAT STATE THIS WEEK IS IN, decided once and used everywhere below. A live
-  // week is one with points actually on the board, not one whose number matches
-  // the calendar: Sleeper publishes the current week's row from Tuesday with
-  // every score at zero. See ./status.ts.
-  const live = hasLivePoints(actualByPlayer);
-  const phase = weekStatus({ week, currentWeek, isFinal, hasLivePoints: live });
 
   const sleeperIds = Array.from(
     new Set([
@@ -396,11 +415,28 @@ export async function loadLineupView(
     throw new Error(`lineups: week matchups read failed: ${weekMatchupsRes.error.message}`);
   }
   if (firstLegRes.error) throw new Error(`lineups: first leg read failed: ${firstLegRes.error.message}`);
+
+  // WHAT STATE THIS WEEK IS IN, decided once and used everywhere below. A live
+  // week is one with points on the board or a rostered player's game under way,
+  // not one whose number matches the calendar: Sleeper publishes the current
+  // week's row from Tuesday with every score at zero. See ./status.ts.
+  const rosterStarted =
+    kickoffs.length > 0 &&
+    [...players.values()].some((p) => teamGameState(p.team, environment.byTeam, nowMs));
+  const phase = weekStatus({
+    week,
+    currentWeek,
+    isFinal,
+    hasLivePoints: rosterStarted || hasLivePoints(actualByPlayer),
+  });
+
   const playerIds = projectablePlayerIds(players, idpReads.loadsDefenders);
 
-  const weekRows = (weekMatchupsRes.data ?? []) as Array<
-    LiveWeekRow & { matchup_id: number | null; points: number | null; is_final: boolean | null }
-  >;
+  const weekRows = (
+    (weekMatchupsRes.data ?? []) as Array<
+      LiveWeekRow & { matchup_id: number | null; points: number | null; is_final: boolean | null }
+    >
+  ).map((row) => liveRowFor(Number(row.sleeper_roster_id)) ?? row);
   const opponentRow = chopped
     ? undefined
     : weekRows.find((row) => Number(row.sleeper_roster_id) !== sleeperRosterId);
@@ -436,7 +472,7 @@ export async function loadLineupView(
   // swapped, picked up or cut, so the advice stays; the optimizer below banks
   // the locked players' points and only works on the slots still open.
   // A chopped team has nobody to add, so it spends nothing on the search.
-  const waiversApply = !viewerOut && (phase.showsAdvice || phase.phase === "live");
+  const waiversApply = !viewerOut && !lineupUnread && (phase.showsAdvice || phase.phase === "live");
 
   // THE OTHER SIDE OF THE WEEK, projected as SET lineups with points already
   // scored banked: the opponent in a head-to-head league, every team still
@@ -446,10 +482,11 @@ export async function loadLineupView(
     ? []
     : chopped
       ? weekRows.filter((row) => !isOut(Number(row.sleeper_roster_id)))
-      : weekRows.filter((row) => Number(row.sleeper_roster_id) !== sleeperRosterId);
-  const nowMs = Date.now();
+      : opponentRow
+        ? weekRows
+        : [];
 
-  const [projectionRows, accuracy, defense, homeAwayByTeamWeek, environment, warView, cacheRes, valueRankRes, restOfSeason, freeAgentRead, marketValues, sideStates, shownAvailability] =
+  const [projectionRows, accuracy, defense, homeAwayByTeamWeek, warView, cacheRes, valueRankRes, restOfSeason, freeAgentRead, marketValues, sideStates, shownAvailability] =
     await Promise.all([
       // One week, both bounds equal, so Postgres returns the ~25 rows this page
       // renders rather than the rest of the season for the same players.
@@ -457,7 +494,6 @@ export async function loadLineupView(
       loadAccuracy(admin, playerIds, scoringKeysArg(idpReads), projectionSource),
       loadDefenseSplits(admin, scoringKeysArg(idpReads), defenseSeasons),
       getNflHomeAwayMap(season),
-      loadGameEnvironment(supabase, season, week),
       // READ ONLY. Never a compute: see the module header.
       loadPositionalWarView(supabase, leagueRowId, season),
       supabase
@@ -580,11 +616,14 @@ export async function loadLineupView(
   if (phase.phase === "live") {
     const lockedSleeperIds = new Set<string>();
     for (const [sleeperId, player] of built.bySleeperId) {
-      if (isLockedAt(player, nowMs)) lockedSleeperIds.add(sleeperId);
+      // A player we hold no record of has a kickoff we cannot know: held in place.
+      if (player.playerId === null || isLockedAt(player, nowMs)) lockedSleeperIds.add(sleeperId);
     }
     buildInput.lockedSleeperIds = lockedSleeperIds;
     built = buildLineup(buildInput);
   }
+
+  if (lineupUnread) built.optimization.moves = [];
 
   const pulseRankByRosterRow = new Map(
     (cacheRes.data ?? []).map(
@@ -756,7 +795,9 @@ export async function loadLineupView(
   // ./rate-limit.ts for why only this half of the page is metered.
   const freeAgents = freeAgentRead === "unavailable" ? null : freeAgentRead;
   let waiversState: WaiverState = !waiversApply
-    ? "past-week"
+    ? lineupUnread
+      ? "unavailable"
+      : "past-week"
     : freeAgentRead === "unavailable"
       ? "unavailable"
       : freeAgents === null
@@ -786,7 +827,14 @@ export async function loadLineupView(
     }
   }
 
+  const ownState = sideStates.get(sleeperRosterId);
+  const ownMean = ownState ? expectedTotal(ownState) : null;
+
   const view: LineupView = {
+    ...(lineupUnread ? { lineupUnread: true as const } : {}),
+    ...(ownState && ownMean !== null
+      ? { ownExpected: { mean: ownMean, sigma: ownState.remainingSigma } }
+      : {}),
     season,
     week,
     currentWeek,
@@ -970,8 +1018,14 @@ async function buildWaivers(args: {
 
     const player = buildLineupPlayer(faInput, sleeperId, "bench", null);
     if (player.projected === null) continue;
-    // A live week: a free agent whose game has started cannot help this week.
-    if (buildInput.lockedSleeperIds && isLockedAt(player, liveNowMs)) continue;
+    // A free agent whose game has started cannot help this week, whether or not
+    // anybody on this roster has played yet.
+    if (
+      buildInput.lockedSleeperIds
+        ? isLockedAt(player, liveNowMs)
+        : gameState(player.environment?.kickoffAt, liveNowMs)
+    )
+      continue;
 
     const withHim = buildOptimalLineup(
       projectableTokens,

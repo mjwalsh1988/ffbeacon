@@ -139,9 +139,15 @@ export function LineupBoard({
   idpEnabled = false,
   nowIso = null,
   bestBall = false,
+  ownExpected,
+  lineupUnread = false,
 }: {
   /** Best ball sets the lineup itself, so no what-if is offered. */
   bestBall?: boolean;
+  /** This team's expected total and spread, for the win chance. See LineupView. */
+  ownExpected?: { mean: number; sigma: number };
+  /** Which starters are locked could not be read, so no what-if is offered. */
+  lineupUnread?: boolean;
   groups: LineupGroup[];
   bench: LineupPlayer[];
   reserve: LineupPlayer[];
@@ -212,12 +218,13 @@ export function LineupBoard({
         groups,
         status.phase === "live" && nowIso ? Date.parse(nowIso) : null,
       ),
+      own: ownExpected,
       opponent:
         opponent && opponent.projected !== null
           ? { mean: opponent.projected, sigma: opponent.sigma ?? 0 }
           : null,
     }),
-    [groups, opponent, optimization.optimalTotal, optimization.setTotal, status.phase, nowIso],
+    [groups, opponent, ownExpected, optimization.optimalTotal, optimization.setTotal, status.phase, nowIso],
   );
 
   /**
@@ -250,6 +257,7 @@ export function LineupBoard({
   const liveNowMs = live && nowIso ? Date.parse(nowIso) : null;
   const canSimulate =
     !bestBall &&
+    !lineupUnread &&
     (status.showsAdvice || (live && liveNowMs !== null)) &&
     optimization.setTotal !== null;
 

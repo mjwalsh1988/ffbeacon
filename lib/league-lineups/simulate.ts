@@ -38,6 +38,7 @@
  * results answers a question nobody has. The caller enforces it.
  */
 
+import { kickoffMs } from "@/lib/kickoff";
 import { winProbability } from "@/lib/power-pulse/math";
 import { slotEligibility } from "@/lib/power-pulse/types";
 import type { LineupGroup, LineupPlayer } from "./types";
@@ -147,11 +148,14 @@ export function countSwapCandidates(
  */
 export function isLockedAt(player: LineupPlayer, liveNowMs: number | null): boolean {
   if (liveNowMs === null) return false;
-  const kickoff = player.environment?.kickoffAt ? Date.parse(player.environment.kickoffAt) : NaN;
-  if (Number.isFinite(kickoff)) return kickoff <= liveNowMs;
+  const kickoffAt = player.environment?.kickoffAt;
+  const kickoff = kickoffMs(kickoffAt);
+  if (kickoff !== null) return kickoff <= liveNowMs;
   // No kickoff on record. A player with no projection and no points has no
   // game this week (a bye): nothing locks him, and the optimizer may bench him.
   const scored = player.actual !== null && player.actual !== 0;
+  // A game stored with a day and no time yet has not started until he scores.
+  if (kickoffAt) return scored;
   if (player.projected === null && !scored) return false;
   return true;
 }
@@ -164,6 +168,13 @@ export type LineupBaseline = {
   optimalTotal: number | null;
   /** Combined spread of the set lineup, over the same starters that made setTotal. */
   sigma: number;
+  /**
+   * This lineup's own expected final total and remaining spread, on the
+   * opponent's terms. `setTotal` banks a starter's points the moment he kicks
+   * off, with nothing for the rest of his game, so it is no match for a figure
+   * that counts what is still to come. Absent: `setTotal` and `sigma` stand in.
+   */
+  own?: { mean: number; sigma: number };
   /**
    * The opponent's SET lineup for this week: expected final total (points
    * already scored plus what is still to come) and the spread of what is
@@ -247,7 +258,8 @@ export function simulateSwap(params: {
 
   // Clamped at zero: floating point can drive the difference a hair negative
   // when the two spreads are equal, and Math.sqrt of that is NaN.
-  const varianceBefore = baseline.sigma * baseline.sigma;
+  const own = baseline.own ?? { mean: pointsBefore, sigma: baseline.sigma };
+  const varianceBefore = own.sigma * own.sigma;
   const varianceAfter = Math.max(
     0,
     varianceBefore - outSigma * outSigma + inSigma * inSigma,
@@ -256,10 +268,10 @@ export function simulateSwap(params: {
 
   const opponent = baseline.opponent;
   const winProbBefore = opponent
-    ? winProbability(pointsBefore, baseline.sigma, opponent.mean, opponent.sigma)
+    ? winProbability(own.mean, own.sigma, opponent.mean, opponent.sigma)
     : null;
   const winProbAfter = opponent
-    ? winProbability(pointsAfter, sigmaAfter, opponent.mean, opponent.sigma)
+    ? winProbability(own.mean + (pointsAfter - pointsBefore), sigmaAfter, opponent.mean, opponent.sigma)
     : null;
 
   const gapBefore =

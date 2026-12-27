@@ -258,7 +258,11 @@ function ImpactCard({
         />
         <Stat
           label="Weeks started"
-          value={`${impact.weeksStarting} of ${impact.weeksConsidered}`}
+          value={
+            impact.weeksConsidered === 0
+              ? "None left to play"
+              : `${impact.weeksStarting} of ${impact.weeksConsidered}`
+          }
         />
         <Stat
           label="In weeks started"
@@ -279,8 +283,9 @@ function ImpactCard({
       {impact.isBenchOnly && (
         <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-ink-muted">
           <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" />
-          This player never cracks {w.your} starting lineup in a remaining week. That makes this player depth, not an
-          upgrade.
+          {impact.weeksConsidered === 0
+            ? "This player's last game in the weeks we can count has already started, so there is nothing left to add."
+            : `${impact.weeks.some((x) => x.gameStarted) ? "Leaving out the game that has already started, this" : "This"} player never cracks ${w.your} starting lineup in a remaining week. That makes this player depth, not an upgrade.`}
         </p>
       )}
 
@@ -341,7 +346,9 @@ function WeeklyStartGrid({ sides, ownTeam }: { sides: Side[]; ownTeam: boolean }
   const summary = rows
     .map(
       (s) =>
-        `${s.player.name} starts for ${w.you} in ${s.impact.weeksStarting} of ${s.impact.weeksConsidered} remaining weeks`,
+        s.impact.weeksConsidered === 0
+          ? `${s.player.name} has no game left to play in these weeks`
+          : `${s.player.name} starts for ${w.you} in ${s.impact.weeksStarting} of ${s.impact.weeksConsidered} remaining weeks`,
     )
     .join(". ");
 
@@ -367,7 +374,7 @@ function WeeklyStartGrid({ sides, ownTeam }: { sides: Side[]; ownTeam: boolean }
               <tr key={`${s.player.slug}-${w.week}`}>
                 <Td>{s.player.name}</Td>
                 <Td>{w.week}</Td>
-                <Td>{w.startsForYou ? "Yes" : "No"}</Td>
+                <Td>{w.gameStarted ? "Game started" : w.startsForYou ? "Yes" : "No"}</Td>
                 <Td numeric>{signed(w.pointsAdded)}</Td>
               </tr>
             )),
@@ -408,7 +415,7 @@ function WeeklyStartGrid({ sides, ownTeam }: { sides: Side[]; ownTeam: boolean }
                           W{week}
                         </span>
                         <span className={`text-[11px] font-bold ${starts ? "" : "text-ink"}`}>
-                          {starts ? "Start" : w ? "Bench" : "No projection"}
+                          {w?.gameStarted ? "Game started" : starts ? "Start" : w ? "Bench" : "No projection"}
                         </span>
                         <span className={`ss-fig text-[11px] ${starts ? "" : "text-ink-muted"}`}>
                           {w ? signed(w.pointsAdded) : ""}

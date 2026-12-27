@@ -75,6 +75,8 @@ export type LeagueImpact = {
     week: number;
     startsForYou: boolean;
     pointsAdded: number;
+    /** That week's game has kicked off, so the player can add nothing to it. */
+    gameStarted?: true;
   }[];
 };
 

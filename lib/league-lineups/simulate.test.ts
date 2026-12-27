@@ -367,3 +367,19 @@ describe("the what-if during a live week (players whose games have started are l
     expect(countSwapCandidates(bench, "WR", false, NOW)).toBe(1);
   });
 });
+
+describe("the win chance once starters have kicked off", () => {
+  it("is measured from what the team is still expected to score", () => {
+    const inPlayer = { projected: 12, sigma: 4 } as LineupPlayer;
+    const outPlayer = { projected: 10, sigma: 4 } as LineupPlayer;
+    // Banked points only: 10 on the board just after kickoff, against a full 100.
+    const base = { setTotal: 10, optimalTotal: 12, sigma: 4, opponent: { mean: 100, sigma: 20 } };
+    const swap = (own?: { mean: number; sigma: number }) =>
+      simulateSwap({ baseline: { ...base, own }, outPlayer, inPlayer })!;
+    expect(swap().winProbBefore).toBeLessThan(0.01);
+    const even = swap({ mean: 100, sigma: 20 });
+    expect(even.winProbBefore).toBeCloseTo(0.5, 2);
+    expect(even.winProbAfter!).toBeGreaterThan(even.winProbBefore!);
+    expect(even.pointsDelta).toBe(2);
+  });
+});

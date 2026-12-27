@@ -41,6 +41,14 @@ export type CandidateWeek = {
   opponentMultiplier: number;
 };
 
+export type LockedWeek = {
+  openSlots: string[];
+  mean: number;
+  sigma: number;
+  /** Benched players whose game has begun: no option that week, but still the cheapest to cut. */
+  benched: LineupCandidate[];
+};
+
 export type LineupSwapInput = {
   /** False when the team belongs to an account the reader looked up. Wording only. */
   ownTeam?: boolean;
@@ -48,6 +56,13 @@ export type LineupSwapInput = {
   slots: string[];
   /** Remaining regular season weeks, ascending. */
   weeks: number[];
+  /**
+   * A week whose games have begun: only these slots are still open, and the
+   * starters locked in the rest are worth `mean` and `sigma` either way.
+   * `rosterByWeek` must leave out everyone whose game has started. Absent for
+   * every other week.
+   */
+  lockedWeeks?: ReadonlyMap<number, LockedWeek>;
   /** Your roster's projectable players for each week. */
   rosterByWeek: Map<number, LineupCandidate[]>;
   /** The free agent, projected on identical terms. A missing week is a bye. */
@@ -316,6 +331,7 @@ function chooseDrop(input: LineupSwapInput): {
   const everyone = new Set<string>();
   for (const week of weeks) {
     for (const c of ranking.get(week) ?? []) everyone.add(c.playerId);
+    for (const c of input.lockedWeeks?.get(week)?.benched ?? []) everyone.add(c.playerId);
   }
   if (everyone.size === 0) return { drop: null, options: [], note: null };
 
@@ -329,8 +345,8 @@ function chooseDrop(input: LineupSwapInput): {
   // produced. When there is no healthy board the two are the same map and the
   // second pass is the same numbers twice, which is cheap enough to be worth
   // the simpler code.
-  const byRanking = scoreRemovals(slots, weeks, ranking, ids, input.slotMap);
-  const byReality = scoreRemovals(slots, weeks, input.rosterByWeek, ids, input.slotMap);
+  const byRanking = scoreRemovals(slots, weeks, ranking, ids, input.slotMap, input.lockedWeeks);
+  const byReality = scoreRemovals(slots, weeks, input.rosterByWeek, ids, input.slotMap, input.lockedWeeks);
 
   // The two boards do different jobs, and keeping them apart is what makes the
   // list both safe and readable.
@@ -465,10 +481,12 @@ function scoreRemovals(
   board: Map<number, LineupCandidate[]>,
   ids: string[],
   slotMap?: SlotEligibilityMap,
+  lockedWeeks?: LineupSwapInput["lockedWeeks"],
 ): Map<string, Scored> {
+  const slotsIn = (week: number) => lockedWeeks?.get(week)?.openSlots ?? slots;
   const base = new Map<number, number>();
   for (const week of weeks) {
-    base.set(week, buildOptimalLineup(slots, board.get(week) ?? [], slotMap).total);
+    base.set(week, buildOptimalLineup(slotsIn(week), board.get(week) ?? [], slotMap).total);
   }
 
   const out = new Map<string, Scored>();
@@ -478,13 +496,15 @@ function scoreRemovals(
     let rawWeeks = 0;
     for (const week of weeks) {
       const candidates = board.get(week) ?? [];
-      const own = candidates.find((c) => c.playerId === id);
+      const own =
+        candidates.find((c) => c.playerId === id) ??
+        lockedWeeks?.get(week)?.benched.find((c) => c.playerId === id);
       if (own) {
         rawTotal += own.points;
         rawWeeks += 1;
       }
       const without = candidates.filter((c) => c.playerId !== id);
-      const reduced = buildOptimalLineup(slots, without, slotMap).total;
+      const reduced = buildOptimalLineup(slotsIn(week), without, slotMap).total;
       costs.push(Math.max(0, (base.get(week) ?? 0) - reduced));
     }
     out.set(id, {
@@ -502,7 +522,15 @@ function scoreRemovals(
  * points gain into a playoff-odds gain.
  */
 export function computeLineupSwap(input: LineupSwapInput): LineupSwapResult {
-  const { slots, weeks, rosterByWeek, candidatePlayerId } = input;
+  const { weeks, rosterByWeek, candidatePlayerId } = input;
+  const slotsIn = (week: number) => input.lockedWeeks?.get(week)?.openSlots ?? input.slots;
+  const withLocked = (week: number, lineup: ReturnType<typeof buildOptimalLineup>) => {
+    const locked = input.lockedWeeks?.get(week);
+    const sigma = lineupSigma(lineup.slots);
+    return locked
+      ? { mean: lineup.total + locked.mean, sigma: Math.hypot(sigma, locked.sigma) }
+      : { mean: lineup.total, sigma };
+  };
 
   const weeklyBefore = new Map<number, { mean: number; sigma: number }>();
   const weeklyAfter = new Map<number, { mean: number; sigma: number }>();
@@ -510,9 +538,9 @@ export function computeLineupSwap(input: LineupSwapInput): LineupSwapResult {
 
   // Pass one: the team as it stands. The drop search is measured against these.
   for (const week of weeks) {
-    const lineup = buildOptimalLineup(slots, rosterByWeek.get(week) ?? [], input.slotMap);
+    const lineup = buildOptimalLineup(slotsIn(week), rosterByWeek.get(week) ?? [], input.slotMap);
     baseTotals.set(week, lineup.total);
-    weeklyBefore.set(week, { mean: lineup.total, sigma: lineupSigma(lineup.slots) });
+    weeklyBefore.set(week, withLocked(week, lineup));
   }
 
   // An open bench spot means no cut, and naming one would invent a cost the
@@ -536,13 +564,13 @@ export function computeLineupSwap(input: LineupSwapInput): LineupSwapResult {
     const roster = rosterByWeek.get(week) ?? [];
 
     // Gross: what he adds before anything is cut. This is his own contribution.
-    const gross = buildOptimalLineup(slots, withCandidate(roster, input, week), input.slotMap);
+    const gross = buildOptimalLineup(slotsIn(week), withCandidate(roster, input, week), input.slotMap);
 
     // Net: the same lineup, after the player you would actually cut is gone.
     // When no cut is required the two are the same build.
     const afterDrop = appliedDrop
       ? buildOptimalLineup(
-          slots,
+          slotsIn(week),
           withCandidate(
             roster.filter((c) => c.playerId !== appliedDrop.playerId),
             input,
@@ -552,10 +580,7 @@ export function computeLineupSwap(input: LineupSwapInput): LineupSwapResult {
         )
       : gross;
 
-    weeklyAfter.set(week, {
-      mean: afterDrop.total,
-      sigma: lineupSigma(afterDrop.slots),
-    });
+    weeklyAfter.set(week, withLocked(week, afterDrop));
 
     const startsForYou = afterDrop.slots.some((s) => s.playerId === candidatePlayerId);
     const grossGain = gross.total - base;

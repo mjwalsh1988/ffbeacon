@@ -83,7 +83,8 @@ import {
 } from "@/lib/nfl-game-environment";
 import { MIN_COMPLETE_SLATE_TEAMS, playerNflGame } from "@/lib/nfl-opponent";
 import { normalizeEspnTeam } from "@/lib/nfl-odds";
-import { kickoffMs, teamGameState } from "@/lib/game-day";
+import { teamGameState } from "@/lib/game-day";
+import { kickoffMs } from "@/lib/kickoff";
 import { resolveSeasonClock } from "@/lib/start-sit/clock";
 import { clampStartCount } from "@/lib/start-sit/rank";
 import {

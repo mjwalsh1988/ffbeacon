@@ -22,6 +22,7 @@
  * not a guess either.
  */
 
+import { kickoffMs } from "@/lib/kickoff";
 import { winProbability } from "@/lib/power-pulse/math";
 
 /** How long after kickoff a game is treated as over, when nothing says so. */
@@ -55,12 +56,12 @@ export function gameClock(
   nowMs: number | null,
   actual: number | null,
 ): { started: boolean; finished: boolean } {
-  const kickoff = kickoffAt ? Date.parse(kickoffAt) : Number.NaN;
-  if (nowMs !== null && Number.isFinite(kickoff)) {
+  const kickoff = kickoffMs(kickoffAt);
+  if (nowMs !== null && kickoff !== null) {
     const started = kickoff <= nowMs;
     return { started, finished: started && nowMs >= kickoff + GAME_LENGTH_MS };
   }
-  // No kickoff on record: the only evidence of a game is points on the board.
+  // No kickoff time on record: the only evidence of a game is points on the board.
   const scored = actual !== null && Number.isFinite(actual) && actual !== 0;
   return { started: scored, finished: false };
 }

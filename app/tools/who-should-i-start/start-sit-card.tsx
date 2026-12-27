@@ -53,8 +53,8 @@
  *     render, since those describe the team's game, not the player's own
  *     participation. An injury_status of "Out" repeats the fact as the injury
  *     pill; the two fields come from different tables and can disagree.
- *   - Game started: projection.gameState replaces the call with "Lineup
- *     locked", since neither start nor sit can be acted on, and the points are
+ *   - Game started: projection.gameState replaces the call with "Game
+ *     started", since neither start nor sit can be acted on, and the points are
  *     labeled as projected before kickoff.
  *   - A missing figure anywhere else (no matchup multiplier, no published
  *     line, too few graded weeks, no market row supplied) renders as a real
@@ -251,12 +251,12 @@ function CallBanner({
         ) : (
           <CircleMinus aria-hidden="true" className="h-4 w-4 shrink-0" />
         )}
-        {gameState ? "Lineup locked" : "Sit this player"}
+        {gameState ? "Game started" : "Sit this player"}
       </span>
-      {(gameState || reason) && (
+      {(gameState ? gameState === "over" : reason) && (
         <span className="ss-tag shrink-0">
           <span className="sr-only">, </span>
-          {gameState ? (gameState === "over" ? "Game over" : "Game started") : reason}
+          {gameState ? "Game over" : reason}
         </span>
       )}
     </p>

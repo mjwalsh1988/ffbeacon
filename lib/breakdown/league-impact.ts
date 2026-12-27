@@ -34,6 +34,8 @@
 
 import { isDefender } from "@/lib/site";
 import { normalizeEspnTeam } from "@/lib/nfl-odds";
+import { alignedStartingSlots } from "@/lib/league-schedule/slots";
+import { expectedTotal, GAME_LENGTH_MS, sideState } from "@/lib/league-schedule/win-chance";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { closestScoringBase, describeLeagueScoring } from "@/lib/league-scoring";
@@ -64,7 +66,7 @@ import {
 } from "@/lib/power-pulse/lineup";
 import { idpEnabledFrom } from "@/lib/power-pulse/default-settings";
 import { idpReadsFor, scoringKeysArg } from "@/lib/power-pulse/idp-reads";
-import { computeLineupSwap, type CandidateWeek } from "@/lib/faab/marginal";
+import { computeLineupSwap, type CandidateWeek, type LockedWeek } from "@/lib/faab/marginal";
 import { rosterIsFull } from "@/lib/faab/roster";
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
@@ -94,12 +96,20 @@ export type LeagueImpactInput = {
    */
   candidateSleeperIds: (string | null)[];
   /**
-   * NFL teams whose game in the live week has kicked off. Once one of them has a
-   * compared player or one of this roster's, part of that week's lineup is
-   * locked, and which slots is not known here. So the week is left out of the
-   * swap for everyone, and simulated with the lineup as it stands.
+   * Kickoff, epoch ms, of every NFL team whose game in the live week has begun.
+   *
+   * A starter on one of them keeps his slot, and anyone else on one of them is
+   * no longer an option that week: only the open slots are filled, from players
+   * still to play. When no lineup from after the kickoff can be read, the week
+   * is left out of the swap and simulated as it stands.
    */
-  startedTeams?: readonly string[];
+  startedKickoffs?: Readonly<Record<string, number>>;
+  /**
+   * Every team's lineup, read after those kickoffs: starters aligned to the
+   * league's starting slots, and points scored by Sleeper id. Null when it could
+   * not be read.
+   */
+  liveLineups?: { rosterId: number; starters: (string | null)[]; points: Record<string, number> }[] | null;
 };
 
 export type LeagueImpactReport = {
@@ -269,7 +279,14 @@ export async function calculateLeagueImpact(
   }
 
   const rosteredSleeperIds = new Set(rosters.flatMap((r) => r.playerSleeperIds));
-  const allSleeperIds = Array.from(new Set([...rosteredSleeperIds, ...candidateIds]));
+  const allSleeperIds = Array.from(
+    new Set([
+      ...rosteredSleeperIds,
+      ...candidateIds,
+      // A player added and started since the last sync is on no stored roster.
+      ...(input.liveLineups ?? []).flatMap((l) => l.starters.filter((id): id is string => id !== null)),
+    ]),
+  );
   const scoringBase = closestScoringBase(league.scoringSettings);
   // The IDP switch, read once (plan R-25; the settings read is memoised).
   const idpReads = idpReadsFor(
@@ -340,12 +357,78 @@ export async function calculateLeagueImpact(
     usedLeagueScoring = usedLeagueScoring || built.usedLeagueScoring;
   }
 
+  // ---- the live week, once its games have begun -----------------------------
+  const kickoffs = input.startedKickoffs ?? {};
+  const kickoffOf = (sleeperId: string | null): number | undefined => {
+    const player = sleeperId ? players.get(sleeperId) : undefined;
+    const team = player && (projections.get(player.playerId)?.get(currentWeek)?.team ?? player.team);
+    return team ? kickoffs[normalizeEspnTeam(team)] : undefined;
+  };
+  const hasStarted = (sleeperId: string | null) => kickoffOf(sleeperId) !== undefined;
+  // Best ball has no set lineup: everyone on the roster can still count.
+  const bestBall = league.bestBall === true;
+  const weekBegan = weeks.includes(currentWeek) && Object.keys(kickoffs).length > 0;
+  const nowMs = Date.now();
+  const liveLineups = weekBegan && !bestBall ? (input.liveLineups ?? []) : [];
+  const lockedByRoster = new Map<number, LockedWeek>();
+  const alignedSlots = alignedStartingSlots(league.rosterPositions, idpReads.slotMap);
+  for (const roster of rosters) {
+    const row = liveLineups.find((l) => l.rosterId === roster.sleeperRosterId);
+    const byWeek = rosterWeeksById.get(roster.sleeperRosterId);
+    if (!row || !byWeek) continue;
+    const list = byWeek.get(currentWeek) ?? [];
+    const openSlots: string[] = [];
+    const held: Parameters<typeof sideState>[0] = [];
+    const heldIds = new Set<string>();
+    alignedSlots.forEach((slot, i) => {
+      if (!slot.projectable) return;
+      const id = row.starters[i] ?? null;
+      const kickoff = kickoffOf(id);
+      // A starter we hold no record of has a kickoff we cannot know, so his spot
+      // is not offered to anyone.
+      if (id === null || (kickoff === undefined && players.has(id))) {
+        openSlots.push(slot.token);
+        return;
+      }
+      const player = players.get(id);
+      const own = player && list.find((c) => c.playerId === player.playerId);
+      if (own) heldIds.add(own.playerId);
+      const actual = row.points[id] ?? null;
+      held.push({
+        projected: own?.points ?? null,
+        sigma: own?.sigma ?? null,
+        actual,
+        started: true,
+        // With no score stored, his projection stands in for it.
+        finished: actual !== null && kickoff !== undefined && nowMs >= kickoff + GAME_LENGTH_MS,
+      });
+    });
+    const side = sideState(held);
+    const started = new Set(
+      roster.playerSleeperIds.filter(hasStarted).map((id) => players.get(id)?.playerId),
+    );
+    lockedByRoster.set(roster.sleeperRosterId, {
+      openSlots,
+      mean: expectedTotal(side) ?? 0,
+      sigma: side.remainingSigma,
+      benched: list.filter((c) => started.has(c.playerId) && !heldIds.has(c.playerId)),
+    });
+    byWeek.set(currentWeek, list.filter((c) => !started.has(c.playerId)));
+  }
+
   // ---- the league as it stands, for the "before" odds ----------------------
   const weeklyBefore = new Map<number, Map<number, { mean: number; sigma: number }>>();
   for (const roster of rosters) {
     const byWeek = rosterWeeksById.get(roster.sleeperRosterId) ?? new Map();
     const weekMap = new Map<number, { mean: number; sigma: number }>();
-    for (const week of weeks) weekMap.set(week, lineupTotals(slots, byWeek.get(week) ?? [], idpReads.slotMap));
+    for (const week of weeks) {
+      const locked = week === currentWeek ? lockedByRoster.get(roster.sleeperRosterId) : undefined;
+      const open = lineupTotals(locked?.openSlots ?? slots, byWeek.get(week) ?? [], idpReads.slotMap);
+      weekMap.set(
+        week,
+        locked ? { mean: open.mean + locked.mean, sigma: Math.hypot(open.sigma, locked.sigma) } : open,
+      );
+    }
     weeklyBefore.set(roster.sleeperRosterId, weekMap);
   }
 
@@ -374,16 +457,18 @@ export async function calculateLeagueImpact(
   const myMeta: Map<string, { name: string; position: string }> =
     rosterMetaById.get(mine.sleeperRosterId) ?? new Map();
   const notices: string[] = [];
-  const startedTeams = new Set(input.startedTeams ?? []);
-  const hasStarted = (sleeperId: string | null) => {
-    const player = sleeperId ? players.get(sleeperId) : undefined;
-    const team = player && (projections.get(player.playerId)?.get(currentWeek)?.team ?? player.team);
-    return Boolean(team) && startedTeams.has(normalizeEspnTeam(team!));
-  };
+  const myLock = lockedByRoster.get(mine.sleeperRosterId);
   const cannotStart = new Set([...mine.reserveSleeperIds, ...mine.taxiSleeperIds]);
-  const liveWeekLocked =
-    weeks.includes(currentWeek) &&
+  const lineupUnread =
+    weekBegan &&
+    !bestBall &&
+    !myLock &&
     [...input.candidateSleeperIds, ...mine.playerSleeperIds.filter((id) => !cannotStart.has(id))].some(hasStarted);
+  const known = input.candidateSleeperIds.filter((id) => id !== null && players.has(id));
+  const allStarted = weekBegan && known.length > 0 && known.every(hasStarted);
+  // Nobody compared can change a week they have all started, so it is no part
+  // of their averages either.
+  const liveWeekLocked = lineupUnread || allStarted;
   const swapWeeks = liveWeekLocked ? weeks.filter((w) => w !== currentWeek) : weeks;
   // The lineup as it stands, for a week the swap leaves out.
   const withLockedWeek = (swapped: Map<number, { mean: number; sigma: number }>) => {
@@ -409,7 +494,9 @@ export async function calculateLeagueImpact(
     const acc = accuracy.get(candidate.playerId) ?? null;
     const rel = reliabilityMultiplier(acc, pulseSettings);
     const candidateByWeek = new Map<number, CandidateWeek>();
+    const gameStarted = weekBegan && hasStarted(sleeperId);
     for (const week of swapWeeks) {
+      if (gameStarted && week === currentWeek) continue;
       const projected = projectPlayerWeek({
         projection: projections.get(candidate.playerId)?.get(week),
         subject: candidate,
@@ -430,7 +517,10 @@ export async function calculateLeagueImpact(
         opponentMultiplier: projected.opponentMultiplier,
       });
     }
-    if (candidateByWeek.size === 0) return null;
+    // His game this week is under way or over: that is a real answer of nothing
+    // more to add, not a missing projection.
+    const playedThisWeek = gameStarted && swapWeeks.includes(currentWeek);
+    if (candidateByWeek.size === 0 && !playedThisWeek) return null;
 
     // A player already on the roster is measured as "what would I lose without
     // him", so the reader gets a comparable number instead of a flat zero. His
@@ -440,7 +530,10 @@ export async function calculateLeagueImpact(
       ? new Map(
           [...myWeeks.entries()].map(([week, list]) => [
             week,
-            list.filter((c) => c.playerId !== candidate.playerId),
+            // A game already begun counts the same with or without him.
+            gameStarted && week === currentWeek
+              ? list
+              : list.filter((c) => c.playerId !== candidate.playerId),
           ]),
         )
       : myWeeks;
@@ -448,6 +541,7 @@ export async function calculateLeagueImpact(
     const swap = computeLineupSwap({
       slots,
       weeks: swapWeeks,
+      ...(myLock ? { lockedWeeks: new Map([[currentWeek, myLock]]) } : {}),
       rosterByWeek: baselineWeeks,
       candidateByWeek,
       candidatePlayerId: candidate.playerId,
@@ -458,7 +552,8 @@ export async function calculateLeagueImpact(
         : {}),
       rosterMeta: myMeta,
       // Adding someone you already roster costs no roster spot.
-      mustDrop: rosterFull && !alreadyMine,
+      // Nobody is cut for a player with nothing left to add.
+      mustDrop: rosterFull && !alreadyMine && candidateByWeek.size > 0,
     });
 
     let playoffAfter: number | null = null;
@@ -505,7 +600,7 @@ export async function calculateLeagueImpact(
       netPointsPerWeek: swap.netPointsPerWeek,
       pointsPerStartedWeek: swap.pointsPerStartedWeek,
       weeksStarting: swap.weeksStarting,
-      weeksConsidered: swap.weeksConsidered,
+      weeksConsidered: swap.weeksConsidered - (playedThisWeek ? 1 : 0),
       isBenchOnly: swap.isBenchOnly,
       dropName: swap.dropCost?.name ?? null,
       dropCostPerWeek: swap.dropCost?.pointsPerWeek ?? null,
@@ -524,6 +619,7 @@ export async function calculateLeagueImpact(
         week: w.week,
         startsForYou: w.startsForYou,
         pointsAdded: w.pointsAdded,
+        ...(gameStarted && w.week === currentWeek ? { gameStarted: true as const } : {}),
       })),
     };
   }
@@ -536,11 +632,27 @@ export async function calculateLeagueImpact(
   );
 
   if (liveWeekLocked) {
+    const why = allStarted
+      ? `Everyone compared here has already started a Week ${currentWeek} game.`
+      : `Week ${currentWeek} games have started and we could not read this team's current lineup.`;
     notices.push(
       swapWeeks.length > 0
-        ? `Some Week ${currentWeek} games for these players or this roster have started, so that lineup is partly locked. The lineup numbers below count from Week ${swapWeeks[0]}.`
-        : `Some Week ${currentWeek} games for these players or this roster have started, so that lineup is partly locked. It is the last week we can measure, so there are no lineup numbers.`,
+        ? `${why} The lineup numbers below count from Week ${swapWeeks[0]}.`
+        : `${why} It is the last week we can measure, so there are no lineup numbers.`,
     );
+  } else if (weekBegan) {
+    const names = known.filter(hasStarted).map((id) => players.get(id!)!.name);
+    if (names.length > 0) {
+      notices.push(
+        `The Week ${currentWeek} game has already started for ${names.join(", ")}, so nothing is added that week.`,
+      );
+    }
+    const taken = myLock ? slots.length - myLock.openSlots.length : 0;
+    if (taken > 0) {
+      notices.push(
+        `${taken} of this team's Week ${currentWeek} starting spots ${taken === 1 ? "is" : "are"} taken by ${taken === 1 ? "a player" : "players"} whose game has started. Only the other spots can change.`,
+      );
+    }
   }
   const span = liveWeekLocked ? `after Week ${currentWeek}` : "from here on";
   if (oddsBefore === null) {

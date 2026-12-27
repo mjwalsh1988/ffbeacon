@@ -25,8 +25,11 @@ import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 import { resolveLiveWeek, WeekUnknownError } from "@/lib/live-week";
-import { startedTeams } from "@/lib/game-day";
+import { startedKickoffs } from "@/lib/game-day";
 import { loadGameEnvironment } from "@/lib/nfl-game-environment";
+import { loadLiveLineups } from "@/lib/league-schedule/live-lineups";
+import { rawStarterIds, readRosteredPlayerPoints } from "@/lib/league-schedule/lineups";
+import type { LeagueImpactInput } from "./league-impact";
 import { DEFAULT_PLAYOFF_WEEK_START } from "@/lib/power-pulse/playoff-defaults";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
@@ -96,24 +99,12 @@ async function claimSlot(): Promise<boolean> {
 
 /**
  * The cached computation. Keyed on everything that can change the answer, so two
- * different questions never share an entry.
+ * different questions never share an entry. The arguments are part of the key,
+ * so a changed lineup or a new score in a live week is a new entry too.
  */
 const cachedImpact = (key: string) =>
   unstable_cache(
-    async (
-      leagueRowId: string,
-      sleeperRosterId: number,
-      sleeperIds: (string | null)[],
-      started: string[],
-    ) => {
-      const admin = createAdminClient();
-      return calculateLeagueImpact(admin, {
-        leagueRowId,
-        sleeperRosterId,
-        candidateSleeperIds: sleeperIds,
-        startedTeams: started,
-      });
-    },
+    async (input: LeagueImpactInput) => calculateLeagueImpact(createAdminClient(), input),
     ["breakdown-league-impact", key],
     { revalidate: CACHE_TTL_SECONDS, tags: ["breakdown-league-impact"] },
   );
@@ -212,9 +203,36 @@ export async function loadLeagueMode(
     // In the key too, so a kickoff is never answered with a report from before it.
     const slate = await loadGameEnvironment(admin, Number(league.season), week);
     if (slate.failed) throw new Error("the week's games could not be read");
-    const started = startedTeams(slate.byTeam, Date.now());
-    const key = `${league.id}:${request.rosterId}:w${week}:${source}:${sleeperIds.map((id) => id ?? "-").join(":")}${started.length > 0 ? `:started-${started.join(",")}` : ""}`;
-    const outcome = await cachedImpact(key)(league.id, request.rosterId, sleeperIds, started);
+    const started = startedKickoffs(slate.byTeam, Date.now());
+    const startedTeams = Object.keys(started);
+    const key = `${league.id}:${request.rosterId}:w${week}:${source}:${sleeperIds.map((id) => id ?? "-").join(":")}${startedTeams.length > 0 ? `:started-${startedTeams.join(",")}` : ""}`;
+    const input: LeagueImpactInput = {
+      leagueRowId: league.id,
+      sleeperRosterId: request.rosterId,
+      candidateSleeperIds: sleeperIds,
+      startedKickoffs: started,
+    };
+    // Read outside the cache, because a failed read must never be stored.
+    if (startedTeams.length > 0) {
+      const rows = await loadLiveLineups(admin, {
+        leagueRowId: league.id,
+        sleeperLeagueId: request.sleeperLeagueId,
+        season: Number(league.season),
+        week,
+        latestKickoffMs: Math.max(...Object.values(started)),
+        nowMs: Date.now(),
+      });
+      input.liveLineups =
+        rows?.map((row) => ({
+          rosterId: Number(row.sleeper_roster_id),
+          starters: rawStarterIds(row),
+          points: Object.fromEntries(readRosteredPlayerPoints(row)),
+        })) ?? null;
+    }
+    const outcome =
+      input.liveLineups === null
+        ? await calculateLeagueImpact(admin, input)
+        : await cachedImpact(key)(input);
     if (!outcome.ok) return { report: null, notice: outcome.error };
     return { report: outcome.report, notice: null };
   } catch (err) {

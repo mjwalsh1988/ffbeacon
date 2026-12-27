@@ -576,6 +576,8 @@ async function LineupBody({
                 isFinal={view.isFinal}
                 optimization={view.optimization}
                 opponent={view.opponent}
+                ownExpected={view.ownExpected}
+                lineupUnread={view.lineupUnread}
                 environmentAverage={view.environmentAverage}
                 environmentUnavailable={view.environmentUnavailable}
                 environmentUnread={view.environmentUnread}
@@ -626,6 +628,7 @@ async function LineupBody({
               defenderSlots={ungradedDefenderSlots(view.groups, view.isFinal)}
               idpEnabled={view.idpEnabled}
               lockedSlotCount={view.optimization.lockedSlotCount ?? 0}
+              lineupUnread={view.lineupUnread}
               // CK-T411: only while there is still a call to make.
               compare={
                 leagueJobs &&

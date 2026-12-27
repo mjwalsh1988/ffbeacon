@@ -20925,3 +20925,19 @@ START-SIT-STARTED-GAMES | completed | Start/sit decides what is still to come pe
      | checked by tests only.
      | The gate on the final tree: typecheck pass, lint pass, 17175 tests
      | passed and 1 todo in 1355 files, build pass.
+LINEUPS-STARTED-GAMES | completed | Lineup advice never uses a player whose game has started (2026-12-27)
+     | Owner rule. In the Who Should I Start lineup tab and on the league
+     | Lineups page, a starter whose game has begun keeps the spot, a benched
+     | one is never suggested, and only the open spots are filled, from players
+     | still to play. This replaces the lineup tab leaving out the whole live
+     | week. Lineups come from after the latest kickoff: a recent stored row,
+     | else Sleeper (lib/league-schedule/live-lineups.ts). When neither can be
+     | read, the Lineups page suggests no changes and says so. The Lineups page
+     | used to apply the rule only once someone on the team had scored; it now
+     | applies from kickoff, to free agents too. Its what-if win chance counts
+     | points still to come for both teams. The player card says Game started.
+     | No migration. One Opus review, 8 findings (4 High, 2 Medium, 2 Low), all
+     | applied. Checked against real leagues: the lineup tab on a local server,
+     | the Lineups page through its loader only, since it needs a sign-in.
+     | The gate on the final tree: typecheck pass, lint pass, 17193 tests
+     | passed and 1 todo in 1357 files, build pass. The IDP check passes.

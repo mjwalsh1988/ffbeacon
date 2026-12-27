@@ -41,6 +41,9 @@ vi.mock("@/lib/live-week", async (importOriginal) => ({
   resolveLiveWeek: async () => liveWeek.value,
 }));
 
+const live = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock("@/lib/league-schedule/live-lineups", () => ({ loadLiveLineups: live.load }));
+
 const slate = vi.hoisted(() => ({ kickoffAt: "2099-01-01T18:00:00Z", failed: false }));
 vi.mock("@/lib/nfl-game-environment", () => ({
   loadGameEnvironment: async () => ({
@@ -106,6 +109,7 @@ beforeEach(() => {
   cacheState.keys = [];
   slate.kickoffAt = "2099-01-01T18:00:00Z";
   slate.failed = false;
+  live.load.mockReset().mockResolvedValue([]);
   liveWeek.value = 16;
   projections.source = "sleeper";
   activeAdmin = makeFakeAdmin({ rpcResult: true, league: { id: "league-row-1" } });
@@ -191,7 +195,7 @@ describe("loadLeagueMode: validation, before anything is claimed", () => {
       leagueRowId: "league-row-1",
       sleeperRosterId: 1,
       candidateSleeperIds: ["c1", null, "c3", null],
-      startedTeams: [],
+      startedKickoffs: {},
     });
   });
 });
@@ -254,7 +258,7 @@ describe("loadLeagueMode: the happy path scales the cache key to N", () => {
       leagueRowId: "league-row-1",
       sleeperRosterId: 7,
       candidateSleeperIds: ["c1", "c2", "c3"],
-      startedTeams: [],
+      startedKickoffs: {},
     });
     expect(cacheState.keys[0]![1]).toBe("league-row-1:7:w16:sleeper:c1:c2:c3");
   });
@@ -290,7 +294,17 @@ describe("loadLeagueMode: the happy path scales the cache key to N", () => {
       "league-row-1:7:w16:sleeper:c1:c2",
       "league-row-1:7:w16:sleeper:c1:c2:started-BUF",
     ]);
-    expect(vi.mocked(calculateLeagueImpact).mock.calls[1]![1].startedTeams).toEqual(["BUF"]);
+    expect(vi.mocked(calculateLeagueImpact).mock.calls[1]![1].startedKickoffs).toEqual({
+      BUF: Date.parse("2026-09-20T17:00:00Z"),
+    });
+  });
+
+  it("never stores a report built without the current lineups", async () => {
+    slate.kickoffAt = "2026-09-20T17:00:00Z";
+    live.load.mockResolvedValue(null);
+    await loadLeagueMode({ sleeperLeagueId: "sleeper-1", rosterId: 7, sleeperIds: ["c1", "c2"] });
+    expect(vi.mocked(calculateLeagueImpact).mock.calls[0]![1].liveLineups).toBeNull();
+    expect(cacheState.keys).toEqual([]);
   });
 
   it("computes nothing when the week's games could not be read", async () => {
