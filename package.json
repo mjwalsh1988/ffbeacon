@@ -8,7 +8,7 @@
   "scripts": {
     "sync:power-pulse-settings": "tsx --env-file=.env.local scripts/sync-power-pulse-settings.ts",
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/react-hydration-fix.mjs && next build",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",

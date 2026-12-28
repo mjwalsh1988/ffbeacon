@@ -20954,3 +20954,18 @@ GAME-PLAN-VISUALS | completed | Game Plan page and share pictures redrawn (2026-
      | trend chip drew its arrow twice across the site; it draws it once.
      | Both share pictures follow the same design.
      | No migration.
+REACT-HYDRATION-FIX | completed | React's own fix for the false hydration error 418 (2026-12-27)
+     | Cause of the site-wide 418 reports: a React bug in the copy bundled with
+     | Next 15 (facebook/react 35494, fixed in Next 16.2). A streamed piece that
+     | arrives at the wrong moment makes React lose its place in the page and
+     | draw all of it again. scripts/react-hydration-fix.mjs adds the official
+     | lines before every build and clears the webpack cache once, since that
+     | cache would keep the unfixed React. The build stops if the lines no
+     | longer fit. Remove the script after moving to Next 16.2.
+     | A small test page failed 5 of 5 times with the bad timing before the fix
+     | and 0 of 10 after. Five pages of the built site were loaded in Chrome
+     | with no error reported.
+     | Not changed: the "text" 418s (likely number formats by country) and the
+     | scraper and browser add-on errors still send email.
+     | No migration. The gate on the final tree: typecheck pass, lint pass,
+     | 17203 tests passed and 1 todo in 1359 files, build pass.
