@@ -20969,3 +20969,8 @@ REACT-HYDRATION-FIX | completed | React's own fix for the false hydration error 
      | scraper and browser add-on errors still send email.
      | No migration. The gate on the final tree: typecheck pass, lint pass,
      | 17203 tests passed and 1 todo in 1359 files, build pass.
+     | The first deploy failed, with no effect on the live site: with the cache
+     | cleared the build fetched the fonts again, and Google gave one an address
+     | with no file extension, which crashes the Next 15 font loader now and
+     | then (vercel/next.js 99114). Building again is the way past it. Keeping
+     | the font files in the repo would end it.
