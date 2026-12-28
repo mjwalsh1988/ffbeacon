@@ -7,7 +7,7 @@ import { MembershipGrantForm } from "@/components/admin/membership-grant-form";
 import { MembershipRemovePanel } from "@/components/admin/membership-remove-panel";
 import { MembershipRenewalPanel } from "@/components/admin/membership-renewal-panel";
 import { membershipSeasonOptions } from "@/components/admin/membership-season-options";
-import { ORDER_HEADING_ID } from "@/components/admin/order-action";
+import { ORDER_HEADING_ID } from "@/components/admin/order-constants";
 import { Pager } from "@/components/admin/pager";
 import { RULED } from "@/components/league-blueprint/sheet";
 import { requireAdmin } from "@/lib/admin-auth";

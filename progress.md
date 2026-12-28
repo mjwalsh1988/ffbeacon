@@ -20983,3 +20983,16 @@ SITE-FONTS-SAVED | completed | The site fonts are read from the project during a
      | Patching the loader was tried first and dropped: a review found that two
      | different answers in one build could leave the reading font out.
      | No migration.
+HEAD-HYDRATION-FIX | completed | The second cause of error 418, found after the first fix went live (2026-12-27)
+     | A 418 arrived from the fixed code. Cause: the bookmark bar script in <head>
+     | was a constant in a "use client" file, so on every page <head> waited for
+     | several JavaScript files. React has a second bug there (react issue 37551):
+     | it loses its place in <body> and draws the whole page again.
+     | The script now lives in components/bookmarks/collapsed-script.ts, a plain
+     | file, and a test keeps client files out of <head>. React's own fix (pull
+     | request 37630, in no Next release yet) is added by the same build step.
+     | On a test page with a late <head>: 10 of 10 failed with the first fix only,
+     | 0 of 10 with both. No migration.
+     | The review found the same mistake on the two admin membership pages, where
+     | it also cost the State and Plan boxes their styling. Their class names and
+     | heading id moved to components/admin/order-constants.ts.

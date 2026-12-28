@@ -32,7 +32,7 @@ import { BreadcrumbLabelProvider } from "@/components/app-shell/breadcrumb-label
 import { MobileNavProvider } from "@/components/app-shell/sidebar-state";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { MobileTabBarSlot } from "@/components/mobile-tab-bar-slot";
-import { BOOKMARK_BAR_INIT_SCRIPT } from "@/components/bookmarks/collapsed-state";
+import { BOOKMARK_BAR_INIT_SCRIPT } from "@/components/bookmarks/collapsed-script";
 import {
   BookmarkBarSlot,
   BookmarkToggleSlot,
@@ -204,7 +204,8 @@ export default async function RootLayout({
       <head>
         {/* Re-applies whether the bookmark bar is minimized before the first
             paint, so it does not snap shut once React hydrates. See
-            components/bookmarks/collapsed-state.ts. */}
+            components/bookmarks/collapsed-script.ts, and its warning about
+            "use client": nothing in this <head> may come from a client file. */}
         <script dangerouslySetInnerHTML={{ __html: BOOKMARK_BAR_INIT_SCRIPT }} />
         {/* Points an agent at the machine-readable description of the site, the
             way llms.txt v2 recommends. `describedby` is a registered link

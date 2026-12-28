@@ -23,23 +23,17 @@
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import type { ActionResult } from "@/app/admin/orders/actions";
+import { ORDER_HEADING_ID } from "./order-constants";
 
-export const ADMIN_BUTTON =
-  "ss-btn ss-btn-outline ss-btn-sm";
-
-export const ADMIN_PRIMARY =
-  "inline-flex min-h-11 items-center justify-center bg-violet px-4 py-2 text-sm font-bold text-on-violet transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60";
-
-export const ADMIN_DANGER =
-  "ss-btn ss-btn-flare ss-btn-sm";
-
-export const ADMIN_FIELD =
-  "ss-field mt-1 w-full";
-
-export const ADMIN_LABEL = "block text-xs font-semibold text-ink-subtle";
-
-/** The h1 of the admin order and member pages. */
-export const ORDER_HEADING_ID = "order-heading";
+// Kept here too for the client panels. A server page imports order-constants.
+export {
+  ADMIN_BUTTON,
+  ADMIN_DANGER,
+  ADMIN_FIELD,
+  ADMIN_LABEL,
+  ADMIN_PRIMARY,
+  ORDER_HEADING_ID,
+} from "./order-constants";
 
 export const WORKING = "Working on it.";
 export const OUTCOME_UNKNOWN =

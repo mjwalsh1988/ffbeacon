@@ -1,17 +1,19 @@
 /**
- * Adds React's own hydration fix to the React that ships inside Next 15.
+ * Adds React's own two hydration fixes to the React that ships inside Next 15.
  *
  * The bug: a piece of a streamed page that arrives while React is waiting on it
  * makes React retry an element without moving its place in the server HTML back.
  * The next lookup misses, React reports error 418 on a page that matches, and
  * the whole page is thrown away and drawn again. It can happen on any page.
  *
- * The fix is facebook/react pull request 35494, merged 2026-01-13. Next ships it
- * from 16.2; no Next 15 release has it. The lines below are copied from
- * the React bundle in next 16.2.0.
+ *   1. Ordinary elements: facebook/react pull request 35494, in Next from 16.2.
+ *   2. <head>: pull request 37630, merged 2026-12-18. Not in Next 16.5.3. The
+ *      lines are from react-dom 19.3.0-canary-0572957b-20261221, with its small
+ *      helper getNextHydratableSiblingAfterSingleton written out in place,
+ *      because this React does not have it.
  *
  * Runs before every build (package.json "build"):
- *   - unfixed file: the lines are added
+ *   - unfixed file, or one with the first fix only: the lines are added
  *   - fixed file (this ran before, or Next was upgraded): nothing to do
  *   - anything else: the build stops, because the fix would be missing
  *
@@ -21,14 +23,14 @@
  * Raise FIX_ID when the lines change, or when this script is removed while
  * still on Next 15 clear the build cache by hand.
  *
- * Delete this file, its test and the build step after moving to Next 16.2.
+ * Delete this file, its test and the build step once Next ships both fixes.
  */
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const FIX_ID = "react-35494-1";
+const FIX_ID = "react-35494-37630";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -42,35 +44,50 @@ export function bundlePath(file) {
   return path.join(ROOT, "node_modules/next/dist/compiled/react-dom/cjs", file);
 }
 
-/** The bundle with the fix in it. Throws when the code is not what is expected. */
+/** The bundle with both fixes in it. Throws when the code is not what is expected. */
 export function applyFix(source, variable) {
   const eol = source.includes("\r\n") ? "\r\n" : "\n";
   const text = source.replaceAll("\r\n", "\n");
 
   const fixed = new RegExp(
-    `resetHooksOnUnwind\\(${variable}\\);\\s+var fiber = ${variable};\\s+fiber === hydrationParentFiber &&`,
+    `case 27:\\s+case 5:\\s+resetHooksOnUnwind\\(${variable}\\);\\s+var fiber = ${variable};\\s+fiber === hydrationParentFiber &&`,
   );
   if (fixed.test(text)) return source;
 
-  const unfixed = new RegExp(
-    `( +)(resetHooksOnUnwind\\(${variable}\\);\\n)(?= +default:\\n +unwindInterruptedWork\\(current, ${variable}\\),)`,
+  const place = new RegExp(
+    `( +)case 5:\\n( +)resetHooksOnUnwind\\(${variable}\\);\\n` +
+      // The first fix, when it is there.
+      `(?: +var fiber = ${variable};\\n` +
+      " +fiber === hydrationParentFiber &&\\n" +
+      " +\\(isHydrating\\n" +
+      " +\\? \\(popToNextHostParent\\(fiber\\),\\n" +
+      " +5 === fiber\\.tag &&\\n" +
+      " +null != fiber\\.stateNode &&\\n" +
+      " +\\(nextHydratableInstance = fiber\\.stateNode\\)\\)\\n" +
+      " +: \\(popToNextHostParent\\(fiber\\), \\(isHydrating = !0\\)\\)\\);\\n)?" +
+      `(?= +default:\\n +unwindInterruptedWork\\(current, ${variable}\\),)`,
     "g",
   );
-  const places = text.match(unfixed)?.length ?? 0;
+  const places = text.match(place)?.length ?? 0;
   if (places !== 1) {
     throw new Error(`expected one place to add the React hydration fix, found ${places}`);
   }
   return text
-    .replace(unfixed, (_match, pad, reset) =>
+    .replace(place, (_match, outer, pad) =>
       [
-        `${pad}${reset.trimEnd()}`,
+        `${outer}case 27:`,
+        `${outer}case 5:`,
+        `${pad}resetHooksOnUnwind(${variable});`,
         `${pad}var fiber = ${variable};`,
         `${pad}fiber === hydrationParentFiber &&`,
         `${pad}  (isHydrating`,
         `${pad}    ? (popToNextHostParent(fiber),`,
-        `${pad}      5 === fiber.tag &&`,
-        `${pad}        null != fiber.stateNode &&`,
-        `${pad}        (nextHydratableInstance = fiber.stateNode))`,
+        `${pad}      5 === fiber.tag && null != fiber.stateNode`,
+        `${pad}        ? (nextHydratableInstance = fiber.stateNode)`,
+        `${pad}        : 27 === fiber.tag &&`,
+        `${pad}          isSingletonScope(fiber.type) &&`,
+        `${pad}          ((nextHydratableInstance = previousHydratableOnEnteringScopedSingleton),`,
+        `${pad}          (previousHydratableOnEnteringScopedSingleton = null)))`,
         `${pad}    : (popToNextHostParent(fiber), (isHydrating = !0)));`,
         "",
       ].join("\n"),

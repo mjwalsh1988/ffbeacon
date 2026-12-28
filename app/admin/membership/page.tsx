@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LookupForm } from "@/components/admin/lookup-form";
 import { MembershipGrantForm } from "@/components/admin/membership-grant-form";
 import { membershipSeasonOptions } from "@/components/admin/membership-season-options";
-import { ADMIN_FIELD, ADMIN_LABEL, ADMIN_PRIMARY, ORDER_HEADING_ID } from "@/components/admin/order-action";
+import { ADMIN_FIELD, ADMIN_LABEL, ADMIN_PRIMARY, ORDER_HEADING_ID } from "@/components/admin/order-constants";
 import { Pager } from "@/components/admin/pager";
 import { RULED } from "@/components/league-blueprint/sheet";
 import { requireAdmin } from "@/lib/admin-auth";
