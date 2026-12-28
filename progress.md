@@ -20974,3 +20974,12 @@ REACT-HYDRATION-FIX | completed | React's own fix for the false hydration error 
      | with no file extension, which crashes the Next 15 font loader now and
      | then (vercel/next.js 99114). Building again is the way past it. Keeping
      | the font files in the repo would end it.
+SITE-FONTS-SAVED | completed | The site fonts are read from the project during a build (2026-12-27)
+     | Fixes the cause of the failed deploy of 0f65bfcd. Google sometimes gives
+     | a font address with no extension, which crashes the Next 15 loader.
+     | assets/site-fonts holds the files Google serves for the three fonts, and
+     | next.config.ts points next/font/google at them, so no build asks Google.
+     | The 9 font files and the generated class names equal the live ones.
+     | Patching the loader was tried first and dropped: a review found that two
+     | different answers in one build could leave the reading font out.
+     | No migration.

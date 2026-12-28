@@ -1,6 +1,15 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import { securityHeadersForNextConfig } from "./lib/security-headers";
 import { HTML_LIMITED_BOTS } from "./lib/seo/html-limited-bots";
+
+// next/font/google reads the site fonts from the project instead of asking
+// Google during the build. The reason is in the file itself. Next made this
+// variable for its own tests; a version that drops it goes back to asking Google.
+process.env.NEXT_FONT_GOOGLE_MOCKED_RESPONSES = path.join(
+  process.cwd(),
+  "assets/site-fonts/responses.cjs",
+);
 
 /**
  * Beacon Brief slugs that no longer resolve and have no Relay carrying the same

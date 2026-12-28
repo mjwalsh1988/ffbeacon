@@ -132,6 +132,9 @@ export const metadata: Metadata = {
  * current name for Big Shoulders Display) at 900 for headlines, verdicts,
  * grades and rank numerals; Schibsted Grotesk for all reading text and UI;
  * Martian Mono for figures, tags and small labels.
+ *
+ * The files are saved in assets/site-fonts, and a change here needs a change
+ * there (see responses.cjs).
  */
 const displayFont = Big_Shoulders({
   subsets: ["latin"],
