@@ -12,6 +12,7 @@
  * check in the table directly underneath.
  */
 
+import { pairLeaderDrivers } from "./drivers";
 import { computeEdge } from "./edge";
 import { type MetricSide } from "./metrics";
 import { shareHigh, shareSigned, winnerFromShare } from "./scoring";
@@ -218,11 +219,8 @@ export function buildVerdict(
   const leaderName = edge.leader === "a" ? pa.name : pb.name;
   const otherName = edge.leader === "a" ? pb.name : pa.name;
 
-  // The two rows that actually moved it. Contributions are already sorted.
-  const drivers = edge.contributions
-    .filter((c) => (edge.leader === "a" ? c.contribution > 0 : c.contribution < 0))
-    .slice(0, 2)
-    .map((c) => c.label.toLowerCase());
+  // The two rows that actually moved it.
+  const drivers = pairLeaderDrivers(edge).map((label) => label.toLowerCase());
   const driverText =
     drivers.length === 2
       ? `${drivers[0]} and ${drivers[1]}`

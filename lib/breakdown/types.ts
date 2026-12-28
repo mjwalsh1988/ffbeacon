@@ -183,6 +183,11 @@ export type BreakdownPlayer = {
   rankChange30d: number | null;
   latestFinish: PositionalFinish | null;
   recentFinishes: PositionalFinish[];
+  /**
+   * True when latestFinish.season is the season still being played, so the
+   * finish can still change.
+   */
+  latestFinishInProgress?: boolean;
   depthRole: string | null;
   /** Depth chart slot (1 = first on the chart). Null when not depth-charted. */
   depthOrder: number | null;

@@ -53,6 +53,20 @@ describe("the written answers", () => {
     expect(answer(page(), "Can I switch plans later?")).toContain("you choose at checkout what happens to it");
   });
 
+  it("says a used season review comes off the upgrade credit, only when a pass has one", () => {
+    const sentence =
+      "comes off the price. If your season pass came with a team review and you have used it, the price of that review comes off that credit. A season pass bought between seasons";
+    const switching = (over: Partial<PlusPageInput> = {}) => answer(page(over), "Can I switch plans later?");
+    expect(switching()).toContain(sentence);
+    for (const over of [
+      { reviewPrices: { basic: null, premium: 3000 } },
+      { plans: { monthly: ALL.monthly, yearly: ALL.yearly } },
+    ]) {
+      expect(switching(over)).toContain("comes off the price. A season pass bought between seasons");
+      expect(switching(over)).not.toContain("team review");
+    }
+  });
+
   it("says monthly renews where it asks for the sale", () => {
     expect(page().close?.text).toContain("$7.99 a month by card or bank and renews until you cancel.");
   });

@@ -72,6 +72,8 @@ import type {
 } from "@/lib/breakdown/types";
 import { loadBreakdownExtras, type ExtrasSubject } from "@/lib/breakdown/load-extras";
 import type { ScoringSettings } from "@/lib/league-scoring";
+import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { REGULAR_SEASON_WEEKS } from "@/lib/nfl-week";
 import {
   DEFAULT_POWER_PULSE_SETTINGS,
   type PowerPulseSettings,
@@ -373,6 +375,11 @@ async function loadBreakdownCore(
   supabase: AnySupabase,
   slugs: string[],
   params: LoadBreakdownCoreParams,
+  /**
+   * Resolve the season clock and set latestFinishInProgress. Only the on-page
+   * table draws that mark, so the share image does not wait on the reads.
+   */
+  markSeasonInProgress = false,
 ): Promise<BreakdownCoreLookup> {
   const db = supabase as SupabaseClient<Database>;
 
@@ -381,14 +388,19 @@ async function loadBreakdownCore(
   // instead of firing a second, slug-keyed round trip once the resolver has
   // answered. That collapses a whole serialized query wave off the critical
   // path, the same way the player profile does it.
-  const [formatResolution, sourceResolution, playersRes, registry, activeFormats] =
+  const [formatResolution, sourceResolution, playersRes, registry, activeFormats, clock] =
     await Promise.all([
       resolveFormatSlug(db, params.formatParam),
       resolveSourceSlug(db, params.sourceParam),
       db.from("players").select(PLAYER_SELECT).in("slug", slugs),
       getAvailableSources(db),
       getActiveFormats(db),
+      markSeasonInProgress ? resolveSeasonClock(db) : null,
     ]);
+
+  // The season still being played, or null once its regular season is over.
+  const seasonInProgress =
+    clock?.season != null && clock.currentWeek <= REGULAR_SEASON_WEEKS ? clock.season : null;
 
   if (playersRes.error) {
     throw new Error(`breakdown players read failed: ${playersRes.error.message}`);
@@ -532,6 +544,7 @@ async function loadBreakdownCore(
       rankChange30d: trend?.rankChange30d ?? null,
       latestFinish: recent[0] ?? null,
       recentFinishes: recent,
+      latestFinishInProgress: recent[0] != null && recent[0].season === seasonInProgress,
       depthRole: depthRoleLabel(row.position, depthOrder),
       depthOrder,
     };
@@ -656,7 +669,7 @@ export async function loadBreakdown(
     );
   }
 
-  const core = await loadBreakdownCore(supabase, slugs, params);
+  const core = await loadBreakdownCore(supabase, slugs, params, true);
   if (!core.ok) return { ok: false, missing: core.missing, refusedSlugs: core.refusedSlugs };
 
   const { sides, context, tePremiumPerReception } = core;

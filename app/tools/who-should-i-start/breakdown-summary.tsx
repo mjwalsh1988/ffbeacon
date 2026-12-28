@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import type { BreakdownPlayer, GroupEdge, LensId } from "@/lib/beacon-breakdown";
+import { groupLeaderDrivers } from "@/lib/breakdown/drivers";
 
 /** A player index into `sides`, or "even" (a genuine tie), or "na" (not enough data). */
 type GroupWinner = number | "even" | "na";
@@ -98,10 +99,7 @@ function buildGroupTakeaways(
   // 2. What is driving the leader, when there is one.
   if (edge.leader != null) {
     const leaderName = sides[edge.leader].name;
-    const drivers = [...(edge.sides[edge.leader]?.contributions ?? [])]
-      .sort((a, b) => b.contribution - a.contribution)
-      .slice(0, 2)
-      .map((c) => c.label.toLowerCase());
+    const drivers = groupLeaderDrivers(edge).map((label) => label.toLowerCase());
     if (drivers.length > 0) {
       out.push({
         key: "drivers",

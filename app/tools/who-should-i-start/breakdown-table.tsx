@@ -29,6 +29,7 @@
 import { BeaconValue } from "@/components/beacon-value-icon";
 import { METRICS, type MetricSide } from "@/lib/breakdown/metrics";
 import type { GroupEdge } from "@/lib/beacon-breakdown";
+import { InProgressMark } from "./in-progress-mark";
 
 export function BreakdownTable({
   sides,
@@ -50,6 +51,7 @@ export function BreakdownTable({
       return {
         display: metric.display(side),
         note: metric.note?.(side),
+        mark: metric.mark?.(side),
         isBest: contribution?.isBest ?? false,
       };
     });
@@ -131,6 +133,7 @@ export function BreakdownTable({
                       playerName={names[i]}
                       display={cell.display}
                       note={cell.note}
+                      mark={cell.mark}
                       isBest={cell.isBest && !isEven}
                       valueIsBeacon={Boolean(metric.isBeaconValue) && valueIsBeacon}
                     />
@@ -178,6 +181,7 @@ export function BreakdownTable({
                   playerName={names[i]}
                   display={cell.display}
                   note={cell.note}
+                  mark={cell.mark}
                   isBest={cell.isBest && !isEven}
                   valueIsBeacon={Boolean(metric.isBeaconValue) && valueIsBeacon}
                 />
@@ -190,16 +194,45 @@ export function BreakdownTable({
   );
 }
 
+/**
+ * A cell's figure, with its mark (if any) hung off the top right corner. The
+ * mark is positioned out of the flow, so the row is the same size either way.
+ */
+function Figure({
+  display,
+  mark,
+  isBest,
+  showBeacon,
+}: {
+  display: string;
+  mark?: string;
+  isBest: boolean;
+  showBeacon: boolean;
+}) {
+  return (
+    <div className="relative w-fit">
+      <p className={`ss-fig text-[15px] text-ink ${isBest ? "font-bold" : "font-semibold"}`}>
+        {showBeacon ? <BeaconValue show>{display}</BeaconValue> : display}
+      </p>
+      {/* No margin: the 12px mark is exactly the room the last column's
+          padding leaves, and the glyph carries its own side bearing. */}
+      {mark && <InProgressMark description={mark} className="absolute -top-1 left-full" />}
+    </div>
+  );
+}
+
 function Cell({
   playerName,
   display,
   note,
+  mark,
   isBest,
   valueIsBeacon,
 }: {
   playerName: string;
   display: string;
   note?: string;
+  mark?: string;
   isBest: boolean;
   valueIsBeacon: boolean;
 }) {
@@ -211,11 +244,7 @@ function Cell({
         {playerName}
         :{" "}
       </span>
-      <p
-        className={`ss-fig text-[15px] text-ink ${isBest ? "font-bold" : "font-semibold"}`}
-      >
-        {showBeacon ? <BeaconValue show>{display}</BeaconValue> : display}
-      </p>
+      <Figure display={display} mark={mark} isBest={isBest} showBeacon={showBeacon} />
       {isBest && (
         <span className="ss-tag ss-tag-ink inline-flex w-fit items-center gap-1">
           <span aria-hidden="true">&#9670;</span> Best
@@ -230,12 +259,14 @@ function MobileCell({
   playerName,
   display,
   note,
+  mark,
   isBest,
   valueIsBeacon,
 }: {
   playerName: string;
   display: string;
   note?: string;
+  mark?: string;
   isBest: boolean;
   valueIsBeacon: boolean;
 }) {
@@ -252,11 +283,7 @@ function MobileCell({
       <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-ink-subtle" title={playerName}>
         {playerName}
       </p>
-      <p
-        className={`ss-fig text-[15px] text-ink ${isBest ? "font-bold" : "font-semibold"}`}
-      >
-        {showBeacon ? <BeaconValue show>{display}</BeaconValue> : display}
-      </p>
+      <Figure display={display} mark={mark} isBest={isBest} showBeacon={showBeacon} />
       {isBest && (
         <span className="ss-tag ss-tag-ink inline-flex w-fit items-center gap-1">
           <span aria-hidden="true">&#9670;</span> Best

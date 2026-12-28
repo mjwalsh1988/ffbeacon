@@ -6,6 +6,7 @@ import {
   mergeMarket,
   EMPTY_EXTRAS,
 } from "@/lib/beacon-breakdown";
+import { pairLeaderDrivers } from "@/lib/breakdown/drivers";
 import { loadBreakdownExtras } from "@/lib/breakdown/load-extras";
 import { affectsEdge, type BreakdownRead } from "@/lib/breakdown/types";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
@@ -175,10 +176,7 @@ export async function GET(
   const leaderName = edge.leader === "a" ? a.name : edge.leader === "b" ? b.name : null;
   const headline = edge.leader === "even" ? "Toss-Up" : `${edge.label}: ${leaderName}`;
 
-  const drivers = edge.contributions
-    .filter((c) => (edge.leader === "a" ? c.contribution > 0 : c.contribution < 0))
-    .slice(0, 2)
-    .map((c) => c.label);
+  const drivers = pairLeaderDrivers(edge);
   const driverLine =
     edge.leader === "even"
       ? "Graded out even across every category we measure"

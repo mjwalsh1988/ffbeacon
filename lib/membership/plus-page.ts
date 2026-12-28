@@ -428,7 +428,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       : []),
     {
       question: "Can I switch plans later?",
-      answer: `Yes. When you move up to a longer plan ${upgradeStarts}, and the unused part of what you paid comes off the price. A season pass bought between seasons is different: it starts ${firstSeasonDay} with nothing taken off, and if your monthly plan renews you choose at checkout what happens to it until then. When you move to a shorter plan, the plan you have runs out first, and your membership page gives the date the new one starts.`,
+      answer: `Yes. When you move up to a longer plan ${upgradeStarts}, and the unused part of what you paid comes off the price.${seasonReview ? " If your season pass came with a team review and you have used it, the price of that review comes off that credit." : ""} A season pass bought between seasons is different: it starts ${firstSeasonDay} with nothing taken off, and if your monthly plan renews you choose at checkout what happens to it until then. When you move to a shorter plan, the plan you have runs out first, and your membership page gives the date the new one starts.`,
     },
     ...(manualWords
       ? [

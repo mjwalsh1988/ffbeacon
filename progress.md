@@ -20996,3 +20996,36 @@ HEAD-HYDRATION-FIX | completed | The second cause of error 418, found after the 
      | The review found the same mistake on the two admin membership pages, where
      | it also cost the State and Plan boxes their styling. Their class names and
      | heading id moved to components/admin/order-constants.ts.
+START-SIT-DRIVERS-FIX | completed | Quick Takeaways names only the categories the leader won (2026-12-28)
+     | Visitor report: Williams led Brown overall in Win Now, and the "What is
+     | driving it" card said he led on rest-of-season points, which Brown had more
+     | of. The card sorted by weight times share, so a heavy category the leader
+     | lost came first. The rule now lives in lib/breakdown/drivers.ts and is
+     | shared by the card, the verdict and the share image: weight times the
+     | share above even, and in a group of three or more only a category the
+     | leader is alone at the top of.
+     | files: lib/breakdown/drivers.ts, lib/breakdown/drivers.test.ts,
+     | lib/breakdown/verdict.ts, app/api/og/breakdown/[a]/[b]/route.tsx,
+     | app/tools/who-should-i-start/breakdown-summary.tsx,
+     | app/tools/who-should-i-start/breakdown-summary.test.tsx
+     | verified: yes (gate green, one Opus review, its findings fixed). No migration.
+START-SIT-SEASON-MARK | completed | Recent Production marks a season that is still being played (2026-12-28)
+     | The help text called the newest finish a full-season finish while 2026 was
+     | under way. The score is unchanged. The figure gets a small hourglass off
+     | its top right corner, with no added words and no layout shift, and the mark
+     | reads "The 2026 season is still being played. This finish counts the games
+     | so far." to a screen reader and on hover. Only the page loader reads the
+     | season clock for it, so the share image does no extra work.
+     | files: lib/beacon-breakdown.ts, lib/breakdown/types.ts,
+     | lib/breakdown/metrics.ts, lib/breakdown/finish-in-progress.test.ts,
+     | app/tools/who-should-i-start/in-progress-mark.tsx,
+     | app/tools/who-should-i-start/breakdown-table.tsx,
+     | app/tools/who-should-i-start/breakdown-table.test.tsx
+     | verified: yes (gate green, one Opus review; not yet checked in a browser). No migration.
+PLUS-FAQ-USED-REVIEW | completed | The Plus FAQ states the used review exception on an upgrade (2026-12-28)
+     | "Can I switch plans later?" promised the unused part of what was paid with
+     | no exception. Terms section 9 and checkout take the price of a used
+     | included team review off that credit. The FAQ now says so when the season
+     | pass includes a review. Checkout itself was already right.
+     | files: lib/membership/plus-page.ts, lib/membership/plus-page.test.ts
+     | verified: yes (gate green, one Opus review). No migration.

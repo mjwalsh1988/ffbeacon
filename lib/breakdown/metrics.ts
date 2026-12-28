@@ -102,6 +102,8 @@ export type Metric = {
   isBeaconValue?: boolean;
   display: (side: MetricSide) => string;
   note?: (side: MetricSide) => string | undefined;
+  /** A short description of a mark hung on the figure, or undefined for none. */
+  mark?: (side: MetricSide) => string | undefined;
   /** `lens` is read only by the two rows about the next game. */
   share: (a: MetricSide, b: MetricSide, lens?: LensId) => number | null;
   /**
@@ -239,11 +241,15 @@ export const METRICS: Metric[] = [
   {
     key: "production",
     label: "Recent Production",
-    help: "Most recent full-season finish within their position by fantasy points.",
+    help: "Latest season's finish within their position by fantasy points. A season still being played counts the games so far.",
     group: "Production",
     scored: true,
     guard: 0,
     display: (s) => finishText(s.player),
+    mark: (s) =>
+      s.player.latestFinishInProgress && s.player.latestFinish
+        ? `The ${s.player.latestFinish.season} season is still being played. This finish counts the games so far.`
+        : undefined,
     note: (s) => {
       const prior = s.player.recentFinishes.slice(1, 3);
       if (prior.length === 0) return undefined;
