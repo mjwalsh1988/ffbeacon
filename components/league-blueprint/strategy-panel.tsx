@@ -13,24 +13,45 @@
 
 import Link from "next/link";
 import type { Route } from "next";
+import { Ticket, UserRound } from "lucide-react";
 import { ACCEPTANCE_LABEL } from "@/lib/trade-finder/types";
 import type { BlueprintView, StrategyAsset, StrategyEntry } from "@/lib/league-blueprint/types";
 import { PassDeal } from "@/components/game-plan-choices/pass-deal";
+import { SleeperAvatar } from "@/components/sleeper-avatar";
 import { PartnersList } from "./partners-list";
-import { builderHref, teamWithHandle, fmtSigned, LINK, SECONDARY_LABEL, SUBLIST_HEADING } from "./bits";
+import { PlayerPhoto, TeamLine } from "./player-cell";
+import { builderHref, teamWithHandle, fmtSigned, LINK, SECONDARY_LABEL, SUBLIST_HEADING, type TeamAvatars } from "./bits";
 import { SheetSection } from "./sheet";
 
-function Assets({ label, assets }: { label: string; assets: StrategyAsset[] }) {
+function Assets({ label, assets, view }: { label: string; assets: StrategyAsset[]; view: BlueprintView }) {
   return (
     <div className="min-w-0">
       <p className={SECONDARY_LABEL}>{label}</p>
-      <ul role="list" className="mt-1 space-y-0.5">
-        {assets.map((a, i) => (
-          <li key={`${a.label}-${i}`} className="break-words text-sm text-ink">
-            {a.label}
-            {a.position && <span className="ml-1 font-mono text-xs text-ink-subtle">{a.position}</span>}
-          </li>
-        ))}
+      <ul role="list" className="mt-2 space-y-2">
+        {assets.map((a, i) => {
+          const p = a.playerId ? view.players[a.playerId] : undefined;
+          return (
+            <li key={`${a.label}-${i}`} className="flex items-center gap-3">
+              {p ? (
+                <PlayerPhoto p={p} size={40} />
+              ) : (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-ground text-ink-muted">
+                  {a.position ? <UserRound aria-hidden="true" className="h-5 w-5" /> : <Ticket aria-hidden="true" className="h-5 w-5" />}
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block break-words text-base font-semibold leading-snug text-ink">{a.label}</span>
+                {(a.position || p) && (
+                  <span className="flex items-center gap-2 text-xs text-ink-subtle">
+                    {" "}
+                    {a.position && <span className="font-mono">{a.position}</span>}
+                    {p && <TeamLine p={p} size={18} />}
+                  </span>
+                )}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -43,7 +64,9 @@ function Shape({
   linkSource,
   canPass,
   isNew,
+  avatars,
 }: {
+  avatars: TeamAvatars;
   /** The member's own plan is showing and they have not passed on this deal. */
   isNew: boolean;
   entry: StrategyEntry;
@@ -55,35 +78,35 @@ function Shape({
   const [shape, detail] = entry.label.split(": ");
   const c = entry.card;
   return (
-    <article aria-labelledby={`bp-shape-${entry.shape}`} className="flex min-w-0 flex-col border-t border-line pt-3">
+    <article aria-labelledby={`bp-shape-${entry.shape}`} className="flex min-w-0 flex-col bg-wash p-5">
       <h3 id={`bp-shape-${entry.shape}`} tabIndex={canPass ? -1 : undefined} className="ss-display text-3xl">
         {shape}
       </h3>
-      <p className="text-sm text-ink-muted">{detail}</p>
+      <p className="mt-1 text-sm text-ink-muted">{detail}</p>
       {!c ? (
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">{entry.emptyText}</p>
       ) : (
         <>
-          <p className="mt-3 text-sm font-medium leading-snug text-ink">{c.headline}</p>
-          <p className="mt-1 text-xs text-ink-muted">
-            With {teamWithHandle(c.counterpartyTeamName, c.counterpartyHandle)}
+          <p className="mt-4 text-base font-semibold leading-snug text-ink">{c.headline.replace(/\.\.$/, ".")}</p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
+            <SleeperAvatar avatarId={avatars[c.counterpartyRosterId]} title="" size={28} />
+            <span className="min-w-0 break-words">With {teamWithHandle(c.counterpartyTeamName, c.counterpartyHandle)}</span>
           </p>
-          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
-            <Assets label="You send" assets={c.outgoing} />
-            <span className="pt-4 text-xs font-semibold uppercase tracking-wide text-ink-subtle">for</span>
-            <Assets label="You get" assets={c.incoming} />
+          <div className="mt-5 grid items-start gap-5 body-sm:grid-cols-2 body-lg:grid-cols-1">
+            <Assets label="You send" assets={c.outgoing} view={view} />
+            <Assets label="You get" assets={c.incoming} view={view} />
           </div>
-          <dl className="mt-3 grid grid-cols-2 gap-2">
-            <div>
+          <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line-soft pt-4">
+            <div className="flex flex-col justify-between">
               <dt className={SECONDARY_LABEL}>Value change</dt>
-              <dd className="ss-display text-3xl">
+              <dd className="ss-display mt-1 text-[36px]">
                 {fmtSigned(c.valueDelta)}
                 <span className="sr-only"> value for you</span>
               </dd>
             </div>
-            <div>
+            <div className="flex flex-col justify-between">
               <dt className={SECONDARY_LABEL}>Projected wins change</dt>
-              <dd className="ss-display text-3xl">
+              <dd className="ss-display mt-1 text-[36px]">
                 {c.winsDelta === null ? (
                   <span className="text-sm font-medium text-ink-subtle">No estimate</span>
                 ) : (
@@ -95,7 +118,7 @@ function Shape({
               </dd>
             </div>
           </dl>
-          <p className="mt-2 text-xs text-ink-muted">
+          <p className="mt-3 text-sm text-ink-muted">
             {c.verdictLabel ? `${c.verdictLabel.replace(/[.]$/, "")}${c.confidenceLabel ? `, ${c.confidenceLabel.toLowerCase()}` : ""}. ` : ""}
             Acceptance: {ACCEPTANCE_LABEL[c.acceptance]}.
           </p>
@@ -135,7 +158,10 @@ export function StrategyPanel({
   passes = null,
   chosenPlan = null,
   leftOut = false,
+  avatars = {},
 }: {
+  /** Each team's picture id, by roster id. */
+  avatars?: TeamAvatars;
   view: BlueprintView;
   linkUsername: string | null;
   /** The reader's own `source` address parameter, for links only. */
@@ -164,14 +190,14 @@ export function StrategyPanel({
       {view.tradesClosed ? (
         <p className="text-sm leading-relaxed text-ink-muted">{view.tradesClosed}</p>
       ) : (
-        <div className="grid items-stretch gap-x-8 gap-y-5 lg:grid-cols-3">
+        <div className="grid items-stretch gap-3 body-lg:grid-cols-3">
           {view.strategy.map((e) => (
-            <Shape key={e.shape} entry={e} view={view} linkUsername={linkUsername} linkSource={linkSource} canPass={canPass} isNew={!passes || (passes.applied && !(e.card?.key && passes.keys.includes(e.card.key)))} />
+            <Shape key={e.shape} avatars={avatars} entry={e} view={view} linkUsername={linkUsername} linkSource={linkSource} canPass={canPass} isNew={!passes || (passes.applied && !(e.card?.key && passes.keys.includes(e.card.key)))} />
           ))}
         </div>
       )}
-      <h3 className={`mt-8 ${SUBLIST_HEADING}`}>Ideal trade partners</h3>
-      <PartnersList view={view} linkUsername={linkUsername} linkSource={linkSource} leftOut={leftOut} />
+      <h3 className={`mt-10 ${SUBLIST_HEADING}`}>Ideal trade partners</h3>
+      <PartnersList view={view} linkUsername={linkUsername} linkSource={linkSource} leftOut={leftOut} avatars={avatars} />
     </SheetSection>
   );
 }

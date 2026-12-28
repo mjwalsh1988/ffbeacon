@@ -1,5 +1,5 @@
 /**
- * Buy, sell, hold (plan 9.10). Hero: the activity band beside its gauge.
+ * Buy, sell, hold (plan 9.10). Hero: the activity band inside its gauge.
  * Then the split of the roster's priced players into Sell, Cut, Build around
  * and Hold, drawn as one stacked bar with the four percentages under it, the
  * buy target count, and the lists: sells (hard first, each with its note),
@@ -12,13 +12,14 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { PositionChip } from "@/components/position-chip";
 import { DYNASTY_KEEP_VALUE } from "@/lib/league-lineups/advice";
+import { SleeperAvatar } from "@/components/sleeper-avatar";
 import { positionHeading } from "@/lib/site";
 import type { BlueprintActivity, BlueprintView, PlayerCall } from "@/lib/league-blueprint/types";
 import { BuyTag, CallTag } from "./call-tag";
 import { Gauge } from "./gauge";
-import { builderHref, teamWithHandle, fmtValue, LINK, ROW_FIGURE, ROW_SUB, SECONDARY_FIGURE, SECONDARY_LABEL, SUBLIST_HEADING } from "./bits";
+import { PlayerCell, ValueStack } from "./player-cell";
+import { builderHref, teamWithHandle, LINK, ROW_FIGURE, ROW_SUB, SECONDARY_LABEL, SUBLIST_HEADING, type TeamAvatars } from "./bits";
 import { RULED, SheetSection } from "./sheet";
 
 type Entry = { id: string; call: PlayerCall };
@@ -47,21 +48,18 @@ function CallList({
       {entries.length === 0 ? (
         <p className="mt-2 text-sm text-ink-muted">{empty}</p>
       ) : (
-        <ul role="list" className={`mt-2 ${RULED} ${twoCol ? "sm:columns-2 sm:gap-8" : ""}`}>
+        <ul role="list" className={`mt-2 ${RULED} ${twoCol ? "body-lg:columns-2 body-lg:gap-8" : ""}`}>
           {entries.map(({ id, call }) => {
             const p = view.players[id];
             return (
               <li key={id} className="break-inside-avoid py-3">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="min-w-0 flex-1 basis-32 break-words text-sm font-medium text-ink">{p.name}</span>
-                  <PositionChip position={p.position} />
-                  <span className="whitespace-nowrap font-mono text-sm font-extrabold tabular-nums text-ink">
-                    {fmtValue(p.value)}
-                    <span className="sr-only"> value</span>
-                  </span>
-                  <CallTag call={call} />
+                <div className="flex items-center gap-3">
+                  <PlayerCell p={p} />
+                  <ValueStack value={p.value}>
+                    <CallTag call={call} />
+                  </ValueStack>
                 </div>
-                {call.note && <p className="mt-1 text-xs leading-relaxed text-ink-muted">{call.note}</p>}
+                {call.note && <p className="mt-2 text-sm leading-relaxed text-ink-muted">{call.note}</p>}
               </li>
             );
           })}
@@ -72,33 +70,33 @@ function CallList({
 }
 
 /**
- * The split as one stacked bar: sells in the warning color, cuts in the
- * danger color, builds in brand purple, holds in muted ink, each segment as
+ * The split as one stacked bar in the colors of the call tags: sells red, cuts
+ * ink, builds violet, and holds the quiet gray, each segment as
  * wide as its share. The four figures under it are the real text; the bar is
  * decoration of them.
  */
 function SplitBar({ a }: { a: BlueprintActivity }) {
   const parts = [
     { label: "Sells", pct: a.sellsPct, count: a.sellCount, fill: "bg-flare" },
-    { label: "Cuts", pct: a.cutsPct, count: a.cutCount, fill: "bg-signal-danger-deep" },
+    { label: "Cuts", pct: a.cutsPct, count: a.cutCount, fill: "bg-ink" },
     { label: "Builds", pct: a.buildsPct, count: null, fill: "bg-violet" },
-    { label: "Holds", pct: a.holdsPct, count: null, fill: "bg-ink-subtle" },
+    { label: "Holds", pct: a.holdsPct, count: null, fill: "bg-line" },
   ];
   return (
     <div>
-      <div aria-hidden="true" className="flex h-3 w-full gap-0.5 overflow-hidden bg-wash">
+      <div aria-hidden="true" className="flex h-5 w-full gap-0.5 overflow-hidden bg-wash">
         {parts.map((p) => (
           <span key={p.label} className={`block h-full ${p.fill}`} style={{ width: `${p.pct}%` }} />
         ))}
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 body-sm:grid-cols-4 body-md:grid-cols-2 body-lg:grid-cols-4">
         {parts.map((p) => (
-          <div key={p.label} className="min-w-0 border-t border-line pt-2">
+          <div key={p.label} className="min-w-0">
             <dt className={`flex items-center gap-1.5 ${SECONDARY_LABEL}`}>
-              <span aria-hidden="true" className={`h-2 w-2 shrink-0 ${p.fill}`} />
+              <span aria-hidden="true" className={`h-3 w-3 shrink-0 ${p.fill}`} />
               {p.label}
             </dt>
-            <dd className={SECONDARY_FIGURE}>
+            <dd className="ss-display mt-1 text-[40px]">
               {p.pct}%<span className="sr-only"> of priced players</span>
             </dd>
             {p.count !== null && (
@@ -120,7 +118,10 @@ export function CallsPanel({
   number,
   chosenPlan = null,
   customized = false,
+  avatars = {},
 }: {
+  /** Each team's picture id, by roster id. */
+  avatars?: TeamAvatars;
   view: BlueprintView;
   bands: [number, number];
   linkUsername: string | null;
@@ -155,15 +156,15 @@ export function CallsPanel({
       title="Buy, sell, hold"
       helper={`Calls cover the ${a.pricedCount} priced players on this roster. Market signals compare each one with his own last ${signalWindowDays} days of ${view.header.sourceDisplay} values.${chosenPlan ? ` ${chosenPlan}` : ""}`}
     >
-      <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="grid items-center gap-x-10 gap-y-8 body-md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <div>
           <Gauge activity={a} bands={bands} />
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-muted">{a.driver}</p>
         </div>
         <div className="min-w-0">
+          <p className="mb-5 text-lg font-semibold leading-snug text-ink">{a.driver}</p>
           <SplitBar a={a} />
           {!view.tradesClosed && (
-            <p className="mt-3 text-sm text-ink-muted">
+            <p className="mt-5 text-sm text-ink-muted">
               Buy targets: {a.buyTargetCount} across {a.buyPositionCount}{" "}
               {a.buyPositionCount === 1 ? "position" : "positions"}.
             </p>
@@ -173,17 +174,17 @@ export function CallsPanel({
 
       {/* Sells and builds are a handful each and holds can run to twenty-five, so
           the short two stack and the hold list takes the remaining width. */}
-      <div className="mt-8 grid items-start gap-x-8 gap-y-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6">
+      <div className="mt-10 grid items-start gap-x-10 gap-y-8 body-md:grid-cols-2 body-lg:grid-cols-3">
+        <div className="min-w-0 space-y-8">
           <CallList title="Sell" entries={sells} view={view} empty="Nobody on this roster reads as a sell." />
           <CallList title="Build around" entries={builds} view={view} empty="No starter stands out as the core." />
         </div>
-        <div className="min-w-0 lg:col-span-2">
+        <div className="min-w-0 body-lg:col-span-2">
           <CallList title="Hold" entries={holds} view={view} empty="Every priced player has a call above." flow />
         </div>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-10">
         <h3 className={SUBLIST_HEADING}>Buy targets</h3>
         {view.tradesClosed ? (
           <p className="mt-2 text-sm text-ink-muted">{view.tradesClosed}</p>
@@ -192,12 +193,12 @@ export function CallsPanel({
             No position on this lineup is a point a week short of a league-average starter, so there is nothing to buy.
           </p>
         ) : (
-          <div className="mt-2 grid items-start gap-x-8 gap-y-5 lg:grid-cols-3">
+          <div className="mt-3 grid items-start gap-3 body-md:grid-cols-2 body-lg:grid-cols-3">
             {view.buys.map((g) => (
-              <section key={g.position} aria-labelledby={`bp-buy-${g.position}`} className="min-w-0 border-t border-line pt-3">
-                <h4 id={`bp-buy-${g.position}`} className="text-sm font-semibold text-ink">
+              <section key={g.position} aria-labelledby={`bp-buy-${g.position}`} className="min-w-0 bg-wash p-5">
+                <h4 id={`bp-buy-${g.position}`} className="text-lg font-bold leading-snug text-ink">
                   {positionHeading(g.position, "plural")}
-                  <span className="ml-2 inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                  <span className="mt-1 flex items-baseline gap-1.5 whitespace-nowrap">
                     {g.need < 0.05 ? (
                       // Only a position the member asked for gets here.
                       <span className={ROW_SUB}>your pick, lineup not short</span>
@@ -217,17 +218,16 @@ export function CallsPanel({
                       const p = view.players[t.playerId];
                       if (!p) return null;
                       return (
-                        <li key={t.playerId} className="py-2">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="min-w-0 flex-1 basis-32 break-words text-sm font-medium text-ink">{p.name}</span>
-                            <span className="whitespace-nowrap font-mono text-sm font-extrabold tabular-nums text-ink">
-                              {fmtValue(p.value)}
-                              <span className="sr-only"> value</span>
-                            </span>
-                            <BuyTag strength={t.strength} />
+                        <li key={t.playerId} className="pb-1 pt-4">
+                          <div className="flex items-center gap-3">
+                            <PlayerCell p={p} />
+                            <ValueStack value={p.value}>
+                              <BuyTag strength={t.strength} />
+                            </ValueStack>
                           </div>
-                          <p className="mt-0.5 text-xs text-ink-muted">
-                            On {teamWithHandle(t.ownerTeamName, t.ownerHandle)}
+                          <p className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
+                            <SleeperAvatar avatarId={avatars[t.rosterId]} title="" size={24} />
+                            <span className="min-w-0 break-words">On {teamWithHandle(t.ownerTeamName, t.ownerHandle)}</span>
                           </p>
                           <Link
                             href={builderHref(view.sleeperLeagueId, t.proposal, linkUsername, linkSource) as Route}
@@ -247,7 +247,7 @@ export function CallsPanel({
       </div>
 
       {cuts.length > 0 && (
-        <div className="mt-8">
+        <div className="mt-10">
           <CallList title="Cut candidates" entries={cuts} view={view} empty="" />
           {view.header.isDynasty && (
             <p className="mt-2 text-xs text-ink-muted">

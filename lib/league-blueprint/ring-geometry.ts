@@ -51,6 +51,8 @@ export type RingRowOptions = {
   /** Stop colors for the filled arc. Callers pass the same color for both, so the arc is flat. */
   fromColor: string;
   toColor: string;
+  /** A flat color per ring, in order, in place of the shared one. */
+  colors?: string[];
 };
 
 /** Six (or any number of) rings in one row as an SVG string, arcs only. */
@@ -61,7 +63,7 @@ export function ringRowSvg(grades: Array<number | null>, o: RingRowOptions): str
     const x = i * (o.size + o.gap);
     const fill =
       ring.fraction > 0
-        ? `<circle cx="${ring.cx}" cy="${ring.cy}" r="${ring.r}" fill="none" stroke="url(#bp-ring)" stroke-width="${o.stroke}" stroke-linecap="round" stroke-dasharray="${ring.dashArray}" transform="${ring.transform}"/>`
+        ? `<circle cx="${ring.cx}" cy="${ring.cy}" r="${ring.r}" fill="none" stroke="${o.colors?.[i] ?? "url(#bp-ring)"}" stroke-width="${o.stroke}" stroke-dasharray="${ring.dashArray}" transform="${ring.transform}"/>`
         : "";
     return `<g transform="translate(${x} 0)"><circle cx="${ring.cx}" cy="${ring.cy}" r="${ring.r}" fill="none" stroke="${o.trackColor}" stroke-width="${o.stroke}"/>${fill}</g>`;
   });

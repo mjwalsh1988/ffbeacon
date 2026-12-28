@@ -20941,3 +20941,16 @@ LINEUPS-STARTED-GAMES | completed | Lineup advice never uses a player whose game
      | the Lineups page through its loader only, since it needs a sign-in.
      | The gate on the final tree: typecheck pass, lint pass, 17193 tests
      | passed and 1 todo in 1357 files, build pass. The IDP check passes.
+GAME-PLAN-VISUALS | completed | Game Plan page and share pictures redrawn (2026-12-27)
+     | Owner request. Looks only: no engine, value, grade or link changed. The
+     | top of the report is one filled block: the team and its facts on one side,
+     | the overall grade on a speedometer that runs blue, green, yellow, orange,
+     | red (breaks at 3, 5, 7 and 9) on the other. The trade activity gauge and
+     | the position grade rings use the same scale (lib/league-blueprint/heat.ts,
+     | tokens --c-heat-1 to 5). Every player row has a photo and team logo, every
+     | named team its picture. Sections lay out by the width of the report, not
+     | the screen (.ss-sheet-contained, body-sm to body-lg variants). Light
+     | outlines became quiet fills. Cuts and sells no longer share one red. The
+     | trend chip drew its arrow twice across the site; it draws it once.
+     | Both share pictures follow the same design.
+     | No migration.

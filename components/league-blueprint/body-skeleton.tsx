@@ -40,7 +40,7 @@ export function SheetSkeleton({
 }) {
   return (
     <div
-      className="mt-8"
+      className="ss-sheet-contained mt-8"
       aria-busy="true"
     >
       <div className="pb-4 pt-3">
@@ -54,28 +54,24 @@ export function SheetSkeleton({
           </p>
           <p className="ss-label text-ink-subtle">{season} season report</p>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-2">
-          <p className="ss-display min-w-0 break-words text-[clamp(36px,4.5vw,52px)] text-ink">{teamName}</p>
-          {/* The grade line and the status stamp beside it, at their heights. */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div className={`h-20 w-72 max-w-full ${PULSE}`} />
-            <div className={`h-10 w-32 ${PULSE}`} />
+        <div className="band mt-4 p-5 sm:p-8">
+          <div className="grid gap-8 sheet-md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] sheet-md:items-center">
+            <div className="min-w-0">
+              <p className="ss-display break-words text-[clamp(34px,4.5vw,52px)] text-ink">{teamName}</p>
+              <p role="status" className="mt-3 text-sm leading-relaxed text-ink-muted">
+                Building the Game Plan: grades, calls and trade shapes from the league&apos;s own numbers.
+              </p>
+              <div className={`mt-6 h-28 ${PULSE}`} />
+            </div>
+            <div className={`mx-auto h-64 w-full max-w-[400px] ${PULSE}`} />
           </div>
+          <div className={`mt-8 h-20 ${PULSE}`} />
         </div>
-        <p role="status" className="mt-2 text-sm leading-relaxed text-ink-muted">
-          Building the Game Plan: grades, calls and trade shapes from the league&apos;s own numbers.
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-line-soft pt-3 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className={`h-10 ${PULSE}`} />
-          ))}
-        </div>
-        {/* The tags, then the share block. */}
-        <div className={`mt-3 h-6 w-64 max-w-full ${PULSE}`} />
-        <div className={`mt-3 h-64 sm:h-40 ${PULSE}`} />
+        {/* The share block. */}
+        <div className={`mt-8 h-64 sm:h-40 ${PULSE}`} />
       </div>
       {(showCapital ? [...SECTIONS, CAPITAL_SECTION] : SECTIONS).map(([h, title]) => (
-        <div key={title} className="grid gap-4 border-t border-line py-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
+        <div key={title} className="ss-sheet-section border-t border-line py-8">
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-ink-subtle">{title}</p>
           <div className={PULSE} style={{ height: h }} />
         </div>

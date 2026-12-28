@@ -6,10 +6,10 @@
  * 7-day fallback sentence, when it applies, is the section helper.
  */
 
-import { PositionChip } from "@/components/position-chip";
 import { TrendChip } from "@/components/trend-chip";
 import type { BlueprintView, Mover } from "@/lib/league-blueprint/types";
-import { fmtValue, SUBLIST_HEADING } from "./bits";
+import { SUBLIST_HEADING } from "./bits";
+import { PlayerCell, ValueStack } from "./player-cell";
 import { Bar, RULED, SheetSection } from "./sheet";
 
 function List({
@@ -42,21 +42,18 @@ function List({
             if (!p) return null;
             return (
               <li key={m.playerId} className="py-3">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="min-w-0 flex-1 basis-32 break-words text-sm font-medium text-ink">{p.name}</span>
-                  <PositionChip position={p.position} />
-                  <span className="whitespace-nowrap font-mono text-sm font-extrabold tabular-nums text-ink">
-                    {fmtValue(p.value)}
-                    <span className="sr-only"> value</span>
-                  </span>
-                  <TrendChip
-                    direction={m.pct > 0 ? "up" : "down"}
-                    delta={m.delta}
-                    deltaPct={m.pct}
-                    windowLabel={view.movers.windowLabel}
-                  />
+                <div className="flex items-center gap-3">
+                  <PlayerCell p={p} />
+                  <ValueStack value={p.value}>
+                    <TrendChip
+                      direction={m.pct > 0 ? "up" : "down"}
+                      delta={m.delta}
+                      deltaPct={m.pct}
+                      windowLabel={view.movers.windowLabel}
+                    />
+                  </ValueStack>
                 </div>
-                <Bar fraction={scale > 0 ? Math.abs(m.pct) / scale : 0} tone={tone} className="mt-2" />
+                <Bar fraction={scale > 0 ? Math.abs(m.pct) / scale : 0} tone={tone} className="mt-3" />
               </li>
             );
           })}
@@ -79,7 +76,7 @@ export function MoversPanel({ view, number }: { view: BlueprintView; number: str
           : `${view.header.sourceDisplay} values over the last ${view.movers.windowLabel}. Each bar is drawn to the largest move on this roster.`
       }
     >
-      <div className="grid items-start gap-x-8 gap-y-5 sm:grid-cols-2">
+      <div className="grid items-start gap-x-10 gap-y-8 body-md:grid-cols-2">
         <List id="bp-rising" title="Rising" movers={view.movers.risers} view={view} scale={scale} tone="positive" />
         <List id="bp-falling" title="Falling" movers={view.movers.fallers} view={view} scale={scale} tone="warning" />
       </div>

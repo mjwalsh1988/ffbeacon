@@ -1,12 +1,11 @@
 /**
- * The letterhead at the top of the sheet: who wrote it (FF Beacon), what it
- * is (a Game Plan), who it is about (the team, the manager, the league),
- * the overall grade in ss-display, and the report details as a grid of
- * labels over values.
+ * The letterhead at the top of the sheet: a line saying who wrote it, then one
+ * filled block in two halves. The left half is the team (picture, name, status
+ * and four facts), the right half is the overall grade on its speedometer. The
+ * settings the report was made with sit under both, out of the way.
  *
- * It is one column that wraps, not a split at a screen width: the sheet is
- * much narrower than the screen (the site sub menu and the review rail both
- * take from it), so a fixed second column squeezed the details.
+ * The halves split by the sheet's own width (the sheet-md variant), because the
+ * league menu and the review rail leave it much narrower than the screen.
  *
  * Everything here comes from the stored view plus the league row, so the
  * letterhead and the body were written from the same numbers at the same
@@ -16,30 +15,39 @@
 import type { ReactNode } from "react";
 import { formatEastern } from "@/lib/datetime";
 import { recordLabel } from "@/components/league-schedule/format";
+import { SleeperAvatar } from "@/components/sleeper-avatar";
+import { GRADE_TICKS } from "@/lib/league-blueprint/heat";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
+import { HeatMeter } from "./heat-meter";
 
 export const BLUEPRINT_TITLE_ID = "blueprint-title";
 
-/** One figure in the details grid: the label over its value, so neither can
- *  run into the other however narrow the column is. */
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+/** One of the four facts beside the team: the label over a large value. */
+function Fact({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="min-w-0">
+    <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
       <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
-      <dd className="break-words text-base font-medium leading-snug text-ink">{children}</dd>
+      <dd className="mt-1 break-words text-xl font-bold leading-snug text-ink">{children}</dd>
     </div>
   );
 }
 
-/** One paragraph of inline runs, so it is read as one phrase. */
-function GradeLine({ overall }: { overall: number }) {
+/** One setting the report was made with. */
+function Setting({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <p className="whitespace-nowrap">
-      <span className="ss-label">Overall grade: </span>
-      <span className="ss-display mx-1 text-[clamp(56px,6vw,76px)] text-ink">{overall.toFixed(1)}</span>
-      <span className="ss-label"> out of 10</span>
-    </p>
+    <div className="min-w-0">
+      <dt className="ss-label font-semibold text-ink-subtle">{label}</dt>
+      <dd className="break-words text-sm font-medium text-ink">{children}</dd>
+    </div>
   );
+}
+
+/** A long single word (many team names are a handle) is set smaller, so it is not cut in the middle. */
+function nameSize(name: string): string {
+  const longest = Math.max(0, ...name.split(/\s+/).map((w) => w.length));
+  if (longest > 16) return "text-[20px] sheet-lg:text-[26px]";
+  if (longest > 8) return "text-[26px] sheet-lg:text-[36px]";
+  return "text-[34px] sheet-lg:text-[50px]";
 }
 
 export function Letterhead({
@@ -69,41 +77,62 @@ export function Letterhead({
         <p className="ss-label text-ink-subtle">{view.season} season report</p>
       </div>
 
-      {/* The name, the grade and its stamp share a row while they fit. */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-2">
-        <h2 id={BLUEPRINT_TITLE_ID} className="ss-display min-w-0 break-words text-[clamp(36px,4.5vw,52px)]">
-          {h.teamName}
-        </h2>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <GradeLine overall={view.standing.overall} />
-          {status && <p className="ss-stamp ss-stamp-sm ss-stamp-violet">{status.label}</p>}
+      <div className="band mt-4">
+        <div className="grid sheet-md:grid-cols-[minmax(0,1fr)_17rem] sheet-lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] sheet-md:items-center">
+          <div className="min-w-0 p-5 sheet-lg:p-8">
+            <div className="flex items-start gap-4">
+              <SleeperAvatar avatarId={h.ownerAvatarId} title="" size={72} />
+              <div className="min-w-0 flex-1">
+                <h2 id={BLUEPRINT_TITLE_ID} className={`ss-display break-words ${nameSize(h.teamName)}`}>
+                  {h.teamName}
+                </h2>
+                {status && <p className="ss-tag ss-tag-violet mt-3 !text-sm">{status.label}</p>}
+              </div>
+            </div>
+            {h.frozenSeasonNote && <p className="mt-4 text-sm font-medium text-ink">{h.frozenSeasonNote}</p>}
+            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5">
+              <Fact label="Record">{recordLabel(h.record)}</Fact>
+              <Fact label="Points for">
+                {h.record.pointsFor.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+              </Fact>
+              <Fact label="League">{h.leagueKind === "chopped" ? `${h.teamCount} teams left` : `${h.teamCount} teams`}</Fact>
+              {!status && <Fact label="Standing">Not computed yet</Fact>}
+              {h.ownerHandle && (
+                <Fact label="Manager" wide={h.ownerHandle.length > 9}>
+                  {`@${h.ownerHandle}`}
+                </Fact>
+              )}
+            </dl>
+          </div>
+          <div className="min-w-0 px-5 pb-8 sheet-md:py-5 sheet-md:pl-0 sheet-lg:py-8 sheet-lg:pr-6">
+            <HeatMeter
+              fraction={view.standing.overall / 10}
+              ticks={GRADE_TICKS}
+              label="Overall grade"
+              figure={view.standing.overall.toFixed(1)}
+              unit="out of 10"
+            />
+          </div>
+        </div>
+        <div className="border-t border-line-soft p-5 sheet-lg:px-8">
+          <dl className="flex flex-wrap gap-x-10 gap-y-3">
+            <Setting label="Format">{h.formatDisplay}</Setting>
+            <Setting label="Values">{h.sourceDisplay}</Setting>
+            {h.pickSourceDisplay && <Setting label="Pick values">{h.pickSourceDisplay}</Setting>}
+            <Setting label="Prepared">{formatEastern(view.generatedAt)}</Setting>
+          </dl>
+          {h.formatTags.length > 0 && (
+            <ul role="list" aria-label="League format" className="mt-4 flex flex-wrap gap-1.5">
+              {h.formatTags.map((t) => (
+                <li key={t.key} className="ss-tag !border-transparent bg-wash">
+                  {t.label}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
-
-      {h.frozenSeasonNote && <p className="mt-2 text-sm font-medium text-ink">{h.frozenSeasonNote}</p>}
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-line-soft pt-3 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
-        {h.ownerHandle && <Detail label="Manager">{`@${h.ownerHandle}`}</Detail>}
-        <Detail label="Record">{recordLabel(h.record)}</Detail>
-        <Detail label="Points for">
-          {h.record.pointsFor.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-        </Detail>
-        <Detail label="Standing">{status ? status.label : "Not computed yet"}</Detail>
-        <Detail label="League">{`${h.teamCount} teams`}</Detail>
-        <Detail label="Format">{h.formatDisplay}</Detail>
-        <Detail label="Values">{h.sourceDisplay}</Detail>
-        <Detail label="Prepared">{formatEastern(view.generatedAt)}</Detail>
-        {h.pickSourceDisplay && <Detail label="Pick values">{h.pickSourceDisplay}</Detail>}
-      </dl>
-      {h.formatTags.length > 0 && (
-        <ul role="list" aria-label="League format" className="mt-3 flex flex-wrap gap-1.5">
-          {h.formatTags.map((t) => (
-            <li key={t.key} className="ss-tag">
-              {t.label}
-            </li>
-          ))}
-        </ul>
-      )}
-      {children && <div className="mt-3">{children}</div>}
+      {children && <div className="mt-8">{children}</div>}
     </header>
   );
 }

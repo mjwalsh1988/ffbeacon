@@ -67,7 +67,6 @@ function AgeBars({ rows, width, className, label }: { rows: BlueprintAge["rows"]
               y={r.league.y}
               width={r.league.width}
               height={r.league.height}
-              rx={3}
               fill={SERIES_B}
               fillOpacity={0.55}
             />

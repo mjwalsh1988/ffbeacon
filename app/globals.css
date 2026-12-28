@@ -89,6 +89,13 @@
   --c-field: 11 10 16; /* #0B0A10 */
   --c-on-field: 237 238 233;
   --c-field-placeholder: 165 168 160; /* #A5A8A0 */
+  /* The heat scale, cool to hot: a grade meter or ring, never text and never the
+     only sign of the grade (lib/league-blueprint/heat.ts). */
+  --c-heat-1: 74 149 255;
+  --c-heat-2: 47 200 162;
+  --c-heat-3: 245 211 50;
+  --c-heat-4: 255 142 36;
+  --c-heat-5: 255 65 51;
   /* The same in both editions. */
   --c-violet: 90 30 245; /* #5A1EF5 */
   --c-on-violet: 255 255 255;
@@ -115,6 +122,11 @@
   --c-field: 255 255 255;
   --c-on-field: 17 19 18;
   --c-field-placeholder: 95 100 95; /* #5F645F */
+  --c-heat-1: 24 98 214;
+  --c-heat-2: 10 132 112;
+  --c-heat-3: 196 146 0;
+  --c-heat-4: 214 92 6;
+  --c-heat-5: 196 28 20;
 }
 
 /**
@@ -138,6 +150,11 @@
   --c-accent: 238 242 59;
   --c-focus: 238 242 59;
   --c-warning: 238 242 59;
+  --c-heat-1: 74 149 255;
+  --c-heat-2: 47 200 162;
+  --c-heat-3: 245 211 50;
+  --c-heat-4: 255 142 36;
+  --c-heat-5: 255 65 51;
   background-color: rgb(var(--c-ground));
   color: rgb(var(--c-ink));
 }
@@ -687,6 +704,50 @@
   }
   .ss-bar-flare > .ss-bar-fill {
     background-color: rgb(var(--c-flare-ink));
+  }
+
+  /* The report sheet (components/league-blueprint/sheet.tsx): the title in a
+     margin column beside the content, from lg. A contained sheet asks its own
+     width instead, because the league menu and the review rail beside a Game
+     Plan leave it far narrower than the screen. The body is a container too,
+     read by the body-sm, body-md and body-lg variants in tailwind.config.ts. */
+  .ss-sheet-section {
+    display: grid;
+    gap: 20px;
+  }
+  @media (min-width: 1024px) {
+    .ss-sheet-section {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: 32px;
+    }
+    .ss-sheet-margin {
+      position: sticky;
+      top: 16px;
+      align-self: start;
+    }
+  }
+  .ss-sheet-contained {
+    container: sheet / inline-size;
+  }
+  .ss-sheet-contained .ss-sheet-body {
+    container: sheet-body / inline-size;
+  }
+  .ss-sheet-contained .ss-sheet-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .ss-sheet-contained .ss-sheet-margin {
+    position: static;
+  }
+  @container sheet (min-width: 58rem) {
+    .ss-sheet-contained .ss-sheet-section {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: 32px;
+    }
+    .ss-sheet-contained .ss-sheet-margin {
+      position: sticky;
+      top: 88px;
+    }
   }
 
   /* The verdict stamp: the one place the layout may tilt. A tool's final

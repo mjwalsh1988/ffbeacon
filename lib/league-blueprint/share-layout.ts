@@ -4,22 +4,22 @@
  * The card is as tall as its sections, so a league with more starting slots
  * (an IDP league) gets a taller card rather than a clipped one. The sections
  * are the report card's: the FF Beacon brand band, the letterhead with the
- * grade box, then the ruled two-column sections in the page's order (less
+ * grade meter, then the ruled two-column sections in the page's order (less
  * the ones a picture cannot carry), and the footer.
  */
 
 export const SHARE_WIDTH = 1080;
-export const SHARE_GAP = 40;
+export const SHARE_GAP = 36;
 
 export const SECTION_HEIGHT = {
   brand: 110,
-  letterhead: 215,
-  grades: 130,
-  lineupRow: 52,
+  letterhead: 316,
+  grades: 150,
+  lineupRow: 60,
   lineupHead: 26,
   shares: 170,
-  calls: 250,
-  movers: 170,
+  calls: 262,
+  movers: 190,
   // The rule and padding plus slack; the rows add 44 each.
   capitalBase: 30,
   capitalSeason: 44,

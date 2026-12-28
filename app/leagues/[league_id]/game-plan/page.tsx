@@ -38,6 +38,7 @@ import { withUsername } from "@/components/league-schedule/format";
 import { leagueHref as buildLeagueHref, leagueHrefWithParams, leaguePath } from "@/lib/league-links";
 import { BlueprintControls } from "@/components/league-blueprint/blueprint-controls";
 import { SheetSkeleton } from "@/components/league-blueprint/body-skeleton";
+import type { TeamAvatars } from "@/components/league-blueprint/bits";
 import { Sheet } from "@/components/league-blueprint/sheet";
 import { BLUEPRINT_TITLE_ID, Letterhead } from "@/components/league-blueprint/letterhead";
 import { StandingPanel } from "@/components/league-blueprint/standing-panel";
@@ -99,7 +100,7 @@ function rosterParam(value: string | undefined): number | null {
   return n > 0 ? n : null;
 }
 
-type TeamRow = LineupTeamOption & { eliminatedWeek: number | null; playerCount: number };
+type TeamRow = LineupTeamOption & { eliminatedWeek: number | null; playerCount: number; avatarId: string | null };
 
 const loadTeams = cache(async (leagueRowId: string): Promise<TeamRow[]> => {
   const rosters = await loadRosters(createAdminClient(), leagueRowId);
@@ -112,6 +113,7 @@ const loadTeams = cache(async (leagueRowId: string): Promise<TeamRow[]> => {
       record: { wins: r.wins, losses: r.losses, ties: r.ties },
       eliminatedWeek: r.eliminatedWeek ?? null,
       playerCount: r.playerSleeperIds.length,
+      avatarId: r.ownerAvatarId,
     }))
     .sort((a, b) => a.sleeperRosterId - b.sleeperRosterId);
 });
@@ -499,6 +501,7 @@ export default async function LeagueBlueprintPage({
                 rosterId={rosterId}
                 chosenByDefault={chosenByDefault}
                 teamName={team.teamName}
+                avatars={Object.fromEntries(teams.map((t) => [t.sleeperRosterId, t.avatarId]))}
                 sourceSlug={decisionSource}
                 resynced={!pulseCached}
                 linkUsername={linkUsername}
@@ -608,6 +611,7 @@ async function BlueprintBody({
   rosterId,
   chosenByDefault,
   teamName,
+  avatars,
   sourceSlug,
   resynced,
   linkUsername,
@@ -635,6 +639,8 @@ async function BlueprintBody({
   rosterId: number;
   chosenByDefault: boolean;
   teamName: string;
+  /** Each team's picture id, by roster id. */
+  avatars: TeamAvatars;
   sourceSlug: string | null;
   resynced: boolean;
   linkUsername: string | null;
@@ -763,7 +769,7 @@ async function BlueprintBody({
       )}
       {member.kind !== "none" && <ChoicesResult outcome={outcome} />}
       {notice && <ChoicesNotice state={notice} noun="plan" standardHref={standardHref} customHref={customHref} />}
-      <Sheet labelledBy={BLUEPRINT_TITLE_ID}>
+      <Sheet labelledBy={BLUEPRINT_TITLE_ID} contained>
         <Letterhead view={view} own={own}>
           {/* The picture is drawn from the shared plan, so it is described from it too. */}
           <BlueprintShare
@@ -777,7 +783,7 @@ async function BlueprintBody({
         </Letterhead>
         <StandingPanel view={view} number={num()} />
         <PrioritiesPanel priorities={view.priorities} number={num()} chosenPlan={chosenPlan} />
-        <CallsPanel view={view} bands={bands} linkUsername={linkUsername} linkSource={linkSource} signalWindowDays={marketSettings.windowDays} number={num()} chosenPlan={chosenPlan} customized={customized} />
+        <CallsPanel view={view} bands={bands} linkUsername={linkUsername} linkSource={linkSource} signalWindowDays={marketSettings.windowDays} number={num()} chosenPlan={chosenPlan} customized={customized} avatars={avatars} />
         <StrategyPanel
           view={view}
           linkUsername={linkUsername}
@@ -786,6 +792,7 @@ async function BlueprintBody({
           canPass={member.kind === "ready" && !standard}
           passes={member.kind === "ready" ? { keys: member.passedKeys, applied: plan.kind !== "unavailable" } : null}
           chosenPlan={dealsPlan}
+          avatars={avatars}
           leftOut={customized && member.kind === "ready" && member.choices.neverTradeWithRosterIds.length > 0}
         />
         <GradeRings grades={view.grades} teamCount={T} number={num()} />
@@ -811,12 +818,12 @@ async function BlueprintBody({
         )}
         <footer
           aria-labelledby="bp-notes"
-          className="grid gap-4 border-t border-line bg-ground px-5 py-6 sm:px-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8"
+          className="ss-sheet-section border-t border-line py-8"
         >
-          <h2 id="bp-notes" className="text-sm font-bold uppercase tracking-[0.14em] text-ink">
+          <h2 id="bp-notes" className="ss-display text-[28px] text-ink">
             How this is read
           </h2>
-          <div className="min-w-0 space-y-1 text-xs leading-relaxed text-ink-muted">
+          <div className="min-w-0 max-w-3xl space-y-1.5 text-sm leading-relaxed text-ink-muted">
             <p>
               {view.header.formatDisplay} values by {view.header.sourceDisplay}.
               {view.header.pickSourceDisplay ? ` Draft pick values powered by ${view.header.pickSourceDisplay}.` : ""}

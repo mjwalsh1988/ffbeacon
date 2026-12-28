@@ -11,11 +11,11 @@ import { SheetSection } from "./sheet";
 
 function Readout({ label, value, note }: { label: string; value: string; note?: string | null }) {
   return (
-    <div className="min-w-0 border-t border-line pt-3">
+    <div className="min-w-0 bg-wash p-5">
       <dt className={SECONDARY_LABEL}>{label}</dt>
       <dd className="mt-1">
-        <span className="block text-base font-bold text-ink">{value}</span>
-        {note && <span className="mt-1 block text-xs leading-relaxed text-ink-muted">{note}</span>}
+        <span className="block text-lg font-bold leading-snug text-ink">{value}</span>
+        {note && <span className="mt-1.5 block text-sm leading-relaxed text-ink-muted">{note}</span>}
       </dd>
     </div>
   );
@@ -27,13 +27,13 @@ export function StandingPanel({ view, number }: { view: BlueprintView; number: s
     <SheetSection id="bp-standing" number={number} title="Standing" helper="Where this team stands in its own league right now.">
       {s.status ? (
         <div>
-          <p className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{s.status.label}</p>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">{s.status.reason}</p>
+          <p className="ss-display text-[36px] text-ink sm:text-[44px]">{s.status.label}</p>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">{s.status.reason}</p>
         </div>
       ) : (
         <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">{s.standingNote}</p>
       )}
-      <dl className="mt-6 grid gap-4 sm:grid-cols-3">
+      <dl className="mt-6 grid gap-3 body-md:grid-cols-3">
         <Readout
           label="Team direction"
           value={s.valueArchetype ?? "Not computed yet"}

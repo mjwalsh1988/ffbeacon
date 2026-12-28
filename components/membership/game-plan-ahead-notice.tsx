@@ -45,7 +45,7 @@ export function GamePlanAheadNotice({
   sentence?: string;
 }) {
   return (
-    <div className="mt-6 border-y border-line py-3">
+    <div className="mt-6 border-t border-line pt-3">
       <p className="max-w-[65ch] text-base leading-relaxed text-ink">
         {sentence}
       </p>

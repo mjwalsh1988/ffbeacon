@@ -12,7 +12,7 @@ import type { BlueprintPlayer } from "@/lib/league-blueprint/types";
 /** Hero figure (one per section). */
 export const HERO_FIGURE = "ss-display text-5xl sm:text-6xl";
 export const HERO_LABEL = "ss-kicker";
-export const HERO_SUB = "font-mono text-xstabular-nums text-ink-subtle";
+export const HERO_SUB = "font-mono text-xs tabular-nums text-ink-subtle";
 /** Secondary figure (up to four per section). */
 export const SECONDARY_FIGURE = "ss-display text-3xl";
 export const SECONDARY_LABEL = "ss-label text-ink-subtle";
@@ -20,7 +20,9 @@ export const SECONDARY_LABEL = "ss-label text-ink-subtle";
 export const ROW_FIGURE = "font-mono text-base font-extrabold tabular-nums text-ink sm:text-lg";
 export const ROW_SUB = "whitespace-nowrap font-mono text-xs tabular-nums text-ink-subtle";
 /** Sub-list heading. */
-export const SUBLIST_HEADING = "text-xs font-bold uppercase tracking-[0.14em] text-ink-subtle";
+export const SUBLIST_HEADING = "ss-display text-2xl text-ink";
+/** Sleeper picture ids by roster id, for a team named beside its picture. */
+export type TeamAvatars = Record<number, string | null>;
 /** A text link with a 44px target. */
 export const LINK =
   "inline-flex min-h-11 items-center gap-1 text-base font-bold text-ink underline underline-offset-4 hover:no-underline";

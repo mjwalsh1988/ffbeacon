@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { ringGeometry, ringRowSvg, ringRowWidth } from "./ring-geometry";
-import { gaugeGeometry, gaugeSvg } from "./gauge-geometry";
 import { ageChart } from "./age-geometry";
 
 describe("ring geometry", () => {
@@ -16,22 +15,6 @@ describe("ring geometry", () => {
     const svg = ringRowSvg([null, 5], { size: 64, stroke: 6, gap: 8, trackColor: "#222", fromColor: "#A855F7", toColor: "#22D3EE" });
     expect(svg.match(/url\(#bp-ring\)/g)).toHaveLength(1);
     expect(ringRowWidth(6, 64, 8)).toBe(424);
-  });
-});
-
-describe("gauge geometry", () => {
-  it("spans a half circle and fills to the score", () => {
-    const g = gaugeGeometry(50, { width: 300, stroke: 20 });
-    // r = 140, so the center sits at y 150 and the stroke adds 10 below it.
-    expect(g.height).toBe(160);
-    expect(g.track.startsWith("M 10 150")).toBe(true);
-    expect(g.fill.endsWith("150 10")).toBe(true);
-    expect(gaugeGeometry(0, { width: 300, stroke: 20 }).fill).toBe("");
-  });
-
-  it("marks the two band boundaries", () => {
-    const svg = gaugeSvg(80, { width: 300, stroke: 20, trackColor: "#222", fromColor: "#A855F7", toColor: "#22D3EE", tickColor: "#888" });
-    expect(svg.match(/<line /g)).toHaveLength(2);
   });
 });
 

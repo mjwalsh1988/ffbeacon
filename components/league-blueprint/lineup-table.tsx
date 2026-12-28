@@ -9,16 +9,17 @@
  * form is sr-only inside the same th, so table navigation echoes "Superflex"
  * and nothing more onto every cell of the row.
  *
- * Below sm every piece of data stays in three columns: the slot (SF for
+ * Below body-md every piece of data stays in three columns: the slot (SF for
  * superflex, the one label too wide for a phone), the player with team,
  * position and any call note under the name, and one cell stacking value,
- * position rank and the call. The separate columns return from sm up.
+ * position rank and the call. The separate columns return from there up.
  */
 
 import { PositionChip } from "@/components/position-chip";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
 import { CallTag, NoMarketValue } from "./call-tag";
 import { fmtValue, posRank } from "./bits";
+import { PlayerPhoto, TeamLine } from "./player-cell";
 import { Bar, SheetSection } from "./sheet";
 
 const TH = "px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-ink-subtle";
@@ -33,7 +34,6 @@ export function LineupTable({ view, number }: { view: BlueprintView; number: str
       number={number}
       title="Starting lineup"
       helper={`This week's starters as set on Sleeper. ${priced} of ${view.lineup.length} slots hold a priced player; the bar under each value is drawn to the top starter.`}
-      bodyClassName="-mx-5 sm:mx-0"
     >
       <div
         role="region"
@@ -45,14 +45,14 @@ export function LineupTable({ view, number }: { view: BlueprintView; number: str
           <caption className="sr-only">
             Starting lineup for {view.header.teamName}: slot, player, value, position rank and call
           </caption>
-          <thead className="border-b border-line">
+          <thead className="border-b border-line-soft">
             <tr>
-              <th scope="col" className={TH}>Slot</th>
+              <th scope="col" className={`${TH} !pl-0`}>Slot</th>
               <th scope="col" className={TH}>Player</th>
-              <th scope="col" className={`${TH} hidden text-right sm:table-cell`}>Value</th>
-              <th scope="col" className={`${TH} hidden text-right sm:table-cell`}>Pos rank</th>
-              <th scope="col" className={`${TH} text-right sm:hidden`}>Value, rank, call</th>
-              <th scope="col" className={`${TH} hidden sm:table-cell`}>Call</th>
+              <th scope="col" className={`${TH} hidden text-right body-md:table-cell`}>Value</th>
+              <th scope="col" className={`${TH} hidden text-right body-md:table-cell`}>Pos rank</th>
+              <th scope="col" className={`${TH} !pr-0 text-right body-md:hidden`}>Value, rank, call</th>
+              <th scope="col" className={`${TH} hidden body-md:table-cell`}>Call</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line-soft">
@@ -63,34 +63,37 @@ export function LineupTable({ view, number }: { view: BlueprintView; number: str
               const fraction = p?.value != null && top > 0 ? p.value / top : 0;
               return (
                 <tr key={`${slot.slot}-${i}`}>
-                  <th scope="row" className="w-10 py-3 pl-3 pr-1 text-left align-middle sm:w-14 sm:px-3">
+                  <th scope="row" className="w-9 py-3 pr-1 text-left align-middle body-md:w-14 body-md:pr-3">
                     <span aria-hidden="true" className="font-mono text-xs font-bold text-ink-subtle">
-                      <span className="sm:hidden">{slot.slotLabel === "SUPERFLEX" ? "SF" : slot.slotLabel}</span>
-                      <span className="hidden sm:inline">{slot.slotLabel}</span>
+                      <span className="body-md:hidden">{slot.slotLabel === "SUPERFLEX" ? "SF" : slot.slotLabel}</span>
+                      <span className="hidden body-md:inline">{slot.slotLabel}</span>
                     </span>
                     <span className="sr-only">{slot.slotDescription}</span>
                   </th>
-                  <td className="min-w-0 px-2 py-3 align-middle sm:px-3">
+                  <td className="min-w-0 px-2 py-3 align-middle body-md:px-3">
                     {p ? (
-                      <div className="min-w-0">
-                        <p className="break-words font-semibold text-ink">{p.name}</p>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-subtle">
-                          <PositionChip position={p.position} />
-                          <span>{p.team ?? "Free agent"}</span>
+                      <div className="flex items-start gap-3">
+                        <PlayerPhoto p={p} />
+                        <div className="min-w-0">
+                        <p className="break-words text-base font-semibold leading-snug text-ink">{p.name}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
+                          <PositionChip position={p.position} className="!border-line" />
+                          <TeamLine p={p} />
                         </p>
-                        {call?.note && <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:hidden">{call.note}</p>}
+                        {call?.note && <p className="mt-1 text-xs leading-relaxed text-ink-muted body-md:hidden">{call.note}</p>}
+                        </div>
                       </div>
                     ) : (
                       <span className="text-ink-subtle">Empty</span>
                     )}
                   </td>
-                  <td className="hidden w-40 px-3 py-3 text-right align-middle sm:table-cell">
+                  <td className="hidden w-40 px-3 py-3 text-right align-middle body-md:table-cell">
                     {p ? (
                       p.value === null ? (
                         <NoMarketValue />
                       ) : (
                         <>
-                          <span className="block whitespace-nowrap font-mono font-extrabold tabular-nums text-ink">
+                          <span className="block whitespace-nowrap font-mono text-base font-extrabold tabular-nums text-ink">
                             {fmtValue(p.value)}
                             <span className="sr-only"> value</span>
                           </span>
@@ -101,10 +104,10 @@ export function LineupTable({ view, number }: { view: BlueprintView; number: str
                       <span className="text-ink-subtle">None</span>
                     )}
                   </td>
-                  <td className="hidden whitespace-nowrap px-3 py-3 text-right align-middle font-mono text-xs tabular-nums text-ink-muted sm:table-cell">
+                  <td className="hidden whitespace-nowrap px-3 py-3 text-right align-middle font-mono text-xs tabular-nums text-ink-muted body-md:table-cell">
                     {rank ?? "None"}
                   </td>
-                  <td className="w-28 py-3 pl-1 pr-3 text-right align-middle sm:hidden">
+                  <td className="w-24 py-3 pl-1 body-sm:w-40 text-right align-middle body-md:hidden">
                     {p ? (
                       p.value === null ? (
                         <NoMarketValue />
@@ -132,7 +135,7 @@ export function LineupTable({ view, number }: { view: BlueprintView; number: str
                       p && <span className="mt-1 block text-xs font-medium text-ink-subtle">No call</span>
                     )}
                   </td>
-                  <td className="hidden px-3 py-3 align-middle sm:table-cell">
+                  <td className="hidden px-3 py-3 align-middle body-md:table-cell">
                     {call ? (
                       <CallTag call={call} />
                     ) : p ? (

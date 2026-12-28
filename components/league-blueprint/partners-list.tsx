@@ -10,14 +10,18 @@ import type { Route } from "next";
 import { leagueHrefWithParams, withUsername } from "@/lib/league-links";
 import { NO_PARTNERS } from "@/lib/league-blueprint/partners";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
-import { LINK } from "./bits";
+import { SleeperAvatar } from "@/components/sleeper-avatar";
+import { LINK, type TeamAvatars } from "./bits";
 
 export function PartnersList({
   view,
   linkUsername,
   linkSource,
   leftOut = false,
+  avatars = {},
 }: {
+  /** Each team's picture id, by roster id. */
+  avatars?: TeamAvatars;
   view: BlueprintView;
   linkUsername: string | null;
   /** The reader's own `source` address parameter, for links only. */
@@ -34,18 +38,21 @@ export function PartnersList({
     );
   }
   return (
-    <ul role="list" className="mt-2 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+    <ul role="list" className="mt-3 grid gap-3 body-md:grid-cols-2">
       {view.partners.map((p, i) => {
         const qs = new URLSearchParams({ mode: "build", with: String(p.rosterId), roster: String(view.rosterId) });
         if (linkSource) qs.set("source", linkSource);
         const href = withUsername(leagueHrefWithParams(view.sleeperLeagueId, "/trade-ideas", qs), linkUsername);
         return (
-          <li key={p.rosterId} className="border-t border-line-soft pt-3">
-            <p className="text-sm font-semibold text-ink">
+          <li key={p.rosterId} className="flex min-w-0 flex-col bg-wash p-5">
+            <div className="flex items-center gap-3">
+              <SleeperAvatar avatarId={avatars[p.rosterId]} title="" size={48} />
+              <div className="min-w-0">
+            <p className="break-words text-lg font-bold leading-snug text-ink">
               <span className="mr-2 font-mono text-xs text-ink-subtle">{i + 1}.</span>
               {p.teamName}
             </p>
-            <p className="text-xs text-ink-muted">
+            <p className="text-sm text-ink-muted">
               {[
                 p.ownerHandle && !p.teamName.includes(`@${p.ownerHandle}`) ? `@${p.ownerHandle}` : null,
                 p.statusLabel,
@@ -53,8 +60,10 @@ export function PartnersList({
                 .filter(Boolean)
                 .join(", ")}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{p.reason}</p>
-            <Link href={href as Route} className={LINK}>
+              </div>
+            </div>
+            <p className="mb-2 mt-3 text-base leading-relaxed text-ink-muted">{p.reason}</p>
+            <Link href={href as Route} className={`mt-auto self-start ${LINK}`}>
               Build a trade<span className="sr-only"> with {p.teamName}</span>
             </Link>
           </li>

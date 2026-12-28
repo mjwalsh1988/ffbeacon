@@ -115,7 +115,7 @@ export function PassDeal({
           }}
           aria-disabled={busy}
           aria-describedby={failed ? messageId : undefined}
-          className="ss-btn ss-btn-outline ss-btn-sm min-h-11 w-full sm:w-auto"
+          className="ss-btn ss-btn-outline ss-btn-sm min-h-11 w-full border-line sm:w-auto"
         >
           Not interested, show me another
           <span className="sr-only">

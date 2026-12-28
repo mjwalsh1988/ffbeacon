@@ -1,15 +1,16 @@
 /**
-/**
- * Grades by position (plan 9.4): the marks table of the report card. Six
- * plain bars first (aria-hidden, the grade is real text at the end of each row,
- * the weakest in red and the strongest highlighted), then the marks themselves
- * as a visible table: group, grade, value rank, projected rank and the reason
- * in words. A report card does not hide its marks behind a disclosure.
+ * Grades by position (plan 9.4): the marks of the report card. A ring per group
+ * first, in the heat colors of the overall grade, with the weakest and the
+ * strongest named in words; then the marks as a visible table: group, grade,
+ * value rank, projected rank and the reason. A report card does not hide its
+ * marks behind a disclosure.
  */
 
+import { Fragment } from "react";
 import { positionNoun } from "@/lib/site";
 import type { BlueprintGrade } from "@/lib/league-blueprint/types";
-import { rankOf, SECONDARY_LABEL } from "./bits";
+import { rankOf } from "./bits";
+import { GradeRing } from "./grade-ring";
 import { SheetSection } from "./sheet";
 
 function spoken(g: BlueprintGrade): string {
@@ -18,19 +19,12 @@ function spoken(g: BlueprintGrade): string {
   return positionNoun(g.key).replace(/^\w/, (c) => c.toUpperCase());
 }
 
-function Bar({ grade, tone }: { grade: BlueprintGrade; tone: "weak" | "strong" | "plain" }) {
-  const scored = grade.grade !== null;
+function Ring({ grade, note }: { grade: BlueprintGrade; note: string | null }) {
   return (
-    <li className="flex items-center gap-3 py-1.5">
-      <strong className="w-24 shrink-0 text-base">{spoken(grade)}</strong>
-      <div className={`ss-bar min-w-0 flex-1 ${tone === "weak" ? "ss-bar-flare" : ""}`} aria-hidden="true">
-        <div className="ss-bar-fill" style={{ width: `${scored ? (grade.grade as number) * 10 : 0}%` }} />
-      </div>
-      <span
-        className={`ss-display w-16 shrink-0 text-right text-4xl ${tone === "weak" ? "text-flare-ink" : ""}`}
-      >
-        {scored ? <span className={tone === "strong" ? "ss-mark" : undefined}>{grade.grade}</span> : <span className="ss-label text-ink-subtle">Not scored</span>}
-      </span>
+    <li className="flex min-w-0 flex-col items-center gap-3 bg-wash px-2 py-5 text-center">
+      <strong className="order-2 text-base leading-tight text-ink">{spoken(grade)}</strong>
+      <GradeRing grade={grade.grade} />
+      {note && <span className="ss-label order-3 font-semibold text-ink-muted">{note}</span>}
     </li>
   );
 }
@@ -49,12 +43,16 @@ export function GradeRings({ grades, teamCount, number }: { grades: BlueprintGra
       title="Grades by position"
       helper={`10 is the best of ${teamCount} teams; each grade blends value rank and projected points rank.`}
     >
-      <ul role="list" className="mt-1">
+      <ul role="list" className="grid grid-cols-2 gap-3 body-sm:grid-cols-3 body-lg:grid-cols-6">
         {grades.map((g) => (
-          <Bar key={g.key} grade={g} tone={g.grade === null || lo === hi ? "plain" : g.grade === lo ? "weak" : g.grade === hi ? "strong" : "plain"} />
+          <Ring
+            key={g.key}
+            grade={g}
+            note={g.grade === null || lo === hi ? null : g.grade === lo ? "Weakest" : g.grade === hi ? "Strongest" : null}
+          />
         ))}
       </ul>
-      <p className={`mt-2 ${SECONDARY_LABEL}`}>Weakest grade in red, strongest highlighted.</p>
+      <p className="mt-3 text-sm text-ink-muted">Ring colors run from cool blue at the bottom of the scale to hot red at the top.</p>
       <div
         role="region"
         aria-label="Grade marks by group, scrolls sideways on a narrow screen"
@@ -63,40 +61,38 @@ export function GradeRings({ grades, teamCount, number }: { grades: BlueprintGra
       >
         <table className="w-full border-collapse">
           <caption className="sr-only">The marks: grade, value rank, projected rank and the reason for each group</caption>
-          <thead className="border-b border-line">
+          <thead className="border-b border-line-soft">
             <tr>
               <th scope="col" className={TH}>Group</th>
               <th scope="col" className={`${TH} text-right`}>Grade</th>
-              <th scope="col" className={`${TH} hidden md:table-cell`}>Value rank</th>
-              <th scope="col" className={`${TH} hidden md:table-cell`}>Projected rank</th>
-              <th scope="col" className={`${TH} w-full`}>Because</th>
+              <th scope="col" className={`${TH} hidden body-md:table-cell`}>Value rank</th>
+              <th scope="col" className={`${TH} hidden body-md:table-cell`}>Projected rank</th>
+              <th scope="col" className={`${TH} hidden w-full body-md:table-cell`}>Because</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line-soft">
             {grades.map((g) => (
-              <tr key={g.key}>
+              <Fragment key={g.key}>
+              <tr>
                 <th scope="row" className={`${TD} whitespace-nowrap text-left font-semibold text-ink`}>
                   {spoken(g)}
                 </th>
                 <td className={`${TD} whitespace-nowrap text-right font-mono font-black tabular-nums text-ink`}>
                   {g.grade === null ? <span className="text-xs font-medium text-ink-subtle">Not scored</span> : g.grade}
                 </td>
-                <td className={`${TD} hidden whitespace-nowrap font-mono text-xs tabular-nums text-ink-muted md:table-cell`}>
+                <td className={`${TD} hidden whitespace-nowrap font-mono text-xs tabular-nums text-ink-muted body-md:table-cell`}>
                   {g.valueRank === null ? "None" : rankOf(g.valueRank, teamCount)}
                 </td>
-                <td className={`${TD} hidden whitespace-nowrap font-mono text-xs tabular-nums text-ink-muted md:table-cell`}>
+                <td className={`${TD} hidden whitespace-nowrap font-mono text-xs tabular-nums text-ink-muted body-md:table-cell`}>
                   {g.pointsRank === null ? "None" : rankOf(g.pointsRank, teamCount)}
                 </td>
-                <td className={`${TD} leading-relaxed text-ink-muted`}>
-                  {/* Below md the two rank columns fold into this sentence, so
-                      no figure leaves the phone. */}
-                  <span className="md:hidden">
-                    {g.valueRank === null ? "" : `Value ${rankOf(g.valueRank, teamCount)}. `}
-                    {g.pointsRank === null ? "" : `Projected ${rankOf(g.pointsRank, teamCount)}. `}
-                  </span>
-                  {g.reason}
-                </td>
+                <td className={`${TD} hidden leading-relaxed text-ink-muted body-md:table-cell`}>{g.reason}</td>
               </tr>
+              {/* A narrow table gives the reason, which states both ranks, a line of its own. */}
+              <tr className="!border-t-0 body-md:hidden">
+                <td colSpan={2} className="pb-4 text-sm leading-relaxed text-ink-muted">{g.reason}</td>
+              </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>

@@ -28,13 +28,13 @@ export function PrioritiesPanel({
     >
       <ol className={RULED}>
         {priorities.map((p, i) => (
-          <li key={p.id} className="flex items-start gap-3 py-3.5">
-            <RankMark rank={i + 1} />
+          <li key={p.id} className="flex items-start gap-4 py-5 first:pt-0">
+            <RankMark rank={i + 1} className="pb-1 pt-1.5" />
             <p
               className={
                 i === 0
-                  ? "pt-0.5 text-lg font-bold leading-snug text-ink sm:text-xl"
-                  : "pt-1 text-base leading-relaxed text-ink-muted"
+                  ? "pt-0.5 text-xl font-bold leading-snug text-ink sm:text-2xl"
+                  : "pt-0.5 text-lg leading-relaxed text-ink-muted"
               }
             >
               {p.text}

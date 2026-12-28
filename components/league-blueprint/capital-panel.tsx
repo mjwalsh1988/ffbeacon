@@ -35,15 +35,20 @@ export function CapitalPanel({ view, number }: { view: BlueprintView; number: st
           {c.seasons.map((s) => {
             const unpriced = s.picks.length > 0 && s.unpricedCount >= s.picks.length;
             return (
-            <li key={s.season} className="py-3">
+            <li key={s.season} className="py-5 first:pt-0">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                 <div className="min-w-0 flex-1 basis-48">
-                  <h3 className="font-mono text-sm font-bold text-ink">{s.season}</h3>
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-                    {s.picks.map((p) => `${p.label}${p.via ? ` ${p.via}` : ""}`).join(", ")}
-                  </p>
+                  <h3 className="ss-display text-[32px] text-ink">{s.season}</h3>
+                  <ul role="list" aria-label={`${s.season} picks`} className="mt-3 flex flex-wrap gap-1.5">
+                    {s.picks.map((p, i) => (
+                      <li key={`${p.label}-${i}`} className="ss-tag !whitespace-normal !border-transparent bg-wash !leading-snug">
+                        {p.label}
+                        {p.via ? ` ${p.via}` : ""}
+                      </li>
+                    ))}
+                  </ul>
                   {s.unpricedCount > 0 && (
-                    <p className="mt-0.5 text-xs text-ink-subtle">
+                    <p className="mt-2 text-xs text-ink-subtle">
                       {s.unpricedCount} {s.unpricedCount === 1 ? "pick" : "picks"} unpriced
                     </p>
                   )}
@@ -53,7 +58,7 @@ export function CapitalPanel({ view, number }: { view: BlueprintView; number: st
                     <p className="text-sm font-medium text-ink-subtle">No pick values</p>
                   ) : (
                     <>
-                      <p className="font-mono text-2xl font-black tabular-nums text-ink">
+                      <p className="ss-display text-[32px] text-ink">
                         {fmtValue(s.value)}
                         <span className="sr-only"> value</span>
                       </p>
@@ -62,7 +67,7 @@ export function CapitalPanel({ view, number }: { view: BlueprintView; number: st
                   )}
                 </div>
               </div>
-              <Bar fraction={!unpriced && top > 0 ? s.value / top : 0} className="mt-2" />
+              <Bar fraction={!unpriced && top > 0 ? s.value / top : 0} className="mt-4 !h-2.5" />
             </li>
             );
           })}

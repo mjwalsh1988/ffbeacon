@@ -92,7 +92,7 @@ export default async function TradeReviewPage({
         ) : !user ? (
           <div className="mt-6 space-y-6">
             <div className="max-w-md">
-              <TierCardStatic product={product} highlight />
+              <TierCardStatic product={product} />
             </div>
             <Panel eyebrow="Trade Review" title="Sign in to order">
               <p className="text-sm leading-relaxed text-ink-muted">

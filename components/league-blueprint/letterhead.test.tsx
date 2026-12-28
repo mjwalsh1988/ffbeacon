@@ -28,23 +28,26 @@ describe("Blueprint letterhead grade", () => {
 
   it("draws the grade once, as one text node, in a phrase with its label", () => {
     expect(html.match(/>7\.4</g)).toHaveLength(1);
-    const phrase = /<p class="whitespace-nowrap">.*?<\/p>/.exec(html)![0];
-    expect(text(phrase)).toBe("Overall grade: 7.4 out of 10");
+    const phrase = html.split("<p ").find((p) => p.includes("Overall grade"))!.split("</p>")[0];
+    // The scale printed around the arc is inside the hidden SVG.
+    const spoken = text(`<p ${phrase.replace(/<svg[\s\S]*?<\/svg>/, "")}`);
+    expect(spoken).toBe("Overall grade: 7.4 out of 10");
+    expect(phrase).toMatch(/<svg[^>]*aria-hidden="true"/);
   });
 
-  it("reads team name, then grade, then the manager in the details", () => {
+  it("reads team name, then status and manager, then the grade", () => {
     const at = (s: string) => html.indexOf(s);
     expect(at(`id="${BLUEPRINT_TITLE_ID}"`)).toBeLessThan(at("Overall grade"));
-    expect(at("Overall grade")).toBeLessThan(at("Contender"));
+    expect(at(`id="${BLUEPRINT_TITLE_ID}"`)).toBeLessThan(at("Contender"));
     expect(at("Contender")).toBeLessThan(at("@owner"));
+    expect(at("@owner")).toBeLessThan(at("Overall grade"));
     expect(html).not.toContain("Prepared for");
   });
 
   it("sets every detail label over its value, with no squeezed label box", () => {
-    const list = /<dl[\s\S]*?<\/dl>/.exec(html)![0];
-    const labels = [...list.matchAll(/<dt class="([^"]*)">([^<]*)<\/dt><dd/g)];
+    const labels = [...html.matchAll(/<dt class="([^"]*)">([^<]*)<\/dt><dd/g)];
     expect(labels.map((m) => m[2])).toEqual([
-      "Manager", "Record", "Points for", "Standing", "League", "Format", "Values", "Prepared",
+      "Record", "Points for", "League", "Manager", "Format", "Values", "Prepared",
     ]);
     for (const m of labels) expect(m[1]).not.toMatch(/\bflex|min-w-0|\bw-/);
   });

@@ -7,14 +7,15 @@
  *
  * Both pictures are the page's report card in picture form: an FF Beacon
  * brand band first (most of the site is free, and a shared picture is where it gets
- * seen), then a letterhead with the team and the grade box, then ruled
+ * seen), then a letterhead with the team and the grade meter, then ruled
  * two-column sections with the label in a margin column and the content in
  * the body column, so every figure sits on the same two vertical lines.
  *
  * Brand: FF Beacon night palette, Big Shoulders for the team name and grade,
- * Martian Mono for figures; no DPC colors or wording. Flat fills and rules in
- * place of boxes, no radius, no gradient. The overall grade is the one lamp
- * highlight; bars and rings are ink or violet.
+ * Martian Mono for figures; no DPC colors or wording. No radius. The heat scale
+ * (lib/league-blueprint/heat.ts) colors the grade meter, the rings and the trade
+ * activity meter, and is the one gradient. Lines are quiet: the mid rule opens a
+ * section, the soft rule parts two rows, and nothing else is outlined.
  */
 
 import { ImageResponse } from "next/og";
@@ -35,9 +36,11 @@ import { buildBlueprintShareCard, describeBlueprint, type BlueprintShareCard } f
 import { encodePictureDescription, PICTURE_DESCRIPTION_HEADER } from "@/lib/picture-description";
 import { SHARE_GAP, SHARE_WIDTH, shareLayout } from "@/lib/league-blueprint/share-layout";
 import { ringRowSvg, ringRowWidth } from "@/lib/league-blueprint/ring-geometry";
-import { gaugeGeometry, gaugeSvg } from "@/lib/league-blueprint/gauge-geometry";
-import { loadRemoteImages, OG_FONTS, sleeperPlayerImageUrl } from "@/lib/og/assets";
-import { fitText, OG_COLORS as C, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE, OG_POSITION_COLORS, OG_ROOT_STYLE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
+import { activityTicks, GRADE_TICKS, HEAT_HEX, heatLevel, meterGeometry, meterSvg, type MeterTick } from "@/lib/league-blueprint/heat";
+import { nflTeamLogoUrl } from "@/components/nfl-team-logo";
+import { sleeperAvatarUrl } from "@/lib/sleeper-avatar-url";
+import { loadRemoteImage, loadRemoteImages, OG_FONTS, sleeperPlayerImageUrl } from "@/lib/og/assets";
+import { fitText, OG_COLORS as C, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE, OG_POSITION_COLORS, OG_ROOT_STYLE, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
 import { clip } from "@/lib/og/display-name";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 import { svgToDataUri } from "@/app/api/og/war/[league_id]/card";
@@ -52,9 +55,8 @@ const UNCHECKED_CACHE = "private, no-store";
 export const SHARE_TOOLS = ["League Pulse", "Trade Calculator", "Rankings Builder", "Manager Pulse", "On The Clock", "Start / Sit"];
 export const SHARE_TAGLINE = "Free fantasy football tools for Sleeper leagues";
 
-const LINE_ACCENT = OG_COLORS.ink;
-/** The "sells" segment of the activity split: muted, so lamp stays the one highlight. */
-const WARNING = OG_COLORS.muted;
+/** The activity split, in the colors of the call tags: sells red, cuts ink, builds violet, holds gray. */
+const SPLIT = { sells: C.flare, cuts: C.ink, builds: C.violet, holds: C.rule } as const;
 
 /** The admin's Low and High cut points for the trade activity gauge. */
 export type GaugeBands = [number, number];
@@ -246,17 +248,17 @@ async function rosterTeamName(
 
 // ---- shared pieces ---------------------------------------------------------
 
-/** Both ends are the same violet, so the ring fill is flat. */
-const RING_OPTS = { stroke: 7, trackColor: C.ink, fromColor: C.violetInk, toColor: C.violetInk };
+/** Each scored ring takes its own heat color; the shared color is never drawn. */
+const RING_OPTS = { stroke: 8, trackColor: C.ruleSoft, fromColor: C.violetInk, toColor: C.violetInk };
 
-function Pill({ text, size = 20 }: { text: string; size?: number }) {
+function Pill({ text, size = 20, fill = C.wash, color = C.ink }: { text: string; size?: number; fill?: string; color?: string }) {
   return (
     <div
       style={{
         display: "flex",
         padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.7)}px`,
-        border: `1px solid ${C.ink}`,
-        color: C.ink,
+        background: fill,
+        color,
         fontSize: size,
         fontWeight: 500,
       }}
@@ -264,6 +266,14 @@ function Pill({ text, size = 20 }: { text: string; size?: number }) {
       {text}
     </div>
   );
+}
+
+/** The page's call tag colors. */
+function CallPill({ call }: { call: string }) {
+  if (/sell/i.test(call)) return <Pill text={call} size={16} fill={C.flare} color={C.onFlare} />;
+  if (/build/i.test(call)) return <Pill text={call} size={16} fill={C.violet} color={C.onViolet} />;
+  if (/cut/i.test(call)) return <Pill text={call} size={16} fill={C.ink} color={C.ground} />;
+  return <Pill text={call} size={16} />;
 }
 
 /** A small uppercase label, the kind a form prints beside a blank. */
@@ -298,53 +308,89 @@ function BrandBand({ width, height, pillSize, tools }: { width: number; height: 
           </div>
         </div>
       </div>
-      <div style={{ display: "flex", width, height: 1, background: LINE_ACCENT }} />
     </div>
   );
 }
 
-/** A label, a leader line and a value, the way a printed form draws one. */
-function LeaderRow({ label, value, width, size = 18 }: { label: string; value: string; width: number; size?: number }) {
+/** A label over its value. */
+function Fact({ label, value, width, size = 21 }: { label: string; value: string; width: number; size?: number }) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", width, height: Math.round(size * 1.7) }}>
-      <Label size={Math.round(size * 0.72)}>{label}</Label>
-      <div style={{ display: "flex", flex: 1, height: 1, marginLeft: 10, marginRight: 10, marginBottom: 5, borderBottom: `1px solid ${LINE_ACCENT}` }} />
-      <div style={{ display: "flex", fontSize: size, fontWeight: 500, color: C.ink, whiteSpace: "nowrap" }}>{value}</div>
+    <div style={{ display: "flex", flexDirection: "column", width, gap: 3 }}>
+      <Label size={13}>{label}</Label>
+      <div style={{ display: "flex", fontSize: size, fontWeight: 900, color: C.ink, whiteSpace: "nowrap" }}>{value}</div>
     </div>
   );
 }
 
-/** The overall grade in a grade box, the report card's mark. */
-function GradeBox({ overall, width, numberSize }: { overall: number; width: number; numberSize: number }) {
+/** The page's speedometer. The scale and the figure are drawn over the arc, since an SVG image cannot see the card's fonts. */
+function MeterFigure({
+  fraction,
+  ticks,
+  width,
+  figure,
+  unit,
+  figureScale,
+  ground,
+}: {
+  fraction: number;
+  ticks: MeterTick[];
+  width: number;
+  figure: string;
+  unit: string;
+  /** The figure's size as a share of the meter's width. */
+  figureScale: number;
+  ground: string;
+}) {
+  const m = meterGeometry(fraction, ticks);
+  const k = width / m.width;
+  const height = Math.round(m.height * k);
+  const size = Math.round(width * figureScale);
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        width,
-        padding: "20px 16px 20px 16px",
-        borderTop: `6px solid ${LINE_ACCENT}`,
-      }}
-    >
-      <Label size={15}>Overall grade</Label>
-      {/* The one lamp highlight in the image: the overall grade. */}
-      <div
-        style={{
-          ...OG_DISPLAY_STYLE,
-          display: "flex",
-          marginTop: 6,
-          fontSize: numberSize,
-          lineHeight: 1,
-          paddingBottom: 6,
-          color: OG_COLORS.lamp,
-        }}
-      >
-        {overall.toFixed(1)}
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width }}>
+      <div style={{ display: "flex", position: "relative", width, height }}>
+        {/* Satori renders plain img elements only; next/image cannot run here. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={svgToDataUri(meterSvg(m, { width, ground, ink: C.ink }))} width={width} height={height} style={{ width, height }} alt="" />
+        {m.labels.map((l) => (
+          <div
+            key={l.text}
+            style={{ ...OG_MONO_STYLE, display: "flex", position: "absolute", left: Math.round(l.x * k) - 25, top: Math.round((l.y - 5) * k) - 10, width: 50, height: 20, alignItems: "center", justifyContent: "center", fontSize: 14, color: C.muted }}
+          >
+            {l.text}
+          </div>
+        ))}
+        <div style={{ display: "flex", position: "absolute", left: 0, top: Math.round(m.cy * k) - size, width, height: size, alignItems: "flex-end", justifyContent: "center" }}>
+          <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: size, lineHeight: 0.92, color: C.ink }}>{figure}</div>
+        </div>
       </div>
-      <Label size={13}>of 10</Label>
+      <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 15, color: C.muted }}>{unit}</div>
     </div>
+  );
+}
+
+function GradeMeter({ overall, width, ground }: { overall: number; width: number; ground: string }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width }}>
+      <Label size={15}>Overall grade</Label>
+      <MeterFigure fraction={overall / 10} ticks={GRADE_TICKS} width={width} figure={overall.toFixed(1)} unit="out of 10" figureScale={0.29} ground={ground} />
+    </div>
+  );
+}
+
+/** The manager's picture, or nothing when there is none to draw. */
+async function loadAvatar(card: BlueprintShareCard): Promise<string | null> {
+  return (
+    (await loadRemoteImage(sleeperAvatarUrl(card.ownerAvatarId))) ??
+    (await loadRemoteImage(sleeperAvatarUrl(card.ownerAvatarId, "thumb")))
+  );
+}
+
+function TeamPicture({ src, size }: { src: string | null; size: number }) {
+  if (!src) return null;
+  return (
+    // Satori renders plain img elements only; next/image cannot run here.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} width={size} height={size} style={{ width: size, height: size, marginRight: 20, objectFit: "cover" }} alt="" />
   );
 }
 
@@ -352,7 +398,7 @@ function Rings({ card, size, gap }: { card: BlueprintShareCard; size: number; ga
   const width = ringRowWidth(card.grades.length, size, gap);
   const svg = ringRowSvg(
     card.grades.map((g) => g.grade),
-    { size, gap, ...RING_OPTS },
+    { size, gap, ...RING_OPTS, colors: card.grades.map((g) => (g.grade === null ? C.ruleSoft : HEAT_HEX[heatLevel(g.grade)])) },
   );
   return (
     <div style={{ display: "flex", flexDirection: "column", width }}>
@@ -381,10 +427,10 @@ function Rings({ card, size, gap }: { card: BlueprintShareCard; size: number; ga
             }}
           >
             {g.grade === null ? (
-              <>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                 <div style={{ display: "flex" }}>Not</div>
                 <div style={{ display: "flex" }}>scored</div>
-              </>
+              </div>
             ) : (
               String(g.grade)
             )}
@@ -420,14 +466,13 @@ function Rings({ card, size, gap }: { card: BlueprintShareCard; size: number; ga
 
 /**
  * A thin bar filled to a fraction of its track, with an optional mark. The
- * track is a 1 px ink outline drawn absolutely, so it adds nothing to the
- * layout; the fill is a flat violet unless the caller passes another.
+ * track is a quiet fill, never an outline; the fill is a flat violet unless the
+ * caller passes another.
  */
 function Bar({ fraction, width, height = 8, fill = OG_COLORS.violetInk, mark }: { fraction: number; width: number; height?: number; fill?: string; mark?: number }) {
   const f = Math.min(1, Math.max(0, fraction));
   return (
-    <div style={{ display: "flex", position: "relative", width, height }}>
-      <div style={{ display: "flex", position: "absolute", top: 0, left: 0, right: 0, bottom: 0, border: `1px solid ${OG_COLORS.ink}` }} />
+    <div style={{ display: "flex", position: "relative", width, height, background: C.ruleSoft }}>
       <div style={{ display: "flex", width: Math.round(width * f), height, background: fill }} />
       {mark !== undefined && (
         <div style={{ display: "flex", position: "absolute", left: Math.round(width * Math.min(1, Math.max(0, mark))) - 1, top: -3, width: 2, height: height + 6, background: OG_COLORS.ink }} />
@@ -457,7 +502,7 @@ function priorityText(p: string): string {
 }
 
 function strategyText(s: BlueprintShareCard["strategy"][number]): string {
-  return s.empty ? clip(s.empty, 110) : clip(`${s.out} for ${s.in}${s.verdict ? `. ${s.verdict}` : ""}`, 120);
+  return s.empty ? clip(s.empty, 110) : clip(`${s.out} for ${s.in}${s.verdict ? `${s.in.endsWith(".") ? "" : "."} ${s.verdict}` : ""}`, 120);
 }
 
 function metaLine(card: BlueprintShareCard, max: number): string {
@@ -472,36 +517,37 @@ function metaLine(card: BlueprintShareCard, max: number): string {
 // ---- 1200 x 630 link preview -----------------------------------------------
 
 /** 1200 x 630 link preview (plan 11.2). */
-export function renderPreview(card: BlueprintShareCard, cacheControl: string): ImageResponse {
+export async function renderPreview(card: BlueprintShareCard, cacheControl: string): Promise<ImageResponse> {
   const W = 1200 - 80;
   const leftW = 700;
-  const name = fitText(card.teamName, { width: leftW, maxSize: 58, minSize: 34, maxLines: 2 });
+  const avatar = await loadAvatar(card);
+  const nameW = avatar ? leftW - 104 : leftW;
+  const name = fitText(card.teamName, { width: nameW, maxSize: 58, minSize: 34, maxLines: 2 });
   const first = fitText(card.priorities[0] ?? "", { width: leftW, maxSize: 24, minSize: 20, maxLines: 2, weight: 500 });
   const rest = card.priorities.slice(1, 3).map((p) => fitText(p, { width: leftW - 36, maxSize: 19, minSize: 19, maxLines: 2, weight: 500 }));
   return new ImageResponse(
     (
       <div style={{ ...OG_ROOT_STYLE, padding: "30px 40px 0 40px" }}>
-        <OgAccentBar />
-        <BrandBand width={W} height={92} pillSize={15} tools={SHARE_TOOLS.slice(0, 5)} />
+        <BrandBand width={W} height={84} pillSize={15} tools={SHARE_TOOLS.slice(0, 4)} />
 
         <div style={{ display: "flex", flex: 1, paddingTop: 26 }}>
           <div style={{ display: "flex", flexDirection: "column", width: leftW }}>
-            <Label size={17}>Game Plan</Label>
-            <div style={{ ...OG_DISPLAY_STYLE, display: "flex", marginTop: 10, fontSize: name.fontSize, lineHeight: 1.05 }}>
-              {name.text}
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <TeamPicture src={avatar} size={84} />
+              <div style={{ display: "flex", flexDirection: "column", width: nameW }}>
+                <Label size={15} color={C.lamp}>Game Plan</Label>
+                <div style={{ ...OG_DISPLAY_STYLE, display: "flex", marginTop: 6, fontSize: name.fontSize, lineHeight: 1.05 }}>{name.text}</div>
+              </div>
             </div>
-            <div style={{ display: "flex", marginTop: 10, fontSize: 19, color: C.muted }}>{metaLine(card, 70)}</div>
-            <div style={{ display: "flex", gap: 24, marginTop: 14 }}>
-              <LeaderRow label="Standing" value={clip(card.statusLabel ?? "Not computed yet", 22)} width={(leftW - 24) / 2} size={17} />
-              <LeaderRow label="Format" value={clip(card.formatDisplay, 24)} width={(leftW - 24) / 2} size={17} />
-            </div>
-            <div style={{ display: "flex", gap: 24 }}>
-              <LeaderRow label="Roster" value={clip(card.rosterArchetype, 22)} width={(leftW - 24) / 2} size={17} />
-              <LeaderRow label="Values" value={clip(card.sourceDisplay, 24)} width={(leftW - 24) / 2} size={17} />
+            <div style={{ display: "flex", marginTop: 12, fontSize: 19, color: C.muted }}>{metaLine(card, 70)}</div>
+            <div style={{ display: "flex", gap: 20, marginTop: 18 }}>
+              <Fact label="Standing" value={clip(card.statusLabel ?? "Not computed yet", 18)} width={210} size={19} />
+              <Fact label="Roster" value={clip(card.rosterArchetype, 18)} width={210} size={19} />
+              <Fact label="Format" value={clip(card.formatDisplay, 22)} width={240} size={19} />
             </div>
             {first.text && (
               <div style={{ display: "flex", marginTop: 22, alignItems: "flex-start", gap: 12 }}>
-                <div style={{ ...OG_MONO_STYLE, display: "flex", fontSize: 24, color: C.ink }}>1</div>
+                <div style={{ ...OG_MONO_STYLE, display: "flex", width: 24, fontSize: 24, color: C.ink }}>1</div>
                 <div style={{ display: "flex", flex: 1, fontSize: first.fontSize, fontWeight: 500, color: C.ink, lineHeight: 1.3 }}>
                   {first.text}
                 </div>
@@ -515,14 +561,14 @@ export function renderPreview(card: BlueprintShareCard, cacheControl: string): I
             ))}
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginLeft: "auto", width: 380 }}>
-            <GradeBox overall={card.overall} width={250} numberSize={120} />
+            <GradeMeter overall={card.overall} width={370} ground={C.ground} />
             <div style={{ display: "flex", marginTop: 18 }}>
-              <Rings card={card} size={48} gap={10} />
+              <Rings card={card} size={52} gap={12} />
             </div>
           </div>
         </div>
 
-        <div style={{ display: "flex", height: 58, alignItems: "center", justifyContent: "space-between", borderTop: `1px solid ${C.ink}` }}>
+        <div style={{ display: "flex", height: 54, alignItems: "center", justifyContent: "space-between", borderTop: `1px solid ${C.ruleSoft}` }}>
           <div style={{ display: "flex", fontSize: 17, color: C.muted }}>
             {clip(`Prepared ${formatEastern(card.generatedAt)}. ${card.formatDisplay} values by ${card.sourceDisplay}.`, 90)}
           </div>
@@ -538,11 +584,13 @@ export function renderPreview(card: BlueprintShareCard, cacheControl: string): I
 
 const PAD = 48;
 const LABEL_W = 170;
+/** fitText guesses wide on purpose, which left a blank band under short text here. */
+const TEXT_SLACK = 1.12;
 
 /** One ruled section: the label in the margin column, the content beside it. */
 function Section({ label, height, width, children }: { label: string; height: number; width: number; children: React.ReactNode }) {
   return (
-    <div style={{ display: "flex", width, height, borderTop: `3px solid ${C.ink}`, paddingTop: 20 }}>
+    <div style={{ display: "flex", width, height, borderTop: `1px solid ${C.rule}`, paddingTop: 20 }}>
       <div style={{ display: "flex", width: LABEL_W, flexShrink: 0, paddingRight: 16 }}>
         <Label size={15}>{label}</Label>
       </div>
@@ -561,24 +609,19 @@ export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands
     // Sized from the text so three short priorities do not leave a blank band.
     priorityLines: card.priorities.map((p, i) => {
       const size = i === 0 ? 30 : 24;
-      return fitText(priorityText(p), { width: CW - 44, maxSize: size, minSize: size, maxLines: 6, weight: i === 0 ? 900 : 500 }).lines;
+      return fitText(priorityText(p), { width: (CW - 44) * TEXT_SLACK, maxSize: size, minSize: size, maxLines: 6, weight: i === 0 ? 900 : 500 }).lines;
     }),
-    strategyLines: card.strategy.map((s) => fitText(strategyText(s), { width: CW, maxSize: 20, minSize: 20, maxLines: 4, weight: 500 }).lines),
+    strategyLines: card.strategy.map((s) => fitText(strategyText(s), { width: CW * TEXT_SLACK, maxSize: 20, minSize: 20, maxLines: 4, weight: 500 }).lines),
   });
-  const photos = await loadRemoteImages(card.lineup.slice(0, 12).map((r) => sleeperPlayerImageUrl(r.sleeperId, r.position)));
-  const nameW = W - 280;
+  const [photos, logos, avatar] = await Promise.all([
+    loadRemoteImages(card.lineup.slice(0, 12).map((r) => sleeperPlayerImageUrl(r.sleeperId, r.position))),
+    loadRemoteImages(card.lineup.slice(0, 12).map((r) => (r.position === "DEF" ? null : nflTeamLogoUrl(r.team)))),
+    loadAvatar(card),
+  ]);
+  const headW = W - 64 - 360;
+  const nameW = avatar ? headW - 108 : headW;
   const name = fitText(card.teamName, { width: nameW, maxSize: 54, minSize: 34, maxLines: 2 });
-  const gaugeW = 260;
-  const gaugeGeo = gaugeGeometry(card.activity.score, { width: gaugeW, stroke: 20, bands });
-  const gauge = gaugeSvg(card.activity.score, {
-    width: gaugeW,
-    stroke: 20,
-    bands,
-    trackColor: C.ink,
-    fromColor: C.violetInk,
-    toColor: C.violetInk,
-    tickColor: C.muted,
-  });
+  const gaugeW = 280;
   const h = Object.fromEntries(layout.sections.map((s) => [s.key, s.height]));
   const topStarter = card.lineup.reduce((m, r) => Math.max(m, r.value ?? 0), 0);
   const even = 100 / Math.max(card.teamCount, 1);
@@ -598,30 +641,34 @@ export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands
   return new ImageResponse(
     (
       <div style={{ ...OG_ROOT_STYLE, padding: `${PAD}px ${PAD}px 0 ${PAD}px`, gap: SHARE_GAP }}>
-        <OgAccentBar />
         <BrandBand width={W} height={h.brand} pillSize={16} tools={SHARE_TOOLS} />
 
-        {/* Letterhead: the team at left, the grade box at right. */}
-        <div style={{ display: "flex", width: W, height: h.letterhead, justifyContent: "space-between" }}>
-          <div style={{ display: "flex", flexDirection: "column", width: nameW }}>
-            <Label size={17}>Game Plan</Label>
-            <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: name.fontSize, lineHeight: 1.05, marginTop: 10 }}>{name.text}</div>
-            <div style={{ display: "flex", fontSize: 20, color: C.muted, marginTop: 10 }}>{metaLine(card, 64)}</div>
-            <div style={{ display: "flex", gap: 24, marginTop: 14 }}>
-              <LeaderRow label="Standing" value={clip(card.statusLabel ?? "Not computed yet", 22)} width={(nameW - 24) / 2} />
-              <LeaderRow label="Format" value={clip(card.formatDisplay, 26)} width={(nameW - 24) / 2} />
+        {/* Letterhead: one filled panel, the team at left, the grade meter at right. */}
+        <div style={{ display: "flex", width: W, height: h.letterhead, justifyContent: "space-between", alignItems: "center", background: C.wash, padding: "0 32px" }}>
+          <div style={{ display: "flex", flexDirection: "column", width: headW }}>
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <TeamPicture src={avatar} size={88} />
+              <div style={{ display: "flex", flexDirection: "column", width: nameW }}>
+                <Label size={15} color={C.lamp}>Game Plan</Label>
+                <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: name.fontSize, lineHeight: 1.05, marginTop: 6 }}>{name.text}</div>
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 24 }}>
-              <LeaderRow label="Roster" value={clip(card.rosterArchetype, 22)} width={(nameW - 24) / 2} />
-              <LeaderRow label="Values" value={clip(card.sourceDisplay, 26)} width={(nameW - 24) / 2} />
+            <div style={{ display: "flex", fontSize: 20, color: C.muted, marginTop: 16 }}>{metaLine(card, 60)}</div>
+            <div style={{ display: "flex", gap: 20, marginTop: 20 }}>
+              <Fact label="Standing" value={clip(card.statusLabel ?? "Not computed yet", 20)} width={(headW - 20) / 2} />
+              <Fact label="Format" value={clip(card.formatDisplay, 22)} width={(headW - 20) / 2} />
+            </div>
+            <div style={{ display: "flex", gap: 20, marginTop: 14 }}>
+              <Fact label="Roster" value={clip(card.rosterArchetype, 20)} width={(headW - 20) / 2} />
+              <Fact label="Values" value={clip(card.sourceDisplay, 22)} width={(headW - 20) / 2} />
             </div>
           </div>
-          <GradeBox overall={card.overall} width={240} numberSize={116} />
+          <GradeMeter overall={card.overall} width={330} ground={C.wash} />
         </div>
 
         <Section label="Grades" height={h.grades} width={W}>
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 36 }}>
-            <Rings card={card} size={64} gap={14} />
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 28 }}>
+            <Rings card={card} size={72} gap={16} />
             <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 4 }}>
               <div style={{ display: "flex", fontSize: 18, color: C.muted }}>{clip(`Team direction: ${card.valueArchetype ?? "not computed yet"}`, 32)}</div>
               <div style={{ display: "flex", fontSize: 18, color: C.muted }}>{clip(`Outlook: ${card.outlook ?? "one season"}`, 32)}</div>
@@ -633,19 +680,19 @@ export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands
         <Section label="Starting lineup" height={h.lineup} width={W}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             {card.lineup.map((r, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", height: 52, gap: 14, borderBottom: i === card.lineup.length - 1 ? "none" : `1px solid ${OG_COLORS.ink}` }}>
+              <div key={i} style={{ display: "flex", alignItems: "center", height: 60, gap: 14, borderBottom: i === card.lineup.length - 1 ? "none" : `1px solid ${C.ruleSoft}` }}>
                 <div style={{ display: "flex", width: 60, fontSize: 20, color: C.muted, fontWeight: 900 }}>{clip(shareSlotLabel(r.slotLabel), 5)}</div>
                 {photos[i] ? (
                   // Satori renders plain img elements only; next/image cannot run here.
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photos[i]!} width={38} height={38} style={{ width: 38, height: 38 }} alt="" />
+                  <img src={photos[i]!} width={50} height={50} style={{ width: 50, height: 50, objectFit: "cover" }} alt="" />
                 ) : (
                   <div
                     style={{
                       display: "flex",
-                      width: 38,
-                      height: 38,
-                      background: C.ink,
+                      width: 50,
+                      height: 50,
+                      background: C.wash,
                       alignItems: "center",
                       justifyContent: "center",
                       fontSize: 13,
@@ -656,18 +703,25 @@ export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands
                     {r.position ?? ""}
                   </div>
                 )}
-                <div style={{ display: "flex", flex: 1, fontSize: 24, fontWeight: 500 }}>{r.name ? clip(r.name, 24) : "Empty"}</div>
+                <div style={{ display: "flex", width: 34, height: 34, background: r.team === "CAR" ? C.ink : "transparent" }}>
+                  {logos[i] && (
+                    // Satori renders plain img elements only; next/image cannot run here.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={logos[i]!} width={34} height={34} style={{ width: 34, height: 34, objectFit: "contain" }} alt="" />
+                  )}
+                </div>
+                <div style={{ display: "flex", flex: 1, fontSize: 24, fontWeight: 500 }}>{r.name ? clip(r.name, 22) : "Empty"}</div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", width: 130 }}>
                   <div style={{ ...(r.value === null ? { fontWeight: 900 } : OG_MONO_STYLE), display: "flex", fontSize: r.value === null ? 15 : 22, whiteSpace: "nowrap" }}>
                     {r.value === null ? (r.name ? "No market value" : "") : r.value.toLocaleString("en-US")}
                   </div>
-                  {r.value !== null && <Bar fraction={topStarter > 0 ? r.value / topStarter : 0} width={110} height={4} />}
+                  {r.value !== null && <Bar fraction={topStarter > 0 ? r.value / topStarter : 0} width={110} height={5} />}
                 </div>
                 <div style={{ display: "flex", width: 76, justifyContent: "flex-end", fontSize: 18, color: C.muted }}>
                   {r.positionRank !== null && r.position ? `${r.position}${r.positionRank}` : ""}
                 </div>
                 <div style={{ display: "flex", width: 150, justifyContent: "flex-end" }}>
-                  {r.call && <Pill text={r.call} size={16} />}
+                  {r.call && <CallPill call={r.call} />}
                 </div>
               </div>
             ))}
@@ -696,31 +750,33 @@ export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands
         <Section label="Recommended trade activity" height={h.calls} width={W}>
           <div style={{ display: "flex", gap: 40 }}>
             <div style={{ display: "flex", flexDirection: "column", width: gaugeW }}>
-              {/* Satori renders plain img elements only; next/image cannot run here. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={svgToDataUri(gauge)} width={gaugeW} height={gaugeGeo.height} style={{ width: gaugeW, height: gaugeGeo.height }} alt="" />
-              <div style={{ ...OG_DISPLAY_STYLE, display: "flex", fontSize: 40, color: C.ink, paddingBottom: 4 }}>
-                {card.activity.band}
-              </div>
-              <div style={{ display: "flex", fontSize: 16, color: C.muted }}>{`${card.activity.score} of 100`}</div>
-              <div style={{ display: "flex", fontSize: 14, color: C.muted, marginTop: 4 }}>
+              <MeterFigure
+                fraction={card.activity.score / 100}
+                ticks={activityTicks(bands ?? [34, 66])}
+                width={gaugeW}
+                figure={card.activity.band}
+                unit={`${card.activity.score} of 100`}
+                figureScale={0.15}
+                ground={C.ground}
+              />
+              <div style={{ display: "flex", justifyContent: "center", fontSize: 14, color: C.muted, marginTop: 6 }}>
                 {`Low under ${(bands ?? [34, 66])[0]}, High over ${(bands ?? [34, 66])[1]}`}
               </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", width: splitW }}>
-              <div style={{ display: "flex", width: splitW, height: 14, overflow: "hidden", gap: 2 }}>
-                <div style={{ display: "flex", width: Math.round((splitW * card.activity.sellsPct) / 100), height: 14, background: WARNING }} />
-                <div style={{ display: "flex", width: Math.round((splitW * card.activity.cutsPct) / 100), height: 14, background: OG_COLORS.flareInk }} />
-                <div style={{ display: "flex", width: Math.round((splitW * card.activity.buildsPct) / 100), height: 14, background: C.violetInk }} />
-                <div style={{ display: "flex", width: Math.round((splitW * card.activity.holdsPct) / 100), height: 14, background: OG_COLORS.ink }} />
+              <div style={{ display: "flex", width: splitW, height: 18, overflow: "hidden", gap: 2 }}>
+                <div style={{ display: "flex", width: Math.round((splitW * card.activity.sellsPct) / 100), height: 18, background: SPLIT.sells }} />
+                <div style={{ display: "flex", width: Math.round((splitW * card.activity.cutsPct) / 100), height: 18, background: SPLIT.cuts }} />
+                <div style={{ display: "flex", width: Math.round((splitW * card.activity.buildsPct) / 100), height: 18, background: SPLIT.builds }} />
+                <div style={{ display: "flex", width: Math.round((splitW * card.activity.holdsPct) / 100), height: 18, background: SPLIT.holds }} />
               </div>
               <div style={{ display: "flex", gap: 22, marginTop: 12 }}>
                 {(
                   [
-                    ["Sells", card.activity.sellsPct, WARNING],
-                    ["Cuts", card.activity.cutsPct, OG_COLORS.flareInk],
-                    ["Builds", card.activity.buildsPct, C.violetInk],
-                    ["Holds", card.activity.holdsPct, OG_COLORS.ink],
+                    ["Sells", card.activity.sellsPct, SPLIT.sells],
+                    ["Cuts", card.activity.cutsPct, SPLIT.cuts],
+                    ["Builds", card.activity.buildsPct, SPLIT.builds],
+                    ["Holds", card.activity.holdsPct, SPLIT.holds],
                   ] as const
                 ).map(([l, v, color]) => (
                   <div key={l} style={{ display: "flex", flexDirection: "column" }}>
@@ -778,7 +834,7 @@ export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands
                         <div style={{ display: "flex", fontWeight: 900 }}>{`${m.pct > 0 ? "+" : ""}${m.pct.toFixed(1)}%`}</div>
                       </div>
                       <div style={{ display: "flex", marginTop: 4 }}>
-                        <Bar fraction={moverScale > 0 ? Math.abs(m.pct) / moverScale : 0} width={(CW - 40) / 2} height={5} fill={color} />
+                        <Bar fraction={moverScale > 0 ? Math.abs(m.pct) / moverScale : 0} width={(CW - 40) / 2} height={6} fill={color} />
                       </div>
                     </div>
                   ))
@@ -849,7 +905,7 @@ export async function renderPortrait(card: BlueprintShareCard, bands: GaugeBands
           </div>
         </Section>
 
-        <div style={{ display: "flex", width: W, height: h.footer, alignItems: "center", justifyContent: "space-between", borderTop: `1px solid ${LINE_ACCENT}` }}>
+        <div style={{ display: "flex", width: W, height: h.footer, alignItems: "center", justifyContent: "space-between", borderTop: `1px solid ${C.rule}` }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <OgBrandMark size={32} />
             <div style={{ display: "flex", fontSize: 16, color: C.muted }}>

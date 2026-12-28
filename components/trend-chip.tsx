@@ -8,14 +8,9 @@ type TrendChipProps = {
   cadence?: "daily" | "weekly";
 };
 
-const ARROW_BY_DIRECTION = {
-  up: "▲",
-  down: "▼",
-  stable: "→",
-} as const;
-
 // Rising is ink with a filled triangle, falling is red with a hollow one, flat
-// is muted. The words and signs are always written; the triangle is decoration.
+// is muted. The words and signs are always written; the triangle is decoration,
+// drawn once by the ss-up and ss-down classes in app/globals.css.
 const TONE_CLASS_BY_DIRECTION = {
   up: "ss-up text-ink",
   down: "ss-down text-flare-ink",
@@ -39,7 +34,6 @@ export function TrendChip({ direction, delta, deltaPct, windowLabel, cadence }: 
   // A move with no value change (delta null) still shows its percent.
   if (direction === null || (delta === null && deltaPct === null)) return null;
   const tone = TONE_CLASS_BY_DIRECTION[direction];
-  const arrow = ARROW_BY_DIRECTION[direction];
   const deltaText =
     delta === null ? null : delta > 0 ? `+${delta.toLocaleString()}` : delta.toLocaleString();
   const pctText =
@@ -50,10 +44,10 @@ export function TrendChip({ direction, delta, deltaPct, windowLabel, cadence }: 
   // silent when a reader points at it.
   return (
     <p
-      className={`mt-2 flex items-center gap-1 text-xs font-medium ${tone}`}
+      className={`mt-2 flex items-center text-xs font-medium ${tone}`}
       title={cadence === "weekly" ? "Updated weekly" : undefined}
     >
-      <span aria-hidden="true">{arrow}</span>
+      {direction === "stable" && <span aria-hidden="true" className="mr-1">{"\u2192"}</span>}
       <span>
         <span className="sr-only">Value trend {describe(direction)}: </span>
         {deltaText === null ? pctText : `${deltaText}${pctText ? ` (${pctText})` : ""}`} {windowLabel}

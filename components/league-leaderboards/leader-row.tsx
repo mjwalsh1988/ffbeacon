@@ -35,13 +35,13 @@ import {
 } from "./bits";
 
 /** The rank numeral, in the display face. First place takes the lamp mark. */
-export function RankMark({ rank }: { rank: number }) {
+export function RankMark({ rank, className = "" }: { rank: number; className?: string }) {
   const top = rank <= 3;
   return (
     <span
       className={`ss-display w-9 shrink-0 text-center text-[26px] sm:w-12 sm:text-[30px] ${
         rank === 1 ? "ss-mark" : top ? "" : "text-ink-subtle"
-      }`}
+      } ${className}`}
     >
       <span className="sr-only">Rank </span>
       {rank}

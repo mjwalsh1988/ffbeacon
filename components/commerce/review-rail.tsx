@@ -58,14 +58,11 @@ export function ReviewRail({
         <>
           <ul role="list" className="mt-4 space-y-2">
             {offered.map((product) => {
-              const lead = product.badge != null;
               return (
                 <li key={product.slug}>
                   <Link
                     href={reviewHref({ sleeperLeagueId, rosterId, tier: tierOf(product), linkUsername }) as Route}
-                    className={`ss-row-edge flex min-h-14 items-center justify-between gap-3 border-b border-line-soft py-3 hover:bg-wash ${
-                      lead ? "border-t border-line" : ""
-                    }`}
+                    className="ss-row-edge flex min-h-14 items-center justify-between gap-3 border-b border-line-soft py-3 hover:bg-wash"
                   >
                     <span className="min-w-0">
                       <span className="block text-sm font-bold text-ink">{product.name}</span>

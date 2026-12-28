@@ -4,11 +4,10 @@
  * top scorer, the top riser, or the most valuable player).
  */
 
-import { PlayerAvatar } from "@/components/season-pulse/bits";
 import { PositionChip } from "@/components/position-chip";
-import type { SeasonPosition } from "@/lib/season-pulse/types";
 import type { BlueprintView } from "@/lib/league-blueprint/types";
 import { HERO_FIGURE, HERO_LABEL } from "./bits";
+import { PlayerPhoto, TeamLine } from "./player-cell";
 import { SheetSection } from "./sheet";
 
 export function SpotlightCard({ view, number }: { view: BlueprintView; number: string }) {
@@ -19,16 +18,20 @@ export function SpotlightCard({ view, number }: { view: BlueprintView; number: s
       {!s || !p ? (
         <p className="text-sm leading-relaxed text-ink-muted">No priced player on this roster to spotlight yet.</p>
       ) : (
-        <div className="flex items-start gap-4">
-          <PlayerAvatar position={p.position as SeasonPosition} sleeperId={p.sleeperId} team={p.team} size={64} />
-          <div className="min-w-0">
+        <div className="band flex flex-col gap-5 p-5 body-md:flex-row body-md:items-center body-md:gap-8 body-md:p-8">
+          <div className="flex min-w-0 flex-1 flex-col gap-5 body-sm:flex-row body-sm:items-center body-sm:gap-8">
+          <PlayerPhoto p={p} size={144} />
+          <div className="min-w-0 flex-1">
             <p className={HERO_LABEL}>{s.label}</p>
-            <p className="mt-1 break-words text-base font-bold text-ink">{p.name}</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-subtle">
-              <PositionChip position={p.position} />
-              <span>{p.team ?? "Free agent"}</span>
+            <p className="ss-display mt-2 break-words text-[36px] text-ink">{p.name}</p>
+            <p className="mt-2 flex items-center gap-2 text-sm text-ink-subtle">
+              <PositionChip position={p.position} className="!border-line" />
+              <TeamLine p={p} size={24} />
             </p>
-            <p className={`mt-3 ${HERO_FIGURE}`}>
+          </div>
+          </div>
+          <div className="min-w-0 body-md:text-right">
+            <p className={HERO_FIGURE}>
               {s.figure}
               <span className="sr-only"> {s.figureUnit}</span>
             </p>

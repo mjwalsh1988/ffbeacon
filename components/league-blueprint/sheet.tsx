@@ -17,11 +17,20 @@
 import type { ReactNode } from "react";
 
 /** The whole document. */
-export function Sheet({ children, labelledBy }: { children: ReactNode; labelledBy: string }) {
+export function Sheet({
+  children,
+  labelledBy,
+  contained = false,
+}: {
+  children: ReactNode;
+  labelledBy: string;
+  /** Lay the sections out by the sheet's own width, not the screen's. */
+  contained?: boolean;
+}) {
   return (
     <article
       aria-labelledby={labelledBy}
-      className="mt-8"
+      className={`mt-8 ${contained ? "ss-sheet-contained" : ""}`}
     >
       {children}
     </article>
@@ -54,16 +63,16 @@ export function SheetSection({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="grid gap-4 border-t border-line py-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8"
+      className="ss-sheet-section border-t border-line py-8"
     >
-      <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+      <div className="ss-sheet-margin min-w-0">
         <h2 id={`${id}-title`} className="flex items-baseline gap-3 ss-display text-[28px] sm:text-[32px]">
           <span className="ss-kicker">{number}</span>
           <span>{title}</span>
         </h2>
         {helper && <p className="mt-2 text-sm leading-relaxed text-ink-muted">{helper}</p>}
       </div>
-      <div className={`min-w-0 ${bodyClassName}`}>{children}</div>
+      <div className={`ss-sheet-body min-w-0 ${bodyClassName}`}>{children}</div>
     </section>
   );
 }
@@ -87,13 +96,13 @@ export function Leader({ label, children }: { label: string; children: ReactNode
 /** A ruled list: rows divided by hairlines, no box around them. */
 export const RULED = "divide-y divide-line-soft";
 
-/** A thin drawn bar under a figure, filled to a fraction of its track. */
+/** A thin drawn bar under a figure, filled to a fraction of its track. The track is a quiet fill, never an outline. */
 export function Bar({ fraction, tone = "beacon", className = "" }: { fraction: number; tone?: "beacon" | "muted" | "warning" | "positive"; className?: string }) {
   const width = `${Math.round(Math.min(1, Math.max(0, fraction)) * 1000) / 10}%`;
   const fill =
-    tone === "warning" ? "bg-flare-ink" : "bg-ink";
+    tone === "warning" ? "bg-flare-ink" : "bg-violet-ink";
   return (
-    <span aria-hidden="true" className={`ss-bar ss-bar-sm block w-full overflow-hidden ${className}`}>
+    <span aria-hidden="true" className={`block h-1.5 w-full overflow-hidden bg-wash ${className}`}>
       <span className={`block h-full ${fill}`} style={{ width }} />
     </span>
   );

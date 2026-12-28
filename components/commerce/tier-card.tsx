@@ -58,7 +58,7 @@ function CardBody({ product }: { product: TierCardProduct }) {
       </p>
       <ul role="list" className="mt-4">
         {product.features.map((feature) => (
-          <li key={feature} className="flex items-start gap-2 border-b border-line py-2 text-sm leading-snug text-ink-muted">
+          <li key={feature} className="flex items-start gap-2 border-b border-line-soft py-2 text-sm last:border-b-0 leading-snug text-ink-muted">
             <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-signal-positive" />
             <span className="min-w-0">{feature}</span>
           </li>
@@ -103,21 +103,15 @@ export function TierChoiceCard({
   );
 }
 
-/** The heavier rule for the review we point at (the one carrying a badge). */
-const HIGHLIGHT = "border-t border-line-strong";
-
 export function TierCardStatic({
   product,
   footer,
-  highlight = false,
 }: {
   product: TierCardProduct;
   footer?: ReactNode;
-  /** Sets a 6 px top rule instead of 3 px, for the review the offer leads with. */
-  highlight?: boolean;
 }) {
   return (
-    <div className={`${SHELL} flex flex-col ${highlight ? HIGHLIGHT : "border-t border-line"}`}>
+    <div className={`${SHELL} flex flex-col border-t border-line`}>
       <CardBody product={product} />
       {footer && <div className="mt-auto pt-5">{footer}</div>}
     </div>
@@ -127,16 +121,13 @@ export function TierCardStatic({
 export function TierOfferCard({
   product,
   href,
-  highlight = false,
 }: {
   product: TierCardProduct;
   href: string;
-  highlight?: boolean;
 }) {
   return (
     <TierCardStatic
       product={product}
-      highlight={highlight}
       footer={
         <Link
           href={href as Route}

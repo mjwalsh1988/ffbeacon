@@ -312,7 +312,7 @@ export function ChoicesPanel({
           aria-expanded={open}
           aria-controls={`${ids}-controls`}
           onClick={() => setOpen((o) => !o)}
-          className="ss-btn ss-btn-outline"
+          className="ss-btn ss-btn-outline border-line"
         >
           Add or change choices
         </button>
@@ -322,7 +322,7 @@ export function ChoicesPanel({
             ref={resetRef}
             onClick={() => ask(true)}
             aria-describedby={refusals.some((r) => r.name === RESET_NAME) ? statusId : undefined}
-            className="ss-btn ss-btn-outline"
+            className="ss-btn ss-btn-outline border-line"
           >
             Reset everything
           </button>
@@ -343,11 +343,11 @@ export function ChoicesPanel({
                 setConfirming(false);
                 save({ kind: "reset" }, "Everything is reset.", { name: RESET_NAME, group: null, itemKey: null });
               }}
-              className="ss-btn ss-btn-outline"
+              className="ss-btn ss-btn-outline border-line"
             >
               Yes, reset everything
             </button>
-            <button type="button" onClick={() => ask(false)} className="ss-btn ss-btn-outline">
+            <button type="button" onClick={() => ask(false)} className="ss-btn ss-btn-outline border-line">
               Keep my choices
             </button>
           </div>

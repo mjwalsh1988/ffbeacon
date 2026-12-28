@@ -61,18 +61,18 @@ export function ReviewOfferSection({
     <section
       id={REVIEW_SECTION_ID}
       aria-labelledby={`${REVIEW_SECTION_ID}-title`}
-      className={`relative scroll-mt-20 py-8 lg:py-10 ${OFFER_SURFACE}`}
+      className={`relative scroll-mt-20 py-8 ${OFFER_SURFACE}`}
     >
-      <div className="grid gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
-        <div className="min-w-0 lg:sticky lg:top-[calc(var(--subnav-h,0px)+0.5rem)] lg:self-start">
+      <div className="ss-sheet-section">
+        <div className="ss-sheet-margin min-w-0">
           <h2
             id={`${REVIEW_SECTION_ID}-title`}
-            className="flex items-baseline gap-3 text-sm font-bold uppercase tracking-[0.14em] text-ink"
+            className="flex items-baseline gap-3 ss-display text-[28px] sm:text-[32px]"
           >
-            <span className="ss-kicker tracking-normal">{number}</span>
+            <span className="ss-kicker">{number}</span>
             <span>Personal Team Review</span>
           </h2>
-          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Your Game Plan is the numbers. This is the read, written for you by hand.
           </p>
         </div>
@@ -113,7 +113,6 @@ export function ReviewOfferSection({
                   <TierOfferCard
                     key={product.slug}
                     product={product}
-                    highlight={product.badge != null}
                     href={reviewHref({ sleeperLeagueId, rosterId, tier: tierOf(product), linkUsername })}
                   />
                 ))}

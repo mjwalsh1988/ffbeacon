@@ -33,6 +33,11 @@ export const OG_SIZE = { width: 1200, height: 630 } as const;
  */
 export const OG_COLORS = {
   ground: "#121019",
+  /** One step off the ground: a filled panel, a tag, or the empty part of a bar. */
+  wash: "#212028",
+  /** The rule between sections, and the quieter one between rows. */
+  rule: "#6C6D78",
+  ruleSoft: "#3A3945",
   ink: "#EDEEE9",
   muted: "#C4C6BF",
   violet: "#5A1EF5",

@@ -13,6 +13,8 @@ export type ShareLineupRow = {
   name: string | null;
   position: string | null;
   sleeperId: string | null;
+  /** NFL team code, for the logo. */
+  team: string | null;
   value: number | null;
   positionRank: number | null;
   call: string | null;
@@ -24,6 +26,7 @@ export type BlueprintShareCard = {
   leagueName: string | null;
   season: string;
   ownerHandle: string | null;
+  ownerAvatarId: string | null;
   record: string;
   formatTags: string[];
   statusLabel: string | null;
@@ -96,6 +99,7 @@ export function buildBlueprintShareCard(
     leagueName: opts.leagueName ?? null,
     season: view.season,
     ownerHandle: view.header.ownerHandle,
+    ownerAvatarId: view.header.ownerAvatarId,
     record: `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}`,
     formatTags: view.header.formatTags.map((t) => t.label),
     statusLabel: view.standing.status?.label ?? null,
@@ -112,6 +116,7 @@ export function buildBlueprintShareCard(
         name: pl?.name ?? null,
         position: pl?.position ?? null,
         sleeperId: pl?.sleeperId ?? null,
+        team: pl?.team ?? null,
         value: pl?.value ?? null,
         positionRank: pl?.positionRank ?? null,
         call: call ? callLabel(call) : null,

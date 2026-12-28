@@ -12,7 +12,7 @@ const BASE = "ss-tag shrink-0 uppercase";
 const TONE: Record<PlayerCall["call"], string> = {
   sell: "ss-tag-flare",
   build: "ss-tag-violet",
-  hold: "ss-tag-dashed",
+  hold: "ss-tag-dashed !border-line",
   cut: "ss-tag-ink",
 };
 

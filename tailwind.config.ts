@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 /**
  * Signal Sheet theme.
@@ -101,6 +102,14 @@ const config: Config = {
           danger: token("flare-ink"),
           "danger-deep": token("flare"),
         },
+        // The heat scale of a grade, cool to hot.
+        heat: {
+          1: token("heat-1"),
+          2: token("heat-2"),
+          3: token("heat-3"),
+          4: token("heat-4"),
+          5: token("heat-5"),
+        },
         // Chart series by position. A series is also told apart by its dash
         // pattern and its direct label, so these only need to be legible.
         position: {
@@ -149,7 +158,17 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // The width of a report sheet or of its body column, not of the screen
+    // (.ss-sheet-contained in app/globals.css).
+    plugin(({ addVariant }) => {
+      addVariant("sheet-md", "@container sheet (min-width: 35rem)");
+      addVariant("sheet-lg", "@container sheet (min-width: 46rem)");
+      addVariant("body-sm", "@container sheet-body (min-width: 32rem)");
+      addVariant("body-md", "@container sheet-body (min-width: 44rem)");
+      addVariant("body-lg", "@container sheet-body (min-width: 56rem)");
+    }),
+  ],
 };
 
 export default config;
