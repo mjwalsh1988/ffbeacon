@@ -11,12 +11,21 @@
  * FF Beacon brand.
  */
 
+import { pointsText, scoringLabel } from "@/lib/league-activity/labels";
+
 export type FormatTagTone = "format" | "position";
 
 export type FormatTag = {
   key: string;
   label: string;
   tone: FormatTagTone;
+  /** The exact numbers behind a scoring tag. */
+  details?: FormatTagDetails;
+};
+
+export type FormatTagDetails = {
+  lines: { label: string; value: string }[];
+  note?: string;
 };
 
 /** Non-starter (bench-like) slots dropped before counting starters. */
@@ -151,7 +160,8 @@ export function buildLeagueFormatTags(input: {
  * value, non-standard rushing/receiving TD value, and the milestone bonus
  * families (yardage, long TD). Near-universal defaults (DST tiers, kicker
  * distances, standard INT/fumble penalties) are intentionally omitted so the
- * row stays clear. All tags render in the "format" (cyan) tone.
+ * row stays clear. All tags render in the "format" (cyan) tone. Each carries
+ * `details`, the exact values behind its label.
  */
 export function buildLeagueScoringTags(scoringSettings: unknown): FormatTag[] {
   const s = (scoringSettings ?? {}) as Record<string, unknown>;
@@ -162,87 +172,137 @@ export function buildLeagueScoringTags(scoringSettings: unknown): FormatTag[] {
     return v != null && v > 0 ? v : null;
   };
   const anyPositive = (keys: string[]): boolean => keys.some((k) => positive(k) != null);
+  const anyBoth = (a: string, b: string): boolean => positive(a) != null && positive(b) != null;
 
   const tags: FormatTag[] = [];
-  const push = (key: string, label: string) => tags.push({ key, label, tone: "format" });
+  const push = (key: string, label: string, details: FormatTagDetails) =>
+    tags.push({ key, label, tone: "format", details });
+  const line = (key: string, value: number) => ({
+    label: scoringLabel(key),
+    value: value === 0 ? "no points" : pointsText(value),
+  });
+  /** One line per key the league scores; zero and missing keys are left out. */
+  const scored = (keys: string[]) =>
+    keys.flatMap((k) => {
+      const v = num(k);
+      return v ? [line(k, v)] : [];
+    });
 
   // Reception scoring.
   const rec = num("rec");
-  if (rec === 1) push("sc-rec", "PPR");
-  else if (rec === 0.5) push("sc-rec", "Half PPR");
-  else if (rec == null || rec === 0) push("sc-rec", "Standard");
-  else push("sc-rec", `PPR ${formatScoring(rec)}`);
+  const recDetails: FormatTagDetails = {
+    lines: [line("rec", rec ?? 0), ...scored(["bonus_rec_te", "bonus_rec_rb", "bonus_rec_wr"])],
+  };
+  if (rec === 1) push("sc-rec", "PPR", recDetails);
+  else if (rec === 0.5) push("sc-rec", "Half PPR", recDetails);
+  else if (rec == null || rec === 0) push("sc-rec", "Standard", recDetails);
+  else push("sc-rec", `PPR ${formatScoring(rec)}`, recDetails);
 
   // Position reception premiums.
+  const premium = (key: string, position: string, bonus: number): FormatTagDetails => ({
+    lines: [
+      line(key, bonus),
+      { label: `Total per ${position} reception`, value: pointsText((rec ?? 0) + bonus) },
+    ],
+  });
   const tep = positive("bonus_rec_te");
-  if (tep != null) push("sc-tep", `TEP +${formatScoring(tep)}`);
+  if (tep != null) {
+    push("sc-tep", `TEP +${formatScoring(tep)}`, premium("bonus_rec_te", "tight end", tep));
+  }
   const rbRec = positive("bonus_rec_rb");
-  if (rbRec != null) push("sc-rbrec", `RB rec +${formatScoring(rbRec)}`);
+  if (rbRec != null) {
+    push("sc-rbrec", `RB rec +${formatScoring(rbRec)}`, premium("bonus_rec_rb", "running back", rbRec));
+  }
   const wrRec = positive("bonus_rec_wr");
-  if (wrRec != null) push("sc-wrrec", `WR rec +${formatScoring(wrRec)}`);
+  if (wrRec != null) {
+    push("sc-wrrec", `WR rec +${formatScoring(wrRec)}`, premium("bonus_rec_wr", "receiver", wrRec));
+  }
 
-  // Point-per-first-down (position bonuses first, then a flat fallback).
+  // Point-per-first-down (position bonuses first, then the flat values).
+  const flatFdKeys = ["rec_fd", "rush_fd", "pass_fd"];
+  const fdDetails: FormatTagDetails = {
+    lines: scored([...flatFdKeys, "bonus_fd_qb", "bonus_fd_rb", "bonus_fd_wr", "bonus_fd_te"]),
+  };
   const fdByPos: Array<[string, string]> = [
     ["bonus_fd_qb", "QB"],
     ["bonus_fd_rb", "RB"],
     ["bonus_fd_wr", "WR"],
     ["bonus_fd_te", "TE"],
   ];
-  let anyPosFd = false;
   for (const [key, pos] of fdByPos) {
     const v = positive(key);
     if (v != null) {
-      push(`sc-fd-${pos}`, `${pos} 1D +${formatScoring(v)}`);
-      anyPosFd = true;
+      push(`sc-fd-${pos}`, `${pos} 1D +${round3(v)}`, fdDetails);
     }
   }
-  if (!anyPosFd) {
-    const flat = positive("rec_fd") ?? positive("rush_fd") ?? positive("pass_fd");
-    if (flat != null) push("sc-fd", `1st down +${formatScoring(flat)}`);
+  const flat = positive("rec_fd") ?? positive("rush_fd") ?? positive("pass_fd");
+  if (flat != null) {
+    // Rounded first: some values arrive as 32-bit floats.
+    const uneven = new Set(flatFdKeys.map((k) => round3(num(k) ?? 0)).filter(Boolean)).size > 1;
+    push("sc-fd", uneven ? "First down points" : `1st down +${round3(flat)}`, fdDetails);
   }
 
   // Passing TD value (4 vs 6 is a defining difference).
   const passTd = num("pass_td");
-  if (passTd != null) push("sc-passtd", `Pass TD ${formatScoring(passTd)}`);
+  if (passTd != null) {
+    const passYd = num("pass_yd");
+    push("sc-passtd", `Pass TD ${formatScoring(passTd)}`, {
+      lines: [
+        line("pass_td", passTd),
+        ...(passYd ? [{ label: scoringLabel("pass_yd"), value: passingYardText(passYd) }] : []),
+      ],
+    });
+  }
 
   // Non-standard rush/rec TD value (default is 6).
   const rushTd = num("rush_td");
   const recTd = num("rec_td");
   if (rushTd != null && recTd != null && rushTd === recTd && rushTd !== 6) {
-    push("sc-td", `${formatScoring(rushTd)}pt TDs`);
+    push("sc-td", `${formatScoring(rushTd)}pt TDs`, {
+      lines: [line("rush_td", rushTd), line("rec_td", recTd)],
+    });
   } else {
-    if (rushTd != null && rushTd !== 6) push("sc-rushtd", `Rush TD ${formatScoring(rushTd)}`);
-    if (recTd != null && recTd !== 6) push("sc-rectd", `Rec TD ${formatScoring(recTd)}`);
+    if (rushTd != null && rushTd !== 6) {
+      push("sc-rushtd", `Rush TD ${formatScoring(rushTd)}`, { lines: [line("rush_td", rushTd)] });
+    }
+    if (recTd != null && recTd !== 6) {
+      push("sc-rectd", `Rec TD ${formatScoring(recTd)}`, { lines: [line("rec_td", recTd)] });
+    }
   }
 
   // Milestone bonus families, summarized so the row stays readable.
-  if (
-    anyPositive([
-      "bonus_pass_yd_300",
-      "bonus_rush_yd_100",
-      "bonus_rec_yd_100",
-      "bonus_rush_yd_200",
-      "bonus_rec_yd_200",
-      "bonus_rush_rec_yd_100",
-      "bonus_rush_rec_yd_200",
-    ])
-  ) {
-    push("sc-ydbonus", "Yardage bonuses");
+  const yardageKeys = [
+    "bonus_pass_yd_300",
+    "bonus_pass_yd_400",
+    "bonus_rush_yd_100",
+    "bonus_rush_yd_200",
+    "bonus_rec_yd_100",
+    "bonus_rec_yd_200",
+    "bonus_rush_rec_yd_100",
+    "bonus_rush_rec_yd_200",
+  ];
+  if (anyPositive(yardageKeys)) {
+    push("sc-ydbonus", "Yardage bonuses", {
+      lines: scored(yardageKeys),
+      note: "Only the highest tier reached in each category counts.",
+    });
   }
-  if (
-    anyPositive([
-      "pass_td_40p",
-      "pass_td_50p",
-      "rush_td_40p",
-      "rush_td_50p",
-      "rec_td_40p",
-      "rec_td_50p",
-    ])
-  ) {
-    push("sc-longtd", "Long TD bonus");
+  const longTdCategories = ["pass", "rush", "rec"];
+  const longTdKeys = longTdCategories.flatMap((c) => [`${c}_td_40p`, `${c}_td_50p`]);
+  if (anyPositive(longTdKeys)) {
+    // Long touchdown tiers stack, unlike yardage tiers.
+    const stacks = longTdCategories.some((c) => anyBoth(`${c}_td_40p`, `${c}_td_50p`));
+    push("sc-longtd", "Long TD bonus", {
+      lines: scored(longTdKeys),
+      ...(stacks ? { note: "A touchdown of 50 or more yards earns both bonuses." } : {}),
+    });
   }
 
   return tags;
+}
+
+function round3(n: number): number {
+  return Number(n.toFixed(3));
 }
 
 function formatScoring(n: number): string {
@@ -250,6 +310,15 @@ function formatScoring(n: number): string {
   // otherwise trim trailing zeros (1.0 → 1, 0.5 → 0.5, 0.25 → 0.25).
   if (Number.isInteger(n)) return String(n);
   return String(parseFloat(n.toFixed(2)));
+}
+
+/** "1 point per 25 passing yards" when it divides cleanly, else the per yard value. */
+function passingYardText(perYard: number): string {
+  const yards = Math.round(1 / perYard);
+  if (perYard > 0 && yards >= 1 && Math.abs(1 / perYard - yards) < 1e-4) {
+    return yards === 1 ? "1 point per passing yard" : `1 point per ${yards} passing yards`;
+  }
+  return `${pointsText(perYard)} per passing yard`;
 }
 
 /** Sleeper's individual defensive player slot tokens. */

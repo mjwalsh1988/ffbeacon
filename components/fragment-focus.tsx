@@ -24,6 +24,7 @@ const EXACT = [
   "value-settings-drawer",
   "league-section-nav",
   "league-activity-title",
+  "final-standings-title",
   "leaderboard-range",
   "start-sit-league",
   "trade-evaluation",
@@ -113,10 +114,6 @@ export function FragmentFocus() {
       let attempts = 0;
 
       const attempt = () => {
-        if (++attempts > MAX_ATTEMPTS) {
-          stop();
-          return drop();
-        }
         const active = document.activeElement;
         const idle = !active || active === document.body;
         if (landed) {
@@ -128,6 +125,12 @@ export function FragmentFocus() {
         }
         const element = findTarget(id);
         if (!element) return;
+        // Counted only with a target on the page: a streaming page can change
+        // hundreds of times before it arrives, and the timer bounds that wait.
+        if (++attempts > MAX_ATTEMPTS) {
+          stop();
+          return drop();
+        }
         // The browser may already have focused the element the fragment names.
         // A reader who has tabbed anywhere else keeps their place.
         if (!idle && active.id !== id) {

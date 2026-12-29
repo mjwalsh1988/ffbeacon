@@ -162,6 +162,27 @@ describe("Matchups controls", () => {
     );
   });
 
+  it("offers the bracket only to a league with one, and loads it without a week", () => {
+    expect(() => render().one(byId("schedule-view-bracket"), "bracket")).toThrow();
+    stubAddress("/leagues/55/matchups?view=week&week=2&username=dana");
+    const view = renderInteractive(
+      <ScheduleControls
+        sleeperLeagueId="55"
+        linkUsername="dana"
+        view="week"
+        week={2}
+        rosterId={null}
+        weeks={weeks}
+        teams={scheduleTeams}
+        showBracket
+      />,
+    );
+    view.click(view.one(byId("schedule-view-bracket"), "bracket"));
+    expect(assign).toHaveBeenCalledWith(
+      "/leagues/55/matchups?view=bracket&username=dana#schedule-view-bracket",
+    );
+  });
+
   it("reloads when only the fragment would differ", () => {
     stubAddress("/leagues/55/matchups?view=week&week=2&username=dana");
     const view = render();

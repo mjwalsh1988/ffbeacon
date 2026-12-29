@@ -329,7 +329,8 @@ export async function loadRound(admin: Client, tradeId: string): Promise<LoadedR
       scoringSettings: league.scoring_settings,
       teamCount: league.total_rosters,
     }),
-    scoringTags: buildLeagueScoringTags(league.scoring_settings),
+    // The board shows the labels only, so the tag details stay out of its payload.
+    scoringTags: boardScoringTags(league.scoring_settings),
     kind: result.startup ? "startup" : "regular",
     startupSeason: result.startup?.season ?? null,
     startupTimingLabel: result.startup?.timingLabel ?? null,
@@ -347,6 +348,23 @@ export async function loadRound(admin: Client, tradeId: string): Promise<LoadedR
     round,
     formatNotice,
   };
+}
+
+/**
+ * The scoring tags as the board shows them. Its tags do not open, so the details
+ * stay out of the payload, and a first down tag with uneven values carries the
+ * numbers in its label.
+ */
+function boardScoringTags(scoringSettings: unknown): WyrRound["scoringTags"] {
+  const s = (scoringSettings ?? {}) as Record<string, unknown>;
+  return buildLeagueScoringTags(scoringSettings).map(({ key, label, tone }) => {
+    if (key !== "sc-fd" || label !== "First down points") return { key, label, tone };
+    const values = ["rec", "rush", "pass"].flatMap((kind) => {
+      const v = Number(Number(s[`${kind}_fd`] ?? 0).toFixed(3));
+      return v ? [`${kind} ${v}`] : [];
+    });
+    return { key, label: `1st down ${values.join(", ")}`, tone };
+  });
 }
 
 /**

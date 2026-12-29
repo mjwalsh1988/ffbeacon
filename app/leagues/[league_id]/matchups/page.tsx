@@ -39,6 +39,11 @@ import type {
 } from "@/lib/league-schedule/types";
 import { ScheduleControls } from "@/components/league-schedule/schedule-controls";
 import { WeekBoard } from "@/components/league-schedule/week-board";
+import { BracketBoard } from "@/components/league-schedule/bracket-board";
+import { loadBracketData } from "@/lib/league-schedule/bracket-data";
+import { FinalStandings } from "@/components/league-schedule/final-standings";
+import { loadFinalStandingsData } from "@/lib/league-schedule/final-standings-data";
+import { guardPanel } from "@/lib/guard-league-panel";
 import {
   TeamSeason,
   type SeasonRow,
@@ -124,7 +129,8 @@ export default async function LeagueMatchupsPage({
   );
   if (refused) return refused;
   const sp = await searchParams;
-  const view: "week" | "team" = sp.view === "team" ? "team" : "week";
+  const view: "week" | "team" | "bracket" =
+    sp.view === "team" || sp.view === "bracket" ? sp.view : "week";
   const requestedWeek = intOrNull(sp.week);
   const requestedRoster = intOrNull(sp.roster);
 
@@ -249,6 +255,11 @@ export default async function LeagueMatchupsPage({
             sleeperLeagueId={sleeperLeagueId}
             season={Number(league.season)}
             playoffWeekStart={playoffWeekStart}
+            // The default week above cannot say whether there are playoffs.
+            hasPlayoffs={
+              Number((league.metadata as { settings?: { playoff_week_start?: unknown } } | null)
+                ?.settings?.playoff_week_start) > 0
+            }
             resynced={!pulseCached}
             searchedUsername={searchedUsername}
             viewerSleeperUserId={viewer?.sleeperUserId ?? null}
@@ -340,6 +351,7 @@ async function ScheduleBody({
   sleeperLeagueId,
   season,
   playoffWeekStart,
+  hasPlayoffs,
   resynced,
   searchedUsername,
   viewerSleeperUserId,
@@ -352,6 +364,7 @@ async function ScheduleBody({
   sleeperLeagueId: string;
   season: number;
   playoffWeekStart: number;
+  hasPlayoffs: boolean;
   resynced: boolean;
   searchedUsername: string | null;
   /** The viewer's Sleeper user id, tried before the handle: a saved handle is
@@ -359,7 +372,7 @@ async function ScheduleBody({
   viewerSleeperUserId: string | null;
   /** The handle every link in this section may carry, or null. */
   linkUsername: string | null;
-  view: "week" | "team";
+  view: "week" | "team" | "bracket";
   requestedWeek: number | null;
   requestedRoster: number | null;
 }) {
@@ -424,6 +437,29 @@ async function ScheduleBody({
   );
   const viewerRosterId = leagueJobs ? ownRosterId : null;
 
+  const showBracket = hasPlayoffs && !board.chopped;
+  // After the board above, whose derived pulse is what captures the brackets.
+  const brackets =
+    view === "bracket" && showBracket
+      ? await loadBracketData(createAdminClient(), board, leagueRowId)
+      : null;
+
+  const started =
+    board.currentWeek >= board.playoffWeekStart ||
+    board.weeks.some((w) => w.week >= board.playoffWeekStart && w.isFinal);
+  // A league with no playoffs has no bracket view, so its week view carries
+  // the final standings.
+  const showStandings =
+    !board.chopped && (view === "bracket" ? showBracket : view === "week" && !hasPlayoffs);
+  const standings = showStandings
+    ? await guardPanel({ id: "final-standings", title: "Final standings" }, async () => (
+        <FinalStandings
+          standings={await loadFinalStandingsData(createAdminClient(), leagueRowId, started)}
+          ownRosterId={ownRosterId}
+        />
+      ))
+    : null;
+
   return (
     <div className="mt-6 space-y-6">
       {leagueJobs && viewerRosterId !== null && (
@@ -456,126 +492,153 @@ async function ScheduleBody({
           isPlayoffWeek: isPlayoff(w),
         }))}
         teams={board.teams}
+        showBracket={showBracket}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-6">
-          {/* Above the board, never instead of it. A partial slate is shown for
-              what it is: everything we have, plus the weeks that are missing
-              named out loud, because no conclusion about the shape of a
-              schedule survives a week nobody fetched. */}
-          {board.missingWeeks.length > 0 && (
-            <ScheduleEmpty
-              kind="missing-weeks"
-              season={season}
-              missingWeeks={board.missingWeeks}
-            />
-          )}
+      {showBracket && view !== "bracket" && started && (
+        <p>
+          {/* A plain anchor: only the query changes (see the overview's
+              ExploreLink). */}
+          <a
+            href={`${buildLeagueHref(sleeperLeagueId, "/matchups?view=bracket", linkUsername)}#final-standings-title`}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            See the finishing places and playoff bracket
+          </a>
+        </p>
+      )}
 
-          {/* Where the projections would be. Opponents, records and final
-              scores are all still on the board below. */}
-          {showNoProjectionsNotice(board) && (
-            <ScheduleEmpty kind="no-projections" season={season} />
-          )}
+      {standings}
 
-          {/* Above the board for the same reason as the incomplete slate: a
-              reader has to know what the pairings mean BEFORE reading a page
-              of them. In a chopped league they mean nothing. */}
-          {board.chopped && <ScheduleEmpty kind="chopped" season={season} />}
+      {/* The bracket takes the full width, so its rounds fit side by side.
+          The rail beside the other views is about the schedule. */}
+      {view === "bracket" ? (
+        <BracketBoard
+          brackets={brackets}
+          sleeperLeagueId={sleeperLeagueId}
+          linkUsername={linkUsername}
+          ownRosterId={ownRosterId}
+        />
+      ) : (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-6">
+            {/* Above the board, never instead of it. A partial slate is shown for
+                what it is: everything we have, plus the weeks that are missing
+                named out loud, because no conclusion about the shape of a
+                schedule survives a week nobody fetched. */}
+            {board.missingWeeks.length > 0 && (
+              <ScheduleEmpty
+                kind="missing-weeks"
+                season={season}
+                missingWeeks={board.missingWeeks}
+              />
+            )}
 
-          {view === "team" ? (
-            selectedTeam === null ? (
+            {/* Where the projections would be. Opponents, records and final
+                scores are all still on the board below. */}
+            {showNoProjectionsNotice(board) && (
+              <ScheduleEmpty kind="no-projections" season={season} />
+            )}
+
+            {/* Above the board for the same reason as the incomplete slate: a
+                reader has to know what the pairings mean BEFORE reading a page
+                of them. In a chopped league they mean nothing. */}
+            {board.chopped && <ScheduleEmpty kind="chopped" season={season} />}
+
+            {view === "team" ? (
+              selectedTeam === null ? (
+                <Panel
+                  eyebrow="The season"
+                  title="No teams on this league yet"
+                  helper="A team view needs rosters, and this league has none stored."
+                >
+                  <p className="text-sm leading-relaxed text-ink-muted">
+                    Switch to the week view to see the slate itself. Rosters
+                    arrive on the next sync, and the team picker fills in with
+                    them.
+                  </p>
+                </Panel>
+              ) : (
+                <TeamSeason
+                  team={selectedTeam}
+                  own={selectedTeam.sleeperRosterId === ownRosterId}
+                  rows={buildSeasonRows(board, selectedTeam.sleeperRosterId)}
+                  sleeperLeagueId={sleeperLeagueId}
+                  linkUsername={linkUsername}
+                  playoffWeekStart={board.playoffWeekStart}
+                  sosState={board.sosState}
+                  chopped={board.chopped}
+                  // The week summary above already says it for the reader's team.
+                  choppedShownAbove={selectedTeam.sleeperRosterId === viewerRosterId}
+                  summary={{
+                    remainingSosRank: selectedTeam.sosRank,
+                    remainingSosPoints: selectedTeam.sosPoints,
+                    projectedWins,
+                    hardest: toughestStretch(
+                      selectedTeam.sleeperRosterId,
+                      insightWeeks,
+                    ),
+                    easiest: easiestStretch(
+                      selectedTeam.sleeperRosterId,
+                      insightWeeks,
+                    ),
+                    h2h: headToHeadCounts(
+                      selectedTeam.sleeperRosterId,
+                      insightWeeks,
+                      board.teams,
+                    ),
+                  }}
+                />
+              )
+            ) : weekView === null ? (
               <Panel
-                eyebrow="The season"
-                title="No teams on this league yet"
-                helper="A team view needs rosters, and this league has none stored."
+                eyebrow="The week"
+                title="That week is not on this slate"
+                helper="Pick another week from the control bar above."
               >
                 <p className="text-sm leading-relaxed text-ink-muted">
-                  Switch to the week view to see the slate itself. Rosters
-                  arrive on the next sync, and the team picker fills in with
-                  them.
+                  Sleeper has published{" "}
+                  {listWords(board.weeks.map((w) => `week ${w.week}`))} for this
+                  league and nothing else.
                 </p>
               </Panel>
             ) : (
-              <TeamSeason
-                team={selectedTeam}
-                own={selectedTeam.sleeperRosterId === ownRosterId}
-                rows={buildSeasonRows(board, selectedTeam.sleeperRosterId)}
+              <WeekBoard
+                week={weekView}
                 sleeperLeagueId={sleeperLeagueId}
                 linkUsername={linkUsername}
-                playoffWeekStart={board.playoffWeekStart}
-                sosState={board.sosState}
                 chopped={board.chopped}
-                // The week summary above already says it for the reader's team.
-                choppedShownAbove={selectedTeam.sleeperRosterId === viewerRosterId}
-                summary={{
-                  remainingSosRank: selectedTeam.sosRank,
-                  remainingSosPoints: selectedTeam.sosPoints,
-                  projectedWins,
-                  hardest: toughestStretch(
-                    selectedTeam.sleeperRosterId,
-                    insightWeeks,
-                  ),
-                  easiest: easiestStretch(
-                    selectedTeam.sleeperRosterId,
-                    insightWeeks,
-                  ),
-                  h2h: headToHeadCounts(
-                    selectedTeam.sleeperRosterId,
-                    insightWeeks,
-                    board.teams,
-                  ),
-                }}
+                past={weekView.week < board.currentWeek}
+                choppedThisWeek={board.teams
+                  .filter((t) => t.eliminatedWeek === weekView.week)
+                  .map((t) => t.teamName)}
               />
-            )
-          ) : weekView === null ? (
-            <Panel
-              eyebrow="The week"
-              title="That week is not on this slate"
-              helper="Pick another week from the control bar above."
-            >
-              <p className="text-sm leading-relaxed text-ink-muted">
-                Sleeper has published{" "}
-                {listWords(board.weeks.map((w) => `week ${w.week}`))} for this
-                league and nothing else.
-              </p>
-            </Panel>
-          ) : (
-            <WeekBoard
-              week={weekView}
-              sleeperLeagueId={sleeperLeagueId}
-              linkUsername={linkUsername}
-              chopped={board.chopped}
-              past={weekView.week < board.currentWeek}
-              choppedThisWeek={board.teams
-                .filter((t) => t.eliminatedWeek === weekView.week)
-                .map((t) => t.teamName)}
-            />
-          )}
-        </div>
+            )}
+          </div>
 
-        {/* Rail on the RIGHT, matching every other section of the deep view.
-            Second in DOM order, so on a phone it reads after the board it is
-            supplementary to. */}
-        <aside
-          aria-label="Matchup insights and methodology"
-          className="min-w-0 space-y-6 xl:sticky xl:top-4 xl:self-start"
-        >
-          {/* No head-to-head in a chopped league, so no schedule to rank, no
-              record to be lucky about and no game to spotlight. */}
-          {!board.chopped && <SosPanel board={board} insightWeeks={insightWeeks} />}
-          {!board.chopped && <LuckPanel board={board} insightWeeks={insightWeeks} />}
-          {!board.chopped && (
-            <SpotlightPanel
-              board={board}
-              insightWeeks={insightWeeks}
-              sleeperLeagueId={sleeperLeagueId}
-              linkUsername={linkUsername}
-            />
-          )}
-          <SourcesPanel season={board.season} fromWeek={board.currentWeek} />
-        </aside>
-      </div>
+          {/* Rail on the RIGHT, matching every other section of the deep view.
+              Second in DOM order, so on a phone it reads after the board it is
+              supplementary to. */}
+          <aside
+            aria-label="Matchup insights and methodology"
+            className="min-w-0 space-y-6 xl:sticky xl:top-4 xl:self-start"
+          >
+            {/* No head-to-head in a chopped league, so no schedule to rank, no
+                record to be lucky about and no game to spotlight. */}
+            {!board.chopped && <SosPanel board={board} insightWeeks={insightWeeks} />}
+            {!board.chopped && <LuckPanel board={board} insightWeeks={insightWeeks} />}
+            {!board.chopped && (
+              <SpotlightPanel
+                board={board}
+                insightWeeks={insightWeeks}
+                sleeperLeagueId={sleeperLeagueId}
+                linkUsername={linkUsername}
+              />
+            )}
+            <SourcesPanel season={board.season} fromWeek={board.currentWeek} />
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

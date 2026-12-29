@@ -81,7 +81,7 @@ describe("bracketPlacements", () => {
   ]);
 
   it("places the winners bracket games and a consolation bracket after the field", () => {
-    const places = bracketPlacements(FIXED_SIX, losers, 1, 6);
+    const places = bracketPlacements(FIXED_SIX, losers, 1, 10);
     expect(places.get(7)).toBe(1);
     expect(places.get(1)).toBe(2);
     expect(places.get(12)).toBe(3);
@@ -90,12 +90,15 @@ describe("bracketPlacements", () => {
     expect(places.get(2)).toBe(6);
     expect(places.get(5)).toBe(7);
     expect(places.get(3)).toBe(8);
+    // Three teams, so one has no place game: the first round loser.
+    expect(places.get(9)).toBe(9);
   });
 
-  it("ignores a toilet bowl, whose winner is not a higher place", () => {
-    const places = bracketPlacements(FIXED_SIX, losers, 0, 6);
-    expect(places.has(5)).toBe(false);
-    expect(places.has(3)).toBe(false);
+  it("places a toilet bowl from the bottom, where w is the worse team", () => {
+    const places = bracketPlacements(FIXED_SIX, losers, 0, 10);
+    expect(places.get(5)).toBe(10);
+    expect(places.get(3)).toBe(9);
+    expect(places.get(9)).toBe(8);
   });
 });
 

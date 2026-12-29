@@ -21029,3 +21029,67 @@ PLUS-FAQ-USED-REVIEW | completed | The Plus FAQ states the used review exception
      | pass includes a review. Checkout itself was already right.
      | files: lib/membership/plus-page.ts, lib/membership/plus-page.test.ts
      | verified: yes (gate green, one Opus review). No migration.
+MOCK-DRAFT-PLAN | completed | Plan and pitch page for live mock draft rooms (2026-12-28)
+     | Research and planning only. No code, migration or setting was changed.
+     | The plan covers dynasty startup mocks for 10 to 16 teams, a pick clock
+     | held on the server, computer teams built on the On The Clock
+     | recommendation engine, personal list orders with Beacon Ranker import
+     | and staff boards, next-class rookie picks, chat with a pick log, owner
+     | controls, and a roles, permissions and badges system. Nine owner
+     | decisions are open in section 21; MD-T001 records the answers.
+     | Pitch page (private artifact): https://claude.ai/artifact/EKha2hf4r7oQ3hqtXN1Lux
+     | files: docs/mock-draft/mock-draft-plan.md, docs/README.md
+     | verified: not applicable (documents only). No migration.
+LEAGUE-SCORING-TAG-DETAILS | completed | League header scoring tags open a panel with the exact numbers (2026-12-29)
+     | Tags such as "Yardage bonuses" named a rule with no figures. Each scoring
+     | tag in the league header is now a button that opens the values behind it,
+     | closed by Escape, a press outside or moving to another control. The
+     | activity feed labels for the three playoff settings are corrected (losers
+     | bracket and playoff seeding), the 400 passing yard bonus now raises the
+     | yardage tag, and a first down tag with uneven values no longer states one
+     | of them as the value for all. Would You Rather shows the labels only.
+     | files: lib/league-format-tags.ts, lib/league-format-tags.test.ts,
+     | lib/league-activity/labels.ts, lib/league-activity/labels.test.ts,
+     | lib/would-you-rather/round.ts, lib/would-you-rather/round.test.ts,
+     | components/league-shell/scoring-tag-list.tsx,
+     | components/league-shell/scoring-tag-list.test.tsx,
+     | components/league-shell/league-masthead.tsx,
+     | components/league-shell/league-masthead.test.tsx
+     | verified: yes (gate green, one Opus review, its findings fixed; checked in a browser on a local build at desktop width and 360 px, four layout and focus defects found there fixed; not checked with a screen reader or signed out). No migration.
+LEAGUE-PLAYOFF-BRACKET | completed | Playoff bracket view on the league matchups page (2026-12-29)
+     | ?view=bracket draws the championship bracket and the toilet bowl or
+     | consolation bracket, with who is in each, every game by round, byes and
+     | games for places. It reads the stored Sleeper brackets and the schedule
+     | board and makes no new Sleeper request. A league with no playoffs or a
+     | chopped league has no Bracket button.
+     | files: lib/league-schedule/bracket.ts, lib/league-schedule/bracket.test.ts,
+     | lib/league-schedule/bracket-data.ts,
+     | components/league-schedule/bracket-board.tsx,
+     | components/league-schedule/bracket-board.test.tsx,
+     | components/league-schedule/bracket-section.tsx,
+     | components/league-schedule/bracket-game.tsx,
+     | components/league-schedule/schedule-controls.tsx,
+     | components/league-shell/league-view-load.test.tsx,
+     | app/leagues/[league_id]/matchups/page.tsx
+     | verified: yes (gate green, one Opus review, its findings fixed; checked in a browser on a local build at desktop width and 360 px, four layout and focus defects found there fixed; not checked with a screen reader or signed out). No migration.
+LEAGUE-FINISHING-PLACES | completed | Finishing places on the league overview and the matchups page (2026-12-29)
+     | Once the playoffs start, a block above recent activity and on the matchups
+     | page shows each team's locked place or the range it can still finish, and
+     | the final standings with a podium when every place is set. The place rules
+     | for both brackets live in lib/power-pulse/bracket-places.ts. Power Pulse
+     | and Manager Pulse now place toilet bowl teams from the bottom instead of
+     | by record, and the Manager Pulse model version is mp-10 so stored reports
+     | rescore. A complete league that was never played shows nothing.
+     | files: lib/power-pulse/bracket-places.ts, lib/power-pulse/playoffs.ts,
+     | lib/power-pulse/playoffs.test.ts, lib/league-power-pulse.ts,
+     | lib/league-power-pulse-final-result.test.ts,
+     | lib/manager-pulse/default-settings.ts, lib/manager-pulse/load.ts,
+     | lib/league-schedule/final-standings.ts,
+     | lib/league-schedule/final-standings.test.ts,
+     | lib/league-schedule/final-standings-data.ts,
+     | components/league-schedule/final-standings.tsx,
+     | components/league-schedule/final-standings.test.tsx,
+     | components/league-schedule/final-standings-row.tsx,
+     | components/fragment-focus.tsx, app/leagues/[league_id]/page.tsx,
+     | app/leagues/[league_id]/matchups/page.tsx
+     | verified: yes (gate green, one Opus review, its findings fixed; checked in a browser on a local build at desktop width and 360 px, four layout and focus defects found there fixed; not checked with a screen reader or signed out). No migration.

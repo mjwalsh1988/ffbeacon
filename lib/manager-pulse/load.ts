@@ -354,8 +354,7 @@ function bracketsFromMetadata(metadata: Json): {
  *
  * The order is the one Power Pulse draws (lib/power-pulse/playoffs.ts): the
  * places the brackets decide, then the rest of the playoff field by seed, then
- * everyone else by record. A toilet bowl decides no places there, so it does
- * not here. Null when no bracket is stored (chopped leagues have none), when
+ * everyone else by record. A toilet bowl decides the bottom places. Null when no bracket is stored (chopped leagues have none), when
  * the title game has no result, or when we hold fewer or more teams than the
  * league has, since a place in a partial table means nothing.
  */

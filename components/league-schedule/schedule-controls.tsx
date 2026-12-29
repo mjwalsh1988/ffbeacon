@@ -31,7 +31,7 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Search, Trophy, Users } from "lucide-react";
 import { FILTER_THRESHOLD, PanelFilterField } from "@/components/panel-filter-field";
 import { LeagueViewStatus } from "@/components/league-shell/league-view-status";
 import { LeagueViewSubmit } from "@/components/league-shell/league-view-submit";
@@ -64,6 +64,7 @@ const FILTER_PANEL_ID = "schedule-team-filter";
 const FOCUS_TARGETS = {
   "schedule-view-week": null,
   "schedule-view-team": null,
+  "schedule-view-bracket": null,
   "schedule-week-prev": "schedule-week-select",
   "schedule-week-next": "schedule-week-select",
   "schedule-week-select": null,
@@ -111,10 +112,13 @@ export function ScheduleControls({
   rosterId,
   weeks,
   teams,
+  showBracket = false,
 }: {
   sleeperLeagueId: string;
   linkUsername: string | null;
-  view: "week" | "team";
+  view: "week" | "team" | "bracket";
+  /** False for a league with no playoff bracket. */
+  showBracket?: boolean;
   week: number;
   /** Null in week mode, and in team mode before a team has been chosen. */
   rosterId: number | null;
@@ -136,12 +140,12 @@ export function ScheduleControls({
   const atLast = weekIndex === -1 || weekIndex >= weeks.length - 1;
 
   const go = (
-    next: { view: "week" | "team"; week?: number; roster?: number },
+    next: { view: "week" | "team" | "bracket"; week?: number; roster?: number },
     focusId: string,
     sentence: string,
   ) => {
-    // Each view removes the other's param, as a week has no team and a
-    // team's season has no week.
+    // Each view removes the others' params, as a week has no team, a
+    // team's season has no week and the bracket has neither.
     const changes: Record<string, string | null> =
       next.view === "week"
         ? { view: next.view, week: String(next.week ?? week), roster: null }
@@ -270,9 +274,21 @@ export function ScheduleControls({
             icon={<Users aria-hidden="true" className="h-4 w-4" />}
             label="By team"
           />
+          {showBracket && (
+            <ViewButton
+              active={view === "bracket"}
+              id="schedule-view-bracket"
+              busy={working}
+              onClick={() =>
+                go({ view: "bracket" }, "schedule-view-bracket", "Loading the playoff bracket.")
+              }
+              icon={<Trophy aria-hidden="true" className="h-4 w-4" />}
+              label="Bracket"
+            />
+          )}
         </div>
 
-        {view === "week" ? (
+        {view === "bracket" ? null : view === "week" ? (
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -471,7 +487,7 @@ function ViewButton({
       onClick={onClick}
       aria-disabled={busy || undefined}
       aria-pressed={active}
-      className="ss-seg gap-1.5 first:ml-0 [&:not(:first-child)]:-ml-0.5"
+      className="ss-seg gap-1.5 !px-3 first:ml-0 sm:!px-4 [&:not(:first-child)]:-ml-0.5"
     >
       {icon}
       {label}

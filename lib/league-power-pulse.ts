@@ -1089,9 +1089,10 @@ async function keepFinalResult(
   const rows = data ?? [];
   if (rows.length === 0) return 0;
 
-  const teams = rosters.filter((r) => r.playerSleeperIds.length > 0);
+  // Every roster, empty ones too: the places at the bottom are counted from the
+  // number of teams in the league.
   const { states } = playoffStates(
-    teams.map((r) => ({
+    rosters.map((r) => ({
       sleeperRosterId: r.sleeperRosterId,
       wins: r.wins,
       ties: r.ties,

@@ -5,7 +5,7 @@
  *
  * It carries a kicker line with the league facts, the page's h1 (the league
  * name in ss-display), the action cluster at the right, the roster and scoring
- * makeup as tags, and the provenance line saying when the data last synced and
+ * makeup as tags (each scoring tag opens its exact numbers), and the provenance line saying when the data last synced and
  * which source and format the values came from.
  *
  * Presentational server component. Every state is written in words, so
@@ -17,6 +17,7 @@ import { LeagueLogo } from "@/components/league-logo";
 import { humanizeLeagueStatus } from "@/lib/league-status";
 import type { FormatTag } from "@/lib/league-format-tags";
 import type { DraftJobLeague } from "./draft-job";
+import { ScoringTagList } from "./scoring-tag-list";
 
 export type LeagueMastheadProps = {
   leagueName: string;
@@ -158,7 +159,7 @@ export function LeagueMasthead({
         </Section>
         <Section title="Scoring">
           {scoringTags.length > 0 ? (
-            <TagList tags={scoringTags} />
+            <ScoringTagList tags={scoringTags} />
           ) : (
             <p className="text-sm text-ink-subtle">Standard scoring.</p>
           )}

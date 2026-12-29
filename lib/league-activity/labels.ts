@@ -61,8 +61,8 @@ const LEAGUE_SETTINGS: Record<string, SettingSpec> = {
   playoff_teams: { label: "Playoff teams", format: count },
   playoff_week_start: { label: "Playoffs start", format: weeks },
   playoff_type: {
-    label: "Playoff seeding",
-    format: (v) => (v === 1 ? "Reseed each round" : "Fixed bracket"),
+    label: "Losers bracket",
+    format: (v) => (v === 1 ? "Consolation bracket" : "Toilet bowl"),
   },
   playoff_round_type: {
     label: "Playoff round length",
@@ -74,8 +74,8 @@ const LEAGUE_SETTINGS: Record<string, SettingSpec> = {
           : "One week per round",
   },
   playoff_seed_type: {
-    label: "Playoff bye order",
-    format: (v) => (v === 1 ? "Bye to the lowest seeds" : "Bye to the top seeds"),
+    label: "Playoff seeding",
+    format: (v) => (v === 1 ? "Reseed each round" : "Fixed bracket"),
   },
   league_average_match: { label: "Weekly game against the league average", format: onOff },
   start_week: { label: "First scoring week", format: (v) => `Week ${v}` },
@@ -163,27 +163,40 @@ const SCORING_LABELS: Record<string, string> = {
   pass_sack: "Sack taken",
   pass_cmp_40p: "Completion of 40 or more yards",
   pass_td_40p: "Passing touchdown of 40 or more yards",
+  pass_td_50p: "Passing touchdown of 50 or more yards",
+  pass_fd: "Passing first down",
   rush_yd: "Rushing yards",
   rush_td: "Rushing touchdown",
   rush_2pt: "Rushing two point conversion",
   rush_att: "Carry",
   rush_40p: "Rush of 40 or more yards",
   rush_td_40p: "Rushing touchdown of 40 or more yards",
+  rush_td_50p: "Rushing touchdown of 50 or more yards",
+  rush_fd: "Rushing first down",
   rec: "Reception",
   rec_yd: "Receiving yards",
   rec_td: "Receiving touchdown",
   rec_2pt: "Receiving two point conversion",
   rec_40p: "Reception of 40 or more yards",
   rec_td_40p: "Receiving touchdown of 40 or more yards",
+  rec_td_50p: "Receiving touchdown of 50 or more yards",
+  rec_fd: "Receiving first down",
+  bonus_fd_qb: "Bonus per quarterback first down",
+  bonus_fd_rb: "Bonus per running back first down",
+  bonus_fd_wr: "Bonus per receiver first down",
+  bonus_fd_te: "Bonus per tight end first down",
   bonus_rec_te: "Bonus per tight end reception",
   bonus_rec_wr: "Bonus per receiver reception",
   bonus_rec_rb: "Bonus per running back reception",
-  bonus_rush_yd_100: "Bonus for 100 rushing yards",
-  bonus_rush_yd_200: "Bonus for 200 rushing yards",
-  bonus_rec_yd_100: "Bonus for 100 receiving yards",
-  bonus_rec_yd_200: "Bonus for 200 receiving yards",
-  bonus_pass_yd_300: "Bonus for 300 passing yards",
-  bonus_pass_yd_400: "Bonus for 400 passing yards",
+  // Yardage tiers do not stack, so each label states the range it pays.
+  bonus_rush_yd_100: "Bonus for 100 to 199 rushing yards",
+  bonus_rush_yd_200: "Bonus for 200 or more rushing yards",
+  bonus_rec_yd_100: "Bonus for 100 to 199 receiving yards",
+  bonus_rec_yd_200: "Bonus for 200 or more receiving yards",
+  bonus_rush_rec_yd_100: "Bonus for 100 to 199 rushing and receiving yards",
+  bonus_rush_rec_yd_200: "Bonus for 200 or more rushing and receiving yards",
+  bonus_pass_yd_300: "Bonus for 300 to 399 passing yards",
+  bonus_pass_yd_400: "Bonus for 400 or more passing yards",
   fum: "Fumble",
   fum_lost: "Fumble lost",
   fum_rec: "Fumble recovered",
@@ -255,6 +268,12 @@ export function scoringValue(value: unknown): string {
   // Trim the trailing zeros Sleeper sends (0.5 stays 0.5, 4.0 becomes 4).
   const trimmed = Number(n.toFixed(3));
   return trimmed > 0 ? `+${trimmed}` : String(trimmed);
+}
+
+/** A point value in words: "2 points", "1 point", "0.5 points", "-1 points". */
+export function pointsText(value: number): string {
+  const trimmed = Number(value.toFixed(3));
+  return `${trimmed} ${trimmed === 1 ? "point" : "points"}`;
 }
 
 /* -------------------------------------------------------------------------- */

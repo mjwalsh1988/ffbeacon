@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LeagueMasthead, type LeagueMastheadProps } from "./league-masthead";
+import { buildLeagueScoringTags } from "@/lib/league-format-tags";
 
 const BASE: LeagueMastheadProps = {
   leagueName: "Test League",
@@ -49,5 +50,20 @@ describe("LeagueMasthead draft room source sentence", () => {
   it("stays off other pages with a fixed source", () => {
     const html = renderToStaticMarkup(<LeagueMasthead {...BASE} sourceDisplay="FF Beacon" sourceIsFixed />);
     expect(html).not.toContain("The draft room uses");
+  });
+});
+
+describe("LeagueMasthead tags", () => {
+  it("makes each scoring tag a button and leaves roster tags as text", () => {
+    const html = renderToStaticMarkup(
+      <LeagueMasthead
+        {...BASE}
+        formatTags={[{ key: "ss", label: "Start 9", tone: "format" }]}
+        scoringTags={buildLeagueScoringTags({ rec: 1, pass_td: 4 })}
+      />,
+    );
+    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(html).toContain("Pass TD 4</span>");
+    expect(html).toMatch(/<li class="ss-tag[^"]*">Start 9<\/li>/);
   });
 });

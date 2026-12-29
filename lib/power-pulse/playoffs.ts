@@ -18,6 +18,7 @@
  */
 
 import type { SleeperBracketMatch } from "@/lib/sleeper";
+import { bracketRanges } from "./bracket-places";
 import { divisionsFor, pairKey, seedIndices } from "./simulate";
 
 /** Where a league is in its season, as the Power Pulse page draws it. */
@@ -144,29 +145,23 @@ export function bracketFacts(
 }
 
 /**
- * Places the brackets decide. A winners bracket match with `p` gives its
- * winner `p` and its loser `p + 1`. A consolation losers bracket
- * (playoff_type 1) decides the places after the field the same way; a toilet
- * bowl (playoff_type 0) is played for the bottom and its `w` does not mean a
- * higher place, so it decides nothing here.
+ * The places the brackets have settled: every team that can finish in one place
+ * only. The rules for both brackets, toilet bowl included, are in
+ * ./bracket-places.ts.
  */
 export function bracketPlacements(
   winners: readonly SleeperBracketMatch[] | null | undefined,
   losers: readonly SleeperBracketMatch[] | null | undefined,
   playoffType: number | undefined,
-  fieldSize: number,
+  teamCount: number,
 ): Map<number, number> {
+  const ranges = bracketRanges(winners, losers, playoffType, teamCount);
   const places = new Map<number, number>();
-  const take = (matches: readonly SleeperBracketMatch[] | null | undefined, offset: number) => {
-    for (const match of matches ?? []) {
-      if (match.p === undefined || match.p === null) continue;
-      if (match.w === null || match.l === null) continue;
-      if (!places.has(match.w)) places.set(match.w, offset + match.p);
-      if (!places.has(match.l)) places.set(match.l, offset + match.p + 1);
+  for (const side of [ranges.winners, ranges.losers]) {
+    for (const [id, range] of side ?? []) {
+      if (range.length === 1) places.set(id, range[0]);
     }
-  };
-  take(winners, 0);
-  if (playoffType === 1) take(losers, fieldSize);
+  }
   return places;
 }
 
@@ -216,7 +211,16 @@ export function playoffStates(
   const fieldSize = Math.max(0, Math.min(league.playoffTeams, n));
   const wins = teams.map((t) => t.wins + t.ties * 0.5);
   const points = teams.map((t) => t.pointsFor);
-  const byRecord = seedIndices(n, wins, points, null, fieldSize);
+  // Ties in record fall to the lower roster id, whatever order the caller used,
+  // which is the order the final standings block uses.
+  const byId = [...teams].sort((a, b) => a.sleeperRosterId - b.sleeperRosterId);
+  const byRecord = seedIndices(
+    n,
+    byId.map((t) => t.wins + t.ties * 0.5),
+    byId.map((t) => t.pointsFor),
+    null,
+    fieldSize,
+  ).map((i) => byId[i].sleeperRosterId);
   const order = seedIndices(n, wins, points, divisionsFor(teams, league.divisions), fieldSize);
 
   const ids = teams.map((t) => t.sleeperRosterId);
@@ -234,7 +238,7 @@ export function playoffStates(
       league.winnersBracket,
       league.losersBracket,
       league.playoffType,
-      field.length,
+      n,
     );
     // The champion and runner-up from the title game itself, whatever else
     // the bracket carries.
@@ -245,7 +249,7 @@ export function playoffStates(
     const used = new Set(placed.values());
     const rest = [
       ...field.filter((id) => !placed.has(id)),
-      ...byRecord.map((i) => ids[i]).filter((id) => !placed.has(id) && !seedOf.has(id)),
+      ...byRecord.filter((id) => !placed.has(id) && !seedOf.has(id)),
     ];
     let next = 1;
     for (const id of rest) {

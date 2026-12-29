@@ -341,7 +341,9 @@ export const DEFAULT_MANAGER_PULSE_SETTINGS: ManagerPulseSettings = {
   // auctions are out of the pick-order figures, trades of three or more teams
   // count what was given up, and unplayed or live seasons no longer rank or
   // count as abandoned.
-  modelVersion: "mp-9",
+  // mp-10: a toilet bowl now decides the bottom places, so last place counts
+  // change.
+  modelVersion: "mp-10",
 };
 
 /**
