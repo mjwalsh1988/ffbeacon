@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { bracketRanges } from "@/lib/power-pulse/bracket-places";
 import { parseBracket, playoffStates } from "@/lib/power-pulse/playoffs";
 import type { SleeperBracketMatch } from "@/lib/sleeper";
-import { buildFinalStandings, type StandingsInput, type StandingsTeam } from "./final-standings";
+import {
+  buildFinalStandings,
+  overviewStandingsView,
+  showsStandings,
+  type StandingsInput,
+  type StandingsTeam,
+} from "./final-standings";
 
 type Link = { w?: number; l?: number } | null;
 type Game = SleeperBracketMatch;
@@ -382,5 +388,42 @@ describe("states", () => {
     const result = buildFinalStandings(input({ status: "complete" }));
     expect(result.state).toBe("unrecorded");
     expect(result.notes).toEqual(["Sleeper has no result for some playoff games."]);
+  });
+});
+
+describe("games left", () => {
+  it("counts the bracket games with no result, in both brackets", () => {
+    expect(buildFinalStandings(input({})).gamesLeft).toBe(six(true).length);
+    const both = buildFinalStandings(
+      input({ teams: teams(10), winnersBracket: six(true), losersBracket: four().map((g) => ({ ...g, t1: g.t1 && g.t1 + 6, t2: g.t2 && g.t2 + 6 })) }),
+    );
+    expect(both.gamesLeft).toBe(six(true).length + four().length);
+  });
+
+  it("is unknown when the losers bracket cannot be read", () => {
+    const result = buildFinalStandings(input({ teams: teams(10), losersBracket: null }));
+    expect(result.state).toBe("in_progress");
+    expect(result.gamesLeft).toBeNull();
+  });
+});
+
+describe("the overview", () => {
+  it("draws the block when final, the strip in progress and nothing otherwise", () => {
+    expect(overviewStandingsView("final")).toBe("block");
+    expect(overviewStandingsView("in_progress")).toBe("strip");
+    for (const state of ["hidden", "no_bracket", "unrecorded"] as const) {
+      expect(overviewStandingsView(state)).toBeNull();
+    }
+  });
+});
+
+describe("the matchups page", () => {
+  it("keeps the block in the week view of a league with no playoffs", () => {
+    expect(showsStandings("week", false, false)).toBe(true);
+    expect(showsStandings("week", true, false)).toBe(false);
+    expect(showsStandings("bracket", true, false)).toBe(true);
+    expect(showsStandings("bracket", false, false)).toBe(false);
+    expect(showsStandings("team", false, false)).toBe(false);
+    expect(showsStandings("week", false, true)).toBe(false);
   });
 });

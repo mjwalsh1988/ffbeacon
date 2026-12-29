@@ -58,6 +58,8 @@ import { PulseFavoriteCard } from "@/components/league-rail/pulse-favorite-card"
 import { oddsSummary } from "@/components/power-pulse/odds-format";
 import { ChampionCard } from "@/components/league-season/champion-card";
 import { FinalStandings } from "@/components/league-schedule/final-standings";
+import { BracketStrip } from "@/components/league-schedule/bracket-strip";
+import { overviewStandingsView } from "@/lib/league-schedule/final-standings";
 import { loadFinalStandingsData } from "@/lib/league-schedule/final-standings-data";
 import { FrozenValuesNote } from "@/components/league-season/frozen-values-note";
 import { ChopCard } from "@/components/league-season/chop-card";
@@ -516,11 +518,14 @@ export default async function LeagueDeepViewPage({
             </Suspense>
             )}
 
-            {/* Where everyone finished, or can still finish, once the playoffs
-                start. Public like the log below it, and nothing before then. */}
+            {/* While the playoffs run, a strip pointing at the bracket; once
+                every place is final, the final standings. Public like the log
+                below it, and nothing otherwise. */}
             <Suspense fallback={null}>
               <FinalStandingsSection
                 leagueRowId={league.id}
+                sleeperLeagueId={sleeperLeagueId}
+                linkUsername={linkUsername}
                 searchedUsername={searchedUsername}
                 viewerSleeperUserId={viewer?.sleeperUserId ?? null}
                 resynced={!pulseResult.cached}
@@ -1086,20 +1091,25 @@ async function loadWeekLeadersSection({
 }
 
 async function FinalStandingsSection(props: Parameters<typeof loadFinalStandingsSection>[0]) {
-  return guardPanel({ id: "final-standings", title: "Final standings" }, () => loadFinalStandingsSection(props));
+  return guardPanel({ id: "final-standings", title: "Playoffs" }, () => loadFinalStandingsSection(props));
 }
 
 /**
- * The finishing places block. It awaits pulseLeagueDerived, which captures the
- * brackets it reads; the call coalesces with the other sections' own.
+ * The final standings once every place is final, or the strip that leads to the
+ * bracket while the playoffs run. It awaits pulseLeagueDerived, which captures
+ * the brackets it reads; the call coalesces with the other sections' own.
  */
 async function loadFinalStandingsSection({
   leagueRowId,
+  sleeperLeagueId,
+  linkUsername,
   searchedUsername,
   viewerSleeperUserId,
   resynced,
 }: {
   leagueRowId: string;
+  sleeperLeagueId: string;
+  linkUsername: string | null;
   searchedUsername: string | null;
   viewerSleeperUserId: string | null;
   resynced: boolean;
@@ -1112,13 +1122,19 @@ async function loadFinalStandingsSection({
     undefined,
     loadRostersOnce(leagueRowId),
   );
-  if (standings.state === "hidden") return null;
+  const shown = overviewStandingsView(standings.state);
+  if (shown === null) return null;
   const candidates = await loadViewerCandidates(await createClient(), leagueRowId);
-  return (
-    <FinalStandings
+  // No focused roster: ?roster= may name somebody else's team.
+  const ownRosterId = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
+  return shown === "block" ? (
+    <FinalStandings standings={standings} ownRosterId={ownRosterId} />
+  ) : (
+    <BracketStrip
       standings={standings}
-      // No focused roster: ?roster= may name somebody else's team.
-      ownRosterId={matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId)}
+      ownRosterId={ownRosterId}
+      sleeperLeagueId={sleeperLeagueId}
+      linkUsername={linkUsername}
     />
   );
 }

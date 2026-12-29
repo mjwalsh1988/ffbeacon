@@ -40,9 +40,11 @@ import type {
 import { ScheduleControls } from "@/components/league-schedule/schedule-controls";
 import { WeekBoard } from "@/components/league-schedule/week-board";
 import { BracketBoard } from "@/components/league-schedule/bracket-board";
+import { BracketViewStack } from "@/components/league-schedule/bracket-view-stack";
 import { loadBracketData } from "@/lib/league-schedule/bracket-data";
 import { FinalStandings } from "@/components/league-schedule/final-standings";
 import { loadFinalStandingsData } from "@/lib/league-schedule/final-standings-data";
+import { showsStandings } from "@/lib/league-schedule/final-standings";
 import { guardPanel } from "@/lib/guard-league-panel";
 import {
   TeamSeason,
@@ -449,15 +451,16 @@ async function ScheduleBody({
     board.weeks.some((w) => w.week >= board.playoffWeekStart && w.isFinal);
   // A league with no playoffs has no bracket view, so its week view carries
   // the final standings.
-  const showStandings =
-    !board.chopped && (view === "bracket" ? showBracket : view === "week" && !hasPlayoffs);
+  const showStandings = showsStandings(view, hasPlayoffs, board.chopped);
+  // False only when the block draws nothing, so the jump link has a target. A
+  // failed load draws an error panel under the same heading id.
+  let hasPlaces = showStandings;
   const standings = showStandings
-    ? await guardPanel({ id: "final-standings", title: "Final standings" }, async () => (
-        <FinalStandings
-          standings={await loadFinalStandingsData(createAdminClient(), leagueRowId, started)}
-          ownRosterId={ownRosterId}
-        />
-      ))
+    ? await guardPanel({ id: "final-standings", title: "Finishing places" }, async () => {
+        const data = await loadFinalStandingsData(createAdminClient(), leagueRowId, started);
+        hasPlaces = data.state !== "hidden";
+        return <FinalStandings standings={data} ownRosterId={ownRosterId} />;
+      })
     : null;
 
   return (
@@ -500,24 +503,40 @@ async function ScheduleBody({
           {/* A plain anchor: only the query changes (see the overview's
               ExploreLink). */}
           <a
-            href={`${buildLeagueHref(sleeperLeagueId, "/matchups?view=bracket", linkUsername)}#final-standings-title`}
+            href={buildLeagueHref(sleeperLeagueId, "/matchups?view=bracket", linkUsername)}
             className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
-            See the finishing places and playoff bracket
+            See the playoff bracket and finishing places
           </a>
         </p>
       )}
 
-      {standings}
+      {view === "bracket" && showBracket && started && hasPlaces && (
+        <p>
+          <a
+            href="#final-standings-title"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            Skip to the finishing places
+          </a>
+        </p>
+      )}
+
+      {view !== "bracket" && standings}
 
       {/* The bracket takes the full width, so its rounds fit side by side.
           The rail beside the other views is about the schedule. */}
       {view === "bracket" ? (
-        <BracketBoard
-          brackets={brackets}
-          sleeperLeagueId={sleeperLeagueId}
-          linkUsername={linkUsername}
-          ownRosterId={ownRosterId}
+        <BracketViewStack
+          bracket={
+            <BracketBoard
+              brackets={brackets}
+              sleeperLeagueId={sleeperLeagueId}
+              linkUsername={linkUsername}
+              ownRosterId={ownRosterId}
+            />
+          }
+          standings={standings}
         />
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">

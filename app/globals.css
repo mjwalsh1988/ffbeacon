@@ -706,6 +706,44 @@
     background-color: rgb(var(--c-flare-ink));
   }
 
+  /* The place track (components/league-schedule/place-track.tsx): one column per
+     league place, the places a team can still reach filled in. The cells are
+     decoration: the range is written above them as text. */
+  .ss-track {
+    display: grid;
+    grid-template-columns: repeat(var(--places), minmax(0, 1fr));
+  }
+  .ss-track-cell {
+    position: relative;
+    height: 20px;
+    border-bottom: 2px solid rgb(var(--c-rule));
+  }
+  .ss-track-cell::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 6px;
+    background-color: rgb(var(--c-rule));
+  }
+  .ss-track-on {
+    background-color: rgb(var(--c-ink));
+    border-bottom-color: rgb(var(--c-ink));
+  }
+  .ss-track-on::before {
+    content: none;
+  }
+  .ss-track-lamp {
+    background-color: rgb(var(--c-lamp));
+    border-bottom-color: rgb(var(--c-lamp));
+  }
+  @media (min-width: 640px) {
+    .ss-track-cell {
+      height: 28px;
+    }
+  }
+
   /* The report sheet (components/league-blueprint/sheet.tsx): the title in a
      margin column beside the content, from lg. A contained sheet asks its own
      width instead, because the league menu and the review rail beside a Game
@@ -1139,6 +1177,10 @@
   .ss-field,
   .ss-stamp {
     forced-color-adjust: auto;
+  }
+  .ss-track-on {
+    forced-color-adjust: none;
+    background-color: CanvasText;
   }
 }
 

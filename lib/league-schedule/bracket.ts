@@ -81,7 +81,8 @@ export type BracketGame = {
   matchup: { week: number; rosterId: number } | null;
   /**
    * Connector geometry: where each feeding game sits, as a distance from this
-   * game's middle in units of this game's own row height.
+   * game's middle in units of this game's own row height. Rows are weighted
+   * by ROW_WEIGHT.
    */
   feederOffsets: number[];
   feedsNext: boolean;
@@ -89,7 +90,7 @@ export type BracketGame = {
 
 export type BracketCell =
   | { type: "game"; game: BracketGame }
-  | { type: "bye"; team: BracketTeam };
+  | { type: "bye"; team: BracketTeam; /** Its line runs on to the team's first game. */ feedsNext?: boolean };
 
 export type BracketRound = {
   round: number;
@@ -112,6 +113,24 @@ export type BracketView = {
   entrants: BracketEntrant[];
   rounds: BracketRound[];
 };
+
+/**
+ * How tall a row of a column is next to the others: a bye is one line, a game
+ * is a tile. The grid and the connector offsets both read these.
+ */
+export const ROW_WEIGHT = { bye: 2, game: 5 } as const;
+
+/** Each row of a column: its middle and its height, as shares of the column. */
+function rowShares(cells: object[]): { middle: number; share: number }[] {
+  const weights = cells.map((c) => ("byeTeam" in c ? ROW_WEIGHT.bye : ROW_WEIGHT.game));
+  const total = weights.reduce<number>((a, b) => a + b, 0);
+  let above = 0;
+  return weights.map((weight) => {
+    const middle = (above + weight / 2) / total;
+    above += weight;
+    return { middle, share: weight / total };
+  });
+}
 
 const BRACKET_NAME: Record<BracketStyle, string> = {
   championship: "championship bracket",
@@ -480,17 +499,28 @@ export function buildBracketView(
     columns.unshift(cells);
   }
 
+  // Keyed by column and team: only the bye beside the awaited game has a line.
+  const byeLines = new Set<string>();
   for (let c = 1; c < columns.length; c += 1) {
     const feeders = columns[c - 1];
+    const from = rowShares(feeders);
+    const to = rowShares(columns[c]);
     columns[c].forEach((cell, j) => {
       if (!("match" in cell)) return;
       const target = built.get(cell.match.m)!;
       feeders.forEach((feeder, i) => {
-        if (!("match" in feeder)) return;
-        if (!links(cell.match).some((l) => l.w === feeder.match.m)) return;
-        const offset = ((i + 0.5) / feeders.length - (j + 0.5) / columns[c].length) * columns[c].length;
-        target.feederOffsets.push(offset);
-        built.get(feeder.match.m)!.feedsNext = true;
+        // A game is linked by the bracket, or by where its winner turned up (a
+        // reseeded bracket has no links). A bye team is linked to the game it
+        // was waiting for.
+        const linked =
+          "match" in feeder
+            ? links(cell.match).some((l) => l.w === feeder.match.m) ||
+              (feeder.match.w !== null && has(cell.match, feeder.match.w))
+            : cell.match.t1 === feeder.byeTeam || cell.match.t2 === feeder.byeTeam;
+        if (!linked) return;
+        target.feederOffsets.push((from[i].middle - to[j].middle) / to[j].share);
+        if ("match" in feeder) built.get(feeder.match.m)!.feedsNext = true;
+        else byeLines.add(`${c - 1}|${feeder.byeTeam}`);
       });
     });
   }
@@ -503,7 +533,7 @@ export function buildBracketView(
       cells: cells.map((cell) =>
         "match" in cell
           ? { type: "game" as const, game: built.get(cell.match.m)! }
-          : { type: "bye" as const, team: team(cell.byeTeam) },
+          : { type: "bye" as const, team: team(cell.byeTeam), feedsNext: byeLines.has(`${i}|${cell.byeTeam}`) },
       ),
       places: games
         .filter((g) => g.r === round && isPlaceGame(g))

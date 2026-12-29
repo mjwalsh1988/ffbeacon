@@ -32,8 +32,10 @@ function useLeagueFormat(): { inLeague: boolean; leagueFormat: string | null } {
     leagueFormat: null,
   });
 
-  // No dependencies: a client navigation keeps this mounted, and an unchanged
-  // answer is not stored again.
+  // Set up once. A client navigation keeps this mounted and always changes the
+  // page body, so the observer reads again; an unchanged answer is not stored
+  // again. Running this after every render let a stored answer start the
+  // effect again, which React reported as a maximum update depth error.
   useEffect(() => {
     if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
     const read = () => {
@@ -51,9 +53,14 @@ function useLeagueFormat(): { inLeague: boolean; leagueFormat: string | null } {
     read();
     // The league's masthead can stream in after the header.
     const observer = new MutationObserver(read);
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-league-format"],
+    });
     return () => observer.disconnect();
-  });
+  }, []);
 
   return state;
 }

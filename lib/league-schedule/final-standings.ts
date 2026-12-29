@@ -53,6 +53,8 @@ export type FinalStandings = {
   rows: StandingsRow[];
   /** True for a league with no playoffs: first place is a record, not a title. */
   byRecord?: boolean;
+  /** Bracket games with no result yet. Null when a bracket could not be read. */
+  gamesLeft?: number | null;
 };
 
 export type StandingsInput = {
@@ -75,6 +77,28 @@ const PLACE_GAME_NAMES: Record<number, string> = {
   5: "fifth place game",
   7: "seventh place game",
 };
+
+/**
+ * What the league overview draws: the whole block once every place is final,
+ * the strip pointing at the bracket while the playoffs run, otherwise nothing.
+ */
+export function overviewStandingsView(state: StandingsState): "block" | "strip" | null {
+  if (state === "final") return "block";
+  return state === "in_progress" ? "strip" : null;
+}
+
+/**
+ * Whether a matchups view carries the finishing places: the bracket view of a
+ * league with playoffs, or the week view of one without.
+ */
+export function showsStandings(
+  view: "week" | "team" | "bracket",
+  hasPlayoffs: boolean,
+  chopped: boolean,
+): boolean {
+  if (chopped) return false;
+  return view === "bracket" ? hasPlayoffs : view === "week" && !hasPlayoffs;
+}
 
 /** The sentence for a locked team, from the last bracket game it is in. */
 function decidedWords(
@@ -202,10 +226,14 @@ export function buildFinalStandings(input: StandingsInput): FinalStandings {
   rows.sort((a, b) => a.best - b.best || a.worst - b.worst);
 
   if (rows.every((r) => r.locked)) return { state: "final", notes, rows };
-  if (!complete) return { state: "in_progress", notes, rows };
-  const missing = [...winnersGames, ...(losers ? losersGames! : [])].some(
+  const unplayed = [...winnersGames, ...(losers ? losersGames! : [])].filter(
     (g) => g.w === null || g.l === null,
-  );
+  ).length;
+  if (!complete) {
+    const gamesLeft = !losers && n - w >= 2 ? null : unplayed;
+    return { state: "in_progress", notes, rows, gamesLeft };
+  }
+  const missing = unplayed > 0;
   if (missing) notes.unshift("Sleeper has no result for some playoff games.");
   return { state: "unrecorded", notes, rows };
 }

@@ -21093,3 +21093,42 @@ LEAGUE-FINISHING-PLACES | completed | Finishing places on the league overview an
      | components/fragment-focus.tsx, app/leagues/[league_id]/page.tsx,
      | app/leagues/[league_id]/matchups/page.tsx
      | verified: yes (gate green, one Opus review, its findings fixed; checked in a browser on a local build at desktop width and 360 px, four layout and focus defects found there fixed; not checked with a screen reader or signed out). No migration.
+LEAGUE-BRACKET-REDESIGN | completed | Bracket first, a strip on the overview, and a redesign of both (2026-12-29)
+     | The bracket view now draws the brackets before the finishing places.
+     | The league overview shows the full finishing places block only when
+     | every place is final, and a link strip to the bracket while the
+     | playoffs run. The block has a new place track, a summary band, groups
+     | and a podium; the bracket has header bands, a championship tile,
+     | weighted bye rows and connectors.
+     | files: app/globals.css, app/leagues/[league_id]/matchups/page.tsx,
+     | app/leagues/[league_id]/page.tsx,
+     | components/league-schedule/bracket-board.test.tsx,
+     | components/league-schedule/bracket-cell.tsx,
+     | components/league-schedule/bracket-entrants.tsx,
+     | components/league-schedule/bracket-game.tsx,
+     | components/league-schedule/bracket-header.tsx,
+     | components/league-schedule/bracket-rounds.tsx,
+     | components/league-schedule/bracket-section.tsx,
+     | components/league-schedule/bracket-shared.ts,
+     | components/league-schedule/bracket-strip.tsx,
+     | components/league-schedule/bracket-team-row.tsx,
+     | components/league-schedule/bracket-view-stack.tsx,
+     | components/league-schedule/final-standings-row.tsx,
+     | components/league-schedule/final-standings.test.tsx,
+     | components/league-schedule/final-standings.tsx,
+     | components/league-schedule/place-track.tsx,
+     | components/league-schedule/standings-champion-card.tsx,
+     | components/league-schedule/standings-group.tsx,
+     | components/league-schedule/standings-leader-tags.tsx,
+     | components/league-schedule/standings-locked-tile.tsx,
+     | components/league-schedule/standings-place-line.tsx,
+     | components/league-schedule/standings-podium-tile.tsx,
+     | components/league-schedule/standings-summary.tsx,
+     | lib/league-schedule/bracket.ts, lib/league-schedule/bracket.test.ts,
+     | lib/league-schedule/final-standings.ts,
+     | lib/league-schedule/final-standings.test.ts
+     | verified: yes (typecheck, lint, 17327 tests, build and the IDP
+     | invariant check pass; two Opus reviews, findings fixed; browser pass on
+     | a local build at 1440, 1280, 1024 and 360 px in both editions, not every
+     | league at every width, bracket pages mostly through a temporary local
+     | preview page; not checked with a screen reader). No migration.

@@ -126,6 +126,69 @@ describe("buildBracketView", () => {
     });
   });
 
+  /** Each column, top to bottom: a game by number, a bye by name, "+" for a line out. */
+  const cells = (v: BracketView) =>
+    v.rounds.map((r) =>
+      r.cells.map((c) =>
+        c.type === "bye"
+          ? `${c.team.teamName}${c.feedsNext ? "+" : ""}`
+          : `${c.game.number}${c.game.feedsNext ? "+" : ""}`,
+      ),
+    );
+  const offsets = (v: BracketView, number: number, expected: number[]) => {
+    const actual = game(v, number).feederOffsets;
+    expect(actual).toHaveLength(expected.length);
+    expected.forEach((value, i) => expect(actual[i]).toBeCloseTo(value, 10));
+  };
+
+  it("measures connectors on rows where a bye is shorter than a game", () => {
+    const v = view(SIX);
+    // Round 1 is 2, 5, 2, 5 of 14; round 2 is two equal games.
+    expect(cells(v)[0]).toEqual(["Alder+", "1+", "Birch+", "2+"]);
+    offsets(v, 3, [(1 / 14 - 0.25) / 0.5, (4.5 / 14 - 0.25) / 0.5]);
+    offsets(v, 4, [(8 / 14 - 0.75) / 0.5, (11.5 / 14 - 0.75) / 0.5]);
+    offsets(v, 6, [-0.25, 0.25]);
+  });
+
+  it("draws every line of a decided reseeded six team bracket", () => {
+    const v = view([
+      { r: 1, m: 1, t1: 4, t2: 5, w: 4, l: 5 },
+      { r: 1, m: 2, t1: 3, t2: 6, w: 6, l: 3 },
+      { r: 2, m: 3, t1: 1, t2: 6, w: 1, l: 6 },
+      { r: 2, m: 4, t1: 2, t2: 4, w: 2, l: 4 },
+      { r: 3, m: 5, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
+    ]);
+    expect(cells(v)).toEqual([["2+", "Alder+", "1+", "Birch+"], ["3+", "4+"], ["5"]]);
+    offsets(v, 3, [(2.5 / 14 - 0.25) / 0.5, (6 / 14 - 0.25) / 0.5]);
+    offsets(v, 4, [(9.5 / 14 - 0.75) / 0.5, (13 / 14 - 0.75) / 0.5]);
+    offsets(v, 5, [-0.25, 0.25]);
+  });
+
+  it("draws every line of a decided reseeded five team bracket", () => {
+    const v = view([
+      { r: 1, m: 1, t1: 4, t2: 5, w: 4, l: 5 },
+      { r: 2, m: 2, t1: 1, t2: 4, w: 1, l: 4 },
+      { r: 2, m: 3, t1: 2, t2: 3, w: 2, l: 3 },
+      { r: 3, m: 4, t1: 1, t2: 2, w: 1, l: 2, p: 1 },
+    ]);
+    expect(cells(v)).toEqual([["1+", "Alder+", "Birch+", "Cedar+"], ["2+", "3+"], ["4"]]);
+    offsets(v, 2, [(2.5 / 11 - 0.25) / 0.5, (6 / 11 - 0.25) / 0.5]);
+    offsets(v, 3, [(8 / 11 - 0.75) / 0.5, (10 / 11 - 0.75) / 0.5]);
+    offsets(v, 4, [-0.25, 0.25]);
+  });
+
+  it("gives a two round bye a line only from the round beside its game", () => {
+    const v = view([
+      { r: 1, m: 1, t1: 3, t2: 4, w: null, l: null },
+      { r: 2, m: 2, t1: 2, t2: null, t2_from: { w: 1 }, w: null, l: null },
+      { r: 3, m: 3, t1: 1, t2: null, t2_from: { w: 2 }, w: null, l: null, p: 1 },
+    ]);
+    const [first, second] = cells(v);
+    expect(first).toContain("Alder");
+    expect(first).toContain("Birch+");
+    expect(second).toContain("Alder+");
+  });
+
   it("finds the next game of a reseeded bracket without links", () => {
     const v = view([
       { r: 1, m: 1, t1: 4, t2: 5, w: 4, l: 5 },
