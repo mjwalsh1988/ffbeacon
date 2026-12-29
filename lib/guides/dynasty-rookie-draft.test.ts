@@ -8,8 +8,12 @@ import {
   ROOKIE_PICK_HIT_RATES,
   buildRookieFaq,
   clockCall,
+  ordinalWord,
   outOfTen,
   ownPicks,
+  ownPicksSentence,
+  PICK_FINDER_ROUNDS,
+  PICK_FINDER_TEAMS,
   slotOdds,
   sortRookie,
   type CapitalDay,
@@ -136,6 +140,70 @@ describe("the interactive rules", () => {
 
   it("clamps a slot the league does not have", () => {
     expect(ownPicks(10, 14, 1, "linear")[0].label).toBe("1.10");
+  });
+
+  it("lists a 16-team league's picks in both orders", () => {
+    const linear = ownPicks(16, 5, 3, "linear");
+    expect(linear.map((p) => p.label)).toEqual(["1.05", "2.05", "3.05"]);
+    expect(linear.map((p) => p.overall)).toEqual([5, 21, 37]);
+    const snake = ownPicks(16, 5, 3, "snake");
+    expect(snake.map((p) => p.label)).toEqual(["1.05", "2.12", "3.05"]);
+    expect(snake.map((p) => p.overall)).toEqual([5, 28, 37]);
+    expect(ownPicks(16, 16, 6, "linear").map((p) => p.overall)).toEqual([16, 32, 48, 64, 80, 96]);
+  });
+
+  it("handles the largest league offered", () => {
+    const picks = ownPicks(32, 32, 2, "snake");
+    expect(picks.map((p) => p.label)).toEqual(["1.32", "2.01"]);
+    expect(picks.map((p) => p.overall)).toEqual([32, 33]);
+  });
+
+  it("hands out every overall pick exactly once for every offered setup", () => {
+    for (const teams of PICK_FINDER_TEAMS) {
+      for (const rounds of PICK_FINDER_ROUNDS) {
+        for (const order of ["linear", "snake"] as const) {
+          const all = Array.from({ length: teams }, (_, i) => ownPicks(teams, i + 1, rounds, order))
+            .flat()
+            .map((p) => p.overall)
+            .sort((a, b) => a - b);
+          expect(all, `${teams} teams, ${rounds} rounds, ${order}`).toEqual(
+            Array.from({ length: teams * rounds }, (_, i) => i + 1),
+          );
+        }
+      }
+    }
+  });
+
+  it("offers every league size and draft length the chart can list", () => {
+    for (const teams of [8, 10, 12, 14, 16, 18, 22, 24, 32]) expect(PICK_FINDER_TEAMS).toContain(teams);
+    expect(PICK_FINDER_ROUNDS).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("announces the league size, round count and slot", () => {
+    expect(ownPicksSentence(16, 5, 3, "linear")).toBe("16 teams, 3 rounds, linear: you pick 5th in every round.");
+    expect(ownPicksSentence(12, 5, 3, "linear")).not.toBe(ownPicksSentence(16, 5, 3, "linear"));
+    expect(ownPicksSentence(16, 5, 3, "snake")).toBe(
+      "16 teams, 3 rounds, snake: you pick 5th in odd rounds and 12th in even rounds.",
+    );
+    // The middle slot of an odd-sized snake league never moves.
+    expect(ownPicksSentence(13, 7, 3, "snake")).toBe("13 teams, 3 rounds, snake: you pick 7th in every round.");
+    for (const order of ["linear", "snake"] as const) {
+      const one = ownPicksSentence(16, 5, 1, order);
+      expect(one).toBe("16 teams, 1 round: you pick 5th.");
+      expect(one).not.toMatch(/every|even/);
+    }
+  });
+
+  it("writes ordinals, the teens included", () => {
+    expect([11, 12, 13, 21, 22, 23, 32].map(ordinalWord)).toEqual([
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "22nd",
+      "23rd",
+      "32nd",
+    ]);
   });
 
   it("every sorter and clock combination has an answer", () => {

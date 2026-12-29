@@ -25,3 +25,30 @@ describe("the toughest calls section", () => {
     expect(html).toContain("projections are not published yet");
   });
 });
+
+describe("the card link", () => {
+  it("names players by surname, not by suffix", () => {
+    const player = (slug: string, name: string) => ({
+      slug,
+      name,
+      position: "WR" as const,
+      team: "CLE",
+      sleeperId: null,
+    });
+    const html = render({
+      grid: [
+        {
+          a: player("concepcion", "KC Concepcion Jr."),
+          b: player("fannin", "Harold Fannin Jr."),
+          week: 5,
+          pointsA: 11,
+          pointsB: 10,
+          confidence: 0.55,
+          verdict: "Start KC Concepcion Jr.",
+        },
+      ],
+      byPosition: {} as ToughestCallsResult["byPosition"],
+    });
+    expect(html).toContain("Compare Concepcion and Fannin");
+  });
+});

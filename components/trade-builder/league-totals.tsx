@@ -24,8 +24,9 @@ export function LeagueTotals({
   const gap = incoming.total - outgoing.total;
   const note = notCountedNote(incoming, outgoing);
   const totals = [
-    { label: "You receive", value: shown(incoming), color: "text-ink" },
+    // Send first, as in the builder above it.
     { label: "You send", value: shown(outgoing), color: "text-violet-ink" },
+    { label: "You receive", value: shown(incoming), color: "text-ink" },
     {
       label: !comparable
         ? "Value gap"

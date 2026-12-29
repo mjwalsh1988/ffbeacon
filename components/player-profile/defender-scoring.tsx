@@ -49,6 +49,7 @@ import type {
   ReaderIdpLeague,
 } from "@/lib/player-profile/defender";
 import { GameLogTeam, LOG_HEAD, TeamChangeNote } from "@/components/player-profile/game-log-team";
+import { endSentence } from "@/lib/end-sentence";
 
 /* ---------- the scoring choice ---------- */
 
@@ -427,7 +428,7 @@ export function DefenderCareerTable({
   if (seasons.length === 0) {
     return (
       <p className="text-sm text-ink-muted">
-        No regular-season defensive games on file for {playerName}.
+        {endSentence(`No regular-season defensive games on file for ${playerName}`)}
       </p>
     );
   }

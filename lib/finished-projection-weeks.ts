@@ -41,6 +41,11 @@ export type ProjectedWeek = {
   idp123: number | null;
   /** The stored row says he was ruled out that week. */
   out: boolean;
+  /**
+   * The team he was projected for. Read only to tell which weeks he missed, so
+   * it is not saved: a missed week is saved as a stat line with no game played.
+   */
+  team?: string | null;
 };
 
 export type ActualRow = {

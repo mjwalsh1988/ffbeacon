@@ -115,7 +115,12 @@ export function BeaconEdgeMeter({
       <div className="mt-4">
         <ChartFigure
           title="Composite score by player"
-          description="Every player's share of the weighted average, ranked."
+          // Only This week sits on a page with a Confidence section to point to.
+          description={`Each player's share of the category comparison, ranked.${
+            edge.lens === "this-week"
+              ? " The chance to outscore is a separate figure, under Confidence."
+              : ""
+          }`}
           summary={summary}
           table={
             <DataTable

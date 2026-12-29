@@ -23,6 +23,7 @@ import { Ban, CornerUpLeft, ListOrdered, Save, SkipForward, Target } from "lucid
 import { ProgressBar } from "@/components/manager-pulse/progress-bar";
 import { RankGapChip } from "@/components/ranking-boards/rank-gap-chip";
 import { formatEastern } from "@/lib/datetime";
+import { endSentence } from "@/lib/end-sentence";
 import {
   boardForFlush,
   foldRun,
@@ -529,8 +530,8 @@ export function Runner({
               Who would you rather have?
             </h2>
             <p className="text-sm text-ink-muted">
-              Choose a card{keysOn ? ", or press 1 or 2" : ""}. {newcomer.name} is being placed: choose him to move him
-              above {opponent.name}.
+              Choose a card{keysOn ? ", or press 1 or 2" : ""}. {newcomer.name} is being placed: choose him to move him{" "}
+              {endSentence(`above ${opponent.name}`)}
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <ComparisonCard

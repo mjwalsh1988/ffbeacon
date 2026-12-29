@@ -60,6 +60,7 @@ import { currentNflSeason } from "@/lib/nfl-season";
 import { positionNoun } from "@/lib/site";
 import { IDP_PRESET_LABEL, IDP_PRESETS } from "@/lib/idp/scoring-presets";
 import { scoreIdpLine } from "@/lib/idp/stat-line";
+import { playerSurname } from "@/lib/player-names";
 
 /** How the stored finishes are ranked. Named beside every finish. */
 export const DEFENDER_FINISH_SCORING = IDP_PRESET_LABEL.idp123;
@@ -133,7 +134,7 @@ export async function DefenderOverviewTab({
 }) {
   const playerName = nameOf(player);
   const surname =
-    player.last_name && player.last_name.trim() ? player.last_name : playerName.split(" ").slice(-1)[0];
+    player.last_name && player.last_name.trim() ? player.last_name : playerSurname(playerName);
 
   const [dataRead, depthChartRead, articleRead] = await Promise.all([
     settleRead("defender stats", loadDefenderData(player)),

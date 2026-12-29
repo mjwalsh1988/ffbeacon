@@ -14,6 +14,7 @@ import {
 } from "@/app/admin/beacon-brief/actions";
 import { formatEastern } from "@/lib/datetime";
 import { answerOr, LOST } from "@/lib/lost-connection";
+import { endSentence } from "@/lib/end-sentence";
 
 /** The ingested source post a moderation item refers to, shown for context. */
 export interface IngestedPost {
@@ -422,7 +423,7 @@ function MatchResolver({
                     onClick={() =>
                       run(
                         () => resolveMatch(item.id, p.id),
-                        `Linked ${p.full_name}.${nextStep}`,
+                        `${endSentence(`Linked ${p.full_name}`)}${nextStep}`,
                       )
                     }
                   >

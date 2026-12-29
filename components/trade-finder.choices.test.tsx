@@ -53,9 +53,12 @@ const listeners = new Map<string, Set<(e: unknown) => void>>();
 const emit = (type: string) => act(async () => listeners.get(type)?.forEach((fn) => fn({ type })));
 const render = (props: object) =>
   act(async () => root.render(<TradeFinder mode="league" isSignedIn sleeperLeagueId="123" myRosterId={5} {...props} />));
-const press = (name: string) =>
+/** The "You receive" position row, which follows the "You send" row on the page. */
+const wantRow = () =>
+  container.querySelectorAll("div").find((d) => d.getAttribute("aria-label") === "Positions you want to receive")!;
+const press = (name: string, within = () => container) =>
   act(async () => {
-    const el = container.querySelectorAll("button").find((b) => (b.getAttribute("aria-label") ?? b.textContent).startsWith(name));
+    const el = within().querySelectorAll("button").find((b) => (b.getAttribute("aria-label") ?? b.textContent).startsWith(name));
     if (!el) throw new Error(`no button ${name}`);
     el.focus();
     el.dispatchEvent(new FakeEvent("click", { button: 0 }));
@@ -242,7 +245,7 @@ describe("a refresh after a saved choice", () => {
   ];
   const base = { availablePositions: ["QB", "TE"], theirPlayers: theirs };
   const pressed = (name: string) =>
-    container.querySelectorAll("button").find((b) => b.textContent.startsWith(name))!.getAttribute("aria-pressed");
+    wantRow().querySelectorAll("button").find((b) => b.textContent.startsWith(name))!.getAttribute("aria-pressed");
   const nameX = () =>
     act(async () => {
       const list = container.querySelector("select")!;
@@ -273,7 +276,7 @@ describe("a refresh after a saved choice", () => {
     await render({ ...base, choicesVersion: "2", initial: initial(["B"]), defaultWantPositions: ["TE"], choicesNote: "Filled in below." });
     expect([pressed("QB"), pressed("TE")]).toEqual(["false", "true"]);
     expect(container.textContent).toContain("Filled in below.");
-    await press("QB");
+    await press("QB", wantRow);
     await render({ ...base, choicesVersion: "3", initial: initial(["C"]), choicesNote: "Filled in below." });
     expect([pressed("QB"), pressed("TE")]).toEqual(["true", "true"]);
     expect(container.textContent).not.toContain("Filled in below.");
@@ -352,7 +355,7 @@ describe("an empty answer to a position question", () => {
 
   it("answers for the search that ran, not for chips moved since", async () => {
     await render({ initial: initial([]), availablePositions: ["QB", "TE"] });
-    await press("QB");
+    await press("QB", wantRow);
     expect(container.textContent).not.toContain("Nothing that fits those positions");
   });
 });

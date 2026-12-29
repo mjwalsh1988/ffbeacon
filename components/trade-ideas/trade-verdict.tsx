@@ -22,6 +22,7 @@ import {
 import { buildTradeOutcome, type TradeOutcome } from "@/lib/trade-impact/outcome";
 import { lineupGapSentence, simulationGapSentence } from "@/lib/trade-impact/reasons";
 import type { PositionalWarContext } from "@/lib/trade-impact/asset-notes";
+import { readerSideText } from "@/lib/signal-check/reader-sides";
 import type { LeagueEmphasis } from "@/lib/league-emphasis";
 import type {
   ImpactGaps,
@@ -636,28 +637,28 @@ function ValueBody({
     <div>
       <div className="grid gap-3 sm:grid-cols-2">
         <AssetColumn
-          title="You get"
-          tone="in"
-          assets={t.incoming}
-          total={valueIn}
-          seasonOver={seasonOver}
-        />
-        <AssetColumn
           title="You send"
           tone="out"
           assets={t.outgoing}
           total={valueOut}
           seasonOver={seasonOver}
         />
+        <AssetColumn
+          title="You receive"
+          tone="in"
+          assets={t.incoming}
+          total={valueIn}
+          seasonOver={seasonOver}
+        />
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <PlainTile label="Value in" value={fmtValue(valueIn)} accent="accent" />
         <PlainTile
           label="Value out"
           value={fmtValue(valueOut)}
           accent="violet"
         />
+        <PlainTile label="Value in" value={fmtValue(valueIn)} accent="accent" />
         <PlainTile
           label="Gap"
           value={`${Math.round(outcome.valueMarginPct)}%`}
@@ -689,7 +690,7 @@ function ValueBody({
       {adjusted && (
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
           The gap includes an adjustment for package size, so it does not come straight from
-          Value in and Value out. The value totals at the top of the page include the same
+          Value out and Value in. The value totals at the top of the page include the same
           adjustment.
         </p>
       )}
@@ -707,7 +708,7 @@ function ValueBody({
           ? "There are not enough birthdates here to compare the ages of the two sides."
           : Math.abs(t.ageDelta) < 0.05
             ? "The two sides are about the same age."
-            : `What you get is ${Math.abs(t.ageDelta).toFixed(1)} years ${
+            : `What you receive is ${Math.abs(t.ageDelta).toFixed(1)} years ${
                 t.ageDelta < 0 ? "younger" : "older"
               } than what you send, weighted by value.`}
       </p>
@@ -722,12 +723,12 @@ function ValueBody({
             Signal Check says
           </h4>
           <p className="mt-1.5 text-sm font-semibold text-ink">
-            {impact.grade.verdictLabel}
+            {readerSideText(impact.grade.verdictLabel)}
           </p>
           <p className="mt-1 text-sm leading-relaxed text-ink-muted">
             {stripVerdictPrefix(
-              impact.grade.explanation,
-              impact.grade.verdictLabel,
+              readerSideText(impact.grade.explanation),
+              readerSideText(impact.grade.verdictLabel),
             )}
           </p>
           <p className="mt-1.5 text-xs text-ink-muted">

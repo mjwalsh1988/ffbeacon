@@ -11,15 +11,15 @@
     },
     {
       "path": "/api/cron/sync-sleeper-players",
-      "schedule": "35 16 * 1,2,9,10,11,12 0,1,4"
+      "schedule": "35 16 * 1,2,9,10,11,12 0,1,4,5,6"
     },
     {
       "path": "/api/cron/sync-sleeper-players",
-      "schedule": "45 19 * 1,2,9,10,11,12 0,1,4"
+      "schedule": "45 19,20,23 * 1,2,9,10,11,12 0,1,4,5,6"
     },
     {
       "path": "/api/cron/sync-sleeper-players",
-      "schedule": "45 23 * 1,2,9,10,11,12 0,1,4"
+      "schedule": "15 0 * 1,2,9,10,11,12 0,1,2,5,6"
     },
     {
       "path": "/api/cron/sync-sleeper-players",
@@ -67,15 +67,15 @@
     },
     {
       "path": "/api/cron/sync-weekly-projections",
-      "schedule": "45 16 * 1,2,9,10,11,12 0,1,4"
+      "schedule": "45 16 * 1,2,9,10,11,12 0,1,4,5,6"
     },
     {
       "path": "/api/cron/sync-weekly-projections",
-      "schedule": "55 19 * 1,2,9,10,11,12 0,1,4"
+      "schedule": "55 19,20,23 * 1,2,9,10,11,12 0,1,4,5,6"
     },
     {
       "path": "/api/cron/sync-weekly-projections",
-      "schedule": "55 23 * 1,2,9,10,11,12 0,1,4"
+      "schedule": "25 0 * 1,2,9,10,11,12 0,1,2,5,6"
     },
     {
       "path": "/api/cron/sync-weekly-projections",

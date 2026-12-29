@@ -10,6 +10,7 @@ import { Newspaper } from "lucide-react";
 import { formatEastern } from "@/lib/datetime";
 import type { LatestArticle } from "@/lib/player-profile";
 import { LoadFailed } from "@/components/player-profile/load-failed";
+import { endSentence } from "@/lib/end-sentence";
 
 /** Alias of the loader's row shape so the two cannot drift apart. */
 export type QuickNewsArticle = LatestArticle;
@@ -62,8 +63,8 @@ export function QuickNews({
             </>
           ) : (
             <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-              No recent headlines for {playerName}. New coverage from The Beacon Brief will appear
-              here.
+              {endSentence(`No recent headlines for ${playerName}`)} New coverage from The Beacon Brief
+              will appear here.
             </p>
           )}
         </div>

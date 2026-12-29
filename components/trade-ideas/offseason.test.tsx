@@ -335,3 +335,41 @@ describe("dropPitchSeasonSentences", () => {
     ).toBe(`${opening}\n\nIt is even.`);
   });
 });
+
+describe("the order of the two sides on a suggestion", () => {
+  it("lists what you send before what you receive", () => {
+    const html = renderToStaticMarkup(
+      <TradeFinderCard
+        suggestion={suggestion}
+        grade={null}
+        sleeperLeagueId="1"
+        linkUsername={null}
+        headingId="h"
+      />,
+    );
+    const send = html.indexOf('aria-label="You send, ');
+    expect(send).toBeGreaterThan(-1);
+    expect(html.indexOf('aria-label="You receive, ')).toBeGreaterThan(send);
+  });
+
+  it("asks for what you send before what you receive in the finder", () => {
+    const html = renderToStaticMarkup(
+      <TradeFinder
+        mode="league"
+        isSignedIn={false}
+        sleeperLeagueId="1"
+        myRosterId={1}
+        availablePositions={["QB", "RB"]}
+        myPlayers={[{ playerId: "p2", label: "Bravo Two", group: "Team A" }]}
+        theirPlayers={[{ playerId: "p1", label: "Alpha One", group: "Team B" }]}
+      />,
+    );
+    const before = (first: string, second: string) => {
+      const at = html.indexOf(first);
+      expect(at).toBeGreaterThan(-1);
+      expect(html.indexOf(second)).toBeGreaterThan(at);
+    };
+    before("Positions you are willing to send", "Positions you want to receive");
+    before("Players you would move", "Players you want");
+  });
+});

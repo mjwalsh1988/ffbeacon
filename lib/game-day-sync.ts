@@ -2,19 +2,21 @@
  * What a game-day run of the weekly projections sync should refresh.
  *
  * The projections sync fires once a day at 12:00 UTC (the full remaining
- * slate) and, on Sundays, Mondays and Thursdays in season, several more times
+ * slate) and, from Thursday to Monday in season (US days), several more times
  * around kickoff (PROJECTIONS_GAME_DAY_SCHEDULES in lib/cron-runs.ts). Those
  * extra runs exist for inactives and injuries. A game that has kicked off keeps
  * its stored projection (lib/sync-weekly-projections.ts), so an in-game injury
  * changes next week only. Inactives land only on days with extra runs before
- * kickoff (Sunday, Monday and Thursday). On Wednesday, Friday and Saturday the
- * last run is 12:00 UTC, hours before inactives are announced, so a late
- * scratch in those games keeps his stored projection.
+ * kickoff: Thursday, Friday, Saturday, Sunday and Monday. Wednesday is not
+ * covered. Its last run is 12:00 UTC, hours before inactives are announced, so
+ * a late scratch in a Wednesday game keeps the stored projection.
  *
- * Neither reaches week 17, and refetching all eighteen weeks five extra times a
- * game day would be about fifteen Sleeper calls and fifteen thousand row
- * rewrites a run for nothing, so a game-day run refreshes the live week and the
- * next one only: two calls. Pure, so the choice is testable.
+ * The runs do not check whether a game is on that day. An injury designation
+ * or an inactive changes the live week and at most the next one, and
+ * refetching all eighteen weeks several extra times a game day would be about
+ * fifteen Sleeper calls and fifteen thousand row rewrites a run for nothing, so
+ * a game-day run refreshes the live week and the next one only: two calls.
+ * Pure, so the choice is testable.
  */
 
 import { REGULAR_SEASON_LAST_WEEK } from "./sync-weekly-projections";

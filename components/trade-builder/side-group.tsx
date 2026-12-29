@@ -40,6 +40,8 @@ export interface SideGroupProps {
     value: string;
     /** Not a figure, so set smaller. */ words?: boolean;
   } | null;
+  /** Shown in the total's place when there is no `total`, for a quieter line. */
+  summary?: ReactNode;
   /** Anything below the total, such as add buttons or a note on a full side. */
   footer?: ReactNode;
 }
@@ -49,10 +51,22 @@ const SPLIT_CLASS = {
   md: {
     first: "md:pr-6 lg:pr-8",
     second: "border-t border-line-soft md:border-l md:border-t-0 md:pl-6 lg:pl-8",
+    section: "md:row-span-5 md:grid md:grid-cols-1 md:[grid-template-rows:subgrid]",
+    header: "md:row-start-1",
+    controls: "md:row-start-2",
+    list: "md:row-start-3",
+    total: "md:row-start-4",
+    footer: "md:row-start-5",
   },
   lg: {
     first: "lg:pr-8",
     second: "border-t border-line-soft lg:border-l lg:border-t-0 lg:pl-8",
+    section: "lg:row-span-5 lg:grid lg:grid-cols-1 lg:[grid-template-rows:subgrid]",
+    header: "lg:row-start-1",
+    controls: "lg:row-start-2",
+    list: "lg:row-start-3",
+    total: "lg:row-start-4",
+    footer: "lg:row-start-5",
   },
 } as const;
 
@@ -60,8 +74,13 @@ const SPLIT_CLASS = {
  * One side of a trade: a real section with a real heading, so the two halves
  * are two places a screen reader user can jump between.
  *
- * Put the pair in a `flex flex-col lg:flex-row` container, or
- * `md:flex-row` with `splitAt="md"`.
+ * Side by side, the two share five rows (header, controls, list, total, footer),
+ * so a taller part on one side moves both. Each part names its row, so one that
+ * is left out does not shift the rest.
+ *
+ * Put the pair in a
+ * `flex flex-col lg:grid lg:grid-cols-2 lg:[grid-template-rows:repeat(5,auto)]`
+ * container, or the same with `md:` and `splitAt="md"`.
  */
 export function SideGroup({
   headingId,
@@ -77,14 +96,16 @@ export function SideGroup({
   isEmpty,
   children,
   total,
+  summary,
   footer,
 }: SideGroupProps) {
+  const split = SPLIT_CLASS[splitAt];
   return (
     <section
       aria-labelledby={headingId}
-      className={`min-w-0 flex-1 py-6 ${SPLIT_CLASS[splitAt][placement]}`}
+      className={`min-w-0 py-6 ${split.section} ${split[placement]}`}
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className={`flex items-baseline justify-between gap-2 ${split.header}`}>
         <h3
           id={headingId}
           tabIndex={-1}
@@ -103,9 +124,9 @@ export function SideGroup({
         {count && <span className="ss-label text-ink-muted">{count}</span>}
       </div>
 
-      {controls && <div className="mt-3">{controls}</div>}
+      {controls && <div className={`mt-3 ${split.controls}`}>{controls}</div>}
 
-      <ul role="list" aria-label={listLabel} className="mt-3">
+      <ul role="list" aria-label={listLabel} className={`mt-3 ${split.list}`}>
         {isEmpty ? (
           <li className="py-4 text-sm text-ink-muted">{emptyText}</li>
         ) : (
@@ -113,8 +134,8 @@ export function SideGroup({
         )}
       </ul>
 
-      {total && (
-        <div className="mt-4 flex items-end justify-between gap-3">
+      {total ? (
+        <div className={`mt-4 flex items-end justify-between gap-3 ${split.total}`}>
           <span className="ss-label text-ink-muted">{total.label}</span>
           <span
             className={`ss-display ${total.words ? "text-[24px] sm:text-[32px]" : "text-[56px] sm:text-[88px]"} ${TONE_CLASS[tone]}`}
@@ -122,9 +143,11 @@ export function SideGroup({
             {total.value}
           </span>
         </div>
+      ) : (
+        summary && <div className={`mt-4 ${split.total}`}>{summary}</div>
       )}
 
-      {footer && <div className="mt-4">{footer}</div>}
+      {footer && <div className={`mt-4 ${split.footer}`}>{footer}</div>}
     </section>
   );
 }

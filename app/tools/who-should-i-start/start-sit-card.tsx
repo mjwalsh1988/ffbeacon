@@ -15,7 +15,8 @@
  * READING ORDER. The DOM order is the order a screen reader hears: the
  * player's name (the h3, which is also the article's accessible name), the
  * call ("Start this player", plus "Starter 1 of 2" when more than one
- * starts), the position, team and opponent line, the projected points and
+ * starts), the position, team and opponent line, what is known of a status
+ * that is not confirmed, the projected points and
  * their range, the matchup, the game environment, reliability, recent form,
  * an injury pill when present, and the market line. The banner is drawn
  * ABOVE the name through explicit CSS grid rows while sitting right AFTER it
@@ -53,6 +54,10 @@
  *     render, since those describe the team's game, not the player's own
  *     participation. An injury_status of "Out" repeats the fact as the injury
  *     pill; the two fields come from different tables and can disagree.
+ *   - Status not confirmed (lib/start-sit/week-status.ts): listed Out,
+ *     Questionable or similar, yet projected for the week. The facts print as
+ *     sentences above the points, which are labeled "if active", and the
+ *     injury pill is not repeated lower down.
  *   - Game started: projection.gameState replaces the call with "Game
  *     started", since neither start nor sit can be acted on, and the points are
  *     labeled as projected before kickoff.
@@ -88,6 +93,7 @@ import { matchupPhrase } from "@/lib/breakdown/scoring";
 import { MIN_GRADED_WEEKS } from "@/lib/start-sit/reasons";
 import { POSITION_BADGE, POSITION_BADGE_FALLBACK } from "@/lib/on-the-clock/position-colors";
 import type { StartSitCandidate, StartSitProjection } from "@/lib/start-sit/types";
+import { pendingStatusFacts, weekStatus } from "@/lib/start-sit/week-status";
 import { ProjectionRange } from "./projection-range";
 import { RecentFormChart, type RecentForm } from "./recent-form-chart";
 
@@ -288,6 +294,7 @@ export function StartSitCard({
   formatLabel,
   market,
   recentForm,
+  missedWeek,
   scaleMax,
   layout = "row",
   lineUnread = false,
@@ -306,6 +313,8 @@ export function StartSitCard({
   market?: StartSitCardMarket | null;
   /** The last graded weeks for the recent form chart. Null or absent renders the no-data sentence. */
   recentForm?: RecentForm | null;
+  /** The last finished week, when he missed it (lastMissedWeek). Said only while his status is not confirmed. */
+  missedWeek?: number | null;
   /** The shared top of the range strip's scale, the same number for every card on the board. */
   scaleMax: number;
   layout?: StartSitCardLayout;
@@ -332,6 +341,14 @@ export function StartSitCard({
   const hasReliability =
     projection.weeksGraded >= MIN_GRADED_WEEKS &&
     projection.beatRate != null;
+
+  const pending =
+    weekStatus({
+      injuryStatus: candidate.injuryStatus,
+      availability: projection.availability,
+      points: projection.points,
+      gameStarted: Boolean(projection.gameState),
+    }) === "pending";
 
   const environmentTotal = projection.environment?.impliedTotal ?? null;
 
@@ -389,6 +406,21 @@ export function StartSitCard({
         </div>
 
         <div className="flex flex-1 flex-col gap-4 pb-4 pt-4">
+          {pending && (
+            <div className="flex items-start gap-3">
+              <HeartPulse aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-ink" />
+              <div className="space-y-1 text-sm font-semibold leading-snug text-ink">
+                {pendingStatusFacts({
+                  injuryStatus: candidate.injuryStatus,
+                  week: projection.week,
+                  missedWeek,
+                }).map((fact) => (
+                  <p key={fact}>{fact}</p>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Projected points and their range, or the bye line in their place. */}
           {projection.onBye ? (
             <p className="text-base font-semibold text-ink-muted">
@@ -399,7 +431,11 @@ export function StartSitCard({
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="ss-label font-semibold text-ink-subtle">
-                    {projection.gameState ? "Projected before kickoff" : "Projected points"}
+                    {projection.gameState
+                      ? "Projected before kickoff"
+                      : pending
+                        ? "Projected points if active"
+                        : "Projected points"}
                   </p>
                   <span className="ss-tag uppercase">
                     {formatLabel}
@@ -502,8 +538,8 @@ export function StartSitCard({
 
           <RecentFormChart form={recentForm} />
 
-          {/* Injury status, one line, only when present. */}
-          {candidate.injuryStatus && (
+          {/* Injury status, one line, only when present and not said above. */}
+          {candidate.injuryStatus && !pending && (
             <p
               className={`ss-tag inline-flex items-center gap-1.5 self-start ${INJURY_PILL_TONE[injuryTone(candidate.injuryStatus)]}`}
             >

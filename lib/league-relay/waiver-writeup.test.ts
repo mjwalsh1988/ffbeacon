@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { buildWaiverDigest, buildWaiverWriteup, type WaiverMove, type WaiverPlayer } from "./waiver-writeup";
 import type { RelayLeague, RelayTeam } from "./types";
 import { buildRelayHeader } from "./header";
+import { benchDropLine } from "./wire-commentary";
+import type { Voice } from "./voice";
 
 const league: RelayLeague = {
   id: "league-1",
@@ -262,5 +264,22 @@ describe("a missing projection is never a judgment (IDP-129)", () => {
     });
     expect(text(w)).toContain("has no projection this week");
     expect(text(w)).not.toContain("itself a review");
+  });
+});
+
+describe("a name that ends in a period", () => {
+  // Heat 0.4 bench line, the one that ends on the dropped player's name.
+  const voice = { pick: (bank: { text: string }[]) => bank[1].text } as unknown as Voice;
+
+  it("does not double the period", () => {
+    const line = benchDropLine(voice, "Team", "Harold Fannin Jr.", 3);
+    expect(line?.endsWith("including Harold Fannin Jr.")).toBe(true);
+    expect(line).not.toContain("..");
+  });
+
+  it("leaves a plain name's line as written", () => {
+    expect(benchDropLine(voice, "Team", "Gone Guy", 3)).toBe(
+      "Out goes Gone Guy, who was not starting in any of the next 3 weeks. Nobody will notice, including Gone Guy.",
+    );
   });
 });

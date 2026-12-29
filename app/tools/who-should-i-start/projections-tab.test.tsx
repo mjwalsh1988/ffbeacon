@@ -97,3 +97,43 @@ describe("a week that has started", () => {
     expect(withStarted([])).toContain("Week 3 was the last projected game this season");
   });
 });
+
+describe("a player whose status is not confirmed", () => {
+  const html = (() => {
+    const live = { ...week(17), points: 0 };
+    const pending = {
+      ...projection([17, 18]),
+      weeks: [live, week(18)],
+      nextWeek: live,
+      totalPoints: 10,
+      ifActive: { nextWeek: { ...week(17), points: 12.4 }, perGame: 11.2 },
+    };
+    return renderToStaticMarkup(
+      <ProjectionsTab
+        sides={[player("tagged", "BUF"), player("other", "ATL")]}
+        extras={
+          new Map([
+            ["tagged", { projection: pending } as BreakdownExtras],
+            ["other", { projection: projection([17, 18]) } as BreakdownExtras],
+          ])
+        }
+        projectionSourceDisplay="Sleeper"
+        slates={new Map()}
+      />,
+    );
+  })();
+
+  it("shows the live week as if active in the card, the table and the summary", () => {
+    expect(html).toContain("vs NYJ, if active");
+    expect(count(html, "12.4 if active")).toBe(1);
+    expect(html).toContain("tagged is plotted at 12.4 if active in week 17.");
+    expect(html).toContain("Week 17 is plotted as if active for tagged.");
+    expect(html).not.toMatch(/>0\.0</);
+  });
+
+  it("says how the totals beside it count that week", () => {
+    expect(html).toContain("The rest of season and per game figures count Week 17 as 0 points while tagged");
+    expect(html).toContain("The total counts Week 17 as 0 points while tagged");
+    expect(html).not.toContain("while other");
+  });
+});

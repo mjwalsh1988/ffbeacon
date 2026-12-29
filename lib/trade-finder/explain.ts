@@ -31,6 +31,7 @@ import type {
 import { TRADE_POSITIONS } from "./types";
 import { positionNounMap } from "@/lib/site";
 import { roundsToZero } from "./points-label";
+import { endSentence } from "@/lib/end-sentence";
 
 /** How the reader described what they were after, in the engine's own words. */
 const GOAL_CLAUSE: Record<TradeGoal, string> = {
@@ -169,7 +170,7 @@ export function buildHeadline(
   outgoing: SuggestionAsset[],
   teamName: string,
 ): string {
-  return `Send ${listAssets(outgoing)} to ${teamName} for ${listAssets(incoming)}.`;
+  return endSentence(`Send ${listAssets(outgoing)} to ${teamName} for ${listAssets(incoming)}`);
 }
 
 /**

@@ -33,7 +33,7 @@ export type StartSitFaqEntry = {
  * (lib/projection-run-window.ts).
  */
 export const REFRESH_SCHEDULE_COPY =
-  "Injury designations refresh every day, and several more times on Sundays, Mondays and Thursdays from September through February. Sleeper projections refresh on the same schedule until the NFL regular season ends. A game on any other day gets only the daily refresh. FF Beacon's own projections are built once a day until the NFL regular season ends.";
+  "Injury designations refresh every day. From September through February they also refresh several more times a day, Thursday through Monday. Sleeper projections refresh on the same schedule until the NFL regular season ends. A game on any other day gets only the daily refresh. FF Beacon's own projections are built once a day until the NFL regular season ends.";
 
 export const START_SIT_FAQ: StartSitFaqEntry[] = [
   {

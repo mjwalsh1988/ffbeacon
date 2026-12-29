@@ -9,6 +9,7 @@ import {
   BLENDED_PICKS_NOTE,
   ESTIMATED_PICKS_NOTE,
 } from "@/lib/signal-check/copy";
+import { READER_SIDE_ORDER, READER_SIDE_PHRASE } from "@/lib/signal-check/reader-sides";
 import type { SideKey } from "@/lib/signal-check/types";
 import { AssetAvatar } from "./asset-avatar";
 import { TradeMarginGraph } from "./trade-margin-graph";
@@ -62,12 +63,16 @@ export function TradeResult({
   copied,
   onCopy,
   assetMeta,
+  readerSides = false,
 }: {
   view: BuilderView;
   shareUrl: string | null;
   copied: boolean;
   onCopy: () => void;
   assetMeta?: ResultAssetMetaBySide;
+  /** Pass with a view from toReaderView, whose sides are what the reader sends
+   *  and receives, not two parties to the trade. */
+  readerSides?: boolean;
 }) {
   const totalA = view.sides.find((s) => s.side === "a")?.total ?? null;
   const totalB = view.sides.find((s) => s.side === "b")?.total ?? null;
@@ -95,6 +100,8 @@ export function TradeResult({
             sideBLabel={sideLabel(view, "b")}
             totalA={totalA}
             totalB={totalB}
+            order={readerSides ? READER_SIDE_ORDER : undefined}
+            spokenNames={readerSides ? READER_SIDE_PHRASE : undefined}
           />
         )}
         {shareUrl && (
@@ -148,7 +155,16 @@ export function TradeResult({
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="ss-display text-[22px] sm:text-[24px]">
                   {sideLabel(view, s.side)}
-                  {isWinner && <span className="ss-tag ml-3 align-middle">Winner</span>}
+                  {/* "Winner" beside "You send" would tell a reader who is
+                      giving up more that they won. */}
+                  {isWinner && (
+                    <>
+                      {" "}
+                      <span className="ss-tag ml-3 align-middle">
+                        {readerSides ? "Worth more" : "Winner"}
+                      </span>
+                    </>
+                  )}
                 </h3>
                 {s.total !== null &&
                   (hasNoPrice(sum) ? (

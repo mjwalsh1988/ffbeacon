@@ -13,6 +13,7 @@ import { ordinal } from "@/lib/league-team-status";
 import { positionNoun } from "@/lib/site";
 import type { TeamDirection } from "@/lib/trade-finder/types";
 import type { ActivityBand, BlueprintGrade, BlueprintLeagueKind, Priority } from "./types";
+import { endSentence } from "@/lib/end-sentence";
 
 export type PriorityInput = {
   teamCount: number;
@@ -92,7 +93,9 @@ export function computePriorities(input: PriorityInput, count: number): Priority
       weight: 85,
       text:
         rebuild && input.sellShare >= 0.25 && input.sellNames.length > 0
-          ? `Sell ${input.sellNames.length} ${input.sellNames.length === 1 ? "veteran" : "veterans"} while they still start: ${list(input.sellNames.slice(0, 3))}.`
+          ? endSentence(
+              `Sell ${input.sellNames.length} ${input.sellNames.length === 1 ? "veteran" : "veterans"} while they still start: ${list(input.sellNames.slice(0, 3))}`,
+            )
           : null,
     },
     {

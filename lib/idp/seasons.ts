@@ -8,6 +8,11 @@
  * defender on his team has one, a week he played with any IDP stat counts too.
  * The cancelled 2022 week 17 Bills at Bengals game is left out of that rule.
  * rebuild_positional_finishes applies the same rule, so change both together.
+ * This file identifies a team game by the team in the stat row, and the SQL
+ * (migrations 0432 and 0433) by the opponent column. They agree because each
+ * team has one opponent and each opponent one team in a season and week, checked
+ * on every regular-season defender row from 2020 to 2026. A row that broke that
+ * pairing could make a defender's season games and his finish disagree.
  * No points: a season's points depend on a league's scoring, and every consumer
  * scores the stat totals under the preset it names.
  */

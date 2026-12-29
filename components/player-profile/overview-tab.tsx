@@ -59,6 +59,7 @@ import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { createClient } from "@/lib/supabase/server";
 import { loadPlayerTradePickOutcomes } from "@/lib/player-trade-pick-outcomes";
 import { buildPlayerSummary } from "@/lib/player-profile/summary";
+import { playerSurname as surnameOf } from "@/lib/player-names";
 
 /**
  * Position rank from the resolved (format, source)'s current rankings row
@@ -133,7 +134,7 @@ export async function OverviewTab({
   const playerSurname =
     player.last_name && player.last_name.trim().length > 0
       ? player.last_name
-      : playerName.split(" ").slice(-1)[0] || playerName;
+      : surnameOf(playerName);
   const nowMs = Date.now();
 
   // Every read here is cached (lib/player-profile-cache.ts), so a reader clicking

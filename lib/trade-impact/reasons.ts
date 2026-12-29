@@ -32,9 +32,11 @@
  */
 
 import { ordinal } from "@/lib/league-team-status";
+import { readerSideText } from "@/lib/signal-check/reader-sides";
 import type { SuggestionGrade } from "@/lib/trade-finder-grade";
 import { roundsToZero } from "@/lib/trade-finder/points-label";
 import type { ImpactGaps, TeamImpact, TradeReason, TradeReasonKind } from "./types";
+import { endSentence } from "@/lib/end-sentence";
 
 /**
  * The floors below which a figure is noise rather than news.
@@ -510,7 +512,7 @@ function pickReasons(input: ReasonInput): TradeReason[] {
     out.push({
       kind: "picks-in",
       label: "You add draft picks",
-      detail: `You add ${nameList(incoming)}.`,
+      detail: endSentence(`You add ${nameList(incoming)}`),
       tone: "good",
     });
   }
@@ -518,7 +520,7 @@ function pickReasons(input: ReasonInput): TradeReason[] {
     out.push({
       kind: "picks-out",
       label: "You send draft picks",
-      detail: `You send ${nameList(outgoing)}.`,
+      detail: endSentence(`You send ${nameList(outgoing)}`),
       tone: "bad",
     });
   }
@@ -638,7 +640,9 @@ function gradeReason(grade: SuggestionGrade | null): TradeReason | null {
     kind: "grade",
     label: "Signal Check second opinion",
     // The verdict label is admin templated and usually ends its own sentence.
-    detail: `On ${grade.formatDisplay} values, Signal Check returns ${grade.verdictLabel.replace(/\.+$/, "")}.`,
+    detail: readerSideText(
+      `On ${grade.formatDisplay} values, Signal Check says ${grade.verdictLabel.replace(/\.+$/, "")}.`,
+    ),
     tone: grade.favours === "you" ? "good" : grade.favours === "them" ? "bad" : "neutral",
   };
 }

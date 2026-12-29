@@ -153,5 +153,11 @@ export type StartSitVerdict = {
    * than printing an empty sentence.
    */
   verdictLine: string;
+  /**
+   * What the verdict assumes about a player whose status for the week is not
+   * confirmed (./week-status.ts), or null. Its own field, not a reason, so the
+   * reasons cap cannot drop it. Shown wherever verdictLine is.
+   */
+  conditionLine: string | null;
   projectionSource: string; // the resolved slug, for the label
 };

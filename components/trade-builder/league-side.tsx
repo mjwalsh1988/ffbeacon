@@ -65,13 +65,17 @@ export function LeagueSide({
       listLabel={incoming ? "Assets you receive" : "Assets you send"}
       emptyText="Nothing here yet."
       isEmpty={assets.length === 0}
-      footer={
+      summary={
         <>
           <p className="border-t border-line-soft pt-3 text-xs font-semibold text-ink-muted">
             {hasNoPrice(sum) ? "Total value: No market value" : `Total value ${fmtValue(sum.total)}`}
           </p>
           {note && <p className="mt-1 text-xs text-ink-muted">{note}</p>}
-          <div className="mt-3 flex flex-wrap gap-2">
+        </>
+      }
+      footer={
+        <>
+          <div className="flex flex-wrap gap-2">
             <LeagueAddButton label="Add player" reasonId={reasonId} onClick={() => onAdd("player")} />
             {canAddPicks && (
               <LeagueAddButton

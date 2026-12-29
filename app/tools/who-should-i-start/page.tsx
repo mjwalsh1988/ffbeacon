@@ -96,6 +96,7 @@ import { computeGroupEdge, sidesStillToPlay } from "@/lib/breakdown/edge";
 import { LensSwitch } from "./lens-switch";
 import { BeaconEdgeMeter } from "./beacon-edge-meter";
 import { EdgeContributionChart } from "./edge-contribution-chart";
+import { UnconfirmedStatusNote } from "./unconfirmed-status-note";
 import { BreakdownTable } from "./breakdown-table";
 import { QuickTakeaways } from "./breakdown-summary";
 import { LeagueTab } from "./league-tab";
@@ -1383,6 +1384,7 @@ function HeadToHeadPanel({
 }) {
   return (
     <div className="space-y-6">
+      <UnconfirmedStatusNote sides={metricSides} lens={lens} />
       <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
         <BeaconEdgeMeter sides={sides} edge={edge} />
         <EdgeContributionChart sides={sides} edge={edge} />

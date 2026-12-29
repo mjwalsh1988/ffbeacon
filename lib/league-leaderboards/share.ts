@@ -9,6 +9,7 @@
 
 import type { LeaderboardsView } from "./types";
 import { teamLabel } from "./team-label";
+import { endSentence } from "@/lib/end-sentence";
 
 export const SHARE_ROWS = 5;
 
@@ -67,5 +68,6 @@ export function describeLeaderboards(view: LeaderboardsView, leagueName: string)
   const high = card.highScore
     ? ` High team score: ${card.highScore.teamName}, ${card.highScore.points.toFixed(1)} in week ${card.highScore.week}.`
     : "";
-  return `${card.title} for ${leagueName}${card.playoff ? ", playoffs" : ""}: ${players}.${high}`;
+  const list = endSentence(`${card.title} for ${leagueName}${card.playoff ? ", playoffs" : ""}: ${players}`);
+  return `${list}${high}`;
 }

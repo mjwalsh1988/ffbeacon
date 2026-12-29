@@ -237,3 +237,32 @@ describe("the value row", () => {
     expect(row?.label).toBe("Market value");
   });
 });
+
+describe("the depth chart slot", () => {
+  const row = METRICS.find((m) => m.key === "opportunity")!;
+  const at = (injuryStatus?: string) => {
+    const s = makeSide({ depthRole: "Depth Piece", injuryStatus });
+    return { ...s, player: { ...s.player, depthOrder: 4 } };
+  };
+
+  it("is hidden for a player who is not playing, since his absence moved him", () => {
+    expect(row.note!(at("Out"))).toBeUndefined();
+    expect(row.note!(at("IR"))).toBeUndefined();
+    expect(row.note!(at())).toBe("Depth chart slot 4");
+    expect(row.note!(at("Questionable"))).toBe("Depth chart slot 4");
+  });
+
+  it("follows the status for a Questionable player who is not confirmed", () => {
+    const s = at("Questionable");
+    const next = makeSide({ projectionPoints: 90 }).extras.projection!;
+    const pending = {
+      ...s,
+      extras: { ...s.extras, projection: { ...next, ifActive: { nextWeek: next.nextWeek!, perGame: 9 } } },
+    };
+    expect(row.display(pending, "this-week")).toBe("Status not confirmed");
+    expect(row.note!(pending, "this-week")).toBe("Listed Questionable. Depth chart slot 4");
+    expect(row.scalar!(pending, "this-week")).toBeNull();
+    expect(row.share(pending, at(), "this-week")).toBeNull();
+    expect(row.display(pending, "win-now")).toBe("Depth Piece");
+  });
+});

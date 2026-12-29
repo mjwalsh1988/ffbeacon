@@ -21132,3 +21132,110 @@ LEAGUE-BRACKET-REDESIGN | completed | Bracket first, a strip on the overview, an
      | a local build at 1440, 1280, 1024 and 360 px in both editions, not every
      | league at every width, bracket pages mostly through a temporary local
      | preview page; not checked with a screen reader). No migration.
+ROOKIE-PICK-FINDER-SIZES | completed | The rookie guide's pick finder takes any league size and draft length (2026-12-29)
+     | Visitor report: the calculator offered only 10, 12 and 14 teams and 3 to 5
+     | rounds, while the chart above it lists 8 to 32 teams and 1 to 6 rounds.
+     | Teams is now a labelled select from 4 to 32, rounds are 1 to 6, and the
+     | spoken sentence names the league size and round count so every change is
+     | announced. The slot is clamped at render, so arrowing through smaller
+     | sizes keeps the chosen slot.
+     | files: lib/guides/dynasty-rookie-draft.ts,
+     | lib/guides/dynasty-rookie-draft.test.ts,
+     | app/guides/dynasty-rookie-draft/rookie-classroom.tsx,
+     | app/guides/dynasty-rookie-draft/rookie-classroom.test.tsx
+     | verified: yes (gate green, one Opus review, its findings fixed, browser
+     | pass on a local build with 16 and 32 team cases). No migration.
+NAME-SUFFIX-AND-SENTENCE-END | completed | Names ending in Jr. no longer shorten to "Jr." or double the period (2026-12-29)
+     | Visitor report on Start/Sit: "the the rest of this season composite",
+     | headlines calling KC Concepcion Jr. just "Jr.", and "Jr..". Two shared
+     | helpers now own this: lib/player-names.ts (surname without the suffix,
+     | full names when two surnames match) and lib/end-sentence.ts (one closing
+     | period). Start/Sit verdicts, the toughest calls links, share image
+     | names and the ranking runner use them, and every template found that ends
+     | a sentence on a name was moved to endSentence. The Safer floor takeaway
+     | now reads "the composite for this week". The toughest calls cache key is
+     | start-sit-toughest-v2 because it stores finished sentences.
+     | files: lib/player-names.ts, lib/end-sentence.ts and their tests,
+     | lib/start-sit/reasons.ts, lib/start-sit/toughest-calls.ts,
+     | lib/og/display-name.ts, lib/ranking-boards/runner-text.ts,
+     | lib/league-relay/wire-commentary.ts, lib/league-relay/waiver-writeup.ts,
+     | app/tools/who-should-i-start/breakdown-summary.tsx, toughest-calls.tsx,
+     | projections-tab.tsx, market-tab.tsx, and the other sentence sites in
+     | the commit
+     | verified: yes (gate green, one Opus review, its findings fixed, browser
+     | pass on two Jr. comparisons). No migration.
+TRADE-BUILDER-ALIGN-AND-SIDES | completed | League trade builder rows line up, and every trade view reads You send then You receive (2026-12-29)
+     | Visitor report: the team select on You receive pushed its rows, total and
+     | add buttons below You send, and the verdict switched to Side A and Side
+     | B in the opposite order. SideGroup is now five rows on a shared subgrid,
+     | the send column shows "Sending from" and the team name, and the total
+     | moved to its own row. lib/signal-check/reader-sides.ts rewrites the
+     | verdict for the reader on the league surfaces only ("What you receive is
+     | worth more by ..."), with send listed first. Owner decision: the Trade
+     | Ideas evaluation, Value tab, suggestion cards and finder filters follow
+     | the same order and labels. Stored text, shared links, share images and
+     | the no-league calculator keep Side A and Side B.
+     | files: components/trade-builder/, components/trade-ideas/,
+     | components/trade-finder.tsx, components/trade-finder-card.tsx,
+     | app/tools/trade-calculator/, lib/signal-check/reader-sides.ts,
+     | lib/trade-impact/reasons.ts
+     | verified: yes (gate green, two Opus reviews, findings fixed, browser pass
+     | on a local build at 768, 1024 and 1440 px: paired rows share the same top
+     | edge on both league surfaces). No migration.
+START-SIT-MISSED-WEEK | completed | A finished week a projected player sat out now counts as missed (2026-12-29)
+     | Visitor report: Chase Brown showed 100% of weeks played and his recent
+     | form stopped at Week 15, though he was inactive in Week 16. A finished
+     | week with a projection and no stat row was dropped by the accuracy
+     | grading, the reliability rows and the recent form chart. lib/settled-weeks.ts
+     | now says when a week's stats are complete (every scheduled team has a
+     | defense row), and a gap in a settled week is a miss when the player's
+     | team played and he has a stat row elsewhere that season. From 2026 only,
+     | because older projection rows carry a later team. GRADING_RULES stays 1.
+     | files: lib/settled-weeks.ts, lib/calculate-projection-accuracy.ts,
+     | lib/finished-projection-weeks.ts, lib/breakdown/load-extras.ts,
+     | lib/breakdown/types.ts,
+     | app/tools/who-should-i-start/recent-form-chart.tsx and their tests
+     | verified: yes (gate green, one Opus review, its finding fixed). The stored
+     | rates change when player_projection_accuracy is rebuilt after deploy.
+     | No migration.
+START-SIT-UNCONFIRMED-STATUS | completed | An unconfirmed injury tag is labeled, and the projection reads "if active" (2026-12-29)
+     | Visitor report: Brown was labeled Out with no context, and the verdict
+     | (start Brown) disagreed with the This Week composite (Williams). The tag
+     | has no date and we take no team injury report, so the page never calls
+     | it stale. lib/start-sit/week-status.ts marks a tagged player with a
+     | published projection as pending until kickoff. Owner decisions: while
+     | pending, Health and Opportunity are left out of the This Week composite,
+     | the status is in words, the points read "if active", and Questionable
+     | counts too. The composite had also zeroed his next game with our own Out
+     | discount; This Week now uses the same if-active figure as the card.
+     | files: lib/start-sit/week-status.ts, lib/start-sit/reasons.ts, engine.ts,
+     | toughest-calls.ts, lib/breakdown/metrics.ts, edge.ts, types.ts,
+     | app/tools/who-should-i-start/ (card, board, table, meter, projections
+     | tab, unconfirmed-status-note.tsx), app/api/og/start-sit,
+     | app/api/og/breakdown
+     | verified: yes (gate green, one Opus review, its six findings fixed,
+     | browser pass on the reported comparison). No migration.
+GAME-DAY-SYNC-FRI-SAT | completed | Player and projection game-day refreshes cover Friday and Saturday (2026-12-29)
+     | A Saturday inactive never reached the site because game-day runs covered
+     | only Sunday, Monday and Thursday. Owner decision: add Friday and
+     | Saturday. Two run times were also added on every game day (20:45 and
+     | 00:15 UTC) because late afternoon and night kickoffs had no players run
+     | between inactives and kickoff. No cron entries were added (45).
+     | files: vercel.json, lib/cron-runs.ts, lib/cron-schedule-sync.test.ts,
+     | lib/game-day-sync.ts, lib/start-sit/copy.ts, lib/start-sit/copy.test.ts
+     | verified: yes (gate green, one Opus review). Hour lists in a Vercel cron
+     | expression are new here: confirm a 20:45 UTC run lands. No migration.
+STATS-CRON-FINISHES-SPEED | completed | The nightly stats run no longer runs out of time (2026-12-29)
+     | The 2026-12-28 stats cron reported projectionAccuracy as not started.
+     | The finishes rebuild had gone from about 20 s to 75 to 104 s, which
+     | pushed the last step past a 150 s start gate. Stats were complete and
+     | the next night repaired the rest, so nothing was backfilled. The gate is
+     | now 200 s, each cache tag clears as soon as its step succeeds, and
+     | rebuild_positional_finishes reads defenders once (0432) and scans
+     | player_stats in table order (0433): 11 to 17 s, same output by checksum.
+     | files: app/api/cron/sync-sleeper-stats/route.ts, route.test.ts,
+     | lib/idp/seasons.ts,
+     | supabase/migrations/0432_positional_finishes_one_defender_pass.sql,
+     | supabase/migrations/0433_positional_finishes_table_order_scan.sql
+     | verified: yes (gate green, one Opus review, its findings fixed, grants
+     | checked). Migrations 0432 and 0433 applied.

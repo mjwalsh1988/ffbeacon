@@ -625,3 +625,112 @@ describe("computeGroupEdge edge cases", () => {
     expect(composites[1]).toBeCloseTo(composites[2], 10);
   });
 });
+
+describe("a status not confirmed for this week", () => {
+  const LEFT_OUT = ["health", "opportunity"];
+  const full = (name: string, over: object = {}) =>
+    makeSide({
+      name,
+      depthRole: "Starter",
+      projectionPoints: 110,
+      beatRate: 0.5,
+      ratioStdev: 0.6,
+      weeksPlayed: 12,
+      ...over,
+    });
+  /** The model's own discount has zeroed this week, as it does for Out. */
+  const tagged = full("Tagged", { injuryStatus: "Out", depthRole: "Dart Throw", projectionPoints: 0 });
+  const live = full("x", { projectionPoints: 140 }).extras.projection!;
+  const pending: MetricSide = {
+    ...tagged,
+    extras: {
+      ...tagged.extras,
+      projection: { ...tagged.extras.projection!, ifActive: { nextWeek: live.nextWeek!, perGame: live.perGame! } },
+    },
+  };
+  const healthy = full("Healthy");
+  const doubtful = full("Third", { injuryStatus: "Doubtful", depthRole: "Backup" });
+
+  it("drops both rows for a pair and shares their weight among the rest", () => {
+    const { edge, rows } = computeEdge(pending, healthy, "this-week", false);
+    const weights = Object.fromEntries(edge.contributions.map((c) => [c.key, c.weight]));
+    for (const key of LEFT_OUT) {
+      expect(weights[key]).toBeUndefined();
+      expect(rows.find((r) => r.key === key)).toMatchObject({
+        share: null,
+        weight: 0,
+        winner: "na",
+        aDisplay: "Status not confirmed",
+        aNote: "Listed Out",
+      });
+    }
+    // Next game, matchup, beat rate, consistency and per game: 0.78 of raw weight.
+    expect(weights["next-week"]).toBeCloseTo(0.34 / 0.78, 10);
+    expect(Object.values(weights).reduce((s, w) => s + w, 0)).toBeCloseTo(1, 10);
+    expect(edge.basis).not.toContain("health");
+    assertGroupMatchesPairwise(pending, healthy, "this-week");
+    assertGroupMatchesPairwise(healthy, pending, "this-week");
+  });
+
+  it("counts the projection as if active in This week, and holds the figure elsewhere", () => {
+    expect(computeEdge(pending, healthy, "this-week", false).edge.leader).toBe("a");
+    const next = (lens: LensId) =>
+      computeEdge(pending, healthy, lens, false).rows.find((r) => r.key === "next-week")!;
+    expect(next("this-week")).toMatchObject({ aDisplay: "14.0", aNote: "Week 1 vs CHI, if active" });
+    for (const lens of ["win-now", "dynasty"] as const) {
+      expect(next(lens)).toMatchObject({
+        aDisplay: "Status not confirmed",
+        aNote: "Week 1 vs CHI, 14.0 points if active",
+        bDisplay: "11.0",
+        share: null,
+        weight: 0,
+        winner: "na",
+      });
+    }
+  });
+
+  it("drops both rows for every side of a bigger group", () => {
+    const group = computeGroupEdge([healthy, pending, doubtful], "this-week");
+    for (const side of group.sides) {
+      const keys = side.contributions.map((c) => c.key);
+      for (const key of LEFT_OUT) expect(keys).not.toContain(key);
+      expect(side.contributions.reduce((s, c) => s + c.weight, 0)).toBeCloseTo(1, 10);
+    }
+  });
+
+  it("changes only the Next Game row in the other lenses", () => {
+    for (const lens of ["dynasty", "win-now"] as const) {
+      const now = computeEdge(pending, healthy, lens, false);
+      const before = computeEdge(tagged, healthy, lens, false);
+      const held = before.rows.find((r) => r.key === "next-week")!.weight;
+      expect(held > 0).toBe(lens === "win-now");
+      // Every other row is the same figure, sharing out the weight that row gave up.
+      const others = (rows: typeof now.rows) => rows.filter((r) => r.key !== "next-week");
+      expect(others(now.rows).map((r) => ({ ...r, weight: 0, contribution: 0 }))).toEqual(
+        others(before.rows).map((r) => ({ ...r, weight: 0, contribution: 0 })),
+      );
+      others(now.rows).forEach((r, i) => {
+        expect(r.weight).toBeCloseTo(others(before.rows)[i].weight / (1 - held), 10);
+      });
+
+      const group = computeGroupEdge([healthy, pending, doubtful], lens);
+      const groupBefore = computeGroupEdge([healthy, tagged, doubtful], lens);
+      group.sides.forEach((side, i) => {
+        const keys = side.contributions.map((c) => c.key);
+        const keysBefore = groupBefore.sides[i].contributions.map((c) => c.key);
+        expect(keys).not.toContain("next-week");
+        expect([...keys].sort()).toEqual(keysBefore.filter((k) => k !== "next-week").sort());
+        expect(side.contributions.reduce((s, c) => s + c.weight, 0)).toBeCloseTo(1, 10);
+      });
+      assertGroupMatchesPairwise(pending, healthy, lens);
+    }
+  });
+
+  it("still scores both rows for a player who is not pending", () => {
+    const { edge, rows } = computeEdge(tagged, healthy, "this-week", false);
+    const keys = edge.contributions.map((c) => c.key);
+    for (const key of LEFT_OUT) expect(keys).toContain(key);
+    expect(rows.find((r) => r.key === "health")!.share).toBeCloseTo(0.05 / 1.05, 10);
+    expect(edge.basis).toContain("health");
+  });
+});

@@ -65,6 +65,7 @@ import {
   standingClause,
   type Line,
 } from "./voice";
+import { endSentence } from "@/lib/end-sentence";
 
 /** One player in a waiver move, with everything cheap we know about him. */
 export interface WaiverPlayer {
@@ -435,11 +436,13 @@ export function buildWaiverWriteup(input: WaiverWriteupInput): Writeup | null {
       ? `, dropping ${listOf(input.dropped.map((p) => p.name))}`
       : "";
 
-  const fact = isCut
-    ? `**${name}** have released ${listOf(input.dropped.map(playerLabel))}.`
-    : `**${name}** have ${input.kind === "waiver" ? "won" : "picked up"} ${listOf(
-        input.added.map(playerLabel),
-      )}${bid ? ` ${bid}` : ""}${dropping}.`;
+  const fact = endSentence(
+    isCut
+      ? `**${name}** have released ${listOf(input.dropped.map(playerLabel))}`
+      : `**${name}** have ${input.kind === "waiver" ? "won" : "picked up"} ${listOf(
+          input.added.map(playerLabel),
+        )}${bid ? ` ${bid}` : ""}${dropping}`,
+  );
   const headline = [opener, fact].filter((s): s is string => Boolean(s)).join(" ");
 
   /* -------------------------------------------------------- what they got */
@@ -618,7 +621,7 @@ function digestLine(
 ): string {
   const who = nameTeam ? `**${move.team.name}** ` : "";
   if (move.added.length === 0) {
-    return `- ${who}${nameTeam ? "drop" : "Dropped"} ${listOf(move.dropped.map(playerLabel))}.`;
+    return endSentence(`- ${who}${nameTeam ? "drop" : "Dropped"} ${listOf(move.dropped.map(playerLabel))}`);
   }
   const bid = bidPhrase(move.faabSpent, faabBudget);
   const inPart = `${who}${nameTeam ? "get" : "Got"} ${listOf(move.added.map(playerLabel))}${
@@ -630,7 +633,7 @@ function digestLine(
   // comparison the single review uses, so a long list still reads as a take
   // rather than a ledger.
   const tag = digestTag(voice, move.fit, move.parked);
-  return `- ${inPart}${outPart}.${tag ? ` ${tag}` : ""}`;
+  return `${endSentence(`- ${inPart}${outPart}`)}${tag ? ` ${tag}` : ""}`;
 }
 
 /**
@@ -705,11 +708,12 @@ export function buildWaiverDigest(input: WaiverDigestInput): Writeup | null {
             { heat: 0.8, text: "Bidding against yourself is a strategy, apparently." },
           ])
         : null;
-    notes.push(
+    const biggest = endSentence(
       `The biggest bid of the run was ${topBid.faabSpent}${share}, from ${
         topBid.team.name
-      } for ${topBid.added[0]?.name ?? "a player"}.${jab ? ` ${jab}` : ""}`,
+      } for ${topBid.added[0]?.name ?? "a player"}`,
     );
+    notes.push(`${biggest}${jab ? ` ${jab}` : ""}`);
   }
 
   // The best move, by what it did to the claiming team's lineup, when the

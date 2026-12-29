@@ -17,10 +17,19 @@ export const maxDuration = 300;
 /** Record the run before the platform limit can kill it (see lib/cron-runs.ts). */
 const RUN_BUDGET_MS = 285_000;
 /**
- * A derived calc does not START past this point. Projection accuracy alone has
- * measured 140 seconds, so starting one at 200 seconds would only be killed.
+ * A derived calc does not START past this point, so one that starts just inside
+ * it has 85 seconds before RUN_BUDGET_MS.
+ *
+ * Measured in the nightly runs of December 2026: the sync 6 to 10 seconds,
+ * finishes 18 to 104, IDP seasons about 6, defense splits 26 to 34, projection
+ * accuracy about 20 (roughly 60 to 83 before 2026-12-27). Finishes is the one
+ * calc that has needed more than 85 seconds. It runs first, right after the
+ * sync, and took 11 to 17 seconds by hand after migration 0433.
+ *
+ * This was 150 seconds. On 2026-12-28 projection accuracy came up at 154 and
+ * was not started, with 130 seconds of the run unused.
  */
-const DERIVED_START_BUDGET_MS = 150_000;
+const DERIVED_START_BUDGET_MS = 200_000;
 
 /**
  * GET /api/cron/sync-sleeper-stats
@@ -79,6 +88,14 @@ export async function GET(req: Request) {
       // has changed either.
       if (sync.skipped) return sync;
 
+      // Each tag is cleared as soon as its data is saved, never at the end of
+      // the run: a late step that overruns the budget would skip the end, and
+      // the saved stats would be served from the old cache for a day. The
+      // player stats tag also covers reads of the derived tables (the defender
+      // profile, the defense splits), so every calc that succeeds clears it
+      // again. Next holds the tags until the response and clears each one once.
+      revalidateTag(CACHE_TAGS.playerStats);
+
       // Each on its own boundary: the stats are the irreplaceable part, and a
       // derived table that fails here rebuilds on the next run.
       //
@@ -116,6 +133,8 @@ export async function GET(req: Request) {
         }
         try {
           derived[name] = { ok: true, result: await run() };
+          if (name === "finishes") revalidateTag(CACHE_TAGS.playerFinishes);
+          revalidateTag(CACHE_TAGS.playerStats);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           console.error(`[cron/sync-sleeper-stats] ${name} failed`, message);
@@ -124,8 +143,6 @@ export async function GET(req: Request) {
         }
       }
 
-      revalidateTag(CACHE_TAGS.playerStats);
-      revalidateTag(CACHE_TAGS.playerFinishes);
       return { ...sync, ...derived, failedSteps };
     }, { timeoutMs: RUN_BUDGET_MS });
     const failed = (result as { failedSteps?: string[] }).failedSteps ?? [];

@@ -49,8 +49,8 @@ export function BreakdownTable({
     const cells = sides.map((side, i) => {
       const contribution = edge.sides[i]?.contributions.find((c) => c.key === metric.key);
       return {
-        display: metric.display(side),
-        note: metric.note?.(side),
+        display: metric.display(side, edge.lens),
+        note: metric.note?.(side, edge.lens),
         mark: metric.mark?.(side),
         isBest: contribution?.isBest ?? false,
       };

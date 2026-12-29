@@ -170,7 +170,7 @@ export function describeLeagueBuilder(
         expect(textOf(t.side("You send"))).toContain("My Squad");
         expect(textOf(t.side("You send"))).toContain("Nothing here yet.");
         expect(textOf(t.side("You receive"))).toContain("Total value 0");
-        expect(t.totals()).toEqual(["You receive", "0", "You send", "0", "Value gap, level", "0"]);
+        expect(t.totals()).toEqual(["You send", "0", "You receive", "0", "Value gap, level", "0"]);
         expect(t.statuses()).toHaveLength(1);
         expect(t.statuses()[0].props["aria-live"]).toBe("polite");
         expect(t.announcement()).toBe("");
@@ -227,7 +227,7 @@ export function describeLeagueBuilder(
         expect(textOf(t.side("You receive"))).toContain("Nothing here yet.");
         expect(textOf(t.side("You send"))).toContain("Bravo Two");
         expect(t.announcement()).toBe(
-          "Trading with Deep Bench. What you receive has been cleared. You receive 0 in value and send 1,000. You are down 1,000.",
+          "Trading with Deep Bench. What you receive has been cleared. You send 1,000 in value and receive 0. You are down 1,000.",
         );
         expect(t.links()[0].props.href).toBe(
           hrefFor({ myRosterId: 1, theirRosterId: 3, incoming: [], outgoing: [asPlayer(2)] }),
@@ -293,7 +293,7 @@ export function describeLeagueBuilder(
           "Charlie Three added to what you receive.",
         );
         const addedSentence =
-          "Charlie Three added to what you receive. You receive 4,500 in value and send 0. You are up 4,500.";
+          "Charlie Three added to what you receive. You send 0 in value and receive 4,500. You are up 4,500.";
         // Only the drawer speaks while it is open.
         expect(t.announcement()).toBe("");
         t.press("Close panel");
@@ -309,7 +309,7 @@ export function describeLeagueBuilder(
         expect(t.announcement()).toBe("");
         t.press("Close panel");
         expect(t.announcement()).toBe(
-          "Charlie Three removed from what you receive. You receive 0 in value and send 0. The two sides are level.",
+          "Charlie Three removed from what you receive. You send 0 in value and receive 0. The two sides are level.",
         );
       });
 
@@ -394,21 +394,21 @@ export function describeLeagueBuilder(
         expect(t.names(t.side("You send"))).toContain("Remove Alpha One from what you send");
         expect(t.names(t.side("You receive"))).toContain("Remove Delta Four from what you receive");
         expect(t.totals()).toEqual([
-          "You receive",
-          "500",
           "You send",
           "3,000",
+          "You receive",
+          "500",
           "Value gap, they gain",
           "2,500",
         ]);
         expect(t.announcement()).toBe(
-          "Delta Four added to what you receive. You receive 500 in value and send 3,000. You are down 2,500.",
+          "Delta Four added to what you receive. You send 3,000 in value and receive 500. You are down 2,500.",
         );
 
         t.press("Remove Alpha One from what you send");
         expect(t.totals().slice(4)).toEqual(["Value gap, you gain", "500"]);
         expect(t.announcement()).toBe(
-          "Alpha One removed from what you send. You receive 500 in value and send 0. You are up 500.",
+          "Alpha One removed from what you send. You send 0 in value and receive 500. You are up 500.",
         );
       });
 
@@ -461,7 +461,7 @@ export function describeLeagueBuilder(
         );
         expect(textOf(t.side("You receive"))).not.toContain("A player in this link");
         expect(t.announcement()).toBe(
-          "This asset removed from what you receive. You receive 500 in value and send 0. You are up 500.",
+          "This asset removed from what you receive. You send 0 in value and receive 500. You are up 500.",
         );
       });
     });
@@ -532,9 +532,9 @@ export function describeLeagueBuilder(
         t.open("You receive", "Add draft pick");
         t.press("Add 2027 R1 from 4 to what you receive");
         expect(t.names(t.drawer())).toContain("Add 2027 R1 from 3 to what you receive");
-        expect(t.totals()[1]).toBe("1,500");
+        expect(t.totals()[3]).toBe("1,500");
         t.press("Add 2027 R1 from 3 to what you receive");
-        expect(t.totals()[1]).toBe("3,500");
+        expect(t.totals()[3]).toBe("3,500");
         expect(textOf(t.side("You receive"))).toContain("Draft pick, value 1,500");
         expect(t.names(t.side("You receive"))).toContain("Remove 2027 R1 from 4 from what you receive");
         expect(t.links()[0].props.href).toBe(
@@ -561,7 +561,7 @@ export function describeLeagueBuilder(
             outgoing: [],
           },
         });
-        expect(t.totals()[1]).toBe("1,500");
+        expect(t.totals()[3]).toBe("1,500");
         t.open("You receive", "Add draft pick");
         expect(t.names(t.drawer())).toContain("Remove 2027 R1 from 4 from what you receive");
       });
@@ -575,7 +575,7 @@ export function describeLeagueBuilder(
             outgoing: [],
           },
         });
-        expect(t.totals()[1]).toBe("2,000");
+        expect(t.totals()[3]).toBe("2,000");
         t.open("You receive", "Add draft pick");
         t.view.click(t.button("Remove 2027 R1 from 3 from what you receive", t.drawer()));
         expect(textOf(t.side("You receive"))).toContain("Nothing here yet.");
@@ -642,10 +642,10 @@ export function describeLeagueBuilder(
         expect(t.names(t.side("You send"))).toContain("Remove Bravo Two from what you send");
         expect(t.names(t.side("You send"))).toContain("Remove 2028 R2 from 1 from what you send");
         expect(t.totals()).toEqual([
-          "You receive",
-          "6,000",
           "You send",
           "1,400",
+          "You receive",
+          "6,000",
           "Value gap, you gain",
           "4,600",
         ]);

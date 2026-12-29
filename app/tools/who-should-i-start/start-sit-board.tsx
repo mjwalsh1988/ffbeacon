@@ -16,7 +16,8 @@
  *      hears about missing data before a verdict that may not be using every
  *      player they asked for.
  *   2. The verdict panel. Its "The verdict" eyebrow is static text; the
- *      sentence under it is role="status", THE ONLY LIVE ANNOUNCEMENT OF THE
+ *      sentence under it, with the condition it rests on when a player's
+ *      status is not confirmed, is role="status", THE ONLY LIVE ANNOUNCEMENT OF THE
  *      RESULT on this board: every other message on the page is a static
  *      sentence, never a second live region repeating the call.
  *   3. The "no projections yet" note, when nothing has synced for this
@@ -71,6 +72,7 @@ import { CopyImageButton } from "@/components/copy-image-button";
 import { START_SIT_CALL_LABEL_TEXT } from "@/lib/start-sit/copy";
 import type { StartSitBoard as StartSitBoardData } from "@/lib/start-sit/load";
 import type { StartSitCandidate, StartSitProjection, StartSitVerdict } from "@/lib/start-sit/types";
+import { lastMissedWeek } from "@/lib/start-sit/week-status";
 
 /** Market context for the header value source, keyed by players.id. Omitted entirely when the page has none to show. */
 export type StartSitBoardMarketMap = Record<string, StartSitCardMarket>;
@@ -138,12 +140,13 @@ export function StartSitBoard({
       {/* The answer: set large in the display face on a band. */}
       <div className="band p-6 sm:p-8">
         <p className="ss-kicker">The verdict</p>
-        <p
-          role="status"
-          className="ss-display mt-2 text-[clamp(34px,5.5vw,72px)] text-ink"
-        >
-          {verdict.verdictLine}
-        </p>
+        {/* One live region, so the condition is announced with the call it qualifies. */}
+        <div role="status">
+          <p className="ss-display mt-2 text-[clamp(34px,5.5vw,72px)] text-ink">{verdict.verdictLine}</p>
+          {verdict.conditionLine && (
+            <p className="mt-3 text-base leading-relaxed text-ink sm:text-lg">{verdict.conditionLine}</p>
+          )}
+        </div>
       </div>
 
       {noProjectionsYet && (
@@ -169,6 +172,7 @@ export function StartSitBoard({
                 candidateById={candidateById}
                 projectionById={projectionById}
                 formatLabel={board.scoringLabel}
+                season={board.season}
                 market={market}
                 recentForm={recentForm}
                 scaleMax={scaleMax}
@@ -183,6 +187,7 @@ export function StartSitBoard({
                 candidateById={candidateById}
                 projectionById={projectionById}
                 formatLabel={board.scoringLabel}
+                season={board.season}
                 market={market}
                 recentForm={recentForm}
                 scaleMax={scaleMax}
@@ -235,7 +240,7 @@ export function StartSitBoard({
         <CopyImageButton
           imageHref={copyImageHref}
           ariaLabel="Copy this start/sit verdict as an image"
-          description={verdict.verdictLine}
+          description={[verdict.verdictLine, verdict.conditionLine].filter(Boolean).join(" ")}
         />
       </div>
     </div>
@@ -254,6 +259,7 @@ function CardRow({
   candidateById,
   projectionById,
   formatLabel,
+  season,
   market,
   recentForm,
   scaleMax,
@@ -265,6 +271,7 @@ function CardRow({
   candidateById: Map<string, StartSitCandidate>;
   projectionById: Map<string, StartSitProjection>;
   formatLabel: string;
+  season: number | null;
   market: StartSitBoardMarketMap | undefined;
   recentForm: StartSitBoardFormMap | undefined;
   scaleMax: number;
@@ -300,6 +307,7 @@ function CardRow({
           formatLabel={formatLabel}
           market={market?.[playerId] ?? null}
           recentForm={recentForm?.[playerId] ?? null}
+          missedWeek={lastMissedWeek(recentForm?.[playerId], season)}
           scaleMax={scaleMax}
           layout={layout}
           lineUnread={lineUnread}
@@ -393,11 +401,16 @@ function ConfidenceMeter({
         )}
       </div>
       {measured ? (
-        <WinProbBar
-          homeName={(lastStarter as StartSitCandidate).name}
-          awayName={(firstBench as StartSitCandidate).name}
-          homeProb={verdict.confidence as number}
-        />
+        <>
+          <p className="mb-3 text-sm leading-relaxed text-ink-muted">
+            {`Each player's chance to outscore the other in Week ${verdict.week}.`}
+          </p>
+          <WinProbBar
+            homeName={(lastStarter as StartSitCandidate).name}
+            awayName={(firstBench as StartSitCandidate).name}
+            homeProb={verdict.confidence as number}
+          />
+        </>
       ) : tooFewLeft ? (
         <p className="text-sm leading-relaxed text-ink-muted">
           Nothing to measure: fewer than two of these players can still be started this week.

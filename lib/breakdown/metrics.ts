@@ -48,6 +48,7 @@ import {
 } from "./scoring";
 import type { BreakdownExtras, BreakdownPlayer, LensId } from "./types";
 import { notPlayingWords } from "@/lib/injury-reserve";
+import { designationWords, pendingCondition } from "@/lib/start-sit/week-status";
 
 /** What a league connection contributes to a single player's comparison. */
 export type LeagueImpact = {
@@ -100,12 +101,20 @@ export type Metric = {
   guard: number;
   /** True when the number renders with the FF Beacon value mark. */
   isBeaconValue?: boolean;
-  display: (side: MetricSide) => string;
-  note?: (side: MetricSide) => string | undefined;
+  /**
+   * `lens` matters to display, note, scalar and share only on the rows about
+   * this week: see unconfirmed(), heldNextGame() and nextGameShare().
+   */
+  display: (side: MetricSide, lens?: LensId) => string;
+  note?: (side: MetricSide, lens?: LensId) => string | undefined;
   /** A short description of a mark hung on the figure, or undefined for none. */
   mark?: (side: MetricSide) => string | undefined;
-  /** `lens` is read only by the two rows about the next game. */
   share: (a: MetricSide, b: MetricSide, lens?: LensId) => number | null;
+  /**
+   * True when the whole comparison leaves this row out, not only the pairs that
+   * hold the player who caused it. share() already answers null for those.
+   */
+  leftOut?: (sides: MetricSide[], lens: LensId) => boolean;
   /**
    * Per-side value where higher is better, on the same footing share() already
    * compares (negated where lower is better). Null exactly where share() would
@@ -113,7 +122,7 @@ export type Metric = {
    * which have no single value of their own to rank. computeGroupEdge (edge.ts)
    * uses this to rank N sides without a pairwise share() call.
    */
-  scalar?: (side: MetricSide) => number | null;
+  scalar?: (side: MetricSide, lens?: LensId) => number | null;
   /** Raw weight per lens. Renormalized over the metrics that resolve. */
   weights: Record<LensId, number>;
 };
@@ -140,6 +149,56 @@ function gradedRel(side: MetricSide) {
   if (!r || r.weeksPlayed < MIN_GRADED_WEEKS) return null;
   return r;
 }
+
+/**
+ * His if-active figures, while his status for this week is not confirmed and
+ * the reader is asking about this week. Undefined in every other lens.
+ *
+ * An unconfirmed designation says nothing yet about whether he plays, and the
+ * depth chart slot it pushed him down to is the same fact again. So Health and
+ * Opportunity are left out of the This week composite for everyone compared,
+ * and the projection rows count what he is projected for if active.
+ */
+export function unconfirmed(side: MetricSide, lens: LensId | undefined) {
+  return lens === "this-week" ? proj(side)?.ifActive : undefined;
+}
+
+const anyUnconfirmed = (sides: MetricSide[], lens: LensId | undefined) =>
+  sides.some((s) => unconfirmed(s, lens) !== undefined);
+
+/** His next game, as this lens counts it. */
+function nextGame(side: MetricSide, lens: LensId | undefined) {
+  return unconfirmed(side, lens)?.nextWeek ?? proj(side)?.nextWeek ?? null;
+}
+
+/** His points per remaining game, as this lens counts them. */
+function perGamePoints(side: MetricSide, lens: LensId | undefined) {
+  return unconfirmed(side, lens)?.perGame ?? proj(side)?.perGame ?? null;
+}
+
+const NOT_CONFIRMED = "Status not confirmed";
+
+/** The condition a This week comparison rests on, or null. */
+export function unconfirmedCondition(sides: MetricSide[], lens: LensId): string | null {
+  const week = sides.map((s) => unconfirmed(s, lens)?.nextWeek.week).find((w) => w !== undefined);
+  if (week === undefined) return null;
+  return pendingCondition(
+    sides.map((s) => ({
+      name: s.player.name,
+      injuryStatus: s.player.injuryStatus,
+      pending: unconfirmed(s, lens) !== undefined,
+    })),
+    week,
+  );
+}
+
+/**
+ * The Next Game figure outside This week for a player whose status is not
+ * confirmed. The model's discounted figure would read as a claim that he scores
+ * nothing, so the row says what is known and is not scored for anyone.
+ */
+const heldNextGame = (side: MetricSide, lens: LensId | undefined) =>
+  lens === "this-week" ? undefined : proj(side)?.ifActive?.nextWeek;
 
 /** What the next game rows say for a player with no game left this week, else null. */
 function idleText(side: MetricSide): string | null {
@@ -273,14 +332,26 @@ export const METRICS: Metric[] = [
     guard: 0.05,
     // A player who is not playing has been moved down the chart, so the role
     // his slot gives is not shown. His status is.
-    display: (s) =>
-      s.player.depthRole
-        ? (notPlayingWords(s.player.injuryStatus) ?? s.player.depthRole)
-        : "-",
-    note: (s) =>
-      s.player.depthOrder != null ? `Depth chart slot ${s.player.depthOrder}` : undefined,
-    share: (a, b) => shareHigh(roleWeight(a.player.depthRole), roleWeight(b.player.depthRole)),
-    scalar: (s) => roleWeight(s.player.depthRole),
+    display: (s, lens) =>
+      unconfirmed(s, lens)
+        ? NOT_CONFIRMED
+        : s.player.depthRole
+          ? (notPlayingWords(s.player.injuryStatus) ?? s.player.depthRole)
+          : "-",
+    note: (s, lens) => {
+      const slot =
+        s.player.depthOrder != null && notPlayingWords(s.player.injuryStatus) === null
+          ? `Depth chart slot ${s.player.depthOrder}`
+          : null;
+      const listed = unconfirmed(s, lens) ? designationWords(s.player.injuryStatus) : null;
+      return [listed, slot].filter(Boolean).join(". ") || undefined;
+    },
+    leftOut: anyUnconfirmed,
+    share: (a, b, lens) =>
+      anyUnconfirmed([a, b], lens)
+        ? null
+        : shareHigh(roleWeight(a.player.depthRole), roleWeight(b.player.depthRole)),
+    scalar: (s, lens) => (unconfirmed(s, lens) ? null : roleWeight(s.player.depthRole)),
     weights: { dynasty: 0.03, "win-now": 0.08, "this-week": 0.12 },
   },
   {
@@ -290,19 +361,24 @@ export const METRICS: Metric[] = [
     group: "Production",
     scored: true,
     guard: 0.02,
-    display: (s) => s.player.injuryStatus ?? "Healthy",
+    display: (s, lens) =>
+      unconfirmed(s, lens) ? NOT_CONFIRMED : (s.player.injuryStatus ?? "Healthy"),
+    note: (s, lens) =>
+      unconfirmed(s, lens) ? (designationWords(s.player.injuryStatus) ?? undefined) : undefined,
+    leftOut: anyUnconfirmed,
     // Two healthy players can only ever score 0.5 here, so the row would consume
     // weight it cannot use and dilute every metric that actually differentiates
     // them. It resolves only once at least one side carries a designation.
-    share: (a, b) => {
+    share: (a, b, lens) => {
+      if (anyUnconfirmed([a, b], lens)) return null;
       if (a.player.injuryStatus == null && b.player.injuryStatus == null) return null;
       return shareHigh(healthScore(a.player.injuryStatus), healthScore(b.player.injuryStatus));
     },
     // healthScore always returns a number (a null status reads as fully healthy),
-    // so this never reads as missing on its own; share() only skips the whole
+    // so only an unconfirmed status reads as missing on its own; share() only skips the whole
     // metric when both sides are the same non-designation, which two equal
     // scalars already reproduce.
-    scalar: (s) => healthScore(s.player.injuryStatus),
+    scalar: (s, lens) => (unconfirmed(s, lens) ? null : healthScore(s.player.injuryStatus)),
     weights: { dynasty: 0.01, "win-now": 0.04, "this-week": 0.1 },
   },
 
@@ -333,16 +409,17 @@ export const METRICS: Metric[] = [
     group: "Outlook",
     scored: true,
     guard: 0.02,
-    display: (s) => fmtPoints(proj(s)?.perGame ?? null),
-    note: (s) => {
+    display: (s, lens) => fmtPoints(perGamePoints(s, lens)),
+    note: (s, lens) => {
+      if (unconfirmed(s, lens)) return "If active";
       const p = proj(s);
       if (!p || p.weeks.length === 0) return undefined;
       return `Range ${fmtPoints(p.floorPoints / Math.max(1, p.weeks.length))} to ${fmtPoints(
         p.ceilingPoints / Math.max(1, p.weeks.length),
       )}`;
     },
-    share: (a, b) => shareHigh(proj(a)?.perGame ?? null, proj(b)?.perGame ?? null),
-    scalar: (s) => proj(s)?.perGame ?? null,
+    share: (a, b, lens) => shareHigh(perGamePoints(a, lens), perGamePoints(b, lens)),
+    scalar: (s, lens) => perGamePoints(s, lens),
     weights: { dynasty: 0.02, "win-now": 0.1, "this-week": 0.04 },
   },
   {
@@ -352,18 +429,28 @@ export const METRICS: Metric[] = [
     group: "Outlook",
     scored: true,
     guard: 0.02,
-    display: (s) => idleText(s) ?? fmtPoints(proj(s)?.nextWeek?.points ?? null),
-    note: (s) => {
-      const nw = proj(s)?.nextWeek;
+    display: (s, lens) =>
+      heldNextGame(s, lens)
+        ? NOT_CONFIRMED
+        : (idleText(s) ?? fmtPoints(nextGame(s, lens)?.points ?? null)),
+    note: (s, lens) => {
+      const held = heldNextGame(s, lens);
+      const nw = held ?? nextGame(s, lens);
       if (!nw) return undefined;
       const game = nw.opponent ? `Week ${nw.week} vs ${nw.opponent}` : `Week ${nw.week}`;
-      return idleText(s) ? `Next game: ${game}, ${fmtPoints(nw.points)} points` : game;
+      if (held) return `${game}, ${fmtPoints(nw.points)} points if active`;
+      if (idleText(s)) return `Next game: ${game}, ${fmtPoints(nw.points)} points`;
+      return unconfirmed(s, lens) ? `${game}, if active` : game;
     },
+    leftOut: (sides, lens) => sides.some((s) => heldNextGame(s, lens) !== undefined),
     share: (a, b, lens) =>
-      nextGameShare(a, b, lens, () =>
-        shareHigh(proj(a)?.nextWeek?.points ?? null, proj(b)?.nextWeek?.points ?? null),
-      ),
-    scalar: (s) => (idleText(s) ? 0 : (proj(s)?.nextWeek?.points ?? null)),
+      heldNextGame(a, lens) || heldNextGame(b, lens)
+        ? null
+        : nextGameShare(a, b, lens, () =>
+            shareHigh(nextGame(a, lens)?.points ?? null, nextGame(b, lens)?.points ?? null),
+          ),
+    scalar: (s, lens) =>
+      heldNextGame(s, lens) ? null : idleText(s) ? 0 : (nextGame(s, lens)?.points ?? null),
     weights: { dynasty: 0, "win-now": 0.02, "this-week": 0.34 },
   },
   {

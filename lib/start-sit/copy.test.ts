@@ -4,7 +4,7 @@ import { REFRESH_SCHEDULE_COPY, START_SIT_FAQ } from "./copy";
 
 describe("how often injuries and projections refresh", () => {
   it("names the game days and says when projections stop", () => {
-    expect(REFRESH_SCHEDULE_COPY).toContain("Sundays, Mondays and Thursdays from September through February");
+    expect(REFRESH_SCHEDULE_COPY).toContain("From September through February they also refresh several more times a day, Thursday through Monday.");
     expect(REFRESH_SCHEDULE_COPY).toContain("A game on any other day gets only the daily refresh.");
     expect(REFRESH_SCHEDULE_COPY).toContain(
       "Sleeper projections refresh on the same schedule until the NFL regular season ends.",

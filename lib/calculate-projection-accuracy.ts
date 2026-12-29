@@ -17,7 +17,10 @@
  * Four guards keep the output honest:
  *   - A week the player was projected for but did not play counts as a MISS in
  *     beat_rate, so an injured stretch drags the number down instead of
- *     vanishing from the denominator.
+ *     vanishing from the denominator. The feed sends no stat row for most
+ *     inactive players, so lib/settled-weeks.ts says which weeks with no row
+ *     were missed and which are not over or not in yet. Before
+ *     RULED_OUT_FROM_SEASON a week with no row is not graded.
  *   - A week he was ruled out (availability 'out', projection zero, from
  *     RULED_OUT_FROM_SEASON on) is not in
  *     beat_rate, availability_rate or the multiplier. It counts only toward
@@ -106,6 +109,12 @@ import {
 } from "./finished-projection-weeks";
 import { mapWithConcurrency } from "./supabase/fetch-all";
 import { withRetry } from "./supabase/retry";
+import {
+  loadSettledWeeks,
+  missedWeekActuals,
+  projectedWeeksWithoutStats,
+  RULED_OUT_FROM_SEASON,
+} from "./settled-weeks";
 
 type ServiceClient = SupabaseClient<Database>;
 
@@ -836,8 +845,10 @@ export function accumulate(
     }
 
     const actualRow = actualByKey.get(`${row.playerId}|${row.season}|${row.week}`);
-    // No stat row at all means the week has not been played yet, so it is not
-    // gradeable in either direction. Skip it entirely.
+    // Missed weeks were given a row with no game played when they were loaded
+    // (withMissedWeeks). What is still without one cannot be graded in either
+    // direction: the week is not over, its stats are not in, his team did not
+    // play, he was on no active roster all season, or the row was backfilled.
     if (!actualRow) continue;
 
     const weight = weightOf(row);
@@ -950,23 +961,14 @@ function pick(
   return row.ppr;
 }
 
-/**
- * The first season whose 'out' marks were recorded as the weeks happened.
- * Earlier seasons were backfilled, so their marks carry each player's injury
- * status on the day of the backfill, not in that week, and are not counted. A
- * hand refill of past weeks from 2026 on would write the same fault into them,
- * and this limit would not catch it.
- */
-const RULED_OUT_FROM_SEASON = 2026;
-
 /** Positions whose projection rows are graded on idp123 from the stat line. */
 const DEFENDER_POSITIONS = new Set(["DL", "LB", "DB"]);
 
 /**
  * What a saved week's figures were built with. A finished season saved under
  * other rules is read from the full tables again. Raise the version after a
- * change to projectedIdp123, actualIdp123 or readProjectionRows that this text
- * would not show.
+ * change to projectedIdp123, actualIdp123, readProjectionRows or
+ * withMissedWeeks that this text would not show.
  */
 export const GRADING_RULES = JSON.stringify({
   version: 1,
@@ -990,6 +992,7 @@ export function readProjectionRows(
     projected_pts_std: unknown;
     stat_line: unknown;
     availability?: string | null;
+    team?: string | null;
   }>,
 ): ProjectedWeek[] {
   const out: ProjectedWeek[] = [];
@@ -1006,6 +1009,7 @@ export function readProjectionRows(
       std: numOrNull(row.projected_pts_std),
       idp123: projectedIdp123(row.stat_line),
       out: row.availability === "out" && Number(row.season) >= RULED_OUT_FROM_SEASON,
+      team: row.team ?? null,
     });
   }
   return out;
@@ -1022,7 +1026,7 @@ export function tagProjectionRows(
   positions: ReadonlyMap<string, string>,
 ): TaggedProjection[] {
   const out: TaggedProjection[] = [];
-  for (const { id: _id, ...row } of rows) {
+  for (const { id: _id, team: _team, ...row } of rows) {
     if (row.ppr !== null) out.push({ kind: "offense", row: { ...row, idp123: null } });
     if (DEFENDER_POSITIONS.has(positions.get(row.playerId) ?? "")) {
       out.push({ kind: "defender", row: { ...row, ppr: null, halfPpr: null, std: null } });
@@ -1078,6 +1082,7 @@ async function loadWeeks(
       const rows = await loadProjections(supabase, season);
       const gradeable = tagProjectionRows(rows, positions).length > 0;
       weeks = { projected: rows, actuals: gradeable ? await loadActuals(supabase, season) : [] };
+      weeks = await withMissedWeeks(supabase, season, weeks, finished);
       // With nothing to grade, the stats were not read, so there is no whole
       // season to save.
       if (finished && saved && gradeable) unsaved.push({ season, weeks });
@@ -1094,6 +1099,34 @@ async function loadWeeks(
   for (const t of tagged) if (t.kind === "offense") projections.push(t.row);
   for (const t of tagged) if (t.kind === "defender") projections.push(t.row);
   return { projections, actuals, newestSeason, unsaved };
+}
+
+/**
+ * The season with a row added, no game played, for each projected week a player
+ * missed and the feed sent nothing for. The calendar and the schedule are read
+ * only when there is such a week to settle, and a failed read throws. With no
+ * calendar to say which weeks are over, none is taken as missed.
+ *
+ * A season before RULED_OUT_FROM_SEASON comes back unchanged. Its projections
+ * were backfilled with the team the player was on later, so "his team played"
+ * would charge him with games from before he joined it.
+ */
+async function withMissedWeeks(
+  supabase: ServiceClient,
+  season: number,
+  weeks: SeasonWeeks,
+  seasonIsOver: boolean,
+): Promise<SeasonWeeks> {
+  if (season < RULED_OUT_FROM_SEASON) return weeks;
+  const withoutStats = projectedWeeksWithoutStats(weeks.projected, weeks.actuals);
+  if (withoutStats.length === 0) return weeks;
+  const liveWeek = seasonIsOver ? null : await firstUnplayedWeek(supabase, season, null);
+  if (!seasonIsOver && liveWeek === null) return weeks;
+  const settled = await withRetry(() => loadSettledWeeks(supabase, season, liveWeek), {
+    label: `accuracy settled weeks ${season}`,
+  });
+  const missed = missedWeekActuals(withoutStats, settled);
+  return { projected: weeks.projected, actuals: [...weeks.actuals, ...missed] };
 }
 
 /** Every season with a regular season projection, newest first. */
@@ -1172,7 +1205,7 @@ async function loadProjections(supabase: ServiceClient, season: number): Promise
           let q = supabase
             .from("player_weekly_projections")
             .select(
-              "id, player_id, sleeper_player_id, season, week, source, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, stat_line, availability",
+              "id, player_id, sleeper_player_id, season, week, source, projected_pts_ppr, projected_pts_half_ppr, projected_pts_std, stat_line, availability, team",
             )
             .eq("source", source)
             .eq("season_type", "regular")

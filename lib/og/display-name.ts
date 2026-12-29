@@ -2,7 +2,7 @@
  * A person's name, shortened to fit a fixed-width column, without ever
  * producing a string that names nobody.
  *
- * PURE, and it imports nothing. Both share images use it and so does the
+ * PURE, and it imports only lib/player-names, also pure. Both share images use it and so does the
  * schedule's share-card view model, so it cannot live next to the font reader in
  * lib/og/assets.ts: that module opens files at import time, which is fine in a
  * route and wrong in a unit test.
@@ -14,12 +14,14 @@
  * because it is the only rung that is not.
  */
 
+import { playerSurname, withoutNameSuffix } from "@/lib/player-names";
+
 /**
  * A LADDER, FIRST RUNG THAT FITS WINS:
  *
  *   1. The name as it is.
  *   2. The initial form, "C. McCaffrey".
- *   3. The last word alone, "Patriots", "McCaffrey".
+ *   3. The surname alone, "Patriots", "McCaffrey", never a suffix such as "Jr.".
  *   4. A truncation, reached only by a single very long token.
  *
  * Rung three exists because of team defenses. "New England Patriots" survives
@@ -33,11 +35,14 @@ export function displayName(name: string, maxLength = 20): string {
 
   const parts = trimmed.split(/\s+/);
   if (parts.length < 2) return clip(trimmed, maxLength);
+  // "Henderson Jr." has no first name to initial: "H. Jr." names nobody.
+  const base = withoutNameSuffix(trimmed);
+  if (!/\s/.test(base)) return clip(base, maxLength);
 
   const initialled = `${parts[0].slice(0, 1)}. ${parts.slice(1).join(" ")}`;
   if (initialled.length <= maxLength) return initialled;
 
-  const last = parts[parts.length - 1];
+  const last = playerSurname(trimmed);
   if (last.length <= maxLength) return last;
 
   return clip(initialled, maxLength);

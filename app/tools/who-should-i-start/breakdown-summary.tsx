@@ -125,7 +125,7 @@ function buildGroupTakeaways(
         winner: found.tie ? "even" : found.index,
         detail: found.tie
           ? "Nobody carries meaningfully less week-to-week risk than the rest of the group."
-          : `${sides[found.index].name} is the steadiest weekly hold, carrying ${Math.round(weight * 100)}% of the ${lensText} composite.`,
+          : `${sides[found.index].name} is the steadiest weekly hold, carrying ${Math.round(weight * 100)}% of the composite for ${lensText}.`,
       });
     }
   }

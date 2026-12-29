@@ -6,10 +6,14 @@ import { positionHeading, positionNoun } from "@/lib/site";
 import {
   CAPITAL_POSITIONS,
   DRAFT_CAPITAL,
+  PICK_FINDER_ROUNDS,
+  PICK_FINDER_TEAMS,
   ROOKIE_PICK_HIT_RATES,
   clockCall,
+  ordinalWord,
   outOfTen,
   ownPicks,
+  ownPicksSentence,
   slotOdds,
   sortRookie,
   type CapitalDay,
@@ -25,15 +29,16 @@ import {
  * The interactive pieces of the dynasty rookie draft guide.
  *
  * PickFinder lists the picks a team holds from its draft slot, in a linear or
- * a snake draft. PickOdds draws the Dynasty Nerds hit rates as two bars.
+ * a snake draft, for any league size and draft length the guide charts.
+ * PickOdds draws the Dynasty Nerds hit rates as two bars.
  * CapitalExplorer is the Footballguys draft capital study, one position at a
  * time, as a real table whose cells carry their own bars. RookieSorter and
  * ClockCall run the guide's own rules of thumb, and say that is what they are.
  * PostDraftChecklist is a list of real checkboxes; nothing is stored, because
  * a saved checklist would carry last year's ticks into this year's draft.
  *
- * Every control is a native form control inside a fieldset, so keyboard
- * movement, checked state and each group's name come from the platform. Each
+ * Every control is a native form control, either inside a fieldset or with its
+ * own label, so keyboard movement, state and names come from the platform. Each
  * result sits in a polite live region, and only the short verdict is live, so
  * arrowing through a group does not re-read a paragraph per option.
  */
@@ -105,16 +110,6 @@ function TryBox({ title, intro, children }: { title: string; intro: string; chil
   );
 }
 
-function ordinalWord(n: number): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-  if (mod10 === 1) return `${n}st`;
-  if (mod10 === 2) return `${n}nd`;
-  if (mod10 === 3) return `${n}rd`;
-  return `${n}th`;
-}
-
 /* ---------- Lesson 1: which picks are yours ---------- */
 
 export function PickFinder() {
@@ -133,29 +128,30 @@ export function PickFinder() {
       intro="Set your league and the slot you draft from. The list is every pick you hold before any trade. Nothing is saved."
     >
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <RadioChips<number>
-          legend="Teams in your league"
-          name={`${groupId}-teams`}
-          value={teams}
-          options={[
-            { value: 10, label: "10" },
-            { value: 12, label: "12" },
-            { value: 14, label: "14" },
-          ]}
-          onChange={(v) => {
-            setTeams(v);
-            setSlot((s) => Math.min(s, v));
-          }}
-        />
+        <div>
+          <label htmlFor={`${groupId}-teams`} className="text-sm font-semibold text-ink">
+            Teams in your league
+          </label>
+          <select
+            id={`${groupId}-teams`}
+            value={teams}
+            // The slot is clamped at render (mine), never in state, so arrowing
+            // through smaller sizes on the way to a larger one keeps the choice.
+            onChange={(e) => setTeams(Number(e.target.value))}
+            className={SELECT_CLASS}
+          >
+            {PICK_FINDER_TEAMS.map((t) => (
+              <option key={t} value={t}>
+                {t} teams
+              </option>
+            ))}
+          </select>
+        </div>
         <RadioChips<number>
           legend="Rounds"
           name={`${groupId}-rounds`}
           value={rounds}
-          options={[
-            { value: 3, label: "3" },
-            { value: 4, label: "4" },
-            { value: 5, label: "5" },
-          ]}
+          options={PICK_FINDER_ROUNDS.map((r) => ({ value: r, label: String(r) }))}
           onChange={setRounds}
         />
         <RadioChips<DraftOrder>
@@ -190,11 +186,9 @@ export function PickFinder() {
       <div className="mt-4 border-y border-line-soft py-3">
         <p className={LABEL}>Your picks</p>
         <p aria-live="polite" aria-atomic="true" className="mt-1 text-sm font-semibold text-ink">
-          {order === "linear"
-            ? `Linear: you pick ${ordinalWord(mine)} in every round.`
-            : `Snake: you pick ${ordinalWord(mine)} in odd rounds and ${ordinalWord(teams - mine + 1)} in even rounds.`}
+          {ownPicksSentence(teams, mine, rounds, order)}
         </p>
-        <ol role="list" className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-5">
+        <ol role="list" className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
           {picks.map((p) => (
             <li key={p.round} className="border-t border-line pt-2">
               <span className="block font-mono text-2xl font-black leading-none tabular-nums text-ink">{p.label}</span>

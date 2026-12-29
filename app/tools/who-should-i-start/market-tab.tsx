@@ -36,6 +36,7 @@ import type { BreakdownMarket, BreakdownPlayer } from "@/lib/beacon-breakdown";
 import type { PlayerTrade } from "@/lib/player-trades";
 import type { BreakdownRead } from "@/lib/breakdown/types";
 import { leaguePath } from "@/lib/league-links";
+import { endSentence } from "@/lib/end-sentence";
 import { formatEasternDate, formatEasternShortDate } from "@/lib/datetime";
 import {
   ChartEmpty,
@@ -483,7 +484,7 @@ function TradeEvidence({ sides }: { sides: MarketSide[] }) {
   const unreadNote =
     unread.length > 0 ? (
       <p role="status" className="mt-2 text-sm text-ink-muted">
-        {`Real trades could not be loaded for ${unread.join(", ")}. Reload the page to try again.`}
+        {`${endSentence(`Real trades could not be loaded for ${unread.join(", ")}`)} Reload the page to try again.`}
       </p>
     ) : null;
   if (withTrades.length === 0) {

@@ -1,3 +1,4 @@
+import { capitalizeFirst } from "@/lib/signal-check/reader-sides";
 import type { SideKey } from "@/lib/signal-check/types";
 
 /**
@@ -20,7 +21,15 @@ interface TradeMarginGraphProps {
   sideBLabel: string;
   totalA?: number | null;
   totalB?: number | null;
+  /** Which side comes first in the bar, the text under it and the summary. A
+   *  side keeps its color wherever it sits. */
+  order?: readonly [SideKey, SideKey];
+  /** Lower-case names for the spoken summary, where the labels do not read as
+   *  the subject of a sentence. */
+  spokenNames?: Record<SideKey, string>;
 }
+
+const FILL: Record<SideKey, string> = { a: "bg-ink", b: "bg-violet" };
 
 export function TradeMarginGraph({
   marginPct,
@@ -30,6 +39,8 @@ export function TradeMarginGraph({
   sideBLabel,
   totalA = null,
   totalB = null,
+  order = ["a", "b"],
+  spokenNames,
 }: TradeMarginGraphProps) {
   const haveTotals =
     typeof totalA === "number" && typeof totalB === "number" && totalA + totalB > 0;
@@ -50,29 +61,34 @@ export function TradeMarginGraph({
     shareB = 100 - shareA;
   }
 
-  const rA = Math.round(shareA);
-  const rB = Math.round(shareB);
+  const label: Record<SideKey, string> = { a: sideALabel, b: sideBLabel };
+  const share: Record<SideKey, number> = { a: shareA, b: shareB };
+  const total: Record<SideKey, number | null> = { a: totalA, b: totalB };
+  const inSentence = (side: SideKey) => spokenNames?.[side] ?? label[side];
+  const atStart = (side: SideKey) =>
+    spokenNames ? capitalizeFirst(spokenNames[side]) : label[side];
 
-  const summary =
+  const [first, second] = order;
+  const summary = `${atStart(first)} holds about ${Math.round(share[first])} percent of the trade value and ${inSentence(second)} holds about ${Math.round(share[second])} percent. ${
     isNeutral || !winnerSide
-      ? `${sideALabel} holds about ${rA} percent of the trade value and ${sideBLabel} holds about ${rB} percent. The two sides are close to even.`
-      : `${sideALabel} holds about ${rA} percent of the trade value and ${sideBLabel} holds about ${rB} percent. ${
-          winnerSide === "a" ? sideALabel : sideBLabel
-        } is favored.`;
+      ? "The two sides are close to even."
+      : `${atStart(winnerSide)} is favored.`
+  }`;
 
   return (
     <div>
       <div role="img" aria-label={summary} className="ss-bar flex" style={{ height: 18 }}>
-        <div className="h-full bg-ink" style={{ width: `${shareA}%` }} />
-        <div className="h-full bg-violet" style={{ width: `${shareB}%` }} />
+        {order.map((side) => (
+          <div key={side} className={`h-full ${FILL[side]}`} style={{ width: `${share[side]}%` }} />
+        ))}
       </div>
       <p className="ss-fig mt-2 flex justify-between gap-3 text-xs uppercase">
-        <span>
-          {sideALabel} {haveTotals ? (totalA as number).toLocaleString() : `${rA}%`}
-        </span>
-        <span>
-          {sideBLabel} {haveTotals ? (totalB as number).toLocaleString() : `${rB}%`}
-        </span>
+        {order.map((side) => (
+          <span key={side}>
+            {label[side]}{" "}
+            {haveTotals ? (total[side] as number).toLocaleString() : `${Math.round(share[side])}%`}
+          </span>
+        ))}
       </p>
     </div>
   );

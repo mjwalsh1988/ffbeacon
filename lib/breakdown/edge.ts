@@ -51,6 +51,13 @@ const LENS_BASIS: Record<LensId, string> = {
   "this-week": "next game's projection, matchup, and health",
 };
 
+/** The basis line, without health when an unconfirmed status left it out. */
+function basisFor(sides: MetricSide[], lens: LensId): string {
+  return lens === "this-week" && METRICS.some((m) => m.key === "health" && m.leftOut?.(sides, lens))
+    ? "next game's projection and matchup"
+    : LENS_BASIS[lens];
+}
+
 export type EdgeComputation = {
   edge: BeaconEdge;
   rows: BreakdownRow[];
@@ -106,10 +113,10 @@ export function computeEdge(
     key: metric.key,
     label: metric.label,
     help: metric.help,
-    aDisplay: metric.display(a),
-    bDisplay: metric.display(b),
-    aNote: metric.note?.(a),
-    bNote: metric.note?.(b),
+    aDisplay: metric.display(a, lens),
+    bDisplay: metric.display(b, lens),
+    aNote: metric.note?.(a, lens),
+    bNote: metric.note?.(b, lens),
     winner: winnerFromShare(share, metric.guard),
     valueIsBeacon: metric.isBeaconValue ? valueIsBeacon : undefined,
     share,
@@ -128,7 +135,7 @@ export function computeEdge(
       bPct: 100 - aPct,
       leader,
       label,
-      basis: weightTotal > 0 ? LENS_BASIS[lens] : "not enough data",
+      basis: weightTotal > 0 ? basisFor([a, b], lens) : "not enough data",
       lens,
       contributions,
       metricsUsed: contributions.length,
@@ -227,6 +234,8 @@ export function computeGroupEdge(sides: MetricSide[], lens: LensId): GroupEdge {
   for (const metric of scoredMetrics) {
     const rawWeight = metric.weights[lens] ?? 0;
     if (rawWeight <= 0) continue;
+    // Left out for the whole group, so no two sides are scored on different rows.
+    if (metric.leftOut?.(sides, lens)) continue;
 
     // Pairwise shares, computed once per unordered pair and mirrored for the
     // reverse order so pairShare(i, j) === 1 - pairShare(j, i) always holds,
@@ -279,7 +288,7 @@ export function computeGroupEdge(sides: MetricSide[], lens: LensId): GroupEdge {
     // computed above stands in for it.
     const scalarEntries: RankEntry[] = [];
     for (const index of shareBySide.keys()) {
-      const value = metric.scalar ? metric.scalar(sides[index]) : null;
+      const value = metric.scalar ? metric.scalar(sides[index], lens) : null;
       if (value != null) scalarEntries.push({ index, value });
     }
     const rankSource: RankEntry[] =
@@ -345,7 +354,7 @@ export function computeGroupEdge(sides: MetricSide[], lens: LensId): GroupEdge {
 
   return {
     lens,
-    basis: metricsUsed > 0 ? LENS_BASIS[lens] : "not enough data",
+    basis: metricsUsed > 0 ? basisFor(sides, lens) : "not enough data",
     label,
     leader,
     metricsUsed,

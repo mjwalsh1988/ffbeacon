@@ -22,6 +22,7 @@ import { priorCdf, type PriorCell } from "@/lib/faab/priors-math";
 import { trackEvent } from "@/lib/analytics";
 import type { PlayerOutlook } from "@/lib/faab/outlook";
 import type { FaabResult, FaabSettings, GoalKey } from "@/lib/faab/types";
+import { endSentence } from "@/lib/end-sentence";
 
 /**
  * The answer without a league connected.
@@ -133,7 +134,7 @@ export function ManualResult({
   }, [retriedFor, playerId, hold]);
 
   const retrying = retriedFor !== null && retriedFor === playerId && hold === "checking";
-  const reading = player ? `Reading the rest-of-season outlook for ${player.name}.` : "";
+  const reading = player ? endSentence(`Reading the rest-of-season outlook for ${player.name}`) : "";
 
   const isChopped = setup.leagueType === "chopped";
   const platform = choppedPlatform(setup.platform);

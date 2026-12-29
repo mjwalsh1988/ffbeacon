@@ -24,6 +24,10 @@
  * A week with no projection is called a bye only when that week's slate says so
  * (detectOnBye, the board's rule). Otherwise it reads "No projection".
  *
+ * A player whose status for the live week is not confirmed has that one week
+ * shown as projected if he is active, and labeled so. The totals keep the
+ * model's own injury discount, and a sentence says how they count that week.
+ *
  * Degrades honestly. With no projected weeks on file there is no chart and no
  * hedged number, just a sentence saying we have nothing yet, because a season
  * total of 0.0 reads as a real answer and is not one.
@@ -46,7 +50,9 @@ import {
   type SeriesStyle,
 } from "@/components/chart-kit";
 import { detectOnBye } from "@/lib/start-sit/load";
+import { totalsNote } from "@/lib/start-sit/week-status";
 import type { Slates } from "./load-slates";
+import { endSentence } from "@/lib/end-sentence";
 
 /** What a week with no projection to come is called for one player. */
 function missingWeekWords(slates: Slates, row: Row, week: number): string {
@@ -57,6 +63,12 @@ function missingWeekWords(slates: Slates, row: Row, week: number): string {
 
 /** One player's projection row, resolved from the group's extras map. */
 type Row = { player: BreakdownPlayer; projection: BreakdownProjection | null };
+
+/** His weeks as this tab shows them: the live one as if active while his status is not confirmed. */
+function shownWeeks({ projection }: Row) {
+  const ifActive = projection?.ifActive?.nextWeek;
+  return (projection?.weeks ?? []).map((w) => (w.week === ifActive?.week ? ifActive : w));
+}
 
 const W = 640;
 const H = 200;
@@ -179,7 +191,10 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
     );
   }
 
-  const nw = projection.nextWeek;
+  const ifActive = projection.ifActive?.nextWeek;
+  const nw = ifActive ?? projection.nextWeek;
+  const game = nw ? (nw.opponent ? `vs ${nw.opponent}` : `wk ${nw.week}`) : "";
+  const note = totalsNote(player.name, projection);
 
   return (
     <section
@@ -200,7 +215,7 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
         <Stat
           label="Next game"
           value={nw ? pts(nw.points) : "-"}
-          suffix={nw ? (nw.opponent ? `vs ${nw.opponent}` : `wk ${nw.week}`) : ""}
+          suffix={ifActive ? `${game}, if active` : game}
         />
       </dl>
       <p className="mt-3 text-xs text-ink-muted">
@@ -209,6 +224,7 @@ function SummaryCard({ row, style }: { row: Row; style: SeriesStyle }) {
         {projection.startedWeek !== undefined &&
           ` The Week ${projection.startedWeek} game has started, so it is not counted here.`}
       </p>
+      {note && <p className="mt-2 text-xs text-ink-muted">{note}</p>}
     </section>
   );
 }
@@ -267,7 +283,7 @@ function PlayerLegend({ rows }: { rows: Row[] }) {
 /* ------------------------------------------------------------------ */
 
 function WeeklyProjectionChart({ rows, slates }: { rows: Row[]; slates: Slates }) {
-  const weeksByRow = rows.map((r) => r.projection?.weeks ?? []);
+  const weeksByRow = rows.map(shownWeeks);
   const allWeeks = [...new Set(weeksByRow.flat().map((w) => w.week))].sort((x, y) => x - y);
 
   if (allWeeks.length < 2) {
@@ -292,14 +308,27 @@ function WeeklyProjectionChart({ rows, slates }: { rows: Row[]; slates: Slates }
 
   const totals = rows.map((r) => r.projection?.totalPoints ?? null);
   const names = rows.map((r) => r.player.name);
-  const summary =
+  const pending = rows.flatMap(({ player, projection }) =>
+    projection?.ifActive ? [{ name: player.name, projection, ...projection.ifActive.nextWeek }] : [],
+  );
+  const base =
     totals.every((t) => t != null)
       ? `Weekly projected points from week ${minWeek} to week ${maxWeek}. ${rows
           .map((r, i) => r.projection!.weeks.length === 0
               ? `${r.player.name} has no games left`
               : `${r.player.name} totals ${totals[i]!.toFixed(0)} points`)
           .join(", ")}.`
-      : `Weekly projected points from week ${minWeek} to week ${maxWeek} for ${names.join(", ")}.`;
+      : endSentence(`Weekly projected points from week ${minWeek} to week ${maxWeek} for ${names.join(", ")}`);
+  // The plotted week is not the one the totals above count, so both are said.
+  const summary = [
+    base,
+    ...pending.flatMap((p) => [
+      `${p.name} is plotted at ${p.points.toFixed(1)} if active in week ${p.week}.`,
+      totalsNote(p.name, p.projection, "total counts"),
+    ]),
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   // Roughly five gridlines, on round numbers.
   const step = Math.max(1, Math.round(maxPoints / 4));
@@ -309,7 +338,10 @@ function WeeklyProjectionChart({ rows, slates }: { rows: Row[]; slates: Slates }
   return (
     <ChartFigure
       title="Projected points, week by week"
-      description="Players with the same total can get there very differently. This is the shape."
+      description={[
+        "Players with the same total can get there very differently. This is the shape.",
+        ...pending.map((p) => endSentence(`Week ${p.week} is plotted as if active for ${p.name}`)),
+      ].join(" ")}
       summary={summary}
       table={
         <DataTable
@@ -331,10 +363,11 @@ function WeeklyProjectionChart({ rows, slates }: { rows: Row[]; slates: Slates }
               <Td>{week}</Td>
               {rows.map((r, i) => {
                 const w = byWeekMaps[i].get(week);
+                const ifActive = r.projection?.ifActive?.nextWeek.week === week;
                 return (
                   <Fragment key={r.player.slug}>
                     <Td numeric>
-                      {w ? w.points.toFixed(1) : missingWeekWords(slates, r, week)}
+                      {w ? `${w.points.toFixed(1)}${ifActive ? " if active" : ""}` : missingWeekWords(slates, r, week)}
                     </Td>
                     <Td>{w?.opponent ?? "-"}</Td>
                   </Fragment>

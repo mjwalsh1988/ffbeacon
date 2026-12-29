@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildStartSitConditionLine,
   buildStartSitReasons,
   buildStartSitVerdictLine,
   MAX_START_SIT_REASONS,
@@ -460,6 +461,64 @@ describe("buildStartSitVerdictLine", () => {
     expect(buildStartSitVerdictLine(input)).toBe("Start Bijan Robinson and Josh Jacobs.");
   });
 
+  /** A board of the named players, the first `starts` of them starting. */
+  function named(names: string[], starts = 1): StartSitReasonInput {
+    const ids = names.map((_, i) => String.fromCharCode(97 + i));
+    return {
+      candidates: ids.map((id, i) => candidate({ playerId: id, name: names[i] })),
+      projections: Object.fromEntries(ids.map((id) => [id, projection(id)])),
+      starters: ids.slice(0, starts),
+      bench: ids.slice(starts),
+      confidence: null,
+      formatDisplay: "PPR",
+    };
+  }
+
+  const juniors = ["KC Concepcion Jr.", "Harold Fannin Jr."];
+
+  it.each([
+    [
+      "margin and confidence",
+      withFloor(withMargin(named(juniors))),
+      "Start KC Concepcion Jr. Concepcion projects 2.4 points clear of Harold Fannin Jr. in PPR, 71 percent to outscore Fannin.",
+    ],
+    [
+      "confidence only",
+      { ...named(juniors), confidence: 0.71 },
+      "Start KC Concepcion Jr. Concepcion is 71 percent to outscore Harold Fannin Jr.",
+    ],
+    ["no figures", named(juniors), "Start KC Concepcion Jr."],
+    [
+      "two starters with a close call",
+      { ...named(["Bijan Robinson", "KC Concepcion Jr.", "Harold Fannin Jr."], 2), confidence: 0.55 },
+      "Start Bijan Robinson and KC Concepcion Jr. The last spot is close: Concepcion is 55 percent to outscore Harold Fannin Jr.",
+    ],
+    [
+      "two starters without one",
+      named(["Bijan Robinson", "KC Concepcion Jr.", "Harold Fannin Jr."], 2),
+      "Start Bijan Robinson and KC Concepcion Jr.",
+    ],
+    [
+      "a III suffix",
+      { ...named(["Kenneth Walker III", "Josh Jacobs"]), confidence: 0.6 },
+      "Start Kenneth Walker III. Walker is 60 percent to outscore Josh Jacobs.",
+    ],
+    [
+      "a single-word name",
+      { ...named(["Pele", "Josh Jacobs"]), confidence: 0.6 },
+      "Start Pele. Pele is 60 percent to outscore Josh Jacobs.",
+    ],
+    [
+      "a shared surname",
+      { ...named(["Brian Robinson Jr.", "Bijan Robinson"]), confidence: 0.6 },
+      "Start Brian Robinson Jr. Brian Robinson Jr. is 60 percent to outscore Bijan Robinson.",
+    ],
+  ])("name suffixes and periods: %s", (_, input, sentence) => {
+    const line = buildStartSitVerdictLine(input);
+    expect(line).toBe(sentence);
+    expect(line).not.toContain("..");
+  });
+
   it("returns an empty string with no starters", () => {
     const input: StartSitReasonInput = { ...baseInput(), starters: [] };
     expect(buildStartSitVerdictLine(input)).toBe("");
@@ -520,5 +579,31 @@ describe("plain ASCII and no pronouns", () => {
       }
       expect(pronounWords(text)).toEqual([]);
     }
+  });
+});
+
+describe("a status that is not confirmed", () => {
+  /** Every reason fires, so the list is at its cap. */
+  function fullBoard(name: string, over: Partial<StartSitProjection> = {}): StartSitReasonInput {
+    const input = withFloor(withEnvironment(withReliability(withMatchup(withMargin(baseInput())))));
+    input.candidates = [candidate({ playerId: "a", name, injuryStatus: "Out" }), input.candidates[1]];
+    input.projections.a = { ...input.projections.a, availability: "projected", ...over };
+    return input;
+  }
+
+  it("is said apart from the reasons, so their cap cannot drop it", () => {
+    const input = fullBoard("Harold Fannin Jr.");
+    const reasons = buildStartSitReasons(input);
+    expect(reasons).toHaveLength(MAX_START_SIT_REASONS);
+    expect(reasons.join(" ")).not.toContain("listed Out");
+    expect(buildStartSitConditionLine(input)).toBe(
+      "Fannin is listed Out and not confirmed for Week 3; this assumes Fannin plays.",
+    );
+  });
+
+  it("says nothing for a ruled out player, a started game or an undesignated player", () => {
+    expect(buildStartSitConditionLine(fullBoard("Sam Test", { availability: "out" }))).toBeNull();
+    expect(buildStartSitConditionLine(fullBoard("Sam Test", { gameState: "started" }))).toBeNull();
+    expect(buildStartSitConditionLine(withMargin(baseInput()))).toBeNull();
   });
 });

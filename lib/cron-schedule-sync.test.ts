@@ -73,32 +73,36 @@ describe("vercel.json and CRON_JOBS agree", () => {
 });
 
 /** Minutes after midnight UTC, and the UTC day(s) of week, of one cron entry. */
-function parse(schedule: string): { minuteOfDay: number; days: number[]; months: number[] } {
+function parse(schedule: string): { times: number[]; days: number[]; months: number[] } {
   const [minute, hour, , month, dow] = schedule.split(/\s+/);
   return {
-    minuteOfDay: Number(hour) * 60 + Number(minute),
+    times: hour.split(",").map((h) => Number(h) * 60 + Number(minute)),
     days: dow === "*" ? [0, 1, 2, 3, 4, 5, 6] : dow.split(",").map(Number),
     months: month === "*" ? [] : month.split(",").map(Number),
   };
 }
 
-describe("game-day refresh schedule (owner's rule)", () => {
-  it("adds runs on Sunday, Monday and Thursday UTC only, never on Tuesday, Wednesday, Friday or Saturday", () => {
-    for (const s of [...PLAYERS_GAME_DAY_SCHEDULES, ...PROJECTIONS_GAME_DAY_SCHEDULES]) {
-      for (const day of parse(s).days) expect([0, 1, 4]).toContain(day);
-    }
-  });
+/** Every firing of a list of cron entries, as an Eastern day and minute. */
+function easternRuns(schedules: readonly string[], offset: number): { day: number; minute: number }[] {
+  return schedules.map(parse).flatMap((s) =>
+    s.days.flatMap((day) =>
+      s.times.map((time) => {
+        const minute = time - offset * 60;
+        return minute < 0 ? { day: (day + 6) % 7, minute: minute + 24 * 60 } : { day, minute };
+      }),
+    ),
+  );
+}
 
-  it("lands every extra run on an Eastern Sunday, Monday or Thursday too, in both EDT and EST", () => {
-    for (const s of [...PLAYERS_GAME_DAY_SCHEDULES, ...PROJECTIONS_GAME_DAY_SCHEDULES]) {
-      const { minuteOfDay, days } = parse(s);
-      for (const day of days) {
-        for (const offset of [4, 5]) {
-          const easternMinute = minuteOfDay - offset * 60;
-          const easternDay = easternMinute < 0 ? (day + 6) % 7 : day;
-          expect([0, 1, 4], `${s} at UTC-${offset}`).toContain(easternDay);
-        }
-      }
+/** US days that get game-day runs: Sunday, Monday, Thursday, Friday, Saturday. */
+const GAME_DAYS = [0, 1, 4, 5, 6];
+
+describe("game-day refresh schedule (owner's rule)", () => {
+  const all = [...PLAYERS_GAME_DAY_SCHEDULES, ...PROJECTIONS_GAME_DAY_SCHEDULES];
+
+  it("never adds a run for a Tuesday or Wednesday in Eastern time, in EDT or EST", () => {
+    for (const offset of [4, 5]) {
+      for (const run of easternRuns(all, offset)) expect(GAME_DAYS).toContain(run.day);
     }
   });
 
@@ -107,43 +111,67 @@ describe("game-day refresh schedule (owner's rule)", () => {
     PLAYERS_GAME_DAY_SCHEDULES.forEach((s, i) => {
       const players = parse(s);
       const projections = parse(PROJECTIONS_GAME_DAY_SCHEDULES[i]);
-      expect(projections.minuteOfDay - players.minuteOfDay).toBe(10);
+      expect(projections.times).toEqual(players.times.map((t) => t + 10));
       expect(projections.days).toEqual(players.days);
     });
   });
 
-  it("puts a pre-kickoff pass after inactives and before kickoff in both offsets", () => {
-    // Eastern kickoff (minutes after midnight) and the UTC day it falls on.
-    const windows = [
-      { name: "Sunday 1:00 PM", kickoff: 13 * 60, day: 0 },
-      { name: "Sunday 4:05 PM", kickoff: 16 * 60 + 5, day: 0 },
-      { name: "Sunday 8:20 PM", kickoff: 20 * 60 + 20, day: 0 },
-      { name: "Thursday 8:15 PM", kickoff: 20 * 60 + 15, day: 4 },
-      { name: "Monday 8:15 PM", kickoff: 20 * 60 + 15, day: 1 },
-    ];
-    for (const w of windows) {
-      for (const offset of [4, 5]) {
-        const hit = PROJECTIONS_GAME_DAY_SCHEDULES.map(parse).some((p) => {
-          const eastern = p.minuteOfDay - offset * 60;
-          return (
-            p.days.includes(w.day) && eastern < w.kickoff && eastern >= w.kickoff - 90
-          );
-        });
-        expect(hit, `${w.name} at UTC-${offset}`).toBe(true);
+  // Eastern kickoff, its Eastern day, and the offsets the window is played in.
+  const windows = [
+    { name: "Sunday 1:00 PM", day: 0, kickoff: 13 * 60, offsets: [4, 5] },
+    { name: "Sunday 4:05 PM", day: 0, kickoff: 16 * 60 + 5, offsets: [4, 5] },
+    { name: "Sunday 4:25 PM", day: 0, kickoff: 16 * 60 + 25, offsets: [4, 5] },
+    { name: "Sunday 8:20 PM", day: 0, kickoff: 20 * 60 + 20, offsets: [4, 5] },
+    { name: "Monday 8:15 PM", day: 1, kickoff: 20 * 60 + 15, offsets: [4, 5] },
+    { name: "Thursday 8:15 PM", day: 4, kickoff: 20 * 60 + 15, offsets: [4, 5] },
+    // The day after Thanksgiving, always after the clocks go back.
+    { name: "Friday 3:00 PM", day: 5, kickoff: 15 * 60, offsets: [5] },
+    { name: "Friday 8:15 PM", day: 5, kickoff: 20 * 60 + 15, offsets: [4, 5] },
+    { name: "Saturday 1:00 PM", day: 6, kickoff: 13 * 60, offsets: [4, 5] },
+    { name: "Saturday 4:30 PM", day: 6, kickoff: 16 * 60 + 30, offsets: [4, 5] },
+    { name: "Saturday 8:00 PM", day: 6, kickoff: 20 * 60, offsets: [4, 5] },
+    { name: "Saturday 8:20 PM", day: 6, kickoff: 20 * 60 + 20, offsets: [4, 5] },
+  ];
+
+  it.each(windows)("$name has both syncs between inactives and kickoff", (w) => {
+    for (const offset of w.offsets) {
+      for (const list of [PLAYERS_GAME_DAY_SCHEDULES, PROJECTIONS_GAME_DAY_SCHEDULES]) {
+        const hit = easternRuns(list, offset).some(
+          (r) => r.day === w.day && r.minute >= w.kickoff - 90 && r.minute < w.kickoff,
+        );
+        expect(hit, `${list[0]} at UTC-${offset}`).toBe(true);
+      }
+    }
+  });
+
+  it.each(windows)("$name has both syncs again after the game", (w) => {
+    const week = 7 * 24 * 60;
+    for (const offset of w.offsets) {
+      for (const name of ["sync-sleeper-players", "sync-weekly-projections"]) {
+        const job = CRON_JOBS.find((j) => j.name === name)!;
+        const gameEnd = w.day * 24 * 60 + w.kickoff + 210;
+        const waits = easternRuns(allSchedules(job), offset).map(
+          (r) => (r.day * 24 * 60 + r.minute - gameEnd + week) % week,
+        );
+        expect(Math.min(...waits), `${name} at UTC-${offset}`).toBeLessThanOrEqual(12 * 60);
       }
     }
   });
 
   it("is off outside September to February", () => {
-    for (const s of [...PLAYERS_GAME_DAY_SCHEDULES, ...PROJECTIONS_GAME_DAY_SCHEDULES]) {
+    for (const s of all) {
       expect(parse(s).months.sort((a, b) => a - b)).toEqual([1, 2, 9, 10, 11, 12]);
     }
   });
 
-  it("keeps the extra runs modest: at most five per job per game day", () => {
+  it("keeps the extra runs modest: at most six per job per UTC day", () => {
     for (const list of [PLAYERS_GAME_DAY_SCHEDULES, PROJECTIONS_GAME_DAY_SCHEDULES]) {
-      for (const day of [0, 1, 4]) {
-        expect(list.filter((s) => parse(s).days.includes(day)).length).toBeLessThanOrEqual(5);
+      for (let day = 0; day < 7; day += 1) {
+        const runs = list
+          .map(parse)
+          .filter((s) => s.days.includes(day))
+          .reduce((n, s) => n + s.times.length, 0);
+        expect(runs).toBeLessThanOrEqual(6);
       }
     }
   });

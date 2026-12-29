@@ -1,4 +1,5 @@
 import type { AlsoFreeResult } from "@/app/actions/waivers";
+import { endSentence } from "@/lib/end-sentence";
 
 export type AlsoFreeState = { status: "loading" } | { status: "done"; result: AlsoFreeResult };
 
@@ -8,7 +9,7 @@ const CHECKING = "Checking your other leagues.";
 /** The answer before the league names: what was found, in one sentence. */
 function lead(result: Extract<AlsoFreeResult, { ok: true }>, playerName: string): string {
   if (result.checked === 0) {
-    return `We hold no other league of yours this season to check for ${playerName}.`;
+    return endSentence(`We hold no other league of yours this season to check for ${playerName}`);
   }
   if (result.free.length === 0) {
     if (result.held) {

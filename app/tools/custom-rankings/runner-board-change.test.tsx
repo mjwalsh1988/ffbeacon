@@ -121,3 +121,28 @@ describe("Runner with a board edited by hand", () => {
     expect(active().textContent).toBe("Who would you rather have?");
   });
 });
+
+describe("Runner question text", () => {
+  it.each([
+    ["Jr.", "Al Jr.", "above Al Jr."],
+    ["a plain name", "Al Smith", "above Al Smith."],
+  ])("ends with one period for %s", async (_label, name, expected) => {
+    const card = (id: string) => ({ id, name });
+    const named = {
+      ...payload,
+      cards: { a: card("a"), b: card("b"), c: card("c") },
+      boardChange: null,
+    } as unknown as RunPayload;
+    await mount(
+      createElement(Runner, {
+        payload: named,
+        onRestart: () => {},
+        onKeptEditedBoard: () => {},
+        communityHref: null,
+      }),
+    );
+    expect(document.body.textContent).toContain(`to move him ${expected}`);
+    // "Put him at..." elsewhere on screen has its own dots, so look at the name.
+    expect(document.body.textContent).not.toContain(`above ${name}..`);
+  });
+});

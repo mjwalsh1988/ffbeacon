@@ -8,6 +8,7 @@ import {
 } from "@/lib/beacon-breakdown";
 import { pairLeaderDrivers } from "@/lib/breakdown/drivers";
 import { loadBreakdownExtras } from "@/lib/breakdown/load-extras";
+import { unconfirmedCondition } from "@/lib/breakdown/metrics";
 import { affectsEdge, type BreakdownRead } from "@/lib/breakdown/types";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
@@ -113,6 +114,7 @@ export async function GET(
   const supabase = await createClient();
 
   let result;
+  let condition: string | null = null;
   try {
     const lookup = await loadBreakdownPair(supabase, slugA, slugB, {
       formatParam: url.searchParams.get("format") ?? undefined,
@@ -156,11 +158,20 @@ export async function GET(
     // A card that names a leader from half the figures would be shared as fact.
     if (affectsEdge([...failed])) return loadFailureImage();
 
+    const extrasA = mergeMarket(core.a, extras.get(core.a.id) ?? EMPTY_EXTRAS);
+    const extrasB = mergeMarket(core.b, extras.get(core.b.id) ?? EMPTY_EXTRAS);
+    condition = unconfirmedCondition(
+      [
+        { player: core.a, extras: extrasA, league: null },
+        { player: core.b, extras: extrasB, league: null },
+      ],
+      lens,
+    );
     result = assembleBreakdown({
       a: core.a,
       b: core.b,
-      extrasA: mergeMarket(core.a, extras.get(core.a.id) ?? EMPTY_EXTRAS),
-      extrasB: mergeMarket(core.b, extras.get(core.b.id) ?? EMPTY_EXTRAS),
+      extrasA,
+      extrasB,
       leagueA: null,
       leagueB: null,
       lens,
@@ -317,7 +328,8 @@ export async function GET(
           <h1
             style={{
               ...OG_DISPLAY_STYLE,
-              fontSize: headline.length > 30 ? 62 : 76,
+              // Smaller with a condition under it, which can take two lines.
+              fontSize: condition ? 50 : headline.length > 30 ? 62 : 76,
               margin: 0,
               lineHeight: 1.05,
             }}
@@ -327,6 +339,11 @@ export async function GET(
           <p style={{ fontSize: 26, color: INK_MUTED, margin: "14px 0 0 0" }}>
             {clip(driverLine, 72)}
           </p>
+          {condition && (
+            <p style={{ fontSize: 20, lineHeight: 1.25, color: INK_MUTED, margin: "8px 0 0 0" }}>
+              {condition}
+            </p>
+          )}
 
           {/* The itemized margin, so the card carries the same "show your work"
               claim the page makes rather than just asserting a winner. */}

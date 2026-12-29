@@ -37,6 +37,9 @@
 import { isDefender, positionNoun } from "@/lib/site";
 import { ordinal } from "@/lib/league-team-status";
 import type { PulsePosition, StartSitCandidate, StartSitProjection } from "./types";
+import { endSentence } from "@/lib/end-sentence";
+import { pairShortNames } from "@/lib/player-names";
+import { pendingCondition, weekStatus } from "./week-status";
 
 /**
  * Weeks of grading below which a beat rate is too small a sample to state as
@@ -114,12 +117,6 @@ function rawPoints(value: number): string {
 /** A 0-to-1 probability as a whole number, spelled "percent" per the plan's own verdict-line example. */
 function percentWord(fraction: number): string {
   return `${Math.round(fraction * 100)} percent`;
-}
-
-/** The last space-separated token in a name, for a repeat mention within one sentence. */
-function surname(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return parts.length > 0 ? parts[parts.length - 1] : name;
 }
 
 /** "A", "A and B", "A, B, and C". */
@@ -276,6 +273,38 @@ function floorOrCeilingReason(input: StartSitReasonInput): string | null {
   )} points to ${b.name}'s ${rawPoints(bProj.ceiling)}.`;
 }
 
+/** True while the player's status for the week is not confirmed (./week-status.ts). */
+function isPending(input: StartSitReasonInput, playerId: string): boolean {
+  const p = findProjection(input, playerId);
+  return (
+    p !== null &&
+    weekStatus({
+      injuryStatus: findCandidate(input, playerId)?.injuryStatus,
+      availability: p.availability,
+      points: p.points,
+      gameStarted: Boolean(p.gameState),
+    }) === "pending"
+  );
+}
+
+/**
+ * The condition the verdict rests on, or null: "Brown is listed Out and not
+ * confirmed for Week 17; this assumes Brown plays." Kept out of the reasons
+ * list so its cap can never drop it.
+ */
+export function buildStartSitConditionLine(input: StartSitReasonInput): string | null {
+  const ids = [...input.starters, ...input.bench];
+  const week = ids.map((id) => findProjection(input, id)?.week).find((w) => w !== undefined);
+  if (input.starters.length === 0 || week === undefined) return null;
+  return pendingCondition(
+    ids
+      .map((id) => findCandidate(input, id))
+      .filter((c): c is StartSitCandidate => c !== null)
+      .map((c) => ({ ...c, pending: isPending(input, c.playerId) })),
+    week,
+  );
+}
+
 /** One "{C} is on bye." or "{C} is listed {status}." per candidate, in starters-then-bench order. */
 function byeAndInjuryReasons(input: StartSitReasonInput): string[] {
   const out: string[] = [];
@@ -289,7 +318,8 @@ function byeAndInjuryReasons(input: StartSitReasonInput): string[] {
       out.push(`${c.name} is on bye.`);
       continue;
     }
-    if (c.injuryStatus) {
+    // buildStartSitConditionLine has already said it beside the verdict.
+    if (c.injuryStatus && !isPending(input, id)) {
       out.push(`${c.name} is listed ${c.injuryStatus}.`);
     }
   }
@@ -377,7 +407,7 @@ export function buildStartSitVerdictLine(input: StartSitReasonInput): string {
 
   if (starters.length === 1) {
     const a = starters[0];
-    let sentence = `Start ${a.name}.`;
+    let sentence = endSentence(`Start ${a.name}`);
 
     const bId = firstOpenBench(input);
     const b = bId ? findCandidate(input, bId) : null;
@@ -386,6 +416,7 @@ export function buildStartSitVerdictLine(input: StartSitReasonInput): string {
     const aProj = findProjection(input, a.playerId);
     const bProj = findProjection(input, b.playerId);
 
+    const [aShort, bShort] = pairShortNames(a.name, b.name);
     const clauses: string[] = [];
     let bNamedInFull = false;
 
@@ -393,7 +424,7 @@ export function buildStartSitVerdictLine(input: StartSitReasonInput): string {
       const delta = aProj.points - bProj.points;
       if (delta >= 0) {
         clauses.push(
-          `${surname(a.name)} projects ${marginPoints(delta)} points clear of ${b.name} in ${input.formatDisplay}`,
+          `${aShort} projects ${marginPoints(delta)} points clear of ${b.name} in ${input.formatDisplay}`,
         );
         bNamedInFull = true;
       }
@@ -402,23 +433,24 @@ export function buildStartSitVerdictLine(input: StartSitReasonInput): string {
     if (input.confidence != null) {
       const pct = percentWord(input.confidence);
       if (clauses.length > 0) {
-        clauses.push(`${pct} to outscore ${bNamedInFull ? surname(b.name) : b.name}`);
+        clauses.push(`${pct} to outscore ${bNamedInFull ? bShort : b.name}`);
       } else {
-        clauses.push(`${surname(a.name)} is ${pct} to outscore ${b.name}`);
+        clauses.push(`${aShort} is ${pct} to outscore ${b.name}`);
       }
     }
 
-    if (clauses.length > 0) sentence += ` ${clauses.join(", ")}.`;
+    if (clauses.length > 0) sentence += ` ${endSentence(clauses.join(", "))}`;
     return sentence;
   }
 
-  const sentence = `Start ${nameList(starters.map((c) => c.name))}.`;
+  const sentence = endSentence(`Start ${nameList(starters.map((c) => c.name))}`);
   const lastStarter = starters[starters.length - 1];
   const bId = firstOpenBench(input);
   const b = bId ? findCandidate(input, bId) : null;
   if (!b || input.confidence == null) return sentence;
 
-  return `${sentence} The last spot is close: ${surname(lastStarter.name)} is ${percentWord(
-    input.confidence,
-  )} to outscore ${b.name}.`;
+  const [lastShort] = pairShortNames(lastStarter.name, b.name);
+  return endSentence(
+    `${sentence} The last spot is close: ${lastShort} is ${percentWord(input.confidence)} to outscore ${b.name}`,
+  );
 }

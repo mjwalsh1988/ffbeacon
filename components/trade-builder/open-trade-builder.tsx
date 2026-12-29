@@ -356,7 +356,7 @@ export function OpenTradeBuilder({
           )}
         </div>
 
-        <div className="mt-2 flex flex-col lg:flex-row">
+        <div className="mt-2 flex flex-col lg:grid lg:grid-cols-2 lg:[grid-template-rows:repeat(5,auto)]">
           {(["a", "b"] as SideKey[]).map((side) => {
             const letter = side.toUpperCase();
             const name = `Side ${letter}`;

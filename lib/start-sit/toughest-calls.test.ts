@@ -538,3 +538,18 @@ describe("a player whose game has started", () => {
     expect(byPosition.RB).toHaveLength(1);
   });
 });
+
+describe("selectToughestCalls: a status that is not confirmed", () => {
+  it("stores the condition with the verdict", () => {
+    const { byPosition } = selectToughestCalls(
+      baseInput([
+        entry({ slug: "Sam Tagged", position: "RB", points: 14, positionRank: 1, injuryStatus: "Questionable" }),
+        entry({ slug: "Max Healthy", position: "RB", points: 13.5, positionRank: 2 }),
+      ]),
+    );
+    expect(byPosition.RB).toHaveLength(1);
+    expect(byPosition.RB[0].verdict).toMatch(
+      /^Start Sam Tagged\..* Tagged is listed Questionable and not confirmed for Week 5; this assumes Tagged plays\.$/,
+    );
+  });
+});

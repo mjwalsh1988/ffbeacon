@@ -61,7 +61,7 @@ const headings = () =>
 describe("LeagueSignalReport", () => {
   beforeEach(async () => {
     vi.useFakeTimers();
-    await mount(createElement(LeagueSignalReport, { report: REPORT, theirTeamLabel: "Betas" }));
+    await mount(createElement(LeagueSignalReport, { report: REPORT }));
   });
   afterEach(async () => {
     await unmount();
@@ -78,8 +78,9 @@ describe("LeagueSignalReport", () => {
     await click(button());
     expect(button().getAttribute("aria-expanded")).toBe("true");
     const panel = byId(button().getAttribute("aria-controls")!)!.textContent;
-    expect(panel).toContain("Side A is what you receive. Side B is what you send to Betas.");
-    expect(panel).toContain("Side A wins by 26.8% of total trade value.");
+    expect(panel).toContain("What you receive is worth more by 26.8% of total trade value.");
+    expect(panel).toContain("What you receive includes the strongest individual asset in the deal.");
+    expect(panel).not.toMatch(/Side [AB]/);
     expect(panel).toContain("Star Receiver");
     expect(panel).toContain("9,000");
     expect(panel).toContain("Solid Back");
@@ -89,13 +90,13 @@ describe("LeagueSignalReport", () => {
     expect(pageText()).toBe("Full Signal Check report");
   });
 
-  it("names the sides as the verdict does, under headings that do not skip a level", async () => {
+  it("names and orders the sides as the builder does, under headings that do not skip a level", async () => {
     await click(button());
     expect(headings()).toEqual([
       "H2 Full Signal Check report",
-      "H2 Side A wins by 26.8% of total trade value.",
-      "H3 Side AWinner",
-      "H3 Side B",
+      "H2 What you receive is worth more by 26.8% of total trade value.",
+      "H3 You send",
+      "H3 You receive Worth more",
     ]);
   });
 });

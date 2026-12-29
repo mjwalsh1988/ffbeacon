@@ -56,6 +56,7 @@ import {
   type ToughestCallsResult,
 } from "@/lib/start-sit/toughest-calls";
 import type { StartSitPositionKey } from "./written-sections";
+import { pairShortNames } from "@/lib/player-names";
 
 /* ------------------------------------------------------------------ */
 /* Small shared helpers                                                */
@@ -64,12 +65,6 @@ import type { StartSitPositionKey } from "./written-sections";
 /** One decimal, matching the pts() convention start-sit-card.tsx uses. */
 function pts(value: number): string {
   return value.toFixed(1);
-}
-
-/** The last token of a display name, for the compact anchor phrasing. Falls back to the whole name if there is only one token. */
-function lastName(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return parts[parts.length - 1] || name;
 }
 
 function pairKey(pair: ToughestCallsPair): string {
@@ -114,7 +109,7 @@ const GRID_ANCHOR_TEMPLATES: Array<(a: string, b: string) => string> = [
 
 function gridAnchorText(pair: ToughestCallsPair, index: number): string {
   const template = GRID_ANCHOR_TEMPLATES[index % GRID_ANCHOR_TEMPLATES.length];
-  return template(lastName(pair.a.name), lastName(pair.b.name));
+  return template(...pairShortNames(pair.a.name, pair.b.name));
 }
 
 export function ToughestCalls({
@@ -290,7 +285,7 @@ const CLOSEST_CALLS_ANCHOR_TEMPLATES: Array<(a: string, b: string) => string> = 
 
 function closestCallAnchorText(pair: ToughestCallsPair, index: number): string {
   const template = CLOSEST_CALLS_ANCHOR_TEMPLATES[index % CLOSEST_CALLS_ANCHOR_TEMPLATES.length];
-  return template(lastName(pair.a.name), lastName(pair.b.name));
+  return template(...pairShortNames(pair.a.name, pair.b.name));
 }
 
 /**

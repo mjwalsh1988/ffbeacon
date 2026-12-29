@@ -46,3 +46,36 @@ describe("what is driving it", () => {
     expect(card).not.toContain("rest-of-season points");
   });
 });
+
+describe("the safer floor sentence", () => {
+  const sides = [
+    { name: "Steady", ratioStdev: 0.2 },
+    { name: "Swingy", ratioStdev: 0.9 },
+  ].map((s, i) =>
+    makeSide({
+      ...s,
+      overallRank: 10 + i,
+      positionRank: 5 + i,
+      depthRole: "Starter",
+      projectionPoints: 200,
+      beatRate: 0.5,
+      availabilityRate: 0.9,
+      weeksPlayed: 10,
+    }),
+  );
+
+  it.each([
+    ["win-now", "composite for the rest of this season."],
+    ["this-week", "composite for this week."],
+    ["dynasty", "composite for dynasty value."],
+  ] as const)("reads as a sentence on the %s lens", (lens, ending) => {
+    const html = renderToStaticMarkup(
+      <QuickTakeaways sides={sides.map((s) => s.player)} edge={computeGroupEdge(sides, lens)} lens={lens} />,
+    );
+    const card = html.split("<li").find((part) => part.includes("Safer floor"));
+    expect(card).toContain("Steady is the steadiest weekly hold");
+    expect(card).toContain(ending);
+    expect(html).not.toContain("the the");
+    expect(html).not.toContain("the this week");
+  });
+});

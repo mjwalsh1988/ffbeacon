@@ -120,12 +120,11 @@ describe("runLeagueSignalCheck", () => {
           { kind: "pick", sleeperId: null, round: 1 },
         ],
       },
-      teamNames: { a: "Alphas", b: "Betas" },
     });
   });
 
   // Signal Check reads a side as what it receives. Flipped, the verdict names the wrong winner.
-  it("puts what I receive on side A under my name, and what I send on side B", async () => {
+  it("puts what I receive on side A, and what I send on side B", async () => {
     const stud = { playerId: id(5), sleeperId: "s5", name: "Stud", value: 9000 };
     const scraps = [6, 7].map(held);
     league = {
@@ -135,7 +134,7 @@ describe("runLeagueSignalCheck", () => {
         { rosterId: 2, teamName: "Theirs", players: [stud], picks: [] },
       ],
     };
-    const result = await runLeagueSignalCheck({
+    await runLeagueSignalCheck({
       ...TRADE,
       outgoing: [player(6), player(7)],
       incoming: [player(5)],
@@ -146,7 +145,6 @@ describe("runLeagueSignalCheck", () => {
       { kind: "player", playerId: id(6) },
       { kind: "player", playerId: id(7) },
     ]);
-    expect(result).toMatchObject({ teamNames: { a: "Mine", b: "Theirs" } });
   });
 
   it("ignores a pick slot in the request", async () => {

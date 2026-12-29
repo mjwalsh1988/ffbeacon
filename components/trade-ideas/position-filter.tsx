@@ -7,7 +7,7 @@ import {
 } from "@/lib/trade-finder/types";
 
 /**
- * Name the positions you want back, and the ones you would send.
+ * Name the positions you would send, and the ones you want back.
  *
  * WHY CHIPS AND NOT A MULTI-SELECT
  *   A `<select multiple>` is the shape this looks like, and it is the worst
@@ -49,7 +49,7 @@ export function PositionFilter({
 }) {
   const incoming = side === "in";
   const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
-  const heading = incoming ? "You get" : "You give";
+  const heading = incoming ? "You receive" : "You send";
   const groupLabel = incoming
     ? "Positions you want to receive"
     : "Positions you are willing to send";

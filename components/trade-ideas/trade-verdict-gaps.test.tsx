@@ -170,6 +170,34 @@ describe("the value gap", () => {
   });
 });
 
+describe("the Signal Check opinion", () => {
+  it("says what the reader sends and receives, and says the verdict once", () => {
+    const html = renderToStaticMarkup(
+      <TradeVerdict
+        impact={{
+          ...impact,
+          grade: {
+            verdictLabel: "Side B wins by 12% of total trade value.",
+            favours: "them",
+            confidenceLabel: null,
+            tradeShapeLabel: null,
+            explanation:
+              "Side B wins by 12% of total trade value. Side B receives the strongest individual asset in the deal.",
+            formatDisplay: "Dynasty PPR",
+          },
+        }}
+        myTeamLabel="Team A"
+        theirTeamLabel="Team B"
+        sleeperLeagueId="1"
+        seasonOver={false}
+      />,
+    );
+    expect(html).not.toMatch(/Side [AB]/);
+    expect(html.match(/What you send is worth more by 12% of total trade value\./g)).toHaveLength(1);
+    expect(html).toContain(">What you send includes the strongest individual asset in the deal.<");
+  });
+});
+
 describe("the note under the verdict with no weeks to price", () => {
   const note = (simulationCause: TradeImpact["gaps"]["simulationCause"]) =>
     renderToStaticMarkup(
@@ -260,5 +288,36 @@ describe("the other team's missing lineup", () => {
       oddsThroughWeek: 14,
     });
     expect(html).toContain("The projected wins count games through week 14.");
+  });
+});
+
+describe("the order of the two sides", () => {
+  const html = renderToStaticMarkup(
+    <TradeVerdict
+      impact={impact}
+      myTeamLabel="Team A"
+      theirTeamLabel="Team B"
+      sleeperLeagueId="1"
+      seasonOver
+    />,
+  ).replaceAll("<!-- -->", "");
+  const inOrder = (first: string, second: string, from = 0) => {
+    const at = html.indexOf(first, from);
+    expect(at).toBeGreaterThan(-1);
+    expect(html.indexOf(second, from)).toBeGreaterThan(at);
+  };
+
+  it("shows what you send before what you receive under the call", () => {
+    inOrder('aria-label="You send, from Team A"', 'aria-label="You receive, from Team B"');
+  });
+
+  it("puts the other team's share and the value out first on the balance bar", () => {
+    inOrder("Team B gets ", "You get ", html.indexOf("Value balance"));
+    inOrder("value out", "value in");
+  });
+
+  it("shows what you send before what you receive on the value panel", () => {
+    inOrder('aria-label="You send, 1 asset', 'aria-label="You receive, 2 assets');
+    inOrder(">Value out</dt>", ">Value in</dt>");
   });
 });

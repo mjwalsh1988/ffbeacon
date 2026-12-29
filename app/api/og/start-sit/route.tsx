@@ -130,6 +130,7 @@ type CardOutcome =
       ok: true;
       cards: StartSitOgCard[];
       verdictLine: string;
+      conditionLine: string | null;
       confidence: number | null;
       callLabel: StartSitCallLabel;
       week: number;
@@ -202,6 +203,7 @@ async function buildCardOutcome(supabase: AnySupabase, url: URL): Promise<CardOu
     ok: true,
     cards,
     verdictLine: verdict.verdictLine,
+    conditionLine: verdict.conditionLine,
     confidence: verdict.confidence,
     callLabel: verdict.callLabel,
     week: verdict.week,
@@ -243,7 +245,7 @@ export async function GET(request: Request) {
   }
 
   if (!outcome.ok) return notFoundImage(outcome.reason);
-  const { cards, verdictLine, confidence, callLabel, week, formatDisplay, projectionSource, scheduleUnread, nextKickoffMs } =
+  const { cards, verdictLine, conditionLine, confidence, callLabel, week, formatDisplay, projectionSource, scheduleUnread, nextKickoffMs } =
     outcome;
 
   const cardWidth = cardWidthPx(cards.length);
@@ -315,6 +317,11 @@ export async function GET(request: Request) {
         >
           {clip(verdictLine, 170)}
         </h1>
+        {conditionLine && (
+          <p style={{ fontSize: 20, lineHeight: 1.25, color: INK_MUTED, margin: "8px 0 0 0" }}>
+            {conditionLine}
+          </p>
+        )}
 
         {/* Player cards: starters first, then the bench, both descending. */}
         <div
@@ -502,6 +509,9 @@ function PlayerOgCard({
       </p>
       {card.gameStarted && card.points != null && (
         <p style={{ fontSize: 9, color: INK_SUBTLE, margin: "2px 0 0 0" }}>Projected before kickoff</p>
+      )}
+      {card.ifActive && (
+        <p style={{ fontSize: 11, color: INK_SUBTLE, margin: "2px 0 0 0" }}>If active</p>
       )}
     </div>
   );

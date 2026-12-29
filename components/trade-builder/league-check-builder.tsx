@@ -13,6 +13,7 @@ import { TradeResult } from "@/app/tools/trade-calculator/trade-result";
 import { Panel } from "@/components/dashboard-panel";
 import { ClosestMatchNote } from "@/components/faab/closest-match-note";
 import { trackEvent } from "@/lib/analytics";
+import { toReaderView } from "@/lib/signal-check/reader-sides";
 import type { CalculatorLeague } from "@/lib/trade-builder/load-calculator-league";
 import { useDecisionValuesSuffix } from "@/components/decision-values-announcement";
 import { BuilderLiveRegion } from "./builder-live-region";
@@ -26,7 +27,6 @@ import { OpenResultLoading } from "./open-result-loading";
 import { ResultFrame } from "./result-frame";
 import { resultSentence } from "./result-sentence";
 import { RunBar } from "./run-bar";
-import { SignalSideKey } from "./signal-side-key";
 import { useLeagueTrade } from "./use-league-trade";
 
 const FAILED_MESSAGE = "Something went wrong analyzing that trade. Please try again.";
@@ -117,7 +117,8 @@ export function LeagueCheckBuilder({
       setError(res.error);
       return;
     }
-    setResult(res);
+    // One copy for the announcement and the report, so they always agree.
+    setResult({ ...res, view: toReaderView(res.view) });
     // Move focus to the result for screen-reader users.
     requestAnimationFrame(() => resultRef.current?.focus());
   }
@@ -249,16 +250,14 @@ export function LeagueCheckBuilder({
         {checking ? (
           <OpenResultLoading />
         ) : result ? (
-          <>
-            <SignalSideKey theirTeamLabel={result.teamNames.b} />
-            <TradeResult
-              view={result.view}
-              shareUrl={null}
-              copied={false}
-              onCopy={() => {}}
-              assetMeta={result.assetMeta}
-            />
-          </>
+          <TradeResult
+            view={result.view}
+            shareUrl={null}
+            copied={false}
+            onCopy={() => {}}
+            assetMeta={result.assetMeta}
+            readerSides
+          />
         ) : null}
       </ResultFrame>
 

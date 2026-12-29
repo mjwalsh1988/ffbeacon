@@ -20,8 +20,8 @@ const RUN_BUDGET_MS = 285_000;
 /**
  * GET /api/cron/sync-weekly-projections
  *
- * Runs daily at 12:00 UTC over the whole remaining slate, and on Sundays,
- * Mondays and Thursdays in season also ten minutes after each game-day player
+ * Runs daily at 12:00 UTC over the whole remaining slate, and from Thursday to
+ * Monday in season also ten minutes after each game-day player
  * sync (the schedule and its Eastern times are in lib/cron-runs.ts), refreshing
  * only the live week and the next.
  *
@@ -66,7 +66,7 @@ export async function GET(req: Request) {
       // start/sit tool or any rankings board to reflect, so there is nothing to
       // push. Fired via after() so a slow or failed ping never adds to this
       // cron's own duration; submitIndexNow never throws. Only the daily run
-      // pings: IndexNow asks for changed URLs, and five extra pings of the same
+      // pings: IndexNow asks for changed URLs, and several extra pings of the same
       // URLs on a game day would read as spam rather than news.
       if (syncWindow.scope === "full" && !sync.skipped && sync.totalStored > 0) {
         const activeFormats = await getActiveFormats(supabase);

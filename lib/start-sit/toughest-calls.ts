@@ -26,7 +26,8 @@
  * lib/start-sit/reasons.ts buildStartSitVerdictLine): it never reads
  * defenseRankVsPosition or environment. The `reasons` array on the returned
  * StartSitVerdict DOES read those, but this file never asks for `reasons`,
- * only `verdictLine` and `confidence`. So the loader below fetches only what
+ * only `verdictLine`, `conditionLine` (points, availability, designation)
+ * and `confidence`. So the loader below fetches only what
  * loadAdjustedProjections already returns (points, sigma, floor, ceiling)
  * and leaves the matchup/environment fields on each StartSitProjection at
  * their null defaults, rather than paying for loadDefenseRanks and
@@ -66,13 +67,13 @@
  * every verdict as `projectionSource`, never a hardcoded word.
  *
  * DEVIATION FROM SECTION 2.8's CACHE KEY. The plan's own key example reads
- * ["start-sit-toughest", season, week, formatSlug, projectionSource]. Task
+ * ["start-sit-toughest-v2", season, week, formatSlug, projectionSource]. Task
  * SEO-T911 adds the rankings source: the universe is read from `rankings`
  * for the reader's FORMAT AND SOURCE (a KTC board and an FF Beacon board rank
  * players differently, which changes which pairs are even eligible to be
  * "toughest"), so a value-source flip has to invalidate this cache exactly
  * like a projection-source flip does. The key here is
- * ["start-sit-toughest", season, week, formatSlug, rankingsSource,
+ * ["start-sit-toughest-v2", season, week, formatSlug, rankingsSource,
  * projectionSource].
  *
  * "RESOLVE OUTSIDE THE CACHED FUNCTION." unstable_cache keys are plain
@@ -199,7 +200,10 @@ export type ToughestCallsPair = {
   pointsB: number;
   /** P(a outscores b); null when either side's sigma is missing. */
   confidence: number | null;
-  /** computeStartSit's verdictLine for [a, b] at startCount 1. Same sentence the board prints. */
+  /**
+   * computeStartSit's verdictLine for [a, b] at startCount 1, then its
+   * conditionLine when a player's status is not confirmed. The board's own words.
+   */
   verdict: string;
 };
 
@@ -284,7 +288,7 @@ function buildPair(
     pointsA: starter.projection.points,
     pointsB: bench.projection.points,
     confidence: verdict.confidence,
-    verdict: verdict.verdictLine,
+    verdict: [verdict.verdictLine, verdict.conditionLine].filter(Boolean).join(" "),
   };
 }
 
@@ -696,11 +700,11 @@ export type LoadStartSitToughestCallsCachedParams = {
 };
 
 /**
- * Cached wrapper. Key: ["start-sit-toughest", season, week, formatSlug,
+ * Cached wrapper. Key: ["start-sit-toughest-v2", season, week, formatSlug,
  * rankingsSource, projectionSource, startedTeams] (see the DEVIATION note above for why
  * rankingsSource is in the key), revalidate 6 hours, tagged
- * CACHE_TAGS.playerProjections so the nightly projection sync and any
- * injury-driven re-sync revalidate it.
+ * CACHE_TAGS.playerProjections and CACHE_TAGS.playerDepth so the projection sync
+ * and the players sync, which writes the designations, revalidate it.
  *
  * A failed read throws inside the cached function, so nothing is stored. This
  * one request gets null, never an empty list, and the next one reads again.
@@ -733,7 +737,7 @@ export async function loadStartSitToughestCallsCached(
       return result;
     },
     [
-      "start-sit-toughest",
+      "start-sit-toughest-v2",
       String(season),
       String(week),
       format.slug,
@@ -743,7 +747,8 @@ export async function loadStartSitToughestCallsCached(
     ],
     {
       revalidate: TOUGHEST_CALLS_REVALIDATE_SECONDS,
-      tags: [CACHE_TAGS.playerProjections],
+      // The verdict can state a player's status, which the players sync writes.
+      tags: [CACHE_TAGS.playerProjections, CACHE_TAGS.playerDepth],
     },
   );
 

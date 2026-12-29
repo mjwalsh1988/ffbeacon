@@ -598,7 +598,7 @@ describe("buildTradeReasons: depth, holes, direction, grade", () => {
       }),
     );
     expect(find(reasons, "grade")?.detail).toBe(
-      "On Dynasty Superflex values, Signal Check returns Even trade.",
+      "On Dynasty Superflex values, Signal Check says Even trade.",
     );
     expect(find(reasons, "grade")?.tone).toBe("neutral");
   });
@@ -617,8 +617,9 @@ describe("buildTradeReasons: depth, holes, direction, grade", () => {
       }),
     );
     const detail = find(reasons, "grade")?.detail;
-    expect(detail).not.toContain("..");
-    expect(detail?.endsWith("trade value.")).toBe(true);
+    expect(detail).toBe(
+      "On Dynasty Superflex values, Signal Check says what you receive is worth more by 12.4% of total trade value.",
+    );
   });
 
   it("stays silent on grade when Signal Check returned nothing", () => {

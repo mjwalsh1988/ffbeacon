@@ -23,6 +23,7 @@ import {
   EMAIL_SITE_URL,
 } from "@/lib/email/layout";
 import { sendEmail } from "@/lib/email/send";
+import { endSentence } from "@/lib/end-sentence";
 
 export const BEACON_BRIEF_ALERT_TO =
   process.env.BEACON_BRIEF_ALERT_TO ?? "michael@ffbeacon.com";
@@ -229,7 +230,7 @@ export async function sendBeaconBriefVolumeCapEmail(
   ].join("");
 
   const textBody = [
-    `The Beacon Brief held back an article about ${cap.playerName}.`,
+    endSentence(`The Beacon Brief held back an article about ${cap.playerName}`),
     "",
     `Articles in the last 24 hours: ${cap.count}`,
     `Daily cap: ${cap.cap}`,

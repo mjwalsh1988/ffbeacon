@@ -22,6 +22,7 @@
 import { OFFENSE_POSITIONS, positionNounMap } from "@/lib/site";
 import type { DraftPosition, RankedPlayer } from "./board-types";
 import type { ShapedPick } from "./types";
+import { endSentence } from "@/lib/end-sentence";
 
 export type DraftAlertKind = "run" | "tier-cliff" | "your-turn";
 
@@ -136,7 +137,7 @@ export function detectTierCliffs(
       id: `tier-${position}-${topTier}-${inTier.length}-${opts.onTheClockPickNo ?? 0}`,
       message:
         inTier.length === 1
-          ? `Last ${POS_SINGULAR[position]} in this tier: ${inTier[0].name}.`
+          ? endSentence(`Last ${POS_SINGULAR[position]} in this tier: ${inTier[0].name}`)
           : `Only ${inTier.length} ${POS_PLURAL[position]} left in this tier.`,
       position,
       severity: 5 - inTier.length,

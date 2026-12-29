@@ -10,16 +10,10 @@
 
 import { readerRanksFor, gapSentence, ordinal, rankGap, type RankComparison, type RankGap } from "./compare";
 import { provisionalBoard, type RunState } from "./builder";
+import { endSentence } from "@/lib/end-sentence";
+import { playerSurname } from "@/lib/player-names";
 
 type Named = { name: string; position: string };
-
-function lastName(full: string): string {
-  const parts = full.trim().split(/\s+/);
-  // "Jr." and friends are not what a reader calls a player.
-  const tail = parts[parts.length - 1] ?? full;
-  if (/^(jr|sr|ii|iii|iv|v)\.?$/i.test(tail) && parts.length > 1) return parts[parts.length - 2];
-  return tail;
-}
 
 export type ResultLine = {
   /** Visible sentence, or null when there is nothing to report. */
@@ -51,18 +45,18 @@ export function resultLine(
         gap = rankGap(comparison, { playerId: e.playerId, position: who.position }, readerRank);
         tail = ` ${gapSentence(gap, comparison.subject)}`;
       }
-      return { text: `${lastName(name(e.playerId))} placed ${ordinal(e.rank)}.${tail}`, gap };
+      return { text: `${playerSurname(name(e.playerId))} placed ${ordinal(e.rank)}.${tail}`, gap };
     }
     case "climbed":
       return {
-        text: `${lastName(name(e.playerId))} moves above ${name(e.passed)}.`,
+        text: endSentence(`${playerSurname(name(e.playerId))} moves above ${name(e.passed)}`),
         gap: null,
       };
     case "left_off":
       return { text: `${name(e.playerId)} left off the board.`, gap: null };
     case "prompt":
       return {
-        text: `${lastName(name(e.playerId))} has won ${e.streak} in a row.`,
+        text: `${playerSurname(name(e.playerId))} has won ${e.streak} in a row.`,
         gap: null,
       };
     case "extended":
@@ -87,10 +81,10 @@ export function resultLine(
 export function nextQuestionText(state: RunState, cards: Record<string, Named>): string {
   const name = (id: string | null) => (id ? cards[id]?.name ?? "a player" : "a player");
   if (state.phase === "prompt" && state.current) {
-    return `${lastName(name(state.current.playerId))} has won ${state.current.streak} in a row. Place him at a rank, or keep comparing?`;
+    return `${playerSurname(name(state.current.playerId))} has won ${state.current.streak} in a row. Place him at a rank, or keep comparing?`;
   }
   if (state.phase === "compare" && state.current) {
-    return `Next: ${name(state.current.playerId)} or ${name(state.opponent)}.`;
+    return endSentence(`Next: ${name(state.current.playerId)} or ${name(state.opponent)}`);
   }
   if (state.phase === "tiers" && state.tierPass.gap !== null) {
     const g = state.tierPass.gap;

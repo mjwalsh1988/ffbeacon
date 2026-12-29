@@ -19,6 +19,7 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import type { TimelineRow } from "./injury-timeline";
 import { BLOCK_LINK_CLASS } from "./block-shell";
+import { endSentence } from "@/lib/end-sentence";
 
 const WEEKS = Array.from({ length: 18 }, (_, i) => i + 1);
 
@@ -112,7 +113,7 @@ export function ReturnPlanner({
           <p className="mt-2 text-xs text-ink-subtle">
             {undatedListedAbove
               ? `${undated.length} ${undated.length === 1 ? "player" : "players"} had no return week and ${undated.length === 1 ? "is" : "are"} listed under the timeline above, by status.`
-              : `No return week given: ${undated.map((r) => r.name).join(", ")}.`}
+              : endSentence(`No return week given: ${undated.map((r) => r.name).join(", ")}`)}
           </p>
         )}
       </div>

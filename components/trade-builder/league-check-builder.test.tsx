@@ -159,7 +159,6 @@ const OK = {
     a: [{ kind: "player" as const, sleeperId: "s1", round: null }],
     b: [{ kind: "player" as const, sleeperId: "s2", round: null }],
   },
-  teamNames: { a: "Alphas", b: "Betas" },
 };
 const RESULT_READY = "Result ready. Alphas win. Value margin 12 percent.";
 const TRADE_HREF =
@@ -338,12 +337,30 @@ describe("LeagueCheckBuilder", () => {
     expect(queryRole("button", "Create share link")).toBeNull();
   });
 
-  it("says which side of the report is which", async () => {
+  it("reports the result in the builder's words and order", async () => {
     await render();
     await bothSides();
-    await check();
-    expect(byRole("region", "Signal Check result").textContent).toContain(
-      "Side A is what you receive. Side B is what you send to Betas.",
+    await check({
+      ...OK,
+      view: {
+        ...OK.view,
+        winnerSide: "b",
+        verdictLabel: "Side B wins by 12% of total trade value.",
+        explanation:
+          "Side B wins by 12% of total trade value. Side B receives the strongest individual asset in the deal.",
+      },
+    });
+    const verdict = "What you send is worth more by 12% of total trade value.";
+    const region = byRole("region", "Signal Check result");
+    expect(liveTexts()).toContain(`Result ready. ${verdict} Value margin 12 percent.`);
+    expect(region.querySelectorAll("h2").map((h) => h.textContent)).toEqual([verdict]);
+    expect(region.querySelectorAll("h3").map((h) => h.textContent)).toEqual([
+      "You send Worth more",
+      "You receive",
+    ]);
+    expect(region.textContent).not.toMatch(/Side [AB]|Winner/);
+    expect(accessibleName(region.querySelectorAll("div").find((d) => d.getAttribute("role") === "img")!)).toBe(
+      "What you send holds about 50 percent of the trade value and what you receive holds about 50 percent. What you send is favored.",
     );
   });
 

@@ -1001,7 +1001,7 @@ export function TradeFinder(props: TradeFinderProps) {
   const announceToggle = (
     position: TradePosition,
     added: boolean,
-    side: "get" | "give",
+    side: "receive" | "send",
   ) => {
     setStatus(
       `${TRADE_POSITION_LABEL[position]} ${added ? "added to" : "removed from"} what you ${side}. Press Search to apply.`,
@@ -1184,24 +1184,6 @@ export function TradeFinder(props: TradeFinderProps) {
                 independent asks and a reader routinely sets only one of them. */}
             {showPositions && (
               <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
-                <div ref={wantRow}>
-                <PositionFilter
-                  side="in"
-                  positions={positionsAvailable}
-                  selected={wantPositions}
-                  onToggle={(position) => {
-                    const next = nextPositions(wantPositions, position);
-                    setWantPositions(next);
-                    announceToggle(position, next.includes(position), "get");
-                  }}
-                  onClear={() => {
-                    // The Clear button goes with the last position.
-                    firstChip(wantRow.current);
-                    setWantPositions([]);
-                    setStatus("Cleared the positions you want. Press Search to apply.");
-                  }}
-                />
-                </div>
                 <div ref={giveRow}>
                 <PositionFilter
                   side="out"
@@ -1210,7 +1192,7 @@ export function TradeFinder(props: TradeFinderProps) {
                   onToggle={(position) => {
                     const next = nextPositions(givePositions, position);
                     setGivePositions(next);
-                    announceToggle(position, next.includes(position), "give");
+                    announceToggle(position, next.includes(position), "send");
                   }}
                   onClear={() => {
                     firstChip(giveRow.current);
@@ -1218,6 +1200,24 @@ export function TradeFinder(props: TradeFinderProps) {
                     setStatus(
                       "Cleared the positions you would send. Press Search to apply.",
                     );
+                  }}
+                />
+                </div>
+                <div ref={wantRow}>
+                <PositionFilter
+                  side="in"
+                  positions={positionsAvailable}
+                  selected={wantPositions}
+                  onToggle={(position) => {
+                    const next = nextPositions(wantPositions, position);
+                    setWantPositions(next);
+                    announceToggle(position, next.includes(position), "receive");
+                  }}
+                  onClear={() => {
+                    // The Clear button goes with the last position.
+                    firstChip(wantRow.current);
+                    setWantPositions([]);
+                    setStatus("Cleared the positions you want. Press Search to apply.");
                   }}
                 />
                 </div>
@@ -1235,21 +1235,6 @@ export function TradeFinder(props: TradeFinderProps) {
               ((props.theirPlayers?.length ?? 0) > 0 ||
                 (props.myPlayers?.length ?? 0) > 0) && (
                 <div className="grid gap-4 px-4 py-4 sm:grid-cols-2">
-                  {(props.theirPlayers?.length ?? 0) > 0 && (
-                    <PlayerPackagePicker
-                      filterLabel="Find a player to get"
-                      label="Players you want"
-                      hint="What they would cost, together."
-                      addLabel="Add a player you want"
-                      chipsLabel="Players you want in the deal"
-                      emptyNote="No players picked. Add one or more and every deal will bring all of them back."
-                      options={props.theirPlayers ?? []}
-                      selected={targetPlayerIds}
-                      onChange={setTargetPlayerIds}
-                      onAnnounce={setStatus}
-                      max={MAX_NAMED_PLAYERS}
-                    />
-                  )}
                   {(props.myPlayers?.length ?? 0) > 0 && (
                     <PlayerPackagePicker
                       filterLabel="Find a player to send"
@@ -1261,6 +1246,21 @@ export function TradeFinder(props: TradeFinderProps) {
                       options={props.myPlayers ?? []}
                       selected={offerPlayerIds}
                       onChange={setOfferPlayerIds}
+                      onAnnounce={setStatus}
+                      max={MAX_NAMED_PLAYERS}
+                    />
+                  )}
+                  {(props.theirPlayers?.length ?? 0) > 0 && (
+                    <PlayerPackagePicker
+                      filterLabel="Find a player to get"
+                      label="Players you want"
+                      hint="What they would cost, together."
+                      addLabel="Add a player you want"
+                      chipsLabel="Players you want in the deal"
+                      emptyNote="No players picked. Add one or more and every deal will bring all of them back."
+                      options={props.theirPlayers ?? []}
+                      selected={targetPlayerIds}
+                      onChange={setTargetPlayerIds}
                       onAnnounce={setStatus}
                       max={MAX_NAMED_PLAYERS}
                     />

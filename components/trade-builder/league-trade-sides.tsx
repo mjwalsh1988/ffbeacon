@@ -33,8 +33,9 @@ export function LeagueTradeSides({
 
   return (
     <>
-      {/* Two short lists of names, so they fit side by side from a tablet up. */}
-      <div className="flex flex-col md:flex-row">
+      {/* Two short lists of names, so they fit side by side from a tablet up.
+          The five rows are the ones SideGroup lines its parts up on. */}
+      <div className="flex flex-col md:grid md:grid-cols-2 md:[grid-template-rows:repeat(5,auto)]">
         <LeagueSide
           side="out"
           headingId={`${baseId}-out-heading`}
@@ -42,7 +43,18 @@ export function LeagueTradeSides({
           assets={trade.outgoing}
           total={trade.valueOut}
           canAddPicks={canAddPicks && (myTeam?.picks.length ?? 0) > 0}
-          controls={<p className="text-sm text-ink-muted">{myTeam?.teamName}</p>}
+          controls={
+            myTeam && (
+              <>
+                {/* Not "Your team": the calculator's own team select above
+                    this pair already carries that label. */}
+                <p className="ss-field-label">Sending from</p>
+                <p className="flex min-h-12 items-center text-[17px] font-bold text-ink">
+                  <span className="min-w-0 break-words">{myTeam.teamName}</span>
+                </p>
+              </>
+            )
+          }
           onAdd={(kind) => trade.openPicker("out", kind)}
           onRemove={(key, label) => removeFromRow("out", key, label)}
         />

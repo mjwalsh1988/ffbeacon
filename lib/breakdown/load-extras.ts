@@ -60,6 +60,12 @@ import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import {
+  loadSettledWeeks,
+  RULED_OUT_FROM_SEASON,
+  teamWeekIsSettled,
+  type SettledWeeks,
+} from "@/lib/settled-weeks";
+import {
   EMPTY_GAME_ENVIRONMENT,
   loadGameEnvironment,
   type GameEnvironment,
@@ -67,6 +73,7 @@ import {
 import { teamGameState } from "@/lib/game-day";
 import { detectOnBye } from "@/lib/start-sit/load";
 import { resolveSeasonClock, type SeasonClock } from "@/lib/start-sit/clock";
+import { weekStatus } from "@/lib/start-sit/week-status";
 import type {
   BreakdownRead,
   BreakdownExtras,
@@ -168,10 +175,10 @@ async function loadProjectionRows(
   source: string,
   onReadFailed: (read: BreakdownRead) => void,
   /**
-   * Filled with a key for each week the player is stored as out. Kept beside the
-   * rows: on a ProjectionRow it would also change the injury discount.
+   * Filled with each row's stored availability, keyed player:week. Kept beside
+   * the rows: on a ProjectionRow it would also change the injury discount.
    */
-  outWeeks: Set<string>,
+  availability: Map<string, string>,
 ): Promise<Map<string, Map<number, ProjectionRow>>> {
   const out = new Map<string, Map<number, ProjectionRow>>();
   if (playerIds.length === 0) return out;
@@ -203,7 +210,7 @@ async function loadProjectionRows(
   }
   for (const row of rows) {
     if (!row.player_id) continue;
-    if (row.availability === "out") outWeeks.add(`${row.player_id}:${Number(row.week)}`);
+    if (row.availability) availability.set(`${row.player_id}:${Number(row.week)}`, row.availability);
     const byWeek = out.get(row.player_id) ?? new Map<number, ProjectionRow>();
     byWeek.set(Number(row.week), {
       playerId: row.player_id,
@@ -281,6 +288,8 @@ export type ReliabilityWeekBucket = {
   played: boolean;
   /** Any stats row at all for the week, played or not. */
   hasStatRow: boolean;
+  /** The team he was projected for. */
+  team?: string | null;
 };
 
 /**
@@ -298,14 +307,23 @@ export type ReliabilityWeekBucket = {
  *   1. A week after `playedThrough` (the last finished week) is dropped
  *      unless the player already has a played game in it. It is a projection,
  *      and the Projections tab is where projections are shown.
- *   2. `missed` needs a stats row that says he did not play. A week with no
- *      stats row is ungradeable in either direction: it is kept, with no
- *      score, and is never called an absence.
+ *   2. `missed` needs a stats row that says he did not play, or, since the
+ *      feed sends no row for most inactive players, a settled week his team
+ *      played in and a stats row in some other week (lib/settled-weeks.ts).
+ *      Any other week with no stats row is ungradeable in either direction: it
+ *      is kept, with no score, and is never called an absence.
+ *
+ * `settled` null means it could not be read, or that the season is one whose
+ * weeks with no stats row cannot be judged. No week then counts as settled.
  */
 export function reliabilityWeekRows(
   weeks: Map<number, ReliabilityWeekBucket>,
   playedThrough: number,
+  settled: SettledWeeks | null,
 ): ReliabilityWeek[] {
+  const hasAnyStatRow = [...weeks.values()].some((b) => b.hasStatRow);
+  const satOut = (week: number, b: ReliabilityWeekBucket) =>
+    b.hasStatRow ? !b.played : hasAnyStatRow && teamWeekIsSettled(settled, week, b.team);
   return (
     [...weeks.entries()]
       .filter(([week, b]) => week <= playedThrough || b.played)
@@ -313,7 +331,7 @@ export function reliabilityWeekRows(
         week,
         projected: b.projected,
         actual: b.played ? b.actual : null,
-        missed: b.projected != null && b.projected > 0 && b.hasStatRow && !b.played,
+        missed: b.projected != null && b.projected > 0 && satOut(week, b),
       }))
       // A week with neither a projection nor a game is not a data point.
       .filter((r) => r.projected != null || r.actual != null)
@@ -373,7 +391,7 @@ export async function loadReliabilityWeeks(
   const [projRes, statRes] = await Promise.all([
     db
       .from("player_weekly_projections")
-      .select(`player_id, week, stat_line, ${projCol}`)
+      .select(`player_id, week, team, stat_line, ${projCol}`)
       .eq("season", season)
       .eq("season_type", "regular")
       // The strip plot grades ONE engine's number against what happened, and
@@ -416,7 +434,9 @@ export async function loadReliabilityWeeks(
     if (base == null) continue;
     const stats = (row.stat_line as Record<string, unknown> | null) ?? null;
     const projRec = numOrNull(stats?.rec) ?? 0;
-    bucket(playerId, Number(row.week)).projected = base + premiumFor(playerId) * projRec;
+    const b = bucket(playerId, Number(row.week));
+    b.projected = base + premiumFor(playerId) * projRec;
+    b.team = row.team as string | null;
   }
 
   for (const row of statRes.data ?? []) {
@@ -435,8 +455,27 @@ export async function loadReliabilityWeeks(
     b.actual = (base ?? 0) + premiumFor(row.player_id) * (numOrNull(row.rec) ?? 0);
   }
 
+  // Read only when a finished week has a projection and no stats row, in a season
+  // whose rows can say he missed it. A read that fails twice leaves those weeks
+  // without a score and without a reason.
+  const hasGap = [...byPlayer.values()].some(
+    (weeks) =>
+      [...weeks.values()].some((b) => b.hasStatRow) &&
+      [...weeks].some(([week, b]) => week <= playedThrough && !b.hasStatRow && (b.projected ?? 0) > 0),
+  );
+  let settled: SettledWeeks | null = null;
+  if (hasGap && season >= RULED_OUT_FROM_SEASON) {
+    const liveWeek = Number.isFinite(playedThrough) ? playedThrough + 1 : null;
+    const read = () => loadSettledWeeks(db, season, liveWeek);
+    try {
+      settled = await read().catch(read);
+    } catch (err) {
+      console.error("[breakdown] settled weeks read failed", err);
+    }
+  }
+
   for (const [playerId, weeks] of byPlayer) {
-    out.set(playerId, reliabilityWeekRows(weeks, playedThrough));
+    out.set(playerId, reliabilityWeekRows(weeks, playedThrough, settled));
   }
   return out;
 }
@@ -584,6 +623,18 @@ function adpRoundsLate(adp: number | null, overallRank: number | null): number |
   return (adp - overallRank) / TEAMS_PER_ROUND;
 }
 
+/** One projected week, reduced to what the comparison reads. */
+function weekPoint(w: ProjectedWeekPoint): ProjectedWeekPoint {
+  return {
+    week: w.week,
+    points: w.points,
+    rawPoints: w.rawPoints,
+    sigma: w.sigma,
+    opponent: w.opponent,
+    opponentMultiplier: w.opponentMultiplier,
+  };
+}
+
 /**
  * Marks each player with no game this week, so the next game rows never set his
  * later game against another player's game this week (see lib/breakdown/metrics.ts).
@@ -605,12 +656,12 @@ function markIdleThisWeek(
   subjects: ExtrasSubject[],
   extras: Map<string, BreakdownExtras>,
   currentWeek: number,
-  outWeeks: ReadonlySet<string>,
+  availability: ReadonlyMap<string, string>,
   byTeam: Map<string, GameEnvironment>,
 ): void {
 
   const isGame = (playerId: string, w: ProjectedWeekPoint) =>
-    !outWeeks.has(`${playerId}:${w.week}`) && (w.opponent !== null || w.points > 0);
+    availability.get(`${playerId}:${w.week}`) !== "out" && (w.opponent !== null || w.points > 0);
   const states = subjects.map((subject) => {
     const projection = extras.get(subject.id)?.projection ?? null;
     const current = projection?.weeks.find((w) => w.week === currentWeek);
@@ -689,11 +740,11 @@ export async function loadBreakdownExtras(
   const defenseSeasons =
     clock.season != null ? defenseSeasonsFor(clock.season) : [];
 
-  const outWeeks = new Set<string>();
+  const availability = new Map<string, string>();
 
   const [projections, accuracy, shownAvailability, defense, adp, series, reliabilityWeeks, slate] = await Promise.all([
     clock.season != null
-      ? loadProjectionRows(db, playerIds, clock.season, clock.currentWeek, projectionSource, onReadFailed, outWeeks)
+      ? loadProjectionRows(db, playerIds, clock.season, clock.currentWeek, projectionSource, onReadFailed, availability)
       : Promise.resolve(new Map<string, Map<number, ProjectionRow>>()),
     loadAccuracyRows(db, playerIds, scoringBase, projectionSource, onReadFailed),
     loadShownAvailability(db, playerIds, scoringBase, projectionSource),
@@ -777,6 +828,9 @@ export async function loadBreakdownExtras(
     if (clock.season != null && isProjectable && byWeek && byWeek.size > 0) {
       const reliability = reliabilityMultiplier(accForEngine, pulseSettings);
       const weeks: ProjectedWeekPoint[] = [];
+      // The same weeks as the start/sit card projects them, where a published
+      // projection already has the injury priced in. Only for a designated player.
+      const ifActiveWeeks: ProjectedWeekPoint[] = [];
       let usedLeagueScoring = false;
       let startedWeek: number | undefined;
 
@@ -792,7 +846,7 @@ export async function loadBreakdownExtras(
           startedWeek = week;
           continue;
         }
-        const projected = projectPlayerWeek({
+        const inputs = {
           projection: row,
           subject: {
             position: position as PulsePosition,
@@ -809,17 +863,16 @@ export async function loadBreakdownExtras(
           week,
           currentWeek: clock.currentWeek,
           settings: pulseSettings,
-        });
+        };
+        const projected = projectPlayerWeek(inputs);
         if (!projected) continue;
         usedLeagueScoring = usedLeagueScoring || projected.usedLeagueScoring;
-        weeks.push({
-          week: projected.week,
-          points: projected.points,
-          rawPoints: projected.rawPoints,
-          sigma: projected.sigma,
-          opponent: projected.opponent,
-          opponentMultiplier: projected.opponentMultiplier,
-        });
+        weeks.push(weekPoint(projected));
+        if (subject.injuryStatus && row) {
+          const stored = availability.get(`${subject.id}:${week}`);
+          const ifActive = projectPlayerWeek({ ...inputs, projection: { ...row, availability: stored } });
+          if (ifActive) ifActiveWeeks.push(weekPoint(ifActive));
+        }
       }
 
       if (weeks.length > 0 || startedWeek !== undefined) {
@@ -832,6 +885,15 @@ export async function loadBreakdownExtras(
         const multipliers = weeks
           .map((w) => w.opponentMultiplier)
           .filter((m) => Number.isFinite(m));
+        const liveIfActive = ifActiveWeeks.find((w) => w.week === clock.currentWeek);
+        const pending =
+          liveIfActive !== undefined &&
+          weekStatus({
+            injuryStatus: subject.injuryStatus,
+            availability: availability.get(`${subject.id}:${clock.currentWeek}`),
+            points: liveIfActive.points,
+            gameStarted: startedWeek !== undefined,
+          }) === "pending";
         projection = {
           season: clock.season,
           fromWeek: clock.currentWeek,
@@ -843,6 +905,14 @@ export async function loadBreakdownExtras(
           floorPoints: Math.max(0, totalPoints - seasonSigma),
           ceilingPoints: totalPoints + seasonSigma,
           nextWeek: weeks[0] ?? null,
+          ...(pending
+            ? {
+                ifActive: {
+                  nextWeek: liveIfActive,
+                  perGame: ifActiveWeeks.reduce((s, w) => s + w.points, 0) / ifActiveWeeks.length,
+                },
+              }
+            : {}),
           scheduleMultiplier:
             multipliers.length > 0
               ? multipliers.reduce((s, m) => s + m, 0) / multipliers.length
@@ -899,7 +969,7 @@ export async function loadBreakdownExtras(
   }
 
   if (clock.season != null) {
-    markIdleThisWeek(subjects, out, clock.currentWeek, outWeeks, slate.byTeam);
+    markIdleThisWeek(subjects, out, clock.currentWeek, availability, slate.byTeam);
   }
 
   return out;

@@ -43,7 +43,7 @@ export const LENSES: Lens[] = [
   {
     id: "this-week",
     label: "This week",
-    blurb: "The next game only: projection, matchup, and whether he is healthy.",
+    blurb: "The next game only: projection, matchup, and current health when it is confirmed.",
   },
 ];
 
@@ -92,6 +92,15 @@ export type BreakdownProjection = {
    * is known to be out or on bye. nextWeek is then his next later game.
    */
   idleThisWeek?: "bye" | "no-projection" | "started";
+  /**
+   * Set only while his status for the live week is not confirmed
+   * (lib/start-sit/week-status.ts): his next game and per game figures as
+   * projected if he is active, the ones the start/sit card shows. `nextWeek`,
+   * `perGame` and the totals above still carry the model's own injury discount.
+   * Only the totals and per game figures are shown that way, and only outside
+   * This week, with totalsNote() saying so.
+   */
+  ifActive?: { nextWeek: ProjectedWeekPoint; perGame: number };
   /** Mean opponent multiplier across the remaining weeks. Higher is easier. */
   scheduleMultiplier: number | null;
   /** True when the league's own scoring settings drove the numbers. */
@@ -127,8 +136,9 @@ export type ReliabilityWeek = {
   projected: number | null;
   actual: number | null;
   /**
-   * True when he was projected for the week and a stats row says he did not
-   * play. Never true for a week that has not been played yet.
+   * True when he was projected for a finished week and did not play: a stats
+   * row says so, or his team played, every stat line of the week is in and he
+   * has none. Never true for a week that has not been played yet.
    */
   missed: boolean;
 };

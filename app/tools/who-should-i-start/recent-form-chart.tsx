@@ -64,26 +64,22 @@ function columnPath(x: number, width: number, top: number, base: number): string
 }
 
 /**
- * The weeks the chart draws: the most recent RECENT_FORM_WEEKS, and none
- * after the last week that carries a real score.
+ * The weeks the chart draws: the most recent RECENT_FORM_WEEKS, ending at the
+ * last week the player scored in or missed.
  *
- * WHY THE CUTOFF. lib/breakdown/load-extras.ts (reliabilityWeekRows) already
- * drops weeks that have not been played and marks a week `missed: true` only
- * when a stats row says the player sat out. This cutoff is a second guard for
- * the same promise: a finished week whose stats have not synced yet arrives
- * with a projection and no score, and should not close the chart as an empty
- * column. Charting only through the last scored week keeps a genuine absence
- * in the middle of a run and never ends on a week whose numbers simply are
- * not in yet. The cost is that an injury running right up to the present is
- * not drawn until a later week is scored; the Reliability tab still lists it.
+ * WHY THE CUTOFF. lib/breakdown/load-extras.ts (reliabilityWeekRows) drops
+ * weeks that have not been played and marks a week `missed` only when the week
+ * is over and he sat it out. A finished week whose stats are not in yet arrives
+ * with a projection, no score and no `missed` mark, and must not close the
+ * chart as an empty column.
  */
 export function selectRecentFormWeeks(weeks: ReliabilityWeek[]): ReliabilityWeek[] {
-  let lastScored = Number.NEGATIVE_INFINITY;
+  let lastKnown = Number.NEGATIVE_INFINITY;
   for (const w of weeks) {
-    if (w.actual != null && w.week > lastScored) lastScored = w.week;
+    if ((w.actual != null || w.missed) && w.week > lastKnown) lastKnown = w.week;
   }
   return weeks
-    .filter((w) => w.week <= lastScored)
+    .filter((w) => w.week <= lastKnown)
     .filter((w) => w.actual != null || w.projected != null || w.missed)
     .sort((a, b) => a.week - b.week)
     .slice(-RECENT_FORM_WEEKS);

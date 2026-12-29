@@ -92,6 +92,26 @@ describe("buildStartSitOgCards", () => {
   });
 });
 
+describe("a card whose points assume he is active", () => {
+  const card = (injuryStatus: string | null, over: Partial<StartSitProjection> = {}) =>
+    buildStartSitOgCards(
+      { starters: ["a"], bench: [] },
+      [candidate({ playerId: "a", injuryStatus })],
+      new Map([["a", projection({ playerId: "a", points: 11.4, availability: "projected", ...over })]]),
+    )[0];
+
+  it("is marked while his status is not confirmed", () => {
+    expect(card("Out").ifActive).toBe(true);
+    expect(card("Questionable").ifActive).toBe(true);
+  });
+
+  it("is not marked when undesignated, ruled out or already playing", () => {
+    expect(card(null).ifActive).toBeUndefined();
+    expect(card("Out", { availability: "out" }).ifActive).toBeUndefined();
+    expect(card("Out", { gameState: "started" }).ifActive).toBeUndefined();
+  });
+});
+
 describe("cardBadgeLabel", () => {
   const base: Pick<StartSitOgCard, "onBye" | "availability" | "isStarter"> = {
     onBye: false,

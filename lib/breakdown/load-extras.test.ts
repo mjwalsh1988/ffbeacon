@@ -169,6 +169,8 @@ describe("scoringSettingsForContext feeding projectPlayerWeek", () => {
  * week that has not been played and a week a player sat out.
  */
 describe("reliabilityWeekRows", () => {
+  /** CIN played in weeks 1 to 5, and every stat line of those weeks is in. */
+  const SETTLED = new Map([1, 2, 3, 4, 5].map((w) => [w, new Set(["CIN"])]));
   const played = (projected: number, actual: number): ReliabilityWeekBucket => ({
     projected,
     actual,
@@ -180,6 +182,7 @@ describe("reliabilityWeekRows", () => {
     actual: null,
     played: false,
     hasStatRow: false,
+    team: "CIN",
   });
   const satOut = (projected: number): ReliabilityWeekBucket => ({
     projected,
@@ -196,7 +199,7 @@ describe("reliabilityWeekRows", () => {
       [17, upcoming(16.7)],
       [18, upcoming(17.5)],
     ]);
-    const rows = reliabilityWeekRows(weeks, 15);
+    const rows = reliabilityWeekRows(weeks, 15, SETTLED);
     expect(rows.map((r) => r.week)).toEqual([14, 15]);
     expect(rows.some((r) => r.missed)).toBe(false);
   });
@@ -207,18 +210,33 @@ describe("reliabilityWeekRows", () => {
       [5, satOut(12)],
       [6, played(12, 15)],
     ]);
-    const rows = reliabilityWeekRows(weeks, 6);
+    const rows = reliabilityWeekRows(weeks, 6, SETTLED);
     expect(rows.map((r) => r.week)).toEqual([4, 5, 6]);
     expect(rows[1]).toEqual({ week: 5, projected: 12, actual: null, missed: true });
   });
 
-  it("keeps a finished week with no stats row, with no score and not as missed", () => {
-    const weeks = new Map<number, ReliabilityWeekBucket>([
-      [4, played(12, 11)],
-      [5, upcoming(12)],
-    ]);
-    const rows = reliabilityWeekRows(weeks, 5);
-    expect(rows[1]).toEqual({ week: 5, projected: 12, actual: null, missed: false });
+  describe("a finished week with no stats row", () => {
+    const row = (bucket: ReliabilityWeekBucket, settled: typeof SETTLED | null, first = played(12, 11)) =>
+      reliabilityWeekRows(new Map([[4, first], [5, bucket]]), 5, settled).at(-1);
+    const unscored = { week: 5, projected: 12, actual: null, missed: false };
+
+    it("is missed once every stat line of the week is in", () => {
+      expect(row(upcoming(12), SETTLED)).toEqual({ ...unscored, missed: true });
+    });
+
+    it("has no score and is not missed while stats are still to come, or unknown", () => {
+      expect(row(upcoming(12), new Map([[4, new Set(["CIN"])]]))).toEqual(unscored);
+      expect(row(upcoming(12), null)).toEqual(unscored);
+    });
+
+    it("is not missed when he had no team, or one that did not play", () => {
+      expect(row({ ...upcoming(12), team: null }, SETTLED)).toEqual(unscored);
+      expect(row({ ...upcoming(12), team: "BAL" }, SETTLED)).toEqual(unscored);
+    });
+
+    it("is not missed by a player with no stats row all season", () => {
+      expect(row(upcoming(12), SETTLED, upcoming(12))).toEqual(unscored);
+    });
   });
 
   it("keeps a game already played in the live week", () => {
@@ -227,7 +245,7 @@ describe("reliabilityWeekRows", () => {
       [16, played(16, 22)],
       [17, upcoming(16)],
     ]);
-    expect(reliabilityWeekRows(weeks, 15).map((r) => r.week)).toEqual([15, 16]);
+    expect(reliabilityWeekRows(weeks, 15, SETTLED).map((r) => r.week)).toEqual([15, 16]);
   });
 
   it("does not call a sat-out row in the live week missed, since his game may not have kicked off", () => {
@@ -235,7 +253,7 @@ describe("reliabilityWeekRows", () => {
       [15, played(18, 17)],
       [16, satOut(16)],
     ]);
-    expect(reliabilityWeekRows(weeks, 15).map((r) => r.week)).toEqual([15]);
+    expect(reliabilityWeekRows(weeks, 15, SETTLED).map((r) => r.week)).toEqual([15]);
   });
 
   it("keeps every week of a finished season", () => {
@@ -243,14 +261,14 @@ describe("reliabilityWeekRows", () => {
       [17, played(12, 11)],
       [18, satOut(12)],
     ]);
-    const rows = reliabilityWeekRows(weeks, Number.POSITIVE_INFINITY);
+    const rows = reliabilityWeekRows(weeks, Number.POSITIVE_INFINITY, SETTLED);
     expect(rows.map((r) => r.week)).toEqual([17, 18]);
     expect(rows[1].missed).toBe(true);
   });
 
   it("does not call a week with a zero projection missed", () => {
     const weeks = new Map<number, ReliabilityWeekBucket>([[9, satOut(0)]]);
-    expect(reliabilityWeekRows(weeks, 9)[0].missed).toBe(false);
+    expect(reliabilityWeekRows(weeks, 9, SETTLED)[0].missed).toBe(false);
   });
 });
 

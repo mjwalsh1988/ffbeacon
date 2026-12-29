@@ -142,7 +142,10 @@ export type CronRunStatus = "running" | "success" | "error" | "skipped";
  * passes (the same route with ?scope=gameday). The first two restrict the day
  * of week and the third skips itself on a day without a game, so cron-health
  * deliberately does not model any of them (a missed game-day run is covered by
- * the daily one landing within its window). lib/cron-schedule-sync.test.ts
+ * the daily one landing within its window). The reverse is not covered: the
+ * gap check counts any run, so on a day with game-day runs a missed DAILY run
+ * raises no alert, and weeks past the next one stay a day older.
+ * lib/cron-schedule-sync.test.ts
  * fails when this registry and vercel.json disagree in either direction; it
  * compares the route and ignores a query string.
  */
@@ -166,43 +169,54 @@ export type CronJobEntry = {
 /**
  * Game-day refreshes for the injury and projection syncs.
  *
- * The owner's rule: once a day on Tuesday, Wednesday, Friday and Saturday; on
- * Sunday, Monday and Thursday a few runs before kickoff and a couple after. The
+ * The owner's rule: once a day on Tuesday and Wednesday; on Thursday, Friday,
+ * Saturday, Sunday and Monday (US days) a few runs before kickoff as well. The
  * daily 06:00 UTC player run is 2:00 AM EDT / 1:00 AM EST, which is already after
- * every night game, so on Monday, Tuesday and Friday it doubles as the
- * post-game run and those days get no extra entry beyond Monday's.
+ * every night game, so it doubles as the post-game run. Sunday night also gets
+ * its own pass at 05:15 UTC Monday.
  *
- * Every time is chosen to land after inactives (about 90 minutes before
- * kickoff) and before kickoff in BOTH offsets, because Vercel schedules in UTC
- * and daylight saving moves Eastern by an hour. The player sync runs ten
+ * Every window has a time that lands after inactives (about 90 minutes before
+ * kickoff) and before kickoff in the offset it is played in, because Vercel
+ * schedules in UTC and daylight saving moves Eastern by an hour. Where a time
+ * falls after kickoff in the other offset it changes nothing for that game: a
+ * game that has started keeps its stored projection. The player sync runs ten
  * minutes ahead of the projection sync each time, so a projection is never
  * built on an older injury designation than the one just stored.
  *
+ * Days are US days. A night game's 00:15 UTC run is on the next UTC day, which
+ * is why that entry names UTC Sat Sun Mon Tue Fri.
+ *
  *   UTC    players  projections  EDT (UTC-4)        EST (UTC-5)        covers
  *   13:05  13:15    Sun          9:05 / 9:15 AM     8:05 / 8:15 AM     London 9:30 AM
- *   16:35  16:45    Sun Mon Thu  12:35 / 12:45 PM   11:35 / 11:45 AM   1:00 PM games
- *   19:45  19:55    Sun Mon Thu  3:45 / 3:55 PM     2:45 / 2:55 PM     4:05 and 4:25 PM
- *   23:45  23:55    Sun Mon Thu  7:45 / 7:55 PM     6:45 / 6:55 PM     8:15 and 8:20 PM
- *   05:15  05:25    Mon          1:15 / 1:25 AM     12:15 / 12:25 AM   after Sunday night
+ *   16:35  16:45    Thu to Mon   12:35 / 12:45 PM   11:35 / 11:45 AM   1:00 PM games
+ *   19:45  19:55    Thu to Mon   3:45 / 3:55 PM     2:45 / 2:55 PM     4:05 PM, Friday 3:00 PM (EST),
+ *                                                                      4:30 PM (EDT)
+ *   20:45  20:55    Thu to Mon   4:45 / 4:55 PM     3:45 / 3:55 PM     4:25 and 4:30 PM (EST)
+ *   23:45  23:55    Thu to Mon   7:45 / 7:55 PM     6:45 / 6:55 PM     8:00 to 8:20 PM (EDT)
+ *   00:15  00:25    Thu to Mon   8:15 / 8:25 PM     7:15 / 7:25 PM     8:00 to 8:20 PM (EST)
+ *   05:15  05:25    Sun night    1:15 / 1:25 AM     12:15 / 12:25 AM   after Sunday night
+ *
+ * 19:45, 20:45 and 23:45 are one vercel.json entry with an hour list, so the
+ * number of cron entries did not grow when Friday and Saturday were added.
+ *
+ * Wednesday games get no game-day run.
  *
  * Month-restricted to September through February, so the off-season spends
- * nothing on them. Sunday's 23:45 run also lands after the late afternoon
- * games end, so Sunday gets two post-game passes (23:45 and Monday 05:15)
- * before the Monday 06:00 daily run.
+ * nothing on them.
  */
 export const GAME_DAY_MONTHS = "1,2,9,10,11,12";
 export const PLAYERS_GAME_DAY_SCHEDULES: readonly string[] = [
   `5 13 * ${GAME_DAY_MONTHS} 0`,
-  `35 16 * ${GAME_DAY_MONTHS} 0,1,4`,
-  `45 19 * ${GAME_DAY_MONTHS} 0,1,4`,
-  `45 23 * ${GAME_DAY_MONTHS} 0,1,4`,
+  `35 16 * ${GAME_DAY_MONTHS} 0,1,4,5,6`,
+  `45 19,20,23 * ${GAME_DAY_MONTHS} 0,1,4,5,6`,
+  `15 0 * ${GAME_DAY_MONTHS} 0,1,2,5,6`,
   `15 5 * ${GAME_DAY_MONTHS} 1`,
 ];
 export const PROJECTIONS_GAME_DAY_SCHEDULES: readonly string[] = [
   `15 13 * ${GAME_DAY_MONTHS} 0`,
-  `45 16 * ${GAME_DAY_MONTHS} 0,1,4`,
-  `55 19 * ${GAME_DAY_MONTHS} 0,1,4`,
-  `55 23 * ${GAME_DAY_MONTHS} 0,1,4`,
+  `45 16 * ${GAME_DAY_MONTHS} 0,1,4,5,6`,
+  `55 19,20,23 * ${GAME_DAY_MONTHS} 0,1,4,5,6`,
+  `25 0 * ${GAME_DAY_MONTHS} 0,1,2,5,6`,
   `25 5 * ${GAME_DAY_MONTHS} 1`,
 ];
 
@@ -248,7 +262,7 @@ export const CRON_JOBS: ReadonlyArray<CronJobEntry> = [
     schedule: "0 6 * * *",
     extraSchedules: PLAYERS_GAME_DAY_SCHEDULES,
     description:
-      "Refreshes every fantasy-relevant NFL player from Sleeper: names, teams, positions, and the injury designations (IR, PUP, Questionable, ...) that decide whether a player is projected at all. Runs FIRST each night, because the value syncs, the weekly projections sync and every derived recalc read those designations. On Sundays, Mondays and Thursdays in season it also runs before each kickoff window and after the night games, ten minutes ahead of the projections sync each time, so an injury posted with the inactives reaches the site before the game. This job existed but was never scheduled until 2026-08-25; the table sat unchanged from 2026-05-18, projecting injured players as healthy and healthy players as out.",
+      "Refreshes every fantasy-relevant NFL player from Sleeper: names, teams, positions, and the injury designations (IR, PUP, Questionable, ...) that decide whether a player is projected at all. Runs FIRST each night, because the value syncs, the weekly projections sync and every derived recalc read those designations. From Thursday to Monday in season it also runs before each kickoff window, and after Sunday night, ten minutes ahead of the projections sync each time, so an injury posted with the inactives reaches the site before the game. This job existed but was never scheduled until 2026-08-25; the table sat unchanged from 2026-05-18, projecting injured players as healthy and healthy players as out.",
   },
   {
     name: "sync-ktc",
@@ -333,7 +347,7 @@ export const CRON_JOBS: ReadonlyArray<CronJobEntry> = [
     schedule: "0 12 * * *",
     extraSchedules: PROJECTIONS_GAME_DAY_SCHEDULES,
     description:
-      "Refreshes Sleeper per-week projected points for the current season's upcoming weeks into player_weekly_projections (overwrite in place). Skips cleanly when nothing is published yet. The 12:00 UTC run covers every remaining week; the game-day runs on Sundays, Mondays and Thursdays in season (ten minutes after each player sync) refresh only the live week and the next one. A game that has kicked off keeps its stored projection, so those runs carry inactives announced before kickoff, and an in-game injury changes next week only.",
+      "Refreshes Sleeper per-week projected points for the current season's upcoming weeks into player_weekly_projections (overwrite in place). Skips cleanly when nothing is published yet. The 12:00 UTC run covers every remaining week; the game-day runs from Thursday to Monday in season (ten minutes after each player sync) refresh only the live week and the next one. A game that has kicked off keeps its stored projection, so those runs carry inactives announced before kickoff, and an in-game injury changes next week only.",
   },
   {
     name: "sync-nfl-odds",

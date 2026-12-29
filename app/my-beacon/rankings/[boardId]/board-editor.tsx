@@ -33,6 +33,7 @@ import { ImportFromRankings, type ImportFormat, type ImportSource } from "./impo
 import { PositionFilterBar, type PositionFilter } from "./position-filter-bar";
 import { AddTierBreakForm, TierBreakLineControls } from "./tier-break-controls";
 import { CommunityPanel } from "./community-panel";
+import { endSentence } from "@/lib/end-sentence";
 
 const SAVE_DEBOUNCE_MS = 700;
 /** A save whose request never came back. */
@@ -460,7 +461,7 @@ export function BoardEditor({
 
   // ----- tier lines ------------------------------------------------------
   const lineAnnouncement = (tier: number, startRank: number) =>
-    `Tier ${tier} now starts at rank ${startRank}, ${players[startRank - 1]?.name ?? ""}.`;
+    endSentence(`Tier ${tier} now starts at rank ${startRank}, ${players[startRank - 1]?.name ?? ""}`);
 
   const addLine = (rank: number) => {
     const next = addTierBreak(tierBreaks, rank, players.length);

@@ -13,7 +13,7 @@ import {
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 import { pickAssetSchema, playerAssetSchema } from "@/lib/signal-check/rules/schema";
 import { hasOversizedSide } from "@/lib/signal-check/side-ceiling";
-import type { AnalysisInput, SideKey } from "@/lib/signal-check/types";
+import type { AnalysisInput } from "@/lib/signal-check/types";
 import { analyzeLeagueTrade } from "@/lib/trade-builder/analyze-league-trade";
 import { loadCalculatorLeague, type CalculatorTeam } from "@/lib/trade-builder/load-calculator-league";
 import { MAX_BUILD_ASSETS_PER_SIDE } from "@/lib/trade-impact/proposal-url";
@@ -78,8 +78,6 @@ export type LeagueSignalCheckResult =
       shareUrl: string | null;
       /** One entry per asset, in the order of the view's assets. */
       assetMeta: ResultAssetMetaBySide;
-      /** Side A is my team, side B the other one. */
-      teamNames: Record<SideKey, string>;
     }
   | { ok: false; error: string };
 
@@ -205,13 +203,9 @@ export async function runLeagueSignalCheck(
     });
     if (!result.ok) return result;
 
-    // The view's sides keep no team label: the verdict is written as Side A and
-    // Side B, and teamNames says which is which, as on Trade Ideas.
-    return {
-      ...result,
-      assetMeta: { a: a.meta, b: b.meta },
-      teamNames: { a: mine.teamName, b: theirs.teamName },
-    };
+    // The view's sides keep no team label and its text says Side A and Side B.
+    // The builder rewrites both for the reader (lib/signal-check/reader-sides.ts).
+    return { ...result, assetMeta: { a: a.meta, b: b.meta } };
   } catch (err) {
     console.error("[signal-check league] analysis failed", err);
     return { ok: false, error: FAILED_MESSAGE };

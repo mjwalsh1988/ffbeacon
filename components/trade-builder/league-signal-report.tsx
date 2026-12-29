@@ -3,29 +3,18 @@
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { TradeResult } from "@/app/tools/trade-calculator/trade-result";
+import { toReaderView } from "@/lib/signal-check/reader-sides";
 import type { GradeReport } from "@/lib/trade-finder-grade";
-import { SignalSideKey } from "./signal-side-key";
 
 /**
  * The full Signal Check report behind the short grade in a league evaluation.
  *
- * The verdict and explanation are written as "Side A" and "Side B", so the
- * team labels are cleared here and the sides carry those same names, with one
- * sentence saying which is which.
+ * The report arrives written as "Side A" and "Side B". It is shown in the
+ * builder's words and order: what you send, then what you receive.
  */
-export function LeagueSignalReport({
-  report,
-  theirTeamLabel,
-}: {
-  report: GradeReport;
-  theirTeamLabel: string;
-}) {
+export function LeagueSignalReport({ report }: { report: GradeReport }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
-  const view = {
-    ...report.view,
-    sides: report.view.sides.map((side) => ({ ...side, teamLabel: null })),
-  };
 
   return (
     <div className="mt-6">
@@ -47,16 +36,14 @@ export function LeagueSignalReport({
       </h2>
       <div id={panelId} hidden={!open} className="mt-4">
         {open && (
-          <>
-            <SignalSideKey theirTeamLabel={theirTeamLabel} />
-            <TradeResult
-              view={view}
-              shareUrl={null}
-              copied={false}
-              onCopy={() => {}}
-              assetMeta={report.assetMeta}
-            />
-          </>
+          <TradeResult
+            view={toReaderView(report.view)}
+            shareUrl={null}
+            copied={false}
+            onCopy={() => {}}
+            assetMeta={report.assetMeta}
+            readerSides
+          />
         )}
       </div>
     </div>

@@ -140,10 +140,10 @@ export function TradeOutcomePanel({
 
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <AssetColumn
-            direction="incoming"
-            heading="You receive"
-            teamLabel={theirTeamLabel}
-            assets={mine.incoming}
+            direction="outgoing"
+            heading="You send"
+            teamLabel={myTeamLabel}
+            assets={mine.outgoing}
             mine={mine}
             gaps={gaps}
             weeksConsidered={weeksConsidered}
@@ -153,10 +153,10 @@ export function TradeOutcomePanel({
             seasonOver={seasonOver}
           />
           <AssetColumn
-            direction="outgoing"
-            heading="You send"
-            teamLabel={myTeamLabel}
-            assets={mine.outgoing}
+            direction="incoming"
+            heading="You receive"
+            teamLabel={theirTeamLabel}
+            assets={mine.incoming}
             mine={mine}
             gaps={gaps}
             weeksConsidered={weeksConsidered}
@@ -298,28 +298,28 @@ function BalanceBar({
 
       <div className="mt-3">
         <div className="flex items-baseline justify-between gap-2 text-sm font-bold">
-          <span className="min-w-0 truncate">You get {you}%</span>
-          <span className="min-w-0 truncate text-right">
+          <span className="min-w-0 truncate">
             {theirTeamLabel} gets {them}%
           </span>
+          <span className="min-w-0 truncate text-right">You get {you}%</span>
         </div>
 
-        {/* A flat two-part bar: the ink part is you, the violet part is them.
+        {/* A flat two-part bar: the violet part is them, the ink part is you.
             The shares are real text above and the bar only draws them. */}
         <div
           aria-hidden="true"
           className="relative mt-2 flex h-[18px] border border-ink"
         >
-          <span className="h-full bg-ink" style={{ width: `${you}%` }} />
           <span className="h-full flex-1 bg-violet" />
+          <span className="h-full bg-ink" style={{ width: `${you}%` }} />
           {/* Even, marked. Without it a 54/46 split and a 46/54 split look the
               same at a glance, and they are opposite answers. */}
           <span className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-lamp" />
         </div>
 
         <div className="ss-fig mt-2 flex items-baseline justify-between gap-2 text-xs text-ink-muted">
-          <span>{fmtValue(outcome.valueIn)} value in</span>
           <span>{fmtValue(outcome.valueOut)} value out</span>
+          <span>{fmtValue(outcome.valueIn)} value in</span>
         </div>
       </div>
 

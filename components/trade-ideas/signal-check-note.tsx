@@ -1,4 +1,5 @@
 import { ShieldCheck } from "lucide-react";
+import { readerSideText } from "@/lib/signal-check/reader-sides";
 import type { SuggestionGrade } from "@/lib/trade-finder-grade";
 
 /**
@@ -13,6 +14,9 @@ import type { SuggestionGrade } from "@/lib/trade-finder-grade";
  * Presentational. No state, no fetch.
  */
 export function SignalCheckNote({ grade }: { grade: SuggestionGrade }) {
+  // Both rewritten before the trim below, which matches one against the other.
+  const verdict = readerSideText(grade.verdictLabel);
+  const explanation = readerSideText(grade.explanation);
   return (
     <div className="border-t border-line-soft pt-3">
       {/* The verdict sits ON the heading row rather than under it. As its own
@@ -23,10 +27,10 @@ export function SignalCheckNote({ grade }: { grade: SuggestionGrade }) {
           <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
           Signal Check
         </h4>
-        <p className="ss-display text-2xl text-ink">{grade.verdictLabel}</p>
+        <p className="ss-display text-2xl text-ink">{verdict}</p>
       </div>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-        {stripVerdictPrefix(grade.explanation, grade.verdictLabel)}
+        {stripVerdictPrefix(explanation, verdict)}
       </p>
       {/* The provenance, as chips. "Graded on FF Beacon values in Dynasty
           Superflex, High confidence, Two for one" was one run-on line doing three

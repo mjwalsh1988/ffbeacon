@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeSide } from "./_test-kit";
 import { computeEdge, computeGroupEdge } from "./edge";
 import { METRICS, type MetricSide } from "./metrics";
+import { DEFAULT_POWER_PULSE_SETTINGS } from "@/lib/power-pulse/default-settings";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/start-sit/clock", async (original) => ({
@@ -21,7 +22,8 @@ vi.mock("@/lib/power-pulse/load", async (original) => ({
   loadDefenseSplits: async () => new Map(),
 }));
 
-const { loadBreakdownExtras, loadReliabilityWeeks } = await import("./load-extras");
+const { loadBreakdownExtras, loadReliabilityWeeks, scoringSettingsForContext } = await import("./load-extras");
+const { loadAdjustedProjections } = await import("@/lib/projections/read");
 
 type Row = Record<string, unknown>;
 
@@ -31,7 +33,7 @@ function client(tables: Record<string, Row[]>) {
     from: (table: string) => {
       let asked: string[] = [];
       const q: Record<string, unknown> = {};
-      for (const k of ["eq", "in", "is", "gte", "lte", "order", "limit", "range"]) {
+      for (const k of ["eq", "in", "is", "gt", "gte", "lte", "order", "limit", "range"]) {
         q[k] = () => q;
       }
       q.select = (columns: string) => {
@@ -333,6 +335,71 @@ describe("tight end premium in the reliability weeks", () => {
   });
 });
 
+describe("a finished week with a projection and no stats row", () => {
+  const defenses = ["CIN", "IND"];
+  const tables = {
+    player_weekly_projections: [1, 2].map((w) => ({ ...projection("rb", w), team: "CIN" })),
+    player_stats: [
+      { player_id: "rb", week: 1, gp: 1, rec: 0, pts_ppr: 12 },
+      ...defenses.flatMap((id) => [1, 2].map((week) => ({ player_id: id, week, gp: 1 }))),
+    ],
+    players: defenses.map((id) => ({ id, team: id })),
+    nfl_game_odds: [1, 2, 3].map((week) => ({ week, home_team: "CIN", away_team: "IND" })),
+  };
+  const missedWeeks = async (db: never, season = 2026) => {
+    const failed: string[] = [];
+    const weeks = await loadReliabilityWeeks(
+      db,
+      [{ id: "rb", position: "RB" }],
+      season,
+      "pts_ppr",
+      0,
+      "sleeper",
+      2,
+      (read) => void failed.push(read),
+    );
+    expect(failed).toEqual([]);
+    return weeks.get("rb")!.map((w) => [w.week, w.missed]);
+  };
+
+  it("is a week he missed once the week's stats are in", async () => {
+    expect(await missedWeeks(client(tables))).toEqual([[1, false], [2, true]]);
+  });
+
+  it("is not called missed in a season stored after the fact", async () => {
+    expect(await missedWeeks(client(tables), 2025)).toEqual([[1, false], [2, false]]);
+  });
+
+  /** The schedule read fails this many times, then answers. */
+  const scheduleFailing = (times: number) => {
+    const inner = client(tables) as unknown as { from: (t: string) => Record<string, unknown> };
+    const asked = { count: 0 };
+    const db = {
+      from: (table: string) => {
+        const q = inner.from(table);
+        if (table === "nfl_game_odds" && (asked.count += 1) <= times) {
+          q.then = (resolve: (v: unknown) => unknown) =>
+            resolve({ data: null, error: { message: "down" } });
+        }
+        return q;
+      },
+    } as never;
+    return { db, asked };
+  };
+
+  it("reads the schedule again once when it fails", async () => {
+    const { db, asked } = scheduleFailing(1);
+    expect(await missedWeeks(db)).toEqual([[1, false], [2, true]]);
+    expect(asked.count).toBe(2);
+  });
+
+  it("is not called missed when the schedule fails twice", async () => {
+    const { db, asked } = scheduleFailing(Infinity);
+    expect(await missedWeeks(db)).toEqual([[1, false], [2, false]]);
+    expect(asked.count).toBe(2);
+  });
+});
+
 describe("the share of weeks played", () => {
   /** One accuracy row, holding the model's rate and the shown one. */
   const accuracy: Row[] = ["a", "b"].map((id) => ({
@@ -385,5 +452,77 @@ describe("the share of weeks played", () => {
     );
     expect(failed).toEqual(["reliability"]);
     expect(extras.get("a")!.reliability!.availabilityRate).toBeNull();
+  });
+});
+
+describe("a designated player who is projected this week", () => {
+  const load = async (injuryStatus: string, over: Row = {}, slate: Row[] = SLATE) => {
+    const row = { ...projection("a", 3), availability: "projected", ...over };
+    const extras = await loadBreakdownExtras(
+      client({
+        player_weekly_projections: [row, { ...projection("a", 4), availability: "projected" }, projection("b", 3)],
+        nfl_game_odds: slate,
+      }),
+      [{ ...subject("a", "H0"), injuryStatus }, subject("b", "A1")],
+      CONTEXT,
+    );
+    return extras.get("a")!.projection!;
+  };
+
+  it.each(["Out", "Questionable", "IR"])("carries his if-active figures: %s", async (status) => {
+    const p = await load(status);
+    expect(p.ifActive!.nextWeek).toMatchObject({ week: 3, points: 10 });
+    expect(p.ifActive!.perGame).toBe(10);
+    // The discounted figures the other lenses read are as they were.
+    expect(p.nextWeek!.points).toBeCloseTo(status === "Questionable" ? 9 : 0, 6);
+  });
+
+  it("carries none when ruled out, undesignated in words, or already playing", async () => {
+    expect((await load("Out", { availability: "out", stored: 0 })).ifActive).toBeUndefined();
+    expect((await load("Probable")).ifActive).toBeUndefined();
+    const started = SLATE.map((g, i) => ({
+      ...g,
+      kickoff_at: i === 0 ? "2026-01-04T18:00:00Z" : "2099-01-04T18:00:00Z",
+    }));
+    expect((await load("Out", {}, started)).ifActive).toBeUndefined();
+  });
+});
+
+describe("the comparison and the start/sit card", () => {
+  it.each(["Out", "Doubtful", "Questionable"])("show one figure for a %s player", async (injuryStatus) => {
+    const db = client({
+      player_weekly_projections: [
+        { ...projection("a", 3), stat_line: { rec: 6, rec_yd: 70 }, availability: "projected" },
+      ],
+      player_projection_accuracy: [
+        {
+          player_id: "a",
+          scoring: "pts_ppr",
+          shrunk_multiplier: 1.08,
+          beat_rate: 0.6,
+          availability_rate: 0.9,
+          ratio_stdev: 0.5,
+          weeks_played: 30,
+        },
+      ],
+      nfl_game_odds: SLATE,
+    });
+    const extras = await loadBreakdownExtras(db, [{ ...subject("a", "H0"), injuryStatus }], CONTEXT);
+    const board = await loadAdjustedProjections({
+      supabase: db,
+      playerIds: ["a"],
+      season: 2026,
+      fromWeek: 3,
+      toWeek: 3,
+      scoringSettings: scoringSettingsForContext(CONTEXT),
+      positionByPlayer: new Map([["a", "WR"]]),
+      injuryByPlayer: new Map([["a", injuryStatus]]),
+      currentWeek: 3,
+      pulseSettings: DEFAULT_POWER_PULSE_SETTINGS,
+      projectionSource: "sleeper",
+    });
+    const shown = board.byPlayer.get("a")!.byWeek.get(3)!;
+    expect(shown.points).not.toBe(shown.rawPoints);
+    expect(extras.get("a")!.projection!.ifActive!.nextWeek.points).toBeCloseTo(shown.points, 10);
   });
 });

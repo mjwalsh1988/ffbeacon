@@ -179,6 +179,42 @@ export function ownPicks(teams: number, slot: number, rounds: number, order: Dra
   return out;
 }
 
+/**
+ * The league sizes and draft lengths the pick finder offers. They must cover
+ * every size and length DraftShapeFigure can list from the synced drafts.
+ */
+export const PICK_FINDER_MIN_TEAMS = 4;
+export const PICK_FINDER_MAX_TEAMS = 32;
+export const PICK_FINDER_TEAMS: number[] = Array.from(
+  { length: PICK_FINDER_MAX_TEAMS - PICK_FINDER_MIN_TEAMS + 1 },
+  (_, i) => PICK_FINDER_MIN_TEAMS + i,
+);
+export const PICK_FINDER_ROUNDS: number[] = [1, 2, 3, 4, 5, 6];
+
+/** 1st, 2nd, 3rd, 4th, with 11th to 13th as the exceptions. */
+export function ordinalWord(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  if (mod10 === 1) return `${n}st`;
+  if (mod10 === 2) return `${n}nd`;
+  if (mod10 === 3) return `${n}rd`;
+  return `${n}th`;
+}
+
+/**
+ * The pick finder's spoken summary. It names the league size and the round
+ * count so that changing either one changes what a screen reader announces.
+ */
+export function ownPicksSentence(teams: number, slot: number, rounds: number, order: DraftOrder): string {
+  if (rounds === 1) return `${teams} teams, 1 round: you pick ${ordinalWord(slot)}.`;
+  const lead = `${teams} teams, ${rounds} rounds, ${order}: you pick ${ordinalWord(slot)}`;
+  // The middle slot of an odd-sized snake league picks in the same place both ways.
+  return order === "linear" || teams - slot + 1 === slot
+    ? `${lead} in every round.`
+    : `${lead} in odd rounds and ${ordinalWord(teams - slot + 1)} in even rounds.`;
+}
+
 /* ---------- Lesson 7: sorting a rookie by security and opportunity ---------- */
 
 export type CapitalDay = "day1" | "day2" | "day3";

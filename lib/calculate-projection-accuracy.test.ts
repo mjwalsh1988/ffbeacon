@@ -507,6 +507,7 @@ function fakeDatabase(tables: Record<string, FakeRow[]>) {
       gt: (c: string, v: unknown) => where((r) => order(r[c], v) > 0),
       lt: (c: string, v: unknown) => where((r) => order(r[c], v) < 0),
       lte: (c: string, v: unknown) => where((r) => order(r[c], v) <= 0),
+      in: (c: string, v: unknown[]) => where((r) => v.includes(r[c])),
       // Only the stale delete's filter: blended rows, or one of these seasons.
       or: (filter: string) => {
         const seasons = /in\.\((.*)\)/.exec(filter)![1].split(",").map(Number);
@@ -639,6 +640,80 @@ describe("a nightly run over saved finished seasons (audit 213)", () => {
     await runCalculateProjectionAccuracy(db.client, { full: true });
     // A nightly run leaves no row of the old position behind either.
     expect(nightly).toEqual(stored(db));
+  });
+
+  /** One linebacker, projected for weeks 1 and 2 of each season, with no stat row for week 2. */
+  function withMissedWeek() {
+    const tables: Record<string, FakeRow[]> = league();
+    const defense = (i: number) => uuid(800_000 + i);
+    ["CIN", "IND"].forEach((team, i) => tables.players.push({ id: defense(i), position: "DEF", team }));
+    // Everyone else is dropped, so the weeks below are all there is to read.
+    const only = (rows: FakeRow[]) => rows.filter((r) => r.player_id === uuid(2) && r.week === 1);
+    tables.player_weekly_projections = only(tables.player_weekly_projections);
+    tables.player_stats = only(tables.player_stats);
+    let n = 810_000;
+    for (const row of [...tables.player_weekly_projections]) {
+      row.team = "CIN";
+      tables.player_weekly_projections.push({ ...row, id: uuid((n += 1)), week: 2 });
+    }
+    for (const season of [2024, 2025, 2026]) {
+      for (const week of [1, 2]) {
+        for (const i of [0, 1]) {
+          tables.player_stats.push({
+            id: uuid((n += 1)), player_id: defense(i), season, season_type: "regular", week, gp: 1,
+          });
+        }
+      }
+    }
+    tables.nfl_game_odds = [1, 2, 3].map((week) => ({
+      id: uuid((n += 1)), season: 2026, season_type: "regular", source: "espn", week,
+      home_team: "CIN", away_team: "IND",
+      kickoff_at: week < 3 ? `2020-09-0${week}T17:00:00Z` : "2999-09-01T17:00:00Z",
+    }));
+    return tables;
+  }
+  const figures = (db: ReturnType<typeof fakeDatabase>, season: number) => {
+    const row = db.tables.player_projection_accuracy.find(
+      (r) => r.season === season && r.source === "sleeper" && r.player_id === uuid(2),
+    )!;
+    return [row.weeks_projected, row.weeks_played, row.availability_rate];
+  };
+
+  it("counts a missed week with no stat row, and not in a season backfilled with later teams", async () => {
+    const db = fakeDatabase(withMissedWeek());
+    await runCalculateProjectionAccuracy(db.client, { full: true });
+    expect(figures(db, 2026)).toEqual([2, 1, 0.5]);
+    // CIN played week 2 of 2025 too, but the row may name a team he joined later.
+    expect([2024, 2025].map((s) => figures(db, s))).toEqual([[1, 1, 1], [1, 1, 1]]);
+  });
+
+  it("keeps the missed week once the season is finished and saved", async () => {
+    const tables = withMissedWeek();
+    const next = (r: FakeRow, id: number) => ({ ...r, id: uuid(id), season: 2027 });
+    const ofWeekOne = (r: FakeRow) => r.season === 2026 && r.week === 1 && r.player_id === uuid(2);
+    tables.player_weekly_projections.push(
+      next(tables.player_weekly_projections.find((r) => ofWeekOne(r) && r.source === "sleeper")!, 820_000),
+    );
+    tables.player_stats.push(next(tables.player_stats.find(ofWeekOne)!, 820_001));
+    const db = fakeDatabase(tables);
+    await runCalculateProjectionAccuracy(db.client, { full: true });
+    expect(figures(db, 2026)).toEqual([2, 1, 0.5]);
+    const full = stored(db);
+    db.tables.player_projection_accuracy = [];
+    db.read.length = 0;
+    await runCalculateProjectionAccuracy(db.client);
+    expect(stored(db)).toEqual(full);
+    expect(seasonsRead(db, "player_stats")).toEqual([2027]);
+  });
+
+  it("does not count it while one defense of the week has no row", async () => {
+    const tables = withMissedWeek();
+    tables.player_stats = tables.player_stats.filter(
+      (r) => !(r.season === 2026 && r.week === 2 && r.player_id === uuid(800_001)),
+    );
+    const db = fakeDatabase(tables);
+    await runCalculateProjectionAccuracy(db.client, { full: true });
+    expect(figures(db, 2026)).toEqual([1, 1, 1]);
   });
 
   it("does not save a finished season that had nothing to grade", async () => {

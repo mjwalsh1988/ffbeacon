@@ -324,17 +324,17 @@ export function TradeFinderCard({
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <AssetColumn
-          title="You get"
-          tone="in"
-          assets={suggestion.incoming}
-          total={suggestion.incoming.reduce((s, a) => s + a.value, 0)}
-          seasonOver={seasonOver}
-        />
-        <AssetColumn
           title="You send"
           tone="out"
           assets={suggestion.outgoing}
           total={suggestion.outgoing.reduce((s, a) => s + a.value, 0)}
+          seasonOver={seasonOver}
+        />
+        <AssetColumn
+          title="You receive"
+          tone="in"
+          assets={suggestion.incoming}
+          total={suggestion.incoming.reduce((s, a) => s + a.value, 0)}
           seasonOver={seasonOver}
         />
       </div>

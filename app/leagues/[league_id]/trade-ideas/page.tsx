@@ -1719,7 +1719,7 @@ async function ProposalEvaluation({
   return (
     <>
       {verdict}
-      <LeagueSignalReport report={report} theirTeamLabel={theirTeamLabel} />
+      <LeagueSignalReport report={report} />
     </>
   );
 }

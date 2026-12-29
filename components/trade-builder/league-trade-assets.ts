@@ -114,10 +114,10 @@ export function totalsSentence(inSide: number | SideSum, outSide: number | SideS
   const outgoing = asSideSum(outSide);
   const noIn = hasNoPrice(incoming);
   const noOut = hasNoPrice(outgoing);
-  const received = noIn ? unpricedSide(incoming) : `${fmtValue(incoming.total)} in value`;
-  const sent = noOut
-    ? unpricedSide(outgoing)
-    : `${fmtValue(outgoing.total)}${noIn ? " in value" : ""}`;
+  const sent = noOut ? unpricedSide(outgoing) : `${fmtValue(outgoing.total)} in value`;
+  const received = noIn
+    ? unpricedSide(incoming)
+    : `${fmtValue(incoming.total)}${noOut ? " in value" : ""}`;
   // A difference against a side with no price is not a fact, so none is given.
   const diff = incoming.total - outgoing.total;
   const direction =
@@ -128,7 +128,7 @@ export function totalsSentence(inSide: number | SideSum, outSide: number | SideS
         : diff > 0
           ? `You are up ${fmtValue(Math.abs(diff))}.`
           : `You are down ${fmtValue(Math.abs(diff))}.`;
-  return [`You receive ${received} and send ${sent}.`, direction, notCountedNote(incoming, outgoing)]
+  return [`You send ${sent} and receive ${received}.`, direction, notCountedNote(incoming, outgoing)]
     .filter(Boolean)
     .join(" ");
 }

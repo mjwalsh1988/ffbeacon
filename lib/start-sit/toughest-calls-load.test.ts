@@ -5,12 +5,14 @@ import { describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   failing: null as string | null,
   stored: 0,
+  tags: [] as string[],
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({
   // Counts what would be stored: a compute that throws stores nothing.
-  unstable_cache: (fn: () => Promise<unknown>) => async () => {
+  unstable_cache: (fn: () => Promise<unknown>, _key: unknown, options: { tags: string[] }) => async () => {
+    state.tags = options.tags;
     const value = await fn();
     state.stored += 1;
     return value;
@@ -71,6 +73,8 @@ describe("loadStartSitToughestCallsCached", () => {
     state.stored = 0;
     await load();
     expect(state.stored).toBe(1);
+    // The players sync clears it too: a verdict can state a designation.
+    expect(state.tags).toEqual(["player-projections", "player-depth"]);
   });
 
   it.each(["rankings", "player_weekly_projections", "nfl_game_odds"])(

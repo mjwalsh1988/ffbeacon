@@ -15,7 +15,7 @@
  * Pure: takes plain data, returns sentences.
  */
 
-import { say } from "./commentary";
+import { fill } from "./commentary";
 import type { WaiverFit } from "./waiver-fit";
 import type { Line, Voice } from "./voice";
 
@@ -25,6 +25,19 @@ export const REAL_GAIN = 1;
 export const REAL_LOSS = 0.5;
 
 const pts = (n: number): string => Math.abs(n).toFixed(1);
+
+/**
+ * Like say() in ./commentary, but a name that already ends in punctuation
+ * ("Jr.") takes the place of the period the template puts after it.
+ */
+function sayWire(voice: Voice, bank: Line[], vars: Record<string, string>): string | null {
+  const line = voice.pick(bank);
+  if (!line) return null;
+  const text = line.replace(/\{(\w+)\}\./g, (whole, key: string) =>
+    /[.!?]$/.test(vars[key] ?? "") ? `{${key}}` : whole,
+  );
+  return fill(text, vars);
+}
 
 /* -------------------------------------------------------------------------- */
 /* What the arrival does for the roster                                       */
@@ -240,15 +253,15 @@ export function wireFitLines(
               ? ADD_STASH
               : ADD_BENCH
             : ADD_PART_TIME;
-    const line = say(voice, bank, vars);
+    const line = sayWire(voice, bank, vars);
     if (line) arrival.push(line);
   }
   for (const player of parked) {
-    const line = say(voice, PARKED, { name, player });
+    const line = sayWire(voice, PARKED, { name, player });
     if (line) arrival.push(line);
   }
   if (fit && kind === "worse") {
-    const line = say(voice, MADE_WORSE, { name, loss: pts(fit.lineupDelta) });
+    const line = sayWire(voice, MADE_WORSE, { name, loss: pts(fit.lineupDelta) });
     if (line) arrival.push(line);
   }
 
@@ -270,7 +283,7 @@ export function wireFitLines(
           : fit.lineupDelta > 0
             ? DROP_STARTER_FINE
             : DROP_STARTER_EVEN;
-    departure = say(voice, bank, vars);
+    departure = sayWire(voice, bank, vars);
   }
   return { arrival, departure };
 }
@@ -280,7 +293,7 @@ export function wireFitLines(
  * in the window. Kept apart so the caller can name the player it already knows.
  */
 export function benchDropLine(voice: Voice, name: string, dropped: string, weeks: number): string | null {
-  return say(voice, DROP_BENCH, { name, dropped, weeks: String(weeks) });
+  return sayWire(voice, DROP_BENCH, { name, dropped, weeks: String(weeks) });
 }
 
 /** One short tag for a move in the digest list. Null when we know nothing. */

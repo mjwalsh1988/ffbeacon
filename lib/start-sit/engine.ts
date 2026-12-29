@@ -4,7 +4,7 @@
  * computeStartSit: the whole start/sit verdict for one board, from plain
  * data. PURE. No database, no React, no "server-only". It calls rankForWeek
  * (./rank), computeConfidence and callLabelFor (./confidence), and
- * buildStartSitReasons plus buildStartSitVerdictLine (./reasons), and nothing
+ * the sentence builders in ./reasons, and nothing
  * else: it introduces no arithmetic of its own beyond the margin subtraction
  * itself.
  *
@@ -44,7 +44,12 @@
 
 import { computeConfidence, callLabelFor } from "./confidence";
 import { rankForWeek } from "./rank";
-import { buildStartSitReasons, buildStartSitVerdictLine, type StartSitReasonInput } from "./reasons";
+import {
+  buildStartSitConditionLine,
+  buildStartSitReasons,
+  buildStartSitVerdictLine,
+  type StartSitReasonInput,
+} from "./reasons";
 import type { StartSitCandidate, StartSitProjection, StartSitVerdict } from "./types";
 
 /** Plain data for one board. Everything computeStartSit needs and nothing it reads elsewhere. */
@@ -139,6 +144,7 @@ export function computeStartSit(input: StartSitEngineInput): StartSitVerdict {
     callLabel,
     reasons,
     verdictLine,
+    conditionLine: buildStartSitConditionLine(reasonInput),
     projectionSource,
   };
 }

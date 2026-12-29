@@ -13,6 +13,7 @@ import type {
   StartSitVerdict,
   PulsePosition,
 } from "@/lib/start-sit/types";
+import { weekStatus } from "@/lib/start-sit/week-status";
 
 /** One player's card on the share image, already resolved against the verdict. */
 export type StartSitOgCard = {
@@ -26,6 +27,8 @@ export type StartSitOgCard = {
   availability: "projected" | "out" | null;
   /** The player's game has kicked off. */
   gameStarted?: boolean;
+  /** The points assume he is active: his status for the week is not confirmed. */
+  ifActive?: true;
   isStarter: boolean;
 };
 
@@ -61,6 +64,14 @@ export function buildStartSitOgCards(
       onBye: projection?.onBye ?? false,
       availability: projection?.availability ?? null,
       gameStarted: Boolean(projection?.gameState),
+      ...(weekStatus({
+        injuryStatus: candidate.injuryStatus,
+        availability: projection?.availability,
+        points: projection?.points,
+        gameStarted: Boolean(projection?.gameState),
+      }) === "pending"
+        ? { ifActive: true as const }
+        : {}),
       isStarter: starterSet.has(playerId),
     });
   }

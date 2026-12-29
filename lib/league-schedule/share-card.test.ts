@@ -288,6 +288,10 @@ describe("displayName", () => {
     expect(displayName("New England Patriots", 14)).toBe("Patriots");
   });
 
+  it("never falls back to a bare name suffix", () => {
+    expect(displayName("Emmanuel Henderson Jr.", 15)).toBe("Henderson");
+  });
+
   it("truncates only a single token with nothing else to fall back on", () => {
     expect(displayName("Supercalifragilisticexpialidocious")).toContain("...");
   });

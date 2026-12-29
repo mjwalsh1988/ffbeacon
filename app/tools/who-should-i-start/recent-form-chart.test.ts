@@ -20,6 +20,19 @@ describe("RecentFormChart markup", () => {
     expect(html).toContain('aria-hidden="true"');
   });
 
+  it("says a missed last week in words, never as a zero", () => {
+    const html = renderToStaticMarkup(
+      createElement(RecentFormChart, {
+        form: { season: 2026, weeks: [week(15, 9.2, 11.3), week(16, null, 14.4, true)] },
+      }),
+    );
+    expect(html).toContain("Last 2 weeks, 2026");
+    expect(html).toContain("Out<span class=\"sr-only\">, did not play</span>");
+    expect(html).toContain(">14.4<");
+    expect(html).not.toContain(">0.0<");
+    expect(html).toContain("in 0 of 1 graded week.");
+  });
+
   it("says so in words when there is nothing to draw", () => {
     const html = renderToStaticMarkup(createElement(RecentFormChart, { form: null }));
     expect(html).toContain("Not enough graded weeks to chart yet.");
@@ -32,17 +45,18 @@ function week(n: number, actual: number | null, projected: number | null = 12, m
 }
 
 describe("selectRecentFormWeeks", () => {
-  it("drops a trailing week whose stats have not synced, however the loader flagged it", () => {
-    // The loader no longer flags a week with no stats row as missed, but the
-    // chart must not depend on that: a trailing unscored week is dropped
-    // whatever its flag says.
-    const weeks = [week(1, 14.2), week(2, 9.8), week(3, null, 13, true)];
+  it("drops a trailing week whose stats have not synced", () => {
+    const weeks = [week(1, 14.2), week(2, 9.8), week(3, null, 13)];
     expect(selectRecentFormWeeks(weeks).map((w) => w.week)).toEqual([1, 2]);
   });
 
-  it("returns nothing when no week has a real score yet", () => {
-    const weeks = [week(1, null, 17.2, true)];
-    expect(selectRecentFormWeeks(weeks)).toEqual([]);
+  it("ends on a missed week, and still not on an unsynced one after it", () => {
+    const weeks = [week(14, 14.2), week(15, 9.8), week(16, null, 14.4, true), week(17, null, 13)];
+    expect(selectRecentFormWeeks(weeks).map((w) => w.week)).toEqual([14, 15, 16]);
+  });
+
+  it("returns nothing when no week has been scored or missed yet", () => {
+    expect(selectRecentFormWeeks([week(1, null, 17.2)])).toEqual([]);
   });
 
   it("keeps a genuine absence in the middle of a run", () => {

@@ -8,6 +8,7 @@
 
 import { BadgeCheck } from "lucide-react";
 import type { CompletedRoundDto } from "@/lib/signal-scout/round-engine";
+import { endSentence } from "@/lib/end-sentence";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { ClueGrid } from "./clue-grid";
 import { BadReads } from "./bad-reads";
@@ -73,7 +74,7 @@ export function ResultCard({ round, showPlayerImages, streaks }: ResultCardProps
   // Result states announce assertively (plan section 26: role="alert").
   // This node mounts exactly once with the card; the client root deliberately
   // does NOT also announce completion on its polite region.
-  const alertText = `${tone.headline}. The player was ${round.target.name}.${
+  const alertText = `${endSentence(`${tone.headline}. The player was ${round.target.name}`)}${
     isWon ? ` ${round.scoreAwarded} points banked.` : ""
   }`;
 

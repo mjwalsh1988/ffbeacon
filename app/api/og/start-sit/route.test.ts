@@ -4,6 +4,8 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const scoring = { rec: 0.5, rec_yd: 0.1, rec_td: 6 };
 const state = vi.hoisted(() => ({
@@ -11,12 +13,13 @@ const state = vi.hoisted(() => ({
   error: null as unknown,
   leagueReads: [] as string[],
   boardParams: [] as Array<Record<string, unknown>>,
+  board: { season: null, candidates: [], projections: [] } as Record<string, unknown>,
 }));
 
 vi.mock("next/og", () => ({
   ImageResponse: class extends Response {
-    constructor(_element: unknown, init?: ResponseInit) {
-      super("image", init);
+    constructor(element: ReactElement, init?: ResponseInit) {
+      super(renderToStaticMarkup(element), init);
     }
   },
 }));
@@ -49,8 +52,7 @@ vi.mock("@/lib/start-sit/load", () => ({
   unadjustedPositionsFrom: () => [],
   loadStartSitBoard: async (params: Record<string, unknown>) => {
     state.boardParams.push(params);
-    // No season ends the card early: only what the loader was asked for matters here.
-    return { season: null, candidates: [], projections: [] };
+    return state.board;
   },
 }));
 vi.mock("@/lib/og/assets", async (importOriginal) => ({
@@ -67,6 +69,8 @@ beforeEach(() => {
   state.error = null;
   state.leagueReads = [];
   state.boardParams = [];
+  // No season ends the card early: most cases only ask what the loader was asked for.
+  state.board = { season: null, candidates: [], projections: [] };
 });
 
 describe("GET /api/og/start-sit with a league", () => {
@@ -110,5 +114,55 @@ describe("GET /api/og/start-sit with a league", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("cache-control")).toContain("s-maxage=60");
     expect(state.boardParams).toEqual([]);
+  });
+});
+
+describe("GET /api/og/start-sit with statuses not confirmed", () => {
+  const board = (tags: (string | null)[]) => ({
+    season: 2026,
+    week: 17,
+    startCount: 1,
+    scoringLabel: "PPR",
+    projectionSource: "sleeper",
+    candidates: tags.map((injuryStatus, i) => ({
+      playerId: `p${i}`,
+      slug: `p${i}`,
+      sleeperId: null,
+      name: `First Last${i}`,
+      position: "RB",
+      team: "ATL",
+      injuryStatus,
+    })),
+    projections: tags.map((_, i) => ({
+      playerId: `p${i}`,
+      week: 17,
+      points: 15 - i,
+      sigma: 5,
+      weeksGraded: 0,
+      onBye: false,
+      availability: "projected",
+    })),
+  });
+
+  it("draws the condition and marks the points", async () => {
+    state.board = board(["Out", null]);
+    const html = await (await get("")).text();
+    expect(html).toContain("Last0 is listed Out and not confirmed for Week 17; this assumes Last0 plays.");
+    expect(html.split(">If active<")).toHaveLength(2);
+  });
+
+  it("draws the whole count form for a long list", async () => {
+    state.board = board(["Out", "Questionable", null, "Questionable", "Doubtful"]);
+    expect(await (await get("")).text()).toContain(
+      ">4 of these players are not confirmed for Week 17; this assumes all of them play.<",
+    );
+  });
+
+  it("draws neither when nobody is designated", async () => {
+    state.board = board([null, null]);
+    const html = await (await get("")).text();
+    expect(html).toContain("START");
+    expect(html).not.toContain("not confirmed");
+    expect(html).not.toContain("If active");
   });
 });
