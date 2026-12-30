@@ -279,8 +279,9 @@ function ProjectionsSection({ projectionSourceName }: { projectionSourceName: st
       />
       <p className="mt-4 leading-relaxed text-ink-muted">
         FF Beacon is currently projecting players from {projectionSourceName}. That name is
-        resolved live rather than typed into this page: <code>currentProjectionSourceCached()</code>{" "}
-        checks which engine is switched on and <code>projectionSourceDisplay()</code> names it, so
+        resolved live rather than typed into this page: <code className="break-all">currentProjectionSourceCached()</code>{" "}
+        checks which engine is switched on and{" "}
+        <code className="break-all">projectionSourceDisplay()</code> names it, so
         the day our own engine takes over from Sleeper, every heading that names a source updates
         with it instead of quietly going stale.
       </p>

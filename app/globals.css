@@ -549,6 +549,48 @@
     position: relative;
   }
 
+  /* The highlighted suggestion under a search box: a solid ink fill with
+     ground text, the strongest pairing in both editions (16.2 night, 16.0
+     day). .ss-option-active is for a listbox option the script tracks,
+     .ss-option-hover for a plain button that is highlighted by the pointer or
+     the keyboard. The doubled class outranks the text utilities inside the
+     row. A filled position tag keeps its own colors inside a ground border.
+     One with no fill is written and bordered in the ground, so its dashed,
+     dotted or double edge still shows. */
+  .ss-option-active.ss-option-active,
+  .ss-option-hover.ss-option-hover:is(:hover, :focus-visible) {
+    background-color: rgb(var(--c-ink));
+    color: rgb(var(--c-ground));
+  }
+  .ss-option-active.ss-option-active :not(.ss-tag, .ss-tag *, .bg-wash),
+  .ss-option-hover.ss-option-hover:is(:hover, :focus-visible)
+    :not(.ss-tag, .ss-tag *, .bg-wash) {
+    color: inherit;
+  }
+  .ss-option-active .ss-tag,
+  .ss-option-hover:is(:hover, :focus-visible) .ss-tag {
+    border-color: rgb(var(--c-ground));
+  }
+  .ss-option-active
+    .ss-tag:not(.ss-tag-ink, .ss-tag-violet, .ss-tag-lamp, .ss-tag-flare, .ss-tag-wash),
+  .ss-option-hover:is(:hover, :focus-visible)
+    .ss-tag:not(.ss-tag-ink, .ss-tag-violet, .ss-tag-lamp, .ss-tag-flare, .ss-tag-wash) {
+    color: rgb(var(--c-ground));
+  }
+  /* A hovered button and a focused one share the fill, so the focused one
+     also has a ring inside it, in the ground color. */
+  .ss-option-hover.ss-option-hover:focus-visible {
+    outline: 3px solid rgb(var(--c-ground));
+    outline-offset: -5px;
+  }
+  /* Forced colors drops the fill, so an outline marks the row there. */
+  @media (forced-colors: active) {
+    .ss-option-active {
+      outline: 2px solid;
+      outline-offset: -2px;
+    }
+  }
+
   /* Anything you type into or choose from: white by day, a dark well by
      night, so a form never glares on the night ground. */
   .ss-field {

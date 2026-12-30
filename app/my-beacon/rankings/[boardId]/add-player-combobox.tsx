@@ -246,7 +246,7 @@ export function AddPlayerCombobox({
                     commit(p);
                   }}
                   className={`flex min-h-11 cursor-pointer items-center gap-3 border-b border-line-soft px-3 py-2 text-base ${
-                    isActive ? "bg-wash text-ink" : "text-ink-muted"
+                    isActive ? "ss-option-active" : "text-ink-muted"
                   }`}
                 >
                   <PlayerHeadshot

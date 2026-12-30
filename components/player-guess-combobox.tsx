@@ -114,13 +114,7 @@ export function comboboxKeyAction(
  */
 export function optionTone(isActive: boolean, ruledOut: boolean): { row: string; meta: string } {
   if (ruledOut) return { row: "cursor-not-allowed opacity-50", meta: "text-ink-subtle" };
-  // The outline is for forced-colors mode, which drops the fill.
-  if (isActive) {
-    return {
-      row: "cursor-pointer bg-ink text-ground forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-2px]",
-      meta: "",
-    };
-  }
+  if (isActive) return { row: "cursor-pointer ss-option-active", meta: "" };
   return { row: "cursor-pointer text-ink hover:bg-wash", meta: "text-ink-subtle" };
 }
 

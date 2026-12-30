@@ -518,7 +518,7 @@ export const PlayerPicker = memo(function PlayerPicker({
                           document.getElementById(filterId)?.focus();
                         }
                       }}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-[15px] text-ink hover:bg-wash focus-visible:-outline-offset-2"
+                      className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-[15px] text-ink ss-option-hover focus-visible:-outline-offset-2"
                     >
                       {/* The accessible name is built from CONTENT rather than
                           from an aria-label, so the visible words are inside the

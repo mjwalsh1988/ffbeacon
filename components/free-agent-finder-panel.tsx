@@ -558,7 +558,7 @@ function PlayerCombobox({
           id={listboxId}
           role="listbox"
           aria-label="Player search results"
-          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border-t border-line"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto border border-line bg-ground"
         >
           {results.map((p, i) => {
               const isActive = i === activeIdx;
@@ -574,7 +574,7 @@ function PlayerCombobox({
                     commit(p);
                   }}
                   className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors ${
-                    isActive ? "bg-wash text-ink" : "text-ink-muted"
+                    isActive ? "ss-option-active" : "text-ink-muted"
                   }`}
                 >
                   <span className="min-w-0 flex-1 truncate">

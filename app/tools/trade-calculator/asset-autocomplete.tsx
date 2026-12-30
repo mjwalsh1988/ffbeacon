@@ -258,7 +258,7 @@ export function AssetAutocomplete({
                     commit(r);
                   }}
                   className={`flex min-h-11 cursor-pointer items-center gap-3 border-b border-line-soft px-3 py-2 text-sm last:border-b-0 ${
-                    isActive ? "bg-wash text-ink" : "text-ink-muted"
+                    isActive ? "ss-option-active" : "text-ink-muted"
                   }`}
                 >
                   <span className="min-w-0 flex-1 truncate">

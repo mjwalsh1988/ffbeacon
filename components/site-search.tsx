@@ -560,7 +560,7 @@ function OptionRow({
           onNavigate();
         }}
         className={`flex min-h-11 items-center gap-3 px-4 py-3 transition-colors ${
-          active ? "bg-wash" : ""
+          active ? "ss-option-active" : ""
         }`}
       >
         {children}

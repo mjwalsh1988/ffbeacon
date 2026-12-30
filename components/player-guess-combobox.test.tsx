@@ -64,7 +64,7 @@ describe("player guess combobox", () => {
 
   it("sets no text color inside the ink-filled highlighted option", () => {
     const active = optionTone(true, false);
-    expect(active.row).toContain("bg-ink text-ground");
+    expect(active.row).toContain("ss-option-active");
     expect(active.meta).toBe("");
   });
 
@@ -100,7 +100,7 @@ describe("player guess combobox", () => {
   it("keeps the quieter position line on options that are not highlighted", () => {
     expect(optionTone(false, false).meta).toBe("text-ink-subtle");
     const ruledOut = optionTone(true, true);
-    expect(ruledOut.row).not.toContain("bg-ink");
+    expect(ruledOut.row).not.toContain("ss-option-active");
     expect(ruledOut.meta).toBe("text-ink-subtle");
   });
 

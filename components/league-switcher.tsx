@@ -364,7 +364,7 @@ export function LeagueSwitcher({
                         link while it is being followed cancels the load. */}
                     <a
                       href={hrefFor(l)}
-                      className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-wash focus:bg-wash focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                      className="flex items-center gap-2.5 px-3 py-2.5 ss-option-hover focus-visible:outline focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                     >
                       <LeagueLogo avatarId={l.avatar} name={l.name} size={32} />
                       <span className="min-w-0 flex-1">

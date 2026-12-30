@@ -3,6 +3,7 @@ import "@/app/tools/trade-calculator/characterization-dom";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  allByRole,
   byRole,
   fire,
   mount,
@@ -53,6 +54,10 @@ describe("the FAAB player box highlight", () => {
     expect(activeId()).toBeNull();
     await press("ArrowDown");
     expect(activeId()).toMatch(/-opt-0$/);
+    const painted = allByRole("option").filter((o) =>
+      o.getAttribute("class")?.includes("ss-option-active"),
+    );
+    expect(painted.map((o) => o.getAttribute("id"))).toEqual([activeId()]);
     await press("Enter");
     expect(picked).toHaveBeenCalledWith("Pat One");
   });

@@ -570,9 +570,11 @@ function AddPlayerCombobox({
                   }}
                   className={`flex items-center gap-3 border-b border-line-soft px-3 py-2 text-sm ${
                     isPicked
-                      ? "cursor-not-allowed opacity-40"
+                      ? // The arrow keys stop on a picked row too, so it is filled
+                        // when active. The word "picked" still marks it.
+                        `cursor-not-allowed ${isActive ? "ss-option-active" : "opacity-40"}`
                       : isActive
-                        ? "cursor-pointer bg-wash text-ink"
+                        ? "cursor-pointer ss-option-active"
                         : "cursor-pointer text-ink-muted"
                   }`}
                 >
