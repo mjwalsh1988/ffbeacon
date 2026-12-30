@@ -2296,3 +2296,23 @@ ROUND 5 CLOSING NOTES, 2026-12-30 (these override the section above where they d
   content, editable in admin.
 - NOTHING IS COMMITTED OR PUSHED. Waiting for the owner to say commit and push. Then follow
   AFTER THE PUSH in the section above.
+
+ROUND 5 RELEASED, 2026-12-30. NEWEST.
+- Nine commits pushed to main, 813bdea6 to 47f3b16b (Ask BEAM drop; guide question cleanup;
+  search highlight; Brief; who should I start; FAAB; share pictures; league sync; records).
+  Vercel deployment of 47f3b16 Ready, built in 3m 6s. Rollback target is d13f8598.
+- AFTER THE PUSH, all done:
+  0437 applied: commissioner overrides 81 rows in 12 leagues, to_change 71 before, 0 after.
+  0438 applied: mascot line rows 202 before, 0 after.
+  0436 applied: stored Brief instructions md5 fc30d3d3 before, 1206589d after (the expected text).
+  npm run calculate:manager-ledger run for leagues 1312825732350607360, 1388744681331892224 and
+  1389737265726525440: scored 1, failed 0 each.
+  Vercel firewall rule Allow share images: only the path value changed, published, verified
+  after a reload. Old value saved in audit/fix/reports/live-check-R5.md under Rule before.
+- Live check (audit/fix/reports/live-check-R5.md): all seven items pass. FAAB with no league:
+  Jefferson 18, Aubrey 6, no false no projections line. Picture routes answer 200 image/png.
+  Not checked: links pasted into Discord and X.
+- NEXT DAY: count 0437 to_change and 0438 rows again, both must still be 0 (queries in the
+  migration files). 2027-01-05: week 18 kickoff times stored. 2027-02-15: Super Bowl stats
+  stored (spec-R5-BRIEF.md).
+- Low 959 and Suggestion 246 remain, none started, 109 batches.
